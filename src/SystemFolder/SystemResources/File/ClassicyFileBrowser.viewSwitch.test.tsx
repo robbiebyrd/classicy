@@ -4,7 +4,7 @@
 // selected in its list view and again back in its icon view). Both views
 // report their selection through `onSelectionChange`.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { createRef } from "react";
+import { createRef, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
 import {
@@ -51,7 +51,7 @@ const icon = (container: HTMLElement, path: string) =>
 const row = (container: HTMLElement, path: string) =>
 	container.querySelector(`tr[data-row-id="${path}"]`) as HTMLElement;
 
-const setup = (display: "icons" | "list") => {
+const setup = (display: "icons" | "list", strict = false) => {
 	const fs = makeFs();
 	const onSelectionChange = vi.fn();
 	const commandsRef = createRef<ClassicyFileBrowserCommands>();
@@ -67,12 +67,14 @@ const setup = (display: "icons" | "list") => {
 			/>
 		</ClassicyAppManagerProvider>
 	);
-	const view = render(tree(display));
+	const wrap = (shown: "icons" | "list") =>
+		strict ? <StrictMode>{tree(shown)}</StrictMode> : tree(shown);
+	const view = render(wrap(display));
 	return {
 		...view,
 		onSelectionChange,
 		commandsRef,
-		show: (shown: "icons" | "list") => view.rerender(tree(shown)),
+		show: (shown: "icons" | "list") => view.rerender(wrap(shown)),
 	};
 };
 
@@ -128,5 +130,43 @@ describe("ClassicyFileBrowser keeps its selection across views", () => {
 		show("icons");
 		expect(selectedIcons(container)).toEqual([]);
 		expect(onSelectionChange).not.toHaveBeenCalled();
+	});
+
+	// Development builds run a mounting view's effects twice (StrictMode):
+	// the icon view's own clean-up of items no longer listed must not drop
+	// the carried selection before its icons are laid out (the example app
+	// lost it in Chromium and Firefox until this held).
+	it("keeps it under StrictMode, both ways", () => {
+		const { container, show } = setup("list", true);
+		act(() => {
+			fireEvent.mouseDown(row(container, APPLE));
+			fireEvent.click(row(container, APPLE));
+		});
+		act(() => {
+			fireEvent.click(row(container, ZEBRA), { shiftKey: true });
+		});
+		expect(selectedRows(container)).toEqual([APPLE, MANGO, ZEBRA]);
+		show("icons");
+		expect(selectedIcons(container)).toEqual([APPLE, MANGO, ZEBRA]);
+		fireEvent.click(icon(container, MANGO), { shiftKey: true });
+		show("list");
+		expect(selectedRows(container)).toEqual([APPLE, ZEBRA]);
+	});
+
+	it("keeps a reveal given as the icon view mounts, under StrictMode", () => {
+		render(
+			<StrictMode>
+				<ClassicyAppManagerProvider>
+					<ClassicyFileBrowser
+						fs={makeFs()}
+						path="Documents"
+						appId="Finder.app"
+						display="icons"
+						reveal={{ paths: [MANGO], key: 1 }}
+					/>
+				</ClassicyAppManagerProvider>
+			</StrictMode>,
+		);
+		expect(selectedIcons(document.body)).toEqual([MANGO]);
 	});
 });

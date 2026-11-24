@@ -237,10 +237,20 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				},
 				[updateSelection, setItemSelected],
 			);
-			// An item that left the folder leaves the selection.
+			// The icons as last laid out, set where they are laid out: ahead of
+			// the render that draws them, and of `items` in a mount's effects.
+			const laidOutRef = useRef<iconType[] | null>(null);
+			// An item that left the folder leaves the selection. Read from the
+			// last layout, not this render's `items`: before the first layout
+			// nothing has left, and a selection given as the view mounts (a
+			// view switch, a reveal) must outlive StrictMode's second run of
+			// the mount's effects, which still sees the empty first `items`.
+			// biome-ignore lint/correctness/useExhaustiveDependencies: `items` is the trigger; the listing is read from the layout's ref
 			useEffect(() => {
+				const laidOut = laidOutRef.current;
+				if (!laidOut) return;
 				updateSelection((prev) => {
-					const paths = new Set(items.map((item) => item.filePath));
+					const paths = new Set(laidOut.map((item) => item.filePath));
 					const kept = [...prev].filter((p) => paths.has(p));
 					return kept.length === prev.size ? prev : new Set(kept);
 				});
@@ -605,6 +615,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 						positionLocked,
 					};
 				});
+				laidOutRef.current = updatedIcons;
 				setItems(updatedIcons);
 			}, [
 				appId,
