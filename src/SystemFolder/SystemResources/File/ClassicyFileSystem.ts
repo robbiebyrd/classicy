@@ -8,6 +8,7 @@ import {
 	registerClassicyFileSystemPendingFlush,
 	unregisterClassicyFileSystemPendingFlush,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import {
 	type ClassicyFileSystemEntry,
@@ -853,10 +854,12 @@ export class ClassicyFileSystem {
 		) as Record<string, unknown>;
 
 		// A file is a full entry object, not a raw string: type and icon metadata
-		// ride along with the data so listings and readFile() both work.
+		// ride along with the data so listings and readFile() both work. Date
+		// Created is on Classicy's clock (`classicyFileSystemNow`), as a save's
+		// Date Modified is, unless the writer gives one.
 		parent[name] = {
 			_type: ClassicyFileSystemEntryFileType.TextFile,
-			_createdOn: new Date().toISOString(),
+			_createdOn: classicyFileSystemNow().toISOString(),
 			...metaData,
 			_data: data,
 		} as ClassicyFileSystemEntry;

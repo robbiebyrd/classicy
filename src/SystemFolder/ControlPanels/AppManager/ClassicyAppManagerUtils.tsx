@@ -9,6 +9,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type {
 	ClassicyStoreSystemAppearanceManager,
@@ -595,6 +596,12 @@ export const useAppManager: UseBoundStore<StoreApi<ClassicyStore>> =
 	create<ClassicyStore>()(() => ({
 		...getInitialState(),
 	}));
+
+// A file created while Classicy's clock runs is dated on it (Date Created),
+// as SimpleText dates a save from the same clock (Date Modified).
+setClassicyFileSystemClock(
+	() => useAppManager.getState().System.Manager.DateAndTime?.dateTime,
+);
 
 /**
  * Each registered package as the store last saw it, so a registry change
