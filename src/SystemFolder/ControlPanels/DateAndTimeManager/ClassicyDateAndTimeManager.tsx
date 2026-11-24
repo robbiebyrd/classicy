@@ -13,7 +13,10 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
-import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyClockOffsetHours,
+	toLocalDate,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -86,35 +89,6 @@ const TIMEZONES = [
 	{ label: "Pacific/Apia", value: "14" },
 ];
 
-/**
- * The clock's wall time at `isoString` (an instant) in the zone `offsetHours`
- * east of UTC, as a browser-local Date with those fields. One residual: a
- * wall time inside the browser zone's own spring-forward gap (an hour a year)
- * has no local Date, and reads an hour later.
- */
-const classicyClockWallAsLocal = (
-	isoString: string,
-	offsetHours: number,
-): Date => {
-	const wall = new Date(
-		new Date(isoString).getTime() + offsetHours * 3_600_000,
-	);
-	// Set field by field: the Date constructor reads a year 0-99 as 19xx.
-	const local = new Date(0);
-	local.setFullYear(
-		wall.getUTCFullYear(),
-		wall.getUTCMonth(),
-		wall.getUTCDate(),
-	);
-	local.setHours(
-		wall.getUTCHours(),
-		wall.getUTCMinutes(),
-		wall.getUTCSeconds(),
-		wall.getUTCMilliseconds(),
-	);
-	return local;
-};
-
 export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const appIcon =
 		useClassicyAsset(
@@ -167,9 +141,12 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		(updatedDate: Date) => {
 			const state = useAppManager.getState().System.Manager.DateAndTime;
 
+			// The pickers hold the clock's wall time in their UTC fields (`utc`).
 			let hoursToSet =
-				period === "am" ? updatedDate.getHours() : updatedDate.getHours() + 12;
-			if (period === "pm" && updatedDate.getHours() === 12) {
+				period === "am"
+					? updatedDate.getUTCHours()
+					: updatedDate.getUTCHours() + 12;
+			if (period === "pm" && updatedDate.getUTCHours() === 12) {
 				hoursToSet = 0;
 			}
 			// The user's input is the clock's wall time: set it on the clock's
@@ -181,8 +158,8 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 			const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
 			wall.setUTCHours(
 				hoursToSet,
-				updatedDate.getMinutes(),
-				updatedDate.getSeconds(),
+				updatedDate.getUTCMinutes(),
+				updatedDate.getUTCSeconds(),
 				0,
 			);
 			const date = new Date(wall.getTime() - offsetMs);
@@ -196,16 +173,17 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 
 	const updateSystemDate = (updatedDate: Date) => {
 		const state = useAppManager.getState().System.Manager.DateAndTime;
-		// The picker shows the clock's date: set it on the clock's own wall
-		// time, in milliseconds (no whole-hour round trip through
-		// setUTCHours, which drops a fractional zone's minutes), in one call
-		// (no month-then-day overflow), then go back to the stored instant.
+		// The picker shows the clock's date in its UTC fields (`utc`): set it
+		// on the clock's own wall time, in milliseconds (no whole-hour round
+		// trip through setUTCHours, which drops a fractional zone's minutes),
+		// in one call (no month-then-day overflow), then go back to the
+		// stored instant.
 		const offsetMs = classicyClockOffsetHours(state.timeZoneOffset) * 3_600_000;
 		const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
 		wall.setUTCFullYear(
-			updatedDate.getFullYear(),
-			updatedDate.getMonth(),
-			updatedDate.getDate(),
+			updatedDate.getUTCFullYear(),
+			updatedDate.getUTCMonth(),
+			updatedDate.getUTCDate(),
 		);
 		const date = new Date(wall.getTime() - offsetMs);
 
@@ -280,20 +258,21 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		editMenu,
 	];
 
-	// The pickers read a Date's browser-local fields (getHours() and the
-	// rest), so they get the clock's wall time as a local Date built from its
-	// fields: the browser's offset at that date applies, whatever today's is
-	// (a summer clock date read on a winter day kept today's offset and read
-	// an hour off).
+	// The pickers get the clock's wall time in a Date's UTC fields (their
+	// `utc` mode, `toLocalDate`): a frame with no zone, so the browser's
+	// offsets never apply, neither today's (a summer clock date read on a
+	// winter day read an hour off) nor the date's own (a clock time inside
+	// the browser zone's spring-forward hour has no local Date, and read an
+	// hour later).
 	const tzOffset = classicyClockOffsetHours(dateAndTimeState.timeZoneOffset);
-	const date = classicyClockWallAsLocal(dateAndTimeState.dateTime, tzOffset);
+	const date = toLocalDate(dateAndTimeState.dateTime, tzOffset);
 
 	// What the pickers show: `date` as of the last Sync (see syncGeneration).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: syncGeneration is the deliberate re-capture key; `date` is read at that moment only
 	const pickerDate = useMemo(() => date, [syncGeneration]);
 
 	const adjustToDisplay = (isoString: string): Date =>
-		classicyClockWallAsLocal(isoString, tzOffset);
+		toLocalDate(isoString, tzOffset);
 
 	const minValue = dateAndTimeState.minDateTime
 		? adjustToDisplay(dateAndTimeState.minDateTime)
@@ -332,6 +311,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 						<div className={"classicyDateAndTimeManagerDateColumn"}>
 							<ClassicyControlGroup label={"Current Date"}>
 								<ClassicyDatePicker
+									utc
 									key={syncGeneration}
 									id={"date"}
 									labelTitle={""}
@@ -346,6 +326,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 						<div className={"classicyDateAndTimeManagerTimeColumn"}>
 							<ClassicyControlGroup label={"Current Time"}>
 								<ClassicyTimePicker
+									utc
 									key={syncGeneration}
 									id={"time"}
 									labelTitle={""}

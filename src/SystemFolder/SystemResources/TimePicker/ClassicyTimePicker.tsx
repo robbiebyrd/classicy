@@ -38,6 +38,21 @@ function to24h(hour12: number, period: ClassicyPeriod): number {
 	return period === "pm" ? base + 12 : base;
 }
 
+// A Date's time fields: the browser's local ones, or (`utc`) its UTC ones,
+// taken as given with no zone or daylight-saving change.
+const fieldHours = (d: Date, utc: boolean) =>
+	utc ? d.getUTCHours() : d.getHours();
+const fieldMinutes = (d: Date, utc: boolean) =>
+	utc ? d.getUTCMinutes() : d.getMinutes();
+const fieldSeconds = (d: Date, utc: boolean) =>
+	utc ? d.getUTCSeconds() : d.getSeconds();
+const setFieldHours = (d: Date, v: number, utc: boolean) =>
+	utc ? d.setUTCHours(v) : d.setHours(v);
+const setFieldMinutes = (d: Date, v: number, utc: boolean) =>
+	utc ? d.setUTCMinutes(v) : d.setMinutes(v);
+const setFieldSeconds = (d: Date, v: number, utc: boolean) =>
+	utc ? d.setUTCSeconds(v) : d.setSeconds(v);
+
 interface ClassicyTimePickerProps {
 	/**
 	 * Base id. The hour, minute and second fields get `${id}_hour`,
@@ -82,6 +97,16 @@ interface ClassicyTimePickerProps {
 	minValue?: Date;
 	/** Latest allowed date-time; later edits snap to it. */
 	maxValue?: Date;
+	/**
+	 * Read and write the Date's UTC fields instead of the browser's local
+	 * ones, so the time shown is taken as given, with no zone and no
+	 * daylight-saving change: a 2:30 the browser's zone skips shows as 2:30.
+	 * Give `prefillValue`, `minValue` and `maxValue` in that frame (Date &
+	 * Time passes Classicy's clock's wall time this way, `toLocalDate`).
+	 * Without `prefillValue` the seed is the virtual clock's instant, read in
+	 * UTC. Defaults to `false`.
+	 */
+	utc?: boolean;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -119,6 +144,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				onChangeFunc,
 				minValue,
 				maxValue,
+				utc = false,
 				className,
 				style,
 			},
@@ -133,19 +159,19 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 			const [selectedDate, setSelectedDate] = useState<Date>(seed);
 			// Normalized to the 12-hour range (1-12) up front so `hour` state is
 			// always in the same representation `stepTimePart`/`handleTimePartChange`
-			// expect -- `getHours()` returns 0-23, and `0 -> 12` is the midnight
+			// expect -- `fieldHours()` returns 0-23, and `0 -> 12` is the midnight
 			// boundary case (`x % 12 || 12` maps both 0 and 12 to 12).
 			const [hour, setHour] = useState<string>(
-				(seed.getHours() % 12 || 12).toString(),
+				(fieldHours(seed, utc) % 12 || 12).toString(),
 			);
 			const [minutes, setMinutes] = useState<string>(
-				seed.getMinutes().toString(),
+				fieldMinutes(seed, utc).toString(),
 			);
 			const [seconds, setSeconds] = useState<string>(
-				seed.getSeconds().toString(),
+				fieldSeconds(seed, utc).toString(),
 			);
 			const [period, setPeriod] = useState<ClassicyPeriod>(
-				seed.getHours() < 12 ? "am" : "pm",
+				fieldHours(seed, utc) < 12 ? "am" : "pm",
 			);
 
 			// Re-sync when the parent passes a different time (#312), as
@@ -157,11 +183,11 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				if (prefillTime === undefined) return;
 				const next = new Date(prefillTime);
 				setSelectedDate(next);
-				setHour((next.getHours() % 12 || 12).toString());
-				setMinutes(next.getMinutes().toString());
-				setSeconds(next.getSeconds().toString());
-				setPeriod(next.getHours() < 12 ? "am" : "pm");
-			}, [prefillTime]);
+				setHour((fieldHours(next, utc) % 12 || 12).toString());
+				setMinutes(fieldMinutes(next, utc).toString());
+				setSeconds(fieldSeconds(next, utc).toString());
+				setPeriod(fieldHours(next, utc) < 12 ? "am" : "pm");
+			}, [prefillTime, utc]);
 			// Which field the visible little-arrows (and Up/Down keys) act on.
 			const [focusedPart, setFocusedPart] = useState<ClassicyTimePart>("hour");
 
@@ -176,14 +202,14 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 			const handleDateChange = (date: Date) => {
 				const clamped = clampDateTime(date);
 				if (clamped !== date) {
-					const h = clamped.getHours();
+					const h = fieldHours(clamped, utc);
 					const isPm = h >= 12;
 					setSelectedDate(clamped);
 					setHour(
 						(isPm ? (h === 12 ? 12 : h - 12) : h === 0 ? 12 : h).toString(),
 					);
-					setMinutes(clamped.getMinutes().toString());
-					setSeconds(clamped.getSeconds().toString());
+					setMinutes(fieldMinutes(clamped, utc).toString());
+					setSeconds(fieldSeconds(clamped, utc).toString());
 					setPeriod(isPm ? "pm" : "am");
 				}
 				onChangeFunc?.(clamped);
@@ -195,7 +221,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				setPeriod(nextPeriod);
 
 				const updatedDate = new Date(selectedDate);
-				updatedDate.setHours(to24h(parseInt(hour, 10), nextPeriod));
+				setFieldHours(updatedDate, to24h(parseInt(hour, 10), nextPeriod), utc);
 				setSelectedDate(updatedDate);
 				handleDateChange(updatedDate);
 			};
@@ -216,21 +242,21 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 						if (inputValue < 1 || inputValue > 12) {
 							return;
 						}
-						updatedDate.setHours(to24h(inputValue, period));
+						setFieldHours(updatedDate, to24h(inputValue, period), utc);
 						setHour(e.currentTarget.value);
 						break;
 					case "minutes":
 						if (inputValue < 0 || inputValue > 59) {
 							return;
 						}
-						updatedDate.setMinutes(inputValue);
+						setFieldMinutes(updatedDate, inputValue, utc);
 						setMinutes(e.currentTarget.value);
 						break;
 					case "seconds":
 						if (inputValue < 0 || inputValue > 59) {
 							return;
 						}
-						updatedDate.setSeconds(inputValue);
+						setFieldSeconds(updatedDate, inputValue, utc);
 						setSeconds(e.currentTarget.value);
 						break;
 				}
@@ -250,7 +276,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 						if (currentHour > 12 || currentHour <= 0) {
 							return;
 						}
-						updatedDate.setHours(to24h(currentHour, period));
+						setFieldHours(updatedDate, to24h(currentHour, period), utc);
 						setHour(currentHour.toString());
 						break;
 					}
@@ -259,7 +285,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 						if (currentMinutes < 0 || currentMinutes > 59) {
 							return;
 						}
-						updatedDate.setMinutes(currentMinutes);
+						setFieldMinutes(updatedDate, currentMinutes, utc);
 						setMinutes(currentMinutes.toString());
 						break;
 					}
@@ -268,7 +294,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 						if (currentSeconds < 0 || currentSeconds > 59) {
 							return;
 						}
-						updatedDate.setSeconds(currentSeconds);
+						setFieldSeconds(updatedDate, currentSeconds, utc);
 						setSeconds(currentSeconds.toString());
 						break;
 					}
