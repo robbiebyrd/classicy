@@ -1,8 +1,9 @@
 .classicyScreenSaverOverlay {
 	position: fixed;
 	inset: 0;
-	/* Above the dialog overlay (99999) and startup screen (100000): the saver
-	   covers everything a user could otherwise read while away. */
+	/* Above the dialog overlay and the menu bar over a modal (99999) and the
+	   startup screen (100000): the saver covers everything a user could
+	   otherwise read while away. */
 	z-index: 100001;
 	overflow: hidden;
 	cursor: none;

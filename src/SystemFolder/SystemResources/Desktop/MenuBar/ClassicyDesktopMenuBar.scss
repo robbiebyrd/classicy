@@ -4,7 +4,8 @@
 }
 
 // While a modal is up the bar and its pull-downs sit over every modal band
-// (the alert's 99998), as Mac OS draws menus over an alert, and under the
+// (the alert's 99997) and Apple Guide's floating layer (99998), as Mac OS
+// draws menus over an alert and a guide, and under the
 // startup screen and balloons (100000)
 // and the screen saver (100001). The bar's stacking box is its menu wrapper
 // (relative, the menus' 5000); the nav itself is static.

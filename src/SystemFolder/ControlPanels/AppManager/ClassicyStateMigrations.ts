@@ -74,6 +74,12 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   progress, which a load ends; `sanitizeStateForPersistence` drops them on
  *   save, and this pass drops them from state saved before it did, so a
  *   stale `dragging` never makes a window follow the pointer.
+ * - Apple Guide: a topic window's record saved at the size every topic took
+ *   before Mac OS 8.1's (700 × 322, centered) is forgotten
+ *   (`forgetOldAppleGuideWindows`), so the topic opens as 8.1 opens one,
+ *   small in the lower-left corner (`appleGuideWindowPlacement`); a record
+ *   of the new size, wherever the user left it, is kept, as 8.1 reopens a
+ *   guide where it was left.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
 	return migrateRecentItems(
@@ -82,13 +88,66 @@ export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
 				migrateAppearancePackage(
 					migrateThemeSoundPack(
 						migrateThemeMetrics(
-							stripWindowGestureFlags(migrateAppWindows(state)),
+							forgetOldAppleGuideWindows(
+								stripWindowGestureFlags(migrateAppWindows(state)),
+							),
 						),
 					),
 				),
 			),
 		),
 	);
+}
+
+/** Apple Guide's app id (`APPLE_GUIDE_APP_ID`, not imported: its module
+ * registers the extension's reducer). */
+const CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID = "AppleGuide.app";
+
+/** The size every Apple Guide topic window took before it opened as Mac OS
+ * 8.1's (its `initialSize`). */
+const OLD_APPLE_GUIDE_WINDOW_SIZE = [700, 322] as const;
+
+/** Copy-on-write removal of Apple Guide's topic window records saved at the
+ * old size; runs after `migrateAppWindows`, so `windows` is a record.
+ * Idempotent: a record it keeps is never of the old size. */
+function forgetOldAppleGuideWindows(state: ClassicyStore): ClassicyStore {
+	const apps = state?.System?.Manager?.Applications?.apps;
+	const app = apps?.[CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID];
+	const windows = app?.windows;
+	if (!app || !windows || typeof windows !== "object") return state;
+	const old = Object.entries(windows).filter(
+		([, w]) =>
+			Array.isArray(w?.size) &&
+			w.size[0] === OLD_APPLE_GUIDE_WINDOW_SIZE[0] &&
+			w.size[1] === OLD_APPLE_GUIDE_WINDOW_SIZE[1],
+	);
+	if (old.length === 0) return state;
+	const forgotten = new Set(old.map(([id]) => id));
+	const nextWindows = Object.fromEntries(
+		Object.entries(windows).filter(([id]) => !forgotten.has(id)),
+	);
+	const nextApp = {
+		...app,
+		windows: nextWindows,
+		...(app.lastAccessedWindowId !== undefined &&
+		forgotten.has(app.lastAccessedWindowId)
+			? { lastAccessedWindowId: undefined }
+			: {}),
+	};
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Applications: {
+					...System.Manager.Applications,
+					apps: { ...apps, [CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID]: nextApp },
+				},
+			},
+		},
+	};
 }
 
 /**

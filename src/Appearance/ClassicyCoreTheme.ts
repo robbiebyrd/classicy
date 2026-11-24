@@ -25,7 +25,7 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * The measurements every theme is completed with, whatever its package
  * (`classicyThemeMeasurementDefaults` merges the registered package's own
  * values over these): the core five families (`CLASSICY_DEFAULT_THEME_METRICS`)
- * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 114
+ * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 118
  * knobs a base stylesheet (`classicy.base`), component code (the `zoomRects`
  * path and pace) or the SCSS vocabulary (`dither.tileSize`) reads, and those
  * Platinum's own partials read without a fallback: `ChangeTheme` may draw
@@ -127,7 +127,15 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			aboutLabelWidth: 80,
 			aboutValueWidth: 60,
 		},
+		// A guide topic's window, as Mac OS 8.1 opens one (Infinite Mac,
+		// 640×480 and 1024×768 alike): 349 × 164 px with its frame, 6 px from
+		// the screen's left edge and its bottom 21 px above the screen's,
+		// whatever the Control Strip does (AppleGuideWindow).
 		appleGuide: {
+			windowWidth: 349,
+			windowHeight: 164,
+			windowLeft: 6,
+			windowBottom: 21,
 			headerHeight: 42,
 			headerPaddingX: 12,
 			headerFontSize: 13,

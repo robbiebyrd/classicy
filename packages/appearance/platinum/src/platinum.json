@@ -167,6 +167,10 @@
 				"aboutValueWidth": 60
 			},
 			"appleGuide": {
+				"windowWidth": 349,
+				"windowHeight": 164,
+				"windowLeft": 6,
+				"windowBottom": 21,
 				"headerHeight": 42,
 				"headerPaddingX": 12,
 				"headerFontSize": 13,

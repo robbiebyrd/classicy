@@ -18,16 +18,15 @@ import {
 	ClassicyFloatingLayerProvider,
 } from "@/SystemFolder/SystemResources/Window/ClassicyFloatingLayer";
 
-// Fix round 1 of the feature-review integration's shell items (the alert
-// stacking, after M-3, and M-1): while a modal is up the menu bar and its
-// pull-downs sit over every modal band, so its dimmed titles pull down over
-// an alert as Mac OS 8.1 draws them, and Apple Guide's floating layer sits
-// over a movable modal, as 8.1 draws Apple Guide's windows over a movable
-// dialog (observed on Infinite Mac). Order, top down: screen saver 100001,
-// startup screen and balloons 100000, the bar 99999 (its menu wrapper; the
-// menus' 5000 with no modal), the alert 99998, its scrim 99997, the
-// floating layer 380 over a movable modal (354 otherwise, and under a fixed
-// one); the system alerts' empty overlay takes no pointer.
+// Fix rounds 1 and 2 of the feature-review integration's shell items: while
+// a modal is up the menu bar and its pull-downs sit over every modal band,
+// so its dimmed titles pull down over an alert as Mac OS 8.1 draws them, and
+// Apple Guide's floating layer sits over every modal, as 8.1 draws a guide's
+// windows over a movable dialog and over an alert (observed on Infinite
+// Mac). Order, top down: screen saver 100001, startup screen and balloons
+// 100000, the bar 99999 (its menu wrapper; the menus' 5000 with no modal),
+// the floating layer 99998 over a modal (354 with none), the alert 99997,
+// its scrim 99996; the system alerts' empty overlay takes no pointer.
 
 vi.mock(
 	"@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics",
@@ -60,7 +59,7 @@ const rule = (css: string, selector: string): Record<string, string> => {
 };
 
 describe("the stacking while a modal is up (stylesheets)", () => {
-	it("puts the bar over the alert band and its scrim, and lets the system alerts' overlay pass the pointer", () => {
+	it("puts the bar over the floating layer, the alert band and its scrim, and lets the system alerts' overlay pass the pointer", () => {
 		const bar = compiled(
 			"src/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar.scss",
 		);
@@ -76,15 +75,15 @@ describe("the stacking while a modal is up (stylesheets)", () => {
 				"z-index"
 			],
 		).toBe("99999");
-		expect(rule(win, ".classicyWindowRed")["z-index"]).toBe("99998");
+		expect(rule(win, ".classicyWindowRed")["z-index"]).toBe("99997");
 		expect(rule(win, ".classicyWindowModalScrimError")["z-index"]).toBe(
-			"99997",
+			"99996",
 		);
 		expect(rule(win, ".classicyWindowModalFront")["z-index"]).toBe("370");
 		expect(rule(desk, ".classicyDesktopDialogOverlay")["pointer-events"]).toBe(
 			"none",
 		);
-		expect(CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX).toBe(380);
+		expect(CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX).toBe(99998);
 	});
 });
 
@@ -159,7 +158,7 @@ describe("the stacking while a modal is up (rendered)", () => {
 		);
 	});
 
-	it("M-1: lifts Apple Guide's floating layer over a movable modal, not a fixed one, and back down after", () => {
+	it("lifts Apple Guide's floating layer over every modal, movable or fixed, and back down after", () => {
 		withCalc();
 		render(
 			<ClassicyFloatingLayerProvider>
@@ -170,9 +169,9 @@ describe("the stacking while a modal is up (rendered)", () => {
 			document.getElementById(CLASSICY_FLOATING_LAYER_ID) as HTMLElement;
 		expect(layer().style.zIndex).toBe("354");
 		withCalc({ fixedModal: false });
-		expect(layer().style.zIndex).toBe("380");
+		expect(layer().style.zIndex).toBe("99998");
 		withCalc({ fixedModal: true });
-		expect(layer().style.zIndex).toBe("354");
+		expect(layer().style.zIndex).toBe("99998");
 		withCalc();
 		expect(layer().style.zIndex).toBe("354");
 	});

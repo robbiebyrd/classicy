@@ -1,6 +1,11 @@
 import "./AppleGuide.scss";
 import classNames from "classnames";
-import type { CSSProperties, FC as FunctionalComponent } from "react";
+import {
+	type CSSProperties,
+	type FC as FunctionalComponent,
+	useMemo,
+} from "react";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -13,6 +18,7 @@ import {
 	appleGuideWindowId,
 	getAppleGuideTopic,
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
+import { appleGuideWindowPlacement } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideWindowPlacement.internal";
 import {
 	ClassicyAssistant,
 	type ClassicyAssistantPage,
@@ -65,6 +71,20 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 		(s) => s.System.Manager.Applications.apps[APPLE_GUIDE_APP_ID]?.data,
 	);
 	const topic = getAppleGuideTopic(topicId);
+	// Small, in the lower-left corner, as 8.1 opens a guide
+	// (`appleGuideWindowPlacement`): read once per theme, when the topic's
+	// window mounts (it mounts as the topic opens).
+	const theme = useAppManager((s) => s.System.Manager.Appearance?.activeTheme);
+	const layout = useClassicyAppearanceLayout();
+	const { size, position } = useMemo(
+		() =>
+			appleGuideWindowPlacement(
+				theme,
+				layout,
+				typeof window === "undefined" ? 600 : window.innerHeight,
+			),
+		[theme, layout],
+	);
 
 	const normalizedData = rawData ?? {};
 	const data = isAppleGuideData(normalizedData) ? normalizedData : {};
@@ -102,8 +122,8 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 			collapsable={true}
 			resizable={false}
 			scrollable={false}
-			initialSize={[700, 322]}
-			initialPosition={["center", "center"]}
+			initialSize={size}
+			initialPosition={position}
 			onCloseFunc={() =>
 				dispatch({
 					type: "ClassicyAppAppleGuideCloseTopic",

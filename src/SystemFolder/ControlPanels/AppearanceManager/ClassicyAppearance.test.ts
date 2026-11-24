@@ -58,8 +58,11 @@ import {
 // added the selectionMarquee family's two knobs (--selection-marquee-width,
 // --selection-marquee-tile-size, 2px each) after --dither-tile-size; story
 // 0230-n6c added the zoomRects family's eight knobs (--zoom-rects-enabled
-// to --zoom-rects-tile-size) after those (every other key and value
-// unchanged each time).
+// to --zoom-rects-tile-size) after those; the feature-review integration's
+// shell items added appleGuide's four topic-window knobs
+// (--apple-guide-window-width, -height, -left, -bottom: 349, 164, 6, 21px)
+// before --apple-guide-header-height (every other key and value unchanged
+// each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -89,8 +92,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // families and 107 keys; story 0228-e9l's selection rectangle, the
 // selectionMarquee family's pen and checker, made 26 families and 109 keys;
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
-// pace knobs and its pen and checker, made 27 families and 117 keys).
-const PLATINUM_KNOB_COUNT = 117;
+// pace knobs and its pen and checker, made 27 families and 117 keys; the
+// feature-review integration's shell items gave appleGuide its topic
+// window's size and place, Mac OS 8.1's, four keys, which made 121).
+const PLATINUM_KNOB_COUNT = 121;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

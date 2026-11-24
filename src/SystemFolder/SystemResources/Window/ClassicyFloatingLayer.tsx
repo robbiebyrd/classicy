@@ -20,7 +20,7 @@ export const CLASSICY_FLOATING_LAYER_ID = "classicy-floating-layer";
  * The layer's box: it spans the desktop (a floating window's percentage sizes
  * resolve against it) at z-index 354, above the palettes (350) and under the
  * Control Strip (355) and the modal bands (360 and up), and catches no pointer
- * itself: its windows opt back in. While a movable modal is up it rises to
+ * itself: its windows opt back in. While a modal is up it rises to
  * `CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX`.
  */
 export const CLASSICY_FLOATING_LAYER_STYLE: CSSProperties = {
@@ -34,17 +34,19 @@ export const CLASSICY_FLOATING_LAYER_STYLE: CSSProperties = {
 };
 
 /**
- * The layer's z-index while a movable modal (a movable dialog or alert) is
- * up: over its scrim (360) and its band (370), under the alert band (99998)
- * and the menu bar raised over a modal (99999). Mac OS 8.1 draws Apple
- * Guide's windows over a movable dialog and lets the user drag them there
- * (observed on Infinite Mac), so a topic opened from Help under the dialog
- * can be read and used. Under a fixed modal (an alert, or a dialog the user
- * cannot move) Help's guide items are dimmed and the layer stays below:
- * 8.1 floats a guide over an alert too, but a topic here opens large in the
- * middle of the screen, where it would hide the alert.
+ * The layer's z-index while a modal window or alert is up: over every modal
+ * band (a dialog's scrim 360 and band 370, the alert's scrim 99996 and band
+ * 99997) and under the menu bar raised over a modal (99999). Mac OS 8.1
+ * draws Apple Guide's windows over a movable dialog and over an alert, and
+ * lets the user drag them there (observed on Infinite Mac). A topic opens
+ * small in the lower-left corner, as 8.1's does (`AppleGuideWindow`), and an
+ * alert near the top (the alert position), so the two do not meet. Under a
+ * fixed modal Help's guide items are dimmed: only a topic already open rises.
+ * A press in the layer leaves the keyboard focus in the modal
+ * (`useClassicyPressKeepsModalFocus`), as the guide never took the keyboard
+ * from a dialog on Mac OS.
  */
-export const CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX = 380;
+export const CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX = 99998;
 
 type FloatingLayerContextValue = {
 	/** The live layer element; `null` until the desktop has committed it. */
@@ -82,12 +84,6 @@ export const ClassicyFloatingLayerProvider: FunctionalComponent<{
 export const ClassicyFloatingLayer: FunctionalComponent = () => {
 	const ctx = useContext(ClassicyFloatingLayerContext);
 	const overModal = useAppManager(
-		(s) =>
-			classicyModalWindowOf(s.System.Manager.Applications)?.fixed === false,
-	);
-	// A press in the layer leaves the keyboard focus in a modal that is up,
-	// as the guide never took the keyboard from a dialog on Mac OS.
-	const modalUp = useAppManager(
 		(s) => classicyModalWindowOf(s.System.Manager.Applications) !== undefined,
 	);
 	const layerRef = useRef<HTMLDivElement | null>(null);
@@ -99,7 +95,7 @@ export const ClassicyFloatingLayer: FunctionalComponent = () => {
 		},
 		[setElement],
 	);
-	useClassicyPressKeepsModalFocus(layerRef, modalUp);
+	useClassicyPressKeepsModalFocus(layerRef, overModal);
 	return (
 		<div
 			id={CLASSICY_FLOATING_LAYER_ID}
