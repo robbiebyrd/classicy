@@ -853,7 +853,7 @@ Common built-in actions:
 | `ClassicyAppShowAll` | `{}` | Show every hidden app (Show All) |
 | `ClassicyWindowOpen` | `{ app: { id }, window: { id, size, minimumSize, position?, autoPosition?, menuBar?, windowType?, collapsable?, modal? } }` | Register (or reopen) a window. A new window opens at `position` as given, `[0, 0]` included. With no `position`, or with `autoPosition: true`, it is cascaded instead: `[30 + 10·n, 30 + 10·n]`, n being the app's window count. An existing window keeps its stored position. `ClassicyWindow` always passes a position (its `initialPosition`, default `[110, 110]`), so it never cascades |
 | `ClassicyWindowFocus` | `{ app: { id }, window: { id } }` | Focus a window |
-| `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; with `focus: true` the Finder and that window also come to the front (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
+| `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
 | `ClassicyAppFinderRevealDone` | `{ seq }` | Sent by the folder's Finder window once its browser has selected the revealed item: forgets `data.reveal` when its `seq` matches, so the reveal is never applied again (closing that folder's window, `ClassicyAppFinderCloseFolder`, forgets it too) |
 | `ClassicyAppFindFileShowFind` | `{}` | Launch Find File, or bring its Find window to the front (the Finder's File ▸ Find…, ⌥F) |
@@ -1571,7 +1571,10 @@ last):
   ends, as 8.1 drew SimpleText's window after its zoom; they open without a
   zoom of their own. Quitting draws none (`mac-os-8.1/quit/`).
 - **Not zoomed:** a folder whose window is already open (it comes to the
-  front; 7.5 drew none, `system-7.5/reopen-open-folder/`), a window opened by
+  front, expanded if collapsed: `ClassicyAppFinderOpenFolder`; 7.5 drew none,
+  `system-7.5/reopen-open-folder/`, and neither did 8.1, from a desktop icon
+  or an icon in a window, observed on Infinite Mac in the feature-review
+  integration), a window opened by
   anything but an icon (a restored session, a direct
   `ClassicyAppFinderOpenFolder` with no source), a package that has not opted
   in, and a user who prefers reduced motion (`prefers-reduced-motion:
@@ -1646,8 +1649,8 @@ step a tick. The Finder's own icon box was a few pixels larger than the icon
 the icon image's box. 8.1's desktop icons started their zoom from a box
 offset from where the icon was drawn (Infinite Mac lays the disks out for
 its screen size; `mac-os-8.1/open-from-desktop/`); Classicy starts from the
-icon. Whether 8.1 zoomed from an
-already-open folder's icon was captured only in 7.5 (none).
+icon. 8.1 drew no zoom from an already-open folder's icon, as 7.5 drew
+none (the window only came forward).
 
 **`ClassicyWindowFrame`** — presentational chrome only (no store coupling;
 usable pre-boot): `title?`, `children` *, `className?`, `width?`. It draws the

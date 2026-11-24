@@ -188,15 +188,29 @@ const openInFinder = (
 	});
 };
 
+/** Whether the Finder window for `path` is open (its record not closed). */
+const isFinderWindowOpen = (ds: ClassicyStore, path: string): boolean => {
+	const win = getAppWindow(
+		ds.System.Manager.Applications.apps["Finder.app"],
+		path,
+	);
+	return !!win && !win.closed;
+};
+
 /**
  * Put the Finder in front with `path`'s window focused: at once when the
- * window is open; otherwise the window mounts (or reopens as it mounts) in
- * the front app with none of its windows focused, so it takes the focus.
+ * window is open, expanded if it was collapsed (Mac OS 8.1 opens a collapsed
+ * window's folder expanded); otherwise the window mounts (or reopens as it
+ * mounts) in the front app with none of its windows focused, so it takes
+ * the focus.
  */
 const bringFinderWindowForward = (ds: ClassicyStore, path: string) => {
 	const appId = "Finder.app";
-	const win = getAppWindow(ds.System.Manager.Applications.apps[appId], path);
-	if (win && !win.closed) {
+	const app = ds.System.Manager.Applications.apps[appId];
+	if (isFinderWindowOpen(ds, path)) {
+		if (getAppWindow(app, path)?.collapsed) {
+			updateAppWindow(app, path, { collapsed: false });
+		}
 		focusWindow(ds, appId, path);
 	} else {
 		markAppFocused(ds, appId);
@@ -222,7 +236,12 @@ export const classicyFinderEventHandler = (
 					new Set([...(appData.openPaths ?? []), action.path]),
 				),
 			};
-			if (action.focus === true) bringFinderWindowForward(ds, action.path);
+			// Opening a folder whose window is open brings that window to the
+			// front, expanded, as Mac OS 8.1's Finder does from its icon
+			// (Infinite Mac; found during the feature-review integration);
+			// `focus` brings the Finder forward for a window not open yet too.
+			if (action.focus === true || isFinderWindowOpen(ds, action.path))
+				bringFinderWindowForward(ds, action.path);
 			break;
 		}
 		case "ClassicyAppFinderOpenFolders": {
@@ -588,14 +607,15 @@ registerApp({
 	handler: classicyFinderEventHandler,
 	actions: {
 		ClassicyAppFinderOpenFolder: {
-			description: "Open a Finder window at the given folder path.",
+			description:
+				"Open a Finder window at the given folder path, or bring it to the front, expanded, when it is open.",
 			params: z.object({
 				path: z.string().describe("Absolute path of the folder to open."),
 				focus: z
 					.boolean()
 					.optional()
 					.describe(
-						"Also bring the Finder and that window to the front, as an open from another application does.",
+						"Also bring the Finder to the front for a window not open yet, as an open from another application does (a window already open always comes to the front).",
 					),
 			}),
 		},

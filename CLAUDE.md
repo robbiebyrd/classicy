@@ -263,8 +263,9 @@ whose open starts an application zooms to the whole desktop
 (`withClassicyLaunchZoom`, `ClassicyLaunchZoom.ts`, comparing the open apps
 around the dispatch; none for a document opened in a running application),
 the started application's windows hidden until it ends. No zoom for a window
-already open, an open from anything but an icon, or `prefers-reduced-motion:
-reduce`. The zoom is opt-in per package: `zoomRects.enabled` is a package's
+already open (8.1 and 7.5 drew none: `ClassicyAppFinderOpenFolder` brings it
+to the front, expanded, as both Finders did), an open from anything but an
+icon, or `prefers-reduced-motion: reduce`. The zoom is opt-in per package: `zoomRects.enabled` is a package's
 own knob (not on the core floor; read with a fallback of 0), set to 1 by
 Platinum and System 7, which also draw the part; a package that does not set
 it has no zoom and no hidden window. Rectangles are plain DOM in a
