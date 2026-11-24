@@ -68,11 +68,13 @@ export function deFocusApps(ds: ClassicyStore) {
  * Marks `appId` the focused app: every other app and window unfocused, the
  * app focused, stamped and recorded as `focusedAppId`, and shown when it was
  * hidden (an app that takes focus is shown, HIG7 p.127). Every path that
- * gives an app the menu bar goes through here.
+ * gives an app the menu bar goes through here, so an app that is not open
+ * (not running: its windows are not drawn) never takes the focus, and the
+ * focus stays where it was.
  */
 export function markAppFocused(ds: ClassicyStore, appId: string) {
 	const app = ownApp(ds, appId);
-	if (!app) return;
+	if (!app?.open) return;
 	deFocusApps(ds);
 	app.focused = true;
 	app.lastFocusedAt = Date.now();
@@ -87,7 +89,11 @@ export function focusWindow(
 	menuBar?: ClassicyMenuItem[],
 ) {
 	const app = ownApp(ds, appId);
-	if (!app) return ds;
+	// An app that is not open is not running, so it has no window to bring
+	// forward: a focus request for one of its windows (a dialog asked for
+	// before the app was launched) changes nothing. Launched, the window
+	// mounts and takes the focus as any new window does.
+	if (!app?.open) return ds;
 	const win0 = getAppWindow(app, windowId);
 	// A floating extension window (no menus of its own: Apple Guide's) comes
 	// to the top and is active, but leaves the front application, its menus,

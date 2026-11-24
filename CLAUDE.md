@@ -203,6 +203,11 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   closed window reopening as it mounts in the front app while none of its
   windows is focused (a relaunch). A window re-registering after a reload
   never steals focus.
+- An app that is not open (`apps[id].open` false) never takes the focus:
+  `markAppFocused` and `focusWindow` refuse it and leave the focus where it
+  is (a `ClassicyWindowFocus` for a dialog of an app not yet launched changes
+  nothing; launched, the dialog mounts and takes the focus as a new window),
+  and `frontAppIdOf` passes over a saved focus on one.
 - A non-modal `ClassicyWindow` that unmounts while its record is open
   dispatches `ClassicyWindowClose` on the next tick, unless a window with the
   same app+id has mounted again by then (StrictMode's phantom remount, or a
