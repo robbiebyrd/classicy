@@ -11,7 +11,11 @@ import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabul
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { withClassicyAppIdentityAboutItem } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
-	classicyFrontAppMenusUnderModal,
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
+	classicyAppMenusUnderModal,
 	classicyHelpMenuUnderModal,
 	useClassicyModalMenuState,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
@@ -107,13 +111,18 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 		idPrefix: `bar${barId.replace(/[^a-zA-Z0-9_-]/g, "")}_`,
 	});
 	// While a modal is up the window's menus stay, dimmed, as the screen
-	// bar's do (ClassicyModalMenus.ts).
+	// bar's do (ClassicyModalMenus.ts). A window's bar then sits under the
+	// modal's scrim (a modal draws none), but one a host draws elsewhere
+	// never takes the keyboard from the modal either
+	// (ClassicyModalMenuFocus.internal.ts).
 	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(rootRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const items = useMemo(
 		() =>
 			modalMenus
 				? [
-						...classicyFrontAppMenusUnderModal(appMenu ?? [], modalMenus),
+						...classicyAppMenusUnderModal(appMenu ?? [], modalMenus),
 						classicyHelpMenuUnderModal(helpItem, modalMenus),
 					]
 				: [...(appMenu ?? []), helpItem],

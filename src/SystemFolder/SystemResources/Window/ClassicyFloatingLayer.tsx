@@ -3,11 +3,14 @@ import {
 	createContext,
 	type FC as FunctionalComponent,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { useClassicyPressKeepsModalFocus } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
 import { classicyModalWindowOf } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 
 /** The id of the desktop's floating layer. */
@@ -82,10 +85,25 @@ export const ClassicyFloatingLayer: FunctionalComponent = () => {
 		(s) =>
 			classicyModalWindowOf(s.System.Manager.Applications)?.fixed === false,
 	);
+	// A press in the layer leaves the keyboard focus in a modal that is up,
+	// as the guide never took the keyboard from a dialog on Mac OS.
+	const modalUp = useAppManager(
+		(s) => classicyModalWindowOf(s.System.Manager.Applications) !== undefined,
+	);
+	const layerRef = useRef<HTMLDivElement | null>(null);
+	const setElement = ctx?.setElement;
+	const setLayer = useCallback(
+		(element: HTMLDivElement | null) => {
+			layerRef.current = element;
+			setElement?.(element);
+		},
+		[setElement],
+	);
+	useClassicyPressKeepsModalFocus(layerRef, modalUp);
 	return (
 		<div
 			id={CLASSICY_FLOATING_LAYER_ID}
-			ref={ctx?.setElement}
+			ref={setLayer}
 			style={
 				overModal
 					? {

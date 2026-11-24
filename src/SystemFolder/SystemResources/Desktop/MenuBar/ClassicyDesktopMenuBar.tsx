@@ -37,9 +37,13 @@ import {
 	withClassicyAppIdentityMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
 	classicyAppleMenuUnderModal,
+	classicyAppMenusUnderModal,
 	classicyAppSwitcherMenuUnderModal,
-	classicyFrontAppMenusUnderModal,
 	classicyHelpMenuUnderModal,
 	useClassicyModalMenuState,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
@@ -449,8 +453,13 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		});
 
 	// While a modal is up every title stays, the front app's menus dimmed
-	// (ClassicyModalMenus.ts); the dispatcher below skips dimmed items.
+	// (ClassicyModalMenus.ts); the dispatcher below skips dimmed items. The
+	// bar never takes the keyboard from the modal, and a menu that is down
+	// holds the keys the modal would take, as Mac OS 8.1's do
+	// (ClassicyModalMenuFocus.internal.ts).
 	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(navRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const defaultMenuItems: ClassicyMenuItem[] = useMemo(() => {
 		const appMenus = (appMenuWithoutHelp ?? []).map(
 			(item): ClassicyMenuItem => ({ ...item, part: "app" }),
@@ -462,7 +471,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		return modalMenus
 			? [
 					classicyAppleMenuUnderModal(appleMenuItem, modalMenus),
-					...classicyFrontAppMenusUnderModal(appMenus, modalMenus),
+					...classicyAppMenusUnderModal(appMenus, modalMenus),
 					classicyHelpMenuUnderModal(helpMenuItem, modalMenus),
 					classicyAppSwitcherMenuUnderModal(
 						appSwitcherMenuMenuItem,

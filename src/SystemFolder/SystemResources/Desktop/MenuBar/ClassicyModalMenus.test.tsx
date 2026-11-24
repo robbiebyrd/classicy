@@ -12,7 +12,7 @@ import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { useClassicyEditMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import {
-	classicyFrontAppMenusUnderModal,
+	classicyAppMenusUnderModal,
 	dimClassicyMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { KEYBOARD_SHORTCUTS_TOPIC_ID } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
@@ -312,7 +312,7 @@ describe("ClassicyModalMenus helpers", () => {
 	});
 
 	it("keeps Edit's clipboard commands as the app set them only with a text field", () => {
-		const [, edit] = classicyFrontAppMenusUnderModal(menus, {
+		const [, edit] = classicyAppMenusUnderModal(menus, {
 			fixed: true,
 			editsText: true,
 		});
@@ -322,7 +322,7 @@ describe("ClassicyModalMenus helpers", () => {
 			true,
 			true,
 		]);
-		const [, editNoText] = classicyFrontAppMenusUnderModal(menus, {
+		const [, editNoText] = classicyAppMenusUnderModal(menus, {
 			fixed: false,
 			editsText: false,
 		});

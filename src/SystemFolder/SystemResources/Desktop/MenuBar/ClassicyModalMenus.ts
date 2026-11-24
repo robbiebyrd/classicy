@@ -140,11 +140,14 @@ const isEditMenu = (item: ClassicyMenuItem): boolean =>
 	(item.menuChildren ?? []).some(isClipboardItem);
 
 /**
- * The application's own menus under a modal: dimmed, but for the Edit menu
+ * An application's own menus under a modal: dimmed, but for the Edit menu
  * with its Cut, Copy and Paste (each as the app set it) when the modal holds
- * an editable text field.
+ * an editable text field. The screen bar passes the front application's;
+ * under window placement each window's own bar (`ClassicyWindowMenuBar`)
+ * passes its window's, whichever application owns it, so every window's
+ * bar dims while a modal is up.
  */
-export function classicyFrontAppMenusUnderModal(
+export function classicyAppMenusUnderModal(
 	items: ClassicyMenuItem[],
 	modal: ClassicyModalMenuState,
 ): ClassicyMenuItem[] {
