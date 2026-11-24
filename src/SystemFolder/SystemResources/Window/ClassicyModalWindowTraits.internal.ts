@@ -82,6 +82,26 @@ const TEXT_INPUT_TYPES = new Set([
 ]);
 
 /**
+ * Whether `el` is an editable text field: an enabled, writable text input or
+ * text area, or a content-editable element (or one inside it).
+ */
+export function classicyIsEditableTextField(el: Element | null): boolean {
+	if (el instanceof HTMLInputElement)
+		return TEXT_INPUT_TYPES.has(el.type) && !el.disabled && !el.readOnly;
+	if (el instanceof HTMLTextAreaElement) return !el.disabled && !el.readOnly;
+	if (!(el instanceof HTMLElement)) return false;
+	if (el.isContentEditable) return true;
+	// The nearest `contenteditable` around it decides (where a DOM, jsdom's,
+	// has no `isContentEditable`).
+	return isEditableValue(
+		el.closest("[contenteditable]")?.getAttribute("contenteditable"),
+	);
+}
+
+const isEditableValue = (value: string | null | undefined): boolean =>
+	value === "" || value === "true" || value === "plaintext-only";
+
+/**
  * Whether `root` holds an editable text field: an enabled, writable text
  * input or text area, or a content-editable element.
  */
@@ -89,19 +109,10 @@ export function classicyHoldsEditableText(root: ParentNode): boolean {
 	for (const el of root.querySelectorAll(
 		"input, textarea, [contenteditable]",
 	)) {
-		if (el instanceof HTMLInputElement) {
-			if (TEXT_INPUT_TYPES.has(el.type) && !el.disabled && !el.readOnly)
-				return true;
-		} else if (el instanceof HTMLTextAreaElement) {
-			if (!el.disabled && !el.readOnly) return true;
-		} else {
-			const editable = el.getAttribute("contenteditable");
-			if (
-				editable === "" ||
-				editable === "true" ||
-				editable === "plaintext-only"
-			)
-				return true;
+		if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+			if (classicyIsEditableTextField(el)) return true;
+		} else if (isEditableValue(el.getAttribute("contenteditable"))) {
+			return true;
 		}
 	}
 	return false;

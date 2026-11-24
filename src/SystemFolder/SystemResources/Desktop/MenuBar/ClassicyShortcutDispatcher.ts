@@ -4,6 +4,7 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
+import { isClassicyTextEditingKeyEvent } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTextEditingKey.internal";
 import {
 	canonicalChordsFromEvent,
 	findMenuItemByShortcut,
@@ -58,13 +59,19 @@ export const useClassicyShortcutDispatcher = (
 			// A claimed chord is consumed even when its item is dimmed (a modal
 			// is up, or the app dims it): Mac OS does nothing for a dimmed
 			// item's equivalent (8.1's ⌘N under an alert), so the browser's own
-			// binding for the keys must not run either. Claims never hold a
-			// `nativeShortcut` item's chord, and Option chords typed in a field
-			// returned above.
+			// binding for the keys must not run either, but for text editing:
+			// a dimmed item's chord typed in a text field that acts on it
+			// (Ctrl+Backspace deleting a word) is the field's. Claims never
+			// hold a `nativeShortcut` item's chord, and Option chords typed in
+			// a field returned above.
 			if (claimsChord(appClaims) || claimsChord(keyboard.system)) {
-				event.preventDefault();
 				const match = findMenuItemByShortcut(combinedMenu, event);
-				if (match) runMenuItemAction(match, dispatch);
+				if (match) {
+					event.preventDefault();
+					runMenuItemAction(match, dispatch);
+				} else if (!isClassicyTextEditingKeyEvent(event)) {
+					event.preventDefault();
+				}
 				return;
 			}
 
