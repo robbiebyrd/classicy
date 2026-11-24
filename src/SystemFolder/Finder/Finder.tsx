@@ -12,10 +12,7 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import {
-	getAppWindow,
-	listAppWindows,
-} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	classicyClockOffsetHours,
 	toLocalDate,
@@ -452,23 +449,31 @@ export const Finder = () => {
 			desktopSelectionKey ? desktopSelectionKey.split("\n") : [],
 		);
 	}, [desktopSelectionKey]);
-	// The desktop is the active place while the Finder is in front with none
-	// of its windows focused. Every click on the desktop or one of its icons
-	// makes it so through `markAppFocused`, which stamps the Finder's
-	// `lastFocusedAt`, so this changes at each such click, on the icon already
-	// selected too (-1 while a window or another app is active): the
-	// desktop's selection, if any, is the Finder selection again. After the
-	// publish above, so a click that empties it touches nothing.
-	const desktopActiveAt = useAppManager((s) => {
-		const { focusedAppId, apps } = s.System.Manager.Applications;
-		if (focusedAppId !== appId) return -1;
-		const finder = apps[appId];
-		if (listAppWindows(finder).some((w) => w.focused && !w.closed)) return -1;
-		return finder?.lastFocusedAt ?? 0;
-	});
+	// A click on the desktop itself or on one of its icons (the icon already
+	// selected too, and the contextual click) is an act on the desktop: its
+	// selection, if any, is the Finder selection again. Read from the click,
+	// not inferred from the store, where "the Finder in front with no window
+	// focused" is also a passing state (Find File opening a folder whose
+	// window has not mounted yet). In the capture phase, before the icon's
+	// own handlers: a click that changes the selection publishes it after.
 	useEffect(() => {
-		if (desktopActiveAt >= 0) touchClassicyFinderDesktopSelection();
-	}, [desktopActiveAt]);
+		if (typeof document === "undefined") return;
+		const onDesktopClick = (e: Event) => {
+			const target = e.target instanceof Element ? e.target : null;
+			if (!target) return;
+			const onDesktop =
+				target.id === "classicyDesktop" ||
+				(target.closest(".classicyDesktopIcon") !== null &&
+					target.closest(".classicyWindow") === null);
+			if (onDesktop) touchClassicyFinderDesktopSelection();
+		};
+		document.addEventListener("click", onDesktopClick, true);
+		document.addEventListener("contextmenu", onDesktopClick, true);
+		return () => {
+			document.removeEventListener("click", onDesktopClick, true);
+			document.removeEventListener("contextmenu", onDesktopClick, true);
+		};
+	}, []);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,

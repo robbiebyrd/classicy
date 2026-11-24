@@ -216,6 +216,37 @@ describe("the Finder selection follows the place acted in last", {
 		expect(getClassicyFinderSelection()).toEqual([HD]);
 	});
 
+	// Re-review 1, N1: the Finder in front with no window focused is also a
+	// passing state (Find File's Open Item of a folder whose window is not
+	// open yet, before it mounts); only a click on the desktop is an act
+	// there. 8.1 kept its selection when a folder's window opened (g2).
+	it("stays with a window's selection when Find File opens a folder not open yet", async () => {
+		renderDesktop();
+		fireEvent.click(desktopIcon(HD) as HTMLElement);
+		await openFolder(DOCUMENTS, "icons", PROJECTS);
+		fireEvent.click(icon(PROJECTS) as HTMLElement);
+		expect(getClassicyFinderSelection()).toEqual([PROJECTS]);
+		await showFind();
+		// Open Item on a folder whose window is not open (Find File's ⌥O).
+		act(() => {
+			dispatch({
+				type: "ClassicyAppFinderOpenFolder",
+				path: OTHER,
+				focus: true,
+			});
+		});
+		await waitFor(() =>
+			expect(finderWindow("Other")?.classList.contains("active")).toBe(true),
+		);
+		expect(getClassicyFinderSelection()).toEqual([PROJECTS]);
+		act(() => {
+			dispatch({ type: "ClassicyAppFindFileShowFind" });
+		});
+		await waitFor(() => expect(findWindow()).toBeTruthy());
+		await chooseFinderSelection();
+		expect(await find("plan")).toEqual([`${PROJECTS}:Plan.txt`]);
+	});
+
 	it("passes back to the desktop's disk when the window holding it closes", async () => {
 		renderDesktop();
 		fireEvent.click(desktopIcon(HD) as HTMLElement);

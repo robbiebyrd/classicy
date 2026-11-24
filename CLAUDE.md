@@ -820,8 +820,8 @@ Finder window or the desktop, that still selects something: each window
 publishes its browser's `onSelectionChange` (an item that left the folder
 dropped, in either view) and the Finder the desktop's icons' paths to
 `ClassicyFinderSelection.internal.ts`, session only, never stored; a click
-on the item already selected (`onSelectionTouch`), a window focused or the
-desktop made active (each click on it) makes that place's selection the
+on the item already selected (`onSelectionTouch`), a window focused or a
+click on the desktop or one of its icons makes that place's selection the
 Finder's again (`touch`). Rows needing no read are checked first; a size (`fs.size`
 takes a `signal`) or contents (Option's contents criterion, `_data` only,
 never a `_url` fetch; its first 5 MiB, `CLASSICY_FIND_CONTENTS_LIMIT`,

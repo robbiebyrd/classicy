@@ -7794,11 +7794,13 @@ captures cited below are in `packages/appearance/platinum/resources/screenshots/
   searched; Classicy, which keeps a selection in each window and one on
   the desktop, takes the place whose selection changed last or that was
   acted in again since: a click on the item already selected
-  (`ClassicyFileBrowser`'s `onSelectionTouch`, the desktop's icon), a
-  window becoming the focused one, or the desktop becoming the active
-  place (the Finder in front with no window of its own focused; each
-  click on the desktop or one of its icons counts, through the Finder's
-  `lastFocusedAt`) touch it (`touchClassicyFinderWindowSelection`,
+  (`ClassicyFileBrowser`'s `onSelectionTouch`), a window becoming the
+  focused one, or a click on the desktop itself or one of its icons (the
+  icon already selected and the contextual click included; read from the
+  click in the capture phase, never inferred from "the Finder in front
+  with no window focused", which is also the passing state while a window
+  Find File opens has not mounted) touch it
+  (`touchClassicyFinderWindowSelection`,
   `touchClassicyFinderDesktopSelection`), a place selecting nothing being
   passed over. A click on the bare desktop empties the desktop's
   selection only: a window's still-highlighted selection stays the Finder
