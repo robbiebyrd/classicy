@@ -1035,6 +1035,10 @@
 					"selector": ".classicyDesktopMenuAppHidden > p > img",
 					"origin": "window"
 				},
+				{
+					"selector": ".classicyDesktopMenu .classicyMenuItem.disabled > p > img",
+					"origin": "window"
+				},
 				{ "selector": ".classicyPopUpMenuGroupHeader", "origin": "window" },
 				{
 					"selector": ".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",

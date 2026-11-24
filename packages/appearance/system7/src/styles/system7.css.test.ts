@@ -3259,6 +3259,10 @@ describe("system7.scss (compiled)", () => {
 			".classicyDesktopMenuAppHidden > p > img",
 			"dim",
 		],
+		// A dimmed menu-bar item's image (the Apple and Application titles
+		// under an alert, ClassicyModalMenus.ts).
+		".classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage)":
+			[".classicyDesktopMenu .classicyMenuItem.disabled > p > img", "dim"],
 		".classicyPopUpMenuGroupHeader": [".classicyPopUpMenuGroupHeader", "dim"],
 		":where(.classicyPopUpMenuButton).disabled": ["PopUpMenu", "own"],
 		":where(.classicyPopUpMenuButton).disabled .classicyPopUpMenuValue": [

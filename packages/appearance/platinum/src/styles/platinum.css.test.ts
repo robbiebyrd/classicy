@@ -249,6 +249,15 @@ describe("platinum.scss (compiled)", () => {
 		expect(css).not.toMatch(/\.classicyDesktopMenuAppHidden > p > img \{/);
 	});
 
+	// Found during the feature-review integration: under an alert 8.1 dims
+	// the Apple and Application titles' images with the same rule
+	// (ClassicyModalMenus.ts); the opacity is their fallback too.
+	it("dims a dimmed menu-bar item's image by opacity only when the core drew no dimmed image", () => {
+		expect(css).toMatch(
+			/\.classicyDesktopMenu \.classicyMenuItem\.disabled > p > img:not\(\.classicyIconDimmedImage\) \{\s*opacity: 0\.46;\s*\}/,
+		);
+	});
+
 	it("contains no platinumCamelCase mixin name", () =>
 		expect(css).not.toMatch(/platinum[A-Z]/));
 
