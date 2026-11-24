@@ -1369,7 +1369,7 @@ manager. Must be a descendant of `ClassicyApp`.
 | `movable` | `boolean` | `true` (modal only) |
 | `defaultWindow` | `boolean` | `false` |
 | `initialSize` / `minimumSize` | `[w, h]`, each `number \| "\${number}%"` | `[350, 0]` / `[300, 0]` (0 = auto) |
-| `initialPosition` | `[x, y]` — x: `number \| "left" \| "center" \| "right"`, y: `number \| "top" \| "center" \| "bottom"` | `[110, 110]` |
+| `initialPosition` | `[x, y]` — x: `number \| "left" \| "center" \| "right"`, y: `number \| "top" \| "center" \| "bottom" \| "alert"` (`"alert"`: the alert position, the menu bar's height, then a fifth of the height left under it beside the window, rounded down, `CLASSICY_ALERT_POSITION_DIVISOR`; HIGOS7 p. 150, Mac OS 8.1 measured. A fixed modal, `type="error"` or `movable={false}`, takes it for a `"center"` y) | `[110, 110]` |
 | `windowType` | `"document" \| "utility"` | `"document"` |
 | `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` |
 | `headerVariant` | `"standard" \| "list"` | `"standard"` |
@@ -1804,25 +1804,52 @@ desktop) every title stays in the bar.
   `menuBar`). A dimmed item's keyboard equivalent runs nothing, and the
   dispatcher consumes every claimed chord (`preventDefault`), dimmed or not,
   so the browser's own binding for the keys never runs (8.1's ⌘N did
-  nothing under an alert). When the modal goes, the bar is as it was.
+  nothing under an alert), except a dimmed item's chord that is text
+  editing (`isClassicyTextEditingKeyEvent`, `Keyboard/ClassicyTextEditingKey.internal.ts`:
+  in an editable text field, Backspace, Delete, an arrow, Home, End or a
+  page key with any modifier, Select All, Undo, Redo, Cut, Copy or Paste's
+  letter with Control or Command, or on a Mac a Control letter of the text
+  system's bindings, Apple's "Mac keyboard shortcuts"), which the field
+  keeps: Ctrl+Backspace still deletes a word while the Finder's Move To
+  Trash (⌃⌫) is dimmed. When the modal goes, the bar is as it was.
+- **Keyboard** (`ClassicyModalMenuFocus.internal.ts`). The keyboard stays
+  the modal's, as Mac OS 8.1's menus never take it from a dialog (observed:
+  the Finder's Page Setup alert, a dimmed File pulled down and let go,
+  Return answers the alert; with the menu down, Return and Escape do
+  nothing and the menu stays down). While a modal is up a mouse-down on
+  either bar (`useClassicyPressKeepsModalFocus`, on the screen bar's `nav`,
+  a window bar's root and the floating layer, a native listener so a
+  menu-bar extension's portal is covered) has its default prevented, so
+  the browser's focus never leaves the modal while the press still opens a
+  menu, chooses an item, pages or drags a guide (its click and handlers
+  run); while a bar's menu is down over a modal
+  (`useClassicyMenuHoldsKeysOverModal`, the bar's `menuBarActive`) a key
+  without Control, Option or Command does nothing (`window`, capture
+  phase). Keyboard users reach the bar's enabled items by their keyboard
+  equivalents, as on Mac OS. With no modal up a title takes the focus as
+  before.
 - **Stacking.** While a modal is up the screen bar carries
   `classicyDesktopMenuBarOverModal` (its menu wrapper, the bar's stacking
   box, at z-index 99999 instead of the menus' 5000), over every modal band,
-  so its titles pull down over an alert as on Mac OS; the alert band
-  (`classicyWindowRed`) is 99998 and its scrim 99997, and the system
-  alerts' empty `classicyDesktopDialogOverlay` takes no pointer. While a
-  **movable** modal is up Apple Guide's floating layer rises to 380
-  (`CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX`), over the dialog's scrim
-  (360) and band (370), as 8.1 draws Apple Guide's windows over a movable
-  dialog and lets the user drag them there, so Help ▸ Keyboard Shortcuts…
-  under a movable dialog opens a topic that can be read and used. Under a
-  fixed modal it stays below (Help's guide items are dimmed there): 8.1
-  floats a guide over an alert too (observed), but a topic here opens large
-  in the middle of the screen, where it would hide the alert. Balloons and
-  the startup screen (100000) and the screen saver (100001) stay above.
+  so its titles pull down over an alert as on Mac OS; Apple Guide's
+  floating layer rises to 99998 (`CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX`)
+  under any modal, movable or fixed, as 8.1 draws a guide's windows over a
+  movable dialog and over an alert and lets the user drag them there; the
+  alert band (`classicyWindowRed`) is 99997 and its scrim 99996, and the
+  system alerts' empty `classicyDesktopDialogOverlay` takes no pointer. A
+  topic opens as 8.1 opens one, small in the lower-left corner, and an
+  alert near the top (the alert position), so a guide floating over an
+  alert does not hide it at 640×480 or larger. Help's guide items stay
+  dimmed under a fixed modal (8.1 dims About Help under its alert), so
+  there only a topic already open rises; under a movable one Help ▸
+  Keyboard Shortcuts… opens a topic over the dialog. Balloons and the
+  startup screen (100000) and the screen saver (100001) stay above.
 - **Window placement.** A window's own bar (`ClassicyWindowMenuBar`) dims
-  the same way, but it sits in its window, under the modal's scrim, so its
-  titles cannot be pressed while a modal is up, as no window behind a modal
+  the same way, whichever application owns the window
+  (`classicyAppMenusUnderModal`), but it sits in its window (a modal draws
+  none), under the modal's scrim, so its titles cannot be pressed while a
+  modal is up (one a host draws elsewhere keeps the keyboard the modal's,
+  as the screen bar does), as no window behind a modal
   takes a click on Mac OS ("If the user clicks any other window …, the
   system beeps", HIGOS7 p. 188). Mac OS 8.1 and System 7.5 draw one bar at
   the top of the screen, which both shipped packages use
@@ -1834,9 +1861,10 @@ windowId, fixed }`) or `undefined`; `useClassicyModalMenuState()` →
 `ClassicyModalMenuState` (`{ fixed, editsText }`) or `undefined`;
 `dimClassicyMenuItems(items)` (every item at every depth `disabled`, an
 image or icon `imageDimmed`, dividers kept); and the four menus under a
-modal, each `(menu, state)`: `classicyFrontAppMenusUnderModal` (the front
-app's own menus: all dimmed but Edit's clipboard commands with a text
-field), `classicyAppleMenuUnderModal` (all dimmed when fixed, else only its
+modal, each `(menu, state)`: `classicyAppMenusUnderModal` (an
+application's own menus: all dimmed but Edit's clipboard commands with a
+text field; the screen bar passes the front app's, and under window
+placement each window's own bar its window's, whichever app owns it), `classicyAppleMenuUnderModal` (all dimmed when fixed, else only its
 About), `classicyAppSwitcherMenuUnderModal` (the Application menu: dimmed
 when fixed) and `classicyHelpMenuUnderModal` (its items but the balloon
 toggle dimmed when fixed). A host drawing a bar of its own composes them as
@@ -1973,7 +2001,7 @@ command: "⌘" }`), keyed by `ClassicyModifierName` and ordered by
 
 | Component | Key props (\* = required) | Notes |
 |---|---|---|
-| `ClassicyAlert` | `label` *, `alertType? ("note"\|"caution"\|"stop")`, `title?`, `message?`, `buttons?` (max 4, `{id, label, role?, onClick?, disabled?}`), `defaultButtonId?`, `movable?`, `dialogBox?`, `playSound? (true)`, `onClose?`, `id?`, `appId? ("ClassicyAlert")` | modal alert window; plays the alert sound when it opens, unless `playSound` is `false` (a notification's alert, §4.11). A `movable` alert is a movable alert box: Platinum draws red highlights on its title bar for every `alertType` (HIGOS8 p.61, Figure 3-4); the look is the package's, so System 7 (whose HIG has no movable alert box) draws a movable modal dialog's title bar. `dialogBox` (with `movable`) draws it in a movable modal dialog box's frame instead, the plain title bar (HIGOS8 p.59), for an alert the Mac put in a dialog box (Mac OS 8.1's SimpleText "Save changes…"). A `role: "help"` button renders as `ClassicyHelpButton`, far left. `defaultButtonId` picks the default (Return) button, overriding `role: "default"`; for a caution about losing data, make it the Cancel button's id. `defaultButtonId={null}`: no default at all, for a choice whose answers may each lose data (HIG7 p.206): no ring, Return and Enter do nothing, and the alert itself (`tabIndex={-1}`, no outline) takes the focus on open, never a button, so a keystroke meant for a field answers nothing; Tab and Shift-Tab still cycle its buttons. The `alertdialog` is named by its `label` (`aria-labelledby`) and described by its `message` (`aria-describedby`, absent without one), so a screen reader reads the whole question. `id` is the window id, needed when two alerts can be open at once |
+| `ClassicyAlert` | `label` *, `alertType? ("note"\|"caution"\|"stop")`, `title?`, `message?`, `buttons?` (max 4, `{id, label, role?, onClick?, disabled?}`), `defaultButtonId?`, `movable?`, `dialogBox?`, `playSound? (true)`, `onClose?`, `id?`, `appId? ("ClassicyAlert")` | modal alert window, opened at the alert position, movable or not (centered across, a fifth of the free height under the menu bar above it: HIGOS7 p. 150; Mac OS 8.1's Stickies alert at y 86 on 640×480 and 143 on 1024×768), as the system alerts, the Notification Manager's and every fixed modal are; plays the alert sound when it opens, unless `playSound` is `false` (a notification's alert, §4.11). A `movable` alert is a movable alert box: Platinum draws red highlights on its title bar for every `alertType` (HIGOS8 p.61, Figure 3-4); the look is the package's, so System 7 (whose HIG has no movable alert box) draws a movable modal dialog's title bar. `dialogBox` (with `movable`) draws it in a movable modal dialog box's frame instead, the plain title bar (HIGOS8 p.59), for an alert the Mac put in a dialog box (Mac OS 8.1's SimpleText "Save changes…"). A `role: "help"` button renders as `ClassicyHelpButton`, far left. `defaultButtonId` picks the default (Return) button, overriding `role: "default"`; for a caution about losing data, make it the Cancel button's id. `defaultButtonId={null}`: no default at all, for a choice whose answers may each lose data (HIG7 p.206): no ring, Return and Enter do nothing, and the alert itself (`tabIndex={-1}`, no outline) takes the focus on open, never a button, so a keystroke meant for a field answers nothing; Tab and Shift-Tab still cycle its buttons. The `alertdialog` is named by its `label` (`aria-labelledby`) and described by its `message` (`aria-describedby`, absent without one), so a screen reader reads the whole question. `id` is the window id, needed when two alerts can be open at once |
 | `ClassicyInputDialog` | `onConfirm(value)` *, `onCancel?`, `id? ("inputDialog")`, `appId?`, `title?`, `prompt?` (text or rich content: a `ClassicyControlLabel` naming the field), `initialValue?`, `placeholder?`, `inputType? ("text")`, `confirmLabel? ("OK")`, `cancelLabel? ("Cancel")`, `validate?(value) → boolean`, `icon?` | movable-modal one-field prompt (HIGOS8 p.59), the "New Folder"/"Rename" shape; use it instead of `window.prompt()`. Field focused with its text selected; Return confirms, Escape/⌘-period cancels; the default button dims while `validate` fails (default: non-empty after trimming). Mount to show, unmount from the callbacks to dismiss; must sit inside a `ClassicyApp` |
 | `ClassicyKeyboardEquivalentField` | `id` *, `onChange(shortcut)` *, `value?`, `label? ("Current keyboard equivalent")`, `buttonLabel?`, `appId?`, `inUse?` (`{shortcut, name}[]`), `requireCommandKey? (true)`, `validate?(shortcut) → string\|null`, `prompt?`, `description?`, `onHelp?`, `disabled?` | user-definable keyboard equivalent (HIGOS8 pp.120–122): group box showing the equivalent spelled out (`⌃ + ⌘ + S`) and a button opening `ClassicyKeyboardEquivalentDialog`, which captures the next combination. A combination without ⌘ (or a function key), or one in `inUse`, is refused with an alert naming the owner. Pass your app's `appId`. Emits the menu-item form (`"⌃⌘S"`) |
 | `ClassicyKeyboardEquivalentDialog` | `onConfirm(shortcut)` *, `onCancel?`, `initialValue?`, plus the field's rule/text props | the capture dialog on its own |
@@ -6110,7 +6138,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (117 keys)
+**Package knob families.** Platinum adds 27 families of its own (121 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6140,7 +6168,7 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 114 of the 117 are
+  overriding the knob's value, never the base CSS. 118 of the 121 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
   table, so the floor and the column cannot drift), the 22 only Platinum's
   partials read among them (`_ControlStrip.scss`'s bevel, the
@@ -6309,6 +6337,10 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `finder.aboutIconSize` | `--finder-about-icon-size` | 56 | — | yes | FinderAboutThisComputer.scss |
 | `finder.aboutLabelWidth` | `--finder-about-label-width` | 80 | — | yes | FinderAboutThisComputer.scss |
 | `finder.aboutValueWidth` | `--finder-about-value-width` | 60 | — | yes | FinderAboutThisComputer.scss |
+| `appleGuide.windowWidth` | `--apple-guide-window-width` | 349 | — | yes | AppleGuideWindow.tsx |
+| `appleGuide.windowHeight` | `--apple-guide-window-height` | 164 | — | yes | AppleGuideWindow.tsx |
+| `appleGuide.windowLeft` | `--apple-guide-window-left` | 6 | — | yes | AppleGuideWindow.tsx |
+| `appleGuide.windowBottom` | `--apple-guide-window-bottom` | 21 | — | yes | AppleGuideWindow.tsx |
 | `appleGuide.headerHeight` | `--apple-guide-header-height` | 42 | — | yes | AppleGuide.scss |
 | `appleGuide.headerPaddingX` | `--apple-guide-header-padding-x` | 12 | — | yes | AppleGuide.scss |
 | `appleGuide.headerFontSize` | `--apple-guide-header-font-size` | 13 | — | yes | AppleGuide.scss |
@@ -7355,7 +7387,7 @@ registerClassicySoundPack({            // module scope, like the other registrie
 | API | Purpose |
 |---|---|
 | `registerHyperCardPart` / `registerHyperCardCommand` / `registerHyperCardEffectHandler` / `registerHyperCardStack` / `registerHyperCardSaveProvider` (+ `registerHyperCardPartEditorMeta`, `registerHyperCardCommandEditorMeta`) | Extend HyperCard with custom parts, script commands, effects, preloaded stacks, and save backends |
-| `registerAppleGuideTopic(topic: HelpTopic)` | Add help topics to Apple Guide; open one programmatically by dispatching the exported `APPLE_GUIDE_SHOW_TOPIC_EVENT` action type; `getAppleGuideTopic(id)` reads back |
+| `registerAppleGuideTopic(topic: HelpTopic)` | Add help topics to Apple Guide; open one programmatically by dispatching the exported `APPLE_GUIDE_SHOW_TOPIC_EVENT` action type; `getAppleGuideTopic(id)` reads back. A topic's window opens as Mac OS 8.1 opens a guide (Infinite Mac, 640×480 and 1024×768): `appleGuide.windowWidth` × `windowHeight` (349 × 164 with its frame) at `windowLeft` (6) from the desktop's left, its bottom `windowBottom` (21) above the desktop's bottom, which at the Control Strip's own place puts it a few pixels under the strip's top as 8.1 draws it (8.1 does not follow a moved strip); its body scrolls. It reopens where the user left it, as 8.1's does; a record saved at the old 700 × 322 is forgotten on load (`migrateClassicyState`) |
 | `registerClassicyScreenSaver(def)` | Add screensavers to the idle-activated Screen Saver extension, offered under the Appearance Packages `def.packages` names (see "Screen savers" below) |
 | `registerClassicyLogSink(sink)` | Receive Classicy's logs, errors, and crash reports in the host app (see "Logging & diagnostics" below) |
 | `ClassicyMenuBarExtension` | Add menu bar items (see §4.5) |
@@ -7374,7 +7406,7 @@ registerClassicySoundPack({            // module scope, like the other registrie
 
 A **windowless front app keeps its menu bar** (Mac OS): `ClassicyApp`'s optional `windowlessMenu` prop is published to `Desktop.appMenu` while the app is the front application with no open document window (a dialog, alert or palette does not count, so the menus stay the bar's under them, dimmed under a modal; SimpleText: File, Edit and Help; it opens an Untitled window on launch only).
 
-**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it; 380 while a movable modal is up)**, Control Strip 355, modal scrim 360, modal band 370, menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000 (the menu bar's 99999 while a modal is up), drag ghost 99000, error scrim 99997, red band 99998, desktop dialogs' overlay 99999 (it takes no pointer: its alerts portal out of it), balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999 (§4.5, "The bar under a modal").
+**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it; 99998 while a modal is up)**, Control Strip 355, modal scrim 360, modal band 370, menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000 (the menu bar's 99999 while a modal is up), drag ghost 99000, error scrim 99996, red band 99997, the floating layer over a modal 99998, desktop dialogs' overlay 99999 (it takes no pointer: its alerts portal out of it), balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999 (§4.5, "The bar under a modal").
 
 **The standard Help menu** is built by one hook, `useClassicyStandardHelpMenu` (`ClassicyStandardHelpMenu.ts`), for the screen bar and each window's own bar (`ClassicyWindowMenuBar`, window placement). In three groups divided as HIGOS8 Figure 4-2 and HIGOS7 Figure 4-88 divide them: the About item; Show/Hide Balloons (⌥H, `BALLOON_HELP_SHORTCUT`); Keyboard Shortcuts, then the app's `useClassicyHelpMenu` items and the items of any top-level "Help" menu the app publishes in `appMenu` (Finder did; the bar draws one Help menu, and a divider left at an end is trimmed). The About item's wording is the active package's `helpMenu.aboutTitle` (Platinum "About Help", HIGOS8 Figure 4-2; System 7 "About Balloon Help…", HIGOS7 Figure 4-88; absent, "About Balloon Help…"). An extension's `ClassicyGlobalShortcut` takes an optional `title`, which the topic shows.
 
