@@ -3320,7 +3320,10 @@ A live tree is seeded from a deep copy of its default tree, so neither
 `DefaultFSContent` nor a host's `defaultFileSystem` is ever changed by edits.
 
 Browse UI: `ClassicyFileBrowser` (`fs` *, `path` *, `appId` *,
-`display? ("icons"|"list")`, `dirOnClickFunc?(path, origin?)`,
+`display? ("icons"|"list")` — switching it keeps the selection, the view
+shown next selecting the same items, as Mac OS 8.1's View ▸ as List and as
+Icons did, `onSelectionChange?(paths)` — the selected items' paths whenever
+they change, in either view, `dirOnClickFunc?(path, origin?)`,
 `fileOnClickFunc?(path, origin?)` — the opened item's zoom origin, when it
 has a box, for a window it opens (§4.1, "Zoom rectangles"),
 `onMoveItems?(paths, destination, outlineTopLeft)`,

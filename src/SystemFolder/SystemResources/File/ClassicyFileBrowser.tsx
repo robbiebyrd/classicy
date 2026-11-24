@@ -113,7 +113,12 @@ type ClassicyFileBrowserProps = {
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
 	/** Controlled selection by row path. Omit for uncontrolled. List view only. */
 	selectedPaths?: string[];
-	/** Called with the selected row paths whenever the selection changes. List view only. */
+	/**
+	 * Called with the selected items' paths (rows or icons) whenever the
+	 * selection changes, in either view. Switching `display` keeps the
+	 * selection (Mac OS 8.1's View menu kept it): the view shown next selects
+	 * the same items.
+	 */
 	onSelectionChange?: (paths: string[]) => void;
 	/**
 	 * Receives the element keyboard navigation acts on — the list view's
@@ -228,30 +233,35 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const rootRef = useRef<HTMLDivElement>(null);
 	const { showContextMenu } = useClassicyContextualMenu();
 
-	// The list view reports its selection; the icon view's lives in each icon
-	// (highlighted ones carry the selected state class), so it is read from the DOM.
-	const listSelectionRef = useRef<string[]>(selectedPaths ?? []);
-	const trackListSelection = useCallback(
-		(paths: string[]) => {
-			listSelectionRef.current = paths;
-			onSelectionChange?.(paths);
-		},
-		[onSelectionChange],
+	// Both views report their selection here, so the browser always knows
+	// it, whichever view is shown.
+	const selectionRef = useRef<string[]>(selectedPaths ?? []);
+	const onSelectionChangeRef = useRef(onSelectionChange);
+	onSelectionChangeRef.current = onSelectionChange;
+	const trackSelection = useCallback((paths: string[]) => {
+		selectionRef.current = paths;
+		onSelectionChangeRef.current?.(paths);
+	}, []);
+	const currentSelection = useCallback(
+		(): string[] => selectionRef.current,
+		[],
 	);
-	const currentSelection = useCallback((): string[] => {
-		if (display === "list") return listSelectionRef.current;
-		return Array.from(
-			rootRef.current?.querySelectorAll(
-				`.classicyIcon.selected[${CLASSICY_FILE_PATH_ATTRIBUTE}]`,
-			) ?? [],
-			(el) => el.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE) ?? "",
-		).filter(Boolean);
-	}, [display]);
 	useImperativeHandle(
 		commandsRef,
 		() => ({ selectedPaths: currentSelection }),
 		[currentSelection],
 	);
+	// Switching views keeps the selection, as Mac OS 8.1's View ▸ as List and
+	// as Icons did (Infinite Mac: Fonts and Scrapbook File stayed selected
+	// both ways). The selection as of the switch is taken while rendering
+	// the new view, before it mounts, and handed to it once it has lent its
+	// handle (a passive effect runs after its child's).
+	const shownDisplayRef = useRef(display);
+	const carriedRef = useRef<string[] | undefined>(undefined);
+	if (shownDisplayRef.current !== display) {
+		shownDisplayRef.current = display;
+		carriedRef.current = selectionRef.current;
+	}
 
 	// The views' own handles on their selections (the list's table, the
 	// icon view's), lent to the host's `selectionApiRef`: Select All and the
@@ -269,6 +279,13 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			selectionApiRef.current = null;
 		};
 	}, [selectionApiRef, display]);
+	// The carried selection, applied when the display changes.
+	useEffect(() => {
+		const carried = carriedRef.current;
+		carriedRef.current = undefined;
+		if (!carried || carried.length === 0) return;
+		(display === "list" ? tableApiRef : iconsApiRef).current?.select?.(carried);
+	}, [display]);
 	// A reveal (the Finder's: Find File's Open Enclosing Folder) selects its
 	// items through the shown view's own selection, as a selection rectangle
 	// does, then brings the first into view once it has drawn. A passive
@@ -315,7 +332,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const listMarquee = useClassicyFileBrowserListMarquee({
 		rootRef,
 		enabled: display === "list",
-		getSelection: () => listSelectionRef.current,
+		getSelection: () => selectionRef.current,
 		select: (paths) => tableApiRef.current?.select?.(paths),
 	});
 
@@ -443,7 +460,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						now={now}
 						selectionApiRef={tableApiRef}
 						selectedPaths={selectedPaths}
-						onSelectionChange={trackListSelection}
+						onSelectionChange={trackSelection}
 						focusTargetRef={focusTargetRef}
 					/>
 				</ClassicyFileBrowserListMarqueeContext.Provider>
@@ -460,6 +477,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 					showInvisible={showInvisible}
 					iconViewOptions={iconViewOptions}
 					selectionApiRef={iconsApiRef}
+					onSelectionChange={trackSelection}
 				/>
 			)}
 			{listMarquee}

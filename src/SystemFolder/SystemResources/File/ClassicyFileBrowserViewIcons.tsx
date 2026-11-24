@@ -101,6 +101,11 @@ export type ClassicyFileBrowserViewIconsProps = {
 	 * menu commands such as Edit → Select All.
 	 */
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
+	/**
+	 * Called with the selected items' paths whenever the selection changes
+	 * (never for the empty selection it starts with).
+	 */
+	onSelectionChange?: (paths: string[]) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style for the root element. */
@@ -154,6 +159,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			iconViewOptions,
 			onMoveItems,
 			selectionApiRef,
+			onSelectionChange,
 			className,
 			style,
 		}) => {
@@ -185,12 +191,15 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				() => new Set(),
 			);
 			const selectedRef = useRef(selected);
+			const onSelectionChangeRef = useRef(onSelectionChange);
+			onSelectionChangeRef.current = onSelectionChange;
 			const updateSelection = useCallback(
 				(next: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
 					const value = next(selectedRef.current);
 					if (value === selectedRef.current) return;
 					selectedRef.current = value;
 					setSelected(value);
+					onSelectionChangeRef.current?.([...value]);
 				},
 				[],
 			);

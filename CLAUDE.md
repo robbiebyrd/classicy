@@ -978,8 +978,10 @@ page's next (previous) stop, `moveClassicyFocusOutOf`
 wrap is a keyboard trap, WCAG 2.2 SC 2.1.2),
 takes the keyboard from a press on its empty space (the `mousedown`
 `preventDefault`ed, so the browser's focus never lands on the desktop) and
-from window activation (its holder is the browser's `focusTargetRef`), and
-lends Select All
+from window activation (its holder is the browser's `focusTargetRef`),
+keeps its selection when the window switches to the list view and back
+(`ClassicyFileBrowser` carries it across `display`, as Mac OS 8.1's View
+menu did; both views report it through `onSelectionChange`), and lends Select All
 through the browser's `selectionApiRef` (Finder's Select All is ⌘A, marked
 `nativeShortcut` like every editing command: the focused file browser takes
 the key, a text field keeps it); the list view selects through
