@@ -111,7 +111,12 @@ type ClassicyFileBrowserProps = {
 	 * for Edit → Select All.
 	 */
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
-	/** Controlled selection by row path. Omit for uncontrolled. List view only. */
+	/**
+	 * Controlled selection by row path. Omit for uncontrolled. List view
+	 * only: while the list shows it, it is the browser's selection
+	 * (`commandsRef`'s `selectedPaths()`), and a switch to the icon view
+	 * carries it.
+	 */
 	selectedPaths?: string[];
 	/**
 	 * Called with the selected items' paths (rows or icons) whenever the
@@ -272,6 +277,18 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	// handle (a passive effect runs after its child's).
 	const shownDisplayRef = useRef(display);
 	const carriedRef = useRef<string[] | undefined>(undefined);
+	// A host's controlled selection is the list's, so it is the browser's
+	// while the list shows it, and a switch out of the list carries it, one
+	// given with the switch included. Read as it changes, before the carry.
+	const givenSelectedPathsRef = useRef(selectedPaths);
+	if (givenSelectedPathsRef.current !== selectedPaths) {
+		givenSelectedPathsRef.current = selectedPaths;
+		if (
+			selectedPaths &&
+			(display === "list" || shownDisplayRef.current === "list")
+		)
+			selectionRef.current = selectedPaths;
+	}
 	if (shownDisplayRef.current !== display) {
 		shownDisplayRef.current = display;
 		carriedRef.current = selectionRef.current;

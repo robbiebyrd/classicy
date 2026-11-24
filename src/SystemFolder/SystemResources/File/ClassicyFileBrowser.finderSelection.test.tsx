@@ -7,7 +7,9 @@
 //   the user acted last);
 // - a row whose item left the folder (moved, trashed, removed) leaves the list
 //   view's selection, as an icon does the icon view's, and the change is
-//   reported.
+//   reported;
+// - a host-controlled `selectedPaths` is the browser's selection, so a view
+//   switch carries it and `selectedPaths()` reads it.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -250,5 +252,63 @@ describe("an item that left the folder", () => {
 		});
 		view.rerender(tree(new ClassicyFileSystem(key)));
 		expect(onSelectionChange).toHaveBeenCalledTimes(reports);
+	});
+});
+
+describe("a host-controlled selection", () => {
+	it("is the browser's selection, so a view switch carries it", () => {
+		const fs = makeFs();
+		const commandsRef = createRef<ClassicyFileBrowserCommands>();
+		const tree = (selected: string[], shown: "list" | "icons") => (
+			<ClassicyAppManagerProvider>
+				<ClassicyFileBrowser
+					fs={fs}
+					path="Disk:One"
+					appId="Finder.app"
+					display={shown}
+					selectedPaths={selected}
+					commandsRef={commandsRef}
+				/>
+			</ClassicyAppManagerProvider>
+		);
+		const view = render(tree([A], "list"));
+		expect(commandsRef.current?.selectedPaths()).toEqual([A]);
+		view.rerender(tree([A2], "list"));
+		expect(commandsRef.current?.selectedPaths()).toEqual([A2]);
+		view.rerender(tree([A2], "icons"));
+		expect(
+			Array.from(
+				view.container.querySelectorAll(
+					".classicyIcon.selected[data-classicy-file-path]",
+				),
+				(el) => el.getAttribute("data-classicy-file-path"),
+			),
+		).toEqual([A2]);
+		expect(commandsRef.current?.selectedPaths()).toEqual([A2]);
+	});
+
+	it("takes a new selection given with the switch out of the list view", () => {
+		const fs = makeFs();
+		const tree = (selected: string[], shown: "list" | "icons") => (
+			<ClassicyAppManagerProvider>
+				<ClassicyFileBrowser
+					fs={fs}
+					path="Disk:One"
+					appId="Finder.app"
+					display={shown}
+					selectedPaths={selected}
+				/>
+			</ClassicyAppManagerProvider>
+		);
+		const view = render(tree([A], "list"));
+		view.rerender(tree([A2], "icons"));
+		expect(
+			Array.from(
+				view.container.querySelectorAll(
+					".classicyIcon.selected[data-classicy-file-path]",
+				),
+				(el) => el.getAttribute("data-classicy-file-path"),
+			),
+		).toEqual([A2]);
 	});
 });

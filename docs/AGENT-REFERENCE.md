@@ -3328,7 +3328,10 @@ renamed, removed) dropped from the selection of either view (each Finder
 window publishes them for Find File's "in the Finder selection", §11),
 `onSelectionTouch?(paths)` — the selection, when a click on the item
 already selected alone leaves it as it was (the Finder makes that window's
-selection the Finder selection again), `dirOnClickFunc?(path, origin?)`,
+selection the Finder selection again), `selectedPaths?` — controlled
+selection, list view only: while the list shows it, it is the browser's
+selection (`selectedPaths()`), and a switch to the icon view carries it,
+`dirOnClickFunc?(path, origin?)`,
 `fileOnClickFunc?(path, origin?)` — the opened item's zoom origin, when it
 has a box, for a window it opens (§4.1, "Zoom rectangles"),
 `onMoveItems?(paths, destination, outlineTopLeft)`,
