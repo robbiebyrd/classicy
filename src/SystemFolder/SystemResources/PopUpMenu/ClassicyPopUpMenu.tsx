@@ -570,10 +570,10 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 					openMenu();
 				} else {
 					setHighlight((h) => {
-						const next = nextChoosable(
-							(h < 0 ? flatOptions.length : h) - 1,
-							-1,
-						);
+						// With nothing highlighted (the pointer over a dimmed
+						// item), the first item, as before dimmed items.
+						if (h < 0) return nextChoosable(0, 1);
+						const next = nextChoosable(h - 1, -1);
 						return next < 0 ? h : next;
 					});
 				}

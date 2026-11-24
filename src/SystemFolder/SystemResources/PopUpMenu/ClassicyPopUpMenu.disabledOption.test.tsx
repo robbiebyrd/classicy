@@ -69,6 +69,17 @@ describe("ClassicyPopUpMenu dimmed items", () => {
 		expect(highlighted()).toBe("on the disk");
 	});
 
+	it("goes on from nothing highlighted as it always did: Down and Up to the first item", () => {
+		const { open, item, button, highlighted } = setup();
+		open();
+		fireEvent.mouseEnter(item("in the Finder selection"));
+		fireEvent.keyDown(button, { key: "ArrowUp" });
+		expect(highlighted()).toBe("on all disks");
+		fireEvent.mouseEnter(item("in the Finder selection"));
+		fireEvent.keyDown(button, { key: "ArrowDown" });
+		expect(highlighted()).toBe("on all disks");
+	});
+
 	it("passes it by with the arrow keys, Home and End", () => {
 		const { open, button, highlighted, onChange } = setup();
 		open();
