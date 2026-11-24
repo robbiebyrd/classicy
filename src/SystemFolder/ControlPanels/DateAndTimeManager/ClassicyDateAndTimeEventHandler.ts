@@ -78,8 +78,8 @@ export const classicyDateTimeManagerEventHandler = (
 			const now = new Date();
 			// Sync always adopts the host machine's offset, so the synced hour
 			// reads as real local time regardless of what was selected before.
-			// Fractional zones (e.g. India, +5.5) are stored faithfully; the
-			// timezone pop-up lists whole hours only and will show no selection.
+			// Fractional zones (e.g. India, +5.5) are stored faithfully, and
+			// the timezone pop-up lists each one a Sync stores.
 			const newTz = -now.getTimezoneOffset() / 60;
 			// Shift into the machine's local frame so UTC getters yield wall-clock
 			// fields. The `- newTz` below converts the recomposed local time back to

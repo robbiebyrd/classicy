@@ -37,31 +37,52 @@ const APP_ID = DATE_AND_TIME_MANAGER_APP_ID;
 const APP_NAME = "Date and Time Manager";
 const WINDOW_ID = "DateAndTimeManager_1";
 
+// The zones the pop-up offers, by hours east of UTC. Each value is the exact
+// string a Sync stores (`String(-getTimezoneOffset() / 60)`), so a synced
+// zone shows its entry; fractional offsets are labeled with a place on that
+// offset all year where one exists, and the two summer-only offsets (St.
+// John's, Chatham) have entries of their own (Mac OS 8.1's city list held
+// Tehran, Kabul, New Delhi, Rangoon and Adelaide; re-review 1, N4). The
+// whole-hour labels predate it and mix summer and standard offsets (story
+// 0237-k6w).
 const TIMEZONES = [
 	{ label: "Pacific/Midway", value: "-11" },
 	{ label: "Pacific/Honolulu", value: "-10" },
+	{ label: "Pacific/Marquesas", value: "-9.5" },
 	{ label: "America/Anchorage", value: "-8" },
 	{ label: "America/Los_Angeles", value: "-7" },
 	{ label: "America/Denver", value: "-6" },
 	{ label: "America/Chicago", value: "-5" },
 	{ label: "America/New_York", value: "-4" },
+	{ label: "America/St_Johns", value: "-3.5" },
 	{ label: "America/Halifax", value: "-3" },
+	{ label: "America/St_Johns summer", value: "-2.5" },
 	{ label: "America/Noronha", value: "-2" },
 	{ label: "Atlantic/Cape_Verde", value: "-1" },
 	{ label: "Africa/Monrovia", value: "0" },
 	{ label: "Europe/London", value: "1" },
 	{ label: "Europe/Amsterdam", value: "2" },
 	{ label: "Europe/Athens", value: "3" },
+	{ label: "Asia/Tehran", value: "3.5" },
 	{ label: "Europe/Samara", value: "4" },
+	{ label: "Asia/Kabul", value: "4.5" },
 	{ label: "Asia/Tashkent", value: "5" },
+	{ label: "Asia/Kolkata", value: "5.5" },
+	{ label: "Asia/Kathmandu", value: "5.75" },
 	{ label: "Asia/Dhaka", value: "6" },
+	{ label: "Asia/Yangon", value: "6.5" },
 	{ label: "Asia/Bangkok", value: "7" },
 	{ label: "Asia/Chongqing", value: "8" },
+	{ label: "Australia/Eucla", value: "8.75" },
 	{ label: "Asia/Tokyo", value: "9" },
+	{ label: "Australia/Darwin", value: "9.5" },
 	{ label: "Australia/Brisbane", value: "10" },
+	{ label: "Australia/Lord_Howe", value: "10.5" },
 	{ label: "Australia/Canberra", value: "11" },
 	{ label: "Pacific/Fiji", value: "12" },
+	{ label: "Pacific/Chatham", value: "12.75" },
 	{ label: "Pacific/Auckland", value: "13" },
+	{ label: "Pacific/Chatham summer", value: "13.75" },
 	{ label: "Pacific/Apia", value: "14" },
 ];
 

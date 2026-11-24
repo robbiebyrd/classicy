@@ -8076,9 +8076,16 @@ the browser zone's own spring-forward gap, an hour a year, has no local
 Date and reads an hour later), and sets the time and the date on that wall
 time, in milliseconds, so a fractional zone keeps its minutes and setting
 the time never moves the clock's date; it stores what it always stored,
-`dateTime` (a UTC instant) and the zone string. Its zone pop-up
-lists whole hours only, so a fractional zone a Sync stored shows no
-choice there.
+`dateTime` (a UTC instant) and the zone string. Its zone pop-up lists
+the whole hours and thirteen fractional offsets, each value the exact
+string a Sync stores, so a synced zone shows its entry: -9.5
+(Pacific/Marquesas), -3.5 (America/St_Johns), -2.5 (America/St_Johns
+summer), 3.5 (Asia/Tehran), 4.5 (Asia/Kabul), 5.5 (Asia/Kolkata), 5.75
+(Asia/Kathmandu), 6.5 (Asia/Yangon), 8.75 (Australia/Eucla), 9.5
+(Australia/Darwin), 10.5 (Australia/Lord_Howe), 12.75 (Pacific/Chatham)
+and 13.75 (Pacific/Chatham summer), each fractional one labeled with a
+place on that offset all year where one exists (Mac OS 8.1's city list
+held Tehran, Kabul, New Delhi, Rangoon and Adelaide).
 
 **Dates on the clock.** Every date the Finder, a `ClassicyFileBrowser` and
 Find File show is on Classicy's clock, never in the browser's zone: the
