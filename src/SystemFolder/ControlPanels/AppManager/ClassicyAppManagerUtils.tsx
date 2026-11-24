@@ -9,6 +9,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { createClassicyRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type {
@@ -597,11 +598,17 @@ export const useAppManager: UseBoundStore<StoreApi<ClassicyStore>> =
 		...getInitialState(),
 	}));
 
-// A file created while Classicy's clock runs is dated on it (Date Created),
-// as SimpleText dates a save from the same clock (Date Modified).
-setClassicyFileSystemClock(
-	() => useAppManager.getState().System.Manager.DateAndTime?.dateTime,
+// A file created or saved while Classicy's clock runs is dated on it (Date
+// Created by `writeFile`, Date Modified by SimpleText's save): the running
+// clock, the stored time plus the real time since it was written, as the menu
+// bar's clock runs it, so a host with file dialogs and no desktop (no clock
+// writing the minute) dates files on it too.
+const runningClassicyClock = createClassicyRunningClock();
+runningClassicyClock.note(useAppManager.getState().System.Manager.DateAndTime);
+useAppManager.subscribe((state) =>
+	runningClassicyClock.note(state.System.Manager.DateAndTime),
 );
+setClassicyFileSystemClock(() => runningClassicyClock.nowMs());
 
 /**
  * Each registered package as the store last saw it, so a registry change

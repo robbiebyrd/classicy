@@ -1,10 +1,10 @@
 // Date Created is on Classicy's clock, as Date Modified is (SimpleText dates
-// a save from the store's clock): a file created while a user-set clock runs
+// a save from the same running clock): a file created while a user-set clock runs
 // is dated on that clock, not at the real time, so the two dates agree (fix
 // round 1 of the feature-review integration, review M2). With no clock to
 // read, the real time.
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "@/__tests__/test-utils";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
@@ -15,6 +15,7 @@ import { ClassicyFileBrowserViewTable } from "@/SystemFolder/SystemResources/Fil
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import {
 	classicyFileSystemNow,
+	getClassicyFileSystemClock,
 	setClassicyFileSystemClock,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { ClassicyFileSystemEntryFileType as T } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -24,6 +25,7 @@ const SET_CLOCK = "1998-06-01T09:41:00.000Z";
 
 afterEach(() => {
 	cleanup();
+	vi.useRealTimers();
 	act(() => {
 		useAppManager.setState(structuredClone(DefaultAppManagerState), true);
 	});
@@ -35,7 +37,9 @@ const makeFs = () =>
 		Disk: { _type: T.Drive, Documents: { _type: T.Directory } },
 	});
 
-const setClock = (dateTime: string, tzOffset = "0") =>
+// The real time pinned (Date only): the clock runs from the moment it is set.
+const setClock = (dateTime: string, tzOffset = "0") => {
+	vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-24T12:00:00Z") });
 	act(() => {
 		dispatch({ type: "ClassicyManagerDateTimeTZSet", tzOffset });
 		dispatch({
@@ -43,6 +47,7 @@ const setClock = (dateTime: string, tzOffset = "0") =>
 			dateTime: new Date(dateTime),
 		});
 	});
+};
 
 describe("Date Created", () => {
 	it("is stamped on Classicy's clock", () => {
@@ -129,6 +134,7 @@ describe("the file system's clock", () => {
 
 	it("falls back to the real time with no clock, or one that gives no date", () => {
 		setClock(SET_CLOCK);
+		const registered = getClassicyFileSystemClock();
 		const real = (value: Date) =>
 			Math.abs(value.getTime() - Date.now()) < 60_000;
 		try {
@@ -141,9 +147,7 @@ describe("the file system's clock", () => {
 			});
 			expect(real(classicyFileSystemNow())).toBe(true);
 		} finally {
-			setClassicyFileSystemClock(
-				() => useAppManager.getState().System.Manager.DateAndTime.dateTime,
-			);
+			setClassicyFileSystemClock(registered);
 		}
 		expect(classicyFileSystemNow().toISOString()).toBe(SET_CLOCK);
 	});
