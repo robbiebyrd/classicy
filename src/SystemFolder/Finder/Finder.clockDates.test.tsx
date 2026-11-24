@@ -1,7 +1,7 @@
 // The Finder's list view and Find File's Items Found show a file's date the
-// same way, in Classicy's clock as the menu bar's clock reads it (whole
-// hours of the stored zone), never in the browser's zone: one reading of
-// the clock for every date on the desktop.
+// same way, in Classicy's clock as the menu bar's clock reads it (the
+// stored zone with its fractions), never in the browser's zone: one reading
+// of the clock for every date on the desktop.
 import "@/__tests__/withPlatinum";
 import {
 	act,
@@ -87,7 +87,7 @@ const setup = () => {
 		</ClassicyAppManagerProvider>,
 	);
 	act(() => {
-		// A zone a Sync stores faithfully; the clock reads it as +5.
+		// A zone a Sync stores faithfully (India's); the clock reads +5:30.
 		dispatch({ type: "ClassicyManagerDateTimeTZSet", tzOffset: "5.5" });
 		dispatch({
 			type: "ClassicyManagerDateTimeSet",
@@ -96,8 +96,8 @@ const setup = () => {
 	});
 };
 
-// 23:30 UTC on the 20th is 4:30 AM on the 21st five hours east.
-const ON_THE_CLOCK = "Sat, Nov 21, 2026, 4:30 AM";
+// 23:30 UTC on the 20th is 5:00 AM on the 21st five and a half hours east.
+const ON_THE_CLOCK = "Sat, Nov 21, 2026, 5:00 AM";
 
 const finderListRow = async () => {
 	act(() => {

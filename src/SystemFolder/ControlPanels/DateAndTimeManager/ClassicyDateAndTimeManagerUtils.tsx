@@ -7,13 +7,15 @@ import {
 export { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
 
 /**
- * Classicy's clock zone, in hours east of UTC, from the store's
- * `DateAndTime.timeZoneOffset`, read as the menu bar's clock and the Date &
- * Time control panel read it (whole hours), so a date shown anywhere reads
- * as the clock does. 0 for a value that is not a number.
+ * Classicy's clock zone, in hours east of UTC, fractional zones included
+ * (5.5 in India, 5.75 in Nepal, -3.5 in Newfoundland: what a Sync stores),
+ * from the store's `DateAndTime.timeZoneOffset`. Every reader of the clock
+ * goes through it (the menu bar's clock, Date & Time, `useClassicyDateTime`,
+ * the Finder's and Find File's dates), so a time shown anywhere reads as
+ * the clock does. 0 for a value that is not a number.
  */
 export function classicyClockOffsetHours(timeZoneOffset: unknown): number {
-	const hours = Number.parseInt(String(timeZoneOffset), 10);
+	const hours = Number.parseFloat(String(timeZoneOffset));
 	return Number.isFinite(hours) ? hours : 0;
 }
 
@@ -67,7 +69,7 @@ export function computeAnchoredTime(
 export interface ClassicyDateTimeValue {
 	/** UTC ISO string from the store (updates on minute boundaries when tick is active). */
 	dateTime: string;
-	/** Parsed integer hours offset from the store. */
+	/** The clock's zone, hours east of UTC (`classicyClockOffsetHours`). */
 	tzOffset: number;
 	/**
 	 * TZ-adjusted Date. When tick is true, advances every second; otherwise
@@ -101,7 +103,7 @@ export function useClassicyDateTime(options?: {
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	const dispatch = useAppManagerDispatch();
 
-	const tzOffset = parseInt(dateAndTime.timeZoneOffset, 10);
+	const tzOffset = classicyClockOffsetHours(dateAndTime.timeZoneOffset);
 	const paused = dateAndTime.paused;
 
 	const [localDate, setLocalDate] = useState<Date>(() =>

@@ -30,7 +30,10 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { noteClassicyClockTick } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
-import { computeAnchoredTime } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyClockOffsetHours,
+	computeAnchoredTime,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 
 type ClassicyDesktopMenuWidgetTimeProps = {
 	/** Extra class names, merged onto the clock's `<li>` after the component's own. */
@@ -87,7 +90,7 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 	// when the anchor was last set; realAnchorMsRef holds Date.now() at that moment.
 	const virtualAnchorMsRef = useRef<number>(
 		new Date(dateAndTime.dateTime).getTime() +
-			parseInt(dateAndTime.timeZoneOffset, 10) * 60 * 60 * 1000,
+			classicyClockOffsetHours(dateAndTime.timeZoneOffset) * 60 * 60 * 1000,
 	);
 	const realAnchorMsRef = useRef<number>(Date.now());
 
@@ -103,7 +106,7 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 	useEffect(() => {
 		const newVirtualMs =
 			new Date(dateAndTime.dateTime).getTime() +
-			parseInt(dateAndTime.timeZoneOffset, 10) * 60 * 60 * 1000;
+			classicyClockOffsetHours(dateAndTime.timeZoneOffset) * 60 * 60 * 1000;
 		virtualAnchorMsRef.current = newVirtualMs;
 		realAnchorMsRef.current = Date.now();
 		const d = new Date(newVirtualMs);
@@ -150,7 +153,7 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 
 			const date = new Date(
 				localDate.getTime() -
-					parseInt(timeZoneOffsetRef.current, 10) * 60 * 60 * 1000,
+					classicyClockOffsetHours(timeZoneOffsetRef.current) * 60 * 60 * 1000,
 			);
 
 			const newMinutes = localDate.getUTCMinutes();

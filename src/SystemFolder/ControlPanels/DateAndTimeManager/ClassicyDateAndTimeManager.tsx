@@ -13,6 +13,7 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
+import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -115,23 +116,26 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const updateSystemTime = useCallback(
 		(updatedDate: Date) => {
 			const state = useAppManager.getState().System.Manager.DateAndTime;
-			const date = new Date(state.dateTime);
-			const tzOffset = parseInt(state.timeZoneOffset, 10);
 
 			let hoursToSet =
 				period === "am" ? updatedDate.getHours() : updatedDate.getHours() + 12;
 			if (period === "pm" && updatedDate.getHours() === 12) {
 				hoursToSet = 0;
 			}
-			// Use UTC methods so the result is timezone-independent of the browser's
-			// local timezone. The user's input is in the selected Classicy timezone:
-			// local_hour - tzOffset = UTC_hour.
-			date.setUTCHours(
-				hoursToSet - tzOffset,
+			// The user's input is the clock's wall time: set it on the clock's
+			// own wall time (its UTC fields), in milliseconds, so a fractional
+			// zone keeps its minutes and the clock's date stays, whatever day
+			// UTC is on, then go back to the instant the store keeps.
+			const offsetMs =
+				classicyClockOffsetHours(state.timeZoneOffset) * 3_600_000;
+			const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
+			wall.setUTCHours(
+				hoursToSet,
 				updatedDate.getMinutes(),
 				updatedDate.getSeconds(),
 				0,
 			);
+			const date = new Date(wall.getTime() - offsetMs);
 			desktopEventDispatch({
 				type: "ClassicyManagerDateTimeSet",
 				dateTime: date,
@@ -141,16 +145,19 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	);
 
 	const updateSystemDate = (updatedDate: Date) => {
-		const tzOffset = parseInt(dateAndTimeState.timeZoneOffset, 10);
-		const date = new Date(dateAndTimeState.dateTime);
-		// The picker displays TZ-adjusted dates; convert back to UTC for storage
-		// by temporarily applying the offset, setting date fields, then reverting.
-		// Use UTC methods throughout to stay independent of the browser's timezone.
-		date.setUTCHours(date.getUTCHours() + tzOffset);
-		date.setUTCMonth(updatedDate.getMonth());
-		date.setUTCDate(updatedDate.getDate());
-		date.setUTCFullYear(updatedDate.getFullYear());
-		date.setUTCHours(date.getUTCHours() - tzOffset);
+		const state = useAppManager.getState().System.Manager.DateAndTime;
+		// The picker shows the clock's date: set it on the clock's own wall
+		// time, in milliseconds (no whole-hour round trip through
+		// setUTCHours, which drops a fractional zone's minutes), in one call
+		// (no month-then-day overflow), then go back to the stored instant.
+		const offsetMs = classicyClockOffsetHours(state.timeZoneOffset) * 3_600_000;
+		const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
+		wall.setUTCFullYear(
+			updatedDate.getFullYear(),
+			updatedDate.getMonth(),
+			updatedDate.getDate(),
+		);
+		const date = new Date(wall.getTime() - offsetMs);
 
 		desktopEventDispatch({
 			type: "ClassicyManagerDateTimeSet",
@@ -227,7 +234,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	// We also counteract the browser's own UTC offset so that date.getHours()
 	// (which the pickers use internally) returns the correct Classicy-local hour
 	// regardless of which timezone the user's browser is set to.
-	const tzOffset = parseInt(dateAndTimeState.timeZoneOffset, 10);
+	const tzOffset = classicyClockOffsetHours(dateAndTimeState.timeZoneOffset);
 	const date = new Date(
 		new Date(dateAndTimeState.dateTime).getTime() +
 			tzOffset * 3600000 +

@@ -184,10 +184,11 @@ describe("dates in Classicy's clock", () => {
 });
 
 describe("Classicy's clock zone", () => {
-	it("is read in whole hours, as the clock and Date & Time read it", () => {
+	it("is read in hours east of UTC, fractions included, as the clock and Date & Time read it", () => {
 		expect(classicyClockOffsetHours("9")).toBe(9);
 		expect(classicyClockOffsetHours("-5")).toBe(-5);
-		expect(classicyClockOffsetHours("5.5")).toBe(5);
+		expect(classicyClockOffsetHours("5.5")).toBe(5.5);
+		expect(classicyClockOffsetHours("5.75")).toBe(5.75);
 		expect(classicyClockOffsetHours("nonsense")).toBe(0);
 		expect(classicyClockOffsetHours(undefined)).toBe(0);
 	});

@@ -8059,11 +8059,19 @@ routed via the `ClassicyManagerDateTime*` prefix):
 | `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI |
 
 Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`,
-`classicyClockOffsetHours(timeZoneOffset)` (the stored offset read as the
-menu bar's clock and the Date & Time control panel read it, whole hours, 0
-for a value that is not a number) and `classicyClockDay(iso, tzOffsetHours)`
+`classicyClockOffsetHours(timeZoneOffset)` (the stored offset in hours
+east of UTC, fractional zones included: a Sync stores 5.5 in India, 5.75 in
+Nepal, -3.5 in Newfoundland; 0 for a value that is not a number; the one
+reading of the zone, which the menu bar's clock, the Date & Time control
+panel, `useClassicyDateTime`'s `tzOffset` and every date the Finder and
+Find File show go through) and `classicyClockDay(iso, tzOffsetHours)`
 (`YYYY-MM-DD` on the clock, for a selector that changes only at its
-midnight).
+midnight). The control panel sets the time and the date on the clock's own
+wall time, in milliseconds, so a fractional zone keeps its minutes and
+setting the time never moves the clock's date; it stores what it always
+stored, `dateTime` (a UTC instant) and the zone string. Its zone pop-up
+lists whole hours only, so a fractional zone a Sync stored shows no
+choice there.
 
 **Dates on the clock.** Every date the Finder, a `ClassicyFileBrowser` and
 Find File show is on Classicy's clock, never in the browser's zone: the
