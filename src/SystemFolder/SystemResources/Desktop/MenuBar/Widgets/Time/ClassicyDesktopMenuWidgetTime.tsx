@@ -98,6 +98,10 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 	const prevMinutesRef = useRef(time.minutes);
 	const prevSecondsRef = useRef(time.seconds);
 	const pausedRef = useRef(dateAndTime.paused);
+	// The clock stops at `maxDateTime`, as the store and useClassicyDateTime
+	// hold it there (`boundaryLocked`); a set time below it lets it run.
+	const boundaryLockedRef = useRef(dateAndTime.boundaryLocked);
+	const maxDateTimeRef = useRef(dateAndTime.maxDateTime ?? null);
 
 	// When the store changes (user sets new time/tz), reset both anchors and
 	// the second/minute refs so the next tick always updates from the new baseline,
@@ -123,6 +127,11 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 		pausedRef.current = dateAndTime.paused;
 	}, [dateAndTime.paused]);
 
+	useEffect(() => {
+		boundaryLockedRef.current = dateAndTime.boundaryLocked;
+		maxDateTimeRef.current = dateAndTime.maxDateTime ?? null;
+	}, [dateAndTime.boundaryLocked, dateAndTime.maxDateTime]);
+
 	// Pause: snapshot both anchors at the current virtual moment so the formula
 	// yields that frozen time on subsequent ticks.
 	// Resume: reset only realAnchorMs so the clock continues from the paused instant.
@@ -141,11 +150,30 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 	// second changes. Dispatches the global store update on minute boundaries.
 	useEffect(() => {
 		const intervalId = setInterval(() => {
-			if (pausedRef.current) return;
+			if (pausedRef.current || boundaryLockedRef.current) return;
 			const localDate = computeAnchoredTime(
 				virtualAnchorMsRef.current,
 				realAnchorMsRef.current,
 			);
+			// Reaching the bound: store it (the reducer locks the clock there,
+			// and the store's change shows it), never a second past it.
+			const maxMs =
+				maxDateTimeRef.current === null
+					? Number.NaN
+					: Date.parse(maxDateTimeRef.current);
+			if (
+				localDate.getTime() -
+					classicyClockOffsetHours(timeZoneOffsetRef.current) * 3_600_000 >=
+				maxMs
+			) {
+				// The clock running into it: a tick, as the minute's write is.
+				noteClassicyClockTick(new Date(maxMs));
+				desktopEventDispatch({
+					type: "ClassicyManagerDateTimeSet",
+					dateTime: new Date(maxMs),
+				});
+				return;
+			}
 
 			const newSeconds = localDate.getUTCSeconds();
 			if (newSeconds === prevSecondsRef.current) return;

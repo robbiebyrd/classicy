@@ -8049,7 +8049,9 @@ const { localDate, localHMS, tzOffset, paused, boundaryLocked,
 ```
 
 `tick: true` (default `false`) makes `localDate` (TZ-adjusted `Date`) and
-`localHMS` (`"HH:MM:SS"`) advance every second, drift-free. Actions (all
+`localHMS` (`"HH:MM:SS"`) advance every second, drift-free. It stops at
+`maxDateTime` (`boundaryLocked`), and so does the menu bar's clock, which
+stores the bound as it reaches it and never shows a second past it. Actions (all
 routed via the `ClassicyManagerDateTime*` prefix):
 
 | Type | Payload | Effect |
