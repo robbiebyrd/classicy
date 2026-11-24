@@ -922,7 +922,7 @@ Full props:
 | `addSystemMenu` | `boolean` | — | contribute to the system menu |
 | `extension` | `boolean` | — | background app: no windows UI affordances, no icons |
 | `globalShortcuts` | `{ shortcut, event, eventData?, title? }[]` | — | honored only for extensions |
-| `windowlessMenu` | `ClassicyMenuItem[]` (memoize) | — | the menus shown while the app is the front application with **no open window record** (not `ClassicyWindow`'s `appMenu`: a dialog, About or palette keeps it out); under `menuBar.placement: "window"` only its chords act |
+| `windowlessMenu` | `ClassicyMenuItem[]` (memoize) | — | the menus shown while the app is the front application with **no open document window** (not `ClassicyWindow`'s `appMenu`: a document window, About included, keeps it out; a dialog, an alert or a palette does not, so these are the bar's under them, dimmed under a modal); under `menuBar.placement: "window"` only its chords act |
 | `onReopen` | `() => void` | — | called when the app, already running with **no open window record**, is opened again by a plain `ClassicyAppOpen` (its icon, the Apple menu, Recent Applications): Finder 8's reopen application Apple event (Apple Technote TN1102, "If no windows are open in the application, the action taken should be similar to what happens when the open application ('oapp') Apple event is received after the application is launched"). Show a window as on launch (SimpleText opens an untitled one, as Mac OS 8.1's did); never called for a document open or while any window, a palette or dialog included, is open. `openApp` counts the request in `apps[id].reopened` (session state); only a count that changes while the app is mounted is answered |
 | `bootIcon` | `boolean \| string` | — | show in the boot icon parade (string = custom icon) |
 | `debug` | `boolean` | `false` | |
@@ -1746,7 +1746,7 @@ unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
 
 | Component | Key props (\* = required) | Notes |
 |---|---|---|
-| `ClassicyMenu` | `name` *, `menuItems` *, `open?` (whether the list is shown; a submenu's item passes it; omitted, shown on mount), `onOpenItemChange?(itemId \| null)` (the id of the item whose menu opens, `null` when it closes; the menu bar draws an open title's own icon with it), `titles?` (the items are menu titles, as both menu bars pass: a dimmed title still pulls down its menu to show its dimmed items, HIGOS7 1995 p. 54; a dimmed item of any other list ignores clicks) | renders a menu list; items support submenus via `menuChildren`. `isSubmenu` is deprecated and ignored. A shown list taller than the screen below it is capped so that its border box, padding and border included, ends 4 px above the screen's bottom (the bottom of its bounds: what shows of its desktop, "Where menus open" below) (the cap is a `max-height`, so the list's padding and border, read from its computed style, come off the room; placed on every render, so it follows a host that moves the menu after it mounts, such as a contextual menu flipping up or a bevel button's pop-up; its full height is read from its last laid-out row while uncapped) and scrolls as Mac OS menus do (HIG7 p.78): `classicyMenuListScrolls` (its rows, dividers and balloon anchors keep their height, `flex-shrink: 0`, and a row is as tall as its content unless its package sizes it), no scroll bar, the pop-up menu's indicators (`menu-scroll-up`/`-down`) over its first and last rows, a row per repeat while the pointer rests on one. The cap keeps at least 64 px of rows; a cap that holds all of the rows is no cap. An item's submenu in such a list opens fixed beside the item (the scrolling list would clip it), and a scroll closes it. The list clips its own frame-shadow pseudo-elements, so while capped `ClassicyMenu` renders an `aria-hidden` sibling over the list's box, `.classicyMenuScrollShadow`, absolute in their wrapper (the list's containing block) at the list's offset from the wrapper's padding box, fractions kept, so it moves with the list; on it each package draws its frame's shadow as it draws the frame's own (Platinum's `platinum-menu-frame-shadow` mixin, gap included; System 7's two strips), its transparent border the frame's so its padding edge is the list's, and Platinum lays its inner bevel there too (`platinum-menu-frame-bevel()`, the frame's layers less its face), over the rows, which scroll over the list's padding. That is the bevel-on-sibling contract: a package whose frame has a bevel draws it on `.classicyMenuScrollShadow` (the only surface over the rows), not on the list, so a row scrolled over the list's padding never shows through it. New items with the same number of rows keep the cap and the scroll position; another number measures a capped list again and restores its scroll position, which is forgotten once the list fits. A submenu's wrapper is nudged onto the pixel grid (under half a pixel across): a `position: relative` wrapper by `left`, any other (absolute, or fixed beside its item) by equal and opposite margins, each added in a `calc()` to the value the wrapper carries (a host's `style`, a fixed wrapper's place), which the nudge never replaces; its natural place is read with each nudge put back to that value, and a menu nudges its own wrapper and then its open descendants' in tree order, so a parent moves before its submenu; the contextual menu, a bevel button's pop-up and a pop-up menu's list are placed on whole pixels, and a pop-up's placement measures its room from the rounded edge it is placed by (an aligned pop-up slid back above the screen's bottom margin rounds its top down, so a fractional height never carries it into the margin) |
+| `ClassicyMenu` | `name` *, `menuItems` *, `open?` (whether the list is shown; a submenu's item passes it; omitted, shown on mount), `onOpenItemChange?(itemId \| null)` (the id of the item whose menu opens, `null` when it closes; the menu bar draws an open title's own icon with it), `menuBar?` (the list is a menu bar, its items titles, as both menu bars pass: a dimmed title still pulls down its menu to show its dimmed items, HIGOS7 1995 p. 54; a dimmed item of any other list ignores clicks) | renders a menu list; items support submenus via `menuChildren`. `isSubmenu` is deprecated and ignored. A shown list taller than the screen below it is capped so that its border box, padding and border included, ends 4 px above the screen's bottom (the bottom of its bounds: what shows of its desktop, "Where menus open" below) (the cap is a `max-height`, so the list's padding and border, read from its computed style, come off the room; placed on every render, so it follows a host that moves the menu after it mounts, such as a contextual menu flipping up or a bevel button's pop-up; its full height is read from its last laid-out row while uncapped) and scrolls as Mac OS menus do (HIG7 p.78): `classicyMenuListScrolls` (its rows, dividers and balloon anchors keep their height, `flex-shrink: 0`, and a row is as tall as its content unless its package sizes it), no scroll bar, the pop-up menu's indicators (`menu-scroll-up`/`-down`) over its first and last rows, a row per repeat while the pointer rests on one. The cap keeps at least 64 px of rows; a cap that holds all of the rows is no cap. An item's submenu in such a list opens fixed beside the item (the scrolling list would clip it), and a scroll closes it. The list clips its own frame-shadow pseudo-elements, so while capped `ClassicyMenu` renders an `aria-hidden` sibling over the list's box, `.classicyMenuScrollShadow`, absolute in their wrapper (the list's containing block) at the list's offset from the wrapper's padding box, fractions kept, so it moves with the list; on it each package draws its frame's shadow as it draws the frame's own (Platinum's `platinum-menu-frame-shadow` mixin, gap included; System 7's two strips), its transparent border the frame's so its padding edge is the list's, and Platinum lays its inner bevel there too (`platinum-menu-frame-bevel()`, the frame's layers less its face), over the rows, which scroll over the list's padding. That is the bevel-on-sibling contract: a package whose frame has a bevel draws it on `.classicyMenuScrollShadow` (the only surface over the rows), not on the list, so a row scrolled over the list's padding never shows through it. New items with the same number of rows keep the cap and the scroll position; another number measures a capped list again and restores its scroll position, which is forgotten once the list fits. A submenu's wrapper is nudged onto the pixel grid (under half a pixel across): a `position: relative` wrapper by `left`, any other (absolute, or fixed beside its item) by equal and opposite margins, each added in a `calc()` to the value the wrapper carries (a host's `style`, a fixed wrapper's place), which the nudge never replaces; its natural place is read with each nudge put back to that value, and a menu nudges its own wrapper and then its open descendants' in tree order, so a parent moves before its submenu; the contextual menu, a bevel button's pop-up and a pop-up menu's list are placed on whole pixels, and a pop-up's placement measures its room from the rounded edge it is placed by (an aligned pop-up slid back above the screen's bottom margin rounds its top down, so a fractional height never carries it into the margin) |
 | `ClassicyMenuProvider` | `children` *, `onClose?`, `startActive?`, `idleTimeoutMs? (15000)` | menu interaction state; an open menu closes after `idleTimeoutMs` of inactivity (`0` disables the timeout) |
 | `ClassicyContextualMenuTarget` | `menuItems` *, `children` | attach a right-click menu to any element |
 | `ClassicyContextualMenu` | `name` *, `position` *, `menuItems` *, `onClose?`, `flipLeftTo?` | low-level; usually not used directly. Placed as below ("Where menus open"), inside what shows of its desktop: at `position` where it fits, else flipped left with its right side at `flipLeftTo` (default `position[0]`, the point; a menu bar extension passes its item's right side) and up when it would pass the bottom, then pinned |
@@ -1760,33 +1760,87 @@ unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
 Infinite Mac, HIGOS7 1995 pp. 54, 187-192, Figures 6-11 and 6-15). While a
 modal window or alert is up (`classicyModalWindowOf`: the most recently
 focused open modal window of an open, shown app, whose scrim blocks the
-desktop) every title stays in the bar. A modal that publishes no menus of
-its own leaves `Desktop.appMenu` as it was (`focusWindow`; the menus of the
-newly front app's most recent window with menus when the modal brings
-another app forward), and a modal or extension window whose `appMenu` is
-empty never publishes it, so the Keyboard Shortcuts topic keeps listing the
-front app's equivalents. Both bars then dim what Mac OS dims
-(`useClassicyModalMenuState`, from the modal's traits, which `ClassicyWindow`
-records as its content changes: fixed, and holding an editable text field):
-the app's own menus, every title and item (the dispatcher skips dimmed
-items, so their chords do nothing), except that with an editable text field
-in the modal the Edit menu keeps its title and its Cut, Copy and Paste (by
-`⌘X`/`⌘C`/`⌘V` or title) as the app set them (8.1's Stickies under its
-Standard File box: only those three); under a **fixed** modal (an alert, or
-`movable={false}`) also the Apple menu and the Application menu, all of them,
-and the Help menu's items but Show/Hide Balloons, its title staying (8.1's
-Empty Trash alert: About Help dimmed); under a **movable** modal only the
-Apple menu's About item beside the app's own menus (8.1's View Options:
-About This Computer dimmed, the Application and Help menus as they were). A
-dimmed item's image or icon (the Apple menu's art, the Application menu's
-icon, their items') is drawn dimmed (`imageDimmed`: the package's
-`iconDimming.hiddenApp` rule, which is the transform 8.1 applies to them;
-else each package's stylesheet fallback for a dimmed item's image in a menu
-bar, Platinum's opacity, System 7's 1-bit checker). A dimmed title still
-pulls down (`ClassicyMenu` `titles`). When the modal goes,
-the bar is as it was. Under an alert the alert's scrim covers the bar
-(#197), so its dimmed titles show but cannot be pressed; Mac OS 8.1 lets
-them pull down there too.
+desktop) every title stays in the bar.
+
+- **Whose menus.** `Desktop.appMenuAppId` (session-only) names the app whose
+  menus `Desktop.appMenu` holds; every writer sets it (`focusWindow`,
+  `ClassicyWindowMenu`, whose `app: { id }` the window, `ClassicyApp` and
+  HyperCard send, the front app when absent, and `ClassicyDesktopFocus`'s
+  desktop menu, the Finder's). A modal that publishes no menus of its own
+  leaves the bar alone when it holds the front app's menus; otherwise the
+  bar takes the front app's most recent open non-modal window's menus, else
+  none, and then the app's `windowlessMenu` (published while the app has no
+  open document window: a dialog, alert or palette does not count) or, for
+  the Finder, the desktop's menu (`ClassicyDesktop` publishes it while the
+  Finder has no open non-modal window). So an app launched straight into a
+  menuless alert shows its own menus or none, never the previous app's, and
+  the Keyboard Shortcuts topic keeps listing the front app's equivalents. A
+  modal or extension window whose `appMenu` is empty never publishes it.
+- **What is dimmed** (`useClassicyModalMenuState`; the modal's kind travels
+  in its record, `fixedModal`, sent with its `ClassicyWindowOpen`, and
+  whether it holds an editable text field is recorded by its window in a
+  layout effect before that, `ClassicyModalWindowTraits.internal.ts`, so no
+  render shows the wrong kind): the app's own menus, every title and item,
+  except that with an editable text field in the modal the Edit menu keeps
+  its title and its Cut, Copy and Paste (by `⌘X`/`⌘C`/`⌘V` or title) as the
+  app set them (8.1's Stickies under its Standard File box: only those
+  three); under a **fixed** modal (an alert, or `movable={false}`) also the
+  Apple menu and the Application menu, all of them, the Help menu's items
+  but Show/Hide Balloons, its title staying (8.1's Empty Trash alert: About
+  Help dimmed), and every menu-bar extension (`ClassicyMenuBarExtension`:
+  `disabled`, its button disabled, an open menu closed); under a **movable**
+  modal only the Apple menu's About item beside the app's own menus (8.1's
+  View Options: About This Computer dimmed, the Application and Help menus as
+  they were; extensions stay, as the system's Keyboard menu does, p. 187).
+  The clock stays live under both, a click showing the date, as 8.1's does
+  under its alert and its View Options; its double-click, Classicy's own
+  way to the Date & Time control panel, does nothing under a fixed modal,
+  where the Apple menu holding the control panels is dimmed. A dimmed item's
+  image or icon (the Apple menu's art, the Application menu's icon, an
+  extension's icon, their items') is drawn dimmed (`imageDimmed`: the
+  package's `iconDimming.hiddenApp` rule, which is the transform 8.1 applies
+  to them; else each package's stylesheet fallback, Platinum's opacity,
+  System 7's 1-bit checker). A dimmed title still pulls down (`ClassicyMenu`
+  `menuBar`). A dimmed item's keyboard equivalent runs nothing, and the
+  dispatcher consumes every claimed chord (`preventDefault`), dimmed or not,
+  so the browser's own binding for the keys never runs (8.1's ⌘N did
+  nothing under an alert). When the modal goes, the bar is as it was.
+- **Stacking.** While a modal is up the screen bar carries
+  `classicyDesktopMenuBarOverModal` (its menu wrapper, the bar's stacking
+  box, at z-index 99999 instead of the menus' 5000), over every modal band,
+  so its titles pull down over an alert as on Mac OS; the alert band
+  (`classicyWindowRed`) is 99998 and its scrim 99997, and the system
+  alerts' empty `classicyDesktopDialogOverlay` takes no pointer. While a
+  **movable** modal is up Apple Guide's floating layer rises to 380
+  (`CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX`), over the dialog's scrim
+  (360) and band (370), as 8.1 draws Apple Guide's windows over a movable
+  dialog and lets the user drag them there, so Help ▸ Keyboard Shortcuts…
+  under a movable dialog opens a topic that can be read and used. Under a
+  fixed modal it stays below (Help's guide items are dimmed there): 8.1
+  floats a guide over an alert too (observed), but a topic here opens large
+  in the middle of the screen, where it would hide the alert. Balloons and
+  the startup screen (100000) and the screen saver (100001) stay above.
+- **Window placement.** A window's own bar (`ClassicyWindowMenuBar`) dims
+  the same way, but it sits in its window, under the modal's scrim, so its
+  titles cannot be pressed while a modal is up, as no window behind a modal
+  takes a click on Mac OS ("If the user clicks any other window …, the
+  system beeps", HIGOS7 p. 188). Mac OS 8.1 and System 7.5 draw one bar at
+  the top of the screen, which both shipped packages use
+  (`menuBar.placement: "screen"`); window placement is Classicy's own.
+
+Exported from `ClassicyModalMenus.ts` (all store-free but the hook):
+`classicyModalWindowOf(applications)` → `ClassicyModalWindow` (`{ appId,
+windowId, fixed }`) or `undefined`; `useClassicyModalMenuState()` →
+`ClassicyModalMenuState` (`{ fixed, editsText }`) or `undefined`;
+`dimClassicyMenuItems(items)` (every item at every depth `disabled`, an
+image or icon `imageDimmed`, dividers kept); and the four menus under a
+modal, each `(menu, state)`: `classicyFrontAppMenusUnderModal` (the front
+app's own menus: all dimmed but Edit's clipboard commands with a text
+field), `classicyAppleMenuUnderModal` (all dimmed when fixed, else only its
+About), `classicyAppSwitcherMenuUnderModal` (the Application menu: dimmed
+when fixed) and `classicyHelpMenuUnderModal` (its items but the balloon
+toggle dimmed when fixed). A host drawing a bar of its own composes them as
+`ClassicyDesktopMenuBar` does.
 
 **Where menus open** (System 7.5's Menu Manager, measured: its Help menu at
 the bar's right end, `*-menu-help-and-selected-icon.png`, and its
@@ -7318,9 +7372,9 @@ registerClassicySoundPack({            // module scope, like the other registrie
 
 **The front application** is `frontAppIdOf` (`ClassicyFrontAppId.ts`, store-free) / `useFrontAppId` (`ClassicyFrontApp.ts`): the focused app, except an extension that holds focus with no menu-publishing window, or an app that is not open (a state saved before the focus refused one), when it is the most recently focused open, shown non-extension app (`lastFocusedAt`), else Finder. No path focuses an app that is not open: `markAppFocused` and `focusWindow` leave the focus where it is. An extension window that publishes no menus (Apple Guide's) is a **floating window** (`isFloatingExtensionWindow`): `focusWindow` marks it active (a topic's first open included, before its window registers) but leaves `focusedAppId`, the front app's windows (they stay active), `Desktop.appMenu`, chords and keyboard alone, and `deFocusApps` keeps it active, as floating windows sit "on top of other document windows" of the active app (HIGOS7 p. 145, Figure 5-13). Typing stays with the front app's window: plain typing reaches the front app wherever DOM focus is, the Assistant and a clicked guide button included; only Enter and Space aimed at an interactive control of another window (`isActivationKeyAimedAtOtherWindowControl`) are kept from the front app's listeners, and a key a control consumes (`defaultPrevented`) is skipped by them. A modal window or alert never floats, whichever app owns it: it keeps its modal band and takes the keyboard while the bar stays with the front app (its menus kept and dimmed, as under any modal: §4.5, "The bar under a modal"), and closing a window over it hands focus back to the dialog still open under it (the extension's most recent open modal), else to the extension's own menu window, else to the front application. Floating windows draw in one shared stacking context, the floating layer (`#classicy-floating-layer`, `ClassicyFloatingLayer`: an element of `ClassicyDesktop`'s own tree, so there is one per desktop, it exists before any floating window renders (a topic open at a reload included) and a server render touches no DOM; a full-size, pointer-transparent layer at z-index 354: above the palettes, under the Control Strip, 355, and every system layer): every extension's floating windows portal into it and stack there by recency with z-indices 1..N (`zOrder` rank), so any number of topics or extensions stack correctly, a click raises the clicked one, and a raise moves no node in the DOM (a move resets scroll offsets, blurs focus and can drop the click in flight). A window rendered with no desktop around it (a story or a test) finds or appends a layer of its own under its root, once. With an extension in front, Hide and Hide Others are dimmed. An extension window that does publish menus is an ordinary window of the front application (the bar, the Application menu's entry and the chord scope all name it). The menu bar, Application menu (its ✓ and the Notification Manager's ◆), chord registration, the dispatcher's app scope, `ClassicyDesktop`'s bar-ownership effect, the window layer and the Notification Manager (which app hosts its alert, and which app "comes forward" to take its requests down, §4.11) all read the front app; Hide hands the bar on from it either way.
 
-A **windowless front app keeps its menu bar** (Mac OS): `ClassicyApp`'s optional `windowlessMenu` prop is published to `Desktop.appMenu` while the app is the front application with no open window (SimpleText: File, Edit and Help; it opens an Untitled window on launch only).
+A **windowless front app keeps its menu bar** (Mac OS): `ClassicyApp`'s optional `windowlessMenu` prop is published to `Desktop.appMenu` while the app is the front application with no open document window (a dialog, alert or palette does not count, so the menus stay the bar's under them, dimmed under a modal; SimpleText: File, Edit and Help; it opens an Untitled window on launch only).
 
-**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it)**, Control Strip 355, modal scrim 360, modal band 370, menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000, drag ghost 99000, error scrim 99998, red band and desktop dialogs 99999, balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999.
+**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it; 380 while a movable modal is up)**, Control Strip 355, modal scrim 360, modal band 370, menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000 (the menu bar's 99999 while a modal is up), drag ghost 99000, error scrim 99997, red band 99998, desktop dialogs' overlay 99999 (it takes no pointer: its alerts portal out of it), balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999 (§4.5, "The bar under a modal").
 
 **The standard Help menu** is built by one hook, `useClassicyStandardHelpMenu` (`ClassicyStandardHelpMenu.ts`), for the screen bar and each window's own bar (`ClassicyWindowMenuBar`, window placement). In three groups divided as HIGOS8 Figure 4-2 and HIGOS7 Figure 4-88 divide them: the About item; Show/Hide Balloons (⌥H, `BALLOON_HELP_SHORTCUT`); Keyboard Shortcuts, then the app's `useClassicyHelpMenu` items and the items of any top-level "Help" menu the app publishes in `appMenu` (Finder did; the bar draws one Help menu, and a divider left at an end is trimmed). The About item's wording is the active package's `helpMenu.aboutTitle` (Platinum "About Help", HIGOS8 Figure 4-2; System 7 "About Balloon Help…", HIGOS7 Figure 4-88; absent, "About Balloon Help…"). An extension's `ClassicyGlobalShortcut` takes an optional `title`, which the topic shows.
 

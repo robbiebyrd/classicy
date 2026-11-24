@@ -209,20 +209,30 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   nothing; launched, the dialog mounts and takes the focus as a new window),
   and `frontAppIdOf` passes over a saved focus on one.
 - Under a modal window or alert the bar keeps the front app's menus, dimmed
-  (`ClassicyModalMenus.ts`; Mac OS 8.1 observed, HIGOS7 1995 pp. 187-192): a
-  modal with no menus leaves `Desktop.appMenu` as it was, and both bars dim
-  the app's menus (their chords do nothing) but Edit's Cut/Copy/Paste when
-  the modal holds a text field, plus the Apple and Application menus and
-  Help's items but the balloon toggle under a fixed modal, or only the Apple
-  menu's About under a movable one; a dimmed title still pulls down
-  (`ClassicyMenu` `titles`). `ClassicyWindow` records each modal's traits
-  (`ClassicyModalWindowTraits.internal.ts`).
+  (`ClassicyModalMenus.ts`; Mac OS 8.1 observed, HIGOS7 1995 pp. 187-192):
+  `Desktop.appMenuAppId` (session-only, written with every `appMenu`) names
+  whose menus the bar holds, and a menuless modal keeps them only when they
+  are the front app's, else takes that app's latest non-modal window's menus,
+  its `windowlessMenu` (published while it has no open document window) or,
+  for the Finder, the desktop's. Both bars dim the app's menus but Edit's
+  Cut/Copy/Paste when the modal holds a text field, plus the Apple and
+  Application menus, Help's items but the balloon toggle and the menu-bar
+  extensions under a fixed modal (the record's `fixedModal`, sent with
+  `ClassicyWindowOpen`), or only the Apple menu's About under a movable one;
+  the clock stays live (its double-click inert under a fixed modal); a
+  dimmed title still pulls down (`ClassicyMenu` `menuBar`); every claimed
+  chord is consumed, a dimmed one running nothing. While a modal is up the
+  bar is at 99999 (`classicyDesktopMenuBarOverModal`'s menu wrapper), the
+  alert band at 99998 and its scrim at 99997, and over a movable modal Apple
+  Guide's floating layer at 380 (over the dialog, as 8.1 draws it).
+  `ClassicyWindow` records whether a modal holds a text field
+  (`ClassicyModalWindowTraits.internal.ts`, a layout effect).
 - A non-modal `ClassicyWindow` that unmounts while its record is open
   dispatches `ClassicyWindowClose` on the next tick, unless a window with the
   same app+id has mounted again by then (StrictMode's phantom remount, or a
   replacement instance). Modal windows are destroyed instead, as before.
 - `ClassicyWindowClose` promotes the app's highest-`zOrder` open sibling.
-- An extension (Apple Guide) never takes the **front application** (`frontAppIdOf`/`useFrontAppId`, `ClassicyFrontApp.ts`, `ClassicyFrontAppId.ts`): an extension window that publishes no menus is a floating window (`isFloatingExtensionWindow`), active beside the front app's windows without moving `focusedAppId`, the bar, the chords or the keyboard; one that publishes menus is the front app (it stays so under its own dialog); a modal window or alert never floats, whichever app owns it. Floating windows draw in the desktop's **floating layer** (`ClassicyFloatingLayer`, `#classicy-floating-layer`, an element of `ClassicyDesktop`'s tree at z-index 354, under the Control Strip; a window portals into it through `ClassicyFloatingLayerContext` and stacks there by recency with z-indices 1..N, so a raise moves no node). A front app with no open window keeps its menus through `ClassicyApp`'s `windowlessMenu` prop (SimpleText's File/Edit/Help; closing its last window opens no other), and when opened again in that state (a plain `ClassicyAppOpen` of a running app, counted by `openApp` as `apps[id].reopened`, session state) its `onReopen` shows a window as on launch: Finder 8's reopen application Apple event (TN1102); SimpleText opens a new untitled window, as Mac OS 8.1's did.
+- An extension (Apple Guide) never takes the **front application** (`frontAppIdOf`/`useFrontAppId`, `ClassicyFrontApp.ts`, `ClassicyFrontAppId.ts`): an extension window that publishes no menus is a floating window (`isFloatingExtensionWindow`), active beside the front app's windows without moving `focusedAppId`, the bar, the chords or the keyboard; one that publishes menus is the front app (it stays so under its own dialog); a modal window or alert never floats, whichever app owns it. Floating windows draw in the desktop's **floating layer** (`ClassicyFloatingLayer`, `#classicy-floating-layer`, an element of `ClassicyDesktop`'s tree at z-index 354, under the Control Strip, and 380 while a movable modal is up, over the dialog, as 8.1 draws Apple Guide over a movable dialog; a window portals into it through `ClassicyFloatingLayerContext` and stacks there by recency with z-indices 1..N, so a raise moves no node). A front app with no open window keeps its menus through `ClassicyApp`'s `windowlessMenu` prop (SimpleText's File/Edit/Help; closing its last window opens no other), and when opened again in that state (a plain `ClassicyAppOpen` of a running app, counted by `openApp` as `apps[id].reopened`, session state) its `onReopen` shows a window as on launch: Finder 8's reopen application Apple event (TN1102); SimpleText opens a new untitled window, as Mac OS 8.1's did.
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].hidden` is **session state**: `sanitizeStateForPersistence`
@@ -459,7 +469,7 @@ keystroke/click is swallowed in the capture phase.
   measured on load, so any image travels edge to edge.
 - The Screen Saver control panel
   (`ControlPanels/ScreenSaverManager/`) is part of `ClassicyControlPanels`.
-- Overlay z-index is 100001 (above dialog overlay 99999 and startup 100000);
+- Overlay z-index is 100001 (above the dialog overlay and the menu bar over a modal, 99999, and startup 100000);
   reduced-motion users get a paused (static) saver: a stylesheet rule keyed
   on the overlay's id (`#classicy-screen-saver-overlay`) sets
   `animation-play-state: paused` (in the core's base sheet: it covers base-layer
