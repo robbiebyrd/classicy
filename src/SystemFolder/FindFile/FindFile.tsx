@@ -204,13 +204,13 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 			dispatch({ type: "ClassicyAppFindFileSetLocation", location: "all" });
 		}
 	}, [dispatch]);
-	// Today's day on Classicy's clock: selected as a day, so the clock's
-	// ticks re-render nothing until the day changes.
 	// Classicy's clock zone, read as the menu bar's clock reads it, so the
 	// dates Find File compares and shows are the clock's, as the Finder's.
 	const offsetHours = useAppManager((s) =>
 		classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
 	);
+	// Today's day on Classicy's clock: selected as a day, so the clock's
+	// ticks re-render nothing until the day changes.
 	const today = useAppManager((s) =>
 		classicyFindClockDay(
 			String(s.System.Manager.DateAndTime.dateTime),
