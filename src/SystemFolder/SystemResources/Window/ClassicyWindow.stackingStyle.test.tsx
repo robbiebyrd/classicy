@@ -13,7 +13,9 @@ import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWi
 
 /**
  * Stacking belongs to the window states (ClassicyWindow.scss: active 300,
- * ActiveApp 150, Floating 350, Backgrounded 20, ModalFront 370, Red 99999).
+ * ActiveApp 150, Floating 350, Backgrounded 20, ModalFront 370, Red 99998;
+ * while a modal is up the menu bar is 99999, and over a movable one Apple
+ * Guide's floating layer 380).
  * Those rules win by the cascade alone, so an inline z-index would pin a
  * window's stacking in every state; the component drops a consumer's.
  */

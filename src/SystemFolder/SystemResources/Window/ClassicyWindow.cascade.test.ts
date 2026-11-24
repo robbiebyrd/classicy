@@ -120,7 +120,9 @@ describe("ClassicyWindow.scss cascade", () => {
 		expect(rule(":where(.classicyWindow).active")["z-index"]).toBe("300");
 		expect(rule(".classicyWindowFloating")["z-index"]).toBe("350");
 		expect(rule(".classicyWindowModalFront")["z-index"]).toBe("370");
-		expect(rule(".classicyWindowRed")["z-index"]).toBe("99999");
+		// The alert band sits under the menu bar raised over a modal (99999):
+		// fix round 1 of the feature-review integration's shell items.
+		expect(rule(".classicyWindowRed")["z-index"]).toBe("99998");
 		expect(rule(".classicyWindowActiveApp")["z-index"]).toBe("150");
 	});
 

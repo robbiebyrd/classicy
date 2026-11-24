@@ -531,7 +531,13 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	return (
 		<nav
 			ref={navRef}
-			className={classNames("classicyDesktopMenuBar", className)}
+			className={classNames(
+				"classicyDesktopMenuBar",
+				// Over every modal band while one is up, so its dimmed titles
+				// still pull down over an alert, as Mac OS draws them.
+				modalMenus && "classicyDesktopMenuBarOverModal",
+				className,
+			)}
 			style={style}
 		>
 			<ClassicyMenu

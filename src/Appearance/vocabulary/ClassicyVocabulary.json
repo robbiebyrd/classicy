@@ -277,7 +277,7 @@
 			"TimeSeparatorRight",
 			"WidgetSound"
 		],
-		"DesktopMenuBar": [],
+		"DesktopMenuBar": ["OverModal"],
 		"Disclosure": ["Header", "Inner", "InnerClose"],
 		"DriveSetupList": ["Header", "Row", "Table"],
 		"FileBrowser": [
