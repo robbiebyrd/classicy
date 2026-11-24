@@ -11,7 +11,7 @@ import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabul
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { withClassicyAppIdentityAboutItem } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
-	classicyAppMenusUnderModal,
+	classicyFrontAppMenusUnderModal,
 	classicyHelpMenuUnderModal,
 	useClassicyModalMenuState,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
@@ -113,7 +113,7 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 		() =>
 			modalMenus
 				? [
-						...classicyAppMenusUnderModal(appMenu ?? [], modalMenus),
+						...classicyFrontAppMenusUnderModal(appMenu ?? [], modalMenus),
 						classicyHelpMenuUnderModal(helpItem, modalMenus),
 					]
 				: [...(appMenu ?? []), helpItem],
@@ -131,7 +131,7 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 				menuItems={items}
 				navClass="classicyDesktopMenu classicyWindowMenu"
 				subNavClass="classicySubMenu"
-				titles
+				menuBar
 			/>
 		</div>
 	);

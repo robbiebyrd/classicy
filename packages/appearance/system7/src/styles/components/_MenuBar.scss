@@ -214,13 +214,15 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   // their items under an alert, ClassicyModalMenus.ts) is dimmed the same
   // way.
   .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
-  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage) {
+  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
     @include d.classicy-dither-mask($dim-x, $dim-y);
   }
 
   @supports #{"(filter: invert(tan(atan2(1em, 1em))))"} {
     .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
-    .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage) {
+    .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+    .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
       opacity: tan(atan2(var(--menu-item-hidden-icon-opacity), var(--menu-item-hidden-icon-opacity-scale)));
     }
   }

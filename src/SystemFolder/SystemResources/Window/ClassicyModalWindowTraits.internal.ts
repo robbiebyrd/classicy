@@ -1,15 +1,13 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * What the menu bar needs to know about a modal window that is up, beyond
- * its store record: whether it is a fixed modal (an alert, or a dialog the
- * user cannot move) and whether it holds an editable text field. Mac OS
- * keeps different menus available under each (HIGOS7 1995 pp. 187 and 191,
- * Figures 6-11 and 6-15; Mac OS 8.1 observed on Infinite Mac).
+ * What the menu bar needs to know about a modal window that is up beyond its
+ * store record (which carries its kind, `fixedModal`): whether it holds an
+ * editable text field, under which Mac OS keeps the Edit menu's clipboard
+ * commands (HIGOS7 1995 pp. 187 and 191, Figures 6-11 and 6-15; Mac OS 8.1
+ * observed on Infinite Mac).
  */
 export type ClassicyModalWindowTraits = {
-	/** An alert or a modal dialog box the user cannot move. */
-	fixed: boolean;
 	/** It holds an editable text field (an enabled, writable text input,
 	 *  text area or content-editable element). */
 	editsText: boolean;
@@ -37,9 +35,8 @@ export function setClassicyModalWindowTraits(
 		if (!prev) return;
 		traits.delete(key);
 	} else {
-		if (prev && prev.fixed === next.fixed && prev.editsText === next.editsText)
-			return;
-		traits.set(key, { fixed: next.fixed, editsText: next.editsText });
+		if (prev && prev.editsText === next.editsText) return;
+		traits.set(key, { editsText: next.editsText });
 	}
 	for (const listener of listeners) listener();
 }

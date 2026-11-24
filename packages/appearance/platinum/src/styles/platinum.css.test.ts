@@ -256,6 +256,10 @@ describe("platinum.scss (compiled)", () => {
 		expect(css).toMatch(
 			/\.classicyDesktopMenu \.classicyMenuItem\.disabled > p > img:not\(\.classicyIconDimmedImage\) \{\s*opacity: 0\.46;\s*\}/,
 		);
+		// And a menu-bar extension's icon, dimmed under a fixed modal.
+		expect(css).toMatch(
+			/\.classicyDesktopMenuExtension\.disabled > \.classicyDesktopMenuExtensionTrigger > img:not\(\.classicyIconDimmedImage\) \{\s*opacity: 0\.46;\s*\}/,
+		);
 	});
 
 	it("contains no platinumCamelCase mixin name", () =>

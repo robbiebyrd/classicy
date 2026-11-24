@@ -12,7 +12,7 @@ import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { useClassicyEditMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import {
-	classicyAppMenusUnderModal,
+	classicyFrontAppMenusUnderModal,
 	dimClassicyMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { KEYBOARD_SHORTCUTS_TOPIC_ID } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
@@ -177,6 +177,22 @@ describe("the menu bar under a modal", () => {
 		expect(quit).toHaveBeenCalledTimes(1);
 	});
 
+	// Fix round 1, M-2: the chord is consumed, so the browser's own binding
+	// for the keys never runs (8.1's ⌘N did nothing under an alert).
+	it("consumes a dimmed item's chord under an alert: nothing runs, the browser's binding included", () => {
+		launch("alert");
+		const keydown = new KeyboardEvent("keydown", {
+			key: "q",
+			code: "KeyQ",
+			altKey: true,
+			bubbles: true,
+			cancelable: true,
+		});
+		document.dispatchEvent(keydown);
+		expect(keydown.defaultPrevented).toBe(true);
+		expect(quit).not.toHaveBeenCalled();
+	});
+
 	it("pulls down a dimmed title to show its dimmed items", () => {
 		launch("textDialog");
 		expect(openTitle("Calc_file")).toEqual({ Calc_quit: true });
@@ -296,7 +312,7 @@ describe("ClassicyModalMenus helpers", () => {
 	});
 
 	it("keeps Edit's clipboard commands as the app set them only with a text field", () => {
-		const [, edit] = classicyAppMenusUnderModal(menus, {
+		const [, edit] = classicyFrontAppMenusUnderModal(menus, {
 			fixed: true,
 			editsText: true,
 		});
@@ -306,7 +322,7 @@ describe("ClassicyModalMenus helpers", () => {
 			true,
 			true,
 		]);
-		const [, editNoText] = classicyAppMenusUnderModal(menus, {
+		const [, editNoText] = classicyFrontAppMenusUnderModal(menus, {
 			fixed: false,
 			editsText: false,
 		});
@@ -314,7 +330,7 @@ describe("ClassicyModalMenus helpers", () => {
 	});
 });
 
-describe("ClassicyMenu titles", () => {
+describe("ClassicyMenu menuBar", () => {
 	const items: ClassicyMenuItem[] = [
 		{
 			id: "t",
@@ -327,7 +343,7 @@ describe("ClassicyMenu titles", () => {
 	it("a dimmed title pulls down its menu; a dimmed item of another list does not open", () => {
 		const titles = render(
 			<ClassicyMenuProvider>
-				<ClassicyMenu name="bar" menuItems={items} titles />
+				<ClassicyMenu name="bar" menuItems={items} menuBar />
 			</ClassicyMenuProvider>,
 		);
 		fireEvent.click(li("t").querySelector(":scope > p") as HTMLElement);

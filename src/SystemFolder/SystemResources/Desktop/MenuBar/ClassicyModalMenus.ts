@@ -38,15 +38,24 @@ export type ClassicyModalMenuState = {
 	editsText: boolean;
 };
 
+/** The modal window that is up, as `classicyModalWindowOf` finds it. */
+export type ClassicyModalWindow = {
+	appId: string;
+	windowId: string;
+	/** An alert or a dialog the user cannot move (its record's
+	 *  `fixedModal`, sent with its `ClassicyWindowOpen`). */
+	fixed: boolean;
+};
+
 /**
  * The modal window that is up: the most recently focused (`zOrder`) open
  * modal window of an open, shown application, as its scrim blocks the
- * desktop. `undefined` with none.
+ * desktop, and its kind. `undefined` with none. Store-free.
  */
 export function classicyModalWindowOf(
 	applications: Pick<ClassicyStoreSystemAppManager, "apps">,
-): { appId: string; windowId: string } | undefined {
-	let top: { appId: string; windowId: string } | undefined;
+): ClassicyModalWindow | undefined {
+	let top: ClassicyModalWindow | undefined;
 	let topZ = Number.NEGATIVE_INFINITY;
 	for (const [appId, app] of Object.entries(applications.apps ?? {})) {
 		if (app.open === false || app.hidden) continue;
@@ -54,33 +63,38 @@ export function classicyModalWindowOf(
 			listAppWindows(app).filter((w) => w.modal === true && !w.closed),
 		);
 		if (w && (w.zOrder ?? 0) > topZ) {
-			top = { appId, windowId: w.id };
+			top = { appId, windowId: w.id, fixed: w.fixedModal === true };
 			topZ = w.zOrder ?? 0;
 		}
 	}
 	return top;
 }
 
+// One string per modal and kind, so the bars re-render only when either
+// changes.
 const modalKeyOf = (
 	applications: Pick<ClassicyStoreSystemAppManager, "apps">,
 ): string | undefined => {
 	const modal = classicyModalWindowOf(applications);
-	return modal ? `${modal.appId}\u0000${modal.windowId}` : undefined;
+	return modal
+		? `${modal.appId}\u0000${modal.windowId}\u0000${modal.fixed ? "fixed" : "movable"}`
+		: undefined;
 };
 
 /**
  * The modal that is up as the menu bars need it (`ClassicyModalMenuState`),
- * `undefined` with none. A modal whose traits its window has not recorded
- * yet (its first commit) counts as a movable one with no text field.
+ * `undefined` with none. Its kind comes from its record, written in the
+ * commit it opens in; whether it holds a text field from its window, which
+ * records it before that commit (a layout effect).
  */
 export function useClassicyModalMenuState():
 	| ClassicyModalMenuState
 	| undefined {
 	const key = useAppManager((s) => modalKeyOf(s.System.Manager.Applications));
-	const [appId, windowId] = key ? key.split("\u0000") : [];
+	const [appId, windowId, kind] = key ? key.split("\u0000") : [];
 	const traits = useClassicyModalWindowTraits(appId, windowId);
 	const up = key !== undefined;
-	const fixed = traits?.fixed === true;
+	const fixed = kind === "fixed";
 	const editsText = traits?.editsText === true;
 	return useMemo(
 		() => (up ? { fixed, editsText } : undefined),
@@ -130,7 +144,7 @@ const isEditMenu = (item: ClassicyMenuItem): boolean =>
  * with its Cut, Copy and Paste (each as the app set it) when the modal holds
  * an editable text field.
  */
-export function classicyAppMenusUnderModal(
+export function classicyFrontAppMenusUnderModal(
 	items: ClassicyMenuItem[],
 	modal: ClassicyModalMenuState,
 ): ClassicyMenuItem[] {
@@ -168,7 +182,7 @@ export function classicyAppleMenuUnderModal(
 }
 
 /** The Application menu under a modal: dimmed under a fixed modal. */
-export function classicyApplicationMenuUnderModal(
+export function classicyAppSwitcherMenuUnderModal(
 	switcher: ClassicyMenuItem,
 	modal: ClassicyModalMenuState,
 ): ClassicyMenuItem {

@@ -200,12 +200,12 @@ interface ClassicyMenuProps {
 	 */
 	onOpenItemChange?: (itemId: string | null) => void;
 	/**
-	 * The list's items are menu titles (a menu bar): a dimmed (`disabled`)
-	 * title still pulls down its menu, so the user can see its dimmed items,
-	 * as Mac OS draws a dimmed menu (HIGOS7 1995 p. 54). A dimmed item of
-	 * any other list ignores clicks.
+	 * The list is a menu bar: its items are menu titles, and a dimmed
+	 * (`disabled`) title still pulls down its menu, so the user can see its
+	 * dimmed items, as Mac OS draws a dimmed menu (HIGOS7 1995 p. 54). A
+	 * dimmed item of any other list ignores clicks. Both menu bars pass it.
 	 */
-	titles?: boolean;
+	menuBar?: boolean;
 }
 
 // A pull-down too long for the screen keeps at least this much of its rows
@@ -265,7 +265,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	style,
 	open,
 	onOpenItemChange,
-	titles = false,
+	menuBar = false,
 }) => {
 	const { closeSignal } = useContext(ClassicyMenuContext);
 	const [openChildId, setOpenChildId] = useState<string | null>(null);
@@ -549,7 +549,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 							isOpen={openChildId === item.id}
 							onOpen={handleOpen}
 							onClose={handleClose}
-							isTitle={titles}
+							isTitle={menuBar}
 						/>
 					),
 				)}

@@ -55,12 +55,16 @@ export const useClassicyShortcutDispatcher = (
 
 			// Tier 1 + 2: focused app, then system — action resolved from the live
 			// combined menu (handles onClickFunc closures + nativeShortcut skip).
+			// A claimed chord is consumed even when its item is dimmed (a modal
+			// is up, or the app dims it): Mac OS does nothing for a dimmed
+			// item's equivalent (8.1's ⌘N under an alert), so the browser's own
+			// binding for the keys must not run either. Claims never hold a
+			// `nativeShortcut` item's chord, and Option chords typed in a field
+			// returned above.
 			if (claimsChord(appClaims) || claimsChord(keyboard.system)) {
+				event.preventDefault();
 				const match = findMenuItemByShortcut(combinedMenu, event);
-				if (match) {
-					event.preventDefault();
-					runMenuItemAction(match, dispatch);
-				}
+				if (match) runMenuItemAction(match, dispatch);
 				return;
 			}
 

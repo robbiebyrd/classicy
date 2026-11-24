@@ -1299,13 +1299,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// reducer for the cascade (`autoPosition`); [0, 0] opens at [0, 0].
 			desktopEventDispatch({
 				type: "ClassicyWindowOpen",
-				window: { ...ws, collapsable, modal },
+				window: { ...ws, collapsable, modal, fixedModal },
 				app: {
 					id: appId,
 				},
 			});
 		}
-	}, [appId, ws, collapsable, modal, desktopEventDispatch]);
+	}, [appId, ws, collapsable, modal, fixedModal, desktopEventDispatch]);
 
 	// A modal window is ephemeral: it carries no persisted geometry, and
 	// leaving its record in the store makes the next open a "known id", which
@@ -1338,21 +1338,23 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 	// While a modal is up the menu bars keep the front app's menus, dimmed,
 	// and what stays usable depends on the modal (ClassicyModalMenus.ts):
-	// whether it is fixed and whether it holds an editable text field, which
-	// the window records for them as its content changes.
-	useEffect(() => {
-		if (!modal || ws.closed || !windowNode) return;
+	// its kind travels in its record (`fixedModal`), and whether it holds an
+	// editable text field the window records here as its content changes. A
+	// layout effect on the live node, so the trait is there before the
+	// registration (a passive effect) makes the modal the bar's.
+	useLayoutEffect(() => {
+		const node = windowNode ?? windowRef.current;
+		if (!modal || ws.closed || !node) return;
 		const record = () =>
 			setClassicyModalWindowTraits(appId, id, {
-				fixed: fixedModal,
-				editsText: classicyHoldsEditableText(windowNode),
+				editsText: classicyHoldsEditableText(node),
 			});
 		record();
 		const observer =
 			typeof MutationObserver === "function"
 				? new MutationObserver(record)
 				: undefined;
-		observer?.observe(windowNode, {
+		observer?.observe(node, {
 			subtree: true,
 			childList: true,
 			attributes: true,
@@ -1362,7 +1364,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			observer?.disconnect();
 			setClassicyModalWindowTraits(appId, id, undefined);
 		};
-	}, [modal, ws.closed, windowNode, fixedModal, appId, id]);
+	}, [modal, ws.closed, windowNode, appId, id]);
 
 	// A document window that unmounts while its record is still open — an app
 	// hiding it by no longer rendering it (a settings window's Cancel button)

@@ -3263,6 +3263,12 @@ describe("system7.scss (compiled)", () => {
 		// under an alert, ClassicyModalMenus.ts).
 		".classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage)":
 			[".classicyDesktopMenu .classicyMenuItem.disabled > p > img", "dim"],
+		// A menu-bar extension's icon, dimmed under a fixed modal.
+		".classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage)":
+			[
+				".classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img",
+				"dim",
+			],
 		".classicyPopUpMenuGroupHeader": [".classicyPopUpMenuGroupHeader", "dim"],
 		":where(.classicyPopUpMenuButton).disabled": ["PopUpMenu", "own"],
 		":where(.classicyPopUpMenuButton).disabled .classicyPopUpMenuValue": [

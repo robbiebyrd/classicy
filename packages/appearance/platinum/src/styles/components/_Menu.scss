@@ -25,6 +25,11 @@
     opacity: 0.46;
   }
 
+  // A menu-bar extension's icon, dimmed under a fixed modal.
+  .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
+    opacity: 0.46;
+  }
+
   .classicyMenu {
     @include mixins.platinum-menu-frame;
   }

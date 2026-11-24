@@ -38,8 +38,8 @@ import {
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
 	classicyAppleMenuUnderModal,
-	classicyApplicationMenuUnderModal,
-	classicyAppMenusUnderModal,
+	classicyAppSwitcherMenuUnderModal,
+	classicyFrontAppMenusUnderModal,
 	classicyHelpMenuUnderModal,
 	useClassicyModalMenuState,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
@@ -462,9 +462,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		return modalMenus
 			? [
 					classicyAppleMenuUnderModal(appleMenuItem, modalMenus),
-					...classicyAppMenusUnderModal(appMenus, modalMenus),
+					...classicyFrontAppMenusUnderModal(appMenus, modalMenus),
 					classicyHelpMenuUnderModal(helpMenuItem, modalMenus),
-					classicyApplicationMenuUnderModal(
+					classicyAppSwitcherMenuUnderModal(
 						appSwitcherMenuMenuItem,
 						modalMenus,
 					),
@@ -540,7 +540,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				navClass={"classicyDesktopMenu"}
 				subNavClass={"classicySubMenu"}
 				onOpenItemChange={setOpenTitle}
-				titles
+				menuBar
 			>
 				{/* Sound lives on the Control Strip (ClassicyDesktop mounts it). */}
 				<ClassicyDesktopMenuWidgetTime />
