@@ -31,7 +31,11 @@ import {
 	ClassicyTree,
 	type ClassicyTreeNode,
 } from "@/SystemFolder/SystemResources/Tree/ClassicyTree";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import {
 	type ClassicyFileDialogEntry,
 	type ClassicyFileDialogVolume,
@@ -147,6 +151,16 @@ export type ClassicyFileDialogProps =
 	| ClassicyFileDialogSaveProps;
 
 const SEP = "\u0000";
+
+// Module-level, so the window's position memos keep one identity.
+const MOVABLE_POSITION: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
+	180, 120,
+];
+const FIXED_DIALOG_POSITION: [
+	ClassicyWindowPositionX,
+	ClassicyWindowPositionY,
+] = ["center", "alert"];
+
 type FolderState = ClassicyFileDialogEntry[] | "loading" | "error";
 
 const cacheKey = (volumeId: string, path: string[]) =>
@@ -714,7 +728,11 @@ export const ClassicyFileDialog: FunctionalComponent<
 				movable={!fixedFrame}
 				initialFocusRef={selectsName ? nameInputRef : undefined}
 				initialSize={dialogSize}
-				initialPosition={[180, 120]}
+				// The fixed Standard File box opens at the alert position, as
+				// Mac OS 8.1's does (centered across, a fifth of the free height
+				// above it: HIGOS7 p. 150; measured on Infinite Mac); the movable
+				// window where it always has.
+				initialPosition={fixedFrame ? FIXED_DIALOG_POSITION : MOVABLE_POSITION}
 				analyticsExclude
 			>
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: dialog-level keyboard shortcuts (Escape to cancel, Enter to open) */}

@@ -375,8 +375,10 @@ describe("ClassicyAlert", () => {
 				.filter((action) => action.type === "ClassicyWindowMove");
 			expect(moves).toHaveLength(1);
 
+			// At the alert position, the box's real size measured: centered
+			// across, a fifth of the free height above it (HIGOS7 p. 150).
 			const expected = clampWindowPositionToViewport(
-				resolvePosition(["center", "center"], [500, 400]),
+				resolvePosition(["center", "alert"], [500, 400]),
 				[500, 400],
 			);
 			expect(moves[0]?.position).toEqual(expected);

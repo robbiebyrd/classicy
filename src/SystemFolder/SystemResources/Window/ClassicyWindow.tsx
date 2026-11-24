@@ -97,7 +97,26 @@ import {
 } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 export type ClassicyWindowPositionX = number | "left" | "center" | "right";
-export type ClassicyWindowPositionY = number | "top" | "center" | "bottom";
+export type ClassicyWindowPositionY =
+	| number
+	| "top"
+	| "center"
+	| "bottom"
+	| "alert";
+
+/**
+ * The alert position's share of the free height above a window: Mac OS puts
+ * an alert or dialog box "horizontally centered on the screen" with
+ * "one-fifth of the vertical desktop area (not including the menu bar) above
+ * it and the rest below" (HIGOS7 1995 p. 150, Figure 5-19; its checklist,
+ * p. 357), as the Window Manager's `kWindowAlertPositionOnMainScreen` does
+ * ("about one-fifth of the screen is above it", Mac OS 8.5 Window Manager
+ * reference). Mac OS 8.1 (Infinite Mac) puts Stickies' close alert, 129 px
+ * tall, at y 86 on a 640×480 screen and 143 on a 1024×768 one: the menu
+ * bar's 20, then the free height's fifth, rounded down (86.2 and 143.8).
+ */
+export const CLASSICY_ALERT_POSITION_DIVISOR = 5;
+
 export type ClassicyWindowSizeDimension = number | `${number}%`;
 
 // The lowest left/top a window may take: the screen's left edge and the menu
@@ -224,7 +243,11 @@ export type ClassicyWindowCentering = NonNullable<
 /**
  * A window's opening position, `pos` resolved against the viewport. A
  * `"center"` axis is centered exactly (on a half pixel when the free space
- * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel.
+ * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel. An
+ * `"alert"` top is the alert position: the menu bar's height, then a fifth
+ * of the height left under it beside the window, rounded down
+ * (`CLASSICY_ALERT_POSITION_DIVISOR`), where Mac OS opens alerts and fixed
+ * modal dialog boxes.
  */
 export function resolvePosition(
 	pos: [ClassicyWindowPositionX, ClassicyWindowPositionY],
@@ -255,6 +278,16 @@ export function resolvePosition(
 		y = menuBarHeight;
 	} else if (pos[1] === "bottom") {
 		y = Math.max(menuBarHeight, vh - windowSize[1]);
+	} else if (pos[1] === "alert") {
+		y =
+			menuBarHeight +
+			Math.max(
+				0,
+				Math.floor(
+					(vh - menuBarHeight - windowSize[1]) /
+						CLASSICY_ALERT_POSITION_DIVISOR,
+				),
+			);
 	} else {
 		y = Math.max(menuBarHeight, center(vh - windowSize[1]));
 	}
@@ -405,7 +438,10 @@ interface ClassicyWindowProps {
 	initialSize?: [ClassicyWindowSizeDimension, ClassicyWindowSizeDimension];
 	/**
 	 * Opening position `[x, y]`, in pixels or as `"left" | "center" | "right"`
-	 * and `"top" | "center" | "bottom"`. A window at a symbolic position
+	 * and `"top" | "center" | "bottom" | "alert"` (the alert position: a
+	 * fifth of the free height above the window, HIGOS7 p. 150; a fixed modal
+	 * takes it for `"center"`, as Mac OS opens alerts and fixed dialog boxes
+	 * there). A window at a symbolic position
 	 * re-centers as its content resizes after mount, until the user moves or
 	 * resizes it; a numeric one never moves on its own. Either is clamped to the
 	 * viewport, and a persisted position wins once the window has one. Defaults
@@ -644,7 +680,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	growable,
 	defaultWindow = false,
 	initialSize = DEFAULT_INITIAL_SIZE,
-	initialPosition = DEFAULT_INITIAL_POSITION,
+	initialPosition: initialPositionProp = DEFAULT_INITIAL_POSITION,
 	minimumSize = DEFAULT_MINIMUM_SIZE,
 	dimContents = true,
 	header,
@@ -771,6 +807,19 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// Only "error" carries the alert semantics (the beep, the error scrim and
 	// the red band), which key on `type` below, never on this value.
 	const fixedModal = modal && (type === "error" || !movable);
+	// A fixed modal dialog box opens where Mac OS opens alerts and dialog
+	// boxes, the alert position (HIGOS7 p. 150; Mac OS 8.1's alerts and its
+	// fixed Standard File box sit there, measured on Infinite Mac), not in
+	// the middle of the screen: a `"center"` top becomes `"alert"`.
+	const initialPosition = useMemo<
+		[ClassicyWindowPositionX, ClassicyWindowPositionY]
+	>(
+		() =>
+			fixedModal && initialPositionProp[1] === "center"
+				? [initialPositionProp[0], "alert"]
+				: initialPositionProp,
+		[fixedModal, initialPositionProp],
+	);
 
 	// `movable` applies to modals only (a document window always moves). Say
 	// so once per window, in development, rather than drop it silently.

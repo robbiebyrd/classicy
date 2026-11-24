@@ -21,7 +21,11 @@ import {
 	useFocusTrap,
 	useKeyboardEquivalents,
 } from "@/SystemFolder/SystemResources/Keyboard/useKeyboardEquivalents";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowSelfPadding } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding";
 
 /**
@@ -204,6 +208,12 @@ const defaultButtonsForType = (
  * )}
  * ```
  */
+// Module-level, so the window's position memos keep one identity.
+const ALERT_POSITION: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
+	"center",
+	"alert",
+];
+
 export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	id = "alert",
 	appId = "ClassicyAlert",
@@ -348,7 +358,10 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 			type={movable ? "default" : "error"}
 			playAlertSound={playSound}
 			initialSize={[0, 0]}
-			initialPosition={["center", "center"]}
+			// The alert position, movable or not: centered across, a fifth of
+			// the free height above it (HIGOS7 p. 150), where Mac OS 8.1 opens
+			// its alerts, near the top of the screen, never in its middle.
+			initialPosition={ALERT_POSITION}
 			analyticsExclude
 		>
 			{/* Pads its own root, so its window is marked self-padded. */}
