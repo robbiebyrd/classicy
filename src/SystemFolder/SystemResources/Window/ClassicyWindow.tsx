@@ -69,6 +69,10 @@ import {
 	classicyFallbackFloatingLayer,
 } from "@/SystemFolder/SystemResources/Window/ClassicyFloatingLayer";
 import {
+	classicyHoldsEditableText,
+	setClassicyModalWindowTraits,
+} from "@/SystemFolder/SystemResources/Window/ClassicyModalWindowTraits.internal";
+import {
 	isClassicyWindowMounted,
 	markClassicyWindowMounted,
 } from "@/SystemFolder/SystemResources/Window/ClassicyMountedWindows.internal";
@@ -1332,6 +1336,34 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	}, [modal, id, appId, desktopEventDispatch]);
 
+	// While a modal is up the menu bars keep the front app's menus, dimmed,
+	// and what stays usable depends on the modal (ClassicyModalMenus.ts):
+	// whether it is fixed and whether it holds an editable text field, which
+	// the window records for them as its content changes.
+	useEffect(() => {
+		if (!modal || ws.closed || !windowNode) return;
+		const record = () =>
+			setClassicyModalWindowTraits(appId, id, {
+				fixed: fixedModal,
+				editsText: classicyHoldsEditableText(windowNode),
+			});
+		record();
+		const observer =
+			typeof MutationObserver === "function"
+				? new MutationObserver(record)
+				: undefined;
+		observer?.observe(windowNode, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ["disabled", "readonly", "contenteditable", "type"],
+		});
+		return () => {
+			observer?.disconnect();
+			setClassicyModalWindowTraits(appId, id, undefined);
+		};
+	}, [modal, ws.closed, windowNode, fixedModal, appId, id]);
+
 	// A document window that unmounts while its record is still open — an app
 	// hiding it by no longer rendering it (a settings window's Cancel button)
 	// rather than through the close box — is closed in the store, so focus
@@ -1393,8 +1425,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			!ws.closed &&
 			(ws.focused ||
 				(frontAppId === appId && currentApp?.lastAccessedWindowId === id));
-		// An extension's window with an empty menu leaves the bar alone.
-		const leavesBar = currentApp?.extension === true && appMenu.length === 0;
+		// An extension's window or a modal with an empty menu leaves the bar
+		// alone: under a modal the bar keeps the front app's menus, dimmed.
+		const leavesBar =
+			appMenu.length === 0 && (currentApp?.extension === true || modal);
 		if (holdsBar && !leavesBar) {
 			desktopEventDispatch({
 				type: "ClassicyWindowMenu",
@@ -1411,6 +1445,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		frontAppId,
 		currentApp?.lastAccessedWindowId,
 		currentApp?.extension,
+		modal,
 	]);
 
 	// Updated every render so the stable document listeners always see fresh state.

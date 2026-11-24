@@ -199,6 +199,13 @@ interface ClassicyMenuProps {
 	 * uses it to draw an open title's own icon over a blinking one.
 	 */
 	onOpenItemChange?: (itemId: string | null) => void;
+	/**
+	 * The list's items are menu titles (a menu bar): a dimmed (`disabled`)
+	 * title still pulls down its menu, so the user can see its dimmed items,
+	 * as Mac OS draws a dimmed menu (HIGOS7 1995 p. 54). A dimmed item of
+	 * any other list ignores clicks.
+	 */
+	titles?: boolean;
 }
 
 // A pull-down too long for the screen keeps at least this much of its rows
@@ -258,6 +265,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	style,
 	open,
 	onOpenItemChange,
+	titles = false,
 }) => {
 	const { closeSignal } = useContext(ClassicyMenuContext);
 	const [openChildId, setOpenChildId] = useState<string | null>(null);
@@ -541,6 +549,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 							isOpen={openChildId === item.id}
 							onOpen={handleOpen}
 							onClose={handleClose}
+							isTitle={titles}
 						/>
 					),
 				)}
@@ -575,7 +584,8 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	isOpen: boolean;
 	onOpen: (id: string, input: ClassicyAppearanceInput) => void;
 	onClose: () => void;
-}> = memo(({ menuItem, subNavClass, isOpen, onOpen, onClose: _onClose }) => {
+	isTitle?: boolean;
+}> = memo(({ menuItem, subNavClass, isOpen, onOpen, isTitle }) => {
 	const desktopDispatch = useAppManagerDispatch();
 	const { closeAll, menuBarActive, activateMenuBar, pokeActivity } =
 		useContext(ClassicyMenuContext);
@@ -703,7 +713,8 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 
 	const handleClick = (e: MouseEvent) => {
 		e.stopPropagation();
-		if (menuItem.disabled) return;
+		// A dimmed title still pulls down its menu (its items dimmed).
+		if (menuItem.disabled && !(isTitle && hasChildren)) return;
 
 		if (hasChildren) {
 			if (isOpen) {

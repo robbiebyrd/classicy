@@ -13,8 +13,11 @@
   // its glossary, p.129, says only that a disabled item "may appear
   // dimmed"). This opacity is the fallback for an icon a canvas cannot read
   // (cross-origin, no CORS): it puts black at the rule's #777777 on the
-  // menu's #DDDDDD.
-  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+  // menu's #DDDDDD. A dimmed title's or item's image in a menu bar (the
+  // Apple and Application titles and their items under an alert: 8.1 draws
+  // them with the same rule, ClassicyModalMenus.ts) falls back the same way.
+  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage) {
     opacity: 0.46;
   }
 

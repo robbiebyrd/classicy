@@ -213,6 +213,7 @@ export * from "./SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyMenuBarExtension";
+export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Sound/ClassicyDesktopMenuWidgetSound";

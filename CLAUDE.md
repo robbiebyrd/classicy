@@ -208,6 +208,15 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   is (a `ClassicyWindowFocus` for a dialog of an app not yet launched changes
   nothing; launched, the dialog mounts and takes the focus as a new window),
   and `frontAppIdOf` passes over a saved focus on one.
+- Under a modal window or alert the bar keeps the front app's menus, dimmed
+  (`ClassicyModalMenus.ts`; Mac OS 8.1 observed, HIGOS7 1995 pp. 187-192): a
+  modal with no menus leaves `Desktop.appMenu` as it was, and both bars dim
+  the app's menus (their chords do nothing) but Edit's Cut/Copy/Paste when
+  the modal holds a text field, plus the Apple and Application menus and
+  Help's items but the balloon toggle under a fixed modal, or only the Apple
+  menu's About under a movable one; a dimmed title still pulls down
+  (`ClassicyMenu` `titles`). `ClassicyWindow` records each modal's traits
+  (`ClassicyModalWindowTraits.internal.ts`).
 - A non-modal `ClassicyWindow` that unmounts while its record is open
   dispatches `ClassicyWindowClose` on the next tick, unless a window with the
   same app+id has mounted again by then (StrictMode's phantom remount, or a

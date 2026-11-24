@@ -36,6 +36,13 @@ import {
 	appSwitcherEntryMark,
 	withClassicyAppIdentityMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
+import {
+	classicyAppleMenuUnderModal,
+	classicyApplicationMenuUnderModal,
+	classicyAppMenusUnderModal,
+	classicyHelpMenuUnderModal,
+	useClassicyModalMenuState,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { useClassicyShortcutDispatcher } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
 import {
 	trimMenuSpacers,
@@ -441,25 +448,34 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			appId: focusedMenuApp?.id,
 		});
 
+	// While a modal is up every title stays, the front app's menus dimmed
+	// (ClassicyModalMenus.ts); the dispatcher below skips dimmed items.
+	const modalMenus = useClassicyModalMenuState();
 	const defaultMenuItems: ClassicyMenuItem[] = useMemo(() => {
-		const items = [appleMenuItem] as ClassicyMenuItem[];
-		if (appMenuWithoutHelp) {
-			items.push(
-				...appMenuWithoutHelp.map((item) => ({ ...item, part: "app" })),
-			);
-		}
+		const appMenus = (appMenuWithoutHelp ?? []).map(
+			(item): ClassicyMenuItem => ({ ...item, part: "app" }),
+		);
 		// Help is the rightmost standard menu; the App Switcher sits at the far
 		// right of the bar (8.5+ construct) and is kept last in the data. Where
 		// each one lands is set by its `part` (order via data-classicy-part; see
 		// ClassicyDesktopMenuBar.scss), not by its place in this list.
-		items.push(helpMenuItem);
-		items.push(appSwitcherMenuMenuItem);
-		return items;
+		return modalMenus
+			? [
+					classicyAppleMenuUnderModal(appleMenuItem, modalMenus),
+					...classicyAppMenusUnderModal(appMenus, modalMenus),
+					classicyHelpMenuUnderModal(helpMenuItem, modalMenus),
+					classicyApplicationMenuUnderModal(
+						appSwitcherMenuMenuItem,
+						modalMenus,
+					),
+				]
+			: [appleMenuItem, ...appMenus, helpMenuItem, appSwitcherMenuMenuItem];
 	}, [
 		appleMenuItem,
 		appMenuWithoutHelp,
 		helpMenuItem,
 		appSwitcherMenuMenuItem,
+		modalMenus,
 	]);
 
 	useClassicyShortcutDispatcher(defaultMenuItems);
@@ -524,6 +540,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				navClass={"classicyDesktopMenu"}
 				subNavClass={"classicySubMenu"}
 				onOpenItemChange={setOpenTitle}
+				titles
 			>
 				{/* Sound lives on the Control Strip (ClassicyDesktop mounts it). */}
 				<ClassicyDesktopMenuWidgetTime />

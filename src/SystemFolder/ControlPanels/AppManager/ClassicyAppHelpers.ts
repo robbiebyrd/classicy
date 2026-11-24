@@ -105,6 +105,7 @@ export function focusWindow(
 		menuBar ?? win0?.menuBar,
 		win0?.modal,
 	);
+	const frontBefore = frontAppIdOf(ds.System.Manager.Applications);
 	if (!floating) markAppFocused(ds, appId);
 	const win = getAppWindow(app, windowId);
 	if (win) {
@@ -123,7 +124,23 @@ export function focusWindow(
 		app.lastAccessedWindowId = windowId;
 		const menu = menuBar ?? win.menuBar;
 		if (menu && !floating) {
-			ds.System.Manager.Desktop.appMenu = menu;
+			if (win.modal === true && menu.length === 0) {
+				// A modal with no menus of its own leaves its application's menus
+				// in the bar, which dims them (Mac OS keeps every title, dimmed,
+				// under a modal: HIGOS7 1995 pp. 54, 191-192): the menus already
+				// there when the front application stays the same (its own
+				// dialog, or an extension's), else those of the newly front
+				// application's most recent window that has any.
+				if (frontAppIdOf(ds.System.Manager.Applications) !== frontBefore)
+					ds.System.Manager.Desktop.appMenu =
+						mostRecentAppWindow(
+							listAppWindows(app).filter(
+								(w) => !w.closed && !w.modal && (w.menuBar?.length ?? 0) > 0,
+							),
+						)?.menuBar ?? [];
+			} else {
+				ds.System.Manager.Desktop.appMenu = menu;
+			}
 		}
 	}
 	return ds;
