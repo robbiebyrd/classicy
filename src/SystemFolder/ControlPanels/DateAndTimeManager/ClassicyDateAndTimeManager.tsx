@@ -65,6 +65,35 @@ const TIMEZONES = [
 	{ label: "Pacific/Apia", value: "14" },
 ];
 
+/**
+ * The clock's wall time at `isoString` (an instant) in the zone `offsetHours`
+ * east of UTC, as a browser-local Date with those fields. One residual: a
+ * wall time inside the browser zone's own spring-forward gap (an hour a year)
+ * has no local Date, and reads an hour later.
+ */
+const classicyClockWallAsLocal = (
+	isoString: string,
+	offsetHours: number,
+): Date => {
+	const wall = new Date(
+		new Date(isoString).getTime() + offsetHours * 3_600_000,
+	);
+	// Set field by field: the Date constructor reads a year 0-99 as 19xx.
+	const local = new Date(0);
+	local.setFullYear(
+		wall.getUTCFullYear(),
+		wall.getUTCMonth(),
+		wall.getUTCDate(),
+	);
+	local.setHours(
+		wall.getUTCHours(),
+		wall.getUTCMinutes(),
+		wall.getUTCSeconds(),
+		wall.getUTCMilliseconds(),
+	);
+	return local;
+};
+
 export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const appIcon =
 		useClassicyAsset(
@@ -230,27 +259,20 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		editMenu,
 	];
 
-	// Shift stored UTC dateTime into the selected Classicy timezone for display.
-	// We also counteract the browser's own UTC offset so that date.getHours()
-	// (which the pickers use internally) returns the correct Classicy-local hour
-	// regardless of which timezone the user's browser is set to.
+	// The pickers read a Date's browser-local fields (getHours() and the
+	// rest), so they get the clock's wall time as a local Date built from its
+	// fields: the browser's offset at that date applies, whatever today's is
+	// (a summer clock date read on a winter day kept today's offset and read
+	// an hour off).
 	const tzOffset = classicyClockOffsetHours(dateAndTimeState.timeZoneOffset);
-	const date = new Date(
-		new Date(dateAndTimeState.dateTime).getTime() +
-			tzOffset * 3600000 +
-			new Date().getTimezoneOffset() * 60000,
-	);
+	const date = classicyClockWallAsLocal(dateAndTimeState.dateTime, tzOffset);
 
 	// What the pickers show: `date` as of the last Sync (see syncGeneration).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: syncGeneration is the deliberate re-capture key; `date` is read at that moment only
 	const pickerDate = useMemo(() => date, [syncGeneration]);
 
 	const adjustToDisplay = (isoString: string): Date =>
-		new Date(
-			new Date(isoString).getTime() +
-				tzOffset * 3600000 +
-				new Date().getTimezoneOffset() * 60000,
-		);
+		classicyClockWallAsLocal(isoString, tzOffset);
 
 	const minValue = dateAndTimeState.minDateTime
 		? adjustToDisplay(dateAndTimeState.minDateTime)

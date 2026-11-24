@@ -8066,10 +8066,15 @@ reading of the zone, which the menu bar's clock, the Date & Time control
 panel, `useClassicyDateTime`'s `tzOffset` and every date the Finder and
 Find File show go through) and `classicyClockDay(iso, tzOffsetHours)`
 (`YYYY-MM-DD` on the clock, for a selector that changes only at its
-midnight). The control panel sets the time and the date on the clock's own
-wall time, in milliseconds, so a fractional zone keeps its minutes and
-setting the time never moves the clock's date; it stores what it always
-stored, `dateTime` (a UTC instant) and the zone string. Its zone pop-up
+midnight). The control panel shows the clock's own wall time, its pickers'
+Date built from the clock's date and time fields (the browser's offset at
+that date applies, not today's, so a summer date read on a winter day in a
+zone that keeps daylight-saving time reads its own hour; a wall time inside
+the browser zone's own spring-forward gap, an hour a year, has no local
+Date and reads an hour later), and sets the time and the date on that wall
+time, in milliseconds, so a fractional zone keeps its minutes and setting
+the time never moves the clock's date; it stores what it always stored,
+`dateTime` (a UTC instant) and the zone string. Its zone pop-up
 lists whole hours only, so a fractional zone a Sync stored shows no
 choice there.
 
