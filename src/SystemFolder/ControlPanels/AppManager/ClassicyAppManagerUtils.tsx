@@ -933,6 +933,9 @@ export function sanitizeStateForPersistence(
 		if (draft.System.Manager.Desktop) {
 			draft.System.Manager.Desktop.systemDialog = null;
 			draft.System.Manager.Desktop.errorDialog = null;
+			// Whose menus the bar holds is this session's: the next session's
+			// first focus writes it again.
+			delete draft.System.Manager.Desktop.appMenuAppId;
 		}
 		// Boot parade icons are session-only: owners re-register them on every
 		// mount, so persisting them would resurrect icons whose owner removed

@@ -1433,6 +1433,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			desktopEventDispatch({
 				type: "ClassicyWindowMenu",
 				menuBar: appMenu,
+				app: { id: appId },
 			});
 		}
 	}, [

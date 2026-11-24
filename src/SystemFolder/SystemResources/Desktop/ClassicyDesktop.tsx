@@ -277,9 +277,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		(s) => s.System.Manager.Desktop.systemDialog ?? null,
 	);
 	const focusedAppId = useFrontAppId();
+	// A Finder alert or dialog over the desktop (Empty Trash, Reset PRAM)
+	// publishes no menus: the desktop's stay the bar's, dimmed under it.
 	const finderHasOpenWindow = useAppManager((s) =>
 		listAppWindows(s.System.Manager.Applications.apps["Finder.app"]).some(
-			(w) => !w.closed,
+			(w) => !w.closed && w.modal !== true,
 		),
 	);
 	const desktopEventDispatch = useAppManagerDispatch();

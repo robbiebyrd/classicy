@@ -169,6 +169,12 @@ export interface ClassicyStoreSystemDesktopManager
 	selectedIcons?: string[];
 	systemMenu: ClassicyMenuItem[];
 	appMenu: ClassicyMenuItem[];
+	/** The app whose menus `appMenu` holds, written with it by every writer
+	 *  (`focusWindow`, `ClassicyWindowMenu`, `ClassicyDesktopFocus`). Under a
+	 *  modal with no menus of its own the bar keeps `appMenu` only when this
+	 *  is the front application (`ClassicyModalMenus.ts`). Session-only:
+	 *  `sanitizeStateForPersistence` drops it. */
+	appMenuAppId?: string;
 	icons: ClassicyStoreSystemDesktopManagerIcon[];
 	selectBox: {
 		size: [number, number];
@@ -310,8 +316,10 @@ export const classicyDesktopEventHandler = (
 				];
 			}
 
+			// The desktop's own menus are the Finder's.
 			if (hasMenuBar(action)) {
 				ds.System.Manager.Desktop.appMenu = action.menuBar;
+				ds.System.Manager.Desktop.appMenuAppId = "Finder.app";
 			}
 
 			break;
