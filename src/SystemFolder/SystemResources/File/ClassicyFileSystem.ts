@@ -712,11 +712,14 @@ export class ClassicyFileSystem {
 		if (!entry) return -1;
 
 		if ("_data" in entry) {
+			// Gzip data is measured inflated; anything else (plain text, the
+			// usual case, so no log) is its text's UTF-8 bytes (one Blob part:
+			// a part per character split an emoji's surrogate pair in two).
 			try {
 				const bytes = await decompressFromBase64(String(entry._data));
 				return bytes.byteLength;
 			} catch {
-				return new Blob(String(entry._data).split("")).size;
+				return new Blob([String(entry._data)]).size;
 			}
 		}
 
