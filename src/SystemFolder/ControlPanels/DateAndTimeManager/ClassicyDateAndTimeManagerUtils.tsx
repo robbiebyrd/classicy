@@ -6,6 +6,32 @@ import {
 
 export { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
 
+/**
+ * Classicy's clock zone, in hours east of UTC, from the store's
+ * `DateAndTime.timeZoneOffset`, read as the menu bar's clock and the Date &
+ * Time control panel read it (whole hours), so a date shown anywhere reads
+ * as the clock does. 0 for a value that is not a number.
+ */
+export function classicyClockOffsetHours(timeZoneOffset: unknown): number {
+	const hours = Number.parseInt(String(timeZoneOffset), 10);
+	return Number.isFinite(hours) ? hours : 0;
+}
+
+/**
+ * The day Classicy's clock reads (`YYYY-MM-DD`) at `dateTime` (the store's
+ * UTC ISO string) in the zone `offsetHours` east of UTC: a value that only
+ * changes at the clock's midnight, for a selector. "1970-01-01" for a
+ * `dateTime` that is not a date.
+ */
+export function classicyClockDay(
+	dateTime: string,
+	offsetHours: number,
+): string {
+	const shifted = toLocalDate(dateTime, offsetHours);
+	if (Number.isNaN(shifted.getTime())) return "1970-01-01";
+	return shifted.toISOString().slice(0, 10);
+}
+
 /** Returns a new Date shifted by tzOffsetHours hours from the UTC ISO string. */
 export function toLocalDate(isoString: string, tzOffsetHours: number): Date {
 	return new Date(

@@ -823,7 +823,10 @@ items are found only by a visibility row, but invisible folders are
 searched (the Trash's items are found); the Desktop Folder counts as
 visible, and "on the desktop" lists it too. Items Found (one window,
 reused; "No items were found." leaves the last results; a failed search
-is a stop alert) lists Name/Size/Kind/Last Modified (Classicy's clock) with
+is a stop alert) lists Name/Size/Kind/Last Modified (Classicy's clock, as
+every file browser's list view shows its dates: the zone read as the menu
+bar's clock reads it, `classicyClockOffsetHours`, never the browser's,
+`classicyClockDate` + `formatFinderClockDate`) with
 the name highlighted as the Finder's list draws it, and a path pane
 (`ClassicyListBox` options' `depth`); it is memoized, draws only the rows
 in view (`ClassicyTable`'s `windowed`/`onRowsShown`) and reads a file's

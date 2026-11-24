@@ -18,10 +18,16 @@ import {
 	useState,
 } from "react";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import {
+	classicyClockDay,
+	classicyClockOffsetHours,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import type { FinderListViewOptions } from "@/SystemFolder/Finder/FinderContext";
 import {
 	asFinderDate,
-	formatFinderDate,
+	classicyClockDate,
+	formatFinderClockDate,
 } from "@/SystemFolder/Finder/FinderViewOptions";
 import {
 	ClassicyFileBrowserListMarqueeContext,
@@ -97,7 +103,9 @@ type ClassicyFileBrowserViewTableProps = {
 	showInvisible?: boolean;
 	listViewOptions?: FinderListViewOptions;
 	/** The in-world "now" for relative dates, already converted to the
-	 *  virtual clock's local frame. Omitted means real time. */
+	 *  virtual clock's local frame (`toLocalDate`: its UTC fields read the
+	 *  clock's wall time). Omitted means Classicy's clock. Dates show in
+	 *  Classicy's clock zone, as the menu bar's clock reads. */
 	now?: Date;
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
 	/** Controlled selection by row path. Omit for uncontrolled. */
@@ -210,13 +218,29 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			const columnFlags = listViewOptions?.columns ?? DEFAULT_LIST_COLUMN_FLAGS;
 			const computeFolderSizes = listViewOptions?.calculateFolderSizes ?? true;
 			const relativeDates = listViewOptions?.useRelativeDate ?? true;
-			// A fresh `Date` on every render (when `now` is omitted) would
-			// invalidate the columns useMemo constantly — see 99fc5dd2. Guard it
-			// to a stable Date keyed only on the caller-supplied instant.
+			// Dates show in Classicy's clock, as the menu bar's clock and Find
+			// File's Items Found read it, never the browser's zone. With no
+			// `now`, "now" is the clock's day, selected as a day, so the clock's
+			// minute ticks redraw nothing until it changes.
+			const clockOffsetHours = useAppManager((s) =>
+				classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
+			);
+			const clockDay = useAppManager((s) =>
+				classicyClockDay(
+					s.System.Manager.DateAndTime.dateTime,
+					classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
+				),
+			);
+			// A fresh `Date` on every render would invalidate the columns
+			// useMemo constantly — see 99fc5dd2. Guard it to a stable Date keyed
+			// only on the caller-supplied instant, or the clock's day.
 			const nowMs = now?.getTime();
 			const effectiveNow = useMemo(
-				() => (nowMs === undefined ? new Date() : new Date(nowMs)),
-				[nowMs],
+				() =>
+					nowMs === undefined
+						? new Date(`${clockDay}T12:00:00.000Z`)
+						: new Date(nowMs),
+				[nowMs, clockDay],
 			);
 
 			// Which directories are disclosed, keyed by full path. Controlled here
@@ -356,6 +380,9 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				ClassicyFileBrowserListMarqueeContext,
 			);
 			const columns = useMemo<ClassicyTableColumn<FileRow>[]>(() => {
+				// A file's date, an instant, as Classicy's clock reads it.
+				const inClock = (date: Date | undefined) =>
+					date && classicyClockDate(date, clockOffsetHours);
 				const cols: ClassicyTableColumn<FileRow>[] = [
 					{
 						id: "_name",
@@ -446,8 +473,8 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						accessor: (row) => asFinderDate(row._modifiedOn)?.getTime() ?? 0,
 						render: (row) => (
 							<span>
-								{formatFinderDate(
-									asFinderDate(row._modifiedOn),
+								{formatFinderClockDate(
+									inClock(asFinderDate(row._modifiedOn)),
 									effectiveNow,
 									relativeDates,
 								)}
@@ -462,8 +489,8 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						accessor: (row) => asFinderDate(row._createdOn)?.getTime() ?? 0,
 						render: (row) => (
 							<span>
-								{formatFinderDate(
-									asFinderDate(row._createdOn),
+								{formatFinderClockDate(
+									inClock(asFinderDate(row._createdOn)),
 									effectiveNow,
 									relativeDates,
 								)}
@@ -527,6 +554,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				iconSize,
 				columnFlags,
 				effectiveNow,
+				clockOffsetHours,
 				relativeDates,
 				computeFolderSizes,
 				startRowDrag,

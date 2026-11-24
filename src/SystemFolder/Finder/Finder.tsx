@@ -13,7 +13,10 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
-import { toLocalDate } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyClockOffsetHours,
+	toLocalDate,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import {
 	buildDriveContextMenu,
 	isDriveSyncConnected,
@@ -396,7 +399,7 @@ export const Finder = () => {
 		() =>
 			toLocalDate(
 				dateAndTime.dateTime,
-				parseInt(dateAndTime.timeZoneOffset, 10),
+				classicyClockOffsetHours(dateAndTime.timeZoneOffset),
 			),
 		[dateAndTime.dateTime, dateAndTime.timeZoneOffset],
 	);

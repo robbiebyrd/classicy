@@ -7,7 +7,10 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { formatFinderDate } from "@/SystemFolder/Finder/FinderViewOptions";
+import {
+	classicyClockDate,
+	formatFinderClockDate,
+} from "@/SystemFolder/Finder/FinderViewOptions";
 import { classicyFindDisks } from "@/SystemFolder/FindFile/ClassicyFindFileSearch";
 import {
 	type ClassicyFindLookupMemory,
@@ -118,12 +121,6 @@ const nameCell = (
 		<span className="classicyFileBrowserViewTableRowIconLabel">{row.name}</span>
 	</div>
 );
-
-/** `date` moved so its local fields read Classicy's clock zone. */
-const onClassicyClock = (date: Date, offsetMinutes: number): Date =>
-	new Date(
-		date.getTime() + (offsetMinutes + date.getTimezoneOffset()) * 60_000,
-	);
 
 type SizeRead = { stamp: string; size: number };
 
@@ -353,9 +350,9 @@ export const FindFileResults: FunctionalComponent<FindFileResultsProps> = memo(
 					accessor: (row) => row.modified?.getTime() ?? 0,
 					render: (row) => (
 						<span>
-							{formatFinderDate(
+							{formatFinderClockDate(
 								row.modified
-									? onClassicyClock(row.modified, timeZoneOffsetMinutes)
+									? classicyClockDate(row.modified, timeZoneOffsetMinutes / 60)
 									: undefined,
 								now,
 								false,

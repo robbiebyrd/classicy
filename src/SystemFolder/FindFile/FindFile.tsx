@@ -14,6 +14,7 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import { asFinderDate } from "@/SystemFolder/Finder/FinderViewOptions";
 import {
 	CLASSICY_FIND_LABELS,
@@ -177,16 +178,15 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 	const location = classicyFindUsableLocation(fs, storedLocation);
 	// Today's day on Classicy's clock: selected as a day, so the clock's
 	// ticks re-render nothing until the day changes.
-	const offsetHours = useAppManager(
-		(s) =>
-			Number.parseFloat(String(s.System.Manager.DateAndTime.timeZoneOffset)) ||
-			0,
+	// Classicy's clock zone, read as the menu bar's clock reads it, so the
+	// dates Find File compares and shows are the clock's, as the Finder's.
+	const offsetHours = useAppManager((s) =>
+		classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
 	);
 	const today = useAppManager((s) =>
 		classicyFindClockDay(
 			String(s.System.Manager.DateAndTime.dateTime),
-			Number.parseFloat(String(s.System.Manager.DateAndTime.timeZoneOffset)) ||
-				0,
+			classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
 		),
 	);
 

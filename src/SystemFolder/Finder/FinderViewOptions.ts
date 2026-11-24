@@ -126,28 +126,77 @@ const MONTH_NAMES = [
 	"Dec",
 ];
 
-const timeOfDay = (d: Date): string => {
-	const hours = d.getHours();
-	const suffix = hours >= 12 ? "PM" : "AM";
-	const twelve = hours % 12 === 0 ? 12 : hours % 12;
-	return `${twelve}:${String(d.getMinutes()).padStart(2, "0")} ${suffix}`;
+/** The calendar fields a date is shown by: the browser's zone, or UTC. */
+type DateFields = {
+	year: (d: Date) => number;
+	month: (d: Date) => number;
+	date: (d: Date) => number;
+	day: (d: Date) => number;
+	hours: (d: Date) => number;
+	minutes: (d: Date) => number;
+	/** Noon on `d`'s day, in this frame. */
+	noon: (d: Date) => number;
 };
 
-const absoluteDate = (d: Date): string =>
-	`${DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+const LOCAL_FIELDS: DateFields = {
+	year: (d) => d.getFullYear(),
+	month: (d) => d.getMonth(),
+	date: (d) => d.getDate(),
+	day: (d) => d.getDay(),
+	hours: (d) => d.getHours(),
+	minutes: (d) => d.getMinutes(),
+	noon: (d) =>
+		new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime(),
+};
 
-const isSameDay = (a: Date, b: Date): boolean =>
-	a.getFullYear() === b.getFullYear() &&
-	a.getMonth() === b.getMonth() &&
-	a.getDate() === b.getDate();
+const UTC_FIELDS: DateFields = {
+	year: (d) => d.getUTCFullYear(),
+	month: (d) => d.getUTCMonth(),
+	date: (d) => d.getUTCDate(),
+	day: (d) => d.getUTCDay(),
+	hours: (d) => d.getUTCHours(),
+	minutes: (d) => d.getUTCMinutes(),
+	noon: (d) =>
+		Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12),
+};
+
+const timeOfDay = (d: Date, f: DateFields): string => {
+	const hours = f.hours(d);
+	const suffix = hours >= 12 ? "PM" : "AM";
+	const twelve = hours % 12 === 0 ? 12 : hours % 12;
+	return `${twelve}:${String(f.minutes(d)).padStart(2, "0")} ${suffix}`;
+};
+
+const absoluteDate = (d: Date, f: DateFields): string =>
+	`${DAY_NAMES[f.day(d)]}, ${MONTH_NAMES[f.month(d)]} ${f.date(d)}, ${f.year(d)}`;
+
+const isSameDay = (a: Date, b: Date, f: DateFields): boolean =>
+	f.year(a) === f.year(b) &&
+	f.month(a) === f.month(b) &&
+	f.date(a) === f.date(b);
+
+const formatDate = (
+	value: Date | undefined,
+	now: Date,
+	relative: boolean,
+	f: DateFields,
+): string => {
+	if (!value) return "—";
+	if (!relative) return `${absoluteDate(value, f)}, ${timeOfDay(value, f)}`;
+	if (isSameDay(value, now, f)) return `Today, ${timeOfDay(value, f)}`;
+	// The day before now's: a day of milliseconds before noon on now's day
+	// lands on it, month and year boundaries and a daylight-saving change
+	// included.
+	const yesterday = new Date(f.noon(now) - 86_400_000);
+	if (isSameDay(value, yesterday, f))
+		return `Yesterday, ${timeOfDay(value, f)}`;
+	return absoluteDate(value, f);
+};
 
 /**
- * Formats a list-view date column. Both `value` and `now` must already be in
- * the SAME frame — the caller converts the store's virtual clock with
- * `toLocalDate(dateTime, tzOffset)` and passes the result as `now`. Mixing an
- * in-world "now" with a raw UTC file date would make "Today" wrong by the
- * timezone offset, so the conversion deliberately lives at the call site and
- * this function stays pure.
+ * Formats a list-view date column by the browser's zone. Both `value` and
+ * `now` must already be in the SAME frame. The Finder and every file
+ * browser show Classicy's clock instead: `formatFinderClockDate`.
  *
  * Formatting is hand-rolled rather than Intl-based so the output is identical
  * in every locale the tests and the app might run under.
@@ -156,21 +205,29 @@ export const formatFinderDate = (
 	value: Date | undefined,
 	now: Date,
 	relative: boolean,
-): string => {
-	if (!value) return "—";
-	if (!relative) return `${absoluteDate(value)}, ${timeOfDay(value)}`;
-	if (isSameDay(value, now)) return `Today, ${timeOfDay(value)}`;
+): string => formatDate(value, now, relative, LOCAL_FIELDS);
 
-	// Constructed from now's calendar fields so month and year boundaries
-	// fall out of Date's own normalization.
-	const yesterday = new Date(
-		now.getFullYear(),
-		now.getMonth(),
-		now.getDate() - 1,
-	);
-	if (isSameDay(value, yesterday)) return `Yesterday, ${timeOfDay(value)}`;
-	return absoluteDate(value);
-};
+/**
+ * `date`, an instant, in Classicy's clock: a Date whose UTC fields read the
+ * wall time `offsetHours` east of UTC (`classicyClockOffsetHours`), the
+ * frame `toLocalDate` gives the clock's own time in. Never the browser's
+ * zone.
+ */
+export const classicyClockDate = (date: Date, offsetHours: number): Date =>
+	new Date(date.getTime() + offsetHours * 3_600_000);
+
+/**
+ * Formats a date shown in Classicy's clock, as the Finder's list view, every
+ * file browser and Find File's Items Found show them: `value` and `now` both
+ * in the clock's frame (`classicyClockDate`, `toLocalDate`), read by their
+ * UTC fields, so the browser's own zone never shows. "Today" and
+ * "Yesterday" (`relative`) are the clock's days.
+ */
+export const formatFinderClockDate = (
+	value: Date | undefined,
+	now: Date,
+	relative: boolean,
+): string => formatDate(value, now, relative, UTC_FIELDS);
 
 /**
  * Coerces a file-system date field into a Date. `ClassicyFileSystem` persists

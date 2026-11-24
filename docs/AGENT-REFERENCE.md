@@ -8010,7 +8010,25 @@ routed via the `ClassicyManagerDateTime*` prefix):
 | `ClassicyManagerDateTimePause` / `Resume` | — | freeze/unfreeze (`Resume` is a no-op while `boundaryLocked`) |
 | `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI |
 
-Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`.
+Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`,
+`classicyClockOffsetHours(timeZoneOffset)` (the stored offset read as the
+menu bar's clock and the Date & Time control panel read it, whole hours, 0
+for a value that is not a number) and `classicyClockDay(iso, tzOffsetHours)`
+(`YYYY-MM-DD` on the clock, for a selector that changes only at its
+midnight).
+
+**Dates on the clock.** Every date the Finder, a `ClassicyFileBrowser` and
+Find File show is on Classicy's clock, never in the browser's zone: the
+list view's Date Modified and Date Created, its "Today" and "Yesterday"
+(the clock's days), and Items Found's Last Modified, all in the zone the
+clock reads (`classicyClockOffsetHours`), so a file saved at the clock's
+8:30 reads 8:30 everywhere. A date is moved into the clock's frame with
+`classicyClockDate(date, offsetHours)` (from `FinderViewOptions.ts`; its UTC
+fields read the clock's wall time, `toLocalDate`'s frame) and written with
+`formatFinderClockDate(value, now, relative)`, which reads UTC fields;
+`formatFinderDate` still reads the browser's zone for hosts that call it.
+The list view's `now` is in that frame (Finder passes `toLocalDate` of the
+clock); omitted, it is the clock's day.
 
 ---
 
