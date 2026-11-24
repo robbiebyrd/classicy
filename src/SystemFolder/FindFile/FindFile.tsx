@@ -496,8 +496,9 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 		[getFs, dispatch],
 	);
 
+	// Its own File ▸ Find…: the Find window itself comes forward.
 	const showFind = useCallback(
-		() => dispatch({ type: "ClassicyAppFindFileShowFind" }),
+		() => dispatch({ type: "ClassicyAppFindFileShowFind", findWindow: true }),
 		[dispatch],
 	);
 	// Closing the last window quits Find File (8.1); closing one leaves the other.

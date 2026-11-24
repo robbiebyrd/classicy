@@ -856,7 +856,7 @@ Common built-in actions:
 | `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
 | `ClassicyAppFinderRevealDone` | `{ seq }` | Sent by the folder's Finder window once its browser has selected the revealed item: forgets `data.reveal` when its `seq` matches, so the reveal is never applied again (closing that folder's window, `ClassicyAppFinderCloseFolder`, forgets it too) |
-| `ClassicyAppFindFileShowFind` | `{}` | Launch Find File, or bring its Find window to the front (the Finder's File ▸ Find…, ⌥F) |
+| `ClassicyAppFindFileShowFind` | `{ findWindow?: boolean }` | Launch Find File, or bring it to the front with its windows in their own order, the Find window reopened only when none is open (the Finder's File ▸ Find…, ⌥F); `findWindow: true` brings the Find window itself forward, reopened if closed (Find File's own File ▸ Find…) |
 | `ClassicyDesktopChangeTheme` | `{ activeTheme: "<themeId>" }` | Switch theme (the active package's loaded built-ins, then its defaults and presets, then custom themes, then other packages' built-ins) |
 | `ClassicyDesktopChangeAppearancePackage` | `{ packageId: string }` | Switch the active Appearance Package (`System.Manager.Appearance.packageId`, persisted, default `"platinum"`); activates a copy of the package's default theme unless the active theme already belongs to it (`theme.package`). An unregistered id is a logged no-op; untrusted dispatches never reach it (`ClassicyDesktop*` floor) |
 | `ClassicyDesktopChangeColor` | `{ colorKey, index?, color }` or `{ family, key, color }` | Set one theme color, or one of the active package's own colors (forks a built-in into "Custom"; see §8, "Package color families") |
@@ -7745,8 +7745,11 @@ and that window's *title* reaches GA as every window title does, §9.)
 **Find File** (`FindFile.app`, `src/SystemFolder/FindFile/`, mounted by
 `ClassicyDesktop`, always on; story 0227-815) is Mac OS 8.1's: the Finder's
 File ▸ Find… (**⌥F**; 8.1's ⌘F, HIG7 Table 4-3) on every Finder File menu,
-the desktop's included, and an Apple-menu entry, launch it or bring its Find
-window to the front (`ClassicyAppFindFileShowFind`). Reference, observed on
+the desktop's included, and an Apple-menu entry, launch it or bring it to
+the front with its windows in their own order, Items Found still in front
+when it was and a closed Find window left closed while Items Found is open,
+as 8.1's ⌘F did (`ClassicyAppFindFileShowFind`); Find File's own File ▸
+Find… brings the Find window itself forward (`findWindow: true`). Reference, observed on
 Infinite Mac (Mac OS 8.0 and 8.1, the same Find File; System 7.5.3; and
 Sherlock in Mac OS 8.5; HIGOS8 1997 Figure 1-2 draws the window). The
 captures cited below are in `packages/appearance/platinum/resources/screenshots/find-file/`
