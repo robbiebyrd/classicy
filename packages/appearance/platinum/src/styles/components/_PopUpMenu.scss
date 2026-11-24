@@ -88,6 +88,12 @@
     color: var(--color-system-05);
   }
 
+  // A dimmed item (Find File's "in the Finder selection" with nothing to
+  // search), grayed as a disabled menu item's text is.
+  .classicyPopUpMenuListItem.disabled {
+    color: var(--color-system-05);
+  }
+
   .classicyPopUpMenuScrollArrow {
     color: var(--color-black);
     background-color: var(--color-system-02);

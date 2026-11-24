@@ -809,9 +809,17 @@ visibility and name/icon lock when the criterion pop-up opens with Option;
 More Choices adds the first unused criterion, ten at most) are matched by
 `searchClassicyFileSystem` (`ClassicyFindFileSearch.ts`): async, aborted by
 its `AbortSignal`, over the live tree of the desktop's
-`fileSystemStorageKey`, under every disk and the Trash, the Desktop Folder
-or one disk (the location is kept, `data.location`; its pop-up is
-`analyticsPrivate`). Rows needing no read are checked first; a size (`fs.size`
+`fileSystemStorageKey`, under every disk and the Trash, the Desktop Folder,
+the Finder selection or one disk (the location is kept, `data.location`,
+but a launch turns the Finder selection to all disks; its pop-up is
+`analyticsPrivate`). "In the Finder selection" (8.1's) searches each
+selected folder or disk, itself and all inside it, never a selected file;
+dimmed with none, and a Find with none left searches all disks and keeps
+that choice. The Finder selection is the one changed last, in a Finder
+window or on the desktop, that still selects something: each window
+publishes its browser's `onSelectionChange` and the Finder the desktop's
+icons' paths to `ClassicyFinderSelection.internal.ts`, session only, never
+stored. Rows needing no read are checked first; a size (`fs.size`
 takes a `signal`) or contents (Option's contents criterion, `_data` only,
 never a `_url` fetch; its first 5 MiB, `CLASSICY_FIND_CONTENTS_LIMIT`,
 inflated chunk by chunk when gzip, else read as text) is read only for an
@@ -853,7 +861,9 @@ source's `timeoutMs` (30 s) aborts it; a failing source is logged
 (`classicyLog("error", "ClassicyFindFile", …)`) and the others still show;
 each tab dims only for its own search.
 Typed words stay out of analytics (`ClassicyInput`'s `analyticsPrivate`).
-Pop-up options take `dividerBefore` (each package draws its menu divider).
+Pop-up options take `dividerBefore` (each package draws its menu divider)
+and `disabled` (a dimmed item, never highlighted or chosen; each package
+draws it as its dimmed menu text).
 Details: `docs/AGENT-REFERENCE.md` §11, "Find File and search sources".
 
 ### Contextual Menus

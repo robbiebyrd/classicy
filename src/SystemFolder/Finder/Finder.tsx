@@ -21,6 +21,11 @@ import {
 	buildDriveContextMenu,
 	isDriveSyncConnected,
 } from "@/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupUtils";
+import {
+	clearClassicyFinderWindowSelection,
+	setClassicyFinderDesktopSelection,
+	setClassicyFinderWindowSelection,
+} from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 import { FinderAboutThisComputer } from "@/SystemFolder/Finder/FinderAboutThisComputer";
 import {
 	type FinderData,
@@ -157,6 +162,13 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	}, [revealKey, desktopEventDispatch]);
 	// The browser's selection, for File ▸ Move To Trash and Restore.
 	const commandsRef = useRef<ClassicyFileBrowserCommands | null>(null);
+	// And for Find File's "in the Finder selection": published as it changes,
+	// withdrawn when the window goes (session only).
+	const publishSelection = useCallback(
+		(paths: string[]) => setClassicyFinderWindowSelection(op, paths),
+		[op],
+	);
+	useEffect(() => () => clearClassicyFinderWindowSelection(op), [op]);
 	const inTrash = isInClassicyTrash(fs, op);
 	// One handle per open folder window: a single shared ref would make every
 	// window's Select All drive whichever table mounted last.
@@ -344,6 +356,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				itemContextMenu={itemContextMenu}
 				commandsRef={commandsRef}
 				reveal={reveal}
+				onSelectionChange={publishSelection}
 			/>
 		</ClassicyWindow>
 	);
@@ -406,6 +419,22 @@ export const Finder = () => {
 
 	const fs = useClassicyFileSystem();
 	const closeWindow = useClassicyWindowClose(appId);
+
+	// The desktop's selected icons' paths (disks, the Trash, Desktop Folder
+	// items; an app shortcut is no item), for Find File's "in the Finder
+	// selection", as one string so the selector's value is stable.
+	const desktopSelectionKey = useAppManager((s) => {
+		const { icons, selectedIcons } = s.System.Manager.Desktop;
+		return (selectedIcons ?? [])
+			.map((id) => icons.find((icon) => icon.appId === id)?.filePath)
+			.filter((path): path is string => typeof path === "string")
+			.join("\n");
+	});
+	useEffect(() => {
+		setClassicyFinderDesktopSelection(
+			desktopSelectionKey ? desktopSelectionKey.split("\n") : [],
+		);
+	}, [desktopSelectionKey]);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,

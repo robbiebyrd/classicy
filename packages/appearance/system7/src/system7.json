@@ -1037,6 +1037,10 @@
 				},
 				{ "selector": ".classicyPopUpMenuGroupHeader", "origin": "window" },
 				{
+					"selector": ".classicyPopUpMenuListItem.disabled",
+					"origin": "window"
+				},
+				{
 					"selector": ".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",
 					"origin": "window"
 				},

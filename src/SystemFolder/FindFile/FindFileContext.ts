@@ -33,7 +33,7 @@ export const FindFileDataSchema = z.looseObject({
 		.string()
 		.optional()
 		.describe(
-			"The location pop-up's choice: all, local, desktop or disk:<name>. Kept across launches, as Mac OS 8.1 kept it.",
+			"The location pop-up's choice: all, local, desktop, selection (the Finder selection) or disk:<name>. Kept across launches, as Mac OS 8.1 kept it, except the Finder selection, which a launch turns to all.",
 		),
 });
 
@@ -91,7 +91,9 @@ registerApp({
 			params: z.object({
 				location: z
 					.string()
-					.describe("all, local, desktop or disk:<name> (one disk)."),
+					.describe(
+						"all, local, desktop, selection (the Finder selection) or disk:<name> (one disk).",
+					),
 			}),
 		},
 	},

@@ -3260,6 +3260,11 @@ describe("system7.scss (compiled)", () => {
 			"dim",
 		],
 		".classicyPopUpMenuGroupHeader": [".classicyPopUpMenuGroupHeader", "dim"],
+		// A dimmed pop-up item (Find File's "in the Finder selection").
+		".classicyPopUpMenuListItem.disabled": [
+			".classicyPopUpMenuListItem.disabled",
+			"dim",
+		],
 		":where(.classicyPopUpMenuButton).disabled": ["PopUpMenu", "own"],
 		":where(.classicyPopUpMenuButton).disabled .classicyPopUpMenuValue": [
 			".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",

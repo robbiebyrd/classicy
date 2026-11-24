@@ -3,6 +3,7 @@ import {
 	type FC as FunctionalComponent,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -15,6 +16,10 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	getClassicyFinderSelection,
+	useClassicyFinderSelection,
+} from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 import { asFinderDate } from "@/SystemFolder/Finder/FinderViewOptions";
 import {
 	CLASSICY_FIND_LABELS,
@@ -31,6 +36,7 @@ import {
 import {
 	type ClassicyFindFileResult,
 	classicyFindLocationChoices,
+	classicyFindSelectionFolders,
 	classicyFindUsableLocation,
 	searchClassicyFileSystem,
 } from "@/SystemFolder/FindFile/ClassicyFindFileSearch";
@@ -175,7 +181,29 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 					| undefined
 			)?.location,
 	);
-	const location = classicyFindUsableLocation(fs, storedLocation);
+	const storedUsable = classicyFindUsableLocation(fs, storedLocation);
+	// "In the Finder selection" searches the folders and disks the Finder
+	// has selected (`ClassicyFinderSelection.internal.ts`, session only). With
+	// none, 8.1 dimmed the choice and, opened or searched, fell back to "on
+	// all disks" (Infinite Mac): shown as that, and stored so at Find.
+	const finderSelection = useClassicyFinderSelection();
+	const selectionUsable =
+		classicyFindSelectionFolders(fs, finderSelection).length > 0;
+	const location =
+		storedUsable === "selection" && !selectionUsable ? "all" : storedUsable;
+	// A launch never starts in the Finder selection: 8.1 relaunched "on all
+	// disks" after a session that searched it, a folder still selected.
+	// Before paint, so the stored choice never shows.
+	useLayoutEffect(() => {
+		const stored = (
+			useAppManager.getState().System.Manager.Applications.apps[
+				FIND_FILE_APP_ID
+			]?.data as FindFileData | undefined
+		)?.location;
+		if (stored === "selection") {
+			dispatch({ type: "ClassicyAppFindFileSetLocation", location: "all" });
+		}
+	}, [dispatch]);
 	// Today's day on Classicy's clock: selected as a day, so the clock's
 	// ticks re-render nothing until the day changes.
 	// Classicy's clock zone, read as the menu bar's clock reads it, so the
@@ -295,9 +323,23 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 			setAlert({ type: "caution", label: problem });
 			return;
 		}
+		// The Finder selection as of Find (8.1 read it then); none left to
+		// search, the search is of every disk, and stays so.
+		const selection = getClassicyFinderSelection();
+		let where = location;
+		if (
+			storedUsable === "selection" &&
+			classicyFindSelectionFolders(getFs(), selection).length === 0
+		) {
+			where = "all";
+		}
+		if (where !== storedUsable) {
+			dispatch({ type: "ClassicyAppFindFileSetLocation", location: where });
+		}
 		const controller = begin("file");
 		searchClassicyFileSystem(getFs(), {
-			location,
+			location: where,
+			selection,
 			criteria: rows,
 			signal: controller.signal,
 			timeZoneOffsetMinutes: offsetHours * 60,
@@ -671,7 +713,7 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 		[appMenu],
 	);
 
-	const locationChoices = classicyFindLocationChoices(fs);
+	const locationChoices = classicyFindLocationChoices(fs, finderSelection);
 	const locationIcons = Object.fromEntries(
 		locationChoices.flatMap((c) =>
 			c?.value.startsWith("disk:")

@@ -1714,7 +1714,7 @@ unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
 | `ClassicyFileInput` | `id` *, `accept?`, `multiple?`, `maxFiles?`, `maxFileSizeMb?`, `onChangeFunc?(files: File[])` | forwardRef handle `{ addFiles(File[]) }` |
 | `ClassicyDatePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?` | defaults to the Classicy virtual clock (`DateAndTime.dateTime`); re-syncs when `prefillValue` changes to a different moment |
 | `ClassicyTimePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?` | defaults to the Classicy virtual clock, like the date picker; re-syncs when `prefillValue` changes to a different moment |
-| `ClassicyPopUpMenu` | `id` *, `options` * (`{value, label, icon?, dividerBefore?}` or `{groupLabel, options}` entries; `dividerBefore` draws a divider, a `ClassicySeparator`, above that item in the open menu, starting a group as Find File's location and date pop-ups do; ignored on the first item; each package draws it as its menus' divider), `selected?`, `onChangeFunc?`, `size? (incl. "mini")`, `label?`, `disabled?`, `analyticsPrivate?` (its `selected` analytics event names neither the item chosen nor the options nor the current choice: Find File's location pop-up, whose choices name the user's disks, sets it) | Platinum select; a divider is a decorative `ClassicySeparator` (`role="presentation"`: a listbox holds options only); group entries render `<optgroup>`-style titled, non-selectable runs. A list too long for its space scrolls as Mac OS menus do (HIG7 pp.78, 83), with no scroll bar: an indicator over the first or last row while items lie hidden past that end (`data-classicy-part` `menu-scroll-up` / `menu-scroll-down`, `.classicyPopUpMenuScrollArrow` + `Up`/`Down`, `aria-hidden`, a fixed-position sibling of the list that the package draws), and the list scrolls a row at a time while the pointer rests on one; the wheel over an indicator scrolls it (by rows for a wheel that counts lines), and the keyboard's highlight scrolls it clear of the indicators (scroll padding a row tall). Opened aligned and scrolled, the selection never lands under an indicator: it sits a row in from that end |
+| `ClassicyPopUpMenu` | `id` *, `options` * (`{value, label, icon?, dividerBefore?, disabled?}` or `{groupLabel, options}` entries; `dividerBefore` draws a divider, a `ClassicySeparator`, above that item in the open menu, starting a group as Find File's location and date pop-ups do; ignored on the first item; each package draws it as its menus' divider; `disabled` dims the item, `aria-disabled` and the `disabled` state class, drawn as each package's dimmed menu text: never highlighted by the pointer, passed by the arrow keys, Home, End and typing, a click on it closes the menu with no change, and the menu opens on the first item that can be chosen when the current one is dimmed (HIG7 p.83; Find File's "in the Finder selection")), `selected?`, `onChangeFunc?`, `size? (incl. "mini")`, `label?`, `disabled?`, `analyticsPrivate?` (its `selected` analytics event names neither the item chosen nor the options nor the current choice: Find File's location pop-up, whose choices name the user's disks, sets it) | Platinum select; a divider is a decorative `ClassicySeparator` (`role="presentation"`: a listbox holds options only); group entries render `<optgroup>`-style titled, non-selectable runs. A list too long for its space scrolls as Mac OS menus do (HIG7 pp.78, 83), with no scroll bar: an indicator over the first or last row while items lie hidden past that end (`data-classicy-part` `menu-scroll-up` / `menu-scroll-down`, `.classicyPopUpMenuScrollArrow` + `Up`/`Down`, `aria-hidden`, a fixed-position sibling of the list that the package draws), and the list scrolls a row at a time while the pointer rests on one; the wheel over an indicator scrolls it (by rows for a wheel that counts lines), and the keyboard's highlight scrolls it clear of the indicators (scroll padding a row tall). Opened aligned and scrolled, the selection never lands under an indicator: it sits a row in from that end |
 | `ClassicyListBox` | `id` *, `options` * (`{value, label, icon?, disabled?, depth?}[]`; `depth` indents the row one icon's width a level, published as `--classicy-listbox-depth`, as Find File's path pane does), `selectionMode? ("single"\|"multi")`, `selected?: string[]`, `onChangeFunc?(values)`, `onActivateFunc?(value)` (double-click/Enter), `visibleRows?`, `label?`, `disabled?` | List Manager scrolling list; multi = plain-click replaces, ⌘/Ctrl-click toggles, Shift-click/Shift-arrows extend; selection follows the keyboard. Its vertical bar shows while the rows overflow, or always (in the `fits` state while they fit) under a package whose layout says `scrollBar.fitsBars: "shown"` (§8) |
 | `ClassicyComboBox` | `id` *, `options` * (flat options and/or `{groupLabel, options}` groups), `prefillValue?`, `filter? ("startsWith"\|"contains"\|false)`, `freeText? (true)`, `onChangeFunc?(text)`, `onSelectFunc?(value, option)`, `placeholder?`, `label?`, `disabled?` | editable field + arrow; suggestion menu reuses the PopUpMenu look/flip logic and its scroll indicators; focus stays in the input (`aria-activedescendant`) |
 
@@ -3323,7 +3323,8 @@ Browse UI: `ClassicyFileBrowser` (`fs` *, `path` *, `appId` *,
 `display? ("icons"|"list")` — switching it keeps the selection, the view
 shown next selecting the same items, as Mac OS 8.1's View ▸ as List and as
 Icons did, `onSelectionChange?(paths)` — the selected items' paths whenever
-they change, in either view, `dirOnClickFunc?(path, origin?)`,
+they change, in either view (each Finder window publishes them for Find
+File's "in the Finder selection", §11), `dirOnClickFunc?(path, origin?)`,
 `fileOnClickFunc?(path, origin?)` — the opened item's zoom origin, when it
 has a box, for a window it opens (§4.1, "Zoom rectangles"),
 `onMoveItems?(paths, destination, outlineTopLeft)`,
@@ -7754,15 +7755,42 @@ captures cited below are in `packages/appearance/platinum/resources/screenshots/
   `81-contents-searching-count.png`). The location pop-up: on all
   disks, on local disks (the default), on the desktop (the Desktop Folder
   itself and what is in it: 8.1 listed the Desktop Folder too,
-  `81-within-2-months-of-09-22-desktop-folder-only.png`), then on each disk
-  by name. 8.1's "on mounted servers" (dimmed with none mounted) is left
-  out, Classicy having no file servers; "in the Finder selection" is not
-  offered yet: it searches the Finder's selection, which the Finder's
-  windows do not publish today; it takes its place after "on the desktop"
-  once they do. The pop-up's choices stay out of analytics
+  `81-within-2-months-of-09-22-desktop-folder-only.png`), in the Finder
+  selection (`selection`, below), then on each disk by name. 8.1's "on
+  mounted servers" (dimmed with none mounted) is left out, Classicy having
+  no file servers. The pop-up's choices stay out of analytics
   (`analyticsPrivate`: they name the user's disks). It is kept across launches (`data.location`,
-  `ClassicyAppFindFileSetLocation`); the rows start again as one empty name
-  row. More Choices adds the first criterion no row uses (8.1: name, then
+  `ClassicyAppFindFileSetLocation`), except the Finder selection, which a
+  launch turns to "on all disks" (8.1 relaunched that way with a folder
+  still selected); the rows start again as one empty name row.
+- **In the Finder selection** (Mac OS 8.1, observed on Infinite Mac in the
+  feature-review integration): it searches each folder or disk the Finder
+  has selected, the folder itself and everything inside it at any depth,
+  and nothing beside it ("games" with Games selected found Games and four
+  items in it, not the "Alt Games" a search of the local disks found;
+  System 7.5.3's Find File offers the same choice and found the same five,
+  so both packages show it); a
+  selected disk is searched as "on" that disk is, its Trash items
+  included, and the selected Trash as the Trash; a selected file is left
+  out (8.1 did not find Scrapbook File beside the Fonts folder), so with
+  only files, or nothing, selected the choice is dimmed (the pop-up's
+  dimmed item, `ClassicyPopUpMenuOption.disabled`). The selection is read
+  when Find is clicked; with no folder left selected then, Find searches
+  every disk and the choice becomes "on all disks" (8.1 did both), which
+  the pop-up shows as soon as the selection empties. "The Finder
+  selection" is the selection the user changed last, in a Finder window
+  or on the desktop, that still selects something
+  (`ClassicyFinderSelection.internal.ts`, `getClassicyFinderSelection`):
+  8.1 had one selection, wherever it was made last (a folder opened from
+  its window stayed the selection while its new window came forward, and
+  Find File searched it), and Classicy, which keeps a selection in each
+  window and one on the desktop, takes the one changed last. Each Finder
+  window publishes its `ClassicyFileBrowser`'s `onSelectionChange`, and
+  the Finder the desktop's selected icons' paths (an app shortcut is no
+  item), session only: never in the store, a snapshot or localStorage, a
+  window's going with the window. `classicyFindSelectionFolders(fs,
+  paths)` names what a selection searches; `searchClassicyFileSystem`
+  takes `location: "selection"` with `selection: paths`. More Choices adds the first criterion no row uses (8.1: name, then
   size, then kind; after a row of size, name).
 - **Criteria and operators** (`CLASSICY_FIND_CRITERIA`,
   `ClassicyFindCriteria.ts`; every row must match):
