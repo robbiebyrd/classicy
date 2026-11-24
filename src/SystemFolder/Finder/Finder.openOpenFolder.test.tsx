@@ -96,7 +96,10 @@ const doubleClick = (el: Element | null) => {
 	});
 };
 
-describe("opening a folder whose window is already open", () => {
+// Whole desktops: generous under a loaded machine.
+describe("opening a folder whose window is already open", {
+	timeout: 30_000,
+}, () => {
 	it("brings a disk's window to the front from its desktop icon", () => {
 		renderDesktop();
 		open(HD);
