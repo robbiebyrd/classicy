@@ -3323,8 +3323,12 @@ Browse UI: `ClassicyFileBrowser` (`fs` *, `path` *, `appId` *,
 `display? ("icons"|"list")` — switching it keeps the selection, the view
 shown next selecting the same items, as Mac OS 8.1's View ▸ as List and as
 Icons did, `onSelectionChange?(paths)` — the selected items' paths whenever
-they change, in either view (each Finder window publishes them for Find
-File's "in the Finder selection", §11), `dirOnClickFunc?(path, origin?)`,
+they change, in either view, an item that left the folder (moved, trashed,
+renamed, removed) dropped from the selection of either view (each Finder
+window publishes them for Find File's "in the Finder selection", §11),
+`onSelectionTouch?(paths)` — the selection, when a click on the item
+already selected alone leaves it as it was (the Finder makes that window's
+selection the Finder selection again), `dirOnClickFunc?(path, origin?)`,
 `fileOnClickFunc?(path, origin?)` — the opened item's zoom origin, when it
 has a box, for a window it opens (§4.1, "Zoom rectangles"),
 `onMoveItems?(paths, destination, outlineTopLeft)`,
@@ -7778,16 +7782,29 @@ captures cited below are in `packages/appearance/platinum/resources/screenshots/
   when Find is clicked; with no folder left selected then, Find searches
   every disk and the choice becomes "on all disks" (8.1 did both), which
   the pop-up shows as soon as the selection empties. "The Finder
-  selection" is the selection the user changed last, in a Finder window
-  or on the desktop, that still selects something
+  selection" is the selection of the place the user acted in last, a
+  Finder window or the desktop, that still selects something
   (`ClassicyFinderSelection.internal.ts`, `getClassicyFinderSelection`):
   8.1 had one selection, wherever it was made last (a folder opened from
   its window stayed the selection while its new window came forward, and
-  Find File searched it), and Classicy, which keeps a selection in each
-  window and one on the desktop, takes the one changed last. Each Finder
-  window publishes its `ClassicyFileBrowser`'s `onSelectionChange`, and
-  the Finder the desktop's selected icons' paths (an app shortcut is no
-  item), session only: never in the store, a snapshot or localStorage, a
+  Find File searched it), so the place acted in last was always the one
+  searched; Classicy, which keeps a selection in each window and one on
+  the desktop, takes the place whose selection changed last or that was
+  acted in again since: a click on the item already selected
+  (`ClassicyFileBrowser`'s `onSelectionTouch`, the desktop's icon), a
+  window becoming the focused one, or the desktop becoming the active
+  place (the Finder in front with no window of its own focused; each
+  click on the desktop or one of its icons counts, through the Finder's
+  `lastFocusedAt`) touch it (`touchClassicyFinderWindowSelection`,
+  `touchClassicyFinderDesktopSelection`), a place selecting nothing being
+  passed over. A click on the bare desktop empties the desktop's
+  selection only: a window's still-highlighted selection stays the Finder
+  selection, where 8.1's one selection emptied (Classicy draws every
+  window's selection). Each Finder window publishes its
+  `ClassicyFileBrowser`'s `onSelectionChange` (an item that left the
+  folder, trashed or moved, drops out of it, in either view), and the
+  Finder the desktop's selected icons' paths (an app shortcut is no item),
+  session only: never in the store, a snapshot or localStorage, a
   window's going with the window. `classicyFindSelectionFolders(fs,
   paths)` names what a selection searches; `searchClassicyFileSystem`
   takes `location: "selection"` with `selection: paths`. More Choices adds the first criterion no row uses (8.1: name, then

@@ -1,6 +1,6 @@
 // The Finder selection Find File reads ("in the Finder selection"): the
-// selection last changed, in a Finder window or on the desktop, that still
-// selects something; session only.
+// selection of the place acted in last, a Finder window or the desktop,
+// that still selects something; session only.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	clearClassicyFinderWindowSelection,
@@ -9,6 +9,8 @@ import {
 	setClassicyFinderDesktopSelection,
 	setClassicyFinderWindowSelection,
 	subscribeClassicyFinderSelection,
+	touchClassicyFinderDesktopSelection,
+	touchClassicyFinderWindowSelection,
 } from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 
 beforeEach(() => resetClassicyFinderSelectionForTests());
@@ -60,6 +62,49 @@ describe("the Finder selection", () => {
 		// not make it the newer one.
 		setClassicyFinderWindowSelection("HD", ["HD:Games"]);
 		expect(getClassicyFinderSelection()).toEqual(["Backup"]);
+	});
+
+	// 8.1 had one selection, so the place acted in last is the one searched:
+	// a click on the item already selected, or the place made active again
+	// (its window focused, the desktop clicked), makes its selection the
+	// Finder selection again.
+	it("returns to a window whose selection is touched", () => {
+		setClassicyFinderWindowSelection("HD:One", ["HD:One:A"]);
+		setClassicyFinderWindowSelection("HD:Two", ["HD:Two:B"]);
+		touchClassicyFinderWindowSelection("HD:One");
+		expect(getClassicyFinderSelection()).toEqual(["HD:One:A"]);
+		touchClassicyFinderWindowSelection("HD:Two");
+		expect(getClassicyFinderSelection()).toEqual(["HD:Two:B"]);
+	});
+
+	it("returns to the desktop when its selection is touched", () => {
+		setClassicyFinderDesktopSelection(["HD:Folder"]);
+		setClassicyFinderWindowSelection("HD:Folder", ["HD:Folder:F"]);
+		touchClassicyFinderDesktopSelection();
+		expect(getClassicyFinderSelection()).toEqual(["HD:Folder"]);
+	});
+
+	it("leaves a touched place that selects nothing aside", () => {
+		setClassicyFinderWindowSelection("HD", ["HD:Read Me Files"]);
+		setClassicyFinderWindowSelection("HD:Read Me Files", []);
+		touchClassicyFinderWindowSelection("HD:Read Me Files");
+		touchClassicyFinderDesktopSelection();
+		touchClassicyFinderWindowSelection("HD:Never Opened");
+		expect(getClassicyFinderSelection()).toEqual(["HD:Read Me Files"]);
+	});
+
+	it("tells listeners when a touch changes it, and only then", () => {
+		setClassicyFinderWindowSelection("HD:One", ["HD:One:A"]);
+		setClassicyFinderDesktopSelection(["Backup"]);
+		const listener = vi.fn();
+		const stop = subscribeClassicyFinderSelection(listener);
+		touchClassicyFinderDesktopSelection();
+		expect(listener).not.toHaveBeenCalled();
+		touchClassicyFinderWindowSelection("HD:One");
+		expect(listener).toHaveBeenCalledTimes(1);
+		touchClassicyFinderWindowSelection("HD:One");
+		expect(listener).toHaveBeenCalledTimes(1);
+		stop();
 	});
 
 	it("tells listeners when it changes, and only then, keeping its array", () => {

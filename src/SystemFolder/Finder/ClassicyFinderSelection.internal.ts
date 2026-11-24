@@ -7,9 +7,12 @@
  * then searched it), or on the desktop (Infinite Mac). Classicy's Finder
  * keeps a selection in each window (`ClassicyFileBrowser`) and one on the
  * desktop (`Desktop.selectedIcons`), all shown at once; the Finder publishes
- * each here as it changes, and the Finder selection is the one the user
- * changed last that still selects something, read whenever Find File asks
- * (8.1 read it when Find was clicked).
+ * each here as it changes, and touches it when the user acts on it without
+ * changing it (a click on the item already selected, or the place becoming
+ * the active one: its window focused, the desktop clicked). The Finder
+ * selection is the selection of the place the user acted in last that still
+ * selects something, read whenever Find File asks (8.1 read it when Find was
+ * clicked).
  *
  * Session only: a module registry, never in the store, localStorage or a
  * snapshot. A window's selection goes when the window does.
@@ -52,6 +55,16 @@ const publish = (key: string, paths: readonly string[]) => {
 	recompute();
 };
 
+// The place acted in again: its selection, unchanged, is the newest. A place
+// that selects nothing, or is not published, is left as it is.
+const touch = (key: string) => {
+	const entry = published.get(key);
+	if (!entry || entry.paths.length === 0 || entry.seq === seq) return;
+	seq += 1;
+	published.set(key, { paths: entry.paths, seq });
+	recompute();
+};
+
 const withdraw = (key: string) => {
 	if (!published.delete(key)) return;
 	recompute();
@@ -63,6 +76,14 @@ export const setClassicyFinderWindowSelection = (
 	paths: readonly string[],
 ) => publish(windowKey(windowPath), paths);
 
+/**
+ * The user acted on a Finder window's selection without changing it: a click
+ * on the item already selected, or the window becoming the focused one. Its
+ * selection, when it selects something, is the Finder selection again.
+ */
+export const touchClassicyFinderWindowSelection = (windowPath: string) =>
+	touch(windowKey(windowPath));
+
 /** A Finder window closed: its selection is no longer the Finder's. */
 export const clearClassicyFinderWindowSelection = (windowPath: string) =>
 	withdraw(windowKey(windowPath));
@@ -72,9 +93,18 @@ export const setClassicyFinderDesktopSelection = (paths: readonly string[]) =>
 	publish(CLASSICY_FINDER_DESKTOP_SELECTION, paths);
 
 /**
- * The Finder selection: the paths selected where the user last changed a
- * selection that still selects something, a window's or the desktop's;
- * empty when nothing is selected anywhere. The same array until it changes.
+ * The desktop became the active place (a click on it or one of its icons,
+ * the icon already selected included): its selection, when it selects
+ * something, is the Finder selection again.
+ */
+export const touchClassicyFinderDesktopSelection = () =>
+	touch(CLASSICY_FINDER_DESKTOP_SELECTION);
+
+/**
+ * The Finder selection: the paths selected in the place the user acted in
+ * last (changed its selection, or touched it) that still selects something,
+ * a window's or the desktop's; empty when nothing is selected anywhere. The
+ * same array until it changes.
  */
 export const getClassicyFinderSelection = (): readonly string[] => current;
 

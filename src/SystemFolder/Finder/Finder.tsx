@@ -12,7 +12,10 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import {
+	getAppWindow,
+	listAppWindows,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	classicyClockOffsetHours,
 	toLocalDate,
@@ -25,6 +28,8 @@ import {
 	clearClassicyFinderWindowSelection,
 	setClassicyFinderDesktopSelection,
 	setClassicyFinderWindowSelection,
+	touchClassicyFinderDesktopSelection,
+	touchClassicyFinderWindowSelection,
 } from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 import { FinderAboutThisComputer } from "@/SystemFolder/Finder/FinderAboutThisComputer";
 import {
@@ -168,6 +173,12 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 		(paths: string[]) => setClassicyFinderWindowSelection(op, paths),
 		[op],
 	);
+	// A click on the item already selected is an act in this window too
+	// (8.1 had one selection: the place acted in last is the one searched).
+	const touchSelection = useCallback(
+		() => touchClassicyFinderWindowSelection(op),
+		[op],
+	);
 	useEffect(() => () => clearClassicyFinderWindowSelection(op), [op]);
 	const inTrash = isInClassicyTrash(fs, op);
 	// One handle per open folder window: a single shared ref would make every
@@ -183,6 +194,11 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			!!getAppWindow(state.System.Manager.Applications.apps[appId], op)
 				?.focused,
 	);
+	// The window made the active one (a click in it, its title bar, a
+	// reveal): its selection, if any, is the Finder selection again.
+	useEffect(() => {
+		if (windowFocused) touchClassicyFinderWindowSelection(op);
+	}, [windowFocused, op]);
 
 	// Switching View as Icons/List swaps the browser's content but is no
 	// window-focus transition, so ClassicyWindow won't refocus on its own.
@@ -357,6 +373,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				commandsRef={commandsRef}
 				reveal={reveal}
 				onSelectionChange={publishSelection}
+				onSelectionTouch={touchSelection}
 			/>
 		</ClassicyWindow>
 	);
@@ -435,6 +452,23 @@ export const Finder = () => {
 			desktopSelectionKey ? desktopSelectionKey.split("\n") : [],
 		);
 	}, [desktopSelectionKey]);
+	// The desktop is the active place while the Finder is in front with none
+	// of its windows focused. Every click on the desktop or one of its icons
+	// makes it so through `markAppFocused`, which stamps the Finder's
+	// `lastFocusedAt`, so this changes at each such click, on the icon already
+	// selected too (-1 while a window or another app is active): the
+	// desktop's selection, if any, is the Finder selection again. After the
+	// publish above, so a click that empties it touches nothing.
+	const desktopActiveAt = useAppManager((s) => {
+		const { focusedAppId, apps } = s.System.Manager.Applications;
+		if (focusedAppId !== appId) return -1;
+		const finder = apps[appId];
+		if (listAppWindows(finder).some((w) => w.focused && !w.closed)) return -1;
+		return finder?.lastFocusedAt ?? 0;
+	});
+	useEffect(() => {
+		if (desktopActiveAt >= 0) touchClassicyFinderDesktopSelection();
+	}, [desktopActiveAt]);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,

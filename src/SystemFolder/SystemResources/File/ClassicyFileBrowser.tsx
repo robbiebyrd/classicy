@@ -115,11 +115,19 @@ type ClassicyFileBrowserProps = {
 	selectedPaths?: string[];
 	/**
 	 * Called with the selected items' paths (rows or icons) whenever the
-	 * selection changes, in either view. Switching `display` keeps the
-	 * selection (Mac OS 8.1's View menu kept it): the view shown next selects
-	 * the same items.
+	 * selection changes, in either view, an item that left the folder (moved,
+	 * trashed, renamed) dropped from it included. Switching `display` keeps
+	 * the selection (Mac OS 8.1's View menu kept it): the view shown next
+	 * selects the same items.
 	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when the user acts on it without changing it:
+	 * a click on the item already selected alone, in either view
+	 * (`onSelectionChange` reports a change). The Finder uses it so the
+	 * window clicked in last holds Find File's "Finder selection".
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	/**
 	 * Receives the element keyboard navigation acts on — the list view's
 	 * focusable list box, or the icon view's icons' holder (focusable from
@@ -220,6 +228,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	selectionApiRef,
 	selectedPaths,
 	onSelectionChange,
+	onSelectionTouch,
 	focusTargetRef,
 	onMoveItems,
 	onDeleteItems,
@@ -241,6 +250,11 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const trackSelection = useCallback((paths: string[]) => {
 		selectionRef.current = paths;
 		onSelectionChangeRef.current?.(paths);
+	}, []);
+	const onSelectionTouchRef = useRef(onSelectionTouch);
+	onSelectionTouchRef.current = onSelectionTouch;
+	const trackTouch = useCallback((paths: string[]) => {
+		onSelectionTouchRef.current?.(paths);
 	}, []);
 	const currentSelection = useCallback(
 		(): string[] => selectionRef.current,
@@ -461,6 +475,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						selectionApiRef={tableApiRef}
 						selectedPaths={selectedPaths}
 						onSelectionChange={trackSelection}
+						onSelectionTouch={trackTouch}
 						focusTargetRef={focusTargetRef}
 					/>
 				</ClassicyFileBrowserListMarqueeContext.Provider>
@@ -478,6 +493,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 					iconViewOptions={iconViewOptions}
 					selectionApiRef={iconsApiRef}
 					onSelectionChange={trackSelection}
+					onSelectionTouch={trackTouch}
 				/>
 			)}
 			{listMarquee}

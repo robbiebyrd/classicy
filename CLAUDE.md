@@ -815,11 +815,14 @@ but a launch turns the Finder selection to all disks; its pop-up is
 `analyticsPrivate`). "In the Finder selection" (8.1's) searches each
 selected folder or disk, itself and all inside it, never a selected file;
 dimmed with none, and a Find with none left searches all disks and keeps
-that choice. The Finder selection is the one changed last, in a Finder
-window or on the desktop, that still selects something: each window
-publishes its browser's `onSelectionChange` and the Finder the desktop's
-icons' paths to `ClassicyFinderSelection.internal.ts`, session only, never
-stored. Rows needing no read are checked first; a size (`fs.size`
+that choice. The Finder selection is that of the place acted in last, a
+Finder window or the desktop, that still selects something: each window
+publishes its browser's `onSelectionChange` (an item that left the folder
+dropped, in either view) and the Finder the desktop's icons' paths to
+`ClassicyFinderSelection.internal.ts`, session only, never stored; a click
+on the item already selected (`onSelectionTouch`), a window focused or the
+desktop made active (each click on it) makes that place's selection the
+Finder's again (`touch`). Rows needing no read are checked first; a size (`fs.size`
 takes a `signal`) or contents (Option's contents criterion, `_data` only,
 never a `_url` fetch; its first 5 MiB, `CLASSICY_FIND_CONTENTS_LIMIT`,
 inflated chunk by chunk when gzip, else read as text) is read only for an

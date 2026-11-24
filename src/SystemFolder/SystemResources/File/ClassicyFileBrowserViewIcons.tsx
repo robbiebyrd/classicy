@@ -106,6 +106,11 @@ export type ClassicyFileBrowserViewIconsProps = {
 	 * (never for the empty selection it starts with).
 	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when a click on the icon already selected
+	 * alone leaves it as it was (`onSelectionChange` reports a change).
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style for the root element. */
@@ -160,6 +165,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			onMoveItems,
 			selectionApiRef,
 			onSelectionChange,
+			onSelectionTouch,
 			className,
 			style,
 		}) => {
@@ -193,6 +199,8 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			const selectedRef = useRef(selected);
 			const onSelectionChangeRef = useRef(onSelectionChange);
 			onSelectionChangeRef.current = onSelectionChange;
+			const onSelectionTouchRef = useRef(onSelectionTouch);
+			onSelectionTouchRef.current = onSelectionTouch;
 			const updateSelection = useCallback(
 				(next: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
 					const value = next(selectedRef.current);
@@ -226,14 +234,16 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 							updateSelection(() => new Set([itemPath]));
 						return;
 					}
-					if (toggles)
+					if (toggles) {
 						setItemSelected(itemPath, !selectedRef.current.has(itemPath));
-					else
-						updateSelection((prev) =>
-							prev.size === 1 && prev.has(itemPath)
-								? prev
-								: new Set([itemPath]),
-						);
+						return;
+					}
+					const prev = selectedRef.current;
+					// A click on the icon already selected alone changes
+					// nothing, but is an act on this selection.
+					if (prev.size === 1 && prev.has(itemPath))
+						onSelectionTouchRef.current?.([itemPath]);
+					else updateSelection(() => new Set([itemPath]));
 				},
 				[updateSelection, setItemSelected],
 			);

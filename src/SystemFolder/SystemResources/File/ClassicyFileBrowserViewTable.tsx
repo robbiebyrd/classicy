@@ -110,7 +110,17 @@ type ClassicyFileBrowserViewTableProps = {
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
 	/** Controlled selection by row path. Omit for uncontrolled. */
 	selectedPaths?: string[];
+	/**
+	 * Called with the selected rows' paths whenever the selection changes,
+	 * a row whose item left the folder dropped from it included.
+	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when a selection gesture leaves it as it was
+	 * (a click on the row already selected alone), instead of
+	 * `onSelectionChange`.
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	/** Receives the list's focusable keyboard target (see ClassicyTable's
 	 *  `containerRef`), e.g. for a window's `initialFocusRef`. */
 	focusTargetRef?: RefObject<HTMLDivElement | null>;
@@ -141,6 +151,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			selectionApiRef,
 			selectedPaths,
 			onSelectionChange,
+			onSelectionTouch,
 			focusTargetRef,
 			onMoveItems,
 			className,
@@ -152,13 +163,40 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			useEffect(() => {
 				if (selectedPaths) selectionRef.current = selectedPaths;
 			}, [selectedPaths]);
+			// The table commits on every selection gesture: one that leaves
+			// the selection as it was is a touch, not a change.
 			const trackSelection = useCallback(
 				(paths: string[]) => {
+					const before = selectionRef.current;
+					if (
+						paths.length === before.length &&
+						paths.every((p, i) => p === before[i])
+					) {
+						onSelectionTouch?.(paths);
+						return;
+					}
 					selectionRef.current = paths;
 					onSelectionChange?.(paths);
 				},
-				[onSelectionChange],
+				[onSelectionChange, onSelectionTouch],
 			);
+			// The table's selection handle: the caller's, or the view's own.
+			const ownSelectionApiRef = useRef<ClassicyTableSelectionApi | null>(null);
+			const tableApiRef = selectionApiRef ?? ownSelectionApiRef;
+			// A row whose item left this folder (moved, trashed, renamed,
+			// removed) leaves the selection, as an icon leaves the icon view's,
+			// through the table, so the change is reported. Keyed on `fs`,
+			// whose identity changes with every mutation: idempotent.
+			useEffect(() => {
+				const selection = selectionRef.current;
+				if (selection.length === 0) return;
+				const prefix = `${path}:`;
+				const kept = selection.filter(
+					(p) => p.startsWith(prefix) && !!fs.resolve(p),
+				);
+				if (kept.length !== selection.length)
+					tableApiRef.current?.select?.(kept);
+			}, [fs, path, tableApiRef]);
 
 			// A row drag in progress ends (canceled) before the list unmounts.
 			const endFileDragOnUnmount = useClassicyFileDragEndOnUnmount();
@@ -595,7 +633,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					// ClassicyTable puts `selected` on a selected row itself.
 					rowClassName={() => "classicyFileBrowserViewTableRow"}
 					selectionMode={"multi"}
-					selectionApiRef={selectionApiRef}
+					selectionApiRef={tableApiRef}
 					selected={selectedPaths}
 					onSelectionChange={trackSelection}
 					containerRef={focusTargetRef}
