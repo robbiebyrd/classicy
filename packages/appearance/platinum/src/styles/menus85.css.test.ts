@@ -203,6 +203,12 @@ describe("dimmed menu text (M2, M3)", () => {
 		expect(platinum.colorFamilies).toBeDefined();
 	});
 
+	it("is the same #777777 for a grouped pop-up's group titles", () => {
+		expect(
+			declarations(`${SCOPE} .classicyPopUpMenuGroupHeader`).color,
+		).toBe("var(--package-color-gray-ramp-step7, var(--color-system-05))");
+	});
+
 	it("is white on a dimmed bar title drawn open", () => {
 		expect(
 			declarations(
@@ -254,6 +260,42 @@ describe("the submenu triangle and the scroll indicators (M4, M5)", () => {
 					.background,
 			),
 		).toBe(6);
+	});
+
+	it("puts a pull-down's or submenu's indicators on the same rows, its list unpadded", () => {
+		// The indicators' box starts at the list's content edge
+		// (useClassicyMenuScrollArrows: its border and its padding), and a
+		// pull-down's list has no vertical padding.
+		const list = declarations(`${SCOPE} ${LISTS}`);
+		expect([px(list["padding-top"]), px(list["padding-bottom"])]).toEqual([
+			0, 0,
+		]);
+		const start = knobs.menuFrame.borderWidth + px(list["padding-top"]);
+		expect(
+			start +
+				px(
+					declarations(
+						`${SCOPE} ${LISTS} ~ .classicyPopUpMenuScrollArrowUp::before`,
+					).top,
+				),
+		).toBe(6);
+		expect(
+			start +
+				px(
+					declarations(
+						`${SCOPE} ${LISTS} ~ .classicyPopUpMenuScrollArrowDown::before`,
+					).bottom,
+				),
+		).toBe(6);
+		// Across, its rows start inside the frame's border and the list's
+		// left padding, so ▲'s base still spans +19..+29.
+		expect(
+			ROW +
+				px(
+					declarations(`${SCOPE} ${LISTS} ~ .classicyPopUpMenuScrollArrow::before`)
+						.left,
+				),
+		).toBe(19);
 	});
 });
 

@@ -10,8 +10,12 @@
 // The list's border and the padding inside it: a row's box starts this far
 // inside the list's left black border.
 $row-start: calc(var(--window-border-size) + var(--window-border-size));
-// A pull-down's: its frame's border and the padding inside it.
+// A pull-down's: its frame's border and the padding inside it, across.
 $frame-row-start: calc(var(--menu-frame-border-width) + var(--window-border-size));
+// Down, a pull-down's list has no padding (Mac OS 8.5's first row starts
+// right under the frame's top line, `_Menu.scss`): its rows start at the
+// frame's border alone.
+$frame-row-top: var(--menu-frame-border-width);
 // Mac OS 8.5's menu scroll indicators, row by row (11 x 6, solid).
 $scroll-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
 $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1);
@@ -118,9 +122,10 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
     @include mixins.platinum-menu-divider;
   }
 
-  // A group's title is grayed like a disabled item.
+  // A group's title is grayed like a disabled item: Mac OS 8.5's dimmed
+  // text, #777777, as `_Menu.scss` dims an item.
   .classicyPopUpMenuGroupHeader {
-    color: var(--color-system-05);
+    color: var(--package-color-gray-ramp-step7, var(--color-system-05));
   }
 
   // Mac OS 8.5's indicator, in every menu kind alike (the Control Panels
@@ -158,11 +163,11 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
   }
 
   :is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) ~ .classicyPopUpMenuScrollArrowUp::before {
-    top: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-start});
+    top: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-top});
   }
 
   :is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) ~ .classicyPopUpMenuScrollArrowDown::before {
-    bottom: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-start});
+    bottom: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-top});
   }
 
   // The HIG checkmark against the current selection: Charcoal 12's check
