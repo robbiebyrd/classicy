@@ -22,7 +22,11 @@ import {
  */
 const meta = {
 	title: "Desktop/Notification Manager",
-	parameters: desktopParameters,
+	// An object literal, not the bare `desktopParameters`: Storybook's docs
+	// transform writes this comment into `parameters.docs.description` and
+	// replaces a `parameters` it cannot merge into, which left the stories
+	// without their desktop.
+	parameters: { ...desktopParameters },
 } satisfies Meta;
 
 export default meta;
