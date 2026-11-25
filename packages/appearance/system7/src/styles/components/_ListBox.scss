@@ -57,7 +57,7 @@
   }
 
   :where(.classicyListBoxOption).selected {
-    color: var(--color-white);
+    color: var(--color-highlight-text);
     background-color: var(--color-highlight);
   }
 
@@ -77,7 +77,7 @@
     background: var(--color-highlight);
 
     .classicyTreeNodeLabel {
-      color: var(--color-white);
+      color: var(--color-highlight-text);
     }
   }
 

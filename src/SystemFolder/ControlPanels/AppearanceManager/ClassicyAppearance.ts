@@ -3,7 +3,10 @@ import type { ClassicyAppearancePackage } from "@/Appearance/ClassicyAppearanceP
 import { listClassicyAppearancePackages } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
-import { intToHex } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
+import {
+	classicyIsDarkColor,
+	intToHex,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
 import {
 	intToPct,
 	intToPx,
@@ -313,6 +316,15 @@ export const getThemeVars = (theme: ClassicyTheme) => {
 		"--color-outline": intToHex(theme.color.outline),
 		"--color-select": intToHex(theme.color.select),
 		"--color-highlight": intToHex(theme.color.highlight),
+		// The text on the Highlight Color: white on a dark one (8.1's Black &
+		// White inverts), else black, as the List Manager's hilite mode
+		// colors white with the highlight and keeps black text black
+		// (8.1's Yellow highlight; the finder fix round's finding 10).
+		"--color-highlight-text": intToHex(
+			classicyIsDarkColor(theme.color.highlight)
+				? theme.color.white
+				: theme.color.black,
+		),
 		// Themes hold a registered wallpaper by filename; resolved here, at
 		// render, through the asset registry (the theme's own package first).
 		// No picture is `none`: `url("")` resolves to the page's own URL.

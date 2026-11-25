@@ -1,0 +1,186 @@
+import { compile } from "sass";
+import { describe, expect, it } from "vitest";
+import {
+	compileScss,
+	cssRuleLookup,
+	PLATINUM_ROOT,
+	PLATINUM_STYLES_DIR,
+	parseCssRules,
+	platinumSassOptions,
+	scssRule,
+} from "@/__tests__/compiledCss";
+import {
+	CLASSICY_CORE_DEFAULT_THEME,
+	CLASSICY_CORE_MEASUREMENT_DEFAULTS,
+} from "@/Appearance/ClassicyCoreTheme";
+import { getThemeVars } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import platinumJson from "../../../packages/appearance/platinum/src/platinum.json";
+
+/**
+ * The Easy Open dialog's look, and the highlight, list bar, type size and
+ * dimmed default ring it shares (the feature-review integration's finder fix
+ * round, findings 10 to 14). Mac OS 8.1 on Infinite Mac
+ * (packages/appearance/platinum/resources/screenshots/easy-open/): the box is
+ * 437 px wide with its frame, white, framed in black with a light bevel at
+ * the top and left, a two-pixel dark one at the right and bottom and a
+ * one-pixel shadow; its paragraphs are in the system font its controls use;
+ * a selected row is the Highlight Color, as selected text is; the dimmed Open
+ * keeps its default ring in grays.
+ */
+const platinum = parseCssRules(
+	compile(`${PLATINUM_STYLES_DIR}/platinum.scss`, platinumSassOptions()).css,
+);
+const rule = cssRuleLookup(platinum, PLATINUM_ROOT);
+const system7 = cssRuleLookup(
+	parseCssRules(
+		compile(
+			"packages/appearance/system7/src/styles/system7.scss",
+			platinumSassOptions(),
+		).css,
+	),
+	".classicyDesktop[data-classicy-appearance=system7]",
+);
+
+describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
+	it("is 437 px wide with its frame, a knob on the core floor", () => {
+		expect(
+			rule(".classicyWindow.finderOpenWithWindow .finderOpenWith"),
+		).toMatchObject({
+			"box-sizing": "border-box",
+			width: "calc(var(--dialog-open-with-width) - var(--control-frame-width))",
+		});
+		expect(CLASSICY_CORE_MEASUREMENT_DEFAULTS.dialog.openWithWidth).toBe(437);
+		expect(platinumJson.defaults.measurements.dialog.openWithWidth).toBe(437);
+		expect(
+			(getThemeVars(CLASSICY_CORE_DEFAULT_THEME) as Record<string, string>)[
+				"--dialog-open-with-width"
+			],
+		).toBe("437px");
+	});
+
+	it("is white inside 8.1's frame, with its shadow", () => {
+		const win = rule(".classicyWindow.finderOpenWithWindow");
+		expect(win["background-color"]).toBe("var(--color-white)");
+		expect(win["box-shadow"]).toBe("none");
+		expect(win.overflow).toBe("visible");
+		const contents = rule(
+			".classicyWindow.finderOpenWithWindow > .classicyWindowContentsModal",
+		);
+		expect(contents["background-color"]).toBe("var(--color-white)");
+		expect(contents.padding).toBe("0");
+		// Light top and left (#BBBBBB), #555555 then #999999 at the right
+		// and bottom.
+		expect(contents["box-shadow"].replace(/\s+/g, " ")).toBe(
+			"inset var(--window-border-size) var(--window-border-size) 0 0 color-mix(in srgb, var(--color-system-03), var(--color-system-04)), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 color-mix(in srgb, var(--color-system-05) 40%, var(--color-system-06)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 color-mix(in srgb, var(--color-system-04) 60%, var(--color-system-05))",
+		);
+		const shadow = rule(".classicyWindow.finderOpenWithWindow::after");
+		expect(shadow).toMatchObject({
+			top: "var(--window-border-size)",
+			left: "var(--window-border-size)",
+			right: "calc(var(--control-frame-width) * -1)",
+			bottom: "calc(var(--control-frame-width) * -1)",
+			"background-color": "var(--color-black)",
+			"z-index": "-1",
+		});
+	});
+});
+
+describe("the dimmed default button under Platinum (finding 14, C9 (3))", () => {
+	it("keeps its ring in the dimmed grays over the light face", () => {
+		const dimmed = rule(".classicyButton.default:disabled");
+		expect(dimmed["background-color"]).toBe("var(--color-system-02)");
+		expect(dimmed["box-shadow"].replace(/\s+/g, " ")).toBe(
+			"0 0 0 var(--window-border-size) color-mix(in srgb, var(--color-system-03), var(--color-system-04)), 0 0 0 var(--control-frame-width) color-mix(in srgb, var(--color-system-03), var(--color-system-04)), 0 0 0 var(--button-default-ring) color-mix(in srgb, var(--color-system-04) 19%, var(--color-system-05))",
+		);
+	});
+});
+
+describe("the Highlight Color (finding 10, C9 (2))", () => {
+	it("draws Platinum's selected rows and tree nodes", () => {
+		expect(rule(":where(.classicyListBoxOption).selected")).toMatchObject({
+			color: "var(--color-highlight-text)",
+			"background-color": "var(--color-highlight)",
+		});
+		expect(rule(":where(.classicyTreeNodeLabelHolder).selected")).toMatchObject(
+			{
+				background: "var(--color-highlight)",
+			},
+		);
+		expect(
+			rule(
+				":where(.classicyTreeNodeLabelHolder).selected .classicyTreeNodeLabel",
+			),
+		).toMatchObject({ color: "var(--color-highlight-text)" });
+	});
+
+	it("draws System 7's with the text the highlight takes", () => {
+		expect(system7(":where(.classicyListBoxOption).selected")).toMatchObject({
+			color: "var(--color-highlight-text)",
+		});
+		expect(system7("*::selection")).toMatchObject({
+			color: "var(--color-highlight-text)",
+			background: "var(--color-highlight)",
+		});
+	});
+
+	it("draws selected text in the base sheet, the same color", () => {
+		const desktop = parseCssRules(
+			compileScss(
+				"src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scss",
+			),
+		);
+		const selection = desktop.find((r) =>
+			r.selectors.some((s) => s.endsWith("*::selection")),
+		);
+		expect(selection?.body).toContain("background: var(--color-highlight)");
+		expect(selection?.body).toContain("color: var(--color-highlight-text)");
+	});
+
+	it("takes white text on a dark highlight, black on a light one", () => {
+		const vars = (highlight: number) =>
+			(
+				getThemeVars({
+					...CLASSICY_CORE_DEFAULT_THEME,
+					color: { ...CLASSICY_CORE_DEFAULT_THEME.color, highlight },
+				}) as Record<string, string>
+			)["--color-highlight-text"];
+		expect(vars(0x000000)).toBe("#ffffff");
+		expect(vars(0xffff00)).toBe("#000000");
+		expect(vars(0xccccff)).toBe("#000000");
+	});
+
+	it("is each Platinum preset's accent highlight", () => {
+		for (const theme of [platinumJson.defaults, ...platinumJson.presets]) {
+			const color = (
+				theme as { color?: { highlight: number; theme: number[] } }
+			).color;
+			if (!color) continue;
+			expect(color.highlight).toBe(color.theme[1]);
+		}
+	});
+});
+
+describe("the system font throughout (finding 12)", () => {
+	it("sets the dialog's and the alert's type in the UI size", () => {
+		expect(
+			scssRule(
+				compileScss("src/SystemFolder/Finder/FinderOpenWith.scss"),
+				".finderOpenWith",
+			)["font-size"],
+		).toBe("var(--ui-font-size)");
+		expect(
+			scssRule(
+				compileScss(
+					"src/SystemFolder/SystemResources/Alert/ClassicyAlert.scss",
+				),
+				".classicyAlert",
+			)["font-size"],
+		).toBe("var(--ui-font-size)");
+	});
+});
+
+describe("Platinum's lists keep their bar (finding 11)", () => {
+	it("declares a list's bars kept, the windows' left as they were", () => {
+		expect(platinumJson.layout.scrollBar).toEqual({ listFitsBars: "shown" });
+	});
+});

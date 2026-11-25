@@ -192,6 +192,10 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 		<ClassicyWindow
 			id={FINDER_OPEN_WITH_WINDOW_ID}
 			appId={FINDER_APP_ID}
+			// Each package sizes and draws Easy Open's box (Platinum: 8.1's 437 px,
+			// white, in its own frame; finding 13). A fixed modal opened at
+			// "center", it takes the shared alert and dialog placement.
+			className={"finderOpenWithWindow"}
 			title={""}
 			hideIcon={true}
 			closable={false}

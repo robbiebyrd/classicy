@@ -269,7 +269,7 @@ describe("ClassicyListBox scroll bar while its rows fit", () => {
 	const bars = (container: HTMLElement) =>
 		container.querySelectorAll<HTMLElement>('[data-classicy-part="scrollbar"]');
 
-	it("draws none by default (Mac OS 8)", () => {
+	it("draws none under a package that declares neither", () => {
 		const { container } = render(<ClassicyListBox id="lb" options={options} />);
 		expect(bars(container)).toHaveLength(0);
 	});
@@ -295,5 +295,40 @@ describe("ClassicyListBox scroll bar while its rows fit", () => {
 		expect(drawn).toHaveLength(1);
 		expect(drawn[0].classList.contains("classicyScrollBarVertical")).toBe(true);
 		expect(drawn[0].classList.contains("fits")).toBe(true);
+	});
+
+	const registerWithScrollBar = (
+		scrollBar: NonNullable<typeof CLASSICY_DEFAULT_APPEARANCE_LAYOUT.scrollBar>,
+	) => {
+		resetClassicyAppearancePackagesForTests();
+		registerClassicyAppearancePackage({
+			id: "test-list-bars",
+			name: "List Bars",
+			css: "",
+			defaults: {
+				...CLASSICY_CORE_DEFAULT_THEME,
+				id: "test-list-bars-default",
+				package: "test-list-bars",
+			},
+			layout: { ...CLASSICY_DEFAULT_APPEARANCE_LAYOUT, scrollBar },
+		});
+	};
+
+	// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows fit
+	// (Easy Open's, Standard File's, the Chooser's, Find File's path pane),
+	// though its document windows draw none: Platinum declares a list's bars
+	// alone (the finder fix round's finding 11).
+	it("keeps its vertical bar, fits, under a package that keeps a list's bars only", () => {
+		registerWithScrollBar({ listFitsBars: "shown" });
+		const { container } = render(<ClassicyListBox id="lb" options={options} />);
+		const drawn = bars(container);
+		expect(drawn).toHaveLength(1);
+		expect(drawn[0].classList.contains("fits")).toBe(true);
+	});
+
+	it("draws none when a package keeps the windows' bars but not a list's", () => {
+		registerWithScrollBar({ fitsBars: "shown", listFitsBars: "hidden" });
+		const { container } = render(<ClassicyListBox id="lb" options={options} />);
+		expect(bars(container)).toHaveLength(0);
 	});
 });

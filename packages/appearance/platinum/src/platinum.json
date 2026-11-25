@@ -8,7 +8,7 @@
 		"color": {
 			"outline": 6710988,
 			"select": 14540253,
-			"highlight": 11184810,
+			"highlight": 13421823,
 			"window": {
 				"border": 0,
 				"borderOutset": 16777215,
@@ -198,7 +198,8 @@
 				"inputMaxWidth": 460,
 				"keyboardEquivalentMinWidth": 300,
 				"keyboardEquivalentMaxWidth": 420,
-				"fileDialogMinHeight": 220
+				"fileDialogMinHeight": 220,
+				"openWithWidth": 437
 			},
 			"formControl": {
 				"fileInputHiddenSize": 1
@@ -281,7 +282,7 @@
 			"color": {
 				"outline": 6710988,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 13421823,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -364,7 +365,7 @@
 			"color": {
 				"outline": 7707088,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 9680618,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -449,7 +450,7 @@
 			"color": {
 				"outline": 5945773,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 6806221,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -532,7 +533,7 @@
 			"color": {
 				"outline": 16750950,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16764057,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -617,7 +618,7 @@
 			"color": {
 				"outline": 16737894,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16751001,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -702,7 +703,7 @@
 			"color": {
 				"outline": 3394662,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 6750105,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -785,7 +786,7 @@
 			"color": {
 				"outline": 8750524,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 11579626,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -870,7 +871,7 @@
 			"color": {
 				"outline": 13421568,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16776960,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -955,7 +956,7 @@
 			"color": {
 				"outline": 6723942,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 13434828,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1038,7 +1039,7 @@
 			"color": {
 				"outline": 10066431,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 13421823,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1121,7 +1122,7 @@
 			"color": {
 				"outline": 13495661,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 14417269,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1206,7 +1207,7 @@
 			"color": {
 				"outline": 13395660,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16751103,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1291,7 +1292,7 @@
 			"color": {
 				"outline": 13408614,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 15512183,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1376,7 +1377,7 @@
 			"color": {
 				"outline": 16680194,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16686082,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1461,7 +1462,7 @@
 			"color": {
 				"outline": 12484798,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 14591198,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1546,7 +1547,7 @@
 			"color": {
 				"outline": 13408665,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 15714504,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1631,7 +1632,7 @@
 			"color": {
 				"outline": 6724095,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 10079487,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1714,7 +1715,7 @@
 			"color": {
 				"outline": 11184810,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 13421772,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1799,7 +1800,7 @@
 			"color": {
 				"outline": 6723993,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 10079436,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1882,7 +1883,7 @@
 			"color": {
 				"outline": 52479,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 6750207,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -1965,7 +1966,7 @@
 			"color": {
 				"outline": 16112481,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 16708753,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -2056,6 +2057,9 @@
 		},
 		"slider": {
 			"thumbDrag": "onRelease"
+		},
+		"scrollBar": {
+			"listFitsBars": "shown"
 		}
 	},
 	"knobs": {

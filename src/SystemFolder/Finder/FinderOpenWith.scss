@@ -10,6 +10,10 @@
   padding: var(--layout-dialog-edge);
   width: var(--dialog-alert-max-width);
   font-family: var(--ui-font), sans-serif;
+  // One system font throughout, as 8.1's dialog draws its paragraphs, list,
+  // checkbox and buttons (the paragraphs inherited the page's body size;
+  // the finder fix round's finding 12).
+  font-size: var(--ui-font-size);
 
   // The dialog holds the keyboard on open only through its list; Mac OS
   // draws no ring around the box.

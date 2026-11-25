@@ -160,6 +160,10 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			keyboardEquivalentMinWidth: 300,
 			keyboardEquivalentMaxWidth: 420,
 			fileDialogMinHeight: 220,
+			// Mac OS Easy Open's dialog, 437 px wide with its frame, as Mac OS
+			// 8.1 draws it (read by Platinum's _EasyOpen.scss; the finder fix
+			// round's finding 13).
+			openWithWidth: 437,
 		},
 		formControl: { fileInputHiddenSize: 1 },
 		controlPanel: { listMaxHeight: 180, colorsScrollMaxHeight: 210 },
@@ -233,7 +237,7 @@ export const CLASSICY_CORE_DEFAULT_THEME: Readonly<ClassicyTheme> = deepFreeze({
 	color: {
 		outline: 0x6666cc,
 		select: 0xdddddd,
-		highlight: 0xaaaaaa,
+		highlight: 0xccccff,
 		window: {
 			border: 0x000000,
 			borderOutset: 0xffffff,

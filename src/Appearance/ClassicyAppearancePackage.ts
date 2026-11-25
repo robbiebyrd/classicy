@@ -93,6 +93,15 @@ export type ClassicyAppearanceLayout = {
 		 */
 		fitsBars?: "hidden" | "shown";
 		/**
+		 * The same for a list alone (`ClassicyListBox`, Standard File's list):
+		 * `"shown"` keeps its vertical bar, in the `fits` state, while its rows
+		 * fit, whatever the windows do. Defaults to `fitsBars`. Platinum sets
+		 * `"shown"`: Mac OS 8.1's List Manager lists (Easy Open's, Standard
+		 * File's, the Chooser's, Find File's path pane) keep a dimmed bar while
+		 * its document windows draw none (the finder fix round's finding 11).
+		 */
+		listFitsBars?: "hidden" | "shown";
+		/**
 		 * `"element"` (the default): nothing is published, and a track's
 		 * pattern lies where the package's stylesheet anchors it. `"window"`
 		 * (System 7, as QuickDraw aligned a pattern to its window port): the

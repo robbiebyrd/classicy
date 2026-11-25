@@ -23,9 +23,12 @@
     outline: none;
   }
 
+  // A selected row is the Highlight Color, as selected text is (Mac OS
+  // 8.1's List Manager lists: black with white text under Black & White,
+  // yellow with black text under Yellow; the finder fix round's finding 10).
   :where(.classicyListBoxOption).selected {
-    color: var(--color-white);
-    background-color: var(--color-theme-04);
+    color: var(--color-highlight-text);
+    background-color: var(--color-highlight);
   }
 
   :where(.classicyListBoxOption).disabled {
@@ -65,9 +68,9 @@
   }
 
   :where(.classicyTreeNodeLabelHolder).selected {
-    background: var(--color-select);
+    background: var(--color-highlight);
     .classicyTreeNodeLabel {
-      color: var(--color-white);
+      color: var(--color-highlight-text);
     }
   }
 }

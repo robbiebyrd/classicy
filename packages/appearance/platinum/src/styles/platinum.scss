@@ -44,6 +44,7 @@
 @use "components/SplitView";
 @use "components/WindowFrame";
 @use "components/AppearanceManager";
+@use "components/EasyOpen";
 @use "screenSavers";
 
 @include package.classicy-package("platinum") {
@@ -92,6 +93,7 @@
   @include SplitView.splitView;
   @include WindowFrame.windowFrame;
   @include AppearanceManager.appearanceManager;
+  @include EasyOpen.easyOpen;
   // The screen savers (plan 0016-vbq §2.1): in the package layer, but at its
   // root, outside the package scope, keyed on their own classes (see
   // _screenSavers.scss).

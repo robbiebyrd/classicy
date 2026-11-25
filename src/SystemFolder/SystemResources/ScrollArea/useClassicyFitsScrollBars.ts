@@ -13,12 +13,15 @@ export const useClassicyFitsScrollBars = (): boolean =>
 /**
  * The policy for a scrolling list's bar (`ClassicyScrollArea`'s `vertical`
  * or `horizontal`): `"always"` (drawn in the `fits` state while the rows
- * fit) when the package keeps the bars, else `"auto"`. `keep` overrides the
- * package for this list. `ClassicyListBox` and Standard File's list use it.
+ * fit) when the package keeps a list's bars (`layout.scrollBar.listFitsBars`,
+ * else `fitsBars`), else `"auto"`. `keep` overrides the package for this
+ * list. `ClassicyListBox` and Standard File's list use it.
  */
 export const useClassicyFitsBarPolicy = (
 	keep?: boolean,
 ): ClassicyScrollBarPolicy => {
-	const packageKeeps = useClassicyFitsScrollBars();
+	const scrollBar = useClassicyAppearanceLayout().scrollBar;
+	const packageKeeps =
+		(scrollBar?.listFitsBars ?? scrollBar?.fitsBars) === "shown";
 	return (keep ?? packageKeeps) ? "always" : "auto";
 };

@@ -58,8 +58,12 @@ import {
 // added the selectionMarquee family's two knobs (--selection-marquee-width,
 // --selection-marquee-tile-size, 2px each) after --dither-tile-size; story
 // 0230-n6c added the zoomRects family's eight knobs (--zoom-rects-enabled
-// to --zoom-rects-tile-size) after those (every other key and value
-// unchanged each time).
+// to --zoom-rects-tile-size) after those; the feature-review integration's
+// finder fix round added dialog.openWithWidth (--dialog-open-with-width,
+// 437px) after --dialog-file-dialog-min-height and the derived
+// --color-highlight-text after --color-highlight, and gave Platinum's
+// presets their accent's highlight (theme-02) as --color-highlight (every
+// other key and value unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -89,8 +93,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // families and 107 keys; story 0228-e9l's selection rectangle, the
 // selectionMarquee family's pen and checker, made 26 families and 109 keys;
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
-// pace knobs and its pen and checker, made 27 families and 117 keys).
-const PLATINUM_KNOB_COUNT = 117;
+// pace knobs and its pen and checker, made 27 families and 117 keys; the
+// finder fix round's dialog.openWithWidth, Mac OS Easy Open's 437-px box,
+// made 118).
+const PLATINUM_KNOB_COUNT = 118;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
