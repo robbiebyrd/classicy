@@ -183,10 +183,21 @@ const mountDesktop = (
 	return { desktop, box };
 };
 
+// A page that hides its overflow (`html { overflow: hidden }`, the
+// viewport's): the user can never scroll to a part of the desktop past the
+// browser window. (jsdom lays out no body box, so the body, which would clip
+// at its own box, keeps its default.)
+const hidePageOverflow = () => {
+	document.documentElement.style.overflow = "hidden";
+};
+
 describe("a window is placed in the desktop it opens in, not the browser window", () => {
 	const saved = [window.innerWidth, window.innerHeight];
 	afterEach(() => {
 		document.getElementById("classicyDesktop")?.remove();
+		document.getElementById("classicy-test-host")?.remove();
+		document.documentElement.style.overflow = "";
+		document.body.style.overflow = "";
 		viewport(saved[0], saved[1]);
 	});
 
@@ -220,6 +231,7 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 
 	it("a desktop larger than the browser window keeps its windows in the part that shows", () => {
 		viewport(1100, 760);
+		hidePageOverflow();
 		mountDesktop(2000, 1500);
 		expect(classicyWindowRoom()).toEqual([1100, 760]);
 		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
@@ -236,6 +248,7 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 	// window's right edge and 60 past its bottom.
 	it("a larger desktop set into its page keeps its windows inside the browser window", () => {
 		viewport(1100, 760);
+		hidePageOverflow();
 		mountDesktop(2000, 1500, { left: 100, top: 60 });
 		expect(classicyWindowRoom()).toEqual([1000, 700]);
 		const [x, y] = resolvePosition(["right", "bottom"], [400, 200], 0);
@@ -252,8 +265,59 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 		expect(classicyWindowRoom()).toEqual([1100, 760]);
 	});
 
+	// Review of round 5 (round 2 findings 1 and 2): the room was cut where the
+	// browser window ends, so a desktop below the fold of a page that scrolls
+	// had a room 0 px tall, and one partly in view the part that showed.
+	it("a desktop on a page that scrolls has its whole box, however the page is scrolled", () => {
+		viewport(1100, 760);
+		// Below the fold, and partly in view.
+		for (const top of [900, 600, 400, -200]) {
+			mountDesktop(800, 500, { left: 100, top });
+			expect(classicyWindowRoom()).toEqual([800, 500]);
+			expect(resolvePosition(["center", "center"], [400, 200], 30)).toEqual([
+				200, 150,
+			]);
+			document.getElementById("classicyDesktop")?.remove();
+		}
+		// Larger than the browser window, on a page that scrolls: the user
+		// can scroll to all of it.
+		mountDesktop(2000, 1500, { left: 100, top: 60 });
+		expect(classicyWindowRoom()).toEqual([2000, 1500]);
+	});
+
+	it("cuts only on an axis the page cannot scroll, and at an ancestor that clips without scrolling", () => {
+		viewport(1100, 760);
+		// The root hides only its horizontal overflow: the room is cut across.
+		document.documentElement.style.overflowX = "hidden";
+		mountDesktop(2000, 1500, { left: 100, top: 900 });
+		expect(classicyWindowRoom()).toEqual([1000, 1500]);
+		document.getElementById("classicyDesktop")?.remove();
+		document.documentElement.style.overflowX = "";
+		// The body's overflow is the viewport's while the root's is visible.
+		document.body.style.overflowY = "hidden";
+		mountDesktop(2000, 1500, { left: 100, top: 60 });
+		expect(classicyWindowRoom()).toEqual([2000, 700]);
+		document.getElementById("classicyDesktop")?.remove();
+		document.body.style.overflowY = "";
+		// A host box that clips (overflow hidden) cuts at its padding box; one
+		// that scrolls (overflow auto) cuts nothing.
+		const host = document.createElement("div");
+		host.id = "classicy-test-host";
+		host.style.overflow = "hidden";
+		Object.defineProperty(host, "clientWidth", { get: () => 600 });
+		Object.defineProperty(host, "clientHeight", { get: () => 400 });
+		host.getBoundingClientRect = () => new DOMRect(50, 40, 600, 400);
+		document.body.append(host);
+		const { desktop } = mountDesktop(800, 500, { left: 100, top: 60 });
+		host.append(desktop);
+		expect(classicyWindowRoom()).toEqual([550, 380]);
+		host.style.overflow = "auto";
+		expect(classicyWindowRoom()).toEqual([800, 500]);
+	});
+
 	it("measures the desktop on every call: replaced, resized, or under a new browser window", () => {
 		viewport(1100, 760);
+		hidePageOverflow();
 		mountDesktop(800, 500);
 		expect(resolvePosition(["center", "center"], [400, 200], 0)[0]).toBe(200);
 		document.getElementById("classicyDesktop")?.remove();

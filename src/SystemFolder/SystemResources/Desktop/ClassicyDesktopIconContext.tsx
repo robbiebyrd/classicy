@@ -30,6 +30,7 @@ import type {
 	ClassicyBalloonPosition,
 	ClassicyIconBalloonHelp,
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
+import { classicyDesktopBox } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { classicyDesktopIconsBroughtIntoView } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconReach.internal";
 import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
@@ -133,6 +134,25 @@ export const classicyDesktopIconMetrics = (
 };
 
 /**
+ * The room desktop icons are laid out and kept in: the room windows open
+ * in (`classicyWindowRoom`: the desktop's box, cut only where the user can
+ * never scroll it into view), so it never depends on where the page is
+ * scrolled. Never smaller than one cell of the grid: a room that could not
+ * hold one icon (an ancestor that clips the desktop to nothing, say) is no
+ * place to lay icons out in, and the desktop's own box stands in.
+ */
+const iconRoom = (metrics: ClassicyDesktopIconMetrics): [number, number] => {
+	const [width, height] = classicyWindowRoom();
+	if (
+		width >= metrics.cell + metrics.padding &&
+		height >= firstRowTop(metrics) + rowStep(metrics)
+	)
+		return [width, height];
+	const desktop = classicyDesktopBox();
+	return [desktop.width, desktop.height];
+};
+
+/**
  * The clean-up grid's column and row counts. Columns step by one grid step
  * (`cell + padding`, the step `classicyDesktopIconGridPosition` places by),
  * so every counted column fits the viewport; rows by the row pitch (the
@@ -151,11 +171,11 @@ const createGrid = (
 ) => {
 	const { padding, cell } = metrics;
 	const pitch = rowStep(metrics);
-	// The part of the desktop that shows, the room windows open in
-	// (`classicyWindowRoom`): the viewport's for a full-page desktop, smaller
-	// for one embedded in its page, whose icons belong inside it, and for one
-	// larger than the browser window the part the browser window shows.
-	const [width, height] = classicyWindowRoom();
+	// The room windows open in (`iconRoom`): the viewport's for a full-page
+	// desktop, smaller for one embedded in its page, whose icons belong
+	// inside it, and for one larger than a browser window that cannot
+	// scroll to the rest the part the browser window shows.
+	const [width, height] = iconRoom(metrics);
 	return [
 		Math.floor(width / (cell + padding)),
 		origin.startsWith("bottom")
@@ -187,8 +207,8 @@ export const classicyDesktopIconGridPosition = (
 	const step = cell + padding;
 	const pitch = rowStep(metrics);
 	const top = firstRowTop(metrics);
-	// Counted from the edges of the room that shows (`createGrid`).
-	const [width, height] = classicyWindowRoom();
+	// Counted from the edges of the room (`createGrid`).
+	const [width, height] = iconRoom(metrics);
 	return [
 		origin.endsWith("right")
 			? Math.floor(width - step * col)
@@ -356,7 +376,7 @@ export const classicyDesktopIconEventHandler = (
 					);
 				}
 			}
-			const [width, height] = classicyWindowRoom();
+			const [width, height] = iconRoom(metrics);
 			const icons = ds.System.Manager.Desktop.icons;
 			const moved = classicyDesktopIconsBroughtIntoView(
 				icons.map((icon) => (icon.hidden ? undefined : icon.location)),

@@ -304,8 +304,8 @@ export type ClassicyWindowMacPlace = {
  * A window's opening position, `pos` resolved against the room it opens in:
  * `viewport` (a width and height), else the room on the page's desktop
  * (`classicyWindowRoom`: the desktop's box, which an embedded desktop makes
- * smaller than the browser window, cut where the browser window ends; the
- * viewport when no desktop is laid out). A window passes the room on its
+ * smaller than the browser window, cut only where the page cannot be
+ * scrolled to it; the viewport when no desktop is laid out). A window passes the room on its
  * own desktop. A `"center"` axis is centered exactly (on a half pixel when
  * the free space is odd), or, with `centering` `"wholePixel"`, rounded to a
  * whole pixel.

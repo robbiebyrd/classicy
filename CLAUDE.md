@@ -255,9 +255,12 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   window on screen and the guide's corner are measured in the room on the
   desktop the window opens in (`classicyWindowRoom`,
   `ClassicyWindowRoom.internal.ts`: window-core's `classicyDesktopBox`,
-  `Desktop/ClassicyDesktopBox.internal.ts`, cut where the browser window
-  ends, from where the desktop's corner sits), not the browser window, so
-  an embedded desktop places them inside itself and a larger one in the
+  `Desktop/ClassicyDesktopBox.internal.ts`, cut only where the user can
+  never scroll it into view: the browser window's edge on an axis the page
+  cannot scroll, an ancestor that clips without scrolling; from where the
+  desktop's corner sits), not the browser window, so an embedded desktop
+  places them inside itself, one below the fold of a page that scrolls in
+  its whole box, and a larger one on a page that hides its overflow in the
   part that shows; `resolvePosition` and `clampWindowPositionToViewport`
   take that room as their `viewport` argument. A window at a symbolic
   position is placed before it is first drawn: measured in a layout effect
@@ -1008,14 +1011,18 @@ get `.classicyFileDropTarget` (darkened icon/row, framed window).
   accessor.
 - Desktop icons are laid out in the room windows open in
   (`classicyWindowRoom`: the desktop's own box, `classicyDesktopBox`, cut
-  where the browser window ends; `.classicyDesktop` is their containing
+  only where the page cannot be scrolled to it; never smaller than one
+  cell, else the desktop's box; `.classicyDesktop` is their containing
   block and clips them), so an embedded desktop's icons start at its own
-  right edge and a desktop larger than the browser window keeps them in the
-  part that shows. When the desktop mounts, whenever its box resizes and
-  whenever the browser window does, an icon whose middle the room does not
-  show moves to the nearest free cell of its grid
+  right edge, a desktop below the fold of a page that scrolls lays them
+  out as in view, and a desktop larger than a browser window that hides
+  the rest keeps them in the part that shows; nothing depends on where
+  the page is scrolled. When the desktop mounts, whenever its box resizes
+  and whenever the browser window does, an icon whose middle the room does
+  not show moves to the nearest free cell of its grid
   (`ClassicyDesktopIconBringIntoView`, `ClassicyDesktopIconReach.internal.ts`,
-  `useClassicyDesktopIconsInView.internal.ts`), its stored location with it,
+  `useClassicyDesktopIconsInView.internal.ts`; with no cell free it stays
+  where it is, never on another's place), its stored location with it,
   so it stays there when the desktop grows back (window-core's draw-time
   hold, `holdClassicyDesktopIconLocation`, covers only the moment before).
 - Dropped back in its own folder, an icon-view icon repositions by the pointer's

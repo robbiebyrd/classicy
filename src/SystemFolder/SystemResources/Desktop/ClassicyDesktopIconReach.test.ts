@@ -105,9 +105,12 @@ describe("classicyDesktopIconsBroughtIntoView", () => {
 		}
 	});
 
-	it("holds an icon inside the desktop where no cell is free", () => {
-		expect([
-			...classicyDesktopIconsBroughtIntoView(
+	// Review of round 5 (round 2 finding 1): with no free cell, every out-of-
+	// reach icon went to its location held inside the room, so in Firefox five
+	// icons laid out at x 992 and 884 of a 0-tall room all landed on (704, 0).
+	it("leaves an icon where it is where no cell is free, never on another's place", () => {
+		expect(
+			classicyDesktopIconsBroughtIntoView(
 				[
 					[900, 900],
 					[0, 0],
@@ -115,8 +118,22 @@ describe("classicyDesktopIconsBroughtIntoView", () => {
 				footprint,
 				[200, 150],
 				[[0, 0]],
-			).entries(),
-		]).toEqual([[0, [104, 54]]]);
+			).size,
+		).toBe(0);
+		// Five out of reach, one cell: one moves, four stay apart where they are.
+		const moved = classicyDesktopIconsBroughtIntoView(
+			[
+				[992, 0],
+				[884, 0],
+				[776, 0],
+				[992, 108],
+				[884, 108],
+			],
+			footprint,
+			[800, 100],
+			[[692, 0]],
+		);
+		expect([...moved.entries()]).toEqual([[0, [692, 0]]]);
 	});
 });
 
@@ -124,6 +141,7 @@ describe("ClassicyDesktopIconBringIntoView", () => {
 	beforeEach(() => setViewport(1100, 760));
 	afterEach(() => {
 		document.getElementById("classicyDesktop")?.remove();
+		document.documentElement.style.overflow = "";
 		setViewport(1024, 768);
 	});
 
@@ -188,15 +206,106 @@ describe("ClassicyDesktopIconBringIntoView", () => {
 	// and kept at desktop x 1892 (page x 1992, past the browser window's
 	// edge), while windows opened in the 1000 × 700 the browser window shows.
 	// Icons are laid out and kept in that same room.
-	const bigDesktop = (left: number, top: number) => {
+	const desktopAt = (
+		left: number,
+		top: number,
+		width = 2000,
+		height = 1500,
+	) => {
 		const desktop = document.createElement("div");
 		desktop.id = "classicyDesktop";
 		desktop.className = "classicyDesktop";
-		Object.defineProperty(desktop, "clientWidth", { get: () => 2000 });
-		Object.defineProperty(desktop, "clientHeight", { get: () => 1500 });
-		desktop.getBoundingClientRect = () => new DOMRect(left, top, 2000, 1500);
+		Object.defineProperty(desktop, "clientWidth", { get: () => width });
+		Object.defineProperty(desktop, "clientHeight", { get: () => height });
+		const rect = { left, top };
+		desktop.getBoundingClientRect = () =>
+			new DOMRect(rect.left, rect.top, width, height);
 		document.body.append(desktop);
+		return rect;
 	};
+	const bigDesktop = (left: number, top: number) => {
+		// The page hides its overflow (the viewport's, the root's).
+		document.documentElement.style.overflow = "hidden";
+		desktopAt(left, top);
+	};
+	const addIcons = (ds: ClassicyStore, count: number) => {
+		for (let i = 0; i < count; i++) {
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconAdd",
+				app: { id: `I${i}.app`, name: `I${i}`, icon: "" },
+				kind: "app_shortcut",
+			});
+		}
+	};
+	const locationsOf = (ds: ClassicyStore) =>
+		ds.System.Manager.Desktop.icons.map((icon) => icon.location);
+
+	// Review of round 5 (round 2 findings 1 and 2): the room was cut where the
+	// browser window ends, so an 800 × 500 desktop below the fold of a page
+	// that scrolls (its top at viewport y 900) had a room 0 px tall. Its five
+	// icons were laid out in one row, two on one cell, then moved to y 0
+	// under the menu bar and stored; one partly in view (top 600) got one
+	// row at y 48; and a browser resize with the desktop partly scrolled out
+	// moved its bottom-row icon. The room no longer depends on the scroll.
+	it("lays out a desktop below the fold of a page that scrolls in its column, and moves none", () => {
+		const column = [
+			[692, 48],
+			[692, 156],
+			[692, 264],
+			[692, 372],
+			[584, 48],
+		];
+		for (const top of [900, 600, 60]) {
+			const ds = store([]);
+			desktopAt(100, top, 800, 500);
+			addIcons(ds, 5);
+			expect(locationsOf(ds)).toEqual(column);
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconBringIntoView",
+			});
+			expect(locationsOf(ds)).toEqual(column);
+			document.getElementById("classicyDesktop")?.remove();
+		}
+	});
+
+	it("moves nothing when the browser window resizes while the desktop is partly scrolled out of view", () => {
+		const ds = store([]);
+		const rect = desktopAt(100, 60, 800, 500);
+		addIcons(ds, 5);
+		const laidOut = locationsOf(ds);
+		// Scrolled so its top sits at viewport y 400, then a resize (a phone's
+		// address bar hiding): the desktop's hook dispatches this.
+		rect.top = 400;
+		setViewport(1100, 740);
+		classicyDesktopIconEventHandler(ds, {
+			type: "ClassicyDesktopIconBringIntoView",
+		});
+		expect(locationsOf(ds)).toEqual(laidOut);
+		expect(laidOut[3]).toEqual([692, 372]);
+	});
+
+	it("never lays icons out in a room smaller than one cell: the desktop's box stands in", () => {
+		// A host box that clips the desktop to 20 px of height, not scrolling.
+		const host = document.createElement("div");
+		host.style.overflow = "hidden";
+		Object.defineProperty(host, "clientWidth", { get: () => 800 });
+		Object.defineProperty(host, "clientHeight", { get: () => 20 });
+		host.getBoundingClientRect = () => new DOMRect(100, 60, 800, 20);
+		document.body.append(host);
+		desktopAt(100, 60, 800, 500);
+		const desktop = document.getElementById("classicyDesktop");
+		if (desktop) host.append(desktop);
+		const ds = store([]);
+		addIcons(ds, 5);
+		expect(locationsOf(ds)).toEqual([
+			[692, 48],
+			[692, 156],
+			[692, 264],
+			[692, 372],
+			[584, 48],
+		]);
+		host.remove();
+	});
 
 	it("lays out a desktop larger than the browser window in the part that shows", () => {
 		bigDesktop(100, 60);

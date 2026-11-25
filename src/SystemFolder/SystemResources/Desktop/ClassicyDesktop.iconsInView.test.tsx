@@ -68,6 +68,7 @@ describe("the desktop brings its icons into view", () => {
 		useAppManager.setState(DefaultAppManagerState, true);
 	});
 	afterEach(() => {
+		document.documentElement.style.overflow = "";
 		globalThis.ResizeObserver = realResizeObserver;
 		useAppManager.setState(DefaultAppManagerState, true);
 		setViewport(1024, 768);
@@ -110,6 +111,9 @@ describe("the desktop brings its icons into view", () => {
 
 	it("when the browser window shrinks under a desktop larger than it", () => {
 		setViewport(1100, 760);
+		// On a page that hides its overflow: the user cannot scroll to the
+		// rest of the desktop.
+		document.documentElement.style.overflow = "hidden";
 		render(desktop());
 		const root = document.getElementById("classicyDesktop") as HTMLElement;
 		// A host's fixed 2000 × 1500 desktop at the page's corner: its own box

@@ -2,13 +2,15 @@
  * Desktop icons out of reach are brought back into it. A desktop gets
  * smaller (a browser window shrunk, a host's container resized, a session
  * saved on a larger desktop and restored on a smaller one), or is larger
- * than the part of it that shows (`classicyWindowRoom`: the desktop's box
- * cut where the browser window ends, the room windows open in), and an icon
+ * than the part of it the user can bring into view (`classicyWindowRoom`:
+ * the desktop's box cut where the page cannot scroll, the room windows
+ * open in), and an icon
  * whose stored location lies past that room's right or bottom edge can no
  * longer be seen, clicked or dragged back. Each such icon is moved to the
  * free cell of the room's icon grid nearest the place it would show at, so
  * no two land on each other (the Mac keeps its desktop icons on screen when
- * the screen gets smaller), and its stored location moves with it. An icon
+ * the screen gets smaller), and its stored location moves with it; with no
+ * cell free it stays where it is, never on another icon's place. An icon
  * is in reach while its middle shows (its image is centered across its
  * cell and takes the cell's middle rows, so at least half of the image's
  * width shows): one a drag left partly past an edge stays, and one whose
@@ -98,7 +100,12 @@ export function classicyDesktopIconsBroughtIntoView(
 				bestDistance = distance;
 			}
 		}
-		const to: [number, number] = best ? [best[0], best[1]] : near;
+		if (!best) {
+			// No free cell: it stays where it is, and its place stays taken.
+			taken.push(boxAt([x, y], footprint));
+			continue;
+		}
+		const to: [number, number] = [best[0], best[1]];
 		moved.set(index, to);
 		taken.push(boxAt(to, footprint));
 	}
