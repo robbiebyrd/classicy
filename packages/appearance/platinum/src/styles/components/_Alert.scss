@@ -54,14 +54,16 @@ $stripe: c.classicy-tint("--color-error", 40%);
       height: var(--window-control-size);
       margin: 0;
       // The pairs: white rows from the band's left, #FF6666 rows a column
-      // right of them.
+      // right of them, each a two-row tile repeated down the band (not a
+      // repeating gradient: Firefox fills a repeating gradient whose stop
+      // is a color-mix() solid).
       background-color: transparent;
       background-image:
-        repeating-linear-gradient(transparent 0 #{$b}, #{$stripe} #{$b} calc(#{$b} + #{$b})),
-        repeating-linear-gradient(var(--color-white) 0 #{$b}, transparent #{$b} calc(#{$b} + #{$b}));
+        linear-gradient(transparent 0 #{$b}, #{$stripe} #{$b} calc(#{$b} + #{$b})),
+        linear-gradient(var(--color-white) 0 #{$b}, transparent #{$b} calc(#{$b} + #{$b}));
       background-position: $b 0, 0 0;
-      background-size: calc(100% - #{$b}) 100%;
-      background-repeat: no-repeat;
+      background-size: calc(100% - #{$b}) calc(#{$b} + #{$b});
+      background-repeat: repeat-y;
     }
 
     .classicyWindowTitleText {

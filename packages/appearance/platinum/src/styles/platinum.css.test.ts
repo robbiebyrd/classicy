@@ -1360,7 +1360,9 @@ describe("platinum.scss (compiled)", () => {
 					)
 					.join(", "),
 			).props["background-size"],
-		).toBe("calc(100% - var(--window-border-size)) 100%");
+		).toBe(
+			"calc(100% - var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size))",
+		);
 		expect(
 			rule(
 				group(

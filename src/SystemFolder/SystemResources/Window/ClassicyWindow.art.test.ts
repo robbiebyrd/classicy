@@ -85,7 +85,7 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 			const el = rule(`${ALERT} ${band}`);
 			expect(el.background, band).toBeUndefined();
 			expect(el["background-image"], band).toMatch(
-				/^repeating-linear-gradient\(.*repeating-linear-gradient\(/,
+				/^linear-gradient\(.*linear-gradient\(/,
 			);
 			expect(el["background-image"], band).not.toContain("--classicy-art");
 		}

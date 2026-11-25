@@ -120,8 +120,17 @@ describe("Platinum's movable alert title bar is Mac OS 8.5's (A1)", () => {
 			`${BAR} .classicyWindowTitle .classicyWindowTitleCenter`,
 		)["background-image"];
 		expect(band).not.toContain("--classicy-art-window-stripes");
-		expect(band.match(/repeating-linear-gradient\(/g)).toHaveLength(2);
-		// #FF6666 rows (#FF0000 40% toward white), then white ones a column
+		// Two-row tiles repeated down the band: a repeating gradient with a
+		// color-mix() stop draws solid in Firefox.
+		expect(band).not.toContain("repeating-linear-gradient");
+		expect(band.match(/linear-gradient\(/g)).toHaveLength(2);
+		const tile = declarations(
+			`${BAR} .classicyWindowTitle .classicyWindowTitleCenter`,
+		);
+		expect(tile["background-repeat"]).toBe("repeat-y");
+		const [across, down] = values(tile["background-size"]);
+		expect(across).toBe("calc(100% - var(--window-border-size))");
+		expect(px(down)).toBe(2); // #FF6666 rows (#FF0000 40% toward white), then white ones a column
 		// left of them.
 		expect(band).toContain(tint(40));
 		expect(band).toContain("var(--color-white)");
