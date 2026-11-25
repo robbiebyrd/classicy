@@ -188,19 +188,78 @@ describe("the keyboard after a press on the screen menu bar outside its titles",
 		expect(note.value).toBe("abc");
 	});
 
+	// The bar's empty stretch is its menu list's own box, between the
+	// titles and the right-hand cluster (nav > .classicyMenuWrapper > ul).
 	it("stays with the text after a click on the bar's empty stretch", async () => {
 		const chosen = vi.fn();
 		const { user, note } = await mount({ chosen });
-
-		await user.click(
-			desktop.querySelector(
-				".classicyDesktopMenuBar > .classicyDesktopMenu",
-			) as HTMLElement,
+		const stretch = desktop.querySelector(
+			".classicyDesktopMenuBar ul.classicyDesktopMenu",
 		);
+		expect(stretch).not.toBeNull();
+		const pressed: EventTarget[] = [];
+		const record = (event: Event) => {
+			if (event.target) pressed.push(event.target);
+		};
+		document.addEventListener("mousedown", record, true);
+		try {
+			await user.click(stretch as HTMLElement);
+		} finally {
+			document.removeEventListener("mousedown", record, true);
+		}
 
+		// The press was the stretch's, and moved no focus.
+		expect(pressed).toEqual([stretch]);
 		expect(document.activeElement).toBe(note);
 		await user.keyboard("c");
 		expect(note.value).toBe("abc");
+	});
+
+	// An extension's button is portaled into the bar from outside its React
+	// tree, so the bar's own handler never hears its press: the extension
+	// keeps its button's press from taking the focus itself. Its keyboard
+	// path (Tab, then Return or Space) is unchanged.
+	it("stays with the text after a click on an extension's button", async () => {
+		const chosen = vi.fn();
+		const clicked = vi.fn();
+		const { user, note } = await mount({
+			chosen,
+			extra: (
+				<ClassicyMenuBarExtension
+					id="test-button"
+					title="Sync"
+					icon="sync.png"
+					onClick={clicked}
+				/>
+			),
+		});
+
+		await user.click(screen.getByRole("button", { name: "Sync" }));
+
+		expect(clicked).toHaveBeenCalledTimes(1);
+		expect(document.activeElement).toBe(note);
+		await user.keyboard("c");
+		expect(note.value).toBe("abc");
+	});
+
+	// A menu title still takes the focus from a press: while its menu is
+	// down the keys are the menu's, not the text's, and closing it hands the
+	// keyboard back (above).
+	it("lets a press on a menu title focus the title, and the keys typed go to its menu", async () => {
+		const chosen = vi.fn();
+		const { user, note } = await mount({ chosen });
+		const title = screen
+			.getByText("Edit")
+			.closest('[role="menuitem"]') as HTMLElement;
+
+		await user.click(title);
+
+		expect(document.activeElement).toBe(title);
+		await user.keyboard("c");
+		expect(note.value).toBe("ab");
+
+		await user.click(title);
+		expect(document.activeElement).toBe(note);
 	});
 });
 

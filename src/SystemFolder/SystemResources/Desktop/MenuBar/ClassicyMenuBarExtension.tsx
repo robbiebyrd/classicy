@@ -13,7 +13,10 @@ import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceL
 import { ClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenu";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import { useClassicyMenuKeyboardReturn } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 
 export interface ClassicyMenuBarExtensionProps {
 	/** Unique id; also names the item's dropdown menu. */
@@ -121,6 +124,11 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 				className,
 			)}
 			style={{ order, ...style }}
+			// Portaled into the bar from outside its React tree, so the bar's
+			// own handler never hears this press: a press on the button moves
+			// no focus either (the menu bar never has the keyboard). Its
+			// keyboard path, Tab then Return or Space, is unchanged.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			{/* A real <button> gives native Enter/Space activation and a clean
 			    accessible name without an interactive role on the <li>. */}

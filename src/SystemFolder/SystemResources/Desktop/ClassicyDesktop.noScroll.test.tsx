@@ -1,11 +1,15 @@
 import "@/__tests__/withPlatinum";
 import path from "node:path";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import * as sass from "sass";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
-import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import {
+	dispatch,
+	useAppManager,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import {
 	classicyContainingBlockOrigin,
@@ -245,5 +249,105 @@ describe("the desktop's size, published for its reducers", () => {
 			width: window.innerWidth,
 			height: window.innerHeight,
 		});
+	});
+
+	// jsdom has no ResizeObserver: one whose callbacks a test runs.
+	const observed = new Set<() => void>();
+	class TestResizeObserver {
+		private readonly run: () => void;
+		constructor(callback: ResizeObserverCallback) {
+			this.run = () => callback([], this as unknown as ResizeObserver);
+		}
+		observe() {
+			observed.add(this.run);
+		}
+		unobserve() {}
+		disconnect() {
+			observed.delete(this.run);
+		}
+	}
+	const sizeDesktop = (box: { width: number; height: number }) => {
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+			function (this: HTMLElement) {
+				return this.id === "classicyDesktop" ? box.width : 0;
+			},
+		);
+		vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+			function (this: HTMLElement) {
+				return this.id === "classicyDesktop" ? box.height : 0;
+			},
+		);
+	};
+	// The left edges of the icons a Clean Up lays out (those it places).
+	const cleanUp = () => {
+		act(() => {
+			dispatch({ type: "ClassicyDesktopIconCleanup" });
+		});
+		return useAppManager
+			.getState()
+			.System.Manager.Desktop.icons.flatMap((icon) =>
+				icon.location ? [icon.location[0]] : [],
+			)
+			.filter((x) => x > 0);
+	};
+
+	// A desktop that resizes publishes its new size, so a Clean Up after it
+	// lays the icons out by it, not by the size it had when it mounted.
+	it("is published again when the desktop resizes: a Clean Up after it uses the new width", () => {
+		const real = globalThis.ResizeObserver;
+		globalThis.ResizeObserver =
+			TestResizeObserver as unknown as typeof ResizeObserver;
+		try {
+			const box = { width: 800, height: 500 };
+			sizeDesktop(box);
+			const { unmount } = render(
+				<ClassicyAppManagerProvider>
+					<ClassicyDesktop controlStrip={false} />
+				</ClassicyAppManagerProvider>,
+			);
+			const before = cleanUp();
+			expect(before.length).toBeGreaterThan(0);
+
+			box.width = 600;
+			act(() => {
+				for (const run of [...observed]) run();
+			});
+
+			expect(classicyPublishedDesktopSize()).toEqual({
+				width: 600,
+				height: 500,
+			});
+			// Every icon 200 px further left: counted from the new right edge.
+			expect(cleanUp()).toEqual(before.map((x) => x - 200));
+			unmount();
+		} finally {
+			globalThis.ResizeObserver = real;
+			observed.clear();
+		}
+	});
+
+	// The size is published in a layout effect, before the passive effects
+	// of what the desktop holds: an app's ClassicyApp adds its desktop icon
+	// in one, on the first boot of a desktop embedded in a wider page.
+	it("is published before a first boot's apps add their icons", () => {
+		sizeDesktop({ width: 800, height: 500 });
+		expect(window.innerWidth).toBeGreaterThan(800);
+		const { unmount } = render(
+			<ClassicyAppManagerProvider>
+				<ClassicyDesktop controlStrip={false}>
+					<ClassicyApp id="Boot.app" name="Boot" icon="boot.png" />
+				</ClassicyDesktop>
+			</ClassicyAppManagerProvider>,
+		);
+		const icon = useAppManager
+			.getState()
+			.System.Manager.Desktop.icons.find((i) => i.appId === "Boot.app");
+		expect(icon?.location).toBeDefined();
+		// Inside the 800-px desktop, as its other icons: counted from its
+		// right edge, not the 1024-px viewport's.
+		const [x] = icon?.location as [number, number];
+		expect(x).toBeLessThan(800 - 64);
+		expect(x).toBeGreaterThan(800 - 300);
+		unmount();
 	});
 });

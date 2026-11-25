@@ -55,10 +55,23 @@ beforeEach(() => {
 		icon: "level.png",
 		content: () => <p>A level</p>,
 	});
+	// A host module whose pop-up holds its own controls.
+	registerClassicyControlStripModule({
+		id: "test-panel",
+		label: "Panel",
+		icon: "panel.png",
+		content: () => (
+			<div>
+				<button type="button">Apply</button>
+				<input aria-label="Amount" />
+			</div>
+		),
+	});
 });
 afterEach(() => {
 	unregisterClassicyControlStripModule("test-sharing");
 	unregisterClassicyControlStripModule("test-level");
+	unregisterClassicyControlStripModule("test-panel");
 	desktop.remove();
 	vi.restoreAllMocks();
 });
@@ -172,13 +185,37 @@ describe("the Control Strip and the keyboard", () => {
 		expect(document.activeElement).toBe(note);
 	});
 
+	// The strip's own controls stay keyboard stops: Tab from the text
+	// reaches a module, and Down Arrow opens its menu.
 	it("still takes the keyboard's own way: Tab reaches a module", async () => {
-		const { user } = await mount();
+		const { user, note } = await mount();
 		const sharing = screen.getByRole("button", { name: "File Sharing" });
-		act(() => sharing.focus());
+		expect(document.activeElement).toBe(note);
+		const stops: Element[] = [];
+		for (let i = 0; i < 20 && document.activeElement !== sharing; i++) {
+			await user.tab();
+			if (document.activeElement) stops.push(document.activeElement);
+		}
 		expect(document.activeElement).toBe(sharing);
+		// It came by Tab, through the strip's own stops.
+		expect(stops.length).toBeGreaterThan(0);
 		await user.keyboard("{ArrowDown}");
 		expect(screen.getByRole("menuitem", { name: "Share Now" })).toBeTruthy();
+	});
+
+	// A module's pop-up is portaled out of the strip, and its own controls
+	// take the focus from a press as anywhere else: the strip's rule is for
+	// its own elements only.
+	it.each([
+		["a button", () => screen.getByRole("button", { name: "Apply" })],
+		["a field", () => screen.getByLabelText("Amount")],
+	])("lets %s in a module's pop-up take the focus from a press", async (_what, control) => {
+		const { user } = await mount();
+
+		await user.click(screen.getByRole("button", { name: "Panel" }));
+		await user.click(control());
+
+		expect(document.activeElement).toBe(control());
 	});
 });
 
