@@ -1,6 +1,7 @@
 import "./ClassicyDateAndTimeManager.scss";
 import {
 	type FocusEvent,
+	Fragment,
 	type FC as FunctionalComponent,
 	useCallback,
 	useEffect,
@@ -72,7 +73,7 @@ registerAppleGuideTopic({
 	id: DATE_AND_TIME_HELP_TOPIC_ID,
 	title: "Date & Time",
 	pages: [
-		<>
+		<Fragment key="date-time">
 			<p>Use the Date &amp; Time control panel to set your computer's clock.</p>
 			<ul>
 				<li>
@@ -85,8 +86,8 @@ registerAppleGuideTopic({
 					that city's daylight-saving time.
 				</li>
 			</ul>
-		</>,
-		<ul>
+		</Fragment>,
+		<ul key="server-clock">
 			<li>
 				Use a Network Time Server: keep the clock set to the time server. Click
 				Server Options to choose when it is set, or to set it now.
