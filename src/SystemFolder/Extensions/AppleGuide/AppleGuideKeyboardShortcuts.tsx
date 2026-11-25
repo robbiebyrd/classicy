@@ -10,7 +10,7 @@ import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyF
 import {
 	appleGuideListPanels,
 	appleGuidePanelLines,
-} from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels.internal";
+} from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels";
 import { registerAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import {
 	BALLOON_HELP_SHORTCUT,

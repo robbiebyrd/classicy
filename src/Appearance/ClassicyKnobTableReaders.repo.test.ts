@@ -76,7 +76,7 @@ describe("AGENT-REFERENCE §8's knob table names each knob's readers", () => {
 		expect(readers("--apple-guide-content-width")).toEqual(["AppleGuide.scss"]);
 		expect(readers("--apple-guide-content-height")).toEqual([
 			"AppleGuide.scss",
-			"AppleGuidePanels.internal.tsx",
+			"AppleGuidePanels.tsx",
 		]);
 		expect(readers("--apple-guide-window-left")).toEqual([
 			"AppleGuideWindowPlacement.internal.ts",

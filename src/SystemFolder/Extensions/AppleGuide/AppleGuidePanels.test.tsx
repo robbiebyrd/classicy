@@ -6,7 +6,7 @@ import {
 	APPLE_GUIDE_LEAD_ROWS,
 	appleGuideListPanels,
 	appleGuidePanelLines,
-} from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels.internal";
+} from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels";
 
 // Review of round 3, findings 5 and 19: a guide topic's list ran past the
 // 97 px body (six 14 px lines) and scrolled, where Mac OS 8.1's guide panels

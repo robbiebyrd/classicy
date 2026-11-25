@@ -4,8 +4,10 @@ import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	type ReactNode,
+	useCallback,
 	useMemo,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import {
 	useAppManager,
@@ -20,6 +22,7 @@ import {
 	appleGuideWindowId,
 	getAppleGuideTopic,
 	type HelpTopic,
+	subscribeAppleGuideTopics,
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import { appleGuideWindowPlacement } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideWindowPlacement.internal";
 import {
@@ -37,6 +40,68 @@ const CONTENT_SIZED: [number, number] = [0, 0];
 
 // A topic's pages, live ones (`usePages`) read through the hook each render.
 const useNoLivePages = (): ReactNode[] | undefined => undefined;
+
+// A key per registered topic object: a topic re-registered under its id is a
+// new object, so its pages (and the hooks a live topic's `usePages` runs)
+// mount afresh rather than run another topic's hooks in the same component.
+const topicKeys = new WeakMap<HelpTopic, number>();
+let lastTopicKey = 0;
+const topicKey = (topic: HelpTopic): number => {
+	let key = topicKeys.get(topic);
+	if (key === undefined) {
+		lastTopicKey += 1;
+		key = lastTopicKey;
+		topicKeys.set(topic, key);
+	}
+	return key;
+};
+
+type AppleGuideTopicPagesProps = {
+	topic: HelpTopic;
+	/** The stored page, clamped to the pages there are. */
+	page: number;
+	onPageChange: (page: number) => void;
+};
+
+/**
+ * One topic's pages in the assistant. Keyed by the topic object
+ * (`topicKey`), so one mount runs one topic's hooks: its `usePages`, read
+ * once as it mounts, is the hook called on every render of this mount.
+ */
+const AppleGuideTopicPages: FunctionalComponent<AppleGuideTopicPagesProps> = ({
+	topic,
+	page: storedPage,
+	onPageChange,
+}) => {
+	const [usePages] = useState(() => topic.usePages ?? useNoLivePages);
+	const livePages = usePages();
+	const topicPages: HelpTopic["pages"] = livePages ?? topic.pages;
+	const lastIndex = topicPages.length - 1;
+	// A live topic can lose pages while it is open (its list got shorter):
+	// the stored page is then its last.
+	const page = Math.max(0, Math.min(storedPage, lastIndex));
+	// Apple Guide names the whole TOPIC, not each page: the header band reads
+	// the same all the way through, unlike an assistant's per-step titles.
+	// The end marker only closes out the final page.
+	const assistantPages: ClassicyAssistantPage[] = topicPages.map(
+		(body, index) => ({
+			title: topic.title,
+			content: (
+				<>
+					{body}
+					{index === lastIndex && <p className="appleGuideEnd">- End -</p>}
+				</>
+			),
+		}),
+	);
+	return (
+		<ClassicyAssistant
+			pages={assistantPages}
+			page={page}
+			onPageChange={onPageChange}
+		/>
+	);
+};
 
 type AppleGuideWindowProps = {
 	/**
@@ -83,7 +148,13 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 	const rawData = useAppManager(
 		(s) => s.System.Manager.Applications.apps[APPLE_GUIDE_APP_ID]?.data,
 	);
-	const topic = getAppleGuideTopic(topicId);
+	// Live: a topic registered or replaced while its window is open shows.
+	const readTopic = useCallback(() => getAppleGuideTopic(topicId), [topicId]);
+	const topic = useSyncExternalStore(
+		subscribeAppleGuideTopics,
+		readTopic,
+		readTopic,
+	);
 	// Small, in the lower-left corner of the desktop it opens in, as 8.1
 	// opens a guide (`appleGuideWindowPlacement`): placed by its bottom edge,
 	// since the window is sized by its content (AppleGuide.scss) inside
@@ -114,31 +185,8 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 
 	const normalizedData = rawData ?? {};
 	const data = isAppleGuideData(normalizedData) ? normalizedData : {};
-	// The topic's id never changes for this window (AppleGuide keys it), so
-	// the same hook runs on every render.
-	const livePages = (topic?.usePages ?? useNoLivePages)();
-	const topicPages: HelpTopic["pages"] = livePages ?? topic?.pages ?? [];
 
 	if (!topic) return null;
-
-	const lastIndex = topicPages.length - 1;
-	// A live topic can lose pages while it is open (its list got shorter):
-	// the stored page is then its last.
-	const page = Math.max(0, Math.min(data.pages?.[topicId] ?? 0, lastIndex));
-	// Apple Guide names the whole TOPIC, not each page: the header band reads
-	// the same all the way through, unlike an assistant's per-step titles.
-	// The end marker only closes out the final page.
-	const assistantPages: ClassicyAssistantPage[] = topicPages.map(
-		(body, index) => ({
-			title: topic.title,
-			content: (
-				<>
-					{body}
-					{index === lastIndex && <p className="appleGuideEnd">- End -</p>}
-				</>
-			),
-		}),
-	);
 
 	return (
 		<ClassicyWindow
@@ -170,9 +218,10 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 			}
 		>
 			<div className="appleGuideWindow">
-				<ClassicyAssistant
-					pages={assistantPages}
-					page={page}
+				<AppleGuideTopicPages
+					key={topicKey(topic)}
+					topic={topic}
+					page={data.pages?.[topicId] ?? 0}
 					onPageChange={(next) =>
 						dispatch({
 							type: "ClassicyAppAppleGuideSetPage",

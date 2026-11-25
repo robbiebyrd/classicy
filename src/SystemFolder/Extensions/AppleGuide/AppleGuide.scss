@@ -26,14 +26,15 @@
 }
 
 .appleGuideWindow .classicyAssistantHeader {
-  // box-sizing: border-box so the 1px top and bottom borders of the
-  // platinum-window-header-border mixin (packages/appearance/platinum/src/styles/_mixins.scss)
+  // box-sizing: border-box so whatever lines the package draws on the band
   // sit inside the measured 23px band instead of adding to it: 8.1's white
-  // line, 21 px of face and the gray rule under the title, which the mixin's
-  // own bottom edge (system-05) draws.
+  // line, 21 px of face and the rule under the title, which Platinum's
+  // `components/_AppleGuide.scss` draws (a white inset line along the top,
+  // its #777777 rule a bottom border, over the assistant's own header
+  // lines); System 7's draws the band's face alone.
   box-sizing: border-box;
   height: var(--apple-guide-header-height);
-  // The band never gives way to a long page: the body scrolls instead.
+  // The band keeps its height: a page is written to fit the body below it.
   flex: 0 0 auto;
   padding: 0 var(--apple-guide-header-padding-x);
   // The reference sets the header in the same bold serif as the body copy,
@@ -71,7 +72,7 @@
     margin-bottom: var(--apple-guide-list-item-gap);
   }
 
-  // A panel is written to fit its lines (AppleGuidePanels.internal.tsx): a
+  // A panel is written to fit its lines (AppleGuidePanels.tsx): a
   // line of a list, or a list's lead, stays one line, cut with an ellipsis
   // when it is longer than the body is wide.
   .appleGuideLine {

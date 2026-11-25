@@ -8,6 +8,10 @@ import {
 // Mac OS 8.1's Apple Guide panels are written to fit their panel: none
 // scrolls (About Help fills its six lines exactly, Infinite Mac). A topic
 // whose page would run longer is split into panels the pager steps through.
+// Exported for host topics (`registerAppleGuideTopic`): a live topic's
+// `usePages` splits its lists with `appleGuideListPanels`, and any topic
+// sizes its pages by `appleGuidePanelLines`, as the Keyboard Shortcuts
+// topic does.
 
 /** The rows a one-line lead takes: its line and the paragraph gap under it. */
 export const APPLE_GUIDE_LEAD_ROWS = 2;
