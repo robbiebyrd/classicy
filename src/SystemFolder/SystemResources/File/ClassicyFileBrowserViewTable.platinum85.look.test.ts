@@ -96,8 +96,12 @@ describe("the base sheets", () => {
 			"src/SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOptions.scss",
 		);
 		expect(
-			scssRule(css, ".classicyAppleMenuOptions .classicyInput").width,
-		).toBe("var(--apple-menu-options-count-field-width, 4ch)");
+			scssRule(css, ".classicyAppleMenuOptions .classicyInput"),
+		).toMatchObject({
+			width: "var(--apple-menu-options-count-field-width, 4ch)",
+			// 8.5's 22, the edit field's height, frame included.
+			height: "var(--edit-field-height)",
+		});
 		expect(
 			scssRule(
 				css,

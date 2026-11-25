@@ -17,5 +17,6 @@
     justify-self: start;
     box-sizing: border-box;
     width: var(--apple-menu-options-count-field-width, 4ch);
+    height: var(--edit-field-height);
   }
 }
