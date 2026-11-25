@@ -15,6 +15,7 @@ import "@/__tests__/withPlatinum";
 import {
 	act,
 	cleanup,
+	createEvent,
 	fireEvent,
 	render,
 	screen,
@@ -35,7 +36,10 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
-import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import {
+	getAppWindow,
+	listAppWindows,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
@@ -222,6 +226,111 @@ describe("the Easy Open dialog's keyboard", { timeout: 60_000 }, () => {
 	});
 });
 
+// finder-fix2 finding 8: in jsdom a Tab has no default action and the
+// focus traps keep only laid-out controls, so the keyboard stayed in the
+// list whatever the dialog did with Tab. Here every control has an
+// offsetParent, as in a browser, so the dialog's and the window's traps run;
+// the dialog must take Tab and Shift-Tab on the way down: their default
+// prevented (a browser's Tab would move on), never seen below the dialog
+// (where the traps listen), and the keyboard never on a button, not even for
+// a moment.
+describe("the Easy Open dialog keeps Tab to itself", {
+	timeout: 60_000,
+}, () => {
+	const offsetParent = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetParent",
+	);
+	beforeEach(() => {
+		Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+			configurable: true,
+			get() {
+				return this.parentNode;
+			},
+		});
+	});
+	afterEach(() => {
+		if (offsetParent)
+			Object.defineProperty(
+				HTMLElement.prototype,
+				"offsetParent",
+				offsetParent,
+			);
+	});
+
+	/** A Tab from the control with the keyboard; the event, as dispatched. */
+	const tab = (shiftKey: boolean) => {
+		const from = document.activeElement as HTMLElement;
+		const event = createEvent.keyDown(from, { key: "Tab", shiftKey });
+		act(() => {
+			fireEvent(from, event);
+		});
+		return event;
+	};
+
+	it("takes Tab and Shift-Tab before the focus traps, the keyboard on the first application", async () => {
+		renderDesktop();
+		await ask();
+		const below: string[] = [];
+		const seeBelow = (e: KeyboardEvent) => {
+			if (e.key === "Tab") below.push(e.shiftKey ? "Shift-Tab" : "Tab");
+		};
+		document.addEventListener("keydown", seeBelow);
+		const visited: string[] = [];
+		const seeFocus = (e: FocusEvent) => {
+			const el = e.target as HTMLElement;
+			visited.push(el.getAttribute("role") ?? el.tagName);
+		};
+		document.addEventListener("focusin", seeFocus);
+		try {
+			key("End");
+			expect(selectedLabels()).toEqual(["Tally"]);
+			const back = tab(true);
+			expect(back.defaultPrevented).toBe(true);
+			expect(selectedLabels()).toEqual(["HyperCard"]);
+			expect(document.activeElement?.textContent).toBe("HyperCard");
+			for (let i = 0; i < 4; i++) {
+				const on = tab(false);
+				expect(on.defaultPrevented).toBe(true);
+				expect(document.activeElement?.textContent).toBe("HyperCard");
+			}
+			key("End");
+			expect(tab(true).defaultPrevented).toBe(true);
+			expect(document.activeElement?.textContent).toBe("HyperCard");
+			expect(below).toEqual([]);
+			expect(visited.filter((role) => role !== "option")).toEqual([]);
+		} finally {
+			document.removeEventListener("keydown", seeBelow);
+			document.removeEventListener("focusin", seeFocus);
+		}
+	});
+});
+
+// finder-fix2 finding 9: Platinum draws the whole box on the window's class
+// and reaches the contents through the window's direct child.
+describe("the Easy Open dialog's window", { timeout: 60_000 }, () => {
+	it("carries the box's class over its contents under Platinum", async () => {
+		renderDesktop();
+		await ask();
+		const desktop = document.querySelector(".classicyDesktop") as HTMLElement;
+		expect(desktop.getAttribute("data-classicy-appearance")).toBe("platinum");
+		const win = (dialog() as HTMLElement).closest(
+			".classicyWindow",
+		) as HTMLElement;
+		expect(win.classList.contains("finderOpenWithWindow")).toBe(true);
+		const contents = Array.from(win.children).find((child) =>
+			child.classList.contains("classicyWindowContentsModal"),
+		);
+		expect(contents).toBeTruthy();
+		expect(contents?.querySelector(".finderOpenWith")).toBe(dialog());
+		expect(
+			win.querySelector(
+				":scope > .classicyWindowContentsModal .finderOpenWith .finderOpenWithList",
+			),
+		).toBeTruthy();
+	});
+});
+
 describe("the Easy Open dialog's Open button", { timeout: 60_000 }, () => {
 	/** The application `appId` already showing `path`, the Finder in front. */
 	const showingThenFinder = async (path: string, label: string) => {
@@ -274,6 +383,50 @@ describe("the Easy Open dialog's Open button", { timeout: 60_000 }, () => {
 					?.focused,
 			).toBe(true),
 		);
+	});
+
+	// finder-fix2 finding 12 (E10): the document's window is open behind
+	// another of SimpleText's windows, focused last, and the Finder is in
+	// front; Open brings the document's window forward, not the other.
+	it("brings the document's window forward when another of SimpleText's windows was in front", async () => {
+		renderDesktop();
+		act(() => {
+			dispatch({
+				type: "ClassicyAppOpen",
+				app: { id: "SimpleText.app", name: "SimpleText", icon: "" },
+			});
+		});
+		const untitled = () =>
+			listAppWindows(apps()["SimpleText.app"]).find(
+				(w) => w.id.includes("_untitled_") && !w.closed,
+			)?.id;
+		await waitFor(() => expect(untitled()).toBeTruthy());
+		const untitledId = untitled() as string;
+		await showingThenFinder(MYSTERY, "SimpleText");
+		const docId = `SimpleText.app_file_${MYSTERY}`;
+		act(() => {
+			dispatch({
+				type: "ClassicyWindowFocus",
+				app: { id: "SimpleText.app" },
+				window: { id: untitledId },
+			});
+		});
+		expect(getAppWindow(apps()["SimpleText.app"], untitledId)?.focused).toBe(
+			true,
+		);
+		act(() => {
+			dispatch({ type: "ClassicyAppActivate", app: { id: "Finder.app" } });
+		});
+		expect(applications().focusedAppId).toBe("Finder.app");
+		await ask(MYSTERY);
+		press(choices().find((o) => o.textContent === "SimpleText") as HTMLElement);
+		press(button("Open"));
+		await waitFor(() => expect(dialog()).toBeNull());
+		expect(applications().focusedAppId).toBe("SimpleText.app");
+		const focused = listAppWindows(apps()["SimpleText.app"])
+			.filter((w) => w.focused && !w.closed)
+			.map((w) => w.id);
+		expect(focused).toEqual([docId]);
 	});
 });
 

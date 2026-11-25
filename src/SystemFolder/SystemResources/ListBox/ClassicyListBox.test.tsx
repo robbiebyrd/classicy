@@ -148,6 +148,25 @@ describe("ClassicyListBox", () => {
 		expect(onChange).toHaveBeenLastCalledWith([options[0].value]);
 	});
 
+	// finder-fix2 finding 12 (E8): the first row Down selects is the first
+	// one that can be chosen; a dimmed row never is.
+	it("with nothing selected, Down skips a dimmed first row", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyListBox
+				id="lb"
+				options={[{ ...options[0], disabled: true }, ...options.slice(1)]}
+				selected={[]}
+				onChangeFunc={onChange}
+			/>,
+		);
+		const row = screen.getAllByRole("option")[1];
+		act(() => row.focus());
+		fireEvent.keyDown(row, { key: "ArrowDown" });
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange).toHaveBeenLastCalledWith([options[1].value]);
+	});
+
 	it("multi mode: Shift-arrows extend the range", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
