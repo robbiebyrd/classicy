@@ -1,9 +1,10 @@
 import "./ClassicyDateAndTimeManager.scss";
 import {
 	type ChangeEvent,
+	type FocusEvent,
 	type FC as FunctionalComponent,
 	useCallback,
-	useMemo,
+	useEffect,
 	useState,
 } from "react";
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
@@ -12,6 +13,7 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
 import {
 	classicyClockOffsetHours,
@@ -31,6 +33,7 @@ import {
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyControlGroup } from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
 import { ClassicyDatePicker } from "@/SystemFolder/SystemResources/DatePicker/ClassicyDatePicker";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
 import { ClassicyRadioInput } from "@/SystemFolder/SystemResources/RadioInput/ClassicyRadioInput";
 import { ClassicyTimePicker } from "@/SystemFolder/SystemResources/TimePicker/ClassicyTimePicker";
@@ -89,6 +92,28 @@ const TIMEZONES = [
 	{ label: "Pacific/Apia", value: "14" },
 ];
 
+/** Classicy's clock as it runs, to the second (`classicyFileSystemNow`,
+ * the store's running clock: the stored time plus the real time since it was
+ * written, as the menu bar's clock runs it, held while paused or at a bound). */
+const readRunningClockSecond = () =>
+	Math.floor(classicyFileSystemNow().getTime() / 1000) * 1000;
+
+/**
+ * `readRunningClockSecond`, read at render so a window opened, a zone changed
+ * or a time set shows at once; while `live`, the caller renders again each
+ * time the second turns.
+ */
+const useRunningClockSecond = (live: boolean): number => {
+	const [, setSecond] = useState(readRunningClockSecond);
+	useEffect(() => {
+		if (!live) return;
+		setSecond(readRunningClockSecond());
+		const id = setInterval(() => setSecond(readRunningClockSecond()), 250);
+		return () => clearInterval(id);
+	}, [live]);
+	return readRunningClockSecond();
+};
+
 export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const appIcon =
 		useClassicyAsset(
@@ -106,19 +131,21 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	// bug this file was fixed for — is a compile error, not a silent 12-hour
 	// shift in updateSystemTime below.
 	const [period] = useState<"am" | "pm">("am");
-	// Bumped only by syncClock below. The pickers show `pickerDate`, which is
-	// captured per generation, and are keyed on it: an explicit Sync click
-	// re-seeds them with the fresh time. Deliberately NOT following
-	// dateAndTimeState.dateTime — that value advances every minute from the
-	// menu-bar clock widget, and the pickers re-sync whenever their
-	// prefillValue changes, so following it would wipe out a half-typed entry
-	// on every tick.
-	const [syncGeneration, setSyncGeneration] = useState(0);
+	// While a field of the pickers holds the keyboard, the time they showed
+	// when it took it: the fields stop ticking while the user edits them, as
+	// Mac OS 8.1's Date & Time stops (finding 1). Undefined: they follow the
+	// running clock.
+	const [editingFrom, setEditingFrom] = useState<Date | undefined>(undefined);
 
 	const dateAndTimeState = useAppManager(
 			(state) => state.System.Manager.DateAndTime,
 		),
 		desktopEventDispatch = useAppManagerDispatch();
+	const windowOpen = useAppManager((state) => {
+		const app = state.System.Manager.Applications.apps[APP_ID];
+		const record = getAppWindow(app, WINDOW_ID);
+		return app?.open === true && record !== undefined && !record.closed;
+	});
 
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		APP_ID,
@@ -134,7 +161,6 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 
 	const syncClock = useCallback(() => {
 		desktopEventDispatch({ type: "ClassicyManagerDateTimeSync" });
-		setSyncGeneration((n) => n + 1);
 	}, [desktopEventDispatch]);
 
 	const updateSystemTime = useCallback(
@@ -265,11 +291,37 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	// the browser zone's spring-forward hour has no local Date, and read an
 	// hour later).
 	const tzOffset = classicyClockOffsetHours(dateAndTimeState.timeZoneOffset);
-	const date = toLocalDate(dateAndTimeState.dateTime, tzOffset);
 
-	// What the pickers show: `date` as of the last Sync (see syncGeneration).
-	// biome-ignore lint/correctness/useExhaustiveDependencies: syncGeneration is the deliberate re-capture key; `date` is read at that moment only
-	const pickerDate = useMemo(() => date, [syncGeneration]);
+	// What the pickers show: the clock as it runs, in its own zone, ticking
+	// each second while the window is open, as 8.1's panel does; a time set,
+	// a Sync or a zone chosen here shows at once (finding 1, C2: a value
+	// captured when the panel mounted read the page's load time, and an edit
+	// stored its stale hour and seconds). While a field holds the keyboard
+	// the fields keep the time they showed when it took it, so a half-typed
+	// entry is never overwritten. The pickers re-sync whenever this changes
+	// (their `prefillValue`), so they need no key.
+	const editing = windowOpen && editingFrom !== undefined;
+	const runningMs = useRunningClockSecond(windowOpen && !editing);
+	const pickerDate =
+		editing && editingFrom
+			? editingFrom
+			: toLocalDate(new Date(runningMs).toISOString(), tzOffset);
+	// A window closed with a field focused takes its fields with it.
+	useEffect(() => {
+		if (!windowOpen) setEditingFrom(undefined);
+	}, [windowOpen]);
+	const isInsidePickers = (
+		e: FocusEvent<HTMLDivElement>,
+		node: EventTarget | null,
+	) => node instanceof Node && e.currentTarget.contains(node);
+	const onPickersFocus = (e: FocusEvent<HTMLDivElement>) => {
+		if (isInsidePickers(e, e.relatedTarget)) return;
+		setEditingFrom(pickerDate);
+	};
+	const onPickersBlur = (e: FocusEvent<HTMLDivElement>) => {
+		if (isInsidePickers(e, e.relatedTarget)) return;
+		setEditingFrom(undefined);
+	};
 
 	const adjustToDisplay = (isoString: string): Date =>
 		toLocalDate(isoString, tzOffset);
@@ -307,12 +359,16 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 				appMenu={appMenu}
 			>
 				<div className={"classicyDateAndTimeManagerContent"}>
-					<div className={"classicyDateAndTimeManagerRow"}>
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: focus only, to know when a field of the pickers holds the keyboard; the fields are the controls */}
+					<div
+						className={"classicyDateAndTimeManagerRow"}
+						onFocus={onPickersFocus}
+						onBlur={onPickersBlur}
+					>
 						<div className={"classicyDateAndTimeManagerDateColumn"}>
 							<ClassicyControlGroup label={"Current Date"}>
 								<ClassicyDatePicker
 									utc
-									key={syncGeneration}
 									id={"date"}
 									labelTitle={""}
 									prefillValue={pickerDate}
@@ -327,7 +383,6 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 							<ClassicyControlGroup label={"Current Time"}>
 								<ClassicyTimePicker
 									utc
-									key={syncGeneration}
 									id={"time"}
 									labelTitle={""}
 									labelPosition="left"

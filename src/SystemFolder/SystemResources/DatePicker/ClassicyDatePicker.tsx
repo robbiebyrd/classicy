@@ -36,12 +36,36 @@ const fieldMonth = (d: Date, utc: boolean) =>
 	utc ? d.getUTCMonth() : d.getMonth();
 const fieldDate = (d: Date, utc: boolean) =>
 	utc ? d.getUTCDate() : d.getDate();
-const setFieldFullYear = (d: Date, v: number, utc: boolean) =>
-	utc ? d.setUTCFullYear(v) : d.setFullYear(v);
-const setFieldMonth = (d: Date, v: number, utc: boolean) =>
-	utc ? d.setUTCMonth(v) : d.setMonth(v);
 const setFieldDate = (d: Date, v: number, utc: boolean) =>
 	utc ? d.setUTCDate(v) : d.setDate(v);
+
+/**
+ * Moves `d` to `year` and `month0` (0-11) with its day kept inside that month
+ * (January 31 a month on reads February 28, never March 3; February 29 a
+ * year on, February 28), in one call so no setter rolls into the next
+ * month. Returns the day kept (findings 37, C16).
+ */
+const moveToFieldYearMonth = (
+	d: Date,
+	year: number,
+	month0: number,
+	utc: boolean,
+): number => {
+	const day = validateDayOfMonth(fieldDate(d, utc), month0 + 1, year);
+	if (utc) d.setUTCFullYear(year, month0, day);
+	else d.setFullYear(year, month0, day);
+	return day;
+};
+
+/**
+ * The year as the field shows it: its last two digits, as Mac OS 8.1's
+ * default short date does ("11/25/26"; Date Formats with Show century off,
+ * finding 21), or all of it with `showCentury`.
+ */
+const yearText = (fullYear: number, showCentury: boolean) =>
+	showCentury
+		? fullYear.toString()
+		: String(((fullYear % 100) + 100) % 100).padStart(2, "0");
 
 interface ClassicyDatePickerProps {
 	/**
@@ -93,6 +117,14 @@ interface ClassicyDatePickerProps {
 	 * clock's instant, read in UTC. Defaults to `false`.
 	 */
 	utc?: boolean;
+	/**
+	 * Show the year with its century ("2026") instead of its last two digits
+	 * ("26"), Mac OS's Date Formats "Show century" setting. Defaults to
+	 * `false`, as Mac OS 8.1's short date: two digits typed are a year of the
+	 * century the date is in (27 in 2026 is 2027), and a step moves the whole
+	 * year (99 up reads 00 of the next century).
+	 */
+	showCentury?: boolean;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -127,6 +159,7 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 				minValue,
 				maxValue,
 				utc = false,
+				showCentury = false,
 				className,
 				style,
 			},
@@ -165,7 +198,7 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 				fieldDate(new Date(seed), utc).toString(),
 			);
 			const [year, setYear] = useState<string>(() =>
-				fieldFullYear(new Date(seed), utc).toString(),
+				yearText(fieldFullYear(new Date(seed), utc), showCentury),
 			);
 			// Which field the visible little-arrows (and Up/Down keys) act on.
 			const [focusedPart, setFocusedPart] = useState<ClassicyDatePart>("month");
@@ -181,8 +214,8 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 				setSelectedDate(next);
 				setMonth((fieldMonth(next, utc) + 1).toString());
 				setDay(fieldDate(next, utc).toString());
-				setYear(fieldFullYear(next, utc).toString());
-			}, [prefillTime, utc]);
+				setYear(yearText(fieldFullYear(next, utc), showCentury));
+			}, [prefillTime, utc, showCentury]);
 
 			const selectText = (e: MouseEvent<HTMLInputElement>) => {
 				e.currentTarget.focus();
@@ -203,7 +236,7 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 					setSelectedDate(clamped);
 					setMonth((fieldMonth(clamped, utc) + 1).toString());
 					setDay(fieldDate(clamped, utc).toString());
-					setYear(fieldFullYear(clamped, utc).toString());
+					setYear(yearText(fieldFullYear(clamped, utc), showCentury));
 				}
 				if (onChangeFunc) {
 					onChangeFunc(clamped);
@@ -222,32 +255,51 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 
 				const updatedDate = new Date(selectedDate);
 
+				const fullYear = fieldFullYear(updatedDate, utc);
 				switch (part) {
-					case "month":
+					case "month": {
 						inputValue--;
 						if (inputValue < 0 || inputValue > 11) {
 							setMonth("1");
 							return;
 						}
-						setFieldMonth(updatedDate, inputValue, utc);
+						const kept = moveToFieldYearMonth(
+							updatedDate,
+							fullYear,
+							inputValue,
+							utc,
+						);
 						setMonth(e.currentTarget.value);
+						setDay(kept.toString());
 						break;
+					}
 					case "day":
 						inputValue = validateDayOfMonth(
 							inputValue,
-							parseInt(month, 10),
-							parseInt(year, 10),
+							fieldMonth(updatedDate, utc) + 1,
+							fullYear,
 						);
 						setFieldDate(updatedDate, inputValue, utc);
 						setDay(e.currentTarget.value);
 						break;
-					case "year":
+					case "year": {
 						if (inputValue < 0) {
 							return;
 						}
-						setFieldFullYear(updatedDate, inputValue, utc);
+						// Two digits are a year of the date's own century.
+						const typedYear = showCentury
+							? inputValue
+							: Math.floor(fullYear / 100) * 100 + (inputValue % 100);
+						const kept = moveToFieldYearMonth(
+							updatedDate,
+							typedYear,
+							fieldMonth(updatedDate, utc),
+							utc,
+						);
 						setYear(e.currentTarget.value);
+						setDay(kept.toString());
 						break;
+					}
 				}
 
 				setSelectedDate(updatedDate);
@@ -259,33 +311,60 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 			const stepDatePart = (part: ClassicyDatePart, direction: 1 | -1) => {
 				const updatedDate = new Date(selectedDate);
 
+				const fullYear = fieldFullYear(updatedDate, utc);
+				const currentMonth0 = fieldMonth(updatedDate, utc);
+
 				switch (part) {
 					case "month": {
-						const currentMonth = validateMonth(parseInt(month, 10) + direction);
-						setFieldMonth(updatedDate, currentMonth - 1, utc);
-						setMonth(currentMonth.toString());
+						const nextMonth = validateMonth(currentMonth0 + 1 + direction);
+						const kept = moveToFieldYearMonth(
+							updatedDate,
+							fullYear,
+							nextMonth - 1,
+							utc,
+						);
+						setMonth(nextMonth.toString());
+						setDay(kept.toString());
 						break;
 					}
 					case "day": {
 						const currentDay = validateDayOfMonth(
-							parseInt(day, 10) + direction,
-							parseInt(month, 10),
-							parseInt(year, 10),
+							fieldDate(updatedDate, utc) + direction,
+							currentMonth0 + 1,
+							fullYear,
 						);
 						setFieldDate(updatedDate, currentDay, utc);
 						setDay(currentDay.toString());
 						break;
 					}
 					case "year": {
-						const currentYear = parseInt(year, 10) + direction;
-						setFieldFullYear(updatedDate, currentYear, utc);
-						setYear(currentYear.toString());
+						const nextYear = fullYear + direction;
+						const kept = moveToFieldYearMonth(
+							updatedDate,
+							nextYear,
+							currentMonth0,
+							utc,
+						);
+						setYear(yearText(nextYear, showCentury));
+						setDay(kept.toString());
 						break;
 					}
 				}
 
 				setSelectedDate(updatedDate);
 				handleDateChange(updatedDate);
+			};
+
+			// Leaving a field shows the date it holds (a day typed past the
+			// month's end reads the day kept, two year digits the year's
+			// two). Every valid keystroke was reported on change, so leaving
+			// reports nothing: a field left as it was never sets the date.
+			const handleDatePartBlur = (part: ClassicyDatePart) => {
+				if (part === "month")
+					setMonth((fieldMonth(selectedDate, utc) + 1).toString());
+				else if (part === "day")
+					setDay(fieldDate(selectedDate, utc).toString());
+				else setYear(yearText(fieldFullYear(selectedDate, utc), showCentury));
 			};
 
 			const incrementDatePartChange = (
@@ -330,7 +409,7 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 								id={`${id}_month`}
 								tabIndex={0}
 								onChange={(e) => handleDatePartChange(e, "month")}
-								onBlur={(e) => handleDatePartChange(e, "month")}
+								onBlur={() => handleDatePartBlur("month")}
 								onKeyDown={(e) => incrementDatePartChange(e, "month")}
 								onClick={selectText}
 								onFocus={() => setFocusedPart("month")}
@@ -347,7 +426,7 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 								id={`${id}_day`}
 								tabIndex={0}
 								onChange={(e) => handleDatePartChange(e, "day")}
-								onBlur={(e) => handleDatePartChange(e, "day")}
+								onBlur={() => handleDatePartBlur("day")}
 								onKeyDown={(e) => incrementDatePartChange(e, "day")}
 								onClick={selectText}
 								onFocus={() => setFocusedPart("day")}
@@ -366,15 +445,19 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 								onClick={selectText}
 								onFocus={() => setFocusedPart("year")}
 								onChange={(e) => handleDatePartChange(e, "year")}
-								onBlur={(e) => handleDatePartChange(e, "year")}
+								onBlur={() => handleDatePartBlur("year")}
 								onKeyDown={(e) => incrementDatePartChange(e, "year")}
 								name={`${id}_year`}
 								type="text"
 								ref={yearRef}
 								disabled={disabled}
 								value={year}
-								maxLength={4}
-								className={"classicyDatePickerInputLong"}
+								maxLength={showCentury ? 4 : 2}
+								className={
+									showCentury
+										? "classicyDatePickerInputLong"
+										: "classicyDatePickerInputShort"
+								}
 							></input>
 						</div>
 						<ClassicyLittleArrows

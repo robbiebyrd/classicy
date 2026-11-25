@@ -30,7 +30,7 @@ const prefill = new Date("2026-03-08T02:30:00.000Z");
 describe("ClassicyDatePicker utc", () => {
 	it("shows the UTC fields", () => {
 		render(<ClassicyDatePicker id="d" utc prefillValue={prefill} />);
-		expect(shown()).toBe("3/8/2026");
+		expect(shown()).toBe("3/8/26");
 	});
 
 	it("writes an edited field as a UTC field", () => {
@@ -47,7 +47,7 @@ describe("ClassicyDatePicker utc", () => {
 		expect(lastIso(onChange)).toBe("2026-03-09T02:30:00.000Z");
 		fireEvent.change(field("d_month"), { target: { value: "4" } });
 		expect(lastIso(onChange)).toBe("2026-04-09T02:30:00.000Z");
-		fireEvent.change(field("d_year"), { target: { value: "2001" } });
+		fireEvent.change(field("d_year"), { target: { value: "01" } });
 		expect(lastIso(onChange)).toBe("2001-04-09T02:30:00.000Z");
 	});
 
@@ -64,7 +64,7 @@ describe("ClassicyDatePicker utc", () => {
 		fireEvent.focus(field("d_day"));
 		fireEvent.keyDown(field("d_day"), { key: "ArrowDown" });
 		expect(lastIso(onChange)).toBe("2026-03-07T02:30:00.000Z");
-		expect(shown()).toBe("3/7/2026");
+		expect(shown()).toBe("3/7/26");
 	});
 
 	it("re-syncs to a new prefillValue by its UTC fields", () => {
@@ -78,7 +78,7 @@ describe("ClassicyDatePicker utc", () => {
 				prefillValue={new Date("2001-09-12T01:00:00.000Z")}
 			/>,
 		);
-		expect(shown()).toBe("9/12/2001");
+		expect(shown()).toBe("9/12/01");
 	});
 
 	it("shows a clamped date by its UTC fields", () => {
@@ -94,7 +94,7 @@ describe("ClassicyDatePicker utc", () => {
 		);
 		fireEvent.change(field("d_day"), { target: { value: "20" } });
 		expect(lastIso(onChange)).toBe("2026-03-10T01:00:00.000Z");
-		expect(shown()).toBe("3/10/2026");
+		expect(shown()).toBe("3/10/26");
 	});
 
 	it("reads and writes the browser's local fields by default", () => {
@@ -107,7 +107,7 @@ describe("ClassicyDatePicker utc", () => {
 			/>,
 		);
 		// 9:30 PM on the 7th in New York; the 6th at 9:30 PM is 02:30 UTC on the 7th.
-		expect(shown()).toBe("3/7/2026");
+		expect(shown()).toBe("3/7/26");
 		fireEvent.change(field("d_day"), { target: { value: "6" } });
 		expect(lastIso(onChange)).toBe("2026-03-07T02:30:00.000Z");
 	});

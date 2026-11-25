@@ -53,6 +53,13 @@ const setFieldMinutes = (d: Date, v: number, utc: boolean) =>
 const setFieldSeconds = (d: Date, v: number, utc: boolean) =>
 	utc ? d.setUTCSeconds(v) : d.setSeconds(v);
 
+/**
+ * Minutes and seconds as Mac OS shows them, with a leading zero (8.1's Date &
+ * Time reads "3:03:54"; findings 19 and 38). A field the user is typing in
+ * keeps the text typed until it is left.
+ */
+const twoDigits = (n: number) => String(n).padStart(2, "0");
+
 interface ClassicyTimePickerProps {
 	/**
 	 * Base id. The hour, minute and second fields get `${id}_hour`,
@@ -165,10 +172,10 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				(fieldHours(seed, utc) % 12 || 12).toString(),
 			);
 			const [minutes, setMinutes] = useState<string>(
-				fieldMinutes(seed, utc).toString(),
+				twoDigits(fieldMinutes(seed, utc)),
 			);
 			const [seconds, setSeconds] = useState<string>(
-				fieldSeconds(seed, utc).toString(),
+				twoDigits(fieldSeconds(seed, utc)),
 			);
 			const [period, setPeriod] = useState<ClassicyPeriod>(
 				fieldHours(seed, utc) < 12 ? "am" : "pm",
@@ -184,8 +191,8 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				const next = new Date(prefillTime);
 				setSelectedDate(next);
 				setHour((fieldHours(next, utc) % 12 || 12).toString());
-				setMinutes(fieldMinutes(next, utc).toString());
-				setSeconds(fieldSeconds(next, utc).toString());
+				setMinutes(twoDigits(fieldMinutes(next, utc)));
+				setSeconds(twoDigits(fieldSeconds(next, utc)));
 				setPeriod(fieldHours(next, utc) < 12 ? "am" : "pm");
 			}, [prefillTime, utc]);
 			// Which field the visible little-arrows (and Up/Down keys) act on.
@@ -208,8 +215,8 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 					setHour(
 						(isPm ? (h === 12 ? 12 : h - 12) : h === 0 ? 12 : h).toString(),
 					);
-					setMinutes(fieldMinutes(clamped, utc).toString());
-					setSeconds(fieldSeconds(clamped, utc).toString());
+					setMinutes(twoDigits(fieldMinutes(clamped, utc)));
+					setSeconds(twoDigits(fieldSeconds(clamped, utc)));
 					setPeriod(isPm ? "pm" : "am");
 				}
 				onChangeFunc?.(clamped);
@@ -265,6 +272,17 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				handleDateChange(updatedDate);
 			};
 
+			// Leaving a field shows what it holds as Mac OS does ("5" typed
+			// reads "05"). Every valid keystroke was already reported on
+			// change, so leaving it reports nothing: a field left as it was
+			// never sets the time again (Date & Time keeps its clock running
+			// while no field holds the keyboard).
+			const handleTimePartBlur = (part: "minutes" | "seconds") => {
+				if (part === "minutes")
+					setMinutes(twoDigits(fieldMinutes(selectedDate, utc)));
+				else setSeconds(twoDigits(fieldSeconds(selectedDate, utc)));
+			};
+
 			// Shared increment core: used by both the Up/Down keys and the visible
 			// little-arrows widget so mouse-only users can adjust the clock too.
 			const stepTimePart = (part: ClassicyTimePart, direction: 1 | -1) => {
@@ -286,7 +304,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 							return;
 						}
 						setFieldMinutes(updatedDate, currentMinutes, utc);
-						setMinutes(currentMinutes.toString());
+						setMinutes(twoDigits(currentMinutes));
 						break;
 					}
 					case "seconds": {
@@ -295,7 +313,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 							return;
 						}
 						setFieldSeconds(updatedDate, currentSeconds, utc);
-						setSeconds(currentSeconds.toString());
+						setSeconds(twoDigits(currentSeconds));
 						break;
 					}
 				}
@@ -356,7 +374,6 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 								onClick={(e) => e.currentTarget.select()}
 								onFocus={() => setFocusedPart("hour")}
 								onChange={(e) => handleTimePartChange(e, "hour")}
-								onBlur={(e) => handleTimePartChange(e, "hour")}
 								onKeyDown={(e) => incrementTimePartChange(e, "hour")}
 								value={
 									parseInt(hour, 10) % 12 === 0 ? 12 : parseInt(hour, 10) % 12
@@ -371,11 +388,11 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 								name={`${id}_minutes`}
 								type="text"
 								disabled={disabled}
-								value={String(minutes)}
+								value={minutes}
 								onClick={(e) => e.currentTarget.select()}
 								onFocus={() => setFocusedPart("minutes")}
 								onChange={(e) => handleTimePartChange(e, "minutes")}
-								onBlur={(e) => handleTimePartChange(e, "minutes")}
+								onBlur={() => handleTimePartBlur("minutes")}
 								onKeyDown={(e) => incrementTimePartChange(e, "minutes")}
 								maxLength={2}
 								className={"classicyTimePickerInput"}
@@ -387,11 +404,11 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 								name={`${id}_seconds`}
 								type="text"
 								disabled={disabled}
-								value={String(seconds)}
+								value={seconds}
 								onClick={(e) => e.currentTarget.select()}
 								onFocus={() => setFocusedPart("seconds")}
 								onChange={(e) => handleTimePartChange(e, "seconds")}
-								onBlur={(e) => handleTimePartChange(e, "seconds")}
+								onBlur={() => handleTimePartBlur("seconds")}
 								onKeyDown={(e) => incrementTimePartChange(e, "seconds")}
 								maxLength={2}
 								className={"classicyTimePickerInput"}

@@ -34,10 +34,15 @@
   user-select: none;
 }
 
+// Each field holds its digits, as Mac OS's do: two for the month, the day
+// and the year (8.1's short date, "11/25/26"), four for a year with its
+// century. A share of an auto-width box clipped them.
 .classicyDatePickerInputShort {
-  width: 25%;
+  flex: none;
+  width: 2ch;
 }
 
 .classicyDatePickerInputLong {
-  width: 50%;
+  flex: none;
+  width: 4ch;
 }

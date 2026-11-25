@@ -80,7 +80,7 @@ describe("Date & Time in a browser zone that keeps daylight-saving time", () => 
 		expect(period()).toContain("am");
 		expect(field("date_month").value).toBe("9");
 		expect(field("date_day").value).toBe("11");
-		expect(field("date_year").value).toBe("2001");
+		expect(field("date_year").value).toBe("01");
 	});
 
 	it("keeps the hour when only the minutes change (New York, summer date, winter day)", () => {
@@ -134,7 +134,7 @@ describe("Date & Time in a browser zone that keeps daylight-saving time", () => 
 		fireEvent.change(field("time_hour"), { target: { value: "7" } });
 		expect(stored()).toBe("2001-09-11T12:00:00.000Z");
 		expect(field("time_hour").value).toBe("8");
-		expect(field("time_minutes").value).toBe("0");
+		expect(field("time_minutes").value).toBe("00");
 	});
 });
 

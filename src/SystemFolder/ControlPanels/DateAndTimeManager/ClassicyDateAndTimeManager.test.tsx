@@ -207,7 +207,7 @@ describe("ClassicyDateAndTimeManager — Sync button", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Sync" }));
 
-		const currentYear = String(new Date().getFullYear());
+		const currentYear = String(new Date().getFullYear() % 100).padStart(2, "0");
 		const dateColumn = container.querySelector(
 			".classicyDateAndTimeManagerDateColumn",
 		);
@@ -249,8 +249,8 @@ describe("ClassicyDateAndTimeManager — timezone changes must not corrupt the A
 			useAppManager.getState().System.Manager.DateAndTime.timeZoneOffset,
 		).toBe("-6");
 
-		// Edit the hour field directly (still displaying "8", unaffected by the
-		// timezone change since the pickers only re-seed on an explicit Sync).
+		// Edit the hour field directly (it now reads 2, the clock's hour at
+		// -6: the fields follow the zone chosen, finding 1 and C2).
 		const hourInput = container.querySelector("#time_hour") as HTMLInputElement;
 		expect(hourInput).not.toBeNull();
 		fireEvent.change(hourInput, { target: { value: "9" } });
@@ -287,6 +287,9 @@ describe("ClassicyDateAndTimeManager — clock ticks don't reset the pickers", (
 	it("keeps a half-typed time when the store's clock advances", () => {
 		renderOpen();
 		const minutes = document.getElementById("time_minutes") as HTMLInputElement;
+		// Typing needs the keyboard in the field: the fields stop ticking
+		// while it is there (finding 1).
+		act(() => minutes.focus());
 		fireEvent.change(minutes, { target: { value: "4" } });
 		// The menu-bar clock widget advances the stored time once a minute.
 		const next = new Date(
