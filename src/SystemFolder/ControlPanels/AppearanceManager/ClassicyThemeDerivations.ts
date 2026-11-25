@@ -361,9 +361,11 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--window-modal-contents-chrome-height",
-		formula: "window.controlSize * 2 + window.paddingSize",
-		doc: "The same, for a modal window's contents (ClassicyWindow.scss).",
-		compute: (i) => control(i) * 2 + padding(i),
+		formula:
+			"window.titleBarHeight + window.borderSize + window.paddingSize * 0.75",
+		doc: "The same, for a modal window's contents: its title bar (the bar's height and the border width under it), the line above the contents and their padding above and below, three of --control-padding-tight (ClassicyWindow.scss).",
+		compute: (i) =>
+			i.measurements.window.titleBarHeight + border(i) + padding(i) * 0.75,
 	},
 	{
 		cssVar: "--window-utility-contents-chrome-height",

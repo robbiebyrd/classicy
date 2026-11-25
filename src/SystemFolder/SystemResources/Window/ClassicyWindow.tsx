@@ -2287,6 +2287,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				windowType === "utility"
 					? "classicyWindowUtility"
 					: "classicyWindowDocument",
+				// A utility window whose bar draws its title (`utilityTitle`):
+				// a package may give that bar a height of its own, and the
+				// window's collapsed height with it.
+				windowType === "utility" && utilityTitle && title !== ""
+					? "classicyWindowUtilityTitled"
+					: "",
 				appearance.className,
 				isFrontApp && !isActive() ? "classicyWindowActiveApp" : "",
 				windowType === "utility"

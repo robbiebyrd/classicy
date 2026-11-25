@@ -38,6 +38,7 @@ type Inputs = {
 	control: number;
 	padding: number;
 	border: number;
+	titleBar: number;
 	utilityTitleBar: number;
 	itemGap: number;
 	groupGap: number;
@@ -64,10 +65,14 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 		["control", "padding"],
 		(i) => i.control * 3 + i.padding,
 	],
+	// The window-chrome pass: a modal window's title bar is the document
+	// bar (twenty rows in Mac OS 8.1: the bar's height and the border under
+	// it), over the line above the contents and their padding, three of
+	// --control-padding-tight (ClassicyWindow.scss).
 	[
 		"--window-modal-contents-chrome-height",
-		["control", "padding"],
-		(i) => i.control * 2 + i.padding,
+		["titleBar", "border", "padding"],
+		(i) => i.titleBar + i.border + i.padding * 0.75,
 	],
 	[
 		"--window-utility-contents-chrome-height",
@@ -196,6 +201,14 @@ const EDITS: Record<Metric, { action: ActionMessage; value: number }> = {
 		},
 		value: 2,
 	},
+	titleBar: {
+		action: {
+			type: "ClassicyDesktopChangeMetric",
+			metricKey: "windowTitleBarHeight",
+			value: 24,
+		},
+		value: 24,
+	},
 	utilityTitleBar: {
 		action: {
 			type: "ClassicyDesktopChangeMetric",
@@ -250,6 +263,7 @@ const inputsOf = (t: ClassicyTheme): Inputs => ({
 	control: t.measurements.window.controlSize,
 	padding: t.measurements.window.paddingSize,
 	border: t.measurements.window.borderSize,
+	titleBar: t.measurements.window.titleBarHeight,
 	utilityTitleBar: t.measurements.window.utilityTitleBarHeight,
 	itemGap: t.measurements.layout.itemGap,
 	groupGap: t.measurements.layout.groupGap,
@@ -304,6 +318,7 @@ const METRIC_KEYS: Partial<Record<Metric, ClassicyThemeMetricKey>> = {
 	control: "windowControlSize",
 	padding: "windowPaddingSize",
 	border: "windowBorderSize",
+	titleBar: "windowTitleBarHeight",
 	utilityTitleBar: "windowUtilityTitleBarHeight",
 	itemGap: "layoutItemGap",
 	groupGap: "layoutGroupGap",
@@ -334,6 +349,7 @@ const withInput = (
 					controlSize: i.control,
 					paddingSize: i.padding,
 					borderSize: i.border,
+					titleBarHeight: i.titleBar,
 					utilityTitleBarHeight: i.utilityTitleBar,
 				},
 				layout: { ...m.layout, itemGap: i.itemGap, groupGap: i.groupGap },

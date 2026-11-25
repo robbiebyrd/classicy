@@ -439,11 +439,13 @@
   padding: 0;
 }
 
-// Named under `.classicyWindow` to outrank the document and utility title
-// bars' padding-bottom.
+// A modal window has no frame ring (its padding is 0), so its title bar
+// keeps the ring's width at its sides; above and below it is the document
+// title bar, the same rows between the frame and the contents (Mac OS 8.1's
+// dialog boxes: twenty). Named under `.classicyWindow` to outrank the
+// utility title bar's padding.
 .classicyWindow .classicyWindowTitleBarModal {
-  padding: var(--window-frame-inset)
-    var(--window-frame-inset);
+  padding: 0 var(--window-frame-inset) var(--window-border-size);
 
   & .classicyWindowTitle {
     width: calc(100% - var(--window-modal-title-reserve));
