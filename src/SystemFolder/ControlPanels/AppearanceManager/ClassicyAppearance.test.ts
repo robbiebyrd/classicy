@@ -94,8 +94,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
 // pace knobs and its pen and checker, made 27 families and 117 keys; the
 // feature-review integration's shell items gave appleGuide its topic
-// window's size and place, Mac OS 8.1's, four keys, which made 121).
-const PLATINUM_KNOB_COUNT = 121;
+// window's size and place, Mac OS 8.1's, four keys, which made 121, then
+// 8.1's interior: a body line height, separate top and bottom body
+// paddings, the footer's top padding and the guide's own seven pager sizes,
+// ten keys, which made 131).
+const PLATINUM_KNOB_COUNT = 131;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

@@ -4,12 +4,13 @@ import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	useMemo,
+	useState,
 } from "react";
-import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	APPLE_GUIDE_APP_ID,
 	isAppleGuideData,
@@ -23,7 +24,14 @@ import {
 	ClassicyAssistant,
 	type ClassicyAssistantPage,
 } from "@/SystemFolder/SystemResources/Assistant/ClassicyAssistant";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+
+// Module-level, so the window's size memos keep one identity.
+const CONTENT_SIZED: [number, number] = [0, 0];
 
 type AppleGuideWindowProps = {
 	/**
@@ -71,20 +79,33 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 		(s) => s.System.Manager.Applications.apps[APPLE_GUIDE_APP_ID]?.data,
 	);
 	const topic = getAppleGuideTopic(topicId);
-	// Small, in the lower-left corner, as 8.1 opens a guide
-	// (`appleGuideWindowPlacement`): read once per theme, when the topic's
-	// window mounts (it mounts as the topic opens).
+	// Small, in the lower-left corner of the desktop it opens in, as 8.1
+	// opens a guide (`appleGuideWindowPlacement`): placed by its bottom edge,
+	// since the window is sized by its content (AppleGuide.scss) inside
+	// whatever windoid the package draws.
 	const theme = useAppManager((s) => s.System.Manager.Appearance?.activeTheme);
-	const layout = useClassicyAppearanceLayout();
-	const { size, position } = useMemo(
-		() =>
-			appleGuideWindowPlacement(
-				theme,
-				layout,
-				typeof window === "undefined" ? 600 : window.innerHeight,
-			),
-		[theme, layout],
+	// A topic's window reopens where it was left, as 8.1's does: its record
+	// (kept while the topic is closed) holds the place, and the window is
+	// then given that place as plain numbers, so it is never put back in the
+	// corner. Read once, as the window mounts.
+	const [leftAt] = useState(() =>
+		// A store-mocking test has no `getState`: the topic is then new.
+		typeof useAppManager.getState === "function"
+			? getAppWindow(
+					useAppManager.getState().System.Manager.Applications.apps[
+						APPLE_GUIDE_APP_ID
+					],
+					appleGuideWindowId(topicId),
+				)?.position
+			: undefined,
 	);
+	const position = useMemo<
+		[ClassicyWindowPositionX, ClassicyWindowPositionY]
+	>(() => {
+		if (leftAt) return [leftAt[0], leftAt[1]];
+		const { left, bottom } = appleGuideWindowPlacement(theme);
+		return [left, { bottom }];
+	}, [theme, leftAt]);
 
 	const normalizedData = rawData ?? {};
 	const data = isAppleGuideData(normalizedData) ? normalizedData : {};
@@ -112,17 +133,22 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 		<ClassicyWindow
 			id={appleGuideWindowId(topicId)}
 			appId={APPLE_GUIDE_APP_ID}
-			// AppleGuide.scss sizes this window border-box by its own class
-			// (no `:has(.appleGuideWindow)`, which Firefox 113-120 lacks).
 			className={classNames("appleGuideWindowFrame", className)}
 			style={style}
+			// A windoid, as 8.1 draws a guide: the thin drag bar with no title,
+			// its close box at the left, its zoom and collapse boxes at the
+			// right. It floats over every app's windows (the floating layer).
+			windowType="utility"
+			alwaysOnTop={true}
 			hideIcon={true}
 			closable={true}
 			zoomable={true}
 			collapsable={true}
 			resizable={false}
 			scrollable={false}
-			initialSize={size}
+			// Sized by its content: the topic's content area is the theme's
+			// 341 × 146 (AppleGuide.scss), the windoid around it the package's.
+			initialSize={CONTENT_SIZED}
 			initialPosition={position}
 			onCloseFunc={() =>
 				dispatch({

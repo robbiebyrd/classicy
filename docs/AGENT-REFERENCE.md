@@ -6138,7 +6138,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (121 keys)
+**Package knob families.** Platinum adds 27 families of its own (131 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6168,7 +6168,7 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 118 of the 121 are
+  overriding the knob's value, never the base CSS. 128 of the 131 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
   table, so the floor and the column cannot drift), the 22 only Platinum's
   partials read among them (`_ControlStrip.scss`'s bevel, the
@@ -6337,21 +6337,31 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `finder.aboutIconSize` | `--finder-about-icon-size` | 56 | — | yes | FinderAboutThisComputer.scss |
 | `finder.aboutLabelWidth` | `--finder-about-label-width` | 80 | — | yes | FinderAboutThisComputer.scss |
 | `finder.aboutValueWidth` | `--finder-about-value-width` | 60 | — | yes | FinderAboutThisComputer.scss |
-| `appleGuide.windowWidth` | `--apple-guide-window-width` | 349 | — | yes | AppleGuideWindow.tsx |
-| `appleGuide.windowHeight` | `--apple-guide-window-height` | 164 | — | yes | AppleGuideWindow.tsx |
+| `appleGuide.contentWidth` | `--apple-guide-content-width` | 341 | — | yes | AppleGuideWindow.tsx |
+| `appleGuide.contentHeight` | `--apple-guide-content-height` | 146 | — | yes | AppleGuideWindow.tsx |
 | `appleGuide.windowLeft` | `--apple-guide-window-left` | 6 | — | yes | AppleGuideWindow.tsx |
 | `appleGuide.windowBottom` | `--apple-guide-window-bottom` | 21 | — | yes | AppleGuideWindow.tsx |
-| `appleGuide.headerHeight` | `--apple-guide-header-height` | 42 | — | yes | AppleGuide.scss |
-| `appleGuide.headerPaddingX` | `--apple-guide-header-padding-x` | 12 | — | yes | AppleGuide.scss |
-| `appleGuide.headerFontSize` | `--apple-guide-header-font-size` | 13 | — | yes | AppleGuide.scss |
-| `appleGuide.bodyFontSize` | `--apple-guide-body-font-size` | 14 | — | yes | AppleGuide.scss |
-| `appleGuide.bodyPaddingY` | `--apple-guide-body-padding-y` | 12 | — | yes | AppleGuide.scss |
-| `appleGuide.bodyPaddingX` | `--apple-guide-body-padding-x` | 20 | — | yes | AppleGuide.scss |
-| `appleGuide.paragraphGap` | `--apple-guide-paragraph-gap` | 12 | — | yes | AppleGuide.scss |
-| `appleGuide.listIndent` | `--apple-guide-list-indent` | 18 | — | yes | AppleGuide.scss |
-| `appleGuide.listItemGap` | `--apple-guide-list-item-gap` | 2 | — | yes | AppleGuide.scss |
-| `appleGuide.footerHeight` | `--apple-guide-footer-height` | 48 | — | yes | AppleGuide.scss |
-| `appleGuide.footerPaddingX` | `--apple-guide-footer-padding-x` | 10 | — | yes | AppleGuide.scss |
+| `appleGuide.headerHeight` | `--apple-guide-header-height` | 23 | — | yes | AppleGuide.scss |
+| `appleGuide.headerPaddingX` | `--apple-guide-header-padding-x` | 5 | — | yes | AppleGuide.scss |
+| `appleGuide.headerFontSize` | `--apple-guide-header-font-size` | 12 | — | yes | AppleGuide.scss |
+| `appleGuide.bodyFontSize` | `--apple-guide-body-font-size` | 12 | — | yes | AppleGuide.scss |
+| `appleGuide.bodyLineHeight` | `--apple-guide-body-line-height` | 14 | — | yes | AppleGuide.scss |
+| `appleGuide.bodyPaddingTop` | `--apple-guide-body-padding-top` | 7 | — | yes | AppleGuide.scss |
+| `appleGuide.bodyPaddingBottom` | `--apple-guide-body-padding-bottom` | 6 | — | yes | AppleGuide.scss |
+| `appleGuide.bodyPaddingX` | `--apple-guide-body-padding-x` | 11 | — | yes | AppleGuide.scss |
+| `appleGuide.paragraphGap` | `--apple-guide-paragraph-gap` | 14 | — | yes | AppleGuide.scss |
+| `appleGuide.listIndent` | `--apple-guide-list-indent` | 10 | — | yes | AppleGuide.scss |
+| `appleGuide.listItemGap` | `--apple-guide-list-item-gap` | 0 | — | yes | AppleGuide.scss |
+| `appleGuide.footerHeight` | `--apple-guide-footer-height` | 25 | — | yes | AppleGuide.scss |
+| `appleGuide.footerPaddingX` | `--apple-guide-footer-padding-x` | 3 | — | yes | AppleGuide.scss |
+| `appleGuide.footerPaddingTop` | `--apple-guide-footer-padding-top` | 3 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerCellHeight` | `--apple-guide-pager-cell-height` | 14 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerArrowWidth` | `--apple-guide-pager-arrow-width` | 19 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerPageWidth` | `--apple-guide-pager-page-width` | 16 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerGlyphHalfHeight` | `--apple-guide-pager-glyph-half-height` | 6 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerGlyphDepth` | `--apple-guide-pager-glyph-depth` | 7 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerPunchHalfHeight` | `--apple-guide-pager-punch-half-height` | 4 | — | yes | AppleGuide.scss |
+| `appleGuide.pagerPunchDepth` | `--apple-guide-pager-punch-depth` | 5 | — | yes | AppleGuide.scss |
 | `picker.wheelMax` | `--picker-wheel-max` | 240 | — | yes | ClassicyColorPicker.scss |
 | `picker.labelOverhang` | `--picker-label-overhang` | 14 | — | yes | ClassicyColorPicker.scss |
 | `picker.modeListWidth` | `--picker-mode-list-width` | 90 | — | yes | ClassicyColorPicker.scss |

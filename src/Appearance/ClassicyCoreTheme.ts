@@ -128,25 +128,39 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			aboutValueWidth: 60,
 		},
 		// A guide topic's window, as Mac OS 8.1 opens one (Infinite Mac,
-		// 640×480 and 1024×768 alike): 349 × 164 px with its frame, 6 px from
-		// the screen's left edge and its bottom 21 px above the screen's,
-		// whatever the Control Strip does (AppleGuideWindow).
+		// 640×480 and 1024×768 alike; About Help measured): a 341 × 146 px
+		// content area (349 × 164 with 8.1's windoid frame), 6 px from the
+		// screen's left edge and its bottom 21 px above the screen's, whatever
+		// the Control Strip does (AppleGuideWindow); inside, a 23 px header, the
+		// body's 12 px text on a 14 px line pitch, a 1 px rule and a 25 px
+		// footer holding the 58 × 19 pager (its own sizes: the `pager` family is
+		// every other pager's).
 		appleGuide: {
-			windowWidth: 349,
-			windowHeight: 164,
+			contentWidth: 341,
+			contentHeight: 146,
 			windowLeft: 6,
 			windowBottom: 21,
-			headerHeight: 42,
-			headerPaddingX: 12,
-			headerFontSize: 13,
-			bodyFontSize: 14,
-			bodyPaddingY: 12,
-			bodyPaddingX: 20,
-			paragraphGap: 12,
-			listIndent: 18,
-			listItemGap: 2,
-			footerHeight: 48,
-			footerPaddingX: 10,
+			headerHeight: 23,
+			headerPaddingX: 5,
+			headerFontSize: 12,
+			bodyFontSize: 12,
+			bodyLineHeight: 14,
+			bodyPaddingTop: 7,
+			bodyPaddingBottom: 6,
+			bodyPaddingX: 11,
+			paragraphGap: 14,
+			listIndent: 10,
+			listItemGap: 0,
+			footerHeight: 25,
+			footerPaddingX: 3,
+			footerPaddingTop: 3,
+			pagerCellHeight: 14,
+			pagerArrowWidth: 19,
+			pagerPageWidth: 16,
+			pagerGlyphHalfHeight: 6,
+			pagerGlyphDepth: 7,
+			pagerPunchHalfHeight: 4,
+			pagerPunchDepth: 5,
 		},
 		picker: {
 			wheelMax: 240,

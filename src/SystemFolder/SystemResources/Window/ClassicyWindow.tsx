@@ -108,7 +108,8 @@ export type ClassicyWindowPositionY =
 	| "bottom"
 	| "alert"
 	| "finderAlert"
-	| "standardFile";
+	| "standardFile"
+	| { bottom: number };
 
 /**
  * The alert position's share of the free height above a window: Mac OS puts
@@ -288,6 +289,11 @@ export type ClassicyWindowCentering = NonNullable<
  * - `"finderAlert"`, where the Mac OS 8.1 Finder opens its own alerts: a
  *   quarter of the height beside the window less 28 px
  *   (`CLASSICY_FINDER_ALERT_POSITION_DIVISOR`, `…_INSET`), rounded down.
+ *
+ * A `{ bottom: n }` top puts the window's bottom edge `n` px above the
+ * desktop's, its top on a whole pixel and never above the menu bar's band
+ * (Apple Guide's corner: a window sized by its content is placed by the
+ * height it turns out to have).
  */
 export function resolvePosition(
 	pos: [ClassicyWindowPositionX, ClassicyWindowPositionY],
@@ -315,6 +321,8 @@ export function resolvePosition(
 	let y: number;
 	if (typeof pos[1] === "number") {
 		y = pos[1];
+	} else if (typeof pos[1] === "object") {
+		y = Math.max(menuBarHeight, Math.round(vh - pos[1].bottom - windowSize[1]));
 	} else if (pos[1] === "top") {
 		y = menuBarHeight;
 	} else if (pos[1] === "bottom") {
@@ -499,12 +507,13 @@ interface ClassicyWindowProps {
 	 * fixed modal takes it for `"center"`, as Mac OS opens alerts and fixed
 	 * dialog boxes there), `"finderAlert"` (where the Mac OS 8.1 Finder
 	 * opens its own alerts) and `"standardFile"` (where the Standard File box
-	 * opens). All are measured against the desktop the window opens in (see
-	 * `resolvePosition`). A window at a symbolic position is placed again as
-	 * its content resizes after mount, until the user moves or resizes it; a
-	 * numeric one never moves on its own. Either is clamped to the desktop,
-	 * and a persisted position wins once the window has one. Defaults to
-	 * `[110, 110]`.
+	 * opens); or `{ bottom: n }`, the window's bottom edge `n` px above the
+	 * desktop's. All are measured against the desktop the window opens in
+	 * (see `resolvePosition`). A window at a symbolic position
+	 * is placed again as its content resizes after mount, until the user moves
+	 * or resizes it and never while it is collapsed; a numeric one never moves
+	 * on its own. Either is clamped to the desktop, and a persisted position
+	 * wins once the window has one. Defaults to `[110, 110]`.
 	 */
 	initialPosition?: [ClassicyWindowPositionX, ClassicyWindowPositionY];
 	/**
@@ -1052,7 +1061,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// content resizes after mount — a window opened at explicit numeric
 	// coordinates must never silently move.
 	const hasSymbolicPosition = useMemo(
-		() => initialPosition.some((value) => typeof value === "string"),
+		() => initialPosition.some((value) => typeof value !== "number"),
 		[initialPosition],
 	);
 
@@ -1129,6 +1138,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// async re-layout must never undo it.
 		if (userRepositionedRef.current) return;
 		if (isDraggingRef.current || isResizingRef.current) return;
+		// A collapsed window is its title bar, rolled up in place (the
+		// WindowShade): placing it again by that height would carry the bar
+		// to the middle of the screen, or down to its bottom anchor.
+		if (ws.collapsed) return;
 		const el = windowRef.current;
 		if (!el) return;
 		const rect = el.getBoundingClientRect();
