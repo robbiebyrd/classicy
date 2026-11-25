@@ -51,6 +51,23 @@ describe("ClassicyDatePicker's year", () => {
 		expect(field("d_year").value).toBe("05");
 	});
 
+	// Finding 11 of fix round 5 (P1): the date's own century, not 20xx.
+	it("reads two digits typed in a 1998 date in its own century", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyDatePicker
+				id="d"
+				utc
+				prefillValue={new Date("1998-06-15T12:00:00.000Z")}
+				onChangeFunc={onChange}
+			/>,
+		);
+		expect(shown()).toBe("6/15/98");
+		fireEvent.focus(field("d_year"));
+		fireEvent.change(field("d_year"), { target: { value: "99" } });
+		expect(lastIso(onChange)).toBe("1999-06-15T12:00:00.000Z");
+	});
+
 	it("types two digits in the browser's own fields too", () => {
 		process.env.TZ = "America/New_York";
 		const onChange = vi.fn();
@@ -159,6 +176,24 @@ describe("ClassicyDatePicker keeps the day inside the month", () => {
 		expect(lastIso(onChange)).toBe("2029-02-27T12:00:00.000Z");
 	});
 
+	// Finding 11 of fix round 5 (P5): a typed year keeps the day inside
+	// the month, as a year step does.
+	it("a typed year from February 29", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyDatePicker
+				id="d"
+				utc
+				prefillValue={new Date("2028-02-29T12:00:00.000Z")}
+				onChangeFunc={onChange}
+			/>,
+		);
+		fireEvent.focus(field("d_year"));
+		fireEvent.change(field("d_year"), { target: { value: "29" } });
+		expect(lastIso(onChange)).toBe("2029-02-28T12:00:00.000Z");
+		expect(shown()).toBe("2/28/29");
+	});
+
 	it("a day typed past the month's end reads the day kept once left", () => {
 		const onChange = vi.fn();
 		render(
@@ -225,5 +260,26 @@ describe("ClassicyDatePicker's fields", () => {
 			css.match(new RegExp(`^\\.${name} \\{\\n([^}]*)\\n\\}`, "m"))?.[1];
 		expect(rule("classicyDatePickerInputShort")).toContain("width: 2ch;");
 		expect(rule("classicyDatePickerInputLong")).toContain("width: 4ch;");
+	});
+});
+
+// Finding 11 of fix round 5 (P2): every keystroke is reported as it comes,
+// so leaving a field reports nothing; Date & Time would set the clock to
+// the time its fields stopped at.
+describe("ClassicyDatePicker's fields left unchanged", () => {
+	it.each(["month", "day", "year"])("the %s field reports nothing", (part) => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyDatePicker
+				id="d"
+				utc
+				prefillValue={new Date("2026-11-25T12:00:00.000Z")}
+				onChangeFunc={onChange}
+			/>,
+		);
+		fireEvent.focus(field(`d_${part}`));
+		fireEvent.blur(field(`d_${part}`));
+		expect(onChange).not.toHaveBeenCalled();
+		expect(shown()).toBe("11/25/26");
 	});
 });

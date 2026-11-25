@@ -8110,13 +8110,19 @@ its window opens and ticking each second while it is open, as Mac OS 8.1's
 does; a Sync, a time set or a zone chosen in it shows at once. While a
 field of its pickers holds the keyboard the fields stop, as 8.1's do, so
 an edit sets the hour, minutes and seconds the user sees, and leaving the
-fields lets them run on. It shows the clock's own wall time, given to its
+fields lets them run on. An edit keeps every field it does not change as
+the panel shows it: a date edit the time shown, a time edit the date
+shown, and edits made in one visit each other's, each picker given the
+other's edits (never re-seeded itself while it is edited) and bounded on
+the whole date and time shown; nothing is read from the store's last
+write, which the menu bar's clock makes once a minute and nothing makes
+without it. It shows the clock's own wall time, given to its
 pickers in their `utc` mode as a Date whose UTC fields are the clock's
 (`toLocalDate`), a frame with no zone: the browser's daylight-saving
 changes never apply, so a summer date read on a winter day reads its own
 hour, and a clock time inside the browser zone's own spring-forward hour
 or repeated autumn hour reads as it is. It reads the pickers' UTC fields
-back and sets the time and the date on that wall time, in milliseconds, so a fractional zone keeps its minutes and setting
+back as that wall time and takes it to the instant in milliseconds, so a fractional zone keeps its minutes and setting
 the time never moves the clock's date; it stores what it always stored,
 `dateTime` (a UTC instant) and the zone string. Its zone pop-up lists
 the whole hours and thirteen fractional offsets, each value the exact

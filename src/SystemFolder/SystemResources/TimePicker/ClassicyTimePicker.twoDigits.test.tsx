@@ -68,6 +68,41 @@ describe("ClassicyTimePicker's two-digit fields", () => {
 		expect(shown()).toBe("9:05:00");
 	});
 
+	// Finding 11 of fix round 5 (T3, T4): a step and a clamp that land on
+	// one digit still read two.
+	it("reads two digits after a seconds step from :08", () => {
+		render(
+			<ClassicyTimePicker
+				id="t"
+				utc
+				prefillValue={new Date("2026-03-04T15:03:08.000Z")}
+			/>,
+		);
+		fireEvent.focus(field("t_seconds"));
+		fireEvent.keyDown(field("t_seconds"), { key: "ArrowUp" });
+		expect(field("t_seconds").value).toBe("09");
+		fireEvent.focus(field("t_minutes"));
+		fireEvent.keyDown(field("t_minutes"), { key: "ArrowDown" });
+		expect(field("t_minutes").value).toBe("02");
+	});
+
+	it("reads two digits after a clamp to 3:00:05", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyTimePicker
+				id="t"
+				utc
+				prefillValue={new Date("2026-03-04T15:01:00.000Z")}
+				minValue={new Date("2026-03-04T15:00:05.000Z")}
+				onChangeFunc={onChange}
+			/>,
+		);
+		fireEvent.focus(field("t_minutes"));
+		fireEvent.keyDown(field("t_minutes"), { key: "ArrowDown" });
+		expect(lastIso(onChange)).toBe("2026-03-04T15:00:05.000Z");
+		expect(shown()).toBe("3:00:05");
+	});
+
 	it("keeps the digits typed until the field is left, then shows two", () => {
 		const onChange = vi.fn();
 		render(

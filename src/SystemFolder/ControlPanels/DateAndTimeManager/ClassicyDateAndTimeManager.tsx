@@ -126,16 +126,17 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		name: APP_NAME,
 		icon: appIcon,
 	});
-	// Narrowed to the literal union (rather than `string`) so any future
-	// assignment of a non-am/pm value — e.g. reintroducing the timezone-offset
-	// bug this file was fixed for — is a compile error, not a silent 12-hour
-	// shift in updateSystemTime below.
-	const [period] = useState<"am" | "pm">("am");
-	// While a field of the pickers holds the keyboard, the time they showed
-	// when it took it: the fields stop ticking while the user edits them, as
-	// Mac OS 8.1's Date & Time stops (finding 1). Undefined: they follow the
-	// running clock.
-	const [editingFrom, setEditingFrom] = useState<Date | undefined>(undefined);
+	// While a field of the pickers holds the keyboard, what the pickers are
+	// given: the time they showed when it took it, so the fields stop ticking
+	// while the user edits them, as Mac OS 8.1's Date & Time stops (finding
+	// 1). An edit in one picker is given to the other one only (`date` seeds
+	// the date picker, `time` the time picker), so the picker being edited is
+	// never re-seeded under a half-typed field, and each holds, reports and
+	// is bounded on the whole date and time the panel shows (findings 1 and 5
+	// of fix round 5). Undefined: both follow the running clock.
+	const [held, setHeld] = useState<{ date: Date; time: Date } | undefined>(
+		undefined,
+	);
 
 	const dateAndTimeState = useAppManager(
 			(state) => state.System.Manager.DateAndTime,
@@ -163,68 +164,40 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		desktopEventDispatch({ type: "ClassicyManagerDateTimeSync" });
 	}, [desktopEventDispatch]);
 
-	const updateSystemTime = useCallback(
-		(updatedDate: Date) => {
-			const state = useAppManager.getState().System.Manager.DateAndTime;
-
-			// The pickers hold the clock's wall time in their UTC fields (`utc`).
-			let hoursToSet =
-				period === "am"
-					? updatedDate.getUTCHours()
-					: updatedDate.getUTCHours() + 12;
-			if (period === "pm" && updatedDate.getUTCHours() === 12) {
-				hoursToSet = 0;
-			}
-			// The user's input is the clock's wall time: set it on the clock's
-			// own wall time (its UTC fields), in milliseconds, so a fractional
-			// zone keeps its minutes and the clock's date stays, whatever day
-			// UTC is on, then go back to the instant the store keeps.
-			const offsetMs =
-				classicyClockOffsetHours(state.timeZoneOffset) * 3_600_000;
-			const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
-			wall.setUTCHours(
-				hoursToSet,
-				updatedDate.getUTCMinutes(),
-				updatedDate.getUTCSeconds(),
-				0,
-			);
-			const date = new Date(wall.getTime() - offsetMs);
+	// Each picker reports the whole date and time the panel shows: the
+	// fields it holds, and the other picker's as the panel shows them (the
+	// running clock, or, while a field holds the keyboard, the time frozen
+	// with every edit since). That wall time, in the pickers' UTC fields
+	// (`utc`), is set on the clock as it stands, in milliseconds (a
+	// fractional zone keeps its minutes), then taken back to the instant the
+	// store keeps. Nothing is read from the store's last write, which the
+	// menu bar's clock makes once a minute and nothing makes without it.
+	const setClockToWallTime = useCallback(
+		(wall: Date) => {
+			const { timeZoneOffset } =
+				useAppManager.getState().System.Manager.DateAndTime;
+			const offsetMs = classicyClockOffsetHours(timeZoneOffset) * 3_600_000;
 			desktopEventDispatch({
 				type: "ClassicyManagerDateTimeSet",
-				dateTime: date,
+				dateTime: new Date(wall.getTime() - offsetMs),
 			});
 		},
-		[period, desktopEventDispatch],
+		[desktopEventDispatch],
 	);
-
+	const updateSystemTime = (updatedDate: Date) => {
+		setHeld((h) => h && { ...h, date: updatedDate });
+		setClockToWallTime(updatedDate);
+	};
 	const updateSystemDate = (updatedDate: Date) => {
-		const state = useAppManager.getState().System.Manager.DateAndTime;
-		// The picker shows the clock's date in its UTC fields (`utc`): set it
-		// on the clock's own wall time, in milliseconds (no whole-hour round
-		// trip through setUTCHours, which drops a fractional zone's minutes),
-		// in one call (no month-then-day overflow), then go back to the
-		// stored instant.
-		const offsetMs = classicyClockOffsetHours(state.timeZoneOffset) * 3_600_000;
-		const wall = new Date(new Date(state.dateTime).getTime() + offsetMs);
-		wall.setUTCFullYear(
-			updatedDate.getUTCFullYear(),
-			updatedDate.getUTCMonth(),
-			updatedDate.getUTCDate(),
-		);
-		const date = new Date(wall.getTime() - offsetMs);
-
-		desktopEventDispatch({
-			type: "ClassicyManagerDateTimeSet",
-			dateTime: date,
-		});
+		setHeld((h) => h && { ...h, time: updatedDate });
+		setClockToWallTime(updatedDate);
 	};
 
 	const updateSystemTimeZone = (e: ChangeEvent<HTMLSelectElement>) => {
-		// Changing the timezone must never touch `period` — it holds the AM/PM
-		// state consumed by updateSystemTime above, not a timezone offset. A
-		// stray setPeriod(e.target.value) here used to write offset strings like
-		// "-7" into it, which made `period === "am"` false and silently added
-		// 12 hours to every subsequent time edit.
+		// Changing the timezone sets the zone only. A stray setPeriod here once
+		// wrote offset strings like "-7" into a panel-level am/pm value, which
+		// silently added 12 hours to every later time edit; the time picker
+		// now reports the 24-hour wall time itself, so the panel keeps none.
 		desktopEventDispatch({
 			type: "ClassicyManagerDateTimeTZSet",
 			tzOffset: e.target.value,
@@ -300,15 +273,14 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	// the fields keep the time they showed when it took it, so a half-typed
 	// entry is never overwritten. The pickers re-sync whenever this changes
 	// (their `prefillValue`), so they need no key.
-	const editing = windowOpen && editingFrom !== undefined;
+	const editing = windowOpen && held !== undefined;
 	const runningMs = useRunningClockSecond(windowOpen && !editing);
-	const pickerDate =
-		editing && editingFrom
-			? editingFrom
-			: toLocalDate(new Date(runningMs).toISOString(), tzOffset);
+	const pickerDate = toLocalDate(new Date(runningMs).toISOString(), tzOffset);
+	const datePickerDate = editing && held ? held.date : pickerDate;
+	const timePickerDate = editing && held ? held.time : pickerDate;
 	// A window closed with a field focused takes its fields with it.
 	useEffect(() => {
-		if (!windowOpen) setEditingFrom(undefined);
+		if (!windowOpen) setHeld(undefined);
 	}, [windowOpen]);
 	const isInsidePickers = (
 		e: FocusEvent<HTMLDivElement>,
@@ -316,11 +288,11 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	) => node instanceof Node && e.currentTarget.contains(node);
 	const onPickersFocus = (e: FocusEvent<HTMLDivElement>) => {
 		if (isInsidePickers(e, e.relatedTarget)) return;
-		setEditingFrom(pickerDate);
+		setHeld({ date: pickerDate, time: pickerDate });
 	};
 	const onPickersBlur = (e: FocusEvent<HTMLDivElement>) => {
 		if (isInsidePickers(e, e.relatedTarget)) return;
-		setEditingFrom(undefined);
+		setHeld(undefined);
 	};
 
 	const adjustToDisplay = (isoString: string): Date =>
@@ -371,7 +343,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 									utc
 									id={"date"}
 									labelTitle={""}
-									prefillValue={pickerDate}
+									prefillValue={datePickerDate}
 									onChangeFunc={updateSystemDate}
 									minValue={minValue}
 									maxValue={maxValue}
@@ -387,7 +359,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 									labelTitle={""}
 									labelPosition="left"
 									onChangeFunc={updateSystemTime}
-									prefillValue={pickerDate}
+									prefillValue={timePickerDate}
 									minValue={minValue}
 									maxValue={maxValue}
 									disabled={dateAndTimeState.dateTimeLocked}
