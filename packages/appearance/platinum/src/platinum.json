@@ -162,7 +162,7 @@
 				"sizeColumnWidth": 66,
 				"kindColumnWidth": 170,
 				"dateColumnMinWidth": 83,
-				"dateFitPadding": 12
+				"dateFitPadding": 11
 			},
 			"appleMenuOptions": {
 				"countFieldWidth": 38,

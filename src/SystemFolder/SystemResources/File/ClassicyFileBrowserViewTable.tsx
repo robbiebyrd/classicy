@@ -162,7 +162,7 @@ export type ClassicyFileBrowserListColumnMetrics = {
 	kindColumnWidth?: number;
 	/** The narrowest a date column resizes to, px (8.5: 83). */
 	dateColumnMinWidth?: number;
-	/** The room a date form needs past its text, px (8.5: 21-25 past its ink; Platinum: 12, for Classicy's wider type). */
+	/** The room a date form needs past its text, px (8.5: 21-25 past its ink; Platinum: 11, for Classicy's wider type). */
 	dateFitPadding?: number;
 };
 

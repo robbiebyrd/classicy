@@ -41,7 +41,7 @@ describe("Platinum's 8.5 list view", () => {
 			sizeColumnWidth: 66,
 			kindColumnWidth: 170,
 			dateColumnMinWidth: 83,
-			dateFitPadding: 12,
+			dateFitPadding: 11,
 		});
 		expect(knobs.appleMenuOptions).toEqual({
 			countFieldWidth: 38,

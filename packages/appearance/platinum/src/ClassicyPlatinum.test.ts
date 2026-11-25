@@ -253,7 +253,7 @@ describe("the Platinum appearance package", () => {
 			sizeColumnWidth: 66,
 			kindColumnWidth: 170,
 			dateColumnMinWidth: 83,
-			dateFitPadding: 12,
+			dateFitPadding: 11,
 		});
 	});
 
