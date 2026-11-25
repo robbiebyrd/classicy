@@ -12,7 +12,8 @@ import {
  * Props of `Classicy`: every `ClassicyAppManagerProvider` prop
  * (analytics, `defaultState`, the default file system, `disable*` for the
  * built-in apps, `defaultMuted`) and every `ClassicyDesktop` prop (the
- * startup screen, `controlStrip`, `themeLinks`, `className`, `style`,
+ * startup screen, `controlStrip`, `themeLinks`, `windowDragFeedback`,
+ * `className`, `style`,
  * `children`). The two sets share no name, so each prop goes to the one
  * component that takes it.
  */
@@ -47,6 +48,7 @@ export const Classicy: FunctionalComponent<ClassicyProps> = ({
 	bootScreen,
 	controlStrip,
 	themeLinks,
+	windowDragFeedback,
 	className,
 	style,
 	// ClassicyAppManagerProvider: everything else
@@ -62,6 +64,7 @@ export const Classicy: FunctionalComponent<ClassicyProps> = ({
 			bootScreen={bootScreen}
 			controlStrip={controlStrip}
 			themeLinks={themeLinks}
+			windowDragFeedback={windowDragFeedback}
 			className={className}
 			style={style}
 		>

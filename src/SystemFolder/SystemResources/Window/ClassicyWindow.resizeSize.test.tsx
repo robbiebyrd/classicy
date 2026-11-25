@@ -48,12 +48,12 @@ vi.mock(
 							apps: {
 								TestApp: {
 									id: "TestApp",
-									focused: false,
+									focused: true,
 									windows: windowsRecord({
 										id: "TestWindow",
 										appId: "TestApp",
 										collapsed: false,
-										focused: false,
+										focused: true,
 										dragging: false,
 										moving: false,
 										resizing: mockWindow.resizing,
@@ -283,9 +283,10 @@ describe("ClassicyWindow stored size (#291)", () => {
 	// size rather than the rect.
 	describe("zoom target", () => {
 		// No #classicyDesktop is mounted, so the window falls back to the
-		// viewport: 8 px margins all round, below a 30 px menu bar.
-		const roomW = () => window.innerWidth - 16 - CHROME;
-		const roomH = () => window.innerHeight - 30 - 16 - CHROME;
+		// viewport: 3 px margins all round (the Window Manager's three-pixel
+		// border), below a 30 px menu bar; jsdom draws no shadow.
+		const roomW = () => window.innerWidth - 6 - CHROME;
+		const roomH = () => window.innerHeight - 30 - 6 - CHROME;
 		const zoom = (container: HTMLElement) =>
 			fireEvent.click(
 				container.querySelector(".classicyWindowZoomBox") as HTMLElement,

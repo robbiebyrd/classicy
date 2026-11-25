@@ -57,7 +57,15 @@
 			"classicyTabsSizeLarge",
 			"classicyTabsSizeSmall"
 		],
-		"Window": ["classicyZoomRect", "classicyZoomRects"]
+		"Window": [
+			"classicyDragOutline",
+			"classicyGrowOutline",
+			"classicyGrowOutlineContent",
+			"classicyGrowOutlineGrowBox",
+			"classicyWindowOutlines",
+			"classicyZoomRect",
+			"classicyZoomRects"
+		]
 	},
 	"components": {
 		"Alert": [
@@ -683,7 +691,11 @@
 			"menu-scroll-up",
 			"menu-scroll-down",
 			"selection-marquee",
-			"zoom-rect"
+			"zoom-rect",
+			"drag-outline",
+			"grow-outline",
+			"grow-outline-content",
+			"grow-outline-grow-box"
 		]
 	}
 }

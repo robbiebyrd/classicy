@@ -60,6 +60,24 @@ export type ClassicyAppearanceLayout = {
 		 * draws its one-pixel lines and text crisp in every engine.
 		 */
 		centering?: "exact" | "wholePixel";
+		/**
+		 * How a window move and resize show themselves while the button is
+		 * down. Optional. `"outline"` (Platinum and System 7, as Mac OS 8.5,
+		 * 8.1 and System 7.5 draw them): the window stays drawn where it is
+		 * while an outline follows the pointer, and it moves or takes its new
+		 * size at the release. A move draws `DragWindow`'s outline of the
+		 * frame and its shadow (`data-classicy-part` `drag-outline`), gone
+		 * while the pointer is outside the drag's bounds; a resize draws
+		 * `GrowWindow`'s grow image (`grow-outline`, with
+		 * `grow-outline-content` and `grow-outline-grow-box` inside it). Each
+		 * is drawn by the package, in a layer the core appends to the desktop
+		 * (`ClassicyWindowOutline.ts`). `"live"` (the default, so a package
+		 * that declares nothing keeps it): the window itself follows the
+		 * pointer, drawn by the package's `.dragging` and
+		 * `.classicyWindowResizing` rules. A host may choose either for every
+		 * package with `ClassicyDesktop`'s `windowDragFeedback`.
+		 */
+		dragFeedback?: "outline" | "live";
 	};
 	menuBar: { placement: "screen" | "window" };
 	desktop: {

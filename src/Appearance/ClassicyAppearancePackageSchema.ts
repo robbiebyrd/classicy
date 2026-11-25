@@ -29,6 +29,7 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 			"top-left",
 		]),
 		centering: z.enum(["exact", "wholePixel"]).optional(),
+		dragFeedback: z.enum(["outline", "live"]).optional(),
 	}),
 	menuBar: z.object({ placement: z.enum(["screen", "window"]) }),
 	desktop: z.object({

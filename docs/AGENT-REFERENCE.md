@@ -705,8 +705,8 @@ export default function App() {
 with your apps as its children. It takes every prop of both, all optional:
 the provider's (below) go to the provider, and the desktop's (`children`,
 `startupScreen`, `startupDuration`, `preBootScreen`, `startupLogo`,
-`startupWordmark`, `bootScreen`, `controlStrip`, `themeLinks`, `className`,
-`style`; §4)
+`startupWordmark`, `bootScreen`, `controlStrip`, `themeLinks`,
+`windowDragFeedback`, `className`, `style`; §4)
 go to the desktop, whose root `#classicyDesktop` takes `className` and
 `style`. The two sets share no name. It mounts the desktop in the provider's
 own commit, so the lazy-mount hazard (the desktop a tick after the provider)
@@ -1258,7 +1258,7 @@ on Classicy's internal class names carry one of four attributes
 | `data-classicy-control` | `close`, `zoom`, `collapse` | the window title bar's control boxes |
 | `data-classicy-role` | `default`, `cancel`, `other` | every `ClassicyAlert` button (the default button, the `role: "cancel"` button, any other including Help) |
 | `data-classicy-selection` | `all`, `tail` | a `ClassicyInput`'s `<input>` while it is `selected`: `all` when the selection starts at the text's first character (the whole text), `tail` when it starts at a later one. A tail scrolled so its first character sits at the field's left edge publishes `--classicy-input-selection-start: 0px`, as the whole text does, so this is what tells them apart (System 7 highlights a tail from its first character's pen position, the whole line a pixel left of the text's). Absent while the field is not `selected` |
-| `data-classicy-part` | `apple`, `app`, `help`, `switcher`, `extensions`, `clock`, `window-menu-bar`; `modifier-control`, `modifier-option`, `modifier-shift`, `modifier-command`; `scrollbar`, `scroll-arrow-start`, `scroll-track`, `scroll-arrow-end`, `scroll-thumb`, `scroll-corner`, `scroll-drag-outline`; `menu-scroll-up`, `menu-scroll-down`; `selection-marquee`; `zoom-rect` | the menu bar's clusters: Apple menu, each app menu title, Help, the application switcher, the menu-bar extensions and the clock; the root of a window's own menu bar (`ClassicyWindowMenuBar`); each modifier glyph span (`classicyKbdModifier`) a `ClassicyKbd` renders; and a `ClassicyScrollArea`'s parts: each bar, its arrow toward the start (up or left) and toward the end, its track, its thumb, the corner where two bars meet, and the outline an on-release thumb drag moves (`layout.scrollBar.thumbDrag`, §8); and a scrolling pop-up or combo box menu's indicators over its first and last rows (§4.3); and the selection rectangle a drag from empty space draws on the desktop and in a file browser (`classicySelectionMarquee`; on the desktop also `classicyDesktopSelect`; §7, "Selection rectangle"); and each zoom rectangle a window opening from an icon or closing back to it draws on the desktop (`classicyZoomRect`, in the `classicyZoomRects` layer; §4.1, "Zoom rectangles") |
+| `data-classicy-part` | `apple`, `app`, `help`, `switcher`, `extensions`, `clock`, `window-menu-bar`; `modifier-control`, `modifier-option`, `modifier-shift`, `modifier-command`; `scrollbar`, `scroll-arrow-start`, `scroll-track`, `scroll-arrow-end`, `scroll-thumb`, `scroll-corner`, `scroll-drag-outline`; `menu-scroll-up`, `menu-scroll-down`; `selection-marquee`; `zoom-rect`; `drag-outline`, `grow-outline`, `grow-outline-content`, `grow-outline-grow-box` | the menu bar's clusters: Apple menu, each app menu title, Help, the application switcher, the menu-bar extensions and the clock; the root of a window's own menu bar (`ClassicyWindowMenuBar`); each modifier glyph span (`classicyKbdModifier`) a `ClassicyKbd` renders; and a `ClassicyScrollArea`'s parts: each bar, its arrow toward the start (up or left) and toward the end, its track, its thumb, the corner where two bars meet, and the outline an on-release thumb drag moves (`layout.scrollBar.thumbDrag`, §8); and a scrolling pop-up or combo box menu's indicators over its first and last rows (§4.3); and the selection rectangle a drag from empty space draws on the desktop and in a file browser (`classicySelectionMarquee`; on the desktop also `classicyDesktopSelect`; §7, "Selection rectangle"); and each zoom rectangle a window opening from an icon or closing back to it draws on the desktop (`classicyZoomRect`, in the `classicyZoomRects` layer; §4.1, "Zoom rectangles"); and the outline a window move draws (`drag-outline`, `classicyDragOutline`) and the grow image a resize draws (`grow-outline`, `classicyGrowOutline`, with `grow-outline-content` and `grow-outline-grow-box` inside it), in the `classicyWindowOutlines` layer, under the outline feedback (§4.1, "Dragging, the desktop's box and the keyboard") |
 
 ```ts
 document.querySelector('.classicyWindow.active [data-classicy-control="close"]')
@@ -1408,6 +1408,7 @@ manager. Must be a descendant of `ClassicyApp`.
 | `backgroundColor` | `string` | — |
 | `initialFocusRef` | `RefObject<HTMLElement \| null>` | — (nothing focused) |
 | `zoomIconPath` | `string` (a folder's or drive's path) | — (closes with no zoom) |
+| `clickThrough` | `string` (a CSS selector) | — : the elements of the contents whose first click, while the window is not the active one, also acts (below, "The first click"); Finder passes its icon views' icons |
 
 `initialFocusRef` names the element that takes keyboard focus when the
 window *becomes* the focused window (the store's `focused` flag turning true
@@ -1440,8 +1441,38 @@ the pointer's, never the window's:
 | inside the bounds: the desktop four pixels in from each edge and from the menu bar's underside as drawn (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`, `classicyScreenMenuBarUnderside`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
 | outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
 
-- The window is dragged live, so "the outline is gone" is the window back
-  at its place; it follows again when the pointer comes back inside.
+- **What a drag draws** is the package's `layout.window.dragFeedback`
+  (`useClassicyWindowDragFeedback`; a host's `ClassicyDesktop`
+  `windowDragFeedback` wins, and a package that declares nothing gets
+  `"live"`). Under `"outline"` (Platinum and System 7) the window stays
+  drawn where it is for the whole gesture, contents and all, and its store
+  position changes only at the release; the outline of its structure region
+  (its border box and outer shadow, `measureClassicyWindowOutline`) follows
+  the pointer from the first move past the threshold, drawn while the
+  pointer is inside the bounds and gone outside them, as 8.1 and 8.5 draw it
+  (8.1: Note Pad held at (70, 470) still drawn at (29, 29), its outline at
+  the pointer, `platinum-81-window-drag-outline-bottom.png`; 8.5's pen,
+  `platinum-85-window-drag-outline.png`). It is `data-classicy-part="drag-outline"`
+  (`classicyDragOutline`), in a `classicyWindowOutlines` layer the core
+  appends to the window's desktop (`startClassicyWindowOutline`,
+  `Window/ClassicyWindowOutline.ts`; no stacking context, z-index 400: over
+  every window, the floating layer and the Control Strip, under the menu
+  bar, as the Window Manager drew in the desktop less the bar), carrying the
+  desktop's corner as `--classicy-pattern-origin-x`/`-y`; the package draws
+  it (Platinum: Mac OS 8.5's band two pixels wide of the 50% checker in XOR,
+  `dragOutline.width`; System 7: one pixel). Under `"live"` the window itself
+  follows (the package's `.dragging` rule), so "the outline is gone" is the
+  window back at its place. A resize under `"outline"` keeps the window's
+  size until the release while GrowWindow's grow image follows the pointer:
+  `grow-outline` (the new frame with its shadow), and side by side inside it
+  `grow-outline-content` (the content region) and `grow-outline-grow-box`
+  (the grow box at the content's corner), the root carrying their places as
+  `--classicy-grow-outline-content-left|top|width|height` and
+  `--classicy-grow-outline-box-width|height`; Platinum draws 8.5's frame and
+  content region notched around the grow box (`platinum-85-window-grow-image.png`),
+  System 7 the frame, the line under the title bar and the scroll bars'
+  lines (HIG7 Figure 5-26), one pixel each (`growOutline.width`). Under
+  `"live"` the window is resized as the pointer goes (`.classicyWindowResizing`).
 - A real mouse move with no button down while a press is followed is the
   release the page never heard (let go over the browser's frame or another
   window; Firefox reports a pointer past the viewport that way), and is
@@ -1460,6 +1491,27 @@ the pointer's, never the window's:
   as 8.1's start at 24 under its 20-row bar. The band stands in where no bar
   is drawn (none mounted or laid out; the `window` placement, whose band is
   0). System 7's band is its bar (20).
+- **The first click.** A primary press in the contents of a document window
+  that is not the active one (not focused, or its application not in front)
+  only brings it forward, at the press (`useClassicyWindowFirstClick`,
+  `Window/ClassicyWindowFirstClick.internal.ts`): the contents hear none of
+  its pointer and mouse events, its default is prevented (no caret placed,
+  no focus moved, no selection or drag started), so the window's keyboard
+  focus comes back where it was, and the page around hears it as a press on
+  the window's root (the mouse events are dispatched again there, so a menu
+  open elsewhere closes on it and the application's container takes its
+  click). HIG7 p.139: "the click activates the window, but makes no other
+  changes"; Mac OS 8.1 and 8.5 both kept Note Pad's insertion point at the
+  end after a click in its text, and the key typed next went there
+  (`platinum-85-first-click-*.png`). Left alone: the window's title bar
+  (which drags on that first press, the window coming forward at the press,
+  8.5's g0), its frame edges and its own menu bar; the elements its
+  `clickThrough` selector names (Finder's icon views pass their icons: the
+  first click on an icon selects it, 8.1 and 8.5,
+  `platinum-85-first-click-icon.png`); a right, middle or Control press (the
+  contextual-menu click); floating, utility and modal windows. The grow box
+  is the active window's only (Inside Macintosh's FindWindow: `inGrow`, "in
+  size box (active window only)"), so a first press on it only activates.
 - A press and release with no travel (a click in the window, a press on
   its title bar that goes nowhere) is no move: the window's record keeps
   its own place. A window the desktop holds back while it is smaller is
@@ -1690,6 +1742,18 @@ or resolve `false` to keep the window open; a promise is awaited, so it can
 show a "Save changes before closing?" alert first. `idealSize` is the
 content-box size of the zoomed ("standard") state for `zoomMode="full"`
 (HIGOS8 p.104), clamped to the desktop; without it the zoom fits the content.
+The room a zoom fills, and the corner it is placed at, is the Window
+Manager's default standard state, "the entire gray region on the main
+screen, minus a three-pixel border on all sides" (Inside Macintosh:
+Macintosh Toolbox Essentials, "The Window State Data Record"): the window's
+own desktop (`classicyDesktopBox`) under its menu bar as drawn
+(`classicyScreenMenuBarUnderside`; the `--menu-bar-height` band where none
+is drawn), less `--window-zoom-margin` (three frame lines, 3 px) on every
+side, the window's drop shadow counted (`classicyWindowShadowReach`), as
+Mac OS 8.5's Note Pad zoomed to (3,23)-(635,475) with its shadow at 636 and
+476 (`platinum-85-window-zoomed.png`). A zoom that fits its content keeps
+its fitted size inside that room, placed at its corner; a one-axis zoom
+(`horizontal`, `vertical`) fills that axis of it.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the
@@ -1786,10 +1850,16 @@ last):
   (`computeClassicyZoomRects`).
 - **Opening** draws steps `firstStep` … `steps − 1`, then erases them all a
   tick after the last, when the window is drawn. It ends at the window's
-  content area (`classicyWindowContentRect`: the union of its own menu bar,
-  header, contents with their scroll bars, and placard, inside the frame and
-  below the title bar), where 8.1's ended (`[45,89,421,249)` for a window
-  whose frame was `[40,68,427,255)`, `mac-os-8.1/open-from-window/`). Mac OS
+  whole box, its frame, title bar and drop shadow (`classicyWindowZoomRect`:
+  the border box with its outer `box-shadow`), where Mac OS 8.5's Finder's
+  ends: opening Macintosh HD, its six rectangles head to (7,25)-(423,271),
+  the frame (7,25)-(422,270) with its shadow, the box its close starts from
+  (`mac-os-8.5/open-from-desktop/`, `mac-os-8.5/close-to-desktop-icon/`;
+  the window-core track's round 3). 8.1's ended at the content area instead
+  (`classicyWindowContentRect`: the union of its own menu bar, header,
+  contents with their scroll bars, and placard, inside the frame and below
+  the title bar; `[45,89,421,249)` for a window whose frame was
+  `[40,68,427,255)`, `mac-os-8.1/open-from-window/`). Mac OS
   8.1 (Platinum, `firstStep` 5) draws the six steps nearest the window and
   keeps them all (`trail` 0): 100 ms at 60 Hz. System 7.5 (`firstStep` 0,
   `trail` 4) draws all 11, erasing each four steps after it is drawn: 183 ms
@@ -1814,8 +1884,9 @@ last):
   A page with no display frames paces by a timer at `1000 / rate` ms; a
   hidden page draws no zoom.
 - **Closing** (a window with `zoomIconPath`) draws the same steps the other
-  way, `steps` … `firstStep + 1`, from the window's whole box (its frame and
-  title bar) toward the icon, after the window is gone (8.1: widths 387,
+  way, `steps` … `firstStep + 1`, from the window's whole box (its frame,
+  title bar and shadow, `classicyWindowZoomRect`, read as it goes) toward
+  the icon, after the window is gone (8.5: first (7,25)-(423,271); 8.1: widths 387,
   286, 213, 161, 124, 98 from the frame `[40,68,427,255)`,
   `mac-os-8.1/close-to-window-icon/`, and the same steps to a desktop icon,
   `mac-os-8.1/close-to-desktop-icon/`; 7.5 the same way with its trail of
@@ -2216,7 +2287,7 @@ plain integers (`0xRRGGBB`).
 | Component | Key props (\* = required) | Notes |
 |---|---|---|
 | `Classicy` | every `ClassicyAppManagerProvider` prop (§1) and every `ClassicyDesktop` prop (next row) | `ClassicyAppManagerProvider` around `ClassicyDesktop`, in one tag; `className`/`style` reach `#classicyDesktop` (§1, "Classicy") |
-| `ClassicyDesktop` | `children?`, `startupScreen? (true)`, `startupDuration? (4000)`, `startupLogo?`, `startupWordmark?`, `bootScreen?` (`ReactNode`), `preBootScreen?((powerOn) => ReactNode)`, `controlStrip?` (`ClassicyControlStripProps \| false`), `themeLinks? (false)` | the desktop surface; mounts the menu bar, the contextual menu provider, the Control Strip and a `ClassicyCrashScreen`. `themeLinks` opens the theme link in the page's address after asking, and offers Copy Theme Link (§8 "Theme links"); `startupLogo`/`startupWordmark` replace the startup screen's art; `bootScreen` replaces the whole splash (pair it with `hasShownStartupScreenThisSession` / `markStartupScreenShownThisSession` to show it once per session, and call `useClassicyBootScreenActive(visible)` from it so the desktop holds a theme link's alerts and the Notification Manager's requests until it ends); `controlStrip={false}` hides the strip |
+| `ClassicyDesktop` | `children?`, `startupScreen? (true)`, `startupDuration? (4000)`, `startupLogo?`, `startupWordmark?`, `bootScreen?` (`ReactNode`), `preBootScreen?((powerOn) => ReactNode)`, `controlStrip?` (`ClassicyControlStripProps \| false`), `themeLinks? (false)`, `windowDragFeedback?` (`"outline" \| "live"`; the package's) | the desktop surface; mounts the menu bar, the contextual menu provider, the Control Strip and a `ClassicyCrashScreen`. `themeLinks` opens the theme link in the page's address after asking, and offers Copy Theme Link (§8 "Theme links"); `startupLogo`/`startupWordmark` replace the startup screen's art; `bootScreen` replaces the whole splash (pair it with `hasShownStartupScreenThisSession` / `markStartupScreenShownThisSession` to show it once per session, and call `useClassicyBootScreenActive(visible)` from it so the desktop holds a theme link's alerts and the Notification Manager's requests until it ends); `controlStrip={false}` hides the strip; `windowDragFeedback` chooses every window's move and resize feedback whatever the package declares (§4.1, "Dragging, the desktop's box and the keyboard") |
 | `ClassicyDesktopIcon` | `appId` *, `appName` *, `icon` *, `kind? ("icon")`, `label?`, `event?`/`eventData?`, `onClickFunc?`, `noLaunch?`, `contextMenu?`, `balloonHelp?`, `filePath?`, `onMoveFilePaths?`, `onOpenFilePath?(path, origin?)` | usually created for you by `ClassicyApp`. With `filePath` (icon records carry it, `ClassicyDesktopIconAdd { filePath }`): drive/`directory`/`trash` icons are drop targets; other kinds drag as files — let go on the desktop they move, on a folder `onMoveFilePaths(paths, destination)` moves the selection's items. `ClassicyDesktop` wires both callbacks. A Control-press or right-press is the contextual-menu click (§7, "Selection rectangle"): it selects an unselected icon alone and keeps a selection the icon is in (the selection is kept; what a `contextMenu` item acts on is its handler's: Finder's drive menu acts on its one drive), never drags, and a Control-press opens the menu where the browser does not; the click ending a file drag is no click, so a dragged selection stays selected. For `kind: "app_shortcut"` only, the label, image, alt text and mask show the active package's display name and icon for `appId` (other kinds, Finder's drives among them, share `Finder.app` and keep their own); a non-empty `label` still wins. The balloon is resolved at render: `balloonHelp` as given (untitled, it is titled with the shown name, for every kind), else, for an app shortcut, the package's `apps[appId].description` or the manifest `description`, else the kind's stock copy. Opening a drive's, the Trash's or a folder's icon whose Finder window is not open zooms that window out of the icon, and opening an icon that starts its application zooms to the desktop, when the active package opts in (§4.1, "Zoom rectangles"). Open and analytics payloads carry `appName`/`icon` |
 | `ClassicyCrashScreen` | `children?` | error boundary → Sad Mac screen. `ClassicyDesktop` already wraps itself in one, so don't add another around it; use it only for a shell you build without `ClassicyDesktop` |
 | `ClassicyBoot` / `ClassicyBootSequence` / `ClassicyStartupScreen` | see source | boot parade; normally managed by `ClassicyDesktop` |
@@ -4662,7 +4733,7 @@ registerClassicyAppearancePackage({
 | `presets` | Built-in themes offered with the package (Platinum's 21) |
 | `foreignThemeDefaults` | Optional id of the built-in (`defaults` or a preset) whose measurements complete another package's theme while this package draws it; absent, `defaults`. System 7 names `system7-color` (§8, "A theme drawn under another package") |
 | `knobs` / `options` | Tunable measurement families (`family → key → { label, min, max, default }`, values under `theme.measurements.<family>`, emitted as `--<family>-<key>`), and the zod schema `classicyKnobsToSchema(knobs)` builds from them |
-| `layout` | `{ window.growBoxCorner, window.centering?, menuBar.placement, desktop.iconGridOrigin, scrollBar?, slider?, fileDialog?, fileBrowser? }`; read with `useClassicyAppearanceLayout()` / `getClassicyAppearanceLayout(packageId?)`, as CSS variables with `classicyLayoutVars(layout)`. See "Layout declarations" below |
+| `layout` | `{ window.growBoxCorner, window.centering?, window.dragFeedback?, menuBar.placement, desktop.iconGridOrigin, scrollBar?, slider?, fileDialog?, fileBrowser? }`; read with `useClassicyAppearanceLayout()` / `getClassicyAppearanceLayout(packageId?)`, as CSS variables with `classicyLayoutVars(layout)`. See "Layout declarations" below |
 | `assets`, `sounds` | Descriptive: register the package's art with the asset registries under its id (§5) and its sound packs with `registerClassicySoundPack` (§10) |
 | `helpMenu` | `{ aboutTitle? }`: the standard Help menu's first item (Platinum "About Help", HIGOS8 Figure 4-2; System 7 "About Balloon Help…", HIGOS7 Figure 4-88; absent, "About Balloon Help…") |
 | `apps` | `Record<appId, { name?, icon?, description? }>` (`ClassicyAppIdentityOverride`): display overrides per app; read with `useClassicyAppIdentity` / `resolveClassicyAppIdentity`. See "App display overrides" below |
@@ -5893,6 +5964,7 @@ how they look) has two halves:
 | Key | Values (Platinum's first) | Drives |
 |---|---|---|
 | `window.centering` (optional) | `exact`, `wholePixel` | where `ClassicyWindow` puts a window opened at a symbolic `"center"` (an alert, a dialog), on first paint and on each re-center as its content resizes (`resolvePosition(pos, size, menuBarHeight?, centering?)`). `exact` (Mac OS 8): half the free space, on a half pixel when that space is odd, which a browser may resample. `wholePixel` (System 7): rounded to a whole pixel (`Math.round`), so one-pixel lines and bitmap text stay crisp. Other positions are never rounded |
+| `window.dragFeedback` (optional) | `outline`, `live` | how a window move and resize show themselves while the button is down (`useClassicyWindowDragFeedback`, `ClassicyWindowDragFeedback.ts`; a host's `ClassicyDesktop` `windowDragFeedback` wins). `outline` (Platinum and System 7): the window stays drawn where it is, an outline the package draws follows the pointer, and the window moves or takes its size at the release (§4.1, "Dragging, the desktop's box and the keyboard"). `live` (the default, so a package that declares nothing is unchanged): the window follows the pointer, drawn by the package's `.dragging` and `.classicyWindowResizing` rules |
 | `window.growBoxCorner` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | the grow box's corner (base CSS keyed on `[data-classicy-grow-box]`, the grip's two drawn edges included, which stay on its content side) and which corner a resize drag keeps fixed (`computeClassicyWindowResize`, below) |
 | `menuBar.placement` | `screen`, `window` | `screen`: the one menu bar across the top. `window`: the screen bar renders nothing (it stays mounted and still dispatches and registers keyboard equivalents), and each window with an `appMenu` draws it in a `ClassicyWindowMenuBar` under its title bar |
 | `desktop.iconGridOrigin` | `top-right`, `top-left`, `bottom-right`, `bottom-left` | the corner desktop icons are laid out from, by Clean Up (`ClassicyDesktopIconCleanup`) and when an icon is added. Switching packages does not move existing icons; the next Clean Up does |
@@ -6543,7 +6615,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (117 keys)
+**Package knob families.** Platinum adds 29 families of its own (121 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6558,7 +6630,7 @@ literals.
   `defaults.measurements` value, every value a whole number) for six
   families only: `controlStrip`, `menuFrame`, `pager`, `balloonHelp`,
   `popUpSlider` and `scrollbar`, 42 knobs. Those six are the Options tab's
-  groups under Platinum. The other 21 families are emitted and editable in
+  groups under Platinum. The other 23 families are emitted and editable in
   theme files, but have no knob and no spinner.
 - **Structural knobs (H-R13).** A knob variable that a base stylesheet
   (`classicy.base`) or component code reads is part of the component's
@@ -6573,19 +6645,21 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 114 of the 117 are
+  overriding the knob's value, never the base CSS. 118 of the 121 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 22 only Platinum's
+  table, so the floor and the column cannot drift), the 26 only Platinum's
   partials read among them (`_ControlStrip.scss`'s bevel, the
   `platinum-menu-frame` and `platinum-scrollbars` mixins'
   `--menu-frame-*` and `--scrollbar-thumb-grip-*`, `_Window.scss`'s windoid
   texture, `_QuickTimeMovieEmbed.scss`'s caption shadow, `_Slider.scss`'s
-  seven, and the selection and zoom rectangles' pens and checkers,
-  `_SelectionMarquee.scss`'s and `_ZoomRects.scss`'s two each): until story
-  0225-ci7 the first 18 were look-only, Platinum's alone, and a theme of
-  another package drawn under Platinum emitted none of them; the
-  rectangles' four (stories 0228-e9l and 0230-n6c) are on the floor for the
-  same reason.
+  seven, the selection and zoom rectangles' pens and checkers,
+  `_SelectionMarquee.scss`'s and `_ZoomRects.scss`'s two each, and the
+  window outlines' pens and checkers, `_Window.scss`'s `dragOutline` and
+  `growOutline` two each): until story 0225-ci7 the first 18 were look-only, Platinum's
+  alone, and a theme of another package drawn under Platinum emitted none
+  of them; the rectangles' four (stories 0228-e9l and 0230-n6c) and the
+  outlines' four (the window-core track's round 3) are on the floor for
+  the same reason.
   Since story 0235-xgi a theme drawn under another package is completed
   from the drawing package's own defaults ("A theme drawn under another
   package", below), which supplies those knobs whatever the floor holds;
@@ -6806,6 +6880,10 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `zoomRects.rate` | `--zoom-rects-rate` | 60 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.width` | `--zoom-rects-width` | 2 | — | yes | _ZoomRects.scss (on the floor for the same reason) |
 | `zoomRects.tileSize` | `--zoom-rects-tile-size` | 2 | — | yes | _ZoomRects.scss |
+| `dragOutline.width` | `--drag-outline-width` | 2 | — | yes | _Window.scss (the drag outline's band: Mac OS 8.5's two pixels, System 7's one; on the floor for the selection rectangle's reason) |
+| `dragOutline.tileSize` | `--drag-outline-tile-size` | 2 | — | yes | _Window.scss |
+| `growOutline.width` | `--grow-outline-width` | 1 | — | yes | _Window.scss (the grow image's line, one pixel in both) |
+| `growOutline.tileSize` | `--grow-outline-tile-size` | 2 | — | yes | _Window.scss |
 
 `formControl.fileInputHiddenSize` is the `formControl` family's first knob.
 The family holds the sizes of form-control parts outside dialogs, which no
@@ -7053,7 +7131,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-collapsed-height` | `controlSize × 1.25` | 15 | ClassicyWindow.scss |
 | `--window-utility-collapsed-height` | `controlSize × 0.5` | 6 | ClassicyWindow.scss |
 | `--window-frame-inset` | `paddingSize / 1.25` | 4.8 | ClassicyWindow.scss |
-| `--window-zoom-margin` | `paddingSize + borderSize × 2` | 8 | ClassicyWindow.tsx |
+| `--window-zoom-margin` | `borderSize × 3` | 3 | ClassicyWindow.tsx (the standard state's border, Inside Macintosh's three pixels) |
 | `--window-resize-inset` | `max(0, paddingSize - borderSize)` | 5 | ClassicyWindow.tsx |
 | `--window-header-font-size` | `uiSize × 0.865` | 12.11 (unrounded) | ClassicyWindow.scss |
 | `--window-title-stripe-height` | `controlSize × 1.25` | 15 | ClassicyWindowTitleBar.scss |
@@ -7300,7 +7378,7 @@ variable itself:
 | Input variable | Derived variables to override |
 |---|---|
 | `--window-control-size` | `--window-collapsed-height`, `--window-utility-collapsed-height`, `--window-title-stripe-height`, `--menu-bar-height`, `--menu-min-width`, `--menu-item-icon-size`, `--menu-item-icon-gap`, `--popup-height`, `--popup-mini-size`, `--popup-arrow-width`, `--control-glyph-size`, `--control-square-size`, `--button-square-width`, `--tab-height`, `--tab-min-width`, `--tab-min-width-large`, `--slider-thumb-width`, `--slider-thumb-height`, `--control-row-height`, `--progress-height`, `--window-max-height-reserve`, `--window-contents-chrome-height`, `--window-contents-header-chrome-height`, `--window-modal-contents-chrome-height`, `--window-utility-contents-chrome-height`, `--window-placard-end-reserve`, `--window-modal-title-reserve`, `--window-menu-bar-height`, `--control-label-spacing`, `--radio-mark-width`, `--radio-mixed-mark-top`, `--radio-mixed-mark-height`, `--radio-mixed-mark-border`, `--quick-time-control-icon-size`, `--tab-scroll-arrow-size`, `--tab-scroll-arrow-size-large`, `--tab-min-width-medium`, `--tab-height-large`, `--assistant-header-gap`, `--assistant-accessory-icon-medium`, `--assistant-accessory-icon-large`, `--button-toolbar-square-button-width`, `--disclosure-triangle-offset`, `--picker-swatch-size`, `--quick-time-controls-end-reserve`, `--quick-time-volume-bar-length`, `--quick-time-volume-bar-offset`, `--quick-time-thumb-rise`, `--quick-time-thumb-shift-inline`, `--quick-time-volume-track-top`, `--quick-time-progress-track-top`, `--quick-time-progress-track-height`, `--radio-offset-top`, `--tab-scroll-button-min-width`, `--tab-small-row-indent`, `--tab-small-icon-size`, `--text-editor-auto-min-height`, `--drive-setup-list-min-height`, `--slider-vertical-min-height` |
-| `--window-padding-size` | `--control-padding`, `--control-padding-tight`, `--control-padding-narrow`, `--control-padding-loose`, `--control-padding-wide`, `--window-frame-inset`, `--window-frame-inset-whole`, `--window-zoom-margin`, `--window-resize-inset`, `--layout-focus-gap`, `--quick-time-volume-track-inset`, `--menu-item-padding-inline`, `--tab-large-padding-top`, `--window-title-cap-offset`, `--menu-sub-menu-offset-block`, `--menu-sub-menu-offset-inline`, `--picker-layout-gap`, `--tab-gap`, `--tab-padding-inline`, `--tab-small-padding-inline`, `--tab-large-padding-inline`, `--startup-screen-panel-gap`, `--startup-screen-panel-padding-block`, `--startup-screen-panel-padding-inline`, `--startup-screen-extensions-inset`, `--slider-tick-length`, `--window-frame-body-padding` (and the four window contents chrome heights and `--window-max-height-reserve`) |
+| `--window-padding-size` | `--control-padding`, `--control-padding-tight`, `--control-padding-narrow`, `--control-padding-loose`, `--control-padding-wide`, `--window-frame-inset`, `--window-frame-inset-whole`, `--window-resize-inset`, `--layout-focus-gap`, `--quick-time-volume-track-inset`, `--menu-item-padding-inline`, `--tab-large-padding-top`, `--window-title-cap-offset`, `--menu-sub-menu-offset-block`, `--menu-sub-menu-offset-inline`, `--picker-layout-gap`, `--tab-gap`, `--tab-padding-inline`, `--tab-small-padding-inline`, `--tab-large-padding-inline`, `--startup-screen-panel-gap`, `--startup-screen-panel-padding-block`, `--startup-screen-panel-padding-inline`, `--startup-screen-extensions-inset`, `--slider-tick-length`, `--window-frame-body-padding` (and the four window contents chrome heights and `--window-max-height-reserve`) |
 | `--window-border-size` | `--control-frame-width`, `--control-bevel-sm`, `--control-bevel-md`, `--control-bevel-lg`, `--button-default-ring`, `--edit-field-height`, `--help-button-height`, `--focus-ring-width`, `--focus-ring-inset`, `--control-corner-radius`, `--window-shadow-offset`, `--slider-thumb-corner-radius`, `--quick-time-undocked-video-inset`, `--text-editor-height-inset` (and `--window-zoom-margin`, `--window-resize-inset`, `--window-utility-control-box-size`) |
 | `--window-scrollbar-size` | `--window-scrollbar-arrow-size` |
 | `--window-utility-title-bar-height` | `--window-utility-control-box-size` |
@@ -7922,7 +8000,7 @@ registerClassicySoundPack({            // module scope, like the other registrie
 
 A **windowless front app keeps its menu bar** (Mac OS): `ClassicyApp`'s optional `windowlessMenu` prop is published to `Desktop.appMenu` while the app is the front application with no open window (SimpleText: File, Edit and Help; closing its last window opens no other, and it opens a new untitled window on launch and when opened again with no window, its `onReopen`).
 
-**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it)**, Control Strip 355, modal scrim 360, modal band 370, menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000, drag ghost 99000, error scrim 99998, red band and desktop dialogs 99999, balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999.
+**Layer order** (z-index of `.classicyWindow` and the system layers sharing the desktop's stacking context): the desktop's selection rectangle 15 (under every window, §7), background windows 20, front app's inactive windows 150, active document 300, palettes 350, **the floating layer 354 (extension windows, stacked 1..N inside it)**, Control Strip 355, modal scrim 360, modal band 370, a window's drag outline and grow image 400 (§4.1), menu bar and raised icons 500, contextual menu 900, zoom rectangles 1000 (§4.1), crash screen 2000, menus and pop-up lists 5000, drag ghost 99000, error scrim 99998, red band and desktop dialogs 99999, balloon help, startup and boot 100000, Screen Saver 100001, QuickTime full screen 999999.
 
 **The standard Help menu** is built by one hook, `useClassicyStandardHelpMenu` (`ClassicyStandardHelpMenu.ts`), for the screen bar and each window's own bar (`ClassicyWindowMenuBar`, window placement). In three groups divided as HIGOS8 Figure 4-2 and HIGOS7 Figure 4-88 divide them: the About item; Show/Hide Balloons (⌥H, `BALLOON_HELP_SHORTCUT`); Keyboard Shortcuts, then the app's `useClassicyHelpMenu` items and the items of any top-level "Help" menu the app publishes in `appMenu` (Finder did; the bar draws one Help menu, and a divider left at an end is trimmed). The About item's wording is the active package's `helpMenu.aboutTitle` (Platinum "About Help", HIGOS8 Figure 4-2; System 7 "About Balloon Help…", HIGOS7 Figure 4-88; absent, "About Balloon Help…"). An extension's `ClassicyGlobalShortcut` takes an optional `title`, which the topic shows.
 

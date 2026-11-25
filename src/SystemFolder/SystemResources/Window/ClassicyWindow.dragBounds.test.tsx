@@ -23,6 +23,7 @@ import {
 	ClassicyWindow,
 	holdClassicyWindowPosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
 
 const APP = "Drag.app";
 
@@ -1132,5 +1133,146 @@ describe("a window left where only the drawn bar's bounds reach it", () => {
 		// Drawn there after the release too: the hold judges reach by the
 		// drawn bar's bounds (24), which its bottom row (at 26) is under.
 		expect(drawnAt()).toEqual(leftAt);
+	});
+});
+
+// Round 3 of the window-core track: under the outline feedback (Platinum's
+// and System 7's `layout.window.dragFeedback`, here the host's choice) the
+// window stays drawn where it is for the whole gesture, as Mac OS 8.1 and
+// 8.5 draw it (8.1: Note Pad held at (70, 470) is still at (29, 29), its
+// dotted outline at the pointer, c1-held-470; moved at the release,
+// c2-released-470), and moves or takes its size at the release. The tests
+// above are the live feedback's, which a package that declares nothing keeps.
+describe("under the outline feedback (DragWindow's outline, GrowWindow's grow image)", () => {
+	const renderOutlined = (props: Record<string, unknown> = {}) =>
+		render(
+			createElement(
+				ClassicyWindowDragFeedbackContext.Provider,
+				{ value: "outline" },
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Note Pad",
+						resizable: true,
+						initialSize: SIZE,
+						initialPosition: START,
+						...props,
+					},
+					createElement("p", null, "content"),
+				),
+			),
+			{ container: document.getElementById("classicyDesktop") as HTMLElement },
+		);
+	const part = (name: string) =>
+		document.querySelector<HTMLElement>(`[data-classicy-part="${name}"]`);
+	const placed = (el: HTMLElement | null) =>
+		el
+			? [el.style.left, el.style.top, el.style.width, el.style.height].map(
+					(v) => Number.parseFloat(v),
+				)
+			: null;
+
+	it("keeps the window drawn where it is while its outline follows the pointer, and moves it at the release", () => {
+		renderOutlined();
+		press(70, 39);
+		moveTo(70, 250);
+		moveTo(70, 470);
+
+		// The window has not moved, in the page or the store, and keeps its
+		// look (no `dragging`, whose live rule hides its contents).
+		expect(drawnAt()).toEqual(START);
+		expect(storedWindow()?.position).toEqual(START);
+		expect(storedWindow()?.moving).toBe(false);
+		expect(windowElement().classList.contains("dragging")).toBe(false);
+		// Its outline is at the pointer: the frame's 232 x 298 at (29, 460).
+		const outline = part("drag-outline");
+		expect(outline?.hidden).toBe(false);
+		expect(placed(outline)).toEqual([29, 460, 232, 298]);
+
+		release(70, 470);
+		expect(part("drag-outline")).toBeNull();
+		expect(storedWindow()?.position).toEqual([29, 460]);
+		expect(drawnAt()).toEqual([29, 460]);
+	});
+
+	// 8.1 held at y 478, within four pixels of the bottom: "no outline is
+	// drawn, and a release there moves nothing"; back inside, it returns
+	// (d1-held-478, platinum-81-window-drag-outline-gone.png).
+	it("draws no outline with the pointer outside the bounds, the window where it is, and a release there moves nothing", () => {
+		renderOutlined();
+		press(70, 39);
+		moveTo(70, 300);
+		moveTo(70, 478);
+		expect(part("drag-outline")?.hidden).toBe(true);
+		expect(drawnAt()).toEqual(START);
+		expect(windowElement().classList.contains("dragging")).toBe(false);
+
+		moveTo(70, 300);
+		expect(part("drag-outline")?.hidden).toBe(false);
+		expect(placed(part("drag-outline"))?.slice(0, 2)).toEqual([29, 290]);
+
+		moveTo(70, 478);
+		release(70, 478);
+		expect(storedWindow()?.position).toEqual(START);
+		expect(drawnAt()).toEqual(START);
+		expect(part("drag-outline")).toBeNull();
+	});
+
+	it("ends where its outline last was when the pointer stream is lost, and erases it", () => {
+		renderOutlined();
+		press(70, 39);
+		moveTo(70, 400);
+		act(() => {
+			window.dispatchEvent(new Event("blur"));
+		});
+		expect(part("drag-outline")).toBeNull();
+		expect(storedWindow()?.position).toEqual([29, 390]);
+	});
+
+	it("takes a missed release as the release, there", () => {
+		renderOutlined();
+		press(70, 39);
+		moveTo(70, 400);
+		moveWithNoButton(120, 300);
+		expect(part("drag-outline")).toBeNull();
+		expect(storedWindow()?.position).toEqual([79, 290]);
+	});
+
+	it("keeps the window's size while the grow image follows the pointer, and resizes at the release", () => {
+		renderOutlined();
+		const [left, top] = START;
+		const grow = windowElement().querySelector(
+			".classicyWindowResizer",
+		) as HTMLElement;
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--window-resize-inset", "5px");
+		fireEvent.mouseDown(grow, {
+			clientX: left + SIZE[0] - 8,
+			clientY: top + SIZE[1] - 8,
+		});
+		moveTo(left + 300, top + 200);
+
+		// Drawn at its size, with its contents (no live resizing look).
+		expect(windowElement().style.width).toBe(`${SIZE[0]}px`);
+		expect(windowElement().style.height).toBe(`${SIZE[1]}px`);
+		expect(windowElement().classList.contains("classicyWindowResizing")).toBe(
+			false,
+		);
+		// The grow image of the new size: the pointer 300 x 200 from the
+		// corner the window keeps, and the 5-px inset (jsdom draws no frame).
+		const image = part("grow-outline");
+		expect(image?.hidden).toBe(false);
+		expect(placed(image)).toEqual([left, top, 305, 205]);
+		expect(part("grow-outline-content")?.parentElement).toBe(image);
+
+		release(left + 300, top + 200);
+		expect(part("grow-outline")).toBeNull();
+		expect(storedWindow()?.size).toEqual([305, 205]);
+		expect(windowElement().style.width).toBe("305px");
+		expect(windowElement().style.height).toBe("205px");
+		expect(storedWindow()?.position).toEqual(START);
 	});
 });

@@ -104,9 +104,14 @@ describe("the Platinum appearance package", () => {
 		// The defaults are the `default` preset itself.
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
-		// The core's arrangement, and Platinum's ghost drag on release.
+		// The core's arrangement, Platinum's ghost drag on release, and its
+		// window outline while a move or a resize lasts.
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
+			window: {
+				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
+				dragFeedback: "outline",
+			},
 			slider: { thumbDrag: "onRelease" },
 		});
 	});
@@ -252,7 +257,9 @@ describe("the Platinum appearance package", () => {
 
 	it("layout declares today's Platinum values", () =>
 		expect(platinumJson.layout).toEqual({
-			window: { growBoxCorner: "bottom-right" },
+			// Mac OS 8.5 (and 8.1) drag an outline and move the window at the
+			// release; GrowWindow likewise (the window-core report, round 3).
+			window: { growBoxCorner: "bottom-right", dragFeedback: "outline" },
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its

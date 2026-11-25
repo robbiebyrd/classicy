@@ -115,7 +115,7 @@ describe("readClassicyThemeVar", () => {
 describe("classicyDefaultThemeVarPx", () => {
 	it("returns the default theme's emitted value in px", () => {
 		expect(classicyDefaultThemeVarPx("--menu-bar-height")).toBe(30);
-		expect(classicyDefaultThemeVarPx("--window-zoom-margin")).toBe(8);
+		expect(classicyDefaultThemeVarPx("--window-zoom-margin")).toBe(3);
 		expect(classicyDefaultThemeVarPx("--window-resize-inset")).toBe(5);
 		expect(classicyDefaultThemeVarPx("--window-collapsed-height")).toBe(15);
 		expect(classicyDefaultThemeVarPx("--window-control-size")).toBe(12);

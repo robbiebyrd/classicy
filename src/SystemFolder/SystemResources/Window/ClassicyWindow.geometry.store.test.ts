@@ -244,11 +244,12 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		expect(storedWindow()?.position).toEqual([0, 40]);
 
 		// Still no desktop after mount: the layout-effect re-read keeps the
-		// active theme's 40 too, so a zoom lands at 8 margin + 40 + 8.
+		// active theme's 40 too, so a zoom lands at the 3-px margin (the
+		// Window Manager's three-pixel border), under the 40.
 		fireEvent.click(
 			document.querySelector(".classicyWindowZoomBox") as HTMLElement,
 		);
-		expect(storedWindow()?.position).toEqual([8, 48]);
+		expect(storedWindow()?.position).toEqual([3, 43]);
 	});
 
 	it("the React onMouseMove resize path adds the CSS inset once per gesture", () => {
@@ -363,7 +364,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 		renderInDesktop();
 		activate("test-window");
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 8]);
+		expect(storedWindow()?.position).toEqual([3, 3]);
 	});
 
 	it("follows a layout-only change of the placement", () => {
@@ -373,7 +374,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 		renderInDesktop();
 		activate("test-window");
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 8]);
+		expect(storedWindow()?.position).toEqual([3, 3]);
 		clickZoom();
 		// The same package re-registered with the screen bar: activeTheme does
 		// not change, only the layout does.
@@ -383,7 +384,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 			),
 		);
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 38]);
+		expect(storedWindow()?.position).toEqual([3, 33]);
 	});
 
 	it("registers a boot-render top-left window at [0, 0] under window placement", () => {
@@ -460,6 +461,73 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
 			);
 			expect(storedWindow()?.position).toEqual([4, 16]);
+		} finally {
+			own.remove();
+		}
+	});
+
+	// Mac OS 8.5's Note Pad zoomed to the frame (3,23)-(635,475), its
+	// shadow at x 636 and y 476: three pixels from every edge counting the
+	// shadow, and three under the 20-row menu bar as it is drawn (the Window
+	// Manager's default standard state, the gray region less a three-pixel
+	// border; round 3 of the window-core track).
+	it("zooms to the desktop under its drawn menu bar, three pixels in, its shadow counted", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		// The band a window opens below, deeper than the bar is drawn.
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						// Larger than the desktop: the zoom fills its room.
+						idealSize: [5000, 5000],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			// The bar, beside the window (React's render takes the container
+			// over, so it goes in after).
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			// 640 less 3 on each side and the 1-px shadow; 480 less the bar's
+			// 20 and 3, 3 at the bottom and the shadow (jsdom draws no frame).
+			expect(storedWindow()?.size).toEqual([633, 453]);
 		} finally {
 			own.remove();
 		}

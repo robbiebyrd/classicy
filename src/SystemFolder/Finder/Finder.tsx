@@ -46,6 +46,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowser";
 import { iconImageByType } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserUtils";
 import type { ClassicyFileBrowserMoveItems } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
+import { CLASSICY_FILE_PATH_ATTRIBUTE } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import {
 	CLASSICY_DESKTOP_ITEM_ICON_PREFIX,
 	classicyDesktopDropLocation,
@@ -114,6 +115,10 @@ type FinderWindowProps = {
 	/** The item to select, when the Finder revealed one in this folder. */
 	reveal?: ClassicyFileBrowserReveal;
 };
+
+// The icons of a Finder window's icon view (`ClassicyIcon` with its file's
+// path), which select on the first click in an inactive window.
+const FINDER_CLICK_THROUGH = `.classicyIcon[${CLASSICY_FILE_PATH_ATTRIBUTE}]`;
 
 const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	appId,
@@ -320,6 +325,10 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			onCloseFunc={closeFolder}
 			appMenu={appMenu}
 			initialFocusRef={focusTargetRef}
+			// The first click on an icon in an inactive Finder window selects
+			// it as it brings the window forward (Mac OS 8.1 and 8.5); any
+			// other first click only brings it forward.
+			clickThrough={FINDER_CLICK_THROUGH}
 		>
 			<ClassicyFileBrowser
 				appId={appId}

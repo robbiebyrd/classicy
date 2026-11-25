@@ -89,8 +89,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // families and 107 keys; story 0228-e9l's selection rectangle, the
 // selectionMarquee family's pen and checker, made 26 families and 109 keys;
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
-// pace knobs and its pen and checker, made 27 families and 117 keys).
-const PLATINUM_KNOB_COUNT = 117;
+// pace knobs and its pen and checker, made 27 families and 117 keys; the
+// window-core track's round 3, the dragOutline and growOutline families'
+// pens and checkers, made 29 families and 121 keys).
+const PLATINUM_KNOB_COUNT = 121;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -293,7 +295,7 @@ describe("getThemeVars", () => {
 			"--window-collapsed-height": "15px",
 			"--window-utility-collapsed-height": "6px",
 			"--window-frame-inset": "4.8px",
-			"--window-zoom-margin": "8px",
+			"--window-zoom-margin": "3px",
 			"--window-resize-inset": "5px",
 			"--window-header-font-size": "12.11px",
 			"--window-title-stripe-height": "15px",
@@ -437,7 +439,9 @@ describe("getThemeVars", () => {
 		expect(vars["--menu-bar-height"]).toBe("40px");
 		expect(vars["--popup-height"]).toBe("34px");
 		expect(vars["--window-frame-inset"]).toBe("6.4px");
-		expect(vars["--window-zoom-margin"]).toBe("10px");
+		// Three frame lines, whatever the padding (Inside Macintosh's
+		// three-pixel border; round 3 of the window-core track).
+		expect(vars["--window-zoom-margin"]).toBe("3px");
 		expect(vars["--window-resize-inset"]).toBe("7px");
 		// Font sizes are emitted unrounded (`unrounded`): 12 * 0.8 is
 		// 9.600000000000001 in JS, as in the calc() the readers replaced.

@@ -102,9 +102,9 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--window-zoom-margin",
-		formula: "window.paddingSize + window.borderSize * 2",
-		doc: "Gap a zoomed window keeps from the desktop edges: the padding plus a frame (ClassicyWindow.tsx zoom).",
-		compute: (i) => padding(i) + border(i) * 2,
+		formula: "window.borderSize * 3",
+		doc: "Gap a zoomed window and its drop shadow keep from the desktop's edges and the menu bar's underside: the Window Manager's default standard state, the gray region less a three-pixel border on all sides (Inside Macintosh: Macintosh Toolbox Essentials; Mac OS 8.5's Note Pad zoomed three pixels from every edge), three one-pixel frame lines (ClassicyWindow.tsx zoom).",
+		compute: (i) => border(i) * 3,
 	},
 	{
 		cssVar: "--window-resize-inset",

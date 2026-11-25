@@ -18,9 +18,14 @@
  *   keeping them all until the end, then the window: about 100 ms. Closing
  *   draws the same steps the other way, from the window's frame toward the
  *   icon, after the window is gone.
- * - Opening zooms to the window's content area (inside its frame, below its
- *   title bar); closing starts from its whole frame, as the 8.1 Finder's
- *   rectangles did.
+ * - Opening zooms to the window's whole box, its frame, title bar and drop
+ *   shadow (`classicyWindowZoomRect`), and closing starts from that same
+ *   box, as Mac OS 8.5's Finder's rectangles do: opening Macintosh HD, they
+ *   head to (7,25)-(423,271), the frame (7,25)-(422,270) with its shadow,
+ *   the box the close's first rectangle is (`zr-open-hd`, `zr-close-hd`;
+ *   the window-core report, round 3). The 8.1 Finder's opening rectangles
+ *   ended at the content area instead, inside the frame and below the title
+ *   bar (`classicyWindowContentRect`).
  * - Launching an application from its icon zooms from the icon to the whole
  *   screen (the desktop), and only when the application was not running; the
  *   application's windows are drawn after it.
@@ -46,6 +51,7 @@ import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
+import { classicyBoxShadowInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
 import { beginClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 export {
@@ -221,12 +227,28 @@ const CONTENT_PARTS = [
 ].join(", ");
 
 /**
- * The box a window opens into: its content area, the window's own menu bar,
- * header, contents (scroll bars included) and placard, inside its frame and
- * below its title bar, where the 8.1 Finder's rectangles ended (the window's
- * content region, `[45,89,421,249)` for a window whose frame was
- * `[40,68,427,255)`). A window with none of those parts drawn gives the
- * inside of its border below its title bar.
+ * The box a window opens into and closes from: its structure region, the
+ * border box with its outer `box-shadow` (its frame, title bar and drop
+ * shadow), where Mac OS 8.5's Finder's rectangles end and begin.
+ */
+export const classicyWindowZoomRect = (el: Element): ClassicyZoomRect => {
+	const ink = classicyBoxShadowInkBox(el);
+	return {
+		left: ink.left,
+		top: ink.top,
+		width: Math.max(0, ink.right - ink.left),
+		height: Math.max(0, ink.bottom - ink.top),
+	};
+};
+
+/**
+ * A window's content area: the window's own menu bar, header, contents
+ * (scroll bars included) and placard, inside its frame and below its title
+ * bar, where the 8.1 Finder's opening rectangles ended (the window's content
+ * region, `[45,89,421,249)` for a window whose frame was `[40,68,427,255)`;
+ * 8.5's end at the whole box, `classicyWindowZoomRect`). The grow image's
+ * content region (`ClassicyWindowOutline.ts`). A window with none of those
+ * parts drawn gives the inside of its border below its title bar.
  */
 export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	let left = Number.POSITIVE_INFINITY;
@@ -338,7 +360,7 @@ export type ClassicyZoomRectsPlay = {
 	desktop: HTMLElement;
 	/** The icon's box (viewport px). */
 	icon: ClassicyZoomRect;
-	/** The window's box (viewport px): opening, its content; closing, its frame. */
+	/** The window's box (viewport px): its whole box, `classicyWindowZoomRect`. */
 	window: ClassicyZoomRect;
 	direction: ClassicyZoomDirection;
 	/** The zoom to draw; read from the desktop's theme when omitted. */

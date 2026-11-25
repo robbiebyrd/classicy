@@ -19,3 +19,20 @@
   mask-composite: exclude;
   mix-blend-mode: difference;
 }
+
+// The 50% checker in XOR over the whole box, laid from `($x, $y)`, the
+// desktop's corner from the box's own: a line one pixel across is a dotted
+// line (the grow image's scroll-bar lines, `components/_Window.scss`).
+@mixin xor-checker-fill($tile-size, $x, $y) {
+  background: conic-gradient(var(--color-white) 0 25%, transparent 0 50%, var(--color-white) 0 75%, transparent 0);
+  background-position: $x $y;
+  background-size: $tile-size $tile-size;
+  mix-blend-mode: difference;
+}
+
+// The checker's top band alone, `$width` deep: one side of a frame (the
+// grow image's line under the title bar).
+@mixin xor-checker-top($width, $tile-size) {
+  @include xor-checker-fill($tile-size, var(--classicy-pattern-origin-x), var(--classicy-pattern-origin-y));
+  mask: linear-gradient(var(--color-black), var(--color-black)) top left / 100% $width no-repeat;
+}

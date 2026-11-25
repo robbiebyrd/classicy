@@ -12,6 +12,7 @@ import {
 	useKeyboardEquivalents,
 } from "@/SystemFolder/SystemResources/Keyboard/useKeyboardEquivalents";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { classicyBoxShadowInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
 import { withoutZIndex } from "@/SystemFolder/SystemResources/Utils/withoutZIndex.internal";
 import "./ClassicyWindow.scss";
 import classNames from "classnames";
@@ -85,11 +86,21 @@ import {
 	type ClassicyWindowDragBounds,
 	classicyDraggedWindowPosition,
 	classicyWindowDragBounds,
+	isClassicyPointInWindowDragBounds,
 	isClassicyPressReleaseMissed,
 	isClassicyWindowWithinDragReach,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal";
+import { useClassicyWindowDragFeedback } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
+import {
+	type ClassicyWindowFirstClickState,
+	useClassicyWindowFirstClick,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowFirstClick.internal";
 import { useClassicyWindowKeyboardFocus } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKeyboardFocus.internal";
 import { ClassicyWindowMenuBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowMenuBar";
+import {
+	type ClassicyWindowOutlineHandle,
+	startClassicyWindowOutline,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowOutline";
 import {
 	type ClassicyWindowRect,
 	computeClassicyWindowResize,
@@ -102,7 +113,7 @@ import {
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar";
 import {
 	type ClassicyZoomOrigin,
-	classicyWindowContentRect,
+	classicyWindowZoomRect,
 	findClassicyZoomIcon,
 	playClassicyZoomRects,
 	takeClassicyWindowZoomSource,
@@ -229,6 +240,20 @@ export function classicyWindowChromeSize(el: HTMLElement): [number, number] {
 			px(style.paddingBottom) +
 			px(style.borderTopWidth) +
 			px(style.borderBottomWidth),
+	];
+}
+
+/**
+ * How far the window's drop shadow (its outer `box-shadow`) reaches past
+ * its frame on the right and at the bottom: the part of the structure
+ * region a zoom's standard state keeps clear of the desktop's edges too.
+ */
+export function classicyWindowShadowReach(el: HTMLElement): [number, number] {
+	const box = el.getBoundingClientRect();
+	const ink = classicyBoxShadowInkBox(el);
+	return [
+		Math.max(0, ink.right - box.right),
+		Math.max(0, ink.bottom - box.bottom),
 	];
 }
 
@@ -655,6 +680,16 @@ interface ClassicyWindowProps {
 	 * initial target instead. Opt-in: omitted, nothing is focused.
 	 */
 	initialFocusRef?: RefObject<HTMLElement | null>;
+	/**
+	 * A CSS selector of the elements in the contents whose first click, while
+	 * the window is not the active one, acts as it does in the active window
+	 * as well as bringing the window forward. Every other first click in a
+	 * document window's contents only brings it forward (HIG7 p.139: no caret
+	 * moved, no button pressed, no selection changed; Mac OS 8.1 and 8.5). The
+	 * Finder passes its icon views' icons: the first click on an icon in an
+	 * inactive Finder window selects it too (8.1 and 8.5). Omitted, none.
+	 */
+	clickThrough?: string;
 	/** Extra class names, merged onto the root `.classicyWindow` after the component's own. */
 	className?: string;
 	/**
@@ -751,6 +786,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	placard,
 	backgroundColor,
 	initialFocusRef,
+	clickThrough,
 	className,
 	style,
 }) => {
@@ -815,6 +851,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	useClassicyPatternOriginElements(nodeKeyedRef);
 	const layout = useClassicyAppearanceLayout();
 	const centering: ClassicyWindowCentering = layout.window.centering ?? "exact";
+	// How a move and a resize show themselves while the button is down: an
+	// outline the package draws, the window staying where it is, or the
+	// window itself (ClassicyWindowOutline.ts).
+	const dragFeedback = useClassicyWindowDragFeedback();
 
 	// `--menu-bar-height`, read once per theme and menu-bar placement instead
 	// of on every render: a drag re-renders on each mousemove, and a read
@@ -992,6 +1032,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// above its grow box, its boxes clear of one another), measured off the
 	// drawn window when a resize gesture starts: no resize gives less.
 	const resizeSmallestRef = useRef<[number, number]>([0, 0]);
+	// Under the outline feedback (`dragFeedback`), the outline a move or a
+	// resize draws while the window stays where it is (null otherwise, and
+	// for a window on no desktop, which then moves live), the border box's
+	// size a move's outline traces, and the position a resize takes at its
+	// release (any grow box but bottom-right moves an edge).
+	const outlineRef = useRef<ClassicyWindowOutlineHandle | null>(null);
+	const outlineSizeRef = useRef<[number, number]>([0, 0]);
+	const resizePositionRef = useRef<[number, number] | null>(null);
+	const endOutline = () => {
+		outlineRef.current?.remove();
+		outlineRef.current = null;
+	};
+	// A window that goes mid-gesture takes its outline with it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: unmount only; endOutline reads a ref
+	useEffect(() => endOutline, []);
 	// #208: the user's window rect captured just before a zoom, restored on un-zoom.
 	const userStateRef = useRef<{
 		position: [number, number];
@@ -1422,7 +1477,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const zoom = playClassicyZoomRects({
 			desktop,
 			icon: origin.rect,
-			window: classicyWindowContentRect(el),
+			window: classicyWindowZoomRect(el),
 			direction: "open",
 			onEnd: () => {
 				ended = true;
@@ -1459,7 +1514,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			if (path === undefined) return;
 			const desktop = previous.closest<HTMLElement>(".classicyDesktop");
 			if (!desktop) return;
-			const box = previous.getBoundingClientRect();
+			// Its whole box, its shadow included, read as it goes.
+			const box = classicyWindowZoomRect(previous);
 			setTimeout(() => {
 				if (windowRef.current || !desktop.isConnected) return;
 				if (typeof useAppManager.getState !== "function") return;
@@ -1474,12 +1530,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				playClassicyZoomRects({
 					desktop,
 					icon: icon.rect,
-					window: {
-						left: box.left,
-						top: box.top,
-						width: box.width,
-						height: box.height,
-					},
+					window: box,
 					direction: "close",
 				});
 			}, 0);
@@ -1655,7 +1706,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 		if (isDraggingRef.current) {
 			emit("change", { kind: "move" });
-			setMoving(true, draggedPosition(e.clientX, e.clientY));
+			followDrag(e.clientX, e.clientY);
 		}
 	};
 
@@ -1673,6 +1724,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		userRepositionedRef.current = true;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
+		endOutline();
 
 		emit("dragEnd", { kind: wasResizing ? "resize" : "move", lost });
 		setActive();
@@ -1688,7 +1740,36 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			false,
 			wasDragging
 				? endMoveGesture(point)
-				: drawnPosition(wsPositionRef.current),
+				: resizedPosition(wsPositionRef.current),
+		);
+	};
+
+	// Where a resize leaves the window: the position its outline took (an
+	// edge the grow box moved), else where it is drawn.
+	const resizedPosition = (fallback: [number, number]): [number, number] => {
+		const position = resizePositionRef.current;
+		resizePositionRef.current = null;
+		return position ?? drawnPosition(fallback);
+	};
+
+	// The move's feedback with the pointer at this point: the window itself
+	// carried there, or, under the outline feedback, its outline, drawn while
+	// the pointer is inside the drag's bounds and gone outside them (the
+	// window stays where it is until the release).
+	const followDrag = (clientX: number, clientY: number) => {
+		const position = draggedPosition(clientX, clientY);
+		const outline = outlineRef.current;
+		if (!outline) {
+			setMoving(true, position);
+			return;
+		}
+		const gesture = moveGestureRef.current;
+		outline.place(
+			gesture &&
+				isClassicyPointInWindowDragBounds([clientX, clientY], gesture.bounds)
+				? position
+				: null,
+			outlineSizeRef.current,
 		);
 	};
 
@@ -1807,6 +1888,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		pendingSizeRef.current = size;
 		const el = windowRef.current;
 		if (!el) return;
+		const outline = outlineRef.current;
+		if (outline) {
+			// The grow image of the new size, drawn as the window would be
+			// (at least its minimum), the window keeping its own until the
+			// release.
+			const at: [number, number] =
+				corner === "bottom-right"
+					? [wsPositionRef.current[0], wsPositionRef.current[1]]
+					: [
+							position[0] - resizeOriginRef.current[0],
+							position[1] - resizeOriginRef.current[1],
+						];
+			resizePositionRef.current = at;
+			outline.place(at, [
+				Math.max(size[0], drawnMinimumSize[0]) + chromeRef.current[0],
+				Math.max(size[1], drawnMinimumSize[1]) + chromeRef.current[1],
+			]);
+			return;
+		}
 		el.style.width = `${size[0]}px`;
 		el.style.height = `${size[1]}px`;
 		if (corner !== "bottom-right") {
@@ -1850,6 +1950,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			windowRef.current,
 		);
 		isResizingRef.current = true;
+		resizePositionRef.current = null;
+		endOutline();
+		if (dragFeedback === "outline" && windowRef.current)
+			outlineRef.current = startClassicyWindowOutline(
+				windowRef.current,
+				"grow",
+				layout.window.growBoxCorner,
+			);
 		watchPointerStream();
 		desktopEventDispatch({
 			type: "ClassicyWindowPosition",
@@ -1896,6 +2004,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const onTitleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
 		startMoveWindow(e);
 		if (ws.focused && !modal) restoreKeyboardFocus();
+		// An inactive window comes forward at the press on its title bar, and
+		// then drags (8.1 and 8.5).
+		if (e.button === 0) activateAtPress();
 	};
 
 	const promoteDragIfNeeded = (clientX: number, clientY: number) => {
@@ -1908,18 +2019,32 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		pendingDragRef.current = false;
 		isDraggingRef.current = true;
 		track("move", { type: "ClassicyWindow", ...analyticsArgs });
-		// Move to the pointer-derived position immediately: the mousemove
-		// handlers still see stale (pre-drag) store state during this event,
-		// so a drag delivered in a single fast mousemove would otherwise be lost.
-		desktopEventDispatch({
-			type: "ClassicyWindowMove",
-			app: {
-				id: appId,
-			},
-			window: ws,
-			moving: true,
-			position: draggedPosition(clientX, clientY),
-		});
+		// Under the outline feedback the window stays where it is while its
+		// outline follows the pointer, from this first move on.
+		endOutline();
+		const el = windowRef.current;
+		if (dragFeedback === "outline" && el) {
+			const box = el.getBoundingClientRect();
+			outlineSizeRef.current = [box.width, box.height];
+			outlineRef.current = startClassicyWindowOutline(el, "drag");
+		}
+		if (outlineRef.current) {
+			followDrag(clientX, clientY);
+		} else {
+			// Move to the pointer-derived position immediately: the mousemove
+			// handlers still see stale (pre-drag) store state during this
+			// event, so a drag delivered in a single fast mousemove would
+			// otherwise be lost.
+			desktopEventDispatch({
+				type: "ClassicyWindowMove",
+				app: {
+					id: appId,
+				},
+				window: ws,
+				moving: true,
+				position: draggedPosition(clientX, clientY),
+			});
+		}
 		emit("dragStart", { kind: "move" });
 		setDragging(true);
 	};
@@ -1943,7 +2068,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 		if (ws.dragging) {
 			emit("change", { kind: "move" });
-			setMoving(true, draggedPosition(e.clientX, e.clientY));
+			followDrag(e.clientX, e.clientY);
 		}
 	};
 
@@ -1977,6 +2102,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		pendingDragRef.current = false;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
+		endOutline();
 		setActive();
 		// Most releases are plain clicks: they must not write a size at all, or
 		// the store drifts from the size the window is actually drawn at (#291).
@@ -2000,7 +2126,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			setMoving(
 				false,
 				wasResizing || ws.resizing
-					? drawnPosition(ws.position as [number, number])
+					? resizedPosition(ws.position as [number, number])
 					: ((currentWindow?.position ?? ws.position) as [number, number]),
 			);
 		}
@@ -2099,6 +2225,42 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			floatingCount,
 		],
 	);
+
+	// Brings the window forward at a press: focused, its application in
+	// front (a focused window of an application behind is brought forward
+	// too). Mac OS 8.1 and 8.5 activate a window at the press on it, before
+	// any movement (the window-core report, round 3).
+	const activateAtPress = () => {
+		if (!ws.focused) {
+			setActive();
+			return;
+		}
+		if (isFrontApp) return;
+		desktopEventDispatch({
+			type: "ClassicyWindowFocus",
+			app: { id: appId, appMenu: appMenu },
+			window: ws,
+		});
+	};
+
+	// The first click in a document window that is not the active one only
+	// brings it forward (ClassicyWindowFirstClick.internal.ts). Floating
+	// windows, utility windows and modals keep their own rules.
+	const firstClickRef = useRef<ClassicyWindowFirstClickState>({
+		inactive: false,
+		activate: () => {},
+	});
+	firstClickRef.current = {
+		inactive:
+			!ws.closed &&
+			!modal &&
+			windowType !== "utility" &&
+			!isFloatingWindow &&
+			!(ws.focused && isFrontApp),
+		activate: activateAtPress,
+		clickThrough,
+	};
+	useClassicyWindowFirstClick(windowNode, firstClickRef);
 
 	useEffect(() => {
 		// This ensures that once a window has opened it becomes the focus.
@@ -2209,25 +2371,32 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			undefined,
 			windowRef.current,
 		);
-		const desktop =
-			typeof document !== "undefined"
-				? document.getElementById("classicyDesktop")
-				: null;
-		const dw =
-			desktop?.clientWidth ??
-			(typeof window !== "undefined" ? window.innerWidth : 800);
-		const dh =
-			desktop?.clientHeight ??
-			(typeof window !== "undefined" ? window.innerHeight : 600);
+		// The desktop the window is on (its padding box; the viewport with
+		// none laid out), not the page's first.
+		const el = windowRef.current;
+		const { width: dw, height: dh } = classicyDesktopBox(el);
 		// Every size returned here is applied as the window's content-box
 		// width/height, so the desktop's outer room loses the window's chrome
 		// first, and the current size is the content size, not the rect (#291).
-		const el = windowRef.current;
 		const [chromeW, chromeH] = el ? classicyWindowChromeSize(el) : [0, 0];
-		const stdW = Math.max(resolvedMinimumSize[0], dw - margin * 2 - chromeW);
+		// The room a zoom fills: the Window Manager's default standard state,
+		// "the entire gray region on the main screen, minus a three-pixel
+		// border on all sides" (Inside Macintosh: Macintosh Toolbox
+		// Essentials, "The Window State Data Record"), the gray region being
+		// the desktop under the menu bar as it is drawn. The border counts the
+		// window's drop shadow: Mac OS 8.5's Note Pad zoomed to the frame
+		// (3,23)-(635,475), its shadow at x 636 and y 476, three pixels from
+		// every edge and under the 20-row bar (the window-core report, round
+		// 3). `--window-zoom-margin` is the border.
+		const roomTop = classicyScreenMenuBarUnderside(el, menuBarHeight) + margin;
+		const shadow = el ? classicyWindowShadowReach(el) : [0, 0];
+		const stdW = Math.max(
+			resolvedMinimumSize[0],
+			dw - margin * 2 - shadow[0] - chromeW,
+		);
 		const stdH = Math.max(
 			resolvedMinimumSize[1],
-			dh - menuBarHeight - margin * 2 - chromeH,
+			dh - roomTop - margin - shadow[1] - chromeH,
 		);
 
 		// The axis a one-way zoom keeps is the size the window already applies,
@@ -2244,7 +2413,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		}
 		if (zoomMode === "vertical") {
 			return {
-				position: [curLeft, menuBarHeight + margin],
+				position: [curLeft, roomTop],
 				size: [curW, stdH],
 			};
 		}
@@ -2289,7 +2458,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			}
 		}
 		return {
-			position: [margin, menuBarHeight + margin],
+			position: [margin, roomTop],
 			size: [targetW, targetH],
 		};
 	};
@@ -2604,7 +2773,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 						? "classicyWindowFloating"
 						: "classicyWindowBackgrounded"
 					: "",
-				ws.resizing ? "classicyWindowResizing" : "",
+				// The live feedback's look; under the outline feedback the
+				// window keeps its own while its outline is drawn.
+				ws.resizing && dragFeedback === "live" ? "classicyWindowResizing" : "",
 				modal ? "classicyWindowModal" : "",
 				// Non-error modals (File Open/Save and other dialogs) stack in the
 				// modal-front band, above utility/tool palettes but below error

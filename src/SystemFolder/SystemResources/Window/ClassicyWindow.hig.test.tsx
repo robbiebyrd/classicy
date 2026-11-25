@@ -362,9 +362,11 @@ describe("ClassicyWindow HIG dialog behaviors", () => {
 			expect.objectContaining({ type: "ClassicyWindowZoom", zoomed: true }),
 		);
 		expect(dispatchedTypes()).toContainEqual(
+			// Three pixels from the desktop's left and under the 30-px band
+			// (no bar drawn here): the Window Manager's standard state.
 			expect.objectContaining({
 				type: "ClassicyWindowMove",
-				position: [8, 38],
+				position: [3, 33],
 			}),
 		);
 	});

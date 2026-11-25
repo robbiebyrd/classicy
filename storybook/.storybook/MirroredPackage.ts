@@ -29,7 +29,8 @@ registerClassicyAppearancePackage({
 		package: MIRRORED_APPEARANCE_PACKAGE_ID,
 	},
 	layout: {
-		window: { growBoxCorner: "bottom-left" },
+		// Platinum's drag feedback: an outline, drawn by its rescoped sheet.
+		window: { growBoxCorner: "bottom-left", dragFeedback: "outline" },
 		menuBar: { placement: "window" },
 		desktop: { iconGridOrigin: "top-left" },
 	},
