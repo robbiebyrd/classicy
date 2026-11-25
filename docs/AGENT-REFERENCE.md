@@ -1435,7 +1435,7 @@ the pointer's, never the window's:
 
 | The pointer | The window |
 | --- | --- |
-| inside the bounds: the desktop under `--menu-bar-height`, four pixels in from each edge (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
+| inside the bounds: the desktop four pixels in from each edge and from the menu bar's underside as drawn (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`, `classicyScreenMenuBarUnderside`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
 | outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
 
 - The window is dragged live, so "the outline is gone" is the window back
@@ -1448,8 +1448,18 @@ the pointer's, never the window's:
   resize ends the same way. A lost pointer stream (the window blurs, a
   `pointercancel`, the page hidden) ends the move where it last put the
   window.
+- The top bound is four pixels under the screen menu bar the desktop draws:
+  `classicyScreenMenuBarUnderside(el, fallback)`
+  (`Desktop/ClassicyDesktopBox.internal.ts`) reads the bar's painted
+  underside, its outer `box-shadow` included, from the desktop's top. That
+  is not always `--menu-bar-height`, the band a window opens and zooms clear
+  of: under Platinum the band is 30 px (2.5 × the control size) while the
+  bar is drawn 21 rows high, so the bounds start at 25, four rows under it,
+  as 8.1's start at 24 under its 20-row bar. The band stands in where no bar
+  is drawn (none mounted or laid out; the `window` placement, whose band is
+  0). System 7's band is its bar (20).
 - Where a stored position is drawn: `holdClassicyWindowPosition(position,
-  frameSize, menuBarHeight, desktopSize)` keeps it as stored
+  frameSize, menuBarHeight, desktopSize, menuBarUnderside?)` keeps it as stored
   wherever a drag could have left it (some point of the window's frame
   within the bounds, `isClassicyWindowWithinDragReach`), so a window left
   hanging past an edge is there after a reload. Only one out of the
@@ -1459,9 +1469,9 @@ the pointer's, never the window's:
   size, since an auto dimension is stored as 0), which also places a window
   that opens; `resolvePosition(pos, size, menuBarHeight?, centering?,
   viewport?)` and it take the desktop's size as `viewport` (default: the
-  viewport's). Under Platinum `--menu-bar-height` is 30 px (2.5 × the
-  control size) while the bar is drawn 20 px high, so the bounds start 14 px
-  under the bar's drawn underside where 8.1's start 4 px under it.
+  viewport's). The reach is judged by the drag's own bounds
+  (`menuBarUnderside`, default `menuBarHeight`); a window brought back is
+  placed below the band.
 
 **The desktop is its contents' containing block and never scrolls**
 (`ClassicyDesktop.scss`, `Desktop/ClassicyDesktopBox.internal.ts`).
@@ -1507,7 +1517,9 @@ keys go to the element with the DOM focus, so a window:
 
 - remembers the element of its contents that last had the DOM focus (never
   a box of its title bar or its own menu bar, which take the focus only for
-  the keyboard's sake);
+  the keyboard's sake: a box is a Tab stop, but a press on it, like one on
+  the title area, the frame or the grow box, moves no focus, so after a
+  click on the zoom box the next key still goes into the text, as on 8.1);
 - gives the focus up when it stops being the active window while the focus
   is still inside it (a click on another window's title bar, a switch by
   the palette or the chord and a click on the desktop move no DOM focus), so

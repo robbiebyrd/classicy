@@ -246,8 +246,11 @@ report holds the captures):
   desktop grows back.
 - **A drag follows `DragWindow`** (`Window/ClassicyWindowDrag.internal.ts`):
   the rule is the pointer's, never the window's. While the pointer is inside
-  the bounds (the desktop under `--menu-bar-height`, four pixels in from
-  each edge, `classicyWindowDragBounds`) the window goes where it is taken,
+  the bounds (the desktop four pixels in from each edge and from the menu
+  bar's underside as drawn, `classicyWindowDragBounds`,
+  `classicyScreenMenuBarUnderside`: under Platinum from y 25, not from its
+  30 px `--menu-bar-height` band, which stands in only where no bar is
+  drawn) the window goes where it is taken,
   past any edge and under the menu bar; with the pointer outside them it is
   back where the drag found it, and a release there moves nothing. A real
   move with no button down (`isClassicyPressReleaseMissed`: the release was
@@ -261,7 +264,9 @@ report holds the captures):
 - **The keyboard is the active window's**
   (`Window/ClassicyWindowKeyboardFocus.internal.ts`). A window remembers the
   element of its contents that last had the DOM focus (not a box of its
-  title bar), gives the focus up when it stops being the active window (so
+  title bar, which a press never focuses: `ClassicyWindowTitleBar`'s boxes
+  are Tab stops only, as 8.1's zoom box left the keys with the text), gives
+  the focus up when it stops being the active window (so
   no key reaches a window behind), and takes it back when it is active
   again: a switch (the Application menu, the palette, the chord), a click on
   its title bar, the window in front or a dialog over it closing, its
