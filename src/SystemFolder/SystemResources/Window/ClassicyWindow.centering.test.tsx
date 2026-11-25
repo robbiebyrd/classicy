@@ -118,13 +118,20 @@ class MockResizeObserver {
 	unobserve = vi.fn();
 	disconnect = vi.fn();
 	// The window also observes its contents box (scroll bars on overflow);
-	// the re-centering observer is the one watching the window element.
-	static watching(el: Element): MockResizeObserver {
-		const found = MockResizeObserver.instances.find((o) =>
+	// the re-centering observer and the whole-pixel one
+	// (useClassicyWholePixelWindow) watch the window element: a resize
+	// reaches both.
+	static watching(el: Element): { callback: () => void } {
+		const found = MockResizeObserver.instances.filter((o) =>
 			o.observe.mock.calls.some((call) => call[0] === el),
 		);
-		if (!found) throw new Error("no ResizeObserver observes the window");
-		return found;
+		if (found.length === 0)
+			throw new Error("no ResizeObserver observes the window");
+		return {
+			callback: () => {
+				for (const o of found) o.callback();
+			},
+		};
 	}
 }
 

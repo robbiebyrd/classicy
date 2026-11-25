@@ -168,8 +168,9 @@ describe("the built bundle and the core's registries", () => {
 			]),
 		);
 		// Nothing else is in dist/assets: the fonts, the package's art (the
-		// small folder its last), and the savers' 23 images.
-		expect(assets).toHaveLength(13 + 19 + 47 + 2 + 12 + 1 + 23);
+		// small folder its last; the control boxes' four faces among it), and
+		// the savers' 23 images.
+		expect(assets).toHaveLength(13 + 19 + 48 + 2 + 12 + 1 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

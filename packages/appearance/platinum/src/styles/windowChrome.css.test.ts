@@ -100,7 +100,28 @@ const LENGTHS: Record<string, number> = {
 	"--window-frame-inset-whole": Math.floor(W.paddingSize / 1.25),
 	"--utility-title-bar-texture-width": DOTS.textureWidth,
 	"--utility-title-bar-texture-height": DOTS.textureHeight,
+	// The derivations the chrome reads (ClassicyThemeDerivations.ts).
+	"--window-title-bar-rows": Math.max(
+		W.titleBarHeight + W.borderSize,
+		W.controlSize + W.borderSize * 8,
+	),
+	"--window-control-box-glyph-inset": W.controlSize / 2 - W.borderSize,
+	"--window-utility-control-box-glyph-inset":
+		Math.max(0, W.utilityTitleBarHeight - W.borderSize * 4) / 2,
+	"--window-utility-dot-cell": W.borderSize * 3,
+	"--control-row-height": W.controlSize * 1.5,
+	"--icon-small-size": 16,
 };
+/** `LENGTHS` at another control size (the derivations that follow it too). */
+const lengthsAt = (controlSize: number): Record<string, number> => ({
+	...LENGTHS,
+	"--window-control-size": controlSize,
+	"--window-title-bar-rows": Math.max(
+		W.titleBarHeight + W.borderSize,
+		controlSize + W.borderSize * 8,
+	),
+	"--window-control-box-glyph-inset": controlSize / 2 - W.borderSize,
+});
 const hex = (value: number) =>
 	value.toString(16).padStart(6, "0").toUpperCase();
 const { color } = platinum.defaults;
@@ -154,9 +175,16 @@ const arithmetic = (expression: string): number => {
 	return value;
 };
 
-/** A length in pixels: a number of `var()`s and `calc()`s of them. */
-const px = (value: string, lengths = LENGTHS): number => {
+/**
+ * A length in pixels: a number of `var()`s and `calc()`s of them, and
+ * percentages of `whole` when given.
+ */
+const px = (value: string, lengths = LENGTHS, whole?: number): number => {
 	const expression = value
+		.replace(/([\d.]+)%/g, (_, share: string) => {
+			if (whole === undefined) throw new Error(`a percentage: ${value}`);
+			return String((Number(share) / 100) * whole);
+		})
 		.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
 			if (!(name in lengths)) throw new Error(`unknown length ${name}`);
 			return String(lengths[name]);
@@ -271,26 +299,32 @@ const artTile = (file: string): { size: number[]; at: Canvas } => {
 	if (!box) throw new Error(`${file} has no whole-pixel viewBox`);
 	const size = [Number(box[1]), Number(box[2])];
 	const at = canvas(size[0], size[1]);
-	for (const [, x, y, w, h, ink] of svg.matchAll(
-		/<path d="M(\d+) (\d+)h(\d+)v(\d+)H\d+z" fill="(#[0-9a-f]{3})"\/>/g,
+	for (const [, d, ink] of svg.matchAll(
+		/<path d="([^"]+)" fill="(#[0-9a-f]{3})"\/>/g,
 	))
-		fill(
-			at,
-			Number(x),
-			Number(y),
-			Number(x) + Number(w),
-			Number(y) + Number(h),
-			[...ink.slice(1)]
-				.map((digit) => digit + digit)
-				.join("")
-				.toUpperCase(),
-		);
+		for (const [, x, y, w, h] of d.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)H\d+z/g))
+			fill(
+				at,
+				Number(x),
+				Number(y),
+				Number(x) + Number(w),
+				Number(y) + Number(h),
+				[...ink.slice(1)]
+					.map((digit) => digit + digit)
+					.join("")
+					.toUpperCase(),
+			);
 	return { size, at };
 };
 const ART: Record<string, string> = {
 	"--classicy-art-window-stripes": "title-bar-center.svg",
 	"--classicy-art-window-stripes-red": "title-bar-center-red.svg",
 	"--classicy-art-window-utility-texture": "title-bar-utility.svg",
+	"--classicy-art-window-dither": "control-box.svg",
+	"--classicy-art-window-control-box-pressed": "control-box-pressed.svg",
+	"--classicy-art-window-utility-control-box": "control-box-utility.svg",
+	"--classicy-art-window-utility-control-box-pressed":
+		"control-box-utility-pressed.svg",
 };
 
 /**
@@ -307,13 +341,22 @@ const paintBackground = (
 	y: number,
 	w: number,
 	h: number,
+	lengths = LENGTHS,
 ) => {
 	fill(c, x, y, x + w, y + h, groundColor);
 	for (const layer of [...layers].reverse()) {
-		const [tw, th] = split(layer.size, " ").map((part) => px(part));
+		const [sizeX, sizeY] = split(layer.size, " ");
+		const [tw, th] = [px(sizeX, lengths, w), px(sizeY, lengths, h)];
 		const [posX, posY] = split(layer.position, " ");
-		const originX = posX === "right" ? w - tw : posX === "left" ? 0 : px(posX);
-		const originY = posY === "top" ? 0 : px(posY);
+		// A percentage places the tile's own point at the box's (CSS
+		// background-position).
+		const place = (pos: string, box: number, tile: number) =>
+			pos.endsWith("%")
+				? (Number.parseFloat(pos) / 100) * (box - tile)
+				: px(pos, lengths);
+		const originX =
+			posX === "right" ? w - tw : posX === "left" ? 0 : place(posX, w, tw);
+		const originY = posY === "top" ? 0 : place(posY, h, th);
 		const repeatX = layer.repeat === "repeat";
 		const repeatY = layer.repeat === "repeat" || layer.repeat === "repeat-y";
 		// The color of the tile's cell `tx, ty`.
@@ -322,10 +365,23 @@ const paintBackground = (
 		const line = /^linear-gradient\(to (bottom|right), (.+)\)$/.exec(
 			layer.image,
 		);
-		if (art) {
+		// A rectangle of one color (`classicy-px-rect`).
+		const solid = /^linear-gradient\((.+)\)$/.exec(layer.image);
+		const solidInks = solid && !line ? split(solid[1], ",") : null;
+		if (solidInks && solidInks.length === 2 && solidInks[0] === solidInks[1]) {
+			const ink = paint(solidInks[0]);
+			cell = () => ink;
+		} else if (art) {
 			const tile = artTile(ART[art[1]]);
-			expect([tw, th]).toEqual(tile.size);
-			cell = (tx, ty) => tile.at[ty][tx];
+			// The stripes are laid at their own size (at a border width of 1);
+			// other art is scaled to its layer's size, a cell at a time (a
+			// control box's face over the box, the dot over its cell).
+			if (art[1].startsWith("--classicy-art-window-stripes"))
+				expect([tw, th]).toEqual(tile.size);
+			cell = (tx, ty) =>
+				tile.at[Math.floor((ty * tile.size[1]) / th)][
+					Math.floor((tx * tile.size[0]) / tw)
+				];
 		} else if (line) {
 			// Hard stops only: each pixel's center lies between two stops of
 			// one color (a blend between two colors is an error).
@@ -337,7 +393,7 @@ const paintBackground = (
 					ink: paint(parts.slice(0, -1).join(" ")),
 					at: at.endsWith("%")
 						? (Number.parseFloat(at) / 100) * length
-						: px(at),
+						: px(at, lengths),
 				};
 			});
 			const inkAt = (t: number): string | null => {
@@ -515,7 +571,7 @@ describe("Platinum's window drop shadow (Mac OS 8.1)", () => {
 	});
 });
 
-describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder window)", () => {
+describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's Finder windows)", () => {
 	const DOC =
 		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
 	const doc = lazy(() => rule(DOC));
@@ -523,14 +579,79 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder win
 	const docCollapsed = lazy(() => rule(`${DOC}.collapsed`));
 	const FIGURE_5_6 = "higos8/figure-5-6-window-normal.png";
 	const FIGURE_5_6_COLLAPSED = "higos8/figure-5-6-window-collapsed.png";
+	// Mac OS 8.1 and 8.5 on Infinite Mac's Power Macintosh 9500, true color.
+	const FINDER_81 = "mac-os-8.1/platinum-81-finder-document-window-9500.png";
+	const FINDER_85 = "mac-os-8.5/platinum-85-finder-document-window.png";
+	const FINDER_85_BOX = [7, 25, 422, 270] as const;
+
+	/** A control box's wrapper and box, as the sheet draws them, at `x, y`. */
+	const paintBox = (
+		model: Canvas,
+		kind: "Close" | "Zoom" | "Collapse",
+		x: number,
+		y: number,
+		lengths = LENGTHS,
+		pressed = false,
+	) => {
+		const titleBar = `.classicyWindow .classicyWindowTitleBar`;
+		const wrapper = rule(`${titleBar} .classicyWindowControlBox`);
+		const size = px(wrapper.width, lengths);
+		paintShadows(model, wrapper["box-shadow"], x, y, size, size);
+		const [padTop, , , padLeft] = split(wrapper.padding, " ").map((part) =>
+			px(part, lengths),
+		);
+		const boxes = rule(
+			[
+				".classicyWindowCloseBox",
+				".classicyWindowZoomBox",
+				".classicyWindowCollapseBox",
+			]
+				.map((name, i) => `${i ? `${P} ` : ""}${titleBar} ${name}`)
+				.join(", "),
+		);
+		const side = px(boxes.width, lengths);
+		const box = rule(`${titleBar} .classicyWindow${kind}Box`);
+		expect(box["box-sizing"]).toBe("border-box");
+		const [bx, by] = [x + padLeft, y + padTop];
+		const [, , ink] = split(box.border, " ");
+		fill(model, bx, by, bx + side, by + side, paint(ink));
+		const layers = backgroundLayers(box.background);
+		if (pressed) {
+			const images = split(
+				rule(`${titleBar} .classicyWindow${kind}Box:active`)[
+					"background-image"
+				],
+				",",
+			);
+			layers.forEach((layer, i) => {
+				layer.image = images[i];
+			});
+		}
+		paintBackground(
+			model,
+			layers,
+			null,
+			bx + B,
+			by + B,
+			side - 2 * B,
+			side - 2 * B,
+			lengths,
+		);
+	};
 
 	/**
 	 * A document window `w` by `h` (its border box) as the sheet draws its
-	 * frame, the title bar's stripes (across the band's width) and, unless
-	 * it is collapsed, the contents' black line and groove; with the room
-	 * its drop shadow takes.
+	 * frame, the title bar's stripes (across the band's width), its control
+	 * boxes (`boxes`), a header strip (`header`) and, unless it is collapsed,
+	 * the contents' black line and groove, laid where the compiled heights
+	 * put them; with the room its drop shadow takes.
 	 */
-	const documentWindow = (w: number, h: number, collapsed: boolean): Canvas => {
+	const documentWindow = (
+		w: number,
+		h: number,
+		collapsed: boolean,
+		{ header = false, boxes = false, lengths = LENGTHS } = {},
+	): Canvas => {
 		const model = canvas(w + 2 * B, h + 2 * B);
 		fill(model, 0, 0, w, h, "000000");
 		fill(model, B, B, w - B, h - B, paint("var(--color-window-frame)"));
@@ -539,32 +660,150 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder win
 		const outer = layers.filter((layer) => !layer.startsWith("inset "));
 		paintShadows(model, inset.join(", "), B, B, w - 2 * B, h - 2 * B);
 		paintShadows(model, outer.join(", "), 0, 0, w, h);
-		const barTop = B + px(doc()["padding-top"]);
-		const stripesTop = barTop + px(docBar()["padding-top"]);
+		// The far corners' squares.
+		const corners = rule(`${DOC}::before, ${P} ${DOC}::after`);
+		const cornerInk = paint(corners["background-color"]);
+		fill(model, w - 2 * B, B, w - B, 2 * B, cornerInk);
+		fill(model, B, h - 2 * B, 2 * B, h - B, cornerInk);
+		const padTop = px(doc()["padding-top"], lengths);
+		const barTop = B + padTop;
+		const barRows = px(docBar().height, lengths);
+		const stripesTop = barTop + px(docBar()["padding-top"], lengths);
 		const tile = artTile("title-bar-center.svg");
-		const ring = B + LENGTHS["--window-frame-inset-whole"];
-		for (let i = 0; i < W.controlSize; i++)
+		// The content box's left edge: the border and the frame ring.
+		const ring = B + lengths["--window-frame-inset-whole"];
+		const cs = lengths["--window-control-size"];
+		// The band: the content box's width, or between the boxes, its white
+		// rows from its first column to one short of its last, its dark rows
+		// a column later.
+		let [bandStart, bandEnd] = [ring, w - ring];
+		const gap = px(
+			ruleOf(base, ".classicyWindow .classicyWindowTitleBar")["column-gap"],
+			lengths,
+		);
+		const closeX =
+			ring +
+			px(
+				rule(
+					".classicyWindow .classicyWindowTitleBar [data-classicy-control=close]",
+				)["margin-left"],
+				lengths,
+			);
+		const zoomX = w - ring - cs - gap - cs;
+		if (boxes) {
+			bandStart =
+				closeX +
+				cs +
+				gap +
+				px(
+					rule(
+						".classicyWindow .classicyWindowTitleBar .classicyWindowControlBox + .classicyWindowTitle",
+					)["margin-left"],
+					lengths,
+				);
+			bandEnd = zoomX - gap;
+		}
+		for (let i = 0; i < cs; i++) {
+			const ink = tile.at[i % tile.size[1]][0];
+			const dark = ink !== "FFFFFF";
 			fill(
 				model,
-				ring,
+				bandStart + (dark ? B : 0),
 				stripesTop + i,
-				w - ring,
+				bandEnd - (dark ? 0 : B),
 				stripesTop + i + 1,
-				tile.at[i % tile.size[1]][0],
+				ink,
 			);
+		}
+		if (boxes) {
+			// Close at the bar's start, a border width into the frame ring;
+			// collapse at its end, zoom a gap before it.
+			paintBox(model, "Close", closeX, stripesTop, lengths);
+			paintBox(model, "Collapse", w - ring - cs, stripesTop, lengths);
+			paintBox(model, "Zoom", zoomX, stripesTop, lengths);
+		}
 		if (!collapsed) {
-			const top = barTop + px(docBar().height);
-			const [cw, ch] = [w - 2 * ring + 2 * B, h - B - ring - top];
-			fill(model, ring - B, top, ring - B + cw, top + ch, "000000");
-			fill(model, ring, top + B, ring - 2 * B + cw, top + ch - B, "FFFFFF");
-			paintShadows(
-				model,
-				rule(".classicyWindow .classicyWindowContents")["box-shadow"],
-				ring - B,
-				top,
-				cw,
-				ch,
+			// The content box under the bar, and the contents' share of it.
+			const padBottom = lengths["--window-frame-inset-whole"];
+			const contentBox = h - 2 * B - padTop - padBottom;
+			const chrome = px(
+				doc()[
+					header
+						? "--window-contents-header-chrome-height"
+						: "--window-contents-chrome-height"
+				],
+				lengths,
 			);
+			const contentsHeight = contentBox - chrome;
+			let top = barTop + barRows;
+			const cw = w - 2 * ring;
+			const cx = ring;
+			if (header) {
+				const strip = rule(".classicyWindowHeader");
+				const hh =
+					px(strip.height, lengths) +
+					px(strip["padding-top"], lengths) +
+					px(strip["padding-bottom"], lengths) +
+					2 * B;
+				fill(model, cx, top, cx + cw, top + hh, "000000");
+				fill(
+					model,
+					cx + B,
+					top + B,
+					cx + cw - B,
+					top + hh - B,
+					paint(strip["background-color"]),
+				);
+				paintShadows(
+					model,
+					split(strip["box-shadow"], ",")
+						.filter((layer) => layer.startsWith("inset "))
+						.join(", "),
+					cx + B,
+					top + B,
+					cw - 2 * B,
+					hh - 2 * B,
+				);
+				paintShadows(
+					model,
+					split(strip["box-shadow"], ",")
+						.filter((layer) => !layer.startsWith("inset "))
+						.join(", "),
+					cx,
+					top,
+					cw,
+					hh,
+				);
+				const ink = paint(
+					rule(
+						".classicyWindowHeader::before, " +
+							`${P} .classicyWindowHeader::after`,
+					)["background-color"],
+				);
+				fill(model, cx + cw - 2 * B, top + B, cx + cw - B, top + 2 * B, ink);
+				fill(model, cx + B, top + hh - 2 * B, cx + 2 * B, top + hh - B, ink);
+				top += hh;
+				const withHeader = rule(
+					".classicyWindow .classicyWindowContents.classicyWindowContentsWithHeader",
+				);
+				expect(withHeader["border-top"]).toBe("none");
+				const ch = contentsHeight + B;
+				fill(model, cx, top, cx + cw, top + ch, "000000");
+				fill(model, cx + B, top, cx + cw - B, top + ch - B, "FFFFFF");
+				paintShadows(model, withHeader["box-shadow"], cx, top, cw, ch);
+			} else {
+				const ch = contentsHeight + 2 * B;
+				fill(model, cx, top, cx + cw, top + ch, "000000");
+				fill(model, cx + B, top + B, cx + cw - B, top + ch - B, "FFFFFF");
+				paintShadows(
+					model,
+					rule(".classicyWindow .classicyWindowContents")["box-shadow"],
+					cx,
+					top,
+					cw,
+					ch,
+				);
+			}
 		}
 		return model;
 	};
@@ -588,9 +827,11 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder win
 
 	it("fills the twenty rows from the border with the title bar, the stripes on rows 4 to 15", () => {
 		// The frame ring runs along the sides and the bottom only; the bar,
-		// border-box, is the base's twenty rows with its parts three down.
+		// border-box, is `--window-title-bar-rows` (8.1's twenty) with its
+		// parts three down.
 		expect(px(doc()["padding-top"])).toBe(0);
 		expect(docBar()["box-sizing"]).toBe("border-box");
+		expect(docBar().height).toBe("var(--window-title-bar-rows)");
 		expect(px(docBar().height)).toBe(20);
 		expect(px(docBar()["padding-top"])).toBe(3);
 		const model = documentWindow(60, 50, false).map((row) => row[30]);
@@ -628,13 +869,260 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder win
 		);
 	});
 
-	it("lays a window frame's title bar on the same rows", () => {
-		// ClassicyWindowFrame has no frame ring above its bar either: the bar
-		// is the twenty rows and the line under it, its parts three rows down.
+	// The four rows of the ring under the contents' black line, then the
+	// border: the groove's white, two of face, the bevel's #999999.
+	const BOTTOM = ["000000", "FFFFFF", "CCCCCC", "CCCCCC", "999999", "000000"];
+
+	it("rings the contents' bottom with 8.1's four rows, as along the sides", () => {
+		// The contents fill what the bar leaves, their two lines included.
+		expect(doc()["--window-contents-chrome-height"].replace(/\s+/g, " ")).toBe(
+			"calc( var(--window-title-bar-rows) + var(--window-border-size) + var(--window-border-size) )",
+		);
+		for (const h of [50, 160, 307]) {
+			const model = documentWindow(60, h, false).map((row) => row[30]);
+			expect(model.slice(h - 6, h), `h ${h}`).toEqual(BOTTOM);
+		}
+		// Figure 5-6's window, which has no header.
+		const figure = image(FIGURE_5_6);
+		const [fw, fh] = [208, 158];
+		expect(figure(30, fh - 1)).toBe("000000");
+		const model = documentWindow(fw, fh, false).map((row) => row[30]);
+		expect(Array.from({ length: 6 }, (_, i) => figure(30, fh - 6 + i))).toEqual(
+			model.slice(fh - 6, fh),
+		);
+	});
+
+	it("draws the header strip inside the contents' frame and groove, as 8.5's Finder window", () => {
+		// Rows from the border: the groove's #999999 (20), the contents'
+		// black line (21), the strip's white bevel (22), eighteen of #DDDDDD,
+		// its #AAAAAA bevel (41) and the black line under it (42).
+		const [left, top, right, bottom] = FINDER_85_BOX;
+		const [w, h] = [right - left + 1, bottom - top + 1];
+		const model = documentWindow(w, h, false, { header: true });
+		const at85 = image(FINDER_85);
+		const at81 = image(FINDER_81);
+		const column = (x: number) =>
+			Array.from({ length: 23 }, (_, y) => model[20 + y][x]);
+		expect(column(60)).toEqual([
+			"999999",
+			"000000",
+			"FFFFFF",
+			...Array.from({ length: 18 }, () => "DDDDDD"),
+			"AAAAAA",
+			"000000",
+		]);
+		for (const x of [60, 160])
+			expect(
+				Array.from({ length: 23 }, (_, y) => at85(left + x, top + 20 + y)),
+				`8.5 x ${x}`,
+			).toEqual(column(x));
+		// The 8.1 window, narrower, through the same rows.
+		const [l81, t81, r81, b81] = BOXES.finderWindow;
+		const model81 = documentWindow(r81 - l81 + 1, b81 - t81 + 1, false, {
+			header: true,
+		});
+		expect(
+			Array.from({ length: 23 }, (_, y) => at81(l81 + 60, t81 + 20 + y)),
+		).toEqual(Array.from({ length: 23 }, (_, y) => model81[20 + y][60]));
+		// The strip's sides, with the frame ring beside them, on a row of its
+		// face: the left `000 FFF CCC CCC 999 000 FFF DDD`, the right
+		// `DDD AAA 000 FFF CCC CCC 999 000`.
+		const row = 30;
+		const leftSide = Array.from({ length: 8 }, (_, x) => model[row][x]);
+		const rightSide = Array.from(
+			{ length: 8 },
+			(_, x) => model[row][w - 8 + x],
+		);
+		expect(leftSide).toEqual(
+			"000000 FFFFFF CCCCCC CCCCCC 999999 000000 FFFFFF DDDDDD".split(" "),
+		);
+		expect(rightSide).toEqual(
+			"DDDDDD AAAAAA 000000 FFFFFF CCCCCC CCCCCC 999999 000000".split(" "),
+		);
+		for (let x = 0; x < 8; x++) {
+			expect(at85(left + x, top + row)).toBe(leftSide[x]);
+			expect(at85(left + w - 8 + x, top + row)).toBe(rightSide[x]);
+		}
+		// 8.5's bevel corners are the face, its top right one too (8.1's top
+		// right is white).
+		expect(model[22][w - 7]).toBe("DDDDDD");
+		expect(at85(left + w - 7, top + 22)).toBe("DDDDDD");
+		expect(model[41][6]).toBe("DDDDDD");
+		expect(at85(left + 6, top + 41)).toBe("DDDDDD");
+		// Under the strip the contents' bottom ring is the same four rows.
+		expect(Array.from({ length: 6 }, (_, i) => model[h - 6 + i][60])).toEqual(
+			BOTTOM,
+		);
+		for (let i = 0; i < 6; i++)
+			expect(at85(left + 60, top + h - 6 + i)).toBe(BOTTOM[i]);
+		// A list view's strip has no line of its own under it: the contents
+		// below it take the row.
+		const list = rule(".classicyWindowHeader.classicyWindowHeaderList");
+		expect(list["border-bottom"]).toBe("none");
+		expect(
+			rule(
+				".classicyWindowHeader.classicyWindowHeaderList + .classicyWindowContents.classicyWindowContentsWithHeader",
+			).height,
+		).toBe(
+			"calc(100% - var(--window-contents-header-chrome-height) + var(--window-border-size))",
+		);
+	});
+
+	it("draws the frame's and the groove's far corners as 8.5 does", () => {
+		// The bevel's top right and bottom left corners and the groove's top
+		// right and bottom left ones are the face (8.1 drew the groove's
+		// bottom left one white), the groove's light side white along the
+		// right and the bottom.
+		const [left, top, right, bottom] = FINDER_85_BOX;
+		const [w, h] = [right - left + 1, bottom - top + 1];
+		const model = documentWindow(w, h, false, { header: true });
+		const at85 = image(FINDER_85);
+		const at81 = image(FINDER_81);
+		const [l81, t81, r81, b81] = BOXES.finderWindow;
+		const [w81, h81] = [r81 - l81 + 1, b81 - t81 + 1];
+		const model81 = documentWindow(w81, h81, false, { header: true });
+		for (const [x, y, label] of [
+			[w - 2, 1, "bevel top right"],
+			[1, h - 2, "bevel bottom left"],
+			[w - 5, 20, "groove top right"],
+			[4, h - 5, "groove bottom left"],
+		] as const)
+			expect(model[y][x], label).toBe(at85(left + x, top + y));
+		expect(model[1][w - 2]).toBe("CCCCCC");
+		expect(model[h - 5][4]).toBe("CCCCCC");
+		expect(model81[h81 - 5][4]).toBe("CCCCCC");
+		expect(at81(l81 + 4, t81 + h81 - 5)).toBe("FFFFFF");
+		// The right groove column and the bottom groove row, end to end but
+		// for the grow box, which runs out over the ring at the bottom right
+		// (the window's scroll bars' corner, not modeled here).
+		const grow = LENGTHS["--window-frame-inset-whole"] + 20;
+		for (let y = 21; y < h - grow; y++)
+			expect(model[y][w - 5], `right ${y}`).toBe(at85(left + w - 5, top + y));
+		for (let x = 5; x < w - grow; x++)
+			expect(model[h - 5][x], `bottom ${x}`).toBe(at85(left + x, top + h - 5));
+		for (let y = 21; y < h81 - grow; y++)
+			expect(model81[y][w81 - 5], `8.1 right ${y}`).toBe(
+				at81(l81 + w81 - 5, t81 + y),
+			);
+	});
+
+	it("draws the control boxes as 8.1 and 8.5 do, pixel for pixel", () => {
+		// Each a #888888 line along its top and left, an eleven-pixel #222222
+		// frame, the stepped face inside it, a white line along its right and
+		// bottom: the close box's line on column 4, the zoom box from R-32 to
+		// R-20, the collapse box from R-16 to R-4, rows 4 to 16; the bands
+		// five pixels after the close box's white line and before the zoom
+		// box's line.
+		for (const [file, box] of [
+			[FINDER_81, BOXES.finderWindow],
+			[FINDER_85, FINDER_85_BOX],
+		] as const) {
+			const [left, top, right, bottom] = box;
+			const [w, h] = [right - left + 1, bottom - top + 1];
+			const model = documentWindow(w, h, false, { header: true, boxes: true });
+			const at = image(file);
+			const ranges: [number, number][] = [
+				[4, 26],
+				[w - 41, w - 3],
+			];
+			for (const [x0, x1] of ranges)
+				for (let y = 4; y <= 16; y++)
+					for (let x = x0; x < x1; x++)
+						expect(model[y][x], `${file} ${x},${y}`).toBe(
+							at(left + x, top + y),
+						);
+		}
+		// The art's own pixels: the face 9 x 9, pressed as Figure 5-7's
+		// pressed zoom box.
+		const face = artTile("control-box.svg");
+		expect(face.size).toEqual([9, 9]);
+		expect(face.at[0]).toEqual(["FFFFFF", ...Array(8).fill("CCCCCC")]);
+		expect(face.at[8]).toEqual(["CCCCCC", ...Array(8).fill("888888")]);
+		const figure = image("higos8/figure-5-7-zoom-box.png");
+		// Figure 5-7 is printed at twice the size in its own palette.
+		const FIGURE: Record<string, string> = {
+			"181818": "222222",
+			"393939": "444444",
+			"4A4A4A": "555555",
+			"5A5A5A": "666666",
+			"6B6B6B": "777777",
+			"7B7B7B": "888888",
+			"949494": "999999",
+			A5A5A5: "AAAAAA",
+			B5B5B5: "BBBBBB",
+			C6C6C6: "CCCCCC",
+			DEDEDE: "DDDDDD",
+			EFEFEF: "EEEEEE",
+			FFFFFF: "FFFFFF",
+		};
+		const pressedModel = canvas(13, 13);
+		fill(pressedModel, 0, 0, 13, 13, "CCCCCC");
+		paintBox(pressedModel, "Zoom", 0, 0, LENGTHS, true);
+		const normalModel = canvas(13, 13);
+		fill(normalModel, 0, 0, 13, 13, "CCCCCC");
+		paintBox(normalModel, "Zoom", 0, 0);
+		for (let y = 0; y < 13; y++)
+			for (let x = 0; x < 13; x++) {
+				expect(normalModel[y][x], `normal ${x},${y}`).toBe(
+					FIGURE[figure(9 + 2 * x, 9 + 2 * y)],
+				);
+				expect(pressedModel[y][x], `pressed ${x},${y}`).toBe(
+					FIGURE[figure(45 + 8 + 2 * x, 9 + 2 * y)],
+				);
+			}
+	});
+
+	it("keeps the boxes whole and their four rows of face at a larger control size", () => {
+		// At a control size of 16 the bar is 24 rows (three above the boxes,
+		// the boxes' sixteen, four of face, the groove's), so a box draws its
+		// bottom frame row and its white line above the groove.
+		const lengths = lengthsAt(16);
+		expect(lengths["--window-title-bar-rows"]).toBe(24);
+		const w = 120;
+		const model = documentWindow(w, 80, false, { boxes: true, lengths });
+		const column = Array.from({ length: 26 }, (_, y) => model[y][10]);
+		// Through the close box: its line (row 4), its frame (5 and 19), the
+		// white line (20), face to the groove (24) and the contents' line.
+		expect(column[4]).toBe("888888");
+		expect(column[5]).toBe("222222");
+		expect(column[19]).toBe("222222");
+		expect(column[20]).toBe("FFFFFF");
+		expect(column.slice(21, 24)).toEqual(["CCCCCC", "CCCCCC", "CCCCCC"]);
+		expect(column[24]).toBe("999999");
+		expect(column[25]).toBe("000000");
+		// The band's sixteen rows, then four of face.
+		const band = Array.from({ length: 26 }, (_, y) => model[y][60]);
+		expect(band.slice(4, 20)).toEqual(
+			Array.from({ length: 16 }, (_, i) => (i % 2 ? "777777" : "FFFFFF")),
+		);
+		expect(band.slice(20, 24)).toEqual(Array(4).fill("CCCCCC"));
+	});
+
+	it("lays a window frame's title bar on the same rows, and draws a window's bevel, ring and groove", () => {
+		// ClassicyWindowFrame draws a document window's chrome around its
+		// body: the bar's twenty rows from the border, the bevel with its
+		// face-colored far corners, and the body inside the ring and groove.
 		const frameBar = rule(".classicyWindowFrame > .classicyWindowTitleBar");
 		expect(frameBar["box-sizing"]).toBe("border-box");
-		expect(px(frameBar.height)).toBe(20 + B);
+		expect(px(frameBar.height)).toBe(20);
 		expect(px(frameBar["padding-top"])).toBe(3);
+		expect(frameBar["border-bottom"]).toBe("none");
+		const frame = rule(".classicyWindowFrame");
+		expect(frame["box-shadow"]).toBe(rule(".classicyWindow")["box-shadow"]);
+		const body = rule(".classicyWindowFrame > .classicyWindowFrameBody");
+		expect(body.margin).toBe(
+			"0 var(--window-frame-inset-whole) var(--window-frame-inset-whole)",
+		);
+		expect(body.border).toBe(
+			"var(--window-border-size) solid var(--color-window-border)",
+		);
+		expect(body["box-shadow"]).toBe(
+			rule(".classicyWindow .classicyWindowContents")["box-shadow"],
+		);
+		const corners = rule(
+			`.classicyWindowFrame::before, ${P} .classicyWindowFrame::after`,
+		);
+		expect(paint(corners["background-color"])).toBe("CCCCCC");
 	});
 });
 
@@ -695,7 +1183,7 @@ describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)",
 		// The contents take the rest of the window, on whole pixels: the bar,
 		// the line under it and the two rings above and below.
 		expect(contents().height).toBe(
-			"calc(100% - var(--window-title-bar-height) - var(--window-border-size) - var(--window-border-size) - var(--control-frame-width) - var(--control-frame-width))",
+			"calc(100% - var(--window-title-bar-rows) - var(--window-border-size) - var(--control-frame-width) - var(--control-frame-width))",
 		);
 		expect(px(contents().padding)).toBe(2);
 		expect(contents()["border-top"]).toBe(
@@ -1001,14 +1489,14 @@ describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
 			expect(map(at(right - inset, top + 5))).toBe("777777");
 			expect(map(at(right - inset + 1, top + 5))).toBe("CCCCCC");
 		}
-		// Between the bar's parts the gap is four (the base's), plus the two
-		// pixels a control box draws past its wrapper (8.1: five pixels from
-		// the close box's white line to the first white pixel).
+		// Between the bar's parts the gap is four (the base's), plus the pixel
+		// of the white line a control box draws past its wrapper (8.1: five
+		// pixels from the close box's white line to the first white pixel).
 		expect(
 			rule(
 				".classicyWindow .classicyWindowTitleBar .classicyWindowControlBox + .classicyWindowTitle",
 			)["margin-left"],
-		).toBe("var(--control-bevel-sm)");
+		).toBe("var(--window-border-size)");
 		// Beside a title: three pixels before its box, two after it.
 		const titled =
 			".classicyWindow .classicyWindowTitleBar .classicyWindowTitle";
@@ -1021,7 +1509,9 @@ describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
 	});
 });
 
-describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help)", () => {
+describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5-4, Mac OS 8.1's About Help)", () => {
+	const GUIDE = "mac-os-8.5/platinum-85-guide-floating-window.png";
+	const GUIDE_BOX = [89, 94, 549, 394] as const;
 	const WINDOID = ".classicyWindow.classicyWindowUtility";
 	const frame = lazy(() => rule(WINDOID));
 	const bar = lazy(() => rule(`${WINDOID} > .classicyWindowTitleBar`));
@@ -1050,10 +1540,14 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 	/**
 	 * The top of a `w`-wide floating window, as the sheet draws it, down to
 	 * the contents' border: a close box at the left and `rightBoxes` boxes at
-	 * the right (zoom, then collapse). The boxes' insides (inside their
-	 * frames) are left unpainted.
+	 * the right (zoom, then collapse; one is the collapse box). The boxes'
+	 * insides (inside their frames) are left unpainted unless `faces`.
 	 */
-	const top = (w: number, rightBoxes: 1 | 2): Canvas => {
+	const top = (
+		w: number,
+		rightBoxes: 1 | 2,
+		{ faces = false, lengths = LENGTHS } = {},
+	): Canvas => {
 		const barHeight = px(bar().height);
 		const model = canvas(w, B + px(frame().padding) + barHeight + 2 * B);
 		fill(model, 0, 0, w, model.length, "000000");
@@ -1076,6 +1570,14 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 			w - 2 * inner,
 			model.length,
 		);
+		// The bevel's far corners, the face.
+		for (const pseudo of ["::before", "::after"]) {
+			const corner = rule(`${WINDOID}${pseudo}`);
+			const cx = "right" in corner ? w - inner - B : inner;
+			const cy = "top" in corner ? inner : model.length;
+			if (cy < model.length)
+				fill(model, cx, cy, cx + B, cy + B, paint(corner["background-color"]));
+		}
 		const [bx, by] = [inner + px(frame().padding), inner + px(frame().padding)];
 		const bw = w - 2 * bx;
 		// The contents' border under the bar, inside its groove.
@@ -1094,14 +1596,33 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 		const side = px(box().width);
 		expect(px(box().height)).toBe(side);
 		const boxSide = Math.max(0, W.utilityTitleBarHeight - B * 4) + 2 * B;
-		const drawBox = (x: number) => {
+		const drawBox = (x: number, kind: "Close" | "Zoom" | "Collapse") => {
 			const y = by + px(split(box().margin, " ")[0]);
 			paintShadows(model, box()["box-shadow"], x, y, side, side);
+			const own = rule(
+				`${WINDOID} > .classicyWindowTitleBar .classicyWindow${kind}Box`,
+			);
+			expect(own.border).toBe(
+				"var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07))",
+			);
 			fill(model, x + B, y + B, x + B + boxSide, y + B + boxSide, "222222");
-			for (let py = y + 2 * B; py < y + boxSide; py++)
-				for (let qx = x + 2 * B; qx < x + boxSide; qx++) model[py][qx] = null;
+			const inner = boxSide - 2 * B;
+			if (faces)
+				paintBackground(
+					model,
+					backgroundLayers(own.background),
+					null,
+					x + 2 * B,
+					y + 2 * B,
+					inner,
+					inner,
+					lengths,
+				);
+			else
+				for (let py = y + 2 * B; py < y + boxSide; py++)
+					for (let qx = x + 2 * B; qx < x + boxSide; qx++) model[py][qx] = null;
 		};
-		drawBox(bx);
+		drawBox(bx, "Close");
 		const zoomGap = px(
 			rule(`${WINDOID} > .classicyWindowTitleBar [data-classicy-control=zoom]`)[
 				"margin-right"
@@ -1113,10 +1634,10 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 			)["margin-right"],
 		);
 		let end = bx + bw - collapseGap - side;
-		drawBox(end);
+		drawBox(end, "Collapse");
 		if (rightBoxes === 2) {
 			end -= zoomGap + side;
-			drawBox(end);
+			drawBox(end, "Zoom");
 		}
 		// The dots between: the title area's margins, the band centered.
 		const [, marginRight, , marginLeft] = split(title().margin, " ").map(
@@ -1137,6 +1658,7 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 			by + (barHeight - bandHeight) / 2,
 			end - marginRight - bandX,
 			bandHeight,
+			lengths,
 		);
 		return model;
 	};
@@ -1157,45 +1679,68 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 					);
 	};
 
-	it("draws 8.1's About Help window's frame, boxes and dots, pixel for pixel", () => {
-		const [left, topRow, right] = BOXES.aboutHelp;
-		const model = top(right - left + 1, 2);
-		// Twelve rows inside the border: the bevel's, ten of the bar, the
-		// groove's; then the contents' border.
+	it("draws 8.5's Guide window's frame, boxes and dots, pixel for pixel", () => {
+		// Apple Video Player's Apple Guide window, a close box and a collapse
+		// box: twelve rows inside the border, the bevel's, ten of the bar,
+		// the groove's; then the contents' border.
+		const [left, topRow, right] = GUIDE_BOX;
+		const model = top(right - left + 1, 1, { faces: true });
 		expect(model.length).toBe(1 + 1 + 10 + 1 + 1);
-		compare(model, image(ABOUT_HELP), left, topRow, real81, "About Help");
+		compare(model, image(GUIDE), left, topRow, (shown) => shown, "Guide");
 	});
 
-	it("draws Figure 5-4's, pixel for pixel", () => {
-		const [left, topRow, right] = BOXES.figure54;
-		compare(
-			top(right - left + 1, 2),
-			image(FIGURE_5_4),
-			left,
-			topRow,
-			(shown) => shown,
-			"Figure 5-4",
-		);
+	it("differs from 8.1's About Help and Figure 5-4 only where 8.5 does", () => {
+		// 8.5 draws the dots' shade #777777 (8.1 #555555), the bevel's top
+		// right corner the face (8.1 white) and the groove's light side white
+		// (8.1 #EEEEEE); everything else is the same. The boxes' faces are
+		// left out: 8.1's About Help zoom box is a vertical one.
+		const allowed = (
+			ours: string | null,
+			theirs: string,
+			x: number,
+			y: number,
+			w: number,
+		) =>
+			(ours === "777777" && theirs === "555555") ||
+			(x === w - 2 && y === 1 && ours === "CCCCCC" && theirs === "FFFFFF") ||
+			(ours === "FFFFFF" && theirs === "EEEEEE");
+		for (const [file, box, map] of [
+			[ABOUT_HELP, BOXES.aboutHelp, real81],
+			[FIGURE_5_4, BOXES.figure54, (shown: string) => shown],
+		] as const) {
+			const [left, topRow, right] = box;
+			const w = right - left + 1;
+			const model = top(w, 2);
+			const at = image(file);
+			let differ = 0;
+			for (let y = 0; y < model.length; y++)
+				for (let x = 0; x < w; x++) {
+					const ours = model[y][x];
+					if (ours === null) continue;
+					const theirs = map(at(left + x, topRow + y));
+					if (ours === theirs) continue;
+					expect(allowed(ours, theirs, x, y, w), `${file} ${x},${y}`).toBe(
+						true,
+					);
+					differ++;
+				}
+			expect(differ, file).toBeGreaterThan(0);
+		}
 	});
 
-	it("draws the dots' shade #555555, whole dots only, three by three", () => {
-		expect(DOTS).toEqual({ textureWidth: 3, textureHeight: 3 });
+	it("draws the dots' shade #777777, whole dots only, three by three", () => {
 		const layers = split(dots()["background-image"], ",");
 		// The white pixel is the registered art; the shade is the theme's,
-		// a column a pixel into each cell.
+		// a column a pixel into each cell; the cell is three border widths
+		// (`--window-utility-dot-cell`), not the theme's texture knobs.
 		expect(layers[1]).toBe("var(--classicy-art-window-utility-texture)");
-		expect(shadeOf(layers[3])).toBe("555555");
+		expect(shadeOf(layers[3])).toBe("777777");
+		expect(dots()["background-size"]).not.toMatch(/texture/);
 		// Tiles and whole-pixel lines only: a gradient's angle (a conic or
 		// radial gradient) blends its edge pixels in Firefox at 2x.
 		expect(dots()["background-image"]).not.toMatch(/conic-|radial-/);
-		// A band of any width ends on a whole dot: no white pixel in its last
-		// column.
-		for (const [w, whole] of [
-			[9, 3],
-			[10, 3],
-			[11, 4],
-		]) {
-			const model = canvas(w, 8);
+		const paintBand = (w: number, h: number, lengths = LENGTHS) => {
+			const model = canvas(w, h);
 			paintBackground(
 				model,
 				layers.map((imageValue, i) => ({
@@ -1208,37 +1753,100 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 				0,
 				0,
 				w,
-				8,
+				h,
+				lengths,
 			);
+			return model;
+		};
+		// A band of any width ends on a whole dot: no white pixel in its last
+		// column.
+		for (const [w, whole] of [
+			[9, 3],
+			[10, 3],
+			[11, 4],
+		]) {
+			const model = paintBand(w, 8);
 			const white = model[0].filter((ink) => ink === "FFFFFF").length;
-			const shade = model[1].filter((ink) => ink === "555555").length;
+			const shade = model[1].filter((ink) => ink === "777777").length;
 			expect([w, white, shade]).toEqual([w, whole, whole]);
 		}
+		// A theme file saved by 3.5 carries `utilityTitleBar.textureWidth: 4`
+		// (3.5's default): the dots do not read it, so they stay 8.1's.
+		const from35 = {
+			...LENGTHS,
+			"--utility-title-bar-texture-width": 4,
+		};
+		expect(paintBand(12, 6, from35)).toEqual(paintBand(12, 6));
+		for (const line of paintBand(12, 6, from35))
+			for (const ink of line)
+				expect([null, "FFFFFF", "CCCCCC", "777777"]).toContain(ink);
 	});
 
-	it("draws the frame's and the groove's far corners as 8.1 does", () => {
-		const at = image(ABOUT_HELP);
-		const [left, topRow, right, bottom] = BOXES.aboutHelp;
-		// The bevel's bottom left corner is the face, and the groove's
-		// bottom left corner its light side (#EEEEEE); the bevel's top right
-		// corner is white, the end of its top row.
-		expect(real81(at(left + 1, bottom - 1))).toBe("CCCCCC");
-		expect(real81(at(left + 2, bottom - 2))).toBe("EEEEEE");
-		expect(real81(at(right - 1, topRow + 1))).toBe("FFFFFF");
-		expect(
-			image(FIGURE_5_4)(BOXES.figure54[2] - 1, BOXES.figure54[1] + 1),
-		).toBe("FFFFFF");
-		const corner = rule(`${WINDOID}::after`);
-		expect([corner.bottom, corner.left]).toEqual(["0", "0"]);
-		expect(paint(corner["background-color"])).toBe("CCCCCC");
-		expect(() => rule(`${WINDOID}::before`)).toThrow();
+	it("doubles the dots with the border: two by two white, the shade beside it", () => {
+		// At a border width of 2 the cell is 6: each dot a 2 x 2 white square
+		// and a 2 x 2 shade down and to the right of it, touching it.
+		const lengths = {
+			...LENGTHS,
+			"--window-border-size": 2,
+			"--window-utility-dot-cell": 6,
+		};
+		const layers = split(dots()["background-image"], ",");
+		const model = canvas(12, 12);
+		paintBackground(
+			model,
+			layers.map((imageValue, i) => ({
+				image: imageValue,
+				position: split(dots()["background-position"], ",")[i],
+				size: split(dots()["background-size"], ",")[i].replace(
+					/var\(--window-utility-dot-cell\)/g,
+					"var(--window-utility-dot-cell)",
+				),
+				repeat: split(dots()["background-repeat"], ",")[i],
+			})),
+			null,
+			0,
+			0,
+			12,
+			12,
+			lengths,
+		);
+		const F = "CCCCCC";
+		const L = "FFFFFF";
+		const D = "777777";
+		expect(model.slice(0, 6).map((row) => row.slice(0, 6))).toEqual([
+			[L, L, F, F, F, F],
+			[L, L, F, F, F, F],
+			[null, null, D, D, null, null],
+			[null, null, D, D, null, null],
+			[F, F, F, F, F, F],
+			[F, F, F, F, F, F],
+		]);
+	});
+
+	it("draws the frame's and the groove's far corners as 8.5 does", () => {
+		const at = image(GUIDE);
+		const [left, topRow, right, bottom] = GUIDE_BOX;
+		// The bevel's bottom left and top right corners are the face, the
+		// groove's bottom left corner the face and its light side white.
+		expect(at(left + 1, bottom - 1)).toBe("CCCCCC");
+		expect(at(right - 1, topRow + 1)).toBe("CCCCCC");
+		expect(at(left + 2, bottom - 2)).toBe("CCCCCC");
+		expect(at(left + 3, bottom - 2)).toBe("FFFFFF");
+		expect(at(right - 2, bottom - 3)).toBe("FFFFFF");
+		const after = rule(`${WINDOID}::after`);
+		expect([after.bottom, after.left]).toEqual(["0", "0"]);
+		expect(paint(after["background-color"])).toBe("CCCCCC");
+		const before = rule(`${WINDOID}::before`);
+		expect([before.top, before.right]).toEqual(["0", "0"]);
+		expect(paint(before["background-color"])).toBe("CCCCCC");
 		const model = canvas(12, 12);
 		paintShadows(model, contents()["box-shadow"], 3, 3, 6, 6);
-		expect(model[9][2]).toBe("EEEEEE");
+		expect(model[9][2]).toBeNull();
+		expect(model[9][3]).toBe("FFFFFF");
 		expect(model[8][2]).toBe("999999");
 		expect(model[2][9]).toBeNull();
 		expect(model[2][8]).toBe("999999");
-		expect(model[3][9]).toBe("EEEEEE");
+		expect(model[3][9]).toBe("FFFFFF");
 	});
 
 	it("draws the Application Switcher's palette with the same bar, as Mac OS 8.5 draws it", () => {

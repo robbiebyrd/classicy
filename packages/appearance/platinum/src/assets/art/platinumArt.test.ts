@@ -16,10 +16,9 @@ const read = (file: string): string =>
 /**
  * Art that is not a mask. The title-bar stripes and the windoid texture are
  * images in their original colors (owner ruling E20: a mask cannot blend
- * their row boundaries as the one image does); the grip, dither and strikes
- * stay images (their grays are the art), as do the zoom glyph (its `#231f20`)
- * and the QuickTime controller's two-tone thumbs; the arrow cursor is a
- * cursor. (The
+ * their row boundaries as the one image does); the grip, the control boxes'
+ * faces and the strikes stay images (their grays are the art), as do the
+ * QuickTime controller's two-tone thumbs; the arrow cursor is a cursor. (The
  * four title-bar cap SVGs are gone: the Phase 0 cap measurement found them
  * never drawn, Ruling E13.)
  */
@@ -28,9 +27,11 @@ const NOT_MASKS = [
 	"title-bar-center-red.svg",
 	"title-bar-utility.svg",
 	"resizer.svg",
-	"corner-dither.svg",
+	"control-box.svg",
+	"control-box-pressed.svg",
+	"control-box-utility.svg",
+	"control-box-utility-pressed.svg",
 	"slider-strikes.svg",
-	"zoom.svg",
 	"cursor-arrow.svg",
 	"quicktime-thumb-slider.svg",
 	"quicktime-volume-slider.svg",
@@ -50,8 +51,9 @@ describe("Platinum window, menu, slider and tab art", () => {
 			"windowUtilityTexture",
 			"windowGrip",
 			"windowDither",
-			"zoomGlyph",
-			"collapseGlyph",
+			"windowControlBoxPressed",
+			"windowUtilityControlBox",
+			"windowUtilityControlBoxPressed",
 			"submenuArrow",
 			"popupArrows",
 			"sliderThumb",
@@ -121,25 +123,68 @@ describe("Platinum window, menu, slider and tab art", () => {
 		]);
 	});
 
-	// The zoom glyph is an image (E 6.1), so it keeps the Illustrator rich black
-	// it was always drawn in: a `currentColor` fill would draw it pure black, a
-	// visible change confined to the zoom box (the retired named change (b)).
-	it("pins the zoom glyph's #231f20", () => {
-		const z = read("zoom.svg");
-		expect(z).toContain('viewBox="0 0 10 10"');
-		const fills = [...z.matchAll(/<rect\b[^>]*>/g)].map(
-			([rect]) => /fill:\s*(#[0-9a-f]+)/i.exec(rect)?.[1],
-		);
-		expect(fills).toEqual(["#231f20", "#231f20"]);
-		expect(z).not.toMatch(/currentColor/);
+	// The control boxes' faces are Mac OS 8.1's and 8.5's (their Finder
+	// windows and floating windows, resources/screenshots/; pressed, HIGOS8
+	// Figure 5-7's pressed zoom box), a pixel a cell in their own grays, the
+	// glyphs being the stylesheet's lines over them; windowChrome.css.test.ts
+	// lays them on the captures.
+	it("pins the control boxes' faces", () => {
+		const rows = (file: string) => {
+			const svg = read(file);
+			const box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+			const n = Number(box?.[1]);
+			expect(Number(box?.[2])).toBe(n);
+			expect(svg).toMatch(/shape-rendering="crispEdges"/);
+			expect(svg).not.toMatch(/<svg[^>]*\s(width|height)=/);
+			const at = Array.from({ length: n }, () => Array(n).fill("?"));
+			for (const [, d, ink] of svg.matchAll(
+				/<path d="([^"]+)" fill="#([0-9a-f]{3})"\/>/g,
+			))
+				for (const [, x, y, w] of d.matchAll(/M(\d+) (\d+)h(\d+)v1H\d+z/g))
+					for (let i = 0; i < Number(w); i++)
+						at[Number(y)][Number(x) + i] = ink[0].toUpperCase();
+			return at.map((row) => row.join(""));
+		};
+		expect(rows("control-box.svg")).toEqual([
+			"FCCCCCCCC",
+			"C99AABBC8",
+			"C9AABBCC8",
+			"CAABBCCD8",
+			"CABBCCDD8",
+			"CBBCCDDE8",
+			"CBCCDDEE8",
+			"CCCDDEEF8",
+			"C88888888",
+		]);
+		expect(rows("control-box-pressed.svg")).toEqual([
+			"445566778",
+			"455667788",
+			"556677889",
+			"566778899",
+			"667788999",
+			"6778899A9",
+			"778899AA9",
+			"78899AAB9",
+			"889999999",
+		]);
+		expect(rows("control-box-utility.svg")).toEqual([
+			"FCCCCC",
+			"C99AC8",
+			"C9ACD8",
+			"CACDE8",
+			"CCDEF8",
+			"C88888",
+		]);
+		expect(rows("control-box-utility-pressed.svg")).toHaveLength(6);
 	});
 
 	// The windoid texture is the white pixel of a floating window's raised
-	// dot (HIGOS8 Figure 5-4, Mac OS 8.1's About Help window), in a
-	// three-by-three cell, clear elsewhere: Platinum's stylesheet lays it as
-	// the cell's tile over the theme's shade a pixel down and to the right
-	// (#555555 under 8.1's floating window, #777777 under 8.5's palette), as
-	// the red stripes' art is the white rows alone over the theme's red.
+	// dot (HIGOS8 Figure 5-4, Mac OS 8.1's About Help window, 8.5's floating
+	// windows), in a three-by-three cell, clear elsewhere: Platinum's
+	// stylesheet lays it as the cell's tile, a cell three border widths
+	// square, over the theme's shade a pixel down and to the right (#777777,
+	// as 8.5 draws it; 8.1 drew #555555), as the red stripes' art is the
+	// white rows alone over the theme's red.
 	it("pins the windoid texture", () => {
 		const u = read("title-bar-utility.svg");
 		expect(u).toContain('viewBox="0 0 3 3"');

@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from "react";
+import { classicyProgrammaticFocusOptions } from "@/Appearance/useClassicyAppearanceInput.internal";
 
 /**
  * HIG keyboard-equivalent engine (Mac OS 8 HIG, Ch. 3 "Keyboard Navigation and
@@ -127,7 +128,9 @@ export const useFocusTrap = ({
 
 		if (autoFocus) {
 			const preferred = initialFocusRef?.current;
-			(preferred ?? focusable()[0] ?? container).focus?.();
+			(preferred ?? focusable()[0] ?? container).focus?.(
+				classicyProgrammaticFocusOptions(),
+			);
 		}
 
 		const handler = (e: KeyboardEvent) => {

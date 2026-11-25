@@ -115,6 +115,9 @@ export type ClassicySystemArtKey =
 	| "windowUtilityTexture"
 	| "windowGrip"
 	| "windowDither"
+	| "windowControlBoxPressed"
+	| "windowUtilityControlBox"
+	| "windowUtilityControlBoxPressed"
 	| "zoomGlyph"
 	| "collapseGlyph"
 	| "submenuArrow"
@@ -1129,6 +1132,9 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	windowUtilityTexture: "image",
 	windowGrip: "image",
 	windowDither: "image",
+	windowControlBoxPressed: "image",
+	windowUtilityControlBox: "image",
+	windowUtilityControlBoxPressed: "image",
 	zoomGlyph: "image",
 	collapseGlyph: "image",
 	submenuArrow: "image",

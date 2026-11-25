@@ -68,7 +68,7 @@ describe("the SCSS export", () => {
 	it("serves the Platinum mixins at @classicy/appearance-platinum/scss/mixins", () =>
 		expect(
 			compile(
-				'@use "pkg:@classicy/appearance-platinum/scss/mixins";\n.a { @include mixins.platinum-window-control-box-border; }',
+				'@use "pkg:@classicy/appearance-platinum/scss/mixins";\n.a { @include mixins.platinum-window-border; }',
 			),
 		).toMatch(/^\.a \{[\s\S]*border/));
 

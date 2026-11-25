@@ -35,8 +35,12 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	windowUtilityTexture: true,
 	windowGrip: true,
 	windowDither: true,
-	zoomGlyph: true,
-	collapseGlyph: true,
+	windowControlBoxPressed: true,
+	windowUtilityControlBox: true,
+	windowUtilityControlBoxPressed: true,
+	// The glyphs are the sheet's lines in the theme's #222222, not art.
+	zoomGlyph: false,
+	collapseGlyph: false,
 	submenuArrow: true,
 	popupArrows: true,
 	sliderThumb: true,
@@ -90,9 +94,9 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 36 of the 45 keys", () => {
-		expect(REGISTERED).toHaveLength(36);
-		expect(UNREGISTERED).toHaveLength(9);
+	it("registers 37 of the 48 keys", () => {
+		expect(REGISTERED).toHaveLength(37);
+		expect(UNREGISTERED).toHaveLength(11);
 	});
 
 	it("draws the Apple menu, trash, alias badge, help button and Sad Mac from its own src/assets/art", () => {

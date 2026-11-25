@@ -1,11 +1,14 @@
 import "./ClassicyWindowFrame.scss";
 import classNames from "classnames";
-import type {
-	CSSProperties,
-	FC as FunctionalComponent,
-	ReactNode,
+import {
+	type CSSProperties,
+	type FC as FunctionalComponent,
+	type ReactNode,
+	useState,
 } from "react";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { ClassicyWindowTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar";
+import { useClassicyWholePixelWindow } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
 interface ClassicyWindowFrameProps {
 	/** The title, between the title bar's stripe bands. Omitted or empty, the title bar shows only pinstripes. */
@@ -43,6 +46,16 @@ interface ClassicyWindowFrameProps {
 export const ClassicyWindowFrame: FunctionalComponent<
 	ClassicyWindowFrameProps
 > = ({ title = "", children, className, style, width }) => {
+	// A frame is sized by its contents: under a `"wholePixel"` package its
+	// height ends on a whole device pixel, as a window's does.
+	const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+	const centering = useClassicyAppearanceLayout().window.centering;
+	useClassicyWholePixelWindow(
+		frame,
+		centering === "wholePixel",
+		[false, true],
+		false,
+	);
 	const frameStyle =
 		width !== undefined
 			? ({
@@ -53,6 +66,7 @@ export const ClassicyWindowFrame: FunctionalComponent<
 
 	return (
 		<div
+			ref={setFrame}
 			className={classNames("classicyWindowFrame", className)}
 			style={{ ...frameStyle, ...style }}
 		>

@@ -5,10 +5,10 @@
 //
 // Its frame, drag bar and boxes are the floating window's
 // (`platinum-windoid`, `_mixins.scss`), with what 8.5 draws differently from
-// 8.1: the bar a row taller above and below the boxes whether or not it
-// shows a title (twelve rows inside the bevel), the dots' shade #777777,
-// and the frame bevel's top right corner the face, as its bottom left one
-// is (8.1's is white).
+// 8.1 that the windoid does not already draw as 8.5 (the dots' shade
+// #777777, the bevel's top right corner the face, the groove's white light
+// side): the bar a row taller above and below the boxes whether or not it
+// shows a title (twelve rows inside the bevel).
 // What is the palette's own:
 //
 // - the title, broken out of the dots, in the small font, bold, centered on
@@ -21,8 +21,9 @@
 //   mouse is pressing) #888888 inside #111111 / #444444 and #555555 /
 //   #AAAAAA; the icon 4 pixels in from the inner bevel and 2 down, the name
 //   just after it;
-// - down the side (horizontal): the bar 12 columns wide, the close box at
-//   its top, the zoom and collapse boxes at its bottom, the dots between.
+// - down the side (horizontal): the bar 10 columns wide, the close box at
+//   its top, the zoom and collapse boxes at its bottom, the dots between,
+//   the collapse glyph's bars turned down the box.
 //
 // 8.5's grays between Platinum's seven are the theme's black mixed toward
 // its white (`classicy-tint`): exact under Platinum, and they follow an
@@ -34,8 +35,8 @@ $px: var(--window-border-size);
 $bevel: var(--control-bevel-sm);
 // Clear space between the dots and the boxes, and around the band.
 $gap: var(--control-padding-narrow);
-// The dots' pitch, the windoid's texture tile height (3).
-$pitch: var(--utility-title-bar-texture-height);
+// The dots' pitch, the windoid's dot cell (3).
+$pitch: var(--window-utility-dot-cell);
 // A box with its outer bevel (10), and the bar: a row above and below it.
 $box: var(--window-utility-title-bar-height);
 $bar: calc(#{$box} + #{$px} + #{$px});
@@ -54,7 +55,7 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
 
 @mixin applicationSwitcher {
   #{$palette} {
-    @include mixins.platinum-windoid($bar-pad: $px, $shade: $gray-77, $face-corners: true);
+    @include mixins.platinum-windoid($bar-pad: $px);
     @include mixins.platinum-windoid-title;
 
     // The buttons are the contents: the window's own contents box draws
@@ -123,13 +124,17 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
     }
   }
 
-  // Down the side: the bar 12 columns wide, a box against its top (close)
-  // and its bottom (zoom, collapse), each against the left bevel, and the
-  // dots between, two rows clear of the boxes, a column in from the left.
+  // Down the side: the bar ten columns wide, the boxes' own width with their
+  // white line (8.5's horizontal palette: the well's #999999 bevel on the
+  // column after the boxes'; across the top the bar is twelve rows, a row
+  // above and below the boxes, but down the side it has no column beside
+  // them), a box against its top (close) and its bottom (zoom, collapse),
+  // each against the left bevel, and the dots between, two rows clear of
+  // the boxes, a column in from the left.
   #{$palette}.classicyApplicationSwitcherHorizontal > .classicyWindowTitleBar {
     left: 0;
-    width: $bar;
-    min-width: $bar;
+    width: $box;
+    min-width: $box;
     height: auto;
     padding: 0;
     row-gap: 0;
@@ -141,6 +146,16 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
 
     [data-classicy-control="zoom"] {
       margin: 0 0 calc(#{$px} + #{$px});
+    }
+
+    // The collapse glyph's two bars run down the box, as the bar does
+    // (`-horizontal.png`: columns 1 and 3 of the box's face).
+    .classicyWindowCollapseBox {
+      @include mixins.platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        mixins.platinum-collapse-glyph(var(--window-utility-control-box-glyph-inset), $down: true)
+      );
     }
 
     [data-classicy-control="collapse"] {

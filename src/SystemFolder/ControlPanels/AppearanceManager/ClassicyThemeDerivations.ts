@@ -738,6 +738,37 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 			Math.max(0, i.measurements.window.utilityTitleBarHeight - border(i) * 4),
 	},
 	{
+		cssVar: "--window-title-bar-rows",
+		formula:
+			"max(window.titleBarHeight + window.borderSize, window.controlSize + window.borderSize * 8)",
+		doc: "Rows a Platinum document or movable modal window's title bar takes inside its border: the bar and the line under it, or, when the control boxes are taller, three rows above the boxes, the boxes' band, four rows of face and the groove's row, as Mac OS 8.1 lays them (packages/appearance/platinum/src/styles/components/_Window.scss, _WindowFrame.scss). So a bar follows the Metrics tab's control size and never clips its boxes.",
+		compute: (i) =>
+			Math.max(
+				i.measurements.window.titleBarHeight + border(i),
+				control(i) + border(i) * 8,
+			),
+	},
+	{
+		cssVar: "--window-control-box-glyph-inset",
+		formula: "window.controlSize / 2 - window.borderSize",
+		doc: "Where a Platinum document window's zoom and collapse glyphs lie inside their box's frame (the zoom glyph's lines, the collapse glyph's lower bar): five pixels at Mac OS 8.1's 12-pixel control size (packages/appearance/platinum/src/styles/components/_Window.scss).",
+		compute: (i) => control(i) / 2 - border(i),
+	},
+	{
+		cssVar: "--window-utility-control-box-glyph-inset",
+		formula: "max(0, window.utilityTitleBarHeight - window.borderSize * 4) / 2",
+		doc: "The same for a floating window's (windoid's) six-pixel boxes: three pixels, as Mac OS 8.5's floating windows draw their glyphs (packages/appearance/platinum/src/styles/_mixins.scss).",
+		compute: (i) =>
+			Math.max(0, i.measurements.window.utilityTitleBarHeight - border(i) * 4) /
+			2,
+	},
+	{
+		cssVar: "--window-utility-dot-cell",
+		formula: "window.borderSize * 3",
+		doc: "Side of the cell each raised dot of a Platinum floating window's drag bar takes (a white pixel and its shade a pixel down and to the right, as Mac OS 8.1 draws them): three border widths, so the dots scale with the frame's border as the stripes do, whatever a theme file's utilityTitleBar texture knobs hold (packages/appearance/platinum/src/styles/_mixins.scss).",
+		compute: (i) => border(i) * 3,
+	},
+	{
 		cssVar: "--appearance-manager-swatch-label-gap",
 		formula: "layout.itemGap / 2",
 		doc: "Gap between a color swatch and the short label centered over it in the Appearance Manager's Colors tab (ClassicyAppearanceManager.Colors.scss). Not --layout-item-gap-half's row-padding role (H 6.2a acceptance).",

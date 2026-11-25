@@ -439,6 +439,16 @@
   padding: 0;
 }
 
+// A window shifted onto the device-pixel grid when its container lies at a
+// fractional page offset (a host centering the desktop by `margin: auto`):
+// `useClassicyWholePixelWindow` sets the shift under a package whose
+// `layout.window.centering` is `"wholePixel"`. Two classes, over the modal's
+// margin.
+.classicyWindow.classicyWindow {
+  margin-left: var(--classicy-window-snap-x, 0);
+  margin-top: var(--classicy-window-snap-y, 0);
+}
+
 // A modal window has no frame ring (its padding is 0), so its title bar
 // keeps the ring's width at its sides; above and below it is the document
 // title bar, the same rows between the frame and the contents (Mac OS 8.1's
@@ -452,9 +462,10 @@
   }
 }
 
+// An inactive window's look (Platinum's flat frame, System 7's gray one) is
+// its package's; the base dims nothing.
 :where(.classicyWindow).inactive {
   user-select: none;
-  filter: contrast(0.6) brightness(1.25);
 }
 
 :where(.classicyWindow).active {
@@ -509,17 +520,6 @@
   visibility: hidden;
 }
 
-// The header and contents dim before the drag and resize rules: dragging or
-// resizing hides every child (opacity 0), dimmed or not.
-.classicyWindowHeaderDimmed {
-  opacity: 0.5;
-}
-
-.classicyWindowContentsDimmed {
-  opacity: 0.8;
-  filter: contrast(0.9);
-}
-
 :where(.classicyWindow).dragging {
   cursor: grabbing; /* Set cursor for the dragging element itself */
   background: transparent;
@@ -545,10 +545,6 @@
 
 .classicyWindowNoScroll {
   overflow: hidden;
-}
-
-.classicyWindowContentsNotDimmed {
-  filter: contrast(1.667) brightness(0.8);
 }
 
 // The dimmed contents' and resizer's look (no bevel, no grip art) is in the

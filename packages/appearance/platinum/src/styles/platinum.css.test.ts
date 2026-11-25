@@ -1225,18 +1225,39 @@ describe("platinum.scss (compiled)", () => {
 		// P2: the dotted drag/resize outline. (P1, the error border color, is
 		// gone: the fixed alert's border is black, as Mac OS 8.1 draws it,
 		// HIGOS8 p.62, Figure 3-5; story 0236-2f8.)
-		winsOver(
-			":where(.classicyWindow).dragging",
-			".classicyWindow",
-			"box-shadow",
-			"none",
-		);
-		winsOver(
-			".classicyWindowResizing",
-			".classicyWindow",
-			"box-shadow",
-			"none",
-		);
+		// Every window's, the floating window's, the Application Switcher
+		// palette's (three classes) and an inactive window's (four) included:
+		// the outline rule names the class four times and comes after them.
+		const outline =
+			".classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging, " +
+			`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing`;
+		for (const [loser, classes] of [
+			[".classicyWindow", 1],
+			[".classicyWindow.classicyWindowUtility", 2],
+			[".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled", 3],
+			[
+				".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette",
+				3,
+			],
+			[".classicyWindow.classicyWindow.classicyWindow.inactive", 4],
+		] as const) {
+			// Specificity decides (the palette's partial comes later in the
+			// sheet): four classes and the state's against at most four.
+			const props = rule(`${P} ${outline}`).props;
+			expect(props["box-shadow"]).toBe("none");
+			expect(props["background-color"]).toBe("transparent");
+			expect(props.border).toBe(
+				"var(--control-padding-tight) dotted var(--color-black)",
+			);
+			expect(rule(`${P} ${loser}`).props, loser).toBeDefined();
+			expect(classes, loser).toBeLessThan(5);
+		}
+		// The frame's corner squares go too.
+		expect(
+			rule(
+				`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging::before, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging::after, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing::before, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing::after`,
+			).props.content,
+		).toBe("none");
 		// P5, P6, P7: dimmed and list parts drop their bevels.
 		winsOver(
 			".classicyWindow .classicyWindowResizerDimmed",
@@ -1330,24 +1351,36 @@ describe("platinum.scss (compiled)", () => {
 		expect(
 			rule(stripeBands(`${P} .classicyWindowFrame`)).props.background,
 		).toBe(activeBands.props.background);
-		const group = (prefix: string, a: string, b: string) =>
-			`${prefix} ${a}, ${prefix} ${b}`;
-		// The control boxes' glyph images sit top left, over the mixin's
-		// centering. The boxes' sizes and glyph offsets, the windoid's smaller
-		// ones included, are structure in the base sheets (story 0088-sz9), so
-		// the package sizes no box.
+		// The control boxes are Mac OS 8.1's (windowChrome.css.test.ts lays
+		// them on the 8.1 and 8.5 captures): the package sizes its box, an
+		// eleven-pixel frame a control size less a border, and its wrapper,
+		// a control size, inside the base's layout (the parts' order and
+		// gaps); a box draws its registered face with its glyph's lines over
+		// it, and no pseudo-element (the base's two layers are not drawn).
 		const bar = `${P} .classicyWindow .classicyWindowTitleBar`;
-		const glyphs = rule(
-			group(
-				bar,
-				".classicyWindowCollapseBox:after",
-				".classicyWindowZoomBox:after",
-			),
+		const sizes = rule(
+			`${bar} .classicyWindowCloseBox, ${bar} .classicyWindowZoomBox, ${bar} .classicyWindowCollapseBox`,
+		).props;
+		expect(sizes.width).toBe(
+			"calc(var(--window-control-size) - var(--window-border-size))",
 		);
-		for (const box of ["CollapseBox", "ZoomBox"]) {
-			const own = rule(`${bar} .classicyWindow${box}:after`);
-			expect(own.props["background-position"]).toBe("top left");
-			expect(own.at).toBeGreaterThan(glyphs.at);
+		expect(sizes.height).toBe(sizes.width);
+		expect(rule(`${bar} .classicyWindowControlBox`).props.width).toBe(
+			"var(--window-control-size)",
+		);
+		for (const box of ["CloseBox", "ZoomBox", "CollapseBox"]) {
+			const own = rule(`${bar} .classicyWindow${box}`).props;
+			expect(own.background, box).toMatch(
+				/var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat$/,
+			);
+			expect(
+				rule(
+					`${bar} .classicyWindow${box}::before, ${bar} .classicyWindow${box}::after`,
+				).props.content,
+			).toBe("none");
+			expect(
+				rule(`${bar} .classicyWindow${box}:active`).props["background-image"],
+			).toMatch(/var\(--classicy-art-window-control-box-pressed\)$/);
 		}
 		const boxRules = [
 			...flat.matchAll(/\n([^\n{}@][^\n{}]*) \{\n([^}]*)\}/g),
@@ -1356,9 +1389,7 @@ describe("platinum.scss (compiled)", () => {
 		);
 		expect(boxRules.length).toBeGreaterThan(0);
 		for (const [, selectors, body] of boxRules)
-			expect(body, selectors).not.toMatch(
-				/(^|\n)(width|height|top|position|display|content):/,
-			);
+			expect(body, selectors).not.toMatch(/(^|\n)(top|position|display):/);
 	});
 
 	// A floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help): one
@@ -1445,19 +1476,19 @@ describe("platinum.scss (compiled)", () => {
 		const two = `calc(${px} + ${px})`;
 		const face = "var(--color-system-03)";
 		const cell =
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)";
+			"var(--window-utility-dot-cell) var(--window-utility-dot-cell)";
 		const dots = rule(bands).props;
 		expect(dots["background-image"]).toBe(
 			[
 				`linear-gradient(to bottom, ${face} ${px}, transparent ${px})`,
 				"var(--classicy-art-window-utility-texture)",
 				`linear-gradient(to bottom, ${face} ${px}, transparent ${px}, transparent ${two}, ${face} ${two})`,
-				`linear-gradient(to right, transparent ${px}, ${gray("46.667%")} ${px}, ${gray("46.667%")} ${two}, transparent ${two})`,
+				`linear-gradient(to right, transparent ${px}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${px}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${two}, transparent ${two})`,
 			].join(", "),
 		);
 		expect(dots["background-position"]).toBe("right top, 0 0, 0 0, 0 0");
 		expect(dots["background-size"]).toBe(
-			`${px} var(--utility-title-bar-texture-height), ${cell}, ${cell}, ${cell}`,
+			`${px} var(--window-utility-dot-cell), ${cell}, ${cell}, ${cell}`,
 		);
 		const title = rule(
 			`${palette} > .classicyWindowTitleBar .classicyWindowTitleText`,
@@ -2709,12 +2740,13 @@ describe("platinum.scss (compiled)", () => {
 				"0",
 			);
 			// P8b: the default ring's layers are one border each (border, frame,
-			// --button-default-ring), and a disabled
-			// default button shows no pressed shadow.
+			// --button-default-ring), its outer row #777777 along the bottom
+			// and right (8.1's OK button), and a disabled default button shows
+			// no pressed shadow.
 			expect(
 				rules(":where(.classicyButton).default").props["box-shadow"],
 			).toMatch(
-				/^0 0 0 var\(--window-border-size\) var\(--color-system-04\), 0 0 0 var\(--control-frame-width\) var\(--color-system-02\), 0 0 0 var\(--button-default-ring\) /,
+				/^0 0 0 var\(--window-border-size\) var\(--color-system-04\), var\(--window-border-size\) var\(--window-border-size\) 0 var\(--window-border-size\) var\(--package-color-gray-ramp-step7, var\(--color-system-05\)\), 0 0 0 var\(--control-frame-width\) var\(--color-system-02\), 0 0 0 var\(--button-default-ring\) /,
 			);
 			winsOver(
 				":where(.classicyButton).default:active:disabled",
@@ -2877,13 +2909,14 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-window-border",
 			"mixin platinum-raised-border",
 			"mixin platinum-window-header-border",
+			"mixin platinum-window-header",
 			"mixin platinum-window-header-border-depressed",
 			"mixin platinum-window-inner-box-shadow",
 			"mixin platinum-window-inner-box-shadow-outer",
 			"mixin platinum-window-inner-border",
-			"mixin platinum-window-control-box-border",
 			"mixin platinum-window-control-box",
-			"mixin platinum-window-control-box-depressable",
+			"function platinum-zoom-glyph",
+			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
 			"mixin platinum-window-depressable",
 			"mixin platinum-window-depressed",
@@ -2892,6 +2925,7 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-halftone",
 			"mixin platinum-title-bar-stripes",
 			"mixin platinum-title-bar-bands",
+			"mixin platinum-title-bar-inactive-icon",
 			"mixin platinum-windoid-dots",
 			"mixin platinum-windoid",
 			"mixin platinum-windoid-title",
@@ -3073,54 +3107,81 @@ describe("the moved Platinum mixin files", () => {
 			}"
 		`));
 
-	it("platinum-window-control-box-border compiles to its pinned output", () =>
-		expect(mixin("platinum-window-control-box-border")).toMatchInlineSnapshot(`
-			".x {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03), inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
-			  border: var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07));
-			}"
-		`));
-
 	it("platinum-window-control-box compiles to its pinned output", () =>
-		expect(mixin("platinum-window-control-box")).toMatchInlineSnapshot(`
-			".x {
-			  background: linear-gradient(135deg, var(--color-system-05), var(--color-white) 80%);
-			}
-			.x:before {
-			  background-image: var(--classicy-art-window-dither);
-			  background-repeat: no-repeat;
-			  background-size: cover;
-			  mix-blend-mode: luminosity;
-			  opacity: 0.25;
-			}"
-		`));
-
-	it("platinum-window-control-box-depressable compiles to its pinned output", () =>
 		expect(
-			mixin("platinum-window-control-box-depressable"),
+			mixin(
+				"platinum-window-control-box",
+				"(var(--face), var(--pressed), m.platinum-zoom-glyph(var(--inset)))",
+			),
 		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(135deg, var(--color-system-05), var(--color-white) 80%);
-			}
-			.x:before {
-			  background-image: var(--classicy-art-window-dither);
-			  background-repeat: no-repeat;
-			  background-size: cover;
-			  mix-blend-mode: luminosity;
-			  opacity: 0.25;
-			}
-			.x {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03), inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
+			  box-sizing: border-box;
 			  border: var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07));
+			  box-shadow: none;
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 var(--inset)/calc(var(--inset) + var(--window-border-size)) var(--window-border-size) no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) var(--inset) 0/var(--window-border-size) calc(var(--inset) + var(--window-border-size)) no-repeat, var(--face) 0 0 / 100% 100% no-repeat;
+			}
+			.x::before, .x::after {
+			  content: none;
 			}
 			.x:active {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-07), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05);
-			  background: linear-gradient(135deg, var(--color-system-06), var(--color-system-05));
+			  background-image: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))), linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))), var(--pressed);
+			}"
+		`));
+
+	it("platinum-collapse-glyph compiles to its pinned output", () =>
+		expect(
+			compileString(
+				`@use "${STYLES}/mixins" as m;\n.x { background: m.platinum-collapse-glyph(var(--inset)); }\n.y { background: m.platinum-collapse-glyph(var(--inset), $down: true); }`,
+				LOAD,
+			).css,
+		).toMatchInlineSnapshot(`
+			".x {
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 calc(var(--inset) - var(--control-frame-width))/100% var(--window-border-size) no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 var(--inset)/100% var(--window-border-size) no-repeat;
 			}
-			.x:after {
-			  background-position: center center;
-			  background-repeat: no-repeat;
-			  background-size: contain;
+
+			.y {
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) calc(var(--inset) - var(--control-frame-width)) 0/var(--window-border-size) 100% no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) var(--inset) 0/var(--window-border-size) 100% no-repeat;
+			}"
+		`));
+
+	it("platinum-window-header compiles to its pinned output", () =>
+		expect(
+			mixin("platinum-window-header", "(var(--light))"),
+		).toMatchInlineSnapshot(`
+			".x {
+			  box-sizing: content-box;
+			  height: var(--control-row-height);
+			  padding-top: var(--window-border-size);
+			  padding-bottom: var(--window-border-size);
+			  border: var(--window-border-size) solid var(--color-window-border);
+			  background-color: var(--color-system-02);
+			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-04), calc(var(--window-border-size) * -1) 0 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), 0 calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), var(--window-border-size) 0 0 0 var(--light);
+			}
+			.x::before, .x::after {
+			  position: absolute;
+			  width: var(--window-border-size);
+			  height: var(--window-border-size);
+			  content: "";
+			  background-color: var(--color-system-02);
+			  pointer-events: none;
+			}
+			.x::before {
+			  top: 0;
+			  right: 0;
+			}
+			.x::after {
+			  bottom: 0;
+			  left: 0;
+			}"
+		`));
+
+	it("platinum-title-bar-inactive-icon compiles to its pinned output", () =>
+		expect(mixin("platinum-title-bar-inactive-icon")).toMatchInlineSnapshot(`
+			".x .classicyWindowIcon img {
+			  filter: invert(1) brightness(0.5) invert(1);
+			}
+			.x .classicyWindowIconVolume {
+			  visibility: hidden;
 			}"
 		`));
 
@@ -3280,7 +3341,7 @@ describe("the moved Platinum mixin files", () => {
 			".x {
 			  background-image: linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size)), var(--classicy-art-window-utility-texture), linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size), transparent calc(var(--window-border-size) + var(--window-border-size)), var(--color-system-03) calc(var(--window-border-size) + var(--window-border-size))), linear-gradient(to right, transparent var(--window-border-size), var(--color-black) var(--window-border-size), var(--color-black) calc(var(--window-border-size) + var(--window-border-size)), transparent calc(var(--window-border-size) + var(--window-border-size)));
 			  background-position: right top, 0 0, 0 0, 0 0;
-			  background-size: var(--window-border-size) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
+			  background-size: var(--window-border-size) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell);
 			  background-repeat: repeat-y, repeat, repeat, repeat;
 			}"
 		`));

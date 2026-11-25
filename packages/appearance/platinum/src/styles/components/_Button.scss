@@ -4,25 +4,47 @@
 // --button-default-ring, a disabled default button's flat face, square and
 // small radii) follow what they override, as in the base file, so they still
 // win from the package layer.
+@use "sass:list";
 @use "../mixins";
+
+// A push button's bevel inside its black border, as Mac OS 8.1 draws its
+// buttons (the Finder's Put Away alert's OK button, Standard File's
+// buttons; resources/screenshots/mac-os-8.1/): along the top and left the
+// face, then white; along the bottom and right #AAAAAA, then #777777 beside
+// the border. Not the shared depressable bevel's rows, which the pop-up menu
+// and the QuickTime controller keep.
+$push-bevel: (
+  inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("7"),
+  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-04),
+  inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-02),
+  inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-white)
+);
 
 @mixin button {
   .classicyButton {
     @include mixins.platinum-window-depressable;
+
+    box-shadow: $push-bevel;
   }
 
   :where(.classicyButton).default {
     @include mixins.platinum-depressable-default;
 
-    // Anchor the platinum default-button ring outset to the HIG token (3px).
-    // Same three-layer platinum ring as the mixin, one border wide per
-    // layer (border, frame, ring), its outer reach --button-default-ring.
-    box-shadow:
-      0 0 0 var(--window-border-size) var(--color-system-04),
-      0 0 0 var(--control-frame-width) var(--color-system-02),
-      0 0 0 var(--button-default-ring) var(--color-black),
-      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05),
-      inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+    // The default button's ring (8.1's OK button): a black line outside, its
+    // reach --button-default-ring (3 px, the HIG token), and inside it two
+    // rows, #DDDDDD then #AAAAAA along the top and left, #777777 then
+    // #AAAAAA along the bottom and right (the #777777 layer is the ring's
+    // outer row shifted a border width down and right, under the #AAAAAA
+    // one); the button's own bevel inside the border, as a push button's.
+    box-shadow: list.join(
+      (
+        0 0 0 var(--window-border-size) var(--color-system-04),
+        var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) mixins.platinum-gray("7"),
+        0 0 0 var(--control-frame-width) var(--color-system-02),
+        0 0 0 var(--button-default-ring) var(--color-black)
+      ),
+      $push-bevel
+    );
 
     &:active:disabled {
       box-shadow: none;

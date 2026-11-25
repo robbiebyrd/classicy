@@ -418,9 +418,13 @@ describe("getThemeVars", () => {
 			"--slider-tick-labels-height": "16.8px",
 			"--table-sort-arrow-height": "7px",
 			"--window-frame-body-padding": "12px",
+			"--window-title-bar-rows": "20px",
+			"--window-control-box-glyph-inset": "5px",
+			"--window-utility-control-box-glyph-inset": "3px",
+			"--window-utility-dot-cell": "3px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(119);
+		expect(Object.keys(expected)).toHaveLength(123);
 	});
 
 	it("derives from the inputs, not constants", () => {

@@ -11,10 +11,20 @@ import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyI
 export type ClassicyWindowTitleBarProps = {
 	/** The title text. Empty, the bar draws one title-less center band. */
 	title: string;
-	/** The proxy icon drawn before the title (document variant only). */
+	/**
+	 * The proxy icon drawn before the title (document variant only), for a
+	 * window that represents an item, as Mac OS 8.5 draws one (a folder,
+	 * disk or document window); without it the title stands alone.
+	 */
 	icon?: string;
 	/** Leaves the proxy icon out. */
 	hideIcon?: boolean;
+	/**
+	 * The proxy icon stands for a volume (a disk), which Mac OS 8.5 does not
+	 * draw while its window is inactive (the title keeps its place): adds
+	 * `classicyWindowIconVolume` to the icon, for the package to hide.
+	 */
+	iconVolume?: boolean;
 	/**
 	 * `"document"` (the default) draws the side bands around the title;
 	 * `"utility"` (a windoid) draws one center band and no title text,
@@ -95,6 +105,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 	title,
 	icon,
 	hideIcon,
+	iconVolume = false,
 	variant = "document",
 	utilityTitle = false,
 	modal = false,
@@ -149,8 +160,13 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 			{title !== "" && (variant !== "utility" || utilityTitle) ? (
 				<>
 					<div className={"classicyWindowTitleLeft"}></div>
-					{!hideIcon && variant !== "utility" && (
-						<div className={"classicyWindowIcon"}>
+					{!hideIcon && icon && variant !== "utility" && (
+						<div
+							className={classNames(
+								"classicyWindowIcon",
+								iconVolume ? "classicyWindowIconVolume" : "",
+							)}
+						>
 							<ClassicyIconImage src={icon} alt={title} />
 						</div>
 					)}

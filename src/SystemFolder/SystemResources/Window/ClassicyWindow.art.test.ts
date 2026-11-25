@@ -128,9 +128,11 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	// the face that hides a white pixel whose shade would fall past the
 	// band's end. Tiles and whole-pixel lines only: a conic gradient's
 	// quadrant blends in Firefox at 2x.
-	it("the windoid's bands draw the raised dots, tiled by the utility title-bar texture knobs", () => {
+	it("the windoid's bands draw the raised dots, a cell three border widths square", () => {
+		// `--window-utility-dot-cell`, not the theme's texture knobs, which a
+		// 3.5 theme file carries at 4.
 		const cell =
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)";
+			"var(--window-utility-dot-cell) var(--window-utility-dot-cell)";
 		const windoid = UTILITY.replace(
 			" .classicyWindowTitleBar",
 			" > .classicyWindowTitleBar",
@@ -142,12 +144,12 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX})`,
 					"var(--classicy-art-window-utility-texture)",
 					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX}, transparent ${RIDGE}, var(--color-system-03) ${RIDGE})`,
-					`linear-gradient(to right, transparent ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) ${RIDGE}, transparent ${RIDGE})`,
+					`linear-gradient(to right, transparent ${PX}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${PX}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${RIDGE}, transparent ${RIDGE})`,
 				].join(", "),
 			);
 			expect(el["background-position"], band).toBe("right top, 0 0, 0 0, 0 0");
 			expect(el["background-size"], band).toBe(
-				`${PX} var(--utility-title-bar-texture-height), ${cell}, ${cell}, ${cell}`,
+				`${PX} var(--window-utility-dot-cell), ${cell}, ${cell}, ${cell}`,
 			);
 			expect(el["background-repeat"], band).toBe(
 				"repeat-y, repeat, repeat, repeat",
@@ -273,40 +275,38 @@ const RESIZER = ".classicyWindow .classicyWindowResizer";
  * dither one level off. The glyph art's `currentColor` draws black.
  */
 describe("ClassicyWindow control-box and grow-box art (Platinum package)", () => {
-	it("zoom and collapse glyphs are their boxes' images", () => {
-		const z = rule(`${ZOOM}:after`);
-		expect(z["background-image"]).toBe("var(--classicy-art-zoom-glyph)");
-		expect(z["background-position"]).toBe("top left");
-		expect(baseRule(`${ZOOM}:after`).opacity).toBe("0.65");
-		expect(rule(`${COLLAPSE}:after`)["background-image"]).toBe(
-			"var(--classicy-art-collapse-glyph)",
+	// The boxes are Mac OS 8.1's (windowChrome.css.test.ts lays them on the
+	// captures): each its registered face over its padding box, the zoom
+	// and collapse glyphs the frame's #222222 lines over it, and no layer
+	// of the base's two pseudo-elements drawn.
+	it("each box draws its registered face, the glyphs as lines over it", () => {
+		for (const box of [ZOOM, COLLAPSE, CLOSE]) {
+			const own = rule(box);
+			expect(own.background, box).toMatch(
+				/var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat$/,
+			);
+			expect(own.background, box).not.toMatch(/mask|data:image|url\(/);
+			expect(rule(`${box}:active`)["background-image"], box).toMatch(
+				/var\(--classicy-art-window-control-box-pressed\)$/,
+			);
+		}
+		const lines = (box: string) =>
+			(rule(box).background.match(/linear-gradient\(/g) ?? []).length;
+		expect(lines(CLOSE)).toBe(0);
+		expect(lines(ZOOM)).toBe(2);
+		expect(lines(COLLAPSE)).toBe(2);
+		expect(rule(ZOOM).background).toContain(
+			"var(--window-control-box-glyph-inset)",
 		);
 	});
 
-	// T6: the depressable box's centered, contained, unrepeated glyph geometry;
-	// the component rule moves it top left. No mask and no fill color.
-	it("the glyph images keep the old repeat, size and position", () => {
-		for (const box of [ZOOM, COLLAPSE]) {
-			const after = rule(`${box}:after`);
-			expect(after["background-repeat"], box).toBe("no-repeat");
-			expect(after["background-size"], box).toBe("contain");
-			expect(after["background-position"], box).toBe("top left");
-			for (const prop of Object.keys(after))
-				expect(prop, box).not.toMatch(/^mask/);
-			expect(after["background-color"], box).toBeUndefined();
-		}
-		expect(baseRule(`${COLLAPSE}:after`).opacity).toBe("0.65");
+	it("the base's pseudo-element layers are left undrawn", () => {
+		for (const box of [ZOOM, COLLAPSE, CLOSE])
+			for (const pseudo of ["::before", "::after"])
+				expect(rule(`${box}${pseudo}`).content, `${box}${pseudo}`).toBe("none");
 	});
 
-	// The close box shares the depressable :after but draws no glyph.
-	it("the close box's glyph layer stays empty", () => {
-		const after = rule(`${CLOSE}:after`);
-		expect(after["background-color"]).toBeUndefined();
-		expect(after["background-image"]).toBeUndefined();
-		expect(after["mask-image"]).toBeUndefined();
-	});
-
-	it("grip and dither are package images with unchanged geometry", () => {
+	it("grip is a package image with unchanged geometry", () => {
 		const g = rule(RESIZER);
 		expect(g["background-image"]).toBe("var(--classicy-art-window-grip)");
 		expect(baseRule(RESIZER)["background-size"]).toBe(
@@ -314,16 +314,6 @@ describe("ClassicyWindow control-box and grow-box art (Platinum package)", () =>
 		);
 		expect(baseRule(RESIZER)["background-repeat"]).toBe("no-repeat");
 		expect(baseRule(RESIZER)["background-position"]).toBe("center");
-		for (const box of [ZOOM, COLLAPSE, CLOSE]) {
-			const d = rule(`${box}:before`);
-			expect(d["background-image"], box).toBe(
-				"var(--classicy-art-window-dither)",
-			);
-			expect(d["background-repeat"], box).toBe("no-repeat");
-			expect(d["background-size"], box).toBe("cover");
-			expect(d["mix-blend-mode"], box).toBe("luminosity");
-			expect(d.opacity, box).toBe("0.25");
-		}
 	});
 
 	// P5: an inactive window's grow box drops the grip over the image.
