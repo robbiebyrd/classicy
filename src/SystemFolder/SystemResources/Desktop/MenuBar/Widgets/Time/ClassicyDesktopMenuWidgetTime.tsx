@@ -11,7 +11,10 @@ const computeDisplayTime = (localDate: Date) => ({
 	date: localDate.getUTCDate(),
 	day: localDate.getUTCDay(),
 	minutes: localDate.getUTCMinutes(),
-	hours: localDate.getUTCHours() === 0 ? 12 : localDate.getUTCHours(),
+	// The clock's own hour, 0 to 23: the 24-hour clock shows it as it is
+	// (00:30 half past midnight, never noon's 12:30), and the 12-hour clock
+	// maps 0 to 12 itself (`convertTo12HourPeriod`; finding 20, C15).
+	hours: localDate.getUTCHours(),
 	seconds: localDate.getUTCSeconds(),
 	period: localDate.getUTCHours() < 12 ? " AM" : " PM",
 });
