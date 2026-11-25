@@ -38,8 +38,11 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
 
   // The highlight, in 8.1 and 8.5 alike: the accent's #333399 with its
   // #6666CC top row, and on a bar title its #000088 bottom row (the File
-  // title held open: rows 0, 1-17 and 18; a File item: its first row and
-  // the rest).
+  // title held open: rows 0, 1-17 and 18); an item's also covers the
+  // frame's bevel columns beside it, #6666CC on the left and #000088 on the
+  // right (the File menu's first item: rows 20 and 21-35, columns 38 and
+  // 189, `platinum-85-file-title-open.png`; 8.5's top right pixel is the
+  // face, here the right column's).
   .classicyDesktopMenu > .classicyMenuItem.open,
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open {
     background-color: var(--color-theme-05);
@@ -51,7 +54,10 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
   :is(#{$lists}) .classicyMenuItem:not(.disabled):hover,
   :is(#{$lists}) .classicyMenuItem:not(.disabled).open {
     background-color: var(--color-theme-05);
-    box-shadow: inset 0 var(--window-border-size) 0 0 var(--color-theme-04);
+    box-shadow:
+      inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
+      calc(var(--window-border-size) * -1) 0 0 0 var(--color-theme-04),
+      var(--window-border-size) 0 0 0 var(--color-theme-06);
   }
 
   .classicyDesktopMenu > :is([data-classicy-part="apple"], [data-classicy-part="app"], [data-classicy-part="help"]),

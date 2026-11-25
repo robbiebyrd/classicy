@@ -283,7 +283,16 @@ describe("the bar's rows and the highlight, as 8.1 and 8.5 draw them", () => {
 			`${SCOPE} ${LISTS} .classicyMenuItem:not(.disabled):hover`,
 		);
 		expect(item["background-color"]).toBe("var(--color-theme-05)");
-		expect(item["box-shadow"]).toContain("var(--color-theme-04)");
+		expect(item["box-shadow"]).toContain(
+			"inset 0 var(--window-border-size) 0 0 var(--color-theme-04)",
+		);
+		// The frame's bevel columns beside the row, light and dark.
+		expect(item["box-shadow"]).toContain(
+			"calc(var(--window-border-size) * -1) 0 0 0 var(--color-theme-04)",
+		);
+		expect(item["box-shadow"]).toContain(
+			"var(--window-border-size) 0 0 0 var(--color-theme-06)",
+		);
 		// The default theme's accent ramp holds 8.x's three shades.
 		expect(platinum.defaults.color.theme.slice(3, 6)).toEqual([
 			0x6666cc, 0x333399, 0x000088,
