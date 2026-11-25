@@ -128,7 +128,8 @@
     // groove's row last. So the frame ring runs along the sides and the
     // bottom only: the bar starts at the border, not four rows under it.
     // Its height is the base's, the bar and the border under it, so the
-    // contents keep their chrome height and take the four rows.
+    // contents keep their height: a window's size is its content box, and
+    // the window is four rows shorter outside for the same size.
     padding-top: 0;
 
     > .classicyWindowTitleBar {

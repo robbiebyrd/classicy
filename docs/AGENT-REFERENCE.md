@@ -1521,7 +1521,10 @@ reference's box and compares the pixels).
   the border (the bevel's row and two of face above the stripes and boxes,
   the stripes on rows 4 to 15, then face, the groove's row 20, the
   contents' black line on row 21). The bar's height is the base's, so the
-  contents' chrome height is unchanged and they take the four rows.
+  contents keep their height: a window's size is its content box, so for
+  the same stored size the window is four rows shorter outside than it
+  was (`classicyWindowChromeSize` reads the padding, so zooming and
+  fitting follow).
   Collapsed, the window is the bar between the border's two lines, 22 rows
   (`.collapsed`: `height` the bar's, no `padding-bottom`), the last inside
   the border the bevel's #999999. `ClassicyWindowFrame` lays its bar on the
@@ -1558,9 +1561,13 @@ reference's box and compares the pixels).
   #555555 down and to the right; whole dots only), and the contents' border
   in a #999999 and #EEEEEE groove. With a title (`utilityTitle`) the bar is
   a row taller above and below the boxes, as Mac OS 8.5's Application
-  Switcher draws it, the title in the small font, bold. The registered
-  `windowUtilityTexture` art is the same dot; Platinum's sheet draws the
-  dots from the theme's colors.
+  Switcher draws it, the title in the small font, bold. Each dot's white
+  pixel is the registered `windowUtilityTexture` art (the white pixel
+  alone, laid as the 3 x 3 cell's tile); its shade is the theme's, a
+  column a pixel into each cell with the cell's first and last rows
+  covered by the face (`platinum-windoid-dots($shade)`): tiles and
+  whole-pixel lines only, so the dots are crisp in every browser at every
+  scale (a conic gradient's quadrant blends in Firefox at 2x).
 
 Still Classicy's own, not 8.1's: the control boxes' size, places and faces
 (8.1's are an 11-pixel #222222 frame around a stepped diagonal face, its
@@ -3328,7 +3335,7 @@ root as `--classicy-art-<kebab-key>` (pixel art excepted: its
 |---|---|
 | `appleMenu`, `sadMac`, `startupLogo`, `trashEmpty`, `trashFull`, `aliasBadge`, `helpButton`, `aboutLogo` | read by the menu bar, crash screen, startup screen, Finder, desktop icons, `ClassicyHelpButton`, About This Computer |
 | `windowStripes`, `windowStripesRed` | the title-bar stripes, gray and red, in their own colors: one ridge (a white row over a #777777 one; the red art the white row alone, over the theme's dark red), the tile of each stripe band's `background` (`platinum-title-bar-stripes` in `_mixins.scss`) |
-| `windowUtilityTexture` | one raised dot of a floating window's drag bar (a white pixel and #555555 a pixel down and to the right, in a 3 × 3 cell); Platinum's own sheet draws the dots from the theme's colors, so the art is for a package or host that tiles it |
+| `windowUtilityTexture` | the white pixel of a floating window's raised dot, in a 3 × 3 cell, clear elsewhere: the tile of the dots' bands (`platinum-windoid-dots`), over the theme's shade a pixel down and to the right (#555555, or the palette's #777777) |
 | `windowGrip`, `windowDither` | the grow-box grip and the control boxes' luminosity dither (images) |
 | `zoomGlyph`, `collapseGlyph` | the control-box glyphs, their boxes' `::after` images (the zoom glyph in its own `#231f20`; the collapse glyph's `currentColor` draws black) |
 | `submenuArrow`, `popupArrows` (and their aliases `triangle`, `downArrow`) | the submenu triangle (`::after` image) and the pop-up double arrow (the indicator's image) |
