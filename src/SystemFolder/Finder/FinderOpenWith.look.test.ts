@@ -174,6 +174,41 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 		).toMatchObject({ "margin-top": "0", "margin-bottom": "0" });
 	});
 
+	// Easy Open's stop alert (finder round 3, finder 3; round 3's finding 13,
+	// mutants E18 and E19, which only the browser check caught): the same
+	// white box and shadow, 380 px wide with its frame
+	// (81-easy-open-no-application-alert.png).
+	it("draws Easy Open's stop alert as the same white box, 380 px wide", () => {
+		const win = rule(".classicyWindow.finderOpenWithAlertWindow");
+		expect(win["background-color"]).toBe("var(--color-white)");
+		expect(win["box-shadow"]).toBe("none");
+		expect(win.overflow).toBe("visible");
+		expect(
+			rule(
+				".classicyWindow.finderOpenWithAlertWindow > .classicyWindowContentsModal",
+			)["background-color"],
+		).toBe("var(--color-white)");
+		expect(
+			rule(".classicyWindow.finderOpenWithAlertWindow::after")[
+				"background-color"
+			],
+		).toBe("var(--color-black)");
+		expect(
+			rule(
+				".classicyWindow.finderOpenWithAlertWindow .finderOpenWith.finderOpenWithAlert",
+			),
+		).toMatchObject({
+			width:
+				"calc(var(--dialog-open-with-alert-width) - var(--control-frame-width))",
+		});
+		expect(CLASSICY_CORE_MEASUREMENT_DEFAULTS.dialog.openWithAlertWidth).toBe(
+			380,
+		);
+		expect(platinumJson.defaults.measurements.dialog.openWithAlertWidth).toBe(
+			380,
+		);
+	});
+
 	it("is white inside 8.1's frame, with its shadow", () => {
 		const win = rule(".classicyWindow.finderOpenWithWindow");
 		expect(win["background-color"]).toBe("var(--color-white)");

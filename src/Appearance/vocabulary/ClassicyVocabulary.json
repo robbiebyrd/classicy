@@ -500,7 +500,7 @@
 			"Indeterminate",
 			"SlideByScript"
 		],
-		"RadioInput": ["Group", "GroupColumns", "Margin", "Wrapper"],
+		"RadioInput": ["Group", "GroupColumns", "Margin", "Trailing", "Wrapper"],
 		"RichTextEditor": [],
 		"ScreenSaver": [
 			"Active",

@@ -10,6 +10,7 @@ import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	type MouseEvent,
+	type ReactNode,
 	useEffect,
 	useRef,
 	useState,
@@ -66,6 +67,12 @@ type ClassicyRadioInputValueProps = {
 	disabled?: boolean;
 	/** Text label; clicking it selects the button. */
 	label?: string;
+	/**
+	 * Controls drawn on this button's line, after its label (Server
+	 * Options' "every [24] [hours]"): part of the item's row, not of its
+	 * label, so a click on them does not select the button.
+	 */
+	trailing?: ReactNode;
 };
 
 // HIGOS8 Ch.2 "Radio Buttons" (p.24): a radio group always has exactly one
@@ -268,6 +275,11 @@ export const ClassicyRadioInput: FunctionalComponent<
 								releaseItem(item.id, e);
 							}}
 						/>
+						{item.trailing !== undefined && (
+							<span className={"classicyRadioInputTrailing"}>
+								{item.trailing}
+							</span>
+						)}
 					</div>
 				);
 			})}

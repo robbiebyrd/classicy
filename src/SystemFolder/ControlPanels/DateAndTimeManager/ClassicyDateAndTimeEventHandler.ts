@@ -14,6 +14,7 @@ import {
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
 import {
 	classicyCityClockOffset,
+	classicyCityInstantForWall,
 	findClassicyTimeZoneCity,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyTimeZones";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -38,6 +39,17 @@ function refreshClockZone(ds: ClassicyStore): void {
 	if (!zone) return;
 	dt.timeZoneOffset = String(zone.offset);
 	dt.daylightSavingInEffect = zone.inEffect;
+}
+
+/**
+ * Whether the browser's zone keeps daylight-saving time at `at`: its offset
+ * then is east of the smaller of its January and July offsets that year.
+ */
+function classicyBrowserInDaylightSaving(at: Date): boolean {
+	const year = at.getFullYear();
+	const jan = -new Date(year, 0, 1).getTimezoneOffset();
+	const jul = -new Date(year, 6, 1).getTimezoneOffset();
+	return -at.getTimezoneOffset() > Math.min(jan, jul);
 }
 
 const NETWORK_UPDATES = ["automatic", "every", "manual"] as const;
@@ -130,14 +142,38 @@ export const classicyDateTimeManagerEventHandler = (
 		case "ClassicyManagerDateTimeSync": {
 			const dt = ds.System.Manager.DateAndTime;
 			const now = new Date();
+			const nowMs = Math.floor(now.getTime() / 1000) * 1000;
 			// With a city chosen, a Sync (Date & Time's Set Time Now) sets the
 			// time only, as Mac OS 8.5's network time does: the city's zone
-			// stays, its daylight-saving time read at the new time.
-			if (findClassicyTimeZoneCity(dt.timeZoneCity) && !dt.syncTimeOnly) {
-				applyDateTimeWithBounds(
-					ds,
-					new Date(Math.floor(now.getTime() / 1000) * 1000),
-				);
+			// stays, its daylight-saving time read at the new time. On a
+			// syncTimeOnly host the calendar date shown (read in the city's
+			// zone) stays too, and only the time of day is set (round 3's
+			// findings 5 and 8): the city is never forgotten.
+			const city = findClassicyTimeZoneCity(dt.timeZoneCity);
+			if (city) {
+				let target = nowMs;
+				if (dt.syncTimeOnly) {
+					const automatic = dt.autoDaylightSaving !== false;
+					const inEffect = dt.daylightSavingInEffect === true;
+					const oldTz = Number(dt.timeZoneOffset) || 0;
+					const shown = new Date(Date.parse(dt.dateTime) + oldTz * 3_600_000);
+					const nowTz =
+						classicyCityClockOffset(city, nowMs, automatic, inEffect)?.offset ??
+						oldTz;
+					const nowWall = new Date(nowMs + nowTz * 3_600_000);
+					const wall = Date.UTC(
+						shown.getUTCFullYear(),
+						shown.getUTCMonth(),
+						shown.getUTCDate(),
+						nowWall.getUTCHours(),
+						nowWall.getUTCMinutes(),
+						nowWall.getUTCSeconds(),
+					);
+					target =
+						classicyCityInstantForWall(city, wall, automatic, inEffect) ??
+						wall - oldTz * 3_600_000;
+				}
+				applyDateTimeWithBounds(ds, new Date(target));
 				refreshClockZone(ds);
 				dt.networkTime = {
 					...(dt.networkTime ?? CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK),
@@ -175,8 +211,12 @@ export const classicyDateTimeManagerEventHandler = (
 
 			dt.timeZoneOffset = String(newTz);
 			applyDateTimeWithBounds(ds, new Date(localMs - newTz * 3600000));
-			// The browser's zone is no city's chosen in Set Time Zone.
+			// The browser's zone is no city's chosen in Set Time Zone, and
+			// "Daylight-Saving Time is in effect" now says whether the offset
+			// adopted is the browser's daylight-saving time, so unchecking it
+			// later shifts from the offset it describes (round 3's finding 4).
 			dt.timeZoneCity = null;
+			dt.daylightSavingInEffect = classicyBrowserInDaylightSaving(now);
 			dt.networkTime = {
 				...(dt.networkTime ?? CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK),
 				lastSync: now.toISOString(),

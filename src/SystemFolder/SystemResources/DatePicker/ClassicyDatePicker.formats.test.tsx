@@ -1,5 +1,5 @@
 // Date Formats' short date in the date picker (finder round 3, the 8.5
-// audit's D22; Mac OS 8.5's `shots85/12-dateformats.png`): the order of
+// audit's D22; Mac OS 8.5's `resources/screenshots/mac-os-8.5/date-time/85-date-formats.png`): the order of
 // month, day and year, the separator and the leading zeros. The defaults
 // are unchanged: Month/Day/Year, "/", no leading zeros.
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -76,5 +76,26 @@ describe("ClassicyDatePicker's short date formats", () => {
 		expect(field("d_day").value).toBe("07");
 		fireEvent.keyDown(field("d_month"), { key: "ArrowUp" });
 		expect(field("d_month").value).toBe("04");
+	});
+
+	// Round 3's finding 13, D21d: a leading-zero change shows at once, with
+	// the same date, not at the next prefill.
+	it("redraws the fields when the leading-zero settings change", () => {
+		const date = new Date("2026-03-05T00:00:00Z");
+		const { rerender } = render(
+			<ClassicyDatePicker id="d" utc prefillValue={date} />,
+		);
+		expect(field("d_month").value).toBe("3");
+		rerender(
+			<ClassicyDatePicker
+				id="d"
+				utc
+				prefillValue={date}
+				leadingZeroMonth
+				leadingZeroDay
+			/>,
+		);
+		expect(field("d_month").value).toBe("03");
+		expect(field("d_day").value).toBe("05");
 	});
 });

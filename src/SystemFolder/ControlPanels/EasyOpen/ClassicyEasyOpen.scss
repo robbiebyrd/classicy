@@ -4,10 +4,13 @@
 // across the top, centered; under it the "Translation Choices Dialog box"
 // group on the left and, on the right, "Translate 'TEXT' documents" over
 // Delete Preferences…; the version under the group.
+// The window takes the panel's width (round 3's finding 1), so the panel
+// never shrinks below its contents.
 .classicyEasyOpen {
   display: flex;
   flex-direction: column;
-  gap: var(--layout-focus-gap);
+  gap: var(--layout-item-gap);
+  width: max-content;
   padding: var(--window-padding-size) var(--layout-dialog-edge);
   font-family: var(--ui-font), sans-serif;
   font-size: var(--ui-font-size);
@@ -33,14 +36,14 @@
   grid-template-columns: max-content max-content;
   justify-content: space-between;
   align-items: start;
-  gap: var(--layout-group-gap);
+  gap: var(--layout-dialog-edge);
 }
 
 .classicyEasyOpenRight {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--layout-group-gap);
+  gap: var(--layout-dialog-edge);
   padding-top: var(--layout-dialog-edge);
 }
 

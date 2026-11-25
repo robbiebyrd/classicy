@@ -1,5 +1,5 @@
 // Date & Time's movable modal dialogs (ClassicyDateAndTimeDialogs.internal.tsx)
-// as Mac OS 8.5 lays them out (the audit's shots85/12-15, 19): the region
+// as Mac OS 8.5 lays them out (resources/screenshots/mac-os-8.5/date-time/85-date-formats.png, 85-time-formats.png, 85-set-time-zone.png, 85-clock-options.png, 85-server-options.png): the region
 // pop-up across the top, two groups side by side, the samples or the list
 // under them, then Cancel and OK at the right. Structure only; the package
 // draws the controls.
@@ -57,12 +57,6 @@
 .classicyDateFormatsShort,
 .classicyTimeFormatsFormat,
 .classicyClockOptionsBoxes,
-.classicyServerOptionsUpdate {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--control-padding);
-}
 
 .classicyDateFormatsLong,
 .classicyTimeFormatsFormat {
@@ -91,11 +85,10 @@
 
 // The hours and their unit, under "every", indented as the radios' labels.
 .classicyServerOptionsEvery {
-  display: flex;
+  display: inline-flex;
   flex-direction: row;
   align-items: center;
   gap: var(--control-padding);
-  padding-left: var(--layout-group-gap);
 }
 
 .classicyDateAndTimeDialog .classicyServerOptionsEvery .classicyInput {

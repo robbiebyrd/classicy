@@ -1,7 +1,7 @@
 // The Date & Time control panel as Mac OS 8.5 draws it (finder round 3, the
-// 8.5 audit's D16, D19, D21, D22, D23; `shots85/10-datetime.png`,
-// `12-dateformats.png`, `13-timeformats.png`, `15-clockoptions.png`,
-// `18-ntp-on.png`, `19-serveroptions.png`): Current Date and Current Time
+// 8.5 audit's D16, D19, D21, D22, D23; `resources/screenshots/mac-os-8.5/date-time/85-date-time.png`,
+// `85-date-formats.png`, `85-time-formats.png`, `85-clock-options.png`,
+// `85-network-time-on.png`, `85-server-options.png`): Current Date and Current Time
 // boxes, each with its Formats… button; the Time Zone box; the Use a
 // Network Time Server box; the Menu Bar Clock heading with On / Off and
 // Clock Options…; the Help button; no Time Format radios and no Quit
@@ -187,6 +187,8 @@ describe("Menu Bar Clock", () => {
 		fireEvent.click(
 			again.getByRole("checkbox", { name: "Show the day of the week" }),
 		);
+		// The Sample follows the boxes as they change (D46).
+		expect(dialog("Clock Options").textContent).toContain("Thu 12:34:56 PM");
 		fireEvent.click(
 			again.getByRole("checkbox", { name: "Flash the time separators" }),
 		);
@@ -251,6 +253,38 @@ describe("Date Formats", () => {
 			container.querySelector(".classicyDesktopMenuTime") as HTMLElement,
 		);
 		expect(clockText(container)).toBe("03-05-2026");
+	});
+
+	// Round 3's finding 13: mutants D49 (the parts no longer trade places,
+	// so a part shows twice) and D48 (Region's reset does nothing).
+	it("trades a long-date part's place with the pop-up that had it, and Region resets", () => {
+		setClock("2026-03-05T11:15:31.000Z");
+		renderOpen();
+		fireEvent.click(button("Date Formats…"));
+		const d = dialog("Date Formats");
+		const choose = (id: string, label: string) => {
+			fireEvent.click(document.getElementById(id) as HTMLElement);
+			fireEvent.click(within(screen.getByRole("listbox")).getByText(label));
+		};
+		// The first part (Weekday) becomes Month: the second takes Weekday.
+		choose("DateAndTimeManager_date_formats_long_0", "Month");
+		const parts = [0, 1, 2, 3].map(
+			(i) =>
+				document.getElementById(`DateAndTimeManager_date_formats_long_${i}`)
+					?.textContent,
+		);
+		expect(parts).toEqual(["Month", "Weekday", "Day", "Year"]);
+		expect(d.textContent).toContain("January, Thursday 2, 1992");
+		// Region's U.S. puts every format back.
+		choose("DateAndTimeManager_date_formats_region", "U.S.");
+		expect(d.textContent).toContain("Thursday, January 2, 1992");
+		fireEvent.click(within(d).getByRole("button", { name: "OK" }));
+		expect(dt().dateFormat?.longOrder).toEqual([
+			"weekday",
+			"month",
+			"day",
+			"year",
+		]);
 	});
 
 	it("orders the fields as the short date's order", () => {
@@ -423,6 +457,22 @@ describe("Use a Network Time Server", () => {
 		expect(dt().dateTime).toBe("1997-03-04T08:00:00.000Z");
 	});
 
+	it("never syncs a paused clock (round 3's finding 13, D9b)", () => {
+		setClock("1997-03-04T08:00:00.000Z");
+		act(() => dispatch({ type: "ClassicyManagerDateTimePause" }));
+		renderOpen();
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetNetworkTime",
+				enabled: true,
+			}),
+		);
+		act(() => {
+			vi.advanceTimersByTime(CLASSICY_NETWORK_TIME_CHECK_MS * 2);
+		});
+		expect(dt().dateTime).toBe("1997-03-04T08:00:00.000Z");
+	});
+
 	it("keeps its settings in the saved state", () => {
 		act(() =>
 			dispatch({
@@ -470,5 +520,59 @@ describe("the dialogs", () => {
 		// Escape cancels.
 		fireEvent.keyDown(dialog("Date Formats"), { key: "Escape" });
 		expect(screen.queryByRole("dialog", { name: "Date Formats" })).toBeNull();
+		// Open again, then close the panel's window: the dialog and its
+		// window record go with it (round 3's finding 11; mutant D33).
+		fireEvent.click(button("Set Time Zone…"));
+		expect(dialog("Set Time Zone")).toBeTruthy();
+		act(() =>
+			dispatch({
+				type: "ClassicyWindowClose",
+				app: { id: APP_ID },
+				window: { id: "DateAndTimeManager_1" },
+			}),
+		);
+		expect(screen.queryByRole("dialog", { name: "Set Time Zone" })).toBeNull();
+		const after = getAppWindow(
+			useAppManager.getState().System.Manager.Applications.apps[APP_ID],
+			"DateAndTimeManager_set_time_zone",
+		);
+		expect(after === undefined || after.closed === true).toBe(true);
+	});
+});
+
+describe("Server Options' hours (round 3's findings 6 and 13, D47)", () => {
+	it("sits on the 'every' line, and its hours are saved by OK", () => {
+		setClock("2026-11-25T18:00:00.000Z");
+		renderOpen();
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetNetworkTime",
+				enabled: true,
+				update: "manual",
+			}),
+		);
+		fireEvent.click(button("Server Options…"));
+		const opts = inDialog("Server Options");
+		const every = opts.getByRole("radio", { name: "every" });
+		const hours = field("DateAndTimeManager_server_options_hours");
+		// The field is the "every" item's, on its line.
+		expect(every.closest(".classicyRadioInputMargin")).toBe(
+			hours.closest(".classicyRadioInputMargin"),
+		);
+		expect(hours.disabled).toBe(true);
+		fireEvent.click(every);
+		expect(hours.disabled).toBe(false);
+		fireEvent.change(hours, { target: { value: "6" } });
+		fireEvent.click(opts.getByRole("button", { name: "OK" }));
+		expect(dt().networkTime).toMatchObject({ update: "every", everyHours: 6 });
+		// Typed past 999, OK keeps 999 (D7b).
+		fireEvent.click(button("Server Options…"));
+		fireEvent.change(field("DateAndTimeManager_server_options_hours"), {
+			target: { value: "5000" },
+		});
+		fireEvent.click(
+			inDialog("Server Options").getByRole("button", { name: "OK" }),
+		);
+		expect(dt().networkTime?.everyHours).toBe(999);
 	});
 });

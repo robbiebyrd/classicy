@@ -31,4 +31,14 @@ $sorted: var(--color-system-02);
   :where(.classicyTableColumnHeader).selected {
     @include mixins.platinum-window-header-border-depressed;
   }
+
+  // Date & Time's Set Time Zone list selects in the Highlight Color with its
+  // text, as Mac OS 8.5's dialog does (85-set-time-zone.png; the 8.5
+  // audit's D18, round 3's finding 3), as list boxes and Standard File do.
+  // Other generic tables keep their own selection (Drive Setup's inverted
+  // row, Find File's name highlight).
+  .classicySetTimeZoneList :where(.classicyTableRow).selected {
+    color: var(--color-highlight-text);
+    background: var(--color-highlight);
+  }
 }

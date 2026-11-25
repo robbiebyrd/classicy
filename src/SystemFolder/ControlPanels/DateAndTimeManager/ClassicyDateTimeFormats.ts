@@ -1,6 +1,6 @@
 /**
  * Date & Time's Date Formats and Time Formats (Mac OS 8.5, the audit's D22:
- * `shots85/12-dateformats.png`, `13-timeformats.png`; the same controls as
+ * `resources/screenshots/mac-os-8.5/date-time/85-date-formats.png`, `85-time-formats.png`; the same controls as
  * 8.1's), with the U.S. region's settings as both ship them: the short date
  * Month/Day/Year, "/", no leading zeros, no century ("11/25/26"); the long
  * date "Thursday, January 2, 1992"; the 12-hour clock with noon and

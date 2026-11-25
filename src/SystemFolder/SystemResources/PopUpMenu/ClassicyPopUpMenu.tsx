@@ -168,6 +168,13 @@ type classicyPopUpMenuProps = {
 	 * File's location pop-up names the user's disks). Defaults to `false`.
 	 */
 	analyticsPrivate?: boolean;
+	/**
+	 * Report a re-pick of the current item to `onChangeFunc` too, for a menu
+	 * whose choice is an action as well as a setting (Date & Time's Region,
+	 * whose one region puts its formats back when chosen again). Defaults to
+	 * `false`, a native `<select>`'s behavior.
+	 */
+	reportRepick?: boolean;
 };
 
 /**
@@ -206,6 +213,7 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 	onChangeFunc,
 	disabled = false,
 	analyticsPrivate = false,
+	reportRepick = false,
 }) => {
 	// For the control label, "mini" maps to "small" — "mini" is a menu-only size
 	const controlLabelSize: ClassicyControlLabelSize =
@@ -406,10 +414,11 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 			closeMenu();
 			buttonRef.current?.focus();
 			// Let go over a dimmed item, the menu closes with no choice.
-			if (!option || option.disabled || option.value === selectedItem) return;
+			if (!option || option.disabled) return;
+			if (option.value === selectedItem && !reportRepick) return;
 			emitChange(option.value);
 		},
-		[flatOptions, selectedItem, emitChange, closeMenu],
+		[flatOptions, selectedItem, emitChange, closeMenu, reportRepick],
 	);
 
 	// Close on outside pointer-down (release outside = no change).

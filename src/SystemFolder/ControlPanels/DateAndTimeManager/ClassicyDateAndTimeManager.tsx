@@ -133,7 +133,7 @@ type DateAndTimeDialogName = "date" | "time" | "zone" | "server" | "clock";
 
 /**
  * The Date & Time control panel as Mac OS 8.5 lays it out (finder round 3,
- * the 8.5 audit's D16 to D23; `shots85/10-datetime.png`): Current Date and
+ * the 8.5 audit's D16 to D23; `resources/screenshots/mac-os-8.5/date-time/85-date-time.png`): Current Date and
  * Current Time side by side, each with its Formats… button; the Time Zone
  * box, with automatic and manual daylight-saving time, the city chosen and
  * Set Time Zone…; the Use a Network Time Server box, with the server, the
@@ -521,10 +521,17 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 						<div className={"classicyDateAndTimeManagerLine"}>
 							<ClassicyRadioInput
 								name={"DateAndTimeManager_clock"}
+								// The panel's own ids: a radio's id is its <input>'s DOM
+								// id, which Easy Open's On / Off shared (round 3's
+								// finding 2).
 								inputs={[
-									{ id: "on", label: "On", checked: dateAndTimeState.show },
 									{
-										id: "off",
+										id: "DateAndTimeManager_clock_on",
+										label: "On",
+										checked: dateAndTimeState.show,
+									},
+									{
+										id: "DateAndTimeManager_clock_off",
 										label: "Off",
 										checked: !dateAndTimeState.show,
 									},
@@ -532,7 +539,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 								onClickFunc={(id) =>
 									desktopEventDispatch({
 										type: "ClassicyManagerDateTimeShowClock",
-										show: id === "on",
+										show: id === "DateAndTimeManager_clock_on",
 									})
 								}
 							/>

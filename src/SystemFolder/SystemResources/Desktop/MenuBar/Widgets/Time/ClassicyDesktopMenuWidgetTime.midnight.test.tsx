@@ -4,7 +4,7 @@
 // 24-hour clock counts its hours from 0. The 12-hour clock reads 12:30 AM.
 // The hour takes a leading zero only with Time Formats' "Use leading zero
 // for hour", off for the U.S. as Mac OS 8.5 ships it (finder round 3, the
-// audit's D22: `shots85/13-timeformats.png`), and with noon and midnight
+// audit's D22: `resources/screenshots/mac-os-8.5/date-time/85-time-formats.png`), and with noon and midnight
 // at 0:00 the 12-hour clock reads 0:30 AM.
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

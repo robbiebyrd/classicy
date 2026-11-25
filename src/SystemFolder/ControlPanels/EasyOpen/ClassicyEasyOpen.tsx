@@ -38,6 +38,12 @@ const WINDOW_ID = "EasyOpen_1";
 /** Delete Preferences…'s caution alert. */
 export const EASY_OPEN_DELETE_ALERT_ID = "EasyOpen_delete_preferences";
 
+const EASY_OPEN_TRANSLATION_ON = "EasyOpen_translation_on";
+const EASY_OPEN_TRANSLATION_OFF = "EasyOpen_translation_off";
+
+/** Finder.app's data when its record holds none. */
+const NO_FINDER_DATA: FinderData = Object.freeze({}) as FinderData;
+
 /** Its version, as Mac OS 8.1's panel shows it. */
 const EASY_OPEN_VERSION = "1.1.3";
 
@@ -81,12 +87,17 @@ export function ClassicyEasyOpen() {
 	const editMenu = useClassicyEditMenu(APP_ID);
 	const windowClose = useClassicyWindowClose(APP_ID);
 
+	// The selector returns the stored object itself (never a new one), so
+	// a Finder record with no data cannot loop the store's snapshot (round
+	// 3's finding 9).
 	const finderData = useAppManager(
 		(s) =>
-			(s.System.Manager.Applications.apps["Finder.app"]?.data ??
-				{}) as FinderData,
+			s.System.Manager.Applications.apps["Finder.app"]?.data as
+				| FinderData
+				| null
+				| undefined,
 	);
-	const settings = classicyEasyOpenSettings(finderData);
+	const settings = classicyEasyOpenSettings(finderData ?? NO_FINDER_DATA);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 
 	const setOption = (
@@ -114,7 +125,10 @@ export function ClassicyEasyOpen() {
 				zoomable={false}
 				scrollable={false}
 				collapsable={true}
-				initialSize={[376, 0]}
+				// Sized by its contents (round 3's finding 1): Classicy's small
+				// type is wider than 8.1's Geneva 9, so a fixed 8.1 width
+				// clipped the right column under Platinum.
+				initialSize={[0, 0]}
 				initialPosition={[95, 39]}
 				modal={false}
 				backgroundColor="var(--color-white)"
@@ -155,10 +169,23 @@ export function ClassicyEasyOpen() {
 							name="EasyOpen_translation"
 							labelSize="small"
 							inputs={[
-								{ id: "on", label: "On", checked: settings.translation },
-								{ id: "off", label: "Off", checked: !settings.translation },
+								// Ids of the panel's own: a radio's id is its <input>'s
+								// DOM id, which another panel's On / Off would share
+								// (round 3's finding 2).
+								{
+									id: EASY_OPEN_TRANSLATION_ON,
+									label: "On",
+									checked: settings.translation,
+								},
+								{
+									id: EASY_OPEN_TRANSLATION_OFF,
+									label: "Off",
+									checked: !settings.translation,
+								},
 							]}
-							onClickFunc={(id) => setOption("translation", id === "on")}
+							onClickFunc={(id) =>
+								setOption("translation", id === EASY_OPEN_TRANSLATION_ON)
+							}
 						/>
 					</div>
 					<div className="classicyEasyOpenColumns">

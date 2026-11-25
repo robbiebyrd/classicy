@@ -318,7 +318,10 @@ describe("a document no application opens", { timeout: 60_000 }, () => {
 		expect(stubWindows()).toEqual([]);
 	});
 
-	it("says so in the Finder's words when no application can open it", async () => {
+	// With translation on (Easy Open's default), it is Easy Open's own stop
+	// alert, in its white box with both of 8.1's paragraphs (finder round 3,
+	// finder 3), not the Finder's one-sentence alert (round 3's finding 12).
+	it("says so in Easy Open's alert when no application can open it", async () => {
 		renderDesktop({
 			disableSimpleText: true,
 			disablePDFViewer: true,
@@ -333,6 +336,10 @@ describe("a document no application opens", { timeout: 60_000 }, () => {
 		const alert = await screen.findByRole("alertdialog");
 		expect(alert.textContent).toContain(
 			"The document “Mystery Prefs” could not be opened, because the application program that created it could not be found.",
+		);
+		expect(alert.closest(".finderOpenWithAlertWindow")).toBeTruthy();
+		expect(alert.textContent).toContain(
+			"Could not find a translation extension with appropriate translators.",
 		);
 		expect(dialog()).toBeNull();
 		fireEvent.click(within(alert).getByRole("button", { name: "OK" }));

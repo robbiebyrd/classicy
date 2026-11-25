@@ -1,5 +1,5 @@
 // Date & Time's time zone as Mac OS 8.5 sets it (finder round 3, the 8.5
-// audit's D17 and D18; `shots85/10-datetime.png`, `14-settimezone.png`):
+// audit's D17 and D18; `resources/screenshots/mac-os-8.5/date-time/85-date-time.png`, `85-set-time-zone.png`):
 // Set Time Zone… opens a movable modal "Set Time Zone" with "Select the
 // closest city in your current time zone:" and the cities in two sortable
 // columns, City and Country; the city chosen sets the clock's zone, and the
@@ -89,6 +89,11 @@ describe("Set Time Zone", () => {
 			.getAllByRole("columnheader")
 			.map((h) => h.textContent?.trim());
 		expect(headers).toEqual(["City", "Country"]);
+		// City carries the sort mark, as 8.5's does (D43): the list's own
+		// order is already by city, so only the mark shows it.
+		const city = within(d).getAllByRole("columnheader")[0];
+		expect(city.getAttribute("aria-sort")).toBe("ascending");
+		expect(city.querySelector(".classicyTableSortArrow")).toBeTruthy();
 		const cities = Array.from(d.querySelectorAll("tr[data-row-id]")).map((r) =>
 			r.getAttribute("data-row-id"),
 		);

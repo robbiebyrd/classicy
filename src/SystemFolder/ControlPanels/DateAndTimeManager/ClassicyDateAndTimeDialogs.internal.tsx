@@ -136,6 +136,8 @@ function RegionPopUp({ id, onReset }: { id: string; onReset: () => void }) {
 				labelPosition={"left"}
 				options={[{ label: "U.S.", value: "us" }]}
 				selected={"us"}
+				// Its one region: choosing it again puts its formats back.
+				reportRepick={true}
 				onChangeFunc={onReset}
 			/>
 		</div>
@@ -173,7 +175,7 @@ export const SERVER_OPTIONS_DIALOG_ID = "DateAndTimeManager_server_options";
 export const CLOCK_OPTIONS_DIALOG_ID = "DateAndTimeManager_clock_options";
 
 /**
- * Date Formats (Mac OS 8.5, `shots85/12-dateformats.png`, 438 x 307):
+ * Date Formats (Mac OS 8.5, `resources/screenshots/mac-os-8.5/date-time/85-date-formats.png`, 438 x 307):
  * Region; Long Date's Prefix, its four parts, each with the text after it,
  * and Leading zero for day; Short Date's order, Separator and its three
  * checkboxes; the Samples. OK sets them all.
@@ -322,7 +324,7 @@ export function ClassicyDateFormatsDialog({
 }
 
 /**
- * Time Formats (Mac OS 8.5, `shots85/13-timeformats.png`, 346 x 256):
+ * Time Formats (Mac OS 8.5, `resources/screenshots/mac-os-8.5/date-time/85-time-formats.png`, 346 x 256):
  * Region; Clock, 24 hour or 12 hour, and for the 12-hour clock noon and
  * midnight at 0:00 or 12:00; Format's Before noon, After noon and
  * Separator; Use leading zero for hour; the Samples. OK sets them all.
@@ -462,7 +464,7 @@ export function ClassicyTimeFormatsDialog({
 type CityColumn = "city" | "country";
 
 /**
- * Set Time Zone (Mac OS 8.5, `shots85/14-settimezone.png`, 381 x 250):
+ * Set Time Zone (Mac OS 8.5, `resources/screenshots/mac-os-8.5/date-time/85-set-time-zone.png`, 381 x 250):
  * "Select the closest city in your current time zone:", the cities in two
  * columns, City and Country, sorted by City and sortable by either, the
  * current city selected; a double-click or OK chooses.
@@ -540,7 +542,7 @@ export const classicyNetworkTimeServerLabel = (server: string) =>
 	server;
 
 /**
- * Server Options (Mac OS 8.5, `shots85/19-serveroptions.png`): the Network
+ * Server Options (Mac OS 8.5, `resources/screenshots/mac-os-8.5/date-time/85-server-options.png`): the Network
  * Time Server pop-up; Update the time: automatically, when the system clock
  * is different from the time server, every N hours, or manually; Set Time
  * Now (Classicy's Sync: the clock set to the computer's time), Cancel and
@@ -599,39 +601,47 @@ export function ClassicyServerOptionsDialog({
 				onChangeFunc={(e) => setServer(e.target.value)}
 			/>
 			<ClassicyControlGroup label={"Update the time:"}>
-				<div className={"classicyServerOptionsUpdate"}>
-					{/* One group, so its three radios are one choice; the hours
-					    sit under "every", as near its radio as the group allows. */}
-					<ClassicyRadioInput
-						name={`${SERVER_OPTIONS_DIALOG_ID}_update`}
-						align={"columns"}
-						inputs={[
-							{
-								id: "automatic",
-								label:
-									"automatically, when the system clock is different from the time server",
-								checked: update === "automatic",
-							},
-							{ id: "every", label: "every", checked: update === "every" },
-							{ id: "manual", label: "manually", checked: update === "manual" },
-						]}
-						onClickFunc={(id) => setUpdate(id as ClassicyNetworkTime["update"])}
-					/>
-					<div className={"classicyServerOptionsEvery"}>
-						<ClassicyInput
-							id={`${SERVER_OPTIONS_DIALOG_ID}_hours`}
-							prefillValue={hours}
-							disabled={update !== "every"}
-							onChangeFunc={(e) => setHours(e.target.value.replace(/\D/g, ""))}
-						/>
-						<ClassicyPopUpMenu
-							id={`${SERVER_OPTIONS_DIALOG_ID}_unit`}
-							options={[{ value: "hours", label: "hours" }]}
-							selected={"hours"}
-							disabled={update !== "every"}
-						/>
-					</div>
-				</div>
+				{/* One group, so its three radios are one choice; the hours sit
+				    on the "every" line, as 8.5 sets "every [24] [hours]"
+				    (85-server-options.png; round 3's finding 6). */}
+				<ClassicyRadioInput
+					name={`${SERVER_OPTIONS_DIALOG_ID}_update`}
+					align={"columns"}
+					className={"classicyServerOptionsUpdate"}
+					inputs={[
+						{
+							id: "automatic",
+							label:
+								"automatically, when the system clock is different from the time server",
+							checked: update === "automatic",
+						},
+						{
+							id: "every",
+							label: "every",
+							checked: update === "every",
+							trailing: (
+								<span className={"classicyServerOptionsEvery"}>
+									<ClassicyInput
+										id={`${SERVER_OPTIONS_DIALOG_ID}_hours`}
+										prefillValue={hours}
+										disabled={update !== "every"}
+										onChangeFunc={(e) =>
+											setHours(e.target.value.replace(/\D/g, ""))
+										}
+									/>
+									<ClassicyPopUpMenu
+										id={`${SERVER_OPTIONS_DIALOG_ID}_unit`}
+										options={[{ value: "hours", label: "hours" }]}
+										selected={"hours"}
+										disabled={update !== "every"}
+									/>
+								</span>
+							),
+						},
+						{ id: "manual", label: "manually", checked: update === "manual" },
+					]}
+					onClickFunc={(id) => setUpdate(id as ClassicyNetworkTime["update"])}
+				/>
 			</ClassicyControlGroup>
 		</DateAndTimeDialog>
 	);
@@ -646,7 +656,7 @@ export interface ClassicyClockDisplayOptions {
 }
 
 /**
- * Clock Options (Mac OS 8.5, `shots85/15-clockoptions.png`, 506 x 312):
+ * Clock Options (Mac OS 8.5, `resources/screenshots/mac-os-8.5/date-time/85-clock-options.png`, 506 x 312):
  * Menu Bar Display Format's checkboxes (seconds, AM/PM, the day of the week,
  * flashing separators) set the menu bar's clock; its Sample shows it. The
  * rest is drawn as 8.5 draws it and dimmed, since Classicy has nothing for
