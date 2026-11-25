@@ -803,7 +803,9 @@ Details: `docs/AGENT-REFERENCE.md` §11, "Recent Items".
 Find File (`FindFile.app`, `src/SystemFolder/FindFile/`, mounted by
 `ClassicyDesktop`; story 0227-815; Mac OS 8.1's, observed on Infinite Mac)
 opens from the Finder's File ▸ Find… (**⌥F**, on every Finder File menu, the
-desktop's too; `ClassicyAppFindFileShowFind`) and the Apple menu. Its rows
+desktop's too; `ClassicyAppFindFileShowFind`, which brings a running Find
+File forward with its windows in their own order, as 8.1's ⌘F did) and the
+Apple menu. Its rows
 (`ClassicyFindCriteria.ts`: 8.1's twelve criteria and operators, plus
 visibility and name/icon lock when the criterion pop-up opens with Option;
 More Choices adds the first unused criterion, ten at most) are matched by
@@ -847,7 +849,12 @@ the asynchronous arrows and "Items Found:N" beside Stop. Captures:
 `packages/appearance/platinum/resources/screenshots/find-file/`. Open Item
 (⌥O) uses `openClassicyFileSystemPath` (Finder routing, recorded as a recent
 document; a folder now opens in front, `ClassicyAppFinderOpenFolder`'s
-`focus`); Open Enclosing Folder (⌥E) uses `revealClassicyFileSystemPath` →
+`focus`; a document no application opens, from there, a Finder window or
+the desktop, brings the Finder forward with 8.1's Easy Open dialog,
+`Finder.app` `data.openWith`, session only, `FinderOpenWith.internal.tsx`:
+the applications that open documents, `classicyFinderCanOpenWith`, opened
+through `ClassicyAppFinderOpenWith`, or Cancel; with none, the Finder's stop
+alert; never a window of its own); Open Enclosing Folder (⌥E) uses `revealClassicyFileSystemPath` →
 `ClassicyAppFinderRevealItem` (the folder's Finder window in front, the item
 selected through `ClassicyFileBrowser`'s `reveal`, `Finder.app`
 `data.reveal`, stripped from persistence and forgotten once shown,

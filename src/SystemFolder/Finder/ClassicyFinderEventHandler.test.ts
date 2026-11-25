@@ -563,7 +563,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 		).toBeUndefined();
 	});
 
-	it("does not affect non-system files with no registered handler for their type", () => {
+	it("asks which application should open a non-system file with no registered handler for its type", () => {
 		const ds = makeStore();
 		// fileTypeHandlers is a typed Record; widen it to allow deletion in tests
 		delete (
@@ -582,9 +582,16 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 			"trusted",
 		);
 
-		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
-			message: "Finder cannot open the file type you requested.",
-		});
+		// Mac OS 8.1's Easy Open dialog, not an error (fix round 3, R2-2).
+		expect(ds.System.Manager.Desktop.errorDialog ?? null).toBeNull();
+		expect(ds.System.Manager.Applications.apps["Finder.app"].data).toEqual(
+			expect.objectContaining({
+				openWith: { path: "Macintosh HD:Utilities:Terminal.app" },
+			}),
+		);
+		expect(
+			ds.System.Manager.Applications.apps["Finder.app"].data?.openFiles,
+		).toBeUndefined();
 	});
 });
 

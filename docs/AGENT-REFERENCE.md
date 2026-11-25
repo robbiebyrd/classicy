@@ -854,6 +854,9 @@ Common built-in actions:
 | `ClassicyWindowOpen` | `{ app: { id }, window: { id, size, minimumSize, position?, autoPosition?, menuBar?, windowType?, collapsable?, modal? } }` | Register (or reopen) a window. A new window opens at `position` as given, `[0, 0]` included. With no `position`, or with `autoPosition: true`, it is cascaded instead: `[30 + 10·n, 30 + 10·n]`, n being the app's window count. An existing window keeps its stored position. `ClassicyWindow` always passes a position (its `initialPosition`, default `[110, 110]`), so it never cascades |
 | `ClassicyWindowFocus` | `{ app: { id }, window: { id } }` | Focus a window |
 | `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
+| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) brings the Finder forward with Mac OS 8.1's Easy Open dialog (`Finder.app` `data.openWith { path }`, session only): the caution icon, "Could not find the application program that created the document named “…”.", "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice; Return, a double-click or typing a name work as in the list; Escape cancels). With no application to offer, the Finder's stop alert: "The document “…” could not be opened, because the application program that created it could not be found." Use `openClassicyFileSystemPath` |
+| `ClassicyAppFinderOpenWith` | `{ path, app: { id } }` | The Easy Open dialog's Open: opens the document in that application through `routeClassicyAppOpenFile`, under this action's trust (the dialog dispatches it trusted: the user's choice), and closes the dialog; an application that opens no documents, or the Finder, is refused with a logged warning |
+| `ClassicyAppFinderOpenWithCancel` | `{}` | The Easy Open dialog's Cancel: closes it, opening nothing; the Finder stays in front |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
 | `ClassicyAppFinderRevealDone` | `{ seq }` | Sent by the folder's Finder window once its browser has selected the revealed item: forgets `data.reveal` when its `seq` matches, so the reveal is never applied again (closing that folder's window, `ClassicyAppFinderCloseFolder`, forgets it too) |
 | `ClassicyAppFindFileShowFind` | `{ findWindow?: boolean }` | Launch Find File, or bring it to the front with its windows in their own order, the Find window reopened only when none is open (the Finder's File ▸ Find…, ⌥F); `findWindow: true` brings the Find window itself forward, reopened if closed (Find File's own File ▸ Find…) |
@@ -3228,7 +3231,12 @@ trusted. Finder's open-with follows this rule, so a host that allowlists
 target app's OpenFile type (its declared `<prefix>OpenFile`, or the generic
 `ClassicyApp${name}OpenFile`) and, for legacy QuickTime documents,
 `ClassicyAppMoviePlayerOpenDocument`. A URL shortcut never opens under
-untrusted trust: `ClassicyDesktopOpenUrl` is on the guarded floor.
+untrusted trust: `ClassicyDesktopOpenUrl` is on the guarded floor. A document
+no application opens shows the Finder's Easy Open dialog whatever the trust
+(it opens nothing by itself); the dialog's choice is the user's and
+dispatches `ClassicyAppFinderOpenWith` trusted, while an untrusted
+`ClassicyAppFinderOpenWith` reaches the chosen application only when its
+OpenFile type is permitted, as any routed open.
 
 ---
 

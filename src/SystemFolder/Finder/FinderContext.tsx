@@ -17,16 +17,13 @@ import type {
 	ActionMessage,
 	ClassicyStore,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
-import {
-	classicyAppEventHandler,
-	dispatchToPlugin,
-} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import { dispatchToPlugin } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	parseAppData,
 	registerApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
-	classicyGenericOpenFileType,
+	resolveClassicyAppOpenFileType,
 	routeClassicyAppOpenFile,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppOpenFileRouting";
 import {
@@ -141,6 +138,12 @@ export const FinderDataSchema = z.looseObject({
 		.describe(
 			"Session only: the item the Finder last revealed (Find File's Open Enclosing Folder). Its folder's window selects it whenever `seq` changes.",
 		),
+	openWith: z
+		.object({ path: z.string() })
+		.optional()
+		.describe(
+			"Session only: a document no application opens, for which the Finder asks which application to open it with (Mac OS 8.1's Easy Open dialog), until the user opens it or cancels.",
+		),
 });
 
 export type FinderData = z.infer<typeof FinderDataSchema>;
@@ -169,23 +172,24 @@ const readPathMoves = (
 		: [];
 
 /**
- * Queue `path` on Finder's own record through the generic OpenFile handler,
- * by its record name, checked like any generic open: the type is not
- * necessarily the `ClassicyAppFinderOpenFile` that reached Finder.
+ * Whether the Finder can hand a document to `appId` through its open-with
+ * routing (`routeClassicyAppOpenFile`): an application other than the Finder
+ * whose manifest declares its own `<prefix>OpenFile`, or that registered the
+ * file types it opens (`handlesFileTypes`, SimpleText's way: its opens reach
+ * the generic queue, which it draws). Those are the choices of the Easy Open
+ * dialog (`data.openWith`).
  */
-const openInFinder = (
+export const classicyFinderCanOpenWith = (
 	ds: ClassicyStore,
-	name: string,
-	path: string,
-	trust: ClassicyActionTrust,
-): ClassicyStore => {
-	const type = classicyGenericOpenFileType(name);
-	if (!checkClassicyActionTrust(trust, type)) return ds;
-	return classicyAppEventHandler(ds, {
-		type,
-		app: { id: "Finder.app" },
-		path,
-	});
+	appId: string,
+): boolean => {
+	if (appId === "Finder.app") return false;
+	const app = ds.System.Manager.Applications.apps[appId];
+	if (!app) return false;
+	return (
+		resolveClassicyAppOpenFileType(appId) !== undefined ||
+		(app.handlesFileTypes?.length ?? 0) > 0
+	);
 };
 
 /** Whether the Finder window for `path` is open (its record not closed). */
@@ -437,6 +441,47 @@ export const classicyFinderEventHandler = (
 			}
 			break;
 		}
+		case "ClassicyAppFinderOpenWith": {
+			// The Easy Open dialog's Open: the document opens in the chosen
+			// application, through the open-with routing, under this action's
+			// trust (the dialog dispatches it trusted, a user's choice).
+			if (!hasPath(action)) break;
+			if (appData.openWith?.path === action.path) {
+				const { openWith: _answered, ...rest } = appData;
+				appData = rest;
+			}
+			const chosenId =
+				typeof action.app === "object" &&
+				action.app !== null &&
+				typeof (action.app as { id?: unknown }).id === "string"
+					? (action.app as { id: string }).id
+					: undefined;
+			if (chosenId === undefined || !classicyFinderCanOpenWith(ds, chosenId)) {
+				classicyLog(
+					"warn",
+					"ClassicyFinder",
+					"open with: not an application that opens documents",
+					{ app: chosenId, path: action.path },
+				);
+				break;
+			}
+			ds.System.Manager.Applications.apps[appId].data = { ...appData };
+			return routeClassicyAppOpenFile(
+				ds,
+				ds.System.Manager.Applications.apps[chosenId],
+				action.path,
+				trust,
+			);
+		}
+		case "ClassicyAppFinderOpenWithCancel": {
+			// The Easy Open dialog's Cancel: nothing opens, the Finder stays
+			// in front (8.1).
+			if (appData.openWith !== undefined) {
+				const { openWith: _cancelled, ...rest } = appData;
+				appData = rest;
+			}
+			break;
+		}
 		case "ClassicyAppFinderEmptyTrash": {
 			// TODO: What will this do?
 			break;
@@ -560,8 +605,23 @@ export const classicyFinderEventHandler = (
 					title: typeof file._label === "string" ? file._label : name,
 				});
 			} else if (file && hasPath(action)) {
-				// Route to the default app registered for this file type
 				const fileType = file._type as ClassicyFileSystemEntryFileType;
+				if (
+					fileType === ClassicyFileSystemEntryFileType.Directory ||
+					fileType === ClassicyFileSystemEntryFileType.Drive
+				) {
+					// A folder or a disk (the Trash too) opens in its Finder
+					// window, in front, as `ClassicyAppFinderOpenFolder` opens it.
+					ds.System.Manager.Applications.apps[appId].data = {
+						...appData,
+						openPaths: Array.from(
+							new Set([...(appData.openPaths ?? []), action.path]),
+						),
+					};
+					bringFinderWindowForward(ds, action.path);
+					return ds;
+				}
+				// Route to the default app registered for this file type
 				const targetAppId =
 					ds.System.Manager.Applications.fileTypeHandlers[fileType];
 				const targetApp = targetAppId
@@ -572,20 +632,17 @@ export const classicyFinderEventHandler = (
 					// when its manifest declares one, else the generic handler;
 					// under the trust this open arrived with.
 					ds = routeClassicyAppOpenFile(ds, targetApp, action.path, trust);
-				} else if (targetApp) {
-					// Finder's own OpenFile case is this dispatcher (it takes a
-					// `file`), so a file Finder opens itself is queued generically.
-					ds = openInFinder(ds, targetApp.name, action.path, trust);
 				} else {
-					// Fall back to Finder if it can handle the requested type
-					const finder = ds.System.Manager.Applications.apps[appId];
-					if (finder?.handlesFileTypes?.includes(fileType)) {
-						ds = openInFinder(ds, finder.name, action.path, trust);
-					} else {
-						ds.System.Manager.Desktop.errorDialog = {
-							message: "Finder cannot open the file type you requested.",
-						};
-					}
+					// No application opens it (the Finder is every type's
+					// handler until an application registers one): the Finder
+					// comes forward and asks which application to open it with,
+					// as Mac OS 8.1's Easy Open did (Infinite Mac; re-review 2,
+					// R2-2). Nothing is opened until the user chooses.
+					markAppFocused(ds, appId);
+					ds.System.Manager.Applications.apps[appId].data = {
+						...appData,
+						openWith: { path: action.path },
+					};
 				}
 			}
 			// Skip the default data write below — this action does not mutate Finder's appData
@@ -694,13 +751,29 @@ registerApp({
 					.describe("The reveal's `seq`, as `data.reveal` holds it."),
 			}),
 		},
+		ClassicyAppFinderOpenWith: {
+			description:
+				"Open a document no application opens with the application chosen in the Finder's Easy Open dialog, through the open-with routing, and close the dialog.",
+			params: z.object({
+				path: z.string().describe("Absolute path of the document."),
+				app: z
+					.object({ id: z.string() })
+					.describe(
+						"The application to open it with: one whose manifest declares its own OpenFile, or that registered the file types it opens.",
+					),
+			}),
+		},
+		ClassicyAppFinderOpenWithCancel: {
+			description:
+				"Close the Finder's Easy Open dialog without opening anything.",
+		},
 		ClassicyAppFinderEmptyTrash: {
 			description:
 				"Empty the Trash. Guarded route: never reachable by untrusted dispatch.",
 		},
 		ClassicyAppFinderOpenFile: {
 			description:
-				"Open a file with its default app, resolved by the entry's file type.",
+				"Open a file with its default app, resolved by the entry's file type; a folder or a disk in its Finder window. A document no application opens brings the Finder forward with its Easy Open dialog (`data.openWith`).",
 			params: z.object({
 				file: z
 					.looseObject({})

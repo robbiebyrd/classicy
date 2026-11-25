@@ -36,6 +36,7 @@ import {
 	isFinderData,
 	resolveStandardViews,
 } from "@/SystemFolder/Finder/FinderContext";
+import { FinderOpenWith } from "@/SystemFolder/Finder/FinderOpenWith.internal";
 import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
 import { useFinderFolderSize } from "@/SystemFolder/Finder/useFinderFolderSize";
 import { classicyFinderFindMenuItem } from "@/SystemFolder/FindFile/ClassicyFinderFindMenuItem.internal";
@@ -896,6 +897,13 @@ export const Finder = () => {
 				<FinderAboutThisComputer />
 			) : null}
 			{finderData.showPreferences ? <FinderPreferences /> : null}
+			{/* A document no application opens: Easy Open's question (8.1). */}
+			{finderData.openWith ? (
+				<FinderOpenWith
+					key={finderData.openWith.path}
+					path={finderData.openWith.path}
+				/>
+			) : null}
 		</ClassicyApp>
 	);
 };
