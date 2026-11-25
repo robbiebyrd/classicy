@@ -1003,6 +1003,34 @@ describe("HyperCard unsaved-changes guard (#236)", () => {
 		);
 	});
 
+	// Finder round 3, round 2's finding 3: the guard's Save whose provider
+	// rejects goes through saveDirtyStack's `.catch`, which once dropped the
+	// failure (the close aborted with nothing said). It says so too.
+	it("a Save whose provider rejects says so and keeps the close from proceeding", async () => {
+		registerHyperCardSaveProvider({
+			id: "guard-reject-provider",
+			label: "GuardReject",
+			canSave: () => true,
+			save: () => Promise.reject(new Error("network down")),
+		});
+		mockState = stateWith(makeEdit({ dirty: true }));
+		const { getByText, findByText } = render(<HyperCard />);
+		let result: boolean | Promise<boolean> | undefined;
+		act(() => {
+			result = capturedOnBeforeClose.hypercard_main?.("hypercard_main");
+		});
+		act(() => {
+			fireEvent.click(getByText("Save"));
+		});
+		await expect(result).resolves.toBe(false);
+		expect(
+			await findByText("The stack can’t be saved: network down"),
+		).toBeTruthy();
+		expect(dispatch).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "ClassicyAppHyperCardOpenFileFailed" }),
+		);
+	});
+
 	it("Quit shows the guard for the first dirty stack; Cancel aborts the whole quit with no ClassicyAppClose", () => {
 		mockState = stateWithStacks([
 			{ id: "alpha", edit: makeEdit({ dirty: true }) },

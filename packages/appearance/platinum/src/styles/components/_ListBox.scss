@@ -35,6 +35,15 @@
     outline: none;
   }
 
+  // The label's line box is the row: the UI font's normal line (19 px at
+  // 14 px) ran half a pixel past an 18-px row at its top and bottom, so a
+  // list whose rows fit scrolled a pixel in Chromium and drew a thumb where
+  // its bar should sit in the `fits` state (finder round 3, round 2's
+  // finding 1). One line, as 8.1's List Manager draws a cell's text.
+  .classicyListBoxOptionLabel {
+    line-height: var(--classicy-listbox-row-height);
+  }
+
   // A selected row is the Highlight Color, as selected text is (Mac OS
   // 8.1's List Manager lists: black with white text under Black & White,
   // yellow with black text under Yellow; the finder fix round's finding 10).

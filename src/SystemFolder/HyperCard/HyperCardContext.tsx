@@ -309,9 +309,11 @@ export const classicyHyperCardEventHandler = (
 // manifest additively — this registration owns the (shared) state schema.
 // The interpreter-lifecycle actions (Event, CommitField, DialogResponse,
 // WaitComplete, TransitionComplete, ConsumeEffects, ResolveCommand,
-// SetVariable, OpenFileConsumed, OpenFileFailed) are internal plumbing
-// between the component and the reducer; only the user-meaningful actions
-// are documented here — a deliberate scoping, not an omission.
+// SetVariable, OpenFileConsumed) are internal plumbing between the component
+// and the reducer; only the user-meaningful actions are documented here — a
+// deliberate scoping, not an omission. OpenFileFailed is no longer plumbing
+// (HyperCard itself never dispatches it); it is kept for a host and
+// described below, so a host finds it through `describeAppAction`.
 // Quit closes the stacks, as it closes an app's data.openFiles documents: a
 // later launch shows HyperCard's empty window, never a stack it had open
 // (story 0226-a6f). An edit session stays, as a stack's unsaved draft: the
@@ -342,6 +344,23 @@ registerApp({
 			description: "Queue a .stack file path for loading.",
 			params: z.object({
 				path: z.string().describe("Path of the .stack file to open."),
+			}),
+		},
+		ClassicyAppHyperCardOpenFileFailed: {
+			description:
+				"For a host that reads a queued stack itself: drop the path from the open queue (`data.openFiles`) and say the stack could not be opened in the desktop's alert. HyperCard itself says a stack it cannot read or save in its own alert and never dispatches this.",
+			params: z.object({
+				path: z
+					.string()
+					.describe(
+						"The queued path that failed; an action without one does nothing.",
+					),
+				message: z
+					.string()
+					.optional()
+					.describe(
+						'The alert\'s text; "The stack could not be opened." when absent or empty.',
+					),
 			}),
 		},
 	},

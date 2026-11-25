@@ -95,7 +95,69 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 		).toBe(110);
 	});
 
-	it("keeps 8.1's vertical rhythm, so its height is 8.1's 278 px", () => {
+	// Finder round 3, round 2's finding 4: the base sheet's hook is the
+	// list's height, so a package's frame outside the rows (Platinum's) makes
+	// the box taller and every visible row shows whole. The old base rule,
+	// `visible rows x row height`, made Platinum's six-row lists 108 px in
+	// border-box, the sixth row cut by its 2-px frame.
+	it("sizes a list by the rows-height hook, so Platinum's six rows show whole", () => {
+		const base = scssRule(
+			compileScss(
+				"src/SystemFolder/SystemResources/ListBox/ClassicyListBox.scss",
+			),
+			".classicyListBox",
+		);
+		expect(base["box-sizing"]).toBe("border-box");
+		expect(base["max-height"]).toBe("var(--classicy-listbox-rows-height)");
+		// Platinum's hook for visibleRows 6, on the core floor's values: the
+		// rows and the frame, 6 x 18 + 1 + 1.
+		const vars = getThemeVars(CLASSICY_CORE_DEFAULT_THEME) as Record<
+			string,
+			string
+		>;
+		const hook = rule(".classicyListBox")
+			["--classicy-listbox-rows-height"].replace(
+				/var\(--classicy-listbox-visible-rows, 8\)/g,
+				"6",
+			)
+			.replace(
+				/var\(--classicy-listbox-row-height\)/g,
+				rule(".classicyListBox")["--classicy-listbox-row-height"],
+			)
+			.replace(/var\((--[a-z-]+)\)/g, (_m, name: string) =>
+				String(Number.parseFloat(vars[name])),
+			)
+			.replace(/calc\(|[()\s]/g, "");
+		// A sum of products: "6*18+1+1".
+		const total = hook
+			.split("+")
+			.map((term) =>
+				term.split("*").reduce((product, f) => product * Number(f), 1),
+			)
+			.reduce((sum, term) => sum + term, 0);
+		expect(total).toBe(110);
+		expect(
+			6 * Number.parseFloat(vars["--control-row-height"]) +
+				2 * Number.parseFloat(vars["--window-border-size"]),
+		).toBe(110);
+	});
+
+	// Finder round 3, round 2's finding 1: a row's label is one line no
+	// taller than the row. The UI font's normal line (19 px at 14 px) ran
+	// half a pixel past each 18-px row, so in Chromium a list whose rows fit
+	// scrolled a pixel and drew a thumb instead of its `fits` bar.
+	// bin/check-list-geometry.ts measures it in the browser.
+	it("sets a row's label on a line the row's height", () => {
+		expect(rule(".classicyListBoxOptionLabel")).toMatchObject({
+			"line-height": "var(--classicy-listbox-row-height)",
+		});
+	});
+
+	// The box's 437 x 278 is measured in the browser by
+	// bin/check-list-geometry.ts (Storybook's Easy Open story under
+	// Platinum), which fails off 278 +/- 1; these are the declarations its
+	// rhythm rests on.
+	it("keeps 8.1's vertical rhythm (the box's 278 px is measured by bin/check-list-geometry.ts)", () => {
 		expect(
 			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText p"),
 		).toMatchObject({ "line-height": "var(--control-static-text-height)" });

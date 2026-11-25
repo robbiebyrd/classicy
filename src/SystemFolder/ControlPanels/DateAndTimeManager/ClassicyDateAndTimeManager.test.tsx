@@ -316,4 +316,38 @@ describe("ClassicyDateAndTimeManager — clock ticks don't reset the pickers", (
 			(document.getElementById("time_minutes") as HTMLInputElement).value,
 		).toBe("4");
 	});
+
+	// Finder round 3, round 2's finding 2: a date edit is given to the time
+	// picker only (ruling 33), never back to the date picker under its
+	// half-typed field. Re-seeding it turned a year's first "2" into "02"
+	// (maxLength then blocked the second digit, storing 2002) and a day's
+	// "0" into "1".
+	it("keeps a half-typed year and day while they are edited", () => {
+		dispatch({ type: "ClassicyManagerDateTimeTZSet", tzOffset: "0" });
+		dispatch({
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date("2026-11-25T10:00:00.000Z"),
+		});
+		renderOpen();
+		const field = (id: string) =>
+			document.getElementById(id) as HTMLInputElement;
+		const stored = () =>
+			new Date(useAppManager.getState().System.Manager.DateAndTime.dateTime);
+
+		act(() => field("date_year").focus());
+		fireEvent.change(field("date_year"), { target: { value: "2" } });
+		expect(field("date_year").value).toBe("2");
+		fireEvent.change(field("date_year"), { target: { value: "27" } });
+		expect(field("date_year").value).toBe("27");
+		expect(stored().getUTCFullYear()).toBe(2027);
+
+		act(() => field("date_day").focus());
+		fireEvent.change(field("date_day"), { target: { value: "0" } });
+		expect(field("date_day").value).toBe("0");
+		fireEvent.change(field("date_day"), { target: { value: "05" } });
+		expect(field("date_day").value).toBe("05");
+		expect(stored().getUTCDate()).toBe(5);
+		expect(stored().getUTCFullYear()).toBe(2027);
+		expect(stored().getUTCMonth()).toBe(10);
+	});
 });
