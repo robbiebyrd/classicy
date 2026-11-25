@@ -26,15 +26,18 @@ import {
 	clampWindowPositionToViewport,
 	resolvePosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { classicyWindowRoom } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
 
 // Found by re-review 1 of the feature-review integration's shell items:
 // Classicy centered its alerts in the middle of the screen, where Mac OS puts
 // them at the alert position, "horizontally centered on the screen" with
 // "one-fifth of the vertical desktop area (not including the menu bar) above
-// it and the rest below" (HIGOS7 1995 p. 150). Mac OS 8.1 (Infinite Mac):
-// Stickies' close alert, 374 × 129, at (133, 86) on a 640×480 screen and at
-// (325, 143) on a 1024×768 one; its Standard File box, a fixed dialog, sits
-// at the same fifth (y 71 and 129 for a 223-tall box).
+// it and the rest below" (HIGOS7 1995 p. 150). What Mac OS 8.1 places is the
+// alert's structure, its frame and the 1 px shadow it casts (review of round
+// 3, finding 8): Stickies' close alert, a 366 × 129 frame, at (136, 86) on a
+// 640×480 screen, (232, 114) on 832×624 and (328, 143) on 1024×768, under
+// its 20-row menu bar (Infinite Mac). The 374-wide box the earlier test used
+// was the Finder's alert.
 
 vi.mock(
 	"@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics",
@@ -54,25 +57,59 @@ const viewport = (width: number, height: number) => {
 	});
 };
 
+// Mac OS 8.1's: the bar drawn 20 rows, the frame's 1 px shadow.
+const MAC_OS_8_1 = { menuBarUnderside: 20, shadow: [1, 1] as const };
+
 describe("the alert position", () => {
 	const saved = [window.innerWidth, window.innerHeight];
 	afterEach(() => viewport(saved[0], saved[1]));
 
-	it("puts a window a fifth of the free height under the menu bar, centered across, as 8.1's alerts", () => {
+	it("places the structure, frame and shadow, under the bar drawn, as Mac OS 8.1 places Stickies' alert", () => {
 		expect(CLASSICY_ALERT_POSITION_DIVISOR).toBe(5);
+		for (const [w, h, x, y] of [
+			[640, 480, 136, 86],
+			[832, 624, 232, 114],
+			[1024, 768, 328, 143],
+		]) {
+			viewport(w, h);
+			expect(
+				resolvePosition(
+					["center", "alert"],
+					[366, 129],
+					30,
+					"exact",
+					undefined,
+					MAC_OS_8_1,
+				),
+				`${w}×${h}`,
+			).toEqual([x, y]);
+		}
+		// A frame that casts no shadow (System 7.5.3's) is centered as it is.
 		viewport(640, 480);
-		expect(resolvePosition(["center", "alert"], [374, 129], 20)).toEqual([
-			133, 86,
-		]);
-		viewport(1024, 768);
-		expect(resolvePosition(["center", "alert"], [374, 129], 20)).toEqual([
-			325, 143,
-		]);
+		expect(
+			resolvePosition(["center", "alert"], [384, 114], 20, "exact", undefined, {
+				menuBarUnderside: 20,
+				shadow: [0, 0],
+			}),
+		).toEqual([128, 89]);
 		// Never above the bar, even for a window taller than the screen.
-		viewport(640, 480);
 		expect(resolvePosition(["center", "alert"], [100, 900], 20)[1]).toBe(20);
 		// Window placement: no bar.
 		expect(resolvePosition(["center", "alert"], [100, 100], 0)[1]).toBe(76);
+	});
+
+	it("is given the room it opens in", () => {
+		viewport(1024, 768);
+		expect(
+			resolvePosition(
+				["center", "alert"],
+				[366, 129],
+				30,
+				"exact",
+				[640, 480],
+				MAC_OS_8_1,
+			),
+		).toEqual([136, 86]);
 	});
 });
 
@@ -80,20 +117,70 @@ describe("the alert position", () => {
 // than the browser window, and windows are positioned inside it: with the
 // geometry of `bin/check-menus-on-desktop.ts --embed` (an 800 × 500 desktop
 // at (100, 60) of a 1100 × 760 page) a 152 px alert sat at 145, the fifth of
-// the browser window's height, where the desktop's is 93.
-const mountDesktop = (width: number, height: number, bar?: number) => {
+// the browser window's height, where the desktop's is 93. The desktop is
+// measured by `classicyDesktopBox` (`ClassicyDesktopBox.internal.ts`, the
+// one definition window-core's drags share), its room by
+// `classicyWindowRoom`.
+type Box = { left: number; top: number; width: number; height: number };
+const rectOf = ({ left, top, width, height }: Box) =>
+	({
+		left,
+		top,
+		width,
+		height,
+		right: left + width,
+		bottom: top + height,
+		x: left,
+		y: top,
+		toJSON: () => ({}),
+	}) as DOMRect;
+
+const mountDesktop = (
+	width: number,
+	height: number,
+	options: {
+		bar?: number;
+		barShadow?: number;
+		left?: number;
+		top?: number;
+	} = {},
+) => {
+	const box = {
+		left: options.left ?? 0,
+		top: options.top ?? 0,
+		width,
+		height,
+	};
 	const desktop = document.createElement("div");
 	desktop.id = "classicyDesktop";
-	Object.defineProperty(desktop, "clientWidth", { value: width });
-	Object.defineProperty(desktop, "clientHeight", { value: height });
-	if (bar !== undefined) {
+	desktop.className = "classicyDesktop";
+	Object.defineProperty(desktop, "clientWidth", {
+		configurable: true,
+		get: () => box.width,
+	});
+	Object.defineProperty(desktop, "clientHeight", {
+		configurable: true,
+		get: () => box.height,
+	});
+	desktop.getBoundingClientRect = () => rectOf(box);
+	if (options.bar !== undefined) {
+		// The screen bar as the base sheet draws it: a box `bar` px tall, and
+		// its menu's outer shadow (Platinum's 2 px bottom line) below it.
 		const nav = document.createElement("nav");
 		nav.className = "classicyDesktopMenuBar";
-		Object.defineProperty(nav, "offsetHeight", { value: bar });
+		const bar = { left: box.left, top: box.top, width, height: options.bar };
+		nav.getBoundingClientRect = () => rectOf(bar);
+		const menu = document.createElement("ul");
+		menu.className = "classicyDesktopMenu";
+		menu.getBoundingClientRect = () => rectOf(bar);
+		if (options.barShadow) {
+			menu.style.boxShadow = `${options.barShadow}px ${options.barShadow}px 0 0 black`;
+		}
+		nav.append(menu);
 		desktop.append(nav);
 	}
 	document.body.append(desktop);
-	return desktop;
+	return { desktop, box };
 };
 
 describe("a window is placed in the desktop it opens in, not the browser window", () => {
@@ -109,7 +196,7 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 		expect(resolvePosition(["center", "alert"], [394, 152], 30)).toEqual([
 			353, 145,
 		]);
-		mountDesktop(800, 500);
+		mountDesktop(800, 500, { left: 100, top: 60 });
 		expect(resolvePosition(["center", "alert"], [394, 152], 30)).toEqual([
 			203, 93,
 		]);
@@ -117,7 +204,7 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 
 	it("center, right and bottom, and the clamp that keeps a window on screen, are the desktop's too", () => {
 		viewport(1100, 760);
-		mountDesktop(800, 500);
+		mountDesktop(800, 500, { left: 100, top: 60 });
 		expect(resolvePosition(["center", "center"], [400, 200], 30)).toEqual([
 			200, 150,
 		]);
@@ -134,6 +221,7 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 	it("a desktop larger than the browser window keeps its windows in the part that shows", () => {
 		viewport(1100, 760);
 		mountDesktop(2000, 1500);
+		expect(classicyWindowRoom()).toEqual([1100, 760]);
 		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
 			350, 280,
 		]);
@@ -142,20 +230,58 @@ describe("a window is placed in the desktop it opens in, not the browser window"
 		]);
 	});
 
-	it("measures a desktop again when it is replaced or the browser window changes", () => {
+	// Review of round 3, finding 22: the room was the viewport's size counted
+	// from the desktop's corner, so on a desktop set 100 px in and 60 down a
+	// window at the room's right and bottom ended 100 px past the browser
+	// window's right edge and 60 past its bottom.
+	it("a larger desktop set into its page keeps its windows inside the browser window", () => {
+		viewport(1100, 760);
+		mountDesktop(2000, 1500, { left: 100, top: 60 });
+		expect(classicyWindowRoom()).toEqual([1000, 700]);
+		const [x, y] = resolvePosition(["right", "bottom"], [400, 200], 0);
+		expect([x, y]).toEqual([600, 500]);
+		// Its far corner, in the page: inside the 1100 × 760 browser window.
+		expect([100 + x + 400, 60 + y + 200]).toEqual([1100, 760]);
+		expect(clampWindowPositionToViewport([1500, 1200], [400, 200], 0)).toEqual([
+			600, 500,
+		]);
+		// A desktop scrolled up past the browser window's top counts from its
+		// corner, as a screen does: the browser window's height at most.
+		document.getElementById("classicyDesktop")?.remove();
+		mountDesktop(2000, 1500, { left: 0, top: -300 });
+		expect(classicyWindowRoom()).toEqual([1100, 760]);
+	});
+
+	it("measures the desktop on every call: replaced, resized, or under a new browser window", () => {
 		viewport(1100, 760);
 		mountDesktop(800, 500);
 		expect(resolvePosition(["center", "center"], [400, 200], 0)[0]).toBe(200);
 		document.getElementById("classicyDesktop")?.remove();
-		mountDesktop(600, 400);
+		const { box } = mountDesktop(2000, 1500);
+		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
+			350, 280,
+		]);
+		// The same element, the browser window smaller (finding 21, m02).
+		viewport(900, 600);
+		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
+			250, 200,
+		]);
+		// The same element, its own box smaller (finding 21, m04).
+		box.width = 600;
+		box.height = 400;
 		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
 			100, 100,
 		]);
 	});
 });
 
-// R2-M1: `--menu-bar-height` is the band windows keep clear of, 30 px under
-// Platinum, whose bar is drawn 19 px tall; Mac OS counts the bar itself.
+// R2-M1, and the review of round 3 (finding 12): `--menu-bar-height` is the
+// band windows keep clear of, 30 px under Platinum; Mac OS counts the bar it
+// draws. The bar is measured as window-core's drag bounds measure it
+// (`classicyScreenMenuBarUnderside`: its box and its menu's outer shadow),
+// so the alert position and a drag count the same bar: 21 rows under
+// Platinum today (a 19 px box and a 2 px shadow), 20 under System 7 and in
+// Mac OS 8.1.
 describe("the alert position counts the menu bar as it is drawn", () => {
 	const saved = [window.innerWidth, window.innerHeight];
 	afterEach(() => {
@@ -163,18 +289,20 @@ describe("the alert position counts the menu bar as it is drawn", () => {
 		viewport(saved[0], saved[1]);
 	});
 
-	it("takes the screen bar's own height over the band's", () => {
+	it("takes the screen bar's painted underside over the band's height", () => {
 		viewport(640, 480);
-		// Platinum: a 19 px bar under a 30 px band. A 152 px alert sat at 89.
-		mountDesktop(640, 480, 19);
+		mountDesktop(640, 480, { bar: 19, barShadow: 2 });
 		expect(resolvePosition(["center", "alert"], [394, 152], 30)[1]).toBe(
-			19 + Math.floor((480 - 19 - 152) / 5),
+			21 + Math.floor((480 - 21 - 152) / 5),
 		);
-		expect(resolvePosition(["center", "alert"], [394, 152], 30)[1]).toBe(80);
 		document.getElementById("classicyDesktop")?.remove();
-		// System 7: the bar is the band, 20, as before.
-		mountDesktop(640, 480, 20);
-		expect(resolvePosition(["center", "alert"], [374, 129], 20)[1]).toBe(86);
+		// A bar drawn 20 rows, Mac OS 8.1's: Stickies' alert at 86.
+		mountDesktop(640, 480, { bar: 20 });
+		expect(
+			resolvePosition(["center", "alert"], [366, 129], 30, "exact", undefined, {
+				shadow: [1, 1],
+			}),
+		).toEqual([136, 86]);
 	});
 
 	it("falls back to the band where no screen bar is drawn (window placement: 0)", () => {
@@ -186,21 +314,27 @@ describe("the alert position counts the menu bar as it is drawn", () => {
 
 // R2-M3: Mac OS has no half pixels. An alert 393 wide on a 640 px screen
 // sat at x 123.5 under Platinum's exact centering, which also blurred its
-// frame in Firefox at 2x.
+// frame in Firefox at 2x. Mac OS divides as integers: the alert and
+// Standard File places round down (finding 8), the Finder's centers its
+// even-width box exactly and is kept rounded.
 describe("alerts are centered across on a whole pixel", () => {
 	const saved = [window.innerWidth, window.innerHeight];
 	afterEach(() => viewport(saved[0], saved[1]));
 
 	it("whatever the package's centering, at each of Mac OS's own places", () => {
 		viewport(640, 480);
-		for (const top of ["alert", "finderAlert", "standardFile"] as const) {
+		for (const [top, x] of [
+			["alert", 123],
+			["standardFile", 123],
+			["finderAlert", 124],
+		] as const) {
 			expect(resolvePosition(["center", top], [393, 151.6], 20)[0], top).toBe(
-				124,
+				x,
 			);
 			expect(
 				resolvePosition(["center", top], [393, 151.6], 20, "exact")[0],
 				top,
-			).toBe(124);
+			).toBe(x);
 			expect(
 				Number.isInteger(resolvePosition(["center", top], [393, 151.6], 20)[1]),
 				top,
@@ -216,32 +350,57 @@ describe("alerts are centered across on a whole pixel", () => {
 	});
 });
 
-// The Standard File box, measured on Infinite Mac (re-review 2): Mac OS
-// 8.1's (Stickies' Export Text…, 223 px tall) at y 71 on 640×480 and 129 on
-// 1024×768; System 7.5.3's (227 px tall, 360 wide) at (140, 71) on 640×480.
-// One rule fits all three: the bar's 20, then a fifth of the whole screen's
-// height beside the box, rounded to the nearest pixel (rounded down, 7.5.3's
-// would be at 70).
+// The Standard File box, measured on Infinite Mac: Mac OS 8.1's (Stickies'
+// Export Text…, a 356 × 223 frame and its 1 px shadow) at (141, 71) on
+// 640×480, (237, 100) on 832×624 and y 129 on 1024×768; System 7.5.3's
+// (360 × 227, no shadow) at (140, 71) on 640×480. One rule fits all: the
+// bar's 20, then a fifth of the whole screen's height beside the frame,
+// rounded to the nearest pixel (rounded down, 7.5.3's would be at 70), and
+// across as an alert.
 describe("the Standard File position", () => {
 	const saved = [window.innerWidth, window.innerHeight];
-	afterEach(() => viewport(saved[0], saved[1]));
+	afterEach(() => {
+		document.getElementById("classicyDesktop")?.remove();
+		viewport(saved[0], saved[1]);
+	});
 
 	it("is where Mac OS 8.1 and System 7.5.3 open the Standard File box", () => {
+		const at = (size: [number, number], shadow: readonly [number, number]) =>
+			resolvePosition(
+				["center", "standardFile"],
+				size,
+				30,
+				"exact",
+				undefined,
+				{
+					menuBarUnderside: 20,
+					shadow,
+				},
+			);
 		viewport(640, 480);
-		expect(resolvePosition(["center", "standardFile"], [344, 223], 20)[1]).toBe(
-			71,
-		);
-		expect(resolvePosition(["center", "standardFile"], [360, 227], 20)).toEqual(
-			[140, 71],
-		);
+		expect(at([356, 223], [1, 1])).toEqual([141, 71]);
+		expect(at([360, 227], [0, 0])).toEqual([140, 71]);
+		viewport(832, 624);
+		expect(at([356, 223], [1, 1])).toEqual([237, 100]);
 		viewport(1024, 768);
-		expect(resolvePosition(["center", "standardFile"], [344, 223], 20)[1]).toBe(
-			129,
-		);
+		expect(at([356, 223], [1, 1])[1]).toBe(129);
 		// Never above the bar's underside.
 		viewport(640, 480);
-		expect(resolvePosition(["center", "standardFile"], [100, 900], 20)[1]).toBe(
-			20,
+		expect(at([100, 900], [0, 0])[1]).toBe(20);
+	});
+
+	// Finding 21, m08: the box counted the 30 px band, not the bar drawn,
+	// and no test drew a bar.
+	it("counts the bar drawn, not the band windows keep clear of", () => {
+		viewport(640, 480);
+		mountDesktop(640, 480, { bar: 19, barShadow: 2 });
+		expect(resolvePosition(["center", "standardFile"], [344, 223], 30)[1]).toBe(
+			21 + Math.round((480 - 223) / 5),
+		);
+		document.getElementById("classicyDesktop")?.remove();
+		mountDesktop(640, 480, { bar: 20 });
+		expect(resolvePosition(["center", "standardFile"], [344, 223], 30)[1]).toBe(
+			71,
 		);
 	});
 });

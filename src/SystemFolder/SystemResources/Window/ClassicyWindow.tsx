@@ -59,15 +59,12 @@ import {
 	classicyWindowPageTitle,
 } from "@/SystemFolder/SystemResources/Analytics/ClassicyAnalyticsPath";
 import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
+import { classicyScreenMenuBarUnderside } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
 import { ClassicyScrollArea } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
-import {
-	classicyDesktopRoomSize,
-	classicyScreenMenuBarHeight,
-} from "@/SystemFolder/SystemResources/Window/ClassicyDesktopRoom.internal";
 import {
 	ClassicyFloatingLayerContext,
 	classicyFallbackFloatingLayer,
@@ -86,6 +83,10 @@ import {
 	type ClassicyWindowRect,
 	computeClassicyWindowResize,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize";
+import {
+	classicyWindowRoom,
+	classicyWindowStructureShadow,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
 import { ClassicyWindowSelfPaddingContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding.internal";
 import { ClassicyWindowTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar";
 import {
@@ -118,15 +119,20 @@ export type ClassicyWindowPositionY =
  * it and the rest below" (HIGOS7 1995 p. 150, Figure 5-19; its checklist,
  * p. 357), as the Window Manager's `kWindowAlertPositionOnMainScreen` does
  * ("about one-fifth of the screen is above it", Mac OS 8.5 Window Manager
- * reference). Mac OS 8.1 (Infinite Mac) puts Stickies' close alert, 129 px
- * tall, at y 86 on a 640×480 screen and 143 on a 1024×768 one: the menu
- * bar's 20, then the free height's fifth, rounded down (86.2 and 143.8).
+ * reference). What Mac OS 8.1 places is the alert's structure, its frame
+ * and the 1 px shadow it casts on the right and bottom: Stickies' close
+ * alert, a 366 × 129 frame, sits at (136, 86) on a 640×480 screen, (232,
+ * 114) on 832×624 and (328, 143) on 1024×768 (Infinite Mac), each
+ * `x = floor((W - w - s) / 2)` and `y = bar + floor((H - bar - h - s) / 5)`
+ * with the 20 px menu bar and the 1 px shadow `s`. System 7.5.3's frames
+ * cast none (its 384 px Finder alert at x 128 on 640×480).
  *
  * The Standard File box takes the fifth of the whole screen's height, menu
  * bar included, rounded to the nearest pixel, under the bar
- * (`"standardFile"`): 223 px tall in Mac OS 8.1, at y 71 on 640×480 and 129
- * on 1024×768, and 227 px tall in System 7.5.3, at y 71 on 640×480
- * (rounding down gives 70 there).
+ * (`"standardFile"`), and is centered across as an alert is: 8.1's, a
+ * 356 × 223 frame and its shadow, at (141, 71) on 640×480, (237, 100) on
+ * 832×624 and y 129 on 1024×768; System 7.5.3's, 360 × 227, at (140, 71) on
+ * 640×480 (rounding down gives 70 there).
  */
 export const CLASSICY_ALERT_POSITION_DIVISOR = 5;
 
@@ -268,30 +274,56 @@ export type ClassicyWindowCentering = NonNullable<
 >;
 
 /**
- * A window's opening position, `pos` resolved against the desktop the window
- * opens in (`#classicyDesktop`'s box, which an embedded desktop makes smaller
- * than the browser window; the viewport when no desktop is laid out). A
- * `"center"` axis is centered exactly (on a half pixel when the free space
- * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel.
+ * What Mac OS counts, besides the screen, when it opens a window at one of
+ * its own places (`resolvePosition`'s `"alert"` and `"standardFile"`).
+ */
+export type ClassicyWindowMacPlace = {
+	/**
+	 * How far down from the desktop's top the screen menu bar is drawn, its
+	 * bottom line included (`classicyScreenMenuBarUnderside`, the one
+	 * measurement of the bar that the drag bounds count too): Mac OS 8.1's
+	 * bar is 20 rows.
+	 */
+	menuBarUnderside: number;
+	/**
+	 * The px the window paints past its frame on its right and on its
+	 * bottom, `[right, bottom]`: the shadow Mac OS 8.1 places as part of the
+	 * window (Platinum's frame casts one as wide as its border, 1 px; System
+	 * 7's none). `classicyWindowStructureShadow` measures it.
+	 */
+	shadow: readonly [number, number];
+};
+
+/**
+ * A window's opening position, `pos` resolved against the room it opens in:
+ * `viewport` (a width and height), else the room on the page's desktop
+ * (`classicyWindowRoom`: the desktop's box, which an embedded desktop makes
+ * smaller than the browser window, cut where the browser window ends; the
+ * viewport when no desktop is laid out). A window passes the room on its
+ * own desktop. A `"center"` axis is centered exactly (on a half pixel when
+ * the free space is odd), or, with `centering` `"wholePixel"`, rounded to a
+ * whole pixel.
  *
- * Three tops are Mac OS's own places for a box, each centered across on a
- * whole pixel whatever `centering` says (Mac OS has no half pixels), and
- * each counting the menu bar as it is drawn (`classicyScreenMenuBarHeight`:
- * the screen bar's own box, else `menuBarHeight`), never above its
- * underside:
- * - `"alert"`, the alert position: the bar's height, then a fifth of the
- *   height left under it beside the window, rounded down
- *   (`CLASSICY_ALERT_POSITION_DIVISOR`), where Mac OS opens alerts and fixed
- *   modal dialog boxes;
+ * Three tops are Mac OS's own places for a box, each on whole pixels
+ * whatever `centering` says (Mac OS has no half pixels) and never above the
+ * menu bar's underside as drawn (`macPlace.menuBarUnderside`, else
+ * `classicyScreenMenuBarUnderside` on the page's desktop, else
+ * `menuBarHeight`):
+ * - `"alert"`, the alert position, where Mac OS opens alerts and fixed
+ *   modal dialog boxes: the window's structure (its frame and the
+ *   `macPlace.shadow` it casts, else none) centered across, rounded down, under the bar,
+ *   with a fifth of the height left under the bar beside the structure
+ *   above it, rounded down (`CLASSICY_ALERT_POSITION_DIVISOR`);
  * - `"standardFile"`, where Mac OS 8.1 and System 7.5.3 open the Standard
- *   File box: the bar's height, then a fifth of the whole height beside the
- *   window, rounded to the nearest pixel;
- * - `"finderAlert"`, where the Mac OS 8.1 Finder opens its own alerts: a
- *   quarter of the height beside the window less 28 px
- *   (`CLASSICY_FINDER_ALERT_POSITION_DIVISOR`, `…_INSET`), rounded down.
+ *   File box: across as an alert, and under the bar a fifth of the whole
+ *   height beside the frame, rounded to the nearest pixel;
+ * - `"finderAlert"`, where the Mac OS 8.1 Finder opens its own alerts: the
+ *   frame centered across, rounded, and a quarter of the height beside it
+ *   less 28 px (`CLASSICY_FINDER_ALERT_POSITION_DIVISOR`, `…_INSET`),
+ *   rounded down.
  *
  * A `{ bottom: n }` top puts the window's bottom edge `n` px above the
- * desktop's, its top on a whole pixel and never above the menu bar's band
+ * room's, its top on a whole pixel and never above the menu bar's band
  * (Apple Guide's corner: a window sized by its content is placed by the
  * height it turns out to have).
  */
@@ -300,12 +332,16 @@ export function resolvePosition(
 	windowSize: [number, number],
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 	centering: ClassicyWindowCentering = "exact",
+	viewport?: readonly [number, number],
+	macPlace?: Partial<ClassicyWindowMacPlace>,
 ): [number, number] {
-	const macPlace =
-		pos[1] === "alert" || pos[1] === "finderAlert" || pos[1] === "standardFile";
+	const [vw, vh] = viewport ?? classicyWindowRoom();
+	const bar = () =>
+		macPlace?.menuBarUnderside ??
+		classicyScreenMenuBarUnderside(undefined, menuBarHeight);
+	const [shadowRight, shadowBottom] = macPlace?.shadow ?? [0, 0];
 	const center = (free: number) =>
-		centering === "wholePixel" || macPlace ? Math.round(free / 2) : free / 2;
-	const [vw, vh] = classicyDesktopRoomSize();
+		centering === "wholePixel" ? Math.round(free / 2) : free / 2;
 
 	let x: number;
 	if (typeof pos[0] === "number") {
@@ -314,6 +350,10 @@ export function resolvePosition(
 		x = 0;
 	} else if (pos[0] === "right") {
 		x = Math.max(0, vw - windowSize[0]);
+	} else if (pos[1] === "alert" || pos[1] === "standardFile") {
+		x = Math.max(0, Math.floor((vw - windowSize[0] - shadowRight) / 2));
+	} else if (pos[1] === "finderAlert") {
+		x = Math.max(0, Math.round((vw - windowSize[0]) / 2));
 	} else {
 		x = Math.max(0, center(vw - windowSize[0]));
 	}
@@ -328,25 +368,26 @@ export function resolvePosition(
 	} else if (pos[1] === "bottom") {
 		y = Math.max(menuBarHeight, vh - windowSize[1]);
 	} else if (pos[1] === "alert") {
-		const bar = classicyScreenMenuBarHeight(menuBarHeight);
+		const under = bar();
 		y =
-			bar +
+			under +
 			Math.max(
 				0,
 				Math.floor(
-					(vh - bar - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR,
+					(vh - under - windowSize[1] - shadowBottom) /
+						CLASSICY_ALERT_POSITION_DIVISOR,
 				),
 			);
 	} else if (pos[1] === "standardFile") {
 		y =
-			classicyScreenMenuBarHeight(menuBarHeight) +
+			bar() +
 			Math.max(
 				0,
 				Math.round((vh - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR),
 			);
 	} else if (pos[1] === "finderAlert") {
 		y = Math.max(
-			classicyScreenMenuBarHeight(menuBarHeight),
+			bar(),
 			Math.floor(
 				(vh - windowSize[1] - CLASSICY_FINDER_ALERT_POSITION_INSET) /
 					CLASSICY_FINDER_ALERT_POSITION_DIVISOR,
@@ -360,19 +401,21 @@ export function resolvePosition(
 }
 
 /**
- * #248: clamp a window rect so it stays fully inside the viewport when it
- * fits; for a window larger than the viewport itself, only the top-left
- * corner is guaranteed on-screen — the title bar and its close box may still
- * render off-screen in that case. Pure and exported so it's unit-testable
- * without a real ResizeObserver.
+ * #248: clamp a window rect so it stays fully inside the room it opens in
+ * (`viewport`, a width and height, else `classicyWindowRoom()`, as
+ * `resolvePosition` has it) when it fits; for a window larger than that
+ * room, only the top-left corner is guaranteed on-screen — the title bar and
+ * its close box may still render off-screen in that case. Pure and exported
+ * so it's unit-testable without a real ResizeObserver.
  */
 export function clampWindowPositionToViewport(
 	position: [number, number],
 	windowSize: [number, number],
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
+	viewport?: readonly [number, number],
 ): [number, number] {
 	const [minX, minY] = windowViewportFloor(menuBarHeight);
-	const [vw, vh] = classicyDesktopRoomSize();
+	const [vw, vh] = viewport ?? classicyWindowRoom();
 
 	const maxX = Math.max(minX, vw - windowSize[0]);
 	const maxY = Math.max(minY, vh - windowSize[1]);
@@ -984,6 +1027,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const dragStartPointRef = useRef<[number, number]>([0, 0]);
 	const clickPositionRef = useRef<[number, number]>([0, 0]);
 	const wsPositionRef = useRef<[number, number]>([0, 0]);
+	// The room the window is kept in while a move or resize lasts, measured
+	// when it is pressed: the record changes on every move, and measuring the
+	// desktop then would force a layout per mouse move.
+	const gestureRoomRef = useRef<[number, number] | null>(null);
 	// A resize gesture's anchor: the rect and chrome measured on grow-box press.
 	const resizeRectRef = useRef<ClassicyWindowRect>({
 		left: 0,
@@ -1038,23 +1085,45 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	}, []);
 
-	const resolvedPosition = useMemo(
-		() =>
-			// Clamp against `size` (the actual rendered/persisted dimensions),
-			// not `resolvedSize` (derived from the initialSize prop alone) — a
-			// resizable window's real size can already differ from its initial
-			// default by the time this runs.
-			clampWindowPositionToViewport(
+	// Where the window opens, for a window `windowSize` big, on the desktop
+	// `el` is on (the page's desktop before the window is in the page): in
+	// the room there (`classicyWindowRoom`), under the menu bar as drawn
+	// there, counting the shadow `el` paints at Mac OS's own places.
+	const placeInRoom = useCallback(
+		(
+			el: HTMLElement | null,
+			windowSize: [number, number],
+			clampSize: [number, number] = windowSize,
+		): [number, number] => {
+			const room = classicyWindowRoom(el);
+			return clampWindowPositionToViewport(
 				resolvePosition(
 					initialPosition,
-					resolvedSize,
+					windowSize,
 					menuBarHeight,
 					centering,
+					room,
+					{
+						menuBarUnderside: classicyScreenMenuBarUnderside(el, menuBarHeight),
+						shadow: el ? classicyWindowStructureShadow(el) : [0, 0],
+					},
 				),
-				size,
+				clampSize,
 				menuBarHeight,
-			),
-		[initialPosition, resolvedSize, size, menuBarHeight, centering],
+				room,
+			);
+		},
+		[initialPosition, menuBarHeight, centering],
+	);
+
+	// Clamp against `size` (the actual rendered/persisted dimensions), not
+	// `resolvedSize` (derived from the initialSize prop alone) — a resizable
+	// window's real size can already differ from its initial default by the
+	// time this runs. An estimate for a window sized by its content: it is
+	// placed by its measured frame before it is first drawn (below).
+	const resolvedPosition = useMemo(
+		() => placeInRoom(windowRef.current, resolvedSize, size),
+		[placeInRoom, resolvedSize, size],
 	);
 
 	// #248: only a symbolic position (e.g. "center") should ever re-center as
@@ -1064,6 +1133,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		() => initialPosition.some((value) => typeof value !== "number"),
 		[initialPosition],
 	);
+
+	// A window at a symbolic position is placed by its laid-out frame before
+	// it is first drawn (the layout effect below), never drawn first at the
+	// estimate above and then moved. Until its record registers, that place
+	// is held here, and in a ref for the open dispatch, which can run before
+	// the render that carries the state.
+	const [placedPosition, setPlacedPosition] = useState<[number, number] | null>(
+		null,
+	);
+	const placedPositionRef = useRef<[number, number] | null>(null);
 
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
@@ -1090,12 +1169,20 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// content that grew after that position was saved) — clamp it using
 			// the window's own persisted size, not resolvedSize, since a
 			// resized-and-persisted window's real size can exceed its default.
+			// Kept in the room on the window's own desktop; while a move or
+			// resize lasts, in the room measured when it was pressed.
+			const room =
+				(isDraggingRef.current || isResizingRef.current) &&
+				gestureRoomRef.current
+					? gestureRoomRef.current
+					: classicyWindowRoom(windowNode);
 			return {
 				...currentWindow,
 				position: clampWindowPositionToViewport(
 					currentWindow.position,
 					currentWindow.size,
 					menuBarHeight,
+					room,
 				),
 			};
 		}
@@ -1104,7 +1191,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			...initialWindowState,
 			appId,
 			minimumSize: resolvedMinimumSize,
-			position: resolvedPosition,
+			position: placedPosition ?? resolvedPosition,
 		} as ClassicyStoreSystemAppWindow;
 	}, [
 		appId,
@@ -1114,9 +1201,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		hidden,
 		id,
 		menuBarHeight,
+		placedPosition,
 		resolvedPosition,
 		resolvedSize,
 		resolvedMinimumSize,
+		windowNode,
 		windowType,
 	]);
 
@@ -1124,33 +1213,85 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		wsPositionRef.current = ws.position as [number, number];
 	}, [ws.position]);
 
-	// #248: correct on first paint (resolvedPosition above), but an alert
-	// sized [0, 0] (auto) centers against a phantom empty box — any async
-	// content growth after mount (e.g. an <img> finishing load) needs to
-	// re-run centering against the box's real, current size and re-clamp to
-	// the viewport. Updated every render so the observer's stable callback
-	// (see the mount-only effect below) always sees fresh state — the same
-	// indirection docMoveHandlerRef/docUpHandlerRef use above.
-	const handleContentResizeRef = useRef<() => void>(() => {});
-	handleContentResizeRef.current = () => {
-		if (!hasSymbolicPosition) return;
+	// The frame the window draws, `[width, height]`, measured where its
+	// width does not depend on its place. A box sized by its content (an
+	// alert, a dialog: `width: auto`) is only as wide as the room right of
+	// its left edge lets it be, so measured where an estimate put it, it
+	// would be narrower than its content, placed by that width, wider, and
+	// moved again (three places in three frames, Reset PRAM's alert on a
+	// 640×480 desktop). With a symbolic left it is measured at the room's
+	// left edge, where it has all the room it can have; a numeric left is
+	// where it is drawn.
+	const measureFrame = (el: HTMLElement): [number, number] => {
+		const symbolicLeft = typeof initialPosition[0] !== "number";
+		const left = el.style.left;
+		if (symbolicLeft) el.style.left = "0px";
+		const rect = el.getBoundingClientRect();
+		if (symbolicLeft) el.style.left = left;
+		return [rect.width, rect.height];
+	};
+
+	// Whether the window is placed again by its frame: only one at a
+	// symbolic position, which nothing has moved by hand, and not while it is
+	// rolled up.
+	const placesByFrame = () =>
+		hasSymbolicPosition &&
 		// An in-progress or already-committed manual move/resize wins; an
 		// async re-layout must never undo it.
-		if (userRepositionedRef.current) return;
-		if (isDraggingRef.current || isResizingRef.current) return;
+		!userRepositionedRef.current &&
+		!isDraggingRef.current &&
+		!isResizingRef.current &&
 		// A collapsed window is its title bar, rolled up in place (the
 		// WindowShade): placing it again by that height would carry the bar
 		// to the middle of the screen, or down to its bottom anchor.
-		if (ws.collapsed) return;
+		!ws.collapsed;
+
+	// Placed before it is first drawn: a window becoming open (mounting open,
+	// reopening, or its app shown again) is measured as laid out, in this
+	// commit, and drawn where that frame belongs (Mac OS draws an alert once,
+	// in place). The place goes on the element at once, so what this commit's
+	// later layout effects measure (the zoom rectangles' end) is where it
+	// shows, and into the state the next render draws, which runs before the
+	// browser paints. Not laid out (a hidden app's window, jsdom): left to the
+	// observer below.
+	const appHiddenForPlacement = currentApp?.hidden === true;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the window opens, its element changes or its app is shown; the rest is read as it is then
+	useLayoutEffect(() => {
+		if (ws.closed || appHiddenForPlacement || !placesByFrame()) return;
 		const el = windowRef.current;
 		if (!el) return;
-		const rect = el.getBoundingClientRect();
-		const measuredSize: [number, number] = [rect.width, rect.height];
-		const recentered = clampWindowPositionToViewport(
-			resolvePosition(initialPosition, measuredSize, menuBarHeight, centering),
-			measuredSize,
-			menuBarHeight,
-		);
+		const frame = measureFrame(el);
+		if (!(frame[0] > 0 && frame[1] > 0)) return;
+		const position = placeInRoom(el, frame);
+		if (
+			Math.round(position[0]) === Math.round(ws.position[0]) &&
+			Math.round(position[1]) === Math.round(ws.position[1])
+		) {
+			return;
+		}
+		el.style.left = `${position[0]}px`;
+		el.style.top = `${position[1]}px`;
+		wsPositionRef.current = position;
+		if (currentWindow) {
+			setMoving(false, position);
+		} else {
+			placedPositionRef.current = position;
+			setPlacedPosition(position);
+		}
+	}, [ws.closed, windowNode, appHiddenForPlacement]);
+
+	// #248: placed before it is drawn (above), but a window's content can
+	// change size after it opens (an <img> finishing load, a font arriving):
+	// centering is run again against the box's real, current size and the
+	// window kept in its room. Updated every render so the observer's stable
+	// callback (see the mount-only effect below) always sees fresh state —
+	// the same indirection docMoveHandlerRef/docUpHandlerRef use above.
+	const handleContentResizeRef = useRef<() => void>(() => {});
+	handleContentResizeRef.current = () => {
+		if (!placesByFrame()) return;
+		const el = windowRef.current;
+		if (!el) return;
+		const recentered = placeInRoom(el, measureFrame(el));
 		if (
 			Math.round(recentered[0]) === Math.round(wsPositionRef.current[0]) &&
 			Math.round(recentered[1]) === Math.round(wsPositionRef.current[1])
@@ -1418,15 +1559,33 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// G18: the window always supplies a position (`initialPosition`,
 			// default [110, 110], resolved and clamped), so it never asks the
 			// reducer for the cascade (`autoPosition`); [0, 0] opens at [0, 0].
+			// A window with no record opens where it was placed by its frame
+			// before it was drawn, which this effect's `ws` may not hold yet.
 			desktopEventDispatch({
 				type: "ClassicyWindowOpen",
-				window: { ...ws, collapsable, modal, fixedModal },
+				window: {
+					...ws,
+					...(currentWindow || !placedPositionRef.current
+						? {}
+						: { position: placedPositionRef.current }),
+					collapsable,
+					modal,
+					fixedModal,
+				},
 				app: {
 					id: appId,
 				},
 			});
 		}
-	}, [appId, ws, collapsable, modal, fixedModal, desktopEventDispatch]);
+	}, [
+		appId,
+		ws,
+		currentWindow,
+		collapsable,
+		modal,
+		fixedModal,
+		desktopEventDispatch,
+	]);
 
 	// A modal window is ephemeral: it carries no persisted geometry, and
 	// leaving its record in the store makes the next open a "known id", which
@@ -1676,6 +1835,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			undefined,
 			windowRef.current,
 		);
+		gestureRoomRef.current = classicyWindowRoom(windowRef.current);
 		isResizingRef.current = true;
 		watchPointerStream();
 		desktopEventDispatch({
@@ -1716,6 +1876,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		setClickPosition([offsetX, offsetY]);
 		clickPositionRef.current = [offsetX, offsetY];
 		dragStartPointRef.current = [e.clientX, e.clientY];
+		gestureRoomRef.current = classicyWindowRoom(windowRef.current);
 		pendingDragRef.current = true;
 		watchPointerStream();
 	};
