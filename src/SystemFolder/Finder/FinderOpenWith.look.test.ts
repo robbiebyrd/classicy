@@ -229,6 +229,35 @@ describe("the Highlight Color (finding 10, C9 (2))", () => {
 		).toMatchObject({ color: "var(--color-highlight-text)" });
 	});
 
+	// Finder round 3, the 8.5 audit's A5: Standard File's selected row is
+	// the Highlight Color across the list (8.5's SimpleText Open: #CCCCFF
+	// from border to border), not its name alone.
+	it("draws Standard File's selected row across the list under Platinum", () => {
+		const row = rule(
+			".classicyFileOpenDialogWell .classicyTreeNodeRow:has(> .classicyTreeNodeLabelHolder.selected)",
+		);
+		expect(row["background-color"]).toBe("var(--color-highlight)");
+		expect(row["box-shadow"].replace(/\s+/g, " ")).toBe(
+			"calc(var(--window-padding-size) * -1) 0 0 0 var(--color-highlight), var(--window-padding-size) 0 0 0 var(--color-highlight)",
+		);
+		// Platinum's default Highlight is 8.5's Purple, #CCCCFF.
+		expect(platinumJson.defaults.color.highlight).toBe(0xccccff);
+	});
+
+	// Finder round 3 (bin/check-list-geometry.ts under System 7): six rows
+	// of six were cut by the list's frame, so a list whose rows fit
+	// scrolled two pixels and drew a thumb. Its frame lies outside the rows.
+	it("adds System 7's list frame outside its rows", () => {
+		expect(
+			system7(".classicyListBox")["--classicy-listbox-rows-height"].replace(
+				/\s+/g,
+				" ",
+			),
+		).toBe(
+			"calc( var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height) + var(--box-pixel) + var(--box-pixel) )",
+		);
+	});
+
 	it("draws System 7's with the text the highlight takes", () => {
 		expect(system7(":where(.classicyListBoxOption).selected")).toMatchObject({
 			color: "var(--color-highlight-text)",

@@ -94,4 +94,16 @@
       color: var(--color-highlight-text);
     }
   }
+
+  // Standard File's list as Mac OS 8.5 draws it
+  // (resources/screenshots/mac-os-8.5/date-time/85-standard-file-highlight.png):
+  // a selected row is the Highlight Color across the whole list, not its
+  // name alone, the tree's own margins filled by its shadow (the 8.5
+  // audit's A5, finder round 3).
+  .classicyFileOpenDialogWell .classicyTreeNodeRow:has(> .classicyTreeNodeLabelHolder.selected) {
+    background-color: var(--color-highlight);
+    box-shadow:
+      calc(var(--window-padding-size) * -1) 0 0 0 var(--color-highlight),
+      var(--window-padding-size) 0 0 0 var(--color-highlight);
+  }
 }
