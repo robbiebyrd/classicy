@@ -238,14 +238,21 @@ report holds the captures):
   find) stops at the desktop, never the host's page (with `clip` it went
   on to the page). Bring a row into view with
   `scrollClassicyIntoViewWithin(el, scroller?)`
-  (`ScrollArea/ClassicyScrollIntoView.internal.ts`: its own scrollers only),
-  never `Element.scrollIntoView`. A window's and a desktop icon's
+  (`ScrollArea/ClassicyScrollIntoView.internal.ts`: its own scrollers only,
+  its scroll margin and their scroll padding honored, so a Finder list row
+  stops below the sticky column header), never `Element.scrollIntoView`;
+  the one exception is a pop-up menu's and a combo box's list, fixed-position
+  portals placed inside the desktop's bounds and the viewport, which keep
+  `scrollIntoView({ block: "nearest" })` for their active row. A window's and a desktop icon's
   `left`/`top` count from the desktop's corner, not the viewport's: turn a
   pointer position or a bounding rectangle into one with
   `classicyContainingBlockOrigin(el)`, and read the desktop's box with
   `classicyDesktopBox(el?)` (the viewport stands in with no desktop or one
   not laid out), never `window.innerWidth`; the window's placement and the
-  grow box (held to the box, `classicyPointWithinDesktop`) do, and a reducer
+  grow box (held to the box, `classicyPointWithinDesktop`; past the
+  anchored corner a resize gives the window's smallest usable size, its
+  title bar whole above its grow box, `classicyWindowSmallestSize`, which
+  it is drawn at least at too) do, and a reducer
   (the icon grid) reads `classicyPublishedDesktopSize()`, which
   `ClassicyDesktop` publishes (`useClassicyDesktopSizePublisher`). Nothing
   is left where it cannot be reached: when the desktop resizes
@@ -282,10 +289,12 @@ report holds the captures):
   again: a switch (the Application menu, the palette, the chord), a click on
   its title bar, the window in front or a dialog over it closing, its
   application shown, and a press in it on nothing that takes the focus (a
-  label, blank contents) once let go, unless it selected text (8.1's Find
-  File kept "abcd" through both). A collapsed window keeps it (8.1 took
-  typing while collapsed): its contents are clipped and unpainted, never
-  `visibility: hidden`. A contenteditable's selection range is kept and put
+  label, blank contents) once let go (its own release, and a primary
+  press's click), unless that press selected text, a selection left from
+  before not counting (8.1's Find File kept "abcd" through both). A collapsed window keeps it (8.1 took
+  typing while collapsed): its contents are clipped (`overflow: clip`, no
+  scroll container, a `scrollable={false}` window's included) and
+  unpainted, never `visibility: hidden`. A contenteditable's selection range is kept and put
   back with its focus. With nothing remembered (its first
   activation, or reopened) the focus goes to `initialFocusRef` (#270; Find
   File's is its first field). It
@@ -299,8 +308,9 @@ report holds the captures):
   `Menu/ClassicyMenuKeyboardReturn.internal.ts`, through
   `restoreClassicyActiveWindowKeyboardFocus`; a title opened with Return
   keeps the focus), and a press on the bar outside its titles (the clock,
-  the empty stretch) or anywhere on the Control Strip moves no focus
-  (`keepClassicyKeyboardOnPress`). With the focus back in a text field, an
+  the empty stretch, an extension's button) or anywhere on the Control
+  Strip moves no focus (`keepClassicyKeyboardOnPress`; a field there still
+  takes it). With the focus back in a text field, an
   Option chord is typing again, as after a click in it: ⌥Q after switching
   back to SimpleText types into its text and does not quit.
 

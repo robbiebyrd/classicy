@@ -1471,8 +1471,19 @@ the pointer's, never the window's:
   (`classicyPointWithinDesktop(point, box)`, the box read once at the
   press), as a Mac's pointer, and so GrowWindow's grow box, stops at the
   screen's edge; past the corner the window keeps (the anchor) the size on
-  that axis is none, never the distance the other way, so the window stops
-  at its smallest.
+  that axis is its smallest, never the distance the other way. The
+  smallest is the least size the window can be used at
+  (`classicyWindowSmallestSize(el, chrome)`,
+  `Window/ClassicyWindowSmallestSize.internal.ts`, measured off the drawn
+  window at the press: its title bar, and its own menu bar, whole above
+  its grow box, and the title bar's boxes clear of one another), on every
+  corner and both axes, as 8.1's GrowWindow keeps the outline at its
+  sizeRect minimum and HIG7 p.155 asks (never leave a window where it
+  cannot be used): SimpleText's window taken past its top-left corner is
+  311.6 × 49.6 under Platinum and 302 × 35 under System 7, its title bar
+  whole and its grow box under it. A resizable window is drawn at least
+  that size too (its `min-width`/`min-height`, beside its own
+  `minimumSize`), so a size stored smaller draws usable.
 - Where a stored position is drawn: `holdClassicyWindowPosition(position,
   frameSize, menuBarHeight, desktopSize, menuBarUnderside?)` keeps it as stored
   wherever a drag could have left it (some point of the window's frame
@@ -1502,10 +1513,21 @@ same frame (`holdClassicyDesktopOrigin`, its `onScroll`). With `overflow:
 clip` the desktop was no scroll container, and those scrolls went on to a
 host page taller than the viewport. Classicy's own reveals of a row (a list
 view's cursor, a Finder reveal) scroll only the row's own scrollers,
-innermost first, by the least that shows it, inside their scroll padding,
-never the desktop or the page (`scrollClassicyIntoViewWithin(el,
-scroller?)`, `ScrollArea/ClassicyScrollIntoView.internal.ts`; never
-`Element.scrollIntoView`, which scrolls the page too). So:
+innermost first, by the least that shows it, its scroll margin outside it
+and inside their scroll padding, never the desktop or the page
+(`scrollClassicyIntoViewWithin(el, scroller?)`,
+`ScrollArea/ClassicyScrollIntoView.internal.ts`; never
+`Element.scrollIntoView`, which scrolls the page too). The scroll margin is
+how a row keeps clear of a sticky part of its scroller: the Finder's list
+rows carry the column header's height as their `scroll-margin-top`, so Up
+Arrow, Home and a reveal stop with the row below the header, and the list
+view's reveal scrolls the item's row, which carries it. A box that clips
+(`overflow: hidden` or `clip`) is passed over, not scrolled. The one
+exception: a pop-up menu's and a combo box's list (`ClassicyPopUpMenu`,
+`ClassicyComboBox`) keep `scrollIntoView({ block: "nearest" })` for their
+active row, since each is a fixed-position portal placed inside the
+desktop's bounds and the viewport, which the call does not move; their
+scroll padding keeps the row clear of the scroll indicators. So:
 
 - A window's and a desktop icon's `left`/`top` count from the desktop's
   corner, not the viewport's. Code that turns a pointer position or a
@@ -1579,15 +1601,30 @@ keys go to the element with the DOM focus, so a window:
   `initialFocusRef`, else nowhere;
 - keeps it while it is collapsed (8.1: "d" typed into Note Pad while it was
   collapsed was in its text when it was expanded): a collapsed window's
-  contents are clipped by its box (`overflow: clip`) and unpainted
-  (`opacity: 0`, `pointer-events: none`), never `visibility: hidden`, which
-  takes the focus from a field in them. They stay in the Tab order and the
-  accessibility tree, as they stay in the window;
+  contents are clipped by its box (`overflow: clip`, which makes no scroll
+  container, so a key typed into a field below the clip never scrolls the
+  window's box and its title bar; the rule follows `.classicyWindowNoScroll`'s
+  `overflow: hidden`, so it holds for a window with `scrollable={false}`
+  too) and unpainted (`opacity: 0`, `pointer-events: none`), never
+  `visibility: hidden`, which takes the focus from a field in them. They
+  stay in the Tab order and the accessibility tree, as they stay in the
+  window;
 - takes it back, while it is the active one, when a press in it lands on
   nothing that takes the focus (a label, blank contents, a disabled
   control: the browser gives the focus to the desktop's root or the page)
-  and is let go (`pointerup`, and again at the click; a disabled control
-  hears no `mousedown` or `mouseup`), unless the press selected text. 8.1's Find File kept "ab" typed into its name field
+  and is let go (the press's own `pointerup`, and, for a primary press,
+  again at its click, which a touch's focus change comes before; a
+  disabled control hears no `mousedown` or `mouseup`), unless the press
+  selected text. The check is that press's alone: a right or middle press
+  (no click) ends it at its release, a cancelled press at its
+  `pointercancel`, another pointer's release or click is not its, and a
+  primary press released with no click ends it at the next press anywhere,
+  so a later press on the host page outside the desktop never hands the
+  keyboard back to the window. "Selected text" is the press's doing too: the
+  selection as the press found it is kept, and only an uncollapsed one the
+  press made skips the take-back, so a word left selected in a rich-text
+  document (the press on a label cannot change it: window contents are
+  `user-select: none`) does not leave the keys on the desktop. 8.1's Find File kept "ab" typed into its name field
   through a click on its blank contents and one on its "Find items" label
   ("abcd"); only a click in another field moves the insertion point. The
   press's default is never prevented, so text selection works.
@@ -1615,8 +1652,17 @@ menu title or item (the clock, which still toggles on its click, the empty
 stretch, an extension's button) and any press on the strip (a module, the
 tab, a scroll arrow, a disabled one included, which hands its press to the
 strip under it, and the collapse box) moves no DOM focus
-(`keepClassicyKeyboardOnPress`, their `mousedown`). They stay keyboard
-stops: Tab reaches them, and their keys work.
+(`keepClassicyKeyboardOnPress`, their `mousedown`; an extension's item
+takes it itself, since it is portaled into the bar from outside the bar's
+React tree). A field on either surface (an `input`, `textarea`, `select` or
+contenteditable in its own elements) still takes the focus from a press,
+and a module's pop-up and an extension's pull-down are portals of their
+own, whose controls take it as anywhere else. The keyboard stops among
+them keep the keyboard's own way: Tab reaches a Control Strip module, the
+tab, the collapse box, a scroll arrow while it is enabled (a disabled one
+is no Tab stop) and an extension's button, and their keys work. The
+menu bar's titles (`tabIndex` −1), the clock (no `tabIndex`) and the empty
+stretch (no element of its own) are no Tab stops.
 
 It never takes the focus from something already inside it, nor while a
 modal window is up (`isClassicyModalWindowUp`; the modal's focus trap has
@@ -5940,7 +5986,7 @@ under a window-placement package draws the screen bar and, in each window
 with an `appMenu`, a window bar as well.
 
 **`computeClassicyWindowResize(corner, rect, pointer, chrome, fudge?,
-minimum?, floor?)`** → `{ size: [w, h], position: [left, top] }`. Pure; the
+minimum?, floor?, smallest?)`** → `{ size: [w, h], position: [left, top] }`. Pure; the
 size and position for a resize drag whose grow box is in `corner`. The
 corner opposite the grow box is the anchor: the size is the pointer's
 distance from it plus `fudge` (default 5, which keeps the grow box under the
@@ -5970,10 +6016,15 @@ axis whose grow box moves the left or top edge:
   dragged under the menu bar ("Dragging, the desktop's box and the
   keyboard", §4.1).
 
-`bottom-right` moves no edge and ignores both limits. On every axis the
-pointer past the anchor gives no size (`fudge` alone, so CSS draws the
-minimum), never the distance the other way: the window stops at its
-smallest, as 8.1's GrowWindow outline does. `ClassicyWindow` holds the
+`bottom-right` moves no edge and ignores both limits. `smallest` (`[w, h]`,
+default `[0, 0]`) is the least size the window can be used at
+(`classicyWindowSmallestSize`, which `ClassicyWindow` measures at the
+press): every corner's size is at least it, on both axes, and unlike
+`minimum` it is the returned size itself, so the size stored is usable; it
+beats `floor` as `minimum` does (the moved edge then stops where the
+smallest size puts it). On every axis the pointer past the anchor gives the
+smallest size (`fudge` alone with none given), never the distance the other
+way: the window stops at its smallest, as 8.1's GrowWindow outline does. `ClassicyWindow` holds the
 pointer it passes to the desktop's box (`classicyPointWithinDesktop`), so
 the grow box stops at the desktop's corner. `ClassicyWindow` writes `size` as the window's width
 and height during the drag and, for any other corner, `position` as its
