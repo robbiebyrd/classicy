@@ -29,6 +29,9 @@ import {
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { appleGuidePanelLines } from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels";
 import { listAppleGuideTopics } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
+// The Date & Time control panel's topic (Mac OS 8.5's panel has a Help
+// button), registered by its module.
+import "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeHelp";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 // The rows each prose paragraph or item wraps to in the guide's body, the

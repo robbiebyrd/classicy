@@ -2142,7 +2142,8 @@ advanced setups that build their own desktop shell. The control panels
 are also individually exported (`ClassicyAppearanceManager`,
 `ClassicyDateAndTimeManager`, `ClassicyDriveSetup`, `ClassicySoundManager`,
 `ClassicyScreenSaverManager`, `ClassicyControlStripManager`,
-`ClassicyAppleMenuOptions`),
+`ClassicyAppleMenuOptions`; the Date & Time panel has Mac OS 8.5's Help
+button at its lower left, opening its Apple Guide topic, `date-and-time`),
 and `PDFViewerDocument` (`{ url, data? }` — data = gzip+base64url bytes) is a
 standalone PDF renderer with zoom/pan usable inside any consumer window.
 
