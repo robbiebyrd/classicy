@@ -84,6 +84,7 @@ import {
 	isClassicyPressReleaseMissed,
 	isClassicyWindowWithinDragReach,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal";
+import { useClassicyWindowKeyboardFocus } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKeyboardFocus.internal";
 import { ClassicyWindowMenuBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowMenuBar";
 import {
 	type ClassicyWindowRect,
@@ -1264,31 +1265,34 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		page,
 	]);
 
-	// #270: hand keyboard focus to the window's content when the window
-	// becomes the focused one, so its keyboard navigation works without a
-	// click first. Never steals focus from something already inside the window
-	// — clicking an input in a background window focuses the input on
-	// mousedown, before the click focuses the window.
-	const focusInitialTarget = useCallback(() => {
-		const target = initialFocusRef?.current;
-		if (!target) return;
-		if (windowRef.current?.contains(document.activeElement)) return;
-		target.focus({ preventScroll: true });
-	}, [initialFocusRef]);
-
-	// Tracks the previous commit's "owns the keyboard" state so only the
-	// false→true TRANSITION of the store's focused flag moves DOM focus — not
-	// every render, and not mount: of several windows restored together only
-	// the one the store has focused ever transitions. Separate from the
-	// analytics wasFocusedRef, whose semantics (open counts, collapse doesn't
-	// matter) differ. Modals are left to the focus trap below.
-	const wasKeyboardFocusedRef = useRef(false);
-	useEffect(() => {
-		const ownsKeyboard = !modal && !ws.closed && !ws.collapsed && !!ws.focused;
-		const becameFocused = ownsKeyboard && !wasKeyboardFocusedRef.current;
-		wasKeyboardFocusedRef.current = ownsKeyboard;
-		if (becameFocused) focusInitialTarget();
-	}, [modal, ws.closed, ws.collapsed, ws.focused, focusInitialTarget]);
+	// The keyboard belongs to the active window (Mac OS 8.1: a window that
+	// comes forward again has its insertion point back). The window remembers
+	// the element of its contents that last had the DOM focus (not a box of
+	// its title bar), gives the focus up when it stops being the active
+	// window, and takes it back when it is active again: by a switch, the
+	// window in front closing, its application being shown, or its own
+	// expanding. With nothing to take back (its first
+	// activation) the focus goes to `initialFocusRef`, so its keyboard
+	// navigation works without a click first (#270). It never steals the focus
+	// from something already inside it — clicking an input in a background
+	// window focuses the input on mousedown, before the click focuses the
+	// window — nor while a modal window is up. Only the TRANSITIONS of the
+	// store's focused flag move the DOM focus: not a render, and not the
+	// mount (of several windows restored together only the one the store has
+	// focused ever transitions). Separate from the analytics wasFocusedRef,
+	// whose semantics (open counts, collapse doesn't matter) differ. Modals
+	// are left to the focus trap below, and a floating extension window
+	// neither remembers nor gives up (it is active beside the front
+	// application's window, which keeps the keyboard).
+	const { restoreKeyboardFocus } = useClassicyWindowKeyboardFocus({
+		windowRef,
+		windowNode,
+		enabled: !modal,
+		remembers: !isFloatingWindow,
+		active: !ws.closed && !!ws.focused && currentApp?.hidden !== true,
+		collapsed: !!ws.collapsed,
+		initialFocusRef,
+	});
 
 	// Zoom rectangles (ClassicyZoomRects.ts). Opening: a window that becomes
 	// open (mounting open, or closed → open) takes the source an icon left
@@ -1781,12 +1785,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	};
 
 	// #270: a title-bar click on the ALREADY-focused window is no focus
-	// transition, so re-apply the initial focus here (e.g. after a menu click
-	// left the document body focused). An unfocused window gets it from the
-	// focused-transition effect once the click focuses it.
+	// transition, so the window takes its keyboard focus back here (e.g.
+	// after a menu click left the document body focused). An unfocused
+	// window gets it from the focused-transition effect once the click
+	// focuses it.
 	const onTitleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
 		startMoveWindow(e);
-		if (ws.focused && !modal) focusInitialTarget();
+		if (ws.focused && !modal) restoreKeyboardFocus();
 	};
 
 	const promoteDragIfNeeded = (clientX: number, clientY: number) => {
