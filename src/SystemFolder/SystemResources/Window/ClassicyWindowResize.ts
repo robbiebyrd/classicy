@@ -46,6 +46,14 @@ export type ClassicyWindowResizeResult = {
  * Bottom-right moves no edge, so it ignores both and its numbers are today's.
  * Past the anchored corner the size on that axis is none, never the
  * distance the other way.
+ *
+ * `smallest` is the least size the window can still be used at
+ * (`classicyWindowSmallestSize`: its title bar whole above its grow box, its
+ * boxes clear of one another), and every corner's size is at least it, on
+ * both axes, as 8.1's GrowWindow keeps the outline at its sizeRect minimum.
+ * Unlike `minimum`, it is the returned size itself, so a window resized past
+ * its anchor is stored usable. It beats `floor` as `minimum` does: a moved
+ * edge then stops where the smallest size puts it.
  */
 export const computeClassicyWindowResize = (
 	corner: ClassicyAppearanceLayout["window"]["growBoxCorner"],
@@ -55,6 +63,7 @@ export const computeClassicyWindowResize = (
 	fudge = CLASSICY_WINDOW_RESIZE_FUDGE,
 	minimum: [number, number] = [0, 0],
 	floor: [number, number] = [0, 0],
+	smallest: [number, number] = [0, 0],
 ): ClassicyWindowResizeResult => {
 	const flipped = [
 		corner === "bottom-left" || corner === "top-left",
@@ -66,16 +75,17 @@ export const computeClassicyWindowResize = (
 	const position: [number, number] = [rect.left, rect.top];
 	for (const i of [0, 1]) {
 		const anchor = flipped[i] ? far[i] : near[i];
-		// Past the anchor the size is none (CSS draws the minimum), never the
-		// distance the other way: 8.1's GrowWindow stops the outline at the
-		// window's smallest size however far past it the pointer goes.
+		// Past the anchor the size is the smallest, never the distance the
+		// other way: 8.1's GrowWindow stops the outline at the window's
+		// smallest size however far past it the pointer goes.
 		size[i] =
 			Math.max(0, flipped[i] ? anchor - pointer[i] : pointer[i] - anchor) +
 			fudge;
-		if (!flipped[i]) continue;
-		if (anchor - (size[i] + chrome[i]) < floor[i]) {
+		if (flipped[i] && anchor - (size[i] + chrome[i]) < floor[i]) {
 			size[i] = anchor - chrome[i] - floor[i];
 		}
+		size[i] = Math.max(size[i], smallest[i]);
+		if (!flipped[i]) continue;
 		position[i] = anchor - (Math.max(size[i], minimum[i]) + chrome[i]);
 	}
 	return { size, position };

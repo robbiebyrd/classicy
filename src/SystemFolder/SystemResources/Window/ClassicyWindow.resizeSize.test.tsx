@@ -358,19 +358,41 @@ describe("ClassicyWindow resize with a mirrored grow box", () => {
 		platinum = getClassicyAppearancePackage("platinum");
 		registerTestMirrorPackage();
 		activePackage.id = TEST_MIRROR_PACKAGE_ID;
+		// Every element at the window's rect, but for the title bar, its boxes
+		// and the grow box, which are not laid out: a title bar and a grow
+		// box each the whole window would leave it no room to shrink
+		// (`classicyWindowSmallestSize`).
+		const windowRect = {
+			left: 100,
+			top: 100,
+			right: 300,
+			bottom: 250,
+			width: 200,
+			height: 150,
+			x: 100,
+			y: 100,
+			toJSON: () => {},
+		} as DOMRect;
+		const notLaidOut = {
+			...windowRect,
+			left: 0,
+			top: 0,
+			right: 0,
+			bottom: 0,
+			width: 0,
+			height: 0,
+			x: 0,
+			y: 0,
+		} as DOMRect;
 		rectSpy = vi
 			.spyOn(Element.prototype, "getBoundingClientRect")
-			.mockReturnValue({
-				left: 100,
-				top: 100,
-				right: 300,
-				bottom: 250,
-				width: 200,
-				height: 150,
-				x: 100,
-				y: 100,
-				toJSON: () => {},
-			} as DOMRect);
+			.mockImplementation(function (this: Element) {
+				return this.matches(
+					".classicyWindowTitleBar, .classicyWindowResizer, [data-classicy-control]",
+				)
+					? notLaidOut
+					: windowRect;
+			});
 	});
 
 	afterEach(() => {

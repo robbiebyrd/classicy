@@ -186,12 +186,21 @@ beforeEach(() => {
 	document.body.append(desktop);
 	// The layout jsdom does not run: the desktop where it is, each window
 	// where its own left/top put it in the desktop, and everything inside a
-	// window reporting the window's box.
+	// window reporting the window's box, but for the title bar, its boxes and
+	// the grow box, which a test lays out where it needs them (below): a
+	// title bar and a grow box each the whole window would leave it no room
+	// to shrink (`classicyWindowSmallestSize`).
 	vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
 		function (this: Element) {
 			if (this === desktop) return box(...desktopAt, ...DESKTOP_SIZE);
 			const win = this.closest<HTMLElement>(".classicyWindow");
 			if (!win) return box(0, 0, 0, 0);
+			if (
+				this.matches(
+					".classicyWindowTitleBar, .classicyWindowResizer, [data-classicy-control]",
+				)
+			)
+				return box(0, 0, 0, 0);
 			return box(
 				desktopAt[0] + (Number.parseFloat(win.style.left) || 0),
 				desktopAt[1] + (Number.parseFloat(win.style.top) || 0),
@@ -843,6 +852,98 @@ describe("a window's grow box", () => {
 		expect(storedWindow()?.size).toEqual(grown);
 	});
 
+	// HIG7 p.155: never leave a window where it cannot be used; 8.1's
+	// GrowWindow keeps the outline at its sizeRect minimum. Taken past the
+	// window's top-left corner, the grow box left a System 7 window 7 px
+	// high (the fudge alone), its title bar a sliver and its grow box above
+	// its top, out of reach (fix round 2, finding 3). The parts are laid out
+	// as System 7 draws them: an 18-px title bar from 1 to 19, a 15-px grow
+	// box 1 px in from the bottom-right corner, the close box at the left
+	// and the zoom and collapse boxes at the right.
+	describe("taken past the window's anchored corner", () => {
+		// Content 61 x 35: the boxes side by side (21 + 40), the title bar's
+		// 19 above the grow box's 16 (jsdom draws no frame).
+		const SMALLEST: [number, number] = [61, 35];
+		const layOutParts = () => {
+			const measure = vi.mocked(Element.prototype.getBoundingClientRect);
+			const laidOut = measure.getMockImplementation() as (
+				this: Element,
+			) => DOMRect;
+			measure.mockImplementation(function (this: Element) {
+				const win = this.closest(".classicyWindow");
+				if (!win) return laidOut.call(this);
+				// The window's own box; every part is placed in it.
+				const r = laidOut.call(win);
+				if (this === win) return r;
+				if (this.classList.contains("classicyWindowTitleBar"))
+					return box(r.left + 1, r.top + 1, r.width - 2, 18);
+				if (this.classList.contains("classicyWindowResizer"))
+					return box(r.right - 16, r.bottom - 16, 15, 15);
+				const control = this.getAttribute("data-classicy-control");
+				if (control === "close") return box(r.left + 8, r.top + 3, 13, 13);
+				if (control === "zoom") return box(r.right - 40, r.top + 3, 13, 13);
+				if (control === "collapse") return box(r.right - 22, r.top + 3, 13, 13);
+				return laidOut.call(this);
+			});
+		};
+
+		it("stops at the smallest size the window can be used at, and stores it", () => {
+			layOutParts();
+			renderWindow();
+			const [left, top] = START;
+			fireEvent.mouseDown(growBox(), {
+				clientX: left + SIZE[0] - 8,
+				clientY: top + SIZE[1] - 8,
+			});
+			// 60 px left of and 40 px above the window's top-left corner.
+			moveTo(left - 60, top - 40);
+			expect(drawnSize()).toEqual(SMALLEST);
+			release(left - 60, top - 40);
+
+			expect(storedWindow()?.size).toEqual(SMALLEST);
+			expect(storedWindow()?.position).toEqual(START);
+			// It is drawn at least that, its title bar whole above its grow box.
+			expect(windowElement().style.minHeight).toBe(`${SMALLEST[1]}px`);
+		});
+
+		it("draws a window stored smaller than that at that size", () => {
+			layOutParts();
+			act(() => {
+				useAppManager.setState((state) => {
+					const next = structuredClone(state);
+					next.System.Manager.Applications.apps[APP].windows = {
+						win: {
+							id: "win",
+							appId: APP,
+							closed: false,
+							focused: true,
+							collapsed: false,
+							zoomed: false,
+							dragging: false,
+							resizing: false,
+							moving: false,
+							position: START,
+							size: [5, 5],
+							minimumSize: [0, 0],
+							menuBar: [],
+						},
+					} as never;
+					return next;
+				}, true);
+			});
+			renderWindow({ minimumSize: [0, 0] });
+
+			expect(windowElement().style.minWidth).toBe(`${SMALLEST[0]}px`);
+			expect(windowElement().style.minHeight).toBe(`${SMALLEST[1]}px`);
+		});
+
+		it("keeps no minimum for a window that cannot be resized", () => {
+			layOutParts();
+			renderWindow({ resizable: false, minimumSize: [0, 0] });
+			expect(windowElement().style.minHeight).toBe("0px");
+		});
+	});
+
 	describe("in another corner, on an embedded desktop", () => {
 		const PACKAGE = "test-grow-top-left";
 		beforeEach(async () => {
@@ -912,6 +1013,24 @@ describe("a window's grow box", () => {
 			expect(drawnAt()).toEqual([0, 20]);
 			release(10, 10);
 			expect(storedWindow()?.position).toEqual([0, 20]);
+		});
+
+		// The common release is over the window itself (the grow box under
+		// the pointer): its own mouseup handler ends the resize, and stores
+		// the left and top the resize moved, not the record's place, which
+		// is what a plain click stores.
+		it("stores the moved left and top when it is let go over the window", () => {
+			renderWindow({ minimumSize: [50, 50] });
+			fireEvent.mouseDown(growBox(), { clientX: 151, clientY: 121 });
+			moveTo(161, 141);
+			const moved: [number, number] = [161 - INSET - 120, 141 - INSET - 90];
+			expect(drawnAt()).toEqual(moved);
+
+			fireEvent.mouseUp(windowElement(), { clientX: 161, clientY: 141 });
+
+			expect(storedWindow()?.resizing).toBe(false);
+			expect(storedWindow()?.position).toEqual(moved);
+			expect(drawnAt()).toEqual(moved);
 		});
 	});
 });

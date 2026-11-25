@@ -95,6 +95,7 @@ import {
 	computeClassicyWindowResize,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize";
 import { ClassicyWindowSelfPaddingContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding.internal";
+import { classicyWindowSmallestSize } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal";
 import {
 	ClassicyWindowTitleBar,
 	type ClassicyZoomBoxKeys,
@@ -987,6 +988,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// so its grow box, stops at the screen's edge (8.1's GrowWindow). null
 	// until the first gesture.
 	const resizeBoundsRef = useRef<ClassicyDesktopBox | null>(null);
+	// The least size the window can still be used at (its title bar whole
+	// above its grow box, its boxes clear of one another), measured off the
+	// drawn window when a resize gesture starts: no resize gives less.
+	const resizeSmallestRef = useRef<[number, number]>([0, 0]);
 	// #208: the user's window rect captured just before a zoom, restored on un-zoom.
 	const userStateRef = useRef<{
 		position: [number, number];
@@ -1152,6 +1157,42 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		windowType,
 		desktopEpoch,
 	]);
+
+	// The minimum the window is drawn at: its own (`minimumSize`), and never
+	// less than the least size it can be used at (its title bar whole above
+	// its grow box; `classicyWindowSmallestSize`), so a size stored too small
+	// (by a release in the title bar's band before every resize was held to
+	// it, or under a package with a shorter title bar) still draws usable.
+	// Measured once the resizable window is laid out, again when what draws
+	// its title bar may change; it does not depend on the window's size.
+	const [smallestSize, setSmallestSize] = useState<[number, number]>([0, 0]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on what lays out the title bar and the grow box (the theme, the package, the boxes shown), not on the size, which the measurement does not depend on
+	useLayoutEffect(() => {
+		const el = windowRef.current;
+		if (!el || !resizable || ws.collapsed || ws.closed) return;
+		const next = classicyWindowSmallestSize(el, classicyWindowChromeSize(el));
+		setSmallestSize((prev) =>
+			prev[0] === next[0] && prev[1] === next[1] ? prev : next,
+		);
+	}, [
+		resizable,
+		ws.collapsed,
+		ws.closed,
+		activeTheme,
+		packageId,
+		menuBarPlacement,
+		windowType,
+		closable,
+		zoomable,
+		collapsable,
+	]);
+	const drawnMinimumSize = useMemo<[number, number]>(
+		() => [
+			Math.max(resolvedMinimumSize[0], resizable ? smallestSize[0] : 0),
+			Math.max(resolvedMinimumSize[1], resizable ? smallestSize[1] : 0),
+		],
+		[resolvedMinimumSize, resizable, smallestSize],
+	);
 
 	useEffect(() => {
 		wsPositionRef.current = ws.position as [number, number];
@@ -1754,13 +1795,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					windowRef.current,
 				),
 			// The minimum windowStyle draws, so the moved edge stops there.
-			[resolvedMinimumSize[0], ws.collapsed ? 0 : resolvedMinimumSize[1]],
+			[drawnMinimumSize[0], ws.collapsed ? 0 : drawnMinimumSize[1]],
 			// The floor, where the gesture's rectangle is measured: from the
 			// corner the window's position counts from.
 			[
 				resizeOriginRef.current[0] + windowViewportFloor(menuBarHeight)[0],
 				resizeOriginRef.current[1] + windowViewportFloor(menuBarHeight)[1],
 			],
+			resizeSmallestRef.current,
 		);
 		pendingSizeRef.current = size;
 		const el = windowRef.current;
@@ -1795,6 +1837,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 		chromeRef.current = windowRef.current
 			? classicyWindowChromeSize(windowRef.current)
+			: [0, 0];
+		resizeSmallestRef.current = windowRef.current
+			? classicyWindowSmallestSize(windowRef.current, chromeRef.current)
 			: [0, 0];
 		resizeBoundsRef.current = classicyDesktopBox(windowRef.current);
 		// Read once per gesture: the mousemove handlers use the ref, so a
@@ -2455,8 +2500,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			height: ws.collapsed ? undefined : size[1] === 0 ? "auto" : size[1],
 			left: ws.position[0],
 			top: ws.position[1],
-			minWidth: resolvedMinimumSize[0],
-			minHeight: ws.collapsed ? 0 : resolvedMinimumSize[1],
+			minWidth: drawnMinimumSize[0],
+			minHeight: ws.collapsed ? 0 : drawnMinimumSize[1],
 			// Inside the floating layer (354, above the palettes and under the
 			// Control Strip): the window's recency rank among every extension's
 			// floating windows. See `floatingLayerOf`.
@@ -2471,8 +2516,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			ws.collapsed,
 			ws.position[0],
 			ws.position[1],
-			resolvedMinimumSize[0],
-			resolvedMinimumSize[1],
+			drawnMinimumSize[0],
+			drawnMinimumSize[1],
 		],
 	);
 
