@@ -730,9 +730,12 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		// The Finder's own alert, at the Finder's place (review of fix round
+		// 4, finding 15).
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 
 	// Distinct from "no target" above: _url is present but empty, not missing.
@@ -749,9 +752,10 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 });
 

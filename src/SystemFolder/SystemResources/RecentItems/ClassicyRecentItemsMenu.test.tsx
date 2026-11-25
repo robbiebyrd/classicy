@@ -538,9 +538,13 @@ describe("edge cases (review M4, M7, M8)", () => {
 		);
 		render(<ClassicyDesktopMenuBar />);
 		await choose("apple-recent-documents-0");
-		expect(desktop().errorDialog?.message).toBe(
-			"The alias “Trashed Plan.txt” could not be opened, because the original item is in the trash.",
-		);
+		// The Finder's own alert, at the Finder's place (review of fix round
+		// 4, finding 15).
+		expect(desktop().errorDialog).toEqual({
+			message:
+				"The alias “Trashed Plan.txt” could not be opened, because the original item is in the trash.",
+			finder: true,
+		});
 		expect(
 			useAppManager.getState().System.Manager.Applications.apps[
 				"SimpleText.app"
