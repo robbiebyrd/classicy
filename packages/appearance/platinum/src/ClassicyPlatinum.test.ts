@@ -241,9 +241,19 @@ describe("the Platinum appearance package", () => {
 			expect(vars["--file-browser-list-small-icon-size"]).toBeUndefined();
 			expect(vars["--file-browser-list-large-icon-size"]).toBeUndefined();
 		}
+		// Finder round 4 added Mac OS 8.5's list columns and name cell.
 		expect(platinumJson.defaults.measurements.fileBrowserList).toEqual({
 			mediumIconSize: 16,
 			rowPadding: 1,
+			disclosureInset: 3,
+			iconInset: 22,
+			nameInset: 42,
+			nameColumnWidth: 215,
+			dateColumnWidth: 178,
+			sizeColumnWidth: 66,
+			kindColumnWidth: 170,
+			dateColumnMinWidth: 83,
+			dateFitPadding: 12,
 		});
 	});
 
