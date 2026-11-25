@@ -81,6 +81,10 @@ import { dispatchToPlugin } from "@/SystemFolder/ControlPanels/AppManager/Classi
 import { getClassicySoundPack } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import type { ClassicyIconBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import { CLASSICY_SYSTEM_MENU_APP_PREFIX } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
+import {
+	type ClassicyStoreFileDialogs,
+	nextClassicyFileDialogs,
+} from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import type { ClassicyStoreRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
@@ -233,6 +237,11 @@ export interface ClassicyStoreSystemDesktopManager
 	 *  used most recently, and the panel's settings. Persisted. Optional for
 	 *  state built by hand; the defaults always carry it. */
 	recentItems?: ClassicyStoreRecentItems;
+	/** What the Navigation Services file dialogs remember (Mac OS 8.5): each
+	 *  application's Open and Save place, size, folder, selection and sort,
+	 *  and the Favorites and Recent menus (`ClassicyFileDialogMemory.internal.ts`).
+	 *  Persisted. */
+	fileDialogs?: ClassicyStoreFileDialogs;
 }
 
 /** The default Control Strip arrangement: shown, nothing hidden or reordered. */
@@ -690,6 +699,19 @@ export const classicyDesktopEventHandler = (
 				break;
 			}
 			ds.System.Manager.Appearance.availableThemes = themes;
+			break;
+		}
+		// The Navigation Services file dialogs' memory: a dialog's place, and
+		// the Favorites and Recent menus (ClassicyFileDialogMemory.internal.ts
+		// checks each payload).
+		case "ClassicyDesktopFileDialogRemember":
+		case "ClassicyDesktopFileDialogFavorites":
+		case "ClassicyDesktopFileDialogRecent": {
+			const next = nextClassicyFileDialogs(
+				ds.System.Manager.Desktop.fileDialogs,
+				action as unknown as Record<string, unknown>,
+			);
+			if (next) ds.System.Manager.Desktop.fileDialogs = next;
 			break;
 		}
 		case "ClassicyDesktopSetBalloonHelp": {

@@ -237,6 +237,53 @@
 			"quickTime": {
 				"captionShadowBlur": 3
 			},
+			"navDialog": {
+				"titleBarHeight": 20,
+				"inset": 14,
+				"listRightInset": 15,
+				"buttonRightInset": 14,
+				"locationTop": 13,
+				"locationWidth": 200,
+				"locationHeight": 20,
+				"bevelTop": 10,
+				"bevelWidth": 36,
+				"bevelHeight": 27,
+				"listTop": 41,
+				"listBottom": 104,
+				"saveListBottom": 95,
+				"formatRowHeight": 29,
+				"headerHeight": 21,
+				"rowHeight": 20,
+				"rowIndent": 16,
+				"triangleLeft": 7,
+				"iconLeft": 19,
+				"nameLeft": 37,
+				"showBottom": 75,
+				"showLabelWidth": 42,
+				"showWidth": 224,
+				"messageBottom": 54,
+				"saveMessageBottom": 49,
+				"nameBottom": 65,
+				"nameFieldLeft": 71,
+				"nameFieldWidth": 220,
+				"nameFieldHeight": 22,
+				"newBottom": 66,
+				"dividerBottom": 41,
+				"buttonBottom": 14,
+				"buttonWidth": 83,
+				"buttonHeight": 20,
+				"cancelRight": 109,
+				"gripInset": 3,
+				"gripSize": 12,
+				"newFolderWidth": 251,
+				"newFolderHeight": 124
+			},
+			"fileDialog": {
+				"width": 427,
+				"height": 285,
+				"saveWidth": 427,
+				"saveHeight": 291
+			},
 			"menu": {
 				"popUpMaxHeight": 300,
 				"markPixel": 1,
@@ -2084,6 +2131,9 @@
 		},
 		"slider": {
 			"thumbDrag": "onRelease"
+		},
+		"fileDialog": {
+			"kind": "navigation"
 		}
 	},
 	"knobs": {

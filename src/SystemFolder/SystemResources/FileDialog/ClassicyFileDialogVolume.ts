@@ -12,6 +12,13 @@ export type ClassicyFileDialogEntry = {
 	/** A ClassicyFileSystemEntryFileType value, or any app-specific string. */
 	fileType?: string;
 	icon?: string;
+	/**
+	 * When it was last modified, for Navigation Services' Date Modified
+	 * column (Mac OS 8.5); a `Date`, or an ISO string or epoch milliseconds
+	 * as a JSON-stored tree holds it. Optional: the column is empty without
+	 * it.
+	 */
+	modified?: Date | string | number;
 	/** Opaque payload handed back to the dialog's caller on selection. */
 	meta?: Record<string, unknown>;
 };
@@ -77,6 +84,12 @@ const FOLDER_TYPES = new Set<string>([
 	ClassicyFileSystemEntryFileType.Directory,
 ]);
 
+const validDate = (value: unknown): value is Date | string | number =>
+	(value instanceof Date ||
+		typeof value === "string" ||
+		typeof value === "number") &&
+	!Number.isNaN(new Date(value).getTime());
+
 function listFsChildren(
 	fs: ClassicyFileSystem,
 	segments: string[],
@@ -108,6 +121,11 @@ function listFsChildren(
 				icon:
 					(value._icon as string) ??
 					iconImageByType(value._type, CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID),
+				// The file's own modified date, else its created one, as stored
+				// (an ISO string once the tree round-trips through JSON).
+				...(validDate(value._modifiedOn ?? value._createdOn)
+					? { modified: value._modifiedOn ?? value._createdOn }
+					: {}),
 				meta: { classicyPath: path },
 			};
 		})

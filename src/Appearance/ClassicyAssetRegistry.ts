@@ -131,6 +131,11 @@ export type ClassicySystemArtKey =
 	| "newFolderGlyph"
 	| "openFolderIcon"
 	| "fileDialogFolderIcon"
+	| "navShortcuts"
+	| "navFavorites"
+	| "navRecent"
+	| "navNewFolder"
+	| "navGrip"
 	| "controlStripCollapse"
 	| "controlStripScrollLeft"
 	| "controlStripScrollLeftDisabled"
@@ -1108,6 +1113,11 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	newFolderGlyph: "pixelArt",
 	openFolderIcon: "image",
 	fileDialogFolderIcon: "image",
+	navShortcuts: "image",
+	navFavorites: "image",
+	navRecent: "image",
+	navNewFolder: "image",
+	navGrip: "image",
 	controlStripCollapse: "pixelArt",
 	controlStripScrollLeft: "pixelArt",
 	controlStripScrollLeftDisabled: "pixelArt",

@@ -194,6 +194,19 @@ export type ClassicyAppearanceLayout = {
 		 * focused and the default name selected.
 		 */
 		saveName?: "plain" | "selected";
+		/**
+		 * Which dialog it is. `"standardFile"` (the default): the Standard
+		 * File box `frame`, `navigation` and `saveName` describe.
+		 * `"navigation"` (Platinum: Mac OS 8.5's Navigation Services 1.1
+		 * dialogs, NavSvcs; `frame`, `navigation` and `saveName` are then
+		 * ignored): a movable, resizable window titled "Open: <app>" or
+		 * "Save: <app>", centered under the menu bar or where the
+		 * application last left it, with a Location pop-up and Shortcuts,
+		 * Favorites and Recent buttons over a list of Name and Date Modified
+		 * (Open's a tree, Save's one folder), a Show or Name row, a message
+		 * line and Help, Cancel and the default button under a divider.
+		 */
+		kind?: "standardFile" | "navigation";
 	};
 	/**
 	 * How the file browser (`ClassicyFileBrowser`, the Finder's windows)

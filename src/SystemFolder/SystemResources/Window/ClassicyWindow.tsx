@@ -111,6 +111,7 @@ export type ClassicyWindowPositionY =
 	| "alert"
 	| "finderAlert"
 	| "standardFile"
+	| "navigation"
 	| { bottom: number };
 
 /**
@@ -343,6 +344,14 @@ export type ClassicyWindowMacPlace = {
  *   (133, 66) for 8.5's 374 × 125 window on 640×480, (229, 102) on 832×624
  *   and (325, 138) on 1024×768.
  *
+ * - `"navigation"`, where Mac OS 8.5's Navigation Services opens a dialog
+ *   it has no place stored for, "in the center of the main screen -- that
+ *   is, the one with the menu bar" (NavSvcs.8): the structure (frame and
+ *   shadow) centered across, rounded down, and centered under the bar,
+ *   rounded down: `x = floor((W - w - s) / 2)`, `y = bar + floor((H - bar -
+ *   h - s) / 2)` (8.5's 429 × 293 Save and its shadow at (105, 103) on
+ *   640×480, its 287-row Open at (105, 106)).
+ *
  * A `{ bottom: n }` top puts the window's bottom edge `n` px above the
  * room's, its top on a whole pixel and never above the menu bar's band
  * (Apple Guide's corner: a window sized by its content is placed by the
@@ -374,7 +383,11 @@ export function resolvePosition(
 		x = 0;
 	} else if (pos[0] === "right") {
 		x = Math.max(0, vw - windowSize[0]);
-	} else if (pos[1] === "alert" || pos[1] === "standardFile") {
+	} else if (
+		pos[1] === "alert" ||
+		pos[1] === "standardFile" ||
+		pos[1] === "navigation"
+	) {
 		x = Math.max(0, Math.floor((vw - windowSize[0] - shadow()[0]) / 2));
 	} else if (pos[1] === "finderAlert") {
 		x = Math.max(0, Math.round((vw - windowSize[0]) / 2));
@@ -409,6 +422,11 @@ export function resolvePosition(
 				0,
 				Math.round((vh - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR),
 			);
+	} else if (pos[1] === "navigation") {
+		const under = bar();
+		y =
+			under +
+			Math.max(0, Math.floor((vh - under - windowSize[1] - shadow()[1]) / 2));
 	} else if (pos[1] === "finderAlert") {
 		const t = titleBar();
 		y = Math.max(

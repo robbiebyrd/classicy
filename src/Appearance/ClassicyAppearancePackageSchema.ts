@@ -76,6 +76,7 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 			frame: z.enum(["movable", "fixed"]).optional(),
 			navigation: z.enum(["tree", "flat"]).optional(),
 			saveName: z.enum(["plain", "selected"]).optional(),
+			kind: z.enum(["standardFile", "navigation"]).optional(),
 		})
 		.optional(),
 	fileBrowser: z

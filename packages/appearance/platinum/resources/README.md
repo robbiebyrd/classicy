@@ -53,3 +53,12 @@ feature and 8.1 where it does not (owner, 2026-11-25).
 | `platinum-85-control-panels-submenu-scrolled.png` | The same, scrolled: its ▲ on rows 6-11 below the top border |
 | `platinum-85-views-font-popup.png` | Views control panel's Font pop-up, open: its rows and indicator as the pull-downs' (titles at border+22) |
 | `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert: the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
+| `platinum-85-nav-save.png` | Navigation Services' Save (Sherlock's Save: Find): 429 × 293 at (105, 103), centered under the menu bar; the Location pop-up, the Shortcuts, Favorites and Recent buttons, the list (Name, Date Modified), Name:, New, the message, the divider, Help, Cancel and Save; the source of Platinum's `nav-*.webp` button art (`fileDialog.kind: "navigation"`, `navDialog` knobs) |
+| `platinum-85-nav-open.png` | Navigation Services' Open (Sherlock's Open: Find): 429 × 287 at (105, 106); disclosure triangles, the first row selected, Show: and the message; the source of the grip art (`nav-grip.webp`) |
+| `platinum-85-nav-choose-file.png` | Appearance's Choose a File (Place Picture): Show Preview, no Show pop-up |
+| `platinum-85-nav-save-resized.png` | Save moved and grown 80 × 30: the list grows, Date Modified widens to "3/15/23, 11:21 PM"; reopened, it comes back at that rect |
+| `platinum-85-nav-new-folder.png` | Command-N in Save: the New Folder dialog, "untitled folder" filled in and selected, Cancel and Create |
+| `platinum-85-nav-shortcuts.png` | The Shortcuts menu: Desktop ⌘D, Network, Connect to Server…, the volumes, Eject Disk dimmed |
+| `platinum-85-nav-favorites.png` | The Favorites menu: Add to Favorites, Remove From Favorites… |
+| `platinum-85-nav-location.png` | The Location pop-up open: the folder shown, checked, its enclosing folders, the Desktop |
+| `platinum-85-nav-open-sorted-by-date.png` | Open sorted by Date Modified (its header dark, its column shaded) |

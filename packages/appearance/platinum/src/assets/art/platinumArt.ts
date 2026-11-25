@@ -69,4 +69,15 @@ export const PLATINUM_SYSTEM_ART: Readonly<
 	halftone: halftoneInline,
 	quickTimeThumbSlider: art("quicktime-thumb-slider.svg"),
 	quickTimeVolumeSlider: art("quicktime-volume-slider.svg"),
+	// Mac OS 8.5's Navigation Services buttons (Infinite Mac, Sherlock's
+	// Save: Find, `resources/screenshots/mac-os-8.5/`), each cropped from the
+	// capture with its button's face made transparent: the Shortcuts hand,
+	// the Favorites books, the Recent clock (as 8.5 draws it while Recent
+	// is empty, the only state captured) and the New button's folder.
+	navShortcuts: art("nav-shortcuts.webp"),
+	navFavorites: art("nav-favorites.webp"),
+	navRecent: art("nav-recent-dimmed.webp"),
+	navNewFolder: art("nav-new-folder.webp"),
+	// The size box's grip, three diagonal lines in the face (`15-o1-open`).
+	navGrip: art("nav-grip.webp"),
 };

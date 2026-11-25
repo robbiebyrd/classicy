@@ -116,6 +116,8 @@ describe("the Platinum appearance package", () => {
 				finderAlerts: "finderMovable",
 			},
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs.
+			fileDialog: { kind: "navigation" },
 		});
 	});
 
@@ -277,6 +279,9 @@ describe("the Platinum appearance package", () => {
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its
 			// ghost follows the pointer, and the value changes on release.
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs (owner,
+			// 2026-11-25: Platinum's file dialog follows 8.5).
+			fileDialog: { kind: "navigation" },
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;

@@ -1592,6 +1592,8 @@ describe("platinum.scss (compiled)", () => {
 			"--package-color-gray-ramp-step9": "--color-system-04",
 			"--package-color-gray-ramp-step-a": "--color-system-04",
 			"--package-color-gray-ramp-step-b": "--color-system-03",
+			// Navigation Services' list header (_NavigationDialog.scss).
+			"--package-color-gray-ramp-step-c": "--color-system-03",
 			"--package-color-gray-ramp-step-d": "--color-system-02",
 			// Apple Guide's windoid groove, light side (_AppleGuide.scss).
 			"--package-color-gray-ramp-step-e": "--color-system-01",
