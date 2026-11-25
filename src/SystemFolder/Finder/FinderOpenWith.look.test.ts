@@ -58,6 +58,23 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 		).toBe("437px");
 	});
 
+	it("keeps 8.1's vertical rhythm, so its height stays near 8.1's 278 px", () => {
+		expect(
+			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText p"),
+		).toMatchObject({ "line-height": "var(--control-static-text-height)" });
+		expect(
+			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText"),
+		).toMatchObject({ gap: "var(--layout-dialog-edge)" });
+		expect(
+			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithTop"),
+		).toMatchObject({ "margin-bottom": "var(--control-frame-width)" });
+		expect(
+			rule(
+				".classicyWindow.finderOpenWithWindow .finderOpenWithButtons .classicyButton",
+			),
+		).toMatchObject({ "margin-top": "0", "margin-bottom": "0" });
+	});
+
 	it("is white inside 8.1's frame, with its shadow", () => {
 		const win = rule(".classicyWindow.finderOpenWithWindow");
 		expect(win["background-color"]).toBe("var(--color-white)");

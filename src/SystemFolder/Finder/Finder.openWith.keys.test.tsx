@@ -22,6 +22,11 @@ import {
 	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	registerTestRenamePackage,
+	TEST_RENAME_PACKAGE_ID,
+} from "@/__tests__/testRenamePackage";
+import { unregisterClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { openApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -269,5 +274,71 @@ describe("the Easy Open dialog's Open button", { timeout: 60_000 }, () => {
 					?.focused,
 			).toBe(true),
 		);
+	});
+});
+
+// C12 (5): the dialog lists the applications mounted on this desktop, by
+// the names the active package shows, and a new question starts with
+// nothing selected (the dialog is keyed on its document).
+describe("the Easy Open dialog's list", { timeout: 60_000 }, () => {
+	it("leaves out an application with a saved record that is not mounted", async () => {
+		act(() => {
+			useAppManager.setState((state) => {
+				const next = structuredClone(state);
+				next.System.Manager.Applications.apps["Ghost.app"] = {
+					id: "Ghost.app",
+					name: "Ghost Writer",
+					icon: "",
+					windows: {},
+					open: false,
+					data: {},
+					handlesFileTypes: [T.TextFile],
+				};
+				return next;
+			}, true);
+		});
+		renderDesktop();
+		await ask();
+		const labels = choices().map((o) => o.textContent);
+		expect(labels).not.toContain("Ghost Writer");
+		expect(labels).toContain("Tally");
+	});
+
+	it("lists each application by the name the active package shows", async () => {
+		registerTestRenamePackage();
+		act(() => {
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: TEST_RENAME_PACKAGE_ID,
+			});
+		});
+		try {
+			renderDesktop();
+			await ask();
+			const labels = choices().map((o) => o.textContent);
+			expect(labels).toContain("Media Player");
+			expect(labels).not.toContain("Movie Player");
+		} finally {
+			unregisterClassicyAppearancePackage(TEST_RENAME_PACKAGE_ID);
+		}
+	});
+
+	it("starts a second document's question with nothing selected", async () => {
+		renderDesktop();
+		await ask(MYSTERY);
+		key("t");
+		expect(selectedLabels()).toEqual(["Tally"]);
+		act(() => {
+			dispatch({
+				type: "ClassicyAppFinderOpenFile",
+				file: new ClassicyFileSystem().resolve(CLIP),
+				path: CLIP,
+			});
+		});
+		await waitFor(() =>
+			expect(dialog()?.textContent).toContain("“Mystery Clip” ."),
+		);
+		expect(selectedLabels()).toEqual([]);
+		expect((button("Open") as HTMLButtonElement).disabled).toBe(true);
 	});
 });
