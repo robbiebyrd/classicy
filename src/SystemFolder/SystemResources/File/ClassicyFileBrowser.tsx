@@ -39,6 +39,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
 import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
@@ -300,7 +301,8 @@ export const ClassicyFileBrowser: FunctionalComponent<
 		).find((el) => el.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE) === first);
 		if (!target) return;
 		pendingScrollRef.current = undefined;
-		target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+		// Its own scrollers only, never the desktop or the host's page.
+		scrollClassicyIntoViewWithin(target);
 	});
 	// The icon view's keyboard target is its icons' holder (the list's is
 	// its list box, which the table hands the ref itself).

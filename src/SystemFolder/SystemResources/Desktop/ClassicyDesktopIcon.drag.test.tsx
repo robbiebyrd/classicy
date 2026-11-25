@@ -243,3 +243,81 @@ describe("a desktop icon the desktop shrinks away from", () => {
 		expect(drawnAt(icon)).toEqual([90 - 64, 150 - 64]);
 	});
 });
+
+// Pressing an icon the shrunken desktop holds back drew it at its stored
+// place, out of view, from the press (`dragging` switched to the stored
+// place): the pointer was no longer over it, so neither the move nor the
+// release reached it and it stayed out of sight, stuck dragging (the
+// window-core review). A press is no move: it stays where it is drawn.
+describe("a desktop icon the shrunken desktop holds, pressed", () => {
+	const drawnAt = (icon: HTMLElement): [number, number] => [
+		Number.parseFloat(icon.style.left),
+		Number.parseFloat(icon.style.top),
+	];
+
+	it("stays where it is drawn while the button is down, and a move takes it from there", () => {
+		desktopSize = [90, 150];
+		// The icon laid out where its style draws it.
+		vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+			function (this: Element) {
+				const icon = this.closest<HTMLElement>(".classicyDesktopIcon");
+				if (!icon) return box(...desktopAt, ...desktopSize);
+				return box(
+					desktopAt[0] + (Number.parseFloat(icon.style.left) || 0),
+					desktopAt[1] + (Number.parseFloat(icon.style.top) || 0),
+					64,
+					64,
+				);
+			},
+		);
+		const { container } = render(
+			<ClassicyDesktopIcon
+				appId="TestApp"
+				appName="Test Application"
+				icon="/icons/test.png"
+				kind="app_shortcut"
+			/>,
+			{ container: document.getElementById("classicyDesktop") as HTMLElement },
+		);
+		const icon = container.querySelector(".classicyDesktopIcon") as HTMLElement;
+		expect(drawnAt(icon)).toEqual([26, 86]);
+
+		fireEvent.mouseDown(icon, { clientX: 36, clientY: 98 });
+		expect(icon.classList).toContain("dragging");
+		expect(drawnAt(icon)).toEqual([26, 86]);
+
+		fireEvent.mouseMove(icon, { clientX: 41, clientY: 103 });
+		const moved = mockDispatch.mock.calls
+			.map(([action]) => action as { type: string; location?: number[] })
+			.filter((action) => action.type === "ClassicyDesktopIconMove")
+			.at(-1)?.location;
+		// Under the pointer: pressed 10 across and 12 down the held icon.
+		expect(moved).toEqual([31, 91]);
+		fireEvent.mouseUp(icon, { clientX: 41, clientY: 103 });
+		expect(icon.classList).not.toContain("dragging");
+	});
+
+	it("is drawn where it is held again after a press and release with no move", () => {
+		desktopSize = [90, 150];
+		const { container } = render(
+			<ClassicyDesktopIcon
+				appId="TestApp"
+				appName="Test Application"
+				icon="/icons/test.png"
+				kind="app_shortcut"
+			/>,
+			{ container: document.getElementById("classicyDesktop") as HTMLElement },
+		);
+		const icon = container.querySelector(".classicyDesktopIcon") as HTMLElement;
+		fireEvent.mouseDown(icon, { clientX: 36, clientY: 98 });
+		expect(drawnAt(icon)).toEqual([26, 86]);
+		fireEvent.mouseUp(icon, { clientX: 36, clientY: 98 });
+		expect(drawnAt(icon)).toEqual([26, 86]);
+		expect(
+			mockDispatch.mock.calls.some(
+				([action]) =>
+					(action as { type: string }).type === "ClassicyDesktopIconMove",
+			),
+		).toBe(false);
+	});
+});

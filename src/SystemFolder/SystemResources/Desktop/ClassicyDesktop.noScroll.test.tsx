@@ -10,6 +10,8 @@ import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/Classicy
 import {
 	classicyContainingBlockOrigin,
 	classicyDesktopBox,
+	classicyPointWithinDesktop,
+	classicyPublishedDesktopSize,
 	holdClassicyDesktopOrigin,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { classicyCssRules } from "../../../../bin/classicyCssCascade";
@@ -17,11 +19,11 @@ import { classicyCssRules } from "../../../../bin/classicyCssCascade";
 /**
  * The desktop never scrolls its page or itself, wherever a window is left
  * (past an edge, or below a desktop that shrank): `.classicyDesktop` is the
- * containing block of what is placed on it and clips it, with `overflow:
- * clip` (no scroll container at all) over an `overflow: hidden` fallback
- * that `ClassicyDesktop` holds at its origin. jsdom runs no layout, so the
- * compiled stylesheet is read here and a browser measures the rest (the
- * window-core report).
+ * containing block of what is placed on it and clips it with `overflow:
+ * hidden`, a scroll container that takes the browser's scroll into view of
+ * what it cuts off (so the page never gets it) and that `ClassicyDesktop`
+ * holds at its origin. jsdom runs no layout, so the compiled stylesheet is
+ * read here and a browser measures the rest (the window-core report).
  */
 
 const css = sass.compile(
@@ -45,11 +47,15 @@ describe("ClassicyDesktop.scss: the desktop clips what is placed on it", () => {
 		expect(desktopRule().declarations).toContainEqual(["position", "relative"]);
 	});
 
-	it("clips with no scroll container, over a hidden fallback for a browser without clip", () => {
+	it("clips with a held hidden box, never clip: the scroll of a focus inside it stops at the desktop", () => {
+		// With `clip` the desktop is no scroll container, so a focus or a Tab
+		// into a control cut off inside it scrolled the host's page (an
+		// embedded desktop in a page taller than the viewport); a `hidden` box
+		// takes that scroll, and ClassicyDesktop undoes it (below).
 		const overflow = desktopRule()
 			.declarations.filter(([property]) => property === "overflow")
 			.map(([, value]) => value);
-		expect(overflow).toEqual(["hidden", "clip"]);
+		expect(overflow).toEqual(["hidden"]);
 	});
 });
 
@@ -159,5 +165,85 @@ describe("the desktop's box", () => {
 		Object.defineProperty(win, "offsetParent", { get: () => desktop });
 		expect(classicyContainingBlockOrigin(win)).toEqual([120, 90]);
 		expect(classicyContainingBlockOrigin(null)).toEqual([0, 0]);
+	});
+});
+
+describe("the desktop's box with a border a host gives it", () => {
+	afterEach(() => {
+		document.getElementById("classicyDesktop")?.remove();
+		vi.restoreAllMocks();
+	});
+
+	it("starts inside the border: the padding box, which its windows and icons count from", () => {
+		const desktop = document.createElement("div");
+		desktop.id = "classicyDesktop";
+		desktop.className = "classicyDesktop";
+		Object.defineProperty(desktop, "clientWidth", { get: () => 790 });
+		Object.defineProperty(desktop, "clientHeight", { get: () => 486 });
+		Object.defineProperty(desktop, "clientLeft", { get: () => 5 });
+		Object.defineProperty(desktop, "clientTop", { get: () => 7 });
+		desktop.getBoundingClientRect = () =>
+			({
+				left: 120,
+				top: 90,
+				width: 800,
+				height: 500,
+				right: 920,
+				bottom: 590,
+			}) as DOMRect;
+		document.body.append(desktop);
+		const win = document.createElement("div");
+		desktop.append(win);
+		Object.defineProperty(win, "offsetParent", { get: () => desktop });
+
+		expect(classicyDesktopBox(win)).toEqual({
+			left: 125,
+			top: 97,
+			width: 790,
+			height: 486,
+		});
+		expect(classicyContainingBlockOrigin(win)).toEqual([125, 97]);
+	});
+});
+
+describe("a point held to the desktop's box", () => {
+	const desktop = { left: 120, top: 90, width: 800, height: 500 };
+
+	it("is the point inside it, and the nearest of its pixels outside it", () => {
+		expect(classicyPointWithinDesktop([300, 200], desktop)).toEqual([300, 200]);
+		expect(classicyPointWithinDesktop([5000, 5000], desktop)).toEqual([
+			919, 589,
+		]);
+		expect(classicyPointWithinDesktop([0, -86], desktop)).toEqual([120, 90]);
+		expect(classicyPointWithinDesktop([7, 8], null)).toEqual([7, 8]);
+	});
+});
+
+describe("the desktop's size, published for its reducers", () => {
+	afterEach(() => {
+		useAppManager.setState(DefaultAppManagerState, true);
+		vi.restoreAllMocks();
+	});
+
+	it("is the desktop's own while it is mounted, the viewport's after", () => {
+		const size = (name: "clientWidth" | "clientHeight", value: number) =>
+			vi.spyOn(HTMLElement.prototype, name, "get").mockImplementation(function (
+				this: HTMLElement,
+			) {
+				return this.id === "classicyDesktop" ? value : 0;
+			});
+		size("clientWidth", 800);
+		size("clientHeight", 500);
+		const { unmount } = render(
+			<ClassicyAppManagerProvider>
+				<ClassicyDesktop controlStrip={false} />
+			</ClassicyAppManagerProvider>,
+		);
+		expect(classicyPublishedDesktopSize()).toEqual({ width: 800, height: 500 });
+		unmount();
+		expect(classicyPublishedDesktopSize()).toEqual({
+			width: window.innerWidth,
+			height: window.innerHeight,
+		});
 	});
 });

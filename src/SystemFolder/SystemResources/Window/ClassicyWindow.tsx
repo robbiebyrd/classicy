@@ -60,8 +60,10 @@ import {
 } from "@/SystemFolder/SystemResources/Analytics/ClassicyAnalyticsPath";
 import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
 import {
+	type ClassicyDesktopBox,
 	classicyContainingBlockOrigin,
 	classicyDesktopBox,
+	classicyPointWithinDesktop,
 	classicyScreenMenuBarUnderside,
 	useClassicyDesktopResizeEpoch,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
@@ -113,13 +115,15 @@ export type ClassicyWindowPositionX = number | "left" | "center" | "right";
 export type ClassicyWindowPositionY = number | "top" | "center" | "bottom";
 export type ClassicyWindowSizeDimension = number | `${number}%`;
 
-// The lowest left/top a window may take: the screen's left edge and the menu
-// bar's underside, `menuBarHeight` (the desktop root's live `--menu-bar-height`:
-// the theme's, or 0 under window placement).
-// clampWindowPositionToViewport holds every window to it, a resize that moves
-// the left or top edge stops there, and resolveSize, resolvePosition and the
-// zoom's standard state keep the menu bar's band (its y) out of the room they
-// give a window.
+// The floor: the desktop's left edge and the menu bar's band, `menuBarHeight`
+// (the desktop root's live `--menu-bar-height`: the theme's, or 0 under
+// window placement), counted from the desktop's corner. It is where a window
+// opens, zooms and is brought back (clampWindowPositionToViewport, for a
+// window opening or one out of the pointer's reach), and where a left or top
+// edge a resize moves stops; resolveSize, resolvePosition and the zoom's
+// standard state keep the band (its y) out of the room they give a window.
+// It is not where a drag stops: a drag follows DragWindow's bounds
+// (ClassicyWindowDrag.internal.ts), past any edge and under the menu bar.
 const windowViewportFloor = (menuBarHeight: number): [number, number] => [
 	0,
 	menuBarHeight,
@@ -822,9 +826,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// The key is the theme and the placement: the desktop root spreads
 	// getThemeVars(theme), then the layout's override (window placement
 	// leaves the screen bar headless, so its band is 0; see
-	// classicyLayoutThemeVars). This value is also the viewport floor
-	// (`windowViewportFloor`) a flipped-corner resize stops at, so the resize
-	// and the release clamp always agree.
+	// classicyLayoutThemeVars). This value is also the floor
+	// (`windowViewportFloor`) a flipped-corner resize stops at and a window
+	// opens and is brought back below.
 	const activeTheme = useAppManager(
 		(state) => state.System.Manager.Appearance?.activeTheme,
 	);
@@ -977,6 +981,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// `--window-resize-inset`, read once when a resize gesture starts
 	// (startResizeWindow); null until the first gesture.
 	const resizeInsetRef = useRef<number | null>(null);
+	// The desktop's box, read once when a resize gesture starts: the grow box
+	// goes no further than the desktop's last pixel, as a Mac's pointer, and
+	// so its grow box, stops at the screen's edge (8.1's GrowWindow). null
+	// until the first gesture.
+	const resizeBoundsRef = useRef<ClassicyDesktopBox | null>(null);
 	// #208: the user's window rect captured just before a zoom, restored on un-zoom.
 	const userStateRef = useRef<{
 		position: [number, number];
@@ -1735,7 +1744,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const { size, position } = computeClassicyWindowResize(
 			corner,
 			resizeRectRef.current,
-			[clientX, clientY],
+			classicyPointWithinDesktop([clientX, clientY], resizeBoundsRef.current),
 			chromeRef.current,
 			resizeInsetRef.current ??
 				readClassicyThemeVar(
@@ -1786,6 +1795,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		chromeRef.current = windowRef.current
 			? classicyWindowChromeSize(windowRef.current)
 			: [0, 0];
+		resizeBoundsRef.current = classicyDesktopBox(windowRef.current);
 		// Read once per gesture: the mousemove handlers use the ref, so a
 		// drag never forces a style read per move.
 		resizeInsetRef.current = readClassicyThemeVar(
@@ -1933,12 +1943,20 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		}
 		setDragging(false);
 		// A move ends where the pointer is let go, by the drag's own rule; a
-		// plain click or a resize stores the window where it is drawn.
+		// resize stores the window where it is drawn. A plain click stores
+		// the record's own place, never the drawn one: a window the desktop
+		// holds back while it is smaller is drawn somewhere else than it is
+		// stored, and returns to its stored place when the desktop grows.
 		if (wasDragging) {
 			setMoving(false, endMoveGesture([e.clientX, e.clientY]));
 		} else {
 			moveGestureRef.current = null;
-			setMoving(false, drawnPosition(ws.position as [number, number]));
+			setMoving(
+				false,
+				wasResizing || ws.resizing
+					? drawnPosition(ws.position as [number, number])
+					: ((currentWindow?.position ?? ws.position) as [number, number]),
+			);
 		}
 	};
 

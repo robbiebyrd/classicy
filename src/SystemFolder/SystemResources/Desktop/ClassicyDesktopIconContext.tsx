@@ -33,7 +33,7 @@ import type {
 	ClassicyBalloonPosition,
 	ClassicyIconBalloonHelp,
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
-import { classicyDesktopBox } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import { classicyPublishedDesktopSize } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -164,9 +164,11 @@ const createGrid = (
 ) => {
 	const { padding, cell } = metrics;
 	const pitch = rowStep(metrics);
-	// The desktop's own box: the viewport's for a full-page desktop, and
+	// The desktop's own size: the viewport's for a full-page desktop, and
 	// smaller for one embedded in its page, whose icons belong inside it.
-	const { width, height } = classicyDesktopBox();
+	// Published by the desktop: this runs inside the store's set(), which
+	// never reads the DOM.
+	const { width, height } = classicyPublishedDesktopSize();
 	return [
 		Math.floor(width / (cell + padding)),
 		origin.startsWith("bottom")
@@ -198,8 +200,9 @@ export const classicyDesktopIconGridPosition = (
 	const step = cell + padding;
 	const pitch = rowStep(metrics);
 	const top = firstRowTop(metrics);
-	// Counted from the desktop's own edges (`createGrid`).
-	const { width, height } = classicyDesktopBox();
+	// Counted from the desktop's own edges (`createGrid`), by the size the
+	// desktop published.
+	const { width, height } = classicyPublishedDesktopSize();
 	return [
 		origin.endsWith("right")
 			? Math.floor(width - step * col)

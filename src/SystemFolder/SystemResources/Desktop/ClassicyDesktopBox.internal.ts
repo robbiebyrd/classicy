@@ -6,7 +6,7 @@
  * and differ for one a host embeds lower or further right in its page.
  */
 
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { classicyMenuInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
 
 /** A box in viewport coordinates (what `getBoundingClientRect` reports). */
@@ -47,6 +47,25 @@ export function classicyDesktopBox(from?: Element | null): ClassicyDesktopBox {
 		width,
 		height,
 	};
+}
+
+/**
+ * `point` (viewport coordinates) held to the desktop's `box`, its last
+ * pixel included: what a gesture that follows the pointer (a window's grow
+ * box) reads, since a Mac's pointer cannot leave its screen and a page's
+ * can leave the desktop. With no box, the point as it is.
+ */
+export function classicyPointWithinDesktop(
+	point: readonly [number, number],
+	box: ClassicyDesktopBox | null | undefined,
+): [number, number] {
+	if (!box) return [point[0], point[1]];
+	const within = (value: number, start: number, length: number) =>
+		Math.min(Math.max(value, start), start + Math.max(0, length - 1));
+	return [
+		within(point[0], box.left, box.width),
+		within(point[1], box.top, box.height),
+	];
 }
 
 /**
@@ -157,6 +176,67 @@ export function onClassicyDesktopResize(
 	};
 }
 
+// The page's desktop's size, as its desktop last published it: what a
+// reducer reads (it may not read the DOM: inside the store's `set()` a read
+// of the desktop's box forced a style recalc). One desktop per page.
+let published: {
+	desktop: HTMLElement;
+	width: number;
+	height: number;
+} | null = null;
+
+/**
+ * Publishes `desktop`'s size now for `classicyPublishedDesktopSize` (`null`
+ * withdraws it). `useClassicyDesktopSizePublisher` calls it.
+ */
+export function publishClassicyDesktopSize(desktop: HTMLElement | null): void {
+	const width = desktop?.clientWidth ?? 0;
+	const height = desktop?.clientHeight ?? 0;
+	// Not laid out (a test's DOM, a hidden page): the viewport stands in.
+	published =
+		desktop && width > 0 && height > 0 ? { desktop, width, height } : null;
+}
+
+/**
+ * The size of the page's desktop for code that may not read the DOM (the
+ * icon grid's reducer, `createGrid` and `classicyDesktopIconGridPosition`):
+ * what its `ClassicyDesktop` published when it mounted and whenever it
+ * resized since (`useClassicyDesktopSizePublisher`), else the viewport's,
+ * as `classicyDesktopBox` falls back to it.
+ */
+export function classicyPublishedDesktopSize(): {
+	width: number;
+	height: number;
+} {
+	if (published) return { width: published.width, height: published.height };
+	const { width, height } = viewportBox();
+	return { width, height };
+}
+
+/**
+ * Publishes the size of the desktop `desktopRef` holds for
+ * `classicyPublishedDesktopSize`: in a layout effect when it mounts (before
+ * the passive effects of what it contains, which add their desktop icons),
+ * again whenever it resizes (`onClassicyDesktopResize`), and withdrawn when
+ * it unmounts. `ClassicyDesktop` calls it on its root.
+ */
+export function useClassicyDesktopSizePublisher(
+	desktopRef: RefObject<HTMLElement | null>,
+): void {
+	useLayoutEffect(() => {
+		const desktop = desktopRef.current;
+		if (!desktop) return;
+		publishClassicyDesktopSize(desktop);
+		const stop = onClassicyDesktopResize(desktop, () =>
+			publishClassicyDesktopSize(desktop),
+		);
+		return () => {
+			stop();
+			if (published?.desktop === desktop) published = null;
+		};
+	}, [desktopRef]);
+}
+
 /**
  * A number that changes whenever the desktop `anchor`'s element is on
  * changes size: a trigger for whatever holds its place by the desktop's box
@@ -205,12 +285,15 @@ export function holdClassicyDesktopIconLocation(
 
 /**
  * Holds a desktop at its origin (its root's `onScroll`). The desktop never
- * scrolls: `overflow: clip` leaves nothing to scroll, and where a browser
- * lacks it the fallback `overflow: hidden` box can still be scrolled by a
- * script, a focus or a find, which would shift everything on the desktop
- * with no way back. A scroll of anything inside the desktop is not its own
- * (scroll events do not bubble, but a capture or delegated listener may hand
- * one on), so only the root's own is undone.
+ * scrolls: its `overflow: hidden` box has no scroll bar and takes no wheel,
+ * but a script, a focus or Tab into a control it cuts off, a
+ * `scrollIntoView` or a find still scrolls it (it is a scroll container on
+ * purpose, so that scroll stops here instead of reaching the host's page),
+ * which would shift everything on the desktop with no way back. The scroll
+ * event comes before the next paint, so the shift is never drawn. A scroll
+ * of anything inside the desktop is not its own (scroll events do not
+ * bubble, but a capture or delegated listener may hand one on), so only the
+ * root's own is undone.
  */
 export function holdClassicyDesktopOrigin(event: {
 	target: EventTarget | null;

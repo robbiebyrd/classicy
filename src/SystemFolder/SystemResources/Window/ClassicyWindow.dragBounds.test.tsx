@@ -246,7 +246,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const renderWindow = () =>
+const renderWindow = (props: Record<string, unknown> = {}) =>
 	render(
 		createElement(
 			ClassicyWindow,
@@ -257,6 +257,7 @@ const renderWindow = () =>
 				resizable: true,
 				initialSize: SIZE,
 				initialPosition: START,
+				...props,
 			},
 			createElement("p", null, "content"),
 		),
@@ -662,5 +663,327 @@ describe("the drag's bounds under the menu bar as it is drawn", () => {
 		expect(
 			holdClassicyWindowPosition(position, SIZE, 30, DESKTOP_SIZE),
 		).toEqual([29, 30]);
+	});
+});
+
+// A press and release with no travel is no move: the window's record keeps
+// its own place. A window the desktop holds back while it is smaller is
+// drawn somewhere else than it is stored, and a click in it stored the place
+// it was drawn at, so it never went back when the desktop grew (the
+// window-core review).
+describe("a click in a window the desktop holds back", () => {
+	const clickBody = () => {
+		fireEvent.mouseDown(windowElement(), { clientX: 100, clientY: 60 });
+		fireEvent.mouseUp(windowElement(), { clientX: 100, clientY: 60 });
+		fireEvent.click(windowElement(), { clientX: 100, clientY: 60 });
+	};
+	const pressTitleInPlace = () => {
+		const [left, top] = drawnAt();
+		fireEvent.mouseDown(title(), { clientX: left + 41, clientY: top + 10 });
+		fireEvent.mouseUp(title(), { clientX: left + 41, clientY: top + 10 });
+		fireEvent.click(title(), { clientX: left + 41, clientY: top + 10 });
+	};
+
+	it.each([
+		["in its contents", clickBody],
+		["on its title bar, with no travel", pressTitleInPlace],
+	])("keeps its stored place after a click %s, and returns there when the desktop grows", (_where, click) => {
+		renderWindow();
+		press(70, 39);
+		moveTo(400, 300);
+		release(400, 300);
+		resizeDesktop(320, 240);
+		expect(drawnAt()).toEqual([320 - 232, 20]);
+
+		click();
+
+		expect(storedWindow()?.position).toEqual([359, 290]);
+		resizeDesktop(640, 480);
+		expect(storedWindow()?.position).toEqual([359, 290]);
+		expect(drawnAt()).toEqual([359, 290]);
+	});
+
+	it.each([
+		["in its contents", clickBody],
+		["on its title bar, with no travel", pressTitleInPlace],
+	])("keeps the record a larger desktop saved after a click %s", (_where, click) => {
+		act(() => {
+			useAppManager.setState((state) => {
+				const next = structuredClone(state);
+				next.System.Manager.Applications.apps[APP].windows = {
+					win: {
+						id: "win",
+						appId: APP,
+						closed: false,
+						collapsed: false,
+						focused: true,
+						dragging: false,
+						moving: false,
+						resizing: false,
+						zoomed: false,
+						size: SIZE,
+						position: [900, 700],
+						minimumSize: [0, 0],
+					},
+				} as ClassicyStoreSystemApp["windows"];
+				return next;
+			}, true);
+		});
+		renderWindow();
+		expect(drawnAt()).toEqual([640 - 232, 480 - 298]);
+
+		click();
+
+		expect(storedWindow()?.position).toEqual([900, 700]);
+	});
+});
+
+// A release on the window itself (the browser's usual path: the pointer is
+// over the title bar it dragged) ends the move at the release's own point,
+// by the drag's rule, not where the last move left it.
+describe("a drag released on the window's own title bar", () => {
+	it("ends at the release's point inside the bounds", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(70, 300);
+		fireEvent.mouseUp(title(), { clientX: 100, clientY: 350 });
+
+		expect(storedWindow()?.position).toEqual([59, 340]);
+		expect(storedWindow()?.moving).toBe(false);
+		expect(drawnAt()).toEqual([59, 340]);
+	});
+
+	it("moves nothing for a release outside them", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(70, 300);
+		fireEvent.mouseUp(title(), { clientX: 70, clientY: 478 });
+
+		expect(storedWindow()?.position).toEqual(START);
+		expect(drawnAt()).toEqual(START);
+	});
+});
+
+// The grow box. jsdom draws no frame, so the window's chrome is 0 and its
+// size is the pointer's distance from the corner it keeps, plus the inset.
+describe("a window's grow box", () => {
+	const growBox = () =>
+		windowElement().querySelector(".classicyWindowResizer") as HTMLElement;
+	const drawnSize = (): [number, number] => [
+		Number.parseFloat(windowElement().style.width),
+		Number.parseFloat(windowElement().style.height),
+	];
+	const INSET = 5;
+	beforeEach(() => {
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--window-resize-inset", `${INSET}px`);
+	});
+
+	// 8.1's pointer cannot leave its screen, so GrowWindow's grow box stops at
+	// the screen's bottom-right corner. A page's pointer leaves the desktop,
+	// so the point is held to the desktop's last pixel, read at the press.
+	it.each([
+		["full-page", [0, 0], [640, 480]],
+		["embedded", [120, 90], [1100, 760]],
+	] as const)("stops at the desktop's bottom-right corner (%s)", (_name, at, viewport) => {
+		desktopAt = [at[0], at[1]];
+		setViewport(viewport[0], viewport[1]);
+		renderWindow();
+		const [left, top] = [at[0] + START[0], at[1] + START[1]];
+		fireEvent.mouseDown(growBox(), {
+			clientX: left + SIZE[0] - 3,
+			clientY: top + SIZE[1] - 3,
+		});
+		const corner: [number, number] = [at[0] + 639, at[1] + 479];
+		const atCorner: [number, number] = [
+			corner[0] - left + INSET,
+			corner[1] - top + INSET,
+		];
+
+		moveTo(corner[0] + 250, corner[1] + 250);
+		expect(drawnSize()).toEqual(atCorner);
+		moveTo(corner[0] - 100, corner[1] + 400);
+		expect(drawnSize()).toEqual([atCorner[0] - 100, atCorner[1]]);
+		moveTo(corner[0] + 900, corner[1] + 900);
+		release(corner[0] + 900, corner[1] + 900);
+
+		expect(storedWindow()?.size).toEqual(atCorner);
+		expect(storedWindow()?.position).toEqual(START);
+		// Its far edges end on the desktop, the grow box within reach.
+		expect(START[0] + atCorner[0]).toBeLessThanOrEqual(640 + INSET);
+		expect(START[1] + atCorner[1]).toBeLessThanOrEqual(480 + INSET);
+	});
+
+	it("does not move the window when its grow box is pressed on an embedded desktop", () => {
+		desktopAt = [120, 90];
+		setViewport(1100, 760);
+		renderWindow();
+		fireEvent.mouseDown(growBox(), { clientX: 120 + 258, clientY: 90 + 324 });
+
+		expect(storedWindow()?.position).toEqual(START);
+		expect(storedWindow()?.resizing).toBe(true);
+		expect(drawnAt()).toEqual(START);
+		release(120 + 258, 90 + 324);
+		expect(storedWindow()?.position).toEqual(START);
+	});
+
+	it("ends a resize at a real move with no button down, the release it never heard", () => {
+		renderWindow();
+		fireEvent.mouseDown(growBox(), { clientX: 258, clientY: 324 });
+		moveTo(300, 360);
+		const grown = drawnSize();
+		moveWithNoButton(0, -86);
+
+		expect(storedWindow()?.resizing).toBe(false);
+		expect(storedWindow()?.size).toEqual(grown);
+		// The resize is over: the pointer coming back changes nothing.
+		moveTo(500, 450);
+		expect(drawnSize()).toEqual(grown);
+		expect(storedWindow()?.size).toEqual(grown);
+	});
+
+	describe("in another corner, on an embedded desktop", () => {
+		const PACKAGE = "test-grow-top-left";
+		beforeEach(async () => {
+			const { registerClassicyAppearancePackage } = await import(
+				"@/Appearance/ClassicyAppearancePackageRegistry"
+			);
+			const { getTheme } = await import(
+				"@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance"
+			);
+			const { registerClassicySoundPack } = await import(
+				"@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks"
+			);
+			registerClassicySoundPack({
+				id: PACKAGE,
+				name: "Grow",
+				src: ["grow.ogg"],
+				sprite: {},
+			});
+			const theme = getTheme("default");
+			registerClassicyAppearancePackage({
+				id: PACKAGE,
+				name: "Grow top-left",
+				css: "",
+				defaults: {
+					...theme,
+					id: `${PACKAGE}-default`,
+					package: PACKAGE,
+					sound: { ...theme.sound, pack: PACKAGE },
+				},
+				layout: {
+					window: { growBoxCorner: "top-left" },
+					menuBar: { placement: "screen" },
+					desktop: { iconGridOrigin: "top-right" },
+				},
+			});
+			act(() => {
+				useAppManager.setState((state) => {
+					const next = structuredClone(state);
+					next.System.Manager.Appearance.packageId = PACKAGE;
+					return next;
+				}, true);
+			});
+			desktopAt = [120, 90];
+			setViewport(1100, 760);
+		});
+		afterEach(async () => {
+			const { unregisterClassicyAppearancePackage } = await import(
+				"@/Appearance/ClassicyAppearancePackageRegistry"
+			);
+			unregisterClassicyAppearancePackage(PACKAGE);
+		});
+
+		it("moves the left and top edges from the desktop's corner, and stops them at its floor", () => {
+			renderWindow({ minimumSize: [50, 50] });
+			// The grow box is at the window's top-left, (149, 119) of the page.
+			fireEvent.mouseDown(growBox(), { clientX: 151, clientY: 121 });
+			expect(drawnAt()).toEqual(START);
+
+			moveTo(161, 141);
+			// Its top-left corner follows the pointer, less the inset, counted
+			// from the desktop's corner.
+			expect(drawnAt()).toEqual([161 - INSET - 120, 141 - INSET - 90]);
+
+			// Past the desktop's corner: the left edge stops at the desktop's
+			// left edge and the top under the menu bar's band (20).
+			moveTo(10, 10);
+			expect(drawnAt()).toEqual([0, 20]);
+			release(10, 10);
+			expect(storedWindow()?.position).toEqual([0, 20]);
+		});
+	});
+});
+
+// A one-way zoom keeps the window's other axis where it is drawn, counted
+// from the desktop's corner, not the viewport's.
+describe("a one-way zoom on an embedded desktop", () => {
+	beforeEach(() => {
+		desktopAt = [120, 90];
+		setViewport(1100, 760);
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--window-zoom-margin", "4px");
+	});
+	const zoomBox = () =>
+		windowElement().querySelector('[aria-label="Zoom"]') as HTMLElement;
+
+	it("horizontal: keeps its top", () => {
+		renderWindow({ zoomMode: "horizontal" });
+		fireEvent.click(zoomBox());
+		expect(storedWindow()?.zoomed).toBe(true);
+		expect(storedWindow()?.position).toEqual([4, START[1]]);
+	});
+
+	it("vertical: keeps its left", () => {
+		renderWindow({ zoomMode: "vertical" });
+		fireEvent.click(zoomBox());
+		expect(storedWindow()?.zoomed).toBe(true);
+		expect(storedWindow()?.position).toEqual([START[0], 20 + 4]);
+	});
+});
+
+// The bounds count from the bar the desktop draws, not the band: a window
+// dragged up by its bottom frame edge until only that edge is left under the
+// drawn bar's bounds stays there after the release, though it is above the
+// band's. Only the drawn bar's bounds reach it.
+describe("a window left where only the drawn bar's bounds reach it", () => {
+	it("is drawn where it was let go", () => {
+		const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+		desktop.style.setProperty("--menu-bar-height", "30px");
+		renderWindow();
+		const bar = document.createElement("nav");
+		bar.className = "classicyDesktopMenuBar";
+		const list = document.createElement("ul");
+		list.className = "classicyDesktopMenu";
+		list.style.boxShadow = "rgb(0, 0, 0) 1px 1px 0px 0px";
+		bar.append(list);
+		desktop.append(bar);
+		const measure = vi.mocked(Element.prototype.getBoundingClientRect);
+		const modeled = measure.getMockImplementation() as (
+			this: Element,
+		) => DOMRect;
+		measure.mockImplementation(function (this: Element) {
+			if (this === bar || this === list)
+				return box(desktopAt[0], desktopAt[1], DESKTOP_SIZE[0], 19);
+			return modeled.call(this);
+		});
+		const [left, top] = drawnAt();
+		const bottomEdge = windowElement().querySelector(
+			".classicyWindowFrameEdge-bottom",
+		) as HTMLElement;
+		const grabY = top + SIZE[1] - 1;
+
+		fireEvent.mouseDown(bottomEdge, { clientX: left + 100, clientY: grabY });
+		moveTo(left + 100, 200);
+		moveTo(left + 100, 26);
+		release(left + 100, 26);
+
+		const leftAt: [number, number] = [left, top + (26 - grabY)];
+		expect(storedWindow()?.position).toEqual(leftAt);
+		// Drawn there after the release too: the hold judges reach by the
+		// drawn bar's bounds (24), which its bottom row (at 26) is under.
+		expect(drawnAt()).toEqual(leftAt);
 	});
 });

@@ -32,6 +32,23 @@ describe("computeClassicyWindowResize", () => {
 		expect(
 			computeClassicyWindowResize("top-left", rect, [110, 110], chrome),
 		).toEqual({ size: [195, 145], position: [95, 75] }));
+	// Mac OS 8.1's GrowWindow: the outline stops at the window's smallest
+	// size however far past its anchored corner the pointer goes. The size
+	// was the distance either way, so the window grew again past it.
+	it.each([
+		["bottom-right", [40, 30], [100, 100]],
+		["bottom-left", [380, 30], [300 - 5 - 10, 100]],
+		["top-right", [40, 320], [100, 250 - 5 - 30]],
+		["top-left", [380, 320], [300 - 5 - 10, 250 - 5 - 30]],
+	] as const)("%s: a pointer past the anchored corner gives no size, not a mirrored one", (corner, pointer, position) =>
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				rect,
+				pointer as unknown as [number, number],
+				chrome,
+			),
+		).toEqual({ size: [5, 5], position }));
 	it("the fudge is 5 until Part G measures it", () =>
 		expect(CLASSICY_WINDOW_RESIZE_FUDGE).toBe(5));
 	// The fudge is internal: the library barrel exports the function and its
@@ -121,5 +138,7 @@ describe("computeClassicyWindowResize", () => {
 				[300, 0],
 				[0, 30],
 			),
-		).toEqual({ size: [55, 85], position: [100, 100] }));
+			// The pointer is past the anchored top-left corner on both axes:
+			// no size (it was the mirrored distance, 55 x 85, before).
+		).toEqual({ size: [5, 5], position: [100, 100] }));
 });

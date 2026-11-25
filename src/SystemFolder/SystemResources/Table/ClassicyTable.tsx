@@ -34,6 +34,7 @@ import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { ClassicyScrollArea } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 import { useClassicyScrollAreaHead } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaHead.internal";
+import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
 import { useClassicyTableWindow } from "@/SystemFolder/SystemResources/Table/useClassicyTableWindow.internal";
 
 /**
@@ -549,11 +550,9 @@ export function ClassicyTable<T>({
 				);
 				return;
 			}
-			try {
-				el?.scrollIntoView({ block: "nearest" });
-			} catch {
-				// scrollIntoView is not implemented in some test environments.
-			}
+			// Its own scrollers only: never the desktop or the host's page
+			// (a window left past an embedded desktop's edge scrolled the page).
+			scrollClassicyIntoViewWithin(el);
 		});
 	};
 

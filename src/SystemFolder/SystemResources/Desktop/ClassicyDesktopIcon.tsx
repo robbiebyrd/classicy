@@ -420,19 +420,24 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// Drawn where it is stored while any of it shows on the desktop; an
 			// icon the desktop shrank away from is drawn back inside it
 			// (`holdClassicyDesktopIconLocation`), measured once it is laid out
-			// and again when the desktop resizes, never while it is dragged.
+			// and again when the desktop resizes, never once a drag has moved
+			// it. A press alone is no move: the icon stays drawn where it is
+			// held, under the pointer, until the first move puts it at the
+			// place the pointer takes it to (the press is measured from the
+			// held box, so that place is under the pointer too).
 			const desktopEpoch = useClassicyDesktopResizeEpoch(iconRef);
 			const [laidOut, setLaidOut] = useState(false);
 			useLayoutEffect(() => setLaidOut(true), []);
 			// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and laidOut are triggers: the desktop's box and the icon's are read when either changes
 			const thisLocation = useMemo(() => {
 				if (!iconLocation) return [0, 0];
-				const [x, y] = dragging
-					? iconLocation
-					: holdClassicyDesktopIconLocation(
-							[iconLocation[0], iconLocation[1]],
-							iconRef.current,
-						);
+				const [x, y] =
+					dragging && didDragRef.current
+						? iconLocation
+						: holdClassicyDesktopIconLocation(
+								[iconLocation[0], iconLocation[1]],
+								iconRef.current,
+							);
 				return [y, x];
 			}, [iconLocation, dragging, desktopEpoch, laidOut]);
 

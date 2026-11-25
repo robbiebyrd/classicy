@@ -94,7 +94,10 @@ import {
 	type ClassicyControlStripProps,
 } from "@/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip";
 import { useClassicyCursor } from "@/SystemFolder/SystemResources/Cursor/useClassicyCursor";
-import { holdClassicyDesktopOrigin } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import {
+	holdClassicyDesktopOrigin,
+	useClassicyDesktopSizePublisher,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 import { markClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import {
@@ -224,6 +227,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 
 	const { showContextMenu } = useClassicyContextualMenu();
 	const desktopRef = useRef<HTMLDivElement>(null);
+	// Its size, for the icon grid's reducer, which reads no DOM.
+	useClassicyDesktopSizePublisher(desktopRef);
 	// The selection rectangle a drag from the bare desktop draws.
 	const desktopMarquee = useClassicyDesktopMarquee(desktopRef);
 	// The elements a package lays a pattern in from a fixed origin
