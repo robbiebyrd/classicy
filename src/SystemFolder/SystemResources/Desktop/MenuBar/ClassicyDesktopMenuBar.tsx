@@ -52,6 +52,7 @@ import {
 	trimMenuSpacers,
 	useClassicyStandardHelpMenu,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
+import { useClassicyMenuBarFit } from "@/SystemFolder/SystemResources/Desktop/MenuBar/useClassicyMenuBarFit.internal";
 import { collectMenuChords } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 import { useClassicyNotificationBlink } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationBlink.internal";
 import {
@@ -532,6 +533,10 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	// `useClassicyShortcutDispatcher` (above), which fires a matching item's
 	// action whether or not a menu is dropped down. No separate listener is
 	// needed here.
+
+	// A narrow screen: the Application menu's name, then condensed titles,
+	// then truncated ones, as Mac OS 8.5 fits its bar (W19).
+	useClassicyMenuBarFit(navRef);
 
 	// Headless in window placement: every hook above has run, so chords still
 	// register and dispatch; only the bar itself is not drawn.

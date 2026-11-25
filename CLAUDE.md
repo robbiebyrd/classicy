@@ -695,7 +695,11 @@ at +4, a title 22 px in (40 after a 16 px icon at +19), the widest title's
 ink 13 and a command key's 16 from the right border, a menu as wide as its
 widest row, never wrapping; dimmed text #777777, white on a dimmed title
 held open; the submenu triangle (6 × 11) 7 from the right border and the
-scroll indicators (11 × 6) at +19, pixel art.
+scroll indicators (11 × 6) at +19, pixel art. On a narrow screen the bar
+stays one row: its titles never wrap, and the Application menu drops its
+name to its icon, then the titles condense, then the long ones truncate
+(`useClassicyMenuBarFit`, `data-classicy-menu-bar-fit`; 8.5 observed at
+512 × 384, Technote 1142).
 
 Menus open where they show (`ClassicyMenuPlacement.internal.ts`,
 `useClassicySubmenuPlacement.internal.ts`): measured in layout effects, frame
