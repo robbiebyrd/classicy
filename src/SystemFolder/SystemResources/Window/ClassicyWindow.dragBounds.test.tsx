@@ -942,6 +942,34 @@ describe("a window's grow box", () => {
 			renderWindow({ resizable: false, minimumSize: [0, 0] });
 			expect(windowElement().style.minHeight).toBe("0px");
 		});
+
+		// Round 3, round 2's finding 6: the smallest size measured while the
+		// window was resizable is kept in its state when it stops being
+		// resizable at run time (the measuring effect returns early, it does
+		// not reset it); the drawn minimum drops it all the same.
+		it("drops the minimum when a resizable window stops being resizable", () => {
+			layOutParts();
+			const { rerender } = renderWindow({ minimumSize: [0, 0] });
+			expect(windowElement().style.minHeight).toBe(`${SMALLEST[1]}px`);
+			expect(windowElement().style.minWidth).toBe(`${SMALLEST[0]}px`);
+			rerender(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Note Pad",
+						resizable: false,
+						initialSize: SIZE,
+						initialPosition: START,
+						minimumSize: [0, 0],
+					},
+					createElement("p", null, "content"),
+				),
+			);
+			expect(windowElement().style.minHeight).toBe("0px");
+			expect(windowElement().style.minWidth).toBe("0px");
+		});
 	});
 
 	describe("in another corner, on an embedded desktop", () => {

@@ -538,6 +538,12 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					key={`${appId}_filebrowser_${path}`}
 					className={classNames(
 						"classicyFileBrowserViewTableContainer",
+						// The rows keep clear of the sticky column header only
+						// where it is drawn in the list's own scroller (its
+						// stylesheet); above the list there is none to clear.
+						headerPlacement === "inList"
+							? "classicyFileBrowserViewTableHeaderInList"
+							: "",
 						className,
 					)}
 					// The rows' icon size, for a package that places the name

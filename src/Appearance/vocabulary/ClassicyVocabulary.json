@@ -300,6 +300,7 @@
 			"ViewTableContainer",
 			"ViewTableDisclosure",
 			"ViewTableDisclosureTriangle",
+			"ViewTableHeaderInList",
 			"ViewTableRow",
 			"ViewTableRowContainer",
 			"ViewTableRowIcon",

@@ -524,6 +524,87 @@ describe("a window keeps the keyboard focus it had when it comes forward again",
 		expect(note.value).toBe("abc");
 	});
 
+	// Round 3, round 2's findings 2 and 4 (a): a right or middle press has
+	// no click to wait for, so it stops at its own release. One that waited
+	// on, as a primary press does, took the keyboard back at a click that
+	// was no press's (a host script's `el.click()` with the body focused).
+	it.each([
+		["a right press", "[MouseRight]"],
+		["a middle press", "[MouseMiddle]"],
+	])("stops at the release of %s: a click with no press of its own takes nothing back", async (_what, keys) => {
+		const view = await mount();
+		const { user, note } = view;
+
+		await user.pointer({ keys, target: view.getByTestId("blank") });
+		expect(document.activeElement).toBe(note);
+		note.blur();
+		fireEvent.click(view.getByText("Find items"));
+
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	// Round 2's finding 4 (b, c): a press that drags a new selection in the
+	// same text node as one left from before made that selection: the
+	// take-back is skipped, whether the new one starts elsewhere in the node
+	// or shares its anchor and ends elsewhere. Compared by collapse state
+	// only, or by nodes without offsets, both read as "the press selected
+	// nothing" and the keyboard went back to the text, discarding the
+	// selection. Dispatched by hand, the selection given at each step.
+	it.each([
+		["another place in the same node", 0, 4],
+		["the same anchor and another focus", 5, 12],
+	])("leaves the focus on a selection the press made at %s", async (_what, anchorOffset, focusOffset) => {
+		const view = await mount();
+		const { note } = view;
+		const words = view.getByText("Some words to select").firstChild as Text;
+		const selectionAt = (anchor: number, focus: number) =>
+			({
+				isCollapsed: false,
+				anchorNode: words,
+				anchorOffset: anchor,
+				focusNode: words,
+				focusOffset: focus,
+				rangeCount: 1,
+				removeAllRanges: () => {},
+				addRange: () => {},
+				collapse: () => {},
+				setBaseAndExtent: () => {},
+				toString: () => words.data.slice(anchor, focus),
+			}) as unknown as Selection;
+		const getSelection = vi
+			.spyOn(document, "getSelection")
+			.mockReturnValue(selectionAt(5, 10));
+		try {
+			const blank = view.getByTestId("blank");
+			fireEvent.pointerDown(blank, { pointerId: 1, button: 0 });
+			// The press's default: the focus leaves the text.
+			note.blur();
+			getSelection.mockReturnValue(selectionAt(anchorOffset, focusOffset));
+			fireEvent.pointerUp(blank, { pointerId: 1, button: 0 });
+			fireEvent.click(blank);
+		} finally {
+			getSelection.mockRestore();
+		}
+
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	// Round 2's finding 4 (d): another pointer's cancel (a second finger
+	// whose touch turned into a scroll) is not this press's: its own release
+	// still takes the keyboard back.
+	it("keeps waiting through another pointer's cancel", async () => {
+		const view = await mount();
+		const { note } = view;
+		const blank = view.getByTestId("blank");
+
+		fireEvent.pointerDown(blank, { pointerId: 1, button: 0 });
+		note.blur();
+		fireEvent.pointerCancel(blank, { pointerId: 2, button: 0 });
+		fireEvent.pointerUp(blank, { pointerId: 1, button: 0 });
+
+		expect(document.activeElement).toBe(note);
+	});
+
 	it("does not take the keyboard back for a window that stopped being the active one during the press", async () => {
 		const view = await mount();
 		const { user, note } = view;

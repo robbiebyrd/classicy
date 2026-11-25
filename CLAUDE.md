@@ -240,7 +240,9 @@ report holds the captures):
   `scrollClassicyIntoViewWithin(el, scroller?)`
   (`ScrollArea/ClassicyScrollIntoView.internal.ts`: its own scrollers only,
   its scroll margin and their scroll padding honored, so a Finder list row
-  stops below the sticky column header), never `Element.scrollIntoView`;
+  stops below the sticky column header where the header is in the list, its
+  margin keyed on `classicyFileBrowserViewTableHeaderInList`; System 7's
+  titles above the list leave the rows none), never `Element.scrollIntoView`;
   the one exception is a pop-up menu's and a combo box's list, fixed-position
   portals placed inside the desktop's bounds and the viewport, which keep
   `scrollIntoView({ block: "nearest" })` for their active row. A window's and a desktop icon's

@@ -1,6 +1,8 @@
 import path from "node:path";
+import classNames from "classnames";
 import * as sass from "sass";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
 
 /**
  * #271: Finder list windows drew two sets of scroll bars — the window's own
@@ -72,8 +74,19 @@ describe("Finder list view container styles (#271)", () => {
 
 	it("keeps keyboard-scrolled rows clear of the sticky header", () => {
 		expect(
-			rule(".classicyFileBrowserViewTableRow")["scroll-margin-top"],
+			rule(
+				".classicyFileBrowserViewTableHeaderInList .classicyFileBrowserViewTableRow",
+			)["scroll-margin-top"],
 		).toBeDefined();
+	});
+
+	// Round 3, round 2's finding 1: with the column titles above the list
+	// (System 7's "aboveList") the scroller has no header to keep clear of,
+	// so a row carries no margin and Up Arrow onto a row the list shows whole
+	// scrolls nothing.
+	it("gives a row no scroll margin unless the header is in the list", () => {
+		expect(css).not.toMatch(/^\.classicyFileBrowserViewTableRow \{/m);
+		expect(css.match(/scroll-margin-top/g)).toHaveLength(1);
 	});
 });
 
@@ -108,5 +121,97 @@ describe("the Finder list view's row pitch", () => {
 		expect(rule(".classicyFileBrowserViewTableRowIconLabel").padding).toBe(
 			`${BLOCK} ${SPACING}`,
 		);
+	});
+});
+
+// Round 3, round 2's finding 1: the scroll margin keeps a row clear of the
+// sticky column header drawn in the list's own scroller (Platinum's
+// "inList"). System 7 draws the titles above the list ("aboveList"), outside
+// the scroller, where the same margin scrolled a row the list already showed
+// whole: End, then Up Arrow twice in a short list, scrolled the list from 34
+// to 30 and then 12 with each row wholly in view. The compiled sheet is
+// applied with its theme variables resolved as a browser would (12 + 6 + 6,
+// which jsdom cannot compute), and each row is revealed as the list's cursor
+// reveals it (`scrollClassicyIntoViewWithin`).
+describe("the Finder list rows' scroll margin, by where the column titles are", () => {
+	const ROW = 18;
+	let sheet: HTMLStyleElement;
+	beforeAll(() => {
+		sheet = document.createElement("style");
+		sheet.textContent = css.replace(
+			/calc\(var\(--ui-font-size\) \+ var\(--window-padding-size\) \+ var\(--window-padding-size\)\)/g,
+			"24px",
+		);
+		document.head.append(sheet);
+	});
+	afterAll(() => sheet.remove());
+
+	// A list scroller 56 px high at y 106 holding 6 rows of 18 px (Macintosh
+	// HD's list shrunk, as the review's), each laid out below the scroller's
+	// top and moved by its scroll.
+	const list = (titles: "inList" | "aboveList") => {
+		const scroller = document.createElement("div");
+		scroller.style.overflowX = "auto";
+		scroller.style.overflowY = "auto";
+		Object.defineProperty(scroller, "clientHeight", { value: 56 });
+		Object.defineProperty(scroller, "clientWidth", { value: 300 });
+		scroller.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 106,
+				right: 300,
+				bottom: 162,
+				width: 300,
+				height: 56,
+			}) as DOMRect;
+		const container = document.createElement("div");
+		container.className = classNames(
+			"classicyFileBrowserViewTableContainer",
+			titles === "inList" && "classicyFileBrowserViewTableHeaderInList",
+		);
+		scroller.append(container);
+		document.body.append(scroller);
+		const rows = Array.from({ length: 6 }, (_, i) => {
+			const row = document.createElement("div");
+			row.className = "classicyFileBrowserViewTableRow";
+			row.getBoundingClientRect = () => {
+				const top = 106 + i * ROW - scroller.scrollTop;
+				return {
+					left: 0,
+					top,
+					right: 300,
+					bottom: top + ROW,
+					width: 300,
+					height: ROW,
+				} as DOMRect;
+			};
+			container.append(row);
+			return row;
+		});
+		return { scroller, rows };
+	};
+
+	it("above the list: Up Arrow onto a row the list shows whole scrolls nothing", () => {
+		const { scroller, rows } = list("aboveList");
+		expect(getComputedStyle(rows[0]).scrollMarginTop).not.toBe("24px");
+		scrollClassicyIntoViewWithin(rows[5]);
+		const end = scroller.scrollTop;
+		expect(end).toBe(6 * ROW - 56);
+		// Rows 4 and 3 show whole (their tops at 126 and 108): no scroll.
+		scrollClassicyIntoViewWithin(rows[4]);
+		expect(scroller.scrollTop).toBe(end);
+		scrollClassicyIntoViewWithin(rows[3]);
+		expect(scroller.scrollTop).toBe(end);
+		scroller.remove();
+	});
+
+	it("in the list: a row comes to rest below the sticky header", () => {
+		const { scroller, rows } = list("inList");
+		expect(getComputedStyle(rows[0]).scrollMarginTop).toBe("24px");
+		scrollClassicyIntoViewWithin(rows[5]);
+		scrollClassicyIntoViewWithin(rows[3]);
+		// Row 3's top, less its 24 px margin, at the list's top.
+		expect(scroller.scrollTop).toBe(3 * ROW - 24);
+		scroller.remove();
 	});
 });

@@ -27,11 +27,16 @@
   }
 }
 
-// Keyboard selection scrolls the row into view with `block: "nearest"`; the
-// sticky header covers the top of the scrollport, so reserve its height or Up
-// Arrow would stop with the selected row hidden underneath it. (One line of
-// header text plus its padding — erring slightly tall is harmless.)
-.classicyFileBrowserViewTableRow {
+// Keyboard selection scrolls the row into view by the least that shows it,
+// its scroll margin included; the sticky header covers the top of the
+// scrollport, so reserve its height or Up Arrow would stop with the selected
+// row hidden underneath it. (One line of header text plus its padding —
+// erring slightly tall is harmless.) Only while the header is drawn in the
+// list (`layout.fileBrowser.listColumnTitles` "inList", the container's
+// classicyFileBrowserViewTableHeaderInList): drawn above the list (System
+// 7's "aboveList") it is outside the scroller, and a margin would scroll a
+// row the list already shows whole.
+.classicyFileBrowserViewTableHeaderInList .classicyFileBrowserViewTableRow {
   scroll-margin-top: calc(var(--ui-font-size) + var(--window-padding-size) + var(--window-padding-size));
 }
 

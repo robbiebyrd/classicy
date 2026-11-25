@@ -193,6 +193,42 @@ describe("classicyWindowSmallestSize", () => {
 		]);
 	});
 
+	// Round 3, round 2's finding 6: every frame above is the same on both
+	// sides, so a width counted with the left and right frames swapped went
+	// unseen. A package with a wider frame on one side (here 7 + 1 on the
+	// left, 2 + 1 on the right) counts the frame on the grow box's far side.
+	it.each([
+		// Bottom-right: the grow box 30 px from the right edge, then the left
+		// frame (8) beyond it.
+		["bottom-right", [270, 178, 21, 21] as Box, 30 + 8],
+		// Bottom-left: the grow box's right 29 px in, then the right frame (3).
+		["bottom-left", [8, 178, 21, 21] as Box, 29 + 3],
+	])("counts the frame on the grow box's far side when the sides differ (%s)", (_corner, grow, reach) => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 0,
+			title: [1, 18],
+			grow,
+		});
+		win.style.paddingLeft = "7px";
+		win.style.paddingRight = "2px";
+		const sides: [number, number] = [7 + 2 + 2, 2];
+		expect(classicyWindowSmallestSize(win, sides)[0]).toBe(reach - sides[0]);
+	});
+
+	// A package that hides the grow box (none drawn): the title bar whole
+	// above the bottom frame.
+	it("keeps the title bar whole above the bottom frame with no grow box drawn", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 4,
+			title: [5, 20],
+		});
+		// The title bar's bottom (25), then the bottom frame (4 + 1), less
+		// the chrome.
+		expect(classicyWindowSmallestSize(win, chrome(4))[1]).toBe(25 + 5 - 10);
+	});
+
 	it("is nothing where nothing is laid out", () => {
 		const win = document.createElement("div");
 		win.className = "classicyWindow";

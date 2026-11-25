@@ -1519,9 +1519,14 @@ and inside their scroll padding, never the desktop or the page
 `ScrollArea/ClassicyScrollIntoView.internal.ts`; never
 `Element.scrollIntoView`, which scrolls the page too). The scroll margin is
 how a row keeps clear of a sticky part of its scroller: the Finder's list
-rows carry the column header's height as their `scroll-margin-top`, so Up
-Arrow, Home and a reveal stop with the row below the header, and the list
-view's reveal scrolls the item's row, which carries it. A box that clips
+rows carry the column header's height as their `scroll-margin-top` while the
+header is drawn in the list's own scroller (`layout.fileBrowser
+.listColumnTitles` `"inList"`, which marks the list's container
+`classicyFileBrowserViewTableHeaderInList`), so Up Arrow, Home and a reveal
+stop with the row below the header, and the list view's reveal scrolls the
+item's row, which carries it. With the titles above the list (System 7's
+`"aboveList"`) no header is in the scroller and the rows carry no margin:
+Up Arrow onto a row the list shows whole scrolls nothing. A box that clips
 (`overflow: hidden` or `clip`) is passed over, not scrolled. The one
 exception: a pop-up menu's and a combo box's list (`ClassicyPopUpMenu`,
 `ClassicyComboBox`) keep `scrollIntoView({ block: "nearest" })` for their

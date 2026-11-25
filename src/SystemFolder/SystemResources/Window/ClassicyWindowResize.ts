@@ -44,8 +44,8 @@ export type ClassicyWindowResizeResult = {
  *   resized from that corner. Its edge then stays where the minimum puts it,
  *   past the floor, as the window already was.
  * Bottom-right moves no edge, so it ignores both and its numbers are today's.
- * Past the anchored corner the size on that axis is none, never the
- * distance the other way.
+ * Past the anchored corner the size on that axis is `smallest` (the fudge
+ * alone with none given), never the distance the other way.
  *
  * `smallest` is the least size the window can still be used at
  * (`classicyWindowSmallestSize`: its title bar whole above its grow box, its

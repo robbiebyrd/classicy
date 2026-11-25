@@ -15,7 +15,8 @@
  * "nearest" })` for their active row. Each list is a fixed-position portal
  * placed inside the desktop's bounds and the viewport, so the call scrolls
  * only the list (inside its scroll padding, which keeps the rows clear of
- * its scroll indicators); their tests pin it.
+ * its scroll indicators); their tests pin each call (`ClassicyPopUpMenu.test
+ * .tsx`, `ClassicyComboBox.test.tsx`).
  */
 
 // A box the user can scroll: its overflow on that axis is `auto` or
@@ -48,9 +49,9 @@ const nearestDelta = (
  *
  * The scroll margin is how a row keeps clear of a sticky part of its
  * scroller: the Finder's list rows carry a `scroll-margin-top` of the column
- * header's height (`ClassicyFileBrowserViewTable.scss`), so Up Arrow and Home
- * never stop with the selected row under the header, as
- * `scrollIntoView` honors it.
+ * header's height while the header is drawn in the list's own scroller
+ * (`ClassicyFileBrowserViewTable.scss`), so Up Arrow and Home never stop with
+ * the selected row under the header, as `scrollIntoView` honors it.
  */
 export function scrollClassicyIntoViewWithin(
 	el: Element | null | undefined,
