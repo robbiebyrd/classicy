@@ -1,0 +1,254 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { compile, NodePackageImporter } from "sass";
+import { describe, expect, it } from "vitest";
+
+// Mac OS 8.5's menu bar and menus, as the shell track's 8.5 audit measured
+// them on Infinite Mac (the Finder at 640×480, smoothing off; captures in
+// `resources/screenshots/mac-os-8.5/`), against Platinum's compiled sheet and
+// its knobs: every column below is counted from a menu's left or right black
+// border, a bar title's from the bar's left.
+//
+// - W12/W13: the Apple title's box at 9-36 and each title's box its text
+//   with 6 px clear on each side, abutting (File's ink at 44).
+// - M1: a title's ink 22 px in (40 after a small icon at 19), the mark at 4,
+//   the widest title's last ink 13 and a command key's 16-17 from the right
+//   border; a menu as wide as its widest row.
+// - M2/M3: dimmed text #777777; a dimmed bar title drawn open is white.
+// - M4: the submenu triangle, 6 × 11, its apex 7 from the right border.
+// - M5: the scroll indicators, 11 × 6, their base at +19..+29, on the rows
+//   6-11 from the top or bottom border.
+
+const PLATINUM_SRC = path.resolve(import.meta.dirname, "..");
+const CORE_SRC = path.resolve(import.meta.dirname, "../../../../../src");
+const css = compile(path.join(PLATINUM_SRC, "styles/platinum.scss"), {
+	loadPaths: [CORE_SRC, PLATINUM_SRC],
+	importers: [new NodePackageImporter()],
+	style: "expanded",
+}).css.replace(/\s+/g, " ");
+const platinum = JSON.parse(
+	readFileSync(path.join(PLATINUM_SRC, "platinum.json"), "utf8"),
+);
+const knobs = platinum.defaults.measurements;
+const SCOPE = ".classicyDesktop[data-classicy-appearance=platinum]";
+
+/** A selector list split at its top-level commas (not those inside `:is()`). */
+const selectorsOf = (list: string): string[] => {
+	const out: string[] = [];
+	let depth = 0;
+	let current = "";
+	for (const c of list) {
+		if (c === "(") depth++;
+		if (c === ")") depth--;
+		if (c === "," && depth === 0) {
+			out.push(current.trim());
+			current = "";
+		} else current += c;
+	}
+	out.push(current.trim());
+	return out;
+};
+
+/**
+ * The declarations of every rule whose selector list holds `selector`,
+ * merged in order.
+ */
+const declarations = (selector: string): Record<string, string> => {
+	const out: Record<string, string> = {};
+	let found = false;
+	for (const [, list, body] of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+		if (!selectorsOf(list).includes(selector)) continue;
+		found = true;
+		for (const d of body
+			.split(";")
+			.map((x) => x.trim())
+			.filter(Boolean))
+			out[d.slice(0, d.indexOf(":")).trim()] = d
+				.slice(d.indexOf(":") + 1)
+				.trim();
+	}
+	expect(found, `no rule for ${selector}`).toBe(true);
+	return out;
+};
+
+// A theme variable's value under Platinum's default theme, in px.
+const VARS: Record<string, number> = {
+	"--window-border-size": knobs.window.borderSize,
+	"--menu-frame-border-width": knobs.menuFrame.borderWidth,
+	"--menu-mark-pixel": knobs.menu.markPixel,
+};
+for (const [key, value] of Object.entries(knobs.menu))
+	VARS[`--menu-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] =
+		value as number;
+
+/** A `calc()` (or a lone `var()`) in px, its variables put in. */
+const px = (value: string): number => {
+	const text = value
+		.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
+			expect(VARS[name], name).toBeTypeOf("number");
+			return String(VARS[name]);
+		})
+		.replace(/calc/g, "")
+		.replace(/px/g, "");
+	const tokens = text.match(/\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+	let i = 0;
+	const atom = (): number => {
+		const t = tokens[i++];
+		if (t === "(") {
+			const v = sum();
+			i++;
+			return v;
+		}
+		if (t === "-") return -atom();
+		return Number(t);
+	};
+	const product = (): number => {
+		let v = atom();
+		while (tokens[i] === "*" || tokens[i] === "/")
+			v = tokens[i++] === "*" ? v * atom() : v / atom();
+		return v;
+	};
+	const sum = (): number => {
+		let v = product();
+		while (tokens[i] === "+" || tokens[i] === "-")
+			v = tokens[i++] === "+" ? v + product() : v - product();
+		return v;
+	};
+	return sum();
+};
+
+// Where a row's box starts inside a pull-down's left black border: the
+// border and the padding inside it. Charcoal's glyphs start a pixel after
+// their pen (the knobs say so; measured in Chromium and Firefox).
+const ROW = knobs.menuFrame.borderWidth + knobs.window.borderSize;
+const BEARING = 1;
+const LISTS =
+	":is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu)";
+
+describe("Platinum's menu bar, as Mac OS 8.5 draws it (W12, W13)", () => {
+	it("starts the Apple title's box 9 px in, each title's box its text and 6 px each side, abutting", () => {
+		expect(
+			px(declarations(`${SCOPE} .classicyDesktopMenu`)["padding-left"]),
+		).toBe(9);
+		expect(
+			declarations(
+				`${SCOPE} .classicyDesktopMenu > :is([data-classicy-part=apple], [data-classicy-part=app], [data-classicy-part=help])`,
+			).padding,
+		).toBe("0 var(--menu-title-padding)");
+		const apple = declarations(`${SCOPE} .classicyDesktopMenuApple > p > img`);
+		expect([px(apple.width), apple["margin-right"]]).toEqual([16, "0"]);
+		// The Apple box 9-36, File's pen at 43 and its ink at 44, as 8.5.
+		const pad = VARS["--menu-title-padding"];
+		const appleEnd = 9 + pad + 16 + pad - 1;
+		expect(appleEnd).toBe(36);
+		expect(appleEnd + 1 + pad + BEARING).toBe(44);
+	});
+});
+
+describe("Platinum's menu rows, as Mac OS 8.5 draws them (M1)", () => {
+	it("sizes a menu to its widest row, never wrapping a title", () => {
+		const list = declarations(`${SCOPE} ${LISTS}`);
+		expect([list["min-width"], list.width]).toEqual(["0", "max-content"]);
+		const row = declarations(`${SCOPE} ${LISTS} .classicyMenuItem`);
+		expect([row["white-space"], row["flex-wrap"]]).toEqual([
+			"nowrap",
+			"nowrap",
+		]);
+	});
+
+	it("puts the title's ink 22 px in, 40 after an icon at 19, the mark at 4", () => {
+		const row = declarations(`${SCOPE} ${LISTS} .classicyMenuItem`);
+		expect(ROW + px(row["padding-left"]) + BEARING).toBe(22);
+		const imageRow = declarations(
+			`${SCOPE} ${LISTS} .classicyMenuItem.classicyMenuItemHasImage`,
+		);
+		const icon = ROW + px(imageRow["padding-left"]);
+		expect(icon).toBe(19);
+		const img = declarations(`${SCOPE} ${LISTS} .classicyMenuItem img`);
+		expect(px(img.width)).toBe(16);
+		expect(icon + px(img.width) + px(img["margin-right"]) + BEARING).toBe(40);
+		const mark = declarations(`${SCOPE} ${LISTS} .classicyMenuItemCheck`);
+		expect(ROW + px(row["padding-left"]) + px(mark["margin-left"])).toBe(4);
+		// It hangs in the margin: no room taken.
+		expect(px(mark.width) + px(mark["margin-left"])).toBe(0);
+	});
+
+	it("leaves 13 px after the widest title's ink and 16 after a command key's", () => {
+		const title = declarations(`${SCOPE} ${LISTS} .classicyMenuItem > p`);
+		expect(ROW + px(title["padding-right"]) + BEARING).toBe(13);
+		const key = declarations(
+			`${SCOPE} ${LISTS} .classicyMenuItem .classicyMenuItemKeyboardShortcut`,
+		);
+		expect(ROW + px(key["padding-right"])).toBe(16);
+	});
+
+	it("draws pop-up lists' rows the same way", () => {
+		const row = declarations(`${SCOPE} .classicyPopUpMenuListItem`);
+		const start = 2 * knobs.window.borderSize;
+		expect(start + px(row["padding-left"]) + BEARING).toBe(22);
+		const check = declarations(`${SCOPE} .classicyPopUpMenuCheck`);
+		expect(start + px(row["padding-left"]) + px(check["margin-left"])).toBe(4);
+	});
+});
+
+describe("dimmed menu text (M2, M3)", () => {
+	it("is the gray ramp's #777777 for items, command keys and bar titles", () => {
+		expect(declarations(`${SCOPE} .classicyMenuItem.disabled > p`).color).toBe(
+			"var(--package-color-gray-ramp-step7, var(--color-system-05))",
+		);
+		expect(platinum.colorFamilies).toBeDefined();
+	});
+
+	it("is white on a dimmed bar title drawn open", () => {
+		expect(
+			declarations(
+				`${SCOPE} .classicyDesktopMenu > .classicyMenuItem.disabled.open > p`,
+			).color,
+		).toBe("var(--color-white)");
+	});
+});
+
+describe("the submenu triangle and the scroll indicators (M4, M5)", () => {
+	// Rows of `(x y w h)` rectangles in the art, as `classicy-px-rect`
+	// layers: each layer's offset and size.
+	const art = (background: string) =>
+		background.split("linear-gradient(").length - 1;
+
+	it("draws the triangle six by eleven, its apex 7 px from the right border", () => {
+		const tri = declarations(
+			`${SCOPE} ${LISTS} .classicyMenuItemChildMenuIndicator::after`,
+		);
+		expect([px(tri.width), px(tri.height)]).toEqual([6, 11]);
+		// The art's right edge is a pixel past the apex column.
+		expect(ROW + px(tri.right) + 1 - 1).toBe(7);
+		expect(art(tri.background)).toBe(11);
+	});
+
+	it("draws the indicators eleven by six at +19, on rows 6-11 from the border", () => {
+		const arrow = declarations(
+			`${SCOPE} .classicyPopUpMenuScrollArrow::before`,
+		);
+		expect([px(arrow.width), px(arrow.height)]).toEqual([11, 6]);
+		const start = 2 * knobs.window.borderSize;
+		expect(start + px(arrow.left)).toBe(19);
+		expect(
+			start +
+				px(
+					declarations(`${SCOPE} .classicyPopUpMenuScrollArrowUp::before`).top,
+				),
+		).toBe(6);
+		expect(
+			start +
+				px(
+					declarations(`${SCOPE} .classicyPopUpMenuScrollArrowDown::before`)
+						.bottom,
+				),
+		).toBe(6);
+		expect(
+			art(
+				declarations(`${SCOPE} .classicyPopUpMenuScrollArrowUp::before`)
+					.background,
+			),
+		).toBe(6);
+	});
+});

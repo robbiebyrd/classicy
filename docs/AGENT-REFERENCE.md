@@ -6172,7 +6172,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (131 keys)
+**Package knob families.** Platinum adds 27 families of its own (143 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6202,10 +6202,12 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 128 of the 131 are
+  overriding the knob's value, never the base CSS. 140 of the 143 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 22 only Platinum's
-  partials read among them (`_ControlStrip.scss`'s bevel, the
+  table, so the floor and the column cannot drift), the 34 only Platinum's
+  partials read among them (Mac OS 8.5's menu bar and rows, the twelve
+  `menu.*` knobs `_Menu.scss` and `_PopUpMenu.scss` read past
+  `popUpMaxHeight` and `markPixel`; `_ControlStrip.scss`'s bevel, the
   `platinum-menu-frame` and `platinum-scrollbars` mixins'
   `--menu-frame-*` and `--scrollbar-thumb-grip-*`, `_Window.scss`'s windoid
   texture, `_QuickTimeMovieEmbed.scss`'s caption shadow, `_Slider.scss`'s
@@ -6424,6 +6426,18 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `quickTime.captionShadowBlur` | `--quick-time-caption-shadow-blur` | 3 | — | yes | _QuickTimeMovieEmbed.scss |
 | `menu.popUpMaxHeight` | `--menu-pop-up-max-height` | 300 | — | yes | ClassicyComboBox.tsx, ClassicyPopUpMenu.scss, ClassicyPopUpMenu.tsx |
 | `menu.markPixel` | `--menu-mark-pixel` | 1 | — | yes | _marks.scss (Charcoal's menu check and diamond; on the floor so a theme of another package drawn under Platinum keeps its marks) |
+| `menu.firstTitleLeft` | `--menu-first-title-left` | 9 | — | yes | _Menu.scss (Mac OS 8.5's menu bar: the Apple title's box from the bar's left) |
+| `menu.titlePadding` | `--menu-title-padding` | 6 | — | yes | _Menu.scss (8.5: clear on each side of a bar title's text; the title boxes abut) |
+| `menu.imageSize` | `--menu-image-size` | 16 | — | yes | _Menu.scss, _PopUpMenu.scss (a menu's small icons and the Apple title's) |
+| `menu.markInset` | `--menu-mark-inset` | 4 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: the mark column from a menu's left black border) |
+| `menu.textInset` | `--menu-text-inset` | 21 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: a title's pen from the left black border, its ink at 22) |
+| `menu.imageInset` | `--menu-image-inset` | 19 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: a small icon from the left black border) |
+| `menu.imageTextInset` | `--menu-image-text-inset` | 39 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: a title's pen after an icon, its ink at 40) |
+| `menu.textEnd` | `--menu-text-end` | 12 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: the widest title's pen end from the right black border, its last ink at 13) |
+| `menu.shortcutEnd` | `--menu-shortcut-end` | 16 | — | yes | _Menu.scss (8.5: a command key's last ink from the right black border) |
+| `menu.arrowEnd` | `--menu-arrow-end` | 7 | — | yes | _Menu.scss (8.5: the submenu triangle's apex from the right black border) |
+| `menu.scrollArrowInset` | `--menu-scroll-arrow-inset` | 19 | — | yes | _PopUpMenu.scss (8.5: a scroll indicator's base from the left black border) |
+| `menu.scrollArrowEdge` | `--menu-scroll-arrow-edge` | 6 | — | yes | _PopUpMenu.scss (8.5: a scroll indicator's rows from the top or bottom black border) |
 | `table.resizerWidth` | `--table-resizer-width` | 15 | — | yes | ClassicyTable.scss |
 | `stripMenu.overlap` | `--strip-menu-overlap` | 3 | — | yes | ClassicyControlStrip.tsx |
 | `dither.tileSize` | `--dither-tile-size` | 0 | — | yes | _dither.scss |

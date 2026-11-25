@@ -61,8 +61,10 @@ import {
 // to --zoom-rects-tile-size) after those; the feature-review integration's
 // shell items added appleGuide's four topic-window knobs
 // (--apple-guide-window-width, -height, -left, -bottom: 349, 164, 6, 21px)
-// before --apple-guide-header-height (every other key and value unchanged
-// each time).
+// before --apple-guide-header-height; the shell track's Mac OS 8.5 round
+// added twelve menu knobs (--menu-first-title-left to
+// --menu-scroll-arrow-edge) after --menu-mark-pixel (every other key and
+// value unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -97,8 +99,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // window's size and place, Mac OS 8.1's, four keys, which made 121, then
 // 8.1's interior: a body line height, separate top and bottom body
 // paddings, the footer's top padding and the guide's own seven pager sizes,
-// ten keys, which made 131).
-const PLATINUM_KNOB_COUNT = 131;
+// ten keys, which made 131; the shell track's Mac OS 8.5 round gave the
+// menu family the menu bar's and the rows' twelve 8.5 columns, which made
+// 143).
+const PLATINUM_KNOB_COUNT = 143;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

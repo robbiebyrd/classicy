@@ -24,6 +24,23 @@ const readPlatinum = (file: string) =>
 const PLATINUM_SCOPE =
 	/^\.classicyDesktop\[data-classicy-appearance=("?)platinum\1\](?=$|[\s.:#[>+~])/;
 
+/** A selector list split at its top-level commas (not those inside `:is()`). */
+const splitSelectorList = (list: string): string[] => {
+	const out: string[] = [];
+	let depth = 0;
+	let current = "";
+	for (const c of list) {
+		if (c === "(") depth++;
+		if (c === ")") depth--;
+		if (c === "," && depth === 0) {
+			out.push(current.trim());
+			current = "";
+		} else current += c;
+	}
+	out.push(current.trim());
+	return out;
+};
+
 /**
  * Every style-rule selector in Sass's expanded output, and those not scoped
  * under the Platinum root. Steps through at-rules (`@supports`, `@media`,
@@ -53,7 +70,7 @@ const scanSelectors = (css: string) => {
 			else if (header.startsWith("@")) stack.push("at");
 			else {
 				if (stack.at(-1) !== "keyframes")
-					selectors.push(...header.split(",").map((s) => s.trim()));
+					selectors.push(...splitSelectorList(header));
 				stack.push("rule");
 			}
 		}
@@ -447,11 +464,11 @@ describe("platinum.scss (compiled)", () => {
 	// ASCII: no `@charset` (or BOM) ahead of the layer block. This guards the
 	// Sass stage only; the shipped dist/*.css files are guarded by verify:dist
 	// invariant 9 (bin/classicyDistCharset.ts).
+	// The menu scroll indicators are no longer text: Mac OS 8.5's 11 × 6
+	// triangles, pixel art (menus85.css.test.ts).
 	it("draws the menu, pop-up, bevel, placard and file-input glyphs as content", () => {
 		const glyphs: [string, string][] = [
 			[".classicyMenuItemCheck.mixed::before", '"\\2013"'],
-			[".classicyPopUpMenuScrollArrowUp::before", '"\\25B2"'],
-			[".classicyPopUpMenuScrollArrowDown::before", '"\\25BC"'],
 			[".classicyBevelButtonArrowHorizontal::before", '"\\25B8"'],
 			[".classicyBevelButtonArrowVertical::before", '"\\25BE"'],
 			[".classicyPlacardArrow::before", '"\\25BE"'],

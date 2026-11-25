@@ -239,7 +239,19 @@
 			},
 			"menu": {
 				"popUpMaxHeight": 300,
-				"markPixel": 1
+				"markPixel": 1,
+				"firstTitleLeft": 9,
+				"titlePadding": 6,
+				"imageSize": 16,
+				"markInset": 4,
+				"textInset": 21,
+				"imageInset": 19,
+				"imageTextInset": 39,
+				"textEnd": 12,
+				"shortcutEnd": 16,
+				"arrowEnd": 7,
+				"scrollArrowInset": 19,
+				"scrollArrowEdge": 6
 			},
 			"table": {
 				"resizerWidth": 15

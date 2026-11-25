@@ -192,7 +192,24 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// `markPixel`: the grid of Platinum's menu marks (_marks.scss), on
 		// the floor so a theme of another package drawn under Platinum still
 		// draws its checks and diamond (story 0225-ci7, review K1).
-		menu: { popUpMaxHeight: 300, markPixel: 1 },
+		// The menu bar's titles and the menus' rows as Mac OS 8.5 draws them
+		// (Platinum's `_Menu.scss` and `_PopUpMenu.scss` read them).
+		menu: {
+			popUpMaxHeight: 300,
+			markPixel: 1,
+			firstTitleLeft: 9,
+			titlePadding: 6,
+			imageSize: 16,
+			markInset: 4,
+			textInset: 21,
+			imageInset: 19,
+			imageTextInset: 39,
+			textEnd: 12,
+			shortcutEnd: 16,
+			arrowEnd: 7,
+			scrollArrowInset: 19,
+			scrollArrowEdge: 6,
+		},
 		table: { resizerWidth: 15 },
 		stripMenu: { overlap: 3 },
 		// `pixel`: the grid of Platinum's checkbox marks (_marks.scss; the

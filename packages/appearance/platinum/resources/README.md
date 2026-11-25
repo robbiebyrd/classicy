@@ -45,3 +45,11 @@ feature and 8.1 where it does not (owner, 2026-11-25).
 | `platinum-85-pagesetup-alert-help-menu.png` | Under it, the Help menu held open: Help Center and Mac OS Help dimmed, the balloon toggle enabled |
 | `platinum-85-pagesetup-alert-application-menu.png` | Under it, the Application menu held open: its title and Hide Finder and Hide Others enabled, as under a movable dialog (`ClassicyModalMenus.ts`) |
 
+| `platinum-85-finder-menu-bar.png` | The Finder's menu bar (smoothing off): title ink at File 44, Edit 79, View 115, Special 160, Help 219, a pixel right of 8.1's; the Apple icon at 17-28 (`menu.firstTitleLeft`, `menu.titlePadding`) |
+| `platinum-85-file-title-open.png` | File held open: its highlight box at x 37-71, 6 px clear of the text each side, abutting its neighbors' (Apple 9-36, Edit 72-108, …) |
+| `platinum-85-edit-menu.png` | The Finder's Edit menu: titles 22 px inside the left black border, the command keys' last ink 16-17 and the widest title's 13 from the right one, dimmed items #777777 (`menu.textInset`, `textEnd`, `shortcutEnd`) |
+| `platinum-85-apple-menu.png` | The Apple menu: small icons at border+19..+34, titles after them at +40/41, the submenu triangle 6 × 11 with its apex 7 px from the right border (`menu.imageInset`, `imageTextInset`, `arrowEnd`) |
+| `platinum-85-control-panels-submenu.png` | The Control Panels submenu, too long for the screen: its ▼ indicator, 11 × 6, its base at border+19..+29, rows 6-11 above the bottom border (`menu.scrollArrowInset`, `scrollArrowEdge`) |
+| `platinum-85-control-panels-submenu-scrolled.png` | The same, scrolled: its ▲ on rows 6-11 below the top border |
+| `platinum-85-views-font-popup.png` | Views control panel's Font pop-up, open: its rows and indicator as the pull-downs' (titles at border+22) |
+| `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert: the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
