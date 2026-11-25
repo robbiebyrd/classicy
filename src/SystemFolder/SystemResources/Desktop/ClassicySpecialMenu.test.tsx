@@ -74,6 +74,23 @@ describe("classicySpecialMenuItems", () => {
 		expect(items[0].disabled).toBe(true);
 		expect(items[2].disabled).toBeUndefined();
 	});
+
+	// Fix round 5, finding 2: 3.7 and earlier exported it as
+	// `(dispatch, idPrefix)`. A host calling it so must still type-check (this
+	// file is under the root tsconfig) and get the live menu it got then.
+	it("takes its released two arguments, Empty Trash… then live", () => {
+		const dispatch = vi.fn();
+		const items = classicySpecialMenuItems(dispatch, "myBar");
+		expect(items.map((i) => i.id)).toEqual([
+			"myBar_special_empty_trash",
+			"spacer",
+			"myBar_special_reset_pram",
+		]);
+		expect(items[0].disabled).toBe(false);
+		expect(classicySpecialMenuItems(dispatch, "myBar", {})[0].disabled).toBe(
+			false,
+		);
+	});
 });
 
 describe("the Finder's disk space", () => {
@@ -139,16 +156,47 @@ describe("ClassicyEmptyTrashAlert", () => {
 		);
 	});
 
-	it("draws nothing for an empty Trash", () => {
+	it("draws nothing for an empty Trash, and closes at once", () => {
+		const onClose = vi.fn();
 		const { container } = render(
 			<ClassicyEmptyTrashAlert
 				itemCount={0}
 				size={0}
 				onEmpty={vi.fn()}
-				onClose={vi.fn()}
+				onClose={onClose}
 			/>,
 		);
 		expect(container.querySelector('[data-testid="alert"]')).toBeNull();
+		// A caller showing the alert for an empty Trash is not left waiting
+		// for an OK that is never drawn.
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	// Fix round 5, finding 2: 3.7 and earlier had no `size` prop. A host
+	// passing the released props must type-check (this file is under the
+	// root tsconfig) and get a true sentence: the disk space it did not give
+	// is left out, never drawn as "zero K".
+	it("takes its released props, naming no disk space without a size", () => {
+		const onEmpty = vi.fn();
+		const onClose = vi.fn();
+		render(
+			<ClassicyEmptyTrashAlert
+				itemCount={2}
+				onEmpty={onEmpty}
+				onClose={onClose}
+			/>,
+		);
+		expect(
+			screen.getByText(
+				"The Trash contains 2 items. Are you sure you want to remove these items permanently?",
+			),
+		).toBeInTheDocument();
+		expect(onClose).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByText("OK"));
+		expect(onEmpty).toHaveBeenCalledOnce();
+		expect(classicyEmptyTrashAlertText(1)).toBe(
+			"The Trash contains 1 item. Are you sure you want to remove it permanently?",
+		);
 	});
 
 	// The Mac OS 8.1 Finder opens its alerts at its own place (87, 123 and

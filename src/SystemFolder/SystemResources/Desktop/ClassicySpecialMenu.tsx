@@ -1,4 +1,9 @@
-import type { CSSProperties, FC as FunctionalComponent } from "react";
+import {
+	type CSSProperties,
+	type FC as FunctionalComponent,
+	useEffect,
+	useRef,
+} from "react";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import type { ClassicyDesktopSystemDialog } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
@@ -22,12 +27,13 @@ export const SYSTEM_DIALOG_WINDOW_IDS: Record<
  * desktop's menu bar and every Finder window's, so the commands are there
  * whichever has focus. `idPrefix` keeps the item ids unique per menu bar.
  * Empty Trash… is dimmed while the Trash holds nothing (`trashEmpty`), as
- * Mac OS 8.1 dims it.
+ * Mac OS 8.1 dims it; called with its first two arguments only (as 3.7
+ * and earlier call it), it is live.
  */
 export const classicySpecialMenuItems = (
 	dispatch: (action: ActionMessage) => void,
 	idPrefix: string,
-	{ trashEmpty }: { trashEmpty: boolean },
+	{ trashEmpty = false }: { trashEmpty?: boolean } = {},
 ): ClassicyMenuItem[] => [
 	{
 		id: `${idPrefix}_special_empty_trash`,
@@ -56,12 +62,20 @@ export const classicySpecialMenuItems = (
 /**
  * The Empty Trash alert's text, Mac OS 8.1's: how many items the Trash
  * holds, the disk space they use (`size` bytes, in the Finder's K format:
- * `classicyFinderDiskSpace`), and the question, with no second line.
+ * `classicyFinderDiskSpace`), and the question, with no second line. With
+ * no `size` (a caller that does not know it) the disk space is left out
+ * rather than guessed: "The Trash contains 2 items. Are you sure you want
+ * to remove these items permanently?"
  */
 export const classicyEmptyTrashAlertText = (
 	itemCount: number,
-	size: number,
+	size?: number,
 ): string => {
+	if (size === undefined) {
+		return itemCount === 1
+			? "The Trash contains 1 item. Are you sure you want to remove it permanently?"
+			: `The Trash contains ${itemCount} items. Are you sure you want to remove these items permanently?`;
+	}
 	const space = classicyFinderDiskSpace(size);
 	return itemCount === 1
 		? `The Trash contains 1 item. It uses ${space} of disk space. Are you sure you want to remove it permanently?`
@@ -69,10 +83,17 @@ export const classicyEmptyTrashAlertText = (
 };
 
 type ClassicyEmptyTrashAlertProps = {
-	/** Items directly in the Trash. With none, nothing is drawn. */
+	/**
+	 * Items in the Trash (`classicyTrashItemCount`: those in its folders
+	 * too, as 8.1 counts them). With none, nothing is drawn and `onClose` is
+	 * called at once.
+	 */
 	itemCount: number;
-	/** The bytes they hold (`classicyTrashSize`). */
-	size: number;
+	/**
+	 * The bytes they hold (`classicyTrashSize`). Without it the text names no
+	 * disk space (`classicyEmptyTrashAlertText`).
+	 */
+	size?: number;
 	/** Remove them for good (called after the user confirms). */
 	onEmpty: () => void;
 	/** Close the alert (after either button). */
@@ -88,12 +109,19 @@ type ClassicyEmptyTrashAlertProps = {
  * (`classicyEmptyTrashAlertText`), with Cancel and OK. It opens where the
  * Mac OS 8.1 Finder opens its alerts (`ClassicyAlert`'s
  * `position="finderAlert"`). An empty Trash has no such alert (8.1 dims the
- * command), so with no items it draws nothing.
+ * command), so with no items it draws nothing and closes at once
+ * (`onClose`), leaving no caller waiting on an alert that is not there.
  */
 export const ClassicyEmptyTrashAlert: FunctionalComponent<
 	ClassicyEmptyTrashAlertProps
 > = ({ itemCount, size, onEmpty, onClose, className, style }) => {
-	if (itemCount === 0) return null;
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	const nothingToEmpty = itemCount === 0;
+	useEffect(() => {
+		if (nothingToEmpty) onCloseRef.current();
+	}, [nothingToEmpty]);
+	if (nothingToEmpty) return null;
 	return (
 		<ClassicyAlert
 			id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
