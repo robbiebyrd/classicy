@@ -5,6 +5,10 @@
 
 @mixin windowFrame {
   .classicyWindowFrame {
-    @include mixins.platinum-title-bar-stripes($side-size: auto 100%);
+    @include mixins.platinum-title-bar-stripes;
+
+    .classicyWindowTitleBar .classicyWindowTitle {
+      @include mixins.platinum-title-bar-bands;
+    }
   }
 }

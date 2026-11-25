@@ -12,14 +12,17 @@ import {
 
 /**
  * The Platinum title-bar art (Part E 2.1, rebuilt in E 6.1 under owner ruling
- * E20): the pinstripes, the red stripes and the utility windoid's texture are
- * registered package art (`--classicy-art-window-stripes[-red]`,
- * `--classicy-art-window-utility-texture`), not images baked into the
- * stylesheet. Each band draws its art as its own background image, with the
- * `background` shorthand and sizes the bands had before Part E: masks, in any
- * number of layers, blend the anti-aliased row boundaries of a band drawn at a
- * fractional scale or position differently from the one image (up to 21
- * levels in Chromium, 25 in Firefox), and E20 accepts no drift.
+ * E20): the pinstripes and the red stripes are registered package art
+ * (`--classicy-art-window-stripes[-red]`), not images baked into the
+ * stylesheet, drawn in the art's own colors as each band's background image
+ * (a mask over theme colors is not accepted). Since the window-chrome pass
+ * the art is one ridge (a white row over a dark one), laid as a tile two
+ * border widths square, so a row is a pixel at any band height, under two
+ * one-pixel columns of the bar's face that end the rows as Mac OS 8.1 does
+ * (a white row ends a pixel left of the dark row under it). The rows are
+ * compared with 8.1's pixels in the package's `windowChrome.css.test.ts`.
+ * The floating window's dots are drawn from the theme's colors (the
+ * registered `--classicy-art-window-utility-texture` is the same dot).
  *
  * The look lives in the Platinum package (ruling E4), so this compiles
  * `platinum.scss`, whose rules sit indented inside `@layer classicy.package`
@@ -62,19 +65,32 @@ const BANDS = [
 	".classicyWindowTitleRight",
 ];
 
+const PX = "var(--window-border-size)";
+const RIDGE = `calc(${PX} + ${PX})`;
+/**
+ * A band's `background`: the art's tile under a column of `face` over the
+ * dark rows at the band's first column and one over the white rows at its
+ * last.
+ */
+const stripes = (art: string, face: string) =>
+	[
+		`linear-gradient(to bottom, transparent 50%, ${face} 50%) left top/${PX} ${RIDGE} repeat-y`,
+		`linear-gradient(to bottom, ${face} 50%, transparent 50%) right top/${PX} ${RIDGE} repeat-y`,
+		`var(${art}) left top/${RIDGE} ${RIDGE} repeat`,
+	].join(", ");
+const FACE = "var(--color-window-frame)";
+const ALERT_FACE = "color-mix(in srgb, var(--color-error), white 80%)";
+
 describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	it("draws the active stripes as each band's image", () => {
-		const center = rule(`${ACTIVE} .classicyWindowTitleCenter`);
-		expect(center.background).toBe("var(--classicy-art-window-stripes)");
-		// The shorthand's own size (auto), as before Part E.
-		expect(center["background-size"]).toBeUndefined();
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		]) {
-			const side = rule(`${ACTIVE} ${band}`);
-			expect(side.background, band).toBe("var(--classicy-art-window-stripes)");
-			expect(side["background-size"], band).toBe("auto 100%");
+		for (const band of BANDS) {
+			const el = rule(`${ACTIVE} ${band}`);
+			expect(el.background, band).toBe(
+				stripes("--classicy-art-window-stripes", FACE),
+			);
+			// The tile's size is the shorthand's: nothing stretches the art.
+			expect(el["background-size"], band).toBeUndefined();
+			expect(el["background-color"], band).toBeUndefined();
 		}
 	});
 
@@ -82,23 +98,13 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	// bands draw from the theme (HIGOS8 Figures 3-6 and 3-8). The fixed alert
 	// (a red window) has no title bar under Platinum, so no stripes.
 	it("movable alerts draw the red stripes; red windows draw none", () => {
-		const center = rule(`${ALERT} .classicyWindowTitleCenter`);
-		expect(center.background).toBe("var(--classicy-art-window-stripes-red)");
-		expect(center["background-size"]).toBe("auto 100%");
-		expect(center["background-color"]).toBe(
-			"color-mix(in srgb, var(--color-error), white 40%)",
-		);
-		// The shorthand resets the active side bands' 99.8% to auto.
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		]) {
-			const side = rule(`${ALERT} ${band}`);
-			expect(side.background, band).toBe(
-				"var(--classicy-art-window-stripes-red)",
+		for (const band of BANDS) {
+			const el = rule(`${ALERT} ${band}`);
+			expect(el.background, band).toBe(
+				stripes("--classicy-art-window-stripes-red", ALERT_FACE),
 			);
-			expect(side["background-size"], band).toBeUndefined();
-			expect(side["background-color"], band).toBe(
+			expect(el["background-size"], band).toBeUndefined();
+			expect(el["background-color"], band).toBe(
 				"color-mix(in srgb, var(--color-error), white 40%)",
 			);
 		}
@@ -107,42 +113,48 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	});
 
 	it("the window frame's title bar draws the focused window's stripes", () => {
-		expect(rule(`${FRAME} .classicyWindowTitleCenter`).background).toBe(
-			"var(--classicy-art-window-stripes)",
-		);
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		])
-			expect(rule(`${FRAME} ${band}`)["background-size"], band).toBe(
-				"auto 100%",
+		for (const band of BANDS)
+			expect(rule(`${FRAME} ${band}`).background, band).toBe(
+				stripes("--classicy-art-window-stripes", FACE),
 			);
 	});
 
-	// H 6.1: the tile size is the utilityTitleBar texture knobs, 4px 3px under
-	// Platinum (measurements.utilityTitleBar, platinum.json; H-R11).
-	it("the utility texture is the center band's image, tiled by the utility title-bar texture knobs", () => {
-		const center = rule(`${UTILITY} .classicyWindowTitleCenter`);
-		expect(center["background-image"]).toBe(
-			"var(--classicy-art-window-utility-texture)",
+	// The floating window's bands draw its raised dots, one per cell of the
+	// utilityTitleBar texture knobs (3 by 3 under Platinum, HIGOS8 Figure
+	// 5-4), over the active stripes: a white pixel and its #555555 shade,
+	// under a column of the face that hides a white pixel whose shade would
+	// fall past the band's end.
+	it("the windoid's bands draw the raised dots, tiled by the utility title-bar texture knobs", () => {
+		const cell =
+			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)";
+		const windoid = UTILITY.replace(
+			" .classicyWindowTitleBar",
+			" > .classicyWindowTitleBar",
 		);
-		expect(center["background-repeat"]).toBe("repeat");
-		expect(center["background-size"]).toBe(
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)",
-		);
-		// T3: the windoid's side bands draw nothing, over the active stripes.
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		])
-			expect(rule(`${UTILITY} ${band}`).background, band).toBe("none");
+		for (const band of BANDS) {
+			const el = rule(`${windoid} ${band}`);
+			expect(el["background-image"], band).toBe(
+				[
+					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX})`,
+					`conic-gradient(from 270deg at ${PX} ${PX}, var(--color-white) 25%, transparent 0)`,
+					`conic-gradient(from 270deg at ${PX} ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) 25%, transparent 0)`,
+				].join(", "),
+			);
+			expect(el["background-position"], band).toBe(
+				`right top, 0 0, ${PX} ${PX}`,
+			);
+			expect(el["background-size"], band).toBe(
+				`${PX} var(--utility-title-bar-texture-height), ${cell}, ${cell}`,
+			);
+			expect(el["background-repeat"], band).toBe("repeat-y, repeat, repeat");
+		}
 	});
 
-	// No band draws a layer of its own: no mask, no position, no stripe
-	// color (the movable alert's ground under its art's clear rows is the
-	// band's own background color), and the title-less center band and the
-	// windoid's bands have no pseudo-element at all.
-	it("the bands carry no stripe layers, masks or stripe colors", () => {
+	// No band draws a mask or a stripe color of its own (the movable
+	// alert's ground under its art's clear rows is the band's own background
+	// color), and the title-less center band and the windoid's bands have no
+	// pseudo-element at all.
+	it("the bands carry no masks or stripe colors", () => {
 		for (const chain of [ACTIVE, RED, ALERT, FRAME, UTILITY])
 			for (const band of BANDS) {
 				let el: Record<string, string> = {};

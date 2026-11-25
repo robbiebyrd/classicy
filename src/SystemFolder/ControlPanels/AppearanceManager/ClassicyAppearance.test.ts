@@ -59,7 +59,11 @@ import {
 // --selection-marquee-tile-size, 2px each) after --dither-tile-size; story
 // 0230-n6c added the zoomRects family's eight knobs (--zoom-rects-enabled
 // to --zoom-rects-tile-size) after those (every other key and value
-// unchanged each time).
+// unchanged each time); the window-chrome pass (Mac OS 8.1's windows)
+// changed two values in every theme and no key: the floating window's dot
+// grid, --utility-title-bar-texture-width, from 4px to 3px (HIGOS8 Figure
+// 5-4), and --window-modal-contents-chrome-height from 30px to 24.5px (a
+// modal window's title bar is the document bar, twenty rows).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -255,7 +259,8 @@ describe("getThemeVars", () => {
 		expect(vars["--dialog-file-input-hidden-size"]).toBeUndefined();
 		// H-B1 and H-R11.
 		expect(vars["--pager-font-size"]).toBe("12px");
-		expect(vars["--utility-title-bar-texture-width"]).toBe("4px");
+		// The floating window's dots lie on a 3 x 3 grid (HIGOS8 Figure 5-4).
+		expect(vars["--utility-title-bar-texture-width"]).toBe("3px");
 		expect(vars["--utility-title-bar-texture-height"]).toBe("3px");
 	});
 
@@ -336,7 +341,7 @@ describe("getThemeVars", () => {
 			"--window-max-height-reserve": "54px",
 			"--window-contents-chrome-height": "21px",
 			"--window-contents-header-chrome-height": "42px",
-			"--window-modal-contents-chrome-height": "30px",
+			"--window-modal-contents-chrome-height": "24.5px",
 			"--window-utility-contents-chrome-height": "12px",
 			"--window-placard-end-reserve": "42px",
 			"--window-modal-title-reserve": "60px",

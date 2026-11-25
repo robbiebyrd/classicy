@@ -29,23 +29,16 @@ $title-face: c.classicy-tint("--color-error", 80%);
 @mixin alert {
   // The title bar's stripes (Figures 3-6 and 3-8): six white rows over six
   // dark red rows, white first, the art's white rows over the dark red the
-  // bands draw from the theme. The shorthand alone on the side bands resets
-  // the focused bands' 99.8%. Keyed on the class ClassicyAlert puts on a
-  // movable alert's window (no `:has()`, which Firefox 113-120 lacks).
+  // bands draw from the theme, each dark row a pixel to the right of the
+  // white row above it, as every title bar's are (`platinum-title-bar-
+  // stripes`). Keyed on the class ClassicyAlert puts on a movable alert's
+  // window (no `:has()`, which Firefox 113-120 lacks).
   .classicyWindow.classicyAlertMovableWindow {
     .classicyWindowTitleBar {
       background-color: $title-face;
     }
 
-    @include mixins.platinum-title-bar-stripes("-red", $center-size: auto 100%, $ground: $frame-dark);
-
-    // A title-less alert's band (Figures 3-6 and 3-8 have no title) is as
-    // tall as the bands beside a title, so its six pairs draw a pixel a row
-    // as theirs do: the base's `--window-title-stripe-height` would stretch
-    // the art's twelve rows over fifteen.
-    .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {
-      height: var(--window-control-size);
-    }
+    @include mixins.platinum-title-bar-stripes("-red", $ground: $frame-dark, $face: $title-face);
   }
 
   // The frame, pixel for pixel at a one-pixel border (`--window-border-size`,

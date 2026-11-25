@@ -6,8 +6,54 @@
 // package layer the moved look would beat it whatever its specificity.
 @use "../mixins";
 
+// A one-pixel square in each far corner (top right and bottom left) of a
+// positioned box, `$inset` in from its edges: the bevels' corner pixels,
+// which a pair of inset shadows cannot color apart.
+@mixin frame-corners($inset, $color) {
+  &::before,
+  &::after {
+    position: absolute;
+    width: var(--window-border-size);
+    height: var(--window-border-size);
+    content: "";
+    background-color: $color;
+  }
+
+  &::before {
+    top: $inset;
+    right: $inset;
+  }
+
+  &::after {
+    bottom: $inset;
+    left: $inset;
+  }
+}
+
+// The two rings around a modal dialog box's contents: the outer one
+// `$light` along the top and left, both far corners included, and #555555
+// along the right and bottom; the inner one white and #999999, its two far
+// corners `$light`.
+@mixin contents-rings($light) {
+  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 $light,
+    inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("5"),
+    inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-white),
+    inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 mixins.platinum-gray("9");
+
+  @include frame-corners(var(--window-border-size), $light);
+}
+
 @mixin window {
   .classicyWindow {
+    // The frame ring is whole pixels, four as Mac OS 8.1 draws it (the
+    // bevel, two of face and the contents' shadow), where the theme's
+    // `--window-frame-inset` is the padding / 1.25 (4.8): every part that
+    // reads it inside a window (the ring itself, the grow box, the placard
+    // bar, a modal's title bar) takes the whole value, so a window, its
+    // title bar and its stripes lie on whole pixels at any device-pixel
+    // ratio.
+    --window-frame-inset: var(--window-frame-inset-whole);
+
     @include mixins.platinum-window-border;
 
     .classicyWindowTitleBar {
@@ -52,8 +98,26 @@
       background-image: var(--classicy-art-window-grip);
     }
 
+    // The contents' black border inside the frame ring's groove, as 8.1
+    // draws it (#999999 and white).
     .classicyWindowContents {
-      @include mixins.platinum-window-inner-border;
+      border: var(--window-border-size) solid var(--color-window-border);
+
+      @include mixins.platinum-contents-groove(var(--color-window-border-outset));
+    }
+  }
+
+  // The frame bevel's two far corners (top right and bottom left) are the
+  // frame's face in a document window, as 8.1 draws them: a square a border
+  // width wide over each end of the bevel's shadows. Not on a modal dialog
+  // box, whose title bar and contents cover the bevel with their own, nor
+  // on a floating window, which draws its own corner.
+  .classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility) {
+    @include frame-corners(0, var(--color-window-frame));
+
+    &::before,
+    &::after {
+      pointer-events: none;
     }
   }
 
@@ -69,66 +133,132 @@
     box-shadow: none;
   }
 
+  // A modal dialog box's face is #DDDDDD, as Mac OS 8.1's Finder draws its
+  // alert and dialog boxes (resources/screenshots/mac-os-8.1/) and HIGOS8
+  // Figures 3-2, 3-6 and 3-8 print them; #CCCCCC is the window frame's and
+  // the title bar's.
   .classicyWindow .classicyWindowContentsModal {
-    @include mixins.platinum-window-box-shadow;
+    background-color: var(--classicy-window-contents-bg, var(--color-system-02));
+  }
+
+  // A movable modal dialog box's frame (HIGOS8 p.59, Figure 3-2, and Mac OS
+  // 8.1's Script Editor and SimpleText dialog boxes), pixel for pixel at a
+  // one-pixel border. Inside the black border the title bar is beveled:
+  // white along its top and left, #999999 along its bottom and right, its
+  // two far corners the bar's face (the pseudo-elements, over the shadows'
+  // ends). Below the black line under the bar, two rings around the
+  // contents: the outer one #DDDDDD along the top and left (both of its far
+  // corners included, the first shadow on top) and #555555 along the right
+  // and bottom; the inner one white along the top and left and #999999
+  // along the right and bottom, its two far corners #DDDDDD (the
+  // pseudo-elements). Solid fills only, as the alert's red frame is
+  // (`_Alert.scss`, whose rules, a class more specific, replace these on an
+  // alert box). Child combinators, so a window nested in the dialog keeps
+  // its own frame.
+  .classicyWindowModal > .classicyWindowTitleBar {
+    background-color: var(--color-window-frame);
+    box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white),
+      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("9");
+
+    @include frame-corners(0, var(--color-window-frame));
+  }
+
+  .classicyWindowModal > .classicyWindowContentsModal {
+    position: relative;
+
+    @include contents-rings(mixins.platinum-gray("-d"));
+  }
+
+  // The contents' box on whole pixels: the line under the title bar a
+  // border width (the base's is a quarter of the padding, a pixel and a
+  // half), and the padding the two rings' width, so the rings fill it and
+  // the items start on a whole pixel. The contents then take what the
+  // twenty-row bar, the line and the rings leave.
+  .classicyWindow .classicyWindowContentsModal {
+    width: calc(100% - var(--control-frame-width) - var(--control-frame-width));
+    height: calc(
+      100% - var(--window-title-bar-height) - var(--window-border-size) - var(--window-border-size) -
+        var(--control-frame-width) - var(--control-frame-width)
+    );
+    padding: var(--control-frame-width);
+    border-top: var(--window-border-size) solid var(--color-black);
   }
 
   // A modal dialog box the user cannot move (`movable={false}`; HIGOS8 p.60,
-  // figure 3-3) has no title bar, the drag affordance of a movable one
+  // Figure 3-3) has no title bar, the drag affordance of a movable one
   // (p.59), and shows its items on one placard-like face inside the black
   // frame: no line across the top, and the contents, which fill the modal
   // window (it has no padding) now that the base's chrome height (a title
-  // bar's) no longer applies, keep the bevel above (light top and left,
-  // shaded bottom and right; its one-pixel shadow falls on the window's own
-  // border). The fixed alert has no title bar either (p.62, Figure 3-5, and
-  // Mac OS 8.1's Finder alerts): its contents draw the alert's red rings
-  // instead of the bevel (`_Alert.scss`). Child combinators, so a window
-  // nested in the dialog's content keeps its own bar and contents.
+  // bar's) no longer applies, draw the two rings right inside the border,
+  // the outer one's light side #BBBBBB (Figure 3-3 prints it #C7C7C7 in the
+  // lifted palette that prints #DDDDDD as #E3E4E4 and #555555 as #686868).
+  // The fixed alert has no title bar either (p.62, Figure 3-5, and Mac OS
+  // 8.1's Finder alerts): its contents draw the alert's red rings
+  // (`_Alert.scss`). Child combinators, so a window nested in the dialog's
+  // content keeps its own bar and contents.
   .classicyWindow.classicyWindowModalFixed {
     > .classicyWindowTitleBar {
       display: none;
     }
 
     > .classicyWindowContentsModal {
-      height: calc(100% - var(--control-padding-tight) - var(--control-padding-tight));
+      height: calc(100% - var(--control-frame-width) - var(--control-frame-width));
       border-top: none;
     }
   }
 
-  // The windoid's title-bar pattern: the registered texture (two radial
-  // gradients over the frame gray) tiled 4px x 3px on the center band, and no
-  // side bands. Named down to `.classicyWindowTitle` so it outranks the active
-  // title-bar rules (four classes) that follow.
-  .classicyWindow.classicyWindowUtility .classicyWindowTitleBar .classicyWindowTitle {
-    .classicyWindowTitleLeft,
-    .classicyWindowTitleRight {
-      background: none;
-    }
-
-    .classicyWindowTitleCenter {
-      background-image: var(--classicy-art-window-utility-texture);
-      background-repeat: repeat;
-      background-size: var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
-    }
+  // Two classes, after the movable box's rings and under the alert's (three).
+  .classicyWindowModalFixed > .classicyWindowContentsModal {
+    @include contents-rings(mixins.platinum-gray("-b"));
   }
 
-  // A windoid with a title (Mac OS 8.5's Application Switcher palette,
-  // `resources/screenshots/mac-os-8.5/platinum-85-switcher-palette.png`):
-  // the texture on both sides of the title. Same specificity as the rule
-  // above, and after it.
-  .classicyWindow.classicyWindowUtility .classicyWindowTitleBarUtilityTitle .classicyWindowTitle {
-    .classicyWindowTitleLeft,
-    .classicyWindowTitleRight {
-      background-image: var(--classicy-art-window-utility-texture);
-      background-repeat: repeat;
-      background-size: var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
-    }
+  // The title bar's bands (`platinum-title-bar-bands`).
+  .classicyWindow .classicyWindowTitleBar .classicyWindowTitle {
+    @include mixins.platinum-title-bar-bands;
   }
 
-  // The focused title bar's stripes: the center band at the art's own size,
-  // the bands beside a title a hair under full height.
+  // A control box draws a pixel past its wrapper (its frame's right side)
+  // and Mac OS 8.1's has a white line beyond that, so the title area after
+  // a box starts two pixels further on: the band's first column is then
+  // five pixels after the box's white line, as 8.1's is.
+  .classicyWindow .classicyWindowTitleBar .classicyWindowControlBox + .classicyWindowTitle {
+    margin-left: var(--control-bevel-sm);
+  }
+
+  // A modal dialog box's title bar (HIGOS8 Figure 3-2; 8.1's Script Editor
+  // and SimpleText dialog boxes): twenty rows between the frame's border and
+  // the line above the contents, the bevel's row and two of face above the
+  // stripes and boxes, four of face and the bevel's row below them. The
+  // base gives the bar the twenty rows; the three above its parts are its
+  // padding.
+  .classicyWindow .classicyWindowTitleBarModal {
+    box-sizing: border-box;
+    height: calc(var(--window-title-bar-height) + var(--window-border-size));
+    padding-top: var(--control-bevel-md);
+    padding-bottom: 0;
+  }
+
+  // The floating window (HIGOS8 Figure 5-4; Mac OS 8.1's About Help
+  // window): HyperCard's palettes, a host's, every `windowType="utility"`.
+  .classicyWindow.classicyWindowUtility {
+    @include mixins.platinum-windoid;
+  }
+
+  // A floating window with a title (`utilityTitle`): its bar a row taller
+  // above and below the boxes, the title in the small font, bold, between
+  // two bands of the dots, as Mac OS 8.5's Application Switcher draws its
+  // palette's (resources/screenshots/mac-os-8.5/platinum-85-switcher-
+  // palette.png; 8.1 ships no titled floating window). HIGOS8 p.103 asks
+  // for a 19-pixel bar where the title must be localized in the system
+  // font; 8.5's own palette draws this one.
+  .classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled {
+    @include mixins.platinum-windoid($bar-pad: var(--window-border-size));
+    @include mixins.platinum-windoid-title;
+  }
+
+  // The focused title bar's stripes.
   :where(.classicyWindow).active {
-    @include mixins.platinum-title-bar-stripes($side-size: auto 100%);
+    @include mixins.platinum-title-bar-stripes;
   }
 
   .classicyWindowHeaderDimmed {
@@ -147,6 +277,18 @@
     border: var(--control-padding-tight) dotted;
     border-color: var(--color-black);
     box-shadow: none;
+  }
+
+  // The outline alone while a window is dragged or resized: the frame's
+  // corner squares go with the rest (the base hides the window's children,
+  // which a pseudo-element is not). The class repeated to outrank the
+  // corners' own rules.
+  .classicyWindow.classicyWindow.classicyWindow.dragging,
+  .classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing {
+    &::before,
+    &::after {
+      content: none;
+    }
   }
 
   // Named under `.classicyWindow` to outrank the contents' own bevel.

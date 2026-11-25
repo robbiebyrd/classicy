@@ -183,7 +183,7 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// .scss, _Slider.scss), on the floor for the same reason: a theme of
 		// another package drawn under Platinum emitted none of them, and its
 		// slider lost its art (story 0225-ci7).
-		utilityTitleBar: { textureWidth: 4, textureHeight: 3 },
+		utilityTitleBar: { textureWidth: 3, textureHeight: 3 },
 		quickTime: { captionShadowBlur: 3 },
 		slider: {
 			pixel: 1,

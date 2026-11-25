@@ -42,13 +42,6 @@ const ALLOWED_PAINT = /^(currentColor|none|url\(#[\w-]+\))$/;
 /** Every painted shape element. */
 const SHAPE = /<(rect|path|polygon|polyline|circle|ellipse|line)\b[^>]*>/g;
 
-/** Each row path's `y` and class, in document order. */
-const rows = (svg: string): [number, string][] =>
-	[...svg.matchAll(/<path\b[^>]*>/g)].map(([path]) => [
-		Number(/d="M-?[\d.]+[ ,]([\d.]+)/.exec(path)?.[1]),
-		/class="([^"]*)"/.exec(path)?.[1] ?? "",
-	]);
-
 describe("Platinum window, menu, slider and tab art", () => {
 	it("registers every Part E key as an asset source", () => {
 		for (const key of [
@@ -106,32 +99,26 @@ describe("Platinum window, menu, slider and tab art", () => {
 		}
 	});
 
-	// The stripes are drawn as images, over the original viewBoxes (the gray
-	// rows overhang a 11.53-wide box by 0.24 on each side), so the tile keeps
-	// its size: the gray art twelve one-unit rows alternating light and dark,
-	// the red art (story 0236-2f8, HIGOS8 Figures 3-6 and 3-8) the six white
-	// rows alone, white first, over the dark red the alert's bands draw from
-	// the theme.
+	// The stripes are drawn as images: one ridge, a white row over a dark one
+	// (Mac OS 8.1 draws #777777), in a two-by-two box the bands lay as a
+	// tile two pixels square, so a row is a pixel whatever the band's
+	// height. The red art (story 0236-2f8, HIGOS8 Figures 3-6 and 3-8) is the
+	// white row alone, over the dark red the alert's bands draw from the
+	// theme. The rows' places against 8.1 are checked in
+	// styles/windowChrome.css.test.ts.
 	it("pins the stripe art", () => {
 		const s = read("title-bar-center.svg");
-		expect(s).toContain('viewBox="0 0 11.53 12"');
-		expect(s).toContain(".cls-1{fill:#fff}.cls-2{fill:#787878}");
-		expect(rows(s)).toEqual(
-			Array.from({ length: 12 }, (_, y) => [y, y % 2 ? "cls-2" : "cls-1"]),
-		);
-		for (const row of s.match(/<path\b[^>]*>/g) ?? [])
-			expect(row).toMatch(/d="M-\.24 \d+h12\.01v1H-\.24z"/);
+		expect(s).toContain('viewBox="0 0 2 2"');
+		expect(s).not.toMatch(/<svg[^>]*\s(width|height|preserveAspectRatio)=/);
+		expect(s.match(/<path\b[^>]*>/g)).toEqual([
+			'<path d="M0 0h2v1H0z" fill="#fff"/>',
+			'<path d="M0 1h2v1H0z" fill="#777"/>',
+		]);
 		const r = read("title-bar-center-red.svg");
-		expect(r).toContain('viewBox="0 0 12.01 12"');
-		expect(r).toMatch(/\.cls-1 \{\s*fill: #fff;/);
-		expect(r).not.toMatch(/cls-2/);
-		expect(rows(r)).toEqual(
-			Array.from({ length: 6 }, (_, i) => [2 * i, "cls-1"]),
-		);
-		// The white rows overhang the box by 0.24 on each side, as the gray
-		// rows do, so Firefox draws no seam where the tiles meet.
-		for (const row of r.match(/<path\b[^>]*>/g) ?? [])
-			expect(row).toMatch(/d="M-\.24,\d+h12\.49v1H-\.24v-1Z"/);
+		expect(r).toContain('viewBox="0 0 2 2"');
+		expect(r.match(/<path\b[^>]*>/g)).toEqual([
+			'<path d="M0 0h2v1H0z" fill="#fff"/>',
+		]);
 	});
 
 	// The zoom glyph is an image (E 6.1), so it keeps the Illustrator rich black
@@ -147,14 +134,19 @@ describe("Platinum window, menu, slider and tab art", () => {
 		expect(z).not.toMatch(/currentColor/);
 	});
 
-	// The windoid texture: two radial gradients over the frame gray, in a
-	// 4x4 box the band tiles at 4px 3px.
+	// The windoid texture is one raised dot of a floating window's drag bar
+	// (HIGOS8 Figure 5-4, Mac OS 8.1's About Help window): a white pixel and
+	// #555555 a pixel down and to the right of it, in a three-by-three cell.
+	// Platinum's own stylesheet draws the dots from the theme's colors (so
+	// it can stop at whole dots); the registered art is the same dot, for a
+	// package or host that tiles it.
 	it("pins the windoid texture", () => {
 		const u = read("title-bar-utility.svg");
-		expect(u).toContain('viewBox="0 0 4 4"');
-		expect(u).toContain('<rect width="4" height="4" fill="#ccc"/>');
-		expect(u).toContain('cx="2.6" cy="2.6" r="1.5"');
-		expect(u).toContain('cx="1.3" cy="1.3" r="1.5"');
+		expect(u).toContain('viewBox="0 0 3 3"');
+		expect(u.match(/<path\b[^>]*>/g)).toEqual([
+			'<path d="M0 0h1v1H0z" fill="#fff"/>',
+			'<path d="M1 1h1v1H1z" fill="#555"/>',
+		]);
 		expect(u).not.toMatch(/<svg[^>]*\s(width|height)=/);
 	});
 });

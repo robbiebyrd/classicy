@@ -4,6 +4,6 @@
 
 @mixin startupScreen {
   .classicyStartupScreenPanel {
-    @include mixins.platinum-window-border;
+    @include mixins.platinum-raised-border;
   }
 }
