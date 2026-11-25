@@ -43,8 +43,7 @@ const LOOK_ONLY = [
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
 	"zoomRects.enabled",
-	"menuBar.bandHeight",
-	"chromeText.fontSize",
+	"menuBar.bandBorders",
 ];
 
 const platinumMeasurements = platinumJson.defaults.measurements as Record<
@@ -106,12 +105,12 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(119);
+		expect(documented.size).toBe(122);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
 			.sort();
-		expect(structural).toHaveLength(114);
+		expect(structural).toHaveLength(118);
 		const knobs = leaves(CLASSICY_CORE_MEASUREMENT_DEFAULTS)
 			.filter((path) => !CORE_FIVE.includes(path.split(".")[0]))
 			.sort();
@@ -223,7 +222,7 @@ describe("themes with no package registered", () => {
 			return classicyMeasurementVarName(family, key);
 		});
 		for (const name of lookOnly) expect(today).toHaveProperty(name);
-		// The band is derived from an optional knob (`menuBar.bandHeight`):
+		// The band is derived from an optional knob (`menuBar.bandBorders`):
 		// Platinum's bar is 20 rows, the floor's band the control size × 2.5.
 		expect(today["--menu-bar-height"]).toBe("20px");
 		const expected = Object.fromEntries(

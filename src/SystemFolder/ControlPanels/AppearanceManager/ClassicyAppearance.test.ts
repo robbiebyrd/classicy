@@ -63,7 +63,14 @@ import {
 // changed two values in every theme and no key: the floating window's dot
 // grid, --utility-title-bar-texture-width, from 4px to 3px (HIGOS8 Figure
 // 5-4), and --window-modal-contents-chrome-height from 30px to 24.5px (a
-// modal window's title bar is the document bar, twenty rows).
+// modal window's title bar is the document bar, twenty rows); the window
+// chrome's second fix round, in every theme, replaced --menu-bar-band-height
+// with --menu-bar-band-borders (8px), added the bar titles' four knobs
+// (--menu-bar-title-gap 13px, --menu-bar-title-inset 9px,
+// --menu-bar-apple-title-start 5px, --menu-bar-apple-title-end 1px), the
+// derivation --chrome-text-small-font-size (10px) beside
+// --chrome-text-font-size (12px, now a derivation), and the small chrome
+// face, --ui-font-chrome-small and its -smoothing.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -96,8 +103,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // pace knobs and its pen and checker, made 27 families and 117 keys; the
 // window-chrome fix round's menuBar.bandHeight, the screen bar's 20 rows,
 // and chromeText.fontSize, the titles' and menus' Charcoal 12, made 29
-// families and 119 keys).
-const PLATINUM_KNOB_COUNT = 119;
+// families and 119 keys; its second round made the chrome text's size a
+// derivation of the UI size and the band one of the control size, H-R25,
+// dropping chromeText and replacing bandHeight with menuBar.bandBorders,
+// and added the bar titles' four menuBar knobs: 28 families, 122 keys).
+const PLATINUM_KNOB_COUNT = 122;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -446,9 +456,11 @@ describe("getThemeVars", () => {
 		});
 		const vars = getThemeVars(theme) as Record<string, string>;
 		expect(vars["--window-collapsed-height"]).toBe("20px");
-		// Platinum's band is its bar's rows (`menuBar.bandHeight`, 20), not a
-		// multiple of the control size; a theme without the knob derives it.
-		expect(vars["--menu-bar-height"]).toBe("20px");
+		// Platinum's band is the control size and eight border widths
+		// (`menuBar.bandBorders`): 24 at Control Size 16, 20 at 12, so it
+		// follows the Metrics tab (H-R25); a theme without the knob derives
+		// it from the control size alone.
+		expect(vars["--menu-bar-height"]).toBe("24px");
 		const { menuBar: _band, ...noBand } = theme.measurements;
 		const band = CLASSICY_THEME_DERIVATIONS.find(
 			(d) => d.cssVar === "--menu-bar-height",

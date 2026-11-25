@@ -41,16 +41,39 @@ const padding = (i: ClassicyThemeDerivationInputs): number =>
 const border = (i: ClassicyThemeDerivationInputs): number =>
 	i.measurements.window.borderSize;
 const ui = (i: ClassicyThemeDerivationInputs): number => i.typography.uiSize;
-// An optional package knob, not a structural one: the core floor has no
-// value, because Platinum's band must keep following `window.controlSize`
-// (an editable metric; H-R25). A theme without it, or with a value that is
-// not a finite number of zero or more, derives the band from the control size.
-const menuBarBand = (i: ClassicyThemeDerivationInputs): number | undefined => {
-	const band = i.measurements.menuBar?.bandHeight;
-	return typeof band === "number" && Number.isFinite(band) && band >= 0
-		? band
+// Optional package knobs, not structural ones: the core floor has no value.
+// A package whose screen bar is a fixed number of border widths taller than
+// its control boxes sets `menuBar.bandBorders` (Platinum 8: 20 rows at
+// Control Size 12, as Mac OS 8.1 and 8.5 draw the bar; System 7 9: 20 at
+// 11), so its band still follows the Metrics tab's control size and border
+// (H-R25). `menuBar.bandHeight`, a fixed band (3.5's knob, which neither
+// shipped package now sets), wins when a theme sets it: a host's or user's
+// explicit band. A theme with neither, or values that are not finite
+// numbers of zero or more, derives the band from the control size alone.
+const finiteNonNegative = (value: unknown): number | undefined =>
+	typeof value === "number" && Number.isFinite(value) && value >= 0
+		? value
 		: undefined;
+const menuBarBand = (i: ClassicyThemeDerivationInputs): number | undefined => {
+	const fixed = finiteNonNegative(i.measurements.menuBar?.bandHeight);
+	if (fixed !== undefined) return fixed;
+	const borders = finiteNonNegative(i.measurements.menuBar?.bandBorders);
+	return borders === undefined ? undefined : control(i) + borders * border(i);
 };
+/**
+ * The chrome text's size (window titles, menus, Platinum's dialog text): Mac
+ * OS 8's system font, Charcoal 12, against Classicy's UI size, which draws
+ * Charcoal at 14; so 12 at the default 14 and following the Fonts tab's
+ * size, rounded to a whole pixel as a Mac font size is.
+ */
+export const classicyChromeTextFontSize = (uiSize: number): number =>
+	Math.max(1, Math.round((uiSize * 6) / 7));
+/**
+ * The small chrome text's size (a floating window's title): Mac OS 8's small
+ * system font, Geneva 10, against the same UI size: 10 at the default 14.
+ */
+export const classicyChromeTextSmallFontSize = (uiSize: number): number =>
+	Math.max(1, Math.round((uiSize * 5) / 7));
 // The same kind of optional package knob: a package whose small UI text is
 // not uiSize × 0.8 (System 7: 9 px under a 12 px uiSize) sets
 // `uiText.smallFontSize`. Without it, or with a value that is not a positive
@@ -128,9 +151,21 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--menu-bar-height",
 		formula:
-			"menuBar.bandHeight (when 0 or more), else window.controlSize * 2.5",
-		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package sets the knob `menuBar.bandHeight` to its bar's rows, which it draws that tall (System 7 and Platinum: 20, as System 7.5 and Mac OS 8.1 draw it); a package that sets none gets a band that scales with the control size.",
+			"menuBar.bandHeight (when 0 or more), else window.controlSize + menuBar.bandBorders * window.borderSize (when bandBorders is 0 or more), else window.controlSize * 2.5",
+		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package sets the knob `menuBar.bandBorders` to the border widths its bar is taller than its control boxes, and draws the bar that tall (Platinum 8 and System 7 9: 20 rows at their default control sizes, as Mac OS 8.1 and System 7.5 draw it), so the band follows the control size and border; `menuBar.bandHeight`, when a theme sets it, is a fixed band; a package that sets neither gets a band that scales with the control size.",
 		compute: (i) => menuBarBand(i) ?? control(i) * 2.5,
+	},
+	{
+		cssVar: "--chrome-text-font-size",
+		formula: "round(typography.uiSize * 6 / 7)",
+		doc: "Size of the chrome's text, Mac OS 8's system font: window titles, menus and Platinum's dialog text (packages/appearance/platinum/src/styles/_mixins.scss, _MenuBar.scss, _Window.scss). 12 at the default UI size 14, the size Platinum's one-pixel strike `\"Charcoal 12\"` is drawn at (ClassicyFontSmoothing.ts), and following the Fonts tab's UI size.",
+		compute: (i) => classicyChromeTextFontSize(ui(i)),
+	},
+	{
+		cssVar: "--chrome-text-small-font-size",
+		formula: "round(typography.uiSize * 5 / 7)",
+		doc: "Size of the chrome's small text, Mac OS 8's small system font: a floating window's title (packages/appearance/platinum/src/styles/_mixins.scss). 10 at the default UI size 14, the size Platinum's one-pixel strike `\"Geneva 10\"` is drawn at, and following the Fonts tab's UI size.",
+		compute: (i) => classicyChromeTextSmallFontSize(ui(i)),
 	},
 	{
 		cssVar: "--menu-min-width",

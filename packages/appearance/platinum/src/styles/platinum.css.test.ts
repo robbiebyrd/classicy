@@ -1231,18 +1231,34 @@ describe("platinum.scss (compiled)", () => {
 		const outline =
 			".classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging, " +
 			`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing`;
-		for (const [loser, classes] of [
-			[".classicyWindow", 1],
-			[".classicyWindow.classicyWindowUtility", 2],
-			[".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled", 3],
-			[
-				".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette",
-				3,
-			],
-			[".classicyWindow.classicyWindow.classicyWindow.inactive", 4],
+		// The specificity of a compound selector, read from its text: ids,
+		// then classes, attributes and pseudo-classes, then types (no
+		// :not()/:is() here; `:where()` counts nothing).
+		const selectorSpecificity = (
+			selector: string,
+		): [number, number, number] => {
+			const bare = selector.replace(/:where\([^)]*\)/g, "");
+			return [
+				(bare.match(/#[\w-]+/g) ?? []).length,
+				(bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) ?? []).length,
+				(bare.match(/(?:^|[\s>+~])[a-z][\w-]*/g) ?? []).length,
+			];
+		};
+		const beats = (a: [number, number, number], b: [number, number, number]) =>
+			a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+		const outlineSpecificity = selectorSpecificity(
+			`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging`,
+		);
+		for (const loser of [
+			".classicyWindow",
+			".classicyWindow.classicyWindowUtility",
+			".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled",
+			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette",
+			".classicyWindow.classicyWindow.classicyWindow.inactive",
 		] as const) {
 			// Specificity decides (the palette's partial comes later in the
-			// sheet): four classes and the state's against at most four.
+			// sheet): the outline's selector, computed from its text, beats
+			// every root rule's.
 			const props = rule(`${P} ${outline}`).props;
 			expect(props["box-shadow"]).toBe("none");
 			expect(props["background-color"]).toBe("transparent");
@@ -1250,7 +1266,10 @@ describe("platinum.scss (compiled)", () => {
 				"var(--control-padding-tight) dotted var(--color-black)",
 			);
 			expect(rule(`${P} ${loser}`).props, loser).toBeDefined();
-			expect(classes, loser).toBeLessThan(5);
+			expect(
+				beats(outlineSpecificity, selectorSpecificity(`${P} ${loser}`)),
+				loser,
+			).toBe(true);
 		}
 		// The frame's corner squares go too.
 		expect(
@@ -1427,11 +1446,17 @@ describe("platinum.scss (compiled)", () => {
 		const title = rule(
 			`${titled} > .classicyWindowTitleBar .classicyWindowTitleText`,
 		).props;
+		// Mac OS 8.5's small emphasized system font, Geneva 10 bold, its
+		// one-pixel strike while unsmoothed (re-review finding 6).
 		expect(title["font-family"]).toBe(
-			"var(--ui-font-small, var(--body-font)), sans-serif",
+			"var(--ui-font-chrome-small, var(--body-font)), sans-serif",
 		);
-		expect(title["font-size"]).toBe("var(--ui-font-size-small)");
+		expect(title["font-size"]).toBe("var(--chrome-text-small-font-size)");
 		expect(title["font-weight"]).toBe("bold");
+		expect(title["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-small-smoothing, antialiased)",
+		);
+		expect(title["will-change"]).toBe("transform");
 		expect(
 			rule(
 				`${P} .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage), ${P} .classicyApplicationSwitcherHidden .classicyApplicationSwitcherIcon:not(.classicyIconDimmedImage)`,
@@ -1493,11 +1518,17 @@ describe("platinum.scss (compiled)", () => {
 		const title = rule(
 			`${palette} > .classicyWindowTitleBar .classicyWindowTitleText`,
 		).props;
+		// Mac OS 8.5's small emphasized system font, Geneva 10 bold, its
+		// one-pixel strike while unsmoothed (re-review finding 6).
 		expect(title["font-family"]).toBe(
-			"var(--ui-font-small, var(--body-font)), sans-serif",
+			"var(--ui-font-chrome-small, var(--body-font)), sans-serif",
 		);
-		expect(title["font-size"]).toBe("var(--ui-font-size-small)");
+		expect(title["font-size"]).toBe("var(--chrome-text-small-font-size)");
 		expect(title["font-weight"]).toBe("bold");
+		expect(title["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-small-smoothing, antialiased)",
+		);
+		expect(title["will-change"]).toBe("transform");
 		// The buttons are the contents: the window's own contents box draws
 		// nothing of the floating window's groove.
 		const ownContents = `\n${palette} > .classicyWindowContents {\n`;
@@ -1750,6 +1781,9 @@ describe("platinum.scss (compiled)", () => {
 			"--package-color-gray-ramp-step9": "--color-system-04",
 			"--package-color-gray-ramp-step-a": "--color-system-04",
 			"--package-color-gray-ramp-step-b": "--color-system-03",
+			// The screen's rounded corners over the menu bar (Mac OS 8.5's
+			// #CCCCCC, _MenuBar.scss).
+			"--package-color-gray-ramp-step-c": "--color-system-03",
 			"--package-color-gray-ramp-step-d": "--color-system-02",
 			// The floating window's groove (Mac OS 8.1's #EEEEEE; the
 			// window-chrome pass, `platinum-gray` in _mixins.scss).

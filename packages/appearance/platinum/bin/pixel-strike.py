@@ -1,97 +1,209 @@
-# Builds Platinum's "Charcoal 12" face (src/assets/fonts/Charcoal12-normal-normal.woff2):
-# the one-pixel strike Platinum's window titles and menus draw while fonts
-# are not smoothed, as Mac OS 8.5's Mac OS Default theme and 8.1 draw
-# Charcoal 12 (ClassicyFontSmoothing.ts). Each glyph is Charcoal's own
-# TrueType outline (src/assets/fonts/Charcoal-normal-normal.woff2) hinted and
-# rasterized monochrome by FreeType at 12 pixels per em, every lit pixel
-# written back as a square of 100 units in a 1200-unit em, so at 12 px each
-# square is one CSS pixel and the text draws 1-bit in every browser; the
-# advances are the hinted ones, whole pixels.
+# Builds Platinum's one-pixel strikes (src/assets/fonts/*-normal-normal.woff2
+# and *-bold-normal.woff2 named "<Family> <size>"): the faces Platinum's
+# window titles, menus, dialog text and the Application Switcher's palette
+# title draw in while fonts are not smoothed, as Mac OS 8.5's Mac OS Default
+# theme and 8.1 draw them (ClassicyFontSmoothing.ts). Every lit pixel of a
+# glyph is written as a square of 100 units in a (100 x size)-unit em, so at
+# its size each square is one CSS pixel and the text draws 1-bit in every
+# browser; advances are whole pixels.
 #
-# Not run by the build: run it by hand when the source face changes, with
-# fontTools, brotli and freetype-py on the Python path:
-#   python3 packages/appearance/platinum/bin/charcoal-pixel-strike.py \
-#     <Charcoal.ttf decoded from the woff2> <out.woff2> "Charcoal 12" 12
-# (decode the woff2 with fontTools: TTFont(path); font.flavor = None;
-# font.save(ttf)).
+# The sources are Mac OS 8.5's own fonts, from its install CD's System
+# Folder:Fonts (the image Infinite Mac boots: "Mac OS 8.5.json" in
+# mihaip/infinite-mac's CD-ROMs/System Software, an HFS volume): the
+# suitcases' resource forks, read with the `machfs` and `macresources`
+# Python packages. Mac OS 8.1's CD ("Mac OS 8.1.json") holds the same
+# Charcoal at 12 pixels (every glyph the two share rasterizes alike) and an
+# older Geneva 10, whose "l" 8.5's palette title does not draw.
+#
+#   sfnt <suitcase.rsrc> <ppem>   Charcoal: the suitcase holds only its
+#       TrueType outline ('sfnt' 15699 in 8.5's). Each glyph is hinted by
+#       FreeType's classic (v35) interpreter, as Apple's scaler ran the
+#       font's instructions, and rasterized monochrome; each advance is the
+#       font's own 'hdmx' width at that size. This reproduces 8.1's and
+#       8.5's titles, menus and alerts pixel for pixel
+#       (resources/screenshots/mac-os-8.1/platinum-81-finder-document-
+#       window-9500.png: "Macintosh HD", "File" ... "Help"), but for the
+#       glyphs in SFNT_OVERRIDES. With `bold`, QuickDraw's bold of that
+#       raster, as below.
+#   nfnt <suitcase.rsrc> <resource id> [bold]   Geneva: the suitcase's
+#       bitmap strike (NFNT 7227 is 8.5's Geneva 10) drawn as is, and with
+#       `bold` as QuickDraw synthesizes bold from a plain strike (each glyph
+#       ORed with itself a pixel right, its advance a pixel wider; Inside
+#       Macintosh: Text, "Font Style"), which is 8.5's palette title
+#       ("Applications", platinum-85-switcher-palette.png) pixel for pixel.
+#
+# Not run by the build: run it by hand when a source changes, with
+# fontTools, brotli and freetype-py (sfnt) and macresources on the Python
+# path:
+#   python3 packages/appearance/platinum/bin/pixel-strike.py \
+#     <out.woff2> "<family>" <bold|regular> sfnt|nfnt <suitcase.rsrc> <ppem|id>
+import io
+import os
+import struct
 import sys
 
-import freetype
-from fontTools.ttLib import TTFont
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
+os.environ["FREETYPE_PROPERTIES"] = "truetype:interpreter-version=35"
 
-src, out, family, ppem = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+import macresources  # noqa: E402
+from fontTools.fontBuilder import FontBuilder  # noqa: E402
+from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: E402
+from fontTools.ttLib import TTFont, newTable, woff2  # noqa: E402
+
 UNIT = 100
-upm = UNIT * ppem
-face = freetype.Face(src)
-face.set_pixel_sizes(0, ppem)
-flags = freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_MONO | freetype.FT_LOAD_MONOCHROME
-orig = TTFont(src)
-cmap = orig.getBestCmap()
-order = [".notdef"]
-glyphs = {}
-metrics = {}
-byname = {}
-asc = face.size.ascender >> 6
-desc = face.size.descender >> 6
-def glyph_for(code):
-    face.load_char(code, flags)
-    g = face.glyph
-    bm = g.bitmap
+out, family, weight, mode, suitcase, arg = sys.argv[1:7]
+bold = weight == "bold"
+resources = list(macresources.parse_file(open(suitcase, "rb").read()))
+
+
+def pen_for(rows, left):
+    """rows: {y: set(x)} with y the row above the baseline (1 = the row just above)."""
     pen = TTGlyphPen(None)
-    for y in range(bm.rows):
-        x = 0
-        while x < bm.width:
-            lit = lambda xx: bm.buffer[y * bm.pitch + (xx >> 3)] & (0x80 >> (xx & 7))
-            if not lit(x):
-                x += 1
-                continue
-            x0 = x
-            while x < bm.width and lit(x):
-                x += 1
-            left = (g.bitmap_left + x0) * UNIT
-            right = (g.bitmap_left + x) * UNIT
-            top = (g.bitmap_top - y) * UNIT
-            bottom = top - UNIT
-            pen.moveTo((left, bottom)); pen.lineTo((left, top)); pen.lineTo((right, top)); pen.lineTo((right, bottom)); pen.closePath()
-    return pen.glyph(), (g.advance.x >> 6) * UNIT, g.bitmap_left * UNIT
-empty = TTGlyphPen(None).glyph()
-glyphs[".notdef"] = empty
-metrics[".notdef"] = (ppem * UNIT // 2, 0)
-mapping = {}
-for code, name in sorted(cmap.items()):
-    if name in glyphs:
-        mapping[code] = name
-        continue
-    glyph, adv, lsb = glyph_for(code)
-    glyphs[name] = glyph
-    metrics[name] = (adv, lsb)
+    for top, xs in rows.items():
+        xs = sorted(xs)
+        i = 0
+        while i < len(xs):
+            x0 = xs[i]
+            while i + 1 < len(xs) and xs[i + 1] == xs[i] + 1:
+                i += 1
+            x1 = xs[i] + 1
+            pen.moveTo(((left + x0) * UNIT, (top - 1) * UNIT))
+            pen.lineTo(((left + x0) * UNIT, top * UNIT))
+            pen.lineTo(((left + x1) * UNIT, top * UNIT))
+            pen.lineTo(((left + x1) * UNIT, (top - 1) * UNIT))
+            pen.closePath()
+            i += 1
+    return pen.glyph()
+
+
+# Glyphs whose FreeType raster differs from 8.1's and 8.5's, by their
+# captures: rows
+# from the top of the glyph's ink down to the row above the baseline,
+# columns from the pen. The only one found: "w", whose apex 8.1 draws two
+# pixels wide (resources/screenshots/mac-os-8.1/platinum-81-finder-document-
+# window-9500.png, "View" at x 113, rows 7 to 13; the View menu's "View
+# Options..." the same); every other glyph of every Charcoal 12 string in
+# the 8.1 captures (titles, the bar, its View menu, the Finder's Empty Trash
+# and Put Away alerts) equals FreeType's (platinumPixelStrikes.test.ts).
+SFNT_OVERRIDES = {
+    "w": ["##..##...##", "##..##...##", ".##.###..#.", ".##.###.##.", "..###.###..", "..###.###..", "...#...#..."],
+}
+
+glyphs = {}  # unicode -> (rows, left, advance)
+if mode == "sfnt":
+    import freetype
+
+    ppem = int(arg)
+    sfnt = next(bytes(r) for r in resources if r.type == b"sfnt")
+    tt = TTFont(io.BytesIO(sfnt))
+    hdmx = tt["hdmx"].hdmx[ppem]
+    face = freetype.Face(io.BytesIO(sfnt))
+    face.set_pixel_sizes(0, ppem)
+    flags = freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_MONO | freetype.FT_LOAD_MONOCHROME
+    source = tt["name"].getDebugName(1)
+    ascent, descent = ppem - 1, 1
+    for code, name in sorted(tt.getBestCmap().items()):
+        face.load_char(code, flags)
+        g = face.glyph
+        bm = g.bitmap
+        rows = {}
+        for y in range(bm.rows):
+            for x in range(bm.width):
+                if bm.buffer[y * bm.pitch + (x >> 3)] & (0x80 >> (x & 7)):
+                    rows.setdefault(g.bitmap_top - y, set()).update({x, x + 1} if bold else {x})
+        left = g.bitmap_left
+        override = SFNT_OVERRIDES.get(chr(code))
+        if override:
+            rows, left = {}, 0
+            for i, line in enumerate(override):
+                for x, ch in enumerate(line):
+                    if ch == "#":
+                        rows.setdefault(len(override) - i, set()).update({x, x + 1} if bold else {x})
+        glyphs[code] = (rows, left, hdmx[name] + (1 if bold else 0))
+else:
+    rid = int(arg)
+    d = next(bytes(r) for r in resources if r.type == b"NFNT" and r.id == rid)
+    (_, first, last, _, kern, _, _, height, owt, ascent, descent, _, row_words) = struct.unpack(">13h", d[:26])
+    ppem = next(
+        size
+        for r in resources if r.type == b"FOND"
+        for i in range(struct.unpack(">h", bytes(r)[52:54])[0] + 1)
+        for size, style, fid in [struct.unpack(">hhh", bytes(r)[54 + 6 * i:60 + 6 * i])]
+        if fid == rid and style == 0
+    )
+    source = next(r.name for r in resources if r.type == b"FOND")
+    image = d[26:26 + row_words * 2 * height]
+    count = last - first + 3
+    loc_at = 26 + row_words * 2 * height
+    loc = struct.unpack(">%dH" % count, d[loc_at:loc_at + 2 * count])
+    ow = struct.unpack(">%dH" % (count - 1), d[16 + owt * 2:16 + owt * 2 + 2 * (count - 1)])
+    for i in range(last - first + 1):
+        code = first + i
+        if ow[i] == 0xFFFF or code < 0x20 or code == 0x7F:
+            continue
+        ch = bytes([code]).decode("mac_roman")
+        offset, width = ow[i] >> 8, ow[i] & 0xFF
+        rows = {}
+        for y in range(height):
+            row = image[y * row_words * 2:(y + 1) * row_words * 2]
+            for x in range(loc[i], loc[i + 1]):
+                if (row[x >> 3] >> (7 - (x & 7))) & 1:
+                    px = x - loc[i]
+                    rows.setdefault(ascent - y, set()).update({px, px + 1} if bold else {px})
+        glyphs[ord(ch)] = (rows, kern + offset, width + (1 if bold else 0))
+
+upm = UNIT * ppem
+order = [".notdef"]
+outlines = {".notdef": TTGlyphPen(None).glyph()}
+advances = {".notdef": (upm // 2, 0)}
+cmap = {}
+for code, (rows, left, advance) in sorted(glyphs.items()):
+    name = "uni%04X" % code
     order.append(name)
-    mapping[code] = name
+    outlines[name] = pen_for(rows, left)
+    advances[name] = advance * UNIT
+    cmap[code] = name
 fb = FontBuilder(upm, isTTF=True)
 fb.setupGlyphOrder(order)
-fb.setupCharacterMap(mapping)
-fb.setupGlyf(glyphs)
-for n, g in glyphs.items():
-    g.recalcBounds(fb.font["glyf"]) if hasattr(g, "recalcBounds") else None
+fb.setupCharacterMap(cmap)
+fb.setupGlyf(outlines)
+glyf = fb.font["glyf"]
 hmtx = {}
-for n in order:
-    adv, _ = metrics[n]
-    g = glyphs[n]
-    xmin = getattr(g, "xMin", 0) if g.numberOfContours else 0
-    hmtx[n] = (adv, xmin)
+for name in order:
+    g = glyf[name]
+    g.recalcBounds(glyf)
+    adv = advances[name][0] if isinstance(advances[name], tuple) else advances[name]
+    hmtx[name] = (adv, g.xMin if g.numberOfContours else 0)
 fb.setupHorizontalMetrics(hmtx)
-# The line metrics: an em tall, the baseline a pixel above its bottom (a
-# title's 9-pixel caps on bar rows 6-14 under its parts' top on row 4, 8.1's
-# rows); the glyphs' own descenders fall below it.
-asc, desc = ppem - 1, -1
-fb.setupHorizontalHeader(ascent=asc * UNIT, descent=desc * UNIT, lineGap=0)
-fb.setupNameTable({"familyName": family, "styleName": "Regular", "uniqueFontIdentifier": family.replace(" ", "") + "-Regular", "fullName": family, "psName": family.replace(" ", "") + "-Regular", "version": "Version 1.0", "copyright": "Glyphs: " + (orig["name"].getDebugName(0) or "") + " (rasterized at " + str(ppem) + " pixels per em)"})
-fb.setupOS2(sTypoAscender=asc * UNIT, sTypoDescender=desc * UNIT, sTypoLineGap=0, usWinAscent=asc * UNIT, usWinDescent=-desc * UNIT, fsType=0)
+# The line box: the strike's ascent above the baseline and its descent below.
+fb.setupHorizontalHeader(ascent=ascent * UNIT, descent=-descent * UNIT, lineGap=0)
+style = "Bold" if bold else "Regular"
+ps = family.replace(" ", "") + "-" + style
+fb.setupNameTable({
+    "familyName": family,
+    "styleName": style,
+    "uniqueFontIdentifier": ps,
+    "fullName": family + (" Bold" if bold else ""),
+    "psName": ps,
+    "version": "Version 2.0",
+    "copyright": "Glyphs: Mac OS 8.1's " + source + " " + str(ppem) + (" (QuickDraw bold)" if bold else "") + ", one square a pixel",
+})
+fb.setupOS2(
+    sTypoAscender=ascent * UNIT, sTypoDescender=-descent * UNIT, sTypoLineGap=0,
+    usWinAscent=ascent * UNIT, usWinDescent=descent * UNIT, fsType=0,
+    usWeightClass=700 if bold else 400, fsSelection=0x20 if bold else 0x40,
+)
 fb.setupPost()
-from fontTools.ttLib import newTable
-gasp = newTable("gasp"); gasp.gaspRange = {0xFFFF: 0}; gasp.version = 1; fb.font["gasp"] = gasp
-fb.font.flavor = "woff2"
-fb.save(out)
-print("glyphs", len(order), "asc", asc, "desc", desc)
+fb.font["head"].macStyle = 1 if bold else 0
+# Fixed dates, so a rebuild from the same source is byte-identical.
+fb.font["head"].created = fb.font["head"].modified = 2970000000  # 1998, in the Mac epoch
+gasp = newTable("gasp")
+gasp.gaspRange = {0xFFFF: 0}
+gasp.version = 1
+fb.font["gasp"] = gasp
+# Saved untransformed (no WOFF2 glyf/loca transform), so a test reads the
+# glyphs with Node's own Brotli (platinumPixelStrikes.test.ts).
+ttf = io.BytesIO()
+fb.save(ttf)
+ttf.seek(0)
+woff2.compress(ttf, out, transform_tables=set())
+print(out, "glyphs", len(order), "ppem", ppem, "ascent", ascent, "descent", descent)

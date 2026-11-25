@@ -19,7 +19,9 @@ $platinum-gray-fallbacks: (
   "7": "--color-system-05",
   "8": "--color-system-05",
   "9": "--color-system-04",
+  "-a": "--color-system-04",
   "-b": "--color-system-03",
+  "-c": "--color-system-03",
   "-d": "--color-system-02",
   "-e": "--color-system-01",
 );
@@ -570,7 +572,7 @@ $platinum-gray-fallbacks: (
   }
 
   // The title in Charcoal 12, Mac OS 8.1's and 8.5's large system font
-  // (`chromeText.fontSize`), 1-bit while fonts are not smoothed: the
+  // (`--chrome-text-font-size`, the UI size's derivation), 1-bit while fonts are not smoothed: the
   // theme's chrome face (`--ui-font-chrome`, the UI family led by its
   // one-pixel strike, "Charcoal 12"), its caps on bar rows 6 to 14.
   // Drawn in a layer of its own: Chromium draws text in the window's
@@ -675,8 +677,9 @@ $platinum-gray-fallbacks: (
 //   between the boxes three rows of raised dots, from a row below the
 //   boxes' top, two pixels clear of the boxes.
 // - The contents: a black line inside a groove, #999999 along its top and
-//   left and `$groove-light` along its right and bottom and under its
-//   bottom left corner, the top right corner the face.
+//   left and `$groove-light` along its right and bottom, its top right and
+//   bottom left corners the face (Mac OS 8.5's Guide window,
+//   `platinum-85-guide-floating-window.png`).
 // - Collapsed: the frame around the bar.
 @mixin platinum-windoid(
   $bar-pad: 0,
@@ -846,7 +849,12 @@ $platinum-gray-fallbacks: (
 // `$bar-pad` of a border width: the title, in flow, takes its width out of
 // the dots, the band before it starting a box wider so that the title
 // centers on the window (the bar ends in one box at the left and two at the
-// right), in the small font, bold, the bar's height its line.
+// right), the bar's height its line, in Mac OS 8.5's small emphasized system
+// font, Geneva 10 bold: the theme's small chrome face
+// (`--ui-font-chrome-small`, led by Platinum's one-pixel strike "Geneva 10",
+// QuickDraw's bold of 8.1's own bitmaps) at `--chrome-text-small-font-size`,
+// 1-bit while fonts of its size are not smoothed, in a layer of its own as
+// the window titles are (`.classicyWindowTitleText` above).
 @mixin platinum-windoid-title {
   $px: var(--window-border-size);
   $box: var(--window-utility-title-bar-height);
@@ -865,9 +873,11 @@ $platinum-gray-fallbacks: (
       line-height: $bar;
       color: var(--color-black);
       background: var(--color-system-03);
-      font-family: var(--ui-font-small, var(--body-font)), sans-serif;
-      font-size: var(--ui-font-size-small);
+      font-family: var(--ui-font-chrome-small, var(--body-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
       font-weight: bold;
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+      will-change: transform;
     }
   }
 }

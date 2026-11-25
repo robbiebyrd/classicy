@@ -64,7 +64,6 @@ describe("ClassicyWindow.scss cascade", () => {
 			".classicyWindowBackgrounded",
 			".classicyWindowModalFront",
 			".classicyWindowNoScroll",
-			".classicyWindowPlacardBarDimmed",
 			".classicyWindowContentsFramedDimmed",
 		])
 			expect(at(s)).toBeGreaterThan(base);
@@ -80,17 +79,15 @@ describe("ClassicyWindow.scss cascade", () => {
 		// a focused modal keeps the modal band, an alert the red band
 		[".classicyWindowModalFront", ":where(.classicyWindow).active"],
 		[".classicyWindowRed", ":where(.classicyWindow).active"],
-		// a dimmed placard bar keeps its own opacity while dragged
-		[".classicyWindowPlacardBarDimmed", ".classicyWindowResizing"],
 	])("%s follows %s", (later, earlier) =>
 		expect(at(later)).toBeGreaterThan(at(earlier)));
 
 	it("the state rules keep their values", () => {
 		expect(rule(".classicyWindowBackgrounded")["z-index"]).toBe("20");
 		expect(rule(".classicyWindowNoScroll").overflow).toBe("hidden");
-		expect(rule(".classicyWindowPlacardBarDimmed").opacity).toBe("0.6");
 		// An inactive window's look is its package's: the base dims nothing
-		// (Platinum draws 8.1's flat inactive frame, System 7 its gray one).
+		// (Platinum draws 8.1's flat inactive frame, System 7 its gray one;
+		// the placard bar's fade moved to both packages, re-review finding 13).
 		expect(rule(":where(.classicyWindow).inactive")).not.toHaveProperty(
 			"filter",
 		);
@@ -98,6 +95,7 @@ describe("ClassicyWindow.scss cascade", () => {
 			".classicyWindowHeaderDimmed",
 			".classicyWindowContentsDimmed",
 			".classicyWindowContentsNotDimmed",
+			".classicyWindowPlacardBarDimmed",
 		])
 			expect(() => rule(dimmed), dimmed).toThrow(/no rule/);
 	});

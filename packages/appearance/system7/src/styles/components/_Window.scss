@@ -415,6 +415,12 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     background: var(--color-window-document);
   }
 
+  // An inactive window's placard bar fades, as it did from the base sheet
+  // (which dims nothing now).
+  .classicyWindowPlacardBarDimmed {
+    opacity: 0.6;
+  }
+
   // Inactive contents are drawn as they are, with no contrast filter or
   // fade (none in the base sheet either; kept explicit, like the rule above).
   .classicyWindowContentsDimmed,

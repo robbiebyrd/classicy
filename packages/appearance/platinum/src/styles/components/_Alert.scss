@@ -110,4 +110,27 @@ $title-face: c.classicy-tint("--color-error", 80%);
       left: var(--window-border-size);
     }
   }
+
+  // An alert's text as Mac OS 8.5's standard alert draws it: the message in
+  // the system font, emphasized (the dialog's Charcoal 12 and its bold
+  // strike, `_Window.scss`), and the informative text in the small system
+  // font, Geneva 10 (`--ui-font-chrome-small`, led by its one-pixel strike,
+  // at `--chrome-text-small-font-size`), 1-bit while that size is not
+  // smoothed. Each line is a whole number of pixels, the font's ascent,
+  // descent and leading: 16 for Charcoal 12 (the 8.5 Put Away alert's line
+  // pitch), 13 for Geneva 10 (its strike's 10, 2 and 1).
+  .classicyWindow .classicyAlert {
+    font-size: var(--chrome-text-font-size);
+
+    .classicyAlertLabel {
+      line-height: calc(var(--chrome-text-font-size) + var(--control-bevel-sm) + var(--control-bevel-sm));
+    }
+
+    .classicyAlertMessage {
+      font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      line-height: calc(var(--chrome-text-small-font-size) + var(--control-bevel-sm) + var(--window-border-size));
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+    }
+  }
 }

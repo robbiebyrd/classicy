@@ -455,10 +455,10 @@ describe("--progress-bar-stripe-period follows progressBar.stripeWidth", () => {
 	});
 });
 
-// Plan 0018-dbd §3.3: a package whose menu bar does not follow its control
-// size (System 7: 11 px window boxes under a 20 px bar; Platinum, Mac OS 8.1's
-// 20-row bar, since the window-chrome fix round) sets the optional knob
-// menuBar.bandHeight. Without it the band stays controlSize × 2.5: a theme
+// Plan 0018-dbd §3.3: a theme may set a fixed band, the optional knob
+// menuBar.bandHeight (3.5's; the shipped packages now set
+// menuBar.bandBorders, below). Without either the band stays
+// controlSize × 2.5: a theme
 // of a package that sets none (here an unregistered one, completed from the
 // core floor).
 describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", () => {
@@ -512,6 +512,105 @@ describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", ()
 		expect(
 			band(withMenuBar({ bandHeight: Number.NEGATIVE_INFINITY }, 12)),
 		).toBe("30px");
+	});
+});
+
+// The window chrome's second fix round (re-review finding 3, H-R25): the
+// shipped packages' bands are their control size and a fixed number of
+// border widths (`menuBar.bandBorders`: Platinum 8, System 7 9), twenty rows
+// at their default metrics and following the Metrics tab's control size and
+// border; and the chrome text's size (titles, menus, Platinum's dialog text)
+// is the Fonts tab's UI size's derivation, 12 at 14.
+describe("the screen band and the chrome text follow the Metrics and Fonts tabs (H-R25)", () => {
+	const derivation = (name: string) =>
+		CLASSICY_THEME_DERIVATIONS.find((d) => d.cssVar === name);
+	const withMetrics = (
+		menuBar: Record<string, number> | undefined,
+		controlSize: number,
+		borderSize = 1,
+	) => {
+		const theme = getTheme("default");
+		return {
+			measurements: {
+				...theme.measurements,
+				window: { ...theme.measurements.window, controlSize, borderSize },
+				...(menuBar ? { menuBar } : {}),
+			},
+			typography: theme.typography,
+			desktop: theme.desktop,
+		} as Parameters<NonNullable<ReturnType<typeof derivation>>["compute"]>[0];
+	};
+
+	it("is the control size and menuBar.bandBorders border widths", () => {
+		const band = derivation("--menu-bar-height");
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 12))).toBe(20);
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 16))).toBe(24);
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 12, 2))).toBe(28);
+		expect(band?.compute(withMetrics({ bandBorders: 9 }, 11))).toBe(20);
+		// A fixed band a theme sets still wins; a negative knob is ignored.
+		expect(
+			band?.compute(withMetrics({ bandBorders: 8, bandHeight: 40 }, 12)),
+		).toBe(40);
+		expect(band?.compute(withMetrics({ bandBorders: -1 }, 12))).toBe(30);
+	});
+
+	it("draws Platinum's and System 7's bands twenty rows at their defaults, and more at a larger control size", () => {
+		const platinum = getTheme("default");
+		expect(
+			(getThemeVars(platinum) as Record<string, string>)["--menu-bar-height"],
+		).toBe("20px");
+		const bigger = {
+			...platinum,
+			measurements: {
+				...platinum.measurements,
+				window: { ...platinum.measurements.window, controlSize: 16 },
+			},
+		};
+		expect(
+			(getThemeVars(bigger) as Record<string, string>)["--menu-bar-height"],
+		).toBe("24px");
+	});
+
+	it("gives Platinum's title bars more rows as the control size grows, never clipping a box", () => {
+		// Re-review finding 14 (M02): `--window-title-bar-rows` is
+		// max(titleBarHeight + border, controlSize + 8 border widths): 8.1's
+		// twenty at Control Size 12, 24 at 16.
+		const theme = getTheme("default");
+		const rows = (controlSize: number, borderSize = 1) =>
+			(
+				getThemeVars({
+					...theme,
+					measurements: {
+						...theme.measurements,
+						window: {
+							...theme.measurements.window,
+							controlSize,
+							borderSize,
+						},
+					},
+				}) as Record<string, string>
+			)["--window-title-bar-rows"];
+		expect(rows(12)).toBe("20px");
+		expect(rows(16)).toBe("24px");
+		expect(rows(8)).toBe("20px");
+		expect(rows(12, 2)).toBe("28px");
+	});
+
+	it("derives the chrome text from the UI size: 12 at 14, following the Fonts tab", () => {
+		const theme = getTheme("default");
+		const size = (uiSize: number) =>
+			(
+				getThemeVars({
+					...theme,
+					typography: { ...theme.typography, uiSize },
+				}) as Record<string, string>
+			)["--chrome-text-font-size"];
+		expect(size(14)).toBe("12px");
+		expect(size(18)).toBe("15px");
+		expect(size(12)).toBe("10px");
+		expect(derivation("--chrome-text-small-font-size")?.formula).toBe(
+			"round(typography.uiSize * 5 / 7)",
+		);
 	});
 });
 

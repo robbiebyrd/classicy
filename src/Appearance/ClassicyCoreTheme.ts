@@ -25,7 +25,7 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * The measurements every theme is completed with, whatever its package
  * (`classicyThemeMeasurementDefaults` merges the registered package's own
  * values over these): the core five families (`CLASSICY_DEFAULT_THEME_METRICS`)
- * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 114
+ * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 118
  * knobs a base stylesheet (`classicy.base`), component code (the `zoomRects`
  * path and pace) or the SCSS vocabulary (`dither.tileSize`) reads, and those
  * Platinum's own partials read without a fallback: `ChangeTheme` may draw
@@ -37,10 +37,12 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * story 0235-xgi such a theme is also completed from the drawing package's
  * own defaults, `classicyDrawnThemeMeasurements`, and they stay here so no
  * theme's variables change). Only
- * Platinum's three optional knobs stay in its `platinum.json` alone: the two
- * `fileBrowserList` knobs, which the file browser reads with a fallback, and
+ * Platinum's four optional knobs stay in its `platinum.json` alone: the two
+ * `fileBrowserList` knobs, which the file browser reads with a fallback,
  * `zoomRects.enabled`, the zoom rectangles' opt-in, a package's own (read
- * with a fallback of 0). Frozen all the way down.
+ * with a fallback of 0), and `menuBar.bandBorders`, the screen bar's band
+ * (read with the control size × 2.5 as its fallback). Frozen all the way
+ * down.
  */
 export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasurements> =
 	deepFreeze({
@@ -216,6 +218,16 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			rate: 60,
 			width: 2,
 			tileSize: 2,
+		},
+		// The screen menu bar's titles, Platinum's (_MenuBar.scss: Mac OS
+		// 8.5's strides, highlight and Apple title), on the floor for
+		// 0225-ci7's reason. Not `bandBorders`: the band's knob is optional,
+		// read with the control size × 2.5 as its fallback.
+		menuBar: {
+			titleGap: 13,
+			titleInset: 9,
+			appleTitleStart: 5,
+			appleTitleEnd: 1,
 		},
 	});
 

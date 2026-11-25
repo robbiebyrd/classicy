@@ -328,7 +328,7 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 		...(theme.typography.uiSmall
 			? { "--ui-font-small": theme.typography.uiSmall }
 			: {}),
-		...classicyChromeFontVars(theme.typography, m),
+		...classicyChromeFontVars(theme.typography),
 		"--mono-font": theme.typography.mono,
 		"--mono-font-size": intToPx(theme.typography.monoSize),
 		"--digital-font": theme.typography.digital,

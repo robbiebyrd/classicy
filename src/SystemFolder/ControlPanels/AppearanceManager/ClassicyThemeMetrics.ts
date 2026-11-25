@@ -569,6 +569,8 @@ const RESERVED_THEME_VARS: ReadonlySet<string> = new Set([
 	// The chrome text's face and smoothing (ClassicyFontSmoothing.ts).
 	"--ui-font-chrome",
 	"--ui-font-chrome-smoothing",
+	"--ui-font-chrome-small",
+	"--ui-font-chrome-small-smoothing",
 	...CLASSICY_THEME_DERIVED_VARS,
 	...CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar),
 ]);

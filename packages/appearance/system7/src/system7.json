@@ -118,7 +118,7 @@
 				"textureHeight": 3
 			},
 			"menuBar": {
-				"bandHeight": 20,
+				"bandBorders": 9,
 				"inset": 9,
 				"endInset": 6,
 				"titlePadding": 10,
@@ -460,7 +460,7 @@
 					"textureHeight": 3
 				},
 				"menuBar": {
-					"bandHeight": 20,
+					"bandBorders": 9,
 					"inset": 9,
 					"endInset": 6,
 					"titlePadding": 10,
@@ -793,7 +793,7 @@
 					"textureHeight": 3
 				},
 				"menuBar": {
-					"bandHeight": 20,
+					"bandBorders": 9,
 					"inset": 9,
 					"endInset": 6,
 					"titlePadding": 10,

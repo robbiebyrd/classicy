@@ -262,11 +262,12 @@
 				"width": 2,
 				"tileSize": 2
 			},
-			"chromeText": {
-				"fontSize": 12
-			},
 			"menuBar": {
-				"bandHeight": 20
+				"bandBorders": 8,
+				"titleGap": 13,
+				"titleInset": 9,
+				"appleTitleStart": 5,
+				"appleTitleEnd": 1
 			}
 		},
 		"desktop": {

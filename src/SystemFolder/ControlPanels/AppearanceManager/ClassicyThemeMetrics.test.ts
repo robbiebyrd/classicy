@@ -151,9 +151,8 @@ describe("classicyMeasurementVars", () => {
 // theme, H-R27; formControl holds the hidden file input's size, for
 // form-control parts outside dialogs).
 const PLATINUM_KNOB_FAMILIES = [
-	// The window-chrome fix round: the screen bar's rows and the chrome
-	// text's size, optional knobs.
-	"chromeText",
+	// The window-chrome fix rounds: the screen bar's band (an optional
+	// knob) and its titles.
 	"menuBar",
 	"controlStrip",
 	"menuFrame",
@@ -294,7 +293,14 @@ describe("classicyThemeMeasurementDefaults", () => {
 		// The package's own values win, its own keys and families are kept…
 		expect(d.controlStrip.cellHeight).toBe(30);
 		expect(d.controlStrip.tabWidth).toBe(12);
-		expect(d.menuBar).toEqual({ barHeight: 20 });
+		// (The floor's menu-bar title knobs fill in beside the package's own.)
+		expect(d.menuBar).toEqual({
+			barHeight: 20,
+			titleGap: 13,
+			titleInset: 9,
+			appleTitleStart: 5,
+			appleTitleEnd: 1,
+		});
 		expect(d.window.borderSize).toBe(2);
 		// …and every structural key it leaves out comes from the core floor
 		// (the Control Strip's bevel too, which Platinum's sheet reads).
@@ -383,7 +389,14 @@ describe("withDefaultThemeMetrics with package defaults", () => {
 		);
 		expect(t.measurements.controlStrip.tabWidth).toBe(12);
 		// Platinum's own menuBar key fills in beside the theme's extra one.
-		expect(t.measurements.menuBar).toEqual({ bandHeight: 20, barHeight: 20 });
+		expect(t.measurements.menuBar).toEqual({
+			bandBorders: 8,
+			titleGap: 13,
+			titleInset: 9,
+			appleTitleStart: 5,
+			appleTitleEnd: 1,
+			barHeight: 20,
+		});
 		expect(Object.keys(t.measurements.controlStrip)).toHaveLength(15);
 	});
 

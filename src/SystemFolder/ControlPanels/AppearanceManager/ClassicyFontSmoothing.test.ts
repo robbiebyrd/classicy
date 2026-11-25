@@ -38,18 +38,25 @@ describe("font smoothing (Mac OS 8.5's Fonts tab)", () => {
 		expect(classicySmoothsFontsAt({ ...on, smoothFonts: false }, 12)).toBe(
 			false,
 		);
-		expect(classicyChromeFontVars(on, theme.measurements)).toEqual({
+		// Geneva 10, the small chrome text, is under the threshold: still 1-bit.
+		expect(classicyChromeFontVars(on)).toEqual({
 			"--ui-font-chrome": theme.typography.ui,
 			"--ui-font-chrome-smoothing": "antialiased",
+			"--ui-font-chrome-small": `"Geneva 10", ${theme.typography.body}`,
+			"--ui-font-chrome-small-smoothing": "none",
 		});
+		expect(
+			classicyChromeFontVars({ ...on, smoothFontsSize: 10 })[
+				"--ui-font-chrome-small"
+			],
+		).toBe(theme.typography.body);
 	});
 
 	it("leads with no strike for a generic family", () => {
 		expect(
-			classicyChromeFontVars(
-				{ ...theme.typography, ui: "sans-serif" },
-				theme.measurements,
-			)["--ui-font-chrome"],
+			classicyChromeFontVars({ ...theme.typography, ui: "sans-serif" })[
+				"--ui-font-chrome"
+			],
 		).toBe("sans-serif");
 	});
 
@@ -72,5 +79,21 @@ describe("font smoothing (Mac OS 8.5's Fonts tab)", () => {
 		});
 		expect(parsed.typography.smoothFonts).toBe(true);
 		expect(parsed.typography.smoothFontsSize).toBe(14);
+	});
+
+	it("follows the Fonts tab's UI size: 12 and 10 at 14, the strikes only at those sizes (H-R25)", () => {
+		const at = (uiSize: number) =>
+			getThemeVars({
+				...theme,
+				typography: { ...theme.typography, uiSize },
+			}) as Record<string, string>;
+		expect(at(14)["--chrome-text-font-size"]).toBe("12px");
+		expect(at(14)["--chrome-text-small-font-size"]).toBe("10px");
+		expect(at(18)["--chrome-text-font-size"]).toBe("15px");
+		expect(at(18)["--chrome-text-small-font-size"]).toBe("13px");
+		// No strike at 15: the UI family itself, at the derived size.
+		expect(at(18)["--ui-font-chrome"]).toBe(
+			`"Charcoal 15", ${theme.typography.ui}`,
+		);
 	});
 });

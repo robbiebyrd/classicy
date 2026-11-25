@@ -1,4 +1,4 @@
-// Platinum's fourteen bundled font faces: the one list that both the runtime
+// Platinum's seventeen bundled font faces: the one list that both the runtime
 // registration (platinumAssets.ts, which writes
 // `<style id="classicy-fonts-platinum">`) and the static stylesheet for
 // strict-CSP hosts (dist/classicy-platinum.fonts.css, emitted by
@@ -27,10 +27,15 @@ const face = (
 
 export const PLATINUM_FONT_FACES: readonly PlatinumFontFace[] = [
 	face("Charcoal", "Charcoal-normal-normal"),
-	// Charcoal's one-pixel strike at 12 px, the face Platinum's window titles
-	// and menus draw in while fonts are not smoothed (bin/charcoal-pixel-
-	// strike.py; not offered in the Fonts tab's menus).
+	// The one-pixel strikes Platinum draws in while fonts are not smoothed,
+	// Mac OS 8.1's own glyphs and advances (bin/pixel-strike.py; not offered
+	// in the Fonts tab's menus), plain and in QuickDraw's bold: Charcoal 12
+	// for window titles, menus and dialog text, Geneva 10 for a floating
+	// window's title and an alert's informative text.
 	face("Charcoal 12", "Charcoal12-normal-normal"),
+	face("Charcoal 12", "Charcoal12-bold-normal", "bold"),
+	face("Geneva 10", "Geneva10-normal-normal"),
+	face("Geneva 10", "Geneva10-bold-normal", "bold"),
 	face("ChicagoFLF", "ChicagoFLF-normal-normal"),
 	face("Geneva", "Geneva-normal-normal"),
 	face("Geneva", "Geneva-bold-normal", "bold"),

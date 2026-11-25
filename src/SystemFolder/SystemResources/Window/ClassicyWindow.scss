@@ -570,11 +570,9 @@
   }
 }
 
-// After the drag and resize rules, unlike the dimmed header and contents: a
-// dimmed placard bar keeps its own opacity while its window is dragged.
-.classicyWindowPlacardBarDimmed {
-  opacity: 0.6;
-}
+// An inactive window's placard bar carries `classicyWindowPlacardBarDimmed`;
+// its look (Platinum's and System 7's fade) is its package's, as the rest of
+// an inactive window's is: the base dims nothing.
 
 .classicyWindowContentsFramedDimmed {
   border-color: var(--color-system-05);

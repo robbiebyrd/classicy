@@ -214,6 +214,30 @@
     background-color: var(--classicy-window-contents-bg, var(--color-system-02));
   }
 
+  // A dialog box's text is Mac OS 8's system font, as 8.1 and 8.5 (with
+  // "Smooth all fonts on screen" off, Mac OS Default's setting) draw every
+  // alert and dialog: Charcoal 12, 1-bit (the 8.5 audit's A8; with smoothing
+  // off every pixel of 8.5's Put Away alert equals 8.1's). Inside a modal
+  // window's contents the UI face and size are the chrome's
+  // (`--ui-font-chrome`, led by the one-pixel strike "Charcoal 12", at
+  // `--chrome-text-font-size`), so every control there (the message, push
+  // buttons, labels, edit text, pop-up titles) takes them, and the strike
+  // gives way to the smoothed family, its own metrics with it, while the
+  // theme smooths that size. The contents are a layer of their own, as a
+  // window's title is (`platinum-title-bar-bands`): in an opaque layer
+  // Chromium draws text with subpixel color fringes, even the strike's
+  // whole-pixel squares. Its pop-up lists and balloons are portaled out of
+  // it, so the layer contains no fixed-position surface.
+  .classicyWindow .classicyWindowContentsModal {
+    --ui-font: var(--ui-font-chrome);
+    --ui-font-size: var(--chrome-text-font-size);
+
+    font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
+    will-change: transform;
+  }
+
   // A movable modal dialog box's frame (HIGOS8 p.59, Figure 3-2, and Mac OS
   // 8.1's Script Editor and SimpleText dialog boxes), pixel for pixel at a
   // one-pixel border. Inside the black border the title bar is beveled:
@@ -421,6 +445,12 @@
     &::after {
       content: none;
     }
+  }
+
+  // An inactive window's placard bar fades, as it did from the base sheet
+  // (which dims nothing now).
+  .classicyWindowPlacardBarDimmed {
+    opacity: 0.6;
   }
 
   // Named under `.classicyWindow` to outrank the contents' own bevel.

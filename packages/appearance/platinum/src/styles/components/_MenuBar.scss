@@ -4,13 +4,65 @@
 // twenty rows, the bar's face between a raised bevel, white along its top
 // row and its left column, #999999 along its row 18 and its right column,
 // the bevel's bottom left corner the face, then one black row. The bar is
-// `--menu-bar-height` tall, the band windows keep clear of
-// (`menuBar.bandHeight`, 20, in platinum.json), so the drag's top bound, a
+// `--menu-bar-height` tall, the band windows keep clear of (the control
+// size and `menuBar.bandBorders` border widths, 20 at the default metrics,
+// in platinum.json), so the drag's top bound, a
 // window's opening and zoom floors and the bar drawn are one.
+@use "sass:list";
+@use "sass:map";
+@use "sass:string";
 @use "pkg:@classicy/classicy/scss/layout";
 @use "../mixins";
 
 $b: var(--window-border-size);
+
+// The screen's two rounded top corners over the bar's ends, Mac OS 8.5's
+// pixels (`platinum-85-finder-document-window.png` and every 8.5 capture;
+// 8.1's differ only in two #222222 pixels of the right corner, black there):
+// one string a row from the bar's top, a character a column, from the
+// bar's left edge for the left corner and from its right edge leftward for
+// the right one. `0` is the screen's black, `f` white, `d` the bar's face,
+// any other digit a step of the gray ramp; the rest of each row is the
+// bar's own bevel and face.
+$corner-left: ("000005ad", "0005afff", "005df", "05df", "0af", "5f", "af", "df");
+$corner-right: ("000025adff", "00058bc", "0058b", "058b", "28b", "5a", "7b", "8c");
+$corner-colors: (
+  "0": var(--color-black),
+  "f": var(--color-white),
+  "d": var(--color-system-02),
+  "2": mixins.platinum-gray("2"),
+  "5": mixins.platinum-gray("5"),
+  "7": mixins.platinum-gray("7"),
+  "8": mixins.platinum-gray("8"),
+  "a": mixins.platinum-gray("-a"),
+  "b": mixins.platinum-gray("-b"),
+  "c": mixins.platinum-gray("-c"),
+);
+
+// The corners' runs as background layers, a run of one color a layer.
+@function corner-layers($rows, $from-right) {
+  $layers: ();
+  @for $row from 1 through list.length($rows) {
+    $line: list.nth($rows, $row);
+    $start: 1;
+    @while $start <= string.length($line) {
+      $ch: string.slice($line, $start, $start);
+      $end: $start;
+      @while $end < string.length($line) and string.slice($line, $end + 1, $end + 1) == $ch {
+        $end: $end + 1;
+      }
+      $w: calc(#{$b} * #{$end - $start + 1});
+      $y: calc(#{$b} * #{$row - 1});
+      $x: calc(#{$b} * #{$start - 1});
+      @if $from-right {
+        $x: calc(100% - #{$b} * #{$start - 1});
+      }
+      $layers: list.append($layers, layout.classicy-px-rect(map.get($corner-colors, $ch), $x, $y, $w, $b), comma);
+      $start: $end + 1;
+    }
+  }
+  @return $layers;
+}
 
 @mixin menuBar {
   .classicyDesktopMenu {
@@ -18,7 +70,10 @@ $b: var(--window-border-size);
     height: var(--menu-bar-height);
     border-bottom: $b solid var(--color-black);
     box-shadow: none;
+    border-radius: 0;
     background:
+      corner-layers($corner-left, false),
+      corner-layers($corner-right, true),
       layout.classicy-px-rect(var(--color-white), 0, 0, 100%, $b),
       layout.classicy-px-rect(var(--color-white), 0, 0, $b, calc(100% - #{$b})),
       layout.classicy-px-rect(mixins.platinum-gray("9"), $b, 100%, calc(100% - #{$b}), $b),
@@ -49,19 +104,83 @@ $b: var(--window-border-size);
     }
   }
 
+  // The bar's titles, as Mac OS 8.1 and 8.5 lay and highlight them
+  // (`platinum-81-finder-document-window-9500.png`, `platinum-81-finder-view-
+  // menu.png`, `platinum-85-finder-document-window.png`): each title's pen
+  // `--menu-bar-title-gap` (13) after the last title's advance, so the
+  // titles' strides are their Charcoal 12 widths and 13 (File 35, Edit 36,
+  // View 45, Special 59); each title a full-height box, its line an em tall
+  // three rows down, the caps on rows 5 to 13; an open title highlighted
+  // over the bar's face rows, 0 to 18 (the bar's black row under it),
+  // `--menu-bar-title-inset` (9) either side of its text, wider than its
+  // box: the theme's #6666CC on row 0, #333399 on rows 1 to 17 and #000088
+  // on row 18 (8.1's capture through its display curve: #8787DA, #5454B3,
+  // #0000A5), its text white; and its pull-down hanging from the bar's
+  // black row, which is the menu frame's top border, its left side under
+  // the highlight's (its right side, flipped).
   .classicyDesktopMenu > .classicyMenuItem:not(.classicyDesktopMenuApple),
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem:not(.classicyDesktopMenuApple) {
-    --menu-item-padding-inline: calc(var(--window-padding-size) + var(--window-border-size));
+    position: relative;
+    isolation: isolate;
+    padding: 0 0 0 var(--menu-bar-title-gap);
 
     font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
     font-size: var(--chrome-text-font-size);
     -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
 
     > p {
-      align-self: flex-start;
+      align-self: stretch;
+      align-items: flex-start;
+      box-sizing: border-box;
+      height: 100%;
       margin: 0;
       padding-top: var(--control-bevel-md);
       line-height: var(--chrome-text-font-size);
+    }
+
+    &.open {
+      background: none;
+    }
+
+    &.open::before {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--menu-bar-title-gap) - var(--menu-bar-title-inset));
+      right: calc(var(--menu-bar-title-inset) * -1);
+      content: "";
+      background:
+        layout.classicy-px-rect(var(--color-theme-04), 0, 0, 100%, $b),
+        layout.classicy-px-rect(var(--color-theme-06), 0, 100%, 100%, $b),
+        var(--color-theme-05);
+    }
+
+    > .classicyMenuWrapper > .classicySubMenu {
+      margin-left: calc(var(--menu-bar-title-inset) * -1);
+    }
+
+    > .classicyMenuWrapper > .classicySubMenu.classicySubMenuFlipLeft {
+      margin-left: 0;
+      margin-right: calc(var(--menu-bar-title-inset) * -1);
+    }
+  }
+
+  // The Apple menu's title: Mac OS 8.1's and 8.5's apple (`appleMenu`, the
+  // 12 x 15 pixels of their captures, drawn at its own size, its top on row
+  // 2), `--menu-bar-apple-title-start` (5) after the bar's padding and
+  // `--menu-bar-apple-title-end` (1) before the first title's box, so the
+  // apple fills columns 17 to 28 and File's pen is on column 43, as Mac OS
+  // 8.5 draws them (`platinum-85-finder-document-window.png`; 8.1's File is
+  // a column left, on 42).
+  .classicyDesktopMenu > .classicyDesktopMenuApple,
+  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple {
+    padding: 0 var(--menu-bar-apple-title-end) 0 var(--menu-bar-apple-title-start);
+
+    > p > img {
+      width: auto;
+      height: auto;
+      margin-right: 0;
     }
   }
 }
