@@ -1,8 +1,8 @@
-import type {
-	ClassicyFileSystem,
-	ClassicyFileSystemEntry,
-} from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
-import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
+import {
+	type ClassicyFileSystemEntry,
+	ClassicyFileSystemEntryFileType,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { listClassicyTrashItems } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 
 /**

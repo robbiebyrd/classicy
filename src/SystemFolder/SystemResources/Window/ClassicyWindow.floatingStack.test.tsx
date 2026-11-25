@@ -17,7 +17,7 @@ describe("floating windows of two extensions", () => {
 
 	it("a click raises one extension's window over the other's", () => {
 		render(
-			<>
+			<div>
 				{["ExtA.app", "ExtB.app"].map((id) => (
 					<ClassicyApp key={id} id={id} name={id} icon="" extension>
 						<ClassicyWindow
@@ -31,7 +31,7 @@ describe("floating windows of two extensions", () => {
 						</ClassicyWindow>
 					</ClassicyApp>
 				))}
-			</>,
+			</div>,
 		);
 		act(() => {
 			for (const id of ["ExtA.app", "ExtB.app"])

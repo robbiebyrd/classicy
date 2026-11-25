@@ -166,6 +166,7 @@ const cases: Row[] = [
 		() => (
 			<ClassicyEmptyTrashAlert
 				itemCount={2}
+				size={0}
 				onEmpty={noop}
 				onClose={noop}
 				className={HOST}
