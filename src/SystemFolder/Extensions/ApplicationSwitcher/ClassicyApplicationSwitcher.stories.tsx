@@ -20,7 +20,11 @@ import {
  */
 const meta = {
 	title: "Desktop/Application Switcher",
-	parameters: desktopParameters,
+	// An object literal, its docs one too: Storybook adds the comment above
+	// as `parameters.docs.description.component`, and to a `parameters`
+	// given by name it adds a second `parameters` key instead, which
+	// replaced the desktop's (the story drew in the plain frame).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta;
 
 export default meta;
