@@ -181,10 +181,13 @@ export function useClassicyDesktopResizeEpoch(
  * Where a desktop icon stored at `location` (`[x, y]`) is drawn: where it is
  * stored while any of it shows on its desktop, and at the nearest place
  * wholly inside the desktop when none of it does (the desktop shrank, or a
- * larger one placed it), so no icon is left where it cannot be reached. The
- * stored location is not changed: on a desktop that grows back the icon is
- * where it was. `el` is the icon's element; not laid out, it is drawn as
- * stored.
+ * larger one placed it), so no icon is left where it cannot be reached. It
+ * changes only where the icon is drawn, never its stored location: it holds
+ * an icon from the moment the desktop shrinks until
+ * `ClassicyDesktopIconBringIntoView` (`ClassicyDesktopIconReach.internal.ts`,
+ * dispatched on every desktop resize) moves the stored location into the
+ * desktop's grid, where the icon then stays when the desktop grows back.
+ * `el` is the icon's element; not laid out, it is drawn as stored.
  */
 export function holdClassicyDesktopIconLocation(
 	location: readonly [number, number],

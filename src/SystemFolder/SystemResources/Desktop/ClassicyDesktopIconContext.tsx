@@ -30,12 +30,12 @@ import type {
 	ClassicyBalloonPosition,
 	ClassicyIconBalloonHelp,
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
-import { classicyDesktopBox } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { classicyDesktopIconsBroughtIntoView } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconReach.internal";
 import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { classicyWindowRoom } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
 
 /**
  * The desktop-icon grid metrics, in px: the icon `size`, the `padding` around
@@ -151,9 +151,11 @@ const createGrid = (
 ) => {
 	const { padding, cell } = metrics;
 	const pitch = rowStep(metrics);
-	// The desktop's own box: the viewport's for a full-page desktop, and
-	// smaller for one embedded in its page, whose icons belong inside it.
-	const { width, height } = classicyDesktopBox();
+	// The part of the desktop that shows, the room windows open in
+	// (`classicyWindowRoom`): the viewport's for a full-page desktop, smaller
+	// for one embedded in its page, whose icons belong inside it, and for one
+	// larger than the browser window the part the browser window shows.
+	const [width, height] = classicyWindowRoom();
 	return [
 		Math.floor(width / (cell + padding)),
 		origin.startsWith("bottom")
@@ -185,8 +187,8 @@ export const classicyDesktopIconGridPosition = (
 	const step = cell + padding;
 	const pitch = rowStep(metrics);
 	const top = firstRowTop(metrics);
-	// Counted from the desktop's own edges (`createGrid`).
-	const { width, height } = classicyDesktopBox();
+	// Counted from the edges of the room that shows (`createGrid`).
+	const [width, height] = classicyWindowRoom();
 	return [
 		origin.endsWith("right")
 			? Math.floor(width - step * col)
@@ -334,10 +336,12 @@ export const classicyDesktopIconEventHandler = (
 	action: ActionMessage,
 ) => {
 	switch (action.type) {
-		// The desktop got smaller (or a session saved on a larger one was
-		// restored): icons it no longer shows any of go to the nearest free
-		// cell of its grid (ClassicyDesktopIconReach.internal.ts). Dispatched
-		// by the desktop when it mounts and whenever its box resizes.
+		// The desktop got smaller, or less of it shows (or a session saved on
+		// a larger one was restored): icons out of reach in the room that
+		// shows go to the nearest free cell of its grid
+		// (ClassicyDesktopIconReach.internal.ts). Dispatched by the desktop
+		// when it mounts, whenever its box resizes and whenever the browser
+		// window does.
 		case "ClassicyDesktopIconBringIntoView": {
 			const metrics = classicyDesktopIconMetrics(
 				ds.System.Manager.Appearance.activeTheme,
@@ -352,7 +356,7 @@ export const classicyDesktopIconEventHandler = (
 					);
 				}
 			}
-			const { width, height } = classicyDesktopBox();
+			const [width, height] = classicyWindowRoom();
 			const icons = ds.System.Manager.Desktop.icons;
 			const moved = classicyDesktopIconsBroughtIntoView(
 				icons.map((icon) => (icon.hidden ? undefined : icon.location)),

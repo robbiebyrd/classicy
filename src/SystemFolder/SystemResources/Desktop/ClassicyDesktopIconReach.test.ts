@@ -3,7 +3,7 @@ import { getTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/Classic
 import type { ClassicyStore } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { classicyDesktopIconEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconContext";
 import {
-	classicyDesktopIconShows,
+	classicyDesktopIconInReach,
 	classicyDesktopIconsBroughtIntoView,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconReach.internal";
 
@@ -34,18 +34,41 @@ describe("classicyDesktopIconsBroughtIntoView", () => {
 		for (const y of [48, 156, 264, 372]) cells.push([x, y]);
 	}
 
-	it("leaves an icon any part of which shows where it is", () => {
-		expect(classicyDesktopIconShows([600, 48], footprint, [640, 480])).toBe(
+	it("leaves an icon whose middle shows where it is", () => {
+		// The middles at (628, 96) and (8, 448): at least half of each image
+		// shows (a drag may leave an icon so).
+		expect(classicyDesktopIconInReach([580, 48], footprint, [640, 480])).toBe(
 			true,
 		);
 		expect(
 			classicyDesktopIconsBroughtIntoView(
-				[[600, 48], [-50, 400], undefined],
+				[[580, 48], [-40, 400], undefined],
 				footprint,
 				[640, 480],
 				cells,
 			).size,
 		).toBe(0);
+	});
+
+	// Review of fix round 4, finding 3: icons laid out at x 992 on a
+	// 1100-wide desktop that then grew to 2000 × 1500 at (100, 60) of an
+	// 1100 × 760 page showed 8 px of their cells, empty, at its edge: none
+	// could be reached. An icon whose middle does not show is out of reach.
+	it("brings in an icon only a sliver of whose cell shows", () => {
+		expect(classicyDesktopIconInReach([992, 48], footprint, [1000, 700])).toBe(
+			false,
+		);
+		expect(classicyDesktopIconInReach([600, 48], footprint, [640, 480])).toBe(
+			false,
+		);
+		expect([
+			...classicyDesktopIconsBroughtIntoView(
+				[[600, 48]],
+				footprint,
+				[640, 480],
+				cells,
+			).entries(),
+		]).toEqual([[0, [532, 48]]]);
 	});
 
 	it("moves each icon none of which shows to the nearest free cell, none on another", () => {
@@ -158,5 +181,67 @@ describe("ClassicyDesktopIconBringIntoView", () => {
 		expect(
 			ds.System.Manager.Desktop.icons.map((icon) => icon.location),
 		).toEqual(locations);
+	});
+
+	// Review of fix round 4, finding 3: on a 2000 × 1500 desktop at (100, 60)
+	// of an 1100 × 760 page that hides its overflow, every icon was laid out
+	// and kept at desktop x 1892 (page x 1992, past the browser window's
+	// edge), while windows opened in the 1000 × 700 the browser window shows.
+	// Icons are laid out and kept in that same room.
+	const bigDesktop = (left: number, top: number) => {
+		const desktop = document.createElement("div");
+		desktop.id = "classicyDesktop";
+		desktop.className = "classicyDesktop";
+		Object.defineProperty(desktop, "clientWidth", { get: () => 2000 });
+		Object.defineProperty(desktop, "clientHeight", { get: () => 1500 });
+		desktop.getBoundingClientRect = () => new DOMRect(left, top, 2000, 1500);
+		document.body.append(desktop);
+	};
+
+	it("lays out a desktop larger than the browser window in the part that shows", () => {
+		bigDesktop(100, 60);
+		const ds = store([]);
+		for (const id of ["HD", "Browser", "Trash"]) {
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconAdd",
+				app: { id: `${id}.app`, name: id, icon: "" },
+				kind: "app_shortcut",
+			});
+		}
+		const xs = ds.System.Manager.Desktop.icons.map(
+			(icon) => (icon.location as [number, number])[0],
+		);
+		// The room: 1100 - 100 across, 760 - 60 down. Its right column is
+		// 1000 - 108, page x 992 + 100: inside the browser window.
+		expect(xs.length).toBe(3);
+		for (const x of xs) expect(x).toBe(1000 - 108);
+	});
+
+	it("brings icons past the part that shows into it, on an offset desktop larger than the browser window", () => {
+		bigDesktop(100, 60);
+		// Where the uncapped desktop box put them, and where a smaller
+		// desktop left them before it grew (8 px of their cells in the room).
+		const ds = store([
+			[1892, 48],
+			[1892, 156],
+			[992, 264],
+		]);
+		classicyDesktopIconEventHandler(ds, {
+			type: "ClassicyDesktopIconBringIntoView",
+		});
+		const locations = ds.System.Manager.Desktop.icons.map(
+			(icon) => icon.location as [number, number],
+		);
+		for (const [x, y] of locations) {
+			// Wholly in the 1000 × 700 room, page x 100 + x inside 1100.
+			expect(x).toBeGreaterThanOrEqual(0);
+			expect(x + 96).toBeLessThanOrEqual(1000);
+			expect(y + 96).toBeLessThanOrEqual(700);
+		}
+		expect(locations).toEqual([
+			[892, 48],
+			[892, 156],
+			[892, 264],
+		]);
 	});
 });

@@ -4,9 +4,11 @@ import { onClassicyDesktopResize } from "@/SystemFolder/SystemResources/Desktop/
 
 /**
  * Keeps the desktop's icons where it shows them: when the desktop mounts (a
- * session saved on a larger desktop, restored on this one) and whenever its
- * box changes size, icons it no longer shows any of go to the nearest free
- * cell of its grid (`ClassicyDesktopIconBringIntoView`,
+ * session saved on a larger desktop, restored on this one), whenever its
+ * box changes size and whenever the browser window does (a desktop larger
+ * than the browser window shows less of itself when the window shrinks,
+ * its own box unchanged), icons out of reach in the part that shows go to
+ * the nearest free cell of its grid (`ClassicyDesktopIconBringIntoView`,
  * `ClassicyDesktopIconReach.internal.ts`). Mounted after the icons' own
  * registrations, which are its children's effects.
  */
@@ -20,6 +22,11 @@ export function useClassicyDesktopIconsInView(
 		const bringIntoView = () =>
 			dispatch({ type: "ClassicyDesktopIconBringIntoView" });
 		bringIntoView();
-		return onClassicyDesktopResize(desktop, bringIntoView);
+		const stopWatching = onClassicyDesktopResize(desktop, bringIntoView);
+		window.addEventListener("resize", bringIntoView);
+		return () => {
+			stopWatching();
+			window.removeEventListener("resize", bringIntoView);
+		};
 	}, [dispatch, desktopRef]);
 }

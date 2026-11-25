@@ -1,15 +1,21 @@
 /**
- * Desktop icons the desktop no longer shows are brought back into it. A
- * desktop gets smaller (a browser window shrunk, a host's container resized,
- * a session saved on a larger desktop and restored on a smaller one), and
- * an icon whose stored location lies wholly past its right or bottom edge
- * can no longer be seen, clicked or dragged back. Each such icon is moved to
- * the free cell of the desktop's icon grid nearest the place it would show
- * at, so no two land on each other (the Mac keeps its desktop icons on
- * screen when the screen gets smaller). Icons any part of which still shows
- * stay where they are, as a drag may have left them there; that is the rule
+ * Desktop icons out of reach are brought back into it. A desktop gets
+ * smaller (a browser window shrunk, a host's container resized, a session
+ * saved on a larger desktop and restored on a smaller one), or is larger
+ * than the part of it that shows (`classicyWindowRoom`: the desktop's box
+ * cut where the browser window ends, the room windows open in), and an icon
+ * whose stored location lies past that room's right or bottom edge can no
+ * longer be seen, clicked or dragged back. Each such icon is moved to the
+ * free cell of the room's icon grid nearest the place it would show at, so
+ * no two land on each other (the Mac keeps its desktop icons on screen when
+ * the screen gets smaller), and its stored location moves with it. An icon
+ * is in reach while its middle shows (its image is centered across its
+ * cell and takes the cell's middle rows, so at least half of the image's
+ * width shows): one a drag left partly past an edge stays, and one whose
+ * cell shows a few empty pixels at the edge is brought in.
  * `holdClassicyDesktopIconLocation` (`ClassicyDesktopBox.internal.ts`)
- * draws by, so the two agree on which icons are out of reach.
+ * holds an icon none of which shows at draw time, for the moment before
+ * this runs.
  */
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -22,27 +28,28 @@ const boxAt = (
 const overlaps = (a: Box, b: Box) =>
 	a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** Whether any of an icon of `footprint` at `location` shows on `desktop`. */
-export const classicyDesktopIconShows = (
+/**
+ * Whether an icon of `footprint` at `location` is in reach in `room` (a
+ * width and height from the desktop's corner): whether its middle shows.
+ */
+export const classicyDesktopIconInReach = (
 	location: readonly [number, number],
 	footprint: readonly [number, number],
-	desktop: readonly [number, number],
-): boolean =>
-	overlaps(boxAt(location, footprint), {
-		left: 0,
-		top: 0,
-		right: desktop[0],
-		bottom: desktop[1],
-	});
+	room: readonly [number, number],
+): boolean => {
+	const x = location[0] + footprint[0] / 2;
+	const y = location[1] + footprint[1] / 2;
+	return x >= 0 && x < room[0] && y >= 0 && y < room[1];
+};
 
 /**
  * Where each out-of-reach icon goes, by its index in `locations`: the
  * locations (`[x, y]`, `undefined` for an icon not drawn: a hidden one, or
  * one not placed yet) of the desktop's icons, each `footprint` wide and
- * high, on a `desktop` wide and high, whose icon grid has its cells at
+ * high, in a `desktop` room wide and high, whose icon grid has its cells at
  * `cells` (the grid's own order). An out-of-reach icon takes the free cell
  * (one no other icon's footprint overlaps, where it is or where it has just
- * been moved) nearest its stored location held inside the desktop; with no
+ * been moved) nearest its stored location held inside the room; with no
  * cell free, that held location itself. Icons are moved in their order, so
  * the result does not depend on anything but the input.
  */
@@ -54,7 +61,7 @@ export function classicyDesktopIconsBroughtIntoView(
 ): Map<number, [number, number]> {
 	const moved = new Map<number, [number, number]>();
 	const out = locations.flatMap((location, index) =>
-		location && !classicyDesktopIconShows(location, footprint, desktop)
+		location && !classicyDesktopIconInReach(location, footprint, desktop)
 			? [index]
 			: [],
 	);
