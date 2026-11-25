@@ -385,12 +385,17 @@ describe("ClassicyAlert", () => {
 			expect(moves).toHaveLength(1);
 
 			// At the alert position, the box's real size measured: centered
-			// across, a fifth of the free height above it (HIGOS7 p. 150).
-			const expected = clampWindowPositionToViewport(
-				resolvePosition(["center", "alert"], [500, 400]),
-				[500, 400],
+			// across (250 of the 1000), a fifth of the free height above it
+			// (HIGOS7 p. 150): the menu bar's 30, then floor((800 - 30 - 400) / 5).
+			// Pinned as numbers: the middle of the screen, where the alert
+			// re-centered before it took the alert position, is (250, 200).
+			expect(moves[0]?.position).toEqual([250, 104]);
+			expect(moves[0]?.position).toEqual(
+				clampWindowPositionToViewport(
+					resolvePosition(["center", "alert"], [500, 400]),
+					[500, 400],
+				),
 			);
-			expect(moves[0]?.position).toEqual(expected);
 		});
 
 		it("a Finder alert is put back at the Finder's place, not the alert position, under a package whose Finder has one", () => {
