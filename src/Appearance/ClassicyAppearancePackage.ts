@@ -83,13 +83,14 @@ export type ClassicyAppearanceLayout = {
 		 */
 		thumbDrag?: "live" | "onRelease";
 		/**
-		 * `"hidden"` (the default, Mac OS 8): a document window draws its bars
-		 * only while its content overflows, and a list box its bar only while
-		 * its rows do. `"shown"` (System 7, HIG p.160): a document window keeps
-		 * both bars (the default of `ClassicyWindow`'s `fitsScrollBars` for a
-		 * resizable, non-utility window) and a list (`ClassicyListBox`,
-		 * Standard File's) its vertical bar while the content fits, drawn in
-		 * the `fits` state (no thumb).
+		 * `"hidden"` (the default; Mac OS 8's document windows): a document
+		 * window draws its bars only while its content overflows. `"shown"`
+		 * (System 7, HIG p.160): a document window keeps both bars (the
+		 * default of `ClassicyWindow`'s `fitsScrollBars` for a resizable,
+		 * non-utility window) while the content fits, drawn in the `fits`
+		 * state (no thumb). A list (`ClassicyListBox`, Standard File's)
+		 * follows `listFitsBars`, and this only where that is not set:
+		 * Platinum sets it `"shown"`, as Mac OS 8.1's lists keep their bar.
 		 */
 		fitsBars?: "hidden" | "shown";
 		/**

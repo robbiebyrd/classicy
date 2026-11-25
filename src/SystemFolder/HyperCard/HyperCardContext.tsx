@@ -244,7 +244,8 @@ export const classicyHyperCardEventHandler = (
 			// dispatch behave alike: queue the path in data.openFiles and open
 			// the app, or focus the stack already open from that path.
 			// Fetching/parsing is async, so the HyperCard component consumes the
-			// queue and dispatches OpenStack/OpenFileConsumed/OpenFileFailed.
+			// queue: OpenStack for a stack it read, then OpenFileConsumed, a
+			// stack it could not read said in its own alert.
 			const path = action.path as string | undefined;
 			if (!path) break;
 			if (data.openStacks[path]) {
@@ -269,6 +270,9 @@ export const classicyHyperCardEventHandler = (
 			break;
 		}
 
+		// HyperCard itself no longer dispatches this: it says a stack it
+		// cannot open or save in its own alert. Kept for a host that
+		// dispatches it with a queued path.
 		case "ClassicyAppHyperCardOpenFileFailed": {
 			const path = action.path as string | undefined;
 			if (!path) break;
