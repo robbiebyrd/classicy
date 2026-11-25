@@ -1,15 +1,10 @@
 // Apple Guide topic window. The window body is a ClassicyAssistant, so this
-// sheet only restyles that shared surface to Mac OS 8.1's About Help window
-// (Infinite Mac, 640×480; the measurements are the `appleGuide` knobs): in
-// a 341 × 146 content area, a 23 px header band (lighter than the standard
-// assistant header), a white body of 12 px text on a 14 px line pitch, a
-// 1 px black rule and a 25 px footer holding the 58 × 19 pager.
-//
-// Colors are theme tokens, not the literals measured off the capture, so help
-// windows recolor with the appearance theme. The default theme's ramp is
-// 8.1's: system-01 #eeeeee for the header band and system-02 #dddddd for the
-// footer (Infinite Mac shows them as #f3f3f3 and #e7e7e7), "header lighter
-// than footer, both lighter than the window frame".
+// sheet only restyles that shared surface's structure to Mac OS 8.1's About
+// Help window (Infinite Mac, 640×480; the measurements are the `appleGuide`
+// knobs): in a 341 × 146 content area, a 23 px header band, a body of 12 px
+// text on a 14 px line pitch, room for a 1 px rule and a 25 px footer
+// holding the 58 × 19 pager. Every line, bevel, fill and mark is the
+// package's (Platinum's and System 7's `components/_AppleGuide.scss`).
 
 .appleGuideWindow {
   // The topic's content area, 8.1's 341 × 146. The window has no size of
@@ -44,7 +39,6 @@
   // not the UI face.
   font-family: var(--body-font), serif;
   font-size: var(--apple-guide-header-font-size);
-  background: var(--color-system-01);
 }
 
 .appleGuideWindow .classicyAssistantBody {
@@ -60,11 +54,8 @@
   ul {
     margin: 0 0 var(--apple-guide-paragraph-gap);
     padding-left: var(--apple-guide-list-indent);
+    // The bullet's mark is the package's (8.1's hangs at the text's margin).
     list-style: disc;
-    // 8.1 hangs the bullet at the text's own margin, the item's text 10 px
-    // to its right: a bullet and an en space, which end where the item
-    // begins (a browser without string markers keeps the disc).
-    list-style-type: "\2022\2002";
   }
 
   li::marker {
@@ -77,6 +68,24 @@
 
   li {
     margin-bottom: var(--apple-guide-list-item-gap);
+  }
+
+  // A panel is written to fit its lines (AppleGuidePanels.internal.tsx): a
+  // line of a list, or a list's lead, stays one line, cut with an ellipsis
+  // when it is longer than the body is wide.
+  .appleGuideLine {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // Text in another face (a keycap's UI font, the bold name) keeps the 14 px
+  // line pitch: its own metrics would make its line 15 px, and six such
+  // lines would not fit the body.
+  .classicyKbd,
+  strong {
+    line-height: 0;
   }
 
   // `.appleGuideEnd` (the "- End -" marker) carries no rule of its own: the
@@ -101,10 +110,9 @@
 }
 
 .appleGuideWindow .classicyAssistantFooter {
-  // 8.1's footer: a 1 px black rule, then a 25 px band (a white line, 23 px
-  // of face, a shade line). Border-box, so the rule (the top border) and the
-  // shade line (the bottom border) are counted in the height, and the white
-  // line is drawn over the face's first row.
+  // 8.1's footer: a 1 px rule, then a 25 px band (its lines and fill are the
+  // package's). Border-box, so the rule and the band's bottom line are
+  // counted in the height whether a package draws them as borders or not.
   box-sizing: border-box;
   flex: 0 0 auto;
   height: calc(var(--apple-guide-footer-height) + var(--window-border-size));
@@ -112,11 +120,4 @@
   // line), its right edge 3 px in from the content's.
   align-items: flex-start;
   padding: var(--apple-guide-footer-padding-top) var(--apple-guide-footer-padding-x) 0;
-  border-top: var(--window-border-size) solid var(--color-black);
-  border-bottom: var(--window-border-size) solid var(--color-system-04);
-  background: var(--color-system-02);
-  box-shadow: inset 0 var(--window-border-size) 0 0 var(--color-white);
-  // Tell the pager which band it sits on, so the disabled arrows' punch-out is
-  // painted in the footer color and reads as a hole rather than a light blob.
-  --classicy-pager-band: var(--color-system-02);
 }

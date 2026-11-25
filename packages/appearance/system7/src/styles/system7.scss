@@ -35,6 +35,7 @@
 @use "components/ControlStrip";
 @use "components/Tabs";
 @use "components/AppearanceManager";
+@use "components/AppleGuide";
 @use "screenSavers";
 
 @include package.classicy-package("system7") {
@@ -64,6 +65,7 @@
   @include ControlStrip.control-strip;
   @include Tabs.tabs;
   @include AppearanceManager.appearance-manager;
+  @include AppleGuide.apple-guide;
 
   // The browser's own controls take black, not the base sheet's accent
   // (`--color-theme-04`, the Standard window color's #666699 in color):

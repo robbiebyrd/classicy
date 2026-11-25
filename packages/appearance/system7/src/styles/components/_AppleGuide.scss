@@ -1,0 +1,29 @@
+// Apple Guide's look under System 7: the fills and lines its topic window
+// draws over the base sheet's structure (AppleGuide.scss). System 7.5's own
+// Apple Guide window was not observed for this partial; it keeps the look
+// the guide had under System 7 when these lines were the base sheet's.
+
+@use "sass:string";
+
+@mixin apple-guide {
+  $px: var(--window-border-size);
+
+  .appleGuideWindow .classicyAssistantHeader {
+    background: var(--color-system-01);
+  }
+
+  .appleGuideWindow .classicyAssistantBody ul {
+    // A bullet and an en space, which end where the item begins (a browser
+    // without string markers keeps the disc).
+    list-style-type: string.unquote('"\\2022\\2002"');
+  }
+
+  .appleGuideWindow .classicyAssistantFooter {
+    border-top: $px solid var(--color-black);
+    border-bottom: $px solid var(--color-system-04);
+    background: var(--color-system-02);
+    box-shadow: inset 0 $px 0 0 var(--color-white);
+    // The disabled arrows' punch-out is painted in the footer color.
+    --classicy-pager-band: var(--color-system-02);
+  }
+}

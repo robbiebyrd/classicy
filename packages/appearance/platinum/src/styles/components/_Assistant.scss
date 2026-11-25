@@ -1,6 +1,7 @@
 // The Platinum assistant look (from ClassicyAssistant.scss): the header band's
 // beveled border. Apple Guide's restyle of the band (AppleGuide.scss) sets
-// only its box, height, font and fill, none of which this sets.
+// only its box, height and font; its fill and its rule are Platinum's Apple
+// Guide look (_AppleGuide.scss).
 @use "../mixins";
 
 @mixin assistant {

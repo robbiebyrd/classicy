@@ -7,8 +7,19 @@ export type HelpTopic = {
 	id: string;
 	/** Bold header text shown in the window's header band. */
 	title: string;
-	/** One entry per page. A one-page topic renders both arrows disabled. */
+	/**
+	 * One entry per page. A one-page topic renders both arrows disabled.
+	 * Write each page to fit the topic's body without scrolling, as Mac OS
+	 * 8.1's guide panels are written (six lines of text under 8.1's
+	 * `appleGuide` knobs); a page that would run longer is split in two.
+	 */
 	pages: ReactNode[];
+	/**
+	 * For a topic whose pages follow live state (the Keyboard Shortcuts
+	 * topic lists the equivalents in effect): a hook returning the pages,
+	 * called while the topic's window renders, in place of `pages`.
+	 */
+	usePages?: () => ReactNode[];
 };
 
 export const ABOUT_BALLOON_HELP_TOPIC_ID = "about-balloon-help";

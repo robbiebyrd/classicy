@@ -3,6 +3,7 @@ import classNames from "classnames";
 import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
+	type ReactNode,
 	useMemo,
 	useState,
 } from "react";
@@ -18,6 +19,7 @@ import {
 import {
 	appleGuideWindowId,
 	getAppleGuideTopic,
+	type HelpTopic,
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import { appleGuideWindowPlacement } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideWindowPlacement.internal";
 import {
@@ -32,6 +34,9 @@ import {
 
 // Module-level, so the window's size memos keep one identity.
 const CONTENT_SIZED: [number, number] = [0, 0];
+
+// A topic's pages, live ones (`usePages`) read through the hook each render.
+const useNoLivePages = (): ReactNode[] | undefined => undefined;
 
 type AppleGuideWindowProps = {
 	/**
@@ -109,15 +114,21 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 
 	const normalizedData = rawData ?? {};
 	const data = isAppleGuideData(normalizedData) ? normalizedData : {};
-	const page = data.pages?.[topicId] ?? 0;
+	// The topic's id never changes for this window (AppleGuide keys it), so
+	// the same hook runs on every render.
+	const livePages = (topic?.usePages ?? useNoLivePages)();
+	const topicPages: HelpTopic["pages"] = livePages ?? topic?.pages ?? [];
 
 	if (!topic) return null;
 
-	const lastIndex = topic.pages.length - 1;
+	const lastIndex = topicPages.length - 1;
+	// A live topic can lose pages while it is open (its list got shorter):
+	// the stored page is then its last.
+	const page = Math.max(0, Math.min(data.pages?.[topicId] ?? 0, lastIndex));
 	// Apple Guide names the whole TOPIC, not each page: the header band reads
 	// the same all the way through, unlike an assistant's per-step titles.
 	// The end marker only closes out the final page.
-	const assistantPages: ClassicyAssistantPage[] = topic.pages.map(
+	const assistantPages: ClassicyAssistantPage[] = topicPages.map(
 		(body, index) => ({
 			title: topic.title,
 			content: (
