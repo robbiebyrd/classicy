@@ -210,8 +210,14 @@ $classicy-menu-bar-order: (
 }
 
 .classicyDesktopMenuBar[data-classicy-menu-bar-fit="truncated"] .classicyDesktopMenu {
-  > [data-classicy-part="app"],
-  > .classicyMenuItemBalloonAnchor:has(> [data-classicy-part="app"]) {
+  > [data-classicy-part="app"] {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  // A balloon-wrapped title's anchor, as the order rules above key it: a
+  // rule of its own, so a browser without :has() keeps the plain one.
+  > :has(> [data-classicy-part="app"]) {
     flex-shrink: 1;
     min-width: 0;
   }
