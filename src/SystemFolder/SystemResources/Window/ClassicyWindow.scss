@@ -494,9 +494,21 @@
   }
 }
 
+// A window that does not scroll (scrollable={false}) clips its contents. It
+// comes before the collapsed state, which ties with it at one class and must
+// win on a collapsed one (below).
+.classicyWindowNoScroll {
+  overflow: hidden;
+}
+
 :where(.classicyWindow).collapsed {
   height: var(--window-collapsed-height);
-  // Its contents stay mounted below the title bar (below): clipped here.
+  // Its contents stay mounted below the title bar (below): clipped here, by
+  // `clip` and never `hidden`, scrollable or not. A `hidden` box is a scroll
+  // container, and a field below the clip that keeps the focus while the
+  // window is collapsed scrolls it to its caret as keys are typed, sliding
+  // the title bar up inside the frame. So this rule follows
+  // .classicyWindowNoScroll's `hidden` (above).
   overflow: clip;
 }
 
@@ -546,10 +558,6 @@
   * {
     opacity: 0;
   }
-}
-
-.classicyWindowNoScroll {
-  overflow: hidden;
 }
 
 .classicyWindowContentsNotDimmed {
