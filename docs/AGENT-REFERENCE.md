@@ -1385,7 +1385,7 @@ manager. Must be a descendant of `ClassicyApp`.
 | `header` / `placard` | `ReactNode` | — |
 | `appMenu` / `contextMenu` | `ClassicyMenuItem[]` | — |
 | `alwaysOnTop` / `contentFrame` / `dimContents` | `boolean` | `false` / `false` / `true` |
-| `utilityTitle` | `boolean` | `false`: a utility window draws `title` in its drag region, between two bands of the windoid's texture, with no proxy icon (the bar gets `classicyWindowTitleBarUtilityTitle`; Platinum textures both bands), as the Application Switcher's palette does (§4.12) |
+| `utilityTitle` | `boolean` | `false`: a utility window draws `title` in its drag region, between two bands of the windoid's texture, with no proxy icon (the bar gets `classicyWindowTitleBarUtilityTitle` and the window's root `classicyWindowUtilityTitled`, so a package may give that bar a height of its own and the collapsed window with it; Platinum draws its dots on both bands and the bar a row taller above and below its boxes), as the Application Switcher's palette does (§4.12) |
 | `onZoomBox` | `(keys: { option, shift }) => boolean` | — : replaces what the zoom box does (it no longer zooms); called with the Option and Shift keys held at the press, and returns whether the window now draws larger, the `zoomed` of the `zoom` event the package hears (its zoom sound). The palette sets its options this way |
 | `analyticsPath` / `analyticsExclude` | `string` / `boolean` | derived / `false` (see §9) |
 | `onCloseFunc` | `(id: string) => void` | — |
@@ -1438,8 +1438,8 @@ System 7 has no title bar, HIG p.190); a movable modal does not, so a package
 can drop the title bar of the fixed one only. Both packages drop it for a
 `movable={false}` modal: Platinum draws HIGOS8's figure 3-3 (p.60), no title
 bar (the drag affordance of a movable modal, p.59) and the items on one
-placard-like face inside the window's frame and bevel, with no line across
-the top and no second bevel on the contents
+placard-like face inside the window's frame, with no line across the top and
+the figure's two rings right inside the border
 (`.classicyWindowModalFixed`). Platinum's fixed alert has no title bar
 either (HIGOS8 p.62, Figure 3-5, and Mac OS 8.1's Finder alerts): its
 contents draw the alert's red rings (`ClassicyAlert`, §4.6). With no title
@@ -1491,6 +1491,81 @@ The grow box sits in the corner the active Appearance Package's
 drag keeps the opposite corner fixed (`computeClassicyWindowResize`); with
 `layout.menuBar.placement: "window"` a window with an `appMenu` draws it in
 its own menu bar under the title bar. See §8, "Layout declarations".
+
+#### Platinum's window chrome (Mac OS 8.1)
+
+Platinum draws its windows as Mac OS 8.1 does, pixel for pixel where its
+parts are 8.1's (references: 8.1 on Infinite Mac and HIGOS8's figures,
+`packages/appearance/platinum/resources/screenshots/mac-os-8.1/` and
+`higos8/`; `styles/windowChrome.css.test.ts` lays the compiled sheet on each
+reference's box and compares the pixels).
+
+- **Drop shadow.** One border width of black along the right and bottom of
+  every window, starting two widths in from the top and from the left
+  (`platinum-window-drop-shadow()`, three solid layers). Raised parts that
+  are no window (a table's column titles, the split view's divider, a
+  placard's menu, the startup panel) keep a line from one width in
+  (`platinum-raised-box-shadow`, `platinum-raised-border`).
+- **Frame.** The ring between a document window's border and its contents
+  is whole pixels, 8.1's four: Platinum sets `--window-frame-inset` to
+  `--window-frame-inset-whole` on `.classicyWindow`, so the ring, the grow
+  box, the placard bar and a modal's title bar all take it, and a window
+  whose size is whole pixels draws on whole pixels at any device-pixel
+  ratio (its `layout.window.centering` is `"wholePixel"` for the same
+  reason, as is the Storybook `mirrored` package's). The bevel is white and
+  #999999 with its two far corners the face; the contents' border sits in a
+  groove, #999999 and white (`platinum-contents-groove`).
+- **Document windows** (HIGOS8 p.104, Figure 5-6; 8.1's Finder windows).
+  The ring runs along the sides and bottom only: the window has no
+  `padding-top`, and its title bar, border-box, fills the twenty rows from
+  the border (the bevel's row and two of face above the stripes and boxes,
+  the stripes on rows 4 to 15, then face, the groove's row 20, the
+  contents' black line on row 21). The bar's height is the base's, so the
+  contents' chrome height is unchanged and they take the four rows.
+  Collapsed, the window is the bar between the border's two lines, 22 rows
+  (`.collapsed`: `height` the bar's, no `padding-bottom`), the last inside
+  the border the bevel's #999999. `ClassicyWindowFrame` lays its bar on the
+  same rows (twenty and the line under it) and draws the windows' drop
+  shadow instead of the base's square two-pixel offset.
+- **Stripes.** A title bar's bands are ridges, a white row over a #777777
+  one, a pixel a row; each white row ends a pixel left of the dark row
+  under it. The art (`windowStripes`, `windowStripesRed`) is one ridge laid
+  as a tile two border widths square, so a band a control box tall draws
+  whole rows at any control size (never the art stretched), under two
+  one-pixel columns of the bar's face that end the rows
+  (`platinum-title-bar-stripes($tone, $ground, $face)`). A band's first
+  column is five pixels after the border or the box before it and its last
+  five before the next; beside a title it stops three pixels before the
+  title's box and starts two after (`platinum-title-bar-bands`). A
+  title-less bar's one band is a control box tall like the others.
+- **Modal dialog boxes.** The title bar is twenty rows (the bevel's and
+  two of face, the twelve stripe rows, four of face and the bevel's), where
+  it was 28.6 px: the base's `.classicyWindowTitleBarModal` no longer pads
+  it above and below, and `--window-modal-contents-chrome-height` is the
+  bar, the line under it and the contents' padding. The face is #DDDDDD
+  (`--color-system-02`). A movable box draws HIGOS8 Figure 3-2's frame: the
+  bar beveled white and #999999, and two rings around the contents,
+  #DDDDDD and #555555, then white and #999999; a fixed one Figure 3-3's
+  (the outer ring's light side #BBBBBB). An alert box's red frame replaces
+  both (§4.6). A group box's title in a dialog is backed by the dialog's
+  face, and a disabled push button keeps its own #DDDDDD face (HIGOS8
+  Figure 2-3).
+- **Floating windows** (`windowType="utility"`; HIGOS8 Figure 5-4, 8.1's
+  About Help): `platinum-windoid`, a black line and a one-pixel bevel with
+  no ring of face, a bar a control box tall
+  (`window.utilityTitleBarHeight`, 10) with the boxes against its ends and
+  three rows of raised dots on a 3 x 3 grid between them (white, then
+  #555555 down and to the right; whole dots only), and the contents' border
+  in a #999999 and #EEEEEE groove. With a title (`utilityTitle`) the bar is
+  a row taller above and below the boxes, as Mac OS 8.5's Application
+  Switcher draws it, the title in the small font, bold. The registered
+  `windowUtilityTexture` art is the same dot; Platinum's sheet draws the
+  dots from the theme's colors.
+
+Still Classicy's own, not 8.1's: the control boxes' size, places and faces
+(8.1's are an 11-pixel #222222 frame around a stepped diagonal face, its
+#888888 line a pixel nearer the border; Classicy's frame is the control
+size, 12, plus its border, and the stripe bands share that knob).
 
 #### Zoom rectangles
 
@@ -1699,8 +1774,9 @@ The structure is two SCSS mixins in `Window/ClassicyWindowTitleBar.scss`
 roots, so the title bar's selectors are `.classicyWindow .classicyWindowTitleBar …`
 or `.classicyWindowFrame .classicyWindowTitleBar …`. Rendered on its own,
 outside a `ClassicyWindow` or `ClassicyWindowFrame`, the title bar is
-unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
-"System art"). The control boxes are `role="button"` elements named
+unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` and
+places the bands with `platinum-title-bar-bands` (§4.1, "Platinum's window
+chrome"; §5, "System art"). The control boxes are `role="button"` elements named
 `"Close"`, `"Zoom"` and `"Collapse"` (`aria-label`).
 
 ### 4.2 Buttons & toggles
@@ -2329,12 +2405,14 @@ Classicy keeps it under (modal dialogs come above utility windows, HIG7
 p.145, and the floating layer sits under the modal bands, §11). Its window record keeps its position, and `paletteOpen` its
 open state, so both survive a reload.
 
-**Its look under Platinum** (`components/_ApplicationSwitcher.scss`, from
-`platinum-85-switcher-palette.png` and its variants, row for row): a
-one-pixel black frame and bevel with no padding; a 12-row bar, the boxes
-against its ends, three rows of raised dots on a 3 x 3 grid (white, then
-#777777 down and right) broken by the title in the small UI font, bold,
-centered on the window (no dots in the narrow palette); a sunken well
+**Its look under Platinum** (from `platinum-85-switcher-palette.png` and
+its variants, row for row): the floating window's frame, bar and boxes
+(`platinum-windoid`, §4.1, "Platinum's window chrome"), with what 8.5 draws
+differently from 8.1 (`components/_ApplicationSwitcher.scss`): the bar a
+row taller above and below the boxes whether or not it shows its title
+(twelve rows inside the bevel), and the dots' shade #777777; the title in
+the small UI font, bold, centered on the window (no dots in the narrow
+palette); a sunken well
 around a black line holding the buttons with no gap, each a #CCCCCC face in
 two one-pixel bevels, the held one #888888; the names in the small UI font
 (the theme's `--ui-font-small`, else the body font) at
@@ -3246,8 +3324,8 @@ root as `--classicy-art-<kebab-key>` (pixel art excepted: its
 | Registered by Platinum | Notes |
 |---|---|
 | `appleMenu`, `sadMac`, `startupLogo`, `trashEmpty`, `trashFull`, `aliasBadge`, `helpButton`, `aboutLogo` | read by the menu bar, crash screen, startup screen, Finder, desktop icons, `ClassicyHelpButton`, About This Computer |
-| `windowStripes`, `windowStripesRed` | the title-bar pinstripes, gray and red, in their own colors: each stripe band's `background` image (`platinum-title-bar-stripes` in `_mixins.scss`) |
-| `windowUtilityTexture` | the windoid's title-bar texture, tiled 4px × 3px on its center band |
+| `windowStripes`, `windowStripesRed` | the title-bar stripes, gray and red, in their own colors: one ridge (a white row over a #777777 one; the red art the white row alone, over the theme's dark red), the tile of each stripe band's `background` (`platinum-title-bar-stripes` in `_mixins.scss`) |
+| `windowUtilityTexture` | one raised dot of a floating window's drag bar (a white pixel and #555555 a pixel down and to the right, in a 3 × 3 cell); Platinum's own sheet draws the dots from the theme's colors, so the art is for a package or host that tiles it |
 | `windowGrip`, `windowDither` | the grow-box grip and the control boxes' luminosity dither (images) |
 | `zoomGlyph`, `collapseGlyph` | the control-box glyphs, their boxes' `::after` images (the zoom glyph in its own `#231f20`; the collapse glyph's `currentColor` draws black) |
 | `submenuArrow`, `popupArrows` (and their aliases `triangle`, `downArrow`) | the submenu triangle (`::after` image) and the pop-up double arrow (the indicator's image) |
@@ -5381,7 +5459,8 @@ Platinum (§1); its README lists what it ships.
   and `uiText.smallFontSize: 9` (9 px small text, System 7's small size;
   "Package knob families"). Layout: grow box bottom right, menu bar on the
   screen, icon grid from the top right, and `window.centering:
-  "wholePixel"`, so a centered alert or dialog lands on whole pixels.
+  "wholePixel"`, so a centered alert or dialog lands on whole pixels (as
+  Platinum's does).
 - **Per-theme variants** (§5). Icons and system art register a color base
   tree and a `bw` variant tree under `system7`; the 1-bit theme selects
   `bw`, and a key the variant lacks falls back to the base. Cursors are one
@@ -6490,8 +6569,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `controlPanel.listMaxHeight` | `--control-panel-list-max-height` | 180 | — | yes | DriveSetupList.scss |
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |
 | `progressBar.stripeWidth` | `--progress-bar-stripe-width` | 10 | — | yes | ClassicyProgressBar.scss |
-| `utilityTitleBar.textureWidth` | `--utility-title-bar-texture-width` | 4 | — | yes | _Window.scss |
-| `utilityTitleBar.textureHeight` | `--utility-title-bar-texture-height` | 3 | — | yes | _Window.scss |
+| `utilityTitleBar.textureWidth` | `--utility-title-bar-texture-width` | 3 | — | yes | _mixins.scss (`platinum-windoid-dots`) |
+| `utilityTitleBar.textureHeight` | `--utility-title-bar-texture-height` | 3 | — | yes | _mixins.scss (`platinum-windoid-dots`), _ApplicationSwitcher.scss |
 | `boot.halftoneTile` | `--boot-halftone-tile` | 4 | — | yes | ClassicyBootSequence.scss |
 | `helpButton.glyphSize` | `--help-button-glyph-size` | 14 | — | yes | ClassicyHelpButton.scss |
 | `quickTime.captionShadowBlur` | `--quick-time-caption-shadow-blur` | 3 | — | yes | _QuickTimeMovieEmbed.scss |
@@ -6809,7 +6888,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-max-height-reserve` | `controlSize × 4 + paddingSize` | 54 | ClassicyWindow.scss |
 | `--window-contents-chrome-height` | `controlSize + paddingSize × 1.5` | 21 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
 | `--window-contents-header-chrome-height` | `controlSize × 3 + paddingSize` | 42 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
-| `--window-modal-contents-chrome-height` | `controlSize × 2 + paddingSize` | 30 | ClassicyWindow.scss |
+| `--window-modal-contents-chrome-height` | `titleBarHeight + borderSize + paddingSize × 0.75` | 24.5 | ClassicyWindow.scss |
 | `--window-utility-contents-chrome-height` | `controlSize × 0.25 + paddingSize × 1.5` | 12 | ClassicyWindow.scss |
 | `--window-placard-end-reserve` | `controlSize × 3.5` | 42 | ClassicyWindow.scss |
 | `--window-modal-title-reserve` | `controlSize × 5` | 60 | ClassicyWindow.scss |
@@ -7013,10 +7092,11 @@ variable itself:
 
 | Input variable | Derived variables to override |
 |---|---|
-| `--window-control-size` | `--window-collapsed-height`, `--window-utility-collapsed-height`, `--window-title-stripe-height`, `--menu-bar-height`, `--menu-min-width`, `--menu-item-icon-size`, `--menu-item-icon-gap`, `--popup-height`, `--popup-mini-size`, `--popup-arrow-width`, `--control-glyph-size`, `--control-square-size`, `--button-square-width`, `--tab-height`, `--tab-min-width`, `--tab-min-width-large`, `--slider-thumb-width`, `--slider-thumb-height`, `--control-row-height`, `--progress-height`, `--window-max-height-reserve`, `--window-contents-chrome-height`, `--window-contents-header-chrome-height`, `--window-modal-contents-chrome-height`, `--window-utility-contents-chrome-height`, `--window-placard-end-reserve`, `--window-modal-title-reserve`, `--window-menu-bar-height`, `--control-label-spacing`, `--radio-mark-width`, `--radio-mixed-mark-top`, `--radio-mixed-mark-height`, `--radio-mixed-mark-border`, `--quick-time-control-icon-size`, `--tab-scroll-arrow-size`, `--tab-scroll-arrow-size-large`, `--tab-min-width-medium`, `--tab-height-large`, `--assistant-header-gap`, `--assistant-accessory-icon-medium`, `--assistant-accessory-icon-large`, `--button-toolbar-square-button-width`, `--disclosure-triangle-offset`, `--picker-swatch-size`, `--quick-time-controls-end-reserve`, `--quick-time-volume-bar-length`, `--quick-time-volume-bar-offset`, `--quick-time-thumb-rise`, `--quick-time-thumb-shift-inline`, `--quick-time-volume-track-top`, `--quick-time-progress-track-top`, `--quick-time-progress-track-height`, `--radio-offset-top`, `--tab-scroll-button-min-width`, `--tab-small-row-indent`, `--tab-small-icon-size`, `--text-editor-auto-min-height`, `--drive-setup-list-min-height`, `--slider-vertical-min-height` |
+| `--window-control-size` | `--window-collapsed-height`, `--window-utility-collapsed-height`, `--window-title-stripe-height`, `--menu-bar-height`, `--menu-min-width`, `--menu-item-icon-size`, `--menu-item-icon-gap`, `--popup-height`, `--popup-mini-size`, `--popup-arrow-width`, `--control-glyph-size`, `--control-square-size`, `--button-square-width`, `--tab-height`, `--tab-min-width`, `--tab-min-width-large`, `--slider-thumb-width`, `--slider-thumb-height`, `--control-row-height`, `--progress-height`, `--window-max-height-reserve`, `--window-contents-chrome-height`, `--window-contents-header-chrome-height`, `--window-utility-contents-chrome-height`, `--window-placard-end-reserve`, `--window-modal-title-reserve`, `--window-menu-bar-height`, `--control-label-spacing`, `--radio-mark-width`, `--radio-mixed-mark-top`, `--radio-mixed-mark-height`, `--radio-mixed-mark-border`, `--quick-time-control-icon-size`, `--tab-scroll-arrow-size`, `--tab-scroll-arrow-size-large`, `--tab-min-width-medium`, `--tab-height-large`, `--assistant-header-gap`, `--assistant-accessory-icon-medium`, `--assistant-accessory-icon-large`, `--button-toolbar-square-button-width`, `--disclosure-triangle-offset`, `--picker-swatch-size`, `--quick-time-controls-end-reserve`, `--quick-time-volume-bar-length`, `--quick-time-volume-bar-offset`, `--quick-time-thumb-rise`, `--quick-time-thumb-shift-inline`, `--quick-time-volume-track-top`, `--quick-time-progress-track-top`, `--quick-time-progress-track-height`, `--radio-offset-top`, `--tab-scroll-button-min-width`, `--tab-small-row-indent`, `--tab-small-icon-size`, `--text-editor-auto-min-height`, `--drive-setup-list-min-height`, `--slider-vertical-min-height` |
 | `--window-padding-size` | `--control-padding`, `--control-padding-tight`, `--control-padding-narrow`, `--control-padding-loose`, `--control-padding-wide`, `--window-frame-inset`, `--window-frame-inset-whole`, `--window-zoom-margin`, `--window-resize-inset`, `--layout-focus-gap`, `--quick-time-volume-track-inset`, `--menu-item-padding-inline`, `--tab-large-padding-top`, `--window-title-cap-offset`, `--menu-sub-menu-offset-block`, `--menu-sub-menu-offset-inline`, `--picker-layout-gap`, `--tab-gap`, `--tab-padding-inline`, `--tab-small-padding-inline`, `--tab-large-padding-inline`, `--startup-screen-panel-gap`, `--startup-screen-panel-padding-block`, `--startup-screen-panel-padding-inline`, `--startup-screen-extensions-inset`, `--slider-tick-length`, `--window-frame-body-padding` (and the four window contents chrome heights and `--window-max-height-reserve`) |
-| `--window-border-size` | `--control-frame-width`, `--control-bevel-sm`, `--control-bevel-md`, `--control-bevel-lg`, `--button-default-ring`, `--edit-field-height`, `--help-button-height`, `--focus-ring-width`, `--focus-ring-inset`, `--control-corner-radius`, `--window-shadow-offset`, `--slider-thumb-corner-radius`, `--quick-time-undocked-video-inset`, `--text-editor-height-inset` (and `--window-zoom-margin`, `--window-resize-inset`, `--window-utility-control-box-size`) |
+| `--window-border-size` | `--control-frame-width`, `--control-bevel-sm`, `--control-bevel-md`, `--control-bevel-lg`, `--button-default-ring`, `--edit-field-height`, `--help-button-height`, `--focus-ring-width`, `--focus-ring-inset`, `--control-corner-radius`, `--window-shadow-offset`, `--slider-thumb-corner-radius`, `--quick-time-undocked-video-inset`, `--text-editor-height-inset` (and `--window-zoom-margin`, `--window-resize-inset`, `--window-utility-control-box-size`, `--window-modal-contents-chrome-height`) |
 | `--window-scrollbar-size` | `--window-scrollbar-arrow-size` |
+| `--window-title-bar-height` | `--window-modal-contents-chrome-height` |
 | `--window-utility-title-bar-height` | `--window-utility-control-box-size` |
 | `--control-height` | `--button-height`, `--edit-field-height`, `--help-button-width`, `--help-button-height` |
 | `--ui-font-size` | `--ui-font-size-small`, `--ui-font-size-caption`, `--ui-font-size-compact`, `--ui-font-size-mini`, `--ui-font-size-large`, `--window-header-font-size`, `--ui-font-size-xlarge`, `--checkbox-x-mark-font-size`, `--checkbox-x-mark-line-height`, `--balloon-help-font-size`, `--quick-time-time-font-size`, `--finder-about-font-size`, `--finder-about-title-font-size`, `--finder-about-heading-font-size`, `--finder-about-copyright-font-size`, `--time-picker-period-min-width`, `--control-group-legend-overhang`, `--slider-tick-labels-height`, `--table-sort-arrow-height` |
