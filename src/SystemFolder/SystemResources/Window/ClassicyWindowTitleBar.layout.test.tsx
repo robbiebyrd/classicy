@@ -76,7 +76,7 @@ describe("ClassicyWindowTitleBar's title layout", () => {
 		).toBe(false);
 	});
 
-	it("shifts the title onto the device-pixel grid", () => {
+	it("shifts the title, and the proxy icon with it, onto the device-pixel grid", () => {
 		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
 			left: 247.5,
 			top: 64,
@@ -88,11 +88,19 @@ describe("ClassicyWindowTitleBar's title layout", () => {
 			y: 64,
 			toJSON: () => ({}),
 		} as DOMRect);
-		const { container } = render(<ClassicyWindowTitleBar title="Untitled" />);
+		const { container } = render(
+			<ClassicyWindowTitleBar title="Untitled" icon="item.png" />,
+		);
 		const text = container.querySelector(
 			".classicyWindowTitleText",
 		) as HTMLElement;
-		expect(text.style.getPropertyValue("--classicy-title-snap")).toBe("0.5px");
+		// On the title area both read: at half a pixel Chromium and Firefox
+		// drew the icon a pixel apart (re-review finding 7).
+		const area = text.parentElement as HTMLElement;
+		expect(area.style.getPropertyValue("--classicy-title-snap")).toBe("0.5px");
+		expect(area.contains(container.querySelector(".classicyWindowIcon"))).toBe(
+			true,
+		);
 	});
 
 	it("draws no proxy icon without an icon, and marks a volume's", () => {

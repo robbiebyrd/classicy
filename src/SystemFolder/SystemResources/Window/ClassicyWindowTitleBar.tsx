@@ -104,17 +104,21 @@ const useTitleCondensed = (title: string) => {
 			// The title on whole device pixels: centered between its bands, its
 			// box can start half a pixel in, where a one-pixel strike would
 			// blend; shifted by the fraction (`--classicy-title-snap`, read as
-			// a relative offset), its letters stay 1-bit.
+			// a relative offset), its letters stay 1-bit. Set on the title
+			// area, so the proxy icon before the title (a whole number of
+			// pixels from it) shifts with it: at half a pixel each browser
+			// rounded the image a different way.
+			const area = box.parentElement ?? box;
 			const ratio = box.ownerDocument.defaultView?.devicePixelRatio || 1;
 			const shift =
 				Number.parseFloat(
-					box.style.getPropertyValue("--classicy-title-snap"),
+					area.style.getPropertyValue("--classicy-title-snap"),
 				) || 0;
 			const left = box.getBoundingClientRect().left - shift;
 			const snap = Math.round(left * ratio) / ratio - left;
 			if (Math.abs(snap) < 0.0005)
-				box.style.removeProperty("--classicy-title-snap");
-			else box.style.setProperty("--classicy-title-snap", `${snap}px`);
+				area.style.removeProperty("--classicy-title-snap");
+			else area.style.setProperty("--classicy-title-snap", `${snap}px`);
 		};
 		measure();
 		if (typeof ResizeObserver === "undefined") return;

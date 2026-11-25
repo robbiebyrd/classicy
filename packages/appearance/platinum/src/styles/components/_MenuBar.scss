@@ -177,10 +177,13 @@ $corner-colors: (
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple {
     padding: 0 var(--menu-bar-apple-title-end) 0 var(--menu-bar-apple-title-start);
 
+    // A pixel a pixel, and at 2x each a square of device pixels: Chromium
+    // smoothed the apple's upscale.
     > p > img {
       width: auto;
       height: auto;
       margin-right: 0;
+      image-rendering: pixelated;
     }
   }
 }

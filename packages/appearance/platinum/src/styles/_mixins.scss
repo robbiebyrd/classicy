@@ -607,6 +607,10 @@ $platinum-gray-fallbacks: (
     height: var(--icon-small-size);
     max-width: none;
     max-height: none;
+    // Its small image a pixel a pixel at 2x too, and a 32 px icon with no
+    // small image (a host's) downscaled to whole pixels, alike in every
+    // browser (re-review finding 7).
+    image-rendering: pixelated;
     margin: calc(var(--window-border-size) * -1) 0 0 var(--window-border-size);
     padding: 0 var(--control-bevel-md) 0 0;
   }

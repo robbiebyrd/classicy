@@ -2544,6 +2544,20 @@ describe("Platinum's chrome: the parts the re-review found unpinned", () => {
 		);
 	});
 
+	it("draws the proxy icon and the apple a pixel a pixel at any scale (finding 7)", () => {
+		expect(
+			rule(
+				".classicyWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowIcon",
+			)["image-rendering"],
+		).toBe("pixelated");
+		expect(
+			rule(
+				".classicyDesktopMenu > .classicyDesktopMenuApple > p > img, " +
+					`${P} .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple > p > img`,
+			)["image-rendering"],
+		).toBe("pixelated");
+	});
+
 	it("draws the horizontal palette's bar ten columns wide, its collapse glyph turned down it (M33, M34)", () => {
 		const palette =
 			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette.classicyApplicationSwitcherHorizontal > .classicyWindowTitleBar";
