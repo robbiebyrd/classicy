@@ -71,6 +71,25 @@ as #DDDDDD. They are the references for the Application Switcher
 | `platinum-85-switcher-modal.png` | The same dialog with the palette torn off: the palette drawn above the dialog, every button dimmed, and a click on Finder's switches nothing |
 | `platinum-85-help-switcher.png`, `platinum-85-help-switching.png` | Mac OS Help, "Switching between open programs": the zoom box's options, Command-Tab and Command-Shift-Tab, "You can use AppleScript scripts to change the keyboard shortcuts" |
 | `platinum-85-help-shortcut-on.png`, `…-modifier.png`, `…-key.png` | Its "Help me modify the keyboard shortcuts" script: use a shortcut at all, then the modifier (Command, Control or Option), then any single key; the palette drawn over the script's dialog |
+| `platinum-85-window-drag-outline.png` | Note Pad's window dragged (from where a drag by its bottom frame edge had left it, under the menu bar): its outline is a band two pixels wide of the 50% checker in XOR (rows 29-30, columns 29-30 and 260-261 for the frame (29,29)-(260,326) with its shadow), lit where x + y is odd, the window itself drawn where it was. 8.1 drew one pixel (`../mac-os-8.1/platinum-81-window-drag-outline-bottom.png`). The reference for the drag outline's pen (`src/styles/components/_Window.scss`, knobs `dragOutline.width`/`tileSize`; the window-core report, round 3) |
+| `platinum-85-window-drag-outline-under-menu-bar.png` | The outline held with its top at y 14, under the menu bar: it is cut at the bar's underside (y 20), never drawn over the bar (`ClassicyWindowOutline.scss`'s layer order, under the menu bar) |
+| `platinum-85-window-grow-image.png` | Note Pad's grow box held at (400, 305): the window keeps its size, drawn, while GrowWindow's grow image follows the pointer, one pixel of the checker in XOR: the frame with its shadow, and the content region notched around the 15-px grow box (inner lines at x 404 and y 302, the notch from (389, 287)). The reference for the grow image (`grow-outline` and its parts) |
+| `platinum-85-first-click-finder-front.png`, `platinum-85-first-click-text.png`, `platinum-85-first-click-typed.png` | Note Pad reading "abcdefghijklmnop", the Finder brought forward (its window active, Note Pad's not); one click in Note Pad's text after "abc": the window comes forward with its insertion point still at the end; "x" typed: "abcdefghijklmnopx". The first click in an inactive window only activates it (HIG7 p.139; `ClassicyWindowFirstClick.internal.ts` in the core) |
+| `platinum-85-first-click-icon-before.png`, `platinum-85-first-click-icon.png` | The Finder's exception: with the Applications window inactive, one click on its Utilities icon activates the window and selects the icon (`clickThrough`, which Finder's windows pass for their icon views) |
+| `platinum-85-window-zoomed.png` | Note Pad zoomed by its zoom box: frame (3,23)-(635,475), its shadow at x 636 and y 476, three pixels from every edge of the screen and under the 20-row menu bar: the Window Manager's default standard state, "the entire gray region on the main screen, minus a three-pixel border on all sides" (Inside Macintosh: Macintosh Toolbox Essentials, "The Window State Data Record"). 8.1's Note Pad zoomed to (3,29)-(636,476). The reference for `--window-zoom-margin` and the zoom's room (`ClassicyWindow.tsx`) |
+
+## `screenshots/zoom-rects/mac-os-8.5/`
+
+Mac OS 8.5's Finder zooming (the same emulator as `mac-os-8.5/`), frames
+read off the canvas with their times in ms (`frames.txt`). The references
+for where the zoom rectangles end and begin (`ClassicyZoomRects.ts`'s
+`classicyWindowZoomRect`, `docs/AGENT-REFERENCE.md` §4.1, "Zoom
+rectangles"; the window-core report, round 3).
+
+| Folder | Shows |
+| --- | --- |
+| `open-from-desktop/` | Macintosh HD opened from its desktop icon: six rectangles, (500,28)-(583,87), (470,27)-(573,98), (428,27)-(559,114), (369,27)-(540,136), (286,26)-(513,167) and (170,26)-(476,210), heading to the window's whole box, the frame (7,25)-(422,270) with its shadow at x 423 and y 271, not to its content box as 8.1's did (`../mac-os-8.1/open-from-desktop/`) |
+| `close-to-desktop-icon/` | The same window closed: the first rectangle is that whole box, (7,25)-(423,271) (frame-006), then the open's rectangles in reverse |
 
 ## `screenshots/higos8/`
 
