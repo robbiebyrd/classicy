@@ -270,12 +270,18 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   (349 × 164 in Platinum's windoid, 8.1's frame), 6 px from the desktop's
   left and its bottom 21 px above the desktop's (`[left, { bottom }]`),
   with 8.1's interior (a 23 px header, 12 px text on a 14 px pitch, a 1 px
-  rule, a 25 px footer and a 57 × 19 pager: the `appleGuide` knobs; the
-  lines, fills and the pager's 1-bit arrows are each package's
-  `components/_AppleGuide.scss`), so the two never meet. A topic's pages
-  never scroll, as 8.1's panels do not: six lines a page, a live topic
-  (`HelpTopic.usePages`, Keyboard Shortcuts) split by
-  `appleGuideListPanels` (`AppleGuidePanels.internal.tsx`).
+  rule, a 25 px footer and a pager 58 × 19 by the `appleGuide` knobs, 8.1's
+  57 × 19 as Platinum draws it; the lines, fills and the pager's 1-bit
+  arrows are each package's `components/_AppleGuide.scss`: Platinum's
+  frame, bands and pager equal 8.1's About Help but for the text, and its
+  windoid rolls up to its whole bar and frame), so the two never meet. A
+  topic's pages never scroll, as 8.1's panels do not: six lines a page
+  (`appleGuidePanelLines`), a live topic (`HelpTopic.usePages`, Keyboard
+  Shortcuts) split by `appleGuideListPanels` (`AppleGuidePanels.tsx`, both
+  public for host topics). The window follows the topic registry
+  (`subscribeAppleGuideTopics`) and mounts a topic's pages keyed by the
+  topic object, so a topic replaced or registered while its window is open
+  runs its own hooks.
   `ClassicyWindow` records whether a modal holds a text field
   (`ClassicyModalWindowTraits.internal.ts`, a layout effect).
 - A non-modal `ClassicyWindow` that unmounts while its record is open
@@ -1000,13 +1006,18 @@ get `.classicyFileDropTarget` (darkened icon/row, framed window).
   `ClassicyDesktopIconAdd` with a `location` places the icon there without
   re-laying-out the desktop. `ClassicyDesktop` opens and moves them through the
   accessor.
-- Desktop icons are laid out on the desktop's own box (`classicyDesktopBox`;
-  `.classicyDesktop` is their containing block and clips them), so an
-  embedded desktop's icons start at its own right edge. When the desktop
-  mounts and whenever its box resizes, an icon it no longer shows any of
-  moves to the nearest free cell of its grid
+- Desktop icons are laid out in the room windows open in
+  (`classicyWindowRoom`: the desktop's own box, `classicyDesktopBox`, cut
+  where the browser window ends; `.classicyDesktop` is their containing
+  block and clips them), so an embedded desktop's icons start at its own
+  right edge and a desktop larger than the browser window keeps them in the
+  part that shows. When the desktop mounts, whenever its box resizes and
+  whenever the browser window does, an icon whose middle the room does not
+  show moves to the nearest free cell of its grid
   (`ClassicyDesktopIconBringIntoView`, `ClassicyDesktopIconReach.internal.ts`,
-  `useClassicyDesktopIconsInView.internal.ts`), its stored location with it.
+  `useClassicyDesktopIconsInView.internal.ts`), its stored location with it,
+  so it stays there when the desktop grows back (window-core's draw-time
+  hold, `holdClassicyDesktopIconLocation`, covers only the moment before).
 - Dropped back in its own folder, an icon-view icon repositions by the pointer's
   travel (snapping when the arrangement is a grid).
 
