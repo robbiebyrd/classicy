@@ -793,13 +793,20 @@ describe("a window's grow box", () => {
 	// 8.1's pointer cannot leave its screen, so GrowWindow's grow box stops at
 	// the screen's bottom-right corner. A page's pointer leaves the desktop,
 	// so the point is held to the desktop's last pixel, read at the press.
+	// And the size stops where the window's frame and shadow end the zoom
+	// margin from the desktop's right and bottom edges, as a zoom's standard
+	// state does: what the window's caps draw, so it is drawn as stored.
 	it.each([
 		["full-page", [0, 0], [640, 480]],
 		["embedded", [120, 90], [1100, 760]],
 	] as const)("stops at the desktop's bottom-right corner (%s)", (_name, at, viewport) => {
 		desktopAt = [at[0], at[1]];
 		setViewport(viewport[0], viewport[1]);
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--window-zoom-margin", "3px");
 		renderWindow();
+		windowElement().style.boxShadow = "rgb(0, 0, 0) 1px 1px 0px 0px";
 		const [left, top] = [at[0] + START[0], at[1] + START[1]];
 		fireEvent.mouseDown(growBox(), {
 			clientX: left + SIZE[0] - 3,
@@ -810,19 +817,26 @@ describe("a window's grow box", () => {
 			corner[0] - left + INSET,
 			corner[1] - top + INSET,
 		];
+		// The desktop's edge, less the 1-px shadow and the 3-px margin.
+		const fill: [number, number] = [
+			at[0] + 640 - 1 - 3 - left,
+			at[1] + 480 - 1 - 3 - top,
+		];
 
+		moveTo(corner[0] - 100, corner[1] - 100);
+		expect(drawnSize()).toEqual([atCorner[0] - 100, atCorner[1] - 100]);
 		moveTo(corner[0] + 250, corner[1] + 250);
-		expect(drawnSize()).toEqual(atCorner);
+		expect(drawnSize()).toEqual(fill);
 		moveTo(corner[0] - 100, corner[1] + 400);
-		expect(drawnSize()).toEqual([atCorner[0] - 100, atCorner[1]]);
+		expect(drawnSize()).toEqual([atCorner[0] - 100, fill[1]]);
 		moveTo(corner[0] + 900, corner[1] + 900);
 		release(corner[0] + 900, corner[1] + 900);
 
-		expect(storedWindow()?.size).toEqual(atCorner);
+		expect(storedWindow()?.size).toEqual(fill);
 		expect(storedWindow()?.position).toEqual(START);
-		// Its far edges end on the desktop, the grow box within reach.
-		expect(START[0] + atCorner[0]).toBeLessThanOrEqual(640 + INSET);
-		expect(START[1] + atCorner[1]).toBeLessThanOrEqual(480 + INSET);
+		// Its frame and shadow end three pixels in from the desktop's edges.
+		expect(START[0] + fill[0] + 1).toBe(640 - 3);
+		expect(START[1] + fill[1] + 1).toBe(480 - 3);
 	});
 
 	it("does not move the window when its grow box is pressed on an embedded desktop", () => {
@@ -1473,18 +1487,24 @@ describe("under the outline feedback (DragWindow's outline, GrowWindow's grow im
 describe("a window's height cap", () => {
 	const cap = () => windowElement().style.maxHeight;
 
-	it("lets the window reach the desktop's bottom from where it is, and follows it", () => {
+	it("reaches as far down as fits from the window's top, and follows it", () => {
 		renderWindow();
-		// As far as a resize can take it: the grow box, under the pointer
-		// held to the desktop, the resize inset past it.
+		// Its frame and shadow (none drawn in jsdom: 0) and the zoom margin
+		// kept clear of the desktop's bottom, never less than the
+		// stylesheet's cap.
 		expect(cap()).toBe(
-			`max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${START[1]}px + var(--window-resize-inset)))`,
+			`max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${START[1]}px - 0px - var(--window-zoom-margin)))`,
+		);
+		expect(windowElement().style.maxWidth).toBe(
+			`max(calc(100% - 0px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - ${START[0]}px - 0px - var(--window-zoom-margin)))`,
 		);
 		press(70, 39);
 		moveTo(70, 139);
 		release(70, 139);
 		expect(storedWindow()?.position).toEqual([29, 129]);
-		expect(cap()).toContain("calc(100% - 129px + var(--window-resize-inset))");
+		expect(cap()).toContain(
+			"calc(100% - 129px - 0px - var(--window-zoom-margin))",
+		);
 	});
 
 	it("is the stylesheet's own for a collapsed window", () => {

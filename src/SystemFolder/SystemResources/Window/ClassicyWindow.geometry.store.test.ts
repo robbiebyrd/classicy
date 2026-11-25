@@ -614,6 +614,102 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 		}
 	});
 
+	// ["100%", "100%"], SimpleText's standard state: the room of the window's
+	// own desktop, not a percentage of the page's first.
+	it("fills its own desktop's room with a 100% idealSize", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		// A smaller desktop first in the page.
+		const first = document.createElement("div");
+		first.id = "classicyDesktop";
+		first.className = "classicyDesktop";
+		Object.defineProperty(first, "clientWidth", { value: 400 });
+		Object.defineProperty(first, "clientHeight", { value: 300 });
+		document.body.prepend(first);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						idealSize: ["100%", "100%"],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			expect(storedWindow()?.size).toEqual([633, 453]);
+		} finally {
+			own.remove();
+			first.remove();
+		}
+	});
+
+	// The size caps keep the window's frame and shadow inside the desktop,
+	// measured off the window as drawn: 4-px padding and a 1-px border on
+	// each side (10) and a 1-px shadow.
+	it("caps its size by its measured frame and shadow", () => {
+		render(
+			createElement(
+				ClassicyWindow,
+				{
+					id: "win",
+					appId: APP,
+					title: "Geometry",
+					initialPosition: [110, 40],
+					style: {
+						padding: "4px",
+						border: "1px solid black",
+						boxShadow: "1px 1px 0px 0px black",
+					},
+				},
+				createElement("p", null, "content"),
+			),
+		);
+		const el = document.querySelector(".classicyWindow") as HTMLElement;
+		expect(el.style.maxHeight).toBe(
+			"max(calc(100% - var(--window-max-height-reserve)), calc(100% - 40px - 11px - var(--window-zoom-margin)))",
+		);
+		expect(el.style.maxWidth).toBe(
+			"max(calc(100% - 11px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - 110px - 11px - var(--window-zoom-margin)))",
+		);
+	});
+
 	it("adds the resize inset of the desktop it is in", () => {
 		const own = document.createElement("div");
 		own.id = "classicyDesktop";

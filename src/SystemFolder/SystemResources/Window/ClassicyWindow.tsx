@@ -258,6 +258,19 @@ export function classicyWindowShadowReach(el: HTMLElement): [number, number] {
 }
 
 /**
+ * How far a window's ink reaches past its content box on the right and at
+ * the bottom: its frame on both sides (`classicyWindowChromeSize`) and its
+ * drop shadow past the frame (`classicyWindowShadowReach`). A zoom's
+ * standard state leaves that much, and the zoom margin, of the desktop's
+ * room outside its size; the window's size caps (windowStyle) do the same.
+ */
+export function classicyWindowFrameReach(el: HTMLElement): [number, number] {
+	const [chromeW, chromeH] = classicyWindowChromeSize(el);
+	const [shadowX, shadowY] = classicyWindowShadowReach(el);
+	return [chromeW + shadowX, chromeH + shadowY];
+}
+
+/**
  * Where a window at a symbolic `"center"` lands: the active package's
  * `layout.window.centering` (`"exact"` unless it says `"wholePixel"`).
  */
@@ -638,7 +651,13 @@ interface ClassicyWindowProps {
 	 * filling the screen — the HIG is explicit that an app "should never simply
 	 * assume that the standard state should be as large as the screen." When
 	 * omitted, the zoom fits the current content, falling back to the available
-	 * desktop.
+	 * desktop. Percentages count from the room a full zoom fills (the
+	 * window's desktop under its menu bar, less the zoom margin and the
+	 * window's frame and shadow), so `["100%", "100%"]` is the
+	 * screen-filling standard state, for a window
+	 * whose contents fill it (a text editor, which a content fit would leave
+	 * at its size): SimpleText's, as Mac OS 8.5's SimpleText zooms to fill
+	 * the screen.
 	 */
 	idealSize?: [ClassicyWindowSizeDimension, ClassicyWindowSizeDimension];
 	/**
@@ -1032,6 +1051,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// above its grow box, its boxes clear of one another), measured off the
 	// drawn window when a resize gesture starts: no resize gives less.
 	const resizeSmallestRef = useRef<[number, number]>([0, 0]);
+	// The farthest right and bottom a resize's frame may reach (viewport
+	// pixels): the desktop's edges less the shadow and the zoom margin.
+	const resizeLimitRef = useRef<[number, number]>([
+		Number.POSITIVE_INFINITY,
+		Number.POSITIVE_INFINITY,
+	]);
 	// Under the outline feedback (`dragFeedback`), the outline a move or a
 	// resize draws while the window stays where it is (null otherwise, and
 	// for a window on no desktop, which then moves live), the border box's
@@ -1262,6 +1287,32 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		closable,
 		zoomable,
 		collapsable,
+	]);
+	// How far past its content box the window's ink reaches on the right and
+	// at the bottom: its frame (padding and border, both sides) and its drop
+	// shadow. The height and width caps (windowStyle) keep that ink inside
+	// the desktop, as a zoom's standard state does. Measured once the window
+	// is laid out, again when what draws its frame or shadow may change (the
+	// theme, the package, the window's kind, its activation); it does not
+	// depend on the window's size or place.
+	const [frameReach, setFrameReach] = useState<[number, number]>([0, 0]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on what draws the frame and its shadow (the theme, the package, the window's kind and activation), not on the size or place, which the measurement does not depend on
+	useLayoutEffect(() => {
+		const el = windowRef.current;
+		if (!el || ws.collapsed || ws.closed) return;
+		const next = classicyWindowFrameReach(el);
+		setFrameReach((prev) =>
+			prev[0] === next[0] && prev[1] === next[1] ? prev : next,
+		);
+	}, [
+		ws.collapsed,
+		ws.closed,
+		ws.focused,
+		activeTheme,
+		packageId,
+		menuBarPlacement,
+		windowType,
+		modal,
 	]);
 	const drawnMinimumSize = useMemo<[number, number]>(
 		() => [
@@ -1906,6 +1957,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				resizeOriginRef.current[1] + windowViewportFloor(menuBarHeight)[1],
 			],
 			resizeSmallestRef.current,
+			resizeLimitRef.current,
 		);
 		pendingSizeRef.current = size;
 		const el = windowRef.current;
@@ -1965,6 +2017,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			? classicyWindowSmallestSize(windowRef.current, chromeRef.current)
 			: [0, 0];
 		resizeBoundsRef.current = classicyDesktopBox(windowRef.current);
+		{
+			const bounds = resizeBoundsRef.current;
+			const [shadowX, shadowY] = windowRef.current
+				? classicyWindowShadowReach(windowRef.current)
+				: [0, 0];
+			const margin = readClassicyThemeVar(
+				"--window-zoom-margin",
+				undefined,
+				windowRef.current,
+			);
+			resizeLimitRef.current = [
+				bounds.left + bounds.width - shadowX - margin,
+				bounds.top + bounds.height - shadowY - margin,
+			];
+		}
 		// Read once per gesture: the mousemove handlers use the ref, so a
 		// drag never forces a style read per move.
 		resizeInsetRef.current = readClassicyThemeVar(
@@ -2453,7 +2520,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		let targetW = stdW;
 		let targetH = stdH;
 		if (idealSize) {
-			const [iw, ih] = resolveSize(idealSize, menuBarHeight);
+			// Percentages count from the room a zoom fills on the window's own
+			// desktop, so ["100%", "100%"] is the whole of it: the
+			// screen-filling standard state (SimpleText's). Unrounded, so 100%
+			// is the room exactly, as a fill is.
+			const ofRoom = (dim: ClassicyWindowSizeDimension, room: number) =>
+				typeof dim === "number"
+					? dim
+					: (Number.parseFloat(dim) / 100) * room || 0;
+			const [iw, ih] = [ofRoom(idealSize[0], stdW), ofRoom(idealSize[1], stdH)];
 			targetW = clamp(iw, resolvedMinimumSize[0], stdW);
 			targetH = clamp(ih, resolvedMinimumSize[1], stdH);
 		} else {
@@ -2695,20 +2770,23 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			top: ws.position[1],
 			minWidth: drawnMinimumSize[0],
 			minHeight: ws.collapsed ? 0 : drawnMinimumSize[1],
-			// The stylesheet's cap (`--window-max-height-reserve`) keeps a
-			// window opened under the menu bar's band inside the desktop, but
-			// a zoom (down to three pixels from the bottom, its shadow
-			// counted) and a resize (the grow box under the pointer, which is
-			// held to the desktop: the frame may end the resize inset and the
-			// frame itself past the desktop's bottom, as GrowWindow's grow box
-			// may pass the screen's) reach lower. So the window's height may
-			// also reach that far from where it is: what a zoom or a resize
-			// gives is drawn as stored, and a window dragged low is never
-			// squashed.
+			// The caps keep the window's ink (its frame and drop shadow,
+			// `frameReach`) inside the desktop, the zoom margin
+			// (`--window-zoom-margin`) clear of its right and bottom edges, as a
+			// zoom's standard state leaves them, so a zoom is drawn at the size
+			// it stores and a window opened under the menu bar's band, or left
+			// taller than a desktop that shrank, still shows its frame and grow
+			// box. The height reaches from the window's top, but never less
+			// than the stylesheet's cap (`--window-max-height-reserve`), so a
+			// window dragged low is not squashed below it; the width likewise
+			// from its left, never less than a full zoom's width, so a window
+			// dragged right is not squashed below that. A resize stores no more
+			// than these (`computeClassicyWindowResize`'s `limit`).
 			...(ws.collapsed
 				? {}
 				: {
-						maxHeight: `max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${ws.position[1]}px + var(--window-resize-inset)))`,
+						maxHeight: `max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${ws.position[1]}px - ${frameReach[1]}px - var(--window-zoom-margin)))`,
+						maxWidth: `max(calc(100% - ${frameReach[0]}px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - ${ws.position[0]}px - ${frameReach[0]}px - var(--window-zoom-margin)))`,
 					}),
 			// Inside the floating layer (354, above the palettes and under the
 			// Control Strip): the window's recency rank among every extension's
@@ -2726,6 +2804,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			ws.position[1],
 			drawnMinimumSize[0],
 			drawnMinimumSize[1],
+			frameReach[0],
+			frameReach[1],
 		],
 	);
 

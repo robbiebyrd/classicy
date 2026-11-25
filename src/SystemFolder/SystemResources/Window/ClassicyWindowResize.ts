@@ -43,7 +43,15 @@ export type ClassicyWindowResizeResult = {
  *   a drag left with its edge past the floor (or under the band) and then
  *   resized from that corner. Its edge then stays where the minimum puts it,
  *   past the floor, as the window already was.
- * Bottom-right moves no edge, so it ignores both and its numbers are today's.
+ * Bottom-right moves no edge, so it ignores both.
+ *
+ * On an axis whose grow box moves the window's right or bottom edge,
+ * `limit` is the farthest right/bottom (viewport pixels) that edge's frame
+ * may reach: the desktop's edge less the window's drop shadow and the zoom
+ * margin, where a zoom's standard state ends. Past it the size stops, so a
+ * resize never stores more than the window's size caps draw (windowStyle):
+ * the window is drawn at the size it stores, its frame and grow box on the
+ * desktop.
  * Past the anchored corner the size on that axis is `smallest` (the fudge
  * alone with none given), never the distance the other way.
  *
@@ -64,6 +72,10 @@ export const computeClassicyWindowResize = (
 	minimum: [number, number] = [0, 0],
 	floor: [number, number] = [0, 0],
 	smallest: [number, number] = [0, 0],
+	limit: [number, number] = [
+		Number.POSITIVE_INFINITY,
+		Number.POSITIVE_INFINITY,
+	],
 ): ClassicyWindowResizeResult => {
 	const flipped = [
 		corner === "bottom-left" || corner === "top-left",
@@ -84,6 +96,7 @@ export const computeClassicyWindowResize = (
 		if (flipped[i] && anchor - (size[i] + chrome[i]) < floor[i]) {
 			size[i] = anchor - chrome[i] - floor[i];
 		}
+		if (!flipped[i]) size[i] = Math.min(size[i], limit[i] - anchor - chrome[i]);
 		size[i] = Math.max(size[i], smallest[i]);
 		if (!flipped[i]) continue;
 		position[i] = anchor - (Math.max(size[i], minimum[i]) + chrome[i]);

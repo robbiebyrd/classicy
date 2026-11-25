@@ -344,7 +344,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--window-max-height-reserve",
 		formula: "window.controlSize * 4 + window.paddingSize",
-		doc: "Height a document window leaves free of its container: its max-height is 100% minus this (ClassicyWindow.scss).",
+		doc: "Height a document window leaves free of its container: the stylesheet caps its height at 100% minus this (ClassicyWindow.scss), and the window's inline cap never goes below that (ClassicyWindow.tsx windowStyle: as far down as its frame and shadow fit from its top, or this, whichever is larger).",
 		compute: (i) => control(i) * 4 + padding(i),
 	},
 	{
