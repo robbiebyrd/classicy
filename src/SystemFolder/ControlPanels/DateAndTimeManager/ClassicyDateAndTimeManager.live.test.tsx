@@ -89,6 +89,18 @@ const type = (id: string, value: string) => {
 	act(() => field(id).focus());
 	fireEvent.change(field(id), { target: { value } });
 };
+/** Set Time Zone…, the city's row, OK (Mac OS 8.5's dialog). */
+const chooseCity = (id: string) => {
+	fireEvent.click(screen.getByRole("button", { name: "Set Time Zone…" }));
+	const row = document.querySelector(`tr[data-row-id="${id}"]`) as HTMLElement;
+	fireEvent.click(row);
+	fireEvent.click(
+		within(screen.getByRole("dialog", { name: "Set Time Zone" })).getByRole(
+			"button",
+			{ name: "OK" },
+		),
+	);
+};
 const step = (id: string, key: "ArrowUp" | "ArrowDown") => {
 	act(() => field(id).focus());
 	fireEvent.keyDown(field(id), { key });
@@ -100,11 +112,11 @@ describe("Date & Time follows the running clock", () => {
 		render(<ClassicyDateAndTimeManager />);
 		advance(10_000);
 		openPanel();
-		expect(shown()).toBe("10:01:00 am");
+		expect(shown()).toBe("10:01:00 AM");
 		advance(1_000);
-		expect(shown()).toBe("10:01:01 am");
+		expect(shown()).toBe("10:01:01 AM");
 		advance(3_000);
-		expect(shown()).toBe("10:01:04 am");
+		expect(shown()).toBe("10:01:04 AM");
 	});
 
 	it("sets the minutes on the hour and seconds shown, not the page load's", () => {
@@ -112,7 +124,7 @@ describe("Date & Time follows the running clock", () => {
 		render(<ClassicyDateAndTimeManager />);
 		advance(12_000);
 		openPanel();
-		expect(shown()).toBe("2:00:07 am");
+		expect(shown()).toBe("2:00:07 AM");
 		type("time_minutes", "40");
 		expect(stored()).toBe("2026-11-24T02:40:07.000Z");
 	});
@@ -123,13 +135,13 @@ describe("Date & Time follows the running clock", () => {
 		openPanel();
 		act(() => field("time_minutes").focus());
 		advance(5_000);
-		expect(shown()).toBe("10:00:00 am");
+		expect(shown()).toBe("10:00:00 AM");
 		// Within the pickers, from field to field: still stopped.
 		act(() => field("time_seconds").focus());
 		advance(2_000);
-		expect(shown()).toBe("10:00:00 am");
+		expect(shown()).toBe("10:00:00 AM");
 		act(() => field("time_seconds").blur());
-		expect(shown()).toBe("10:00:07 am");
+		expect(shown()).toBe("10:00:07 AM");
 		// Leaving a field unchanged set nothing.
 		expect(stored()).toBe("2026-11-24T10:00:00.000Z");
 	});
@@ -147,22 +159,17 @@ describe("Date & Time follows the running clock", () => {
 		});
 		advance(65_000);
 		openPanel();
-		expect(shown()).toBe("10:01:05 am");
+		expect(shown()).toBe("10:01:05 AM");
 	});
 
-	// C2: the zone chosen in the panel's own pop-up.
+	// C2: the zone chosen in the panel (Set Time Zone's city, Mac OS 8.5).
 	it("reads the new zone's time at once, and an edit sets it there", () => {
 		setClock("2026-07-15T10:00:00.000Z");
 		render(<ClassicyDateAndTimeManager />);
 		openPanel();
-		expect(shown()).toBe("10:00:00 am");
-		fireEvent.click(document.getElementById("timezone") as HTMLElement);
-		fireEvent.click(
-			within(screen.getByRole("listbox")).getByRole("option", {
-				name: "Asia/Tashkent",
-			}),
-		);
-		expect(shown()).toBe("3:00:00 pm");
+		expect(shown()).toBe("10:00:00 AM");
+		chooseCity("Tashkent, Uzbekistan");
+		expect(shown()).toBe("3:00:00 PM");
 		type("time_minutes", "30");
 		expect(stored()).toBe("2026-07-15T10:30:00.000Z");
 	});
@@ -172,14 +179,9 @@ describe("Date & Time follows the running clock", () => {
 		render(<ClassicyDateAndTimeManager />);
 		openPanel();
 		expect(shownDate()).toBe("7/15/26");
-		fireEvent.click(document.getElementById("timezone") as HTMLElement);
-		fireEvent.click(
-			within(screen.getByRole("listbox")).getByRole("option", {
-				name: "Asia/Tashkent",
-			}),
-		);
+		chooseCity("Tashkent, Uzbekistan");
 		expect(shownDate()).toBe("7/16/26");
-		expect(shown()).toBe("3:00:00 am");
+		expect(shown()).toBe("3:00:00 AM");
 		type("time_minutes", "30");
 		expect(stored()).toBe("2026-07-15T22:30:00.000Z");
 	});
@@ -204,11 +206,11 @@ describe("an edit keeps what the panel shows", () => {
 		render(<ClassicyDateAndTimeManager />);
 		advance(40_000);
 		openPanel();
-		expect(`${shown()} ${shownDate()}`).toBe("12:00:45 pm 1/20/26");
+		expect(`${shown()} ${shownDate()}`).toBe("12:00:45 PM 1/20/26");
 		step("date_day", "ArrowUp");
 		expect(stored()).toBe("2026-01-21T11:00:45.000Z");
 		act(() => field("date_day").blur());
-		expect(`${shown()} ${shownDate()}`).toBe("12:00:45 pm 1/21/26");
+		expect(`${shown()} ${shownDate()}`).toBe("12:00:45 PM 1/21/26");
 	});
 
 	it("with the menu bar's clock, opened 15 s into a minute, day Up keeps the time shown", () => {
@@ -223,7 +225,7 @@ describe("an edit keeps what the panel shows", () => {
 		openPanel();
 		// The menu bar's clock wrote the minute; the panel shows the second.
 		expect(stored()).toBe("2026-11-24T10:01:00.000Z");
-		expect(`${shown()} ${shownDate()}`).toBe("10:01:15 am 11/24/26");
+		expect(`${shown()} ${shownDate()}`).toBe("10:01:15 AM 11/24/26");
 		step("date_day", "ArrowUp");
 		expect(stored()).toBe("2026-11-25T10:01:15.000Z");
 	});
@@ -233,7 +235,7 @@ describe("an edit keeps what the panel shows", () => {
 		render(<ClassicyDateAndTimeManager />);
 		advance(12_000);
 		openPanel();
-		expect(`${shown()} ${shownDate()}`).toBe("12:00:07 am 11/25/26");
+		expect(`${shown()} ${shownDate()}`).toBe("12:00:07 AM 11/25/26");
 		type("time_minutes", "40");
 		expect(stored()).toBe("2026-11-25T00:40:07.000Z");
 	});
@@ -243,7 +245,7 @@ describe("an edit keeps what the panel shows", () => {
 		render(<ClassicyDateAndTimeManager />);
 		advance(3_600_000);
 		openPanel();
-		expect(shown()).toBe("11:00:00 am");
+		expect(shown()).toBe("11:00:00 AM");
 		type("date_day", "26");
 		expect(stored()).toBe("2026-11-26T11:00:00.000Z");
 	});
@@ -261,7 +263,7 @@ describe("an edit keeps what the panel shows", () => {
 		// And the minutes typed are kept by the next date step.
 		step("date_month", "ArrowUp");
 		expect(stored()).toBe("2026-12-25T10:40:20.000Z");
-		expect(`${shown()} ${shownDate()}`).toBe("10:40:20 am 12/25/26");
+		expect(`${shown()} ${shownDate()}`).toBe("10:40:20 AM 12/25/26");
 	});
 
 	it("a time edit is bounded on the date shown", () => {
@@ -299,6 +301,6 @@ describe("an edit keeps what the panel shows", () => {
 		});
 		advance(65_000);
 		openPanel();
-		expect(shown()).toBe("10:01:05 am");
+		expect(shown()).toBe("10:01:05 AM");
 	});
 });

@@ -38,6 +38,33 @@ function to24h(hour12: number, period: ClassicyPeriod): number {
 	return period === "pm" ? base + 12 : base;
 }
 
+/**
+ * The hour cycle the fields show (Mac OS's Time Formats): `"h12"`, the
+ * 12-hour clock with noon and midnight at 12:00 (12, 1 … 11); `"h11"`, at
+ * 0:00 (0 … 11); `"h23"`, the 24-hour clock (0 … 23), with no am/pm.
+ */
+export type ClassicyTimePickerHourCycle = "h12" | "h11" | "h23";
+
+/** The hour field's range in `cycle`. */
+const hourRange = (cycle: ClassicyTimePickerHourCycle): [number, number] =>
+	cycle === "h23" ? [0, 23] : cycle === "h11" ? [0, 11] : [1, 12];
+
+/** The clock's hour (0 … 23) as the hour field shows it in `cycle`. */
+const cycleHour = (hour24: number, cycle: ClassicyTimePickerHourCycle) =>
+	cycle === "h23" ? hour24 : cycle === "h11" ? hour24 % 12 : hour24 % 12 || 12;
+
+/** The hour field's value in `cycle`, with its period, as the clock's 0 … 23. */
+const clockHour = (
+	shown: number,
+	period: ClassicyPeriod,
+	cycle: ClassicyTimePickerHourCycle,
+) =>
+	cycle === "h23"
+		? shown
+		: cycle === "h11"
+			? shown + (period === "pm" ? 12 : 0)
+			: to24h(shown, period);
+
 // A Date's time fields: the browser's local ones, or (`utc`) its UTC ones,
 // taken as given with no zone or daylight-saving change.
 const fieldHours = (d: Date, utc: boolean) =>
@@ -114,6 +141,21 @@ interface ClassicyTimePickerProps {
 	 * UTC. Defaults to `false`.
 	 */
 	utc?: boolean;
+	/**
+	 * The hour cycle, Mac OS's Time Formats: `"h12"` (the default; noon and
+	 * midnight at 12:00), `"h11"` (at 0:00) or `"h23"` (the 24-hour clock,
+	 * no am/pm pop-up).
+	 */
+	hourCycle?: ClassicyTimePickerHourCycle;
+	/** Show the hour with a leading zero ("09"). Defaults to `false`. */
+	leadingZeroHour?: boolean;
+	/** The text between the fields, Time Formats' Separator. Defaults to `":"`. */
+	separator?: string;
+	/**
+	 * The am/pm pop-up's labels, Time Formats' Before noon and After noon.
+	 * Defaults to `{ am: "am", pm: "pm" }`.
+	 */
+	periodLabels?: { am: string; pm: string };
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -152,11 +194,20 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				minValue,
 				maxValue,
 				utc = false,
+				hourCycle = "h12",
+				leadingZeroHour = false,
+				separator = ":",
+				periodLabels,
 				className,
 				style,
 			},
 			ref,
 		) {
+			// The hour as the field shows it, from the clock's 0 … 23.
+			const hourText = (hour24: number) => {
+				const shown = cycleHour(hour24, hourCycle);
+				return leadingZeroHour ? twoDigits(shown) : String(shown);
+			};
 			const dateTime = useAppManager(
 				(s) => s.System.Manager.DateAndTime.dateTime,
 			);
@@ -168,8 +219,8 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 			// always in the same representation `stepTimePart`/`handleTimePartChange`
 			// expect -- `fieldHours()` returns 0-23, and `0 -> 12` is the midnight
 			// boundary case (`x % 12 || 12` maps both 0 and 12 to 12).
-			const [hour, setHour] = useState<string>(
-				(fieldHours(seed, utc) % 12 || 12).toString(),
+			const [hour, setHour] = useState<string>(() =>
+				hourText(fieldHours(seed, utc)),
 			);
 			const [minutes, setMinutes] = useState<string>(
 				twoDigits(fieldMinutes(seed, utc)),
@@ -190,11 +241,12 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				if (prefillTime === undefined) return;
 				const next = new Date(prefillTime);
 				setSelectedDate(next);
-				setHour((fieldHours(next, utc) % 12 || 12).toString());
+				const shown = cycleHour(fieldHours(next, utc), hourCycle);
+				setHour(leadingZeroHour ? twoDigits(shown) : String(shown));
 				setMinutes(twoDigits(fieldMinutes(next, utc)));
 				setSeconds(twoDigits(fieldSeconds(next, utc)));
 				setPeriod(fieldHours(next, utc) < 12 ? "am" : "pm");
-			}, [prefillTime, utc]);
+			}, [prefillTime, utc, hourCycle, leadingZeroHour]);
 			// Which field the visible little-arrows (and Up/Down keys) act on.
 			const [focusedPart, setFocusedPart] = useState<ClassicyTimePart>("hour");
 
@@ -212,9 +264,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 					const h = fieldHours(clamped, utc);
 					const isPm = h >= 12;
 					setSelectedDate(clamped);
-					setHour(
-						(isPm ? (h === 12 ? 12 : h - 12) : h === 0 ? 12 : h).toString(),
-					);
+					setHour(hourText(h));
 					setMinutes(twoDigits(fieldMinutes(clamped, utc)));
 					setSeconds(twoDigits(fieldSeconds(clamped, utc)));
 					setPeriod(isPm ? "pm" : "am");
@@ -228,7 +278,11 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				setPeriod(nextPeriod);
 
 				const updatedDate = new Date(selectedDate);
-				setFieldHours(updatedDate, to24h(parseInt(hour, 10), nextPeriod), utc);
+				setFieldHours(
+					updatedDate,
+					clockHour(parseInt(hour, 10), nextPeriod, hourCycle),
+					utc,
+				);
 				setSelectedDate(updatedDate);
 				handleDateChange(updatedDate);
 			};
@@ -245,13 +299,19 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				}
 
 				switch (part) {
-					case "hour":
-						if (inputValue < 1 || inputValue > 12) {
+					case "hour": {
+						const [low, high] = hourRange(hourCycle);
+						if (inputValue < low || inputValue > high) {
 							return;
 						}
-						setFieldHours(updatedDate, to24h(inputValue, period), utc);
+						setFieldHours(
+							updatedDate,
+							clockHour(inputValue, period, hourCycle),
+							utc,
+						);
 						setHour(e.currentTarget.value);
 						break;
+					}
 					case "minutes":
 						if (inputValue < 0 || inputValue > 59) {
 							return;
@@ -277,8 +337,9 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 			// change, so leaving it reports nothing: a field left as it was
 			// never sets the time again (Date & Time keeps its clock running
 			// while no field holds the keyboard).
-			const handleTimePartBlur = (part: "minutes" | "seconds") => {
-				if (part === "minutes")
+			const handleTimePartBlur = (part: ClassicyTimePart) => {
+				if (part === "hour") setHour(hourText(fieldHours(selectedDate, utc)));
+				else if (part === "minutes")
 					setMinutes(twoDigits(fieldMinutes(selectedDate, utc)));
 				else setSeconds(twoDigits(fieldSeconds(selectedDate, utc)));
 			};
@@ -291,11 +352,18 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				switch (part) {
 					case "hour": {
 						const currentHour = parseInt(hour, 10) + direction;
-						if (currentHour > 12 || currentHour <= 0) {
+						const [low, high] = hourRange(hourCycle);
+						if (currentHour > high || currentHour < low) {
 							return;
 						}
-						setFieldHours(updatedDate, to24h(currentHour, period), utc);
-						setHour(currentHour.toString());
+						setFieldHours(
+							updatedDate,
+							clockHour(currentHour, period, hourCycle),
+							utc,
+						);
+						setHour(
+							leadingZeroHour ? twoDigits(currentHour) : String(currentHour),
+						);
 						break;
 					}
 					case "minutes": {
@@ -374,14 +442,13 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 								onClick={(e) => e.currentTarget.select()}
 								onFocus={() => setFocusedPart("hour")}
 								onChange={(e) => handleTimePartChange(e, "hour")}
+								onBlur={() => handleTimePartBlur("hour")}
 								onKeyDown={(e) => incrementTimePartChange(e, "hour")}
-								value={
-									parseInt(hour, 10) % 12 === 0 ? 12 : parseInt(hour, 10) % 12
-								}
+								value={hour}
 								maxLength={2}
 								className={"classicyTimePickerInput"}
 							></input>
-							:
+							{separator}
 							<input
 								id={`${id}_minutes`}
 								tabIndex={0}
@@ -397,7 +464,7 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 								maxLength={2}
 								className={"classicyTimePickerInput"}
 							></input>
-							:
+							{separator}
 							<input
 								id={`${id}_seconds`}
 								tabIndex={0}
@@ -421,17 +488,19 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 							onStep={(direction) => stepTimePart(focusedPart, direction)}
 						/>
 					</div>
-					<ClassicyPopUpMenu
-						selected={period}
-						id={`${id}_ampm`}
-						options={[
-							{ label: "am", value: "am" },
-							{ label: "pm", value: "pm" },
-						]}
-						className={"classicyTimePickerPeriod"}
-						onChangeFunc={handlePeriodChange}
-						disabled={disabled}
-					></ClassicyPopUpMenu>
+					{hourCycle !== "h23" && (
+						<ClassicyPopUpMenu
+							selected={period}
+							id={`${id}_ampm`}
+							options={[
+								{ label: periodLabels?.am ?? "am", value: "am" },
+								{ label: periodLabels?.pm ?? "pm", value: "pm" },
+							]}
+							className={"classicyTimePickerPeriod"}
+							onChangeFunc={handlePeriodChange}
+							disabled={disabled}
+						></ClassicyPopUpMenu>
+					)}
 				</div>
 			);
 		},

@@ -5,9 +5,51 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates";
 import type {
 	ActionMessage,
+	ClassicyNetworkTime,
 	ClassicyStore,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import {
+	classicyDateFormatOf,
+	classicyTimeFormatOf,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
+import {
+	classicyCityClockOffset,
+	findClassicyTimeZoneCity,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyTimeZones";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+
+/**
+ * With a city chosen, the clock's zone is the city's at the clock's instant
+ * (Mac OS 8.5): automatic daylight-saving time follows its rules (and
+ * notes whether it is in effect), manual adds the shift while "in effect"
+ * is checked. Run after every change of the time, the city or the
+ * daylight-saving settings; a clock with no city keeps its zone.
+ */
+function refreshClockZone(ds: ClassicyStore): void {
+	const dt = ds.System.Manager.DateAndTime;
+	const city = findClassicyTimeZoneCity(dt.timeZoneCity);
+	if (!city) return;
+	const zone = classicyCityClockOffset(
+		city,
+		Date.parse(dt.dateTime),
+		dt.autoDaylightSaving !== false,
+		dt.daylightSavingInEffect === true,
+	);
+	if (!zone) return;
+	dt.timeZoneOffset = String(zone.offset);
+	dt.daylightSavingInEffect = zone.inEffect;
+}
+
+const NETWORK_UPDATES = ["automatic", "every", "manual"] as const;
+
+/** For a state saved before the network time settings existed. */
+const CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK: ClassicyNetworkTime = {
+	enabled: false,
+	server: "time.apple.com",
+	update: "automatic",
+	everyHours: 24,
+	lastSync: null,
+};
 
 /**
  * Clamp `date` into the configured [minDateTime, maxDateTime] window, store it
@@ -57,6 +99,7 @@ export const classicyDateTimeManagerEventHandler = (
 				break;
 			}
 			applyDateTimeWithBounds(ds, action.dateTime);
+			refreshClockZone(ds);
 			break;
 		}
 		case "ClassicyManagerDateTimeTZSet": {
@@ -80,11 +123,28 @@ export const classicyDateTimeManagerEventHandler = (
 				break;
 			}
 			ds.System.Manager.DateAndTime.timeZoneOffset = String(offset);
+			// A zone given by its offset is no city's.
+			ds.System.Manager.DateAndTime.timeZoneCity = null;
 			break;
 		}
 		case "ClassicyManagerDateTimeSync": {
 			const dt = ds.System.Manager.DateAndTime;
 			const now = new Date();
+			// With a city chosen, a Sync (Date & Time's Set Time Now) sets the
+			// time only, as Mac OS 8.5's network time does: the city's zone
+			// stays, its daylight-saving time read at the new time.
+			if (findClassicyTimeZoneCity(dt.timeZoneCity) && !dt.syncTimeOnly) {
+				applyDateTimeWithBounds(
+					ds,
+					new Date(Math.floor(now.getTime() / 1000) * 1000),
+				);
+				refreshClockZone(ds);
+				dt.networkTime = {
+					...(dt.networkTime ?? CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK),
+					lastSync: now.toISOString(),
+				};
+				break;
+			}
 			// Sync always adopts the host machine's offset, so the synced hour
 			// reads as real local time regardless of what was selected before.
 			// Fractional zones (e.g. India, +5.5) are stored faithfully, and
@@ -115,6 +175,125 @@ export const classicyDateTimeManagerEventHandler = (
 
 			dt.timeZoneOffset = String(newTz);
 			applyDateTimeWithBounds(ds, new Date(localMs - newTz * 3600000));
+			// The browser's zone is no city's chosen in Set Time Zone.
+			dt.timeZoneCity = null;
+			dt.networkTime = {
+				...(dt.networkTime ?? CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK),
+				lastSync: now.toISOString(),
+			};
+			break;
+		}
+		case "ClassicyManagerDateTimeSetCity": {
+			// Set Time Zone's OK: the city, and its zone at once.
+			const city = findClassicyTimeZoneCity(
+				typeof action.city === "string" ? action.city : undefined,
+			);
+			if (!city) {
+				classicyLog(
+					"warn",
+					"classicyDateTimeManagerEventHandler",
+					"Unknown time zone city:",
+					action.city,
+				);
+				break;
+			}
+			ds.System.Manager.DateAndTime.timeZoneCity = `${city.city}, ${city.country}`;
+			refreshClockZone(ds);
+			break;
+		}
+		case "ClassicyManagerDateTimeSetDaylightSaving": {
+			// The Time Zone box's two checkboxes. Turned off, automatic
+			// daylight-saving time leaves "in effect" as it was read.
+			const dt = ds.System.Manager.DateAndTime;
+			if (typeof action.automatic === "boolean")
+				dt.autoDaylightSaving = action.automatic;
+			if (
+				typeof action.inEffect === "boolean" &&
+				dt.autoDaylightSaving === false
+			) {
+				const was = dt.daylightSavingInEffect === true;
+				dt.daylightSavingInEffect = action.inEffect;
+				// A clock with no city moves its own zone an hour.
+				if (
+					!findClassicyTimeZoneCity(dt.timeZoneCity) &&
+					was !== action.inEffect
+				) {
+					const offset = Number.parseFloat(dt.timeZoneOffset);
+					if (Number.isFinite(offset))
+						dt.timeZoneOffset = String(offset + (action.inEffect ? 1 : -1));
+				}
+			}
+			refreshClockZone(ds);
+			break;
+		}
+		case "ClassicyManagerDateTimeSetNetworkTime": {
+			// Use a Network Time Server and its Server Options.
+			const dt = ds.System.Manager.DateAndTime;
+			const next: ClassicyNetworkTime = {
+				...(dt.networkTime ?? CLASSICY_DEFAULT_NETWORK_TIME_FALLBACK),
+			};
+			if (typeof action.enabled === "boolean") next.enabled = action.enabled;
+			if (typeof action.server === "string" && action.server.length > 0)
+				next.server = action.server;
+			if (
+				typeof action.update === "string" &&
+				(NETWORK_UPDATES as readonly string[]).includes(action.update)
+			)
+				next.update = action.update as ClassicyNetworkTime["update"];
+			if (
+				typeof action.everyHours === "number" &&
+				Number.isInteger(action.everyHours) &&
+				action.everyHours >= 1 &&
+				action.everyHours <= 999
+			)
+				next.everyHours = action.everyHours;
+			dt.networkTime = next;
+			break;
+		}
+		case "ClassicyManagerDateTimeSetDateFormat": {
+			// Date Formats' OK: the fields given, each checked.
+			const dt = ds.System.Manager.DateAndTime;
+			if (typeof action.dateFormat !== "object" || action.dateFormat === null)
+				break;
+			const currentDate = classicyDateFormatOf(dt.dateFormat);
+			dt.dateFormat = classicyDateFormatOf(
+				{ ...currentDate, ...(action.dateFormat as Record<string, unknown>) },
+				currentDate,
+			);
+			break;
+		}
+		case "ClassicyManagerDateTimeSetTimeFormat": {
+			// Time Formats' OK: the fields given, each checked; the 24-hour
+			// clock is `militaryTime`.
+			const dt = ds.System.Manager.DateAndTime;
+			if (typeof action.timeFormat === "object" && action.timeFormat !== null) {
+				const currentTime = classicyTimeFormatOf(dt.timeFormat);
+				dt.timeFormat = classicyTimeFormatOf(
+					{ ...currentTime, ...(action.timeFormat as Record<string, unknown>) },
+					currentTime,
+				);
+			}
+			if (typeof action.militaryTime === "boolean")
+				dt.militaryTime = action.militaryTime;
+			break;
+		}
+		case "ClassicyManagerDateTimeSetClockOptions": {
+			// Clock Options' OK: the menu bar's display format.
+			const dt = ds.System.Manager.DateAndTime;
+			for (const key of [
+				"displaySeconds",
+				"displayPeriod",
+				"displayDay",
+				"flashSeparators",
+			] as const) {
+				if (typeof action[key] === "boolean") dt[key] = action[key] as boolean;
+			}
+			break;
+		}
+		case "ClassicyManagerDateTimeShowClock": {
+			// The panel's Menu Bar Clock On / Off.
+			if (typeof action.show === "boolean")
+				ds.System.Manager.DateAndTime.show = action.show;
 			break;
 		}
 		case "ClassicyManagerDateTimeFormatSet": {

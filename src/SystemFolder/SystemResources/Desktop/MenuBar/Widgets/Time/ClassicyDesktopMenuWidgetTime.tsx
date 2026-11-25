@@ -37,6 +37,13 @@ import {
 	classicyClockOffsetHours,
 	computeAnchoredTime,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyCycleHour,
+	classicyDateFormatOf,
+	classicyHourCycle,
+	classicyTimeFormatOf,
+	formatClassicyShortDate,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
 
 type ClassicyDesktopMenuWidgetTimeProps = {
 	/** Extra class names, merged onto the clock's `<li>` after the component's own. */
@@ -65,6 +72,13 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 		displayLongDay,
 		flashSeparators,
 	} = dateAndTime;
+	// Date & Time's Time Formats and Date Formats (Mac OS 8.5): the hour
+	// cycle, the hour's leading zero, the separator and the before/after-noon
+	// strings, and, on a click, the short date ("11/25/26", as 8.1 and 8.5
+	// show it).
+	const timeFormat = classicyTimeFormatOf(dateAndTime.timeFormat);
+	const dateFormat = classicyDateFormatOf(dateAndTime.dateFormat);
+	const hourCycle = classicyHourCycle(militaryTime, timeFormat);
 
 	const [showingTime, setShowingTime] = useState(true);
 
@@ -211,14 +225,15 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 		});
 	};
 
-	const convertTo12HourPeriod = (num: number) => {
-		if (num > 12) {
-			return num - 12;
-		}
-		if (num === 0) {
-			return 12;
-		}
-		return num;
+	// The hour in the Time Formats' cycle: 0 … 23, or 12, 1 … 11 (noon and
+	// midnight at 12:00), or 0 … 11 (at 0:00), with a leading zero when
+	// "Use leading zero for hour" (a 24-hour clock reads 0:30 half past
+	// midnight, as Mac OS's does; finding 20 fixed 12:30).
+	const hourText = (hour24: number) => {
+		const shown = classicyCycleHour(hour24, hourCycle);
+		return timeFormat.leadingZeroHour
+			? convertToTwoDigit(shown)
+			: String(shown);
 	};
 
 	const toBlink = () => {
@@ -272,25 +287,22 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 										: daysOfWeek[time.day].slice(0, 3)}
 								</span>
 							)}
+							<span> {hourText(time.hours)}</span>
 							<span>
-								{" "}
-								{militaryTime
-									? convertToTwoDigit(time.hours)
-									: convertTo12HourPeriod(time.hours)}
-							</span>
-							<span>
-								<span className={displaySeconds ? "" : toBlink()}>:</span>
+								<span className={displaySeconds ? "" : toBlink()}>
+									{timeFormat.separator}
+								</span>
 								{convertToTwoDigit(time.minutes)}
 							</span>
 							{displaySeconds && (
 								<>
-									<span className={toBlink()}>:</span>
+									<span className={toBlink()}>{timeFormat.separator}</span>
 									<span>{convertToTwoDigit(time.seconds)}</span>
 								</>
 							)}
 							{!militaryTime && displayPeriod && (
 								<span className={"classicyDesktopMenuTimeSeparatorLeft"}>
-									{time.period}
+									{` ${time.hours < 12 ? timeFormat.amString : timeFormat.pmString}`}
 								</span>
 							)}
 						</div>
@@ -298,7 +310,10 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 						<div>
 							<span>
 								{" "}
-								{time.month + 1}/{time.date}/{time.year}
+								{formatClassicyShortDate(
+									new Date(Date.UTC(time.year, time.month, time.date)),
+									dateFormat,
+								)}
 							</span>
 						</div>
 					)}

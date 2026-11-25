@@ -1,9 +1,13 @@
-// Date & Time's zone pop-up lists the fractional offsets in use (re-review
-// 1, N4; Mac OS 8.1's own city list held Tehran, Kabul, New Delhi, Rangoon
-// and Adelaide): each entry's value is the exact string a Sync stores
-// (`String(-getTimezoneOffset() / 60)`), each label a place on that offset
-// all year where one exists, and the two summer offsets their own entries,
-// so a zone set by Sync shows its entry, and one chosen is the zone stored.
+// Date & Time's time zone as Mac OS 8.5 sets it (finder round 3, the 8.5
+// audit's D17 and D18; `shots85/10-datetime.png`, `14-settimezone.png`):
+// Set Time Zone… opens a movable modal "Set Time Zone" with "Select the
+// closest city in your current time zone:" and the cities in two sortable
+// columns, City and Country; the city chosen sets the clock's zone, and the
+// panel reads "<City> is a city in the current time zone." (8.1 and 8.5;
+// "The time zone has not been specified." with none). "Set Daylight-Saving
+// Time Automatically" (on) follows the city's rules; off, "Daylight-Saving
+// Time is in effect" (dimmed while automatic) moves the zone. The cities
+// cover every fractional zone the old pop-up offered (re-review 1, N4).
 import {
 	act,
 	cleanup,
@@ -16,28 +20,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	dispatch,
+	sanitizeStateForPersistence,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyDateAndTimeManager } from "./ClassicyDateAndTimeManager";
+import {
+	CLASSICY_TIME_ZONE_CITIES,
+	classicyCityClockOffset,
+	classicyCityInstantForWall,
+	findClassicyTimeZoneCity,
+} from "./ClassicyTimeZones";
 
 const APP_ID = "DateAndTimeManager.app";
-
-// The thirteen: value as a Sync stores it, label.
-const FRACTIONAL: [string, string][] = [
-	["-9.5", "Pacific/Marquesas"],
-	["-3.5", "America/St_Johns"],
-	["-2.5", "America/St_Johns summer"],
-	["3.5", "Asia/Tehran"],
-	["4.5", "Asia/Kabul"],
-	["5.5", "Asia/Kolkata"],
-	["5.75", "Asia/Kathmandu"],
-	["6.5", "Asia/Yangon"],
-	["8.75", "Australia/Eucla"],
-	["9.5", "Australia/Darwin"],
-	["10.5", "Australia/Lord_Howe"],
-	["12.75", "Pacific/Chatham"],
-	["13.75", "Pacific/Chatham summer"],
-];
 
 let savedTz: string | undefined;
 beforeEach(() => {
@@ -53,6 +47,11 @@ afterEach(() => {
 	});
 });
 
+const dt = () => useAppManager.getState().System.Manager.DateAndTime;
+const setClock = (iso: string) =>
+	act(() =>
+		dispatch({ type: "ClassicyManagerDateTimeSet", dateTime: new Date(iso) }),
+	);
 const renderOpen = () => {
 	dispatch({
 		type: "ClassicyAppOpen",
@@ -60,80 +59,231 @@ const renderOpen = () => {
 	});
 	return render(<ClassicyDateAndTimeManager />);
 };
-const zoneButton = () => document.getElementById("timezone") as HTMLElement;
-const storedZone = () =>
-	useAppManager.getState().System.Manager.DateAndTime.timeZoneOffset;
+const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+const dialog = () => screen.getByRole("dialog", { name: "Set Time Zone" });
+const openSetTimeZone = () => {
+	fireEvent.click(screen.getByRole("button", { name: "Set Time Zone…" }));
+	return dialog();
+};
+const row = (id: string) =>
+	document.querySelector(`tr[data-row-id="${id}"]`) as HTMLElement;
+const chooseCity = (id: string) => {
+	openSetTimeZone();
+	fireEvent.click(row(id));
+	fireEvent.click(within(dialog()).getByRole("button", { name: "OK" }));
+};
+const box = (name: string) =>
+	screen.getByRole("checkbox", { name }) as HTMLInputElement;
 
-describe("Date & Time's zone pop-up", () => {
-	it("lists every fractional offset, in order among the whole hours", () => {
+describe("Set Time Zone", () => {
+	it("is a movable modal of the cities in City and Country columns, sorted by City", () => {
 		renderOpen();
-		fireEvent.click(zoneButton());
-		const labels = within(screen.getByRole("listbox"))
-			.getAllByRole("option")
-			.map((option) => option.textContent?.trim());
-		for (const [, label] of FRACTIONAL) expect(labels).toContain(label);
-		// Between the whole hours around each one.
-		const listedBefore = (a: string, b: string) =>
-			expect(labels.indexOf(a)).toBeLessThan(labels.indexOf(b));
-		listedBefore("Pacific/Honolulu", "Pacific/Marquesas");
-		listedBefore("Pacific/Marquesas", "America/Anchorage");
-		listedBefore("America/New_York", "America/St_Johns");
-		listedBefore("America/St_Johns", "America/Halifax");
-		listedBefore("America/Halifax", "America/St_Johns summer");
-		listedBefore("America/St_Johns summer", "America/Noronha");
-		listedBefore("Asia/Tashkent", "Asia/Kolkata");
-		listedBefore("Asia/Kolkata", "Asia/Kathmandu");
-		listedBefore("Asia/Kathmandu", "Asia/Dhaka");
-		listedBefore("Pacific/Fiji", "Pacific/Chatham");
-		listedBefore("Pacific/Chatham", "Pacific/Auckland");
-		listedBefore("Pacific/Auckland", "Pacific/Chatham summer");
-		listedBefore("Pacific/Chatham summer", "Pacific/Apia");
+		expect(
+			screen.getByText("The time zone has not been specified."),
+		).toBeTruthy();
+		const d = openSetTimeZone();
+		expect(d.textContent).toContain(
+			"Select the closest city in your current time zone:",
+		);
+		const headers = within(d)
+			.getAllByRole("columnheader")
+			.map((h) => h.textContent?.trim());
+		expect(headers).toEqual(["City", "Country"]);
+		const cities = Array.from(d.querySelectorAll("tr[data-row-id]")).map((r) =>
+			r.getAttribute("data-row-id"),
+		);
+		expect(cities).toContain("Montréal, Canada");
+		expect(cities).toContain("Regina, Canada");
+		expect(cities).toContain("Tianjin, China");
+		expect(cities).toEqual(
+			[...cities].sort((a, b) =>
+				(a ?? "").localeCompare(b ?? "", undefined, { sensitivity: "base" }),
+			),
+		);
+		// The window is a movable modal titled as 8.5's.
+		const win = d.closest(".classicyWindow") as HTMLElement;
+		expect(win.textContent).toContain("Set Time Zone");
 	});
 
-	it.each(FRACTIONAL)("stores %s when %s is chosen", (value, label) => {
+	it("sets the city's zone and says so; Cancel changes nothing", () => {
+		setClock("2026-01-15T12:00:00.000Z");
 		renderOpen();
-		fireEvent.click(zoneButton());
-		fireEvent.click(
-			within(screen.getByRole("listbox")).getByRole("option", { name: label }),
-		);
-		expect(storedZone()).toBe(value);
-		expect(zoneButton().textContent).toContain(label);
+		openSetTimeZone();
+		fireEvent.click(row("Montréal, Canada"));
+		fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+		expect(dt().timeZoneCity ?? null).toBeNull();
+		chooseCity("Montréal, Canada");
+		expect(dt().timeZoneCity).toBe("Montréal, Canada");
+		expect(dt().timeZoneOffset).toBe("-5");
+		expect(
+			screen.getByText("Montréal is a city in the current time zone."),
+		).toBeTruthy();
+		// The current city is selected when the dialog opens again.
+		openSetTimeZone();
+		expect(row("Montréal, Canada").classList.contains("selected")).toBe(true);
+	});
+
+	it("chooses a city on a double-click", () => {
+		setClock("2026-01-15T12:00:00.000Z");
+		renderOpen();
+		openSetTimeZone();
+		fireEvent.doubleClick(row("Tokyo, Japan"));
+		expect(dt().timeZoneCity).toBe("Tokyo, Japan");
+		expect(dt().timeZoneOffset).toBe("9");
+		expect(field("time_hour").value).toBe("9");
 	});
 
 	it.each([
-		["Asia/Kolkata", "2026-01-15T12:00:00Z", "5.5", "Asia/Kolkata"],
-		["Asia/Kathmandu", "2026-01-15T12:00:00Z", "5.75", "Asia/Kathmandu"],
-		["Asia/Tehran", "2026-07-15T12:00:00Z", "3.5", "Asia/Tehran"],
-		["America/St_Johns", "2026-01-15T12:00:00Z", "-3.5", "America/St_Johns"],
-		[
-			"America/St_Johns",
-			"2026-07-15T12:00:00Z",
-			"-2.5",
-			"America/St_Johns summer",
-		],
-		["Australia/Adelaide", "2026-07-15T12:00:00Z", "9.5", "Australia/Darwin"],
-		[
-			"Australia/Adelaide",
-			"2026-01-15T12:00:00Z",
-			"10.5",
-			"Australia/Lord_Howe",
-		],
-		["Pacific/Chatham", "2026-07-15T12:00:00Z", "12.75", "Pacific/Chatham"],
-		[
-			"Pacific/Chatham",
-			"2026-01-15T12:00:00Z",
-			"13.75",
-			"Pacific/Chatham summer",
-		],
-		["Pacific/Marquesas", "2026-07-15T12:00:00Z", "-9.5", "Pacific/Marquesas"],
-	])("shows the entry a Sync in %s on %s stores", (zone, today, value, label) => {
-		process.env.TZ = zone;
-		vi.useFakeTimers({ toFake: ["Date"], now: new Date(today) });
-		act(() => {
-			dispatch({ type: "ClassicyManagerDateTimeSync" });
-		});
-		expect(storedZone()).toBe(value);
+		["Marquesas Islands, French Polynesia", "2026-07-15T12:00:00Z", "-9.5"],
+		["St. John's, Canada", "2026-01-15T12:00:00Z", "-3.5"],
+		["St. John's, Canada", "2026-07-15T12:00:00Z", "-2.5"],
+		["Tehran, Iran", "2026-07-15T12:00:00Z", "3.5"],
+		["Kabul, Afghanistan", "2026-01-15T12:00:00Z", "4.5"],
+		["Mumbai, India", "2026-01-15T12:00:00Z", "5.5"],
+		["Kathmandu, Nepal", "2026-01-15T12:00:00Z", "5.75"],
+		["Rangoon, Myanmar", "2026-01-15T12:00:00Z", "6.5"],
+		["Eucla, Australia", "2026-01-15T12:00:00Z", "8.75"],
+		["Darwin, Australia", "2026-01-15T12:00:00Z", "9.5"],
+		["Adelaide, Australia", "2026-07-15T12:00:00Z", "9.5"],
+		["Adelaide, Australia", "2026-01-15T12:00:00Z", "10.5"],
+		["Lord Howe Island, Australia", "2026-07-15T12:00:00Z", "10.5"],
+		["Chatham Islands, New Zealand", "2026-07-15T12:00:00Z", "12.75"],
+		["Chatham Islands, New Zealand", "2026-01-15T12:00:00Z", "13.75"],
+	])("reads %s on %s as %s", (id, iso, offset) => {
+		setClock(iso);
+		act(() => dispatch({ type: "ClassicyManagerDateTimeSetCity", city: id }));
+		expect(dt().timeZoneOffset).toBe(offset);
+	});
+
+	it("refuses a city it does not list", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		act(() =>
+			dispatch({ type: "ClassicyManagerDateTimeSetCity", city: "Atlantis" }),
+		);
+		expect(dt().timeZoneCity ?? null).toBeNull();
+		warn.mockRestore();
+	});
+
+	it("is forgotten for an offset set by number, and kept by the saved state", () => {
+		setClock("2026-01-15T12:00:00.000Z");
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetCity",
+				city: "Tokyo, Japan",
+			}),
+		);
+		const saved = sanitizeStateForPersistence(useAppManager.getState());
+		expect(saved.System.Manager.DateAndTime.timeZoneCity).toBe("Tokyo, Japan");
+		expect(saved.System.Manager.DateAndTime.autoDaylightSaving).toBe(true);
+		act(() =>
+			dispatch({ type: "ClassicyManagerDateTimeTZSet", tzOffset: "3" }),
+		);
+		expect(dt().timeZoneCity).toBeNull();
+	});
+
+	it("lists only zones the browser knows", () => {
+		for (const city of CLASSICY_TIME_ZONE_CITIES) {
+			expect(
+				classicyCityClockOffset(city, Date.UTC(2026, 0, 15), true, false),
+				city.city,
+			).toBeDefined();
+		}
+	});
+});
+
+describe("daylight-saving time", () => {
+	it("follows the city's rules while automatic, the in-effect box dimmed and read from them", () => {
+		setClock("2026-03-08T06:30:00.000Z");
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetCity",
+				city: "New York, U.S.",
+			}),
+		);
 		renderOpen();
-		expect(zoneButton().textContent).toContain(label);
+		expect(box("Set Daylight-Saving Time Automatically").checked).toBe(true);
+		expect(box("Daylight-Saving Time is in effect").disabled).toBe(true);
+		expect(box("Daylight-Saving Time is in effect").checked).toBe(false);
+		expect(dt().timeZoneOffset).toBe("-5");
+		// 1:30 AM; the clock running across New York's spring-forward.
+		expect(field("time_hour").value).toBe("1");
+		setClock("2026-03-08T07:30:00.000Z");
+		expect(dt().timeZoneOffset).toBe("-4");
+		expect(dt().daylightSavingInEffect).toBe(true);
+		expect(box("Daylight-Saving Time is in effect").checked).toBe(true);
+		expect(field("time_hour").value).toBe("3");
+	});
+
+	it("is set by hand once automatic is off, moving the zone an hour", () => {
+		setClock("2026-01-15T12:00:00.000Z");
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetCity",
+				city: "Munich, Germany",
+			}),
+		);
+		renderOpen();
+		expect(dt().timeZoneOffset).toBe("1");
+		fireEvent.click(box("Set Daylight-Saving Time Automatically"));
+		expect(dt().autoDaylightSaving).toBe(false);
+		expect(box("Daylight-Saving Time is in effect").disabled).toBe(false);
+		fireEvent.click(box("Daylight-Saving Time is in effect"));
+		expect(dt().daylightSavingInEffect).toBe(true);
+		expect(dt().timeZoneOffset).toBe("2");
+		expect(field("time_hour").value).toBe("2");
+		// Back on automatic: January is standard time again.
+		fireEvent.click(box("Set Daylight-Saving Time Automatically"));
+		expect(dt().timeZoneOffset).toBe("1");
+		expect(dt().daylightSavingInEffect).toBe(false);
+	});
+
+	it("moves a clock with no city an hour when set by hand", () => {
+		act(() => {
+			dispatch({ type: "ClassicyManagerDateTimeTZSet", tzOffset: "-5" });
+			dispatch({
+				type: "ClassicyManagerDateTimeSetDaylightSaving",
+				automatic: false,
+			});
+			dispatch({
+				type: "ClassicyManagerDateTimeSetDaylightSaving",
+				inEffect: true,
+			});
+		});
+		expect(dt().timeZoneOffset).toBe("-4");
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetDaylightSaving",
+				inEffect: false,
+			}),
+		);
+		expect(dt().timeZoneOffset).toBe("-5");
+	});
+
+	it("keeps the time typed when a date is set across the change", () => {
+		// 10:00 AM on January 15 in New York; the date set to July 15 keeps
+		// 10:00 AM (now daylight-saving time), as Mac OS keeps local time.
+		setClock("2026-01-15T15:00:00.000Z");
+		act(() =>
+			dispatch({
+				type: "ClassicyManagerDateTimeSetCity",
+				city: "New York, U.S.",
+			}),
+		);
+		renderOpen();
+		expect(field("time_hour").value).toBe("10");
+		act(() => field("date_month").focus());
+		fireEvent.change(field("date_month"), { target: { value: "7" } });
+		expect(dt().dateTime).toBe("2026-07-15T14:00:00.000Z");
+		expect(dt().timeZoneOffset).toBe("-4");
+		const city = findClassicyTimeZoneCity("New York, U.S.");
+		expect(
+			city &&
+				classicyCityInstantForWall(
+					city,
+					Date.UTC(2026, 6, 15, 10),
+					true,
+					false,
+				),
+		).toBe(Date.UTC(2026, 6, 15, 14));
 	});
 });

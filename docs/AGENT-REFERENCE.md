@@ -1719,10 +1719,10 @@ unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
 | `ClassicyTextEditor` | `content?`, `prefillValue?`, `onChangeFunc?`, `autoHeight?`, `border?`, `labelTitle?`, `fitsScrollBars? (false)` | plain textarea. `autoHeight` grows the field with its text, at least three control heights: by CSS `field-sizing: content` where the browser has it (Chrome 123), else the editor sets the field's height to its scroll height whenever the text, the field's width or a loaded font changes (Firefox, Safari, Chrome 120–122), and removes it with `autoHeight`. `fitsScrollBars` keeps both bars drawn (`fits`) while the text fits, for a document editor that fills its window; SimpleText passes the package's declaration (`useClassicyFitsScrollBars()`), so its plain-text window keeps its bars under System 7 |
 | `ClassicyRichTextEditor` | `content` *, `onChangeFunc?(markdown)`, `editorRef?` | MDXEditor-backed markdown |
 | `ClassicyFileInput` | `id` *, `accept?`, `multiple?`, `maxFiles?`, `maxFileSizeMb?`, `onChangeFunc?(files: File[])` | forwardRef handle `{ addFiles(File[]) }` |
-| `ClassicyDatePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?`, `showCentury?` | defaults to the Classicy virtual clock (`DateAndTime.dateTime`); re-syncs when `prefillValue` changes to a different moment; reads and writes the Date's local fields, or with `utc` (default `false`) its UTC fields, taken as given with no zone or daylight-saving change (pass `prefillValue` and the bounds in that frame; Date & Time passes the clock's wall time this way). The year shows its last two digits, Mac OS 8.1's default short date ("11/25/26"), and two digits typed are a year of the date's own century; `showCentury` (default `false`) shows and takes all four. A month or year step, or a typed month, keeps the day inside the month (January 31 a month on is February 28). Each field is sized for its digits; leaving a field shows the date it holds and reports nothing (each keystroke was reported) |
-| `ClassicyTimePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?` | defaults to the Classicy virtual clock, like the date picker; re-syncs when `prefillValue` changes to a different moment; `utc` as the date picker's (a 2:30 the browser's zone skips shows as 2:30). Minutes and seconds show two digits ("3:03:54", as 8.1's Date & Time), a field keeping what is typed until it is left; each field is two digits wide; leaving a field reports nothing |
+| `ClassicyDatePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?`, `showCentury?`, `order?` (`"mdy"` default, `"dmy"`, `"ymd"`, `"myd"`, `"dym"`, `"ydm"`), `separator?` (`"/"`), `leadingZeroMonth?`, `leadingZeroDay?` (Date Formats' short date) | defaults to the Classicy virtual clock (`DateAndTime.dateTime`); re-syncs when `prefillValue` changes to a different moment; reads and writes the Date's local fields, or with `utc` (default `false`) its UTC fields, taken as given with no zone or daylight-saving change (pass `prefillValue` and the bounds in that frame; Date & Time passes the clock's wall time this way). The year shows its last two digits, Mac OS 8.1's default short date ("11/25/26"), and two digits typed are a year of the date's own century; `showCentury` (default `false`) shows and takes all four. A month or year step, or a typed month, keeps the day inside the month (January 31 a month on is February 28). Each field is sized for its digits; leaving a field shows the date it holds and reports nothing (each keystroke was reported) |
+| `ClassicyTimePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?`, `hourCycle?` (`"h12"` default: 12, 1 … 11; `"h11"`: noon and midnight at 0:00; `"h23"`: the 24-hour clock, no am/pm pop-up), `leadingZeroHour?`, `separator?` (`":"`), `periodLabels?` (`{ am, pm }`, default `"am"`/`"pm"`) (Time Formats) | defaults to the Classicy virtual clock, like the date picker; re-syncs when `prefillValue` changes to a different moment; `utc` as the date picker's (a 2:30 the browser's zone skips shows as 2:30). Minutes and seconds show two digits ("3:03:54", as 8.1's Date & Time), a field keeping what is typed until it is left; each field is two digits wide; leaving a field reports nothing |
 | `ClassicyPopUpMenu` | `id` *, `options` * (`{value, label, icon?, dividerBefore?, disabled?}` or `{groupLabel, options}` entries; `dividerBefore` draws a divider, a `ClassicySeparator`, above that item in the open menu, starting a group as Find File's location and date pop-ups do; ignored on the first item; each package draws it as its menus' divider; `disabled` dims the item, `aria-disabled` and the `disabled` state class, drawn as each package's dimmed menu text: never highlighted by the pointer, passed by the arrow keys, Home, End and typing, a click on it closes the menu with no change, and the menu opens on the first item that can be chosen when the current one is dimmed (HIG7 p.83; Find File's "in the Finder selection")), `selected?`, `onChangeFunc?`, `size? (incl. "mini")`, `label?`, `disabled?`, `analyticsPrivate?` (its `selected` analytics event names neither the item chosen nor the options nor the current choice: Find File's location pop-up, whose choices name the user's disks, sets it) | Platinum select; a divider is a decorative `ClassicySeparator` (`role="presentation"`: a listbox holds options only); group entries render `<optgroup>`-style titled, non-selectable runs. A list too long for its space scrolls as Mac OS menus do (HIG7 pp.78, 83), with no scroll bar: an indicator over the first or last row while items lie hidden past that end (`data-classicy-part` `menu-scroll-up` / `menu-scroll-down`, `.classicyPopUpMenuScrollArrow` + `Up`/`Down`, `aria-hidden`, a fixed-position sibling of the list that the package draws), and the list scrolls a row at a time while the pointer rests on one; the wheel over an indicator scrolls it (by rows for a wheel that counts lines), and the keyboard's highlight scrolls it clear of the indicators (scroll padding a row tall). Opened aligned and scrolled, the selection never lands under an indicator: it sits a row in from that end |
-| `ClassicyListBox` | `id` *, `options` * (`{value, label, icon?, disabled?, depth?}[]`; `depth` indents the row one icon's width a level, published as `--classicy-listbox-depth`, as Find File's path pane does), `selectionMode? ("single"\|"multi")`, `selected?: string[]`, `onChangeFunc?(values)`, `onActivateFunc?(value)` (double-click/Enter), `visibleRows?`, `label?`, `disabled?` | List Manager scrolling list; multi = plain-click replaces, ⌘/Ctrl-click toggles, Shift-click/Shift-arrows extend; selection follows the keyboard. Its vertical bar shows while the rows overflow, or always (in the `fits` state while they fit) under a package whose layout says `scrollBar.listFitsBars` (else `fitsBars`) `"shown"` (§8; Platinum and System 7). With nothing selected, Down Arrow selects the first row and Up Arrow nothing (Mac OS 8.1); a selected row is the Highlight Color (§8, `--color-highlight-text`). Rows are `--classicy-listbox-row-height` apart (base: the control row plus a border, 19 px; Platinum: the control row, 18 px, 8.1's List Manager pitch in Easy Open's and Standard File's lists; System 7: `listBox.rowHeight`, 16), and the list is at most `--classicy-listbox-rows-height` tall (the visible rows; Platinum adds its frame outside them, so they show whole: six rows are 110 px, Easy Open's) |
+| `ClassicyListBox` | `id` *, `options` * (`{value, label, icon?, disabled?, depth?}[]`; `depth` indents the row one icon's width a level, published as `--classicy-listbox-depth`, as Find File's path pane does), `selectionMode? ("single"\|"multi")`, `selected?: string[]`, `onChangeFunc?(values)`, `onActivateFunc?(value)` (double-click/Enter), `visibleRows?`, `label?`, `disabled?` | List Manager scrolling list; multi = plain-click replaces, ⌘/Ctrl-click toggles, Shift-click/Shift-arrows extend; selection follows the keyboard. Its vertical bar shows while the rows overflow, or always (in the `fits` state while they fit) under a package whose layout says `scrollBar.listFitsBars` (else `fitsBars`) `"shown"` (§8; Platinum and System 7). With nothing selected, Down Arrow selects the first row and Up Arrow nothing (Mac OS 8.1); a selected row is the Highlight Color (§8, `--color-highlight-text`). Rows are `--classicy-listbox-row-height` apart (base: the control row plus a border, 19 px; Platinum: the control row, 18 px, 8.1's List Manager pitch in Easy Open's and Standard File's lists; System 7: `listBox.rowHeight`, 16), and the list is at most `--classicy-listbox-rows-height` tall (the visible rows; Platinum adds its frame outside them, so they show whole: six rows are 110 px, Easy Open's). A row's label is one row tall under Platinum (`line-height` the row's), so a list whose rows fit has nothing to scroll and its bar stays in `fits`; `node bin/check-list-geometry.ts --port <n>` measures that, and Easy Open's 437 x 278 box, in a served static Storybook |
 | `ClassicyComboBox` | `id` *, `options` * (flat options and/or `{groupLabel, options}` groups), `prefillValue?`, `filter? ("startsWith"\|"contains"\|false)`, `freeText? (true)`, `onChangeFunc?(text)`, `onSelectFunc?(value, option)`, `placeholder?`, `label?`, `disabled?` | editable field + arrow; suggestion menu reuses the PopUpMenu look/flip logic and its scroll indicators; focus stays in the input (`aria-activedescendant`) |
 
 ### 4.4 Labels, grouping, display
@@ -2015,7 +2015,7 @@ off:
 |---|---|---|
 | `Finder` | The Finder (file browsing, trash, Applications) | always on |
 | `FindFile` | Find File (the Finder's File ▸ Find…, ⌥F, and the Apple menu): search the file system, and the host's search sources (§11, "Find File") | always on |
-| `ClassicyControlPanels` | Appearance, Sound, Date & Time, Drive Setup, Screen Saver, Control Strip and Apple Menu Options panels | always on |
+| `ClassicyControlPanels` | Appearance, Sound, Date & Time, Drive Setup, Screen Saver, Control Strip, Apple Menu Options and Mac OS Easy Open panels | always on |
 | `SimpleText` | Text editor | `disableSimpleText` |
 | `HyperCard` | Stack player (+ `HyperCard/Editor/*` authoring UI) | `disableHyperCard` |
 | `PDFViewer` | PDF viewer | `disablePDFViewer` |
@@ -8106,8 +8106,15 @@ routed via the `ClassicyManagerDateTime*` prefix):
 | Type | Payload | Effect |
 |---|---|---|
 | `ClassicyManagerDateTimeSet` | `{ dateTime: Date }` (a real `Date` instance) | set the clock; clamped into `[minDateTime, maxDateTime]`, the bounds compared as instants (`Date.parse`), so a bound written `"…T12:00:00Z"` or with an offset (`"…T17:00:00+05:00"`) locks the clock as `"…T12:00:00.000Z"` does; the bound reached is stored in `toISOString()`'s form |
-| `ClassicyManagerDateTimeTZSet` | `{ tzOffset: string }` (numeric, −12…14) | set timezone offset |
-| `ClassicyManagerDateTimeSync` | — | adopt host machine time + offset (honors bounds) |
+| `ClassicyManagerDateTimeTZSet` | `{ tzOffset: string }` (numeric, −12…14) | set timezone offset; the zone is no city's (`timeZoneCity` null) |
+| `ClassicyManagerDateTimeSync` | — | adopt host machine time + offset (honors bounds); with a city chosen, the time only, the city's zone kept (its daylight-saving time read at the new time), as 8.5's network time sets it; records `networkTime.lastSync` |
+| `ClassicyManagerDateTimeSetCity` | `{ city: string }` ("City, Country", one of `CLASSICY_TIME_ZONE_CITIES`) | Set Time Zone's OK: the city and its zone (an unknown city is refused with a warning) |
+| `ClassicyManagerDateTimeSetDaylightSaving` | `{ automatic?: boolean, inEffect?: boolean }` | "Set Daylight-Saving Time Automatically" (default on: a city's zone rules set `timeZoneOffset` and `daylightSavingInEffect` as the clock runs) and, while it is off, "Daylight-Saving Time is in effect" (the city's standard offset plus its shift; a clock with no city moves an hour) |
+| `ClassicyManagerDateTimeSetNetworkTime` | `{ enabled?, server?, update?: "automatic" \| "every" \| "manual", everyHours?: 1…999 }` | "Use a Network Time Server" and Server Options; while enabled, Date & Time syncs as Mac OS 8.5's: when the clock reads a second off the computer's ("automatically"), every N hours after the last sync, or only on Set Time Now (`useClassicyNetworkTime`, checked on mount and each minute; never while `dateTimeLocked`, paused or at a bound) |
+| `ClassicyManagerDateTimeSetDateFormat` | `{ dateFormat: Partial<ClassicyDateFormat> }` | Date Formats' OK: the short date's order, separator, leading zeros and century, the long date's prefix, parts, separators and leading zero; each field checked, a bad one kept as it was |
+| `ClassicyManagerDateTimeSetTimeFormat` | `{ timeFormat?: Partial<ClassicyTimeFormat>, militaryTime?: boolean }` | Time Formats' OK: 24 hour (`militaryTime`), noon and midnight at 0:00 or 12:00, the leading zero for the hour, the before/after-noon strings and the separator |
+| `ClassicyManagerDateTimeSetClockOptions` | `{ displaySeconds?, displayPeriod?, displayDay?, flashSeparators? }` | Clock Options' OK: the menu bar clock's display format (8.5's defaults: no seconds, AM/PM, no day, no flashing) |
+| `ClassicyManagerDateTimeShowClock` | `{ show: boolean }` | the panel's Menu Bar Clock On / Off |
 | `ClassicyManagerDateTimePause` / `Resume` | — | freeze/unfreeze (`Resume` is a no-op while `boundaryLocked`) |
 | `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI |
 
@@ -8139,16 +8146,42 @@ hour, and a clock time inside the browser zone's own spring-forward hour
 or repeated autumn hour reads as it is. It reads the pickers' UTC fields
 back as that wall time and takes it to the instant in milliseconds, so a fractional zone keeps its minutes and setting
 the time never moves the clock's date; it stores what it always stored,
-`dateTime` (a UTC instant) and the zone string. Its zone pop-up lists
-the whole hours and thirteen fractional offsets, each value the exact
-string a Sync stores, so a synced zone shows its entry: -9.5
-(Pacific/Marquesas), -3.5 (America/St_Johns), -2.5 (America/St_Johns
-summer), 3.5 (Asia/Tehran), 4.5 (Asia/Kabul), 5.5 (Asia/Kolkata), 5.75
-(Asia/Kathmandu), 6.5 (Asia/Yangon), 8.75 (Australia/Eucla), 9.5
-(Australia/Darwin), 10.5 (Australia/Lord_Howe), 12.75 (Pacific/Chatham)
-and 13.75 (Pacific/Chatham summer), each fractional one labeled with a
-place on that offset all year where one exists (Mac OS 8.1's city list
-held Tehran, Kabul, New Delhi, Rangoon and Adelaide).
+`dateTime` (a UTC instant) and the zone string.
+
+**The panel as Mac OS 8.5 draws it** (finder round 3; the 8.5 audit's
+captures, `resources/screenshots/mac-os-8.5/date-time/`): Current Date and
+Current Time boxes side by side, each with its field and Date Formats… or
+Time Formats…; the Time Zone box ("Set Daylight-Saving Time
+Automatically", "Daylight-Saving Time is in effect", dimmed while
+automatic, "<City> is a city in the current time zone." or "The time zone
+has not been specified.", Set Time Zone…); the Use a Network Time Server
+box (its checkbox the title; "Time server: …", the last sync, Server
+Options…, dimmed until it is checked); the Menu Bar Clock heading with On /
+Off (`show`) and Clock Options…; the Help button (Apple Guide's
+`date-and-time` topic). There are no Time Format radios, Sync or Quit
+button. Each button opens 8.5's movable modal dialog
+(`ClassicyDateAndTimeDialogs.internal.tsx`), titled, OK the default and
+Cancel on Escape: **Date Formats** (Region U.S., Long Date, Short Date,
+Samples) and **Time Formats** (Region, Clock 24 or 12 hour with noon and
+midnight, Format, leading zero, Samples) store `dateFormat` and
+`timeFormat` (`ClassicyDateTimeFormats.ts`: the U.S. defaults, `classicyDateFormatOf`,
+`classicyTimeFormatOf`, `formatClassicyShortDate`, `formatClassicyLongDate`,
+`formatClassicyTime`), which the pickers (`order`, `separator`, leading
+zeros, `showCentury`, `hourCycle`, `leadingZeroHour`, `periodLabels`) and
+the menu bar's clock (its hour, separator and strings, and the short date
+a click shows) read; **Set Time Zone** lists the cities
+(`CLASSICY_TIME_ZONE_CITIES`, `ClassicyTimeZones.ts`: Mac OS 8.5's and
+8.1's captured cities, TN1142's Regina and Tianjin, and a city for each
+zone the old pop-up offered, fractional ones included) in City and Country
+columns, sortable, sorted by City; a city's rules are its IANA zone's,
+read through `Intl` (`classicyZoneOffsetHours`, `classicyCityClockOffset`,
+and `classicyCityInstantForWall`, which the panel uses so a date set
+across a daylight-saving change keeps the time typed, as Mac OS keeps
+local time); **Server Options** (the server, the update rule, Set Time
+Now, which is `ClassicyManagerDateTimeSync`); **Clock Options** (Menu Bar
+Display Format's four options; the battery level, a custom clock color,
+the chimes and the clock's font drawn as 8.5 draws them and dimmed:
+Classicy has no battery, chime sounds or clock font of its own).
 
 **Dates on the clock.** Every date the Finder, a `ClassicyFileBrowser` and
 Find File show is on Classicy's clock, never in the browser's zone: the

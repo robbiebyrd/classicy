@@ -144,7 +144,9 @@ describe("the file system's clock runs", () => {
 		const shown = container
 			.querySelector(".classicyDesktopMenuTime")
 			?.textContent?.trim();
-		expect(shown).toBe("09:42:30");
+		// The 24-hour clock's hour takes no leading zero, as Time Formats
+		// ship for the U.S. (Mac OS 8.5; finder round 3).
+		expect(shown).toBe("9:42:30");
 		expect(classicyFileSystemNow().toISOString()).toBe(at(90_000));
 	});
 });

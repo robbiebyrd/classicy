@@ -1,6 +1,5 @@
 import "./ClassicyDateAndTimeManager.scss";
 import {
-	type ChangeEvent,
 	type FocusEvent,
 	type FC as FunctionalComponent,
 	useCallback,
@@ -14,11 +13,33 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import {
+	ClassicyClockOptionsDialog,
+	ClassicyDateFormatsDialog,
+	ClassicyServerOptionsDialog,
+	ClassicySetTimeZoneDialog,
+	ClassicyTimeFormatsDialog,
+	classicyNetworkTimeServerLabel,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeDialogs.internal";
 import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
 import {
 	classicyClockOffsetHours,
 	toLocalDate,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyDateFormatOf,
+	classicyHourCycle,
+	classicyTimeFormatOf,
+	formatClassicyShortDate,
+	formatClassicyTime,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
+import { useClassicyNetworkTime } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyNetworkTime.internal";
+import {
+	classicyCityInstantForWall,
+	findClassicyTimeZoneCity,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyTimeZones";
+import { APPLE_GUIDE_SHOW_TOPIC_EVENT } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
+import { registerAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -31,10 +52,11 @@ import {
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
+import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import { ClassicyControlGroup } from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
 import { ClassicyDatePicker } from "@/SystemFolder/SystemResources/DatePicker/ClassicyDatePicker";
 import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
-import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
+import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
 import { ClassicyRadioInput } from "@/SystemFolder/SystemResources/RadioInput/ClassicyRadioInput";
 import { ClassicyTimePicker } from "@/SystemFolder/SystemResources/TimePicker/ClassicyTimePicker";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
@@ -43,54 +65,39 @@ const APP_ID = DATE_AND_TIME_MANAGER_APP_ID;
 const APP_NAME = "Date and Time Manager";
 const WINDOW_ID = "DateAndTimeManager_1";
 
-// The zones the pop-up offers, by hours east of UTC. Each value is the exact
-// string a Sync stores (`String(-getTimezoneOffset() / 60)`), so a synced
-// zone shows its entry; fractional offsets are labeled with a place on that
-// offset all year where one exists, and the two summer-only offsets (St.
-// John's, Chatham) have entries of their own (Mac OS 8.1's city list held
-// Tehran, Kabul, New Delhi, Rangoon and Adelaide; re-review 1, N4). The
-// whole-hour labels predate it and mix summer and standard offsets (story
-// 0237-k6w).
-const TIMEZONES = [
-	{ label: "Pacific/Midway", value: "-11" },
-	{ label: "Pacific/Honolulu", value: "-10" },
-	{ label: "Pacific/Marquesas", value: "-9.5" },
-	{ label: "America/Anchorage", value: "-8" },
-	{ label: "America/Los_Angeles", value: "-7" },
-	{ label: "America/Denver", value: "-6" },
-	{ label: "America/Chicago", value: "-5" },
-	{ label: "America/New_York", value: "-4" },
-	{ label: "America/St_Johns", value: "-3.5" },
-	{ label: "America/Halifax", value: "-3" },
-	{ label: "America/St_Johns summer", value: "-2.5" },
-	{ label: "America/Noronha", value: "-2" },
-	{ label: "Atlantic/Cape_Verde", value: "-1" },
-	{ label: "Africa/Monrovia", value: "0" },
-	{ label: "Europe/London", value: "1" },
-	{ label: "Europe/Amsterdam", value: "2" },
-	{ label: "Europe/Athens", value: "3" },
-	{ label: "Asia/Tehran", value: "3.5" },
-	{ label: "Europe/Samara", value: "4" },
-	{ label: "Asia/Kabul", value: "4.5" },
-	{ label: "Asia/Tashkent", value: "5" },
-	{ label: "Asia/Kolkata", value: "5.5" },
-	{ label: "Asia/Kathmandu", value: "5.75" },
-	{ label: "Asia/Dhaka", value: "6" },
-	{ label: "Asia/Yangon", value: "6.5" },
-	{ label: "Asia/Bangkok", value: "7" },
-	{ label: "Asia/Chongqing", value: "8" },
-	{ label: "Australia/Eucla", value: "8.75" },
-	{ label: "Asia/Tokyo", value: "9" },
-	{ label: "Australia/Darwin", value: "9.5" },
-	{ label: "Australia/Brisbane", value: "10" },
-	{ label: "Australia/Lord_Howe", value: "10.5" },
-	{ label: "Australia/Canberra", value: "11" },
-	{ label: "Pacific/Fiji", value: "12" },
-	{ label: "Pacific/Chatham", value: "12.75" },
-	{ label: "Pacific/Auckland", value: "13" },
-	{ label: "Pacific/Chatham summer", value: "13.75" },
-	{ label: "Pacific/Apia", value: "14" },
-];
+/** The Apple Guide topic the panel's Help button opens. */
+export const DATE_AND_TIME_HELP_TOPIC_ID = "date-and-time";
+
+registerAppleGuideTopic({
+	id: DATE_AND_TIME_HELP_TOPIC_ID,
+	title: "Date & Time",
+	pages: [
+		<>
+			<p>Use the Date &amp; Time control panel to set your computer's clock.</p>
+			<ul>
+				<li>
+					Current Date and Current Time: click a part and type, or click the
+					arrows. Date Formats and Time Formats set how dates and times look.
+				</li>
+				<li>
+					Time Zone: click Set Time Zone to choose a city in your time zone.
+					With "Set Daylight-Saving Time Automatically" on, the clock follows
+					that city's daylight-saving time.
+				</li>
+			</ul>
+		</>,
+		<ul>
+			<li>
+				Use a Network Time Server: keep the clock set to the time server. Click
+				Server Options to choose when it is set, or to set it now.
+			</li>
+			<li>
+				Menu Bar Clock: show or hide the clock in the menu bar. Click Clock
+				Options to choose what it shows.
+			</li>
+		</ul>,
+	],
+});
 
 /** Classicy's clock as it runs, to the second (`classicyFileSystemNow`,
  * the store's running clock: the stored time plus the real time since it was
@@ -114,6 +121,24 @@ const useRunningClockSecond = (live: boolean): number => {
 	return readRunningClockSecond();
 };
 
+/** The first family of a CSS font list, unquoted ("Charcoal"). */
+const firstFamily = (list: string | undefined) =>
+	(list ?? "")
+		.split(",")[0]
+		?.trim()
+		.replace(/^["']|["']$/g, "") ?? "";
+
+type DateAndTimeDialogName = "date" | "time" | "zone" | "server" | "clock";
+
+/**
+ * The Date & Time control panel as Mac OS 8.5 lays it out (finder round 3,
+ * the 8.5 audit's D16 to D23; `shots85/10-datetime.png`): Current Date and
+ * Current Time side by side, each with its Formats… button; the Time Zone
+ * box, with automatic and manual daylight-saving time, the city chosen and
+ * Set Time Zone…; the Use a Network Time Server box, with the server, the
+ * last sync and Server Options…; the Menu Bar Clock's On / Off and Clock
+ * Options…; the Help button. Each button opens 8.5's movable modal dialog.
+ */
 export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const appIcon =
 		useClassicyAsset(
@@ -137,6 +162,7 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const [held, setHeld] = useState<{ date: Date; time: Date } | undefined>(
 		undefined,
 	);
+	const [dialog, setDialog] = useState<DateAndTimeDialogName | null>(null);
 
 	const dateAndTimeState = useAppManager(
 			(state) => state.System.Manager.DateAndTime,
@@ -147,6 +173,13 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		const record = getAppWindow(app, WINDOW_ID);
 		return app?.open === true && record !== undefined && !record.closed;
 	});
+	const typography = useAppManager(
+		(s) => s.System.Manager.Appearance.activeTheme?.typography,
+	);
+
+	// "Use a Network Time Server" keeps the clock set while the panel is
+	// installed, open or not (Server Options' update rule).
+	useClassicyNetworkTime();
 
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		APP_ID,
@@ -156,13 +189,15 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const windowClose = useClassicyWindowClose(APP_ID);
 	const editMenu = useClassicyEditMenu(APP_ID);
 
-	const quitApp = () => {
-		desktopEventDispatch(quitAppHelper(APP_ID, APP_NAME, appIcon));
-	};
-
 	const syncClock = useCallback(() => {
 		desktopEventDispatch({ type: "ClassicyManagerDateTimeSync" });
 	}, [desktopEventDispatch]);
+
+	const dateFormat = classicyDateFormatOf(dateAndTimeState.dateFormat);
+	const timeFormat = classicyTimeFormatOf(dateAndTimeState.timeFormat);
+	const city = findClassicyTimeZoneCity(dateAndTimeState.timeZoneCity);
+	const autoDst = dateAndTimeState.autoDaylightSaving !== false;
+	const networkTime = dateAndTimeState.networkTime;
 
 	// Each picker reports the whole date and time the panel shows: the
 	// fields it holds, and the other picker's as the panel shows them (the
@@ -170,16 +205,26 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	// with every edit since). That wall time, in the pickers' UTC fields
 	// (`utc`), is set on the clock as it stands, in milliseconds (a
 	// fractional zone keeps its minutes), then taken back to the instant the
-	// store keeps. Nothing is read from the store's last write, which the
-	// menu bar's clock makes once a minute and nothing makes without it.
+	// store keeps: with a city, at the offset its zone has at that wall time,
+	// so a date set across a daylight-saving change keeps the time shown.
+	// Nothing is read from the store's last write, which the menu bar's clock
+	// makes once a minute and nothing makes without it.
 	const setClockToWallTime = useCallback(
 		(wall: Date) => {
-			const { timeZoneOffset } =
-				useAppManager.getState().System.Manager.DateAndTime;
-			const offsetMs = classicyClockOffsetHours(timeZoneOffset) * 3_600_000;
+			const dt = useAppManager.getState().System.Manager.DateAndTime;
+			const chosen = findClassicyTimeZoneCity(dt.timeZoneCity);
+			const atCity = chosen
+				? classicyCityInstantForWall(
+						chosen,
+						wall.getTime(),
+						dt.autoDaylightSaving !== false,
+						dt.daylightSavingInEffect === true,
+					)
+				: undefined;
+			const offsetMs = classicyClockOffsetHours(dt.timeZoneOffset) * 3_600_000;
 			desktopEventDispatch({
 				type: "ClassicyManagerDateTimeSet",
-				dateTime: new Date(wall.getTime() - offsetMs),
+				dateTime: new Date(atCity ?? wall.getTime() - offsetMs),
 			});
 		},
 		[desktopEventDispatch],
@@ -192,39 +237,6 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 		setHeld((h) => h && { ...h, time: updatedDate });
 		setClockToWallTime(updatedDate);
 	};
-
-	const updateSystemTimeZone = (e: ChangeEvent<HTMLSelectElement>) => {
-		// Changing the timezone sets the zone only. A stray setPeriod here once
-		// wrote offset strings like "-7" into a panel-level am/pm value, which
-		// silently added 12 hours to every later time edit; the time picker
-		// now reports the 24-hour wall time itself, so the panel keeps none.
-		desktopEventDispatch({
-			type: "ClassicyManagerDateTimeTZSet",
-			tzOffset: e.target.value,
-		});
-	};
-
-	// "24" selects Military Time; "12" reverts to the AM/PM display. The internal
-	// clock display functions (the menu-bar Time widget and useClassicyDateTime)
-	// read System.Manager.DateAndTime.militaryTime, so toggling this flips them all.
-	const updateTimeFormat = (id: string) => {
-		desktopEventDispatch({
-			type: "ClassicyManagerDateTimeFormatSet",
-			militaryTime: id === "24",
-		});
-	};
-
-	// Built from state so the selection reflects the current format and stays in
-	// sync if it is changed elsewhere. ClassicyRadioInput re-seeds its checked
-	// item from `inputs` whenever this array changes.
-	const timeFormatInputs = [
-		{ id: "12", label: "12-Hour", checked: !dateAndTimeState.militaryTime },
-		{
-			id: "24",
-			label: "Military Time",
-			checked: dateAndTimeState.militaryTime,
-		},
-	];
 
 	// Mac OS 8 HIG control-panel menu bar (audit ch. 6 §35): Apple / File / Edit.
 	// The About entry is discovery data for the desktop menu bar (HIG #209):
@@ -280,17 +292,25 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const timePickerDate = editing && held ? held.time : pickerDate;
 	// A window closed with a field focused takes its fields with it.
 	useEffect(() => {
-		if (!windowOpen) setHeld(undefined);
+		if (!windowOpen) {
+			setHeld(undefined);
+			setDialog(null);
+		}
 	}, [windowOpen]);
 	const isInsidePickers = (
 		e: FocusEvent<HTMLDivElement>,
 		node: EventTarget | null,
-	) => node instanceof Node && e.currentTarget.contains(node);
+	) =>
+		node instanceof Element &&
+		node.closest(".classicyDateAndTimeManagerPicker") !== null &&
+		e.currentTarget.contains(node);
 	const onPickersFocus = (e: FocusEvent<HTMLDivElement>) => {
+		if (!isInsidePickers(e, e.target)) return;
 		if (isInsidePickers(e, e.relatedTarget)) return;
 		setHeld({ date: pickerDate, time: pickerDate });
 	};
 	const onPickersBlur = (e: FocusEvent<HTMLDivElement>) => {
+		if (!isInsidePickers(e, e.target)) return;
 		if (isInsidePickers(e, e.relatedTarget)) return;
 		setHeld(undefined);
 	};
@@ -304,6 +324,35 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	const maxValue = dateAndTimeState.maxDateTime
 		? adjustToDisplay(dateAndTimeState.maxDateTime)
 		: undefined;
+
+	const lastSync = networkTime?.lastSync
+		? Date.parse(networkTime.lastSync)
+		: Number.NaN;
+	const lastSyncText = Number.isFinite(lastSync)
+		? (() => {
+				const wall = toLocalDate(new Date(lastSync).toISOString(), tzOffset);
+				return `Clock was last synchronized on ${formatClassicyShortDate(wall, dateFormat)} at ${formatClassicyTime(
+					wall,
+					{ militaryTime: dateAndTimeState.militaryTime, format: timeFormat },
+				)}.`;
+			})()
+		: "Clock has not been synchronized.";
+
+	const closeDialog = () => setDialog(null);
+	const clockSample = (o: {
+		displaySeconds: boolean;
+		displayPeriod: boolean;
+		displayDay: boolean;
+	}) => {
+		const wall = new Date(Date.UTC(1992, 0, 2, 12, 34, 56));
+		const time = formatClassicyTime(wall, {
+			militaryTime: dateAndTimeState.militaryTime,
+			format: timeFormat,
+			seconds: o.displaySeconds,
+			period: o.displayPeriod,
+		});
+		return o.displayDay ? `Thu ${time}` : time;
+	};
 
 	return (
 		<ClassicyApp
@@ -324,21 +373,22 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 				resizable={false}
 				zoomable={false}
 				scrollable={false}
-				collapsable={false}
-				initialSize={[350, 265]}
-				initialPosition={[300, 50]}
+				collapsable={true}
+				initialSize={[376, 0]}
+				initialPosition={[131, 38]}
 				modal={false}
+				backgroundColor="var(--color-system-03)"
 				appMenu={appMenu}
 			>
-				<div className={"classicyDateAndTimeManagerContent"}>
-					{/* biome-ignore lint/a11y/noStaticElementInteractions: focus only, to know when a field of the pickers holds the keyboard; the fields are the controls */}
-					<div
-						className={"classicyDateAndTimeManagerRow"}
-						onFocus={onPickersFocus}
-						onBlur={onPickersBlur}
-					>
-						<div className={"classicyDateAndTimeManagerDateColumn"}>
-							<ClassicyControlGroup label={"Current Date"}>
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: focus only, to know when a field of the pickers holds the keyboard; the fields are the controls */}
+				<div
+					className={"classicyDateAndTimeManagerContent"}
+					onFocus={onPickersFocus}
+					onBlur={onPickersBlur}
+				>
+					<div className={"classicyDateAndTimeManagerRow"}>
+						<ClassicyControlGroup label={"Current Date"} columns={true}>
+							<div className={"classicyDateAndTimeManagerPicker"}>
 								<ClassicyDatePicker
 									utc
 									id={"date"}
@@ -348,11 +398,21 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 									minValue={minValue}
 									maxValue={maxValue}
 									disabled={dateAndTimeState.dateTimeLocked}
-								></ClassicyDatePicker>
-							</ClassicyControlGroup>
-						</div>
-						<div className={"classicyDateAndTimeManagerTimeColumn"}>
-							<ClassicyControlGroup label={"Current Time"}>
+									order={dateFormat.order}
+									separator={dateFormat.separator}
+									leadingZeroMonth={dateFormat.leadingZeroMonth}
+									leadingZeroDay={dateFormat.leadingZeroDay}
+									showCentury={dateFormat.showCentury}
+								/>
+							</div>
+							<div className={"classicyDateAndTimeManagerButtons"}>
+								<ClassicyButton onClickFunc={() => setDialog("date")}>
+									Date Formats…
+								</ClassicyButton>
+							</div>
+						</ClassicyControlGroup>
+						<ClassicyControlGroup label={"Current Time"} columns={true}>
+							<div className={"classicyDateAndTimeManagerPicker"}>
 								<ClassicyTimePicker
 									utc
 									id={"time"}
@@ -363,43 +423,217 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 									minValue={minValue}
 									maxValue={maxValue}
 									disabled={dateAndTimeState.dateTimeLocked}
-								></ClassicyTimePicker>
-							</ClassicyControlGroup>
+									hourCycle={classicyHourCycle(
+										dateAndTimeState.militaryTime,
+										timeFormat,
+									)}
+									leadingZeroHour={timeFormat.leadingZeroHour}
+									separator={timeFormat.separator}
+									periodLabels={{
+										am: timeFormat.amString,
+										pm: timeFormat.pmString,
+									}}
+								/>
+							</div>
+							<div className={"classicyDateAndTimeManagerButtons"}>
+								<ClassicyButton onClickFunc={() => setDialog("time")}>
+									Time Formats…
+								</ClassicyButton>
+							</div>
+						</ClassicyControlGroup>
+					</div>
+					<ClassicyControlGroup label={"Time Zone"}>
+						<div className={"classicyDateAndTimeManagerZone"}>
+							<ClassicyCheckbox
+								id={"DateAndTimeManager_dst_auto"}
+								label={"Set Daylight-Saving Time Automatically"}
+								checked={autoDst}
+								onClickFunc={(checked) =>
+									desktopEventDispatch({
+										type: "ClassicyManagerDateTimeSetDaylightSaving",
+										automatic: checked,
+									})
+								}
+							/>
+							<ClassicyCheckbox
+								id={"DateAndTimeManager_dst_on"}
+								label={"Daylight-Saving Time is in effect"}
+								checked={dateAndTimeState.daylightSavingInEffect === true}
+								disabled={autoDst}
+								onClickFunc={(checked) =>
+									desktopEventDispatch({
+										type: "ClassicyManagerDateTimeSetDaylightSaving",
+										inEffect: checked,
+									})
+								}
+							/>
+							<div className={"classicyDateAndTimeManagerLine"}>
+								<span className={"classicyDateAndTimeManagerNote"}>
+									{city
+										? `${city.city} is a city in the current time zone.`
+										: "The time zone has not been specified."}
+								</span>
+								<ClassicyButton onClickFunc={() => setDialog("zone")}>
+									Set Time Zone…
+								</ClassicyButton>
+							</div>
+						</div>
+					</ClassicyControlGroup>
+					<ClassicyControlGroup
+						checkboxTitle={{
+							id: "DateAndTimeManager_ntp",
+							label: "Use a Network Time Server",
+							checked: networkTime?.enabled === true,
+							onClickFunc: (checked: boolean) =>
+								desktopEventDispatch({
+									type: "ClassicyManagerDateTimeSetNetworkTime",
+									enabled: checked,
+								}),
+						}}
+					>
+						<div className={"classicyDateAndTimeManagerZone"}>
+							<span className={"classicyDateAndTimeManagerServer"}>
+								{`Time server: ${classicyNetworkTimeServerLabel(networkTime?.server ?? "time.apple.com")}`}
+							</span>
+							<div className={"classicyDateAndTimeManagerLine"}>
+								<span className={"classicyDateAndTimeManagerNote"}>
+									{lastSyncText}
+								</span>
+								<ClassicyButton
+									disabled={networkTime?.enabled !== true}
+									onClickFunc={() => setDialog("server")}
+								>
+									Server Options…
+								</ClassicyButton>
+							</div>
+						</div>
+					</ClassicyControlGroup>
+					<div className={"classicyDateAndTimeManagerClock"}>
+						<span
+							className={"classicyDateAndTimeManagerHeading"}
+							id={"DateAndTimeManager_clock_heading"}
+						>
+							Menu Bar Clock
+						</span>
+						<div className={"classicyDateAndTimeManagerLine"}>
+							<ClassicyRadioInput
+								name={"DateAndTimeManager_clock"}
+								align={"columns"}
+								inputs={[
+									{ id: "on", label: "On", checked: dateAndTimeState.show },
+									{
+										id: "off",
+										label: "Off",
+										checked: !dateAndTimeState.show,
+									},
+								]}
+								onClickFunc={(id) =>
+									desktopEventDispatch({
+										type: "ClassicyManagerDateTimeShowClock",
+										show: id === "on",
+									})
+								}
+							/>
+							<ClassicyButton onClickFunc={() => setDialog("clock")}>
+								Clock Options…
+							</ClassicyButton>
 						</div>
 					</div>
-					<div className={"classicyDateAndTimeManagerColumn"}>
-						<ClassicyControlGroup label={"Timezone"}>
-							<ClassicyPopUpMenu
-								id={"timezone"}
-								options={TIMEZONES}
-								onChangeFunc={updateSystemTimeZone}
-								selected={dateAndTimeState.timeZoneOffset?.toString()}
-							/>
-						</ClassicyControlGroup>
-					</div>
-					<div className={"classicyDateAndTimeManagerColumn"}>
-						<ClassicyControlGroup label={"Time Format"}>
-							<ClassicyRadioInput
-								inputs={timeFormatInputs}
-								name={"period_selector"}
-								onClickFunc={updateTimeFormat}
-							/>
-						</ClassicyControlGroup>
-					</div>
-					<div className={"classicyDateAndTimeManagerButtonRow"}>
-						<ClassicyButton
-							isDefault={false}
-							onClickFunc={syncClock}
-							disabled={dateAndTimeState.dateTimeLocked}
-						>
-							Sync
-						</ClassicyButton>
-						<ClassicyButton isDefault={false} onClickFunc={quitApp}>
-							Quit
-						</ClassicyButton>
+					<div className={"classicyDateAndTimeManagerHelp"}>
+						<ClassicyHelpButton
+							label={"Date & Time Help"}
+							onClickFunc={() =>
+								desktopEventDispatch({
+									type: APPLE_GUIDE_SHOW_TOPIC_EVENT,
+									topicId: DATE_AND_TIME_HELP_TOPIC_ID,
+								})
+							}
+						/>
 					</div>
 				</div>
 			</ClassicyWindow>
+			{dialog === "date" && (
+				<ClassicyDateFormatsDialog
+					appId={APP_ID}
+					format={dateFormat}
+					onCancel={closeDialog}
+					onOk={(next) => {
+						desktopEventDispatch({
+							type: "ClassicyManagerDateTimeSetDateFormat",
+							dateFormat: next,
+						});
+						closeDialog();
+					}}
+				/>
+			)}
+			{dialog === "time" && (
+				<ClassicyTimeFormatsDialog
+					appId={APP_ID}
+					format={timeFormat}
+					militaryTime={dateAndTimeState.militaryTime}
+					onCancel={closeDialog}
+					onOk={(next, clock24) => {
+						desktopEventDispatch({
+							type: "ClassicyManagerDateTimeSetTimeFormat",
+							timeFormat: next,
+							militaryTime: clock24,
+						});
+						closeDialog();
+					}}
+				/>
+			)}
+			{dialog === "zone" && (
+				<ClassicySetTimeZoneDialog
+					appId={APP_ID}
+					city={dateAndTimeState.timeZoneCity ?? null}
+					onCancel={closeDialog}
+					onOk={(next) => {
+						desktopEventDispatch({
+							type: "ClassicyManagerDateTimeSetCity",
+							city: next,
+						});
+						closeDialog();
+					}}
+				/>
+			)}
+			{dialog === "server" && networkTime && (
+				<ClassicyServerOptionsDialog
+					appId={APP_ID}
+					networkTime={networkTime}
+					setTimeNowDisabled={dateAndTimeState.dateTimeLocked}
+					onSetTimeNow={syncClock}
+					onCancel={closeDialog}
+					onOk={(patch) => {
+						desktopEventDispatch({
+							type: "ClassicyManagerDateTimeSetNetworkTime",
+							...patch,
+						});
+						closeDialog();
+					}}
+				/>
+			)}
+			{dialog === "clock" && (
+				<ClassicyClockOptionsDialog
+					appId={APP_ID}
+					options={{
+						displaySeconds: dateAndTimeState.displaySeconds,
+						displayPeriod: dateAndTimeState.displayPeriod,
+						displayDay: dateAndTimeState.displayDay,
+						flashSeparators: dateAndTimeState.flashSeparators,
+					}}
+					sample={clockSample}
+					fontName={firstFamily(typography?.ui)}
+					fontSize={typography?.uiSize ?? 0}
+					onCancel={closeDialog}
+					onOk={(options) => {
+						desktopEventDispatch({
+							type: "ClassicyManagerDateTimeSetClockOptions",
+							...options,
+						});
+						closeDialog();
+					}}
+				/>
+			)}
 			{aboutWindow}
 		</ClassicyApp>
 	);

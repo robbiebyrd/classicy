@@ -1,0 +1,124 @@
+// Date & Time's movable modal dialogs (ClassicyDateAndTimeDialogs.internal.tsx)
+// as Mac OS 8.5 lays them out (the audit's shots85/12-15, 19): the region
+// pop-up across the top, two groups side by side, the samples or the list
+// under them, then Cancel and OK at the right. Structure only; the package
+// draws the controls.
+.classicyDateAndTimeDialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-focus-gap);
+  padding: var(--layout-dialog-edge);
+  font-family: var(--ui-font), sans-serif;
+  font-size: var(--ui-font-size);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.classicyDateAndTimeDialogButtons {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--button-gap);
+}
+
+.classicyDateAndTimeDialogButtonsLeft {
+  margin-right: auto;
+}
+
+.classicyDateAndTimeDialogRegion {
+  display: flex;
+  flex-direction: row;
+}
+
+.classicyDateAndTimeDialogColumns {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--layout-dialog-edge);
+}
+
+.classicyDateAndTimeDialogSamples {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+.classicyTimeFormatsSamples {
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+.classicyDateFormatsLong,
+.classicyDateFormatsShort,
+.classicyTimeFormatsFormat,
+.classicyClockOptionsBoxes,
+.classicyServerOptionsUpdate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--control-padding);
+}
+
+.classicyDateFormatsLong,
+.classicyTimeFormatsFormat {
+  align-items: flex-end;
+}
+
+.classicyDateFormatsLongPart {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+// The short fields hold a few characters (a separator, an AM/PM string).
+// Scoped under the dialog: other panels size their fields alike.
+.classicyDateAndTimeDialog .classicyDateFormatsLongPart .classicyInput,
+.classicyDateAndTimeDialog .classicyTimeFormatsFormat .classicyInput {
+  width: 6ch;
+}
+
+.classicyTimeFormatsNoon {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--layout-group-gap);
+}
+
+.classicyServerOptionsEvery {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+.classicyDateAndTimeDialog .classicyServerOptionsEvery .classicyInput {
+  width: 5ch;
+}
+
+.classicyClockOptionsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-focus-gap);
+  flex: 1 1 0;
+}
+
+.classicyClockOptionsSelectColor {
+  align-self: flex-end;
+}
+
+.classicyClockOptionsSample {
+  text-align: right;
+}
+
+.classicySetTimeZonePrompt {
+  margin: 0;
+}
+
+// Six rows of cities show, as 8.5's list does.
+.classicySetTimeZoneList {
+  height: var(--control-panel-list-max-height);
+}

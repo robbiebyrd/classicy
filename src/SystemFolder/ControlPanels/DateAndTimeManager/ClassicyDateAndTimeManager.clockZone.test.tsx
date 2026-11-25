@@ -103,7 +103,7 @@ describe("the Date & Time control panel", () => {
 		expect(field("time_minutes").value).toBe("30");
 		expect(
 			(document.getElementById("time_ampm") as HTMLElement).textContent,
-		).toContain("pm");
+		).toContain("PM");
 	});
 
 	it("sets the time on the clock's date west of UTC", () => {

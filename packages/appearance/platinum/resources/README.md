@@ -62,3 +62,26 @@ This install's Highlight Color is Black & White.
 `screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png`: the
 Apple menu's Find File with Find File running, its Find window closed and
 Items Found open: Find File comes forward with Items Found alone.
+
+## `screenshots/mac-os-8.5/date-time/`
+
+Mac OS 8.5's Date & Time control panel and its dialogs as Infinite Mac runs
+them (its "Mac OS 8.5" disk, 640 x 480; the feature-review 8.5 audit's
+captures, `audit-85/dialogs-time/`), with one Mac OS 8.1 capture for
+comparison: the references for `ClassicyDateAndTimeManager.tsx` and
+`ClassicyDateAndTimeDialogs.internal.tsx` (finder round 3, the audit's D16
+to D23). The disk's city is Montréal and its Highlight Color Purple
+(#CCCCFF).
+
+| File | Shows |
+| --- | --- |
+| `85-date-time.png` | The panel, 376 x 369 at (131, 38), content 364 x 341: Current Date (11/25/26) and Current Time (6:15:31 AM) boxes with Date Formats… and Time Formats…; Time Zone with "Set Daylight-Saving Time Automatically" checked, "Daylight-Saving Time is in effect" dimmed, "Montréal is a city in the current time zone." and Set Time Zone…; "Use a Network Time Server" off, "Time server: Apple Americas/…", "Clock has not been synchronized.", Server Options… dimmed; Menu Bar Clock On / Off and Clock Options…; the Help button |
+| `81-date-time.png` | Mac OS 8.1's panel for comparison: icon headings, the 'Menubar Clock' heading, no network time, one daylight-saving checkbox |
+| `85-date-formats.png` | Date Formats, a titled movable modal, 438 x 307: Region U.S.; Long Date (Prefix, Weekday ",", Month, Day ",", Year, Leading zero for day); Short Date (Month/Day/Year, Separator "/", Leading zero for day, for month, Show century); Samples "Thursday, January 2, 1992", "Thu, Jan 2, 1992", "1/2/92" |
+| `85-time-formats.png` | Time Formats, 346 x 256: Region U.S.; Clock 24 hour / 12 hour (12 hour), Noon & midnight 0:00 / 12:00 (12:00); Format Before noon "AM", After noon "PM", Separator ":"; Use leading zero for hour (off); Samples "12:34 AM", "4:56 PM" |
+| `85-set-time-zone.png` | Set Time Zone, 381 x 250: "Select the closest city in your current time zone:", the City (sorted) and Country columns, Montréal selected in the Highlight Color |
+| `85-clock-options.png` | Clock Options, 506 x 312: Menu Bar Display Format (seconds off, AM/PM on, day of the week off, flash off, battery level dimmed, custom clock color off), Chime Settings, Sample, Font Settings (Charcoal 12) |
+| `85-menu-bar-clock-date.png` | A click on the menu bar's clock: the short date, 11/25/26 |
+| `85-network-time-on.png` | "Use a Network Time Server" checked: Server Options… enabled |
+| `85-server-options.png` | Server Options: Network Time Server (Apple Americas/U…), Update the time: automatically / every 24 hours / manually, Set Time Now, Cancel, OK |
+| `85-standard-file-highlight.png` | SimpleText's Open: Standard File's selected row in the Highlight Color (#CCCCFF) across the list, black text |

@@ -77,7 +77,7 @@ describe("Date & Time in a browser zone that keeps daylight-saving time", () => 
 		);
 		expect(field("time_hour").value).toBe("8");
 		expect(field("time_minutes").value).toBe("46");
-		expect(period()).toContain("am");
+		expect(period()).toContain("AM");
 		expect(field("date_month").value).toBe("9");
 		expect(field("date_day").value).toBe("11");
 		expect(field("date_year").value).toBe("01");
@@ -117,7 +117,7 @@ describe("Date & Time in a browser zone that keeps daylight-saving time", () => 
 		);
 		expect(field("time_hour").value).toBe("12");
 		expect(field("time_minutes").value).toBe("46");
-		expect(period()).toContain("pm");
+		expect(period()).toContain("PM");
 		fireEvent.change(field("time_minutes"), { target: { value: "50" } });
 		expect(stored()).toBe("2026-07-15T03:20:00.000Z");
 	});
@@ -207,7 +207,7 @@ describe("Date & Time inside the browser zone's own daylight-saving change", () 
 		it(`reads and sets ${label}`, () => {
 			setup(zone, today, dateTime, tzOffset);
 			expect(time()).toBe(shown);
-			expect(period()).toContain("am");
+			expect(period()).toContain("AM");
 			fireEvent.change(field("time_minutes"), { target: { value: "40" } });
 			expect(stored()).toBe(edited);
 			expect(time()).toBe(shown.replace(":30", ":40"));
@@ -281,7 +281,7 @@ describe("Date & Time inside the browser zone's own daylight-saving change", () 
 		);
 		expect(field("date_day").value).toBe("7");
 		expect(time()).toBe("11:30");
-		expect(period()).toContain("pm");
+		expect(period()).toContain("PM");
 		fireEvent.change(field("date_day"), { target: { value: "6" } });
 		expect(stored()).toBe("2026-03-07T04:30:00.000Z");
 	});
