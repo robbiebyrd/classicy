@@ -10,7 +10,7 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import {
 	type ActionMessage,
@@ -38,6 +38,15 @@ import "@/SystemFolder/PDFViewer/PDFViewerContext";
 import "@/SystemFolder/HyperCard/HyperCardContext";
 import "@/SystemFolder/HyperCard/Editor/HyperCardEditorContext";
 import type { HCStack } from "@/SystemFolder/HyperCard/HyperCardModel";
+
+// The relaunch tests open PDF Viewer with a stand-in document
+// (Macintosh HD:Documents:Guide.pdf, no contents): the page renderer, which
+// needs pdf.js, would fail to load it and PDF Viewer would say so in its own
+// alert (the finder fix round's finding 8), at a time that depends on
+// pdf.js's import. What a relaunch shows never touches the renderer.
+vi.mock("@/SystemFolder/PDFViewer/PDFViewerDocument", () => ({
+	PDFViewerDocument: (): null => null,
+}));
 
 const READ_ME = "Macintosh HD:Documents:Read Me.txt";
 const NOTES = "Macintosh HD:Documents:Notes.txt";

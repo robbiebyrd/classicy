@@ -109,6 +109,7 @@ describe("ClassicyDesktop layout", () => {
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			slider: { thumbDrag: "onRelease" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 		expect(getClassicyAppearancePackage(PLATINUM_APPEARANCE_PACKAGE_ID)).toBe(
 			platinum,

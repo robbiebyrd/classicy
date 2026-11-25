@@ -1228,9 +1228,12 @@ describe("system7.scss (compiled)", () => {
 			expect(rule("*::marker")).toMatch(/color: currentColor;/);
 		});
 
-		it("inverts selected text in both themes, over the base sheet's theme-02", () => {
+		// White on System 7's black highlight, the text the highlight takes
+		// (`--color-highlight-text`, so a light highlight keeps black text;
+		// the finder fix round's finding 10).
+		it("inverts selected text in both themes, in the highlight's text color", () => {
 			const selection = rule("*::selection");
-			expect(selection).toMatch(/color: var\(--color-white\);/);
+			expect(selection).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selection).toMatch(/background: var\(--color-highlight\);/);
 		});
 
@@ -1956,7 +1959,7 @@ describe("system7.scss (compiled)", () => {
 			);
 			expect(rule(".classicyListBoxViewport")).toMatch(/box-shadow: none;/);
 			const selected = rule(":where(.classicyListBoxOption).selected");
-			expect(selected).toMatch(/color: var\(--color-white\);/);
+			expect(selected).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selected).toMatch(/background-color: var\(--color-highlight\);/);
 		});
 

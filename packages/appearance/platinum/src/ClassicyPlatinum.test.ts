@@ -104,10 +104,13 @@ describe("the Platinum appearance package", () => {
 		// The defaults are the `default` preset itself.
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
-		// The core's arrangement, and Platinum's ghost drag on release.
+		// The core's arrangement, Platinum's ghost drag on release, and its
+		// lists' bars kept while their rows fit (Mac OS 8.1's List Manager
+		// lists; the finder fix round's finding 11).
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
 			slider: { thumbDrag: "onRelease" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 	});
 
@@ -258,6 +261,9 @@ describe("the Platinum appearance package", () => {
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its
 			// ghost follows the pointer, and the value changes on release.
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows
+			// fit; its document windows draw none (finder fix round, finding 11).
+			scrollBar: { listFitsBars: "shown" },
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;
