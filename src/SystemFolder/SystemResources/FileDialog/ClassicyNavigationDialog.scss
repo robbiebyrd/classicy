@@ -124,8 +124,11 @@ $date-share: 83;
 		}
 	}
 
+	// The row ends a gap short of New, so the format's extension after the
+	// field (Classicy's, not 8.5's) is cut short there, never drawn under it.
 	.classicyNavDialogNameRow {
 		left: var(--nav-dialog-inset);
+		right: calc(var(--nav-dialog-button-right-inset) + var(--nav-dialog-button-width) + var(--control-padding));
 		bottom: var(--nav-dialog-name-bottom);
 		height: var(--nav-dialog-name-field-height);
 		display: flex;
@@ -133,10 +136,19 @@ $date-share: 83;
 		gap: 0;
 
 		// The label's column is the field's left less the row's inset; the
-		// label and field abut.
+		// label and field abut. The holder is as wide as they are, not the
+		// row (its base width is 100%), so the extension follows the field.
 		.classicyInputHolder {
 			flex: none;
 			gap: 0;
+			width: auto;
+		}
+
+		.classicyFileDialogExtension {
+			min-width: 0;
+			margin-left: var(--control-padding);
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 
 		.classicyControlLabel {
