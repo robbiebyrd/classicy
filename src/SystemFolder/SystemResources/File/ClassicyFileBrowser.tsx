@@ -301,8 +301,11 @@ export const ClassicyFileBrowser: FunctionalComponent<
 		).find((el) => el.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE) === first);
 		if (!target) return;
 		pendingScrollRef.current = undefined;
-		// Its own scrollers only, never the desktop or the host's page.
-		scrollClassicyIntoViewWithin(target);
+		// Its own scrollers only, never the desktop or the host's page. In the
+		// list view the item's element is its name cell's contents; its row
+		// carries the scroll margin that keeps it clear of the sticky column
+		// header (ClassicyFileBrowserViewTable.scss), so the row is revealed.
+		scrollClassicyIntoViewWithin(target.closest(".classicyTableRow") ?? target);
 	});
 	// The icon view's keyboard target is its icons' holder (the list's is
 	// its list box, which the table hands the ref itself).

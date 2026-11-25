@@ -332,7 +332,9 @@ describe("ClassicyFileBrowser's reveal", () => {
 
 	// The reveal scrolls its first item into view, in both views; an icon
 	// view mounting with the reveal lays its icons out a commit after the
-	// selection is set, so the scroll waits for them.
+	// selection is set, so the scroll waits for them. The list view reveals
+	// the item's row, which carries the scroll margin that keeps it clear of
+	// the sticky column header (its name cell's contents carry none).
 	it.each([
 		"icons",
 		"list",
@@ -348,8 +350,20 @@ describe("ClassicyFileBrowser's reveal", () => {
 			/>,
 		);
 		expect(
-			scrolledIntoView.map((el) => el.getAttribute("data-classicy-file-path")),
+			scrolledIntoView.map(
+				(el) =>
+					el.getAttribute("data-classicy-file-path") ??
+					el
+						.querySelector("[data-classicy-file-path]")
+						?.getAttribute("data-classicy-file-path"),
+			),
 		).toEqual(["Macintosh HD:Documents:Read Me.txt"]);
+		if (display === "list")
+			expect(scrolledIntoView[0]).toHaveClass(
+				"classicyTableRow",
+				"classicyFileBrowserViewTableRow",
+			);
+		else expect(scrolledIntoView[0]).toHaveClass("classicyIcon");
 	});
 
 	it("leaves the icons their own selection without a reveal", () => {

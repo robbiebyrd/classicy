@@ -156,7 +156,10 @@ describe("scrollClassicyIntoViewWithin", () => {
 		expect(pageScrolls).not.toHaveBeenCalled();
 	});
 
-	it("stops after the scroller it is given, and passes over clipping boxes", () => {
+	// The walk ends at `list`: the scrollers above it (a clip and an `auto`
+	// box that could still scroll the row further) are left alone. Passing
+	// over a clip is the test below.
+	it("stops after the scroller it is given", () => {
 		const outer = scroller({ left: 0, top: 0, width: 400, height: 50 });
 		const clip = scroller(
 			{ left: 0, top: 0, width: 400, height: 50 },
@@ -179,6 +182,133 @@ describe("scrollClassicyIntoViewWithin", () => {
 		expect(list.scrollTop).toBe(70);
 		expect(clip.scrollTop).toBe(0);
 		expect(outer.scrollTop).toBe(0);
+	});
+
+	// The Finder's list rows carry a `scroll-margin-top` of the sticky column
+	// header's height, so a row brought into view stops below the header, as
+	// `scrollIntoView` honored it. Without it, End then Up Arrow to the first
+	// row in a list showing four rows left the list at scrollTop 24 and the
+	// selected row wholly under the header (fix round 2, finding 2).
+	it("keeps a row's scroll margin clear: a row comes to rest below a sticky header", () => {
+		// The list's sticky header is 26 px; the rows follow it in the flow.
+		const list = scroller({ left: 0, top: 100, width: 300, height: 96 });
+		desktop.append(list);
+		const rows = Array.from({ length: 5 }, (_, i) => {
+			const row = laidOut(document.createElement("div"), {
+				left: 0,
+				top: 126 + i * 19,
+				width: 300,
+				height: 19,
+			});
+			row.style.scrollMarginTop = "26px";
+			list.append(row);
+			return row;
+		});
+		expect(getComputedStyle(rows[0]).scrollMarginTop).toBe("26px");
+
+		// The last row: its bottom at the list's bottom (no bottom margin).
+		scrollClassicyIntoViewWithin(rows[4]);
+		expect(list.scrollTop).toBe(126 + 5 * 19 - 196);
+		// Up to the first: its top 26 px below the list's top, clear of the
+		// header, where its border box alone (2..21 of the list) "showed".
+		scrollClassicyIntoViewWithin(rows[0]);
+		expect(list.scrollTop).toBe(0);
+		expect(rows[0].getBoundingClientRect().top - 26).toBe(100);
+		// A row the header covers in part (its top at 119, the header's
+		// bottom at 126) comes out from under it.
+		list.scrollTop = 45;
+		scrollClassicyIntoViewWithin(rows[2]);
+		expect(rows[2].getBoundingClientRect().top).toBe(100 + 26);
+	});
+
+	it("grows the row by its scroll margin on every side", () => {
+		const list = scroller({ left: 0, top: 0, width: 100, height: 100 });
+		desktop.append(list);
+		const row = laidOut(document.createElement("div"), {
+			left: 150,
+			top: 150,
+			width: 20,
+			height: 20,
+		});
+		row.style.scrollMarginBottom = "10px";
+		row.style.scrollMarginRight = "5px";
+		list.append(row);
+
+		scrollClassicyIntoViewWithin(row);
+		expect(list.scrollTop).toBe(170 + 10 - 100);
+		expect(list.scrollLeft).toBe(170 + 5 - 100);
+
+		const first = laidOut(document.createElement("div"), {
+			left: 30,
+			top: 30,
+			width: 20,
+			height: 20,
+		});
+		first.style.scrollMarginTop = "8px";
+		first.style.scrollMarginLeft = "4px";
+		list.append(first);
+		scrollClassicyIntoViewWithin(first);
+		expect(list.scrollTop).toBe(30 - 8);
+		expect(list.scrollLeft).toBe(30 - 4);
+	});
+
+	// A clipping box (`overflow: hidden` or `clip`) is no scroller the user
+	// can move, so it is passed over on the way to the next one: here no
+	// `scroller` is given, so the walk reaches the clip and goes on past it.
+	it.each([
+		"hidden",
+		"clip",
+	])("passes over a box that clips (%s) and scrolls the scroller above it", (overflow) => {
+		const outer = scroller({ left: 0, top: 0, width: 400, height: 50 });
+		// The row is below the clip's bottom too: a clip taken for a scroller
+		// would be scrolled by 70 and leave the outer box only 50 to go.
+		const clip = scroller(
+			{ left: 0, top: 0, width: 400, height: 100 },
+			overflow,
+		);
+		desktop.append(outer);
+		outer.append(clip);
+		const row = laidOut(document.createElement("div"), {
+			left: 0,
+			top: 150,
+			width: 400,
+			height: 20,
+		});
+		clip.append(row);
+
+		scrollClassicyIntoViewWithin(row);
+
+		expect(clip.scrollTop).toBe(0);
+		expect(outer.scrollTop).toBe(170 - 50);
+		expect(desktop.scrollTop).toBe(0);
+	});
+
+	// The walk stops at the desktop: a host's own scrolling box above an
+	// embedded desktop is never scrolled to a row the desktop clips.
+	it("never scrolls a host's scroller above an embedded desktop", () => {
+		const host = scroller({ left: 0, top: 0, width: 1100, height: 300 });
+		document.body.append(host);
+		host.append(desktop);
+		const list = scroller({ left: 200, top: 560, width: 300, height: 100 });
+		desktop.append(list);
+		const row = laidOut(document.createElement("div"), {
+			left: 200,
+			top: 740,
+			width: 300,
+			height: 20,
+		});
+		list.append(row);
+
+		scrollClassicyIntoViewWithin(row);
+
+		// The list brings it in (at 640..660 of the page, below the host's
+		// 300 px), and nothing above the desktop moves.
+		expect(list.scrollTop).toBe(760 - 660);
+		expect(host.scrollTop).toBe(0);
+		expect(host.scrollLeft).toBe(0);
+		expect(desktop.scrollTop).toBe(0);
+		expect(pageScrolls).not.toHaveBeenCalled();
+		host.remove();
 	});
 
 	it("does nothing for no element, or one outside any scroller", () => {
