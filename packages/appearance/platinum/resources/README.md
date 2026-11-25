@@ -24,3 +24,32 @@ bar (`docs/AGENT-REFERENCE.md` §4.11). The emulator shows #DDDDDD as
 | `platinum-81-finder-preferences.png` | Finder Preferences: "Simple Finder" empty (the box at 154,84) and "Spring-loaded folders" checked (154,128), the Appearance Manager's checkbox and check, each HIGOS8 Figure 2-8's box pixel for pixel |
 | `platinum-81-finder-preferences-pressed-empty.png` | The same, the mouse held down on "Simple Finder"'s label (so the pointer is off the box): the pressed empty box, Figure 2-8's pixel for pixel (#999999 shows as #B3B3B3, #444444 as #666666) |
 | `platinum-81-finder-preferences-pressed-checked.png` | The mouse held down on "Spring-loaded folders"' label: the pressed checked box, Figure 2-8's pixel for pixel, the check reaching past the box |
+| `platinum-81-date-time-ticking-1.png`, `platinum-81-date-time-ticking-2.png` | Date & Time open, 2.5 s apart: Current time reads 3:03:54 AM, then 3:03:57 AM (the panel ticks; minutes and seconds with a leading zero), Current date 11/25/26 (the default short date, two-digit year) |
+
+## `screenshots/easy-open/`
+
+Mac OS Easy Open's dialog on Mac OS 8.1 (Infinite Mac, 640 x 480, the same
+capture method and color mapping as above): what the Finder shows for a
+document no application opens (Apple Menu Options Prefs, from Find File's
+Open Item or a Finder window). The references for `FinderOpenWith.internal.tsx`
+(the feature-review integration's finder track, fix rounds 3 and 4).
+This install's Highlight Color is Black & White.
+
+| File | Shows |
+| --- | --- |
+| `81-easy-open-dialog.png` | The dialog: 437 x 278 at (101, 54), white, its frame black outside, a light bevel at the top and left, two dark ones at the right and bottom, a one-pixel shadow; "…named “Apple Menu Options Prefs” ." (a space before the period); the dimmed Open keeps its ring in grays |
+| `81-easy-open-selected.png` | A click selects a row (the Highlight Color, here black with white text) and Open turns on |
+| `81-easy-open-down-arrow.png` | With nothing selected, Down Arrow selects the first application |
+| `81-easy-open-up-arrow-twice.png` | With nothing selected, Up Arrow twice selects nothing |
+| `81-easy-open-tab.png` | Tab with nothing selected selects the first application; the keyboard stays in the list |
+| `81-easy-open-tab-from-selection.png` | Tab with CPU Meter selected selects the first application |
+| `81-easy-open-shift-tab.png` | Shift-Tab selects the first application |
+| `81-easy-open-escape.png` | Escape closes it; the Finder stays in front |
+| `81-easy-open-application-in-front.png` | The application chosen (SoundApp) comes forward with the document |
+| `81-easy-open-translation-off-alert.png` | With Easy Open's translation off, the Finder's own stop alert instead |
+| `81-easy-open-yellow-highlight.png`, `81-standard-file-yellow-highlight.png` | Highlight Color Yellow: the selected row yellow with black text, in Easy Open's list and in Standard File's |
+| `81-standard-file-list.png` | Standard File's list with three rows keeps its dimmed vertical scroll bar |
+
+`screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png`: the
+Apple menu's Find File with Find File running, its Find window closed and
+Items Found open: Find File comes forward with Items Found alone.

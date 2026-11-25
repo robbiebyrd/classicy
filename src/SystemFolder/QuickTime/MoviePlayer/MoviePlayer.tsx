@@ -22,6 +22,7 @@ import {
 	closeWindowMenuItemHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { resolveFileSystemEntrySource } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContentResolver";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
@@ -96,6 +97,8 @@ const MoviePlayerVideo: FunctionalComponent<{
 	type: "audio" | "video";
 	options?: object;
 	subtitlesUrl?: string;
+	/** The document's contents could not be read. */
+	onFailed?: () => void;
 }> = ({
 	appId,
 	windowId,
@@ -106,8 +109,9 @@ const MoviePlayerVideo: FunctionalComponent<{
 	type,
 	options,
 	subtitlesUrl,
+	onFailed,
 }) => {
-	const src = useResolvedMediaSource(url, data, mimeType);
+	const src = useResolvedMediaSource(url, data, mimeType, onFailed);
 	if (!src) {
 		return null;
 	}
@@ -218,6 +222,10 @@ export const MoviePlayer: FunctionalComponent = () => {
 	);
 
 	const closeWindow = useClassicyWindowClose(appId);
+	// A document whose contents cannot be read (any document reaches Movie
+	// Player through the Finder's Easy Open dialog): its window closes and
+	// Movie Player says so in its own alert, in front (findings 8, 27, C6).
+	const openFailure = useClassicyDocumentOpenFailureAlert(appId);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -323,9 +331,14 @@ export const MoviePlayer: FunctionalComponent = () => {
 						type={doc.type}
 						options={doc.options}
 						subtitlesUrl={doc.subtitlesUrl}
+						onFailed={() => {
+							openFailure.report(doc.title);
+							closeWindow(windowId, closeDocAction(doc));
+						}}
 					/>
 				</ClassicyWindow>
 			))}
+			{openFailure.alert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

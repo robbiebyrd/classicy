@@ -4,6 +4,7 @@ import {
 	registerClassicyAppQuitGuard,
 	requestClassicyAppQuit,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 /**
  * HyperCard.app — a JSON-driven HyperCard stack player for Classicy.
@@ -494,6 +495,8 @@ export const HyperCard: FunctionalComponent = () => {
 	// JSON, validates it, and either opens the stack (keyed by its path) or
 	// reports the failure; both outcomes consume the path.
 	const fs = useClassicyFileSystem();
+	const { report: reportOpenFailure, alert: openFailureAlert } =
+		useClassicyDocumentOpenFailureAlert(appId);
 	const rawOpenFiles = useAppManager((s) => {
 		const d = s.System.Manager.Applications.apps[appId]?.data as
 			| { openFiles?: unknown }
@@ -515,13 +518,14 @@ export const HyperCard: FunctionalComponent = () => {
 			}
 			loadingRef.current.add(path);
 			const fileName = path.split(":").pop() ?? path;
-			const fail = (message: string) => {
+			// A document HyperCard cannot open (any document reaches it
+			// through the Finder's Easy Open dialog): HyperCard says so in its
+			// own alert, in front, never with the browser's exception text
+			// (findings 8 and 27, C6), and the document leaves the queue.
+			const fail = (label?: string) => {
 				loadingRef.current.delete(path);
-				dispatch({
-					type: "ClassicyAppHyperCardOpenFileFailed",
-					path,
-					message,
-				});
+				reportOpenFailure(fileName, label);
+				dispatch({ type: "ClassicyAppHyperCardOpenFileConsumed", path });
 			};
 			let entry: Parameters<typeof readHyperCardStackFileText>[0];
 			try {
@@ -548,12 +552,16 @@ export const HyperCard: FunctionalComponent = () => {
 					dispatch({ type: "ClassicyAppHyperCardOpenFileConsumed", path });
 				})
 				.catch((err: unknown) => {
-					fail(
-						`“${fileName}” could not be opened: ${err instanceof Error ? err.message : String(err)}.`,
+					classicyLog(
+						"warn",
+						"HyperCard",
+						`“${fileName}” could not be opened.`,
+						err,
 					);
+					fail();
 				});
 		}
-	}, [rawOpenFiles, openStacksById, fs, dispatch]);
+	}, [rawOpenFiles, openStacksById, fs, dispatch, reportOpenFailure]);
 
 	const openStack = useCallback(
 		(id: string, stack: HCStack) => {
@@ -1204,6 +1212,7 @@ export const HyperCard: FunctionalComponent = () => {
 					})()
 				: null}
 
+			{openFailureAlert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

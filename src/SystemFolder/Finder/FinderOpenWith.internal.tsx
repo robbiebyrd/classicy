@@ -80,7 +80,11 @@ const openWithChoices = (
  * opens) and Cancel / Open, Open the default and dimmed until a choice.
  * A choice opens on Open, Return or a double-click; Cancel, Escape or
  * Command-period opens nothing. With no application to offer, the Finder's
- * own stop alert, as 8.1 showed with Easy Open's translation off.
+ * own stop alert, as 8.1 showed with Easy Open's translation off. The 8.1
+ * captures it follows are in
+ * `packages/appearance/platinum/resources/screenshots/easy-open/` (the
+ * dialog, a selection, the arrow keys, Tab and Shift-Tab, Escape, the
+ * application chosen in front, the Finder's alert).
  */
 export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 	path,

@@ -99,6 +99,12 @@ interface PDFViewerDocumentProps {
 	url: string;
 	data?: string;
 	/**
+	 * Called once when the document cannot be loaded (its contents are not a
+	 * PDF, or its URL fails), after "Couldn't load this PDF." shows. PDF
+	 * Viewer closes the window and says so in its own alert.
+	 */
+	onLoadError?: (error: unknown) => void;
+	/**
 	 * Extra class names, merged onto the root element after the component's
 	 * own — the loading and error messages while those show, then the viewer.
 	 */
@@ -110,9 +116,13 @@ interface PDFViewerDocumentProps {
 export const PDFViewerDocument: FunctionalComponent<PDFViewerDocumentProps> = ({
 	url,
 	data,
+	onLoadError,
 	className,
 	style,
 }) => {
+	// Read when a load fails, so a new callback each render reloads nothing.
+	const onLoadErrorRef = useRef(onLoadError);
+	onLoadErrorRef.current = onLoadError;
 	const zoomToolIcon =
 		useClassicyAsset("icons", "system.sherlock.search") ?? "";
 	const panToolIcon = useClassicyAsset("icons", "ui.cursors.hand") ?? "";
@@ -198,6 +208,7 @@ export const PDFViewerDocument: FunctionalComponent<PDFViewerDocumentProps> = ({
 				if (canceled) return;
 				classicyLog("error", "PDFViewer", "Couldn't load this PDF.", error);
 				setError(true);
+				onLoadErrorRef.current?.(error);
 			}
 		})();
 		return () => {

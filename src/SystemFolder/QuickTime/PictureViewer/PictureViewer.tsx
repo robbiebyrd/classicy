@@ -31,6 +31,7 @@ import {
 	closeWindowMenuItemHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { resolveFileSystemEntrySource } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContentResolver";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
@@ -82,8 +83,10 @@ const PictureViewerImage: FunctionalComponent<{
 	data?: string;
 	mimeType?: string;
 	alt: string;
-}> = ({ url, data, mimeType, alt }) => {
-	const src = useResolvedMediaSource(url, data, mimeType);
+	/** The document's contents could not be read. */
+	onFailed?: () => void;
+}> = ({ url, data, mimeType, alt, onFailed }) => {
+	const src = useResolvedMediaSource(url, data, mimeType, onFailed);
 	if (!src) {
 		return null;
 	}
@@ -180,6 +183,10 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 	);
 
 	const closeWindow = useClassicyWindowClose(appId);
+	// A document whose contents cannot be read (any document reaches Picture
+	// Viewer through the Finder's Easy Open dialog): its window closes and
+	// Picture Viewer says so in its own alert, in front (findings 8, 27, C6).
+	const openFailure = useClassicyDocumentOpenFailureAlert(appId);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -277,9 +284,14 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 						data={doc.data}
 						mimeType={doc.mimeType}
 						alt={doc.title}
+						onFailed={() => {
+							openFailure.report(doc.title);
+							closeWindow(windowId, closeDocAction(doc));
+						}}
 					/>
 				</ClassicyWindow>
 			))}
+			{openFailure.alert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

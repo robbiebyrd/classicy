@@ -2029,8 +2029,18 @@ are also individually exported (`ClassicyAppearanceManager`,
 `ClassicyDateAndTimeManager`, `ClassicyDriveSetup`, `ClassicySoundManager`,
 `ClassicyScreenSaverManager`, `ClassicyControlStripManager`,
 `ClassicyAppleMenuOptions`),
-and `PDFViewerDocument` (`{ url, data? }` — data = gzip+base64url bytes) is a
-standalone PDF renderer with zoom/pan usable inside any consumer window.
+and `PDFViewerDocument` (`{ url, data?, onLoadError? }` — data = gzip+base64url bytes;
+`onLoadError(error)` is called once when the document cannot be loaded, after
+"Couldn't load this PDF." shows) is a standalone PDF renderer with zoom/pan
+usable inside any consumer window.
+
+A document a bundled viewer cannot read (any document reaches Movie Player,
+Picture Viewer, PDF Viewer and HyperCard through the Finder's Easy Open
+dialog) closes its window, and the application says "The document “…” could
+not be opened." in its own stop alert, in front (HyperCard keeps its own
+sentence for a file that is not a valid stack); `useResolvedMediaSource(url,
+data, mimeType, onError?)` reports `_data` it cannot decode to `onError`,
+never as an unhandled rejection.
 
 An Appearance Package may rename or re-icon any built-in app by its id
 (`apps: { "MoviePlayer.app": { name: "Media Player" } }`, §8, "App display
