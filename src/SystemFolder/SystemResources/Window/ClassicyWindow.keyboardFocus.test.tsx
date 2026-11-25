@@ -333,7 +333,8 @@ describe("a window that comes forward again has the keyboard back", () => {
 		const ui = () => <Harness />;
 		const { rerender, container } = render(ui());
 		text().focus();
-		// A click on the zoom box focuses it (it is a keyboard stop).
+		// Tab onto the zoom box focuses it (it is a keyboard stop; a click
+		// does not, ClassicyWindowTitleBar's boxes keep the keyboard).
 		const zoomBox = container.querySelector(
 			".classicyWindowZoomBox",
 		) as HTMLElement;

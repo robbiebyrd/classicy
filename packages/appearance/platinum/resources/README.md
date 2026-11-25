@@ -39,6 +39,7 @@ grays) and the dark red as #FF8787, which HIGOS8 Figures 3-6 and 3-8 print
 | `platinum-81-keyboard-typed.png`, `platinum-81-keyboard-finder-front.png`, `platinum-81-keyboard-back-typed.png` | "ab" typed into Note Pad; the Finder brought forward from the Application menu (Note Pad's window inactive, and an "x" typed went to the Finder); Note Pad brought forward again from the menu and "c" typed with no click: the text reads "abc". The reference for a window's keyboard focus (`ClassicyWindowKeyboardFocus.internal.ts`) |
 | `platinum-81-keyboard-title-click-typed.png` | The Finder brought forward by a click on the desktop, then a click on Note Pad's title bar and "d" typed: "abcd" |
 | `platinum-81-keyboard-menu-down.png`, `platinum-81-keyboard-after-menu-typed.png` | Note Pad's Edit menu pulled down, its window still the active one; let go off the menu and "e" typed: "abcde". A menu never has the keyboard (`ClassicyMenuKeyboardReturn.internal.ts`) |
+| `platinum-81-keyboard-zoom-box-typed.png` | "ab" typed into Note Pad, its zoom box clicked (the window zoomed to the screen), then "c" typed with no other click: the text reads "abc". A click on a title-bar box leaves the keyboard with the text (`src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar.tsx` in the core: the boxes take no focus from a press) |
 
 ## `screenshots/mac-os-8.5/`
 

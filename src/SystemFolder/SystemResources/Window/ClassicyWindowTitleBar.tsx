@@ -70,6 +70,19 @@ const isPressKey = (e: KeyboardEvent<HTMLDivElement>) =>
 	e.key === "Enter" || e.key === " ";
 
 /**
+ * A press on a control box leaves the keyboard where it is, as the title
+ * area, the frame and the grow box do: on Mac OS 8.1 a click on Note Pad's
+ * zoom box left the insertion point in its text, and the next key typed went
+ * there (Infinite Mac; the window-core report). A box takes the DOM focus
+ * from the keyboard only (Tab); a held box still draws pressed, since
+ * `:active` applies with the press's default prevented (Chromium and
+ * Firefox), and its click still comes.
+ */
+const keepKeyboardFocus = (e: MouseEvent<HTMLDivElement>) => {
+	e.preventDefault();
+};
+
+/**
  * The Mac OS 8 title bar, shared by `ClassicyWindow` and
  * `ClassicyWindowFrame`: the control boxes (close, zoom, collapse; each
  * wrapper carries `data-classicy-control`), and the title area between them,
@@ -130,6 +143,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 					role="button"
 					aria-label="Close"
 					tabIndex={0}
+					onMouseDown={keepKeyboardFocus}
 					onClick={() => onClose()}
 					onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
 						if (isPressKey(e)) onClose();
@@ -174,6 +188,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 					role="button"
 					aria-label="Zoom"
 					tabIndex={0}
+					onMouseDown={keepKeyboardFocus}
 					onClick={(e) =>
 						onZoomKeys ? onZoomKeys(zoomBoxKeys(e)) : onZoom?.()
 					}
@@ -196,6 +211,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 					role="button"
 					aria-label="Collapse"
 					tabIndex={0}
+					onMouseDown={keepKeyboardFocus}
 					onClick={onCollapse}
 					onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
 						if (!isPressKey(e)) return;

@@ -179,6 +179,32 @@ describe("a window keeps the keyboard focus it had when it comes forward again",
 		expect(note.value).toBe("abc");
 	});
 
+	it("after a click on its zoom box, as after one on its title bar: a box takes no focus from the pointer", async () => {
+		// Mac OS 8.1: a click on Note Pad's zoom box left the insertion point
+		// in its text, and "c" typed next went there (the window-core report).
+		const { user, note, container } = await mount();
+		const box = (name: string) =>
+			container.querySelector(
+				`[id="${NOTES}_notes"] [aria-label="${name}"]`,
+			) as HTMLElement;
+
+		await user.click(box("Zoom"));
+		expect(document.activeElement).toBe(note);
+		await user.keyboard("c");
+		expect(note.value).toBe("abc");
+
+		// The collapse box's press keeps it too; while collapsed the window's
+		// contents are out of sight and the browser gives their focus up,
+		// and expanded it has the text back.
+		await user.click(box("Collapse"));
+		expect(notesWindow()?.collapsed).toBe(true);
+		await user.click(box("Collapse"));
+		expect(notesWindow()?.collapsed).toBe(false);
+		expect(document.activeElement).toBe(note);
+		await user.keyboard("d");
+		expect(note.value).toBe("abcd");
+	});
+
 	it("when its application is hidden and shown again", async () => {
 		const { user, note } = await mount();
 
