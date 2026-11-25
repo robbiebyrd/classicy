@@ -263,39 +263,48 @@ export function useClassicyWindowKeyboardFocus({
 	// and the keys typed next went nowhere. Let go, the window takes its
 	// focus back, unless the press selected text (a drag across a PDF's text
 	// layer). The press's default is never prevented, so selecting works.
+	// Pointer events, since a press on a disabled control dispatches no
+	// `mousedown` or `mouseup` (in Chromium and Firefox), only the pointer's,
+	// and still moves the focus; the check runs again at the click, which a
+	// touch's focus change comes before.
 	const ownsKeyboardRef = useRef(ownsKeyboard);
 	ownsKeyboardRef.current = ownsKeyboard;
 	useEffect(() => {
 		if (!enabled || !remembers || !ownsKeyboard || !windowNode) return;
 		const doc = windowNode.ownerDocument;
-		let pending: (() => void) | null = null;
+		const checkRelease = () => {
+			if (!ownsKeyboardRef.current) return;
+			const focused = doc.activeElement;
+			const onNothing =
+				!focused ||
+				focused === doc.body ||
+				focused === doc.documentElement ||
+				focused.classList.contains("classicyDesktop");
+			if (!onNothing) return;
+			const selection = doc.getSelection();
+			if (selection && !selection.isCollapsed) return;
+			restoreKeyboardFocus();
+		};
+		let armed = false;
 		const stopWaiting = () => {
-			if (!pending) return;
-			doc.removeEventListener("mouseup", pending, true);
-			pending = null;
+			if (!armed) return;
+			armed = false;
+			doc.removeEventListener("pointerup", checkRelease, true);
+			doc.removeEventListener("click", onClick, true);
+		};
+		const onClick = () => {
+			checkRelease();
+			stopWaiting();
 		};
 		const onPress = () => {
 			stopWaiting();
-			const onRelease = () => {
-				stopWaiting();
-				if (!ownsKeyboardRef.current) return;
-				const focused = doc.activeElement;
-				const onNothing =
-					!focused ||
-					focused === doc.body ||
-					focused === doc.documentElement ||
-					focused.classList.contains("classicyDesktop");
-				if (!onNothing) return;
-				const selection = doc.getSelection();
-				if (selection && !selection.isCollapsed) return;
-				restoreKeyboardFocus();
-			};
-			pending = onRelease;
-			doc.addEventListener("mouseup", onRelease, true);
+			armed = true;
+			doc.addEventListener("pointerup", checkRelease, true);
+			doc.addEventListener("click", onClick, true);
 		};
-		windowNode.addEventListener("mousedown", onPress);
+		windowNode.addEventListener("pointerdown", onPress);
 		return () => {
-			windowNode.removeEventListener("mousedown", onPress);
+			windowNode.removeEventListener("pointerdown", onPress);
 			stopWaiting();
 		};
 	}, [enabled, remembers, ownsKeyboard, windowNode, restoreKeyboardFocus]);

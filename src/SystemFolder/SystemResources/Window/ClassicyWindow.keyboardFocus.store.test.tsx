@@ -41,6 +41,9 @@ const Notes: FC<{ second?: boolean; dialog?: boolean }> = ({
 		>
 			<textarea aria-label="Note" />
 			<span>Find items</span>
+			<button type="button" disabled>
+				Fewer Choices
+			</button>
 			<p>Some words to select</p>
 			<div data-testid="blank" />
 		</ClassicyWindow>
@@ -290,6 +293,13 @@ describe("a window keeps the keyboard focus it had when it comes forward again",
 		[
 			"its blank contents",
 			(view: ReturnType<typeof render>) => view.getByTestId("blank"),
+		],
+		// A disabled control hears no mousedown or mouseup (Chromium and
+		// Firefox send only the pointer's), and the press still moves the
+		// focus.
+		[
+			"a disabled button",
+			(view: ReturnType<typeof render>) => view.getByText("Fewer Choices"),
 		],
 	])("keeps the keyboard in the text after a click on %s", async (_what, target) => {
 		const view = await mount();
