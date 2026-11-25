@@ -1750,6 +1750,11 @@ or resolve `false` to keep the window open; a promise is awaited, so it can
 show a "Save changes before closing?" alert first. `idealSize` is the
 content-box size of the zoomed ("standard") state for `zoomMode="full"`
 (HIGOS8 p.104), clamped to the desktop; without it the zoom fits the content.
+Its percentages count from the room a full zoom fills (below), so
+`["100%", "100%"]` is the screen-filling standard state, for a window whose
+contents fill it (a text editor, which a content fit would leave at its
+size): SimpleText's document windows pass it, as Mac OS 8.5's SimpleText
+zooms to fill the screen.
 The room a zoom fills, and the corner it is placed at, is the Window
 Manager's default standard state, "the entire gray region on the main
 screen, minus a three-pixel border on all sides" (Inside Macintosh:
@@ -1761,14 +1766,21 @@ side, the window's drop shadow counted (`classicyWindowShadowReach`), as
 Mac OS 8.5's Note Pad zoomed to (3,23)-(635,475) with its shadow at 636 and
 476 (`platinum-85-window-zoomed.png`). A zoom that fits its content keeps
 its fitted size inside that room, placed at its corner; a one-axis zoom
-(`horizontal`, `vertical`) fills that axis of it. The stylesheet caps a
-window's height at `100% - --window-max-height-reserve`, which keeps a
-window opened under the menu bar's band inside the desktop but is shorter
-than that room; so a window's inline `max-height` also lets it reach as far
-from where it is as a resize can take it (`calc(100% - <top>px +
---window-resize-inset)`, the larger of the two), and a zoom or a resize is
-drawn at the size it stores (a fill ends three pixels from the bottom with
-its shadow, and a window dragged low is never squashed).
+(`horizontal`, `vertical`) fills that axis of it. A window's inline size
+caps keep its frame and drop shadow (`classicyWindowFrameReach`, measured
+off the window as drawn) the zoom margin clear of the desktop's right and
+bottom edges: `max-height` is `max(100% - --window-max-height-reserve,
+100% - <top>px - <reach>px - --window-zoom-margin)`, as far down as fits
+from the window's top but never less than the reserve's cap, so a window
+dragged low is not squashed below it, and `max-width` likewise from its
+left (`100% - <left>px - <reach>px - --window-zoom-margin`), never less
+than a full zoom's width, so a window dragged right is not squashed below
+that. So a zoom is drawn at the
+size it stores (a fill ends three pixels from the bottom with its shadow),
+a window opened under the menu bar's band, or left taller or wider than a
+desktop that shrank, still shows its frame and grow box, and a resize
+(`computeClassicyWindowResize`'s `limit`) stops where the caps do, so it too
+is drawn as stored. `bin/check-window-caps.ts` checks it in a browser.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the
@@ -7185,7 +7197,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-shadow-offset` | `borderSize × 2` | 2 | ClassicyWindowFrame.scss |
 | `--window-frame-inset-whole` | `floor(paddingSize / 1.25)` | 4 | ClassicyWindowFrame.scss |
 | `--progress-bar-stripe-period` | `progressBar.stripeWidth × 2` (a package knob) | 20 | ClassicyProgressBar.scss |
-| `--window-max-height-reserve` | `controlSize × 4 + paddingSize` | 54 | ClassicyWindow.scss |
+| `--window-max-height-reserve` | `controlSize × 4 + paddingSize` | 54 | ClassicyWindow.scss, ClassicyWindow.tsx (`windowStyle`: the floor of the inline height cap) |
 | `--window-contents-chrome-height` | `controlSize + paddingSize × 1.5` | 21 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
 | `--window-contents-header-chrome-height` | `controlSize × 3 + paddingSize` | 42 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
 | `--window-modal-contents-chrome-height` | `controlSize × 2 + paddingSize` | 30 | ClassicyWindow.scss |

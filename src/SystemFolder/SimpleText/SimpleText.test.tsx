@@ -127,6 +127,46 @@ describe("SimpleText", { timeout: INTEGRATION_TIMEOUT_MS }, () => {
 		);
 	});
 
+	// Mac OS 8.5's SimpleText zooms a document to fill the screen. Its text
+	// editor fills the window, so a content fit would only keep the window
+	// at its size: the window's standard state is the whole room instead.
+	it("zooms a document to fill the desktop, not to fit its contents", async () => {
+		renderDesktop();
+		openFileInSimpleText(READ_ME);
+		await waitFor(() => {
+			expect(windowTitled("Read Me.txt")).toBeInTheDocument();
+		});
+		const desktop = document.querySelector(".classicyDesktop") as HTMLElement;
+		Object.defineProperty(desktop, "clientWidth", { value: 640 });
+		Object.defineProperty(desktop, "clientHeight", { value: 480 });
+		desktop.style.setProperty("--window-zoom-margin", "3px");
+		const win = windowTitled("Read Me.txt")?.closest(
+			".classicyWindow",
+		) as HTMLElement;
+		// Contents that would fit in 100 x 100: what a content fit zooms to.
+		const inner = win.querySelector(
+			".classicyWindowContentsInner",
+		) as HTMLElement;
+		for (const [key, value] of [
+			["scrollWidth", 200],
+			["clientWidth", 100],
+			["scrollHeight", 200],
+			["clientHeight", 100],
+		] as const)
+			Object.defineProperty(inner, key, { configurable: true, value });
+		fireEvent.click(win.querySelector(".classicyWindowZoomBox") as HTMLElement);
+		const stored = getAppWindow(
+			useAppManager.getState().System.Manager.Applications.apps[SIMPLE_TEXT.id],
+			win.id.slice(`${SIMPLE_TEXT.id}_`.length),
+		);
+		expect(stored?.zoomed).toBe(true);
+		// The room: 640 less 3 on each side; below the band, 3 from the bottom
+		// (jsdom draws no frame or shadow).
+		expect(stored?.position[0]).toBe(3);
+		expect(stored?.size[0]).toBe(634);
+		expect(stored?.size[1]).toBe(480 - (stored?.position[1] ?? 0) - 3);
+	});
+
 	it("keeps a reopened document's edited content as a working copy", async () => {
 		const user = setupUser();
 		renderDesktop();

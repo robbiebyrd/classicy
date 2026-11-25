@@ -31,7 +31,10 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { ClassicyRichTextEditor } from "@/SystemFolder/SystemResources/RichTextEditor/ClassicyRichTextEditor";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 import { ClassicyTextEditor } from "@/SystemFolder/SystemResources/TextEditor/ClassicyTextEditor";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowSizeDimension,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 const appName = "SimpleText";
 const appId = SIMPLE_TEXT_APP_ID;
@@ -39,6 +42,12 @@ const appId = SIMPLE_TEXT_APP_ID;
 // OpenFile/CloseFile handler. Literals, never built from the app's name.
 const OPEN_FILE = "ClassicyAppSimpleTextOpenFile";
 const CLOSE_FILE = "ClassicyAppSimpleTextCloseFile";
+// A document window's standard state: the whole desktop (ClassicyWindow's
+// `idealSize`), as Mac OS 8.5's SimpleText zooms.
+const SIMPLE_TEXT_ZOOM_SIZE: [
+	ClassicyWindowSizeDimension,
+	ClassicyWindowSizeDimension,
+] = ["100%", "100%"];
 // SimpleText edits plain text and styled (Markdown) text; the two map to the
 // same underlying string, distinguished only by which editor renders it.
 type SimpleTextFileType =
@@ -736,6 +745,10 @@ export const SimpleText = () => {
 					title={doc.title}
 					appId={appId}
 					initialSize={[400, 350]}
+					// Its zoom fills the screen, as Mac OS 8.5's SimpleText's does: a
+					// text editor fills the window, so a content fit would keep it at
+					// its size.
+					idealSize={SIMPLE_TEXT_ZOOM_SIZE}
 					initialPosition={[200 + idx * 30, 100 + idx * 30]}
 					appMenu={buildAppMenu(doc)}
 					onBeforeClose={() => confirmClose(doc)}

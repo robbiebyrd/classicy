@@ -305,9 +305,14 @@ report holds the captures):
   `inGrow`). A zoom fills the Window Manager's default standard state, the
   window's desktop under its drawn menu bar less a three-pixel border
   (`--window-zoom-margin`) with its shadow counted, as 8.5's Note Pad
-  zoomed; the window's inline `max-height` (the stylesheet's cap, or as far
-  from its top as a resize reaches, whichever is larger) draws a zoom or a
-  resize at the size it stores. A stored position is drawn as stored wherever a drag could
+  zoomed (SimpleText's documents, `idealSize` `["100%", "100%"]`, fill it,
+  as 8.5's SimpleText did); the window's inline `max-height` and
+  `max-width` keep its frame and shadow that margin inside the desktop's
+  bottom and right (the height from its top, never less than the
+  stylesheet's `--window-max-height-reserve` cap), so a zoom is drawn at
+  the size it stores and a window opened at the band or left over-tall by a
+  desktop that shrank keeps its grow box on the desktop, and a resize stops
+  there too (`bin/check-window-caps.ts`). A stored position is drawn as stored wherever a drag could
   have left it (`holdClassicyWindowPosition`: some point of the frame within
   the bounds); only one out of the pointer's reach (the desktop shrank) is
   brought back by `clampWindowPositionToViewport` (#248), which also places
