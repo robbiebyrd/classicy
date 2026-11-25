@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
@@ -40,6 +41,7 @@ import { FinderOpenWith } from "@/SystemFolder/Finder/FinderOpenWith.internal";
 import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
 import { useFinderFolderSize } from "@/SystemFolder/Finder/useFinderFolderSize";
 import { classicyFinderFindMenuItem } from "@/SystemFolder/FindFile/ClassicyFinderFindMenuItem.internal";
+import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -84,7 +86,10 @@ import {
 	useClassicyTrashIcon,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrashIcon.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import {
@@ -153,6 +158,28 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	reveal,
 }) => {
 	const desktopEventDispatch = useAppManagerDispatch();
+	// The list's columns as the user left them in this window (Mac OS 8.5;
+	// the 8.5 audit's F6 and F8), kept in the Finder's data by folder.
+	const folderColumns = useAppManager(
+		(state) =>
+			(
+				state.System.Manager.Applications.apps[appId]?.data as
+					| FinderData
+					| undefined
+			)?.folderColumns?.[op],
+	);
+	const keepFolderColumns = useCallback(
+		(layout: ClassicyTableColumnLayout) =>
+			desktopEventDispatch({
+				type: "ClassicyAppFinderSetFolderColumns",
+				path: op,
+				order: layout.order,
+				widths: layout.widths,
+			}),
+		[desktopEventDispatch, op],
+	);
+	// View ▸ Reset Column Positions asks first, as 8.5 does.
+	const [confirmingColumnReset, setConfirmingColumnReset] = useState(false);
 	// Once the browser has selected a revealed item (its effect, a child's,
 	// runs first), the reveal is spent: this window never applies it again.
 	const revealKey = reveal?.key;
@@ -295,6 +322,15 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 						title: "View as List",
 						onClickFunc: () => setFolderView(op, "list"),
 					},
+					{ id: "spacer" },
+					// Mac OS 8.5's: always in the menu, dimmed in icon view
+					// (the 8.5 audit's F8).
+					{
+						id: `${appId}_${op}_view_reset_columns`,
+						title: "Reset Column Positions",
+						disabled: viewType !== "list",
+						onClickFunc: () => setConfirmingColumnReset(true),
+					},
 				],
 			},
 			{
@@ -323,57 +359,88 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			trashItems,
 			restoreItems,
 			desktopEventDispatch,
+			viewType,
 		],
 	);
 
 	return (
-		<ClassicyWindow
-			id={op}
-			title={dir._name}
-			// The Trash draws the active package's art at render, as its desktop
-			// icon does, not the `_icon` stored with the folder; with no Trash
-			// art registered, that `_icon`, else the directory icon.
-			icon={
-				op === CLASSICY_TRASH_PATH
-					? trashIcon || dir._icon || iconImageByType(dir._type)
-					: dir._icon
-			}
-			appId={appId}
-			defaultWindow={false}
-			hidden={false}
-			initialSize={[425, 300]}
-			initialPosition={[50 + idx * 50, 50 + idx * 50]}
-			header={<span>{getHeaderString(dir)}</span>}
-			// Closing zooms back to the folder's icon.
-			zoomIconPath={op}
-			onCloseFunc={closeFolder}
-			appMenu={appMenu}
-			initialFocusRef={focusTargetRef}
-		>
-			<ClassicyFileBrowser
+		<>
+			<ClassicyWindow
+				id={op}
+				title={dir._name}
+				// The Trash draws the active package's art at render, as its desktop
+				// icon does, not the `_icon` stored with the folder; with no Trash
+				// art registered, that `_icon`, else the directory icon.
+				icon={
+					op === CLASSICY_TRASH_PATH
+						? trashIcon || dir._icon || iconImageByType(dir._type)
+						: dir._icon
+				}
 				appId={appId}
-				fs={fs}
-				path={op}
-				dirOnClickFunc={openFolder}
-				fileOnClickFunc={openFile}
-				display={viewType}
-				iconViewOptions={iconViewOptions}
-				listViewOptions={listViewOptions}
-				now={now}
-				selectionApiRef={selectionApiRef}
-				focusTargetRef={focusTargetRef}
-				onMoveItems={onMoveItems}
-				// Invisible items (the Desktop Folder) stay out of Finder windows,
-				// as in Mac OS 8; the header counts them as hidden.
-				showInvisible={false}
-				onDeleteItems={inTrash ? undefined : trashItems}
-				itemContextMenu={itemContextMenu}
-				commandsRef={commandsRef}
-				reveal={reveal}
-				onSelectionChange={publishSelection}
-				onSelectionTouch={touchSelection}
-			/>
-		</ClassicyWindow>
+				defaultWindow={false}
+				hidden={false}
+				initialSize={[425, 300]}
+				initialPosition={[50 + idx * 50, 50 + idx * 50]}
+				header={<span>{getHeaderString(dir)}</span>}
+				// Closing zooms back to the folder's icon.
+				zoomIconPath={op}
+				onCloseFunc={closeFolder}
+				appMenu={appMenu}
+				initialFocusRef={focusTargetRef}
+			>
+				<ClassicyFileBrowser
+					appId={appId}
+					fs={fs}
+					path={op}
+					dirOnClickFunc={openFolder}
+					fileOnClickFunc={openFile}
+					display={viewType}
+					iconViewOptions={iconViewOptions}
+					listViewOptions={listViewOptions}
+					now={now}
+					selectionApiRef={selectionApiRef}
+					focusTargetRef={focusTargetRef}
+					onMoveItems={onMoveItems}
+					// Invisible items (the Desktop Folder) stay out of Finder windows,
+					// as in Mac OS 8; the header counts them as hidden.
+					showInvisible={false}
+					onDeleteItems={inTrash ? undefined : trashItems}
+					itemContextMenu={itemContextMenu}
+					commandsRef={commandsRef}
+					reveal={reveal}
+					onSelectionChange={publishSelection}
+					onSelectionTouch={touchSelection}
+					listColumnLayout={folderColumns}
+					onListColumnLayoutChange={keepFolderColumns}
+				/>
+			</ClassicyWindow>
+			{confirmingColumnReset && (
+				// 8.5's movable caution alert, Reset the default (the 8.5
+				// audit's F8, 13-reset-cols.png).
+				<ClassicyAlert
+					id={`${op}_reset_columns`}
+					appId={appId}
+					alertType="caution"
+					movable={true}
+					label={`Are you sure you want to reset the column order and width settings of the window “${dir._name}” to the original layout?`}
+					buttons={[
+						{ id: "cancel", label: "Cancel", role: "cancel" },
+						{
+							id: "reset",
+							label: "Reset",
+							role: "normal",
+							onClick: () =>
+								desktopEventDispatch({
+									type: "ClassicyAppFinderResetFolderColumns",
+									path: op,
+								}),
+						},
+					]}
+					defaultButtonId="reset"
+					onClose={() => setConfirmingColumnReset(false)}
+				/>
+			)}
+		</>
 	);
 };
 

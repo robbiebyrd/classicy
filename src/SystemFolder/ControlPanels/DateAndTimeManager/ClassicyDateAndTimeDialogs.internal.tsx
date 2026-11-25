@@ -573,6 +573,10 @@ export function ClassicyServerOptionsDialog({
 			appId={appId}
 			title={"Server Options"}
 			className={"classicyServerOptionsWindow"}
+			// 8.5's box, 325 px with its frame (85-server-options.png, x
+			// 157-481): the automatic rule wraps onto two lines and the
+			// server's name is cut, as 8.5's are (round 3's finding 7).
+			width={325}
 			onOk={() =>
 				onOk({
 					server,

@@ -229,6 +229,97 @@ export const formatFinderClockDate = (
 	relative: boolean,
 ): string => formatDate(value, now, relative, UTC_FIELDS);
 
+const LONG_DAY_NAMES = [
+	"Sunday",
+	"Monday",
+	"Tuesday",
+	"Wednesday",
+	"Thursday",
+	"Friday",
+	"Saturday",
+];
+const LONG_MONTH_NAMES = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+];
+
+/**
+ * A list view's date forms, longest first, as the Mac OS 8.5 Finder picks
+ * them by the Date Modified column's width (the 8.5 audit's F7): "long"
+ * ("Wednesday, March 15, 2023, 11:21 PM"), "abbreviated" ("Wed, Mar 15,
+ * 2023, 11:21 PM", the 178-px default column's), "numericTime" ("3/15/23,
+ * 11:21 PM") and "numeric" ("3/15/23").
+ */
+export const FINDER_DATE_FORMS = [
+	"long",
+	"abbreviated",
+	"numericTime",
+	"numeric",
+] as const;
+export type FinderDateForm = (typeof FINDER_DATE_FORMS)[number];
+
+/**
+ * A date shown in Classicy's clock (`value` and `now` in the clock's frame,
+ * as `formatFinderClockDate` takes them) in one of 8.5's list-view forms,
+ * each with the time of day but the numeric date. "Today" and "Yesterday"
+ * (`relative`) keep their one form, "Today, 11:21 PM": their narrow forms
+ * were not observed.
+ */
+export const formatFinderClockDateForm = (
+	value: Date | undefined,
+	now: Date,
+	relative: boolean,
+	form: FinderDateForm,
+): string => {
+	const f = UTC_FIELDS;
+	if (!value) return "—";
+	if (relative) {
+		if (isSameDay(value, now, f)) return `Today, ${timeOfDay(value, f)}`;
+		const yesterday = new Date(f.noon(now) - 86_400_000);
+		if (isSameDay(value, yesterday, f))
+			return `Yesterday, ${timeOfDay(value, f)}`;
+	}
+	const numeric = `${f.month(value) + 1}/${f.date(value)}/${String(
+		f.year(value) % 100,
+	).padStart(2, "0")}`;
+	switch (form) {
+		case "long":
+			return `${LONG_DAY_NAMES[f.day(value)]}, ${LONG_MONTH_NAMES[f.month(value)]} ${f.date(value)}, ${f.year(value)}, ${timeOfDay(value, f)}`;
+		case "abbreviated":
+			return `${absoluteDate(value, f)}, ${timeOfDay(value, f)}`;
+		case "numericTime":
+			return `${numeric}, ${timeOfDay(value, f)}`;
+		case "numeric":
+			return numeric;
+	}
+};
+
+/**
+ * The longest of 8.5's date forms that fits a column `width` px wide: the
+ * first whose text, `measure`d in px, leaves `padding` px of the column
+ * (8.5 needs about 23 px more than the text: the abbreviated text, 155 px,
+ * first shows at 177; the numeric text with its time, 102, at 125-127),
+ * else the numeric date.
+ */
+export const pickFinderDateForm = (
+	texts: Readonly<Record<FinderDateForm, string>>,
+	width: number,
+	padding: number,
+	measure: (text: string) => number,
+): FinderDateForm =>
+	FINDER_DATE_FORMS.find((form) => measure(texts[form]) + padding <= width) ??
+	"numeric";
+
 /**
  * Coerces a file-system date field into a Date. `ClassicyFileSystem` persists
  * its tree through JSON.stringify/JSON.parse, so a field seeded as a Date

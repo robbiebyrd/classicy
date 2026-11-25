@@ -95,11 +95,10 @@ describe("literal colors are theme tokens (G 1.2)", () => {
 
 	it("icon label overlays are alpha tokens", () => {
 		for (const css of [icon, desktopIcon]) {
+			// Mac OS 8.5's label, white at 175/255; selected, solid black
+			// (finder round 4, the 8.5 audit's F9).
 			expect(css).toContain(
-				"background: color-mix(in srgb, var(--color-white) 50%, transparent);",
-			);
-			expect(css).toContain(
-				"background: color-mix(in srgb, var(--color-black) 50%, transparent);",
+				"background: color-mix(in srgb, var(--color-white) 68.6%, transparent);",
 			);
 			expect(css).not.toMatch(/rgba\(/);
 		}

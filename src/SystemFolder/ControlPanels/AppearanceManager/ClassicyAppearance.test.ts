@@ -64,7 +64,11 @@ import {
 // --color-highlight-text after --color-highlight, and gave Platinum's
 // presets their accent's highlight (theme-02) as --color-highlight; finder
 // round 3 added dialog.openWithAlertWidth (--dialog-open-with-alert-width,
-// 380px) after --dialog-open-with-width (every other key and value
+// 380px) after --dialog-open-with-width; finder round 4 added nine
+// fileBrowserList knobs (--file-browser-list-disclosure-inset to
+// --file-browser-list-date-fit-padding) after --file-browser-list-row-padding
+// and the appleMenuOptions family's two (--apple-menu-options-count-field-width,
+// --apple-menu-options-row-pitch) after them (every other key and value
 // unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
@@ -98,8 +102,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // pace knobs and its pen and checker, made 27 families and 117 keys; the
 // finder fix round's dialog.openWithWidth, Mac OS Easy Open's 437-px box,
 // made 118; finder round 3's dialog.openWithAlertWidth, its 380-px stop
-// alert, made 119).
-const PLATINUM_KNOB_COUNT = 119;
+// alert, made 119; finder round 4's Mac OS 8.5 list columns and name cell,
+// nine more optional fileBrowserList knobs, and Apple Menu Options' field
+// width and row pitch, the optional appleMenuOptions family, made 28
+// families and 130 keys).
+const PLATINUM_KNOB_COUNT = 130;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

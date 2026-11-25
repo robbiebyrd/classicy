@@ -119,3 +119,19 @@
   width: 100%;
   height: var(--control-panel-list-max-height);
 }
+
+// Server Options at 8.5's width (325 with its frame): "Network Time
+// Server:" on one line, the pop-up taking the rest and cutting the server's
+// name, as 8.5's "Apple Americas/U…" is, and the buttons' titles whole.
+.classicyServerOptionsWindow {
+  .classicyLabelLeft > .classicyControlLabelHolder,
+  .classicyButton {
+    white-space: nowrap;
+  }
+
+  .classicyLabelLeft,
+  .classicyLabelLeft > .classicyPopUpMenuWrapper,
+  .classicyLabelLeft .classicyPopUpMenu {
+    min-width: 0;
+  }
+}

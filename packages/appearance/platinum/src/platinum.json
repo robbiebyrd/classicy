@@ -153,7 +153,20 @@
 			},
 			"fileBrowserList": {
 				"mediumIconSize": 16,
-				"rowPadding": 1
+				"rowPadding": 1,
+				"disclosureInset": 3,
+				"iconInset": 22,
+				"nameInset": 42,
+				"nameColumnWidth": 215,
+				"dateColumnWidth": 178,
+				"sizeColumnWidth": 66,
+				"kindColumnWidth": 170,
+				"dateColumnMinWidth": 83,
+				"dateFitPadding": 12
+			},
+			"appleMenuOptions": {
+				"countFieldWidth": 38,
+				"rowPitch": 45
 			},
 			"finder": {
 				"padding": 8,

@@ -31,6 +31,7 @@
 @use "components/Desktop";
 @use "components/Icon";
 @use "components/SelectionMarquee";
+@use "components/ColumnDrag";
 @use "components/ZoomRects";
 @use "components/ControlStrip";
 @use "components/Tabs";
@@ -60,6 +61,7 @@
   @include Desktop.desktop;
   @include Icon.icon;
   @include SelectionMarquee.selection-marquee;
+  @include ColumnDrag.column-drag;
   @include ZoomRects.zoom-rects;
   @include ControlStrip.control-strip;
   @include Tabs.tabs;

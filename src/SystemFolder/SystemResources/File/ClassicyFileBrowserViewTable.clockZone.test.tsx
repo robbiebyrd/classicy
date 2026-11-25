@@ -105,9 +105,13 @@ describe("dates in Classicy's clock", () => {
 				listViewOptions={OPTIONS}
 			/>,
 		);
+		// A date not today or yesterday keeps its time with relative dates
+		// on, as Mac OS 8.5's list shows it ("Wed, Mar 15, 2023, 11:21 PM"
+		// with "Use relative date" checked; finder round 4, the 8.5 audit's
+		// F7).
 		expect(cells(container).slice(1)).toEqual([
 			"Today, 8:30 AM",
-			"Mon, Nov 23, 2026",
+			"Mon, Nov 23, 2026, 7:15 PM",
 		]);
 	});
 

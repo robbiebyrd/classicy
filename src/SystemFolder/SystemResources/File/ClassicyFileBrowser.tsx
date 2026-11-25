@@ -32,14 +32,21 @@ import {
 	type ClassicyFileBrowserMoveItems,
 	ClassicyFileBrowserViewIcons,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
-import { ClassicyFileBrowserViewTable } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
+import {
+	type ClassicyFileBrowserListColumnLayout,
+	type ClassicyFileBrowserListColumnMetrics,
+	ClassicyFileBrowserViewTable,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 /**
@@ -173,6 +180,17 @@ type ClassicyFileBrowserProps = {
 	 * change the selection by the view's usual rules.
 	 */
 	reveal?: ClassicyFileBrowserReveal;
+	/**
+	 * The list view's column order and widths to show (a Finder window's,
+	 * Mac OS 8.5's per-window layout); a column absent from `widths` takes
+	 * the package's width. Re-applied when it changes.
+	 */
+	listColumnLayout?: ClassicyFileBrowserListColumnLayout;
+	/**
+	 * Told the list view's column order and widths when the user resizes or
+	 * moves a column, to keep them.
+	 */
+	onListColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -240,6 +258,8 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	itemContextMenu,
 	commandsRef,
 	reveal,
+	listColumnLayout,
+	onListColumnLayoutChange,
 	className,
 	style,
 }) => {
@@ -437,12 +457,38 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const [packageListIconSize, setPackageListIconSize] = useState(
 		readPackageListIconSize,
 	);
+	// The package's list columns (Mac OS 8.5's widths, a date column's
+	// minimum and the room a date form needs), read with the icon sizes:
+	// optional knobs, none when the theme gives none.
+	const [listColumnMetrics, setListColumnMetrics] = useState<
+		ClassicyFileBrowserListColumnMetrics | undefined
+	>(undefined);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: activeTheme is the trigger (its variables are read from the desktop, not from it); the reader closes over listIconStep only
 	useLayoutEffect(() => {
 		setDesktopIconSize(
 			readClassicyThemeVar("--desktop-icon-size", themeIconSize),
 		);
 		setPackageListIconSize(readPackageListIconSize());
+		const knob = (name: string) => {
+			const value = readClassicyThemeVar(name, 0);
+			return value > 0 ? value : undefined;
+		};
+		const next: ClassicyFileBrowserListColumnMetrics = {
+			nameColumnWidth: knob("--file-browser-list-name-column-width"),
+			dateColumnWidth: knob("--file-browser-list-date-column-width"),
+			sizeColumnWidth: knob("--file-browser-list-size-column-width"),
+			kindColumnWidth: knob("--file-browser-list-kind-column-width"),
+			dateColumnMinWidth: knob("--file-browser-list-date-column-min-width"),
+			dateFitPadding: knob("--file-browser-list-date-fit-padding"),
+		};
+		setListColumnMetrics((prev) =>
+			prev &&
+			(Object.keys(next) as (keyof typeof next)[]).every(
+				(k) => prev[k] === next[k],
+			)
+				? prev
+				: next,
+		);
 	}, [themeIconSize, activeTheme, listIconStep]);
 
 	return (
@@ -494,6 +540,9 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						onSelectionChange={trackSelection}
 						onSelectionTouch={trackTouch}
 						focusTargetRef={focusTargetRef}
+						columnMetrics={listColumnMetrics}
+						columnLayout={listColumnLayout}
+						onColumnLayoutChange={onListColumnLayoutChange}
 					/>
 				</ClassicyFileBrowserListMarqueeContext.Provider>
 			) : (

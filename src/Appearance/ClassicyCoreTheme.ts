@@ -34,10 +34,13 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * slider, the menu frame, the scroll-bar grip, the windoid texture, the
  * Control Strip's bevel and the QuickTime caption's shadow; stories 0228-e9l
  * and 0230-n6c: the selection and zoom rectangles' pens and checkers). Only
- * Platinum's three optional knobs stay in its `platinum.json` alone: the two
- * `fileBrowserList` knobs, which the file browser reads with a fallback, and
- * `zoomRects.enabled`, the zoom rectangles' opt-in, a package's own (read
- * with a fallback of 0). Frozen all the way down.
+ * Platinum's optional knobs stay in its `platinum.json` alone: the
+ * `fileBrowserList` knobs (its list view's icon size and row padding, and
+ * Mac OS 8.5's list columns and name cell), which the file browser and
+ * Platinum's sheet read with a fallback, the `appleMenuOptions` field width
+ * and row pitch, read the same way, and `zoomRects.enabled`, the zoom
+ * rectangles' opt-in, a package's own (read with a fallback of 0). Frozen
+ * all the way down.
  */
 export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasurements> =
 	deepFreeze({

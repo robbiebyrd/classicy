@@ -37,9 +37,23 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // fallback is on the floor too, since story 0225-ci7: `ChangeTheme` may draw
 // any package's theme under Platinum (ClassicyPlatinumKnobReads.test.ts),
 // the selection and zoom rectangles' pens and checkers included.
+// Finder round 4 added Platinum's Mac OS 8.5 list columns and name cell
+// (`fileBrowserList`) and Apple Menu Options' fields (`appleMenuOptions`),
+// optional knobs read with a fallback, so other packages keep their own.
 const LOOK_ONLY = [
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
+	"fileBrowserList.disclosureInset",
+	"fileBrowserList.iconInset",
+	"fileBrowserList.nameInset",
+	"fileBrowserList.nameColumnWidth",
+	"fileBrowserList.dateColumnWidth",
+	"fileBrowserList.sizeColumnWidth",
+	"fileBrowserList.kindColumnWidth",
+	"fileBrowserList.dateColumnMinWidth",
+	"fileBrowserList.dateFitPadding",
+	"appleMenuOptions.countFieldWidth",
+	"appleMenuOptions.rowPitch",
 	"zoomRects.enabled",
 ];
 
@@ -102,7 +116,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(119);
+		expect(documented.size).toBe(130);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)

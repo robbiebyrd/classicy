@@ -13,6 +13,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -27,7 +28,10 @@ import type { FinderListViewOptions } from "@/SystemFolder/Finder/FinderContext"
 import {
 	asFinderDate,
 	classicyClockDate,
-	formatFinderClockDate,
+	FINDER_DATE_FORMS,
+	type FinderDateForm,
+	formatFinderClockDateForm,
+	pickFinderDateForm,
 } from "@/SystemFolder/Finder/FinderViewOptions";
 import {
 	ClassicyFileBrowserListMarqueeContext,
@@ -58,6 +62,7 @@ import {
 	ClassicyTable,
 	type ClassicyTableCellContext,
 	type ClassicyTableColumn,
+	type ClassicyTableColumnLayout,
 	type ClassicyTableSelectionApi,
 } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import { ClassicyTriangle } from "@/SystemFolder/SystemResources/Triangle/ClassicyTriangle";
@@ -130,6 +135,115 @@ type ClassicyFileBrowserViewTableProps = {
 	className?: string;
 	/** Inline style for the table's root. */
 	style?: CSSProperties;
+	/** The package's column metrics (`ClassicyFileBrowser` reads them). */
+	columnMetrics?: ClassicyFileBrowserListColumnMetrics;
+	/** The columns' order and widths kept for this list (a Finder window's). */
+	columnLayout?: ClassicyFileBrowserListColumnLayout;
+	/** Told the columns' order and widths when a resize or a move ends. */
+	onColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
+};
+
+/**
+ * A list view's column metrics, from the active package's optional
+ * `fileBrowserList` knobs (Platinum: Mac OS 8.5's; the 8.5 audit's F4, F6
+ * and F7). With `nameColumnWidth` set, the list is 8.5's: the columns take
+ * these widths, the last one fills the list, the headers but Name move,
+ * and the dates pick their form by their column's width. Without, the
+ * columns keep the table's own widths and the dates one form.
+ */
+export type ClassicyFileBrowserListColumnMetrics = {
+	/** Name's width, px (8.5: 215). */
+	nameColumnWidth?: number;
+	/** Date Modified's and Date Created's width, px (8.5: 178). */
+	dateColumnWidth?: number;
+	/** Size's width, px (8.5: 66). */
+	sizeColumnWidth?: number;
+	/** Kind's own width, px, wherever it stands (8.5: about 170). */
+	kindColumnWidth?: number;
+	/** The narrowest a date column resizes to, px (8.5: 83). */
+	dateColumnMinWidth?: number;
+	/** The room a date form needs past its text, px (8.5: 21-25 past its ink; Platinum: 12, for Classicy's wider type). */
+	dateFitPadding?: number;
+};
+
+/** A list's column order and widths, as a Finder window keeps them. */
+export type ClassicyFileBrowserListColumnLayout = {
+	order?: readonly string[];
+	widths?: Readonly<Record<string, number>>;
+};
+
+/** A canvas context for measuring text, made on first use (none in jsdom). */
+let measureContext: CanvasRenderingContext2D | null | undefined;
+const measureText = (font: string, text: string): number | undefined => {
+	if (measureContext === undefined) {
+		try {
+			measureContext =
+				typeof document === "undefined" ||
+				typeof navigator === "undefined" ||
+				navigator.userAgent.includes("jsdom")
+					? null
+					: document.createElement("canvas").getContext("2d");
+		} catch {
+			measureContext = null;
+		}
+	}
+	if (!measureContext) return undefined;
+	measureContext.font = font;
+	return measureContext.measureText(text).width;
+};
+
+/**
+ * A list view's date, in the longest of Mac OS 8.5's forms that fits its
+ * column (`width`, the column as drawn; the 8.5 audit's F7), else the
+ * abbreviated form: with no width or padding known, or no way to measure.
+ */
+const FinderListDate = ({
+	value,
+	now,
+	relative,
+	width,
+	padding,
+}: {
+	value: Date | undefined;
+	now: Date;
+	relative: boolean;
+	width: number | undefined;
+	padding: number | undefined;
+}) => {
+	const ref = useRef<HTMLSpanElement | null>(null);
+	const texts = useMemo(
+		() =>
+			Object.fromEntries(
+				FINDER_DATE_FORMS.map((form) => [
+					form,
+					formatFinderClockDateForm(value, now, relative, form),
+				]),
+			) as Record<FinderDateForm, string>,
+		[value, now, relative],
+	);
+	const [form, setForm] = useState<FinderDateForm>("abbreviated");
+	useLayoutEffect(() => {
+		const span = ref.current;
+		const font = span ? getComputedStyle(span).font : "";
+		if (
+			!span ||
+			!width ||
+			padding === undefined ||
+			measureText(font, texts.long) === undefined
+		) {
+			setForm("abbreviated");
+			return;
+		}
+		setForm(
+			pickFinderDateForm(
+				texts,
+				width,
+				padding,
+				(text) => measureText(font, text) ?? 0,
+			),
+		);
+	}, [texts, width, padding]);
+	return <span ref={ref}>{texts[form]}</span>;
 };
 
 // Marks a row's name cell with its path, so a drag can find every dragged
@@ -156,6 +270,9 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			onMoveItems,
 			className,
 			style,
+			columnMetrics,
+			columnLayout,
+			onColumnLayoutChange,
 		}) => {
 			// The latest selection, so a drag that starts on a selected row
 			// carries every selected row (Mac OS 8 list views did).
@@ -421,10 +538,22 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				// A file's date, an instant, as Classicy's clock reads it.
 				const inClock = (date: Date | undefined) =>
 					date && classicyClockDate(date, clockOffsetHours);
+				// Mac OS 8.5's widths, when the package gives them (F4, F6).
+				const m = columnMetrics ?? {};
+				const width = (w: number | undefined) =>
+					w !== undefined && w > 0 ? { width: w } : {};
+				const dateColumn = {
+					...width(m.dateColumnWidth),
+					...(m.dateColumnMinWidth ? { minWidth: m.dateColumnMinWidth } : {}),
+				};
+				const fitPadding = m.nameColumnWidth ? m.dateFitPadding : undefined;
 				const cols: ClassicyTableColumn<FileRow>[] = [
 					{
 						id: "_name",
 						title: "Filename",
+						...width(m.nameColumnWidth),
+						// Name stays first (8.5).
+						reorderable: false,
 						accessor: (row) => row._name ?? "",
 						render: (row, expansion) => (
 							// biome-ignore lint/a11y/noStaticElementInteractions: a press here may start a drag; keyboard users move items through the table's own selection
@@ -509,14 +638,15 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						// asFinderDate on BOTH paths: the tree round-trips through JSON,
 						// so this field is an ISO string at runtime, not a Date.
 						accessor: (row) => asFinderDate(row._modifiedOn)?.getTime() ?? 0,
-						render: (row) => (
-							<span>
-								{formatFinderClockDate(
-									inClock(asFinderDate(row._modifiedOn)),
-									effectiveNow,
-									relativeDates,
-								)}
-							</span>
+						...dateColumn,
+						render: (row, cell) => (
+							<FinderListDate
+								value={inClock(asFinderDate(row._modifiedOn))}
+								now={effectiveNow}
+								relative={relativeDates}
+								width={cell.width}
+								padding={fitPadding}
+							/>
 						),
 					});
 				}
@@ -525,14 +655,15 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						id: "_createdOn",
 						title: "Date Created",
 						accessor: (row) => asFinderDate(row._createdOn)?.getTime() ?? 0,
-						render: (row) => (
-							<span>
-								{formatFinderClockDate(
-									inClock(asFinderDate(row._createdOn)),
-									effectiveNow,
-									relativeDates,
-								)}
-							</span>
+						...dateColumn,
+						render: (row, cell) => (
+							<FinderListDate
+								value={inClock(asFinderDate(row._createdOn))}
+								now={effectiveNow}
+								relative={relativeDates}
+								width={cell.width}
+								padding={fitPadding}
+							/>
 						),
 					});
 				}
@@ -540,6 +671,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					cols.push({
 						id: "_size",
 						title: "Size",
+						...width(m.sizeColumnWidth),
 						accessor: (row) => row._size,
 						render: (row) => (
 							<span>
@@ -558,6 +690,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					cols.push({
 						id: "_type",
 						title: "Kind",
+						...width(m.kindColumnWidth),
 						accessor: (row) => row._type,
 						render: (row) => <span>{fileTypeDisplayName(row._type)}</span>,
 					});
@@ -597,7 +730,11 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				computeFolderSizes,
 				startRowDrag,
 				marqueeBesideNames,
+				columnMetrics,
 			]);
+			// 8.5's list (the package gives Name's width): the last column
+			// fills, the headers move, the kept layout applies.
+			const listOf85 = !!columnMetrics?.nameColumnWidth;
 
 			return (
 				<ClassicyTable<FileRow>
@@ -640,6 +777,11 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					// The window is the list's only scroller (#271; see the
 					// stylesheet).
 					scrollable={false}
+					fillLastColumn={listOf85}
+					reorderColumns={listOf85}
+					columnWidths={columnLayout?.widths}
+					columnOrder={columnLayout?.order}
+					onColumnLayoutChange={onColumnLayoutChange}
 				/>
 			);
 		},

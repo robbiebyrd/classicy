@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import { useCallback, useMemo, useState } from "react";
 import { useAppManagerDispatch } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import type {
@@ -56,19 +57,22 @@ export const useFinderViewsTab = (
 	const children = useMemo(
 		() => (
 			<div className={"finderPreferencesViews"}>
-				<ClassicyControlGroup label={"View Options"}>
-					<ClassicyPopUpMenu
-						id={"finder_prefs_view_type"}
-						label={"View type:"}
-						labelPosition={"left"}
-						selected={pane}
-						options={[
+				{/* Mac OS 8.5's group, titled by its pop-up: "Standard View
+				    Options for: [List]" (the 8.5 audit's F14,
+				    42-prefs-views.png). */}
+				<ClassicyControlGroup
+					popUpMenuTitle={{
+						id: "finder_prefs_view_type",
+						label: "Standard View Options for:",
+						labelPosition: "left",
+						selected: pane,
+						options: [
 							{ value: "icons", label: "Icons" },
 							{ value: "list", label: "List" },
-						]}
-						onChangeFunc={(e) => setPane(e.target.value as FinderViewType)}
-					/>
-
+						],
+						onChangeFunc: (e) => setPane(e.target.value as FinderViewType),
+					}}
+				>
 					{pane === "icons" ? (
 						<div className={"finderPreferencesPane"}>
 							<p className={"finderPreferencesGroupHeading"}>
@@ -134,60 +138,72 @@ export const useFinderViewsTab = (
 							/>
 						</div>
 					) : (
-						<div className={"finderPreferencesPane"}>
-							<ClassicyCheckbox
-								id={"finder_prefs_relative_date"}
-								label={"Use relative date"}
-								checked={list.useRelativeDate}
-								onClickFunc={(checked) =>
-									setOption("list", "useRelativeDate", checked)
-								}
-							/>
-							<ClassicyCheckbox
-								id={"finder_prefs_folder_sizes"}
-								label={"Calculate folder sizes"}
-								checked={list.calculateFolderSizes}
-								onClickFunc={(checked) =>
-									setOption("list", "calculateFolderSizes", checked)
-								}
-							/>
-							<p className={"finderPreferencesGroupHeading"}>Show Columns:</p>
-							{COLUMN_LABELS.map(({ key, label }) => (
+						<div
+							className={classNames(
+								"finderPreferencesPane",
+								"finderPreferencesListPane",
+							)}
+						>
+							{/* 8.5's two columns: the dates, folder sizes and Icon
+							    Size on the left, Show Columns on the right. */}
+							<div className={"finderPreferencesColumn"}>
 								<ClassicyCheckbox
-									key={key}
-									id={`finder_prefs_column_${key}`}
-									label={label}
-									checked={
-										(list.columns as Record<string, boolean>)[key] === true
-									}
+									id={"finder_prefs_relative_date"}
+									label={"Use relative date"}
+									checked={list.useRelativeDate}
 									onClickFunc={(checked) =>
-										setOption("list", `columns.${key}`, checked)
+										setOption("list", "useRelativeDate", checked)
 									}
 								/>
-							))}
-							<ClassicyRadioInput
-								name={"finder_prefs_list_icon_size"}
-								onClickFunc={(id) =>
-									setOption("list", "iconSize", id.split("__").pop())
-								}
-								inputs={[
-									{
-										id: "finder_prefs_list_icon_size__small",
-										label: "Small icons",
-										checked: list.iconSize === "small",
-									},
-									{
-										id: "finder_prefs_list_icon_size__medium",
-										label: "Medium icons",
-										checked: list.iconSize === "medium",
-									},
-									{
-										id: "finder_prefs_list_icon_size__large",
-										label: "Large icons",
-										checked: list.iconSize === "large",
-									},
-								]}
-							/>
+								<ClassicyCheckbox
+									id={"finder_prefs_folder_sizes"}
+									label={"Calculate folder sizes"}
+									checked={list.calculateFolderSizes}
+									onClickFunc={(checked) =>
+										setOption("list", "calculateFolderSizes", checked)
+									}
+								/>
+								<p className={"finderPreferencesGroupHeading"}>Icon Size:</p>
+								<ClassicyRadioInput
+									name={"finder_prefs_list_icon_size"}
+									onClickFunc={(id) =>
+										setOption("list", "iconSize", id.split("__").pop())
+									}
+									inputs={[
+										{
+											id: "finder_prefs_list_icon_size__small",
+											label: "Small icons",
+											checked: list.iconSize === "small",
+										},
+										{
+											id: "finder_prefs_list_icon_size__medium",
+											label: "Medium icons",
+											checked: list.iconSize === "medium",
+										},
+										{
+											id: "finder_prefs_list_icon_size__large",
+											label: "Large icons",
+											checked: list.iconSize === "large",
+										},
+									]}
+								/>
+							</div>
+							<div className={"finderPreferencesColumn"}>
+								<p className={"finderPreferencesGroupHeading"}>Show Columns:</p>
+								{COLUMN_LABELS.map(({ key, label }) => (
+									<ClassicyCheckbox
+										key={key}
+										id={`finder_prefs_column_${key}`}
+										label={label}
+										checked={
+											(list.columns as Record<string, boolean>)[key] === true
+										}
+										onClickFunc={(checked) =>
+											setOption("list", `columns.${key}`, checked)
+										}
+									/>
+								))}
+							</div>
 						</div>
 					)}
 				</ClassicyControlGroup>

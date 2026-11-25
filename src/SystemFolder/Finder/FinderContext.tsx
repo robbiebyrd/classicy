@@ -93,6 +93,24 @@ export const FinderStandardViewsSchema = z.object({
 	),
 });
 
+/**
+ * A folder window's list columns, as the user left them (Mac OS 8.5 keeps
+ * them per window; the 8.5 audit's F6 and F8): their order by column id and
+ * their widths in px. View ▸ Reset Column Positions forgets them.
+ */
+export const FinderFolderColumnsSchema = z.object({
+	order: z
+		.array(z.string())
+		.max(32)
+		.optional()
+		.describe("The list's columns by id, left to right."),
+	widths: z
+		.record(z.string(), z.number().finite().min(1).max(4096))
+		.optional()
+		.describe("Each column's width in px, by id."),
+});
+export type FinderFolderColumns = z.infer<typeof FinderFolderColumnsSchema>;
+
 export type FinderViewType = z.infer<typeof FinderViewTypeSchema>;
 export type FinderIconSize = z.infer<typeof FinderIconSizeSchema>;
 export type FinderArrangement = z.infer<typeof FinderArrangementSchema>;
@@ -135,6 +153,12 @@ export const FinderDataSchema = z.looseObject({
 		.optional()
 		.describe(
 			"Explicit per-folder view type. A path absent from this map follows the standard views.",
+		),
+	folderColumns: z
+		.record(z.string(), FinderFolderColumnsSchema)
+		.optional()
+		.describe(
+			"Each folder window's list columns as the user left them (Mac OS 8.5): their order and widths. A folder absent from it shows the default layout.",
 		),
 	reveal: z
 		.object({ path: z.string(), seq: z.number() })
@@ -479,6 +503,30 @@ export const classicyFinderEventHandler = (
 			};
 			break;
 		}
+		case "ClassicyAppFinderSetFolderColumns": {
+			// A folder window's list columns resized or moved (Mac OS 8.5).
+			if (!hasPath(action)) break;
+			const parsed = FinderFolderColumnsSchema.safeParse({
+				order: (action as { order?: unknown }).order,
+				widths: (action as { widths?: unknown }).widths,
+			});
+			if (!parsed.success) break;
+			appData = {
+				...appData,
+				folderColumns: {
+					...(appData.folderColumns ?? {}),
+					[action.path]: parsed.data,
+				},
+			};
+			break;
+		}
+		case "ClassicyAppFinderResetFolderColumns": {
+			// View ▸ Reset Column Positions: the default order and widths.
+			if (!hasPath(action) || !appData.folderColumns) break;
+			const { [action.path]: _forgotten, ...rest } = appData.folderColumns;
+			appData = { ...appData, folderColumns: rest };
+			break;
+		}
 		case "ClassicyAppFinderPathsMoved": {
 			// Items were dragged to a new folder. A moved folder that has a window
 			// open (or contains folders that do) keeps its window: the open path,
@@ -516,6 +564,16 @@ export const classicyFinderEventHandler = (
 								Object.entries(appData.folderViews).map(([p, view]) => [
 									rename(p),
 									view,
+								]),
+							),
+						}
+					: {}),
+				...(appData.folderColumns
+					? {
+							folderColumns: Object.fromEntries(
+								Object.entries(appData.folderColumns).map(([p, columns]) => [
+									rename(p),
+									columns,
 								]),
 							),
 						}
@@ -918,6 +976,28 @@ registerApp({
 			params: z.object({
 				path: z.string().describe("Absolute path of the folder."),
 				viewType: FinderViewTypeSchema.describe("The view to use for it."),
+			}),
+		},
+		ClassicyAppFinderSetFolderColumns: {
+			description:
+				"Keep a folder window's list columns as the user left them, Mac OS 8.5's per-window order and widths.",
+			params: z.object({
+				path: z.string().describe("Absolute path of the folder."),
+				order: z
+					.array(z.string())
+					.optional()
+					.describe("The columns by id, left to right."),
+				widths: z
+					.record(z.string(), z.number())
+					.optional()
+					.describe("Each column's width in px, by id."),
+			}),
+		},
+		ClassicyAppFinderResetFolderColumns: {
+			description:
+				"View ▸ Reset Column Positions: forget a folder window's column order and widths, so it shows the default layout.",
+			params: z.object({
+				path: z.string().describe("Absolute path of the folder."),
 			}),
 		},
 		ClassicyAppFinderPathsMoved: {

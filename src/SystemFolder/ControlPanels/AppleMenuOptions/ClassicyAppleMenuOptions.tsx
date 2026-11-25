@@ -21,11 +21,7 @@ import {
 	quitAppHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
-import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
-import {
-	ClassicyControlGroup,
-	ClassicyControlGroupFormRow,
-} from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
+import { ClassicyControlGroup } from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import {
 	type ClassicyRecentItemKind,
@@ -99,7 +95,9 @@ export function ClassicyAppleMenuOptions() {
 				zoomable={false}
 				scrollable={false}
 				collapsable={true}
-				initialSize={[280, 0]}
+				// 8.5's window is 282 wide (content 270): the panel sets its
+				// own width.
+				initialSize={[0, 0]}
 				initialPosition={[340, 100]}
 				modal={false}
 				backgroundColor="var(--color-system-03)"
@@ -129,20 +127,23 @@ export function ClassicyAppleMenuOptions() {
 				]}
 			>
 				<div className="classicyAppleMenuOptions">
-					<ClassicyControlGroup label="Recent Items" layout="form">
-						<ClassicyControlGroupFormRow>
-							<ClassicyCheckbox
-								id="AppleMenuOptions_remember"
-								label="Remember recently used items"
-								checked={enabled}
-								onClickFunc={(checked) =>
-									dispatch({
-										type: "ClassicyDesktopRecentItemsSetEnabled",
-										enabled: checked,
-									})
-								}
-							/>
-						</ClassicyControlGroupFormRow>
+					{/* Mac OS 8.5's group, titled by its checkbox, colon and all,
+					    the fields under it with their labels on their left (the
+					    8.5 audit's F3; 8.1 titled it "Recent Items", the box
+					    inside it). */}
+					<ClassicyControlGroup
+						layout="form"
+						checkboxTitle={{
+							id: "AppleMenuOptions_remember",
+							label: "Remember recently used items:",
+							checked: enabled,
+							onClickFunc: (checked) =>
+								dispatch({
+									type: "ClassicyDesktopRecentItemsSetEnabled",
+									enabled: checked,
+								}),
+						}}
+					>
 						{COUNT_FIELDS.map(({ kind, label }) => (
 							<AppleMenuOptionsCountField
 								key={kind}

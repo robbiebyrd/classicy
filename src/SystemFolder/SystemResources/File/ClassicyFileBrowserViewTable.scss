@@ -74,7 +74,10 @@
 // marks it `classicyIconSelectedImage`).
 :where(.classicyFileBrowserViewTableRow).selected
   .classicyFileBrowserViewTableRowIcon:not(.classicyIconSelectedImage) {
-  filter: contrast(0.75) brightness(0.5);
+  // Mac OS 8.5's Icon Services halves every channel of every opaque pixel
+  // (#CCCCFF to #66667F; the 8.5 audit's F5), as the icon view and the
+  // desktop do.
+  filter: brightness(50%);
 }
 
 .classicyFileBrowserViewTableRowContainer {
@@ -129,6 +132,13 @@
 // 113-120 lacks: there every icon stacked at the top left).
 .classicyFileBrowserFill:not(.classicyFileBrowserFillList) {
   width: 100%;
+}
+
+// The list view's root is at least its window's width, so a table whose
+// last column fills the list (Mac OS 8.5's, `fillLastColumn`) has the
+// window's width to fill; a wider table still widens it.
+.classicyFileBrowserFillList {
+  min-width: 100%;
 }
 
 // The icon view's holder takes focus only from code (a press on its empty

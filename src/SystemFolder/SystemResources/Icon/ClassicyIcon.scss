@@ -30,7 +30,10 @@
     margin-top: var(--desktop-icon-label-pad);
     padding: var(--desktop-icon-label-pad);
     color: var(--color-black);
-    background: c.classicy-alpha("--color-white", 50%);
+    // Mac OS 8.5's label: white at 175/255 over whatever lies under it
+    // (the 8.5 audit's F9: #DFDFEF on the #9999CC desktop, alpha 0.686
+    // over a pattern); Mac OS 8.1's was opaque white.
+    background: c.classicy-alpha("--color-white", 68.6%);
   }
 }
 
@@ -89,7 +92,8 @@
 
   p {
     color: var(--color-white);
-    background: c.classicy-alpha("--color-black", 50%);
+    // Selected, solid black with white text, as 8.1 and 8.5 draw it (F9).
+    background: var(--color-black);
   }
 }
 
@@ -119,6 +123,7 @@
 
   p {
     color: var(--color-white);
-    background: c.classicy-alpha("--color-black", 50%);
+    // Selected, solid black with white text, as 8.1 and 8.5 draw it (F9).
+    background: var(--color-black);
   }
 }

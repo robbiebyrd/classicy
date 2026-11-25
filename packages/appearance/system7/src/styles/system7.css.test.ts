@@ -2612,8 +2612,9 @@ describe("system7.scss (compiled)", () => {
 
 		// Story 0197-s0z: a Finder list view's selected small icon is an
 		// `<img>`, so the same knob drives its filter: tan(atan2(knob, 1 px))
-		// is 1 in 1-bit (inverted, no darkening) and 0 in color (the base
-		// sheet's contrast(0.75) brightness(0.5), unchanged).
+		// is 1 in 1-bit (inverted, no darkening) and 0 in color (System
+		// 7.5's Icon Utilities darkening, contrast(0.75) brightness(0.5); the
+		// base sheet draws Mac OS 8.5's brightness(50%)).
 		it("inverts a selected list-view icon in 1-bit by the same knob, and never one drawing its selected image", () => {
 			const N = "tan(atan2(var(--icon-selection-invert), var(--box-pixel)))";
 			expect(
