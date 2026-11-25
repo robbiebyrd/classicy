@@ -290,13 +290,14 @@ const artTile = (file: string): { size: number[]; at: Canvas } => {
 const ART: Record<string, string> = {
 	"--classicy-art-window-stripes": "title-bar-center.svg",
 	"--classicy-art-window-stripes-red": "title-bar-center-red.svg",
+	"--classicy-art-window-utility-texture": "title-bar-utility.svg",
 };
 
 /**
  * Paints a `background` shorthand's image layers (first on top) and
  * `groundColor` under them into the box at `x, y`, `w` by `h`. The images
- * are the ones the chrome uses: an art tile, a two-stop hard gradient down
- * the tile, and a conic gradient's quarter (one pixel of a tile).
+ * are the ones the chrome uses: an art tile, and a hard-stop gradient down
+ * or across the tile.
  */
 const paintBackground = (
 	c: Canvas,
@@ -318,28 +319,38 @@ const paintBackground = (
 		// The color of the tile's cell `tx, ty`.
 		let cell: (tx: number, ty: number) => string | null;
 		const art = /^var\((--classicy-art-[\w-]+)\)$/.exec(layer.image);
-		const down =
-			/^linear-gradient\(to bottom, (.+?) ([\w%().\s+-]+?), (.+?) ([\w%().\s+-]+?)\)$/.exec(
-				layer.image,
-			);
-		const quarter =
-			/^conic-gradient\(from 270deg at (.+?) (.+?), (.+) 25%, transparent 0\)$/.exec(
-				layer.image,
-			);
+		const line = /^linear-gradient\(to (bottom|right), (.+)\)$/.exec(
+			layer.image,
+		);
 		if (art) {
 			const tile = artTile(ART[art[1]]);
 			expect([tw, th]).toEqual(tile.size);
 			cell = (tx, ty) => tile.at[ty][tx];
-		} else if (down) {
-			const stop = (at: string) =>
-				at.endsWith("%") ? (Number.parseFloat(at) / 100) * th : px(at);
-			expect(stop(down[2])).toBe(stop(down[4]));
-			const [above, below] = [down[1], down[3]].map((ink) => paint(ink));
-			cell = (_, ty) => (ty < stop(down[2]) ? above : below);
-		} else if (quarter) {
-			const [cx, cy] = [quarter[1], quarter[2]].map((part) => px(part));
-			const ink = paint(quarter[3]);
-			cell = (tx, ty) => (tx < cx && ty < cy ? ink : null);
+		} else if (line) {
+			// Hard stops only: each pixel's center lies between two stops of
+			// one color (a blend between two colors is an error).
+			const length = line[1] === "bottom" ? th : tw;
+			const stops = split(line[2], ",").map((stop) => {
+				const parts = split(stop, " ");
+				const at = parts[parts.length - 1];
+				return {
+					ink: paint(parts.slice(0, -1).join(" ")),
+					at: at.endsWith("%")
+						? (Number.parseFloat(at) / 100) * length
+						: px(at),
+				};
+			});
+			const inkAt = (t: number): string | null => {
+				const center = t + 0.5;
+				let i = -1;
+				for (let k = 0; k < stops.length; k++) if (stops[k].at <= center) i = k;
+				if (i < 0) return stops[0].ink;
+				if (i === stops.length - 1) return stops[i].ink;
+				if (stops[i].ink !== stops[i + 1].ink)
+					throw new Error(`a blend at ${t} in ${layer.image}`);
+				return stops[i].ink;
+			};
+			cell = (tx, ty) => inkAt(line[1] === "bottom" ? ty : tx);
 		} else throw new Error(`unknown image ${layer.image}`);
 		for (let py = 0; py < h; py++)
 			for (let qx = 0; qx < w; qx++) {
@@ -366,6 +377,13 @@ const backgroundLayers = (value: string) =>
 			repeat: tail[2],
 		};
 	});
+
+/** The color of a `linear-gradient(to right, transparent a, ink a, ink b, transparent b)` line. */
+const shadeOf = (layer: string): string | null => {
+	const inside = /^linear-gradient\((.+)\)$/.exec(layer)?.[1] ?? "";
+	const stop = split(split(inside, ",")[2] ?? "", " ");
+	return paint(stop.slice(0, -1).join(" "));
+};
 
 /** A reference image's pixels, RRGGBB. */
 const image = (file: string) => {
@@ -1163,8 +1181,13 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 	it("draws the dots' shade #555555, whole dots only, three by three", () => {
 		expect(DOTS).toEqual({ textureWidth: 3, textureHeight: 3 });
 		const layers = split(dots()["background-image"], ",");
-		expect(layers[1]).toContain("var(--color-white)");
-		expect(paint(/at .+?, (.+) 25%/.exec(layers[2])?.[1] ?? "")).toBe("555555");
+		// The white pixel is the registered art; the shade is the theme's,
+		// a column a pixel into each cell.
+		expect(layers[1]).toBe("var(--classicy-art-window-utility-texture)");
+		expect(shadeOf(layers[3])).toBe("555555");
+		// Tiles and whole-pixel lines only: a gradient's angle (a conic or
+		// radial gradient) blends its edge pixels in Firefox at 2x.
+		expect(dots()["background-image"]).not.toMatch(/conic-|radial-/);
 		// A band of any width ends on a whole dot: no white pixel in its last
 		// column.
 		for (const [w, whole] of [
@@ -1246,13 +1269,9 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 				)
 				.join(", "),
 		);
-		expect(
-			paint(
-				/at .+?, (.+) 25%/.exec(
-					split(paletteDots["background-image"], ",")[2],
-				)?.[1] ?? "",
-			),
-		).toBe("777777");
+		expect(shadeOf(split(paletteDots["background-image"], ",")[3])).toBe(
+			"777777",
+		);
 		// 8.5 draws the frame bevel's top right corner the face, as its
 		// bottom left one, in every arrangement of the palette (8.1's is
 		// white): the 8.5 captures' border boxes' top right corners, and the

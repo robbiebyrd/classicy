@@ -1294,7 +1294,9 @@ describe("platinum.scss (compiled)", () => {
 			".classicyWindowTitleCenter",
 		];
 		const dots = rule(BANDS.map((band) => `${utility} ${band}`).join(", "));
-		expect(dots.props["background-image"]).toContain("conic-gradient(");
+		expect(dots.props["background-image"]).toContain(
+			"var(--classicy-art-window-utility-texture)",
+		);
 		for (const band of BANDS) {
 			expect(specificity(`${utility} ${band}`), band).toEqual([0, 7, 0]);
 			expect(specificity(`${active} ${band}`), band).toEqual([0, 6, 0]);
@@ -1437,17 +1439,25 @@ describe("platinum.scss (compiled)", () => {
 					`${palette} > .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitle${b}`,
 			)
 			.join(", ");
-		const dot = (ink: string) =>
-			`conic-gradient(from 270deg at ${px} ${px}, ${ink} 25%, transparent 0)`;
+		// The white pixel is the registered art; the shade, a column a pixel
+		// into each cell with the cell's first and last rows covered by the
+		// face, is 8.5's #777777.
+		const two = `calc(${px} + ${px})`;
+		const face = "var(--color-system-03)";
 		const cell =
 			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)";
 		const dots = rule(bands).props;
 		expect(dots["background-image"]).toBe(
-			`linear-gradient(to bottom, var(--color-system-03) ${px}, transparent ${px}), ${dot("var(--color-white)")}, ${dot(gray("46.667%"))}`,
+			[
+				`linear-gradient(to bottom, ${face} ${px}, transparent ${px})`,
+				"var(--classicy-art-window-utility-texture)",
+				`linear-gradient(to bottom, ${face} ${px}, transparent ${px}, transparent ${two}, ${face} ${two})`,
+				`linear-gradient(to right, transparent ${px}, ${gray("46.667%")} ${px}, ${gray("46.667%")} ${two}, transparent ${two})`,
+			].join(", "),
 		);
-		expect(dots["background-position"]).toBe(`right top, 0 0, ${px} ${px}`);
+		expect(dots["background-position"]).toBe("right top, 0 0, 0 0, 0 0");
 		expect(dots["background-size"]).toBe(
-			`${px} var(--utility-title-bar-texture-height), ${cell}, ${cell}`,
+			`${px} var(--utility-title-bar-texture-height), ${cell}, ${cell}, ${cell}`,
 		);
 		const title = rule(
 			`${palette} > .classicyWindowTitleBar .classicyWindowTitleText`,
@@ -3268,10 +3278,10 @@ describe("the moved Platinum mixin files", () => {
 			mixin("platinum-windoid-dots", "(var(--color-black))"),
 		).toMatchInlineSnapshot(`
 			".x {
-			  background-image: linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size)), conic-gradient(from 270deg at var(--window-border-size) var(--window-border-size), var(--color-white) 25%, transparent 0), conic-gradient(from 270deg at var(--window-border-size) var(--window-border-size), var(--color-black) 25%, transparent 0);
-			  background-position: right top, 0 0, var(--window-border-size) var(--window-border-size);
-			  background-size: var(--window-border-size) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
-			  background-repeat: repeat-y, repeat, repeat;
+			  background-image: linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size)), var(--classicy-art-window-utility-texture), linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size), transparent calc(var(--window-border-size) + var(--window-border-size)), var(--color-system-03) calc(var(--window-border-size) + var(--window-border-size))), linear-gradient(to right, transparent var(--window-border-size), var(--color-black) var(--window-border-size), var(--color-black) calc(var(--window-border-size) + var(--window-border-size)), transparent calc(var(--window-border-size) + var(--window-border-size)));
+			  background-position: right top, 0 0, 0 0, 0 0;
+			  background-size: var(--window-border-size) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height), var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
+			  background-repeat: repeat-y, repeat, repeat, repeat;
 			}"
 		`));
 

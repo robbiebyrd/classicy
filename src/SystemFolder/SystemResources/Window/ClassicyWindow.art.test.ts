@@ -21,8 +21,9 @@ import {
  * one-pixel columns of the bar's face that end the rows as Mac OS 8.1 does
  * (a white row ends a pixel left of the dark row under it). The rows are
  * compared with 8.1's pixels in the package's `windowChrome.css.test.ts`.
- * The floating window's dots are drawn from the theme's colors (the
- * registered `--classicy-art-window-utility-texture` is the same dot).
+ * The floating window's dots are the registered
+ * `--classicy-art-window-utility-texture` (the white pixel alone) over the
+ * theme's shade.
  *
  * The look lives in the Platinum package (ruling E4), so this compiles
  * `platinum.scss`, whose rules sit indented inside `@layer classicy.package`
@@ -121,9 +122,12 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 
 	// The floating window's bands draw its raised dots, one per cell of the
 	// utilityTitleBar texture knobs (3 by 3 under Platinum, HIGOS8 Figure
-	// 5-4), over the active stripes: a white pixel and its #555555 shade,
-	// under a column of the face that hides a white pixel whose shade would
-	// fall past the band's end.
+	// 5-4), over the active stripes: the registered art's white pixel and,
+	// under it, the theme's #555555 shade (a column a pixel into each cell,
+	// the cell's first and last rows covered by the face), under a column of
+	// the face that hides a white pixel whose shade would fall past the
+	// band's end. Tiles and whole-pixel lines only: a conic gradient's
+	// quadrant blends in Firefox at 2x.
 	it("the windoid's bands draw the raised dots, tiled by the utility title-bar texture knobs", () => {
 		const cell =
 			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)";
@@ -136,17 +140,18 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 			expect(el["background-image"], band).toBe(
 				[
 					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX})`,
-					`conic-gradient(from 270deg at ${PX} ${PX}, var(--color-white) 25%, transparent 0)`,
-					`conic-gradient(from 270deg at ${PX} ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) 25%, transparent 0)`,
+					"var(--classicy-art-window-utility-texture)",
+					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX}, transparent ${RIDGE}, var(--color-system-03) ${RIDGE})`,
+					`linear-gradient(to right, transparent ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) ${PX}, var(--package-color-gray-ramp-step5, var(--color-system-06)) ${RIDGE}, transparent ${RIDGE})`,
 				].join(", "),
 			);
-			expect(el["background-position"], band).toBe(
-				`right top, 0 0, ${PX} ${PX}`,
-			);
+			expect(el["background-position"], band).toBe("right top, 0 0, 0 0, 0 0");
 			expect(el["background-size"], band).toBe(
-				`${PX} var(--utility-title-bar-texture-height), ${cell}, ${cell}`,
+				`${PX} var(--utility-title-bar-texture-height), ${cell}, ${cell}, ${cell}`,
 			);
-			expect(el["background-repeat"], band).toBe("repeat-y, repeat, repeat");
+			expect(el["background-repeat"], band).toBe(
+				"repeat-y, repeat, repeat, repeat",
+			);
 		}
 	});
 

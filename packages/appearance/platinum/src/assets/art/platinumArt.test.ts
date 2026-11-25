@@ -134,18 +134,17 @@ describe("Platinum window, menu, slider and tab art", () => {
 		expect(z).not.toMatch(/currentColor/);
 	});
 
-	// The windoid texture is one raised dot of a floating window's drag bar
-	// (HIGOS8 Figure 5-4, Mac OS 8.1's About Help window): a white pixel and
-	// #555555 a pixel down and to the right of it, in a three-by-three cell.
-	// Platinum's own stylesheet draws the dots from the theme's colors (so
-	// it can stop at whole dots); the registered art is the same dot, for a
-	// package or host that tiles it.
+	// The windoid texture is the white pixel of a floating window's raised
+	// dot (HIGOS8 Figure 5-4, Mac OS 8.1's About Help window), in a
+	// three-by-three cell, clear elsewhere: Platinum's stylesheet lays it as
+	// the cell's tile over the theme's shade a pixel down and to the right
+	// (#555555 under 8.1's floating window, #777777 under 8.5's palette), as
+	// the red stripes' art is the white rows alone over the theme's red.
 	it("pins the windoid texture", () => {
 		const u = read("title-bar-utility.svg");
 		expect(u).toContain('viewBox="0 0 3 3"');
 		expect(u.match(/<path\b[^>]*>/g)).toEqual([
 			'<path d="M0 0h1v1H0z" fill="#fff"/>',
-			'<path d="M1 1h1v1H1z" fill="#555"/>',
 		]);
 		expect(u).not.toMatch(/<svg[^>]*\s(width|height)=/);
 	});

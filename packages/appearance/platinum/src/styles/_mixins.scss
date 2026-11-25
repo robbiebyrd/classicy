@@ -456,23 +456,30 @@ $platinum-gray-fallbacks: (
 // About Help window, resources/screenshots/mac-os-8.1/): one dot per
 // `utilityTitleBar.textureWidth` by `textureHeight` cell (3 x 3) from the
 // band's own corner, a white pixel and `$shade` a pixel down and to the
-// right of it. Solid quadrants of two conic gradients, in the theme's
-// colors. Only whole dots are drawn, as 8.1 draws them: a column of `$face`
-// (the bar's face) over the white pixels' rows of the band's last column
-// hides a white pixel whose shade would fall past the band's end.
+// right of it. The white pixel is the registered art
+// (`--classicy-art-window-utility-texture`, the white pixel alone, in its
+// own color, as the red stripes' white rows are), laid as the cell's tile;
+// under it, the shade is a column of `$shade` a pixel into each cell with
+// the cell's first and last rows covered by `$face`, so the shade follows
+// the theme. Every layer is a tile or a line on whole pixels, never a
+// gradient's angle, so each dot is crisp in every browser at every scale (a
+// conic quadrant blends in Firefox at 2x). Only whole dots are drawn, as
+// 8.1 draws them: a column of `$face` (the bar's face) over the white
+// pixels' rows of the band's last column hides a white pixel whose shade
+// would fall past the band's end.
 @mixin platinum-windoid-dots($shade, $face: var(--color-system-03)) {
   $px: var(--window-border-size);
+  $two: calc(#{$px} + #{$px});
+  $cell: var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
 
   background-image:
     linear-gradient(to bottom, #{$face} #{$px}, transparent #{$px}),
-    conic-gradient(from 270deg at #{$px} #{$px}, var(--color-white) 25%, transparent 0),
-    conic-gradient(from 270deg at #{$px} #{$px}, #{$shade} 25%, transparent 0);
-  background-position: right top, 0 0, $px $px;
-  background-size:
-    $px var(--utility-title-bar-texture-height),
-    var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height),
-    var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height);
-  background-repeat: repeat-y, repeat, repeat;
+    var(--classicy-art-window-utility-texture),
+    linear-gradient(to bottom, #{$face} #{$px}, transparent #{$px}, transparent #{$two}, #{$face} #{$two}),
+    linear-gradient(to right, transparent #{$px}, #{$shade} #{$px}, #{$shade} #{$two}, transparent #{$two});
+  background-position: right top, 0 0, 0 0, 0 0;
+  background-size: $px var(--utility-title-bar-texture-height), $cell, $cell, $cell;
+  background-repeat: repeat-y, repeat, repeat, repeat;
 }
 
 // A floating window (a utility window, a "windoid") as Mac OS 8.1 draws it
