@@ -881,7 +881,8 @@ them under a dialog). A tear-off's release and its click are swallowed (no
 window under it comes forward), and the stored position is kept on the
 desktop (`classicyAppSwitcherTearOffPosition`). Platinum draws it as 8.5
 does: the floating window's frame, bar and dots (`platinum-windoid`,
-below), with 8.5's taller bar and #777777 dots, and its own packed buttons
+below), with 8.5's taller bar, #777777 dots and face-colored top right
+bevel corner (`$face-corners`; 8.1's is white), and its own packed buttons
 in a sunken well, names at `--ui-font-size-small`
 (`components/_ApplicationSwitcher.scss`); more apps than a column the desktop can hold wrap
 into another column (`classicyAppSwitcherPaletteLines`, from the desktop's

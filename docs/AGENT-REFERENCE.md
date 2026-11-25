@@ -2410,7 +2410,10 @@ its variants, row for row): the floating window's frame, bar and boxes
 (`platinum-windoid`, §4.1, "Platinum's window chrome"), with what 8.5 draws
 differently from 8.1 (`components/_ApplicationSwitcher.scss`): the bar a
 row taller above and below the boxes whether or not it shows its title
-(twelve rows inside the bevel), and the dots' shade #777777; the title in
+(twelve rows inside the bevel), the dots' shade #777777, and the frame
+bevel's top right corner the face, as its bottom left one is
+(`platinum-windoid`'s `$face-corners`; 8.1's floating window draws it
+white); the title in
 the small UI font, bold, centered on the window (no dots in the narrow
 palette); a sunken well
 around a black line holding the buttons with no gap, each a #CCCCCC face in
