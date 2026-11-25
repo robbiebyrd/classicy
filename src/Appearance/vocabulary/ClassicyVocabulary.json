@@ -280,6 +280,7 @@
 		"DesktopMenuBar": [],
 		"Disclosure": ["Header", "Inner", "InnerClose"],
 		"DriveSetupList": ["Header", "Row", "Table"],
+		"EasyOpen": ["Choices", "Columns", "Right", "Translation", "Version"],
 		"FileBrowser": [
 			"Fill",
 			"FillList",

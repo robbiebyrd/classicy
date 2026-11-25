@@ -8,9 +8,14 @@
 // findings 13 and 30, C9 (1)). The emulator shows #BBBBBB as #CDCDCD,
 // #999999 as #B3B3B3 and #555555 as #777777 (resources/README.md); each is
 // mixed from the system grays. The base sheet lays the dialog out; its place
-// is the shared alert and dialog placement's.
+// is the shared alert and dialog placement's. Easy Open's stop alert (no
+// application to offer, the window class `finderOpenWithAlertWindow`) is
+// the same white box, 380 px wide with its frame
+// (`dialog.openWithAlertWidth`; 81-easy-open-no-application-alert.png, 380
+// x 170; finder round 3, finder 3).
 @mixin easyOpen {
-  .classicyWindow.finderOpenWithWindow {
+  .classicyWindow.finderOpenWithWindow,
+  .classicyWindow.finderOpenWithAlertWindow {
     background-color: var(--color-white);
     box-shadow: none;
     // The shadow lies outside the window's box.
@@ -76,6 +81,10 @@
     .finderOpenWith {
       box-sizing: border-box;
       width: calc(var(--dialog-open-with-width) - var(--control-frame-width));
+    }
+
+    .finderOpenWith.finderOpenWithAlert {
+      width: calc(var(--dialog-open-with-alert-width) - var(--control-frame-width));
     }
 
     // 8.1's vertical rhythm, so the box keeps 8.1's 278 px: text on the

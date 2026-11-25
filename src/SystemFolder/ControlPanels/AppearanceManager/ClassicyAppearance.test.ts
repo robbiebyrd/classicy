@@ -62,8 +62,10 @@ import {
 // finder fix round added dialog.openWithWidth (--dialog-open-with-width,
 // 437px) after --dialog-file-dialog-min-height and the derived
 // --color-highlight-text after --color-highlight, and gave Platinum's
-// presets their accent's highlight (theme-02) as --color-highlight (every
-// other key and value unchanged each time).
+// presets their accent's highlight (theme-02) as --color-highlight; finder
+// round 3 added dialog.openWithAlertWidth (--dialog-open-with-alert-width,
+// 380px) after --dialog-open-with-width (every other key and value
+// unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -95,8 +97,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
 // pace knobs and its pen and checker, made 27 families and 117 keys; the
 // finder fix round's dialog.openWithWidth, Mac OS Easy Open's 437-px box,
-// made 118).
-const PLATINUM_KNOB_COUNT = 118;
+// made 118; finder round 3's dialog.openWithAlertWidth, its 380-px stop
+// alert, made 119).
+const PLATINUM_KNOB_COUNT = 119;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

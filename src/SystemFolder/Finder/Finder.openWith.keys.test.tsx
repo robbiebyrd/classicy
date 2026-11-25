@@ -332,8 +332,20 @@ describe("the Easy Open dialog's window", { timeout: 60_000 }, () => {
 });
 
 describe("the Easy Open dialog's Open button", { timeout: 60_000 }, () => {
-	/** The application `appId` already showing `path`, the Finder in front. */
+	/**
+	 * The application `appId` already showing `path`, the Finder in front.
+	 * Easy Open's 'Always show dialog box' is on, so the next open of the
+	 * document asks again, the application chosen selected (finder round 3:
+	 * without it, the remembered application opens it at once).
+	 */
 	const showingThenFinder = async (path: string, label: string) => {
+		act(() => {
+			dispatch({
+				type: "ClassicyAppFinderSetEasyOpenOption",
+				option: "alwaysAsk",
+				value: true,
+			});
+		});
 		await ask(path);
 		const row = choices().find((o) => o.textContent === label) as HTMLElement;
 		press(row);

@@ -48,6 +48,15 @@ This install's Highlight Color is Black & White.
 | `81-easy-open-application-in-front.png` | The application chosen (SoundApp) comes forward with the document |
 | `81-easy-open-translation-off-alert.png` | With Easy Open's translation off, the Finder's own stop alert instead |
 | `81-easy-open-yellow-highlight.png`, `81-standard-file-yellow-highlight.png` | Highlight Color Yellow: the selected row yellow with black text, in Easy Open's list and in Standard File's |
+| `81-easy-open-remembered-reopen.png` | Easy Open's memory: after Blueprint was chosen for Apple Menu Options Prefs, the next open of the document goes straight to Blueprint, no dialog (finder round 3) |
+| `81-easy-open-remembered-copy.png` | A copy of the document (same type and creator) goes straight to Blueprint too |
+| `81-easy-open-auto-pick.png` | "Auto pick if only 1 choice": with DigitalColor Meter the one application that opens any document, the open launches it at once (its own alert: no AppleVision display) |
+| `81-easy-open-control-panel.png` | The Mac OS Easy Open 1.1.3 control panel, a white document window 388 x 154 at (95, 39), content 376 x 126: "Automatic document translation:" On; "Translation Choices Dialog box": "Always show dialog box" off, "Include applications on servers" and "Auto pick if only 1 choice" on; "Translate 'TEXT' documents" on; "Delete Preferences…" |
+| `81-easy-open-control-panel-translation-off.png` | The same, translation Off: the other controls stay enabled |
+| `81-easy-open-delete-preferences.png` | Delete Preferences…'s caution alert: "The system keeps a record of all preferences you’ve indicated. Are you sure you want to delete these and select new preferences for your translations?", Cancel (the default) and Delete |
+| `81-easy-open-asks-after-delete.png` | After Delete, the document asks again |
+| `81-easy-open-always-show-selected.png` | "Always show dialog box" on: the dialog comes back with the remembered application (SoundApp 68K) selected and Open enabled |
+| `81-easy-open-no-application-alert.png` | Easy Open on, no application left to offer: Easy Open's own stop alert, 380 x 170 at (129, 74), white, the 1-bit stop sign, "The document “Apple Menu Options Prefs” could not be opened, because the application program that created it could not be found." and, in the same bold system font, "Could not find a translation extension with appropriate translators.", OK |
 | `81-standard-file-list.png` | Standard File's list with three rows keeps its dimmed vertical scroll bar |
 
 `screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png`: the

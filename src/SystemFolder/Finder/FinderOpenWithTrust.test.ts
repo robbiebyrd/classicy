@@ -191,7 +191,10 @@ describe("Finder with no application for a file", () => {
 				trust,
 			);
 			expect(apps(result)["Finder.app"].data?.openFiles).toBeUndefined();
-			expect(apps(result)["Finder.app"].data?.openWith).toEqual({ path });
+			expect(apps(result)["Finder.app"].data?.openWith).toEqual({
+				path,
+				kind: `${text}|`,
+			});
 			expect(result.System.Manager.Applications.focusedAppId).toBe(
 				"Finder.app",
 			);

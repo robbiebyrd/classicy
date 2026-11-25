@@ -854,8 +854,10 @@ Common built-in actions:
 | `ClassicyWindowOpen` | `{ app: { id }, window: { id, size, minimumSize, position?, autoPosition?, menuBar?, windowType?, collapsable?, modal? } }` | Register (or reopen) a window. A new window opens at `position` as given, `[0, 0]` included. With no `position`, or with `autoPosition: true`, it is cascaded instead: `[30 + 10·n, 30 + 10·n]`, n being the app's window count. An existing window keeps its stored position. `ClassicyWindow` always passes a position (its `initialPosition`, default `[110, 110]`), so it never cascades |
 | `ClassicyWindowFocus` | `{ app: { id }, window: { id } }` | Focus a window |
 | `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
-| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) brings the Finder forward with Mac OS 8.1's Easy Open dialog (`Finder.app` `data.openWith { path }`, session only): the caution icon, "Could not find the application program that created the document named “…” ." (8.1 sets a space before the period), "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice, its ring in grays; Return, a double-click or typing a name work as in the list, Down Arrow with nothing selected selects the first application and Up Arrow nothing, Tab and Shift-Tab select the first application and keep the keyboard in the list; Escape cancels; Open brings the application chosen forward with the document's window; answered once). All its text is in the system font (`--ui-font-size`). Its window, `finderOpenWithWindow`, is a fixed modal opened at `"center"`, so it takes the shared alert and dialog placement; each package draws it: Platinum as 8.1 does (`resources/screenshots/easy-open/`), 437 px wide with its frame (`dialog.openWithWidth`), white, in black with a light bevel at the top and left, a two-pixel dark one at the right and bottom and a one-pixel shadow (`_EasyOpen.scss`). With no application to offer, the Finder's stop alert: "The document “…” could not be opened, because the application program that created it could not be found." Use `openClassicyFileSystemPath` |
-| `ClassicyAppFinderOpenWith` | `{ path, app: { id } }` | The Easy Open dialog's Open: opens the document in that application through `routeClassicyAppOpenFile`, under this action's trust (the dialog dispatches it trusted: the user's choice), and closes the dialog; an application that opens no documents, or the Finder, is refused with a logged warning |
+| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) goes to Mac OS Easy Open, as 8.1 with its defaults: the application remembered for the document's kind (`<type>|<creator>`, `classicyEasyOpenKind`; `Finder.app` `data.openWithChoices`, persisted) opens it while it is offered, unless "Always show dialog box" (`data.openWithAlwaysAsk`); else the one application offered (mounted, `classicyFinderOpenWithOffered`) opens it at once while "Auto pick if only 1 choice" (`data.openWithAutoPick`, default on); an untrusted open that may not reach that application asks instead. Otherwise it brings the Finder forward with Easy Open's dialog (`data.openWith { path, kind, selected? }`, session only; `selected`, the remembered application, comes up selected, Open enabled): the caution icon, "Could not find the application program that created the document named “…” ." (8.1 sets a space before the period), "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice, its ring in grays; Return, a double-click or typing a name work as in the list, Down Arrow with nothing selected selects the first application and Up Arrow nothing, Tab and Shift-Tab select the first application and keep the keyboard in the list; Escape cancels; Open brings the application chosen forward with the document's window; answered once). All its text is in the system font (`--ui-font-size`). Its window, `finderOpenWithWindow`, is a fixed modal opened at `"center"`, so it takes the shared alert and dialog placement; each package draws it: Platinum as 8.1 does (`resources/screenshots/easy-open/`), 437 px wide with its frame (`dialog.openWithWidth`), white, in black with a light bevel at the top and left, a two-pixel dark one at the right and bottom and a one-pixel shadow (`_EasyOpen.scss`). With no application to offer, Easy Open's own stop alert (8.1 with Easy Open on, `resources/screenshots/easy-open/81-easy-open-no-application-alert.png`): in the same white box (`finderOpenWithAlertWindow`, Platinum 380 px with its frame, `dialog.openWithAlertWidth`), the stop icon, "The document “…” could not be opened, because the application program that created it could not be found." and, in the same system font, "Could not find a translation extension with appropriate translators.", OK (the default; Return). With "Automatic document translation" off (`data.openWithTranslation: false`), the Finder's own stop alert instead, its first sentence alone (`data.openWith.finderAlert`). Use `openClassicyFileSystemPath` |
+| `ClassicyAppFinderOpenWith` | `{ path, app: { id } }` | The Easy Open dialog's Open: opens the document in that application through `routeClassicyAppOpenFile`, under this action's trust (the dialog dispatches it trusted: the user's choice), remembers the choice for the document's kind (`data.openWithChoices`) and closes the dialog; an application that opens no documents, or the Finder, is refused with a logged warning |
+| `ClassicyAppFinderSetEasyOpenOption` | `{ option: "translation" \| "alwaysAsk" \| "autoPick", value: boolean }` | The Mac OS Easy Open control panel's Automatic document translation (`data.openWithTranslation`, default on), Always show dialog box (`data.openWithAlwaysAsk`, off) and Auto pick if only 1 choice (`data.openWithAutoPick`, on); persisted. Any other option or a value that is not a boolean is ignored |
+| `ClassicyAppFinderDeleteEasyOpenPreferences` | `{}` | Its Delete Preferences…: forgets every remembered choice (`data.openWithChoices`), so each kind asks again |
 | `ClassicyAppFinderOpenWithCancel` | `{}` | The Easy Open dialog's Cancel: closes it, opening nothing; the Finder stays in front |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
 | `ClassicyAppFinderRevealDone` | `{ seq }` | Sent by the folder's Finder window once its browser has selected the revealed item: forgets `data.reveal` when its `seq` matches, so the reveal is never applied again (closing that folder's window, `ClassicyAppFinderCloseFolder`, forgets it too) |
@@ -3244,8 +3246,10 @@ target app's OpenFile type (its declared `<prefix>OpenFile`, or the generic
 `ClassicyApp${name}OpenFile`) and, for legacy QuickTime documents,
 `ClassicyAppMoviePlayerOpenDocument`. A URL shortcut never opens under
 untrusted trust: `ClassicyDesktopOpenUrl` is on the guarded floor. A document
-no application opens shows the Finder's Easy Open dialog whatever the trust
-(it opens nothing by itself); the dialog's choice is the user's and
+no application opens goes to the remembered or the one offered application
+only when the open's trust may reach it (its routed OpenFile type is
+permitted), and otherwise shows the Finder's Easy Open dialog whatever the
+trust (it opens nothing by itself); the dialog's choice is the user's and
 dispatches `ClassicyAppFinderOpenWith` trusted, while an untrusted
 `ClassicyAppFinderOpenWith` reaches the chosen application only when its
 OpenFile type is permitted, as any routed open.
@@ -6070,7 +6074,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (118 keys)
+**Package knob families.** Platinum adds 27 families of its own (119 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6100,16 +6104,16 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 115 of the 118 are
+  overriding the knob's value, never the base CSS. 116 of the 119 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 23 only Platinum's
+  table, so the floor and the column cannot drift), the 24 only Platinum's
   partials read among them (`_ControlStrip.scss`'s bevel, the
   `platinum-menu-frame` and `platinum-scrollbars` mixins'
   `--menu-frame-*` and `--scrollbar-thumb-grip-*`, `_Window.scss`'s windoid
   texture, `_QuickTimeMovieEmbed.scss`'s caption shadow, `_Slider.scss`'s
   seven, and the selection and zoom rectangles' pens and checkers,
   `_SelectionMarquee.scss`'s and `_ZoomRects.scss`'s two each, and
-  `_EasyOpen.scss`'s `dialog.openWithWidth`): until story
+  `_EasyOpen.scss`'s `dialog.openWithWidth` and `dialog.openWithAlertWidth`): until story
   0225-ci7 the first 18 were look-only, Platinum's alone, and a theme of
   another package drawn under Platinum emitted none of them; the
   rectangles' four (stories 0228-e9l and 0230-n6c) are on the floor for the
@@ -6299,6 +6303,7 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `dialog.keyboardEquivalentMaxWidth` | `--dialog-keyboard-equivalent-max-width` | 420 | — | yes | ClassicyKeyboardEquivalent.scss |
 | `dialog.fileDialogMinHeight` | `--dialog-file-dialog-min-height` | 220 | — | yes | ClassicyFileOpenDialog.scss |
 | `dialog.openWithWidth` | `--dialog-open-with-width` | 437 | — | yes | _EasyOpen.scss (Platinum: Mac OS Easy Open's box, frame included) |
+| `dialog.openWithAlertWidth` | `--dialog-open-with-alert-width` | 380 | — | yes | _EasyOpen.scss (Platinum: Easy Open's stop alert, frame included) |
 | `formControl.fileInputHiddenSize` | `--form-control-file-input-hidden-size` | 1 | — | yes | ClassicyFileInput.scss |
 | `controlPanel.listMaxHeight` | `--control-panel-list-max-height` | 180 | — | yes | DriveSetupList.scss |
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |

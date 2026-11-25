@@ -7,6 +7,8 @@ import {
 import {
 	type ClassicyActionTrust,
 	checkClassicyActionTrust,
+	classicyActionTrustOf,
+	isActionTrustPermitted,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
 import {
 	focusWindow,
@@ -23,6 +25,7 @@ import {
 	registerApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
+	classicyGenericOpenFileType,
 	resolveClassicyAppOpenFileType,
 	routeClassicyAppOpenFile,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppOpenFileRouting";
@@ -33,6 +36,7 @@ import {
 	updateAppWindow,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { MoviePlayerAppInfo } from "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayerUtils";
+import { isClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { classicyDesktopEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { CLASSICY_DESKTOP_ITEM_ICON_PREFIX } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -139,10 +143,54 @@ export const FinderDataSchema = z.looseObject({
 			"Session only: the item the Finder last revealed (Find File's Open Enclosing Folder). Its folder's window selects it whenever `seq` changes.",
 		),
 	openWith: z
-		.object({ path: z.string() })
+		.object({
+			path: z.string(),
+			kind: z
+				.string()
+				.optional()
+				.describe(
+					"The document's kind, `<type>|<creator>`: the choice made is remembered under it.",
+				),
+			selected: z
+				.string()
+				.optional()
+				.describe(
+					"The application remembered for that kind, still offered: the dialog opens with it selected.",
+				),
+			finderAlert: z
+				.boolean()
+				.optional()
+				.describe(
+					"Automatic document translation is off: the Finder's own stop alert, not Easy Open's dialog.",
+				),
+		})
 		.optional()
 		.describe(
 			"Session only: a document no application opens, for which the Finder asks which application to open it with (Mac OS 8.1's Easy Open dialog), until the user opens it or cancels.",
+		),
+	openWithChoices: z
+		.record(z.string(), z.string())
+		.optional()
+		.describe(
+			"Mac OS Easy Open's preferences: the application chosen in its dialog for each kind of document, by `<type>|<creator>`. The next document of that kind opens in it without asking while it is offered. Delete Preferences… forgets them.",
+		),
+	openWithAlwaysAsk: z
+		.boolean()
+		.optional()
+		.describe(
+			"Mac OS Easy Open's 'Always show dialog box' (default false): ask even for a kind with a remembered application, which the dialog then selects.",
+		),
+	openWithAutoPick: z
+		.boolean()
+		.optional()
+		.describe(
+			"Mac OS Easy Open's 'Auto pick if only 1 choice' (default true): open a document at once in the one application that can open it.",
+		),
+	openWithTranslation: z
+		.boolean()
+		.optional()
+		.describe(
+			"Mac OS Easy Open's 'Automatic document translation' (default true, On). Off, the Finder says a document no application opens could not be opened, in its own stop alert, as Mac OS 8.1 does with Easy Open off.",
 		),
 });
 
@@ -190,6 +238,76 @@ export const classicyFinderCanOpenWith = (
 		resolveClassicyAppOpenFileType(appId) !== undefined ||
 		(app.handlesFileTypes?.length ?? 0) > 0
 	);
+};
+
+/**
+ * The applications Easy Open offers for a document, by id: every mounted
+ * one (`isClassicyAppMounted`) the Finder can hand a document
+ * (`classicyFinderCanOpenWith`), in the store's order. Its dialog lists them
+ * by display name.
+ */
+export const classicyFinderOpenWithOffered = (ds: ClassicyStore): string[] =>
+	Object.keys(ds.System.Manager.Applications.apps).filter(
+		(id) => isClassicyAppMounted(id) && classicyFinderCanOpenWith(ds, id),
+	);
+
+/**
+ * A document's kind, as Mac OS Easy Open remembers a choice: its type and
+ * creator, `<type>|<creator>` (an empty creator when it has none), so a copy
+ * of a document is the same kind (Mac OS 8.1: a duplicate went straight to
+ * the application chosen for the original).
+ */
+export const classicyEasyOpenKind = (file: {
+	_type?: unknown;
+	_creator?: unknown;
+}): string =>
+	`${typeof file._type === "string" ? file._type : ""}|${typeof file._creator === "string" ? file._creator : ""}`;
+
+/** Mac OS Easy Open's settings, its control panel's, with Mac OS 8.1's defaults. */
+export interface ClassicyEasyOpenSettings {
+	/** Automatic document translation (On). */
+	translation: boolean;
+	/** Always show dialog box (off). */
+	alwaysAsk: boolean;
+	/** Auto pick if only 1 choice (on). */
+	autoPick: boolean;
+	/** The application chosen for each kind of document. */
+	choices: Record<string, string>;
+}
+
+/** The Finder's Easy Open settings, each absent one at its 8.1 default. */
+export const classicyEasyOpenSettings = (
+	data: FinderData,
+): ClassicyEasyOpenSettings => ({
+	translation: data.openWithTranslation !== false,
+	alwaysAsk: data.openWithAlwaysAsk === true,
+	autoPick: data.openWithAutoPick !== false,
+	choices: data.openWithChoices ?? {},
+});
+
+/** The Easy Open settings a `ClassicyAppFinderSetEasyOpenOption` may set. */
+const EASY_OPEN_OPTIONS = {
+	translation: "openWithTranslation",
+	alwaysAsk: "openWithAlwaysAsk",
+	autoPick: "openWithAutoPick",
+} as const;
+
+/**
+ * Whether an open under `trust` may reach `appId` without the user: its
+ * routed OpenFile type is permitted (always, trusted). An untrusted open
+ * the routing would refuse asks instead, so nothing opens without the user.
+ */
+const openWithPermitted = (
+	ds: ClassicyStore,
+	appId: string,
+	trust: ClassicyActionTrust,
+): boolean => {
+	const app = ds.System.Manager.Applications.apps[appId];
+	if (!app) return false;
+	const type =
+		resolveClassicyAppOpenFileType(appId) ??
+		classicyGenericOpenFileType(app.name);
+	return isActionTrustPermitted(classicyActionTrustOf(trust), type);
 };
 
 /** Whether the Finder window for `path` is open (its record not closed). */
@@ -446,7 +564,9 @@ export const classicyFinderEventHandler = (
 			// application, through the open-with routing, under this action's
 			// trust (the dialog dispatches it trusted, a user's choice).
 			if (!hasPath(action)) break;
-			if (appData.openWith?.path === action.path) {
+			const asked =
+				appData.openWith?.path === action.path ? appData.openWith : undefined;
+			if (asked !== undefined) {
 				const { openWith: _answered, ...rest } = appData;
 				appData = rest;
 			}
@@ -465,6 +585,17 @@ export const classicyFinderEventHandler = (
 				);
 				break;
 			}
+			// Easy Open remembers the choice for the document's kind (Mac OS
+			// 8.1: the next open of that kind went straight to it).
+			if (asked?.kind !== undefined) {
+				appData = {
+					...appData,
+					openWithChoices: {
+						...(appData.openWithChoices ?? {}),
+						[asked.kind]: chosenId,
+					},
+				};
+			}
 			ds.System.Manager.Applications.apps[appId].data = { ...appData };
 			return routeClassicyAppOpenFile(
 				ds,
@@ -478,6 +609,32 @@ export const classicyFinderEventHandler = (
 			// in front (8.1).
 			if (appData.openWith !== undefined) {
 				const { openWith: _canceled, ...rest } = appData;
+				appData = rest;
+			}
+			break;
+		}
+		case "ClassicyAppFinderSetEasyOpenOption": {
+			// Mac OS Easy Open's control panel: Automatic document
+			// translation, Always show dialog box, Auto pick if only 1 choice.
+			const option = action.option;
+			if (
+				typeof option !== "string" ||
+				!Object.hasOwn(EASY_OPEN_OPTIONS, option) ||
+				typeof action.value !== "boolean"
+			)
+				break;
+			appData = {
+				...appData,
+				[EASY_OPEN_OPTIONS[option as keyof typeof EASY_OPEN_OPTIONS]]:
+					action.value,
+			};
+			break;
+		}
+		case "ClassicyAppFinderDeleteEasyOpenPreferences": {
+			// Its Delete Preferences…: every remembered choice is forgotten,
+			// so each kind asks again (Mac OS 8.1).
+			if (appData.openWithChoices !== undefined) {
+				const { openWithChoices: _forgotten, ...rest } = appData;
 				appData = rest;
 			}
 			break;
@@ -638,14 +795,52 @@ export const classicyFinderEventHandler = (
 					ds = routeClassicyAppOpenFile(ds, targetApp, action.path, trust);
 				} else {
 					// No application opens it (the Finder is every type's
-					// handler until an application registers one): the Finder
-					// comes forward and asks which application to open it with,
-					// as Mac OS 8.1's Easy Open did (Infinite Mac; re-review 2,
-					// R2-2). Nothing is opened until the user chooses.
+					// handler until an application registers one): Mac OS
+					// Easy Open answers, as in Mac OS 8.1 (Infinite Mac;
+					// finder round 3, finder 2):
+					// 1. the application remembered for the document's kind,
+					//    while it is offered, unless 'Always show dialog box';
+					// 2. else the one application offered, with 'Auto pick if
+					//    only 1 choice';
+					// 3. else the Finder comes forward and asks, the
+					//    remembered application selected. With 'Automatic
+					//    document translation' off, the Finder's own alert.
+					// An untrusted open that may not reach the application
+					// asks too: nothing opens without the user.
+					const kind = classicyEasyOpenKind(file);
+					const settings = classicyEasyOpenSettings(appData);
+					const offered = settings.translation
+						? classicyFinderOpenWithOffered(ds)
+						: [];
+					const remembered = Object.hasOwn(settings.choices, kind)
+						? settings.choices[kind]
+						: undefined;
+					const rememberedOffered =
+						remembered !== undefined && offered.includes(remembered);
+					const direct =
+						rememberedOffered && !settings.alwaysAsk
+							? remembered
+							: settings.autoPick && offered.length === 1
+								? offered[0]
+								: undefined;
+					if (direct !== undefined && openWithPermitted(ds, direct, trust)) {
+						return routeClassicyAppOpenFile(
+							ds,
+							ds.System.Manager.Applications.apps[direct],
+							action.path,
+							trust,
+						);
+					}
 					markAppFocused(ds, appId);
 					ds.System.Manager.Applications.apps[appId].data = {
 						...appData,
-						openWith: { path: action.path },
+						openWith: settings.translation
+							? {
+									path: action.path,
+									kind,
+									...(rememberedOffered ? { selected: remembered } : {}),
+								}
+							: { path: action.path, finderAlert: true },
 					};
 				}
 			}
@@ -757,7 +952,7 @@ registerApp({
 		},
 		ClassicyAppFinderOpenWith: {
 			description:
-				"Open a document no application opens with the application chosen in the Finder's Easy Open dialog, through the open-with routing, and close the dialog.",
+				"Open a document no application opens with the application chosen in the Finder's Easy Open dialog, through the open-with routing, and close the dialog; the choice is remembered for the document's kind (`openWithChoices`).",
 			params: z.object({
 				path: z.string().describe("Absolute path of the document."),
 				app: z
@@ -771,13 +966,27 @@ registerApp({
 			description:
 				"Close the Finder's Easy Open dialog without opening anything.",
 		},
+		ClassicyAppFinderSetEasyOpenOption: {
+			description:
+				"Set one of Mac OS Easy Open's options (its control panel): `translation` (Automatic document translation), `alwaysAsk` (Always show dialog box) or `autoPick` (Auto pick if only 1 choice).",
+			params: z.object({
+				option: z
+					.enum(["translation", "alwaysAsk", "autoPick"])
+					.describe("Which option."),
+				value: z.boolean().describe("On or off."),
+			}),
+		},
+		ClassicyAppFinderDeleteEasyOpenPreferences: {
+			description:
+				"Mac OS Easy Open's Delete Preferences…: forget the application chosen for every kind of document, so each asks again.",
+		},
 		ClassicyAppFinderEmptyTrash: {
 			description:
 				"Empty the Trash. Guarded route: never reachable by untrusted dispatch.",
 		},
 		ClassicyAppFinderOpenFile: {
 			description:
-				"Open a file with its default app, resolved by the entry's file type; a folder or a disk in its Finder window. A document no application opens brings the Finder forward with its Easy Open dialog (`data.openWith`).",
+				"Open a file with its default app, resolved by the entry's file type; a folder or a disk in its Finder window. A document no application opens goes to Mac OS Easy Open: the application remembered for its kind, else the one application offered, else the Finder comes forward with its Easy Open dialog (`data.openWith`).",
 			params: z.object({
 				file: z
 					.looseObject({})

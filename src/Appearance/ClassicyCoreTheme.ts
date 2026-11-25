@@ -164,6 +164,9 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			// 8.1 draws it (read by Platinum's _EasyOpen.scss; the finder fix
 			// round's finding 13).
 			openWithWidth: 437,
+			// Easy Open's stop alert (no application to offer), 380 px wide
+			// with its frame, as 8.1 draws it (finder round 3, finder 3).
+			openWithAlertWidth: 380,
 		},
 		formControl: { fileInputHiddenSize: 1 },
 		controlPanel: { listMaxHeight: 180, colorsScrollMaxHeight: 210 },

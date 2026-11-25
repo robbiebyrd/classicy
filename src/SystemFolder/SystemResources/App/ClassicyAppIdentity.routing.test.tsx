@@ -250,7 +250,10 @@ describe("app identity under a renaming package", () => {
 			[],
 		);
 		expect(apps()["Finder.app"].data?.openFiles).toBeUndefined();
-		expect(apps()["Finder.app"].data?.openWith).toEqual({ path });
+		expect(apps()["Finder.app"].data?.openWith).toEqual({
+			path,
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
+		});
 		expect(useAppManager.getState().System.Manager.Desktop.errorDialog).toBe(
 			null,
 		);

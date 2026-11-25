@@ -539,6 +539,7 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
 		expect(finder.data?.openWith).toEqual({
 			path: "Macintosh HD:Library:Extensions",
+			kind: `${ClassicyFileSystemEntryFileType.File}|`,
 		});
 		expect(finder.data?.openFiles).toBeUndefined();
 	});
@@ -561,6 +562,7 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
 		expect(finder.data?.openWith).toEqual({
 			path: "Macintosh HD:Documents:Read Me.txt",
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
 		});
 		expect(finder.data?.openFiles).toBeUndefined();
 		expect(result.System.Manager.Desktop.errorDialog ?? null).toBeNull();
@@ -590,6 +592,7 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
 		expect(finder.data?.openWith).toEqual({
 			path: "Macintosh HD:Documents:Read Me.txt",
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
 		});
 		expect(finder.data?.openFiles ?? []).not.toContain(
 			"Macintosh HD:Documents:Read Me.txt",

@@ -1,0 +1,46 @@
+// The Mac OS Easy Open control panel as Mac OS 8.1 draws it
+// (resources/screenshots/easy-open/81-easy-open-control-panel.png): a white
+// document window; "Automatic document translation:" and its On / Off
+// across the top, centered; under it the "Translation Choices Dialog box"
+// group on the left and, on the right, "Translate 'TEXT' documents" over
+// Delete Preferences…; the version under the group.
+.classicyEasyOpen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-focus-gap);
+  padding: var(--window-padding-size) var(--layout-dialog-edge);
+  font-family: var(--ui-font), sans-serif;
+  font-size: var(--ui-font-size);
+}
+
+.classicyEasyOpenTranslation {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--layout-dialog-edge);
+}
+
+.classicyEasyOpenColumns {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--layout-group-gap);
+}
+
+.classicyEasyOpenChoices {
+  flex: 1 1 auto;
+}
+
+.classicyEasyOpenRight {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--layout-group-gap);
+  padding-top: var(--layout-dialog-edge);
+}
+
+.classicyEasyOpenVersion {
+  font-size: var(--ui-font-size-small);
+}

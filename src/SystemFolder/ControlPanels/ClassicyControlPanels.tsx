@@ -3,6 +3,7 @@ import { ClassicyAppleMenuOptions } from "@/SystemFolder/ControlPanels/AppleMenu
 import { ClassicyControlStripManager } from "@/SystemFolder/ControlPanels/ControlStripManager/ClassicyControlStripManager";
 import { ClassicyDateAndTimeManager } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManager";
 import { ClassicyDriveSetup } from "@/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetup";
+import { ClassicyEasyOpen } from "@/SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpen";
 import { ClassicyScreenSaverManager } from "@/SystemFolder/ControlPanels/ScreenSaverManager/ClassicyScreenSaverManager";
 import { ClassicySoundManager } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManager";
 
@@ -16,6 +17,7 @@ export function ClassicyControlPanels() {
 			<ClassicyScreenSaverManager />
 			<ClassicyControlStripManager />
 			<ClassicyAppleMenuOptions />
+			<ClassicyEasyOpen />
 		</>
 	);
 }

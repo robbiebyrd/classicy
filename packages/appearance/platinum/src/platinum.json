@@ -199,7 +199,8 @@
 				"keyboardEquivalentMinWidth": 300,
 				"keyboardEquivalentMaxWidth": 420,
 				"fileDialogMinHeight": 220,
-				"openWithWidth": 437
+				"openWithWidth": 437,
+				"openWithAlertWidth": 380
 			},
 			"formControl": {
 				"fileInputHiddenSize": 1

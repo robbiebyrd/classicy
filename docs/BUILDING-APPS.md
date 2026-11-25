@@ -993,7 +993,9 @@ name, so the type does not change with the Appearance Package.
 
 Your app may also be handed a document of **any** type. When the user opens
 a document no application registered its type for, the Finder asks which
-application should open it, as Mac OS 8.1's Easy Open did, and lists every
+application should open it, as Mac OS 8.1's Easy Open did (or opens it in
+the application chosen for that kind of document before, or in the one
+application offered; the Mac OS Easy Open control panel sets which), and lists every
 mounted app that declares its own `<prefix>OpenFile` or has a non-empty
 `handlesFileTypes` (`classicyFinderCanOpenWith`). The path chosen there
 reaches your app the same way, whatever the document holds, so your open

@@ -902,6 +902,8 @@ export const Finder = () => {
 				<FinderOpenWith
 					key={finderData.openWith.path}
 					path={finderData.openWith.path}
+					selected={finderData.openWith.selected}
+					finderAlert={finderData.openWith.finderAlert === true}
 				/>
 			) : null}
 		</ClassicyApp>

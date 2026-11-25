@@ -19,9 +19,9 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import { classicyFinderCanOpenWith } from "@/SystemFolder/Finder/FinderContext";
+import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
+import { classicyFinderOpenWithOffered } from "@/SystemFolder/Finder/FinderContext";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
-import { isClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import {
@@ -38,15 +38,12 @@ export const FINDER_OPEN_WITH_WINDOW_ID = "finder_open_with";
 
 /**
  * The applications offered to open a document, by id: every mounted one the
- * Finder's open-with routing can hand a document (`classicyFinderCanOpenWith`),
- * read once, when the dialog opens.
+ * Finder's open-with routing can hand a document
+ * (`classicyFinderOpenWithOffered`, the reducer's own list), read once, when
+ * the dialog opens.
  */
-const openWithAppIds = (): string[] => {
-	const ds = useAppManager.getState();
-	return Object.keys(ds.System.Manager.Applications.apps).filter(
-		(id) => isClassicyAppMounted(id) && classicyFinderCanOpenWith(ds, id),
-	);
-};
+const openWithAppIds = (): string[] =>
+	classicyFinderOpenWithOffered(useAppManager.getState());
 
 /** Each application as the active package shows it, by name, as 8.1's list. */
 const openWithChoices = (
@@ -79,19 +76,29 @@ const openWithChoices = (
  * (checked and dimmed: no application is recommended for a document none
  * opens) and Cancel / Open, Open the default and dimmed until a choice.
  * A choice opens on Open, Return or a double-click; Cancel, Escape or
- * Command-period opens nothing. With no application to offer, the Finder's
- * own stop alert, as 8.1 showed with Easy Open's translation off. The 8.1
- * captures it follows are in
- * `packages/appearance/platinum/resources/screenshots/easy-open/` (the
- * dialog, a selection, the arrow keys, Tab and Shift-Tab, Escape, the
- * application chosen in front, the Finder's alert).
+ * Command-period opens nothing. The application remembered for the
+ * document's kind, when the Finder asks anyway ('Always show dialog box'),
+ * is selected (`selected`), Open enabled. With no application to offer,
+ * Easy Open's own stop alert, in its white box, with its second paragraph
+ * (8.1 with Easy Open on); with Easy Open's translation off
+ * (`finderAlert`), the Finder's own stop alert instead. The 8.1 captures it
+ * follows are in `packages/appearance/platinum/resources/screenshots/easy-open/`
+ * (the dialog, a selection, the arrow keys, Tab and Shift-Tab, Escape, the
+ * application chosen in front, the remembered application selected, both
+ * alerts, the control panel).
  */
-export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
-	path,
-}) => {
+export const FinderOpenWith: FunctionalComponent<{
+	path: string;
+	/** The application remembered for the document's kind: selected on open. */
+	selected?: string;
+	/** Easy Open's translation is off: the Finder's own stop alert. */
+	finderAlert?: boolean;
+}> = ({ path, selected: remembered, finderAlert = false }) => {
 	const dispatch = useAppManagerDispatch();
+	const player = useSoundDispatch();
 	const overrides = useClassicyAppIdentityOverrides();
 	const caution = useClassicyAsset("icons", "system.warn") ?? "";
+	const stop = useClassicyAsset("icons", "system.error") ?? "";
 	const [ids] = useState(openWithAppIds);
 	const choices = useMemo(
 		() => openWithChoices(ids, overrides),
@@ -99,10 +106,17 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 	);
 	const name = path.slice(path.lastIndexOf(":") + 1);
 
-	const [selected, setSelected] = useState<string | undefined>(undefined);
+	// The remembered application, when it is among the choices, is selected
+	// and Open enabled (8.1 with 'Always show dialog box' on).
+	const [initialSelected] = useState(() =>
+		remembered !== undefined && ids.includes(remembered)
+			? remembered
+			: undefined,
+	);
+	const [selected, setSelected] = useState<string | undefined>(initialSelected);
 	// Read by the list's activation, which can follow its click in the same
 	// gesture (a double-click), before a render.
-	const selectedRef = useRef<string | undefined>(undefined);
+	const selectedRef = useRef<string | undefined>(initialSelected);
 
 	// The dialog is answered once: Return reaches both the dialog's own key
 	// listener and the list's activation, and where no render falls between
@@ -130,30 +144,42 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 
 	const contentRef = useRef<HTMLDivElement | null>(null);
 	const listFocusRef = useRef<HTMLElement | null>(null);
+	const okRef = useRef<HTMLButtonElement | null>(null);
 	const messageId = useId();
 	const promptId = useId();
 
-	// The list holds the keyboard on open, as 8.1's did (typing selects).
+	// The list holds the keyboard on open, as 8.1's did (typing selects), on
+	// the remembered application when one is selected (in view).
 	useLayoutEffect(() => {
 		listFocusRef.current =
 			contentRef.current?.querySelector<HTMLElement>(
+				'[role="option"][aria-selected="true"]',
+			) ??
+			contentRef.current?.querySelector<HTMLElement>(
 				'[role="option"][tabindex="0"]',
-			) ?? null;
+			) ??
+			null;
 	}, []);
-	// The dialog's own keys; the alert (no application to offer) has its own.
-	const asking = choices.length > 0;
+	// The dialog's own keys, and Easy Open's alert's (no application to
+	// offer: Return is OK); the Finder's alert has its own.
+	const asking = !finderAlert && choices.length > 0;
+	const easyOpenAlert = !finderAlert && choices.length === 0;
 	useKeyboardEquivalents({
-		onDefault: () => open(selectedRef.current),
-		onCancel: cancel,
-		enabled: asking,
+		onDefault: () => (asking ? open(selectedRef.current) : cancel()),
+		onCancel: asking ? cancel : undefined,
+		enabled: !finderAlert,
 		targetRef: contentRef,
 	});
 	useFocusTrap({
 		ref: contentRef,
-		enabled: asking,
+		enabled: !finderAlert,
 		autoFocus: true,
-		initialFocusRef: listFocusRef,
+		initialFocusRef: asking ? listFocusRef : okRef,
 	});
+	// An alert sounds as it opens, as the Finder's does (its error window).
+	useEffect(() => {
+		if (easyOpenAlert) player({ type: "ClassicySoundPlayError" });
+	}, [easyOpenAlert, player]);
 	// Tab and Shift-Tab select the first application and keep the keyboard
 	// in the list, as 8.1's dialog does (its Tab never moves to a button;
 	// finding 5). Caught on the way down, before the list and the focus trap
@@ -175,16 +201,79 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 		return () => node.removeEventListener("keydown", onTab, true);
 	}, [asking, choices]);
 
-	if (!asking) {
+	const couldNotOpen = `The document “${name}” could not be opened, because the application program that created it could not be found.`;
+
+	if (finderAlert) {
+		// Mac OS 8.1 with Easy Open's translation off: the Finder's own stop
+		// alert, its first sentence alone
+		// (resources/screenshots/easy-open/81-easy-open-translation-off-alert.png).
 		return (
 			<ClassicyAlert
 				id={FINDER_OPEN_WITH_WINDOW_ID}
 				appId={FINDER_APP_ID}
 				alertType={"stop"}
-				label={`The document “${name}” could not be opened, because the application program that created it could not be found.`}
+				label={couldNotOpen}
 				buttons={[{ id: "ok", label: "OK", role: "default" }]}
 				onClose={cancel}
 			/>
+		);
+	}
+
+	if (easyOpenAlert) {
+		// Mac OS 8.1 with Easy Open on and no application to offer: Easy
+		// Open's own stop alert, in the white box its dialog uses (380 x 170,
+		// `dialog.openWithAlertWidth`), the 1-bit stop sign, both paragraphs
+		// in the system font, and OK
+		// (resources/screenshots/easy-open/81-easy-open-no-application-alert.png;
+		// finder round 3, finder 3).
+		return (
+			<ClassicyWindow
+				id={FINDER_OPEN_WITH_WINDOW_ID}
+				appId={FINDER_APP_ID}
+				className={"finderOpenWithAlertWindow"}
+				title={""}
+				hideIcon={true}
+				closable={false}
+				resizable={false}
+				zoomable={false}
+				collapsable={false}
+				scrollable={false}
+				modal={true}
+				movable={false}
+				initialSize={[0, 0]}
+				initialPosition={["center", "center"]}
+				analyticsExclude
+			>
+				{/* Pads its own root, so its window is marked self-padded. */}
+				<ClassicyWindowSelfPadding rootRef={contentRef}>
+					<div
+						ref={contentRef}
+						className={"finderOpenWith finderOpenWithAlert"}
+						role="alertdialog"
+						aria-modal="true"
+						aria-labelledby={messageId}
+						aria-describedby={promptId}
+					>
+						<div className={"finderOpenWithTop"}>
+							<div className={"finderOpenWithIcon"}>
+								<img src={stop} alt="Stop" />
+							</div>
+							<div className={"finderOpenWithText"}>
+								<p id={messageId}>{couldNotOpen}</p>
+								<p id={promptId}>
+									Could not find a translation extension with appropriate
+									translators.
+								</p>
+							</div>
+						</div>
+						<div className={"finderOpenWithButtons"}>
+							<ClassicyButton ref={okRef} isDefault={true} onClickFunc={cancel}>
+								OK
+							</ClassicyButton>
+						</div>
+					</div>
+				</ClassicyWindowSelfPadding>
+			</ClassicyWindow>
 		);
 	}
 

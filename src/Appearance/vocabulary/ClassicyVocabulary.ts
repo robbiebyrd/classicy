@@ -57,6 +57,7 @@ export const CLASSICY_COMPONENT = {
 	DesktopMenuBar: "classicyDesktopMenuBar",
 	Disclosure: "classicyDisclosure",
 	DriveSetupList: "classicyDriveSetupList",
+	EasyOpen: "classicyEasyOpen",
 	FileBrowser: "classicyFileBrowser",
 	FileDialog: "classicyFileDialog",
 	FileInput: "classicyFileInput",

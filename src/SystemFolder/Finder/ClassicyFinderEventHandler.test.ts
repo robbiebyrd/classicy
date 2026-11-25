@@ -586,7 +586,10 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 		expect(ds.System.Manager.Desktop.errorDialog ?? null).toBeNull();
 		expect(ds.System.Manager.Applications.apps["Finder.app"].data).toEqual(
 			expect.objectContaining({
-				openWith: { path: "Macintosh HD:Utilities:Terminal.app" },
+				openWith: {
+					path: "Macintosh HD:Utilities:Terminal.app",
+					kind: `${ClassicyFileSystemEntryFileType.File}|`,
+				},
 			}),
 		);
 		expect(

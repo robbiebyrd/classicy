@@ -201,6 +201,11 @@ export const ClassicyIcons = {
 				"control-panels/date-time-manager/date-time-manager.png",
 			),
 		},
+		// Mac OS Easy Open's control panel icon, as Mac OS 8.1 ships it
+		// (Infinite Mac's disk, resources/app-icons/control-panels/).
+		easyOpen: {
+			app: icon("control-panels/easy-open/app.png"),
+		},
 		keyboard: {
 			app: icon("control-panels/keyboard/app.png"),
 		},
