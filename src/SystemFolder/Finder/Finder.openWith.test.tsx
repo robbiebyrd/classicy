@@ -3,7 +3,7 @@
 // Mac): Find File's Open Item, or a double-click in a Finder window, on such a
 // document put the Finder in front with Mac OS Easy Open's dialog: the
 // caution icon, "Could not find the application program that created the
-// document named “…”.", "To open the document, select an alternate program,
+// document named “…” .", "To open the document, select an alternate program,
 // with or without translation:", a list of applications, "Show only
 // recommended choices" (checked, dimmed) and Cancel / Open, Open dimmed until
 // a choice. A choice opened the document in it (Open, Return, a
@@ -152,7 +152,7 @@ const expectAsked = (name: string) => {
 	const box = dialog() as HTMLElement;
 	expect(box).toBeTruthy();
 	expect(box.textContent).toContain(
-		`Could not find the application program that created the document named “${name}”.`,
+		`Could not find the application program that created the document named “${name}” .`,
 	);
 	expect(box.textContent).toContain(
 		"To open the document, select an alternate program, with or without translation:",
@@ -354,16 +354,22 @@ describe("a document no application opens", { timeout: 60_000 }, () => {
 			).toBe(true),
 		);
 		expect(dialog()).toBeNull();
+		// The Trash's own entry, a `_system` folder (finding 28, C7).
+		const trash = new ClassicyFileSystem().resolve("Trash");
+		expect(trash?._system).toBe(true);
 		act(() => {
 			dispatch({
 				type: "ClassicyAppFinderOpenFile",
-				file: { _type: T.Directory },
+				file: trash,
 				path: "Trash",
 			});
 		});
 		await waitFor(() =>
 			expect(getAppWindow(apps()["Finder.app"], "Trash")?.focused).toBe(true),
 		);
+		expect(
+			useAppManager.getState().System.Manager.Desktop.errorDialog ?? null,
+		).toBeNull();
 		expect(dialog()).toBeNull();
 		expect(stubWindows()).toEqual([]);
 	});

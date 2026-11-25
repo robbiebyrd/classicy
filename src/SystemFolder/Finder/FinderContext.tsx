@@ -477,7 +477,7 @@ export const classicyFinderEventHandler = (
 			// The Easy Open dialog's Cancel: nothing opens, the Finder stays
 			// in front (8.1).
 			if (appData.openWith !== undefined) {
-				const { openWith: _cancelled, ...rest } = appData;
+				const { openWith: _canceled, ...rest } = appData;
 				appData = rest;
 			}
 			break;
@@ -488,6 +488,25 @@ export const classicyFinderEventHandler = (
 		}
 		case "ClassicyAppFinderOpenFile": {
 			const file = hasFinderFile(action) ? action.file : undefined;
+			// A folder or a disk (the Trash too, a `_system` folder) opens in
+			// its Finder window, in front, as `ClassicyAppFinderOpenFolder`
+			// opens it; the system-file alert below is for files (finding 28,
+			// C7: the real Trash entry got the alert).
+			if (
+				file &&
+				hasPath(action) &&
+				(file._type === ClassicyFileSystemEntryFileType.Directory ||
+					file._type === ClassicyFileSystemEntryFileType.Drive)
+			) {
+				ds.System.Manager.Applications.apps[appId].data = {
+					...appData,
+					openPaths: Array.from(
+						new Set([...(appData.openPaths ?? []), action.path]),
+					),
+				};
+				bringFinderWindowForward(ds, action.path);
+				return ds;
+			}
 			if (file?._system) {
 				ds.System.Manager.Desktop.errorDialog = {
 					message:
@@ -606,21 +625,6 @@ export const classicyFinderEventHandler = (
 				});
 			} else if (file && hasPath(action)) {
 				const fileType = file._type as ClassicyFileSystemEntryFileType;
-				if (
-					fileType === ClassicyFileSystemEntryFileType.Directory ||
-					fileType === ClassicyFileSystemEntryFileType.Drive
-				) {
-					// A folder or a disk (the Trash too) opens in its Finder
-					// window, in front, as `ClassicyAppFinderOpenFolder` opens it.
-					ds.System.Manager.Applications.apps[appId].data = {
-						...appData,
-						openPaths: Array.from(
-							new Set([...(appData.openPaths ?? []), action.path]),
-						),
-					};
-					bringFinderWindowForward(ds, action.path);
-					return ds;
-				}
 				// Route to the default app registered for this file type
 				const targetAppId =
 					ds.System.Manager.Applications.fileTypeHandlers[fileType];

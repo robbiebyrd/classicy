@@ -204,6 +204,48 @@ describe("the Finder's Find… with Find File running", {
 		expect(findWindow()).toBeFalsy();
 	});
 
+	it("leaves a closed Find window closed from the Apple menu too", async () => {
+		// 8.1: the Apple menu's Find File, with the Find window closed and
+		// Items Found open, brought Find File forward with Items Found alone
+		// (Infinite Mac; the finder fix round's finding 17). The entry is a
+		// plain ClassicyAppOpen, which activates a running application.
+		renderDesktop();
+		await searched();
+		act(() => {
+			dispatch({
+				type: "ClassicyWindowFocus",
+				app: { id: FIND_FILE_APP_ID },
+				window: { id: FIND_FILE_WINDOW_ID },
+			});
+		});
+		act(() => {
+			menuItem("Close Window").onClickFunc?.();
+		});
+		await waitFor(() => expect(findWindow()).toBeFalsy());
+		await finderForward();
+		const entry = useAppManager
+			.getState()
+			.System.Manager.Desktop.systemMenu.find((item) =>
+				item.id?.endsWith(FIND_FILE_APP_ID),
+			);
+		expect(entry?.event).toBe("ClassicyAppOpen");
+		act(() => {
+			dispatch({
+				type: entry?.event as string,
+				...(entry?.eventData as Record<string, unknown>),
+			});
+		});
+		expect(applications().focusedAppId).toBe(FIND_FILE_APP_ID);
+		expect(getAppWindow(findFile(), FIND_FILE_WINDOW_ID)?.closed).toBe(true);
+		expect(getAppWindow(findFile(), FIND_FILE_RESULTS_WINDOW_ID)?.focused).toBe(
+			true,
+		);
+		await waitFor(() =>
+			expect(resultsWindow()?.classList.contains("active")).toBe(true),
+		);
+		expect(findWindow()).toBeFalsy();
+	});
+
 	it("keeps Find File's own Find… raising its Find window, reopened if closed", async () => {
 		renderDesktop();
 		await searched();

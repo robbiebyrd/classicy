@@ -2,6 +2,7 @@ import "./FinderOpenWith.scss";
 import {
 	type FC as FunctionalComponent,
 	useCallback,
+	useEffect,
 	useId,
 	useLayoutEffect,
 	useMemo,
@@ -72,7 +73,8 @@ const openWithChoices = (
  * (`data.openWith`), as Mac OS 8.1's Mac OS Easy Open put it (Infinite Mac,
  * fix round 3 of the feature-review integration, re-review 2, R2-2): a
  * non-movable modal dialog box with the caution icon, "Could not find the
- * application program that created the document named “…”.", a list of
+ * application program that created the document named “…” ." (a space
+ * before the period, as 8.1 sets it), a list of
  * the applications that can open it, "Show only recommended choices"
  * (checked and dimmed: no application is recommended for a document none
  * opens) and Cancel / Open, Open the default and dimmed until a choice.
@@ -98,9 +100,16 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 	// gesture (a double-click), before a render.
 	const selectedRef = useRef<string | undefined>(undefined);
 
+	// The dialog is answered once: Return reaches both the dialog's own key
+	// listener and the list's activation, and where no render falls between
+	// them (a script's or an automation's key, jsdom) both opened the
+	// document (findings 4 and 26, C5). Each question mounts a new dialog
+	// (keyed on its path), so a new one can be answered.
+	const answeredRef = useRef(false);
 	const open = useCallback(
 		(appId: string | undefined) => {
-			if (appId === undefined) return;
+			if (appId === undefined || answeredRef.current) return;
+			answeredRef.current = true;
 			dispatch({
 				type: "ClassicyAppFinderOpenWith",
 				path,
@@ -109,10 +118,11 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 		},
 		[dispatch, path],
 	);
-	const cancel = useCallback(
-		() => dispatch({ type: "ClassicyAppFinderOpenWithCancel" }),
-		[dispatch],
-	);
+	const cancel = useCallback(() => {
+		if (answeredRef.current) return;
+		answeredRef.current = true;
+		dispatch({ type: "ClassicyAppFinderOpenWithCancel" });
+	}, [dispatch]);
 
 	const contentRef = useRef<HTMLDivElement | null>(null);
 	const listFocusRef = useRef<HTMLElement | null>(null);
@@ -140,6 +150,26 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 		autoFocus: true,
 		initialFocusRef: listFocusRef,
 	});
+	// Tab and Shift-Tab select the first application and keep the keyboard
+	// in the list, as 8.1's dialog does (its Tab never moves to a button;
+	// finding 5). Caught on the way down, before the list and the focus trap
+	// see the key.
+	useEffect(() => {
+		const node = contentRef.current;
+		if (!asking || !node) return;
+		const onTab = (e: KeyboardEvent) => {
+			if (e.key !== "Tab" || e.metaKey || e.ctrlKey || e.altKey) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const first = choices[0];
+			if (first === undefined) return;
+			selectedRef.current = first.value;
+			setSelected(first.value);
+			node.querySelector<HTMLElement>('[role="option"]')?.focus();
+		};
+		node.addEventListener("keydown", onTab, true);
+		return () => node.removeEventListener("keydown", onTab, true);
+	}, [asking, choices]);
 
 	if (!asking) {
 		return (
@@ -187,7 +217,8 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 						</div>
 						<div className={"finderOpenWithText"}>
 							<p id={messageId}>
-								{`Could not find the application program that created the document named “${name}”.`}
+								{/* 8.1 sets a space before the period (finding 15). */}
+								{`Could not find the application program that created the document named “${name}” .`}
 							</p>
 							<p id={promptId}>
 								To open the document, select an alternate program, with or
@@ -222,7 +253,14 @@ export const FinderOpenWith: FunctionalComponent<{ path: string }> = ({
 						<ClassicyButton
 							isDefault={true}
 							disabled={selected === undefined}
-							onClickFunc={() => open(selected)}
+							onClickFunc={(e) => {
+								// The click has done its work: bubbling on to the
+								// Finder's application container, it brought the
+								// Finder forward again over the application chosen
+								// (findings 6 and 22, C1).
+								e.stopPropagation();
+								open(selected);
+							}}
 						>
 							Open
 						</ClassicyButton>

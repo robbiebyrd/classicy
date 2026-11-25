@@ -439,8 +439,20 @@ describe("relaunching an app after Quit (story 0226-a6f)", {
 			expect(onScreen("Host.app", "host_main")).toBe(false);
 			expect(getAppWindow(apps()["Host.app"], "host_main")?.closed).toBe(true);
 			expect(phantomWindows()).toEqual([]);
-			// The launch is over: the next plain open brings the main window back.
+			// The launch is over. A plain open of Host, running with the
+			// document's window open, brings it forward as it is, the main
+			// window left closed, as Mac OS 8.1's Process Manager activates a
+			// running application (finder fix round, finding 17); with no
+			// window open, it brings the main window back.
 			expect(apps()["Host.app"].launchedFor).toBeUndefined();
+			launch("Host.app", "Host");
+			expect(getAppWindow(apps()["Host.app"], "host_main")?.closed).toBe(true);
+			expect(focusedWindow("Host.app")).toBe(`Host.app_file_${READ_ME}`);
+			send({
+				type: "ClassicyWindowClose",
+				app: { id: "Host.app" },
+				window: { id: `Host.app_file_${READ_ME}` },
+			});
 			launch("Host.app", "Host");
 			await waitFor(() => expect(onScreen("Host.app", "host_main")).toBe(true));
 		});

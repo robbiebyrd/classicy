@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Registers Platinum's sound pack, which the core default theme names.
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
-import { fireEvent, render, screen, userEvent } from "@/__tests__/test-utils";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+} from "@/__tests__/test-utils";
 import {
 	registerClassicyAppearancePackage,
 	resetClassicyAppearancePackagesForTests,
@@ -118,6 +124,28 @@ describe("ClassicyListBox", () => {
 		fireEvent.click(screen.getByRole("option", { name: "Alpha" }));
 		await user.keyboard("{ArrowDown}");
 		expect(onChange).toHaveBeenLastCalledWith(["b"]);
+	});
+
+	// Mac OS 8.1's lists have no keyboard position apart from their
+	// selection: with nothing selected, Down Arrow selects the first row and
+	// Up Arrow nothing, wherever the focus rests (the finder fix round's
+	// findings 9 and 32).
+	it("with nothing selected, Down selects the first row and Up nothing", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyListBox
+				id="lb"
+				options={options}
+				selected={[]}
+				onChangeFunc={onChange}
+			/>,
+		);
+		const first = screen.getAllByRole("option")[0];
+		act(() => first.focus());
+		fireEvent.keyDown(first, { key: "ArrowUp" });
+		expect(onChange).not.toHaveBeenCalled();
+		fireEvent.keyDown(first, { key: "ArrowDown" });
+		expect(onChange).toHaveBeenLastCalledWith([options[0].value]);
 	});
 
 	it("multi mode: Shift-arrows extend the range", async () => {

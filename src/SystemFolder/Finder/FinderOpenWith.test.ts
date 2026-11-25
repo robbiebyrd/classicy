@@ -1,7 +1,7 @@
 // The Finder's answer to a document no application opens (fix round 3 of the
 // feature-review integration, re-review 2, R2-2). Mac OS 8.1 put the Finder
 // in front with Mac OS Easy Open's dialog, "Could not find the application
-// program that created the document named “…”.", and a list of applications
+// program that created the document named “…” .", and a list of applications
 // to open it with (Infinite Mac); Classicy queued the document on the
 // Finder's own record, which drew a stub window showing its path. The
 // reducer side: what an open asks, what the dialog's Open and Cancel do, and
@@ -19,7 +19,9 @@ import { sanitizeStateForPersistence } from "@/SystemFolder/ControlPanels/AppMan
 import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { classicyFinderCanOpenWith } from "@/SystemFolder/Finder/FinderContext";
+import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType as T } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { ensureClassicyTrash } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 
 const DOC = "Macintosh HD:Users:Shared";
 
@@ -115,16 +117,39 @@ describe("a document no application opens", () => {
 		expect(result.System.Manager.Desktop.errorDialog ?? null).toBeNull();
 	});
 
+	// The tree's own entries, as `fs.resolve` gives them: the Trash is a
+	// `_system` folder, which got the system-file alert (finding 28, C7).
 	it.each([
-		["a folder", T.Directory, "Macintosh HD:Documents"],
-		["a disk", T.Drive, "Macintosh HD"],
-		["the Trash", T.Directory, "Trash"],
-	])("opens %s in its Finder window, in front, never the question", (_l, type, path) => {
-		const result = openFile(store(), type, path);
+		["a folder", "Macintosh HD:Documents"],
+		["a disk", "Macintosh HD"],
+		["the Trash", "Trash"],
+	])("opens %s in its Finder window, in front, never the question", (_l, path) => {
+		const fs = new ClassicyFileSystem();
+		ensureClassicyTrash(fs);
+		const file = fs.resolve(path);
+		expect(file).toBeDefined();
+		const result = reduce(store(), {
+			type: "ClassicyAppFinderOpenFile",
+			file,
+			path,
+		});
 		expect(finderData(result).openWith).toBeUndefined();
 		expect(finderData(result).openPaths).toContain(path);
 		expect(finderData(result).openFiles).toBeUndefined();
+		expect(result.System.Manager.Desktop.errorDialog ?? null).toBeNull();
 		expect(result.System.Manager.Applications.focusedAppId).toBe("Finder.app");
+	});
+
+	it("still answers a system file with the system-file alert", () => {
+		const result = reduce(store(), {
+			type: "ClassicyAppFinderOpenFile",
+			file: { _type: T.File, _system: true },
+			path: "Macintosh HD:System Folder:System",
+		});
+		expect(result.System.Manager.Desktop.errorDialog?.message).toBe(
+			"This file is used by the system software. It cannot be opened.",
+		);
+		expect(finderData(result).openWith).toBeUndefined();
 	});
 });
 

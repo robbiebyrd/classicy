@@ -845,7 +845,7 @@ Common built-in actions:
 
 | Action | Payload | Effect |
 |---|---|---|
-| `ClassicyAppOpen` | `{ app: { id, name, icon } }` | Open an app |
+| `ClassicyAppOpen` | `{ app: { id, name, icon } }` | Open an app (`openApp`, plainly): launch it, or bring a running one forward, its windows as they were when one is open (a closed one left closed, as Mac OS 8.1's Process Manager activates a running application), reopening them when none is |
 | `ClassicyAppClose` | `{ app: { id } }` | Close an app |
 | `ClassicyAppFocus` | `{ app: { id } }` | Focus an app (and show it, when hidden) |
 | `ClassicyAppHide` | `{ app: { id } }` | Hide an open app (the Application menu's Hide <app>, HIG7 p.127): `apps[id].hidden` (session state: `sanitizeStateForPersistence` drops it, so a reload shows every app; `closeApp` clears it), its `ClassicyApp` container `hidden`, its windows mounted, a portaled modal and its scrim `display: none`; any focus (`focusApp`, `focusWindow`, a window opening, the desktop focusing the Finder: `markAppFocused`) shows it; the next shown app (the most recently focused, Finder last) takes the menu bar. No-op for an extension, a closed app or the last shown app |
@@ -854,7 +854,7 @@ Common built-in actions:
 | `ClassicyWindowOpen` | `{ app: { id }, window: { id, size, minimumSize, position?, autoPosition?, menuBar?, windowType?, collapsable?, modal? } }` | Register (or reopen) a window. A new window opens at `position` as given, `[0, 0]` included. With no `position`, or with `autoPosition: true`, it is cascaded instead: `[30 + 10·n, 30 + 10·n]`, n being the app's window count. An existing window keeps its stored position. `ClassicyWindow` always passes a position (its `initialPosition`, default `[110, 110]`), so it never cascades |
 | `ClassicyWindowFocus` | `{ app: { id }, window: { id } }` | Focus a window |
 | `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
-| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) brings the Finder forward with Mac OS 8.1's Easy Open dialog (`Finder.app` `data.openWith { path }`, session only): the caution icon, "Could not find the application program that created the document named “…”.", "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice; Return, a double-click or typing a name work as in the list; Escape cancels). With no application to offer, the Finder's stop alert: "The document “…” could not be opened, because the application program that created it could not be found." Use `openClassicyFileSystemPath` |
+| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) brings the Finder forward with Mac OS 8.1's Easy Open dialog (`Finder.app` `data.openWith { path }`, session only): the caution icon, "Could not find the application program that created the document named “…” ." (8.1 sets a space before the period), "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice; Return, a double-click or typing a name work as in the list; Escape cancels). With no application to offer, the Finder's stop alert: "The document “…” could not be opened, because the application program that created it could not be found." Use `openClassicyFileSystemPath` |
 | `ClassicyAppFinderOpenWith` | `{ path, app: { id } }` | The Easy Open dialog's Open: opens the document in that application through `routeClassicyAppOpenFile`, under this action's trust (the dialog dispatches it trusted: the user's choice), and closes the dialog; an application that opens no documents, or the Finder, is refused with a logged warning |
 | `ClassicyAppFinderOpenWithCancel` | `{}` | The Easy Open dialog's Cancel: closes it, opening nothing; the Finder stays in front |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
@@ -874,10 +874,12 @@ Common built-in actions:
 | `ClassicyDesktopChangeAlertVolume` | `{ alertVolume: number }` | Set the alert level, 0–100 (clamped, rounded; non-finite ignored) |
 
 Helper functions (exported, callable inside custom handlers): `openApp`
-(`(ds, id, name, icon, { document?, windows? }?)`: a plain open reopens every
-window the app closed that is mounted; a document open reopens and fronts
-only the document's windows (`${id}_file_${document}`,
-`classicyDocumentWindowId`, and `windows`), holds a launch to the same rule,
+(`(ds, id, name, icon, { document?, windows? }?)`: a plain open of an app
+running with a window open only brings it forward (`focusApp`), otherwise
+it reopens every window the app closed that is mounted; a document open
+reopens and fronts only the document's windows (`${id}_file_${document}`,
+`classicyDocumentWindowId`, and `windows`), one already open behind another
+of the app's windows included, holds a launch to the same rule,
 and remembers `document` under Recent Documents, §11 "Recent Items"),
 `closeApp` (quit: closes the windows and the documents, `data.openFiles`
 and what the app's quit handler closes), `focusApp` / `activateApp`, `deFocusApps`, `focusWindow`,
@@ -7574,8 +7576,12 @@ document alone; quitting with a document open and relaunching shows a new
 untitled window only.
 
 - `openApp(ds, appId, name, icon, options?)` (§2 helpers) opens an app
-  **plainly**, reopening every window it closed whose `ClassicyWindow` is
-  mounted (`ClassicyMountedWindows.internal.ts`); a window that is not
+  **plainly**. An app already running with a window open only comes forward
+  (`focusApp`), its windows as they were and a closed one left closed, as
+  Mac OS 8.1's Process Manager activates a running application (the Apple
+  menu's Find File leaves a closed Find window closed behind Items Found;
+  finder fix round, finding 17). Otherwise it reopens every window it
+  closed whose `ClassicyWindow` is mounted (`ClassicyMountedWindows.internal.ts`); a window that is not
   mounted (its app was quit, or the document it showed closed) reopens itself
   if and when it mounts (`ClassicyWindowOpen` on a closed record), so no
   window record ever reads open with nothing on screen. A plain open of an app
@@ -7756,7 +7762,10 @@ File ▸ Find… (**⌥F**; 8.1's ⌘F, HIG7 Table 4-3) on every Finder File men
 the desktop's included, and an Apple-menu entry, launch it or bring it to
 the front with its windows in their own order, Items Found still in front
 when it was and a closed Find window left closed while Items Found is open,
-as 8.1's ⌘F did (`ClassicyAppFindFileShowFind`); Find File's own File ▸
+as 8.1's ⌘F and Apple menu did (the Finder's Find…:
+`ClassicyAppFindFileShowFind`; the Apple-menu entry: a plain
+`ClassicyAppOpen`, which activates a running application as it is,
+`openApp`); Find File's own File ▸
 Find… brings the Find window itself forward (`findWindow: true`). Reference, observed on
 Infinite Mac (Mac OS 8.0 and 8.1, the same Find File; System 7.5.3; and
 Sherlock in Mac OS 8.5; HIGOS8 1997 Figure 1-2 draws the window). The

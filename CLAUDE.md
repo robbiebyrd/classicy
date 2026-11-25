@@ -754,7 +754,9 @@ QuickTime hand-off, the bundled apps' own open actions, and the Open dialog
 so any app's Open dialog choice is one; `ClassicyFileInput`'s host files are
 not). `openApp(ds, id, name, icon, { document?, windows? })` reopens only
 windows whose `ClassicyWindow` is mounted (`ClassicyMountedWindows.internal.ts`;
-the rest reopen as they mount), and is a **document open** when either
+the rest reopen as they mount), only brings forward an app running with a
+window open (a plain open, as 8.1's Process Manager activates it: a closed
+window stays closed), and is a **document open** when either
 option is given: only the document's windows (`${id}_file_${path}`,
 `classicyDocumentWindowId`, plus `windows`) reopen and come to the front;
 a document launch holds the windows mounting with it to that rule
