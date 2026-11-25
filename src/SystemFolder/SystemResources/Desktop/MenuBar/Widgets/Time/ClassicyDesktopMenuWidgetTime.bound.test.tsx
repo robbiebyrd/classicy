@@ -21,12 +21,16 @@ afterEach(() => {
 });
 
 /** Classicy's clock at `dateTime` (UTC), bounded above by `maxDateTime`. */
-const setClock = (dateTime: string, maxDateTime: string) =>
+const setClock = (
+	dateTime: string,
+	maxDateTime: string,
+	timeZoneOffset = "0",
+) =>
 	act(() => {
 		const state = structuredClone(DefaultAppManagerState);
 		Object.assign(state.System.Manager.DateAndTime, {
 			dateTime,
-			timeZoneOffset: "0",
+			timeZoneOffset,
 			paused: false,
 			show: true,
 			militaryTime: true,
@@ -99,5 +103,44 @@ describe("the menu bar's clock at maxDateTime", () => {
 		expect(clock().boundaryLocked).toBe(false);
 		advance(5_000);
 		expect(shown(container)).toBe("11:00:05");
+	});
+
+	// Finding 18 / C3: the bound is an instant, however it is written. A
+	// bound without milliseconds, or with an offset, sorted apart from
+	// `toISOString()`'s form of the same moment, so the clock was never
+	// locked and the widget stored the bound four times a second for good.
+	it.each([
+		["without milliseconds", "2026-11-24T12:00:00Z"],
+		["with an offset", "2026-11-24T17:00:00+05:00"],
+	])("locks at a bound written %s, then dispatches nothing", (_, bound) => {
+		vi.useFakeTimers({ now: new Date("2026-11-24T18:00:00.000Z") });
+		setClock("2026-11-24T11:59:50.000Z", bound);
+		const setState = vi.spyOn(useAppManager, "setState");
+		const { container } = render(<ClassicyDesktopMenuWidgetTime />);
+		advance(15_000);
+		expect(shown(container)).toBe("12:00:00");
+		expect(clock().boundaryLocked).toBe(true);
+		expect(clock().dateTime).toBe("2026-11-24T12:00:00.000Z");
+		const calls = setState.mock.calls.length;
+		advance(120_000);
+		expect(shown(container)).toBe("12:00:00");
+		expect(setState.mock.calls.length - calls).toBe(0);
+		setState.mockRestore();
+	});
+
+	// C12 (4): the bound is checked in the clock's zone, a fractional one
+	// included: at +5:45 the clock runs up to the bound's instant, 17:45:00
+	// on its face, and stops there.
+	it("stops at the bound's instant in a zone of +5:45", () => {
+		vi.useFakeTimers({ now: new Date("2026-11-24T18:00:00.000Z") });
+		setClock("2026-11-24T11:59:30.000Z", "2026-11-24T12:00:00.000Z", "5.75");
+		const { container } = render(<ClassicyDesktopMenuWidgetTime />);
+		advance(20_000);
+		expect(shown(container)).toBe("17:44:50");
+		expect(clock().boundaryLocked).toBe(false);
+		advance(20_000);
+		expect(shown(container)).toBe("17:45:00");
+		expect(clock().boundaryLocked).toBe(true);
+		expect(clock().dateTime).toBe("2026-11-24T12:00:00.000Z");
 	});
 });

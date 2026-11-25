@@ -8067,7 +8067,7 @@ routed via the `ClassicyManagerDateTime*` prefix):
 
 | Type | Payload | Effect |
 |---|---|---|
-| `ClassicyManagerDateTimeSet` | `{ dateTime: Date }` (a real `Date` instance) | set the clock; clamped into `[minDateTime, maxDateTime]` |
+| `ClassicyManagerDateTimeSet` | `{ dateTime: Date }` (a real `Date` instance) | set the clock; clamped into `[minDateTime, maxDateTime]`, the bounds compared as instants (`Date.parse`), so a bound written `"…T12:00:00Z"` or with an offset (`"…T17:00:00+05:00"`) locks the clock as `"…T12:00:00.000Z"` does; the bound reached is stored in `toISOString()`'s form |
 | `ClassicyManagerDateTimeTZSet` | `{ tzOffset: string }` (numeric, −12…14) | set timezone offset |
 | `ClassicyManagerDateTimeSync` | — | adopt host machine time + offset (honors bounds) |
 | `ClassicyManagerDateTimePause` / `Resume` | — | freeze/unfreeze (`Resume` is a no-op while `boundaryLocked`) |

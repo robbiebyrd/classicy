@@ -15,19 +15,28 @@ import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
  *
  * Shared by ClassicyManagerDateTimeSet and ClassicyManagerDateTimeSync so both
  * honor host-configured bounds identically.
+ *
+ * The bounds are compared as instants (`Date.parse`), never as text: a bound
+ * written without milliseconds ("…T12:00:00Z") or with an offset
+ * ("…T17:00:00+05:00") sorts apart from `toISOString()`'s form of the same
+ * moment, so a text comparison never locked the clock there (finding 18,
+ * C3). The clock stores the bound's instant in `toISOString()`'s form, as it
+ * stores every time. A bound that is not a date bounds nothing.
  */
 function applyDateTimeWithBounds(ds: ClassicyStore, date: Date): void {
 	const { minDateTime, maxDateTime } = ds.System.Manager.DateAndTime;
-	const isoValue = date.toISOString();
+	const ms = date.getTime();
+	const maxMs = maxDateTime === null ? Number.NaN : Date.parse(maxDateTime);
+	const minMs = minDateTime === null ? Number.NaN : Date.parse(minDateTime);
 
-	if (maxDateTime !== null && isoValue >= maxDateTime) {
-		ds.System.Manager.DateAndTime.dateTime = maxDateTime;
+	if (ms >= maxMs) {
+		ds.System.Manager.DateAndTime.dateTime = new Date(maxMs).toISOString();
 		ds.System.Manager.DateAndTime.boundaryLocked = true;
-	} else if (minDateTime !== null && isoValue < minDateTime) {
-		ds.System.Manager.DateAndTime.dateTime = minDateTime;
+	} else if (ms < minMs) {
+		ds.System.Manager.DateAndTime.dateTime = new Date(minMs).toISOString();
 		ds.System.Manager.DateAndTime.boundaryLocked = false;
 	} else {
-		ds.System.Manager.DateAndTime.dateTime = isoValue;
+		ds.System.Manager.DateAndTime.dateTime = date.toISOString();
 		ds.System.Manager.DateAndTime.boundaryLocked = false;
 	}
 }
