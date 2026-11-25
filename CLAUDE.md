@@ -228,22 +228,33 @@ Measured on Mac OS 8.1 and System 7.5.3 (Infinite Mac; the window-core
 report holds the captures):
 
 - **The desktop is its contents' containing block and never scrolls.**
-  `.classicyDesktop` is `position: relative; overflow: clip` (`hidden` where
-  a browser lacks `clip`, held at its origin by `holdClassicyDesktopOrigin`,
-  `Desktop/ClassicyDesktopBox.internal.ts`), so a window left past an edge or
-  below a desktop that shrank is clipped and extends neither the desktop's
-  scrollable area nor the page's, full-page or embedded. A window's and a
-  desktop icon's `left`/`top` count from the desktop's corner, not the
-  viewport's: turn a pointer position or a bounding rectangle into one with
-  `classicyContainingBlockOrigin(el)`, and read the desktop's size with
+  `.classicyDesktop` is `position: relative; overflow: hidden`, a held
+  scroll container (`holdClassicyDesktopOrigin`, its `onScroll`, puts it
+  back at its origin in the same frame,
+  `Desktop/ClassicyDesktopBox.internal.ts`), so a window left past an edge
+  or below a desktop that shrank is clipped and extends neither the
+  desktop's scrollable area nor the page's, full-page or embedded, and the
+  browser's scroll into view of a control it cuts off (a focus, a Tab, a
+  find) stops at the desktop, never the host's page (with `clip` it went
+  on to the page). Bring a row into view with
+  `scrollClassicyIntoViewWithin(el, scroller?)`
+  (`ScrollArea/ClassicyScrollIntoView.internal.ts`: its own scrollers only),
+  never `Element.scrollIntoView`. A window's and a desktop icon's
+  `left`/`top` count from the desktop's corner, not the viewport's: turn a
+  pointer position or a bounding rectangle into one with
+  `classicyContainingBlockOrigin(el)`, and read the desktop's box with
   `classicyDesktopBox(el?)` (the viewport stands in with no desktop or one
-  not laid out), never `window.innerWidth`; the icon grid and the window's
-  placement do. Nothing is left where it cannot be reached: when the
-  desktop resizes (`useClassicyDesktopResizeEpoch`, one shared
-  `ResizeObserver` per desktop) a window out of the pointer's reach and an
-  icon none of which shows (`holdClassicyDesktopIconLocation`) are drawn
-  back inside at once, their stored places kept, so they return when the
-  desktop grows back.
+  not laid out), never `window.innerWidth`; the window's placement and the
+  grow box (held to the box, `classicyPointWithinDesktop`) do, and a reducer
+  (the icon grid) reads `classicyPublishedDesktopSize()`, which
+  `ClassicyDesktop` publishes (`useClassicyDesktopSizePublisher`). Nothing
+  is left where it cannot be reached: when the desktop resizes
+  (`useClassicyDesktopResizeEpoch`, one shared `ResizeObserver` per desktop)
+  a window out of the pointer's reach and an icon none of which shows
+  (`holdClassicyDesktopIconLocation`) are drawn back inside at once, their
+  stored places kept (a click stores nothing; a press on a held icon draws
+  it where it is held until it moves), so they return when the desktop
+  grows back.
 - **A drag follows `DragWindow`** (`Window/ClassicyWindowDrag.internal.ts`):
   the rule is the pointer's, never the window's. While the pointer is inside
   the bounds (the desktop four pixels in from each edge and from the menu
@@ -270,16 +281,26 @@ report holds the captures):
   no key reaches a window behind), and takes it back when it is active
   again: a switch (the Application menu, the palette, the chord), a click on
   its title bar, the window in front or a dialog over it closing, its
-  application shown, the window expanded. With nothing remembered (its first
-  activation, or reopened) the focus goes to `initialFocusRef` (#270). It
+  application shown, and a press in it on nothing that takes the focus (a
+  label, blank contents) once let go, unless it selected text (8.1's Find
+  File kept "abcd" through both). A collapsed window keeps it (8.1 took
+  typing while collapsed): its contents are clipped and unpainted, never
+  `visibility: hidden`. A contenteditable's selection range is kept and put
+  back with its focus. With nothing remembered (its first
+  activation, or reopened) the focus goes to `initialFocusRef` (#270; Find
+  File's is its first field). It
   never takes the focus from something already inside it, nor while a modal
   window is up. Modals keep their focus trap, and a floating extension
   window neither remembers nor gives up. A menu never has the keyboard
-  either: when the menus a press opened on the screen bar close, the active
-  window takes its focus back (`useClassicyMenuKeyboardReturn`,
+  either: when the menus a press opened close, on the screen bar, a
+  contextual menu, an extension's pull-down, a window's own bar or a Control
+  Strip module's pop-up, the active window takes its focus back
+  (`useClassicyMenuKeyboardReturn`,
   `Menu/ClassicyMenuKeyboardReturn.internal.ts`, through
   `restoreClassicyActiveWindowKeyboardFocus`; a title opened with Return
-  keeps the focus). With the focus back in a text field, an
+  keeps the focus), and a press on the bar outside its titles (the clock,
+  the empty stretch) or anywhere on the Control Strip moves no focus
+  (`keepClassicyKeyboardOnPress`). With the focus back in a text field, an
   Option chord is typing again, as after a click in it: ⌥Q after switching
   back to SimpleText types into its text and does not quit.
 

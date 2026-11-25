@@ -73,12 +73,14 @@ container; a wrapper that holds only that container is sized too, so give it
 parent's.
 
 The desktop is the containing block of everything placed on it and clips it
-(`position: relative; overflow: clip`, with `overflow: hidden` for a browser
-without `clip`): its windows, icons and Control Strip are placed from its own
-corner and cut at its edges, wherever a host puts it in its page, and it
-never scrolls its page or itself, whatever is left past an edge (§4.1,
-"Dragging, the desktop's box and the keyboard"). A host needs no
-`position` on its container.
+(`position: relative; overflow: hidden`, a box `ClassicyDesktop` holds at its
+origin): its windows, icons and Control Strip are placed from its own corner
+and cut at its edges, wherever a host puts it in its page, and it never
+scrolls its page or itself, whatever is left past an edge: the browser's
+scroll into view of a control it cuts off (a focus, a Tab, a find) stops at
+the desktop's box, which is put back at once, and Classicy's own reveals
+scroll only a row's own list (§4.1, "Dragging, the desktop's box and the
+keyboard"). A host needs no `position` on its container.
 
 With no package registered, `ClassicyDesktop` draws only
 `ClassicyNoAppearancePackage` (a plain "No Appearance Package is loaded"
@@ -1458,6 +1460,19 @@ the pointer's, never the window's:
   as 8.1's start at 24 under its 20-row bar. The band stands in where no bar
   is drawn (none mounted or laid out; the `window` placement, whose band is
   0). System 7's band is its bar (20).
+- A press and release with no travel (a click in the window, a press on
+  its title bar that goes nowhere) is no move: the window's record keeps
+  its own place. A window the desktop holds back while it is smaller is
+  drawn somewhere else than it is stored, so a click in it stores nothing
+  new, and it returns to its place when the desktop grows. A resize stores
+  the place the window is drawn at.
+- The grow box goes no further than the desktop: the pointer a resize
+  follows is held to the desktop's box, its last pixel included
+  (`classicyPointWithinDesktop(point, box)`, the box read once at the
+  press), as a Mac's pointer, and so GrowWindow's grow box, stops at the
+  screen's edge; past the corner the window keeps (the anchor) the size on
+  that axis is none, never the distance the other way, so the window stops
+  at its smallest.
 - Where a stored position is drawn: `holdClassicyWindowPosition(position,
   frameSize, menuBarHeight, desktopSize, menuBarUnderside?)` keeps it as stored
   wherever a drag could have left it (some point of the window's frame
@@ -1475,14 +1490,22 @@ the pointer's, never the window's:
 
 **The desktop is its contents' containing block and never scrolls**
 (`ClassicyDesktop.scss`, `Desktop/ClassicyDesktopBox.internal.ts`).
-`.classicyDesktop` is `position: relative; overflow: clip`: a window left
+`.classicyDesktop` is `position: relative; overflow: hidden`: a window left
 past an edge, or below a desktop that shrank, is cut at the desktop's edge
 and extends neither the desktop's scrollable area nor the page's, for a
-full-page desktop and an embedded one alike, and with `clip` the desktop is
-no scroll container, so nothing scrolls it (a focus, a find, a drag
-selecting text). A browser without `overflow: clip` (Safari before 16) gets
-`overflow: hidden`, and `ClassicyDesktop` undoes any scroll of its root
-(`holdClassicyDesktopOrigin`). So:
+full-page desktop and an embedded one alike. It is a held scroll container
+on purpose: the browser's scroll into view of a control it cuts off (a
+`focus()`, a Tab into a window left past an embedded desktop's bottom, a
+`scrollIntoView`, a find) stops at the desktop instead of scrolling the
+host's page, and `ClassicyDesktop` puts its root back at its origin in the
+same frame (`holdClassicyDesktopOrigin`, its `onScroll`). With `overflow:
+clip` the desktop was no scroll container, and those scrolls went on to a
+host page taller than the viewport. Classicy's own reveals of a row (a list
+view's cursor, a Finder reveal) scroll only the row's own scrollers,
+innermost first, by the least that shows it, inside their scroll padding,
+never the desktop or the page (`scrollClassicyIntoViewWithin(el,
+scroller?)`, `ScrollArea/ClassicyScrollIntoView.internal.ts`; never
+`Element.scrollIntoView`, which scrolls the page too). So:
 
 - A window's and a desktop icon's `left`/`top` count from the desktop's
   corner, not the viewport's. Code that turns a pointer position or a
@@ -1490,13 +1513,26 @@ selecting text). A browser without `overflow: clip` (Safari before 16) gets
   (the offset parent's padding-box corner); the window's move, resize and
   zoom and the desktop icon's drag do, so a desktop embedded anywhere in its
   page moves them by the pointer's travel.
-- The desktop's size is `classicyDesktopBox(el?)` (`{ left, top, width,
+- The desktop's box is `classicyDesktopBox(el?)` (`{ left, top, width,
   height }` in viewport coordinates: the nearest `.classicyDesktop`'s
-  padding box, or `#classicyDesktop`'s; the viewport's with no desktop or
-  one not laid out), never `window.innerWidth`/`innerHeight`: the drag's
-  bounds, a window's placement and the icon grid (`createGrid`,
-  `classicyDesktopIconGridPosition`) read it, so an embedded desktop's icons
-  are laid out inside it. A window with no record is placed again once its
+  padding box, a host's border on it left out, or `#classicyDesktop`'s; the
+  viewport's with no desktop or one not laid out), never
+  `window.innerWidth`/`innerHeight`: the drag's bounds, the grow box's
+  limit and a window's placement read it. The screen menu bar's drawn
+  underside, from the desktop's top, is
+  `classicyScreenMenuBarUnderside(el, fallback)` (below). Both names and
+  meanings are stable: other code that needs the desktop's bounds or the
+  bar it draws reads them, not the DOM.
+- A reducer never reads the DOM, so the icon grid (`createGrid`,
+  `classicyDesktopIconGridPosition`, run by Clean Up and
+  `ClassicyDesktopIconAdd` inside the store's `set()`) reads
+  `classicyPublishedDesktopSize()`: the size `ClassicyDesktop` published for
+  its root (`useClassicyDesktopSizePublisher(desktopRef)`, in a layout effect
+  when it mounts, before the passive effects that add its icons, and again
+  whenever it resizes; `publishClassicyDesktopSize(el | null)` publishes or
+  withdraws one by hand), else the viewport's. So an embedded desktop's
+  icons are laid out inside it, by every dispatcher.
+- A window with no record is placed again once its
   element is in the page, before it registers, so one that mounts with an
   embedded desktop (open at boot) opens in the desktop's box, not the
   viewport's that stood in on the first render.
@@ -1507,8 +1543,10 @@ selecting text). A browser without `overflow: clip` (Safari before 16) gets
   again (above) and a desktop icon none of which shows is drawn at the
   nearest place wholly inside (`holdClassicyDesktopIconLocation`; an icon
   still showing in part stays put). Both keep their stored places, so they
-  are back where they were when the desktop grows again; a drag stores the
-  place it leaves them at.
+  are back where they were when the desktop grows again: a drag stores the
+  place it leaves them at, a click stores nothing (above), and a press on a
+  held icon draws it where it is held until the pointer moves it (the press
+  is measured from the held box, so the drag starts under the pointer).
 
 **The keyboard is the active window's**
 (`Window/ClassicyWindowKeyboardFocus.internal.ts`). On 8.1, text typed into
@@ -1522,36 +1560,73 @@ keys go to the element with the DOM focus, so a window:
   a box of its title bar or its own menu bar, which take the focus only for
   the keyboard's sake: a box is a Tab stop, but a press on it, like one on
   the title area, the frame or the grow box, moves no focus, so after a
-  click on the zoom box the next key still goes into the text, as on 8.1);
+  click on the zoom box the next key still goes into the text, as on 8.1),
+  and, for a contenteditable host (SimpleText's Markdown, MDXEditor), the
+  range its selection had when it lost the focus: a `focus()` alone puts a
+  contenteditable's insertion point at its start in Chromium (and where the
+  browser last had it in Firefox), so the range is put back after it;
 - gives the focus up when it stops being the active window while the focus
-  is still inside it (a click on another window's title bar, a switch by
-  the palette or the chord and a click on the desktop move no DOM focus), so
-  no key reaches a window behind;
-- takes it back when it is the active window again, open, expanded and its
+  is still inside it (a click on another window's title bar and a switch by
+  the palette or the chord move no DOM focus; a click on the desktop
+  focuses the desktop's root, `tabIndex` −1, which takes it), so no key
+  reaches a window behind;
+- takes it back when it is the active window again, open and its
   application shown: a switch (the Application menu, the palette, the
   chord), a click on its title bar, the window in front of it or a dialog
-  over it closing, its application shown again, the window expanded. With
-  nothing remembered, or the remembered element gone or disabled, the focus
-  goes to `initialFocusRef`, else nowhere.
+  over it closing, its application shown again. With nothing remembered,
+  or the remembered element gone, disabled or in a part the window hides
+  (a tab panel not shown, an `inert` part), the focus goes to
+  `initialFocusRef`, else nowhere;
+- keeps it while it is collapsed (8.1: "d" typed into Note Pad while it was
+  collapsed was in its text when it was expanded): a collapsed window's
+  contents are clipped by its box (`overflow: clip`) and unpainted
+  (`opacity: 0`, `pointer-events: none`), never `visibility: hidden`, which
+  takes the focus from a field in them. They stay in the Tab order and the
+  accessibility tree, as they stay in the window;
+- takes it back, while it is the active one, when a press in it lands on
+  nothing that takes the focus (a label, blank contents, a disabled
+  control: the browser gives the focus to the desktop's root or the page)
+  and is let go (`pointerup`, and again at the click; a disabled control
+  hears no `mousedown` or `mouseup`), unless the press selected text. 8.1's Find File kept "ab" typed into its name field
+  through a click on its blank contents and one on its "Find items" label
+  ("abcd"); only a click in another field moves the insertion point. The
+  press's default is never prevented, so text selection works.
 
 A menu never has the keyboard either (8.1: with a menu pulled down, and
 after it is let go, the insertion point is still in the window): the press
-on a menu title moves the DOM focus to the title or the page, so when the
-menus a press opened on the screen menu bar close, by a command, a second
-press on the open title or a press elsewhere, the active window takes its
-focus back (`useClassicyMenuKeyboardReturn(open, barRef)`,
+on a menu title or item moves the DOM focus to it or the page, so when the
+menus a press opened close, by a command, a second press on the open title
+or a press elsewhere, the active window takes its focus back
+(`useClassicyMenuKeyboardReturn(open, barRef)`,
 `Menu/ClassicyMenuKeyboardReturn.internal.ts`, calling
-`restoreClassicyActiveWindowKeyboardFocus()`). A title opened with Return
+`restoreClassicyActiveWindowKeyboardFocus()`). Every menu surface does it:
+the screen menu bar, the contextual menu (`ClassicyContextualMenuProvider`,
+a window's, an app's or a target's), a menu-bar extension's pull-down, a
+window's own menu bar (the `window` placement: a focus on the window's own
+menus does not count as the window's) and a Control Strip module's pop-up
+(`ClassicyBevelButton`'s `onPopupOpenChange`). A title opened with Return
 while it has the focus keeps it, and a focus that ended anywhere but on the
 bar or the page is left alone.
+
+The menu bar and the Control Strip never have the keyboard either (8.1:
+Note Pad kept its insertion point after a click on the clock and after its
+Sound module was held and let go): a press on the screen bar anywhere but a
+menu title or item (the clock, which still toggles on its click, the empty
+stretch, an extension's button) and any press on the strip (a module, the
+tab, a scroll arrow, a disabled one included, which hands its press to the
+strip under it, and the collapse box) moves no DOM focus
+(`keepClassicyKeyboardOnPress`, their `mousedown`). They stay keyboard
+stops: Tab reaches them, and their keys work.
 
 It never takes the focus from something already inside it, nor while a
 modal window is up (`isClassicyModalWindowUp`; the modal's focus trap has
 the keyboard). A modal keeps its focus trap; a floating extension window
 (Apple Guide's, the Application Switcher's palette) neither remembers nor
-gives up, since it is active beside the front application's window. A
-window that only collapsed keeps a focus on its title bar (the collapse box
-a key just pressed). With the focus back in a text field, typing is typing
+gives up, since it is active beside the front application's window.
+Collapsing and expanding a window change nothing of its keyboard: a focus
+on its collapse box (a key just pressed it) stays there.
+
+With the focus back in a text field, typing is typing
 again: an Option chord typed into a text field is text entry by design, so
 ⌥Q after switching back to SimpleText goes to its text, as after a click in
 it, and does not quit; click outside the text (or use the File menu) for
@@ -1854,7 +1929,7 @@ unstyled. Platinum draws the stripes with `platinum-title-bar-stripes` (§5,
 | Component | Key props (\* = required) | Notes |
 |---|---|---|
 | `ClassicyButton` | `isDefault?`, `disabled?`, `depressed?` (draw it held down, e.g. while its menu is open), `onClickFunc?`, `buttonShape? ("rectangle"\|"square")`, `buttonSize? ("medium"\|"small")`, `buttonType?`, `padding?/margin? ("sm"\|"md"\|"lg"\|"xl")` | forwardRef to `<button>`; accepts remaining button HTML attrs. Each `padding` class names its horizontal padding `--classicy-button-padding-inline` (both sides in the base sheet), so a package can move part of it from one side to the other and keep the sum (System 7's `pushButton.labelShift`) |
-| `ClassicyBevelButton` | `mode? ("push"\|"toggle"\|"radio"\|"popup")`, `bevelWidth? ("small"\|"medium"\|"large")`, `icon?`, `on?`, `mixed?`, `onChangeFunc?(on)`, `popupArrow? ("small"\|"large")`, `popupDirection? ("horizontal"\|"vertical")`, `menuItems?` (`ClassicyMenuItem[]`), `popupContent?`, `popupTrigger? ("click"\|"hold")`, `popupPlacement? ("below"\|"right")`, `popupAlign? ("start"\|"center")`, `popupAnchorInset?` (`{top?, bottom?, left?, right?}`, or a function of the button returning one, called each time the surface opens), `popupHoldDelayMs? (500)`, `square?` (square bevel, as in a toolbar), `iconAlt?` (the icon's alt text; omit when the button has a text label), `className?` | auto-squares inside a toolbar. With `menuItems` (or `popupContent`, e.g. `ClassicyPopUpSlider`) it opens a Platinum menu below or to the right of itself (HIGOS8 p.32), flipping when there is no room. `click` trigger (default in `popup` mode): quick click = sticky menu, press held past the hold delay = standard press-drag-release menu. `hold` trigger (default in other modes): click keeps the button's own behavior, a long press shows the options (tool palettes), and a press let go anywhere (or lost) before the hold delay opens nothing. Enter/Space or Down Arrow open it from the keyboard |
+| `ClassicyBevelButton` | `mode? ("push"\|"toggle"\|"radio"\|"popup")`, `bevelWidth? ("small"\|"medium"\|"large")`, `icon?`, `on?`, `mixed?`, `onChangeFunc?(on)`, `popupArrow? ("small"\|"large")`, `popupDirection? ("horizontal"\|"vertical")`, `menuItems?` (`ClassicyMenuItem[]`), `popupContent?`, `popupTrigger? ("click"\|"hold")`, `popupPlacement? ("below"\|"right")`, `popupAlign? ("start"\|"center")`, `popupAnchorInset?` (`{top?, bottom?, left?, right?}`, or a function of the button returning one, called each time the surface opens), `popupHoldDelayMs? (500)`, `onPopupOpenChange?(open)` (the pop-up surface opened or closed, however it was; after the commit), `square?` (square bevel, as in a toolbar), `iconAlt?` (the icon's alt text; omit when the button has a text label), `className?` | auto-squares inside a toolbar. With `menuItems` (or `popupContent`, e.g. `ClassicyPopUpSlider`) it opens a Platinum menu below or to the right of itself (HIGOS8 p.32), flipping when there is no room. `click` trigger (default in `popup` mode): quick click = sticky menu, press held past the hold delay = standard press-drag-release menu. `hold` trigger (default in other modes): click keeps the button's own behavior, a long press shows the options (tool palettes), and a press let go anywhere (or lost) before the hold delay opens nothing. Enter/Space or Down Arrow open it from the keyboard |
 | `ClassicyHelpButton` | `onClickFunc?`, `label? ("Help")`, `disabled?`, `id?`, `className?` | HIG Help button (HIGOS8 p.86): 20 × 21 small-bevel button with the help glyph (system-art key `helpButton`); `label` is the accessible name. Place it lower left aligned with the push buttons (`margin-right: auto` in a right-aligned row), else upper right. `ClassicyAlert`'s `help` button role renders it |
 | `ClassicyButtonToolbar` / `ClassicyButtonToolbarGroup` | `children` *, `size? ("large"\|"medium"\|"small")` (toolbar only; default `"large"`), `className?` | auto dividers between groups; roving-tabindex keyboard nav |
 | `ClassicyCheckbox` | `id` *, `checked?`, `mixed?`, `disabled?`, `onClickFunc?(checked)`, `label?`, `labelPosition?`, `labelSize?`, `mark? ("check"\|"x")`, `isDefault?` | `mark="x"` draws an ✕ instead of the checkmark, for locales where a checkmark is not acceptable (HIGOS8 p.28); `isDefault` draws the checked box in the theme accent |
@@ -5879,8 +5954,8 @@ axis whose grow box moves the left or top edge:
 - `minimum` (`[w, h]`, default `[0, 0]`): the window's minimum content size.
   CSS draws the window at least that size, so the moved edge stops there;
   the returned size stays raw.
-- `floor` (`[x, y]`, default `[0, 0]`): the lowest left/top the window may
-  take; past it the size shrinks so the edge stops at the floor.
+- `floor` (`[x, y]`, default `[0, 0]`): the lowest left/top the moved edge
+  may take; past it the size shrinks so the edge stops at the floor.
   `ClassicyWindow` passes its viewport floor, `windowViewportFloor`
   (`[0, menuBarHeight]`: the screen's left edge and the menu bar's
   underside, where `menuBarHeight` is the desktop root's live
@@ -5895,8 +5970,12 @@ axis whose grow box moves the left or top edge:
   dragged under the menu bar ("Dragging, the desktop's box and the
   keyboard", §4.1).
 
-`bottom-right` moves no edge, ignores both limits, and gives the numbers
-Classicy always used. `ClassicyWindow` writes `size` as the window's width
+`bottom-right` moves no edge and ignores both limits. On every axis the
+pointer past the anchor gives no size (`fudge` alone, so CSS draws the
+minimum), never the distance the other way: the window stops at its
+smallest, as 8.1's GrowWindow outline does. `ClassicyWindow` holds the
+pointer it passes to the desktop's box (`classicyPointWithinDesktop`), so
+the grow box stops at the desktop's corner. `ClassicyWindow` writes `size` as the window's width
 and height during the drag and, for any other corner, `position` as its
 left and top.
 
