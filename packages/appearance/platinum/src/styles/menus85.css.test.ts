@@ -204,9 +204,9 @@ describe("dimmed menu text (M2, M3)", () => {
 	});
 
 	it("is the same #777777 for a grouped pop-up's group titles", () => {
-		expect(
-			declarations(`${SCOPE} .classicyPopUpMenuGroupHeader`).color,
-		).toBe("var(--package-color-gray-ramp-step7, var(--color-system-05))");
+		expect(declarations(`${SCOPE} .classicyPopUpMenuGroupHeader`).color).toBe(
+			"var(--package-color-gray-ramp-step7, var(--color-system-05))",
+		);
 	});
 
 	it("is white on a dimmed bar title drawn open", () => {
@@ -292,8 +292,9 @@ describe("the submenu triangle and the scroll indicators (M4, M5)", () => {
 		expect(
 			ROW +
 				px(
-					declarations(`${SCOPE} ${LISTS} ~ .classicyPopUpMenuScrollArrow::before`)
-						.left,
+					declarations(
+						`${SCOPE} ${LISTS} ~ .classicyPopUpMenuScrollArrow::before`,
+					).left,
 				),
 		).toBe(19);
 	});

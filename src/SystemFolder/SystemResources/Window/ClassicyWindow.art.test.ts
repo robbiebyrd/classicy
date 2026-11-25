@@ -49,7 +49,7 @@ const ACTIVE =
 	":where(.classicyWindow).active .classicyWindowTitleBar .classicyWindowTitle";
 const RED = ".classicyWindowRed .classicyWindowTitleBar .classicyWindowTitle";
 const ALERT =
-	".classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle";
+	".classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle";
 const FRAME =
 	".classicyWindowFrame .classicyWindowTitleBar .classicyWindowTitle";
 const UTILITY =
@@ -78,8 +78,21 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 		}
 	});
 
-	it("red windows and movable alerts draw the red stripes", () => {
-		for (const chain of [RED, ALERT]) {
+	// A movable alert box draws Mac OS 8.5's bar instead (task A1;
+	// alert85.css.test.ts): crisp one-row stripes, no art.
+	it("movable alerts draw Mac OS 8.5's stripes as gradients, not the red art", () => {
+		for (const band of BANDS) {
+			const el = rule(`${ALERT} ${band}`);
+			expect(el.background, band).toBeUndefined();
+			expect(el["background-image"], band).toMatch(
+				/^repeating-linear-gradient\(.*repeating-linear-gradient\(/,
+			);
+			expect(el["background-image"], band).not.toContain("--classicy-art");
+		}
+	});
+
+	it("red windows draw the red stripes", () => {
+		for (const chain of [RED]) {
 			const center = rule(`${chain} .classicyWindowTitleCenter`);
 			expect(center.background, chain).toBe(
 				"var(--classicy-art-window-stripes-red)",
@@ -162,8 +175,9 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	// nothing, but it is part of the raster: without it Chromium blends the
 	// control boxes' luminosity dither one level differently, so deleting the
 	// "useless" gradient breaks pixel parity (ruling E25).
+	// A movable alert has no control boxes, and draws its own bands (above).
 	it("keeps the empty end-box layer Chromium needs to blend the control-box dither exactly (E25)", () => {
-		for (const chain of [ACTIVE, RED, ALERT, FRAME])
+		for (const chain of [ACTIVE, RED, FRAME])
 			for (const band of [
 				".classicyWindowTitleLeft",
 				".classicyWindowTitleRight",

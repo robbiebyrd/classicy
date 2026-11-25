@@ -309,18 +309,26 @@ describe("platinum.scss (compiled)", () => {
 	// icon); Platinum draws them now that the base sheet holds no look
 	// (story 0226-a6f, found in its second re-review).
 	it("draws a movable alert box's red title bar, through the error token", () => {
+		// Mac OS 8.5's (task A1; alert85.css.test.ts holds its rows): the
+		// face and its bevel tints of the error token, the stripes too.
 		const bar = rule(
-			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar`,
+			`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar`,
 		).props;
-		expect(bar["background-color"]).toContain("var(--color-error)");
-		expect(flat).toContain(
-			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {`,
-		);
+		expect(bar.background).toContain("var(--color-error)");
 		expect(
 			rule(
-				`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter`,
-			).props.background,
-		).toBe("var(--classicy-art-window-stripes-red)");
+				[
+					".classicyWindowTitleCenter",
+					".classicyWindowTitleLeft",
+					".classicyWindowTitleRight",
+				]
+					.map(
+						(band) =>
+							`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+					)
+					.join(", "),
+			).props["background-image"],
+		).toContain("var(--color-error)");
 	});
 
 	it("scopes the window chrome", () => {
@@ -1341,9 +1349,18 @@ describe("platinum.scss (compiled)", () => {
 		expect(redSides.at).toBeGreaterThan(activeSides.at);
 		expect(
 			rule(
-				`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter`,
+				[
+					".classicyWindowTitleCenter",
+					".classicyWindowTitleLeft",
+					".classicyWindowTitleRight",
+				]
+					.map(
+						(band) =>
+							`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+					)
+					.join(", "),
 			).props["background-size"],
-		).toBe("auto 100%");
+		).toBe("calc(100% - var(--window-border-size)) 100%");
 		expect(
 			rule(
 				group(
@@ -1495,7 +1512,7 @@ describe("platinum.scss (compiled)", () => {
 			});
 			expect(highlight.at).toBeGreaterThan(item.at);
 			expect(rule(`${P} .classicyPopUpMenuGroupHeader`).props).toEqual({
-				color: "var(--color-system-05)",
+				color: "var(--package-color-gray-ramp-step7, var(--color-system-05))",
 			});
 		});
 
