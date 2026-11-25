@@ -158,7 +158,10 @@ describe("the built bundle and the core's registries", () => {
 				// round, D1-D14).
 				"nav-shortcuts.webp",
 				"nav-favorites.webp",
+				"nav-recent.webp",
 				"nav-recent-dimmed.webp",
+				"nav-network.webp",
+				"nav-connect-server.webp",
 				"nav-new-folder.webp",
 				"nav-grip.webp",
 				"cursor-watch.png",
@@ -176,9 +179,9 @@ describe("the built bundle and the core's registries", () => {
 			]),
 		);
 		// Nothing else is in dist/assets: the fonts, the package's art (the
-		// small folder, then the Navigation Services dialog's five, its last),
+		// small folder, then the Navigation Services dialog's eight, its last),
 		// and the savers' 23 images.
-		expect(assets).toHaveLength(13 + 19 + 47 + 2 + 12 + 1 + 5 + 23);
+		expect(assets).toHaveLength(13 + 19 + 47 + 2 + 12 + 1 + 8 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

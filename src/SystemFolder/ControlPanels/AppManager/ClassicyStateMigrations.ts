@@ -18,6 +18,7 @@ import type {
 	ClassicyStoreSystemApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { normalizeClassicyAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { normalizeClassicyFileDialogs } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 
 /**
@@ -69,6 +70,9 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   only matched once its package has registered.
  * - Recent Items (story 0226-a6f): a malformed stored `Desktop.recentItems`
  *   is normalized (`migrateRecentItems`).
+ * - Navigation Services: a malformed stored `Desktop.fileDialogs` (places,
+ *   Favorites or Recent of the wrong shape) is normalized
+ *   (`migrateFileDialogs`), dropping what is not a place or a location.
  * - Every window's gesture flags (`resizing`, `dragging`, `moving`) are
  *   dropped (`stripWindowGestureFlags`). They belong to a gesture in
  *   progress, which a load ends; `sanitizeStateForPersistence` drops them on
@@ -82,14 +86,16 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   guide where it was left.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
-	return migrateRecentItems(
-		migrateThemeWallpapers(
-			migrateThemeFontSizes(
-				migrateAppearancePackage(
-					migrateThemeSoundPack(
-						migrateThemeMetrics(
-							forgetOldAppleGuideWindows(
-								stripWindowGestureFlags(migrateAppWindows(state)),
+	return migrateFileDialogs(
+		migrateRecentItems(
+			migrateThemeWallpapers(
+				migrateThemeFontSizes(
+					migrateAppearancePackage(
+						migrateThemeSoundPack(
+							migrateThemeMetrics(
+								forgetOldAppleGuideWindows(
+									stripWindowGestureFlags(migrateAppWindows(state)),
+								),
 							),
 						),
 					),
@@ -172,6 +178,30 @@ function migrateRecentItems(state: ClassicyStore): ClassicyStore {
 			Manager: {
 				...System.Manager,
 				Desktop: { ...desktop, recentItems: normalized },
+			},
+		},
+	};
+}
+
+/**
+ * A stored `Desktop.fileDialogs` as `normalizeClassicyFileDialogs` reads it.
+ * Copy-on-write; a valid value, or none, is left as it is (idempotent).
+ */
+function migrateFileDialogs(state: ClassicyStore): ClassicyStore {
+	const desktop = state?.System?.Manager?.Desktop;
+	if (!desktop || typeof desktop !== "object" || !("fileDialogs" in desktop))
+		return state;
+	const normalized = normalizeClassicyFileDialogs(desktop.fileDialogs);
+	if (JSON.stringify(normalized) === JSON.stringify(desktop.fileDialogs))
+		return state;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Desktop: { ...desktop, fileDialogs: normalized },
 			},
 		},
 	};

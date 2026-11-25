@@ -81,6 +81,12 @@ export type ClassicyInputDialogProps = {
 	 * its content.
 	 */
 	initialSize?: [number, number];
+	/**
+	 * Its least size, as `ClassicyWindow`'s `minimumSize`. Defaults to the
+	 * window's own (300 across). A Navigation Services file dialog's New
+	 * Folder dialog passes its 251 × 124 (Mac OS 8.5).
+	 */
+	minimumSize?: [number, number];
 	/** Extra class names, merged onto the dialog window after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the dialog window after the component's own. */
@@ -149,6 +155,7 @@ export const ClassicyInputDialog: FunctionalComponent<
 	onCancel,
 	initialPosition,
 	initialSize,
+	minimumSize,
 	className,
 	style,
 }) => {
@@ -202,6 +209,7 @@ export const ClassicyInputDialog: FunctionalComponent<
 			scrollable={false}
 			modal={true}
 			initialSize={initialSize ?? CONTENT_SIZED}
+			{...(minimumSize ? { minimumSize } : {})}
 			initialPosition={initialPosition ?? CENTERED}
 			analyticsExclude
 		>

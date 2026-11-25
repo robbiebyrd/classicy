@@ -58,6 +58,9 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	navShortcuts: true,
 	navFavorites: true,
 	navRecent: true,
+	navRecentDimmed: true,
+	navNetwork: true,
+	navConnectServer: true,
 	navNewFolder: true,
 	navGrip: true,
 	controlStripCollapse: true,
@@ -95,8 +98,8 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 41 of the 50 keys", () => {
-		expect(REGISTERED).toHaveLength(41);
+	it("registers 44 of the 53 keys", () => {
+		expect(REGISTERED).toHaveLength(44);
 		expect(UNREGISTERED).toHaveLength(9);
 	});
 

@@ -58,8 +58,25 @@ export type ClassicyStoreFileDialogs = {
 	recent?: ClassicyFileDialogLocation[];
 };
 
-/** How many items the Recent menu keeps. */
+/**
+ * How many items each of the Recent menu's two sections keeps: documents
+ * (a location with an item to select) and folders or volumes (NavSvcs.6:
+ * no more than Apple Menu Options' count, 10 by default).
+ */
 export const CLASSICY_FILE_DIALOG_RECENT_LIMIT = 10;
+
+/** A Recent list, newest first, kept to the limit in each section. */
+function limitClassicyFileDialogRecent(
+	recent: ClassicyFileDialogLocation[],
+): ClassicyFileDialogLocation[] {
+	let documents = 0;
+	let folders = 0;
+	return recent.filter((r) =>
+		r.select !== undefined
+			? ++documents <= CLASSICY_FILE_DIALOG_RECENT_LIMIT
+			: ++folders <= CLASSICY_FILE_DIALOG_RECENT_LIMIT,
+	);
+}
 
 const isRecordKey = (key: unknown): key is string =>
 	typeof key === "string" &&
@@ -120,6 +137,50 @@ export function readClassicyFileDialogPlace(
 	return place;
 }
 
+/**
+ * A stored `Desktop.fileDialogs` as this build reads it: each application's
+ * places through `readClassicyFileDialogPlace`, Favorites and Recent
+ * through `readClassicyFileDialogLocation`, dropping what is not one (a
+ * hand-edited save, another build's, a state adapter's replace). A list
+ * that is not an array, a `places` that is not an object, or a value that
+ * is not an object at all reads as none. `undefined` stays `undefined`.
+ */
+export function normalizeClassicyFileDialogs(
+	value: unknown,
+): ClassicyStoreFileDialogs | undefined {
+	if (value === undefined) return undefined;
+	if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+	const v = value as Record<string, unknown>;
+	const out: ClassicyStoreFileDialogs = {};
+	if (v.places && typeof v.places === "object" && !Array.isArray(v.places)) {
+		const places: NonNullable<ClassicyStoreFileDialogs["places"]> = {};
+		for (const [appId, kinds] of Object.entries(v.places)) {
+			if (!isRecordKey(appId) || !kinds || typeof kinds !== "object") continue;
+			const k = kinds as Record<string, unknown>;
+			places[appId] = {
+				...(k.open !== undefined
+					? { open: readClassicyFileDialogPlace(k.open) }
+					: {}),
+				...(k.save !== undefined
+					? { save: readClassicyFileDialogPlace(k.save) }
+					: {}),
+			};
+		}
+		out.places = places;
+	}
+	const list = (raw: unknown) =>
+		Array.isArray(raw)
+			? raw
+					.map(readClassicyFileDialogLocation)
+					.filter((l): l is ClassicyFileDialogLocation => l !== undefined)
+			: undefined;
+	const favorites = list(v.favorites);
+	if (favorites) out.favorites = favorites;
+	const recent = list(v.recent);
+	if (recent) out.recent = limitClassicyFileDialogRecent(recent);
+	return out;
+}
+
 const sameLocation = (
 	a: ClassicyFileDialogLocation,
 	b: ClassicyFileDialogLocation,
@@ -139,7 +200,8 @@ export function nextClassicyFileDialogs(
 	current: ClassicyStoreFileDialogs | undefined,
 	action: Record<string, unknown>,
 ): ClassicyStoreFileDialogs | undefined {
-	const state: ClassicyStoreFileDialogs = current ?? {};
+	const state: ClassicyStoreFileDialogs =
+		normalizeClassicyFileDialogs(current) ?? {};
 	switch (action.type) {
 		case "ClassicyDesktopFileDialogRemember": {
 			const { appId, mode } = action;
@@ -169,10 +231,10 @@ export function nextClassicyFileDialogs(
 		case "ClassicyDesktopFileDialogRecent": {
 			const location = readClassicyFileDialogLocation(action.location);
 			if (!location) return undefined;
-			const recent = [
+			const recent = limitClassicyFileDialogRecent([
 				location,
 				...(state.recent ?? []).filter((r) => !sameLocation(r, location)),
-			].slice(0, CLASSICY_FILE_DIALOG_RECENT_LIMIT);
+			]);
 			return { ...state, recent };
 		}
 		default:
@@ -186,7 +248,7 @@ export function classicyFileDialogPlaceOf(
 	appId: string,
 	mode: "open" | "save",
 ): ClassicyFileDialogPlace | undefined {
-	const places = dialogs?.places;
+	const places = normalizeClassicyFileDialogs(dialogs)?.places;
 	if (!places || !Object.hasOwn(places, appId)) return undefined;
 	return places[appId]?.[mode];
 }

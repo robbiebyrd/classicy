@@ -51,6 +51,7 @@ import {
 	type ClassicyFileDialogSort,
 	classicyFileDialogPlaceOf,
 	classicyFileDialogRectShows,
+	normalizeClassicyFileDialogs,
 } from "./ClassicyFileDialogMemory.internal";
 import {
 	type ClassicyFileDialogEntry,
@@ -361,6 +362,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 	const shortcutsArt = useClassicyAsset("systemArt", "navShortcuts");
 	const favoritesArt = useClassicyAsset("systemArt", "navFavorites");
 	const recentArt = useClassicyAsset("systemArt", "navRecent");
+	const recentDimmedArt = useClassicyAsset("systemArt", "navRecentDimmed");
+	const networkArt = useClassicyAsset("systemArt", "navNetwork");
+	const connectServerArt = useClassicyAsset("systemArt", "navConnectServer");
 	const newFolderArt = useClassicyAsset("systemArt", "navNewFolder");
 	// The pop-up's current level: the package's open folder when it registers
 	// one (System 7.5's Standard File), else the folder.
@@ -372,19 +376,25 @@ export const ClassicyFileDialog: FunctionalComponent<
 	const themeId = useAppManager(
 		(s) => s.System.Manager.Appearance?.activeTheme?.id,
 	);
+	// Navigation Services' Save with more than one format is a Format row
+	// taller (NavSvcs.d, Figure 16): the list keeps its height.
+	const formatRow = nav && mode === "save" && formats.length > 1;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: an opening and a theme change are when the size is read; the reader reads the DOM
 	const dialogSize = useMemo(
 		(): [number, number] =>
 			mode === "save"
 				? [
 						readClassicyThemeVar("--file-dialog-save-width", 440),
-						readClassicyThemeVar("--file-dialog-save-height", 400),
+						readClassicyThemeVar("--file-dialog-save-height", 400) +
+							(formatRow
+								? readClassicyThemeVar("--nav-dialog-format-row-height")
+								: 0),
 					]
 				: [
 						readClassicyThemeVar("--file-dialog-width", 440),
 						readClassicyThemeVar("--file-dialog-height", 400),
 					],
-		[open, mode, themeId],
+		[open, mode, themeId, formatRow],
 	);
 	const activeTypes = fileTypeFilters?.[filterIndex]?.types ?? null;
 	const activeFormat: ClassicyFileSaveFormat | undefined = formats[formatIndex];
@@ -989,6 +999,42 @@ export const ClassicyFileDialog: FunctionalComponent<
 
 	// --- Navigation Services ---------------------------------------------------
 
+	// New Folder takes the keyboard while it is up; when it closes, created
+	// or cancelled, the keyboard goes back to what held it in the file
+	// dialog (else its name field, else its list), so the dialog's Return,
+	// Escape and Command-period answer again (8.5: the field or the list
+	// keeps its ring under New Folder and takes the keys back).
+	const newFolderReturn = useRef<HTMLElement | null>(null);
+	const openNewFolder = () => {
+		const active = document.activeElement;
+		newFolderReturn.current =
+			active instanceof HTMLElement && dialogBodyRef.current?.contains(active)
+				? active
+				: null;
+		setNewFolderOpen(true);
+	};
+	const newFolderWasOpen = useRef(false);
+	useEffect(() => {
+		if (newFolderOpen) {
+			newFolderWasOpen.current = true;
+			return;
+		}
+		if (!newFolderWasOpen.current) return;
+		newFolderWasOpen.current = false;
+		const back = [
+			newFolderReturn.current,
+			nameInputRef.current,
+			navListRef.current,
+		].find(
+			(el): el is HTMLElement =>
+				el instanceof HTMLElement &&
+				el.isConnected &&
+				!(el as HTMLButtonElement).disabled,
+		);
+		newFolderReturn.current = null;
+		back?.focus({ preventScroll: true });
+	}, [newFolderOpen]);
+
 	const rememberRecent = (location: ClassicyFileDialogLocation) =>
 		appManagerDispatch({ type: "ClassicyDesktopFileDialogRecent", location });
 
@@ -1027,10 +1073,13 @@ export const ClassicyFileDialog: FunctionalComponent<
 		};
 	};
 
-	const favorites = (fileDialogs?.favorites ?? []).filter((f) =>
+	// Read through the normalizer too: state merged or replaced at run
+	// time reaches the dialog without a load.
+	const storedDialogs = normalizeClassicyFileDialogs(fileDialogs);
+	const favorites = (storedDialogs?.favorites ?? []).filter((f) =>
 		volumes.some((v) => v.id === f.volumeId),
 	);
-	const recent = (fileDialogs?.recent ?? []).filter((r) =>
+	const recent = (storedDialogs?.recent ?? []).filter((r) =>
 		volumes.some((v) => v.id === r.volumeId),
 	);
 
@@ -1097,7 +1146,77 @@ export const ClassicyFileDialog: FunctionalComponent<
 			f();
 			return true;
 		};
+		// Tab and Shift-Tab move the keyboard between the dialog's two focus
+		// items, as 8.5's do (NavSvcs.7 "Moves to the next keyboard focus
+		// item"; Mac OS 8.5 observed, task D13): Save's name field and its
+		// list, Open's list and its Show pop-up. Its buttons answer Return,
+		// Escape and their chords, never Tab, as 8.5's do. From anywhere else
+		// in the dialog, Tab goes to the first item, Shift-Tab to the last.
+		if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+			const body = dialogBodyRef.current;
+			const showButton = body?.querySelector<HTMLElement>(
+				".classicyNavDialogShow button:not([disabled])",
+			);
+			const stops = (
+				mode === "save"
+					? [nameInputRef.current, navListRef.current]
+					: [navListRef.current, showButton]
+			).filter((el): el is HTMLElement => el instanceof HTMLElement);
+			if (stops.length === 0) return false;
+			const at = stops.findIndex(
+				(el) =>
+					el === e.target ||
+					(e.target instanceof Node && el.contains(e.target)),
+			);
+			const next =
+				at < 0
+					? e.shiftKey
+						? stops[stops.length - 1]
+						: stops[0]
+					: stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length];
+			return run(() => {
+				next.focus({ preventScroll: true });
+				if (next instanceof HTMLInputElement) next.select();
+			});
+		}
 		if (chord("ArrowUp", "ctrl")) return run(goToParent);
+		// Shift-Command-Up Arrow is Desktop too (NavSvcs.7).
+		if (
+			e.key === "ArrowUp" &&
+			e.ctrlKey &&
+			e.shiftKey &&
+			!e.altKey &&
+			!e.metaKey &&
+			desktopVolumeOffered
+		)
+			return run(() => showFolder(desktopVolumeOffered, []));
+		// Command-A selects every item the list shows, when multiple
+		// selection is on (NavSvcs.7); a text field keeps its own.
+		if (
+			!inField &&
+			mode === "open" &&
+			selectionMode === "multi" &&
+			(chord("a", "ctrl") || chord("A", "ctrl"))
+		)
+			return run(() =>
+				setSelectedIds(
+					navRows
+						.filter(
+							(r) =>
+								!r.placeholder && !r.disabled && nodeIndex.current.has(r.id),
+						)
+						.map((r) => r.id),
+				),
+			);
+		// Command-O opens the selection, Command-S saves (NavSvcs.7).
+		if ((chord("o", "ctrl") || chord("O", "ctrl")) && mode === "open")
+			return run(() => {
+				if (liveSelectedIds.length > 0) commitOpen(liveSelectedIds);
+			});
+		if ((chord("s", "ctrl") || chord("S", "ctrl")) && mode === "save")
+			return run(() => {
+				if (canSave || saveFolderSelected) void commitSave();
+			});
 		if (chord("ArrowDown", "ctrl") && mode === "open") {
 			const sel = selectedIds[0];
 			return run(() => {
@@ -1114,7 +1233,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 				(e.code === "KeyN" && e.altKey && !e.ctrlKey && !e.metaKey)) &&
 			activeVolume?.mkDir
 		)
-			return run(() => setNewFolderOpen(true));
+			return run(openNewFolder);
 		if (!inField && chord("ArrowLeft", "alt")) return run(() => goBack(false));
 		if (!inField && chord("ArrowRight", "alt")) return run(() => goBack(true));
 		return false;
@@ -1235,6 +1354,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 		| {
 				initialPosition: [number, number];
 				initialSize: [number, number];
+				minimumSize: [number, number];
 		  }
 		| Record<string, never> => {
 		const rect = dialogRect();
@@ -1249,6 +1369,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 				rect[1] + Math.floor((rect[3] + 2 * frame - h) / 2),
 			],
 			initialSize: [w - 2 * frame, h - 2 * frame],
+			// Its size holds: the input dialog's own least width (300) would
+			// make it 302 across and push it off center.
+			minimumSize: [w - 2 * frame, h - 2 * frame],
 		};
 	};
 
@@ -1278,9 +1401,11 @@ export const ClassicyFileDialog: FunctionalComponent<
 			]
 		: [];
 
-	// The Shortcuts menu (8.5: Desktop ⌘D, the network items, the volumes,
-	// Eject Disk dimmed). Classicy has no network: no Network or Connect to
-	// Server items. Desktop's key is Control-D here.
+	// The Shortcuts menu (8.5, `platinum-85-nav-shortcuts.png`: Desktop ⌘D,
+	// Network, Connect to Server…, a divider, the volumes, a divider, Eject
+	// Disk dimmed). Desktop's key is Control-D here. Classicy's volumes have
+	// no network to browse or server to connect to, so Network and Connect
+	// to Server… are drawn dimmed, as Eject Disk is.
 	const shortcutItems: ClassicyMenuItem[] = [
 		{
 			id: `${id}-shortcut-desktop`,
@@ -1290,6 +1415,18 @@ export const ClassicyFileDialog: FunctionalComponent<
 			disabled: desktopVolumeOffered === undefined,
 			onClickFunc: () =>
 				desktopVolumeOffered && showFolder(desktopVolumeOffered, []),
+		},
+		{
+			id: `${id}-shortcut-network`,
+			title: "Network",
+			icon: networkArt || undefined,
+			disabled: true,
+		},
+		{
+			id: `${id}-shortcut-connect`,
+			title: "Connect to Server…",
+			icon: connectServerArt || undefined,
+			disabled: true,
 		},
 		{ id: "spacer" },
 		...volumes
@@ -1335,12 +1472,23 @@ export const ClassicyFileDialog: FunctionalComponent<
 	];
 
 	// The Recent menu (8.5: dimmed while empty): the documents opened and
-	// folders saved into through any Navigation Services dialog.
-	const recentItems: ClassicyMenuItem[] = recent.map((r, i) => ({
+	// folders saved into through any Navigation Services dialog, in two
+	// sections, the documents first, then the folders and volumes
+	// (NavSvcs.6, Figure 7), each newest first.
+	const recentItem = (r: ClassicyFileDialogLocation, i: number) => ({
 		id: `${id}-recent-${i}`,
 		title: r.name,
 		onClickFunc: () => goTo(r),
-	}));
+	});
+	const recentDocuments = recent.filter((r) => r.select !== undefined);
+	const recentFolders = recent.filter((r) => r.select === undefined);
+	const recentItems: ClassicyMenuItem[] = [
+		...recentDocuments.map(recentItem),
+		...(recentDocuments.length > 0 && recentFolders.length > 0
+			? [{ id: "spacer" }]
+			: []),
+		...recentFolders.map((r, i) => recentItem(r, recentDocuments.length + i)),
+	];
 
 	const navBody = () => (
 		// Pads its own root (its parts are placed in the content box), so its
@@ -1398,7 +1546,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 					<ClassicyBevelButton
 						className={"classicyNavDialogRecentButton"}
 						mode={"popup"}
-						icon={recentArt}
+						// 8.5's clock in color while Recent holds an item, gray
+						// while it is empty.
+						icon={recentItems.length === 0 ? recentDimmedArt : recentArt}
 						iconAlt={"Recent"}
 						popupArrow={"small"}
 						disabled={recentItems.length === 0}
@@ -1466,7 +1616,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 						className={"classicyNavDialogNew"}
 						aria-label={"New Folder"}
 						disabled={activeVolume?.mkDir === undefined}
-						onClickFunc={() => setNewFolderOpen(true)}
+						onClickFunc={openNewFolder}
 					>
 						New
 						{newFolderArt && (
@@ -1777,7 +1927,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 										<ClassicyButton
 											aria-label={"New Folder"}
 											disabled={activeVolume?.mkDir === undefined}
-											onClickFunc={() => setNewFolderOpen(true)}
+											onClickFunc={openNewFolder}
 										>
 											{/* "New", the noun and a folder glyph, the glyph a part the
 									    base sheet hides: a package may draw "New" and a folder
@@ -1857,6 +2007,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 					prompt={"Name of new folder:"}
 					initialValue={"untitled folder"}
 					confirmLabel={"Create"}
+					className={nav ? "classicyNavDialogNewFolder" : undefined}
 					{...(nav ? newFolderPlacement() : {})}
 					validate={(name) => name.trim().length > 0 && !name.includes(":")}
 					onConfirm={(name) => void handleCreateFolder(name)}

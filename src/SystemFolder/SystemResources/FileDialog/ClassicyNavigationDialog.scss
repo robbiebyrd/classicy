@@ -21,8 +21,9 @@ $date-share: 83;
 // inside the frame's line on the other three sides (the frame's bevel is the
 // package's, drawn inside it), so the window is 429 × 293 for Save, as 8.5's.
 // Five classes, over the window's own content rules (four at most),
-// whatever the import order.
-.classicyWindow.classicyWindow.classicyWindowModal.classicyNavDialogWindow {
+// whatever the import order. Its New Folder dialog is framed the same way
+// (8.5's, over Save: Find).
+.classicyWindow.classicyWindow.classicyWindowModal:is(.classicyNavDialogWindow, .classicyNavDialogNewFolder) {
 	display: flex;
 	flex-direction: column;
 
@@ -189,6 +190,13 @@ $date-share: 83;
 		.classicyPopUpMenu {
 			width: var(--nav-dialog-show-width);
 		}
+	}
+
+	// Every pop-up in the dialog is 8.5's 20 rows (`locationHeight`; the
+	// Location, Show and Format pop-ups of Save: Find, Open: Find and Choose
+	// a File), not the control's own `--popup-height`.
+	:is(.classicyNavDialogLocation, .classicyNavDialogFormat, .classicyNavDialogShow) .classicyPopUpMenu {
+		height: var(--nav-dialog-location-height);
 	}
 
 	// Show's pop-up starts where 8.5's does; Format's after its longer label.
@@ -370,4 +378,39 @@ $date-share: 83;
 	display: flex;
 	justify-content: flex-end;
 	gap: var(--button-gap);
+}
+
+// Mac OS 8.5's New Folder dialog over a Navigation Services dialog (Save:
+// Find's, `platinum-85-nav-new-folder.png`): its window holds
+// `navDialog.newFolderWidth` by `newFolderHeight` (251 × 124,
+// `newFolderPlacement`), its prompt at the content's top padding, the field
+// (`nameFieldWidth` by `nameFieldHeight`, 220 × 22) right under it,
+// `inset` from the left, and the buttons (`buttonHeight`) `buttonBottom`
+// and `buttonRightInset` from the bottom and right, as Save's are.
+.classicyWindow.classicyNavDialogNewFolder .classicyInputDialog {
+	min-width: 0;
+	max-width: none;
+	height: 100%;
+	box-sizing: border-box;
+	padding-left: var(--nav-dialog-inset);
+	padding-right: var(--nav-dialog-button-right-inset);
+	padding-bottom: var(--nav-dialog-button-bottom);
+	gap: 0;
+	justify-content: space-between;
+
+	.classicyInputDialogBody {
+		gap: 0;
+	}
+
+	input {
+		width: var(--nav-dialog-name-field-width);
+		height: var(--nav-dialog-name-field-height);
+		box-sizing: border-box;
+	}
+
+	.classicyInputDialogButtons .classicyButton {
+		height: var(--nav-dialog-button-height);
+		margin-top: 0;
+		margin-bottom: 0;
+	}
 }

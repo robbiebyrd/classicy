@@ -62,3 +62,7 @@ feature and 8.1 where it does not (owner, 2026-11-25).
 | `platinum-85-nav-favorites.png` | The Favorites menu: Add to Favorites, Remove From Favorites… |
 | `platinum-85-nav-location.png` | The Location pop-up open: the folder shown, checked, its enclosing folders, the Desktop |
 | `platinum-85-nav-open-sorted-by-date.png` | Open sorted by Date Modified (its header dark, its column shaded) |
+| `platinum-85-nav-recent-enabled-512x384.png` | Appearance's Choose a File (Place Picture) at 512×384 after a picture was chosen: the Recent button enabled, its clock in color (the source of `nav-recent.webp`) |
+| `platinum-85-nav-disclosed-512x384.png` | The same dialog with 3D Graphics disclosed: its items' icons and names 20 px right of the folder's (`navDialog.rowIndent`) |
+| `platinum-85-menu-bar-crowded-512x384.png` | Graphing Calculator at 512×384: its titles at the Finder's places, not condensed, and the Application menu's title its icon alone, its name dropped where the bar has no room for it (W19) |
+| `platinum-85-menu-bar-simpletext-512x384.png` | SimpleText at 512×384: seven titles at the Finder's places and the Application menu's icon and name, which fit |

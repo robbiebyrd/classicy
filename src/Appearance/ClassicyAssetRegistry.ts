@@ -134,6 +134,9 @@ export type ClassicySystemArtKey =
 	| "navShortcuts"
 	| "navFavorites"
 	| "navRecent"
+	| "navRecentDimmed"
+	| "navNetwork"
+	| "navConnectServer"
 	| "navNewFolder"
 	| "navGrip"
 	| "controlStripCollapse"
@@ -1116,6 +1119,9 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	navShortcuts: "image",
 	navFavorites: "image",
 	navRecent: "image",
+	navRecentDimmed: "image",
+	navNetwork: "image",
+	navConnectServer: "image",
 	navNewFolder: "image",
 	navGrip: "image",
 	controlStripCollapse: "pixelArt",

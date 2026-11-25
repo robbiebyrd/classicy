@@ -158,6 +158,30 @@ export const ClassicyNavigationBrowser: FunctionalComponent<Props> = ({
 			);
 			return;
 		}
+		// Page Up and Page Down scroll the list a screen and move nothing
+		// (NavSvcs.7: "Scrolls the browser list up one screen").
+		if (
+			(e.key === "PageUp" || e.key === "PageDown") &&
+			!e.ctrlKey &&
+			!e.altKey &&
+			!e.metaKey
+		) {
+			e.preventDefault();
+			const viewport = listRef.current?.closest<HTMLElement>(
+				".classicyNavBrowserViewport",
+			);
+			if (viewport) {
+				const page = viewport.clientHeight;
+				viewport.scrollTop = Math.max(
+					0,
+					Math.min(
+						viewport.scrollHeight - page,
+						viewport.scrollTop + (e.key === "PageDown" ? page : -page),
+					),
+				);
+			}
+			return;
+		}
 		if (e.key === "Home") {
 			e.preventDefault();
 			pick(selectable[0], e);

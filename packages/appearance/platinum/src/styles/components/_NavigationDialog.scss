@@ -20,7 +20,7 @@ $grayD: var(--color-system-02);
   // the face's own row and a white one along the top and left, #999999 and
   // #555555 along the right and bottom (8.5's Save: Find, columns 105-108
   // and 530-533, rows 124-127 and 392-395).
-  .classicyWindow.classicyNavDialogWindow > .classicyWindowContentsModal {
+  .classicyWindow:is(.classicyNavDialogWindow, .classicyNavDialogNewFolder) > .classicyWindowContentsModal {
     background-color: var(--color-system-02);
     box-shadow:
       inset $b $b 0 0 var(--color-system-02),

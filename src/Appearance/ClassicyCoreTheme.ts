@@ -211,7 +211,7 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			formatRowHeight: 29,
 			headerHeight: 21,
 			rowHeight: 20,
-			rowIndent: 16,
+			rowIndent: 20,
 			triangleLeft: 7,
 			iconLeft: 19,
 			nameLeft: 37,

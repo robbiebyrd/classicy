@@ -518,6 +518,32 @@ describe("the top row (D7)", () => {
 		]);
 		expect(state?.recent).toHaveLength(10);
 	});
+
+	it("keeps ten documents and ten folders apart, the documents first in the menu (NavSvcs.6)", () => {
+		let state = undefined as ReturnType<typeof nextClassicyFileDialogs>;
+		for (let i = 0; i < 3; i++)
+			state = nextClassicyFileDialogs(state, {
+				type: "ClassicyDesktopFileDialogRecent",
+				location: { volumeId: "hd", path: [`F${i}`], name: `F${i}` },
+			});
+		for (let i = 0; i < 12; i++)
+			state = nextClassicyFileDialogs(state, {
+				type: "ClassicyDesktopFileDialogRecent",
+				location: {
+					volumeId: "hd",
+					path: [],
+					name: `Doc ${i}`,
+					select: `Doc ${i}`,
+				},
+			});
+		const recent = state?.recent ?? [];
+		expect(recent.filter((r) => r.select).length).toBe(10);
+		expect(recent.filter((r) => !r.select).map((r) => r.name)).toEqual([
+			"F2",
+			"F1",
+			"F0",
+		]);
+	});
 });
 
 describe("the rows under the list (D10, D11, D12)", () => {
@@ -642,5 +668,405 @@ describe("New Folder (D14)", () => {
 				dlg.position[1] + Math.floor((dlg.size[1] + 2 - 124) / 2),
 			);
 		}
+	});
+});
+
+// The shell track's round 4 (the round 3 re-review's findings 1-4, 6, 9 and
+// 12).
+
+const windowRecord = () =>
+	getAppWindow(
+		useAppManager.getState().System.Manager.Applications.apps["Finder.app"],
+		"dlg",
+	);
+
+describe("Tab moves between the dialog's two focus items (D13, finding 1)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	it("moves Save's keyboard between the name field and the list, both ways, and nowhere else", async () => {
+		await renderDialog({ mode: "save" });
+		const field = screen.getByRole("textbox", { name: "Name:" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		field.focus();
+		fireEvent.keyDown(field, { key: "Tab" });
+		expect(document.activeElement).toBe(list);
+		fireEvent.keyDown(list, { key: "Tab" });
+		expect(document.activeElement).toBe(field);
+		fireEvent.keyDown(field, { key: "Tab", shiftKey: true });
+		expect(document.activeElement).toBe(list);
+		fireEvent.keyDown(list, { key: "Tab", shiftKey: true });
+		expect(document.activeElement).toBe(field);
+		// From a button (clicked), Tab goes to the first item.
+		const cancel = screen.getByRole("button", { name: "Cancel" });
+		cancel.focus();
+		fireEvent.keyDown(cancel, { key: "Tab" });
+		expect(document.activeElement).toBe(field);
+	});
+
+	it("moves Open's keyboard between the list and the Show pop-up", async () => {
+		await renderDialog({
+			mode: "open",
+			fileTypeFilters: [{ label: "All Documents", types: null }],
+		} as Props & { mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		const show = document.querySelector<HTMLElement>(
+			".classicyNavDialogShow button",
+		) as HTMLElement;
+		list.focus();
+		fireEvent.keyDown(list, { key: "Tab" });
+		expect(document.activeElement).toBe(show);
+		fireEvent.keyDown(show, { key: "Tab" });
+		expect(document.activeElement).toBe(list);
+		fireEvent.keyDown(list, { key: "Tab", shiftKey: true });
+		expect(document.activeElement).toBe(show);
+	});
+});
+
+describe("New Folder's size and the keyboard after it (D14, findings 2 and 4)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	it("holds 8.5's 251 × 124: its least size is its size, not the input dialog's 300", async () => {
+		await renderDialog({ mode: "save" });
+		fireEvent.click(screen.getByRole("button", { name: "New Folder" }));
+		await flush();
+		const app =
+			useAppManager.getState().System.Manager.Applications.apps["Finder.app"];
+		const folder = getAppWindow(app, "dlg-new-folder");
+		expect(folder?.size).toEqual([249, 122]);
+		expect(folder?.minimumSize).toEqual([249, 122]);
+		const win = document.querySelector<HTMLElement>(
+			".classicyWindow.classicyNavDialogNewFolder",
+		);
+		expect(win?.style.minWidth).toBe("249px");
+	});
+
+	it("gives the keyboard back to the field when New Folder is cancelled, so Escape then cancels the file dialog", async () => {
+		const { props } = await renderDialog({ mode: "save" });
+		const field = screen.getByRole("textbox", { name: "Name:" });
+		field.focus();
+		fireEvent.click(screen.getByRole("button", { name: "New Folder" }));
+		await flush();
+		const folderField = screen.getByDisplayValue("untitled folder");
+		folderField.focus();
+		fireEvent.keyDown(folderField, { key: "Escape" });
+		await flush();
+		expect(screen.queryByDisplayValue("untitled folder")).toBeNull();
+		expect(document.activeElement).toBe(field);
+		expect(props.onCancelFunc).not.toHaveBeenCalled();
+		fireEvent.keyDown(document.activeElement as HTMLElement, {
+			key: "Escape",
+		});
+		expect(props.onCancelFunc).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives the keyboard back to the list after Option-N there and Create", async () => {
+		await renderDialog({ mode: "save" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		list.focus();
+		fireEvent.keyDown(list, { key: "˜", code: "KeyN", altKey: true });
+		await flush();
+		const folderField = screen.getByDisplayValue("untitled folder");
+		folderField.focus();
+		fireEvent.click(screen.getByRole("button", { name: "Create" }));
+		await flush();
+		await flush();
+		expect(screen.queryByDisplayValue("untitled folder")).toBeNull();
+		expect(document.activeElement).toBe(list);
+	});
+});
+
+describe("a Save with formats is a Format row taller (D2, finding 3)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	const twoFormats = [
+		{
+			label: "Plain Text",
+			extension: ".txt",
+			fileType: "text",
+			data: () => "",
+		},
+		{ label: "Rich Text", extension: ".rtf", fileType: "text", data: () => "" },
+	];
+
+	it("adds navDialog.formatRowHeight (29) to its size and its least size, the list keeping 8.5's height", async () => {
+		const { view } = await renderDialog({ mode: "save" });
+		const [w, h] = windowRecord()?.size ?? [];
+		view.unmount();
+		useAppManager.setState(DefaultAppManagerState, true);
+		await renderDialog({
+			mode: "save",
+			formats: twoFormats,
+		} as Props & { mode: "save" });
+		expect(windowRecord()?.size).toEqual([w, (h ?? 0) + 29]);
+		expect(windowRecord()?.minimumSize).toEqual([w, (h ?? 0) + 29]);
+		expect(
+			document.querySelector(
+				".classicyNavDialogHasFormat .classicyNavDialogFormat",
+			),
+		).not.toBeNull();
+	});
+});
+
+describe("where it opens and how small it gets (D5, D6, finding 12)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	const remember = (rect: [number, number, number, number]) =>
+		act(() => {
+			dispatch({
+				type: "ClassicyDesktopFileDialogRemember",
+				appId: "Finder.app",
+				mode: "save",
+				place: { rect },
+			});
+		});
+
+	const opened = async () => {
+		const { view } = await renderDialog({ mode: "save" });
+		const record = windowRecord();
+		view.unmount();
+		return record;
+	};
+
+	it("opens at its default size and never shrinks below it", async () => {
+		const record = await opened();
+		// jsdom has no theme: the dialog's own defaults, 440 × 400.
+		expect(record?.size).toEqual([440, 400]);
+		expect(record?.minimumSize).toEqual([440, 400]);
+	});
+
+	it("opens at Platinum's knobs, 8.5's 429 × 293 with its frame, when the theme sets them", async () => {
+		const { default: json } = await import(
+			"../../../../packages/appearance/platinum/src/platinum.json"
+		);
+		const { fileDialog } = json.defaults.measurements;
+		const root = document.documentElement.style;
+		root.setProperty("--file-dialog-save-width", `${fileDialog.saveWidth}px`);
+		root.setProperty("--file-dialog-save-height", `${fileDialog.saveHeight}px`);
+		try {
+			const record = await opened();
+			expect(record?.size).toEqual([427, 291]);
+			expect(record?.minimumSize).toEqual([427, 291]);
+		} finally {
+			root.removeProperty("--file-dialog-save-width");
+			root.removeProperty("--file-dialog-save-height");
+		}
+	});
+
+	it("falls back to the centered place for a remembered rect that would not show", async () => {
+		const centered = (await opened())?.position;
+		useAppManager.setState(DefaultAppManagerState, true);
+		remember([5000, 60, 440, 400]);
+		const record = await opened();
+		expect(record?.position).toEqual(centered);
+		expect(record?.size).toEqual([440, 400]);
+	});
+
+	it("refuses a remembered rect smaller than its default size", async () => {
+		const centered = (await opened())?.position;
+		useAppManager.setState(DefaultAppManagerState, true);
+		remember([40, 60, 300, 200]);
+		const record = await opened();
+		expect(record?.position).toEqual(centered);
+		expect(record?.size).toEqual([440, 400]);
+	});
+
+	it("opens at a remembered rect that shows, at its size", async () => {
+		remember([40, 60, 480, 420]);
+		const record = await opened();
+		expect(record?.position).toEqual([40, 60]);
+		expect(record?.size).toEqual([480, 420]);
+	});
+});
+
+describe("stored file dialog memory is checked on load and read (finding 6)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+	afterEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	const storeDialogs = (fileDialogs: unknown) =>
+		useAppManager.setState((s) => ({
+			...s,
+			System: {
+				...s.System,
+				Manager: {
+					...s.System.Manager,
+					Desktop: {
+						...s.System.Manager.Desktop,
+						fileDialogs: fileDialogs as never,
+					},
+				},
+			},
+		}));
+
+	it.each([
+		["favorites an object", { favorites: {} }],
+		["recent a string", { recent: "x" }],
+		[
+			"a place's path a string",
+			{ places: { "Finder.app": { open: { path: "x", volumeId: "hd" } } } },
+		],
+		["places an array", { places: [1, 2] }],
+		["the whole value a string", "nope"],
+	])("opens with %s stored", async (_, stored) => {
+		storeDialogs(stored);
+		await renderDialog({ mode: "open" });
+		expect(dialogWindow()).not.toBeNull();
+		expect(rowNames()).toEqual(["Alpha.txt", "Apple Extras", "Zed.txt"]);
+	});
+
+	it("normalizes it on load, dropping what is not a place or a location", async () => {
+		const { migrateClassicyState } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyStateMigrations"
+		);
+		const state = structuredClone(
+			DefaultAppManagerState,
+		) as typeof DefaultAppManagerState;
+		(
+			state.System.Manager.Desktop as unknown as Record<string, unknown>
+		).fileDialogs = {
+			places: {
+				"Finder.app": { save: { rect: [1, 2, 3, 4], path: "x" } },
+				__proto__: { open: {} },
+			},
+			favorites: [
+				{ volumeId: "hd", path: ["A"], name: "A" },
+				{ volumeId: "hd", path: "A", name: "bad" },
+				7,
+			],
+			recent: "x",
+		};
+		const migrated = migrateClassicyState(state);
+		expect(migrated.System.Manager.Desktop.fileDialogs).toEqual({
+			places: { "Finder.app": { save: { rect: [1, 2, 3, 4] } } },
+			favorites: [{ volumeId: "hd", path: ["A"], name: "A" }],
+		});
+		// Idempotent: a normalized value comes back as the same object.
+		expect(migrateClassicyState(migrated)).toBe(migrated);
+	});
+});
+
+describe("the Shortcuts and Recent buttons (D7, finding 9)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	const openMenu = async (button: string) => {
+		const el = document.querySelector<HTMLElement>(
+			`${button} button, button${button}`,
+		) as HTMLElement;
+		fireEvent.keyDown(el, { key: "ArrowDown" });
+		await flush();
+	};
+	const menuItem = (title: string) =>
+		[...document.querySelectorAll<HTMLElement>(".classicyMenuItem")].find(
+			(li) => li.querySelector("p")?.textContent?.trim() === title,
+		);
+
+	it("lists Desktop, then Network and Connect to Server… dimmed, the volumes and Eject Disk dimmed", async () => {
+		await renderDialog({ mode: "open", volumes: [desktop(), volume()] });
+		await openMenu(".classicyNavDialogShortcutsButton");
+		for (const title of ["Network", "Connect to Server…", "Eject Disk"])
+			expect(menuItem(title)?.classList.contains("disabled"), title).toBe(true);
+		expect(menuItem("Desktop")?.classList.contains("disabled")).toBe(false);
+		expect(menuItem("Macintosh HD")?.classList.contains("disabled")).toBe(
+			false,
+		);
+		const titles = [
+			...document.querySelectorAll<HTMLElement>(".classicyMenuItem > p"),
+		].map((p) => p.textContent?.trim());
+		expect(titles.indexOf("Network")).toBe(titles.indexOf("Desktop") + 1);
+		expect(titles.indexOf("Connect to Server…")).toBe(
+			titles.indexOf("Network") + 1,
+		);
+		expect(titles.indexOf("Macintosh HD")).toBeGreaterThan(
+			titles.indexOf("Connect to Server…"),
+		);
+	});
+
+	it("draws Recent's clock dimmed while it is empty and in color once it holds an item", async () => {
+		const { view, props } = await renderDialog({ mode: "open" });
+		const art = () =>
+			document
+				.querySelector(".classicyNavDialogRecentButton img")
+				?.getAttribute("src") ?? "";
+		expect(art()).toContain("nav-recent-dimmed");
+		act(() => {
+			dispatch({
+				type: "ClassicyDesktopFileDialogRecent",
+				location: {
+					volumeId: "hd",
+					path: [],
+					name: "Zed.txt",
+					select: "Zed.txt",
+				},
+			});
+		});
+		view.rerender(<ClassicyFileDialog {...props} />);
+		expect(art()).toContain("nav-recent");
+		expect(art()).not.toContain("nav-recent-dimmed");
+	});
+});
+
+describe("Navigation Services' other keys (NavSvcs.7, finding 9)", () => {
+	beforeEach(() => useAppManager.setState(DefaultAppManagerState, true));
+
+	it("selects every document the list shows on Control-A when multiple selection is on", async () => {
+		await renderDialog({
+			mode: "open",
+			selectionMode: "multi",
+		} as Props & { mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		fireEvent.keyDown(list, { key: "a", ctrlKey: true });
+		expect(selectedNames()).toEqual(["Alpha.txt", "Zed.txt"]);
+	});
+
+	it("leaves the selection alone on Control-A with single selection", async () => {
+		await renderDialog({ mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		fireEvent.keyDown(list, { key: "Home" });
+		fireEvent.keyDown(list, { key: "a", ctrlKey: true });
+		expect(selectedNames()).toEqual(["Alpha.txt"]);
+	});
+
+	it("scrolls the list a screen on Page Down and Page Up without moving the selection", async () => {
+		await renderDialog({ mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		const viewport = list.closest(".classicyNavBrowserViewport") as HTMLElement;
+		Object.defineProperty(viewport, "clientHeight", { value: 40 });
+		Object.defineProperty(viewport, "scrollHeight", { value: 100 });
+		fireEvent.keyDown(list, { key: "Home" });
+		fireEvent.keyDown(list, { key: "PageDown" });
+		expect(viewport.scrollTop).toBe(40);
+		fireEvent.keyDown(list, { key: "PageDown" });
+		expect(viewport.scrollTop).toBe(60);
+		fireEvent.keyDown(list, { key: "PageUp" });
+		expect(viewport.scrollTop).toBe(20);
+		expect(selectedNames()).toEqual(["Alpha.txt"]);
+	});
+
+	it("opens the selection on Control-O and saves on Control-S", async () => {
+		const { view, props } = await renderDialog({ mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		fireEvent.keyDown(list, { key: "Home" });
+		fireEvent.keyDown(list, { key: "o", ctrlKey: true });
+		expect(
+			(props as unknown as { onOpenFunc: ReturnType<typeof vi.fn> }).onOpenFunc,
+		).toHaveBeenCalledTimes(1);
+		view.unmount();
+		const save = await renderDialog({ mode: "save" });
+		const field = screen.getByRole("textbox", { name: "Name:" });
+		fireEvent.keyDown(field, { key: "s", ctrlKey: true });
+		await flush();
+		await flush();
+		expect(
+			(save.props as unknown as { onSaveFunc: ReturnType<typeof vi.fn> })
+				.onSaveFunc,
+		).toHaveBeenCalledTimes(1);
+	});
+
+	it("goes to the Desktop on Shift-Control-Up", async () => {
+		await renderDialog({ mode: "open", volumes: [volume(), desktop()] });
+		expect(rowNames()).toEqual(["Alpha.txt", "Apple Extras", "Zed.txt"]);
+		const list = screen.getByRole("tree", { name: "Items" });
+		fireEvent.keyDown(list, { key: "ArrowUp", ctrlKey: true, shiftKey: true });
+		await flush();
+		expect(rowNames()).toEqual(["Macintosh HD"]);
 	});
 });
