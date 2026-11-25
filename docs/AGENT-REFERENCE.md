@@ -72,6 +72,14 @@ container; a wrapper that holds only that container is sized too, so give it
 (Firefox 113–120) the desktop itself is the window's height, capped at its
 parent's.
 
+The desktop is the containing block of everything placed on it and clips it
+(`position: relative; overflow: clip`, with `overflow: hidden` for a browser
+without `clip`): its windows, icons and Control Strip are placed from its own
+corner and cut at its edges, wherever a host puts it in its page, and it
+never scrolls its page or itself, whatever is left past an edge (§4.1,
+"Dragging, the desktop's box and the keyboard"). A host needs no
+`position` on its container.
+
 With no package registered, `ClassicyDesktop` draws only
 `ClassicyNoAppearancePackage` (a plain "No Appearance Package is loaded"
 message that shows the import line; not the Sad Mac), mounts none of its
@@ -1399,17 +1407,131 @@ manager. Must be a descendant of `ClassicyApp`.
 | `initialFocusRef` | `RefObject<HTMLElement \| null>` | — (nothing focused) |
 | `zoomIconPath` | `string` (a folder's or drive's path) | — (closes with no zoom) |
 
-`initialFocusRef` names the element that takes keyboard focus whenever the
+`initialFocusRef` names the element that takes keyboard focus when the
 window *becomes* the focused window (the store's `focused` flag turning true
 while open and expanded — not on every render, so of several restored
-windows only the focused one takes it). It is skipped when focus is already
-inside the window (an input the user clicked keeps it), re-applied on a
-title-bar press in the already-focused window, and focused with
+windows only the focused one takes it) and has no focus of its own to take
+back: its first activation, or after it was closed and opened again (below,
+"Dragging, the desktop's box and the keyboard"). It is skipped when focus is
+already inside the window (an input the user clicked keeps it), re-applied
+on a title-bar press in the already-focused window, and focused with
 `preventScroll`. For a `modal` window it is the focus trap's initial target
 instead. Finder passes its list view's list box, or its icon view's icons'
 holder (via `ClassicyFileBrowser`'s `focusTargetRef` / `ClassicyTable`'s
 `containerRef`), so the arrow keys, Return and Select All work as soon as a
 folder opens or its window comes to the front.
+
+#### Dragging, the desktop's box and the keyboard
+
+Three rules of the core's, measured on Mac OS 8.1 and System 7.5.3 (Infinite
+Mac; Note Pad's window on the 640 × 480 screen, the menu bar 20 high). They
+are behavior, not look: every package has them.
+
+**A drag follows the Window Manager's `DragWindow`**
+(`Window/ClassicyWindowDrag.internal.ts`). Its bounds rectangle is "four
+pixels in from the menu bar and from the other edges of the screen" (Inside
+Macintosh: Macintosh Toolbox Essentials, Window Manager), and the rule is
+the pointer's, never the window's:
+
+| The pointer | The window |
+| --- | --- |
+| inside the bounds: the desktop under `--menu-bar-height`, four pixels in from each edge (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
+| outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
+
+- The window is dragged live, so "the outline is gone" is the window back
+  at its place; it follows again when the pointer comes back inside.
+- A real mouse move with no button down while a press is followed is the
+  release the page never heard (let go over the browser's frame or another
+  window; Firefox reports a pointer past the viewport that way), and is
+  taken as the release, at its point (`isClassicyPressReleaseMissed`;
+  trusted events only, since a scripted event's `buttons` says nothing). A
+  resize ends the same way. A lost pointer stream (the window blurs, a
+  `pointercancel`, the page hidden) ends the move where it last put the
+  window.
+- Where a stored position is drawn: `holdClassicyWindowPosition(position,
+  frameSize, menuBarHeight, desktopSize)` keeps it as stored
+  wherever a drag could have left it (some point of the window's frame
+  within the bounds, `isClassicyWindowWithinDragReach`), so a window left
+  hanging past an edge is there after a reload. Only one out of the
+  pointer's reach (the desktop shrank, or a larger one saved it) is brought
+  back by `clampWindowPositionToViewport(position, size, menuBarHeight?,
+  viewport?)` (#248: wholly into view when it fits, by the frame's measured
+  size, since an auto dimension is stored as 0), which also places a window
+  that opens; `resolvePosition(pos, size, menuBarHeight?, centering?,
+  viewport?)` and it take the desktop's size as `viewport` (default: the
+  viewport's). Under Platinum `--menu-bar-height` is 30 px (2.5 × the
+  control size) while the bar is drawn 20 px high, so the bounds start 14 px
+  under the bar's drawn underside where 8.1's start 4 px under it.
+
+**The desktop is its contents' containing block and never scrolls**
+(`ClassicyDesktop.scss`, `Desktop/ClassicyDesktopBox.internal.ts`).
+`.classicyDesktop` is `position: relative; overflow: clip`: a window left
+past an edge, or below a desktop that shrank, is cut at the desktop's edge
+and extends neither the desktop's scrollable area nor the page's, for a
+full-page desktop and an embedded one alike, and with `clip` the desktop is
+no scroll container, so nothing scrolls it (a focus, a find, a drag
+selecting text). A browser without `overflow: clip` (Safari before 16) gets
+`overflow: hidden`, and `ClassicyDesktop` undoes any scroll of its root
+(`holdClassicyDesktopOrigin`). So:
+
+- A window's and a desktop icon's `left`/`top` count from the desktop's
+  corner, not the viewport's. Code that turns a pointer position or a
+  bounding rectangle into one subtracts `classicyContainingBlockOrigin(el)`
+  (the offset parent's padding-box corner); the window's move, resize and
+  zoom and the desktop icon's drag do, so a desktop embedded anywhere in its
+  page moves them by the pointer's travel.
+- The desktop's size is `classicyDesktopBox(el?)` (`{ left, top, width,
+  height }` in viewport coordinates: the nearest `.classicyDesktop`'s
+  padding box, or `#classicyDesktop`'s; the viewport's with no desktop or
+  one not laid out), never `window.innerWidth`/`innerHeight`: the drag's
+  bounds, a window's placement and the icon grid (`createGrid`,
+  `classicyDesktopIconGridPosition`) read it, so an embedded desktop's icons
+  are laid out inside it.
+
+**The keyboard is the active window's**
+(`Window/ClassicyWindowKeyboardFocus.internal.ts`). On 8.1, text typed into
+Note Pad, the Finder brought forward from the Application menu (a key typed
+then went to the Finder), Note Pad brought forward again from the menu or by
+a click on its title bar: the next key went into its text where the
+insertion point had been (8.5: the same after Command-Tab). In a page the
+keys go to the element with the DOM focus, so a window:
+
+- remembers the element of its contents that last had the DOM focus (never
+  a box of its title bar or its own menu bar, which take the focus only for
+  the keyboard's sake);
+- gives the focus up when it stops being the active window while the focus
+  is still inside it (a click on another window's title bar, a switch by
+  the palette or the chord and a click on the desktop move no DOM focus), so
+  no key reaches a window behind;
+- takes it back when it is the active window again, open, expanded and its
+  application shown: a switch (the Application menu, the palette, the
+  chord), a click on its title bar, the window in front of it or a dialog
+  over it closing, its application shown again, the window expanded. With
+  nothing remembered, or the remembered element gone or disabled, the focus
+  goes to `initialFocusRef`, else nowhere.
+
+A menu never has the keyboard either (8.1: with a menu pulled down, and
+after it is let go, the insertion point is still in the window): the press
+on a menu title moves the DOM focus to the title or the page, so when the
+menus a press opened on the screen menu bar close, by a command, a press
+elsewhere or Escape, the active window takes its focus back
+(`useClassicyMenuKeyboardReturn(open, barRef)`,
+`Menu/ClassicyMenuKeyboardReturn.internal.ts`, calling
+`restoreClassicyActiveWindowKeyboardFocus()`). Menus the keyboard opened
+(Tab to a title, Return) leave the focus on their title, and a focus that
+ended anywhere but on the bar or the page is left alone.
+
+It never takes the focus from something already inside it, nor while a
+modal window is up (`isClassicyModalWindowUp`; the modal's focus trap has
+the keyboard). A modal keeps its focus trap; a floating extension window
+(Apple Guide's, the Application Switcher's palette) neither remembers nor
+gives up, since it is active beside the front application's window. A
+window that only collapsed keeps a focus on its title bar (the collapse box
+a key just pressed). With the focus back in a text field, typing is typing
+again: an Option chord typed into a text field is text entry by design, so
+⌥Q after switching back to SimpleText goes to its text, as after a click in
+it, and does not quit; click outside the text (or use the File menu) for
+the command.
 
 `onBeforeClose` is a close veto. It runs before every close that goes through
 the window (the close box, Escape or ⌘-period on a modal), ahead of
@@ -5741,8 +5863,13 @@ axis whose grow box moves the left or top edge:
   `--menu-bar-height`, 30 px under Platinum and 0 under window placement,
   read once per theme and menu-bar placement). It is module-private to
   `ClassicyWindow.tsx` and shared there with `clampWindowPositionToViewport`,
-  which re-applies it after every move and resize, so a theme whose menu bar
-  is not 30 px still releases a top-edge resize exactly where it stopped.
+  which places an opening window above it, so a theme whose menu bar is not
+  30 px still releases a top-edge resize exactly where it stopped. The
+  gesture measures in the viewport and the floor counts from the desktop's
+  corner (`classicyContainingBlockOrigin`), so a desktop embedded in its
+  page resizes the same. A move is not held to this floor: a window may be
+  dragged under the menu bar ("Dragging, the desktop's box and the
+  keyboard", §4.1).
 
 `bottom-right` moves no edge, ignores both limits, and gives the numbers
 Classicy always used. `ClassicyWindow` writes `size` as the window's width
