@@ -1024,28 +1024,39 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	}, []);
 
-	const resolvedPosition = useMemo(() => {
-		// The desktop the window is placed on: its box, not the viewport's,
-		// which is the same for a full-page desktop only.
-		const desktop = classicyDesktopBox(windowRef.current);
-		const desktopSize = [desktop.width, desktop.height] as const;
-		// Clamp against `size` (the actual rendered/persisted dimensions),
-		// not `resolvedSize` (derived from the initialSize prop alone) — a
-		// resizable window's real size can already differ from its initial
-		// default by the time this runs.
-		return clampWindowPositionToViewport(
-			resolvePosition(
-				initialPosition,
-				resolvedSize,
+	// Where the window opens on the desktop `el` is on: its box, not the
+	// viewport's, which is the same for a full-page desktop only.
+	const placeOnDesktop = useCallback(
+		(el: HTMLElement | null): [number, number] => {
+			const desktop = classicyDesktopBox(el);
+			const desktopSize = [desktop.width, desktop.height] as const;
+			// Clamp against `size` (the actual rendered/persisted dimensions),
+			// not `resolvedSize` (derived from the initialSize prop alone) — a
+			// resizable window's real size can already differ from its initial
+			// default by the time this runs.
+			return clampWindowPositionToViewport(
+				resolvePosition(
+					initialPosition,
+					resolvedSize,
+					menuBarHeight,
+					centering,
+					desktopSize,
+				),
+				size,
 				menuBarHeight,
-				centering,
 				desktopSize,
-			),
-			size,
-			menuBarHeight,
-			desktopSize,
-		);
-	}, [initialPosition, resolvedSize, size, menuBarHeight, centering]);
+			);
+		},
+		[initialPosition, resolvedSize, size, menuBarHeight, centering],
+	);
+	// Placed again once the window's element is in the page (`windowNode`):
+	// on the first render an embedded desktop mounting in the same commit
+	// has no box yet, and the viewport stood in for it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: windowNode is a trigger: the desktop's box is read through windowRef once the window is in the page
+	const resolvedPosition = useMemo(
+		() => placeOnDesktop(windowRef.current),
+		[placeOnDesktop, windowNode],
+	);
 
 	// #248: only a symbolic position (e.g. "center") should ever re-center as
 	// content resizes after mount — a window opened at explicit numeric
@@ -1438,15 +1449,34 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// G18: the window always supplies a position (`initialPosition`,
 			// default [110, 110], resolved and clamped), so it never asks the
 			// reducer for the cascade (`autoPosition`); [0, 0] opens at [0, 0].
+			// A window with no record opens where `placeOnDesktop` puts it on
+			// the desktop as laid out now: the render that made `ws` may have
+			// had no desktop box to place it in (an embedded desktop mounting
+			// with it), so it is not taken from there. A record's position is.
 			desktopEventDispatch({
 				type: "ClassicyWindowOpen",
-				window: { ...ws, collapsable, modal },
+				window: {
+					...ws,
+					...(currentWindow
+						? {}
+						: { position: placeOnDesktop(windowRef.current) }),
+					collapsable,
+					modal,
+				},
 				app: {
 					id: appId,
 				},
 			});
 		}
-	}, [appId, ws, collapsable, modal, desktopEventDispatch]);
+	}, [
+		appId,
+		ws,
+		currentWindow,
+		placeOnDesktop,
+		collapsable,
+		modal,
+		desktopEventDispatch,
+	]);
 
 	// A modal window is ephemeral: it carries no persisted geometry, and
 	// leaving its record in the store makes the next open a "known id", which

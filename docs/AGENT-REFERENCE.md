@@ -1496,7 +1496,10 @@ selecting text). A browser without `overflow: clip` (Safari before 16) gets
   one not laid out), never `window.innerWidth`/`innerHeight`: the drag's
   bounds, a window's placement and the icon grid (`createGrid`,
   `classicyDesktopIconGridPosition`) read it, so an embedded desktop's icons
-  are laid out inside it.
+  are laid out inside it. A window with no record is placed again once its
+  element is in the page, before it registers, so one that mounts with an
+  embedded desktop (open at boot) opens in the desktop's box, not the
+  viewport's that stood in on the first render.
 - Nothing is left where it cannot be reached, since no scroll leads there.
   When the desktop resizes (`useClassicyDesktopResizeEpoch(elOrRef)`, a
   number that changes then; one shared `ResizeObserver` per desktop,
