@@ -59,6 +59,10 @@ import {
 	classicyWindowPageTitle,
 } from "@/SystemFolder/SystemResources/Analytics/ClassicyAnalyticsPath";
 import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
+import {
+	classicyContainingBlockOrigin,
+	classicyDesktopBox,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
@@ -73,6 +77,13 @@ import {
 	markClassicyWindowMounted,
 } from "@/SystemFolder/SystemResources/Window/ClassicyMountedWindows.internal";
 import { ClassicyWindowActiveContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowActiveContext";
+import {
+	type ClassicyWindowDragBounds,
+	classicyDraggedWindowPosition,
+	classicyWindowDragBounds,
+	isClassicyPressReleaseMissed,
+	isClassicyWindowWithinDragReach,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal";
 import { ClassicyWindowMenuBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowMenuBar";
 import {
 	type ClassicyWindowRect,
@@ -222,20 +233,25 @@ export type ClassicyWindowCentering = NonNullable<
 >;
 
 /**
- * A window's opening position, `pos` resolved against the viewport. A
- * `"center"` axis is centered exactly (on a half pixel when the free space
- * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel.
+ * A window's opening position, `pos` resolved against the viewport, or
+ * against `viewport` (a width and height: the desktop's, when it is not the
+ * whole page). A `"center"` axis is centered exactly (on a half pixel when
+ * the free space is odd), or, with `centering` `"wholePixel"`, rounded to a
+ * whole pixel.
  */
 export function resolvePosition(
 	pos: [ClassicyWindowPositionX, ClassicyWindowPositionY],
 	windowSize: [number, number],
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 	centering: ClassicyWindowCentering = "exact",
+	viewport?: readonly [number, number],
 ): [number, number] {
 	const center = (free: number) =>
 		centering === "wholePixel" ? Math.round(free / 2) : free / 2;
-	const vw = typeof window !== "undefined" ? window.innerWidth : 800;
-	const vh = typeof window !== "undefined" ? window.innerHeight : 600;
+	const vw =
+		viewport?.[0] ?? (typeof window !== "undefined" ? window.innerWidth : 800);
+	const vh =
+		viewport?.[1] ?? (typeof window !== "undefined" ? window.innerHeight : 600);
 
 	let x: number;
 	if (typeof pos[0] === "number") {
@@ -263,20 +279,27 @@ export function resolvePosition(
 }
 
 /**
- * #248: clamp a window rect so it stays fully inside the viewport when it
- * fits; for a window larger than the viewport itself, only the top-left
- * corner is guaranteed on-screen — the title bar and its close box may still
- * render off-screen in that case. Pure and exported so it's unit-testable
- * without a real ResizeObserver.
+ * #248: clamp a window rect so it stays fully inside the viewport (or
+ * `viewport`, a width and height: the desktop's, when it is not the whole
+ * page) when it fits; for a window larger than the viewport itself, only the
+ * top-left corner is guaranteed on-screen — the title bar and its close box
+ * may still render off-screen in that case. Pure and exported so it's
+ * unit-testable without a real ResizeObserver.
+ *
+ * It places a window that opens, and brings back one out of reach; a window
+ * the user dragged past an edge stays there (`holdClassicyWindowPosition`).
  */
 export function clampWindowPositionToViewport(
 	position: [number, number],
 	windowSize: [number, number],
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
+	viewport?: readonly [number, number],
 ): [number, number] {
 	const [minX, minY] = windowViewportFloor(menuBarHeight);
-	const vw = typeof window !== "undefined" ? window.innerWidth : 800;
-	const vh = typeof window !== "undefined" ? window.innerHeight : 600;
+	const vw =
+		viewport?.[0] ?? (typeof window !== "undefined" ? window.innerWidth : 800);
+	const vh =
+		viewport?.[1] ?? (typeof window !== "undefined" ? window.innerHeight : 600);
 
 	const maxX = Math.max(minX, vw - windowSize[0]);
 	const maxY = Math.max(minY, vh - windowSize[1]);
@@ -285,6 +308,36 @@ export function clampWindowPositionToViewport(
 	const y = Math.min(Math.max(position[1], minY), maxY);
 
 	return [x, y];
+}
+
+/**
+ * Where a window with a stored `position` is drawn on a desktop
+ * `desktopSize` wide and high. Mac OS 8.1 lets a window be dragged past any
+ * edge and under the menu bar, as far as the pointer holding it may go
+ * (`ClassicyWindowDrag.internal.ts`), and it stays where it is let go: so a
+ * position a drag could have made (some point of the `frameSize` frame within
+ * the drag's bounds) is drawn as stored. Any other is out of the pointer's
+ * reach (the desktop shrank, or a larger one saved it) and is brought back
+ * by `clampWindowPositionToViewport`, wholly into view when the window fits.
+ */
+export function holdClassicyWindowPosition(
+	position: [number, number],
+	frameSize: readonly [number, number],
+	menuBarHeight: number,
+	desktopSize: readonly [number, number],
+): [number, number] {
+	const bounds = classicyWindowDragBounds(
+		{ left: 0, top: 0, width: desktopSize[0], height: desktopSize[1] },
+		menuBarHeight,
+	);
+	if (isClassicyWindowWithinDragReach(position, frameSize, bounds))
+		return position;
+	return clampWindowPositionToViewport(
+		position,
+		[frameSize[0], frameSize[1]],
+		menuBarHeight,
+		desktopSize,
+	);
 }
 
 interface ClassicyWindowProps {
@@ -836,7 +889,6 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const [size, setSize] = useState<[number, number]>(
 		resizable ? (currentWindow?.size ?? resolvedSize) : resolvedSize,
 	);
-	const [clickPosition, setClickPosition] = useState<[number, number]>([0, 0]);
 
 	const { track, page } = useClassicyAnalytics();
 	const analyticsArgs = useMemo(() => {
@@ -888,7 +940,19 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const userRepositionedRef = useRef(false);
 	const pendingDragRef = useRef(false);
 	const dragStartPointRef = useRef<[number, number]>([0, 0]);
-	const clickPositionRef = useRef<[number, number]>([0, 0]);
+	// A move gesture, from the press that arms it to its end: where the window
+	// was (`origin`, its own left/top), what turns a pointer position into a
+	// left/top (`grab`: the pressed point's place in the window, plus the
+	// corner the window's left/top count from: the desktop's, not the
+	// viewport's), the bounds the pointer keeps its say in (Mac OS 8.1's
+	// DragWindow, `ClassicyWindowDrag.internal.ts`) and the position the
+	// gesture last set. Read once per gesture, so a move reads no layout.
+	const moveGestureRef = useRef<{
+		origin: [number, number];
+		grab: [number, number];
+		bounds: ClassicyWindowDragBounds;
+		last: [number, number];
+	} | null>(null);
 	const wsPositionRef = useRef<[number, number]>([0, 0]);
 	// A resize gesture's anchor: the rect and chrome measured on grow-box press.
 	const resizeRectRef = useRef<ClassicyWindowRect>({
@@ -898,6 +962,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		bottom: 0,
 	});
 	const chromeRef = useRef<[number, number]>([0, 0]);
+	// Where the window's containing block starts in the viewport, read on
+	// grow-box press: the gesture measures in the viewport, the window's
+	// left/top count from there.
+	const resizeOriginRef = useRef<[number, number]>([0, 0]);
 	// `--window-resize-inset`, read once when a resize gesture starts
 	// (startResizeWindow); null until the first gesture.
 	const resizeInsetRef = useRef<number | null>(null);
@@ -910,7 +978,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		() => {},
 	);
 	// `lost`: ended by the pointer stream being lost, not by a release.
-	const docUpHandlerRef = useRef<(lost: boolean) => void>(() => {});
+	// `point`: where the pointer was let go, when the end says.
+	const docUpHandlerRef = useRef<
+		(lost: boolean, point?: [number, number]) => void
+	>(() => {});
 	// While a press lasts (a title-bar or frame press that may become a move,
 	// or a resize), the pointer stream is watched: lost (the window blurs, a
 	// pointercancel, the page is hidden), the gesture ends where it is,
@@ -933,7 +1004,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	useEffect(() => {
 		const moveHandler = (e: globalThis.MouseEvent) =>
 			docMoveHandlerRef.current(e);
-		const upHandler = () => docUpHandlerRef.current(false);
+		const upHandler = (e: globalThis.MouseEvent) =>
+			docUpHandlerRef.current(false, [e.clientX, e.clientY]);
 		document.addEventListener("mousemove", moveHandler);
 		document.addEventListener("mouseup", upHandler);
 		return () => {
@@ -944,24 +1016,28 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	}, []);
 
-	const resolvedPosition = useMemo(
-		() =>
-			// Clamp against `size` (the actual rendered/persisted dimensions),
-			// not `resolvedSize` (derived from the initialSize prop alone) — a
-			// resizable window's real size can already differ from its initial
-			// default by the time this runs.
-			clampWindowPositionToViewport(
-				resolvePosition(
-					initialPosition,
-					resolvedSize,
-					menuBarHeight,
-					centering,
-				),
-				size,
+	const resolvedPosition = useMemo(() => {
+		// The desktop the window is placed on: its box, not the viewport's,
+		// which is the same for a full-page desktop only.
+		const desktop = classicyDesktopBox(windowRef.current);
+		const desktopSize = [desktop.width, desktop.height] as const;
+		// Clamp against `size` (the actual rendered/persisted dimensions),
+		// not `resolvedSize` (derived from the initialSize prop alone) — a
+		// resizable window's real size can already differ from its initial
+		// default by the time this runs.
+		return clampWindowPositionToViewport(
+			resolvePosition(
+				initialPosition,
+				resolvedSize,
 				menuBarHeight,
+				centering,
+				desktopSize,
 			),
-		[initialPosition, resolvedSize, size, menuBarHeight, centering],
-	);
+			size,
+			menuBarHeight,
+			desktopSize,
+		);
+	}, [initialPosition, resolvedSize, size, menuBarHeight, centering]);
 
 	// #248: only a symbolic position (e.g. "center") should ever re-center as
 	// content resizes after mount — a window opened at explicit numeric
@@ -991,17 +1067,32 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 
 		if (currentWindow) {
-			// A window restored from persisted store state may have been saved
-			// with an off-screen position (e.g. from a since-shrunk viewport, or
-			// content that grew after that position was saved) — clamp it using
-			// the window's own persisted size, not resolvedSize, since a
+			// While this mount's move is under way the record holds what the
+			// move put there, a position within reach by construction: it is
+			// drawn as it is, and no layout is read per move.
+			if (isDraggingRef.current) return currentWindow;
+			// A window is drawn where it is stored, past an edge or under the
+			// menu bar included, as far as a drag could have left it (Mac OS
+			// 8.1 keeps a window where it is let go). One out of the pointer's
+			// reach (restored from a since-shrunk desktop, or content that grew
+			// after its position was saved) is brought back — clamped with the
+			// window's own size, not resolvedSize, since a
 			// resized-and-persisted window's real size can exceed its default.
+			// That size is the frame's, measured where the window is laid out
+			// (an auto dimension is stored as 0, which would let the clamp
+			// leave the window wholly past the far edge, and a collapsed window
+			// is its title bar); the stored size stands in until then.
+			const desktop = classicyDesktopBox(windowNode);
 			return {
 				...currentWindow,
-				position: clampWindowPositionToViewport(
+				position: holdClassicyWindowPosition(
 					currentWindow.position,
-					currentWindow.size,
+					[
+						windowNode?.offsetWidth || currentWindow.size[0],
+						windowNode?.offsetHeight || currentWindow.size[1],
+					],
 					menuBarHeight,
+					[desktop.width, desktop.height],
 				),
 			};
 		}
@@ -1023,6 +1114,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		resolvedPosition,
 		resolvedSize,
 		resolvedMinimumSize,
+		windowNode,
 		windowType,
 	]);
 
@@ -1048,10 +1140,19 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (!el) return;
 		const rect = el.getBoundingClientRect();
 		const measuredSize: [number, number] = [rect.width, rect.height];
+		const desktop = classicyDesktopBox(el);
+		const desktopSize = [desktop.width, desktop.height] as const;
 		const recentered = clampWindowPositionToViewport(
-			resolvePosition(initialPosition, measuredSize, menuBarHeight, centering),
+			resolvePosition(
+				initialPosition,
+				measuredSize,
+				menuBarHeight,
+				centering,
+				desktopSize,
+			),
 			measuredSize,
 			menuBarHeight,
+			desktopSize,
 		);
 		if (
 			Math.round(recentered[0]) === Math.round(wsPositionRef.current[0]) &&
@@ -1442,6 +1543,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 	// Updated every render so the stable document listeners always see fresh state.
 	docMoveHandlerRef.current = (e: globalThis.MouseEvent) => {
+		if (endMissedRelease(e)) return;
 		promoteDragIfNeeded(e.clientX, e.clientY);
 		if (!isDraggingRef.current && !isResizingRef.current) return;
 		// Skip when mouse is still inside the window — the React onMouseMove
@@ -1455,20 +1557,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 		if (isDraggingRef.current) {
 			emit("change", { kind: "move" });
-			setMoving(true, [
-				e.clientX - clickPositionRef.current[0],
-				e.clientY - clickPositionRef.current[1],
-			]);
+			setMoving(true, draggedPosition(e.clientX, e.clientY));
 		}
 	};
 
 	// Every release (the document hears those on the window too, after
 	// stopChangeWindow), or the pointer stream lost.
-	docUpHandlerRef.current = (lost) => {
+	docUpHandlerRef.current = (lost, point) => {
 		stopWatchingPointerStream();
 		pendingDragRef.current = false;
-		if (!isDraggingRef.current && !isResizingRef.current) return;
+		if (!isDraggingRef.current && !isResizingRef.current) {
+			moveGestureRef.current = null;
+			return;
+		}
 		const wasResizing = isResizingRef.current;
+		const wasDragging = isDraggingRef.current;
 		userRepositionedRef.current = true;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
@@ -1483,11 +1586,93 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			pendingSizeRef.current = null;
 		}
 		setDragging(false);
-		const rect = windowRef.current?.getBoundingClientRect();
-		setMoving(false, [
-			rect?.left ?? wsPositionRef.current[0],
-			rect?.top ?? wsPositionRef.current[1],
-		]);
+		setMoving(
+			false,
+			wasDragging
+				? endMoveGesture(point)
+				: drawnPosition(wsPositionRef.current),
+		);
+	};
+
+	// The window's own left/top as it is drawn: its rectangle, counted from
+	// the corner its position counts from (its containing block's: the
+	// desktop's, which is the viewport's for a full-page desktop only).
+	const drawnPosition = (fallback: [number, number]): [number, number] => {
+		const el = windowRef.current;
+		const rect = el?.getBoundingClientRect();
+		if (!el || !rect) return [fallback[0], fallback[1]];
+		const [originX, originY] = classicyContainingBlockOrigin(el);
+		return [rect.left - originX, rect.top - originY];
+	};
+
+	// Arms a move at the pressed point (`pressed` false: a move with no press
+	// of this mount behind it, which carries the window by its corner).
+	const armMoveGesture = (clientX: number, clientY: number, pressed = true) => {
+		const el = windowRef.current;
+		const rect = pressed ? el?.getBoundingClientRect() : undefined;
+		const [originX, originY] = classicyContainingBlockOrigin(el);
+		const origin: [number, number] = [ws.position[0], ws.position[1]];
+		const gesture = {
+			origin,
+			grab: [
+				(rect ? clientX - rect.left : 0) + originX,
+				(rect ? clientY - rect.top : 0) + originY,
+			] as [number, number],
+			bounds: classicyWindowDragBounds(classicyDesktopBox(el), menuBarHeight),
+			last: origin,
+		};
+		moveGestureRef.current = gesture;
+		return gesture;
+	};
+
+	// Where the move puts the window with the pointer at this point: with it
+	// inside the drag's bounds, and back where the move found it outside them
+	// (Mac OS 8.1's DragWindow, `ClassicyWindowDrag.internal.ts`).
+	const draggedPosition = (
+		clientX: number,
+		clientY: number,
+	): [number, number] => {
+		const gesture =
+			moveGestureRef.current ?? armMoveGesture(clientX, clientY, false);
+		gesture.last = classicyDraggedWindowPosition(
+			[clientX, clientY],
+			gesture.grab,
+			gesture.origin,
+			gesture.bounds,
+		);
+		return gesture.last;
+	};
+
+	// Ends the move: the window stays where the pointer was let go, by the
+	// same rule (let go outside the bounds, it is back where the move found
+	// it), or, with no point (the pointer stream lost), where the move last
+	// put it.
+	const endMoveGesture = (point?: [number, number]): [number, number] => {
+		const gesture = moveGestureRef.current;
+		moveGestureRef.current = null;
+		if (!gesture) return drawnPosition(wsPositionRef.current);
+		return point
+			? classicyDraggedWindowPosition(
+					point,
+					gesture.grab,
+					gesture.origin,
+					gesture.bounds,
+				)
+			: gesture.last;
+	};
+
+	// A move that says no button is down while a press is being followed: the
+	// release was missed, and the move is taken as the release, there.
+	const endMissedRelease = (e: globalThis.MouseEvent): boolean => {
+		if (!isClassicyPressReleaseMissed(e)) return false;
+		if (
+			!pendingDragRef.current &&
+			!isDraggingRef.current &&
+			!isResizingRef.current
+		)
+			return false;
+		docUpHandlerRef.current(true, [e.clientX, e.clientY]);
+		return true;
 	};
 
 	// Both resize move handlers: the size from the corner opposite the grow
@@ -1508,7 +1693,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				),
 			// The minimum windowStyle draws, so the moved edge stops there.
 			[resolvedMinimumSize[0], ws.collapsed ? 0 : resolvedMinimumSize[1]],
-			windowViewportFloor(menuBarHeight),
+			// The floor, where the gesture's rectangle is measured: from the
+			// corner the window's position counts from.
+			[
+				resizeOriginRef.current[0] + windowViewportFloor(menuBarHeight)[0],
+				resizeOriginRef.current[1] + windowViewportFloor(menuBarHeight)[1],
+			],
 		);
 		pendingSizeRef.current = size;
 		const el = windowRef.current;
@@ -1516,8 +1706,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.width = `${size[0]}px`;
 		el.style.height = `${size[1]}px`;
 		if (corner !== "bottom-right") {
-			el.style.left = `${position[0]}px`;
-			el.style.top = `${position[1]}px`;
+			el.style.left = `${position[0] - resizeOriginRef.current[0]}px`;
+			el.style.top = `${position[1] - resizeOriginRef.current[1]}px`;
 		}
 	};
 
@@ -1527,7 +1717,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const rect = windowRef?.current?.getBoundingClientRect();
 		const left = rect?.left ?? 0;
 		const top = rect?.top ?? 0;
-		wsPositionRef.current = [left, top];
+		// The gesture's rectangle is the viewport's; the window's position
+		// counts from its containing block's corner.
+		resizeOriginRef.current = classicyContainingBlockOrigin(windowRef.current);
+		const startPosition: [number, number] = [
+			left - resizeOriginRef.current[0],
+			top - resizeOriginRef.current[1],
+		];
+		wsPositionRef.current = startPosition;
 		resizeRectRef.current = {
 			left,
 			top,
@@ -1552,7 +1749,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				id: appId,
 			},
 			window: ws,
-			position: [left, top],
+			position: startPosition,
 		});
 		// Seed the gesture with the size the window is drawn at, in the same
 		// (content) box its inline width/height use — clientWidth would add the
@@ -1577,12 +1774,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// Only arm a potential drag; it becomes a real drag once the pointer
 		// travels past dragThreshold (see promoteDragIfNeeded). A bare click
 		// must not enter drag state so double-click can collapse the window.
-		const offsetX =
-			e.clientX - (windowRef?.current?.getBoundingClientRect().left || 0);
-		const offsetY =
-			e.clientY - (windowRef?.current?.getBoundingClientRect().top || 0);
-		setClickPosition([offsetX, offsetY]);
-		clickPositionRef.current = [offsetX, offsetY];
+		armMoveGesture(e.clientX, e.clientY);
 		dragStartPointRef.current = [e.clientX, e.clientY];
 		pendingDragRef.current = true;
 		watchPointerStream();
@@ -1617,16 +1809,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			},
 			window: ws,
 			moving: true,
-			position: [
-				clientX - clickPositionRef.current[0],
-				clientY - clickPositionRef.current[1],
-			],
+			position: draggedPosition(clientX, clientY),
 		});
 		emit("dragStart", { kind: "move" });
 		setDragging(true);
 	};
 
 	const changeWindow = (e: MouseEvent<HTMLDivElement>) => {
+		if (endMissedRelease(e.nativeEvent)) return;
 		promoteDragIfNeeded(e.clientX, e.clientY);
 		// Only prevent default when actually moving/resizing — unconditional
 		// preventDefault() on mousemove breaks native range-input thumb dragging.
@@ -1644,10 +1834,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 		if (ws.dragging) {
 			emit("change", { kind: "move" });
-			setMoving(true, [
-				e.clientX - clickPosition[0],
-				e.clientY - clickPosition[1],
-			]);
+			setMoving(true, draggedPosition(e.clientX, e.clientY));
 		}
 	};
 
@@ -1675,6 +1862,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			});
 		}
 		const wasResizing = isResizingRef.current;
+		const wasDragging = isDraggingRef.current;
 		// Clear refs so the document-level mouseup handler knows this event
 		// was already handled by the element and skips double-processing.
 		pendingDragRef.current = false;
@@ -1691,11 +1879,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			pendingSizeRef.current = null;
 		}
 		setDragging(false);
-		const rect = windowRef.current?.getBoundingClientRect();
-		setMoving(false, [
-			rect?.left ?? ws.position[0],
-			rect?.top ?? ws.position[1],
-		]);
+		// A move ends where the pointer is let go, by the drag's own rule; a
+		// plain click or a resize stores the window where it is drawn.
+		if (wasDragging) {
+			setMoving(false, endMoveGesture([e.clientX, e.clientY]));
+		} else {
+			moveGestureRef.current = null;
+			setMoving(false, drawnPosition(ws.position as [number, number]));
+		}
 	};
 
 	const setDragging = (toDrag: boolean) => {
@@ -1925,9 +2116,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// The axis a one-way zoom keeps is the size the window already applies,
 		// so it is carried over exactly rather than re-measured.
 		const [curW, curH] = appliedWindowSize() ?? resolvedSize;
-		const rect = el?.getBoundingClientRect();
-		const curLeft = Math.round(rect?.left ?? ws.position[0]);
-		const curTop = Math.round(rect?.top ?? ws.position[1]);
+		const [drawnLeft, drawnTop] = drawnPosition(
+			ws.position as [number, number],
+		);
+		const curLeft = Math.round(drawnLeft);
+		const curTop = Math.round(drawnTop);
 
 		if (zoomMode === "horizontal") {
 			return { position: [margin, curTop], size: [stdW, curH] };

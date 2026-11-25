@@ -165,6 +165,12 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		desktopHeightRead.mockClear();
 
 		fireEvent.mouseDown(title, { clientX: 150, clientY: 120 });
+		// The press reads the desktop's box once, for the bounds the drag
+		// keeps the pointer's say in (ClassicyWindowDrag.internal.ts).
+		expect(desktopWidthRead).toHaveBeenCalledTimes(1);
+		expect(desktopHeightRead).toHaveBeenCalledTimes(1);
+		desktopWidthRead.mockClear();
+		desktopHeightRead.mockClear();
 		const moves = 20;
 		for (let i = 1; i <= moves; i++) {
 			fireEvent.mouseMove(document.body, {
@@ -173,16 +179,23 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 			});
 		}
 		// The drag really moved the stored record, so the window re-rendered
-		// on every move: (250, 220) less the (40, 10) click offset. The release
-		// re-reads the mocked rect, so this is checked before it.
+		// on every move: (250, 220) less the (40, 10) click offset.
 		expect(storedWindow()?.position).toEqual([210, 210]);
-		fireEvent.mouseUp(document.body, { clientX: 250, clientY: 220 });
-
-		expect(reads("--menu-bar-height")).toBe(0);
 		// The default initialSize/minimumSize are stable, so the resolveSize
-		// memos never re-run (and never force a layout read) during the drag.
+		// memos never re-run, and no move reads the desktop's size: neither
+		// for the drag's bounds nor for where the window is held.
+		expect(reads("--menu-bar-height")).toBe(0);
 		expect(desktopWidthRead).not.toHaveBeenCalled();
 		expect(desktopHeightRead).not.toHaveBeenCalled();
+
+		fireEvent.mouseUp(document.body, { clientX: 250, clientY: 220 });
+		// The release stores the window where the pointer let it go, and the
+		// render after it reads the desktop's box once more, to hold the
+		// window within the pointer's reach.
+		expect(storedWindow()?.position).toEqual([210, 210]);
+		expect(reads("--menu-bar-height")).toBe(0);
+		expect(desktopWidthRead).toHaveBeenCalledTimes(1);
+		expect(desktopHeightRead).toHaveBeenCalledTimes(1);
 	});
 
 	it("registers a boot-render window against the active theme's menu bar", () => {
