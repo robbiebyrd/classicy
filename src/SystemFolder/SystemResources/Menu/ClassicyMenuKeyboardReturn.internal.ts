@@ -3,16 +3,16 @@
  * after a command is chosen or the menu let go, the insertion point is still
  * in the active window, and the next key goes there (Mac OS 8.1, Note Pad;
  * the window-core report). In a page the press on a menu title moves the
- * DOM focus off the window's text, to the title or the page, so when a menu
- * bar's menus close the active window takes its keyboard focus back
- * (`restoreClassicyActiveWindowKeyboardFocus`: the element it remembers,
- * else its `initialFocusRef`).
+ * DOM focus off the window's text, to the title (it takes the focus from a
+ * press) or the page, so when a menu bar's menus close (a command chosen,
+ * the open title pressed again, a press elsewhere) the active window takes
+ * its keyboard focus back (`restoreClassicyActiveWindowKeyboardFocus`: the
+ * element it remembers, else its `initialFocusRef`).
  *
- * Only for menus the pointer opened. Someone working the bar from the
- * keyboard (Tab to a title, Return, the arrow keys, Escape) keeps their
- * place on the title, as before; and a focus that ended anywhere but on the
- * bar or the page (a command that put it in a field, a dialog's trap) is
- * left alone.
+ * Only for menus the pointer opened: a title opened with Return while it
+ * has the focus keeps the focus, as before. And a focus that ended anywhere
+ * but on the bar or the page (a command that put it in a field, a dialog's
+ * trap) is left alone.
  */
 
 import { type RefObject, useEffect, useRef } from "react";

@@ -1487,6 +1487,15 @@ selecting text). A browser without `overflow: clip` (Safari before 16) gets
   bounds, a window's placement and the icon grid (`createGrid`,
   `classicyDesktopIconGridPosition`) read it, so an embedded desktop's icons
   are laid out inside it.
+- Nothing is left where it cannot be reached, since no scroll leads there.
+  When the desktop resizes (`useClassicyDesktopResizeEpoch(elOrRef)`, a
+  number that changes then; one shared `ResizeObserver` per desktop,
+  `onClassicyDesktopResize`), a window out of the pointer's reach is held
+  again (above) and a desktop icon none of which shows is drawn at the
+  nearest place wholly inside (`holdClassicyDesktopIconLocation`; an icon
+  still showing in part stays put). Both keep their stored places, so they
+  are back where they were when the desktop grows again; a drag stores the
+  place it leaves them at.
 
 **The keyboard is the active window's**
 (`Window/ClassicyWindowKeyboardFocus.internal.ts`). On 8.1, text typed into
@@ -1513,13 +1522,13 @@ keys go to the element with the DOM focus, so a window:
 A menu never has the keyboard either (8.1: with a menu pulled down, and
 after it is let go, the insertion point is still in the window): the press
 on a menu title moves the DOM focus to the title or the page, so when the
-menus a press opened on the screen menu bar close, by a command, a press
-elsewhere or Escape, the active window takes its focus back
-(`useClassicyMenuKeyboardReturn(open, barRef)`,
+menus a press opened on the screen menu bar close, by a command, a second
+press on the open title or a press elsewhere, the active window takes its
+focus back (`useClassicyMenuKeyboardReturn(open, barRef)`,
 `Menu/ClassicyMenuKeyboardReturn.internal.ts`, calling
-`restoreClassicyActiveWindowKeyboardFocus()`). Menus the keyboard opened
-(Tab to a title, Return) leave the focus on their title, and a focus that
-ended anywhere but on the bar or the page is left alone.
+`restoreClassicyActiveWindowKeyboardFocus()`). A title opened with Return
+while it has the focus keeps it, and a focus that ended anywhere but on the
+bar or the page is left alone.
 
 It never takes the focus from something already inside it, nor while a
 modal window is up (`isClassicyModalWindowUp`; the modal's focus trap has

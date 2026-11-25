@@ -134,21 +134,22 @@ describe("the keyboard returns to the active window when the pointer's menus clo
 		fireEvent.mouseDown(title());
 		text().blur();
 		rerender(<Desk open />);
-		// Escape closes the menu the pointer opened.
-		fireEvent.keyDown(document.body, { key: "Escape" });
+		// A key pressed while the menu is down changes nothing: the pointer
+		// opened it.
+		fireEvent.keyDown(document.body, { key: "ArrowDown" });
 		rerender(<Desk open={false} />);
 
 		expect(document.activeElement).toBe(text());
 	});
 
-	it("keeps the keyboard's place on the title for a menu the keyboard opened", () => {
+	it("keeps the focus on the title for a menu Return opened", () => {
 		const { rerender } = render(<Desk open={false} />);
 		text().focus();
 
 		title().focus();
 		fireEvent.keyDown(title(), { key: "Enter" });
 		rerender(<Desk open />);
-		fireEvent.keyDown(title(), { key: "Escape" });
+		fireEvent.keyDown(title(), { key: "Enter" });
 		rerender(<Desk open={false} />);
 
 		expect(document.activeElement).toBe(title());

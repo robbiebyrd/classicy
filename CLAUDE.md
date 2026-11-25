@@ -238,7 +238,12 @@ report holds the captures):
   `classicyContainingBlockOrigin(el)`, and read the desktop's size with
   `classicyDesktopBox(el?)` (the viewport stands in with no desktop or one
   not laid out), never `window.innerWidth`; the icon grid and the window's
-  placement do.
+  placement do. Nothing is left where it cannot be reached: when the
+  desktop resizes (`useClassicyDesktopResizeEpoch`, one shared
+  `ResizeObserver` per desktop) a window out of the pointer's reach and an
+  icon none of which shows (`holdClassicyDesktopIconLocation`) are drawn
+  back inside at once, their stored places kept, so they return when the
+  desktop grows back.
 - **A drag follows `DragWindow`** (`Window/ClassicyWindowDrag.internal.ts`):
   the rule is the pointer's, never the window's. While the pointer is inside
   the bounds (the desktop under `--menu-bar-height`, four pixels in from
@@ -268,8 +273,8 @@ report holds the captures):
   either: when the menus a press opened on the screen bar close, the active
   window takes its focus back (`useClassicyMenuKeyboardReturn`,
   `Menu/ClassicyMenuKeyboardReturn.internal.ts`, through
-  `restoreClassicyActiveWindowKeyboardFocus`; menus the keyboard opened
-  leave the focus on their title). With the focus back in a text field, an
+  `restoreClassicyActiveWindowKeyboardFocus`; a title opened with Return
+  keeps the focus). With the focus back in a text field, an
   Option chord is typing again, as after a click in it: ⌥Q after switching
   back to SimpleText types into its text and does not quit.
 
