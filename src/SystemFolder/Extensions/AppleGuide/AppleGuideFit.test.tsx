@@ -35,7 +35,11 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 // most of Chromium and Firefox under Platinum and System 7 at 640 × 480 on
 // the example's production build (fix round 5 of the shell track: every
 // page of both topics measured 97 of 97 px, none scrolling; the report
-// lists the measurements). Keyed by the text as the DOM holds it.
+// lists the measurements). Keyed by the text as the DOM holds it. To
+// measure a new or edited paragraph, open its page in each browser under
+// each package and take the paragraph's height over the body's line pitch
+// (`getBoundingClientRect().height` / 14): a line of keycaps or bold text
+// keeps the pitch, so the quotient is a whole number of rows.
 const MEASURED_PROSE_ROWS: Record<string, number> = {
 	// About Help.
 	"The Help menu includes:": 1,
