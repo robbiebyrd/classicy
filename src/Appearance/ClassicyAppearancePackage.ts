@@ -53,11 +53,15 @@ export type ClassicyAppearanceLayout = {
 	window: {
 		growBoxCorner: "bottom-right" | "bottom-left" | "top-right" | "top-left";
 		/**
-		 * Where a window opened at a symbolic `"center"` position lands.
-		 * Optional. `"exact"` (the default, Mac OS 8): at exactly half the free
-		 * space, on a half pixel when that space is odd. `"wholePixel"`
-		 * (System 7): rounded to a whole pixel, so a centered alert or dialog
-		 * draws its one-pixel lines and text crisp in every engine.
+		 * Where a window opened at a symbolic `"center"` position lands, and
+		 * whether windows keep to whole device pixels. Optional.
+		 * `"wholePixel"` (Platinum's and System 7's): rounded to a whole pixel
+		 * (`Math.round`), a content-sized window's height and width rounded up
+		 * to whole device pixels and every window shifted onto the device grid
+		 * under a container at a fractional page offset
+		 * (`useClassicyWholePixelWindow`), so one-pixel lines and bitmap text
+		 * stay crisp in every engine. `"exact"` (the default): at exactly half
+		 * the free space, on a half pixel when that space is odd.
 		 */
 		centering?: "exact" | "wholePixel";
 	};

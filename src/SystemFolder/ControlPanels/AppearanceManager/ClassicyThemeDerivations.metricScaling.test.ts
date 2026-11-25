@@ -456,9 +456,11 @@ describe("--progress-bar-stripe-period follows progressBar.stripeWidth", () => {
 });
 
 // Plan 0018-dbd §3.3: a package whose menu bar does not follow its control
-// size (System 7: 11 px window boxes under a 20 px bar) sets the optional knob
-// menuBar.bandHeight. Without it the band stays controlSize × 2.5, so
-// Platinum's still follows the Metrics tab.
+// size (System 7: 11 px window boxes under a 20 px bar; Platinum, Mac OS 8.1's
+// 20-row bar, since the window-chrome fix round) sets the optional knob
+// menuBar.bandHeight. Without it the band stays controlSize × 2.5: a theme
+// of a package that sets none (here an unregistered one, completed from the
+// core floor).
 describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", () => {
 	const withMenuBar = (
 		menuBar: Record<string, number> | undefined,
@@ -470,10 +472,25 @@ describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", ()
 			window: { ...theme.measurements.window, controlSize },
 		};
 		if (menuBar) measurements.menuBar = menuBar;
+		else delete measurements.menuBar;
 		return { ...theme, measurements };
 	};
+	// The derivation over the theme's own measurements, as getThemeVars runs
+	// it once the theme is complete (a Platinum theme completes with its
+	// package's band, so the knob-less cases read the derivation directly).
+	const derivation = CLASSICY_THEME_DERIVATIONS.find(
+		(d) => d.cssVar === "--menu-bar-height",
+	);
 	const band = (theme: ClassicyTheme) =>
-		(getThemeVars(theme) as Record<string, string>)["--menu-bar-height"];
+		`${Number(
+			derivation
+				?.compute({
+					measurements: theme.measurements,
+					typography: theme.typography,
+					desktop: theme.desktop,
+				})
+				.toFixed(3),
+		)}px`;
 
 	it("is the knob, whatever the control size", () => {
 		expect(band(withMenuBar({ bandHeight: 20 }, 11))).toBe("20px");

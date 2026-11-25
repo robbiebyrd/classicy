@@ -194,6 +194,9 @@ export const ClassicyThemeSchema = z.object({
 		uiSize: fontSize,
 		// The small UI text's family; optional, the UI family without it.
 		uiSmall: fontStack.optional(),
+		// "Smooth all fonts on screen" and its size; optional, off and 12.
+		smoothFonts: z.boolean().optional(),
+		smoothFontsSize: fontSize.optional(),
 		header: fontStack,
 		headerSize: fontSize,
 		body: fontStack,

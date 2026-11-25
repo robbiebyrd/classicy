@@ -290,8 +290,14 @@ $platinum-gray-fallbacks: (
 // layers in the frame's #222222), laid over the face from the frame's inner
 // corner; the box draws no pseudo-element of its own. The #888888 line along
 // the box's top and left and the white one along its right and bottom are
-// its wrapper's (`platinum-box-shadow`).
-@mixin platinum-window-control-box($face, $pressed, $glyph: ()) {
+// its wrapper's (`platinum-box-shadow`). Published (`scss/mixins`): called
+// with no arguments it draws the registered document box faces
+// (`windowDither`, pressed `windowControlBoxPressed`).
+@mixin platinum-window-control-box(
+  $face: var(--classicy-art-window-dither),
+  $pressed: var(--classicy-art-window-control-box-pressed),
+  $glyph: ()
+) {
   box-sizing: border-box;
   border: var(--window-border-size) solid platinum-gray("2");
   box-shadow: none;
@@ -309,6 +315,28 @@ $platinum-gray-fallbacks: (
     }
     background-image: list.append($images, $pressed, $separator: comma);
   }
+}
+
+// A bordered box in the control boxes' old frame: a #222222 border with a
+// #AAAAAA (`system-03`) bevel along its top and left inside it and a #777777
+// (`system-05`) one along its right and bottom. Platinum's window control
+// boxes no longer draw it (they are 8.1's, above); kept, unchanged, for hosts
+// that `@use` the published mixins (the example's Browser bar does).
+@mixin platinum-window-control-box-border {
+  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03),
+  inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
+  border: var(--window-border-size) solid platinum-gray("2");
+}
+
+// A control box that draws its pressed face while held: the published name
+// of `platinum-window-control-box`, which now swaps its face on `:active`
+// itself (Figure 5-7's pressed box).
+@mixin platinum-window-control-box-depressable(
+  $face: var(--classicy-art-window-dither),
+  $pressed: var(--classicy-art-window-control-box-pressed),
+  $glyph: ()
+) {
+  @include platinum-window-control-box($face, $pressed, $glyph);
 }
 
 // The zoom box's glyph (Figure 5-7; 8.1's and 8.5's windows): a line across
@@ -522,12 +550,46 @@ $platinum-gray-fallbacks: (
     margin: 0;
   }
 
+  // The title centers on the bar, not between its boxes, as 8.1 centers it
+  // on the window (the Finder window: the left band 109 pixels long, the
+  // right one 94, beside the zoom and collapse boxes): the band on the side
+  // with fewer boxes takes a box and a gap for each it lacks as its basis
+  // (`--classicy-title-bar-lead` / `-trail`, which the title bar sets).
   .classicyWindowTitleLeft {
+    flex-basis: calc(
+      var(--classicy-title-bar-lead, 0) * (var(--window-control-size) + var(--control-bevel-lg))
+    );
     margin-right: var(--control-bevel-md);
   }
 
   .classicyWindowTitleRight {
+    flex-basis: calc(
+      var(--classicy-title-bar-trail, 0) * (var(--window-control-size) + var(--control-bevel-lg))
+    );
     margin-left: var(--control-bevel-sm);
+  }
+
+  // The title in Charcoal 12, Mac OS 8.1's and 8.5's large system font
+  // (`chromeText.fontSize`), 1-bit while fonts are not smoothed: the
+  // theme's chrome face (`--ui-font-chrome`, the UI family led by its
+  // one-pixel strike, "Charcoal 12"), its caps on bar rows 6 to 14.
+  // Drawn in a layer of its own: Chromium draws text in the window's
+  // opaque layer with subpixel (LCD) anti-aliasing, which fringes even the
+  // strike's whole-pixel squares with color, and grayscale in a transparent
+  // layer, so the strike stays 1-bit (and smoothed text grayscale, as 8.5
+  // smoothed it). Menus are already layers of their own.
+  .classicyWindowTitleText {
+    font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
+    will-change: transform;
+  }
+
+  // A title too long for the bar is drawn condensed, each glyph's advance a
+  // pixel tighter, and truncated with an ellipsis (Mac OS 8.5, TN1142;
+  // `platinum-85-finder-long-title.png`).
+  .classicyWindowTitleCondensed > p {
+    letter-spacing: calc(var(--window-border-size) * -1);
   }
 
   // The proxy icon (Mac OS 8.5's Finder windows; 8.1 draws none, and 8.5

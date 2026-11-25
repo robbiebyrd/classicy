@@ -93,8 +93,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // families and 107 keys; story 0228-e9l's selection rectangle, the
 // selectionMarquee family's pen and checker, made 26 families and 109 keys;
 // story 0230-n6c's zoom rectangles, the zoomRects family's six path and
-// pace knobs and its pen and checker, made 27 families and 117 keys).
-const PLATINUM_KNOB_COUNT = 117;
+// pace knobs and its pen and checker, made 27 families and 117 keys; the
+// window-chrome fix round's menuBar.bandHeight, the screen bar's 20 rows,
+// and chromeText.fontSize, the titles' and menus' Charcoal 12, made 29
+// families and 119 keys).
+const PLATINUM_KNOB_COUNT = 119;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -302,7 +305,7 @@ describe("getThemeVars", () => {
 			"--window-resize-inset": "5px",
 			"--window-header-font-size": "12.11px",
 			"--window-title-stripe-height": "15px",
-			"--menu-bar-height": "30px",
+			"--menu-bar-height": "20px",
 			"--menu-min-width": "180px",
 			"--menu-item-icon-size": "15px",
 			"--menu-item-icon-gap": "6px",
@@ -443,7 +446,20 @@ describe("getThemeVars", () => {
 		});
 		const vars = getThemeVars(theme) as Record<string, string>;
 		expect(vars["--window-collapsed-height"]).toBe("20px");
-		expect(vars["--menu-bar-height"]).toBe("40px");
+		// Platinum's band is its bar's rows (`menuBar.bandHeight`, 20), not a
+		// multiple of the control size; a theme without the knob derives it.
+		expect(vars["--menu-bar-height"]).toBe("20px");
+		const { menuBar: _band, ...noBand } = theme.measurements;
+		const band = CLASSICY_THEME_DERIVATIONS.find(
+			(d) => d.cssVar === "--menu-bar-height",
+		);
+		expect(
+			band?.compute({
+				measurements: noBand as typeof theme.measurements,
+				typography: theme.typography,
+				desktop: theme.desktop,
+			}),
+		).toBe(40);
 		expect(vars["--popup-height"]).toBe("34px");
 		expect(vars["--window-frame-inset"]).toBe("6.4px");
 		expect(vars["--window-zoom-margin"]).toBe("10px");

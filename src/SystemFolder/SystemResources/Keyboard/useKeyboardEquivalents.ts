@@ -142,18 +142,24 @@ export const useFocusTrap = ({
 			const active = document.activeElement as HTMLElement | null;
 			// The container itself holds the focus (an alert with no default
 			// button): Shift-Tab wraps to the last item, not out of it.
-			if (
+			const target =
 				e.shiftKey &&
 				(active === first ||
 					active === container ||
 					!container.contains(active))
-			) {
-				e.preventDefault();
-				last.focus();
-			} else if (!e.shiftKey && active === last) {
-				e.preventDefault();
-				first.focus();
-			}
+					? last
+					: !e.shiftKey && active === last
+						? first
+						: null;
+			if (!target) return;
+			e.preventDefault();
+			// A wrap onto the item that already holds the focus (a one-button
+			// alert opened by the mouse, which drew no ring) moves nothing, so
+			// the browser keeps `:focus-visible` off: given up and taken
+			// again as the keyboard's, the item shows the keyboard's ring
+			// (WCAG 2.4.7; Chromium and Firefox both need the blur).
+			if (target === active) active.blur();
+			target.focus({ focusVisible: true } as FocusOptions);
 		};
 
 		container.addEventListener("keydown", handler);

@@ -291,9 +291,10 @@ and piece of art) is the Platinum Appearance Package's own stylesheet, in
   `popUpSliderTrack`, …) are no longer exported: read them with
   `useClassicyPixelArtRows(key)` or draw `<ClassicyPixelArt art={key} />`.
   The published `platinum-window-control-box` and
-  `platinum-window-control-box-depressable` mixins draw their dither from
-  `--classicy-art-window-dither`, so a host using them outside a desktop must
-  define it (or accept no dither). They and `platinum-menu-divider` now draw
+  `platinum-window-control-box-depressable` mixins draw their face from
+  `--classicy-art-window-dither` (and, drawing Mac OS 8.1's box now, its
+  pressed face from `--classicy-art-window-control-box-pressed`), so a host
+  using them outside a desktop must define them (or accept no face). They and `platinum-menu-divider` now draw
   only the look: the box's size and its `::before`/`::after` geometry, and the
   divider's full-width stretch, are base structure, so a host including them
   on an element of its own sets those itself.

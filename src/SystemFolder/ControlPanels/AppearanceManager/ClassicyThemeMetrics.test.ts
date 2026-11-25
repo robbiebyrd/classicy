@@ -151,6 +151,10 @@ describe("classicyMeasurementVars", () => {
 // theme, H-R27; formControl holds the hidden file input's size, for
 // form-control parts outside dialogs).
 const PLATINUM_KNOB_FAMILIES = [
+	// The window-chrome fix round: the screen bar's rows and the chrome
+	// text's size, optional knobs.
+	"chromeText",
+	"menuBar",
 	"controlStrip",
 	"menuFrame",
 	"pager",
@@ -378,7 +382,8 @@ describe("withDefaultThemeMetrics with package defaults", () => {
 			classicyThemeMeasurementDefaults("platinum"),
 		);
 		expect(t.measurements.controlStrip.tabWidth).toBe(12);
-		expect(t.measurements.menuBar).toEqual({ barHeight: 20 });
+		// Platinum's own menuBar key fills in beside the theme's extra one.
+		expect(t.measurements.menuBar).toEqual({ bandHeight: 20, barHeight: 20 });
 		expect(Object.keys(t.measurements.controlStrip)).toHaveLength(15);
 	});
 

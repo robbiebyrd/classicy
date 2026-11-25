@@ -69,6 +69,10 @@
       min-width: 0;
 
       .classicyWindowTitleText {
+        // Shifted onto the device-pixel grid by the title bar
+        // (`--classicy-title-snap`), so a pixel strike draws 1-bit.
+        position: relative;
+        left: var(--classicy-title-snap, 0);
         font-size: var(--ui-font-size);
         overflow: hidden;
         align-content: flex-start;

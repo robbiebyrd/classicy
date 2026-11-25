@@ -213,3 +213,36 @@ describe("useFontsTab — the small UI font", () => {
 		expect(menus[ROWS.length]).toHaveTextContent("Geneva");
 	});
 });
+
+// Mac OS 8.5's "Smooth all fonts on screen" (its Fonts tab, the Mac OS
+// Default theme's box clear, Size 12 dimmed).
+describe("useFontsTab: font smoothing", () => {
+	it("offers no pixel strike in the font menus", () => {
+		render(<Host />);
+		expect(menu("ui")).not.toHaveTextContent("Charcoal 12");
+		for (const option of screen.queryAllByRole("option"))
+			expect(option.textContent).not.toMatch(/\s\d+$/);
+	});
+
+	it("shows the box clear and the size 12, dimmed, then dispatches a change", async () => {
+		const { useAppManager } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		const { rerender } = render(<Host />);
+		const box = screen.getByRole("checkbox", {
+			name: "Smooth all fonts on screen",
+		});
+		expect(box).not.toBeChecked();
+		const size = document.getElementById("smoothFontsSize") as HTMLInputElement;
+		expect(size.value).toBe("12");
+		expect(size).toBeDisabled();
+		await userEvent.click(box);
+		const typography =
+			useAppManager.getState().System.Manager.Appearance.activeTheme.typography;
+		expect(typography.smoothFonts).toBe(true);
+		rerender(<Host typography={typography} />);
+		expect(
+			document.getElementById("smoothFontsSize") as HTMLInputElement,
+		).not.toBeDisabled();
+	});
+});

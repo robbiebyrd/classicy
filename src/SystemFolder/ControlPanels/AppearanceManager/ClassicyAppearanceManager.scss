@@ -74,6 +74,14 @@
   width: 50%;
 }
 
+// "Smooth all fonts on screen", its caption and size under it, below the
+// font rows (Mac OS 8.5's Fonts tab).
+.classicyAppearanceManagerFontsSmoothing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
 // The Sound tab's rows share one label column, so the Alert Sound pop-up and
 // the Alert Volume slider start at the same x and fill the rest of the row.
 .classicyAppearanceManagerSoundColumn {

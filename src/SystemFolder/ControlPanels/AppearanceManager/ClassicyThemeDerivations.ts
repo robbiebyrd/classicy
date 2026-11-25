@@ -129,7 +129,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		cssVar: "--menu-bar-height",
 		formula:
 			"menuBar.bandHeight (when 0 or more), else window.controlSize * 2.5",
-		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package whose bar does not follow its control size sets the knob `menuBar.bandHeight` (System 7: 20, with 11 px window boxes); Platinum sets none, so its bar scales with the Metrics tab's control size.",
+		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package sets the knob `menuBar.bandHeight` to its bar's rows, which it draws that tall (System 7 and Platinum: 20, as System 7.5 and Mac OS 8.1 draw it); a package that sets none gets a band that scales with the control size.",
 		compute: (i) => menuBarBand(i) ?? control(i) * 2.5,
 	},
 	{

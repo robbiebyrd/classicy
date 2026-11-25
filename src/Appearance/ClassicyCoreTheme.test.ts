@@ -43,6 +43,8 @@ const LOOK_ONLY = [
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
 	"zoomRects.enabled",
+	"menuBar.bandHeight",
+	"chromeText.fontSize",
 ];
 
 const platinumMeasurements = platinumJson.defaults.measurements as Record<
@@ -104,7 +106,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(117);
+		expect(documented.size).toBe(119);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
@@ -221,16 +223,25 @@ describe("themes with no package registered", () => {
 			return classicyMeasurementVarName(family, key);
 		});
 		for (const name of lookOnly) expect(today).toHaveProperty(name);
+		// The band is derived from an optional knob (`menuBar.bandHeight`):
+		// Platinum's bar is 20 rows, the floor's band the control size × 2.5.
+		expect(today["--menu-bar-height"]).toBe("20px");
 		const expected = Object.fromEntries(
 			Object.entries(today).filter(
 				([name]) =>
 					!lookOnly.includes(name) &&
 					!name.startsWith("--package-color-") &&
-					name !== "--desktop-background-image",
+					name !== "--desktop-background-image" &&
+					name !== "--menu-bar-height",
 			),
 		);
 		expect(today).toHaveProperty("--package-color-gray-ramp-step2");
-		const { "--desktop-background-image": _wallpaper, ...rest } = floor;
+		const {
+			"--desktop-background-image": _wallpaper,
+			"--menu-bar-height": floorBand,
+			...rest
+		} = floor;
+		expect(floorBand).toBe("30px");
 		expect(rest).toEqual(expected);
 		for (const name of lookOnly) expect(floor).not.toHaveProperty(name);
 	});

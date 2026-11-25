@@ -2915,6 +2915,8 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-window-inner-box-shadow-outer",
 			"mixin platinum-window-inner-border",
 			"mixin platinum-window-control-box",
+			"mixin platinum-window-control-box-border",
+			"mixin platinum-window-control-box-depressable",
 			"function platinum-zoom-glyph",
 			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
@@ -3106,6 +3108,31 @@ describe("the moved Platinum mixin files", () => {
 			  box-shadow: calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
 			}"
 		`));
+
+	it("platinum-window-control-box-border compiles to its pinned output", () =>
+		expect(mixin("platinum-window-control-box-border")).toMatchInlineSnapshot(`
+			".x {
+			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03), inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
+			  border: var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07));
+			}"
+		`));
+
+	// The published names a host may still call bare: the registered
+	// document box faces, the pressed one while held.
+	it("platinum-window-control-box and -depressable compile with no arguments", () => {
+		for (const name of [
+			"platinum-window-control-box",
+			"platinum-window-control-box-depressable",
+		]) {
+			const css = mixin(name);
+			expect(css, name).toMatch(
+				/background: var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat;/,
+			);
+			expect(css, name).toMatch(
+				/\.x:active \{\n\s+background-image: var\(--classicy-art-window-control-box-pressed\);/,
+			);
+		}
+	});
 
 	it("platinum-window-control-box compiles to its pinned output", () =>
 		expect(

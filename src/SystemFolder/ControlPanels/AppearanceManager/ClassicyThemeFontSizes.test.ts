@@ -312,12 +312,13 @@ describe("Platinum's knob-family font sizes", () => {
 				.map(([key, value]) => ({ family, key, value })),
 	);
 
-	it("are the four Part H declares", () => {
+	it("are the four Part H declares and the chrome text's", () => {
 		expect(
 			fontSizeLeaves.map(({ family, key }) => `${family}.${key}`).sort(),
 		).toEqual([
 			"appleGuide.bodyFontSize",
 			"appleGuide.headerFontSize",
+			"chromeText.fontSize",
 			"hyperCard.fontSize",
 			"pager.fontSize",
 		]);

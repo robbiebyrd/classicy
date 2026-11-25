@@ -261,6 +261,12 @@
 				"rate": 60,
 				"width": 2,
 				"tileSize": 2
+			},
+			"chromeText": {
+				"fontSize": 12
+			},
+			"menuBar": {
+				"bandHeight": 20
 			}
 		},
 		"desktop": {

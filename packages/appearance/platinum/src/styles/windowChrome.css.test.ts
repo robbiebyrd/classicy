@@ -1949,3 +1949,147 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 		expect(model[1]).toEqual(row(5));
 	});
 });
+
+describe("Platinum's dialog items and title-bar parts (the review's untested parts)", () => {
+	it("backs a group box's title in a dialog box with the dialog's #DDDDDD", () => {
+		// A title on a window's face is backed by #CCCCCC; in a modal dialog
+		// box by the dialog's face, as the Finder's Preferences box draws it.
+		expect(paint(rule(".classicyControlGroupLegend")["background-color"])).toBe(
+			"CCCCCC",
+		);
+		const inDialog = rule(
+			".classicyWindowContentsModal .classicyControlGroupLegend",
+		)["background-color"].replace(
+			/^var\(--classicy-window-contents-bg, (.*)\)$/,
+			"$1",
+		);
+		expect(paint(inDialog)).toBe("DDDDDD");
+		const at = image("mac-os-8.1/platinum-81-finder-preferences.png");
+		// The Preferences box's face (inside its rings) is the legend's.
+		expect(real81(at(20, 60))).toBe("DDDDDD");
+	});
+
+	it("draws a dimmed push button as HIGOS8 Figure 2-3 does", () => {
+		// The #DDDDDD face with no bevel, the frame and the title #888888
+		// (p.23, the dimmed button).
+		const dimmed = rule(".classicyButton:disabled");
+		expect(dimmed["box-shadow"]).toBe("none");
+		const at = image("higos8/figure-2-3-push-button-dimmed.png");
+		expect(paint(dimmed["background-color"])).toBe(at(10, 5));
+		expect(paint(dimmed["border-color"])).toBe(at(1, 10));
+		expect(paint(dimmed.color)).toBe(at(12, 10));
+		expect([at(10, 5), at(1, 10), at(12, 10)]).toEqual([
+			"DDDDDD",
+			"888888",
+			"888888",
+		]);
+	});
+
+	it("draws a push button's bevel as 8.1's buttons do", () => {
+		// Inside the black border: the face, then white, along the top and
+		// left; #AAAAAA, then #777777 beside the border, along the bottom and
+		// right (the Finder alert's OK button, Standard File's buttons).
+		const model = canvas(20, 20);
+		fill(model, 0, 0, 20, 20, "000000");
+		fill(model, B, B, 20 - B, 20 - B, "DDDDDD");
+		paintShadows(model, rule(".classicyButton")["box-shadow"], B, B, 18, 18);
+		const column = Array.from({ length: 20 }, (_, y) => model[y][10]);
+		expect(column.slice(0, 3)).toEqual(["000000", "DDDDDD", "FFFFFF"]);
+		expect(column.slice(-3)).toEqual(["AAAAAA", "777777", "000000"]);
+		const [left, top] = [433, 158];
+		const ok = image(FINDER_ALERT);
+		// The OK button's border at y 158, the default ring around it.
+		expect([0, 1, 2].map((dy) => real81(ok(left + 10, top + dy)))).toEqual([
+			"000000",
+			"DDDDDD",
+			"FFFFFF",
+		]);
+		expect([0, 1, 2].map((dy) => real81(ok(left + 10, top + 17 + dy)))).toEqual(
+			["AAAAAA", "777777", "000000"],
+		);
+	});
+
+	it("places the proxy icon as 8.5's Finder windows do", () => {
+		// The left band's dark row, then four pixels clear, the sixteen-pixel
+		// icon on bar rows 3 to 18, three clear, the title's box.
+		const bands =
+			".classicyWindow .classicyWindowTitleBar .classicyWindowTitle";
+		const icon = rule(`${bands} .classicyWindowIcon`);
+		expect(icon.width).toBe("var(--icon-small-size)");
+		expect(icon.height).toBe("var(--icon-small-size)");
+		const [mt, , , ml] = split(icon.margin, " ").map((part) => px(part));
+		const gapBefore =
+			px(rule(`${bands} .classicyWindowTitleLeft`)["margin-right"]) + ml;
+		const gapAfter = px(split(icon.padding, " ")[1]);
+		expect([gapBefore, 16, gapAfter]).toEqual([4, 16, 3]);
+		// Bar rows: the parts start on row 4 (the bar's padding), the icon a
+		// row above.
+		expect(3 + mt + 1).toBe(3);
+		// In the 8.5 capture (border at x 7, y 25): the band's dark row ends
+		// at x 158, the icon's columns are 163-178, rows 28-43.
+		const at = image("mac-os-8.5/platinum-85-finder-document-window.png");
+		expect(at(158, 30)).toBe("777777");
+		expect([159, 160, 161, 162].map((x) => at(x, 30))).toEqual(
+			Array(4).fill("CCCCCC"),
+		);
+		expect(158 + gapBefore + 1).toBe(163);
+		expect(163 + 16 + gapAfter).toBe(182);
+		// Inactive: a folder's drawn half way to white, a disk's not drawn.
+		const inactive = `.classicyWindow.classicyWindow.classicyWindow.inactive > .classicyWindowTitleBar`;
+		expect(rule(`${inactive} .classicyWindowIcon img`).filter).toBe(
+			"invert(1) brightness(0.5) invert(1)",
+		);
+		expect(rule(`${inactive} .classicyWindowIconVolume`).visibility).toBe(
+			"hidden",
+		);
+	});
+
+	it("draws the Application Switcher palette's frame corners and shadow as 8.5 does", () => {
+		// The bevel's top right and bottom left corners the face, the one-pixel
+		// shadow from two pixels in (int-g finding 6), as the floating window.
+		const PALETTE =
+			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette";
+		const palette = rule(PALETTE);
+		const layers = split(palette["box-shadow"], ",");
+		const outer = layers.filter((layer) => !layer.startsWith("inset "));
+		const model = canvas(24, 24);
+		paintShadows(model, outer.join(", "), 0, 0, 20, 20);
+		expect(model[1][20]).toBeNull();
+		expect(model[2][20]).toBe("000000");
+		expect(model[20][1]).toBeNull();
+		expect(model[20][2]).toBe("000000");
+		for (const pseudo of ["::before", "::after"])
+			expect(paint(rule(`${PALETTE}${pseudo}`)["background-color"])).toBe(
+				"CCCCCC",
+			);
+		const at = image("mac-os-8.5/platinum-85-switcher-horizontal.png");
+		expect(at(414, 160)).toBe("CCCCCC");
+		expect(at(319, 205)).toBe("CCCCCC");
+	});
+});
+
+describe("Platinum's window titles in Charcoal 12 (Mac OS 8.1 and 8.5)", () => {
+	// Measured in Chromium: in the window's opaque layer the strike's
+	// whole-pixel squares were drawn with subpixel (LCD) fringes, #3F0C00,
+	// #000C3F and their tints beside the black; in a layer of its own (a
+	// transparent one) the title is the ink and the face alone, as Firefox
+	// draws it.
+	const titleRules = lazy(() =>
+		[...flat.matchAll(/\n([^\n{]*\.classicyWindowTitleText) \{\n([^}]*)\}/g)]
+			.map(([, selector, body]) => ({ selector, body }))
+			.filter(({ body }) => body.includes("--ui-font-chrome")),
+	);
+
+	it("draws each title in the chrome face, a layer of its own", () => {
+		expect(titleRules().length).toBeGreaterThan(0);
+		for (const { selector, body } of titleRules()) {
+			expect(body, selector).toMatch(/will-change: transform/);
+			expect(body, selector).toMatch(
+				/font-size: var\(--chrome-text-font-size\)/,
+			);
+			expect(body, selector).toMatch(
+				/-webkit-font-smoothing: var\(--ui-font-chrome-smoothing, antialiased\)/,
+			);
+		}
+	});
+});

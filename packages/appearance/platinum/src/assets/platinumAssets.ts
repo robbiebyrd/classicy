@@ -148,7 +148,7 @@ const fontModules = import.meta.glob("./fonts/*.woff2", {
 }) as Record<string, string>;
 
 /**
- * Platinum's thirteen bundled faces, woff2 only (baseline in every supported
+ * Platinum's fourteen bundled faces, woff2 only (baseline in every supported
  * browser), from the list dist/classicy-platinum.fonts.css is built from.
  * Each names its `file`, so another package shipping the same file (System
  * 7's five faces) shares its rule rather than writing it again.

@@ -22,6 +22,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/Button";
 @use "pkg:@classicy/appearance-platinum/scss/components/BevelButton";
 @use "pkg:@classicy/appearance-platinum/scss/components/Menu";
+@use "pkg:@classicy/appearance-platinum/scss/components/MenuBar";
 @use "pkg:@classicy/appearance-platinum/scss/components/Window";
 @use "pkg:@classicy/appearance-platinum/scss/components/Slider";
 @use "pkg:@classicy/appearance-platinum/scss/components/Checkbox";
@@ -63,6 +64,7 @@
   @include Button.button;
   @include BevelButton.bevelButton;
   @include Menu.menu;
+  @include MenuBar.menuBar;
   @include Window.window;
   @include Slider.slider;
   @include Checkbox.checkbox;

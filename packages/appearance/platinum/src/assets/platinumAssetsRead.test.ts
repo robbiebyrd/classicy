@@ -134,10 +134,11 @@ describe("Platinum ships no unread asset", () => {
 		expect(tracked().filter((file) => file.includes("/photos/"))).toEqual([]);
 	});
 
-	it("covers the whole folder: 13 fonts, 47 wallpapers, 41 sprite sources", () => {
+	it("covers the whole folder: 14 fonts, 47 wallpapers, 41 sprite sources", () => {
 		const files = tracked();
 		const count = (re: RegExp) => files.filter((file) => re.test(file)).length;
-		expect(count(/fonts\/.+\.woff2$/)).toBe(13);
+		// Charcoal 12's pixel strike the fourteenth.
+		expect(count(/fonts\/.+\.woff2$/)).toBe(14);
 		expect(count(/wallpapers\/[^/]+$/)).toBe(47);
 		expect(count(SPRITE_SOURCE)).toBe(41);
 	});

@@ -11,6 +11,7 @@
 @use "components/Button";
 @use "components/BevelButton";
 @use "components/Menu";
+@use "components/MenuBar";
 @use "components/Window";
 @use "components/Slider";
 @use "components/Checkbox";
@@ -54,6 +55,7 @@
   @include Button.button;
   @include BevelButton.bevelButton;
   @include Menu.menu;
+  @include MenuBar.menuBar;
   @include Window.window;
   @include Slider.slider;
   @include Checkbox.checkbox;

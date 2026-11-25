@@ -1,0 +1,67 @@
+// The Platinum screen menu bar's look (from ClassicyDesktopMenuBar.scss),
+// as Mac OS 8.1 and 8.5 draw it (every capture in
+// resources/screenshots/mac-os-8.1/ and mac-os-8.5/; GetMBarHeight 20):
+// twenty rows, the bar's face between a raised bevel, white along its top
+// row and its left column, #999999 along its row 18 and its right column,
+// the bevel's bottom left corner the face, then one black row. The bar is
+// `--menu-bar-height` tall, the band windows keep clear of
+// (`menuBar.bandHeight`, 20, in platinum.json), so the drag's top bound, a
+// window's opening and zoom floors and the bar drawn are one.
+@use "pkg:@classicy/classicy/scss/layout";
+@use "../mixins";
+
+$b: var(--window-border-size);
+
+@mixin menuBar {
+  .classicyDesktopMenu {
+    box-sizing: border-box;
+    height: var(--menu-bar-height);
+    border-bottom: $b solid var(--color-black);
+    box-shadow: none;
+    background:
+      layout.classicy-px-rect(var(--color-white), 0, 0, 100%, $b),
+      layout.classicy-px-rect(var(--color-white), 0, 0, $b, calc(100% - #{$b})),
+      layout.classicy-px-rect(mixins.platinum-gray("9"), $b, 100%, calc(100% - #{$b}), $b),
+      layout.classicy-px-rect(mixins.platinum-gray("9"), 100%, $b, $b, calc(100% - #{$b})),
+      var(--color-system-02);
+  }
+
+  // Menus' text, the bar's titles and every menu's items, in Charcoal 12,
+  // 1-bit while fonts are not smoothed, as the window titles
+  // (`platinum-title-bar-bands`): on whole pixels, the items' inline padding
+  // a whole one (the base's is the padding size and a quarter, 7.5), and a
+  // bar title's line an em tall three rows down, its caps on rows 5 to 13
+  // as 8.1 draws "File" and "Edit".
+  .classicyMenuWrapper {
+    --menu-item-padding-inline: calc(var(--window-padding-size) + var(--window-border-size));
+
+    font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
+
+    // Each title in a layer of its own, as a window's title
+    // (`platinum-title-bar-bands`): in the page's opaque layer Chromium
+    // draws text with subpixel (LCD) color fringes, in a transparent one
+    // grayscale, so the strike stays 1-bit. A title's marks and image are
+    // in flow and its menu is its sibling, so the layer moves nothing.
+    .classicyMenuItem > p {
+      will-change: transform;
+    }
+  }
+
+  .classicyDesktopMenu > .classicyMenuItem:not(.classicyDesktopMenuApple),
+  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem:not(.classicyDesktopMenuApple) {
+    --menu-item-padding-inline: calc(var(--window-padding-size) + var(--window-border-size));
+
+    font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
+
+    > p {
+      align-self: flex-start;
+      margin: 0;
+      padding-top: var(--control-bevel-md);
+      line-height: var(--chrome-text-font-size);
+    }
+  }
+}

@@ -90,6 +90,7 @@
 			"FontsColumn",
 			"FontsLabel",
 			"FontsRow",
+			"FontsSmoothing",
 			"PackageSwatch",
 			"PackageSwatches",
 			"SoundColumn",

@@ -146,8 +146,9 @@ halftone, System 7's 1-bit menu titles, glyphs in `classicy.css`). Without
 it those draw as broken images, or with no mask.
 
 The fonts file holds the `@font-face` rules the runtime writes, generated at
-build time from the same face list and rule writer: the thirteen faces of
-Charcoal, ChicagoFLF, Geneva, AppleGaramond, Monaco and VCR OSD Mono, with
+build time from the same face list and rule writer: the fourteen faces of
+Charcoal (with its 12-pixel strike, `"Charcoal 12"`), ChicagoFLF, Geneva,
+AppleGaramond, Monaco and VCR OSD Mono, with
 the same weights, styles and `font-display: swap`. They are unlayered
 (`@font-face` ignores layers) and ASCII only. Each `url("assets/<file>.woff2")`
 resolves against the stylesheet, so serve the Platinum package's
@@ -1492,87 +1493,142 @@ drag keeps the opposite corner fixed (`computeClassicyWindowResize`); with
 `layout.menuBar.placement: "window"` a window with an `appMenu` draws it in
 its own menu bar under the title bar. See §8, "Layout declarations".
 
-#### Platinum's window chrome (Mac OS 8.1)
+#### Platinum's window chrome (Mac OS 8.5, else 8.1)
 
-Platinum draws its windows as Mac OS 8.1 does, pixel for pixel where its
-parts are 8.1's (references: 8.1 on Infinite Mac and HIGOS8's figures,
-`packages/appearance/platinum/resources/screenshots/mac-os-8.1/` and
-`higos8/`; `styles/windowChrome.css.test.ts` lays the compiled sheet on each
-reference's box and compares the pixels).
+Platinum draws its windows as Mac OS 8.5 does where 8.5 has the part, else
+as 8.1 does (the two differ only where noted), pixel for pixel (references:
+8.1 and 8.5 on Infinite Mac and HIGOS8's figures,
+`packages/appearance/platinum/resources/screenshots/mac-os-8.1/`,
+`mac-os-8.5/` and `higos8/`; `styles/windowChrome.css.test.ts` lays the
+compiled sheet on each reference's box and compares the pixels).
 
 - **Drop shadow.** One border width of black along the right and bottom of
   every window, starting two widths in from the top and from the left
-  (`platinum-window-drop-shadow()`, three solid layers). Raised parts that
-  are no window (a table's column titles, the split view's divider, a
-  placard's menu, the startup panel) keep a line from one width in
-  (`platinum-raised-box-shadow`, `platinum-raised-border`).
+  (`platinum-window-drop-shadow($color)`, three solid layers; #555555 for
+  an inactive window). Raised parts that are no window (a table's column
+  titles, the split view's divider, a placard's menu, the startup panel)
+  keep a line from one width in (`platinum-raised-box-shadow`,
+  `platinum-raised-border`).
 - **Frame.** The ring between a document window's border and its contents
-  is whole pixels, 8.1's four: Platinum sets `--window-frame-inset` to
-  `--window-frame-inset-whole` on `.classicyWindow`, so the ring, the grow
-  box, the placard bar and a modal's title bar all take it, and a window
-  whose size is whole pixels draws on whole pixels at any device-pixel
-  ratio (its `layout.window.centering` is `"wholePixel"` for the same
-  reason, as is the Storybook `mirrored` package's). The bevel is white and
-  #999999 with its two far corners the face; the contents' border sits in a
-  groove, #999999 and white (`platinum-contents-groove`).
-- **Document windows** (HIGOS8 p.104, Figure 5-6; 8.1's Finder windows).
-  The ring runs along the sides and bottom only: the window has no
-  `padding-top`, and its title bar, border-box, fills the twenty rows from
-  the border (the bevel's row and two of face above the stripes and boxes,
-  the stripes on rows 4 to 15, then face, the groove's row 20, the
-  contents' black line on row 21). The bar's height is the base's, so the
-  contents keep their height: a window's size is its content box, so for
-  the same stored size the window is four rows shorter outside than it
-  was (`classicyWindowChromeSize` reads the padding, so zooming and
-  fitting follow).
-  Collapsed, the window is the bar between the border's two lines, 22 rows
-  (`.collapsed`: `height` the bar's, no `padding-bottom`), the last inside
-  the border the bevel's #999999. `ClassicyWindowFrame` lays its bar on the
-  same rows (twenty and the line under it) and draws the windows' drop
-  shadow instead of the base's square two-pixel offset.
-- **Stripes.** A title bar's bands are ridges, a white row over a #777777
-  one, a pixel a row; each white row ends a pixel left of the dark row
-  under it. The art (`windowStripes`, `windowStripesRed`) is one ridge laid
-  as a tile two border widths square, so a band a control box tall draws
-  whole rows at any control size (never the art stretched), under two
+  is whole pixels, 8.1's four, along the sides and the bottom: Platinum
+  sets `--window-frame-inset` to `--window-frame-inset-whole` on
+  `.classicyWindow`, so the ring, the grow box, the placard bar and a
+  modal's title bar all take it. The bevel is white and #999999 with its two
+  far corners the face; the contents' border sits in a groove, #999999 and
+  white, its top right and bottom left corners the face
+  (`platinum-contents-groove`; 8.1 drew the bottom left one white). Its
+  `layout.window.centering` is `"wholePixel"` (as is the Storybook
+  `mirrored` package's): a centered window lands on whole pixels, a
+  content-sized one (an alert, a dialog, a palette) is rounded up to whole
+  device pixels, and every window is shifted onto the device grid under a
+  container at a fractional page offset (`useClassicyWholePixelWindow`), so
+  its rings and shadow are crisp in Chromium and Firefox at 1x and 2x.
+- **Document windows** (HIGOS8 p.104, Figure 5-6; the Finder windows). The
+  window has no `padding-top`, and its title bar, border-box, fills
+  `--window-title-bar-rows` from the border: twenty at the default metrics
+  (the bevel's row and two of face above the stripes and boxes, the stripes
+  on rows 4 to 15, four of face, the groove's row 20, the contents' black
+  line on row 21), more when the Metrics tab's control size grows
+  (`max(titleBarHeight + borderSize, controlSize + 8 × borderSize)`: three
+  rows, the boxes' band, four of face and the groove's), so a box is never
+  cut. The contents fill what the bar leaves, their lines included
+  (Platinum's `--window-contents-chrome-height`), so the ring under them is
+  8.1's four rows (white, two of face, the bevel's #999999). Collapsed,
+  the window is the bar between the border's two lines, 22 rows.
+  `ClassicyWindowFrame` draws a document window's chrome: the same bar, the
+  bevel with its face-colored corners, the drop shadow, and its body in the
+  ring and groove, its height a whole device pixel.
+- **Control boxes** (8.1's and 8.5's Finder windows, identical; HIGOS8
+  Figure 5-7). Each a control size square with a #888888 line along its
+  top and left and a white one beyond its right and bottom (13 pixels at
+  8.1's control size of 12), the #222222 frame (eleven) a pixel in, and
+  inside it the registered face (`windowDither`: a white top left pixel,
+  #CCCCCC along the top row and left column, a stepped diagonal ramp
+  #999999 to #FFFFFF two diagonals a step, #888888 along the right column
+  and bottom row; pressed, `windowControlBoxPressed`, Figure 5-7's pressed
+  box), the zoom glyph's and the collapse glyph's lines the frame's #222222
+  (`platinum-window-control-box`, `platinum-zoom-glyph`,
+  `platinum-collapse-glyph`, at `--window-control-box-glyph-inset`). The
+  close box's line is four pixels from the border, the zoom box spans R-32
+  to R-20 and the collapse box R-16 to R-4.
+- **Stripes and title.** A title bar's bands are ridges, a white row over a
+  #777777 one, a pixel a row; each white row ends a pixel left of the dark
+  row under it. The art (`windowStripes`, `windowStripesRed`) is one ridge
+  laid as a tile two border widths square, never stretched, under two
   one-pixel columns of the bar's face that end the rows
   (`platinum-title-bar-stripes($tone, $ground, $face)`). A band's first
-  column is five pixels after the border or the box before it and its last
-  five before the next; beside a title it stops three pixels before the
-  title's box and starts two after (`platinum-title-bar-bands`). A
-  title-less bar's one band is a control box tall like the others.
-- **Modal dialog boxes.** The title bar is twenty rows (the bevel's and
-  two of face, the twelve stripe rows, four of face and the bevel's), where
-  it was 28.6 px: the base's `.classicyWindowTitleBarModal` no longer pads
-  it above and below, and `--window-modal-contents-chrome-height` is the
-  bar, the line under it and the contents' padding. The face is #DDDDDD
-  (`--color-system-02`). A movable box draws HIGOS8 Figure 3-2's frame: the
-  bar beveled white and #999999, and two rings around the contents,
-  #DDDDDD and #555555, then white and #999999; a fixed one Figure 3-3's
-  (the outer ring's light side #BBBBBB). An alert box's red frame replaces
-  both (§4.6). A group box's title in a dialog is backed by the dialog's
-  face, and a disabled push button keeps its own #DDDDDD face (HIGOS8
-  Figure 2-3).
-- **Floating windows** (`windowType="utility"`; HIGOS8 Figure 5-4, 8.1's
-  About Help): `platinum-windoid`, a black line and a one-pixel bevel with
-  no ring of face, a bar a control box tall
-  (`window.utilityTitleBarHeight`, 10) with the boxes against its ends and
-  three rows of raised dots on a 3 x 3 grid between them (white, then
-  #555555 down and to the right; whole dots only), and the contents' border
-  in a #999999 and #EEEEEE groove. With a title (`utilityTitle`) the bar is
-  a row taller above and below the boxes, as Mac OS 8.5's Application
-  Switcher draws it, the title in the small font, bold. Each dot's white
-  pixel is the registered `windowUtilityTexture` art (the white pixel
-  alone, laid as the 3 x 3 cell's tile); its shade is the theme's, a
-  column a pixel into each cell with the cell's first and last rows
-  covered by the face (`platinum-windoid-dots($shade)`): tiles and
-  whole-pixel lines only, so the dots are crisp in every browser at every
-  scale (a conic gradient's quadrant blends in Firefox at 2x).
-
-Still Classicy's own, not 8.1's: the control boxes' size, places and faces
-(8.1's are an 11-pixel #222222 frame around a stepped diagonal face, its
-#888888 line a pixel nearer the border; Classicy's frame is the control
-size, 12, plus its border, and the stripe bands share that knob).
+  column is five pixels after the border or the box's white line and its
+  last five before the next box; beside a title it stops three pixels
+  before the title's box and starts two after (`platinum-title-bar-bands`).
+  The title is centered on the bar, not between its boxes (the band on the
+  side with fewer boxes takes the difference,
+  `--classicy-title-bar-lead`/`-trail` from the title bar), as 8.1 centers
+  it on the window, and drawn in Charcoal 12 (`chromeText.fontSize`): while
+  the theme does not smooth fonts (8.5's "Smooth all fonts on screen", off
+  by default; the Fonts tab, `typography.smoothFonts` and
+  `smoothFontsSize`, `ClassicyFontSmoothing.ts`), in Platinum's one-pixel
+  strike `"Charcoal 12"` (`--ui-font-chrome`), 1-bit, its caps on bar rows
+  6 to 14, on whole device pixels (`--classicy-title-snap`), in a layer of
+  its own (`will-change: transform`: in the window's opaque layer Chromium
+  draws text with subpixel fringes, in a transparent one grayscale). A title too
+  long for the bar is drawn condensed, each advance a pixel tighter, and
+  truncated with an ellipsis (8.5; `classicyWindowTitleCondensed`). Menus'
+  text takes the same face and size.
+- **Proxy icon** (8.5; 8.1 draws none). Only for a window that represents
+  an item (`icon`: Finder's folder, disk and Trash windows): sixteen pixels
+  square, on bar rows 3 to 18, four pixels after the left band's dark row
+  and three before the title's box, centered with the title. Inactive, a
+  folder's is drawn half way to white, each channel (c + 255) / 2; a disk's
+  (`iconVolume`, `classicyWindowIconVolume`) is not drawn, the title keeping
+  its place.
+- **Header strip** (the Finder's item count, `header`; 8.5's Finder
+  windows): inside the contents' black frame and groove, rows 21 black, 22
+  white, 23 to 40 #DDDDDD, 41 #AAAAAA, 42 black (the contents' top line),
+  the bevel's top right and bottom left corners the face
+  (`platinum-window-header`); a list view's strip has no bottom line, the
+  column titles following its bevel.
+- **Inactive windows** (8.1 and 8.5): a #555555 border and drop shadow, the
+  bar and the ring flat #DDDDDD with no bevel, stripes or boxes, the
+  contents' #555555 line with no groove, the title #777777 (8.5's; 8.1's
+  #6E6E6E), the header strip flat #EEEEEE (8.5's) between #555555 lines,
+  the scroll bars empty #EEEEEE tracks between #555555 lines, the grow box
+  flat; the contents are not dimmed. The base sheet dims nothing.
+- **Modal dialog boxes.** The title bar is `--window-title-bar-rows`, its
+  parts three rows down. The face is #DDDDDD (`--color-system-02`). A
+  movable box draws HIGOS8 Figure 3-2's frame: the bar beveled white and
+  #999999, and two rings around the contents, #DDDDDD and #555555, then
+  white and #999999; a fixed one Figure 3-3's (the outer ring's light side
+  #BBBBBB). An alert box's red frame replaces both (§4.6). A group box's
+  title in a dialog is backed by the dialog's face. A push button's bevel
+  is 8.1's (the face then white along the top and left, #AAAAAA then
+  #777777 along the bottom and right), the default ring #DDDDDD and
+  #AAAAAA along its top and left, #777777 and #AAAAAA along its bottom and
+  right, inside the black; a disabled push button keeps its own #DDDDDD
+  face, its frame and title #888888 (HIGOS8 Figure 2-3). A focus ring is
+  drawn only for the keyboard's focus (`:focus-visible`; a dialog opened by
+  the mouse draws none).
+- **Floating windows** (`windowType="utility"`; 8.5's floating windows,
+  8.1's About Help and HIGOS8 Figure 5-4 but for three colors):
+  `platinum-windoid`, a black line and a one-pixel bevel with no ring of
+  face, its top right and bottom left corners the face (8.1's top right is
+  white), a bar a control box tall (`window.utilityTitleBarHeight`, 10)
+  with the boxes against its ends (10-pixel footprints, an 8-pixel #222222
+  frame around a six-pixel face, `windowUtilityControlBox`, pressed
+  `windowUtilityControlBoxPressed`) and three rows of raised dots between
+  them (white, then #777777 down and to the right, 8.5's; 8.1 drew
+  #555555; whole dots only), and the contents' border in a #999999 and
+  white groove (8.1's light side #EEEEEE). Each dot's white pixel is the
+  registered `windowUtilityTexture` art laid as the cell's tile, the cell
+  three border widths square (`--window-utility-dot-cell`, never the
+  theme's texture knobs); its shade is the theme's. With a title
+  (`utilityTitle`) the bar is a row taller above and below the boxes, as
+  Mac OS 8.5's Application Switcher draws it, the title in the small font,
+  bold. Dragged or resized, every window draws the dotted outline alone.
+- **Menu bar.** Mac OS 8.1's twenty rows (`_MenuBar.scss`): the face
+  between a raised bevel, white along its top row and left column, #999999
+  along its row 18 and right column, then one black row; its height is the
+  band windows keep clear of (`menuBar.bandHeight`, 20), so the bar drawn,
+  the drag's top bound and the opening and zoom floors are one.
 
 #### Zoom rectangles
 
@@ -2599,7 +2655,7 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   `@font-face` rules into `<style id="classicy-fonts-<packageId>">` (placed
   after `classicy-styles`) and registers each face's primary source in the
   tree. A face with an unsafe family, descriptor or source is skipped with a
-  warning. Platinum's thirteen faces are `.woff2` files in `dist/assets/`.
+  warning. Platinum's fourteen faces are `.woff2` files in `dist/assets/`.
   A face may name its `file` (any non-empty name for its bytes, such as the
   basename): faces of two packages with the same family, weight, style and
   `file` share one rule, in the element of the package whose first
@@ -3170,8 +3226,13 @@ bevel, border, gradient and piece of art moved into Platinum's own stylesheet
   missing: for a slider the thumb's whole `background` shorthand, body
   gradient included, is invalid at computed-value time. The published
   `platinum-window-control-box` and `platinum-window-control-box-depressable`
-  mixins draw their dither from `--classicy-art-window-dither`, so a host
-  using them outside a desktop must define it (or accept no dither). They
+  mixins (one mixin under two names, arguments `($face, $pressed, $glyph)`
+  optional) draw Mac OS 8.1's box: a #222222 border around the registered
+  face, `--classicy-art-window-dither`, and the pressed face,
+  `--classicy-art-window-control-box-pressed`, while held, so a host using
+  them outside a desktop must define both (or accept no face);
+  `platinum-window-control-box-border` is the old #222222 border and inner
+  bevel, unchanged. They
   and `platinum-menu-divider` draw only the look: the box's size and its
   `::before`/`::after` geometry, and the divider's full-width stretch, are
   base structure ("What the base sheets already carry", §8), so a host
@@ -3252,7 +3313,7 @@ authors:
   (`readClassicyThemeVar("--menu-pop-up-max-height", undefined, el)`) or
   passes its own cap.
 - **Breaking for packages: two more reserved name spaces.** A measurement
-  whose variable is one of the 119 named derivations (35 before Part H), or
+  whose variable is one of the 123 named derivations (35 before Part H), or
   starts with `--color-` (H-R16), is skipped by the walker with a warning and
   refused as a knob. Rename such a family or key (§8, "Reserved names").
 - **Breaking for host CSS: more sizes are derivations.** Part H added 84
@@ -5709,7 +5770,7 @@ how they look) has two halves:
 
 | Key | Values (Platinum's first) | Drives |
 |---|---|---|
-| `window.centering` (optional) | `exact`, `wholePixel` | where `ClassicyWindow` puts a window opened at a symbolic `"center"` (an alert, a dialog), on first paint and on each re-center as its content resizes (`resolvePosition(pos, size, menuBarHeight?, centering?)`). `exact` (Mac OS 8): half the free space, on a half pixel when that space is odd, which a browser may resample. `wholePixel` (System 7): rounded to a whole pixel (`Math.round`), so one-pixel lines and bitmap text stay crisp. Other positions are never rounded |
+| `window.centering` (optional) | `wholePixel`, `exact` | where `ClassicyWindow` puts a window opened at a symbolic `"center"` (an alert, a dialog), on first paint and on each re-center as its content resizes (`resolvePosition(pos, size, menuBarHeight?, centering?)`), and whether windows keep to whole device pixels. `wholePixel` (Platinum and System 7 declare it): rounded with `Math.round`, a content-sized window's height and width rounded up to whole device pixels (its contents' `min-height`/`min-width` take the fraction) and every window shifted onto the device grid under a container at a fractional page offset (`--classicy-window-snap-x`/`-y`, read as margins; `useClassicyWholePixelWindow`), so one-pixel lines and bitmap text stay crisp in Chromium and Firefox at 1x and 2x. `exact` (the default): half the free space, on a half pixel when that space is odd, which a browser may resample. Other positions are never rounded |
 | `window.growBoxCorner` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | the grow box's corner (base CSS keyed on `[data-classicy-grow-box]`, the grip's two drawn edges included, which stay on its content side) and which corner a resize drag keeps fixed (`computeClassicyWindowResize`, below) |
 | `menuBar.placement` | `screen`, `window` | `screen`: the one menu bar across the top. `window`: the screen bar renders nothing (it stays mounted and still dispatches and registers keyboard equivalents), and each window with an `appMenu` draws it in a `ClassicyWindowMenuBar` under its title bar |
 | `desktop.iconGridOrigin` | `top-right`, `top-left`, `bottom-right`, `bottom-left` | the corner desktop icons are laid out from, by Clean Up (`ClassicyDesktopIconCleanup`) and when an icon is added. Switching packages does not move existing icons; the next Clean Up does |
@@ -6182,7 +6243,7 @@ edit on a built-in theme forks its package's Custom theme (above).
 | Options | `useOptionsTab({ pkg, theme, editingCustomTheme, changeMetric })` | The active package's `knobs`: one group per family (humanized family name), one spinner per knob (its `label`), showing the value `getThemeVars` draws under the active package (`classicyDrawnThemeMeasurements(theme, pkg.id)`: `measurements.<family>.<key>`, or, when the theme lacks it, the package's defaults over the core floor, H-R29c; for a theme of another package, the active package's value wherever the theme carries no edit of its own, story 0235-xgi), and the knob's `default` only when none has the key; ids `appearanceOptionInputId({ family, key })` → `appearance_option_measurements_<family>_<key>`. Built with `ClassicySchemaForm`; entries are whole pixels clamped to `getThemeMetricFamilyBounds` and dispatched as `ClassicyDesktopChangeMetric { family, key, value }` (never `ChangeAppearanceOption`). Carries the fork notice ("Changing an option creates a Custom theme from “<name>”." / "Editing the “<name>” theme."). Knobs the reducer would refuse are left out: a family or key failing `isThemeMetricFamilyTarget` (a core group such as `window`, a name that is not lower camel case, or a pair making a reserved variable such as `menu.minWidth` → `--menu-min-width`) or bounds that are `undefined`; the left-out knobs are reported in one `ClassicyAppearance` warning per package. A package with no editable knob shows "The <name> package has no options." Under Platinum the tab shows six groups, "Control strip", "Menu frame", "Pager", "Balloon help", "Pop up slider" and "Scrollbar" (42 knobs; "Package knob families" below) |
 | Desktop | `useDesktopTab({ bg, themePackage?, bgPosition, bgRepeat, bgSize, changeBackground, setBackgroundURL, alignBackground, repeatBackground, backgroundSize })` | The wallpaper picker (None first, which stores `""`: no picture, the desktop's solid color; then the wallpaper registry, §5), a picture URL field, and position, tiling and size (`ClassicyDesktopChangeBackground*`). `bg` is the resolved picture, `""` for none (the picker reads None and the preview shows the desktop color) |
 | Colors | `useColorsTab({ theme, editingCustomTheme, changeColor, appId, colorFamilies? })` | The 28 `CLASSICY_THEME_COLOR_TARGETS` swatches in groups (`appearanceColorPickerId(target)`), then one group per family of the active package's `colorFamilies` (`appearanceColorFamilyPickerId(family, key)`; "Package color families"), dispatching `ClassicyDesktopChangeColor` (the family form for a package color), with the fork notice |
-| Fonts | `useFontsTab({ typography, changeFont, changeFontSize })` | A family pop-up (the font registry, §5) and a size per typography slot (`ClassicyDesktopChangeFont`, `ClassicyDesktopChangeFontSize`) |
+| Fonts | `useFontsTab({ typography, changeFont, changeFontSize })` | A family pop-up (the font registry, §5; a package's pixel strikes, a family named `"<family> <size>"`, are not listed) and a size per typography slot (`ClassicyDesktopChangeFont`, `ClassicyDesktopChangeFontSize`), then Mac OS 8.5's "Smooth all fonts on screen" checkbox and its Size (`ClassicyDesktopChangeFontSmoothing { smoothFonts?, smoothFontsSize? }`, the theme's `typography.smoothFonts`, absent off, and `smoothFontsSize`, absent 12, a whole size within the font-size bounds; `ClassicyFontSmoothing.ts`). Off, the window titles and menus draw the UI family's strike at the chrome's size (`--ui-font-chrome`, `"Charcoal 12"` under Platinum), 1-bit (`--ui-font-chrome-smoothing: none`); on, at that size and up, the family itself, anti-aliased |
 | Metrics | `useMetricsTab({ theme, packageId?, editingCustomTheme, changeMetric })` | One spinner per `CLASSICY_THEME_METRIC_TARGETS` entry, showing the value drawn under `packageId` (the active package; `withDrawnThemeMetrics`, so a theme of another package shows that package's metric wherever it carries no edit of its own, story 0235-xgi), grouped by `CLASSICY_THEME_METRIC_GROUPS` (Window, Controls, Buttons, Group Boxes, Layout), ids `appearanceMetricSpinnerId({ metricKey })` → `appearance_metric_<metricKey>`. Entries are rounded to whole pixels and clamped to the target's bounds, then dispatched as `ClassicyDesktopChangeMetric { metricKey, value }`; an empty entry dispatches nothing (the field shows its minimum until the next edit). Fork notice: "Changing a metric creates a Custom theme from “<name>”." |
 | Sound | `useSoundTab({ soundPacks, soundPack, changeSoundPack, alerts, alertSound, changeAlertSound, alertVolume, changeAlertVolume, previewAlertVolume })` | The Sound Pack pop-up (`#soundPack`): `useClassicySoundPacks()` packs with no `packageId` or the active package's, plus the active theme's pack when another package owns it, written by `ClassicyDesktopChangeAppearanceOption { path: "sound.pack", value }`; Alert Sound and Alert Volume (§10; the slider auditions the alert when released, not when its drag's pointer stream is lost). `alerts` (`readonly { value, label }[]`, optional; new in 3.5, and a call without it works as in 3.1) is what the Alert Sound pop-up lists; omitted, it is the alerts of the pack that plays for the active theme (the registered pack named by `sound.pack`, else the default pack, `classicyPackAlerts(pack)`), and `alertSound` the alert in effect (`resolveClassicyAlertSound(pack, stored)`) |
 
@@ -6346,7 +6407,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 27 families of its own (117 keys)
+**Package knob families.** Platinum adds 29 families of its own (119 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -6361,7 +6422,7 @@ literals.
   `defaults.measurements` value, every value a whole number) for six
   families only: `controlStrip`, `menuFrame`, `pager`, `balloonHelp`,
   `popUpSlider` and `scrollbar`, 42 knobs. Those six are the Options tab's
-  groups under Platinum. The other 21 families are emitted and editable in
+  groups under Platinum. The other 23 families are emitted and editable in
   theme files, but have no knob and no spinner.
 - **Structural knobs (H-R13).** A knob variable that a base stylesheet
   (`classicy.base`) or component code reads is part of the component's
@@ -6602,6 +6663,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `selectionMarquee.width` | `--selection-marquee-width` | 2 | — | yes | _SelectionMarquee.scss (on the floor so a theme of another package drawn under Platinum keeps its selection rectangle) |
 | `selectionMarquee.tileSize` | `--selection-marquee-tile-size` | 2 | — | yes | _SelectionMarquee.scss |
 | `zoomRects.enabled` | `--zoom-rects-enabled` | 1 | — | no | ClassicyZoomRects.ts (optional, the package's opt-in; fallback 0) |
+| `menuBar.bandHeight` | `--menu-bar-band-height` | 20 | — | no | ClassicyThemeDerivations.ts (optional, `--menu-bar-height`: the screen bar's rows, which _MenuBar.scss draws that tall, Mac OS 8.1's twenty; without it the band is the control size × 2.5) |
+| `chromeText.fontSize` | `--chrome-text-font-size` | 12 | — | no | _mixins.scss, _MenuBar.scss (optional; the window titles' and menus' Charcoal 12, 8.5's large system font; ClassicyFontSmoothing.ts reads it with a fallback of 12) |
 | `zoomRects.steps` | `--zoom-rects-steps` | 11 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.growthPercent` | `--zoom-rects-growth-percent` | 140 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.firstStep` | `--zoom-rects-first-step` | 5 | — | yes | ClassicyZoomRects.ts |
@@ -6860,7 +6923,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-resize-inset` | `max(0, paddingSize - borderSize)` | 5 | ClassicyWindow.tsx |
 | `--window-header-font-size` | `uiSize × 0.865` | 12.11 (unrounded) | ClassicyWindow.scss |
 | `--window-title-stripe-height` | `controlSize × 1.25` | 15 | ClassicyWindowTitleBar.scss |
-| `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize × 2.5` | 30 | ClassicyWindow.tsx |
+| `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize × 2.5` | 20 (Platinum's band; 30 without it) | ClassicyWindow.tsx, _MenuBar.scss |
 | `--menu-min-width` | `controlSize × 15` | 180 | ClassicyMenu.scss |
 | `--menu-item-icon-size` | `controlSize × 1.25` | 15 | ClassicyMenu.scss |
 | `--menu-item-icon-gap` | `controlSize × 0.5` | 6 | ClassicyMenu.scss |
@@ -6959,6 +7022,10 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--time-picker-period-min-width` | `uiSize × 4` | 56 | ClassicyTimePicker.scss |
 | `--window-title-cap-offset` | `paddingSize / 2` | 3 | ClassicyWindowTitleBar.scss |
 | `--window-utility-control-box-size` | `max(0, utilityTitleBarHeight - borderSize × 4)` | 6 | ClassicyWindow.scss |
+| `--window-title-bar-rows` | `max(titleBarHeight + borderSize, controlSize + borderSize × 8)` | 20 | _Window.scss, _WindowFrame.scss (Platinum: a document or movable modal window's bar rows, never clipping its boxes) |
+| `--window-control-box-glyph-inset` | `controlSize / 2 - borderSize` | 5 | _Window.scss (Platinum: the zoom and collapse glyphs' place in a box's frame) |
+| `--window-utility-control-box-glyph-inset` | `max(0, utilityTitleBarHeight - borderSize × 4) / 2` | 3 | _mixins.scss (Platinum: a floating window's glyphs) |
+| `--window-utility-dot-cell` | `borderSize × 3` | 3 | _mixins.scss (Platinum: a floating window's dot cell) |
 | `--appearance-manager-swatch-label-gap` | `layout.itemGap / 2` | 2 | ClassicyAppearanceManager.Colors.scss |
 | `--drive-setup-list-min-height` | `controlSize × 8` | 96 | DriveSetupList.scss |
 | `--startup-screen-panel-gap` | `paddingSize × 3` | 18 | ClassicyStartupScreen.scss |
@@ -7057,7 +7124,7 @@ sets itself could never take effect. Those variables are reserved
 
 - the palette, font and desktop variables (`CLASSICY_THEME_NON_MEASUREMENT_VARS`, 44 names);
 - the derived metrics above (`CLASSICY_THEME_DERIVED_VARS`, 15 names);
-- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 119 names);
+- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 123 names);
 - every `--classicy-*` name. That prefix is Classicy's own: the desktop root
   sets `--classicy-layout-*` after the theme's variables, and
   `--classicy-art-*` and `--classicy-cursor-*` are read with fallbacks a
