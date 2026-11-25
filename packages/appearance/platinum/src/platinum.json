@@ -168,7 +168,7 @@
 			},
 			"appleGuide": {
 				"contentWidth": 341,
-				"contentHeight": 146,
+				"panelLines": 6,
 				"windowLeft": 6,
 				"windowBottom": 21,
 				"headerHeight": 23,

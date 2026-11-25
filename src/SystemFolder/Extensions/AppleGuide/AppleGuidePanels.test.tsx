@@ -45,7 +45,7 @@ const renderPanels = (panels: ReturnType<typeof appleGuideListPanels>) => {
 };
 
 describe("appleGuidePanelLines", () => {
-	it("is six lines under Mac OS 8.1's knobs: 146 − 23 − 1 − 25 − 7 − 6 = 84, of 14 px", () => {
+	it("is six lines, appleGuide.panelLines: Mac OS 8.1's About Help page", () => {
 		expect(appleGuidePanelLines(CLASSICY_CORE_DEFAULT_THEME)).toBe(6);
 		expect(appleGuidePanelLines(undefined)).toBe(6);
 	});

@@ -152,10 +152,15 @@ describe("a guide topic's window opens as 8.1 opens one", () => {
 		const m = CLASSICY_CORE_DEFAULT_THEME.measurements;
 		const g = m.appleGuide;
 		const rule = m.window.borderSize;
-		expect([g.contentWidth, g.contentHeight]).toEqual([341, 146]);
+		// The content area is 341 wide and as tall as its page (Mac OS 8.5);
+		// About Help's six lines make it 8.1's 146: the header, the body, the
+		// rule and the footer.
+		expect(g.contentWidth).toBe(341);
+		expect(g.panelLines).toBe(6);
 		expect([g.headerHeight, g.footerHeight, rule]).toEqual([23, 25, 1]);
-		// The body is what the header, the rule and the footer leave.
-		expect(g.contentHeight - g.headerHeight - rule - g.footerHeight).toBe(97);
+		const body =
+			g.bodyPaddingTop + g.panelLines * g.bodyLineHeight + g.bodyPaddingBottom;
+		expect(g.headerHeight + body + rule + g.footerHeight).toBe(146);
 		// 12 px text on a 14 px line pitch, a blank line between paragraphs:
 		// 8.1's About Help page (six lines) under the top padding leaves the
 		// bottom padding exactly, so it does not scroll.

@@ -138,7 +138,7 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// every other pager's).
 		appleGuide: {
 			contentWidth: 341,
-			contentHeight: 146,
+			panelLines: 6,
 			windowLeft: 6,
 			windowBottom: 21,
 			headerHeight: 23,

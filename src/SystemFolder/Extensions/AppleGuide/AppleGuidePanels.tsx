@@ -24,27 +24,20 @@ const px = (vars: Record<string, string>, name: string): number => {
 };
 
 /**
- * How many lines of text one panel of a guide topic holds: the content
- * area's height (`appleGuide.contentHeight`) less the header band, the rule
- * and the footer, less the body's padding, in lines of
- * `appleGuide.bodyLineHeight`: six under 8.1's values (146 − 23 − 1 − 25 =
- * 97, less 7 and 6, is 84, six 14 px lines). Read from the theme's
- * variables (`getThemeVars`), so a theme's own values count.
+ * How many lines of text one panel of a guide topic holds when a topic
+ * splits a list into panels (`appleGuideListPanels`), and what the fit test
+ * holds every page to: `appleGuide.panelLines`, six, the lines of Mac OS
+ * 8.1's About Help page. A page's window is as tall as its page (Mac OS
+ * 8.5), so this is Classicy's own page length, the size 8.1's page drew,
+ * not a limit of the window's. Read from the theme's variables
+ * (`getThemeVars`), so a theme's own value counts.
  */
 export function appleGuidePanelLines(theme: ClassicyTheme | undefined): number {
 	const vars = getThemeVars(theme ?? CLASSICY_CORE_DEFAULT_THEME) as Record<
 		string,
 		string
 	>;
-	const body =
-		px(vars, "--apple-guide-content-height") -
-		px(vars, "--apple-guide-header-height") -
-		px(vars, "--window-border-size") -
-		px(vars, "--apple-guide-footer-height") -
-		px(vars, "--apple-guide-body-padding-top") -
-		px(vars, "--apple-guide-body-padding-bottom");
-	const line = px(vars, "--apple-guide-body-line-height");
-	return line > 0 ? Math.max(1, Math.floor(body / line)) : 1;
+	return Math.max(1, Math.floor(px(vars, "--apple-guide-panel-lines")));
 }
 
 /** What `appleGuideListPanels` splits, and how. */

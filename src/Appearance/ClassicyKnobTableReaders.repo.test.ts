@@ -74,8 +74,9 @@ describe("AGENT-REFERENCE §8's knob table names each knob's readers", () => {
 		const readers = (variable: string) =>
 			table.find((row) => row.variable === variable)?.readers;
 		expect(readers("--apple-guide-content-width")).toEqual(["AppleGuide.scss"]);
-		expect(readers("--apple-guide-content-height")).toEqual([
-			"AppleGuide.scss",
+		// The page's line budget (the window is as tall as each page, Mac OS
+		// 8.5; the shell track's 8.5 difference M8).
+		expect(readers("--apple-guide-panel-lines")).toEqual([
 			"AppleGuidePanels.tsx",
 		]);
 		expect(readers("--apple-guide-window-left")).toEqual([

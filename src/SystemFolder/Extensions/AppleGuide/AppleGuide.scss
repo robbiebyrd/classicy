@@ -1,18 +1,23 @@
 // Apple Guide topic window. The window body is a ClassicyAssistant, so this
 // sheet only restyles that shared surface's structure to Mac OS 8.1's About
 // Help window (Infinite Mac, 640×480; the measurements are the `appleGuide`
-// knobs): in a 341 × 146 content area, a 23 px header band, a body of 12 px
-// text on a 14 px line pitch, room for a 1 px rule and a 25 px footer
-// holding the pager (58 × 19 by the knobs; Platinum draws 8.1's 57 × 19).
+// knobs): in a 341 px wide content area, a 23 px header band, a body of 12
+// px text on a 14 px line pitch, a 1 px rule and a 25 px footer holding the
+// pager (58 × 19 by the knobs; Platinum draws 8.1's 57 × 19). Its height
+// is each page's, as Mac OS 8.5's guide sizes it (Apple Video Player Guide:
+// 245, 114 and 240 rows for pages 1-3, the window's bottom-left corner
+// fixed): the header, the body fitted to the page's lines and the footer,
+// so a page never scrolls and turning one grows or shrinks the window
+// upward. 8.1's About Help page, six lines, is 146 rows.
 // Every line, bevel, fill and mark is the
 // package's (Platinum's and System 7's `components/_AppleGuide.scss`).
 
 .appleGuideWindow {
-  // The topic's content area, 8.1's 341 × 146. The window has no size of
-  // its own (AppleGuideWindow): it is the package's windoid around this box
-  // (8.1's frame makes it 349 × 164).
+  // The topic's content area, 341 px wide and as tall as its page. The
+  // window has no size of its own (AppleGuideWindow): it is the package's
+  // windoid around this box (8.1's frame makes About Help 349 × 164).
   width: var(--apple-guide-content-width);
-  height: var(--apple-guide-content-height);
+  height: auto;
 
   // The guide's pager is smaller than the pager's own knobs draw (those are
   // every other pager's): its sizes are the guide's own.
@@ -96,10 +101,11 @@
   // consumers styling or locating the marker.
 }
 
-// The body scrolls in a ClassicyScrollArea: the padding is its viewport's.
-// Top and bottom differ: the top puts the first line's baseline where 8.1's
-// is (16 px under the body's top), the bottom is what a full page (8.1's
-// About Help: six lines of 14 px) leaves, so that page does not scroll.
+// The body is a ClassicyScrollArea, sized by its page: the padding is its
+// viewport's. Top and bottom differ: the top puts the first line's baseline
+// where 8.1's is (16 px under the body's top), the bottom is 8.1's and
+// 8.5's under the last line (About Help: six lines of 14 px fill its 97 px
+// body exactly).
 .appleGuideWindow .classicyAssistantBodyViewport {
   padding: var(--apple-guide-body-padding-top) var(--apple-guide-body-padding-x)
     var(--apple-guide-body-padding-bottom);

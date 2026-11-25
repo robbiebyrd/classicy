@@ -22,10 +22,14 @@ const rule = (selector: string): string => {
 };
 
 describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
-	it("sizes the topic's content area by the knobs, 8.1's 341 × 146", () => {
+	// Mac OS 8.5 sizes the guide's window to each page (Apple Video Player
+	// Guide: 245, 114 and 240 rows), the shell track's 8.5 difference M8:
+	// the content area is 341 wide by the knob and as tall as its page.
+	it("sizes the topic's content area 341 wide by the knob, and as tall as its page", () => {
 		const content = rule(".appleGuideWindow");
 		expect(content).toContain("width: var(--apple-guide-content-width);");
-		expect(content).toContain("height: var(--apple-guide-content-height);");
+		expect(content).toContain("height: auto;");
+		expect(css).not.toContain("--apple-guide-content-height");
 	});
 
 	it("sets the body's 12 px text on its 14 px pitch", () => {

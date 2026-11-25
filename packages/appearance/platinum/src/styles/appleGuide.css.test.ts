@@ -224,7 +224,16 @@ describe("Platinum's Apple Guide windoid: 8.1's frame on whole pixels (finding 4
 			titleBar.margin.top +
 			titleBar.margin.bottom;
 		const width = length("var(--apple-guide-content-width)");
-		const height = length("var(--apple-guide-content-height)");
+		// As tall as its page (Mac OS 8.5): About Help's six lines, the
+		// header, the body, the rule and the footer.
+		const height =
+			length("var(--apple-guide-header-height)") +
+			length("var(--apple-guide-body-padding-top)") +
+			length("var(--apple-guide-panel-lines)") *
+				length("var(--apple-guide-body-line-height)") +
+			length("var(--apple-guide-body-padding-bottom)") +
+			length("var(--window-border-size)") +
+			length("var(--apple-guide-footer-height)");
 		expect([width, height]).toEqual([341, 146]);
 		expect([left, top]).toEqual([4, 14]);
 		expect([

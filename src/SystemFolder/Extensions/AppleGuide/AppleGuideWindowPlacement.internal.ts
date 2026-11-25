@@ -28,12 +28,15 @@ const px = (vars: Record<string, string>, name: string): number => {
  * guide can float over every modal (`ClassicyFloatingLayer`).
  *
  * The window is a windoid sized by its content: the content area is
- * `appleGuide.contentWidth` × `appleGuide.contentHeight` (341 × 146,
- * AppleGuide.scss) and the window around it is whatever the package's
- * windoid draws (8.1's frame, 4 px at the sides and bottom and 14 px at the
- * top, makes it 349 × 164, at (6, 295) on a 640×480 screen). So it is
- * placed by its bottom edge (`ClassicyWindow`'s `{ bottom }` top), against
- * the desktop it opens in, never above the menu bar's underside.
+ * `appleGuide.contentWidth` (341) wide and as tall as its page
+ * (AppleGuide.scss; Mac OS 8.5 sizes each page's window), and the window
+ * around it is whatever the package's windoid draws (8.1's frame, 4 px at
+ * the sides and bottom and 14 px at the top, makes About Help, six lines,
+ * 349 × 164, at (6, 295) on a 640×480 screen). So it is placed by its
+ * bottom edge (`ClassicyWindow`'s `{ bottom }` top), against the desktop it
+ * opens in, never above the menu bar's underside, and placed again as a
+ * page turn resizes it, until the user moves it: 8.5 grows and shrinks the
+ * window upward, its bottom-left corner fixed.
  *
  * Read from the theme's variables (`getThemeVars`), so a theme's own values
  * place it.

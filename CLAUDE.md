@@ -278,8 +278,11 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   again when its content changes size. A collapsed window is never placed
   again (it rolls up in place). Both packages center on whole pixels
   (`layout.window.centering: "wholePixel"`). A guide topic opens as 8.1's:
-  a windoid (`windowType="utility"`) sized by its 341 × 146 content area
-  (349 × 164 in Platinum's windoid, 8.1's frame), 6 px from the desktop's
+  a windoid (`windowType="utility"`) sized by its 341 px wide content
+  area, as tall as each page (Mac OS 8.5: header, the body fitted to the
+  page's lines, footer; About Help's six lines 146, 349 × 164 in
+  Platinum's windoid, 8.1's frame; a page turn grows or shrinks it upward,
+  its bottom-left corner fixed), 6 px from the desktop's
   left and its bottom 21 px above the desktop's (`[left, { bottom }]`),
   with 8.1's interior (a 23 px header, 12 px text on a 14 px pitch, a 1 px
   rule, a 25 px footer and a pager 58 × 19 by the `appleGuide` knobs, 8.1's
@@ -287,8 +290,8 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   arrows are each package's `components/_AppleGuide.scss`: Platinum's
   frame, bands and pager equal 8.1's About Help but for the text, and its
   windoid rolls up to its whole bar and frame), so the two never meet. A
-  topic's pages never scroll, as 8.1's panels do not: six lines a page
-  (`appleGuidePanelLines`), a live topic (`HelpTopic.usePages`, Keyboard
+  topic's pages never scroll: the window grows to each; a split list's
+  pages hold six lines (`appleGuidePanelLines`, `appleGuide.panelLines`), a live topic (`HelpTopic.usePages`, Keyboard
   Shortcuts) split by `appleGuideListPanels` (`AppleGuidePanels.tsx`, both
   public for host topics). The window follows the topic registry
   (`subscribeAppleGuideTopics`) and mounts a topic's pages keyed by the
