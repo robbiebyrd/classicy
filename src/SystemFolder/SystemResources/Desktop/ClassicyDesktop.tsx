@@ -828,6 +828,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyAlert
 						id={SYSTEM_DIALOG_WINDOW_IDS.resetPram}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1).
+						position={"finderAlert"}
 						alertType={"caution"}
 						label={"Are you sure you want to reset PRAM?"}
 						message={
@@ -860,6 +862,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyAlert
 						id={SYSTEM_DIALOG_WINDOW_IDS.syncChoice}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1).
+						position={"finderAlert"}
 						alertType={"caution"}
 						label={"Use your saved settings on this computer?"}
 						message={
@@ -889,6 +893,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyAlert
 						id={"error_dialog"}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1).
+						position={"finderAlert"}
 						alertType={"stop"}
 						title={errorDialog.title}
 						label={errorDialog.title ?? "Error"}

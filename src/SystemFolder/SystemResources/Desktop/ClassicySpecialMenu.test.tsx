@@ -10,14 +10,16 @@ vi.mock("@/SystemFolder/SystemResources/Alert/ClassicyAlert", () => ({
 		label,
 		message,
 		buttons,
+		position,
 		onClose,
 	}: {
 		label: string;
 		message?: string;
 		buttons: { id: string; label: string; onClick?: () => void }[];
+		position?: string;
 		onClose: () => void;
 	}) => (
-		<div>
+		<div data-testid="alert" data-position={position}>
 			<p>{label}</p>
 			{message ? <p>{message}</p> : null}
 			{buttons.map((b) => (
@@ -105,5 +107,22 @@ describe("ClassicyEmptyTrashAlert", () => {
 		expect(screen.getByText("The Trash is empty.")).toBeInTheDocument();
 		fireEvent.click(screen.getByText("OK"));
 		expect(onEmpty).not.toHaveBeenCalled();
+	});
+
+	// The Mac OS 8.1 Finder opens its alerts at its own place (87, 123 and
+	// 159 for its 104 px box on 640×480, 832×624 and 1024×768), not at the
+	// alert position: both forms of the alert ask for it.
+	it.each([0, 2])("opens at the Finder's alert place (%i items)", (count) => {
+		render(
+			<ClassicyEmptyTrashAlert
+				itemCount={count}
+				onEmpty={vi.fn()}
+				onClose={vi.fn()}
+			/>,
+		);
+		expect(screen.getByTestId("alert")).toHaveAttribute(
+			"data-position",
+			"finderAlert",
+		);
 	});
 });

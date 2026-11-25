@@ -2,6 +2,15 @@ import { act } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/__tests__/test-utils";
+import {
+	registerClassicyAppearancePackage,
+	resetClassicyAppearancePackagesForTests,
+} from "@/Appearance/ClassicyAppearancePackage";
+// Registers Platinum's sound pack, which the default theme names (a test
+// package's defaults must name a registered pack).
+import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
+import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	dispatch,
@@ -11,6 +20,8 @@ import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAler
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	CLASSICY_ALERT_POSITION_DIVISOR,
+	CLASSICY_FINDER_ALERT_POSITION_DIVISOR,
+	CLASSICY_FINDER_ALERT_POSITION_INSET,
 	ClassicyWindow,
 	clampWindowPositionToViewport,
 	resolvePosition,
@@ -180,9 +191,9 @@ describe("alerts are centered across on a whole pixel", () => {
 	const saved = [window.innerWidth, window.innerHeight];
 	afterEach(() => viewport(saved[0], saved[1]));
 
-	it("whatever the package's centering, at the alert position", () => {
+	it("whatever the package's centering, at each of Mac OS's own places", () => {
 		viewport(640, 480);
-		for (const top of ["alert"] as const) {
+		for (const top of ["alert", "finderAlert", "standardFile"] as const) {
 			expect(resolvePosition(["center", top], [393, 151.6], 20)[0], top).toBe(
 				124,
 			);
@@ -202,6 +213,72 @@ describe("alerts are centered across on a whole pixel", () => {
 		expect(
 			resolvePosition(["center", "center"], [393, 151], 20, "wholePixel"),
 		).toEqual([124, 165]);
+	});
+});
+
+// The Standard File box, measured on Infinite Mac (re-review 2): Mac OS
+// 8.1's (Stickies' Export Text…, 223 px tall) at y 71 on 640×480 and 129 on
+// 1024×768; System 7.5.3's (227 px tall, 360 wide) at (140, 71) on 640×480.
+// One rule fits all three: the bar's 20, then a fifth of the whole screen's
+// height beside the box, rounded to the nearest pixel (rounded down, 7.5.3's
+// would be at 70).
+describe("the Standard File position", () => {
+	const saved = [window.innerWidth, window.innerHeight];
+	afterEach(() => viewport(saved[0], saved[1]));
+
+	it("is where Mac OS 8.1 and System 7.5.3 open the Standard File box", () => {
+		viewport(640, 480);
+		expect(resolvePosition(["center", "standardFile"], [344, 223], 20)[1]).toBe(
+			71,
+		);
+		expect(resolvePosition(["center", "standardFile"], [360, 227], 20)).toEqual(
+			[140, 71],
+		);
+		viewport(1024, 768);
+		expect(resolvePosition(["center", "standardFile"], [344, 223], 20)[1]).toBe(
+			129,
+		);
+		// Never above the bar's underside.
+		viewport(640, 480);
+		expect(resolvePosition(["center", "standardFile"], [100, 900], 20)[1]).toBe(
+			20,
+		);
+	});
+});
+
+// R2-M2: the Finder's own alerts do not sit at the alert position. Mac OS
+// 8.1's (Empty Trash, "the name is already taken", "the startup disk cannot
+// be removed": one box, 374 × 104) has its top at y 87 on 640×480, 123 on
+// 832×624 and 159 on 1024×768, centered across (x 133, 229, 325).
+describe("the Finder's alert position", () => {
+	const saved = [window.innerWidth, window.innerHeight];
+	afterEach(() => viewport(saved[0], saved[1]));
+
+	it("is where the Mac OS 8.1 Finder opens its alerts, at all three sizes measured", () => {
+		expect([
+			CLASSICY_FINDER_ALERT_POSITION_DIVISOR,
+			CLASSICY_FINDER_ALERT_POSITION_INSET,
+		]).toEqual([4, 28]);
+		for (const [w, h, x, y] of [
+			[640, 480, 133, 87],
+			[832, 624, 229, 123],
+			[1024, 768, 325, 159],
+		]) {
+			viewport(w, h);
+			expect(
+				resolvePosition(["center", "finderAlert"], [374, 104], 20),
+				`${w}×${h}`,
+			).toEqual([x, y]);
+			// The alert position is elsewhere (91, 120, 148).
+			expect(resolvePosition(["center", "alert"], [374, 104], 20)[1]).not.toBe(
+				y,
+			);
+		}
+		// Never above the bar's underside.
+		viewport(640, 480);
+		expect(resolvePosition(["center", "finderAlert"], [100, 900], 20)[1]).toBe(
+			20,
+		);
 	});
 });
 
@@ -246,6 +323,62 @@ describe("alerts and fixed dialogs open at the alert position", () => {
 		);
 		expect(top("Pos.app", "fixed")).toBe(ALERT_TOP);
 		expect(top("Pos.app", "movable")).toBe(ALERT_TOP);
+	});
+
+	// The Finder's own alerts: where the active package's Finder opens them.
+	// System 7.5.3's (114 px tall, y 89 on 640×480: the alert position) and a
+	// package that says nothing: the alert position. Mac OS 8.1's (Platinum's
+	// `layout.window.finderAlerts: "finderPosition"`): the Finder's own place.
+	it('ClassicyAlert position="finderAlert" opens where the package\'s Finder opens its alerts', () => {
+		const finder = (
+			<App>
+				<ClassicyAlert
+					id="finder"
+					appId="Pos.app"
+					label="The Trash is empty."
+					position="finderAlert"
+				/>
+			</App>
+		);
+		const { unmount } = render(finder);
+		expect(top("Pos.app", "finder")).toBe(ALERT_TOP);
+		unmount();
+		registerClassicyAppearancePackage({
+			id: "test-finder-alerts",
+			name: "Finder alerts",
+			css: "",
+			defaults: {
+				...CLASSICY_CORE_DEFAULT_THEME,
+				id: "test-finder-alerts-default",
+				package: "test-finder-alerts",
+			},
+			layout: {
+				...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+				window: {
+					...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window,
+					finderAlerts: "finderPosition",
+				},
+			},
+		});
+		try {
+			// Another id: the first alert's record goes a tick after it unmounts.
+			render(
+				<App>
+					<ClassicyAlert
+						id="finder81"
+						appId="Pos.app"
+						label="The Trash is empty."
+						position="finderAlert"
+					/>
+				</App>,
+			);
+			// 0 × 0 in jsdom: a quarter of the 768 less 28, under no bar drawn.
+			expect(top("Pos.app", "finder81")).toBe(
+				`${Math.floor((768 - 28) / 4)}px`,
+			);
+		} finally {
+			resetClassicyAppearancePackagesForTests();
+		}
 	});
 
 	it("a fixed modal ClassicyWindow at a centered top opens at the alert position; a movable one stays centered", () => {

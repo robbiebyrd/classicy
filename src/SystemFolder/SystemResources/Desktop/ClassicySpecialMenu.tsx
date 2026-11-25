@@ -64,7 +64,8 @@ type ClassicyEmptyTrashAlertProps = {
 /**
  * The warning before the Trash is emptied, worded as in Mac OS 8: how much
  * is in the Trash, and that removing it is permanent. An empty Trash gets a
- * plain note instead.
+ * plain note instead. Either opens where the Mac OS 8.1 Finder opens its
+ * alerts (`ClassicyAlert`'s `position="finderAlert"`).
  */
 export const ClassicyEmptyTrashAlert: FunctionalComponent<
 	ClassicyEmptyTrashAlertProps
@@ -74,6 +75,7 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 			<ClassicyAlert
 				id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
 				appId={"Finder.app"}
+				position={"finderAlert"}
 				alertType={"note"}
 				label={"The Trash is empty."}
 				buttons={[{ id: "ok", label: "OK", role: "default" }]}
@@ -88,6 +90,7 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 		<ClassicyAlert
 			id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
 			appId={"Finder.app"}
+			position={"finderAlert"}
 			alertType={"caution"}
 			label={`The Trash contains ${items}. Are you sure you want to permanently remove ${itemCount === 1 ? "it" : "these items"}?`}
 			message={"You can’t undo this action."}

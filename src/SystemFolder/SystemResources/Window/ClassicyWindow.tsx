@@ -106,7 +106,9 @@ export type ClassicyWindowPositionY =
 	| "top"
 	| "center"
 	| "bottom"
-	| "alert";
+	| "alert"
+	| "finderAlert"
+	| "standardFile";
 
 /**
  * The alert position's share of the free height above a window: Mac OS puts
@@ -118,8 +120,28 @@ export type ClassicyWindowPositionY =
  * reference). Mac OS 8.1 (Infinite Mac) puts Stickies' close alert, 129 px
  * tall, at y 86 on a 640×480 screen and 143 on a 1024×768 one: the menu
  * bar's 20, then the free height's fifth, rounded down (86.2 and 143.8).
+ *
+ * The Standard File box takes the fifth of the whole screen's height, menu
+ * bar included, rounded to the nearest pixel, under the bar
+ * (`"standardFile"`): 223 px tall in Mac OS 8.1, at y 71 on 640×480 and 129
+ * on 1024×768, and 227 px tall in System 7.5.3, at y 71 on 640×480
+ * (rounding down gives 70 there).
  */
 export const CLASSICY_ALERT_POSITION_DIVISOR = 5;
+
+/**
+ * Where the Mac OS 8.1 Finder opens its own alerts (`"finderAlert"`), which
+ * is not the alert position: Empty Trash's caution alert, the "name is
+ * already taken" and "startup disk cannot be removed" stop alerts and the
+ * Printing Manager's "no printer" alert are one box, 374 × 104, whose top
+ * is at y 87 on a 640×480 screen, 123 on 832×624 and 159 on 1024×768
+ * (Infinite Mac): a quarter of the height the box leaves, less
+ * `CLASSICY_FINDER_ALERT_POSITION_INSET`, the menu bar not counted apart
+ * (`(H - h - 28) / 4`, exact at all three sizes).
+ */
+export const CLASSICY_FINDER_ALERT_POSITION_DIVISOR = 4;
+/** See `CLASSICY_FINDER_ALERT_POSITION_DIVISOR`. In px. */
+export const CLASSICY_FINDER_ALERT_POSITION_INSET = 28;
 
 export type ClassicyWindowSizeDimension = number | `${number}%`;
 
@@ -251,12 +273,21 @@ export type ClassicyWindowCentering = NonNullable<
  * `"center"` axis is centered exactly (on a half pixel when the free space
  * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel.
  *
- * An `"alert"` top is the alert position, Mac OS's own place for an alert
- * or a fixed modal dialog box: centered across on a whole pixel whatever
- * `centering` says (Mac OS has no half pixels), the menu bar's height as it
- * is drawn (`classicyScreenMenuBarHeight`: the screen bar's own box, else
- * `menuBarHeight`), then a fifth of the height left under it beside the
- * window, rounded down (`CLASSICY_ALERT_POSITION_DIVISOR`).
+ * Three tops are Mac OS's own places for a box, each centered across on a
+ * whole pixel whatever `centering` says (Mac OS has no half pixels), and
+ * each counting the menu bar as it is drawn (`classicyScreenMenuBarHeight`:
+ * the screen bar's own box, else `menuBarHeight`), never above its
+ * underside:
+ * - `"alert"`, the alert position: the bar's height, then a fifth of the
+ *   height left under it beside the window, rounded down
+ *   (`CLASSICY_ALERT_POSITION_DIVISOR`), where Mac OS opens alerts and fixed
+ *   modal dialog boxes;
+ * - `"standardFile"`, where Mac OS 8.1 and System 7.5.3 open the Standard
+ *   File box: the bar's height, then a fifth of the whole height beside the
+ *   window, rounded to the nearest pixel;
+ * - `"finderAlert"`, where the Mac OS 8.1 Finder opens its own alerts: a
+ *   quarter of the height beside the window less 28 px
+ *   (`CLASSICY_FINDER_ALERT_POSITION_DIVISOR`, `…_INSET`), rounded down.
  */
 export function resolvePosition(
 	pos: [ClassicyWindowPositionX, ClassicyWindowPositionY],
@@ -264,7 +295,8 @@ export function resolvePosition(
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 	centering: ClassicyWindowCentering = "exact",
 ): [number, number] {
-	const macPlace = pos[1] === "alert";
+	const macPlace =
+		pos[1] === "alert" || pos[1] === "finderAlert" || pos[1] === "standardFile";
 	const center = (free: number) =>
 		centering === "wholePixel" || macPlace ? Math.round(free / 2) : free / 2;
 	const [vw, vh] = classicyDesktopRoomSize();
@@ -297,6 +329,21 @@ export function resolvePosition(
 					(vh - bar - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR,
 				),
 			);
+	} else if (pos[1] === "standardFile") {
+		y =
+			classicyScreenMenuBarHeight(menuBarHeight) +
+			Math.max(
+				0,
+				Math.round((vh - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR),
+			);
+	} else if (pos[1] === "finderAlert") {
+		y = Math.max(
+			classicyScreenMenuBarHeight(menuBarHeight),
+			Math.floor(
+				(vh - windowSize[1] - CLASSICY_FINDER_ALERT_POSITION_INSET) /
+					CLASSICY_FINDER_ALERT_POSITION_DIVISOR,
+			),
+		);
 	} else {
 		y = Math.max(menuBarHeight, center(vh - windowSize[1]));
 	}
@@ -446,15 +493,18 @@ interface ClassicyWindowProps {
 	initialSize?: [ClassicyWindowSizeDimension, ClassicyWindowSizeDimension];
 	/**
 	 * Opening position `[x, y]`, in pixels or as `"left" | "center" | "right"`
-	 * and `"top" | "center" | "bottom" | "alert"` (the alert position,
-	 * centered across on a whole pixel: a fifth of the free height above the
-	 * window, HIGOS7 p. 150; a fixed modal takes it for `"center"`, as Mac OS
-	 * opens alerts and fixed dialog boxes there). All are measured against
-	 * the desktop the window opens in (see `resolvePosition`). A window at a
-	 * symbolic position is placed again as its content resizes after mount,
-	 * until the user moves or resizes it; a numeric one never moves on its
-	 * own. Either is clamped to the desktop, and a persisted position wins
-	 * once the window has one. Defaults to `[110, 110]`.
+	 * and `"top" | "center" | "bottom"`, or one of Mac OS's own places for a
+	 * box, each centered across on a whole pixel: `"alert"` (the alert
+	 * position: a fifth of the free height above the window, HIGOS7 p. 150; a
+	 * fixed modal takes it for `"center"`, as Mac OS opens alerts and fixed
+	 * dialog boxes there), `"finderAlert"` (where the Mac OS 8.1 Finder
+	 * opens its own alerts) and `"standardFile"` (where the Standard File box
+	 * opens). All are measured against the desktop the window opens in (see
+	 * `resolvePosition`). A window at a symbolic position is placed again as
+	 * its content resizes after mount, until the user moves or resizes it; a
+	 * numeric one never moves on its own. Either is clamped to the desktop,
+	 * and a persisted position wins once the window has one. Defaults to
+	 * `[110, 110]`.
 	 */
 	initialPosition?: [ClassicyWindowPositionX, ClassicyWindowPositionY];
 	/**

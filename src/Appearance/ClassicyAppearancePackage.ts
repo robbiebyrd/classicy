@@ -61,6 +61,17 @@ export type ClassicyAppearanceLayout = {
 		 * crisp in every engine.
 		 */
 		centering?: "exact" | "wholePixel";
+		/**
+		 * Where the Finder's own alerts open (`ClassicyAlert`'s
+		 * `position="finderAlert"`: Empty Trash, Reset PRAM, its refusal
+		 * alerts). Optional. `"alertPosition"` (the default; System 7.5.3's
+		 * Finder, whose 114 px alert sits at y 89 on a 640×480 screen): where
+		 * every alert opens. `"finderPosition"` (Platinum; the Mac OS 8.1
+		 * Finder, whose 104 px alert sits at y 87, 123 and 159 on 640×480,
+		 * 832×624 and 1024×768 screens): a quarter of the height the alert
+		 * leaves, less 28 px (`ClassicyWindow`'s `"finderAlert"` top).
+		 */
+		finderAlerts?: "alertPosition" | "finderPosition";
 	};
 	menuBar: { placement: "screen" | "window" };
 	desktop: {

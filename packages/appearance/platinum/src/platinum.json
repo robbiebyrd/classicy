@@ -2051,7 +2051,8 @@
 	"layout": {
 		"window": {
 			"growBoxCorner": "bottom-right",
-			"centering": "wholePixel"
+			"centering": "wholePixel",
+			"finderAlerts": "finderPosition"
 		},
 		"menuBar": {
 			"placement": "screen"

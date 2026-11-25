@@ -13,6 +13,7 @@ import {
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
 import { withClassicyAppearanceInput } from "@/Appearance/useClassicyAppearanceInput.internal";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
@@ -108,6 +109,20 @@ export type ClassicyAlertProps = {
 	 * `false`; ignored without `movable`.
 	 */
 	dialogBox?: boolean;
+	/**
+	 * Where the alert opens, centered across on a whole pixel either way.
+	 * `"alert"` (the default) is the alert position: a fifth of the height
+	 * left under the menu bar above it (HIGOS7 p. 150), where Mac OS 8.1's
+	 * Dialog Manager opens an application's alerts. `"finderAlert"` marks
+	 * one of the Finder's own alerts (Empty Trash, "the name is already
+	 * taken"), which open where the active Appearance Package's Finder
+	 * opens them (`layout.window.finderAlerts`): under Platinum where the
+	 * Mac OS 8.1 Finder does, a quarter of the height the alert leaves,
+	 * less 28 px; under a package that says nothing (System 7, whose 7.5.3
+	 * Finder alert sits at the alert position), at the alert position. See
+	 * `resolvePosition`.
+	 */
+	position?: Extract<ClassicyWindowPositionY, "alert" | "finderAlert">;
 	/**
 	 * Play the system alert sound when the alert opens. Defaults to `true`;
 	 * `false` opens it silently, for an alert whose sound, if any, is played
@@ -209,10 +224,13 @@ const defaultButtonsForType = (
  * ```
  */
 // Module-level, so the window's position memos keep one identity.
-const ALERT_POSITION: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
-	"center",
-	"alert",
-];
+const ALERT_POSITIONS: Record<
+	NonNullable<ClassicyAlertProps["position"]>,
+	[ClassicyWindowPositionX, ClassicyWindowPositionY]
+> = {
+	alert: ["center", "alert"],
+	finderAlert: ["center", "finderAlert"],
+};
 
 export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	id = "alert",
@@ -225,12 +243,20 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	defaultButtonId,
 	movable = false,
 	dialogBox = false,
+	position = "alert",
 	playSound = true,
 	onClose,
 	className,
 	style,
 }) => {
 	const player = useSoundDispatch();
+	// The Finder's own alerts open at the Finder's place only under a
+	// package whose Finder has one of its own (Platinum: Mac OS 8.1's).
+	const finderAlerts = useClassicyAppearanceLayout().window.finderAlerts;
+	const place =
+		position === "finderAlert" && finderAlerts !== "finderPosition"
+			? "alert"
+			: position;
 	const labelId = useId();
 	const messageId = useId();
 	const hasMessage = message != null && message !== "";
@@ -360,8 +386,9 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 			initialSize={[0, 0]}
 			// The alert position, movable or not: centered across, a fifth of
 			// the free height above it (HIGOS7 p. 150), where Mac OS 8.1 opens
-			// its alerts, near the top of the screen, never in its middle.
-			initialPosition={ALERT_POSITION}
+			// its alerts, near the top of the screen, never in its middle; or
+			// the Finder's own place for its alerts (`position`).
+			initialPosition={ALERT_POSITIONS[place]}
 			analyticsExclude
 		>
 			{/* Pads its own root, so its window is marked self-padded. */}

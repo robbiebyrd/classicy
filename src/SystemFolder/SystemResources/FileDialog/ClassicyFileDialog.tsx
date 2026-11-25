@@ -152,14 +152,16 @@ export type ClassicyFileDialogProps =
 
 const SEP = "\u0000";
 
-// Module-level, so the window's position memos keep one identity.
-const MOVABLE_POSITION: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
-	180, 120,
-];
-const FIXED_DIALOG_POSITION: [
+// Module-level, so the window's position memos keep one identity. Where
+// Mac OS opens the Standard File box (`resolvePosition`'s `"standardFile"`):
+// centered across, a fifth of the screen's height beside it under the menu
+// bar. Measured on Infinite Mac: Mac OS 8.1's box (Stickies' Export Text…,
+// 223 px tall) at y 71 on 640×480 and 129 on 1024×768, System 7.5.3's
+// (227 px, 360 wide) at (140, 71) on 640×480.
+const STANDARD_FILE_POSITION: [
 	ClassicyWindowPositionX,
 	ClassicyWindowPositionY,
-] = ["center", "alert"];
+] = ["center", "standardFile"];
 
 type FolderState = ClassicyFileDialogEntry[] | "loading" | "error";
 
@@ -728,11 +730,10 @@ export const ClassicyFileDialog: FunctionalComponent<
 				movable={!fixedFrame}
 				initialFocusRef={selectsName ? nameInputRef : undefined}
 				initialSize={dialogSize}
-				// The fixed Standard File box opens at the alert position, as
-				// Mac OS 8.1's does (centered across, a fifth of the free height
-				// above it: HIGOS7 p. 150; measured on Infinite Mac); the movable
-				// window where it always has.
-				initialPosition={fixedFrame ? FIXED_DIALOG_POSITION : MOVABLE_POSITION}
+				// Where Mac OS 8.1 and System 7.5.3 open the Standard File box,
+				// whichever frame the package draws it in: a movable one opens
+				// there too and can be dragged away.
+				initialPosition={STANDARD_FILE_POSITION}
 				analyticsExclude
 			>
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: dialog-level keyboard shortcuts (Escape to cancel, Enter to open) */}
