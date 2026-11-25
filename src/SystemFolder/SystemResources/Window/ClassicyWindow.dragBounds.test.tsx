@@ -579,3 +579,88 @@ describe("where a stored position is drawn", () => {
 		expect(drawnAt()).toEqual([29, 480 - 298]);
 	});
 });
+
+// The bounds start four pixels under the menu bar the screen shows, which is
+// not always the theme's `--menu-bar-height`: Platinum's band is 30 px (2.5
+// times its control size), its bar drawn 21 rows high, and 8.1's bounds are
+// four pixels under its 20-row bar. Here a band of 30 over 8.1's bar: a box
+// 19 high and its one-pixel bottom line, drawn as a shadow (the base sheet's
+// `.classicyDesktopMenu` box-shadow).
+describe("the drag's bounds under the menu bar as it is drawn", () => {
+	const drawMenuBar = () => {
+		const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+		const bar = document.createElement("nav");
+		bar.className = "classicyDesktopMenuBar";
+		const list = document.createElement("ul");
+		list.className = "classicyDesktopMenu";
+		list.style.boxShadow = "rgb(0, 0, 0) 1px 1px 0px 0px";
+		bar.append(list);
+		desktop.append(bar);
+		const measure = vi.mocked(Element.prototype.getBoundingClientRect);
+		const modeled = measure.getMockImplementation() as (
+			this: Element,
+		) => DOMRect;
+		measure.mockImplementation(function (this: Element) {
+			if (this === bar || this === list)
+				return box(desktopAt[0], desktopAt[1], DESKTOP_SIZE[0], 19);
+			return modeled.call(this);
+		});
+	};
+	beforeEach(() => {
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--menu-bar-height", "30px");
+	});
+
+	it("moves a window let go four pixels under the drawn bar, inside the band", () => {
+		renderWindow();
+		drawMenuBar();
+		// Opened clear of the band: its top at 30.
+		expect(drawnAt()).toEqual([29, 30]);
+
+		// Pressed 10 down its title bar and let go at y 24 (8.1: its top at 14).
+		press(70, 40);
+		moveTo(300, 200);
+		moveTo(300, 24);
+		release(300, 24);
+
+		expect(storedWindow()?.position).toEqual([259, 14]);
+		expect(drawnAt()).toEqual([259, 14]);
+	});
+
+	it("does not move a window let go three pixels under the drawn bar", () => {
+		renderWindow();
+		drawMenuBar();
+
+		press(70, 40);
+		moveTo(300, 200);
+		moveTo(300, 23);
+		release(300, 23);
+
+		expect(drawnAt()).toEqual([29, 30]);
+	});
+
+	it("keeps the band's bounds where no bar is drawn (the window placement, a page without a bar)", () => {
+		renderWindow();
+
+		press(70, 40);
+		moveTo(300, 200);
+		moveTo(300, 24);
+		release(300, 24);
+
+		expect(drawnAt()).toEqual([29, 30]);
+	});
+
+	it("holds a stored window that only the drawn bar's bounds can reach", () => {
+		// Its frame's bottom row at y 25, under the drawn bar's bounds (24) and
+		// above the band's (34).
+		const position: [number, number] = [29, 25 - SIZE[1] + 1];
+
+		expect(
+			holdClassicyWindowPosition(position, SIZE, 30, DESKTOP_SIZE, 20),
+		).toEqual(position);
+		expect(
+			holdClassicyWindowPosition(position, SIZE, 30, DESKTOP_SIZE),
+		).toEqual([29, 30]);
+	});
+});

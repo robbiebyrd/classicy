@@ -7,6 +7,7 @@
  */
 
 import { type RefObject, useEffect, useState } from "react";
+import { classicyMenuInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
 
 /** A box in viewport coordinates (what `getBoundingClientRect` reports). */
 export type ClassicyDesktopBox = {
@@ -46,6 +47,43 @@ export function classicyDesktopBox(from?: Element | null): ClassicyDesktopBox {
 		width,
 		height,
 	};
+}
+
+/**
+ * How far down from the top of the desktop `from` is on (as
+ * `classicyDesktopBox` finds it) its screen menu bar is drawn: the bar's
+ * painted underside, its outer `box-shadow` included (the base sheet draws
+ * the bar's bottom line as one), less the desktop's top. This is the band a
+ * window drag's bounds keep four pixels under: Mac OS 8.1's `DragWindow`
+ * bounds start under the bar the screen shows (its menu bar 20 high, a
+ * release at y 24 moved Note Pad and one at y 23 did not), which is not
+ * always the theme's `--menu-bar-height`, the band a window opens and zooms
+ * clear of (Platinum's is 30, its bar drawn 21 rows high). `fallback` (that
+ * band) stands in where the desktop draws no bar: none mounted, one not laid
+ * out (a test's DOM), or none at all (the `window` placement, whose band is
+ * 0).
+ */
+export function classicyScreenMenuBarUnderside(
+	from: Element | null | undefined,
+	fallback: number,
+): number {
+	if (typeof document === "undefined") return fallback;
+	const desktop =
+		from?.closest<HTMLElement>(".classicyDesktop") ??
+		document.getElementById("classicyDesktop");
+	// The screen's bar is the desktop's own child; a window's menu bar shares
+	// its menu class (`classicyDesktopMenu`) but not this one.
+	const bar = desktop?.querySelector<HTMLElement>(
+		":scope > .classicyDesktopMenuBar",
+	);
+	if (!desktop || !bar || !(bar.getBoundingClientRect().height > 0))
+		return fallback;
+	const ink = classicyMenuInkBox(
+		bar,
+		bar.querySelector(".classicyDesktopMenu"),
+	);
+	if (!ink) return fallback;
+	return Math.max(0, ink.bottom - classicyDesktopBox(desktop).top);
 }
 
 /**

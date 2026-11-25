@@ -62,6 +62,7 @@ import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/u
 import {
 	classicyContainingBlockOrigin,
 	classicyDesktopBox,
+	classicyScreenMenuBarUnderside,
 	useClassicyDesktopResizeEpoch,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
@@ -321,16 +322,21 @@ export function clampWindowPositionToViewport(
  * the drag's bounds) is drawn as stored. Any other is out of the pointer's
  * reach (the desktop shrank, or a larger one saved it) and is brought back
  * by `clampWindowPositionToViewport`, wholly into view when the window fits.
+ * The drag's bounds start four pixels under `menuBarUnderside`, the menu bar
+ * as drawn (`classicyScreenMenuBarUnderside`; `menuBarHeight` when not
+ * given), the same bounds a drag keeps to; a window brought back is placed
+ * below `menuBarHeight`, the band a window opens clear of.
  */
 export function holdClassicyWindowPosition(
 	position: [number, number],
 	frameSize: readonly [number, number],
 	menuBarHeight: number,
 	desktopSize: readonly [number, number],
+	menuBarUnderside: number = menuBarHeight,
 ): [number, number] {
 	const bounds = classicyWindowDragBounds(
 		{ left: 0, top: 0, width: desktopSize[0], height: desktopSize[1] },
-		menuBarHeight,
+		menuBarUnderside,
 	);
 	if (isClassicyWindowWithinDragReach(position, frameSize, bounds))
 		return position;
@@ -1099,6 +1105,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					],
 					menuBarHeight,
 					[desktop.width, desktop.height],
+					classicyScreenMenuBarUnderside(windowNode, menuBarHeight),
 				),
 			};
 		}
@@ -1628,7 +1635,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				(rect ? clientX - rect.left : 0) + originX,
 				(rect ? clientY - rect.top : 0) + originY,
 			] as [number, number],
-			bounds: classicyWindowDragBounds(classicyDesktopBox(el), menuBarHeight),
+			// Four pixels under the menu bar as it is drawn, which is not
+			// always the band `menuBarHeight` keeps windows clear of.
+			bounds: classicyWindowDragBounds(
+				classicyDesktopBox(el),
+				classicyScreenMenuBarUnderside(el, menuBarHeight),
+			),
 			last: origin,
 		};
 		moveGestureRef.current = gesture;

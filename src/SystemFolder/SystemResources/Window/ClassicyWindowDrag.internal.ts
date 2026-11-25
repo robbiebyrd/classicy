@@ -38,17 +38,20 @@ export type ClassicyWindowDragBounds = {
 
 /**
  * The bounds a drag keeps the pointer's say in: `desktop` under its menu
- * bar (`menuBarHeight`, 0 when the bar is in the windows), four pixels in
- * from each edge. In `desktop`'s coordinates: the viewport's for a box read
- * off the page, the desktop's own for a box at `[0, 0]`.
+ * bar, four pixels in from each edge. `menuBarUnderside` is how far down
+ * the desktop's top the bar is drawn (`classicyScreenMenuBarUnderside`: the
+ * bar the screen shows, which under Platinum is not its 30 px
+ * `--menu-bar-height` band; 0 when the bar is in the windows). In
+ * `desktop`'s coordinates: the viewport's for a box read off the page, the
+ * desktop's own for a box at `[0, 0]`.
  */
 export function classicyWindowDragBounds(
 	desktop: ClassicyDesktopBox,
-	menuBarHeight: number,
+	menuBarUnderside: number,
 ): ClassicyWindowDragBounds {
 	return {
 		left: desktop.left + CLASSICY_WINDOW_DRAG_INSET,
-		top: desktop.top + menuBarHeight + CLASSICY_WINDOW_DRAG_INSET,
+		top: desktop.top + menuBarUnderside + CLASSICY_WINDOW_DRAG_INSET,
 		right: desktop.left + desktop.width - CLASSICY_WINDOW_DRAG_INSET,
 		bottom: desktop.top + desktop.height - CLASSICY_WINDOW_DRAG_INSET,
 	};
