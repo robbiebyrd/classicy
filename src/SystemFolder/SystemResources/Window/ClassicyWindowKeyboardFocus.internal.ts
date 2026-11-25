@@ -71,6 +71,38 @@ const canTakeFocus = (el: HTMLElement): boolean =>
 const inWindowFrame = (el: Element): boolean =>
 	el.closest(WINDOW_FRAME_SELECTOR) !== null;
 
+/** Where a document's selection is: collapsed or not, and its two ends. */
+type ClassicySelectionPlace = {
+	collapsed: boolean;
+	anchorNode: Node | null;
+	anchorOffset: number;
+	focusNode: Node | null;
+	focusOffset: number;
+};
+
+const selectionPlaceOf = (
+	selection: Selection | null,
+): ClassicySelectionPlace | null =>
+	selection && {
+		collapsed: selection.isCollapsed,
+		anchorNode: selection.anchorNode,
+		anchorOffset: selection.anchorOffset,
+		focusNode: selection.focusNode,
+		focusOffset: selection.focusOffset,
+	};
+
+const isSameSelectionPlace = (
+	a: ClassicySelectionPlace | null,
+	b: ClassicySelectionPlace | null,
+): boolean =>
+	a !== null &&
+	b !== null &&
+	a.collapsed === b.collapsed &&
+	a.anchorNode === b.anchorNode &&
+	a.anchorOffset === b.anchorOffset &&
+	a.focusNode === b.focusNode &&
+	a.focusOffset === b.focusOffset;
+
 // The take-back of each window that owns the keyboard now (one, on a
 // desktop): what `restoreClassicyActiveWindowKeyboardFocus` calls.
 const keyboardOwners = new Set<() => void>();
@@ -265,15 +297,41 @@ export function useClassicyWindowKeyboardFocus({
 	// layer). The press's default is never prevented, so selecting works.
 	// Pointer events, since a press on a disabled control dispatches no
 	// `mousedown` or `mouseup` (in Chromium and Firefox), only the pointer's,
-	// and still moves the focus; the check runs again at the click, which a
-	// touch's focus change comes before.
+	// and still moves the focus.
+	//
+	// The check belongs to that one press: it runs at the press's own
+	// release (the same pointer), and, for a primary press, again at the
+	// click that ends it, which a touch's focus change comes before (the
+	// mouse events a touch sends follow its `pointerup`). Then it stops
+	// waiting. A right or middle press sends no `click` (an `auxclick`, a
+	// `contextmenu`), so it stops at its release: waiting on, the next
+	// release anywhere, a press on the host page outside the desktop
+	// included, handed the keyboard back to the window (fix round 2, finding
+	// 4). Another pointer's release or click (a second finger) is not this
+	// press's; a cancelled press stops at its `pointercancel`; and a primary
+	// press released with no click yet stops at the next press anywhere,
+	// since its click is not coming then.
+	//
+	// "The press selected text" is this press's doing only: the selection
+	// as the press found it is kept, and the take-back is skipped only when
+	// the release finds an uncollapsed selection the press made. A word left
+	// selected in a rich-text document (this window's or one behind) is no
+	// reason to leave the keyboard on the desktop: the press on a label
+	// cannot change it (window contents are `user-select: none`), and the
+	// keys typed next were lost (fix round 2, finding 5).
 	const ownsKeyboardRef = useRef(ownsKeyboard);
 	ownsKeyboardRef.current = ownsKeyboard;
 	useEffect(() => {
 		if (!enabled || !remembers || !ownsKeyboard || !windowNode) return;
 		const doc = windowNode.ownerDocument;
+		let press: {
+			pointerId: number;
+			primary: boolean;
+			released: boolean;
+			selection: ClassicySelectionPlace | null;
+		} | null = null;
 		const checkRelease = () => {
-			if (!ownsKeyboardRef.current) return;
+			if (!ownsKeyboardRef.current || !press) return;
 			const focused = doc.activeElement;
 			const onNothing =
 				!focused ||
@@ -282,24 +340,57 @@ export function useClassicyWindowKeyboardFocus({
 				focused.classList.contains("classicyDesktop");
 			if (!onNothing) return;
 			const selection = doc.getSelection();
-			if (selection && !selection.isCollapsed) return;
+			if (
+				selection &&
+				!selection.isCollapsed &&
+				!isSameSelectionPlace(selectionPlaceOf(selection), press.selection)
+			)
+				return;
 			restoreKeyboardFocus();
 		};
-		let armed = false;
 		const stopWaiting = () => {
-			if (!armed) return;
-			armed = false;
-			doc.removeEventListener("pointerup", checkRelease, true);
+			if (!press) return;
+			press = null;
+			doc.removeEventListener("pointerup", onRelease, true);
+			doc.removeEventListener("pointercancel", onCancel, true);
 			doc.removeEventListener("click", onClick, true);
+			doc.removeEventListener("pointerdown", onAnyPress, true);
+		};
+		const onRelease = (event: PointerEvent) => {
+			if (!press || press.released || event.pointerId !== press.pointerId)
+				return;
+			checkRelease();
+			// No other press than a primary one has a click to wait for.
+			if (!press.primary) {
+				stopWaiting();
+				return;
+			}
+			press.released = true;
+			// Its click comes before any later press; one that does not ends
+			// the wait (a press in this window arms again, after this, from
+			// its own listener).
+			doc.addEventListener("pointerdown", onAnyPress, true);
+		};
+		const onCancel = (event: PointerEvent) => {
+			if (press && event.pointerId === press.pointerId) stopWaiting();
 		};
 		const onClick = () => {
+			if (!press?.released) return;
 			checkRelease();
 			stopWaiting();
 		};
-		const onPress = () => {
+		const onAnyPress = () => stopWaiting();
+		const onPress = (event: PointerEvent) => {
 			stopWaiting();
-			armed = true;
-			doc.addEventListener("pointerup", checkRelease, true);
+			press = {
+				pointerId: event.pointerId,
+				primary: event.button === 0,
+				released: false,
+				selection: selectionPlaceOf(doc.getSelection()),
+			};
+			doc.addEventListener("pointerup", onRelease, true);
+			doc.addEventListener("pointercancel", onCancel, true);
+			// Only a primary press has a click; any other stops at its release.
 			doc.addEventListener("click", onClick, true);
 		};
 		windowNode.addEventListener("pointerdown", onPress);

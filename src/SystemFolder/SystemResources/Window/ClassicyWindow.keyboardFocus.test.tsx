@@ -531,6 +531,51 @@ describe("a window whose remembered element is a contenteditable", () => {
 
 		expect(document.getSelection()?.toString()).toBe("hello");
 	});
+
+	// The range is the host's: a remembered element that holds the host (a
+	// focusable wrapper around the editor, which took the focus after it)
+	// gets its focus back, not the host's insertion point.
+	it("puts back no range for another element that holds the host", () => {
+		mockWindow.focused = true;
+		const ui = () => (
+			<ClassicyWindow
+				id="TestWindow"
+				appId="TestApp"
+				title="Test"
+				appMenu={[{ id: "file", title: "File" }]}
+			>
+				{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a host's focusable wrapper around its editor, the case under test */}
+				<div data-testid="wrapper" tabIndex={0}>
+					<div
+						data-testid="document"
+						contentEditable
+						suppressContentEditableWarning
+						tabIndex={-1}
+					>
+						hello world
+					</div>
+				</div>
+			</ClassicyWindow>
+		);
+		const { rerender } = render(ui());
+		const text = editor().firstChild as Text;
+		editor().focus();
+		const range = document.createRange();
+		range.setStart(text, 0);
+		range.setEnd(text, 5);
+		document.getSelection()?.removeAllRanges();
+		document.getSelection()?.addRange(range);
+		// The wrapper takes the focus: the host's range is kept as it leaves.
+		const wrapper = screen.getByTestId("wrapper");
+		wrapper.focus();
+		document.getSelection()?.removeAllRanges();
+
+		set(rerender, ui, { focused: false });
+		set(rerender, ui, { focused: true });
+
+		expect(document.activeElement).toBe(wrapper);
+		expect(document.getSelection()?.toString()).toBe("");
+	});
 });
 
 describe("a floating extension window keeps 0233's rule", () => {
