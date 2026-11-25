@@ -119,6 +119,31 @@
     &::after {
       pointer-events: none;
     }
+
+    // The title bar fills the twenty rows between the frame's border and the
+    // contents' black line, as Mac OS 8.1 draws a document window (HIGOS8
+    // p.104, Figure 5-6; resources/screenshots/mac-os-8.1/platinum-81-
+    // finder-document-window.png): the bevel's row and two of face above
+    // the stripes and boxes, the stripes on rows 4 to 15, then face, the
+    // groove's row last. So the frame ring runs along the sides and the
+    // bottom only: the bar starts at the border, not four rows under it.
+    // Its height is the base's, the bar and the border under it, so the
+    // contents keep their chrome height and take the four rows.
+    padding-top: 0;
+
+    > .classicyWindowTitleBar {
+      box-sizing: border-box;
+      height: calc(var(--window-title-bar-height) + var(--window-border-size));
+      padding-top: var(--control-bevel-md);
+    }
+
+    // Collapsed, the window is the bar between the border's two lines, its
+    // last row the bevel's (Figure 5-6's collapsed window): no ring under
+    // it.
+    &.collapsed {
+      height: calc(var(--window-title-bar-height) + var(--window-border-size));
+      padding-bottom: 0;
+    }
   }
 
   .classicyWindowHeader {

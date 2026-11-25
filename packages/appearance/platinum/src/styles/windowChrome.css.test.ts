@@ -447,6 +447,14 @@ describe("Platinum's window drop shadow (Mac OS 8.1)", () => {
 			BOXES.aboutHelp,
 			".classicyWindow.classicyWindowUtility",
 		],
+		// ClassicyWindowFrame, a window's frame on its own (a pre-boot
+		// screen's), whose base shadow is a square two-pixel offset.
+		[
+			"a window frame",
+			FINDER_WINDOW,
+			BOXES.finderWindow,
+			".classicyWindowFrame",
+		],
 	];
 	it.each(cases)("falls where %s's does", (_, file, box, selector) => {
 		const at = image(file);
@@ -486,6 +494,129 @@ describe("Platinum's window drop shadow (Mac OS 8.1)", () => {
 			expect(model[B][10], selector).toBe("000000");
 			expect(model[10][B], selector).toBe("000000");
 		}
+	});
+});
+
+describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's Finder window)", () => {
+	const DOC =
+		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
+	const doc = lazy(() => rule(DOC));
+	const docBar = lazy(() => rule(`${DOC} > .classicyWindowTitleBar`));
+	const docCollapsed = lazy(() => rule(`${DOC}.collapsed`));
+	const FIGURE_5_6 = "higos8/figure-5-6-window-normal.png";
+	const FIGURE_5_6_COLLAPSED = "higos8/figure-5-6-window-collapsed.png";
+
+	/**
+	 * A document window `w` by `h` (its border box) as the sheet draws its
+	 * frame, the title bar's stripes (across the band's width) and, unless
+	 * it is collapsed, the contents' black line and groove; with the room
+	 * its drop shadow takes.
+	 */
+	const documentWindow = (w: number, h: number, collapsed: boolean): Canvas => {
+		const model = canvas(w + 2 * B, h + 2 * B);
+		fill(model, 0, 0, w, h, "000000");
+		fill(model, B, B, w - B, h - B, paint("var(--color-window-frame)"));
+		const layers = split(rule(".classicyWindow")["box-shadow"], ",");
+		const inset = layers.filter((layer) => layer.startsWith("inset "));
+		const outer = layers.filter((layer) => !layer.startsWith("inset "));
+		paintShadows(model, inset.join(", "), B, B, w - 2 * B, h - 2 * B);
+		paintShadows(model, outer.join(", "), 0, 0, w, h);
+		const barTop = B + px(doc()["padding-top"]);
+		const stripesTop = barTop + px(docBar()["padding-top"]);
+		const tile = artTile("title-bar-center.svg");
+		const ring = B + LENGTHS["--window-frame-inset-whole"];
+		for (let i = 0; i < W.controlSize; i++)
+			fill(
+				model,
+				ring,
+				stripesTop + i,
+				w - ring,
+				stripesTop + i + 1,
+				tile.at[i % tile.size[1]][0],
+			);
+		if (!collapsed) {
+			const top = barTop + px(docBar().height);
+			const [cw, ch] = [w - 2 * ring + 2 * B, h - B - ring - top];
+			fill(model, ring - B, top, ring - B + cw, top + ch, "000000");
+			fill(model, ring, top + B, ring - 2 * B + cw, top + ch - B, "FFFFFF");
+			paintShadows(
+				model,
+				rule(".classicyWindow .classicyWindowContents")["box-shadow"],
+				ring - B,
+				top,
+				cw,
+				ch,
+			);
+		}
+		return model;
+	};
+
+	// The column through the left band, from the border down: the border,
+	// the bevel's white row, two of face, the twelve stripe rows, four of
+	// face, the groove's #999999 row and the contents' black line.
+	const EXPECTED = [
+		"000000",
+		"FFFFFF",
+		"CCCCCC",
+		"CCCCCC",
+		...Array.from({ length: 12 }, (_, i) => (i % 2 ? "777777" : "FFFFFF")),
+		"CCCCCC",
+		"CCCCCC",
+		"CCCCCC",
+		"CCCCCC",
+		"999999",
+		"000000",
+	];
+
+	it("fills the twenty rows from the border with the title bar, the stripes on rows 4 to 15", () => {
+		// The frame ring runs along the sides and the bottom only; the bar,
+		// border-box, is the base's twenty rows with its parts three down.
+		expect(px(doc()["padding-top"])).toBe(0);
+		expect(docBar()["box-sizing"]).toBe("border-box");
+		expect(px(docBar().height)).toBe(20);
+		expect(px(docBar()["padding-top"])).toBe(3);
+		const model = documentWindow(60, 50, false).map((row) => row[30]);
+		expect(model.slice(0, 22)).toEqual(EXPECTED);
+		// 8.1's Finder window, through its left band, and Figure 5-6's.
+		const [left, top] = BOXES.finderWindow;
+		const finder = image(FINDER_WINDOW);
+		expect(
+			Array.from({ length: 22 }, (_, y) => real81(finder(left + 60, top + y))),
+		).toEqual(model.slice(0, 22));
+		const figure = image(FIGURE_5_6);
+		expect(Array.from({ length: 22 }, (_, y) => figure(30, y))).toEqual(
+			model.slice(0, 22),
+		);
+	});
+
+	it("collapses to the bar between the border's two lines, as Figure 5-6's collapsed window", () => {
+		// Twenty rows inside the border, the last the bevel's #999999, and no
+		// ring under them.
+		expect(px(docCollapsed().height)).toBe(20);
+		expect(px(docCollapsed()["padding-bottom"])).toBe(0);
+		const h =
+			B +
+			px(doc()["padding-top"]) +
+			px(docCollapsed().height) +
+			px(docCollapsed()["padding-bottom"]) +
+			B;
+		expect(h).toBe(22);
+		const model = documentWindow(60, h, true).map((row) => row[30]);
+		// The window's rows and the drop shadow's under them.
+		expect(model.slice(0, h + B)).toEqual([...EXPECTED, "000000"]);
+		const figure = image(FIGURE_5_6_COLLAPSED);
+		expect(Array.from({ length: h + B }, (_, y) => figure(30, y))).toEqual(
+			model.slice(0, h + B),
+		);
+	});
+
+	it("lays a window frame's title bar on the same rows", () => {
+		// ClassicyWindowFrame has no frame ring above its bar either: the bar
+		// is the twenty rows and the line under it, its parts three rows down.
+		const frameBar = rule(".classicyWindowFrame > .classicyWindowTitleBar");
+		expect(frameBar["box-sizing"]).toBe("border-box");
+		expect(px(frameBar.height)).toBe(20 + B);
+		expect(px(frameBar["padding-top"])).toBe(3);
 	});
 });
 

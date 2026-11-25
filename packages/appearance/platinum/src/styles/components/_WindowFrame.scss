@@ -5,10 +5,23 @@
 
 @mixin windowFrame {
   .classicyWindowFrame {
+    // A window's drop shadow, from two border widths in (Mac OS 8.1; HIGOS8
+    // Figures 3-4 and 5-6), not the base's square offset.
+    box-shadow: mixins.platinum-window-drop-shadow();
+
     @include mixins.platinum-title-bar-stripes;
 
     .classicyWindowTitleBar .classicyWindowTitle {
       @include mixins.platinum-title-bar-bands;
+    }
+
+    // The title bar's rows are a document window's (HIGOS8 Figure 5-6):
+    // twenty between the border and the line under the bar, the stripes on
+    // rows 4 to 15.
+    > .classicyWindowTitleBar {
+      box-sizing: border-box;
+      height: calc(var(--window-title-bar-height) + var(--window-border-size) + var(--window-border-size));
+      padding-top: var(--control-bevel-md);
     }
   }
 }

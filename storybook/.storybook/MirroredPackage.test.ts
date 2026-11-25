@@ -49,7 +49,7 @@ describe("the Storybook mirrored appearance package", () => {
 		expect(pkg?.name).toBe("Mirrored (Storybook test)");
 		expect(pkg?.defaults.package).toBe("mirrored");
 		expect(pkg?.layout).toEqual({
-			window: { growBoxCorner: "bottom-left" },
+			window: { growBoxCorner: "bottom-left", centering: "wholePixel" },
 			menuBar: { placement: "window" },
 			desktop: { iconGridOrigin: "top-left" },
 		});
