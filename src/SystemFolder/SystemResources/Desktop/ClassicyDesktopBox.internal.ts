@@ -6,6 +6,8 @@
  * and differ for one a host embeds lower or further right in its page.
  */
 
+import { type RefObject, useEffect, useState } from "react";
+
 /** A box in viewport coordinates (what `getBoundingClientRect` reports). */
 export type ClassicyDesktopBox = {
 	left: number;
@@ -67,6 +69,100 @@ export function classicyContainingBlockOrigin(
 	}
 	const rect = parent.getBoundingClientRect();
 	return [rect.left + parent.clientLeft, rect.top + parent.clientTop];
+}
+
+// One ResizeObserver per desktop, shared by whatever is placed on it.
+type DesktopWatch = {
+	listeners: Set<() => void>;
+	observer: ResizeObserver;
+	size: string;
+};
+const desktopWatches = new WeakMap<HTMLElement, DesktopWatch>();
+const sizeOf = (desktop: HTMLElement) =>
+	`${desktop.clientWidth}x${desktop.clientHeight}`;
+
+/**
+ * Calls `listener` whenever `desktop`'s box changes size (the browser's
+ * window resized, a host resizing its container); never for the size it has
+ * when the watch starts. Returns the function that stops watching. Without
+ * `ResizeObserver` nothing is watched.
+ */
+export function onClassicyDesktopResize(
+	desktop: HTMLElement,
+	listener: () => void,
+): () => void {
+	if (typeof ResizeObserver === "undefined") return () => {};
+	let watch = desktopWatches.get(desktop);
+	if (!watch) {
+		const started: DesktopWatch = {
+			listeners: new Set(),
+			size: sizeOf(desktop),
+			observer: new ResizeObserver(() => {
+				const size = sizeOf(desktop);
+				if (size === started.size) return;
+				started.size = size;
+				for (const each of [...started.listeners]) each();
+			}),
+		};
+		started.observer.observe(desktop);
+		desktopWatches.set(desktop, started);
+		watch = started;
+	}
+	const watching = watch;
+	watching.listeners.add(listener);
+	return () => {
+		watching.listeners.delete(listener);
+		if (watching.listeners.size > 0) return;
+		watching.observer.disconnect();
+		if (desktopWatches.get(desktop) === watching)
+			desktopWatches.delete(desktop);
+	};
+}
+
+/**
+ * A number that changes whenever the desktop `anchor`'s element is on
+ * changes size: a trigger for whatever holds its place by the desktop's box
+ * (a window or an icon the desktop shrank away from is brought back into
+ * view at once, as a Mac's are when its screen gets smaller). No layout is
+ * read while rendering; `anchor` is a ref, or the element itself.
+ */
+export function useClassicyDesktopResizeEpoch(
+	anchor: RefObject<HTMLElement | null> | HTMLElement | null,
+): number {
+	const [epoch, setEpoch] = useState(0);
+	useEffect(() => {
+		const el = anchor instanceof HTMLElement ? anchor : anchor?.current;
+		const desktop = el?.closest<HTMLElement>(".classicyDesktop");
+		if (!desktop) return;
+		return onClassicyDesktopResize(desktop, () => setEpoch((n) => n + 1));
+	}, [anchor]);
+	return epoch;
+}
+
+/**
+ * Where a desktop icon stored at `location` (`[x, y]`) is drawn: where it is
+ * stored while any of it shows on its desktop, and at the nearest place
+ * wholly inside the desktop when none of it does (the desktop shrank, or a
+ * larger one placed it), so no icon is left where it cannot be reached. The
+ * stored location is not changed: on a desktop that grows back the icon is
+ * where it was. `el` is the icon's element; not laid out, it is drawn as
+ * stored.
+ */
+export function holdClassicyDesktopIconLocation(
+	location: readonly [number, number],
+	el: HTMLElement | null,
+): [number, number] {
+	const [x, y] = location;
+	const width = el?.offsetWidth ?? 0;
+	const height = el?.offsetHeight ?? 0;
+	if (!el || !(width > 0) || !(height > 0)) return [x, y];
+	const desktop = classicyDesktopBox(el);
+	const shows =
+		x < desktop.width && x + width > 0 && y < desktop.height && y + height > 0;
+	if (shows) return [x, y];
+	const within = (value: number, room: number) =>
+		Math.min(Math.max(value, 0), Math.max(0, room));
+	return [within(x, desktop.width - width), within(y, desktop.height - height)];
 }
 
 /**

@@ -62,6 +62,7 @@ import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/u
 import {
 	classicyContainingBlockOrigin,
 	classicyDesktopBox,
+	useClassicyDesktopResizeEpoch,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -1048,6 +1049,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		[initialPosition],
 	);
 
+	// The desktop resizing is when a window may fall out of the pointer's
+	// reach: it is held again then (below), at once.
+	const desktopEpoch = useClassicyDesktopResizeEpoch(windowNode);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch is a trigger: the desktop's box is read when it changes
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
 			collapsed: false,
@@ -1117,6 +1122,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		resolvedMinimumSize,
 		windowNode,
 		windowType,
+		desktopEpoch,
 	]);
 
 	useEffect(() => {

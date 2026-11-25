@@ -63,7 +63,42 @@ const SIZE: [number, number] = [232, 298];
 const START: [number, number] = [29, 29];
 // Where the desktop is in the page: at its corner, or embedded (below).
 let desktopAt: [number, number] = [0, 0];
-const DESKTOP_SIZE: [number, number] = [640, 480];
+let DESKTOP_SIZE: [number, number] = [640, 480];
+
+// jsdom has no ResizeObserver: one that records what it watches, so a test
+// can say the desktop resized.
+const resizeObservers = new Set<{
+	targets: Set<Element>;
+	callback: ResizeObserverCallback;
+}>();
+class TestResizeObserver {
+	private entry: { targets: Set<Element>; callback: ResizeObserverCallback };
+	constructor(callback: ResizeObserverCallback) {
+		this.entry = { targets: new Set(), callback };
+		resizeObservers.add(this.entry);
+	}
+	observe(el: Element) {
+		this.entry.targets.add(el);
+	}
+	unobserve(el: Element) {
+		this.entry.targets.delete(el);
+	}
+	disconnect() {
+		this.entry.targets.clear();
+		resizeObservers.delete(this.entry);
+	}
+}
+const realResizeObserver = globalThis.ResizeObserver;
+/** The desktop takes a new size, and its observers hear of it. */
+const resizeDesktop = (width: number, height: number) => {
+	DESKTOP_SIZE = [width, height];
+	const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+	act(() => {
+		for (const { targets, callback } of [...resizeObservers])
+			if (targets.has(desktop))
+				callback([], undefined as unknown as ResizeObserver);
+	});
+};
 
 const storedWindow = () =>
 	getAppWindow(
@@ -111,7 +146,11 @@ const setViewport = (width: number, height: number) => {
 
 beforeEach(() => {
 	desktopAt = [0, 0];
+	DESKTOP_SIZE = [640, 480];
 	setViewport(...DESKTOP_SIZE);
+	resizeObservers.clear();
+	globalThis.ResizeObserver =
+		TestResizeObserver as unknown as typeof ResizeObserver;
 	const app: ClassicyStoreSystemApp = {
 		id: APP,
 		name: "Drag",
@@ -203,6 +242,7 @@ afterEach(() => {
 		Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight);
 	document.getElementById("classicyDesktop")?.remove();
 	setViewport(...VIEWPORT);
+	globalThis.ResizeObserver = realResizeObserver;
 	vi.restoreAllMocks();
 });
 
@@ -498,6 +538,36 @@ describe("where a stored position is drawn", () => {
 		restore([900, 700], SIZE);
 
 		expect(drawnAt()).toEqual([640 - 232, 480 - 298]);
+	});
+
+	it("brings a window back at once when the desktop shrinks away from it, and lets it return", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(400, 300);
+		release(400, 300);
+		expect(drawnAt()).toEqual([359, 290]);
+
+		// The browser's window is made smaller: the window is past both far
+		// edges, out of the pointer's reach.
+		resizeDesktop(320, 240);
+		expect(drawnAt()).toEqual([320 - 232, 20]);
+		// Its record keeps where the user left it.
+		expect(storedWindow()?.position).toEqual([359, 290]);
+
+		resizeDesktop(640, 480);
+		expect(drawnAt()).toEqual([359, 290]);
+	});
+
+	it("leaves a window alone on a resize that keeps it within reach", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(400, 300);
+		release(400, 300);
+
+		// Cut by the new edges, but its title bar can still be pressed.
+		resizeDesktop(500, 400);
+
+		expect(drawnAt()).toEqual([359, 290]);
 	});
 
 	it("brings back a window whose height is its content's by the frame it is laid out with", () => {

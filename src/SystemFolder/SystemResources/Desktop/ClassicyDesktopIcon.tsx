@@ -21,7 +21,11 @@ import {
 	isClassicyControlPress,
 	openClassicyControlPressContextMenu,
 } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
-import { classicyContainingBlockOrigin } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import {
+	classicyContainingBlockOrigin,
+	holdClassicyDesktopIconLocation,
+	useClassicyDesktopResizeEpoch,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { defaultBalloonForKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconBalloons";
 import { takeClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
@@ -48,6 +52,7 @@ import {
 	type MouseEvent,
 	memo,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -412,10 +417,24 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				}
 			};
 
+			// Drawn where it is stored while any of it shows on the desktop; an
+			// icon the desktop shrank away from is drawn back inside it
+			// (`holdClassicyDesktopIconLocation`), measured once it is laid out
+			// and again when the desktop resizes, never while it is dragged.
+			const desktopEpoch = useClassicyDesktopResizeEpoch(iconRef);
+			const [laidOut, setLaidOut] = useState(false);
+			useLayoutEffect(() => setLaidOut(true), []);
+			// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and laidOut are triggers: the desktop's box and the icon's are read when either changes
 			const thisLocation = useMemo(() => {
 				if (!iconLocation) return [0, 0];
-				return [iconLocation[1], iconLocation[0]];
-			}, [iconLocation]);
+				const [x, y] = dragging
+					? iconLocation
+					: holdClassicyDesktopIconLocation(
+							[iconLocation[0], iconLocation[1]],
+							iconRef.current,
+						);
+				return [y, x];
+			}, [iconLocation, dragging, desktopEpoch, laidOut]);
 
 			const isLaunched = () => {
 				// Check if a Finder window is open

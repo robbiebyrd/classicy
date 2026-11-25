@@ -4,7 +4,7 @@
 // in its page, a drag that took the viewport's corner threw the icon off by
 // the desktop's own offset.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "@/__tests__/test-utils";
+import { act, fireEvent, render } from "@/__tests__/test-utils";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
 
@@ -42,9 +42,46 @@ vi.mock(
 
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 
-// Where the desktop is in the page.
+// Where the desktop is in the page, and its size.
 let desktopAt: [number, number] = [0, 0];
+let desktopSize: [number, number] = [800, 500];
 let offsetParent: PropertyDescriptor | undefined;
+let offsetWidth: PropertyDescriptor | undefined;
+let offsetHeight: PropertyDescriptor | undefined;
+
+// jsdom has no ResizeObserver: one that records what it watches, so a test
+// can say the desktop resized.
+const resizeObservers = new Set<{
+	targets: Set<Element>;
+	callback: ResizeObserverCallback;
+}>();
+class TestResizeObserver {
+	private entry: { targets: Set<Element>; callback: ResizeObserverCallback };
+	constructor(callback: ResizeObserverCallback) {
+		this.entry = { targets: new Set(), callback };
+		resizeObservers.add(this.entry);
+	}
+	observe(el: Element) {
+		this.entry.targets.add(el);
+	}
+	unobserve(el: Element) {
+		this.entry.targets.delete(el);
+	}
+	disconnect() {
+		this.entry.targets.clear();
+		resizeObservers.delete(this.entry);
+	}
+}
+const realResizeObserver = globalThis.ResizeObserver;
+const resizeDesktop = (width: number, height: number) => {
+	desktopSize = [width, height];
+	const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+	act(() => {
+		for (const { targets, callback } of [...resizeObservers])
+			if (targets.has(desktop))
+				callback([], undefined as unknown as ResizeObserver);
+	});
+};
 
 const box = (left: number, top: number, width: number, height: number) =>
 	({
@@ -62,15 +99,23 @@ const box = (left: number, top: number, width: number, height: number) =>
 beforeEach(() => {
 	mockDispatch.mockClear();
 	desktopAt = [0, 0];
+	desktopSize = [800, 500];
+	resizeObservers.clear();
+	globalThis.ResizeObserver =
+		TestResizeObserver as unknown as typeof ResizeObserver;
 	const desktop = document.createElement("div");
 	desktop.id = "classicyDesktop";
 	desktop.className = "classicyDesktop";
+	Object.defineProperty(desktop, "clientWidth", { get: () => desktopSize[0] });
+	Object.defineProperty(desktop, "clientHeight", {
+		get: () => desktopSize[1],
+	});
 	document.body.append(desktop);
 	// The layout jsdom does not run: the desktop where it is, the icon at its
 	// stored location in it.
 	vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
 		function (this: Element) {
-			if (this === desktop) return box(...desktopAt, 800, 500);
+			if (this === desktop) return box(...desktopAt, ...desktopSize);
 			if (this.closest(".classicyDesktopIcon"))
 				return box(desktopAt[0] + 100, desktopAt[1] + 200, 64, 64);
 			return box(0, 0, 0, 0);
@@ -86,11 +131,32 @@ beforeEach(() => {
 			return this.classList.contains("classicyDesktopIcon") ? desktop : null;
 		},
 	});
+	// The icon's own box is 64 square.
+	offsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	offsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
+	for (const side of ["offsetWidth", "offsetHeight"] as const)
+		Object.defineProperty(HTMLElement.prototype, side, {
+			configurable: true,
+			get(this: HTMLElement) {
+				return this.classList.contains("classicyDesktopIcon") ? 64 : 0;
+			},
+		});
 });
 
 afterEach(() => {
 	if (offsetParent)
 		Object.defineProperty(HTMLElement.prototype, "offsetParent", offsetParent);
+	if (offsetWidth)
+		Object.defineProperty(HTMLElement.prototype, "offsetWidth", offsetWidth);
+	if (offsetHeight)
+		Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight);
+	globalThis.ResizeObserver = realResizeObserver;
 	document.getElementById("classicyDesktop")?.remove();
 	vi.restoreAllMocks();
 });
@@ -130,5 +196,50 @@ describe("a desktop icon dragged by the pointer", () => {
 	it("moves by the pointer's travel on a desktop embedded in its page", () => {
 		desktopAt = [120, 90];
 		expect(dragBy(30, 20)).toEqual([130, 220]);
+	});
+});
+
+describe("a desktop icon the desktop shrinks away from", () => {
+	const drawnAt = (icon: HTMLElement): [number, number] => [
+		Number.parseFloat(icon.style.left),
+		Number.parseFloat(icon.style.top),
+	];
+	const mount = () => {
+		const { container } = render(
+			<ClassicyDesktopIcon
+				appId="TestApp"
+				appName="Test Application"
+				icon="/icons/test.png"
+				kind="app_shortcut"
+			/>,
+			{ container: document.getElementById("classicyDesktop") as HTMLElement },
+		);
+		return container.querySelector(".classicyDesktopIcon") as HTMLElement;
+	};
+
+	it("is drawn where it is stored while any of it shows", () => {
+		const icon = mount();
+		expect(drawnAt(icon)).toEqual([100, 200]);
+
+		// Cut by the new right edge, but still showing.
+		resizeDesktop(140, 500);
+		expect(drawnAt(icon)).toEqual([100, 200]);
+	});
+
+	it("is drawn back inside the desktop when none of it shows, and returns when the desktop grows back", () => {
+		const icon = mount();
+
+		resizeDesktop(90, 150);
+		expect(drawnAt(icon)).toEqual([90 - 64, 150 - 64]);
+
+		resizeDesktop(800, 500);
+		expect(drawnAt(icon)).toEqual([100, 200]);
+	});
+
+	it("is drawn inside a desktop smaller than the one that placed it, from its first paint", () => {
+		desktopSize = [90, 150];
+		const icon = mount();
+
+		expect(drawnAt(icon)).toEqual([90 - 64, 150 - 64]);
 	});
 });
