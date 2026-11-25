@@ -481,7 +481,9 @@ $platinum-gray-fallbacks: (
 //
 // - The frame: a black line, then a one-pixel bevel (white along the top
 //   and left, #999999 along the right and bottom, the bottom left corner
-//   the face) with no ring of face inside it.
+//   the face, and the top right one too with `$face-corners`, as Mac OS
+//   8.5's Application Switcher draws it; 8.1's is white) with no ring of
+//   face inside it.
 // - The drag bar: a control box tall (`window.utilityTitleBarHeight`, 10)
 //   plus `$bar-pad` rows above and below (none in 8.1; the bar of Mac OS
 //   8.5's Application Switcher, and of any windoid with a title, has one),
@@ -494,7 +496,12 @@ $platinum-gray-fallbacks: (
 //   left and `$groove-light` along its right and bottom and under its
 //   bottom left corner, the top right corner the face.
 // - Collapsed: the frame around the bar.
-@mixin platinum-windoid($bar-pad: 0, $shade: platinum-gray("5"), $groove-light: platinum-gray("-e")) {
+@mixin platinum-windoid(
+  $bar-pad: 0,
+  $shade: platinum-gray("5"),
+  $groove-light: platinum-gray("-e"),
+  $face-corners: false
+) {
   $px: var(--window-border-size);
   // Clear space between the dots and the boxes, and above and below them.
   $gap: var(--control-bevel-sm);
@@ -528,6 +535,20 @@ $platinum-gray-fallbacks: (
     content: "";
     background-color: var(--color-system-03);
     pointer-events: none;
+  }
+
+  // 8.5's top right corner, the face too (over the white row's end).
+  @if $face-corners {
+    &::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: $px;
+      height: $px;
+      content: "";
+      background-color: var(--color-system-03);
+      pointer-events: none;
+    }
   }
 
   // The frame's drag edges are the frame's own width, so they never cover

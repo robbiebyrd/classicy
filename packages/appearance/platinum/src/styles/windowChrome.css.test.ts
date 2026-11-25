@@ -1195,14 +1195,20 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 
 	it("draws the frame's and the groove's far corners as 8.1 does", () => {
 		const at = image(ABOUT_HELP);
-		const [left, , , bottom] = BOXES.aboutHelp;
+		const [left, topRow, right, bottom] = BOXES.aboutHelp;
 		// The bevel's bottom left corner is the face, and the groove's
-		// bottom left corner its light side (#EEEEEE).
+		// bottom left corner its light side (#EEEEEE); the bevel's top right
+		// corner is white, the end of its top row.
 		expect(real81(at(left + 1, bottom - 1))).toBe("CCCCCC");
 		expect(real81(at(left + 2, bottom - 2))).toBe("EEEEEE");
+		expect(real81(at(right - 1, topRow + 1))).toBe("FFFFFF");
+		expect(
+			image(FIGURE_5_4)(BOXES.figure54[2] - 1, BOXES.figure54[1] + 1),
+		).toBe("FFFFFF");
 		const corner = rule(`${WINDOID}::after`);
 		expect([corner.bottom, corner.left]).toEqual(["0", "0"]);
 		expect(paint(corner["background-color"])).toBe("CCCCCC");
+		expect(() => rule(`${WINDOID}::before`)).toThrow();
 		const model = canvas(12, 12);
 		paintShadows(model, contents()["box-shadow"], 3, 3, 6, 6);
 		expect(model[9][2]).toBe("EEEEEE");
@@ -1213,9 +1219,9 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 	});
 
 	it("draws the Application Switcher's palette with the same bar, as Mac OS 8.5 draws it", () => {
-		// 8.5's bar is a row taller above and below the boxes and its dots'
-		// shade #777777; the frame, the boxes and the dots' grid are the
-		// floating window's.
+		// 8.5's bar is a row taller above and below the boxes, its dots'
+		// shade #777777 and its bevel's top right corner the face; the frame,
+		// the boxes and the dots' grid are the floating window's.
 		const PALETTE = `${WINDOID}.classicyApplicationSwitcherPalette`;
 		const paletteBar = rule(`${PALETTE} > .classicyWindowTitleBar`);
 		expect(px(paletteBar.height)).toBe(12);
@@ -1247,6 +1253,24 @@ describe("Platinum's floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help
 				)?.[1] ?? "",
 			),
 		).toBe("777777");
+		// 8.5 draws the frame bevel's top right corner the face, as its
+		// bottom left one, in every arrangement of the palette (8.1's is
+		// white): the 8.5 captures' border boxes' top right corners, and the
+		// palette's square there.
+		for (const [file, right, topRow] of [
+			["platinum-85-switcher-palette.png", 612, 119],
+			["platinum-85-switcher-no-names.png", 359, 147],
+			["platinum-85-switcher-horizontal.png", 415, 159],
+		] as const) {
+			const at85 = image(`mac-os-8.5/${file}`);
+			expect(at85(right, topRow), file).toBe("000000");
+			expect(at85(right - 2, topRow + 1), file).toBe("FFFFFF");
+			expect(at85(right - 1, topRow + 1), file).toBe("CCCCCC");
+		}
+		const topRight = rule(`${PALETTE}::before`);
+		expect([topRight.top, topRight.right]).toEqual(["0", "0"]);
+		expect([px(topRight.width), px(topRight.height)]).toEqual([B, B]);
+		expect(paint(topRight["background-color"])).toBe("CCCCCC");
 		// Every other declaration of the bar is the shared one's.
 		for (const part of [
 			"",

@@ -6,7 +6,9 @@
 // Its frame, drag bar and boxes are the floating window's
 // (`platinum-windoid`, `_mixins.scss`), with what 8.5 draws differently from
 // 8.1: the bar a row taller above and below the boxes whether or not it
-// shows a title (twelve rows inside the bevel), and the dots' shade #777777.
+// shows a title (twelve rows inside the bevel), the dots' shade #777777,
+// and the frame bevel's top right corner the face, as its bottom left one
+// is (8.1's is white).
 // What is the palette's own:
 //
 // - the title, broken out of the dots, in the small font, bold, centered on
@@ -52,7 +54,7 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
 
 @mixin applicationSwitcher {
   #{$palette} {
-    @include mixins.platinum-windoid($bar-pad: $px, $shade: $gray-77);
+    @include mixins.platinum-windoid($bar-pad: $px, $shade: $gray-77, $face-corners: true);
     @include mixins.platinum-windoid-title;
 
     // The buttons are the contents: the window's own contents box draws
