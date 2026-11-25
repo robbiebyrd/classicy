@@ -1411,7 +1411,7 @@ manager. Must be a descendant of `ClassicyApp`.
 
 `initialFocusRef` names the element that takes keyboard focus when the
 window *becomes* the focused window (the store's `focused` flag turning true
-while open and expanded — not on every render, so of several restored
+while open, collapsed or not — not on every render, so of several restored
 windows only the focused one takes it) and has no focus of its own to take
 back: its first activation, or after it was closed and opened again (below,
 "Dragging, the desktop's box and the keyboard"). It is skipped when focus is

@@ -646,8 +646,9 @@ interface ClassicyWindowProps {
 	 * The element that should take keyboard focus when this window becomes the
 	 * focused window (#270) — e.g. a list box, so arrow keys work without a
 	 * click first. Focused (without scrolling) on each transition of the
-	 * store's `focused` flag to true while the window is open and expanded,
-	 * unless focus is already somewhere inside the window (an input the user
+	 * store's `focused` flag to true while the window is open (collapsed or
+	 * not: a collapsed window keeps the keyboard), when it has no focus of its
+	 * own to take back, unless focus is already somewhere inside the window (an input the user
 	 * just clicked keeps it). Also re-applied when the title bar of the
 	 * already-focused window is clicked. For a modal it is the focus trap's
 	 * initial target instead. Opt-in: omitted, nothing is focused.

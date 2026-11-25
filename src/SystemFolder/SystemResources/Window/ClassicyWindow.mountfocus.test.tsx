@@ -195,12 +195,16 @@ describe("ClassicyWindow initialFocusRef (#270)", () => {
 		expect(document.activeElement).toBe(input);
 	});
 
-	it("does not focus the target of a collapsed window", () => {
+	// A collapsed window still has the keyboard (Mac OS 8.1: text typed into
+	// a collapsed Note Pad was in it once expanded), so it takes its target
+	// as an expanded one does; its contents are clipped, not hidden, so the
+	// target keeps the focus (ClassicyWindow.scss).
+	it("focuses the target of a collapsed window too: collapsing changes nothing of the keyboard", () => {
 		mockWindow.collapsed = true;
 		mockWindow.focused = true;
 		render(<FocusHarness />);
 
-		expect(document.activeElement).not.toBe(screen.getByTestId("target"));
+		expect(document.activeElement).toBe(screen.getByTestId("target"));
 	});
 
 	it("re-focuses the target on a title-bar press in the already-focused window", () => {
