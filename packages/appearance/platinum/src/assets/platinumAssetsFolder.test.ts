@@ -107,9 +107,11 @@ describe("the Platinum package's assets folder", () => {
 		expect(
 			tracked("src/assets/wallpapers").filter((file) => file.endsWith(".webp")),
 		).toHaveLength(PLATINUM_WALLPAPERS.length);
+		// Seven, then the Navigation Services dialog's five (the shell track's
+		// Mac OS 8.5 round: its bevel buttons' art, New's folder, the grip).
 		expect(
 			tracked("src/assets/art").filter((file) => file.endsWith(".webp")),
-		).toHaveLength(7);
+		).toHaveLength(7 + 5);
 		expect(
 			tracked("src/assets/cursors").every((file) => file.endsWith(".png")),
 		).toBe(true);

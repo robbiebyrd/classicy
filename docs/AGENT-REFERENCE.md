@@ -5873,8 +5873,9 @@ https://host/page#classicy-theme=<base64url(deflate(theme file JSON))>
   it needs no escaping; a padded payload is read too, and so is a key whose
   `=` a messenger percent-encoded (`#classicy-theme%3D…`, escapes in the
   payload decoded too). A fragment is never
-  sent to the server. Platinum's themes make payloads of about 2,300
-  characters and System 7's about 3,400; `CLASSICY_THEME_LINK_MAX_LENGTH`
+  sent to the server. Platinum's themes make payloads of about 3,000
+  characters and System 7's about 4,200 (each structural knob family on
+  the core floor lengthens every link); `CLASSICY_THEME_LINK_MAX_LENGTH`
   (8192) caps them both ways: a longer theme is refused a link ("Save it as
   a file instead."), and a longer fragment is refused unread. The codec
   (`ClassicyThemeLinkCodec.internal.ts`, which imports only fflate) loads on

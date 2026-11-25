@@ -102,8 +102,14 @@ describe("createClassicyThemeLink", () => {
 			}),
 		);
 		expect(lengths.length).toBeGreaterThan(20);
+		// A link carries the whole theme file, every structural knob on the
+		// core floor included (H-R17), so each new knob family lengthens every
+		// link: the shell track's Mac OS 8.5 round (the menu rows' and the
+		// Navigation Services dialog's knobs) took Platinum's longest to about
+		// 3,000 characters and System 7's to about 4,200. Every built-in theme
+		// keeps at least 3,800 characters of the cap for a user's edits.
 		expect(Math.max(...lengths)).toBeLessThan(
-			CLASSICY_THEME_LINK_MAX_LENGTH / 2,
+			CLASSICY_THEME_LINK_MAX_LENGTH - 3800,
 		);
 	});
 
