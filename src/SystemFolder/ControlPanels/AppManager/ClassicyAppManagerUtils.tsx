@@ -33,6 +33,7 @@ import {
 	classicyThemeColorFamilyDefaults,
 	withoutDefaultThemeColorFamilies,
 } from "../AppearanceManager/ClassicyThemeColorFamilies";
+import { withClassicyFormat2Appearance } from "../AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	classicyThemeMeasurementDefaults,
 	withoutDefaultThemeMeasurements,
@@ -542,6 +543,9 @@ function readPersistedClassicyState(
 			: undefined;
 	// The flag is the reference's, never theme data (0147-qyy).
 	if (reference) delete savedTheme.defaults;
+	// Read before the merge, which fills in the defaults' current format:
+	// a save made before formats holds none.
+	const savedThemeFormat = savedAppearance.themeFormat;
 	// Merge persisted state on top of current defaults so any new fields
 	// added since the state was saved get their default values instead of
 	// being undefined (e.g. new typography.monoSize / digitalSize keys).
@@ -551,13 +555,31 @@ function readPersistedClassicyState(
 	// idempotent pass keeps this load path correct on its own.)
 	// (The migration also stores a registered wallpaper by its
 	// filename; getThemeVars resolves it at render.)
-	const state = migrateClassicyState(
+	const merged = migrateClassicyState(
 		mergeClassicyState(
 			withoutDefaultActiveThemeMeasurements(DefaultAppManagerState),
 			saved,
 		),
 	);
-	return hasClassicyStateShape(state) ? { state, reference } : undefined;
+	if (!hasClassicyStateShape(merged)) return undefined;
+	// The saved themes read in the current format: a Platinum theme saved
+	// before Platinum drew the Highlight Color keeps its look
+	// (ClassicyThemeFormat.internal.ts).
+	const appearance = withClassicyFormat2Appearance(
+		merged.System.Manager.Appearance,
+		savedThemeFormat,
+	);
+	const state =
+		appearance === merged.System.Manager.Appearance
+			? merged
+			: {
+					...merged,
+					System: {
+						...merged.System,
+						Manager: { ...merged.System.Manager, Appearance: appearance },
+					},
+				};
+	return { state, reference };
 }
 
 function loadInitialState(): ClassicyStore {

@@ -10,13 +10,15 @@ export const intToHex = (int: number): string => {
 };
 
 /**
- * Whether a color (`0xRRGGBB`) is dark: its perceived lightness (Rec. 601
- * luma) under half. Text on it is white, on a light one black: the Highlight
- * Color's text (`--color-highlight-text`).
+ * Whether a Highlight Color (`0xRRGGBB`) is black, pure black or the
+ * theme's own `black`: Mac OS 8.1's Black & White highlight, which inverts,
+ * so text on it is white. On every other highlight, a dark one included,
+ * text stays black, as the List Manager's hilite mode keeps it
+ * (`--color-highlight-text`).
  */
-export const classicyIsDarkColor = (int: number): boolean => {
-	const r = (int >> 16) & 0xff;
-	const g = (int >> 8) & 0xff;
-	const b = int & 0xff;
-	return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-};
+export const classicyIsBlackHighlight = (
+	highlight: number,
+	themeBlack: number,
+): boolean =>
+	(highlight & 0xffffff) === 0 ||
+	(highlight & 0xffffff) === (themeBlack & 0xffffff);

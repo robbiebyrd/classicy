@@ -3,6 +3,7 @@ import "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_THEME_FORMAT } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	hasApp,
 	hasAppAndFileType,
@@ -771,6 +772,8 @@ export const DefaultAppManagerState: ClassicyStore = {
 				// package's registration replaces it with its own "default".
 				activeTheme: CLASSICY_CORE_DEFAULT_THEME,
 				customThemes: [],
+				// The themes' format; a save made before formats has none.
+				themeFormat: CLASSICY_THEME_FORMAT,
 				// Alerts play at the full system volume until the user lowers it.
 				alertVolume: 100,
 				// Mac OS 8.0 shipped with Smart Scrolling on (arrows grouped at

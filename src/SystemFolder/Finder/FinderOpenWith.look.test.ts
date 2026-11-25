@@ -153,17 +153,29 @@ describe("the Highlight Color (finding 10, C9 (2))", () => {
 		expect(selection?.body).toContain("color: var(--color-highlight-text)");
 	});
 
-	it("takes white text on a dark highlight, black on a light one", () => {
-		const vars = (highlight: number) =>
+	// finder-fix2 finding 7: the List Manager's hilite mode keeps black text
+	// black on any highlight but black (8.1's Black & White, which inverts).
+	it("takes white text on a black highlight only, black on every other", () => {
+		const vars = (highlight: number, black?: number) =>
 			(
 				getThemeVars({
 					...CLASSICY_CORE_DEFAULT_THEME,
-					color: { ...CLASSICY_CORE_DEFAULT_THEME.color, highlight },
+					color: {
+						...CLASSICY_CORE_DEFAULT_THEME.color,
+						highlight,
+						...(black === undefined ? {} : { black }),
+					},
 				}) as Record<string, string>
 			)["--color-highlight-text"];
 		expect(vars(0x000000)).toBe("#ffffff");
-		expect(vars(0xffff00)).toBe("#000000");
-		expect(vars(0xccccff)).toBe("#000000");
+		// The theme's own black is its Black & White highlight too.
+		expect(vars(0x111111, 0x111111)).toBe("#ffffff");
+		for (const highlight of [
+			0x000080, 0x333333, 0x0000ff, 0x800000, 0x006600, 0x808080, 0xffff00,
+			0xccccff, 0xaaaaaa,
+		]) {
+			expect(vars(highlight), highlight.toString(16)).toBe("#000000");
+		}
 	});
 
 	it("is each Platinum preset's accent highlight", () => {

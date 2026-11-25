@@ -5626,12 +5626,22 @@ alone. Helpers live in `ClassicyThemeFile.ts`; the schema in
 File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json`:
 
 ```json
-{ "format": "classicy-theme", "version": 1, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
+{ "format": "classicy-theme", "version": 2, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
 ```
 
+- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 2:
+  every package draws the Highlight Color). A version 1 file still loads,
+  its theme read in format 2: a Platinum theme whose Highlight is exactly
+  0xAAAAAA, the value every Platinum preset held while Platinum drew no
+  Highlight, takes its accent's highlight, `color.theme[1]` (the value the
+  presets now hold), so its selection keeps the look it had. A version 2
+  file keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A
+  build before version 2 refuses a version 2 file as made by a newer
+  Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
-  copied from the `presets` of `packages/appearance/platinum/src/platinum.json`. A `format` other than `"classicy-theme"`, a
-  missing version, or a version other than `1` is rejected (a higher version
+  copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;
+  it carries no version and is read as the current format. A `format` other than `"classicy-theme"`, a
+  missing version, or a version other than `1` or `2` is rejected (a higher version
   reports "saved by a newer version of Classicy").
 - `theme.package` names the theme's Appearance Package (`"platinum"` when
   absent, so older files load as Platinum). Loading refuses a theme whose
@@ -5928,7 +5938,7 @@ Theme-driven variables (values change per theme):
 | Family | Variables |
 |---|---|
 | Core palette | `--color-black`, `--color-white`, `--color-alert`, `--color-error`, `--color-outline`, `--color-select`, `--color-highlight` |
-| Highlight text | `--color-highlight-text`, derived: `--color-white` on a dark Highlight Color (Black & White inverts), else `--color-black` (a light highlight keeps black text, the List Manager's hilite mode). Selected text (`*::selection`, the base sheet) and both packages' selected list rows and tree nodes are the Highlight Color with this text, as Mac OS 8.1 draws a selection in the one color its Appearance control panel sets (HIGOS8 Figure 1-4). Platinum's presets set their accent's highlight (their `theme-02`, Lavender's #CCCCFF by default), System 7's black |
+| Highlight text | `--color-highlight-text`, derived: `--color-white` on a black Highlight Color (pure black or the theme's own `black`: 8.1's Black & White, which inverts), else `--color-black`, a dark highlight such as navy included (the List Manager's hilite mode colors white with the highlight and keeps black text black; `classicyIsBlackHighlight`). Selected text (`*::selection`, the base sheet) and both packages' selected list rows and tree nodes are the Highlight Color with this text, as Mac OS 8.1 draws a selection in the one color its Appearance control panel sets (HIGOS8 Figure 1-4). Platinum's presets set their accent's highlight (their `theme-02`, Lavender's #CCCCFF by default), System 7's black. A Platinum theme saved before Platinum drew the Highlight Color (theme format 1: a desktop state with no `Appearance.themeFormat`, a version 1 theme file or link) whose Highlight is exactly 0xAAAAAA, the value every Platinum preset held then, is read with its accent's highlight, `color.theme[1]`, on load (`ClassicyThemeFormat.internal.ts`): its customs and active theme, once, since the state saved after holds `themeFormat: 2`; a format 2 theme keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A host's own themes (`ClassicyDesktopLoadThemes`, a `defaultState` seed) and a bare theme object are read as written: a host theme copied from an older Platinum preset sets its Highlight to its `color.theme[1]` |
 | System grays | `--color-system-01` … `--color-system-07` (light → dark; `03` is the standard control-surface gray) |
 | Theme accents | `--color-theme-01` … `--color-theme-07` (light → dark accent ramp) |
 | Window chrome | `--color-window-border`, `--color-window-border-outset`, `--color-window-border-inset`, `--color-window-frame`, `--color-window-title`, `--color-window-document` |
