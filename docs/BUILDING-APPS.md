@@ -310,7 +310,7 @@ Every prop, with its default:
 | `modal` | `boolean` | `false` | Modal dialog. Destroyed on unmount, so each open takes focus. |
 | `defaultWindow` | `boolean` | `false` | Mark this as the app's default window. |
 | `initialSize` | `[dim, dim]` | `[350, 0]` | `number`, `"50%"`, or `0` for auto. |
-| `initialPosition` | `[x, y]` | `[110, 110]` | `number`, or `"left"`/`"center"`/`"right"` and `"top"`/`"center"`/`"bottom"`. |
+| `initialPosition` | `[x, y]` | `[110, 110]` | `number`, or `"left"`/`"center"`/`"right"` and `"top"`/`"center"`/`"bottom"`, measured against the desktop the window opens in. y also takes Mac OS's own places, `"alert"`, `"finderAlert"` and `"standardFile"`, and `{ bottom: n }` (AGENT-REFERENCE §4.1). |
 | `minimumSize` | `[dim, dim]` | `[300, 0]` | Resize floor. |
 | `header` | `ReactNode` | — | Fixed header strip above the content region. |
 | `headerVariant` | `"standard" \| "list"` | `"standard"` | `"list"` drops the header's bottom separator. |
