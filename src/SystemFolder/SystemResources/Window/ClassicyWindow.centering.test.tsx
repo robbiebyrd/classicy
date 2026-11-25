@@ -27,6 +27,7 @@ import {
 	clampWindowPositionToViewport,
 	resolvePosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { ClassicyWindowFrame } from "@/SystemFolder/SystemResources/Window/ClassicyWindowFrame";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
 const mockPlayer = vi.hoisted(() => vi.fn());
@@ -424,6 +425,84 @@ describe("ClassicyWindow whole-pixel centering (a package's layout)", () => {
 		mockDispatch.mockClear();
 		MockResizeObserver.watching(el).callback();
 		expect(moveDispatches()[0]?.position).toEqual([250, 200]);
+	});
+
+	it("lets a [w, 0] window shrink once it takes a height of its own", () => {
+		// A content-sized height gets its contents' whole-pixel minimum; a
+		// resize or zoom gives the window its own height, and the minimum
+		// must go, or the contents overrun the frame (re-review finding 8).
+		resetClassicyAppearancePackagesForTests();
+		registerWholePixelPackage();
+		setViewport(1000, 800);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: HTMLElement) {
+				return this.classList.contains("classicyWindowContents")
+					? mockRect(438, 446.5)
+					: mockRect(440, 471.5);
+			},
+		);
+		const view = render(
+			<ClassicyWindow
+				id="Script"
+				appId="TestApp"
+				title="Script"
+				initialSize={[440, 0]}
+				initialPosition={[100, 100]}
+				resizable
+			>
+				<p>content</p>
+			</ClassicyWindow>,
+		);
+		const contents = () =>
+			view.container.querySelector(".classicyWindowContents") as HTMLElement;
+		expect(contents().style.minHeight).toBe("447px");
+		// The grow box's press seeds the gesture with the drawn size.
+		fireEvent.mouseDown(
+			view.container.querySelector(".classicyWindowResizer") as HTMLElement,
+			{ clientX: 540, clientY: 571 },
+		);
+		expect(contents().style.minHeight).toBe("");
+	});
+
+	it("rounds a window frame's content-sized height up to a whole pixel too", () => {
+		// Re-review finding 14 (M42): ClassicyWindowFrame calls the hook.
+		resetClassicyAppearancePackagesForTests();
+		registerWholePixelPackage();
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: HTMLElement) {
+				return this.classList.contains("classicyWindowFrameBody")
+					? mockRect(200, 80.25)
+					: mockRect(210, 110.25);
+			},
+		);
+		const { container } = render(
+			<ClassicyWindowFrame title="Frame">
+				<p>content</p>
+			</ClassicyWindowFrame>,
+		);
+		const body = container.querySelector(
+			".classicyWindowFrameBody",
+		) as HTMLElement;
+		expect(body.style.minHeight).toBe("81px");
+	});
+
+	it("draws no proxy icon for a window given none (a window that represents no item)", () => {
+		// Re-review finding 14 (M24): no default file icon.
+		const { container, rerender } = render(
+			<ClassicyWindow id="NoIcon" appId="TestApp" title="Plain">
+				<p>content</p>
+			</ClassicyWindow>,
+		);
+		expect(container.querySelector(".classicyWindowTitleText")).not.toBeNull();
+		expect(container.querySelector(".classicyWindowIcon")).toBeNull();
+		rerender(
+			<ClassicyWindow id="NoIcon" appId="TestApp" title="Plain" icon="item.png">
+				<p>content</p>
+			</ClassicyWindow>,
+		);
+		expect(
+			container.querySelector(".classicyWindowIcon img")?.getAttribute("src"),
+		).toBe("item.png");
 	});
 
 	it("keeps the exact half pixel under a package that does not", () => {

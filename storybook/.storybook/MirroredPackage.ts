@@ -36,4 +36,6 @@ registerClassicyAppearancePackage({
 		menuBar: { placement: "window" },
 		desktop: { iconGridOrigin: "top-left" },
 	},
+	// Platinum's mixins, so its titles read the chrome faces too.
+	fontSmoothing: true,
 });

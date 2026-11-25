@@ -7,6 +7,7 @@ import {
 	screen,
 	userEvent,
 } from "@/__tests__/test-utils";
+import "@/__tests__/withPlatinum";
 import "../../../../packages/appearance/platinum/src/assets/platinumAssets";
 import { registerClassicyFonts } from "@/Appearance/ClassicyAssetRegistry";
 import {
@@ -244,5 +245,32 @@ describe("useFontsTab: font smoothing", () => {
 		expect(
 			document.getElementById("smoothFontsSize") as HTMLInputElement,
 		).not.toBeDisabled();
+	});
+
+	it("offers no smoothing while System 7 draws, whose chrome does not follow it", async () => {
+		await import("@classicy/appearance-system7");
+		const { dispatch } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		act(() =>
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: "system7",
+			}),
+		);
+		try {
+			render(<Host />);
+			expect(
+				screen.queryByRole("checkbox", { name: "Smooth all fonts on screen" }),
+			).toBeNull();
+			expect(document.getElementById("smoothFontsSize")).toBeNull();
+		} finally {
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopChangeAppearancePackage",
+					packageId: "platinum",
+				}),
+			);
+		}
 	});
 });

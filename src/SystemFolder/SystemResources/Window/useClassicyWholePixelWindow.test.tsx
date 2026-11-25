@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	classicyDevicePixelSnap,
-	classicyWholeDevicePixelShortfall,
+	classicyWholePixelShortfall,
 	useClassicyWholePixelWindow,
 } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
@@ -65,14 +65,22 @@ const measure = (
 afterEach(() => vi.restoreAllMocks());
 
 describe("useClassicyWholePixelWindow", () => {
-	it("measures the shortfall to the next whole device pixel", () => {
-		expect(classicyWholeDevicePixelShortfall(152.53125, 1)).toBe(0.46875);
-		expect(classicyWholeDevicePixelShortfall(152.53125, 2)).toBe(0.46875);
-		expect(classicyWholeDevicePixelShortfall(151.75, 2)).toBe(0.25);
-		expect(classicyWholeDevicePixelShortfall(151.5, 2)).toBe(0);
-		expect(classicyWholeDevicePixelShortfall(153, 1)).toBe(0);
+	it("measures the shortfall to the next whole CSS and device pixel", () => {
+		expect(classicyWholePixelShortfall(152.53125, 1)).toBe(0.46875);
+		expect(classicyWholePixelShortfall(152.53125, 2)).toBe(0.46875);
+		expect(classicyWholePixelShortfall(151.75, 2)).toBe(0.25);
+		// A half CSS pixel is a whole device pixel at 2x, but Firefox draws
+		// the ring's bottom row a device row thin on it: the next whole one.
+		expect(classicyWholePixelShortfall(151.5, 2)).toBe(0.5);
+		expect(classicyWholePixelShortfall(151.4, 2)).toBeCloseTo(0.6, 9);
+		expect(classicyWholePixelShortfall(129.5, 2)).toBe(0.5);
+		expect(classicyWholePixelShortfall(153, 1)).toBe(0);
+		expect(classicyWholePixelShortfall(153, 2)).toBe(0);
+		// At 1.5x a whole CSS pixel is whole on the device every other pixel.
+		expect(classicyWholePixelShortfall(151.2, 1.5)).toBeCloseTo(0.8, 9);
+		expect(classicyWholePixelShortfall(152.2, 1.5)).toBeCloseTo(1.8, 9);
 		// A length a layout unit past a whole pixel is not rounded up a pixel.
-		expect(classicyWholeDevicePixelShortfall(153 + 1 / 4096, 1)).toBe(0);
+		expect(classicyWholePixelShortfall(153 + 1 / 4096, 1)).toBe(0);
 	});
 
 	it("measures the shift that puts a fractional page offset on the device grid", () => {
@@ -115,6 +123,27 @@ describe("useClassicyWholePixelWindow", () => {
 				) as HTMLElement
 			).style.minHeight,
 		).toBe("");
+	});
+
+	it("drops an axis's minimum once the window takes a size of its own (a resize or zoom)", () => {
+		// The HyperCard Script window, [440, 0]: its height content sized,
+		// then a grow-box drag gives it a height, and its contents must shrink.
+		measure(rect(202, 274, 440, 471.5), rect(203, 275, 438, 446.5));
+		const Resized = ({ sized }: { sized: [boolean, boolean] }) => (
+			<Window contentSized={sized} modal={false} />
+		);
+		const view = render(<Resized sized={[false, true]} />);
+		const contents = () =>
+			view.container.querySelector(".classicyWindowContents") as HTMLElement;
+		expect(contents().style.minHeight).toBe("447px");
+		view.rerender(<Resized sized={[false, false]} />);
+		expect(contents().style.minHeight).toBe("");
+		// Likewise a width the window no longer takes from its contents.
+		measure(rect(202, 274, 130.5, 300), rect(203, 275, 128.5, 280));
+		view.rerender(<Resized sized={[true, false]} />);
+		expect(contents().style.minWidth).toBe("129px");
+		view.rerender(<Resized sized={[false, false]} />);
+		expect(contents().style.minWidth).toBe("");
 	});
 
 	it("shifts a window under a container at a half-pixel page offset onto whole pixels", () => {

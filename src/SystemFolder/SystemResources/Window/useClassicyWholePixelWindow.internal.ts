@@ -1,19 +1,27 @@
 import { useLayoutEffect } from "react";
 
 /**
- * The amount `length` (CSS pixels) falls short of the next whole device
- * pixel at `ratio` device pixels a CSS pixel: 0 when it already lies on one
- * (within a thousandth of a device pixel, so a length the browser has
- * rounded to its own layout unit is left alone).
+ * The amount `length` (CSS pixels) falls short of the next length that is a
+ * whole CSS pixel and, at `ratio` device pixels a CSS pixel, a whole device
+ * pixel too: 0 when it already is one (within a thousandth of a device
+ * pixel, so a length the browser has rounded to its own layout unit is left
+ * alone). A whole device pixel alone is not enough: at 2x Firefox rounds a
+ * box's inset shadows and its border apart on a half-CSS-pixel edge, drawing
+ * the outer ring's bottom row one device row thin. At a ratio no whole CSS
+ * length below 64 more meets (an irrational zoom), the next whole CSS pixel.
  */
-export const classicyWholeDevicePixelShortfall = (
+export const classicyWholePixelShortfall = (
 	length: number,
 	ratio: number,
 ): number => {
 	if (!Number.isFinite(length) || !(ratio > 0)) return 0;
-	const device = length * ratio;
-	const whole = Math.ceil(device - 0.001);
-	return whole > device ? (whole - device) / ratio : 0;
+	const start = Math.ceil(length - 0.001 / ratio);
+	for (let n = start; n < start + 64; n++) {
+		const device = n * ratio;
+		if (Math.abs(device - Math.round(device)) < 0.001)
+			return n > length ? n - length : 0;
+	}
+	return start > length ? start - length : 0;
 };
 
 /**
@@ -54,12 +62,13 @@ const ratioOf = (el: HTMLElement): number =>
  *
  * - A window whose height or width is set by its contents (`contentSized`,
  *   an alert or dialog sized `[0, 0]`, a palette sized to its buttons) is
- *   given the shortfall to the next whole device pixel as its contents'
+ *   given the shortfall to the next whole CSS and device pixel as its contents'
  *   `min-height` / `min-width`, so its border, rings and drop shadow end on
  *   whole device rows in every browser (Firefox drew a fractional bottom
- *   ring a device row thin at 2x, and blended the shadow at 1x). The
- *   contents grow by the fraction, never the frame; re-measured whenever the
- *   window's box changes.
+ *   ring a device row thin at 2x on any fractional CSS edge, and blended the
+ *   shadow at 1x). The contents grow by the fraction, never the frame;
+ *   re-measured whenever the window's box changes, and dropped from an axis
+ *   the moment it stops being content sized (a resize or a zoom).
  * - Every window is shifted by its container's page offset's distance from
  *   the device grid (`--classicy-window-snap-x` / `-y`, read as margins by
  *   the base sheet), so a desktop a host places at a half-pixel offset still
@@ -97,19 +106,20 @@ export function useClassicyWholePixelWindow(
 
 		const fitWindow = () => {
 			const ratio = ratioOf(el);
-			if (contents && (sizedX || sizedY)) {
-				// The natural size first, without the last fit's minimum.
+			// The natural size first, without the last fit's minimum, and an
+			// axis that is no longer content sized (a resize or zoom gave it a
+			// size of its own) loses its minimum for good, so its contents
+			// shrink with the window.
+			if (contents) {
 				contents.style.removeProperty("min-height");
 				contents.style.removeProperty("min-width");
+			}
+			if (contents && (sizedX || sizedY)) {
 				const box = el.getBoundingClientRect();
 				const view = el.ownerDocument.defaultView;
 				const style = view?.getComputedStyle(contents);
-				const dy = sizedY
-					? classicyWholeDevicePixelShortfall(box.height, ratio)
-					: 0;
-				const dx = sizedX
-					? classicyWholeDevicePixelShortfall(box.width, ratio)
-					: 0;
+				const dy = sizedY ? classicyWholePixelShortfall(box.height, ratio) : 0;
+				const dx = sizedX ? classicyWholePixelShortfall(box.width, ratio) : 0;
 				// The contents' box as laid out (a rect, not the computed style,
 				// whose serialized length is rounded), less its border and
 				// padding unless `min-*` sizes its border box.

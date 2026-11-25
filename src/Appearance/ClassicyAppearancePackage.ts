@@ -453,6 +453,15 @@ export type ClassicyAppearancePackage = {
 	 * cannot read, the package's stylesheet dims it.
 	 */
 	iconDimming?: ClassicyIconDimming;
+	/**
+	 * The package draws its chrome text through `--ui-font-chrome`,
+	 * `--ui-font-chrome-small` and their `-smoothing` variables
+	 * (`ClassicyFontSmoothing.ts`), so Mac OS 8.5's "Smooth all fonts on
+	 * screen" changes what it draws: the Appearance Manager's Fonts tab offers
+	 * the option (and its size) only while such a package draws. Platinum sets
+	 * it; System 7, whose 7.5 had no such option, does not.
+	 */
+	fontSmoothing?: boolean;
 	hooks?: ClassicyAppearanceHooks;
 };
 

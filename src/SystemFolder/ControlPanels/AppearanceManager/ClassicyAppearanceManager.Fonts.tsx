@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { useActiveClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackage";
 import { useClassicyAssetTree } from "@/Appearance/ClassicyAssetRegistry";
 import type { ClassicyThemeTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import { CLASSICY_FONT_SMOOTHING_DEFAULT_SIZE } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
@@ -65,7 +66,11 @@ export const useFontsTab = ({
 		[fonts],
 	);
 	// Mac OS 8.5's "Smooth all fonts on screen" and its size, as its Fonts
-	// tab lays them out (the size dimmed while the box is clear).
+	// tab lays them out (the size dimmed while the box is clear), offered
+	// only while the drawing package's chrome text follows it (Platinum, not
+	// System 7, whose 7.5 had no such option).
+	const offersSmoothing =
+		useActiveClassicyAppearancePackage().fontSmoothing === true;
 	const dispatch = useAppManagerDispatch();
 	const smoothFonts = typography.smoothFonts === true;
 	const smoothFontsSize =
@@ -181,40 +186,42 @@ export const useFontsTab = ({
 							onChangeFunc={(e) => reportSize("digitalSize", e.target.value)}
 						/>
 					</div>
-					<div className={"classicyAppearanceManagerFontsSmoothing"}>
-						<ClassicyCheckbox
-							id={"smoothFonts"}
-							label={"Smooth all fonts on screen"}
-							checked={smoothFonts}
-							onClickFunc={(checked) =>
-								changeSmoothing({ smoothFonts: checked })
-							}
-						/>
-						<div className={"classicyAppearanceManagerFontsRow"}>
-							<ClassicyControlLabel
-								label={
-									"turns on anti-aliasing for fonts equal and greater than:"
+					{offersSmoothing && (
+						<div className={"classicyAppearanceManagerFontsSmoothing"}>
+							<ClassicyCheckbox
+								id={"smoothFonts"}
+								label={"Smooth all fonts on screen"}
+								checked={smoothFonts}
+								onClickFunc={(checked) =>
+									changeSmoothing({ smoothFonts: checked })
 								}
-								labelSize={"small"}
-								direction={"left"}
 							/>
-							<ClassicySpinner
-								id={"smoothFontsSize"}
-								labelTitle={"Size:"}
-								prefillValue={smoothFontsSize}
-								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-								disabled={!smoothFonts}
-								onChangeFunc={(e) => {
-									const size = clampClassicyThemeFontSize(
-										Number(e.target.value),
-									);
-									if (size !== undefined)
-										changeSmoothing({ smoothFontsSize: size });
-								}}
-							/>
+							<div className={"classicyAppearanceManagerFontsRow"}>
+								<ClassicyControlLabel
+									label={
+										"turns on anti-aliasing for fonts equal and greater than:"
+									}
+									labelSize={"small"}
+									direction={"left"}
+								/>
+								<ClassicySpinner
+									id={"smoothFontsSize"}
+									labelTitle={"Size:"}
+									prefillValue={smoothFontsSize}
+									minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+									maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+									disabled={!smoothFonts}
+									onChangeFunc={(e) => {
+										const size = clampClassicyThemeFontSize(
+											Number(e.target.value),
+										);
+										if (size !== undefined)
+											changeSmoothing({ smoothFontsSize: size });
+									}}
+								/>
+							</div>
 						</div>
-					</div>
+					)}
 					{/* The small UI text's family, for a theme that names one
 					    (`typography.uiSmall`, System 7's Geneva): its size is the
 					    theme's `uiText.smallFontSize` knob, not edited here. */}
@@ -244,6 +251,7 @@ export const useFontsTab = ({
 			reportSize,
 			fontOptions,
 			smoothFonts,
+			offersSmoothing,
 			smoothFontsSize,
 			changeSmoothing,
 		],

@@ -202,7 +202,7 @@ afterEach(() => {
 describe("bundled control panels follow the package's app identity", () => {
 	it.each(
 		PANELS,
-	)("%s titles its window and proxy icon with the display identity and stores none of it", (appId, appName, Panel, windowId) => {
+	)("%s titles its window with the display identity, draws no proxy icon and stores none of it", (appId, appName, Panel, windowId) => {
 		act(() =>
 			dispatch({
 				type: "ClassicyAppOpen",
@@ -211,9 +211,12 @@ describe("bundled control panels follow the package's app identity", () => {
 		);
 		const { container } = render(<Panel />);
 
+		// A control panel's window represents no item, so it draws no proxy
+		// icon (Mac OS 8.5's Appearance window: the title alone), under any
+		// package (re-review finding 10).
 		expect(titleBar(container)).toEqual({
 			title: displayName(appId),
-			icon: displayIcon(appId),
+			icon: undefined,
 		});
 		// Internal identity: the stored menu (K-R8), the record and Quit keep
 		// the app's own name and icon (the record's icon is the one the panel
@@ -233,7 +236,7 @@ describe("bundled control panels follow the package's app identity", () => {
 		const ownIcon = apps()[appId].icon;
 		expect(ownIcon).not.toBe("");
 		expect(ownIcon).not.toBe(displayIcon(appId));
-		expect(titleBar(container)).toEqual({ title: appName, icon: ownIcon });
+		expect(titleBar(container)).toEqual({ title: appName, icon: undefined });
 		expect(aboutTitle(appId, windowId)).toBe(`About ${appName}`);
 	});
 });
