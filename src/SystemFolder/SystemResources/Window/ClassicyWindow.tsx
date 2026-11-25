@@ -164,11 +164,9 @@ const windowViewportFloor = (menuBarHeight: number): [number, number] => [
 	menuBarHeight,
 ];
 
-// The geometry prop defaults, module-level so they keep one identity: an
-// array literal in the props destructuring is a new array every render, which
-// re-ran the resolveSize/resolvePosition memos on every render — a forced
-// layout read of the desktop's size on every drag move. A caller passing its
-// own arrays is unaffected.
+// The geometry prop defaults, module-level so they keep one identity. The
+// memos that read them key on their values anyway (a caller's inline arrays
+// are new on every render), so no render re-measures the desktop for them.
 const DEFAULT_INITIAL_SIZE: [
 	ClassicyWindowSizeDimension,
 	ClassicyWindowSizeDimension,
@@ -181,6 +179,9 @@ const DEFAULT_MINIMUM_SIZE: [
 	ClassicyWindowSizeDimension,
 	ClassicyWindowSizeDimension,
 ] = [300, 0];
+// The opening estimate of a window that already has a record, which draws
+// the record's place instead: nothing is measured for it.
+const NO_ESTIMATE: [number, number] = [0, 0];
 
 // The --menu-bar-height the desktop root carries for `theme` under `layout`
 // (the theme's, then the layout's override: 0 under window placement), or
@@ -207,22 +208,27 @@ export function resolveSize(
 	size: [ClassicyWindowSizeDimension, ClassicyWindowSizeDimension],
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 ): [number, number] {
-	const desktop =
+	// The desktop is measured only for a percentage: a numeric size reads no
+	// layout (this runs while a window renders).
+	const desktop = () =>
 		typeof document !== "undefined"
 			? document.getElementById("classicyDesktop")
 			: null;
-	const dw =
-		desktop?.clientWidth ??
+	const dw = () =>
+		desktop()?.clientWidth ??
 		(typeof window !== "undefined" ? window.innerWidth : 800);
-	const dh =
-		(desktop?.clientHeight ??
+	const dh = () =>
+		(desktop()?.clientHeight ??
 			(typeof window !== "undefined" ? window.innerHeight : 600)) -
 		menuBarHeight;
 
-	const resolve = (dim: ClassicyWindowSizeDimension, max: number): number => {
+	const resolve = (
+		dim: ClassicyWindowSizeDimension,
+		max: () => number,
+	): number => {
 		if (typeof dim === "number") return dim;
 		const pct = parseFloat(dim);
-		if (!Number.isNaN(pct)) return Math.round((pct / 100) * max);
+		if (!Number.isNaN(pct)) return Math.round((pct / 100) * max());
 		return 0;
 	};
 
@@ -336,10 +342,12 @@ export function resolvePosition(
 	macPlace?: Partial<ClassicyWindowMacPlace>,
 ): [number, number] {
 	const [vw, vh] = viewport ?? classicyWindowRoom();
+	// Read only by the places that count them (`macPlace` may measure them
+	// when read).
 	const bar = () =>
 		macPlace?.menuBarUnderside ??
 		classicyScreenMenuBarUnderside(undefined, menuBarHeight);
-	const [shadowRight, shadowBottom] = macPlace?.shadow ?? [0, 0];
+	const shadow = () => macPlace?.shadow ?? [0, 0];
 	const center = (free: number) =>
 		centering === "wholePixel" ? Math.round(free / 2) : free / 2;
 
@@ -351,7 +359,7 @@ export function resolvePosition(
 	} else if (pos[0] === "right") {
 		x = Math.max(0, vw - windowSize[0]);
 	} else if (pos[1] === "alert" || pos[1] === "standardFile") {
-		x = Math.max(0, Math.floor((vw - windowSize[0] - shadowRight) / 2));
+		x = Math.max(0, Math.floor((vw - windowSize[0] - shadow()[0]) / 2));
 	} else if (pos[1] === "finderAlert") {
 		x = Math.max(0, Math.round((vw - windowSize[0]) / 2));
 	} else {
@@ -374,7 +382,7 @@ export function resolvePosition(
 			Math.max(
 				0,
 				Math.floor(
-					(vh - under - windowSize[1] - shadowBottom) /
+					(vh - under - windowSize[1] - shadow()[1]) /
 						CLASSICY_ALERT_POSITION_DIVISOR,
 				),
 			);
@@ -922,14 +930,22 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// boxes, the alert position (HIGOS7 p. 150; Mac OS 8.1's alerts and its
 	// fixed Standard File box sit there, measured on Infinite Mac), not in
 	// the middle of the screen: a `"center"` top becomes `"alert"`.
+	// Kept by its values, not the array's identity: most apps pass an inline
+	// array, and a new identity on every render of the parent would place the
+	// window again while it is drawn (a drag re-renders a parent that reads
+	// its app's record on every mouse move).
+	const [positionX, positionY] = initialPositionProp;
+	const positionYKey =
+		typeof positionY === "object" ? `bottom:${positionY.bottom}` : positionY;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: positionYKey stands for positionY, by value
 	const initialPosition = useMemo<
 		[ClassicyWindowPositionX, ClassicyWindowPositionY]
 	>(
 		() =>
-			fixedModal && initialPositionProp[1] === "center"
-				? [initialPositionProp[0], "alert"]
-				: initialPositionProp,
-		[fixedModal, initialPositionProp],
+			fixedModal && positionY === "center"
+				? [positionX, "alert"]
+				: [positionX, positionY],
+		[fixedModal, positionX, positionYKey],
 	);
 
 	// `movable` applies to modals only (a document window always moves). Say
@@ -959,13 +975,17 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		return () => setSelfPaddingClaims((n) => n - 1);
 	}, []);
 
+	// By value, as the position is (above): an inline size is a new array on
+	// every render of the parent.
+	const [initialWidth, initialHeight] = initialSize;
+	const [minimumWidth, minimumHeight] = minimumSize;
 	const resolvedSize = useMemo(
-		() => resolveSize(initialSize, menuBarHeight),
-		[initialSize, menuBarHeight],
+		() => resolveSize([initialWidth, initialHeight], menuBarHeight),
+		[initialWidth, initialHeight, menuBarHeight],
 	);
 	const resolvedMinimumSize = useMemo(
-		() => resolveSize(minimumSize, menuBarHeight),
-		[minimumSize, menuBarHeight],
+		() => resolveSize([minimumWidth, minimumHeight], menuBarHeight),
+		[minimumWidth, minimumHeight, menuBarHeight],
 	);
 
 	// Non-resizable windows can't be user-resized, so persisted size from the
@@ -1103,9 +1123,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					menuBarHeight,
 					centering,
 					room,
+					// Measured only if the place counts them (an alert's, Standard
+					// File's, the Finder's), never for a numeric or centered one.
 					{
-						menuBarUnderside: classicyScreenMenuBarUnderside(el, menuBarHeight),
-						shadow: el ? classicyWindowStructureShadow(el) : [0, 0],
+						get menuBarUnderside() {
+							return classicyScreenMenuBarUnderside(el, menuBarHeight);
+						},
+						get shadow(): [number, number] {
+							return el ? classicyWindowStructureShadow(el) : [0, 0];
+						},
 					},
 				),
 				clampSize,
@@ -1120,10 +1146,17 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// `resolvedSize` (derived from the initialSize prop alone) — a resizable
 	// window's real size can already differ from its initial default by the
 	// time this runs. An estimate for a window sized by its content: it is
-	// placed by its measured frame before it is first drawn (below).
-	const resolvedPosition = useMemo(
-		() => placeInRoom(windowRef.current, resolvedSize, size),
-		[placeInRoom, resolvedSize, size],
+	// placed by its measured frame before it is first drawn (below). Only a
+	// window with no record yet is drawn there (one with a record is drawn at
+	// the record's place), so once it has one this measures nothing while
+	// the window renders.
+	const hasRecord = currentWindow !== undefined;
+	const resolvedPosition = useMemo<[number, number]>(
+		() =>
+			hasRecord
+				? NO_ESTIMATE
+				: placeInRoom(windowRef.current, resolvedSize, size),
+		[hasRecord, placeInRoom, resolvedSize, size],
 	);
 
 	// #248: only a symbolic position (e.g. "center") should ever re-center as
