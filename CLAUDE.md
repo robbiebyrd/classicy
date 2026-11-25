@@ -218,7 +218,10 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   Cut/Copy/Paste when the modal holds a text field, plus the Apple and
   Application menus, Help's items but the balloon toggle and the menu-bar
   extensions under a fixed modal (the record's `fixedModal`, sent with
-  `ClassicyWindowOpen`), or only the Apple menu's About under a movable one;
+  `ClassicyWindowOpen`), the Apple menu and Help's items but the balloon
+  toggle under a movable alert box (Mac OS 8.5; the window's modal trait
+  `alert`, `classicyAlertMovableWindow`), or only the Apple menu's About
+  under a movable dialog;
   the clock stays live (its double-click inert under a fixed modal); a
   dimmed title still pulls down (`ClassicyMenu` `menuBar`); every claimed
   chord is consumed, a dimmed one running nothing, but for a text-editing
@@ -246,9 +249,13 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   (`ClassicyAlert` `position="finderAlert"`: Empty Trash, Reset PRAM, the
   saved-settings choice, and a `Desktop.errorDialog` with `finder: true`,
   its refusals and alias alerts; any other errorDialog, an application's or
-  a host's, opens at the alert position) under Platinum
-  (`layout.window.finderAlerts: "finderPosition"`); under System 7 they
-  stay at the alert position, where 7.5.3's Finder alert sits; the file
+  a host's, opens at the alert position) under Platinum, as Mac OS 8.5's
+  Finder draws them (`layout.window.finderAlerts: "finderMovable"`): a
+  movable alert box with no title text, its content where 8.1's fixed box
+  was and its title bar above it (`max(bar, floor((H - (h - t) - 28) / 4)
+  - t)`, `t` the title bar's depth, `classicyWindowTitleBarDepth`: 374 ×
+  125 at (133, 66), (229, 102) and (325, 138)); under System 7 they stay
+  fixed at the alert position, where 7.5.3's Finder alert sits; the file
   dialogs open at the Standard File position (`"standardFile"`: across as
   an alert, the bar, then a fifth of the whole height, rounded; 8.1 and
   System 7.5.3 measured). Every symbolic position, the clamp that keeps a

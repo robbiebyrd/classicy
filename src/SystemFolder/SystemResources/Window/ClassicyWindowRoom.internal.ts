@@ -150,3 +150,20 @@ export function classicyWindowStructureShadow(
 		Math.max(0, Math.round(ink.bottom - frame.bottom)),
 	];
 }
+
+/**
+ * How far down from the window `el`'s top its content region's frame
+ * starts, in whole px: the rows of the title bar it draws above it (the
+ * title bar's bottom edge less the window's top), 0 for a window that
+ * draws none (a fixed alert's or dialog's, `display: none`). A movable
+ * alert box under Platinum draws 21: Mac OS 8.5's 20-row red title bar and
+ * the line under it. The Finder places such an alert's content where Mac
+ * OS 8.1 placed its fixed box (`resolvePosition`'s `"finderAlert"`).
+ */
+export function classicyWindowTitleBarDepth(el: HTMLElement): number {
+	const bar = el.querySelector<HTMLElement>(":scope > .classicyWindowTitleBar");
+	if (!bar) return 0;
+	const box = bar.getBoundingClientRect();
+	if (!(box.height > 0)) return 0;
+	return Math.max(0, Math.round(box.bottom - el.getBoundingClientRect().top));
+}

@@ -7,6 +7,7 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
+import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import "@/SystemFolder/Extensions/AppleGuide/AppleGuideKeyboardShortcuts";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { useClassicyEditMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
@@ -44,7 +45,12 @@ vi.mock(
 
 const quit = vi.fn();
 
-type Dialog = "none" | "alert" | "textDialog" | "fixedTextDialog";
+type Dialog =
+	| "none"
+	| "alert"
+	| "movableAlert"
+	| "textDialog"
+	| "fixedTextDialog";
 
 /** An app with a document window (File, Edit) and, on demand, a modal. */
 const Calc = ({ dialog }: { dialog: Dialog }) => {
@@ -91,6 +97,16 @@ const Calc = ({ dialog }: { dialog: Dialog }) => {
 				>
 					<p>Stop.</p>
 				</ClassicyWindow>
+			)}
+			{dialog === "movableAlert" && (
+				<ClassicyAlert
+					id="movable-alert"
+					appId="Calc.app"
+					movable={true}
+					alertType="stop"
+					label="The startup disk cannot be removed."
+					playSound={false}
+				/>
 			)}
 			{(dialog === "textDialog" || dialog === "fixedTextDialog") && (
 				<ClassicyWindow
@@ -202,6 +218,26 @@ describe("the menu bar under a modal", () => {
 		launch("alert");
 		expect(dimmed("apple-menu")).toBe(true);
 		expect(dimmed("app-switcher")).toBe(true);
+		expect(dimmed("help-menu")).toBe(false);
+		expect(openTitle("help-menu")).toEqual({
+			"help-about-balloon": true,
+			"help-toggle-balloons": false,
+			"help-keyboard-shortcuts": true,
+		});
+	});
+
+	// Mac OS 8.5 under the Finder's movable alert (Page Setup's "no
+	// printer", Infinite Mac): the Apple title and every Apple item dimmed,
+	// the app's menus dimmed, the Application menu enabled, Help keeping its
+	// balloon toggle alone; the fixed-modal rule but for the Application
+	// menu.
+	it("under a movable alert box dims the Apple menu and Help's items but the balloon toggle, and leaves the Application menu enabled", () => {
+		launch("movableAlert");
+		expect(dimmed("Calc_file")).toBe(true);
+		expect(dimmed("Calc_edit")).toBe(true);
+		expect(dimmed("apple-menu")).toBe(true);
+		expect(Object.values(openTitle("apple-menu")).every(Boolean)).toBe(true);
+		expect(dimmed("app-switcher")).toBe(false);
 		expect(dimmed("help-menu")).toBe(false);
 		expect(openTitle("help-menu")).toEqual({
 			"help-about-balloon": true,

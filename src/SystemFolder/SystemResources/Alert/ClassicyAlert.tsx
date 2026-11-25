@@ -116,10 +116,13 @@ export type ClassicyAlertProps = {
 	 * Dialog Manager opens an application's alerts. `"finderAlert"` marks
 	 * one of the Finder's own alerts (Empty Trash, "the name is already
 	 * taken"), which open where the active Appearance Package's Finder
-	 * opens them (`layout.window.finderAlerts`): under Platinum where the
-	 * Mac OS 8.1 Finder does, a quarter of the height the alert leaves,
-	 * less 28 px; under a package that says nothing (System 7, whose 7.5.3
-	 * Finder alert sits at the alert position), at the alert position. See
+	 * opens them (`layout.window.finderAlerts`): under Platinum as the
+	 * Mac OS 8.5 Finder does, a movable alert box with no title text
+	 * (`movable` and `title` are then ignored), its content where the 8.1
+	 * Finder put its fixed box, a quarter of the height the content leaves,
+	 * less 28 px, and its title bar above that; under a package that says
+	 * nothing (System 7, whose 7.5.3 Finder alert sits at the alert
+	 * position), at the alert position, as `movable` says. See
 	 * `resolvePosition`.
 	 */
 	position?: Extract<ClassicyWindowPositionY, "alert" | "finderAlert">;
@@ -236,12 +239,12 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	id = "alert",
 	appId = "ClassicyAlert",
 	alertType = "note",
-	title = "",
+	title: titleProp = "",
 	label,
 	message,
 	buttons,
 	defaultButtonId,
-	movable = false,
+	movable: movableProp = false,
 	dialogBox = false,
 	position = "alert",
 	playSound = true,
@@ -251,12 +254,22 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 }) => {
 	const player = useSoundDispatch();
 	// The Finder's own alerts open at the Finder's place only under a
-	// package whose Finder has one of its own (Platinum: Mac OS 8.1's).
+	// package whose Finder has one of its own (Platinum: Mac OS 8.1's
+	// place, and 8.5's movable alert box there).
 	const finderAlerts = useClassicyAppearanceLayout().window.finderAlerts;
+	const finderMovable =
+		position === "finderAlert" && finderAlerts === "finderMovable";
 	const place =
-		position === "finderAlert" && finderAlerts !== "finderPosition"
+		position === "finderAlert" &&
+		finderAlerts !== "finderPosition" &&
+		!finderMovable
 			? "alert"
 			: position;
+	// Mac OS 8.5's Finder alerts (Put Away of the startup disk, Empty
+	// Trash, Page Setup's "no printer") are movable alert boxes whose red
+	// title bar holds no title.
+	const movable = movableProp || finderMovable;
+	const title = finderMovable ? "" : titleProp;
 	const labelId = useId();
 	const messageId = useId();
 	const hasMessage = message != null && message !== "";
@@ -366,7 +379,9 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 			// its window's class (no `:has(.classicyAlertMovable)`, which
 			// Firefox 113-120 lacks); one drawn as a dialog box has none.
 			className={classNames(
-				movable && !dialogBox && "classicyAlertMovableWindow",
+				movable &&
+					(finderMovable || !dialogBox) &&
+					"classicyAlertMovableWindow",
 				className,
 			)}
 			style={style}

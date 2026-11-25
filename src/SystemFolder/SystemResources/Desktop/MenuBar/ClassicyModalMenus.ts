@@ -30,10 +30,18 @@ import { useClassicyModalWindowTraits } from "@/SystemFolder/SystemResources/Win
  *   Help menu" and the application "should leave the Apple menu enabled"
  *   (p. 187): only the Apple menu's About item is dimmed, as 8.1 dims About
  *   This Computer under the Finder's View Options.
+ * - Under a **movable alert box** (Mac OS 8.5's Finder alerts, observed on
+ *   Infinite Mac under Page Setup's "no printer" alert) the Apple menu, its
+ *   title and every item, is dimmed and Help keeps only its balloon toggle,
+ *   as under a fixed modal, but the Application menu stays enabled, as
+ *   under a movable one.
  */
 export type ClassicyModalMenuState = {
 	/** The modal is an alert or a dialog the user cannot move. */
 	fixed: boolean;
+	/** The modal is a movable alert box (never with `fixed`). Optional:
+	 *  absent is `false`. */
+	alert?: boolean;
 	/** The modal holds an editable text field. */
 	editsText: boolean;
 };
@@ -95,10 +103,11 @@ export function useClassicyModalMenuState():
 	const traits = useClassicyModalWindowTraits(appId, windowId);
 	const up = key !== undefined;
 	const fixed = kind === "fixed";
+	const alert = !fixed && traits?.alert === true;
 	const editsText = traits?.editsText === true;
 	return useMemo(
-		() => (up ? { fixed, editsText } : undefined),
-		[up, fixed, editsText],
+		() => (up ? { fixed, alert, editsText } : undefined),
+		[up, fixed, alert, editsText],
 	);
 }
 
@@ -170,21 +179,24 @@ const isAboutItem = (item: ClassicyMenuItem | undefined): boolean =>
 		(item.title !== undefined && he.decode(item.title).startsWith("About ")));
 
 /**
- * The Apple menu under a modal: all of it dimmed under a fixed modal, its
- * About item under a movable one.
+ * The Apple menu under a modal: all of it dimmed under a fixed modal or a
+ * movable alert box, its About item under a movable dialog.
  */
 export function classicyAppleMenuUnderModal(
 	apple: ClassicyMenuItem,
 	modal: ClassicyModalMenuState,
 ): ClassicyMenuItem {
-	if (modal.fixed) return dimmed(apple);
+	if (modal.fixed || modal.alert) return dimmed(apple);
 	const [first, ...rest] = apple.menuChildren ?? [];
 	return isAboutItem(first)
 		? { ...apple, menuChildren: [dimmed(first), ...rest] }
 		: apple;
 }
 
-/** The Application menu under a modal: dimmed under a fixed modal. */
+/**
+ * The Application menu under a modal: dimmed under a fixed modal, enabled
+ * under a movable one, a movable alert box included (Mac OS 8.5).
+ */
 export function classicyAppSwitcherMenuUnderModal(
 	switcher: ClassicyMenuItem,
 	modal: ClassicyModalMenuState,
@@ -197,15 +209,15 @@ const isBalloonToggle = (item: ClassicyMenuItem): boolean =>
 	item.event === "ClassicyDesktopSetBalloonHelp";
 
 /**
- * The standard Help menu under a modal: under a fixed modal its title stays
- * and its items are dimmed but the balloon toggle; under a movable one it is
- * as it was.
+ * The standard Help menu under a modal: under a fixed modal or a movable
+ * alert box its title stays and its items are dimmed but the balloon
+ * toggle; under a movable dialog it is as it was.
  */
 export function classicyHelpMenuUnderModal(
 	help: ClassicyMenuItem,
 	modal: ClassicyModalMenuState,
 ): ClassicyMenuItem {
-	if (!modal.fixed) return help;
+	if (!modal.fixed && !modal.alert) return help;
 	return {
 		...help,
 		menuChildren: (help.menuChildren ?? []).map((child) =>

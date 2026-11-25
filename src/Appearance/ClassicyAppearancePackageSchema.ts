@@ -29,7 +29,9 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 			"top-left",
 		]),
 		centering: z.enum(["exact", "wholePixel"]).optional(),
-		finderAlerts: z.enum(["alertPosition", "finderPosition"]).optional(),
+		finderAlerts: z
+			.enum(["alertPosition", "finderPosition", "finderMovable"])
+			.optional(),
 	}),
 	menuBar: z.object({ placement: z.enum(["screen", "window"]) }),
 	desktop: z.object({

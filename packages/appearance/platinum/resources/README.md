@@ -24,3 +24,24 @@ bar (`docs/AGENT-REFERENCE.md` §4.11). The emulator shows #DDDDDD as
 | `platinum-81-finder-preferences.png` | Finder Preferences: "Simple Finder" empty (the box at 154,84) and "Spring-loaded folders" checked (154,128), the Appearance Manager's checkbox and check, each HIGOS8 Figure 2-8's box pixel for pixel |
 | `platinum-81-finder-preferences-pressed-empty.png` | The same, the mouse held down on "Simple Finder"'s label (so the pointer is off the box): the pressed empty box, Figure 2-8's pixel for pixel (#999999 shows as #B3B3B3, #444444 as #666666) |
 | `platinum-81-finder-preferences-pressed-checked.png` | The mouse held down on "Spring-loaded folders"' label: the pressed checked box, Figure 2-8's pixel for pixel, the check reaching past the box |
+| `platinum-81-finder-putaway-alert-640x480.png` | The Finder's Put Away of the startup disk: 8.1's fixed stop alert, no title bar, its black border at y 87 (374 × 104 at x 133-506), the stop icon's 16 white pixels outside its lower diagonal edges |
+
+## `screenshots/mac-os-8.5/`
+
+Mac OS 8.5 as Infinite Mac runs it (its "Mac OS 8.5" disk on the Power
+Macintosh 9500, true color), captured by the Mac OS 8.5 audit of the shell
+track (feature review, 2026-11-25). Platinum follows 8.5 where 8.5 has the
+feature and 8.1 where it does not (owner, 2026-11-25).
+
+| File | Shows |
+| --- | --- |
+| `platinum-85-finder-putaway-alert-640x480.png` | The Finder's Put Away of the startup disk at 640×480: a movable alert box with no title, its red striped title bar and line above the content, window 374 × 125 at (133, 66), the content's black line at y 87 where 8.1's fixed box sits (`layout.window.finderAlerts: "finderMovable"`) |
+| `platinum-85-finder-putaway-alert-1024x768.png` | The same at 1024×768: window at (325, 138), the content's line at y 159 |
+| `platinum-85-finder-empty-trash-alert-640x480.png` | Special ▸ Empty Trash…: the same movable alert box |
+| `platinum-85-finder-empty-trash-alert-dragged.png` | The same alert dragged by its title bar to (160, 171): it moves |
+| `platinum-81-85-stop-icon-sheet.png` | The stop icon, 8.1 (left) and 8.5 (right), enlarged: 8.5 draws the 16 pixels outside its lower diagonal edges transparent, the face showing through (`assets/img/icons/system/error.png`) |
+| `platinum-85-pagesetup-alert.png` | Page Setup with no printer: the Finder's movable alert box at y 66, the menu bar under it |
+| `platinum-85-pagesetup-alert-apple-menu.png` | Under it, the Apple menu held open: the title and every item dimmed |
+| `platinum-85-pagesetup-alert-help-menu.png` | Under it, the Help menu held open: Help Center and Mac OS Help dimmed, the balloon toggle enabled |
+| `platinum-85-pagesetup-alert-application-menu.png` | Under it, the Application menu held open: its title and Hide Finder and Hide Others enabled, as under a movable dialog (`ClassicyModalMenus.ts`) |
+

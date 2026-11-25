@@ -503,6 +503,63 @@ describe("the Finder's alert position", () => {
 			20,
 		);
 	});
+
+	// Mac OS 8.5's Finder opens the same alert as a movable alert box: its
+	// 104 rows of content where 8.1's fixed box was (its black line at y 87,
+	// 123 and 159) and the 20-row title bar and its line, 21 rows, above
+	// them: a 374 × 125 window at (133, 66), (229, 102) and (325, 138)
+	// (Infinite Mac, Put Away of the startup disk and Empty Trash).
+	it("places a movable Finder alert's content where 8.1's fixed box was, its title bar above", () => {
+		for (const [w, h, x, y] of [
+			[640, 480, 133, 66],
+			[832, 624, 229, 102],
+			[1024, 768, 325, 138],
+		]) {
+			viewport(w, h);
+			expect(
+				resolvePosition(
+					["center", "finderAlert"],
+					[374, 125],
+					30,
+					"wholePixel",
+					undefined,
+					{ menuBarUnderside: 20, shadow: [1, 1], titleBar: 21 },
+				),
+				`${w}×${h}`,
+			).toEqual([x, y]);
+			// The content's top line is where the fixed box's top was.
+			expect(y + 21).toBe(Math.floor((h - 104 - 28) / 4));
+		}
+		// A window with no title bar is placed as before.
+		viewport(640, 480);
+		expect(
+			resolvePosition(
+				["center", "finderAlert"],
+				[374, 104],
+				30,
+				"exact",
+				undefined,
+				{
+					menuBarUnderside: 20,
+					titleBar: 0,
+				},
+			),
+		).toEqual([133, 87]);
+		// Never above the bar's underside.
+		expect(
+			resolvePosition(
+				["center", "finderAlert"],
+				[100, 900],
+				30,
+				"exact",
+				undefined,
+				{
+					menuBarUnderside: 20,
+					titleBar: 21,
+				},
+			)[1],
+		).toBe(20);
+	});
 });
 
 const App = ({ children }: { children: ReactNode }) => (

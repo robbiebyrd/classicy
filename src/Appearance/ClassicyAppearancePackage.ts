@@ -70,8 +70,14 @@ export type ClassicyAppearanceLayout = {
 		 * Finder, whose 104 px alert sits at y 87, 123 and 159 on 640×480,
 		 * 832×624 and 1024×768 screens): a quarter of the height the alert
 		 * leaves, less 28 px (`ClassicyWindow`'s `"finderAlert"` top).
+		 * `"finderMovable"` (Platinum; the Mac OS 8.5 Finder): there, as a
+		 * movable alert box with no title text (a red title bar the user
+		 * can drag), its content where 8.1's fixed box was and its title
+		 * bar above it (y 66, 102 and 138 for 8.5's 374 × 125 window on
+		 * those screens); an application's or a host's alerts are as they
+		 * were.
 		 */
-		finderAlerts?: "alertPosition" | "finderPosition";
+		finderAlerts?: "alertPosition" | "finderPosition" | "finderMovable";
 	};
 	menuBar: { placement: "screen" | "window" };
 	desktop: {

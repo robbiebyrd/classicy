@@ -86,6 +86,7 @@ import {
 import {
 	classicyWindowRoom,
 	classicyWindowStructureShadow,
+	classicyWindowTitleBarDepth,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
 import { ClassicyWindowSelfPaddingContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding.internal";
 import { ClassicyWindowTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar";
@@ -298,6 +299,14 @@ export type ClassicyWindowMacPlace = {
 	 * 7's none). `classicyWindowStructureShadow` measures it.
 	 */
 	shadow: readonly [number, number];
+	/**
+	 * The rows the window draws above its content region's frame: a movable
+	 * alert box's title bar and the line under it (21 under Platinum, Mac OS
+	 * 8.5's), 0 for a window that draws none, such as a fixed alert box.
+	 * `classicyWindowTitleBarDepth` measures it. A `"finderAlert"` window
+	 * places its content where the Finder places a fixed box, raised by it.
+	 */
+	titleBar: number;
 };
 
 /**
@@ -326,7 +335,13 @@ export type ClassicyWindowMacPlace = {
  * - `"finderAlert"`, where the Mac OS 8.1 Finder opens its own alerts: the
  *   frame centered across, rounded, and a quarter of the height beside it
  *   less 28 px (`CLASSICY_FINDER_ALERT_POSITION_DIVISOR`, `…_INSET`),
- *   rounded down.
+ *   rounded down. A movable alert box there (Mac OS 8.5's Finder) keeps
+ *   its content where 8.1 put the fixed box and draws its title bar above
+ *   it: the content region, `h - t` high for the title bar's `t` rows
+ *   (`macPlace.titleBar`, else none), is placed so, and the window rises by
+ *   `t`, never above the bar: `max(bar, floor((H - (h - t) - 28) / 4) - t)`,
+ *   (133, 66) for 8.5's 374 × 125 window on 640×480, (229, 102) on 832×624
+ *   and (325, 138) on 1024×768.
  *
  * A `{ bottom: n }` top puts the window's bottom edge `n` px above the
  * room's, its top on a whole pixel and never above the menu bar's band
@@ -348,6 +363,7 @@ export function resolvePosition(
 		macPlace?.menuBarUnderside ??
 		classicyScreenMenuBarUnderside(undefined, menuBarHeight);
 	const shadow = () => macPlace?.shadow ?? [0, 0];
+	const titleBar = () => macPlace?.titleBar ?? 0;
 	const center = (free: number) =>
 		centering === "wholePixel" ? Math.round(free / 2) : free / 2;
 
@@ -394,12 +410,13 @@ export function resolvePosition(
 				Math.round((vh - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR),
 			);
 	} else if (pos[1] === "finderAlert") {
+		const t = titleBar();
 		y = Math.max(
 			bar(),
 			Math.floor(
-				(vh - windowSize[1] - CLASSICY_FINDER_ALERT_POSITION_INSET) /
+				(vh - (windowSize[1] - t) - CLASSICY_FINDER_ALERT_POSITION_INSET) /
 					CLASSICY_FINDER_ALERT_POSITION_DIVISOR,
-			),
+			) - t,
 		);
 	} else {
 		y = Math.max(menuBarHeight, center(vh - windowSize[1]));
@@ -1132,6 +1149,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 						get shadow(): [number, number] {
 							return el ? classicyWindowStructureShadow(el) : [0, 0];
 						},
+						get titleBar() {
+							return el ? classicyWindowTitleBarDepth(el) : 0;
+						},
 					},
 				),
 				clampSize,
@@ -1661,6 +1681,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const record = () =>
 			setClassicyModalWindowTraits(appId, id, {
 				editsText: classicyHoldsEditableText(node),
+				// A movable alert box (ClassicyAlert's red title bar).
+				alert: node.classList.contains("classicyAlertMovableWindow"),
 			});
 		record();
 		const observer =

@@ -58,6 +58,17 @@ describe("the Finder's own alerts open at the Finder's place", () => {
 	// is the band's 30 and a fifth of the 738 under it (177).
 	const FINDER_TOP = `${Math.floor((768 - 28) / 4)}px`;
 
+	// Mac OS 8.5's Finder (Platinum's `finderAlerts: "finderMovable"`): each
+	// is a movable alert box, a red title bar holding no title.
+	const isMovableAlertBox = (id: string) => {
+		const win = document.getElementById(`Finder.app_${id}`) as HTMLElement;
+		return (
+			win.classList.contains("classicyAlertMovableWindow") &&
+			!win.classList.contains("classicyWindowModalFixed") &&
+			(win.querySelector(".classicyWindowTitleBar")?.textContent ?? "") === ""
+		);
+	};
+
 	it.each([
 		["emptyTrash", SYSTEM_DIALOG_WINDOW_IDS.emptyTrash],
 		["resetPram", SYSTEM_DIALOG_WINDOW_IDS.resetPram],
@@ -70,6 +81,7 @@ describe("the Finder's own alerts open at the Finder's place", () => {
 		});
 		expect(FINDER_TOP).toBe("185px");
 		await waitFor(() => expect(top(id)).toBe(FINDER_TOP));
+		expect(isMovableAlertBox(id)).toBe(true);
 	});
 
 	it("a refusal alert of the Finder's (Desktop.errorDialog, finder: true)", () => {
@@ -82,6 +94,12 @@ describe("the Finder's own alerts open at the Finder's place", () => {
 			});
 		});
 		expect(top("error_dialog")).toBe(FINDER_TOP);
+		// Its title is the message's heading, never the title bar's.
+		expect(isMovableAlertBox("error_dialog")).toBe(true);
+		expect(
+			document.querySelector("#Finder\\.app_error_dialog .classicyAlertLabel")
+				?.textContent,
+		).toBe("The item could not be moved.");
 	});
 
 	// Review of round 3, findings 7 and 15: every Desktop.errorDialog opened
@@ -106,6 +124,12 @@ describe("the Finder's own alerts open at the Finder's place", () => {
 		});
 		expect(ALERT_TOP).toBe("177px");
 		expect(top("error_dialog")).toBe(ALERT_TOP);
+		// An application's alert stays fixed (8.5's Stickies' alert is).
+		expect(
+			document
+				.getElementById("Finder.app_error_dialog")
+				?.classList.contains("classicyWindowModalFixed"),
+		).toBe(true);
 	});
 
 	it("HyperCard's alert opens at the alert position, a Finder refusal at the Finder's place", () => {

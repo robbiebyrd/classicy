@@ -106,13 +106,14 @@ describe("the Platinum appearance package", () => {
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
 		// The core's arrangement, Platinum's ghost drag on release, centered
 		// windows on whole pixels, as Mac OS 8.1 puts them, and the Finder's
-		// alerts at the 8.1 Finder's own place.
+		// alerts as Mac OS 8.5's Finder draws them: movable alert boxes, their
+		// content at the 8.1 Finder's own place.
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
 			window: {
 				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
 				centering: "wholePixel",
-				finderAlerts: "finderPosition",
+				finderAlerts: "finderMovable",
 			},
 			slider: { thumbDrag: "onRelease" },
 		});
@@ -264,11 +265,12 @@ describe("the Platinum appearance package", () => {
 			// half pixel also blurs the frame in Firefox at 2x. The 8.1 Finder
 			// opens its own alerts at its own place (its 104 px box at y 87,
 			// 123 and 159 on 640×480, 832×624 and 1024×768), not at the alert
-			// position, where System 7.5.3's Finder opens them.
+			// position, where System 7.5.3's Finder opens them; Mac OS 8.5's
+			// Finder draws them as movable alert boxes, their content there.
 			window: {
 				growBoxCorner: "bottom-right",
 				centering: "wholePixel",
-				finderAlerts: "finderPosition",
+				finderAlerts: "finderMovable",
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },

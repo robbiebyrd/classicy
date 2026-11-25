@@ -11,6 +11,11 @@ export type ClassicyModalWindowTraits = {
 	/** It holds an editable text field (an enabled, writable text input,
 	 *  text area or content-editable element). */
 	editsText: boolean;
+	/** It is a movable alert box (`ClassicyAlert`'s window with its red
+	 *  title bar, `classicyAlertMovableWindow`), under which Mac OS 8.5
+	 *  dims the Apple menu and Help's items as under a fixed modal but
+	 *  leaves the Application menu enabled. Optional: absent is `false`. */
+	alert?: boolean;
 };
 
 // Session-only, one entry per mounted, open modal window, written by the
@@ -35,8 +40,10 @@ export function setClassicyModalWindowTraits(
 		if (!prev) return;
 		traits.delete(key);
 	} else {
-		if (prev && prev.editsText === next.editsText) return;
-		traits.set(key, { editsText: next.editsText });
+		const alert = next.alert === true;
+		if (prev && prev.editsText === next.editsText && prev.alert === alert)
+			return;
+		traits.set(key, { editsText: next.editsText, alert });
 	}
 	for (const listener of listeners) listener();
 }

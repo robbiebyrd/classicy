@@ -108,7 +108,7 @@ describe("ClassicyDesktop layout", () => {
 			window: {
 				growBoxCorner: "bottom-right",
 				centering: "wholePixel",
-				finderAlerts: "finderPosition",
+				finderAlerts: "finderMovable",
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
