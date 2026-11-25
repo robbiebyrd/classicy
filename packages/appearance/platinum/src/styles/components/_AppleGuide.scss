@@ -65,6 +65,18 @@ $ramp-fallbacks: (
       margin: 0;
     }
 
+    // The frame's drag edges are the frame's own width, so they never cover
+    // the boxes that sit against it (the close box, a pixel in).
+    > .classicyWindowFrameEdge-top,
+    > .classicyWindowFrameEdge-bottom {
+      height: $px;
+    }
+
+    > .classicyWindowFrameEdge-left,
+    > .classicyWindowFrameEdge-right {
+      width: $px;
+    }
+
     > .classicyWindowContents {
       margin: $px;
       border: $px solid var(--color-black);

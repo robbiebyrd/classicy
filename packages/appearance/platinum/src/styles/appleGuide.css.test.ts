@@ -61,6 +61,16 @@ describe("Platinum's Apple Guide windoid: 8.1's frame on whole pixels (finding 4
 		expect(`${frame}${contents}${bar}`).not.toContain("--window-frame-inset");
 	});
 
+	it("keeps its drag edges a line wide, so they never cover the close box", () => {
+		const edges = (side: string) =>
+			rule(
+				platinum,
+				`.classicyWindow.classicyWindowUtility.appleGuideWindowFrame > .classicyWindowFrameEdge-${side}`,
+			);
+		expect(edges("right")).toContain(`width: ${PX};`);
+		expect(edges("bottom")).toContain(`height: ${PX};`);
+	});
+
 	it("adds up to 8.1's 349 × 164 around the 341 × 146 content, at (+4, +14)", () => {
 		// The knobs' values: a 1 px line, the 10 px drag bar.
 		const line = 1;
