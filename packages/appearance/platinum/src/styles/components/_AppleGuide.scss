@@ -61,9 +61,21 @@ $ramp-fallbacks: (
       $px $two 0 $less var(--color-black),
       $two $two 0 $less var(--color-black);
 
+    // The bar is 10 rows, its boxes inside it: the boxes' art runs a row
+    // past it, over the frame's line under a rolled-up bar and the groove's
+    // top right corner, which 8.1 draws in the frame's colors.
     > .classicyWindowTitleBar {
       top: 0;
       margin: 0;
+      overflow: hidden;
+    }
+
+    // Rolled up (the WindowShade), the windoid keeps its whole drag bar and
+    // the frame's lines above and below it, as 8.1's keeps its bar: the
+    // content box is the bar alone, so the window is the bar and its frame
+    // (14 rows under 8.1's values, then the shadow).
+    &.collapsed {
+      height: var(--window-utility-title-bar-height);
     }
 
     // The frame's drag edges are the frame's own width, so they never cover
@@ -78,11 +90,18 @@ $ramp-fallbacks: (
       width: $px;
     }
 
+    // The groove: #999999 along the top, to the column before its right
+    // side, and down the left, to the contents' last row; #EEEEEE down the
+    // right from the contents' first row, and along the bottom; its top
+    // right corner the face.
     > .classicyWindowContents {
       margin: $px;
       border: $px solid var(--color-black);
       box-shadow:
         $less $less 0 0 gray(9),
+        0 $less 0 0 gray(9),
+        $less 0 0 0 gray(9),
+        $px 0 0 0 gray(-e),
         $px $px 0 0 gray(-e);
     }
   }
@@ -107,26 +126,51 @@ $ramp-fallbacks: (
 
   .appleGuideWindow .classicyAssistantFooter {
     // A 1 px black rule, then the 25 px band, raised: a white line along its
-    // top, a shade line (#AAAAAA) down its right and along its bottom.
+    // top and down its left, a shade line (#AAAAAA) down its right and along
+    // its bottom, its top right and bottom left corners the face (8.1's
+    // About Help).
+    position: relative;
     border-top: $px solid var(--color-black);
     border-bottom: $px solid var(--color-system-04);
     background: var(--color-system-02);
     box-shadow:
       inset $less 0 0 0 var(--color-system-04),
-      inset 0 $px 0 0 var(--color-white);
+      inset 0 $px 0 0 var(--color-white),
+      inset $px 0 0 0 var(--color-white);
+
     // The pager three pixels clear of the shade line.
     padding-right: calc(var(--apple-guide-footer-padding-x) + #{$px});
     // The disabled arrows' punch-out is painted in the footer color.
     --classicy-pager-band: var(--color-system-02);
+
+    // The two corners, the face over the lines that meet there.
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      width: $px;
+      height: $px;
+      background: var(--color-system-02);
+    }
+
+    &::before {
+      top: 0;
+      right: 0;
+    }
+
+    &::after {
+      bottom: $less;
+      left: 0;
+    }
   }
 
   // The pager, 8.1's pixel for pixel: each arrow cell a raised bevel on the
   // footer's face (#AAAAAA along its top and left, #999999 along its bottom
   // and right), the page cell recessed between them over the pager's top and
   // bottom lines (#555555 along its top, #888888 inside it and down its
-  // left, #666666 along its bottom, its right column the next cell's
-  // #AAAAAA, #BBBBBB its face). The lines are inset shadows, not borders, so
-  // no corner is a blend of two colors.
+  // left, #666666 along its bottom but for its first pixel, #555555, its
+  // right column the next cell's #AAAAAA, #BBBBBB its face). The lines are
+  // inset shadows, not borders, so no corner is a blend of two colors.
   .appleGuideWindow .classicyPager {
     // The knobs' 58 × 19: the 14 px cell, the page cell's two lines and
     // the pager's own.
@@ -150,6 +194,7 @@ $ramp-fallbacks: (
   }
 
   .appleGuideWindow .classicyPagerPage {
+    position: relative;
     align-self: stretch;
     height: auto;
     min-width: calc(var(--pager-page-min-width) + #{$two});
@@ -161,6 +206,19 @@ $ramp-fallbacks: (
       inset 0 $px 0 0 gray(5),
       inset 0 $less 0 0 gray(6),
       inset $px $two 0 0 gray(8);
+
+    // The bottom row's first pixel, #555555 where the rest of the row is
+    // #666666 (8.1's About Help: no shadow colors one pixel of a row, so it
+    // is drawn over them).
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: $px;
+      height: $px;
+      background: gray(5);
+    }
   }
 
   // The arrow cells span the pager's height on whole pixels (centered, a
@@ -175,28 +233,32 @@ $ramp-fallbacks: (
   // #999999), the inside embossed in #999999, #CCCCCC and #EEEEEE. Each is
   // drawn in an 8 × 11 box, at 8.1's place in its 17-row cell: three rows
   // down and five pixels in, the left arrow in the box's first seven
-  // columns, the right one in its last seven.
+  // columns, the right one in its last seven. The pixels are box shadows of
+  // a one-pixel box a pixel above and left of the art, each its own solid
+  // color: Chromium dithers gradient layers, and drew one outline pixel of
+  // a gradient-drawn arrow #9A9ACC.
   .appleGuideWindow .classicyPagerArrow:disabled {
     &::after {
       display: none;
     }
 
     &::before {
-      top: marks.px(3);
-      left: marks.px(5);
-      width: marks.px(8);
-      height: marks.px(11);
+      top: marks.px(2);
+      left: marks.px(4);
+      width: marks.px(1);
+      height: marks.px(1);
       border: 0;
+      background: none;
       transform: none;
     }
   }
 
   .appleGuideWindow .classicyPagerArrowPrev:disabled::before {
-    background: guide-arrow(prev);
+    box-shadow: guide-arrow(prev);
   }
 
   .appleGuideWindow .classicyPagerArrowNext:disabled::before {
-    background: guide-arrow(next);
+    box-shadow: guide-arrow(next);
   }
 }
 
@@ -227,6 +289,31 @@ $arrow-prev-light: (2 5) (3 6) (4 7);
   @return $out;
 }
 
+// One box shadow per pixel of `$rects` (`(x y w h)`, or `(x y)` for one),
+// inked in `$ink`, cast by a one-pixel box a pixel above and left of the
+// art's corner (an outer shadow is never drawn under its own box).
+@function pixel-shadows($ink, $rects) {
+  $shadows: ();
+  @each $rect in $rects {
+    $w: 1;
+    $h: 1;
+    @if list.length($rect) > 2 {
+      $w: list.nth($rect, 3);
+      $h: list.nth($rect, 4);
+    }
+    @for $dy from 0 to $h {
+      @for $dx from 0 to $w {
+        $shadows: list.append(
+          $shadows,
+          marks.px(list.nth($rect, 1) + $dx + 1) marks.px(list.nth($rect, 2) + $dy + 1) 0 0 $ink,
+          $separator: comma
+        );
+      }
+    }
+  }
+  @return $shadows;
+}
+
 @function guide-arrow($way) {
   $outline: $arrow-prev-outline;
   $shade: $arrow-prev-shade;
@@ -239,8 +326,8 @@ $arrow-prev-light: (2 5) (3 6) (4 7);
     $light: mirror($light);
   }
   @return list.join(
-    list.join(marks.pixel-art($arrow-outline, $outline), marks.pixel-art(gray(9), $shade), $separator: comma),
-    list.join(marks.pixel-art(var(--color-system-03), $face), marks.pixel-art(var(--color-system-01), $light), $separator: comma),
+    list.join(pixel-shadows($arrow-outline, $outline), pixel-shadows(gray(9), $shade), $separator: comma),
+    list.join(pixel-shadows(var(--color-system-03), $face), pixel-shadows(var(--color-system-01), $light), $separator: comma),
     $separator: comma
   );
 }
