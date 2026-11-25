@@ -58,7 +58,7 @@ export function classicyDesktopBox(from?: Element | null): ClassicyDesktopBox {
  * bounds start under the bar the screen shows (its menu bar 20 high, a
  * release at y 24 moved Note Pad and one at y 23 did not), which is not
  * always the theme's `--menu-bar-height`, the band a window opens and zooms
- * clear of (Platinum's is 30, its bar drawn 21 rows high). `fallback` (that
+ * clear of (Platinum's is 30, its bar drawn 20 rows high, as 8.1's). `fallback` (that
  * band) stands in where the desktop draws no bar: none mounted, one not laid
  * out (a test's DOM), or none at all (the `window` placement, whose band is
  * 0).

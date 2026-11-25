@@ -26,6 +26,32 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
   // neighbors by five columns; 8.5 tiles them.)
   .classicyDesktopMenu {
     padding-left: var(--menu-first-title-left);
+    // Mac OS 8.1's and 8.5's bar, row by row (the Finder at 640×480, both
+    // releases alike): a white top row, the face, a #999999 row and the
+    // black line under it, 20 rows (`platinum-85-finder-menu-bar.png`, column
+    // 300: rows 0, 1-17, 18 and 19).
+    box-shadow:
+      inset 0 var(--window-border-size) 0 0 var(--color-white),
+      inset 0 calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)),
+      0 var(--window-border-size) 0 0 var(--color-black);
+  }
+
+  // The highlight, in 8.1 and 8.5 alike: the accent's #333399 with its
+  // #6666CC top row, and on a bar title its #000088 bottom row (the File
+  // title held open: rows 0, 1-17 and 18; a File item: its first row and
+  // the rest).
+  .classicyDesktopMenu > .classicyMenuItem.open,
+  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open {
+    background-color: var(--color-theme-05);
+    box-shadow:
+      inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
+      inset 0 calc(var(--window-border-size) * -1) 0 0 var(--color-theme-06);
+  }
+
+  :is(#{$lists}) .classicyMenuItem:not(.disabled):hover,
+  :is(#{$lists}) .classicyMenuItem:not(.disabled).open {
+    background-color: var(--color-theme-05);
+    box-shadow: inset 0 var(--window-border-size) 0 0 var(--color-theme-04);
   }
 
   .classicyDesktopMenu > :is([data-classicy-part="apple"], [data-classicy-part="app"], [data-classicy-part="help"]),
@@ -67,6 +93,32 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
   :is(#{$lists}) {
     min-width: 0;
     width: max-content;
+    // The rows start right under the frame's top line, over its bevel
+    // (8.x's first row, highlighted, covers it).
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  // Each text row `menu.rowHeight` (16) tall, as 8.1 and 8.5 draw Charcoal 12's
+  // rows (the Finder's File menu: rows from 20, 36, 52, …, under the frame's
+  // line at 19); each divider a `menu.dividerHeight` (6) slot, its line
+  // `menu.dividerTop` (2) rows into it (the line at 102 in the slot at
+  // 100-105).
+  :is(#{$lists}) .classicyMenuItem {
+    height: var(--menu-row-height);
+    line-height: var(--menu-row-height);
+  }
+
+  // A row with a small icon is `menu.imageRowHeight` (18) tall: the icon and
+  // a row above and below it (8.5's Apple menu: icons 16 rows apart by 2).
+  :is(#{$lists}) .classicyMenuItem.classicyMenuItemHasImage {
+    height: var(--menu-image-row-height);
+    line-height: var(--menu-image-row-height);
+  }
+
+  :is(#{$lists}) > .classicySeparatorHorizontal {
+    margin-top: var(--menu-divider-top);
+    margin-bottom: calc(var(--menu-divider-height) - var(--menu-divider-top) - var(--control-frame-width));
   }
 
   :is(#{$lists}) .classicyMenuItem {
@@ -246,7 +298,7 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
 
   @keyframes classicyMenuItemFlashKeyframes {
     0% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 
@@ -256,7 +308,7 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
     }
 
     40% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 
@@ -266,7 +318,7 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
     }
 
     80% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 

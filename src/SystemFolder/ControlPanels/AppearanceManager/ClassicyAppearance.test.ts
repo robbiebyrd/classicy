@@ -62,8 +62,8 @@ import {
 // shell items added appleGuide's four topic-window knobs
 // (--apple-guide-window-width, -height, -left, -bottom: 349, 164, 6, 21px)
 // before --apple-guide-header-height; the shell track's Mac OS 8.5 round
-// added twelve menu knobs (--menu-first-title-left to
-// --menu-scroll-arrow-edge) after --menu-mark-pixel, then the navDialog
+// added sixteen menu knobs (--menu-first-title-left to
+// --menu-divider-top) after --menu-mark-pixel, then the navDialog
 // family's 39 knobs and fileDialog's four before --menu-pop-up-max-height
 // (every other key and value unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
@@ -102,9 +102,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // paddings, the footer's top padding and the guide's own seven pager sizes,
 // ten keys, which made 131; the shell track's Mac OS 8.5 round gave the
 // menu family the menu bar's and the rows' twelve 8.5 columns, which made
-// 143, and its Navigation Services dialog the navDialog family's 39 places
-// and fileDialog's four sizes, 29 families and 186 keys).
-const PLATINUM_KNOB_COUNT = 186;
+// 143 (and 8.x's row and divider heights, four more), and its Navigation Services dialog the navDialog family's 39 places
+// and fileDialog's four sizes, 29 families and 190 keys).
+const PLATINUM_KNOB_COUNT = 190;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

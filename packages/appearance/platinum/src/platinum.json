@@ -298,7 +298,11 @@
 				"shortcutEnd": 16,
 				"arrowEnd": 7,
 				"scrollArrowInset": 19,
-				"scrollArrowEdge": 6
+				"scrollArrowEdge": 6,
+				"rowHeight": 16,
+				"imageRowHeight": 18,
+				"dividerHeight": 6,
+				"dividerTop": 2
 			},
 			"table": {
 				"resizerWidth": 15

@@ -147,6 +147,10 @@ describe("Platinum's menu bar, as Mac OS 8.5 draws it (W12, W13)", () => {
 
 describe("Platinum's menu rows, as Mac OS 8.5 draws them (M1)", () => {
 	it("sizes a menu to its widest row, never wrapping a title", () => {
+		const icon = declarations(
+			`${SCOPE} ${LISTS} .classicyMenuItem.classicyMenuItemHasImage`,
+		);
+		expect([px(icon.height), px(icon["line-height"])]).toEqual([18, 18]);
 		const list = declarations(`${SCOPE} ${LISTS}`);
 		expect([list["min-width"], list.width]).toEqual(["0", "max-content"]);
 		const row = declarations(`${SCOPE} ${LISTS} .classicyMenuItem`);
@@ -249,6 +253,59 @@ describe("the submenu triangle and the scroll indicators (M4, M5)", () => {
 				declarations(`${SCOPE} .classicyPopUpMenuScrollArrowUp::before`)
 					.background,
 			),
+		).toBe(6);
+	});
+});
+
+describe("the bar's rows and the highlight, as 8.1 and 8.5 draw them", () => {
+	it("draws the bar a white row, the face, a #999999 row and a black line: 20 rows", () => {
+		const shadow = declarations(`${SCOPE} .classicyDesktopMenu`)["box-shadow"];
+		expect(shadow).toContain(
+			"inset 0 var(--window-border-size) 0 0 var(--color-white)",
+		);
+		expect(shadow).toContain(
+			"inset 0 calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04))",
+		);
+		expect(shadow).toContain(
+			"0 var(--window-border-size) 0 0 var(--color-black)",
+		);
+		expect(shadow).not.toContain("--control-frame-width");
+	});
+
+	it("highlights #333399 under a #6666CC row, a bar title over a #000088 row", () => {
+		const title = declarations(
+			`${SCOPE} .classicyDesktopMenu > .classicyMenuItem.open`,
+		);
+		expect(title["background-color"]).toBe("var(--color-theme-05)");
+		expect(title["box-shadow"]).toContain("var(--color-theme-04)");
+		expect(title["box-shadow"]).toContain("var(--color-theme-06)");
+		const item = declarations(
+			`${SCOPE} ${LISTS} .classicyMenuItem:not(.disabled):hover`,
+		);
+		expect(item["background-color"]).toBe("var(--color-theme-05)");
+		expect(item["box-shadow"]).toContain("var(--color-theme-04)");
+		// The default theme's accent ramp holds 8.x's three shades.
+		expect(platinum.defaults.color.theme.slice(3, 6)).toEqual([
+			0x6666cc, 0x333399, 0x000088,
+		]);
+	});
+});
+
+describe("the rows' height and the dividers (8.1 and 8.5 alike)", () => {
+	it("makes a row 16 px, 18 with an icon, and a divider a 6 px slot with its line 2 px in", () => {
+		const row = declarations(`${SCOPE} ${LISTS} .classicyMenuItem`);
+		expect([px(row.height), px(row["line-height"])]).toEqual([16, 16]);
+		const list = declarations(`${SCOPE} ${LISTS}`);
+		expect([list["padding-top"], list["padding-bottom"]]).toEqual(["0", "0"]);
+		const divider = declarations(
+			`${SCOPE} ${LISTS} > .classicySeparatorHorizontal`,
+		);
+		const line = 2; // the divider's own two rows, its line and its highlight
+		expect(px(divider["margin-top"])).toBe(2);
+		expect(
+			px(divider["margin-top"]) +
+				line +
+				px(divider["margin-bottom"].replace("var(--control-frame-width)", "2")),
 		).toBe(6);
 	});
 });
