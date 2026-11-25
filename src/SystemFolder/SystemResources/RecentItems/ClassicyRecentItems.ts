@@ -460,8 +460,11 @@ export const classicyRecentItemsEventHandler = (
 					: stored?.name;
 			ds = forgetClassicyRecentItem(ds, target);
 			if (name && ds.System?.Manager?.Desktop) {
+				// The Finder's alias alert (8.1's Apple menu items are aliases
+				// the Finder opens).
 				ds.System.Manager.Desktop.errorDialog = {
 					message: classicyRecentItemMissingMessage(name),
+					finder: true,
 				};
 			}
 			return ds;

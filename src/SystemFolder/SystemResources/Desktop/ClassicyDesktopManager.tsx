@@ -194,7 +194,14 @@ export interface ClassicyStoreSystemDesktopManager
 	 * `findAppAboutItem`, so an "About <App>…" item registered through this slot
 	 * is deliberately immune to the Apple-menu About hoist. */
 	helpMenu?: Record<string, ClassicyMenuItem[]>;
-	errorDialog?: { title?: string; message: string } | null;
+	/**
+	 * A stop alert the desktop shows (`ClassicyDesktopShowErrorDialog`).
+	 * `finder` marks the Finder's own (its refusals and its alias alerts),
+	 * which open where the Finder opens its alerts (`ClassicyAlert`'s
+	 * `"finderAlert"`); any other (an application's, a host's) opens at the
+	 * alert position, where Mac OS opens an application's alert.
+	 */
+	errorDialog?: { title?: string; message: string; finder?: true } | null;
 	/** The Special menu's confirmation alert on screen, if any: Empty Trash or
 	 * Reset PRAM (`ClassicyDesktopShowSystemDialog`). Session-only — never
 	 * persisted. */
@@ -740,6 +747,7 @@ export const classicyDesktopEventHandler = (
 			ds.System.Manager.Desktop.errorDialog = {
 				title: typeof action.title === "string" ? action.title : undefined,
 				message: action.message,
+				...(action.finder === true ? { finder: true as const } : {}),
 			};
 			break;
 		}
@@ -810,6 +818,7 @@ export const classicyDesktopEventHandler = (
 			if (!isValidHttpUrl(url)) {
 				ds.System.Manager.Desktop.errorDialog = {
 					message: "This shortcut points to an address that cannot be opened.",
+					finder: true,
 				};
 				break;
 			}

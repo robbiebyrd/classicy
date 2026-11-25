@@ -1,5 +1,5 @@
 import "@/__tests__/withPlatinum";
-import { act, render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -10,6 +10,7 @@ import {
 import { frontAppIdOf } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
+import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
@@ -53,7 +54,10 @@ describe("a Finder system alert over another app", () => {
 		useAppManager.setState(DefaultAppManagerState, true);
 	});
 
-	it("shows the desktop's menus, dimmed, under it, never the other app's or none", () => {
+	it("shows the desktop's menus, dimmed, under it, never the other app's or none", async () => {
+		// Something to empty: with the Trash empty there is no alert (8.1 dims
+		// the command).
+		new ClassicyFileSystem().writeFile("Trash:Old Plan.txt", "x");
 		render(
 			<ClassicyAppManagerProvider>
 				<ClassicyDesktop controlStrip={false}>
@@ -78,6 +82,10 @@ describe("a Finder system alert over another app", () => {
 				dialog: "emptyTrash",
 			});
 		});
+		// The alert opens once the Trash's size is known.
+		await waitFor(() =>
+			expect(document.getElementById("Finder.app_empty_trash")).not.toBeNull(),
+		);
 		const apps = useAppManager.getState().System.Manager.Applications;
 		expect(frontAppIdOf(apps)).toBe("Finder.app");
 		const titles = appTitles();

@@ -2,6 +2,7 @@ import type { CSSProperties, FC as FunctionalComponent } from "react";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import type { ClassicyDesktopSystemDialog } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
+import { classicyFinderDiskSpace } from "@/SystemFolder/SystemResources/File/ClassicyTrashSize.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 /** Window ids of the desktop's system alerts: the Special menu's, and a
@@ -20,14 +21,18 @@ export const SYSTEM_DIALOG_WINDOW_IDS: Record<
  * opens its confirmation alert, which `ClassicyDesktop` draws. Shared by the
  * desktop's menu bar and every Finder window's, so the commands are there
  * whichever has focus. `idPrefix` keeps the item ids unique per menu bar.
+ * Empty Trash… is dimmed while the Trash holds nothing (`trashEmpty`), as
+ * Mac OS 8.1 dims it.
  */
 export const classicySpecialMenuItems = (
 	dispatch: (action: ActionMessage) => void,
 	idPrefix: string,
+	{ trashEmpty }: { trashEmpty: boolean },
 ): ClassicyMenuItem[] => [
 	{
 		id: `${idPrefix}_special_empty_trash`,
 		title: "Empty Trash…",
+		disabled: trashEmpty,
 		onClickFunc: () => {
 			dispatch({
 				type: "ClassicyDesktopShowSystemDialog",
@@ -48,9 +53,26 @@ export const classicySpecialMenuItems = (
 	},
 ];
 
+/**
+ * The Empty Trash alert's text, Mac OS 8.1's: how many items the Trash
+ * holds, the disk space they use (`size` bytes, in the Finder's K format:
+ * `classicyFinderDiskSpace`), and the question, with no second line.
+ */
+export const classicyEmptyTrashAlertText = (
+	itemCount: number,
+	size: number,
+): string => {
+	const space = classicyFinderDiskSpace(size);
+	return itemCount === 1
+		? `The Trash contains 1 item. It uses ${space} of disk space. Are you sure you want to remove it permanently?`
+		: `The Trash contains ${itemCount} items, which use ${space} of disk space. Are you sure you want to remove these items permanently?`;
+};
+
 type ClassicyEmptyTrashAlertProps = {
-	/** Items directly in the Trash. */
+	/** Items directly in the Trash. With none, nothing is drawn. */
 	itemCount: number;
+	/** The bytes they hold (`classicyTrashSize`). */
+	size: number;
 	/** Remove them for good (called after the user confirms). */
 	onEmpty: () => void;
 	/** Close the alert (after either button). */
@@ -62,38 +84,23 @@ type ClassicyEmptyTrashAlertProps = {
 };
 
 /**
- * The warning before the Trash is emptied, worded as in Mac OS 8: how much
- * is in the Trash, and that removing it is permanent. An empty Trash gets a
- * plain note instead. Either opens where the Mac OS 8.1 Finder opens its
- * alerts (`ClassicyAlert`'s `position="finderAlert"`).
+ * The caution alert before the Trash is emptied, worded as in Mac OS 8.1
+ * (`classicyEmptyTrashAlertText`), with Cancel and OK. It opens where the
+ * Mac OS 8.1 Finder opens its alerts (`ClassicyAlert`'s
+ * `position="finderAlert"`). An empty Trash has no such alert (8.1 dims the
+ * command), so with no items it draws nothing.
  */
 export const ClassicyEmptyTrashAlert: FunctionalComponent<
 	ClassicyEmptyTrashAlertProps
-> = ({ itemCount, onEmpty, onClose, className, style }) => {
-	if (itemCount === 0) {
-		return (
-			<ClassicyAlert
-				id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
-				appId={"Finder.app"}
-				position={"finderAlert"}
-				alertType={"note"}
-				label={"The Trash is empty."}
-				buttons={[{ id: "ok", label: "OK", role: "default" }]}
-				onClose={onClose}
-				className={className}
-				style={style}
-			/>
-		);
-	}
-	const items = itemCount === 1 ? "1 item" : `${itemCount} items`;
+> = ({ itemCount, size, onEmpty, onClose, className, style }) => {
+	if (itemCount === 0) return null;
 	return (
 		<ClassicyAlert
 			id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
 			appId={"Finder.app"}
 			position={"finderAlert"}
 			alertType={"caution"}
-			label={`The Trash contains ${items}. Are you sure you want to permanently remove ${itemCount === 1 ? "it" : "these items"}?`}
-			message={"You can’t undo this action."}
+			label={classicyEmptyTrashAlertText(itemCount, size)}
 			defaultButtonId={"ok"}
 			buttons={[
 				{ id: "cancel", label: "Cancel", role: "cancel" },

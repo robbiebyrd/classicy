@@ -1,5 +1,5 @@
 import "@/__tests__/withPlatinum";
-import { act, render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -9,6 +9,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import { SYSTEM_DIALOG_WINDOW_IDS } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
+import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 
 // Re-review 2 of the shell items (R2-M2): the Mac OS 8.1 Finder does not
 // open its own alerts at the alert position. Its alert (Empty Trash, "the
@@ -16,8 +17,9 @@ import { SYSTEM_DIALOG_WINDOW_IDS } from "@/SystemFolder/SystemResources/Desktop
 // 374 × 104) has its top at y 87 on a 640×480 screen, 123 on 832×624 and
 // 159 on 1024×768 (Infinite Mac): (H - h - 28) / 4. Under Platinum (whose
 // layout says `window.finderAlerts: "finderPosition"`) the alerts Classicy's
-// Finder owns open there: Empty Trash, Reset PRAM, the refusal alerts
-// (`Desktop.errorDialog`) and the saved-settings choice. System 7.5.3's
+// Finder owns open there: Empty Trash, Reset PRAM, its refusal and alias
+// alerts (`Desktop.errorDialog` with `finder: true`) and the saved-settings
+// choice. System 7.5.3's
 // Finder alert sits at the alert position, and so do they under a package
 // that says nothing (`ClassicyWindow.alertPosition.test.tsx`).
 
@@ -60,22 +62,77 @@ describe("the Finder's own alerts open at the Finder's place", () => {
 		["emptyTrash", SYSTEM_DIALOG_WINDOW_IDS.emptyTrash],
 		["resetPram", SYSTEM_DIALOG_WINDOW_IDS.resetPram],
 		["syncChoice", SYSTEM_DIALOG_WINDOW_IDS.syncChoice],
-	] as const)("%s", (dialog, id) => {
+	] as const)("%s", async (dialog, id) => {
+		// Something in the Trash: an empty one has no Empty Trash alert.
+		new ClassicyFileSystem().writeFile("Trash:Old Plan.txt", "x");
 		act(() => {
 			dispatch({ type: "ClassicyDesktopShowSystemDialog", dialog });
 		});
 		expect(FINDER_TOP).toBe("185px");
-		expect(top(id)).toBe(FINDER_TOP);
+		await waitFor(() => expect(top(id)).toBe(FINDER_TOP));
 	});
 
-	it("a refusal alert (Desktop.errorDialog)", () => {
+	it("a refusal alert of the Finder's (Desktop.errorDialog, finder: true)", () => {
 		act(() => {
 			dispatch({
 				type: "ClassicyDesktopShowErrorDialog",
 				title: "The item could not be moved.",
 				message: "It is locked.",
+				finder: true,
 			});
 		});
+		expect(top("error_dialog")).toBe(FINDER_TOP);
+	});
+
+	// Review of round 3, findings 7 and 15: every Desktop.errorDialog opened
+	// at the Finder's place, SimpleText's, HyperCard's, the Appearance
+	// import's and a host's included, where Mac OS 8.1 opens an
+	// application's alert at the alert position (Stickies' measured).
+	const ALERT_TOP = `${30 + Math.floor((768 - 30) / 5)}px`;
+
+	it.each([
+		["a host's", { title: "My Host App", message: "Something went wrong." }],
+		[
+			"SimpleText's",
+			{ message: "This document is locked and cannot be saved." },
+		],
+		[
+			"one claiming the Finder with anything but true",
+			{ message: "Nope.", finder: "yes" },
+		],
+	])("an application's alert (%s) opens at the alert position", (_, payload) => {
+		act(() => {
+			dispatch({ type: "ClassicyDesktopShowErrorDialog", ...payload });
+		});
+		expect(ALERT_TOP).toBe("177px");
+		expect(top("error_dialog")).toBe(ALERT_TOP);
+	});
+
+	it("HyperCard's alert opens at the alert position, a Finder refusal at the Finder's place", () => {
+		act(() => {
+			dispatch({
+				type: "ClassicyAppHyperCardOpenFileFailed",
+				path: "Macintosh HD:Stack",
+			});
+		});
+		expect(useAppManager.getState().System.Manager.Desktop.errorDialog).toEqual(
+			{
+				title: "HyperCard",
+				message: "The stack could not be opened.",
+			},
+		);
+		expect(top("error_dialog")).toBe(ALERT_TOP);
+		act(() => {
+			dispatch({ type: "ClassicyDesktopCloseErrorDialog" });
+		});
+		act(() => {
+			// A desktop shortcut to an address that cannot be opened: the
+			// Finder's.
+			dispatch({ type: "ClassicyDesktopOpenUrl", url: "javascript:alert(1)" });
+		});
+		expect(
+			useAppManager.getState().System.Manager.Desktop.errorDialog?.finder,
+		).toBe(true);
 		expect(top("error_dialog")).toBe(FINDER_TOP);
 	});
 });

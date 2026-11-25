@@ -297,6 +297,8 @@ describe("Trash moves through the Finder helpers", () => {
 			expect.objectContaining({
 				type: "ClassicyDesktopShowErrorDialog",
 				message: expect.stringContaining("“TV” can’t be moved to the Trash"),
+				// The Finder's refusal, so it opens at the Finder's place.
+				finder: true,
 			}),
 		);
 	});
