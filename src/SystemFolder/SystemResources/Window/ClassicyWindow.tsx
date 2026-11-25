@@ -469,8 +469,11 @@ interface ClassicyWindowProps {
 	 */
 	zoomIconPath?: string;
 	/**
-	 * Fade the contents while the window is inactive (not applied to modals).
-	 * `false` uses a contrast-only inactive treatment instead. Defaults to
+	 * Picks the class an inactive (non-modal) window's contents carry:
+	 * `classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`,
+	 * for an Appearance Package to style. Neither shipped package fades
+	 * either (Mac OS 8.1, 8.5 and System 7.5 draw an inactive window's
+	 * contents as they are), and the base sheet dims nothing. Defaults to
 	 * `true`.
 	 */
 	dimContents?: boolean;

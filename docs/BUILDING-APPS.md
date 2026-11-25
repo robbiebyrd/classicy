@@ -298,7 +298,7 @@ Every prop, with its default:
 | `id` | `string` | — | Window id, unique **across the whole store**. |
 | `appId` | `string` | — | Owning app id. |
 | `title` | `string` | `""` | Title-bar text. Sent to analytics verbatim. |
-| `icon` | `string` | file icon | Title-bar icon. |
+| `icon` | `string` | none | Title-bar (proxy) icon: pass one only for a window that represents an item (a folder, disk or document), as Mac OS 8.5 draws them; an application's or control panel's window has none. |
 | `hideIcon` | `boolean` | `false` | Hide the title-bar icon. |
 | `hidden` | `boolean` | `false` | Render but do not show. |
 | `closable` | `boolean` | `true` | Draw the close box. |
@@ -322,7 +322,7 @@ Every prop, with its default:
 | `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` | Which axes the zoom box affects. |
 | `contentFrame` | `boolean` | `false` | 2px active/inactive frame — marks a modeless dialog. |
 | `backgroundColor` | `string` | theme | Any CSS color, including `var(--…)`. |
-| `dimContents` | `boolean` | `true` | Dim contents when the window is inactive. |
+| `dimContents` | `boolean` | `true` | Picks the class an inactive window's contents carry (`classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`) for a package to style; neither shipped package fades inactive contents. |
 | `analyticsPath` | `string` | derived | Override the generated pageview path. |
 | `analyticsExclude` | `boolean` | — | Emit no pageview at all. |
 | `initialFocusRef` | `RefObject<HTMLElement \| null>` | — | Element focused when the window becomes the focused window (unless focus is already inside it), so its keyboard navigation works without a click. A modal's focus trap starts there instead. |
