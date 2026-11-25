@@ -22,6 +22,13 @@
  * menu open elsewhere closes on it, the application's container takes its
  * click), and the pointer events stop at the root.
  *
+ * The take ends with the press: a task after its release, wherever the
+ * pointer was let go (its click comes in the release's task, and a press
+ * let go outside the window has none), or at its pointer's `pointercancel` (a touch taken as
+ * a scroll). A click with no press behind it (`detail` 0: the keyboard's
+ * Space or Enter, a script's `click()`) is never the first click's, so it
+ * always acts.
+ *
  * Left alone: the window's own chrome (its title bar, which drags on the
  * first press, its frame edges and its own menu bar), the elements
  * `clickThrough` selects (the Finder's icons: the first click on an icon in
@@ -63,11 +70,33 @@ export function useClassicyWindowFirstClick(
 	useEffect(() => {
 		if (!windowNode) return;
 		// The press being taken: from its pointerdown (or its mousedown, for
-		// a press with none) to its click, or to the next press. A pointer's
-		// decision waits for its mousedown (a touch sends it after its
-		// pointerup).
+		// a press with none) to a task after its release, its pointercancel,
+		// or the next press. A pointer's decision waits for its
+		// mousedown (a touch sends it after its pointerup).
 		let taking = false;
 		let pointerDecided: boolean | null = null;
+		const doc = windowNode.ownerDocument;
+		let ending: ReturnType<typeof setTimeout> | null = null;
+		const stopEnding = () => {
+			if (ending !== null) clearTimeout(ending);
+			ending = null;
+			doc.removeEventListener("mouseup", onRelease, true);
+		};
+		// The taken press's release, anywhere: the click it may end in comes
+		// in the same task, so the take lasts until the next one.
+		const onRelease = () => {
+			doc.removeEventListener("mouseup", onRelease, true);
+			if (ending !== null) clearTimeout(ending);
+			ending = setTimeout(() => {
+				ending = null;
+				taking = false;
+			}, 0);
+		};
+		const endTake = () => {
+			stopEnding();
+			taking = false;
+			pointerDecided = null;
+		};
 
 		const isFirstClick = (event: MouseEvent): boolean => {
 			const current = state.current;
@@ -98,10 +127,13 @@ export function useClassicyWindowFirstClick(
 		const onPointer = (event: PointerEvent) => {
 			if (event.target === windowNode) return;
 			if (event.type === "pointerdown") {
+				stopEnding();
 				taking = isFirstClick(event);
 				pointerDecided = taking;
 			}
 			if (taking) event.stopPropagation();
+			// A touch taken as a scroll: the press is over, with no click.
+			if (event.type === "pointercancel") endTake();
 		};
 
 		const onMouse = (event: MouseEvent) => {
@@ -109,19 +141,24 @@ export function useClassicyWindowFirstClick(
 			if (event.type === "mousedown") {
 				// A press with no pointerdown of its own (a script's) is
 				// judged here.
+				stopEnding();
 				taking = pointerDecided ?? isFirstClick(event);
 				pointerDecided = null;
 				if (!taking) return;
 				event.preventDefault();
 				event.stopPropagation();
+				// Added during the press's own mousedown: its release, here
+				// or anywhere else, ends the take.
+				doc.addEventListener("mouseup", onRelease, true);
 				state.current?.activate();
 				again(event);
 				return;
 			}
+			// No press's click: the keyboard's, or a script's.
+			if (event.type === "click" && event.detail === 0) return;
 			if (!taking) return;
 			event.preventDefault();
 			event.stopPropagation();
-			if (event.type === "click") taking = false;
 			again(event);
 		};
 
@@ -134,6 +171,7 @@ export function useClassicyWindowFirstClick(
 				windowNode.removeEventListener(type, onPointer, true);
 			for (const type of MOUSE_EVENTS)
 				windowNode.removeEventListener(type, onMouse, true);
+			stopEnding();
 		};
 	}, [windowNode, state]);
 }

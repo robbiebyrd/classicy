@@ -7,11 +7,18 @@
 // user-event, which places no caret and moves no focus for a press whose
 // default is prevented, as a browser does.
 import { act } from "@testing-library/react";
+import type React from "react";
 import { type FC, useRef } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, userEvent } from "@/__tests__/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, userEvent, within } from "@/__tests__/test-utils";
+import {
+	registerClassicyAppearancePackage,
+	unregisterClassicyAppearancePackage,
+} from "@/Appearance/ClassicyAppearancePackage";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import { Calculator } from "@/SystemFolder/Calculator/Calculator";
 import { CALCULATOR_APP_ID } from "@/SystemFolder/Calculator/CalculatorManifest";
+import { getTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	dispatch,
@@ -19,6 +26,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { frontAppIdOf } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
+import { registerClassicySoundPack } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
@@ -255,5 +263,363 @@ describe("the first click in an inactive window", () => {
 		const view = await mount();
 		await view.user.click(view.getByText("Press"));
 		expect(pressed).toHaveBeenCalledTimes(1);
+	});
+});
+
+// Each rule of the first click on its own (the window-core report, round 4):
+// every test fails with its rule's code removed.
+const EDIT = "Edit.app";
+const GUIDE = "Guide.app";
+const editWindow = (id: string) => getAppWindow(apps().apps[EDIT], id);
+const editPressed = vi.fn();
+const toolPressed = vi.fn();
+const guidePressed = vi.fn();
+const modalPressed = vi.fn();
+const pointerHeard = vi.fn();
+const controlHeard = vi.fn();
+
+/**
+ * Edit: an ordinary application's document window (a button, a slider-like
+ * grip that listens for pointer presses, a checkbox) and its own utility
+ * palette beside it, as HyperCard's tools palette is.
+ */
+const Edit: FC<{ withModal?: boolean }> = ({ withModal }) => (
+	<ClassicyApp id={EDIT} name="Edit" icon="">
+		<ClassicyWindow
+			id="doc"
+			appId={EDIT}
+			title="Doc"
+			appMenu={[
+				{
+					id: "edit_file",
+					title: "File",
+					menuChildren: [{ id: "edit_new", title: "New" }],
+				},
+			]}
+			initialSize={[200, 200]}
+			initialPosition={[400, 300]}
+		>
+			<button type="button" onClick={editPressed}>
+				Press
+			</button>
+			<button
+				type="button"
+				onPointerDown={pointerHeard}
+				onMouseDown={(event) => {
+					if (event.ctrlKey) controlHeard();
+				}}
+			>
+				Grip
+			</button>
+			<input type="checkbox" aria-label="Check" />
+		</ClassicyWindow>
+		<ClassicyWindow
+			id="tools"
+			appId={EDIT}
+			title="Tools"
+			windowType="utility"
+			appMenu={[{ id: "edit_file", title: "File" }]}
+			initialSize={[100, 100]}
+			initialPosition={[100, 100]}
+		>
+			<button type="button" onClick={toolPressed}>
+				Tool
+			</button>
+		</ClassicyWindow>
+		{withModal && (
+			<ClassicyWindow
+				id="dialog"
+				appId={EDIT}
+				title="Dialog"
+				modal
+				initialSize={[150, 100]}
+				initialPosition={[50, 50]}
+			>
+				<button type="button" onClick={modalPressed}>
+					Confirm
+				</button>
+			</ClassicyWindow>
+		)}
+	</ClassicyApp>
+);
+
+/** An extension's floating document window: menuless, not a utility. */
+const Guide: FC = () => (
+	<ClassicyApp id={GUIDE} name="Guide" icon="" extension>
+		<ClassicyWindow
+			id="guide"
+			appId={GUIDE}
+			title="Guide"
+			initialSize={[100, 100]}
+			initialPosition={[300, 100]}
+		>
+			<button type="button" onClick={guidePressed}>
+				Topic
+			</button>
+		</ClassicyWindow>
+	</ClassicyApp>
+);
+
+const editRoot = (id = "doc") =>
+	document.getElementById(`${EDIT}_${id}`) as HTMLElement;
+
+/** Calculator, the Guide and Edit, Edit's document window in front. */
+const mountEdit = async ({
+	withModal = false,
+	onContainerClick,
+}: {
+	withModal?: boolean;
+	onContainerClick?: (event: React.MouseEvent) => void;
+} = {}) => {
+	const user = userEvent.setup();
+	act(() => {
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: CALCULATOR_APP_ID, name: "Calculator", icon: "" },
+		});
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: GUIDE, name: "Guide", icon: "" },
+		});
+	});
+	const view = render(
+		// biome-ignore lint/a11y/useKeyWithClickEvents: a test's container
+		// biome-ignore lint/a11y/noStaticElementInteractions: a test's container
+		<div onClick={onContainerClick}>
+			<Calculator />
+			<Guide />
+			<Edit withModal={withModal} />
+		</div>,
+	);
+	act(() => {
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: EDIT, name: "Edit", icon: "" },
+		});
+	});
+	if (!withModal) {
+		fireEvent.mouseDown(
+			editRoot().querySelector(".classicyWindowTitle") as HTMLElement,
+		);
+		fireEvent.mouseUp(editRoot());
+		expect(editWindow("doc")?.focused).toBe(true);
+	}
+	expect(frontAppIdOf(apps())).toBe(EDIT);
+	return { ...view, user };
+};
+
+/** A taken press on `target`, let go outside the window. */
+const pressAndLetGoOutside = (target: HTMLElement) => {
+	fireEvent.pointerDown(target, { button: 0 });
+	fireEvent.mouseDown(target, { button: 0, detail: 1 });
+	fireEvent.pointerUp(document.body, { button: 0 });
+	fireEvent.mouseUp(document.body, { button: 0, detail: 1 });
+	fireEvent.click(document.body, { button: 0, detail: 1 });
+};
+
+describe("the first click's rules, each alone", () => {
+	beforeEach(() => {
+		localStorage.clear();
+		useAppManager.setState(DefaultAppManagerState, true);
+		(document.activeElement as HTMLElement | null)?.blur?.();
+		for (const fn of [
+			editPressed,
+			toolPressed,
+			guidePressed,
+			modalPressed,
+			pointerHeard,
+			controlHeard,
+		])
+			fn.mockClear();
+	});
+
+	it("lets an application's own utility palette act on the first click (HyperCard's tools)", async () => {
+		const view = await mountEdit();
+		expect(editWindow("tools")?.focused).toBeFalsy();
+		await view.user.click(view.getByText("Tool"));
+		expect(toolPressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets a floating extension window that is no utility act on the first click", async () => {
+		const view = await mountEdit();
+		await view.user.click(view.getByText("Topic"));
+		expect(guidePressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves a modal alone: its button acts on the first click", async () => {
+		const view = await mountEdit({ withModal: true });
+		calculatorInFront();
+		await view.user.click(view.getByText("Confirm"));
+		expect(modalPressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets a Control press reach the contents (the contextual-menu click)", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const grip = view.getByText("Grip");
+		fireEvent.pointerDown(grip, { button: 0, ctrlKey: true });
+		fireEvent.mouseDown(grip, { button: 0, ctrlKey: true });
+		expect(controlHeard).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the press's pointer events from the contents (a slider's)", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		await view.user.click(view.getByText("Grip"));
+		expect(pointerHeard).not.toHaveBeenCalled();
+		expect(editWindow("doc")?.focused).toBe(true);
+	});
+
+	it("is heard by the page as a click on the window's root, so the application's container takes it", async () => {
+		const containerClick = vi.fn();
+		const view = await mountEdit({ onContainerClick: containerClick });
+		calculatorInFront();
+		containerClick.mockClear();
+		await view.user.click(view.getByText("Press"));
+		expect(containerClick.mock.calls.map(([e]) => e.target)).toContain(
+			editRoot(),
+		);
+		expect(editPressed).not.toHaveBeenCalled();
+	});
+
+	it("leaves a checkbox as it was: only the second click checks it", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const box = view.getByLabelText("Check") as HTMLInputElement;
+		await view.user.click(box);
+		expect(box.checked).toBe(false);
+		await view.user.click(box);
+		expect(box.checked).toBe(true);
+	});
+
+	it("lets a frame edge drag on the first press", async () => {
+		await mountEdit();
+		calculatorInFront();
+		const edge = editRoot().querySelector(
+			".classicyWindowFrameEdge-left",
+		) as HTMLElement;
+		const before = editWindow("doc")?.position;
+		fireEvent.mouseDown(edge, { button: 0, clientX: 2, clientY: 50 });
+		fireEvent.mouseMove(document.body, { clientX: 22, clientY: 90 });
+		fireEvent.mouseUp(document.body, { clientX: 22, clientY: 90 });
+		expect(editWindow("doc")?.position).not.toEqual(before);
+		expect(editWindow("doc")?.focused).toBe(true);
+	});
+
+	it("ends the take with the press: a press let go outside leaves the keyboard's next click acting", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const button = view.getByText("Press");
+		pressAndLetGoOutside(button);
+		expect(editWindow("doc")?.focused).toBe(true);
+		expect(frontAppIdOf(apps())).toBe(EDIT);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		button.focus();
+		await view.user.keyboard(" ");
+		expect(editPressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("ends the take with the press: a press let go outside leaves the next release in the window heard (a drop)", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const button = view.getByText("Press");
+		pressAndLetGoOutside(button);
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+		const released = vi.fn();
+		button.addEventListener("mouseup", released);
+		// A press begun outside the window (an icon dragged from the
+		// desktop), let go over the button.
+		fireEvent.mouseDown(document.body, { button: 0, detail: 1 });
+		fireEvent.mouseUp(button, { button: 0, detail: 1 });
+		expect(released).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets a script's click act at once, even while a press is being taken", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const button = view.getByText("Press");
+		pressAndLetGoOutside(button);
+		// The same task as the release: no press's click.
+		button.click();
+		expect(editPressed).toHaveBeenCalledTimes(1);
+	});
+
+	it("ends the take at its pointer's pointercancel (a touch taken as a scroll)", async () => {
+		const view = await mountEdit();
+		calculatorInFront();
+		const button = view.getByText("Press");
+		fireEvent.pointerDown(button, { button: 0, pointerType: "touch" });
+		fireEvent.pointerCancel(button, { pointerType: "touch" });
+		// The window brought forward some other way, a press with no
+		// pointerdown of its own (a script's) is judged as its own, never as
+		// the cancelled one.
+		act(() => {
+			dispatch({
+				type: "ClassicyWindowFocus",
+				app: { id: EDIT },
+				window: editWindow("doc"),
+			});
+		});
+		expect(editWindow("doc")?.focused).toBe(true);
+		expect(frontAppIdOf(apps())).toBe(EDIT);
+		fireEvent.mouseDown(button, { button: 0, detail: 1 });
+		fireEvent.mouseUp(button, { button: 0, detail: 1 });
+		fireEvent.click(button, { button: 0, detail: 1 });
+		expect(editPressed).toHaveBeenCalledTimes(1);
+	});
+
+	describe('with the menus in the window (menuBar.placement "window")', () => {
+		const WINDOW_MENUS = "first-click-window-menus";
+		beforeEach(() => {
+			registerClassicySoundPack({
+				id: WINDOW_MENUS,
+				name: WINDOW_MENUS,
+				src: ["menus.ogg"],
+				sprite: {},
+			});
+			const theme = getTheme("default");
+			registerClassicyAppearancePackage({
+				id: WINDOW_MENUS,
+				name: WINDOW_MENUS,
+				css: "",
+				defaults: {
+					...theme,
+					id: `${WINDOW_MENUS}-default`,
+					package: WINDOW_MENUS,
+					sound: { ...theme.sound, pack: WINDOW_MENUS },
+				},
+				layout: {
+					...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+					menuBar: { placement: "window" },
+				},
+			});
+			act(() => {
+				useAppManager.setState((state) => {
+					const next = structuredClone(state);
+					next.System.Manager.Appearance.packageId = WINDOW_MENUS;
+					return next;
+				}, true);
+			});
+		});
+		afterEach(() => {
+			unregisterClassicyAppearancePackage(WINDOW_MENUS);
+		});
+
+		it("lets the window's own menu bar open its menu on the first press", async () => {
+			const view = await mountEdit();
+			calculatorInFront();
+			const bar = editRoot().querySelector(
+				'[data-classicy-part="window-menu-bar"]',
+			) as HTMLElement;
+			expect(bar).not.toBeNull();
+			const title = within(bar).getByText("File");
+			await view.user.click(title);
+			expect(title.closest("li")).toHaveClass("open");
+			expect(editWindow("doc")?.focused).toBe(true);
+		});
 	});
 });

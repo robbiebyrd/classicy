@@ -1500,8 +1500,12 @@ the pointer's, never the window's:
   focus comes back where it was, and the page around hears it as a press on
   the window's root (the mouse events are dispatched again there, so a menu
   open elsewhere closes on it and the application's container takes its
-  click). HIG7 p.139: "the click activates the window, but makes no other
-  changes"; Mac OS 8.1 and 8.5 both kept Note Pad's insertion point at the
+  click). The take ends with the press: a task after its release, wherever
+  it is let go (a press let go outside the window has no click, and the
+  next release over the window, a drop, is heard), or at its pointer's
+  `pointercancel`; a click with no press behind it (`detail` 0: Space or
+  Enter on a button, a script's `click()`) always acts. HIG7 p.139: "the
+  click activates the window, but makes no other changes"; Mac OS 8.1 and 8.5 both kept Note Pad's insertion point at the
   end after a click in its text, and the key typed next went there
   (`platinum-85-first-click-*.png`). Left alone: the window's title bar
   (which drags on that first press, the window coming forward at the press,
