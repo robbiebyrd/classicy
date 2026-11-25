@@ -63,7 +63,5 @@
 
 // 8.1's list keeps its size whatever it holds: six rows, as many as show.
 .finderOpenWithList {
-  min-height: calc(
-    var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height)
-  );
+  min-height: var(--classicy-listbox-rows-height);
 }

@@ -78,10 +78,11 @@
       width: calc(var(--dialog-open-with-width) - var(--control-frame-width));
     }
 
-    // 8.1's vertical rhythm, so the box keeps 8.1's height near its 278
-    // px: text on the system font's 16-px pitch (`control.staticTextHeight`,
-    // HIGOS8's static text height), the paragraphs 12 px apart (8.1: 11),
-    // and the list 8 px under the text (the column's gap and two pixels).
+    // 8.1's vertical rhythm, so the box keeps 8.1's 278 px: text on the
+    // system font's 16-px pitch (`control.staticTextHeight`, HIGOS8's static
+    // text height), the paragraphs 12 px apart (8.1: 11), the list 8 px
+    // under the text (the column's gap and two pixels) and six of the List
+    // Manager's 18-px rows tall in its frame, 110 px (Platinum's list box).
     .finderOpenWithText {
       gap: var(--layout-dialog-edge);
 

@@ -58,7 +58,44 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 		).toBe("437px");
 	});
 
-	it("keeps 8.1's vertical rhythm, so its height stays near 8.1's 278 px", () => {
+	// finder-fix2 findings 3 and 10: 8.1's List Manager rows are 18 px with
+	// the frame outside them (Easy Open's and Standard File's lists), so
+	// Easy Open's six rows are 110 px and the box 278 px (437 x 278), not 4
+	// px taller on 19-px rows. The box itself is measured in the browsers.
+	it("draws its list's six rows on 8.1's 18-px pitch, 110 px in their frame", () => {
+		expect(rule(".classicyListBox")).toMatchObject({
+			"--classicy-listbox-row-height": "var(--control-row-height)",
+		});
+		expect(
+			rule(".classicyListBox")["--classicy-listbox-rows-height"].replace(
+				/\s+/g,
+				" ",
+			),
+		).toBe(
+			"calc( var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height) + var(--window-border-size) + var(--window-border-size) )",
+		);
+		expect(rule(".classicyListBox").border).toBe(
+			"var(--window-border-size) solid var(--color-black)",
+		);
+		expect(
+			scssRule(
+				compileScss("src/SystemFolder/Finder/FinderOpenWith.scss"),
+				".finderOpenWithList",
+			),
+		).toMatchObject({ "min-height": "var(--classicy-listbox-rows-height)" });
+		const vars = getThemeVars(CLASSICY_CORE_DEFAULT_THEME) as Record<
+			string,
+			string
+		>;
+		const px = (name: string) => Number.parseFloat(vars[name]);
+		expect(px("--control-row-height")).toBe(18);
+		expect(px("--window-border-size")).toBe(1);
+		expect(
+			6 * px("--control-row-height") + 2 * px("--window-border-size"),
+		).toBe(110);
+	});
+
+	it("keeps 8.1's vertical rhythm, so its height is 8.1's 278 px", () => {
 		expect(
 			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText p"),
 		).toMatchObject({ "line-height": "var(--control-static-text-height)" });
