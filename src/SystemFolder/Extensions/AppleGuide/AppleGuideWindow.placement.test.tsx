@@ -31,7 +31,8 @@ import { resolvePosition } from "@/SystemFolder/SystemResources/Window/ClassicyW
 //
 // Re-review 2: inside that frame (a windoid's: 14 px at the top, 4 at the
 // sides and bottom) the content area is 341 × 146: a 23 px header, a 97 px
-// body, a 1 px rule and a 25 px footer whose pager is 58 × 19. The content
+// body, a 1 px rule and a 25 px footer whose pager is 58 × 19 (8.1's 57
+// × 19 as Platinum draws it). The content
 // area is what Classicy pins; the window around it is the package's windoid.
 // And the corner is the desktop's, not the browser window's.
 
@@ -166,7 +167,9 @@ describe("a guide topic's window opens as 8.1 opens one", () => {
 		);
 		// The pager: its 1 px border, two 19 px arrows and the page cell (16
 		// and its two 1 px sides) across; the cell (14, under its 2 px top and
-		// over its 1 px bottom) inside the border down.
+		// over its 1 px bottom) inside the border down. That is the base
+		// sheet's box; Platinum draws 8.1's 57 × 19, the right arrow cell's
+		// shade being the pager's own line (appleGuide.css.test.ts).
 		const p = m.pager;
 		expect(
 			p.borderWidth * 2 +

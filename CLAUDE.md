@@ -231,32 +231,51 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   Guide's floating layer at 99998, the alert band at 99997 and its scrim at
   99996, as 8.1 draws a guide and the menus over an alert. Alerts and fixed
   modals open at the alert position (`initialPosition` `"alert"`; a fixed
-  modal's `"center"` top becomes it): centered across on a whole pixel, a
-  fifth of the free height under the menu bar above them (HIGOS7 p. 150;
-  8.1's Dialog Manager alerts, Stickies' measured). The bar counted is the
-  one drawn (the screen bar's own box, 19 px under Platinum:
-  `classicyScreenMenuBarHeight`), not the 30 px band windows keep clear
-  of. The 8.1 Finder puts its own alerts elsewhere (its 104 px box at y 87,
-  123 and 159 on 640×480, 832×624 and 1024×768: `(H - h - 28) / 4`), and
-  so do the alerts Classicy's Finder owns (`ClassicyAlert`
-  `position="finderAlert"`: Empty Trash, Reset PRAM, the saved-settings
-  choice, the refusal alerts) under Platinum (`layout.window.finderAlerts:
-  "finderPosition"`); under System 7 they stay at the alert position, where
-  7.5.3's Finder alert sits; the file dialogs open at the Standard File
-  position (`"standardFile"`: the bar, then a fifth of the whole height,
-  rounded; 8.1 and System 7.5.3 measured). Every symbolic position, the
-  clamp that keeps a window on screen and the guide's corner are measured
-  against the desktop the window opens in (`#classicyDesktop`'s box,
-  `classicyDesktopRoomSize`, `ClassicyDesktopRoom.internal.ts`), not the
-  browser window, so an embedded desktop places them inside itself; a
-  collapsed window is never placed again (it rolls up in place). Both
-  packages center on whole pixels (`layout.window.centering:
-  "wholePixel"`). A guide topic opens as 8.1's: a windoid
-  (`windowType="utility"`) sized by its 341 × 146 content area (349 × 164
-  with 8.1's windoid frame), 6 px from the desktop's left and its bottom
-  21 px above the desktop's (`[left, { bottom }]`), with 8.1's interior (a
-  23 px header, 12 px text on a 14 px pitch, a 1 px rule, a 25 px footer
-  and a 58 × 19 pager: the `appleGuide` knobs), so the two never meet.
+  modal's `"center"` top becomes it): HIGOS7 p. 150's fifth, with what
+  Mac OS 8.1 places being the structure, the frame and the shadow it paints
+  (`classicyWindowStructureShadow`, measured: 1 px under Platinum, none
+  under System 7): `x = floor((W - w - s) / 2)`, `y = bar + floor((H - bar
+  - h - s) / 5)` (Stickies' 366 × 129 alert at (136, 86), (232, 114) and
+  (328, 143)). The bar counted is the one drawn, its painted underside
+  (`classicyScreenMenuBarUnderside`, the measurement window-core's drag
+  bounds count too: 20 rows in 8.1 and under System 7, 21 under Platinum
+  until its bar is redrawn), not the 30 px band windows keep clear of. The
+  8.1 Finder puts its own alerts elsewhere (its 104 px box at y 87, 123
+  and 159 on 640×480, 832×624 and 1024×768: `(H - h - 28) / 4`, centered
+  on its frame), and so do the alerts Classicy's Finder owns
+  (`ClassicyAlert` `position="finderAlert"`: Empty Trash, Reset PRAM, the
+  saved-settings choice, and a `Desktop.errorDialog` with `finder: true`,
+  its refusals and alias alerts; any other errorDialog, an application's or
+  a host's, opens at the alert position) under Platinum
+  (`layout.window.finderAlerts: "finderPosition"`); under System 7 they
+  stay at the alert position, where 7.5.3's Finder alert sits; the file
+  dialogs open at the Standard File position (`"standardFile"`: across as
+  an alert, the bar, then a fifth of the whole height, rounded; 8.1 and
+  System 7.5.3 measured). Every symbolic position, the clamp that keeps a
+  window on screen and the guide's corner are measured in the room on the
+  desktop the window opens in (`classicyWindowRoom`,
+  `ClassicyWindowRoom.internal.ts`: window-core's `classicyDesktopBox`,
+  `Desktop/ClassicyDesktopBox.internal.ts`, cut where the browser window
+  ends, from where the desktop's corner sits), not the browser window, so
+  an embedded desktop places them inside itself and a larger one in the
+  part that shows; `resolvePosition` and `clampWindowPositionToViewport`
+  take that room as their `viewport` argument. A window at a symbolic
+  position is placed before it is first drawn: measured in a layout effect
+  where its width does not depend on its left edge (at the room's left for
+  a symbolic left) and drawn there, once; its `ResizeObserver` places it
+  again when its content changes size. A collapsed window is never placed
+  again (it rolls up in place). Both packages center on whole pixels
+  (`layout.window.centering: "wholePixel"`). A guide topic opens as 8.1's:
+  a windoid (`windowType="utility"`) sized by its 341 × 146 content area
+  (349 × 164 in Platinum's windoid, 8.1's frame), 6 px from the desktop's
+  left and its bottom 21 px above the desktop's (`[left, { bottom }]`),
+  with 8.1's interior (a 23 px header, 12 px text on a 14 px pitch, a 1 px
+  rule, a 25 px footer and a 57 × 19 pager: the `appleGuide` knobs; the
+  lines, fills and the pager's 1-bit arrows are each package's
+  `components/_AppleGuide.scss`), so the two never meet. A topic's pages
+  never scroll, as 8.1's panels do not: six lines a page, a live topic
+  (`HelpTopic.usePages`, Keyboard Shortcuts) split by
+  `appleGuideListPanels` (`AppleGuidePanels.internal.tsx`).
   `ClassicyWindow` records whether a modal holds a text field
   (`ClassicyModalWindowTraits.internal.ts`, a layout effect).
 - A non-modal `ClassicyWindow` that unmounts while its record is open
@@ -981,6 +1000,13 @@ get `.classicyFileDropTarget` (darkened icon/row, framed window).
   `ClassicyDesktopIconAdd` with a `location` places the icon there without
   re-laying-out the desktop. `ClassicyDesktop` opens and moves them through the
   accessor.
+- Desktop icons are laid out on the desktop's own box (`classicyDesktopBox`;
+  `.classicyDesktop` is their containing block and clips them), so an
+  embedded desktop's icons start at its own right edge. When the desktop
+  mounts and whenever its box resizes, an icon it no longer shows any of
+  moves to the nearest free cell of its grid
+  (`ClassicyDesktopIconBringIntoView`, `ClassicyDesktopIconReach.internal.ts`,
+  `useClassicyDesktopIconsInView.internal.ts`), its stored location with it.
 - Dropped back in its own folder, an icon-view icon repositions by the pointer's
   travel (snapping when the arrangement is a grid).
 
@@ -1063,8 +1089,15 @@ fs-only operations; `ClassicyFileMove.ts` the dispatching wrappers.
   `no-origin`/`exists`) and re-places desktop icons. Dragging an item out of
   the Trash clears its trash metadata.
 - **Empty:** Special ▸ Empty Trash… (desktop and every Finder window, plus the
-  Trash icon's contextual menu) → `ClassicyDesktopShowSystemDialog { dialog:
-  "emptyTrash" }` → `ClassicyEmptyTrashAlert` warning → `emptyClassicyTrash`.
+  Trash icon's contextual menu; dimmed while the Trash holds nothing, as 8.1
+  dims it) → `ClassicyDesktopShowSystemDialog { dialog: "emptyTrash" }` →
+  `ClassicyEmptyTrashAlert`, 8.1's caution alert ("The Trash contains 1
+  item. It uses zero K of disk space. Are you sure you want to remove it
+  permanently?"; "…724 items, which use 60.1 MB … remove these items
+  permanently?"), counting every item in it, its folders' contents too
+  (`classicyTrashItemCount`), drawn once the Trash's size is known
+  (`classicyTrashSize`, `classicyFinderDiskSpace`: "zero K", "504K",
+  "60.1 MB") → `emptyClassicyTrash`.
   Special ▸ **Reset PRAM…** (`dialog: "resetPram"`) is the old "clear saved
   state and reload". `Desktop.systemDialog` and the refusal alerts'
   `Desktop.errorDialog` are stripped from persistence.

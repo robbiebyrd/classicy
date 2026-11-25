@@ -133,7 +133,8 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// screen's left edge and its bottom 21 px above the screen's, whatever
 		// the Control Strip does (AppleGuideWindow); inside, a 23 px header, the
 		// body's 12 px text on a 14 px line pitch, a 1 px rule and a 25 px
-		// footer holding the 58 × 19 pager (its own sizes: the `pager` family is
+		// footer holding the pager, 58 × 19 by these sizes and 8.1's 57 × 19
+		// as Platinum draws it (its own sizes: the `pager` family is
 		// every other pager's).
 		appleGuide: {
 			contentWidth: 341,

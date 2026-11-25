@@ -416,37 +416,42 @@ describe("ClassicyAlert", () => {
 					},
 				},
 			});
-			render(
-				<ClassicyAlert
-					id="finder-alert"
-					appId="Finder.app"
-					alertType="note"
-					label="The Trash is empty."
-					position="finderAlert"
-				/>,
-			);
-			const windowEl = document.getElementById(
-				"Finder.app_finder-alert",
-			) as HTMLElement;
-			vi.spyOn(windowEl, "getBoundingClientRect").mockReturnValue({
-				width: 374,
-				height: 104,
-				top: 0,
-				left: 0,
-				right: 374,
-				bottom: 104,
-				x: 0,
-				y: 0,
-				toJSON: () => ({}),
-			} as DOMRect);
-			mockDispatch.mockClear();
-			MockResizeObserver.instances[0].callback();
-			const moves = mockDispatch.mock.calls
-				.map((call) => call[0] as { type: string; position?: number[] })
-				.filter((action) => action.type === "ClassicyWindowMove");
-			// floor((800 - 104 - 28) / 4), centered across on a whole pixel.
-			expect(moves[0]?.position).toEqual([313, 167]);
-			resetClassicyAppearancePackagesForTests();
+			// Unregistered however the test ends (finding 21: a failure left it
+			// registered for the rest of the file).
+			try {
+				render(
+					<ClassicyAlert
+						id="finder-alert"
+						appId="Finder.app"
+						alertType="note"
+						label="The Trash is empty."
+						position="finderAlert"
+					/>,
+				);
+				const windowEl = document.getElementById(
+					"Finder.app_finder-alert",
+				) as HTMLElement;
+				vi.spyOn(windowEl, "getBoundingClientRect").mockReturnValue({
+					width: 374,
+					height: 104,
+					top: 0,
+					left: 0,
+					right: 374,
+					bottom: 104,
+					x: 0,
+					y: 0,
+					toJSON: () => ({}),
+				} as DOMRect);
+				mockDispatch.mockClear();
+				MockResizeObserver.instances[0].callback();
+				const moves = mockDispatch.mock.calls
+					.map((call) => call[0] as { type: string; position?: number[] })
+					.filter((action) => action.type === "ClassicyWindowMove");
+				// floor((800 - 104 - 28) / 4), centered across on a whole pixel.
+				expect(moves[0]?.position).toEqual([313, 167]);
+			} finally {
+				resetClassicyAppearancePackagesForTests();
+			}
 		});
 	});
 });

@@ -3,7 +3,8 @@
 // Help window (Infinite Mac, 640×480; the measurements are the `appleGuide`
 // knobs): in a 341 × 146 content area, a 23 px header band, a body of 12 px
 // text on a 14 px line pitch, room for a 1 px rule and a 25 px footer
-// holding the 58 × 19 pager. Every line, bevel, fill and mark is the
+// holding the pager (58 × 19 by the knobs; Platinum draws 8.1's 57 × 19).
+// Every line, bevel, fill and mark is the
 // package's (Platinum's and System 7's `components/_AppleGuide.scss`).
 
 .appleGuideWindow {
