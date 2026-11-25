@@ -94,6 +94,7 @@ import {
 	type ClassicyControlStripProps,
 } from "@/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip";
 import { useClassicyCursor } from "@/SystemFolder/SystemResources/Cursor/useClassicyCursor";
+import { holdClassicyDesktopOrigin } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 import { markClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import {
@@ -766,6 +767,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			onContextMenu={toggleDesktopContextMenu}
 			onMouseDown={startSelectBox}
 			onKeyDown={handleKeyDown}
+			// The desktop never scrolls (ClassicyDesktop.scss).
+			onScroll={holdClassicyDesktopOrigin}
 			{...{ [CLASSICY_DROP_DESKTOP_ATTRIBUTE]: "" }}
 		>
 			{/* The one floating layer (extension windows float in it). */}
