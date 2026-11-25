@@ -2050,7 +2050,8 @@
 	],
 	"layout": {
 		"window": {
-			"growBoxCorner": "bottom-right"
+			"growBoxCorner": "bottom-right",
+			"centering": "wholePixel"
 		},
 		"menuBar": {
 			"placement": "screen"

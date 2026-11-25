@@ -65,6 +65,10 @@ import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources
 import { ClassicyScrollArea } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 import {
+	classicyDesktopRoomSize,
+	classicyScreenMenuBarHeight,
+} from "@/SystemFolder/SystemResources/Window/ClassicyDesktopRoom.internal";
+import {
 	ClassicyFloatingLayerContext,
 	classicyFallbackFloatingLayer,
 } from "@/SystemFolder/SystemResources/Window/ClassicyFloatingLayer";
@@ -241,13 +245,18 @@ export type ClassicyWindowCentering = NonNullable<
 >;
 
 /**
- * A window's opening position, `pos` resolved against the viewport. A
+ * A window's opening position, `pos` resolved against the desktop the window
+ * opens in (`#classicyDesktop`'s box, which an embedded desktop makes smaller
+ * than the browser window; the viewport when no desktop is laid out). A
  * `"center"` axis is centered exactly (on a half pixel when the free space
- * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel. An
- * `"alert"` top is the alert position: the menu bar's height, then a fifth
- * of the height left under it beside the window, rounded down
- * (`CLASSICY_ALERT_POSITION_DIVISOR`), where Mac OS opens alerts and fixed
- * modal dialog boxes.
+ * is odd), or, with `centering` `"wholePixel"`, rounded to a whole pixel.
+ *
+ * An `"alert"` top is the alert position, Mac OS's own place for an alert
+ * or a fixed modal dialog box: centered across on a whole pixel whatever
+ * `centering` says (Mac OS has no half pixels), the menu bar's height as it
+ * is drawn (`classicyScreenMenuBarHeight`: the screen bar's own box, else
+ * `menuBarHeight`), then a fifth of the height left under it beside the
+ * window, rounded down (`CLASSICY_ALERT_POSITION_DIVISOR`).
  */
 export function resolvePosition(
 	pos: [ClassicyWindowPositionX, ClassicyWindowPositionY],
@@ -255,10 +264,10 @@ export function resolvePosition(
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 	centering: ClassicyWindowCentering = "exact",
 ): [number, number] {
+	const macPlace = pos[1] === "alert";
 	const center = (free: number) =>
-		centering === "wholePixel" ? Math.round(free / 2) : free / 2;
-	const vw = typeof window !== "undefined" ? window.innerWidth : 800;
-	const vh = typeof window !== "undefined" ? window.innerHeight : 600;
+		centering === "wholePixel" || macPlace ? Math.round(free / 2) : free / 2;
+	const [vw, vh] = classicyDesktopRoomSize();
 
 	let x: number;
 	if (typeof pos[0] === "number") {
@@ -279,13 +288,13 @@ export function resolvePosition(
 	} else if (pos[1] === "bottom") {
 		y = Math.max(menuBarHeight, vh - windowSize[1]);
 	} else if (pos[1] === "alert") {
+		const bar = classicyScreenMenuBarHeight(menuBarHeight);
 		y =
-			menuBarHeight +
+			bar +
 			Math.max(
 				0,
 				Math.floor(
-					(vh - menuBarHeight - windowSize[1]) /
-						CLASSICY_ALERT_POSITION_DIVISOR,
+					(vh - bar - windowSize[1]) / CLASSICY_ALERT_POSITION_DIVISOR,
 				),
 			);
 	} else {
@@ -308,8 +317,7 @@ export function clampWindowPositionToViewport(
 	menuBarHeight: number = readClassicyThemeVar("--menu-bar-height"),
 ): [number, number] {
 	const [minX, minY] = windowViewportFloor(menuBarHeight);
-	const vw = typeof window !== "undefined" ? window.innerWidth : 800;
-	const vh = typeof window !== "undefined" ? window.innerHeight : 600;
+	const [vw, vh] = classicyDesktopRoomSize();
 
 	const maxX = Math.max(minX, vw - windowSize[0]);
 	const maxY = Math.max(minY, vh - windowSize[1]);
@@ -438,14 +446,15 @@ interface ClassicyWindowProps {
 	initialSize?: [ClassicyWindowSizeDimension, ClassicyWindowSizeDimension];
 	/**
 	 * Opening position `[x, y]`, in pixels or as `"left" | "center" | "right"`
-	 * and `"top" | "center" | "bottom" | "alert"` (the alert position: a
-	 * fifth of the free height above the window, HIGOS7 p. 150; a fixed modal
-	 * takes it for `"center"`, as Mac OS opens alerts and fixed dialog boxes
-	 * there). A window at a symbolic position
-	 * re-centers as its content resizes after mount, until the user moves or
-	 * resizes it; a numeric one never moves on its own. Either is clamped to the
-	 * viewport, and a persisted position wins once the window has one. Defaults
-	 * to `[110, 110]`.
+	 * and `"top" | "center" | "bottom" | "alert"` (the alert position,
+	 * centered across on a whole pixel: a fifth of the free height above the
+	 * window, HIGOS7 p. 150; a fixed modal takes it for `"center"`, as Mac OS
+	 * opens alerts and fixed dialog boxes there). All are measured against
+	 * the desktop the window opens in (see `resolvePosition`). A window at a
+	 * symbolic position is placed again as its content resizes after mount,
+	 * until the user moves or resizes it; a numeric one never moves on its
+	 * own. Either is clamped to the desktop, and a persisted position wins
+	 * once the window has one. Defaults to `[110, 110]`.
 	 */
 	initialPosition?: [ClassicyWindowPositionX, ClassicyWindowPositionY];
 	/**

@@ -12,6 +12,7 @@ import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	CLASSICY_ALERT_POSITION_DIVISOR,
 	ClassicyWindow,
+	clampWindowPositionToViewport,
 	resolvePosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
@@ -61,6 +62,146 @@ describe("the alert position", () => {
 		expect(resolvePosition(["center", "alert"], [100, 900], 20)[1]).toBe(20);
 		// Window placement: no bar.
 		expect(resolvePosition(["center", "alert"], [100, 100], 0)[1]).toBe(76);
+	});
+});
+
+// Re-review 2 of the shell items. A desktop embedded in a page is smaller
+// than the browser window, and windows are positioned inside it: with the
+// geometry of `bin/check-menus-on-desktop.ts --embed` (an 800 × 500 desktop
+// at (100, 60) of a 1100 × 760 page) a 152 px alert sat at 145, the fifth of
+// the browser window's height, where the desktop's is 93.
+const mountDesktop = (width: number, height: number, bar?: number) => {
+	const desktop = document.createElement("div");
+	desktop.id = "classicyDesktop";
+	Object.defineProperty(desktop, "clientWidth", { value: width });
+	Object.defineProperty(desktop, "clientHeight", { value: height });
+	if (bar !== undefined) {
+		const nav = document.createElement("nav");
+		nav.className = "classicyDesktopMenuBar";
+		Object.defineProperty(nav, "offsetHeight", { value: bar });
+		desktop.append(nav);
+	}
+	document.body.append(desktop);
+	return desktop;
+};
+
+describe("a window is placed in the desktop it opens in, not the browser window", () => {
+	const saved = [window.innerWidth, window.innerHeight];
+	afterEach(() => {
+		document.getElementById("classicyDesktop")?.remove();
+		viewport(saved[0], saved[1]);
+	});
+
+	it("the alert position is the fifth of the desktop's free height, centered in its width", () => {
+		viewport(1100, 760);
+		// With no desktop laid out, the browser window's: the old place.
+		expect(resolvePosition(["center", "alert"], [394, 152], 30)).toEqual([
+			353, 145,
+		]);
+		mountDesktop(800, 500);
+		expect(resolvePosition(["center", "alert"], [394, 152], 30)).toEqual([
+			203, 93,
+		]);
+	});
+
+	it("center, right and bottom, and the clamp that keeps a window on screen, are the desktop's too", () => {
+		viewport(1100, 760);
+		mountDesktop(800, 500);
+		expect(resolvePosition(["center", "center"], [400, 200], 30)).toEqual([
+			200, 150,
+		]);
+		expect(resolvePosition(["right", "bottom"], [400, 200], 30)).toEqual([
+			400, 300,
+		]);
+		// A window saved where the browser window has room but the desktop
+		// has none comes back inside the desktop.
+		expect(clampWindowPositionToViewport([650, 520], [400, 200], 30)).toEqual([
+			400, 300,
+		]);
+	});
+
+	it("a desktop larger than the browser window keeps its windows in the part that shows", () => {
+		viewport(1100, 760);
+		mountDesktop(2000, 1500);
+		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
+			350, 280,
+		]);
+		expect(clampWindowPositionToViewport([1500, 1200], [400, 200], 0)).toEqual([
+			700, 560,
+		]);
+	});
+
+	it("measures a desktop again when it is replaced or the browser window changes", () => {
+		viewport(1100, 760);
+		mountDesktop(800, 500);
+		expect(resolvePosition(["center", "center"], [400, 200], 0)[0]).toBe(200);
+		document.getElementById("classicyDesktop")?.remove();
+		mountDesktop(600, 400);
+		expect(resolvePosition(["center", "center"], [400, 200], 0)).toEqual([
+			100, 100,
+		]);
+	});
+});
+
+// R2-M1: `--menu-bar-height` is the band windows keep clear of, 30 px under
+// Platinum, whose bar is drawn 19 px tall; Mac OS counts the bar itself.
+describe("the alert position counts the menu bar as it is drawn", () => {
+	const saved = [window.innerWidth, window.innerHeight];
+	afterEach(() => {
+		document.getElementById("classicyDesktop")?.remove();
+		viewport(saved[0], saved[1]);
+	});
+
+	it("takes the screen bar's own height over the band's", () => {
+		viewport(640, 480);
+		// Platinum: a 19 px bar under a 30 px band. A 152 px alert sat at 89.
+		mountDesktop(640, 480, 19);
+		expect(resolvePosition(["center", "alert"], [394, 152], 30)[1]).toBe(
+			19 + Math.floor((480 - 19 - 152) / 5),
+		);
+		expect(resolvePosition(["center", "alert"], [394, 152], 30)[1]).toBe(80);
+		document.getElementById("classicyDesktop")?.remove();
+		// System 7: the bar is the band, 20, as before.
+		mountDesktop(640, 480, 20);
+		expect(resolvePosition(["center", "alert"], [374, 129], 20)[1]).toBe(86);
+	});
+
+	it("falls back to the band where no screen bar is drawn (window placement: 0)", () => {
+		viewport(640, 480);
+		mountDesktop(640, 480);
+		expect(resolvePosition(["center", "alert"], [100, 100], 0)[1]).toBe(76);
+	});
+});
+
+// R2-M3: Mac OS has no half pixels. An alert 393 wide on a 640 px screen
+// sat at x 123.5 under Platinum's exact centering, which also blurred its
+// frame in Firefox at 2x.
+describe("alerts are centered across on a whole pixel", () => {
+	const saved = [window.innerWidth, window.innerHeight];
+	afterEach(() => viewport(saved[0], saved[1]));
+
+	it("whatever the package's centering, at the alert position", () => {
+		viewport(640, 480);
+		for (const top of ["alert"] as const) {
+			expect(resolvePosition(["center", top], [393, 151.6], 20)[0], top).toBe(
+				124,
+			);
+			expect(
+				resolvePosition(["center", top], [393, 151.6], 20, "exact")[0],
+				top,
+			).toBe(124);
+			expect(
+				Number.isInteger(resolvePosition(["center", top], [393, 151.6], 20)[1]),
+				top,
+			).toBe(true);
+		}
+		// A plain centered window still follows the package's centering.
+		expect(resolvePosition(["center", "center"], [393, 151], 20)).toEqual([
+			123.5, 164.5,
+		]);
+		expect(
+			resolvePosition(["center", "center"], [393, 151], 20, "wholePixel"),
+		).toEqual([124, 165]);
 	});
 });
 

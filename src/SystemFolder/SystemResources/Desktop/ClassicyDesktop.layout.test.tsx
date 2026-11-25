@@ -105,7 +105,10 @@ describe("ClassicyDesktop layout", () => {
 
 	it("publishes the layout on the desktop root", () => {
 		expect(platinum.layout).toEqual({
-			window: { growBoxCorner: "bottom-right" },
+			window: {
+				growBoxCorner: "bottom-right",
+				centering: "wholePixel",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			slider: { thumbDrag: "onRelease" },

@@ -104,9 +104,14 @@ describe("the Platinum appearance package", () => {
 		// The defaults are the `default` preset itself.
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
-		// The core's arrangement, and Platinum's ghost drag on release.
+		// The core's arrangement, Platinum's ghost drag on release, and
+		// centered windows on whole pixels, as Mac OS 8.1 puts them.
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
+			window: {
+				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
+				centering: "wholePixel",
+			},
 			slider: { thumbDrag: "onRelease" },
 		});
 	});
@@ -252,7 +257,13 @@ describe("the Platinum appearance package", () => {
 
 	it("layout declares today's Platinum values", () =>
 		expect(platinumJson.layout).toEqual({
-			window: { growBoxCorner: "bottom-right" },
+			// Mac OS 8.1 centers a box on whole pixels (Stickies' 374-wide
+			// alert at x 133 on 640×480, the Finder's at 229 on 832×624); a
+			// half pixel also blurs the frame in Firefox at 2x.
+			window: {
+				growBoxCorner: "bottom-right",
+				centering: "wholePixel",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its
