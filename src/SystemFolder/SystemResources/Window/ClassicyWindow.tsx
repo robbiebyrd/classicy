@@ -1044,6 +1044,28 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		outlineRef.current?.remove();
 		outlineRef.current = null;
 	};
+	// The pointer of the press under way in the window (its pointerdown's),
+	// which a move or resize captures: under the outline feedback the window
+	// stays put, so the pointer crosses whatever lies below it, and a frame
+	// (a web view's iframe) would take its moves and its release.
+	const pressPointerRef = useRef<{
+		id: number;
+		target: EventTarget | null;
+	} | null>(null);
+	const capturePressPointer = (e: MouseEvent<HTMLElement>) => {
+		const pointer = pressPointerRef.current;
+		pressPointerRef.current = null;
+		const target = e.target;
+		if (!pointer || pointer.target !== target) return;
+		if (!(target instanceof Element) || !target.setPointerCapture) return;
+		try {
+			// The element pressed, so the press's own mouse events keep
+			// their target (a double-click on the title still collapses).
+			target.setPointerCapture(pointer.id);
+		} catch {
+			// The pointer is no longer active (its release already came).
+		}
+	};
 	// A window that goes mid-gesture takes its outline with it.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: unmount only; endOutline reads a ref
 	useEffect(() => endOutline, []);
@@ -1917,6 +1939,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 	const startResizeWindow = (e: MouseEvent<HTMLDivElement>) => {
 		e.preventDefault();
+		capturePressPointer(e);
 		track("resize", { type: "ClassicyWindow", ...analyticsArgs });
 		const rect = windowRef?.current?.getBoundingClientRect();
 		const left = rect?.left ?? 0;
@@ -1987,6 +2010,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// A fixed modal dialog box (an alert, or `movable={false}`) never moves
 			return;
 		}
+		capturePressPointer(e);
 		// Only arm a potential drag; it becomes a real drag once the pointer
 		// travels past dragThreshold (see promoteDragIfNeeded). A bare click
 		// must not enter drag state so double-click can collapse the window.
@@ -2671,6 +2695,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			top: ws.position[1],
 			minWidth: drawnMinimumSize[0],
 			minHeight: ws.collapsed ? 0 : drawnMinimumSize[1],
+			// The stylesheet's cap (`--window-max-height-reserve`) keeps a
+			// window opened under the menu bar's band inside the desktop, but
+			// a zoom (down to three pixels from the bottom, its shadow
+			// counted) and a resize (the grow box under the pointer, which is
+			// held to the desktop: the frame may end the resize inset and the
+			// frame itself past the desktop's bottom, as GrowWindow's grow box
+			// may pass the screen's) reach lower. So the window's height may
+			// also reach that far from where it is: what a zoom or a resize
+			// gives is drawn as stored, and a window dragged low is never
+			// squashed.
+			...(ws.collapsed
+				? {}
+				: {
+						maxHeight: `max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${ws.position[1]}px + var(--window-resize-inset)))`,
+					}),
 			// Inside the floating layer (354, above the palettes and under the
 			// Control Strip): the window's recency rank among every extension's
 			// floating windows. See `floatingLayerOf`.
@@ -2794,6 +2833,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				zoomHidden ? "classicyWindowZoomHidden" : "",
 				className,
 			)}
+			onPointerDown={(e) => {
+				pressPointerRef.current = { id: e.pointerId, target: e.target };
+			}}
 			onMouseMove={changeWindow}
 			// Bound ONLY here, at the outermost element, rather than on the frame
 			// edges/title bar/resizer too: those are all descendants, so a mouseup

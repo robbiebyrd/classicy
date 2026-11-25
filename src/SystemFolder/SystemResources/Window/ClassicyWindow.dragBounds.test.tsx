@@ -1061,6 +1061,51 @@ describe("a window's grow box", () => {
 			expect(storedWindow()?.position).toEqual(moved);
 			expect(drawnAt()).toEqual(moved);
 		});
+
+		// Under the outline feedback the window keeps its place while the
+		// grow image takes the moved corner, and takes that place at the
+		// release (the mirrored Storybook package's bottom-left box, here
+		// the top-left).
+		it("draws the grow image at the moved corner under the outline feedback, and stores that corner at the release", () => {
+			render(
+				createElement(
+					ClassicyWindowDragFeedbackContext.Provider,
+					{ value: "outline" },
+					createElement(
+						ClassicyWindow,
+						{
+							id: "win",
+							appId: APP,
+							title: "Note Pad",
+							resizable: true,
+							initialSize: SIZE,
+							initialPosition: START,
+							minimumSize: [50, 50],
+						},
+						createElement("p", null, "content"),
+					),
+				),
+				{
+					container: document.getElementById("classicyDesktop") as HTMLElement,
+				},
+			);
+			fireEvent.mouseDown(growBox(), { clientX: 151, clientY: 121 });
+			moveTo(161, 141);
+			const moved: [number, number] = [161 - INSET - 120, 141 - INSET - 90];
+			expect(drawnAt()).toEqual(START);
+			const image = document.querySelector<HTMLElement>(
+				'[data-classicy-part="grow-outline"]',
+			);
+			expect(
+				[image?.style.left, image?.style.top].map((v) =>
+					Number.parseFloat(v ?? ""),
+				),
+			).toEqual(moved);
+
+			release(161, 141);
+			expect(storedWindow()?.position).toEqual(moved);
+			expect(drawnAt()).toEqual(moved);
+		});
 	});
 });
 
@@ -1274,5 +1319,181 @@ describe("under the outline feedback (DragWindow's outline, GrowWindow's grow im
 		expect(windowElement().style.width).toBe("305px");
 		expect(windowElement().style.height).toBe("205px");
 		expect(storedWindow()?.position).toEqual(START);
+	});
+
+	// The common release is over the window itself: its own mouseup handler
+	// ends the move, and erases the outline.
+	it("erases the drag outline at a release over the window itself, and moves the window there", () => {
+		renderOutlined();
+		press(70, 39);
+		moveTo(70, 300);
+		expect(part("drag-outline")?.hidden).toBe(false);
+		fireEvent.mouseUp(windowElement(), { clientX: 70, clientY: 300 });
+		expect(document.querySelectorAll(".classicyWindowOutlines")).toHaveLength(
+			0,
+		);
+		expect(storedWindow()?.position).toEqual([29, 290]);
+		// The document hears the same release after the window: nothing more.
+		release(70, 300);
+		expect(storedWindow()?.position).toEqual([29, 290]);
+	});
+
+	it("draws the grow image no smaller than the window's minimum", () => {
+		renderOutlined({ minimumSize: [150, 120] });
+		document
+			.getElementById("classicyDesktop")
+			?.style.setProperty("--window-resize-inset", "5px");
+		const [left, top] = START;
+		const grow = windowElement().querySelector(
+			".classicyWindowResizer",
+		) as HTMLElement;
+		fireEvent.mouseDown(grow, {
+			clientX: left + SIZE[0] - 8,
+			clientY: top + SIZE[1] - 8,
+		});
+		moveTo(left + 40, top + 40);
+		// The window is drawn no smaller (its min-width and min-height), so
+		// the image is not either.
+		expect(placed(part("grow-outline"))).toEqual([left, top, 150, 120]);
+		release(left + 40, top + 40);
+		expect(windowElement().style.minWidth).toBe("150px");
+		expect(windowElement().style.minHeight).toBe("120px");
+	});
+
+	it("takes its outline with it when it goes mid-gesture", () => {
+		const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+		// Its own container in the desktop, so the outline layer (the
+		// desktop's child) outlives the window's DOM unless the window
+		// erases it.
+		const host = document.createElement("div");
+		desktop.append(host);
+		const view = render(
+			createElement(
+				ClassicyWindowDragFeedbackContext.Provider,
+				{ value: "outline" },
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Note Pad",
+						resizable: true,
+						initialSize: SIZE,
+						initialPosition: START,
+					},
+					createElement("p", null, "content"),
+				),
+			),
+			{ container: host },
+		);
+		press(70, 39);
+		moveTo(70, 300);
+		expect(desktop.querySelectorAll(".classicyWindowOutlines")).toHaveLength(1);
+		view.unmount();
+		expect(desktop.querySelectorAll(".classicyWindowOutlines")).toHaveLength(0);
+		host.remove();
+	});
+
+	// Round 4: under the outline feedback the window stays put, so the
+	// pointer crosses whatever lies below it, and a frame (a web view's
+	// iframe) would take the moves and the release. A move or resize
+	// captures the press's pointer, on the element pressed, so the press's
+	// own events keep their target.
+	describe("the press's pointer, captured", () => {
+		const captured: [Element, number][] = [];
+		beforeEach(() => {
+			captured.length = 0;
+			Object.defineProperty(Element.prototype, "setPointerCapture", {
+				configurable: true,
+				value(this: Element, id: number) {
+					captured.push([this, id]);
+				},
+			});
+		});
+		afterEach(() => {
+			delete (Element.prototype as { setPointerCapture?: unknown })
+				.setPointerCapture;
+		});
+		const pressWithPointer = (el: Element, id: number) => {
+			fireEvent.pointerDown(el, { pointerId: id, button: 0 });
+			fireEvent.mouseDown(el, { clientX: 70, clientY: 39, button: 0 });
+		};
+
+		it("by a move from the title bar, on the element pressed", () => {
+			renderOutlined();
+			const text = windowElement().querySelector(
+				".classicyWindowTitle",
+			) as HTMLElement;
+			pressWithPointer(text, 7);
+			expect(captured).toEqual([[text, 7]]);
+			release(70, 39);
+		});
+
+		it("by a move from a frame edge, and a resize from the grow box", () => {
+			renderOutlined();
+			const edge = windowElement().querySelector(
+				".classicyWindowFrameEdge-left",
+			) as HTMLElement;
+			pressWithPointer(edge, 3);
+			release(70, 39);
+			const grow = windowElement().querySelector(
+				".classicyWindowResizer",
+			) as HTMLElement;
+			pressWithPointer(grow, 4);
+			release(70, 39);
+			expect(captured).toEqual([
+				[edge, 3],
+				[grow, 4],
+			]);
+		});
+
+		it("not by a press on a control box, nor by a press with no pointer of its own", () => {
+			renderOutlined();
+			const close = windowElement().querySelector(
+				".classicyWindowCloseBox",
+			) as HTMLElement | null;
+			if (close) {
+				fireEvent.pointerDown(close, { pointerId: 2, button: 0 });
+				fireEvent.mouseDown(close, { button: 0 });
+				fireEvent.mouseUp(close, { button: 0 });
+			}
+			// A script's mousedown (no pointerdown before it).
+			press(70, 39);
+			release(70, 39);
+			expect(captured).toEqual([]);
+		});
+	});
+});
+
+// Round 4: the stylesheet caps a window's height (`--window-max-height-
+// reserve`), which a zoom to three pixels from the bottom and a resize to
+// the desktop's edge go past. The window's height may also reach as far
+// from where it is as a resize can take it, so what they give is drawn as
+// stored.
+describe("a window's height cap", () => {
+	const cap = () => windowElement().style.maxHeight;
+
+	it("lets the window reach the desktop's bottom from where it is, and follows it", () => {
+		renderWindow();
+		// As far as a resize can take it: the grow box, under the pointer
+		// held to the desktop, the resize inset past it.
+		expect(cap()).toBe(
+			`max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${START[1]}px + var(--window-resize-inset)))`,
+		);
+		press(70, 39);
+		moveTo(70, 139);
+		release(70, 139);
+		expect(storedWindow()?.position).toEqual([29, 129]);
+		expect(cap()).toContain("calc(100% - 129px + var(--window-resize-inset))");
+	});
+
+	it("is the stylesheet's own for a collapsed window", () => {
+		renderWindow({ collapsable: true });
+		const box = windowElement().querySelector(
+			".classicyWindowCollapseBox",
+		) as HTMLElement;
+		fireEvent.click(box);
+		expect(storedWindow()?.collapsed).toBe(true);
+		expect(cap()).toBe("");
 	});
 });

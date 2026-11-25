@@ -146,6 +146,13 @@ describe("startClassicyWindowOutline", () => {
 		// The content region, 5 in at the left, 21 down, 6 in at the right,
 		// 4 up from the bottom.
 		expect(box(content)).toEqual([5, 21, 289, 175]);
+		// Its pattern laid from the desktop's corner, as the frame's and the
+		// grow box's are, so the parts drawn over the same pixels in XOR
+		// cancel (Platinum's notch).
+		expect(px(content, "--classicy-pattern-origin-x")).toBe(`${-(29 + 5)}px`);
+		expect(px(content, "--classicy-pattern-origin-y")).toBe(`${-(29 + 21)}px`);
+		expect(px(root, "--classicy-pattern-origin-x")).toBe("-29px");
+		expect(px(root, "--classicy-pattern-origin-y")).toBe("-29px");
 		// The grow box in its bottom-right corner.
 		expect(box(growBox)).toEqual([5 + 289 - 15, 21 + 175 - 15, 15, 15]);
 		expect(px(growBox, "--classicy-pattern-origin-x")).toBe(`${-(29 + 279)}px`);

@@ -291,7 +291,9 @@ report holds the captures):
   two-pixel XOR checker band and its notched one-pixel grow image, System 7
   one pixel and HIG7 Figure 5-26's lines; knobs `dragOutline`/`growOutline`
   `width`/`tileSize`). Under `"live"` the window follows (`.dragging`,
-  `.classicyWindowResizing`). The first click in a document window that is
+  `.classicyWindowResizing`). A move or resize captures the press's pointer
+  (`setPointerCapture` on the element pressed), so a frame the pointer
+  crosses (a web view's iframe) never takes its moves or its release. The first click in a document window that is
   not the active one only brings it forward, at the press
   (`Window/ClassicyWindowFirstClick.internal.ts`, HIG7 p.139): its contents
   hear none of it, its default is prevented, and the page hears it as a
@@ -303,7 +305,9 @@ report holds the captures):
   `inGrow`). A zoom fills the Window Manager's default standard state, the
   window's desktop under its drawn menu bar less a three-pixel border
   (`--window-zoom-margin`) with its shadow counted, as 8.5's Note Pad
-  zoomed. A stored position is drawn as stored wherever a drag could
+  zoomed; the window's inline `max-height` (the stylesheet's cap, or as far
+  from its top as a resize reaches, whichever is larger) draws a zoom or a
+  resize at the size it stores. A stored position is drawn as stored wherever a drag could
   have left it (`holdClassicyWindowPosition`: some point of the frame within
   the bounds); only one out of the pointer's reach (the desktop shrank) is
   brought back by `clampWindowPositionToViewport` (#248), which also places

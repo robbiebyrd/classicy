@@ -533,6 +533,87 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 		}
 	});
 
+	// Another laid-out desktop earlier in the page (Storybook Docs): the room
+	// is the window's own desktop's, not the page's first.
+	it("zooms to the room of its own desktop, not the page's first", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		// The band a window opens below, deeper than the bar is drawn.
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		const first = document.createElement("div");
+		first.id = "classicyDesktop";
+		first.className = "classicyDesktop";
+		Object.defineProperty(first, "clientWidth", { value: 1000 });
+		Object.defineProperty(first, "clientHeight", { value: 700 });
+		first.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 1000,
+				bottom: 700,
+				width: 1000,
+				height: 700,
+			}) as DOMRect;
+		document.body.prepend(first);
+		expect(document.getElementById("classicyDesktop")).toBe(first);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						// Larger than the desktop: the zoom fills its room.
+						idealSize: [5000, 5000],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			// The bar, beside the window (React's render takes the container
+			// over, so it goes in after).
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			// 640 less 3 on each side and the 1-px shadow; 480 less the bar's
+			// 20 and 3, 3 at the bottom and the shadow (jsdom draws no frame).
+			expect(storedWindow()?.size).toEqual([633, 453]);
+		} finally {
+			own.remove();
+			first.remove();
+		}
+	});
+
 	it("adds the resize inset of the desktop it is in", () => {
 		const own = document.createElement("div");
 		own.id = "classicyDesktop";

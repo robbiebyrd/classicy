@@ -1462,7 +1462,11 @@ the pointer's, never the window's:
   it (Platinum: Mac OS 8.5's band two pixels wide of the 50% checker in XOR,
   `dragOutline.width`; System 7: one pixel). Under `"live"` the window itself
   follows (the package's `.dragging` rule), so "the outline is gone" is the
-  window back at its place. A resize under `"outline"` keeps the window's
+  window back at its place. A move or a resize captures the press's pointer
+  (`setPointerCapture` on the element pressed, its pointerdown's id), since
+  under the outline the window stays put and the pointer crosses whatever
+  lies below it: a frame there (a web view's iframe, in the window or
+  another) would take its moves and its release. A resize under `"outline"` keeps the window's
   size until the release while GrowWindow's grow image follows the pointer:
   `grow-outline` (the new frame with its shadow), and side by side inside it
   `grow-outline-content` (the content region) and `grow-outline-grow-box`
@@ -1757,7 +1761,14 @@ side, the window's drop shadow counted (`classicyWindowShadowReach`), as
 Mac OS 8.5's Note Pad zoomed to (3,23)-(635,475) with its shadow at 636 and
 476 (`platinum-85-window-zoomed.png`). A zoom that fits its content keeps
 its fitted size inside that room, placed at its corner; a one-axis zoom
-(`horizontal`, `vertical`) fills that axis of it.
+(`horizontal`, `vertical`) fills that axis of it. The stylesheet caps a
+window's height at `100% - --window-max-height-reserve`, which keeps a
+window opened under the menu bar's band inside the desktop but is shorter
+than that room; so a window's inline `max-height` also lets it reach as far
+from where it is as a resize can take it (`calc(100% - <top>px +
+--window-resize-inset)`, the larger of the two), and a zoom or a resize is
+drawn at the size it stores (a fill ends three pixels from the bottom with
+its shadow, and a window dragged low is never squashed).
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the

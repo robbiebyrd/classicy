@@ -248,6 +248,24 @@ describe("zoom rectangles from a desktop icon", () => {
 		expect(rects()).toHaveLength(0);
 	});
 
+	// 8.5's close zoom starts from the structure region, the frame and its
+	// drop shadow: (7,25)-(423,271) for a frame (7,25)-(422,270).
+	it("zoom back from the window's box with its drop shadow", () => {
+		renderDesktop();
+		openHd();
+		(finderWindow(HD) as HTMLElement).style.boxShadow =
+			"rgb(0, 0, 0) 1px 1px 0px 0px";
+		closeFolder(HD);
+		step(0);
+		const first = rects()[0];
+		expect([
+			first.style.left,
+			first.style.top,
+			first.style.width,
+			first.style.height,
+		]).toEqual(["50px", "60px", "401px", "301px"]);
+	});
+
 	it("end the opening zoom when the window closes during it, and zoom back from its box", () => {
 		renderDesktop();
 		act(() => {
