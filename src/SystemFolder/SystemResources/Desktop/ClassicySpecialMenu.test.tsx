@@ -5,7 +5,12 @@ import {
 	classicyEmptyTrashAlertText,
 	classicySpecialMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
-import { classicyFinderDiskSpace } from "@/SystemFolder/SystemResources/File/ClassicyTrashSize.internal";
+import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
+import {
+	classicyFinderDiskSpace,
+	classicyTrashItemCount,
+	classicyTrashSize,
+} from "@/SystemFolder/SystemResources/File/ClassicyTrashSize.internal";
 
 vi.mock("@/SystemFolder/SystemResources/Alert/ClassicyAlert", () => ({
 	ClassicyAlert: ({
@@ -162,5 +167,23 @@ describe("ClassicyEmptyTrashAlert", () => {
 			"data-position",
 			"finderAlert",
 		);
+	});
+});
+
+// Mac OS 8.1 counts every item in the Trash, those in its folders too: a
+// trashed folder of 723 items is "The Trash contains 724 items, which use
+// 60.1 MB of disk space"; an empty folder is "1 item" (Infinite Mac).
+describe("what the Empty Trash alert counts", () => {
+	it("counts each file and folder in the Trash, inside its folders too, and adds up their bytes", async () => {
+		const fs = new ClassicyFileSystem();
+		fs.writeFile("Trash:Plan.txt", "12345");
+		fs.mkDir("Trash:Old");
+		fs.writeFile("Trash:Old:Notes.txt", "abc");
+		fs.mkDir("Trash:Old:Empty");
+		// Plan.txt, Old, Old:Notes.txt and Old:Empty.
+		expect(classicyTrashItemCount(fs)).toBe(4);
+		expect(await classicyTrashSize(fs)).toBe(8);
+		expect(classicyFinderDiskSpace(504 * 1024)).toBe("504K");
+		expect(classicyFinderDiskSpace(60.1 * 1024 * 1024)).toBe("60.1 MB");
 	});
 });
