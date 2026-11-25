@@ -21,6 +21,7 @@ import {
 	isClassicyControlPress,
 	openClassicyControlPressContextMenu,
 } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
+import { classicyContainingBlockOrigin } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { defaultBalloonForKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconBalloons";
 import { takeClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
@@ -520,8 +521,18 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					return;
 				}
 
+				// The pressed point's place in the icon, plus the corner the
+				// icon's location counts from (the desktop's, which is the
+				// viewport's for a full-page desktop only), so the pointer less
+				// this is the icon's location.
 				const rect = iconRef.current.getBoundingClientRect();
-				setClickPosition([e.clientX - rect.left, e.clientY - rect.top]);
+				const [originX, originY] = classicyContainingBlockOrigin(
+					iconRef.current,
+				);
+				setClickPosition([
+					e.clientX - rect.left + originX,
+					e.clientY - rect.top + originY,
+				]);
 
 				setDragging(true);
 				dragEmittedRef.current = true;

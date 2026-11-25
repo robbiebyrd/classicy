@@ -106,6 +106,68 @@ describe("classicyDesktopIconGridPosition", () => {
 			classicyDesktopIconGridPosition(metrics64, 1, 0, "bottom-left"),
 		).toEqual([16, 560]));
 
+	// A desktop embedded in its page is its own box, smaller than the
+	// viewport: its icons count from its edges, so they land inside it (it
+	// clips what is placed past them).
+	describe("on a desktop embedded in its page", () => {
+		beforeEach(() => {
+			const desktop = document.createElement("div");
+			desktop.id = "classicyDesktop";
+			desktop.className = "classicyDesktop";
+			Object.defineProperty(desktop, "clientWidth", { get: () => 800 });
+			Object.defineProperty(desktop, "clientHeight", { get: () => 500 });
+			document.body.append(desktop);
+		});
+		afterEach(() => document.getElementById("classicyDesktop")?.remove());
+
+		it("steps in from the desktop's right edge, not the viewport's", () =>
+			expect(classicyDesktopIconGridPosition(metrics64, 1, 0)).toEqual([
+				800 - 144,
+				64,
+			]));
+		it("fills from the desktop's bottom edge", () =>
+			expect(
+				classicyDesktopIconGridPosition(metrics64, 1, 0, "bottom-right"),
+			).toEqual([800 - 144, 500 - 144 - 64]));
+		it("lays a Clean Up out in the columns and rows the desktop holds", () => {
+			const ds = {
+				System: {
+					Manager: {
+						Appearance: { activeTheme: getTheme("default") },
+						Desktop: {
+							icons: ["A", "B", "C", "D", "E", "F"].map((n) => ({
+								appId: `${n}.app`,
+								appName: n,
+								icon: "",
+								kind: "app_shortcut",
+							})),
+							selectedIcons: [],
+						},
+					},
+				},
+			} as unknown as ClassicyStore;
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconCleanup",
+			});
+			const locations = ds.System.Manager.Desktop.icons.map(
+				(i) => i.location as [number, number],
+			);
+			// Step 108 (48 * 2 + 12): 500 / 108 gives four rows a column.
+			for (const [x, y] of locations) {
+				expect(x).toBeLessThanOrEqual(800 - 108);
+				expect(x).toBeGreaterThanOrEqual(0);
+				expect(y).toBeLessThan(500);
+			}
+			expect(locations.slice(0, 5)).toEqual([
+				[692, 48],
+				[692, 156],
+				[692, 264],
+				[692, 372],
+				[584, 48],
+			]);
+		});
+	});
+
 	// F 7.1 review: a viewport shorter than 8 × padding + one cell (272 px
 	// here) still gets one row, and that row stays below the menu bar's band
 	// (y ≥ 4 × padding) instead of landing at y = -8.
