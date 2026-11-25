@@ -29,7 +29,8 @@ $ramp-fallbacks: (
   @if not map.has-key($ramp-fallbacks, $key) {
     @error "no such step of the guide's ramp: " + $step;
   }
-  @return var(--package-color-gray-ramp-step#{$step}, var(#{map.get($ramp-fallbacks, $key)}));
+  $name: "--package-color-gray-ramp-step#{$step}";
+  @return var(#{$name}, var(#{map.get($ramp-fallbacks, $key)}));
 }
 
 @mixin appleGuide {

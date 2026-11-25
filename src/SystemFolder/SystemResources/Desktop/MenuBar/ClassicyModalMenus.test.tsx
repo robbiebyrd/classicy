@@ -267,9 +267,30 @@ describe("the menu bar under a modal", () => {
 	it("the Keyboard Shortcuts topic keeps listing the front app's equivalents under a modal", () => {
 		launch("alert");
 		const topic = getAppleGuideTopic(KEYBOARD_SHORTCUTS_TOPIC_ID);
-		const { container } = render(<div>{topic?.pages[1]}</div>);
-		expect(container.textContent).toContain("Quit");
-		expect(container.textContent).not.toContain("has no keyboard equivalents");
+		// The topic's live pages (`usePages`): three on why, then the front
+		// application's, on as many panels as its list needs, then the
+		// system's ("In every application:").
+		const usePages = topic?.usePages;
+		if (!usePages) throw new Error("the topic has no live pages");
+		const AllPages = () => (
+			<div>
+				{usePages().map((body, index) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: positional pages
+					<section key={index}>{body}</section>
+				))}
+			</div>
+		);
+		const { container } = render(<AllPages />);
+		const sections = [...container.querySelectorAll("section")];
+		const system = sections.findIndex((s) =>
+			s.textContent?.startsWith("In every application:"),
+		);
+		const front = sections
+			.slice(3, system)
+			.map((s) => s.textContent)
+			.join("\n");
+		expect(front).toContain("Quit");
+		expect(front).not.toContain("has no keyboard equivalents");
 	});
 });
 
