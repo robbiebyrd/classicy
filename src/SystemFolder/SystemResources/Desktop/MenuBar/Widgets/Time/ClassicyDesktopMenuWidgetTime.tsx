@@ -267,9 +267,15 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 					)}
 					style={style}
 					{...{ [CLASSICY_PART_ATTRIBUTE.part]: "clock" }}
-					onDoubleClick={openDateTimeManager}
-					onClick={() => {
+					// A click shows the date (or the time again); a double-click
+					// opens Date & Time. The second click of a double-click opens
+					// it (its `detail` is 2): the first click redraws the clock
+					// (the date has fewer parts than a time without the day of
+					// the week), so the browser's `dblclick`, which needs both
+					// clicks on one node, never came (finder round 3).
+					onClick={(e) => {
 						setShowingTime(!showingTime);
+						if (e.detail === 2) openDateTimeManager();
 					}}
 					onKeyDown={(e: KeyboardEvent) => {
 						if (e.key === "Enter" || e.key === " ") {

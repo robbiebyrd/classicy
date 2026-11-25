@@ -32,6 +32,9 @@ import { ClassicyTable } from "@/SystemFolder/SystemResources/Table/ClassicyTabl
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowSelfPadding } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding";
 
+/** What a self-padded window's frame adds to its width (its border, 1 + 1). */
+const DIALOG_FRAME_WIDTH = 2;
+
 /**
  * The movable modal dialog box each of Date & Time's buttons opens on Mac OS
  * 8.5 (the audit's D18, D19, D22, D23: titled, where 8.1's were fixed boxes
@@ -48,12 +51,19 @@ function DateAndTimeDialog({
 	onCancel,
 	leftButtons,
 	initialFocusRef,
+	width,
 	children,
 }: {
 	id: string;
 	appId: string;
 	title: string;
 	className: string;
+	/**
+	 * Mac OS 8.5's width of the box, its frame included, for a box whose
+	 * contents would otherwise stretch it (Set Time Zone's list); the others
+	 * take their contents' width, Classicy's type being wider than 8.5's.
+	 */
+	width?: number;
 	onOk: () => void;
 	onCancel: () => void;
 	leftButtons?: ReactNode;
@@ -81,7 +91,8 @@ function DateAndTimeDialog({
 			collapsable={false}
 			scrollable={false}
 			modal={true}
-			initialSize={[0, 0]}
+			// 8.5's width, the window's border included.
+			initialSize={[width === undefined ? 0 : width - DIALOG_FRAME_WIDTH, 0]}
 			initialPosition={["center", "center"]}
 			analyticsExclude
 		>
@@ -355,6 +366,7 @@ export function ClassicyTimeFormatsDialog({
 				<ClassicyControlGroup label={"Clock"} columns={true}>
 					<ClassicyRadioInput
 						name={`${TIME_FORMATS_DIALOG_ID}_clock`}
+						align={"columns"}
 						inputs={[
 							{ id: "24", label: "24 hour", checked: clock24 },
 							{ id: "12", label: "12 hour", checked: !clock24 },
@@ -365,6 +377,7 @@ export function ClassicyTimeFormatsDialog({
 						<span>Noon & midnight:</span>
 						<ClassicyRadioInput
 							name={`${TIME_FORMATS_DIALOG_ID}_noon`}
+							align={"columns"}
 							disabled={clock24}
 							inputs={[
 								{
@@ -491,6 +504,7 @@ export function ClassicySetTimeZoneDialog({
 			appId={appId}
 			title={"Set Time Zone"}
 			className={"classicySetTimeZoneWindow"}
+			width={381}
 			onOk={choose}
 			onCancel={onCancel}
 		>
@@ -586,8 +600,11 @@ export function ClassicyServerOptionsDialog({
 			/>
 			<ClassicyControlGroup label={"Update the time:"}>
 				<div className={"classicyServerOptionsUpdate"}>
+					{/* One group, so its three radios are one choice; the hours
+					    sit under "every", as near its radio as the group allows. */}
 					<ClassicyRadioInput
 						name={`${SERVER_OPTIONS_DIALOG_ID}_update`}
+						align={"columns"}
 						inputs={[
 							{
 								id: "automatic",

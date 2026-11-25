@@ -145,12 +145,15 @@ export function ClassicyEasyOpen() {
 			>
 				<div className="classicyEasyOpen">
 					<div className="classicyEasyOpenTranslation">
-						<span id="EasyOpen_translation_label">
+						<span
+							id="EasyOpen_translation_label"
+							className="classicyEasyOpenLabel"
+						>
 							Automatic document translation:
 						</span>
 						<ClassicyRadioInput
 							name="EasyOpen_translation"
-							align="columns"
+							labelSize="small"
 							inputs={[
 								{ id: "on", label: "On", checked: settings.translation },
 								{ id: "off", label: "Off", checked: !settings.translation },
@@ -162,20 +165,26 @@ export function ClassicyEasyOpen() {
 						<ClassicyControlGroup
 							label="Translation Choices Dialog box"
 							className="classicyEasyOpenChoices"
+							// The panel is white, as 8.1's is: the title masks the
+							// frame in white.
+							backgroundColor="var(--color-white)"
 						>
 							<ClassicyCheckbox
+								labelSize="small"
 								id="EasyOpen_always_ask"
 								label="Always show dialog box"
 								checked={settings.alwaysAsk}
 								onClickFunc={(checked) => setOption("alwaysAsk", checked)}
 							/>
 							<ClassicyCheckbox
+								labelSize="small"
 								id="EasyOpen_servers"
 								label="Include applications on servers"
 								checked={true}
 								disabled={true}
 							/>
 							<ClassicyCheckbox
+								labelSize="small"
 								id="EasyOpen_auto_pick"
 								label="Auto pick if only 1 choice"
 								checked={settings.autoPick}
@@ -184,6 +193,7 @@ export function ClassicyEasyOpen() {
 						</ClassicyControlGroup>
 						<div className="classicyEasyOpenRight">
 							<ClassicyCheckbox
+								labelSize="small"
 								id="EasyOpen_translate_text"
 								label="Translate 'TEXT' documents"
 								checked={true}

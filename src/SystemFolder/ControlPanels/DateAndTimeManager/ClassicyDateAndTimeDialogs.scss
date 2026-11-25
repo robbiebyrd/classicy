@@ -31,6 +31,7 @@
 .classicyDateAndTimeDialogRegion {
   display: flex;
   flex-direction: row;
+  align-self: flex-start;
 }
 
 .classicyDateAndTimeDialogColumns {
@@ -88,11 +89,13 @@
   padding-left: var(--layout-group-gap);
 }
 
+// The hours and their unit, under "every", indented as the radios' labels.
 .classicyServerOptionsEvery {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: var(--control-padding);
+  padding-left: var(--layout-group-gap);
 }
 
 .classicyDateAndTimeDialog .classicyServerOptionsEvery .classicyInput {
@@ -118,7 +121,8 @@
   margin: 0;
 }
 
-// Six rows of cities show, as 8.5's list does.
+// Six rows of cities show, as 8.5's list does, across the box.
 .classicySetTimeZoneList {
+  width: 100%;
   height: var(--control-panel-list-max-height);
 }

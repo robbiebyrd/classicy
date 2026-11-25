@@ -374,7 +374,9 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 				zoomable={false}
 				scrollable={false}
 				collapsable={true}
-				initialSize={[376, 0]}
+				// Sized by its contents: 8.5's are 364 px wide in 8.5's type;
+				// Classicy's type and its am/pm pop-up set them a little wider.
+				initialSize={[0, 0]}
 				initialPosition={[131, 38]}
 				modal={false}
 				backgroundColor="var(--color-system-03)"
@@ -518,7 +520,6 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 						<div className={"classicyDateAndTimeManagerLine"}>
 							<ClassicyRadioInput
 								name={"DateAndTimeManager_clock"}
-								align={"columns"}
 								inputs={[
 									{ id: "on", label: "On", checked: dateAndTimeState.show },
 									{

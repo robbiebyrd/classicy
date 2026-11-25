@@ -16,10 +16,11 @@
   font-size: var(--ui-font-size);
 }
 
+// Current Date and Current Time side by side, each as wide as the wider
+// needs, as 8.5's two boxes are alike.
 .classicyDateAndTimeManagerRow {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--layout-dialog-edge);
 }
 
@@ -50,6 +51,11 @@
   justify-content: space-between;
   gap: var(--layout-dialog-edge);
   align-self: stretch;
+
+  // A button keeps its title on one line; the note beside it wraps.
+  > .classicyButton {
+    flex: none;
+  }
 }
 
 // Notes, the time server's name and the last sync are 8.5's small type.
