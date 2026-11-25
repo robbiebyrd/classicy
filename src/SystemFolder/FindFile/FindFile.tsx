@@ -208,6 +208,33 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 	const shownRef = useRef<AbortController | null>(null);
 	/** Sizes that could not be read, not asked again while Find File runs. */
 	const memory = useMemo(() => createClassicyFindLookupMemory(), []);
+	// Mac OS 8.1's Find File opens with the insertion point in its name
+	// field, so "ab" typed with no click goes in. The field is the first
+	// row's value, whichever criterion it has (a text, size or date field; a
+	// pop-up value takes none), or, on the Search Internet tab, its words:
+	// looked up in the shown tab's form when the window takes its keyboard.
+	const findFormRef = useRef<HTMLDivElement>(null);
+	const firstFieldRef = useMemo(
+		() => ({
+			get current(): HTMLElement | null {
+				const form = findFormRef.current;
+				if (!form) return null;
+				const shown =
+					form.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])') ??
+					form;
+				const field =
+					shown.querySelector<HTMLElement>("#classicy-find-file-row-0-value") ??
+					shown.querySelector<HTMLElement>("#classicy-find-file-words");
+				// A date's value is a clock control: its first part.
+				const input =
+					field instanceof HTMLInputElement
+						? field
+						: field?.querySelector<HTMLInputElement>("input");
+				return input ?? null;
+			},
+		}),
+		[],
+	);
 
 	// A search in flight, and the reads for its results, end with the
 	// session (Quit).
@@ -728,8 +755,9 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 				initialPosition={[140, 70]}
 				appMenu={findMenu}
 				onCloseFunc={afterFindClosed}
+				initialFocusRef={firstFieldRef}
 			>
-				<div className="classicyFindFile">
+				<div className="classicyFindFile" ref={findFormRef}>
 					{sources.length > 0 ? (
 						// The channels a site adds, after Sherlock (Mac OS 8.5).
 						<ClassicyTabs

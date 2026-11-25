@@ -5,6 +5,7 @@ import {
 	useId,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useClassicyAppIdentityOverrides } from "@/Appearance/ClassicyAppIdentity";
 import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabulary";
@@ -15,6 +16,7 @@ import {
 	ClassicyMenu,
 	type ClassicyMenuItem,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { useClassicyMenuKeyboardReturn } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyMenuProvider } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuProvider";
 import { useClassicyMenuCloseOnOutsideMouseDown } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuCloseOnOutsideMouseDown";
 import "./ClassicyWindowMenuBar.scss";
@@ -73,6 +75,11 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 > = ({ appId, windowId, menuItems, className, style }) => {
 	const rootRef = useRef<HTMLDivElement>(null);
 	useClassicyMenuCloseOnOutsideMouseDown(rootRef);
+	// A menu never has the keyboard: when the menus a press opened on this
+	// bar close, its window takes its focus back from the title the press
+	// focused (a focus on the window's own menu bar is not the window's).
+	const [openTitle, setOpenTitle] = useState<string | null>(null);
+	useClassicyMenuKeyboardReturn(openTitle !== null, rootRef);
 	// The app's About item is stored under the app's own name (K-R8), read
 	// from its record; when that title is "About <own name>" it is titled
 	// with the active package's display name here, where it is drawn. Any
@@ -117,6 +124,7 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 				menuItems={items}
 				navClass="classicyDesktopMenu classicyWindowMenu"
 				subNavClass="classicySubMenu"
+				onOpenItemChange={setOpenTitle}
 			/>
 		</div>
 	);

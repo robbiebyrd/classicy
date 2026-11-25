@@ -9,7 +9,10 @@ import {
 	type ClassicyMenuItem,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyMenuContext } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuContext";
-import { useClassicyMenuKeyboardReturn } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyMenuProvider } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuProvider";
 import { useClassicyMenuCloseOnOutsideMouseDown } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuCloseOnOutsideMouseDown";
 import "@/SystemFolder/SystemResources/Menu/ClassicyMenu.scss";
@@ -530,6 +533,8 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			ref={navRef}
 			className={classNames("classicyDesktopMenuBar", className)}
 			style={style}
+			// The clock, the empty stretch, an extension's button: no keyboard.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			<ClassicyMenu
 				name={"desktopMenuBar"}

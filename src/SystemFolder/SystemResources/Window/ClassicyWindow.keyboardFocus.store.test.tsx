@@ -40,6 +40,9 @@ const Notes: FC<{ second?: boolean; dialog?: boolean }> = ({
 			initialPosition={[400, 300]}
 		>
 			<textarea aria-label="Note" />
+			<span>Find items</span>
+			<p>Some words to select</p>
+			<div data-testid="blank" />
 		</ClassicyWindow>
 		{second && (
 			<ClassicyWindow
@@ -193,16 +196,36 @@ describe("a window keeps the keyboard focus it had when it comes forward again",
 		await user.keyboard("c");
 		expect(note.value).toBe("abc");
 
-		// The collapse box's press keeps it too; while collapsed the window's
-		// contents are out of sight and the browser gives their focus up,
-		// and expanded it has the text back.
+		// The collapse box's press keeps it too, and a collapsed window still
+		// takes typing (Mac OS 8.1: "d" typed into Note Pad while collapsed
+		// was in its text when it was expanded): its contents are clipped,
+		// not hidden, so the text keeps the DOM focus.
 		await user.click(box("Collapse"));
 		expect(notesWindow()?.collapsed).toBe(true);
-		await user.click(box("Collapse"));
-		expect(notesWindow()?.collapsed).toBe(false);
 		expect(document.activeElement).toBe(note);
 		await user.keyboard("d");
 		expect(note.value).toBe("abcd");
+		await user.click(box("Collapse"));
+		expect(notesWindow()?.collapsed).toBe(false);
+		expect(document.activeElement).toBe(note);
+		await user.keyboard("e");
+		expect(note.value).toBe("abcde");
+	});
+
+	it("takes no focus from a press on its close box: the box is a keyboard stop only", async () => {
+		const { user, note, container } = await mount();
+		const close = container.querySelector(
+			`[id="${NOTES}_notes"] [aria-label="Close"]`,
+		) as HTMLElement;
+
+		// Pressed and let go off the box: no click, the window stays open.
+		await user.pointer({ keys: "[MouseLeft>]", target: close });
+		expect(document.activeElement).toBe(note);
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+
+		expect(notesWindow()?.closed).toBeFalsy();
+		await user.keyboard("c");
+		expect(note.value).toBe("abc");
 	});
 
 	it("when its application is hidden and shown again", async () => {
@@ -252,5 +275,99 @@ describe("a window keeps the keyboard focus it had when it comes forward again",
 		expect(document.activeElement).toBe(note);
 		await user.keyboard("c");
 		expect(note.value).toBe("abc");
+	});
+
+	// Mac OS 8.1, Find File: "ab" typed into its name field, a click on its
+	// blank contents, "c", a click on the "Find items" label, "d": the field
+	// read "abcd". Only a click in another field moves the insertion point.
+	// In a page such a press gives the focus to the desktop's root or the
+	// page, so the window takes it back when the press is let go.
+	it.each([
+		[
+			"a static label",
+			(view: ReturnType<typeof render>) => view.getByText("Find items"),
+		],
+		[
+			"its blank contents",
+			(view: ReturnType<typeof render>) => view.getByTestId("blank"),
+		],
+	])("keeps the keyboard in the text after a click on %s", async (_what, target) => {
+		const view = await mount();
+		const { user, note } = view;
+
+		await user.click(target(view));
+
+		expect(notesWindow()?.focused).toBe(true);
+		expect(document.activeElement).toBe(note);
+		await user.keyboard("c");
+		expect(note.value).toBe("abc");
+	});
+
+	it("keeps it after a click that gave the focus to the desktop's root", async () => {
+		const desktop = document.createElement("div");
+		desktop.id = "classicyDesktop";
+		desktop.className = "classicyDesktop";
+		desktop.tabIndex = -1;
+		document.body.append(desktop);
+		try {
+			const user = userEvent.setup();
+			act(() => {
+				dispatch({
+					type: "ClassicyAppOpen",
+					app: { id: NOTES, name: "Notes", icon: "" },
+				});
+			});
+			const view = render(<Notes />, { container: desktop });
+			const note = view.getByLabelText("Note") as HTMLTextAreaElement;
+			await user.click(note);
+			await user.keyboard("ab");
+
+			await user.pointer({
+				keys: "[MouseLeft>]",
+				target: view.getByText("Find items"),
+			});
+			// The press's default: the nearest element that takes the focus.
+			expect(document.activeElement).toBe(desktop);
+			await user.pointer({ keys: "[/MouseLeft]" });
+
+			expect(document.activeElement).toBe(note);
+			await user.keyboard("c");
+			expect(note.value).toBe("abc");
+		} finally {
+			desktop.remove();
+		}
+	});
+
+	it("leaves the focus where a press that selected text put it", async () => {
+		const view = await mount();
+		const { user } = view;
+		const words = view.getByText("Some words to select");
+
+		await user.pointer([
+			{ keys: "[MouseLeft>]", target: words, offset: 0 },
+			{ target: words, offset: 4 },
+			{ keys: "[/MouseLeft]", target: words, offset: 4 },
+		]);
+
+		expect(document.getSelection()?.toString()).toBe("Some");
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it("does not take the keyboard back for a window that stopped being the active one during the press", async () => {
+		const view = await mount();
+		const { user, note } = view;
+
+		await user.pointer({
+			keys: "[MouseLeft>]",
+			target: view.getByTestId("blank"),
+		});
+		expect(document.activeElement).toBe(document.body);
+		// Another application comes forward while the button is down (a
+		// chord), and the press is let go outside the window.
+		front(CALCULATOR_APP_ID);
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+
+		expect(notesWindow()?.focused).toBe(false);
+		expect(document.activeElement).not.toBe(note);
 	});
 });

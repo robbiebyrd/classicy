@@ -1299,12 +1299,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	]);
 
 	// The keyboard belongs to the active window (Mac OS 8.1: a window that
-	// comes forward again has its insertion point back). The window remembers
-	// the element of its contents that last had the DOM focus (not a box of
-	// its title bar), gives the focus up when it stops being the active
-	// window, and takes it back when it is active again: by a switch, the
-	// window in front closing, its application being shown, or its own
-	// expanding. With nothing to take back (its first
+	// comes forward again has its insertion point back, and a collapsed one
+	// still takes typing). The window remembers the element of its contents
+	// that last had the DOM focus (not a box of its title bar), gives the
+	// focus up when it stops being the active window, and takes it back when
+	// it is active again: by a switch, the window in front closing, its
+	// application being shown, or a press in it that landed on nothing that
+	// takes the focus. With nothing to take back (its first
 	// activation) the focus goes to `initialFocusRef`, so its keyboard
 	// navigation works without a click first (#270). It never steals the focus
 	// from something already inside it — clicking an input in a background
@@ -1323,7 +1324,6 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		enabled: !modal,
 		remembers: !isFloatingWindow,
 		active: !ws.closed && !!ws.focused && currentApp?.hidden !== true,
-		collapsed: !!ws.collapsed,
 		initialFocusRef,
 	});
 

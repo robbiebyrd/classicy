@@ -30,6 +30,23 @@ const WINDOW_FRAME_SELECTOR =
 	'.classicyWindowTitleBar, [data-classicy-part="window-menu-bar"]';
 
 /**
+ * The window's own menu bar (the `window` placement). A menu never has the
+ * keyboard, so a focus a press on its titles or items left there does not
+ * count as the window's: the window takes its keyboard focus back from it.
+ */
+const WINDOW_MENU_BAR_SELECTOR = '[data-classicy-part="window-menu-bar"]';
+
+/**
+ * Whether `el` is a contenteditable host (a rich-text editor's root), whose
+ * insertion point lives in the document's selection, not in the element: a
+ * `focus()` alone puts it at the start in Chromium, and back where the
+ * browser last had it in Firefox, never where the user left it.
+ */
+const isEditableHost = (el: HTMLElement): boolean =>
+	el.isContentEditable === true ||
+	(el.getAttribute("contenteditable") ?? "false") !== "false";
+
+/**
  * Whether a modal window (a dialog or an alert) is up on the desktop `el` is
  * on. A hidden application's modal stays mounted with `display: none` and
  * does not count.
@@ -41,9 +58,15 @@ export function isClassicyModalWindowUp(el: Element): boolean {
 	).some((modal) => modal.style.display !== "none");
 }
 
-/** Whether `el` can take the focus now: in the page and not disabled. */
+/**
+ * Whether `el` can take the focus now: in the page, not disabled, and not
+ * in a part of it that is out of the page's flow (a tab panel the tabs
+ * hide, an inert part), where a browser's `focus()` does nothing.
+ */
 const canTakeFocus = (el: HTMLElement): boolean =>
-	el.isConnected && !(el as HTMLElement & { disabled?: boolean }).disabled;
+	el.isConnected &&
+	!(el as HTMLElement & { disabled?: boolean }).disabled &&
+	el.closest("[hidden], [inert]") === null;
 
 const inWindowFrame = (el: Element): boolean =>
 	el.closest(WINDOW_FRAME_SELECTOR) !== null;
@@ -89,35 +112,41 @@ export type ClassicyWindowKeyboardFocusOptions = {
 	 * window, open, its application shown.
 	 */
 	active: boolean;
-	/** Whether the window is collapsed to its title bar. */
-	collapsed: boolean;
 	/** Where the focus goes when the window has none to give back (#270). */
 	initialFocusRef?: RefObject<HTMLElement | null>;
 };
 
 /**
  * Keeps a window's keyboard focus with it. The window owns the keyboard
- * while it is `active` and not `collapsed`:
+ * while it is `active`, collapsed or not (Mac OS 8.1: text typed into Note
+ * Pad while it was collapsed was in it when it was expanded; the
+ * window-core report):
  *
  * - it remembers the last element of its contents that had the DOM focus
- *   (not its title bar's boxes or its own menu bar);
+ *   (not its title bar's boxes or its own menu bar), and, for a
+ *   contenteditable host, where its insertion point was when it lost the
+ *   focus;
  * - when it stops owning the keyboard while the focus is still inside it
  *   (another window came forward by its title bar, a switch by the palette
- *   or a chord, a click on the desktop, none of which moves the DOM focus),
- *   the focus is given up, so no key reaches a window that is not the active
- *   one. A window that only collapsed keeps a focus on its title bar: the
- *   collapse box a key just pressed stays where the keyboard is;
+ *   or a chord, none of which moves the DOM focus), the focus is given up,
+ *   so no key reaches a window that is not the active one;
  * - when it owns the keyboard again (a switch back, a click on its title
- *   bar, the window in front closing, its application shown, the window
- *   expanded) the remembered element takes the focus, or, with none (the
- *   window's first activation, or its contents drawn anew), `initialFocusRef`,
- *   as before (#270).
+ *   bar, the window in front closing, its application shown) the
+ *   remembered element takes the focus, with its insertion point, or, with
+ *   none (the window's first activation, or its contents drawn anew),
+ *   `initialFocusRef`, as before (#270);
+ * - while it owns the keyboard, a press in it that lands on nothing that
+ *   takes the focus (a label, blank contents: the browser gives the focus
+ *   to the desktop or the page) gives the focus back when it is let go,
+ *   unless the press selected text: in 8.1 only a click in another field
+ *   moves the insertion point.
  *
  * The focus is never taken from something already inside the window (a
  * click on one of its fields focuses that field before the window is
- * active), nor while a modal window is up (its focus trap has the keyboard).
- * Returns `restoreKeyboardFocus`, the same take-back for a press on the
- * active window's own title bar, which is no transition.
+ * active; a focus on its own menu bar's menus does not count, since a menu
+ * never has the keyboard), nor while a modal window is up (its focus trap
+ * has the keyboard). Returns `restoreKeyboardFocus`, the same take-back for
+ * a press on the active window's own title bar, which is no transition.
  */
 export function useClassicyWindowKeyboardFocus({
 	windowRef,
@@ -125,14 +154,17 @@ export function useClassicyWindowKeyboardFocus({
 	enabled,
 	remembers,
 	active,
-	collapsed,
 	initialFocusRef,
 }: ClassicyWindowKeyboardFocusOptions): { restoreKeyboardFocus: () => void } {
 	const rememberedRef = useRef<HTMLElement | null>(null);
+	// Where a contenteditable host's insertion point was when it lost the
+	// focus (a live Range, so edits around it move it along).
+	const caretRef = useRef<{ host: HTMLElement; range: Range } | null>(null);
 
 	useEffect(() => {
 		if (!enabled || !remembers || !windowNode) {
 			rememberedRef.current = null;
+			caretRef.current = null;
 			return;
 		}
 		const remember = (event: FocusEvent) => {
@@ -144,60 +176,129 @@ export function useClassicyWindowKeyboardFocus({
 			)
 				rememberedRef.current = target;
 		};
+		const keepCaret = (event: FocusEvent) => {
+			const host = event.target;
+			if (!(host instanceof HTMLElement) || !isEditableHost(host)) return;
+			const selection = host.ownerDocument.getSelection();
+			if (!selection || selection.rangeCount === 0) return;
+			const range = selection.getRangeAt(0);
+			if (
+				!host.contains(range.startContainer) ||
+				!host.contains(range.endContainer)
+			)
+				return;
+			caretRef.current = { host, range: range.cloneRange() };
+		};
 		windowNode.addEventListener("focusin", remember);
-		return () => windowNode.removeEventListener("focusin", remember);
+		windowNode.addEventListener("focusout", keepCaret);
+		return () => {
+			windowNode.removeEventListener("focusin", remember);
+			windowNode.removeEventListener("focusout", keepCaret);
+		};
 	}, [enabled, remembers, windowNode]);
 
 	const restoreKeyboardFocus = useCallback(() => {
 		const el = windowRef.current;
 		if (!el) return;
 		const focused = el.ownerDocument.activeElement;
-		if (focused && focused !== el && el.contains(focused)) return;
+		if (
+			focused &&
+			focused !== el &&
+			el.contains(focused) &&
+			focused.closest(WINDOW_MENU_BAR_SELECTOR) === null
+		)
+			return;
 		if (remembers && isClassicyModalWindowUp(el)) return;
 		const remembered = rememberedRef.current;
+		const initial = initialFocusRef?.current;
 		const target =
 			remembered && el.contains(remembered) && canTakeFocus(remembered)
 				? remembered
-				: initialFocusRef?.current;
+				: initial && canTakeFocus(initial)
+					? initial
+					: null;
 		if (!target) return;
 		target.focus({ preventScroll: true });
+		// The insertion point the host had, put back: its focus alone moves it.
+		const caret = caretRef.current;
+		if (
+			caret &&
+			caret.host === target &&
+			target.contains(caret.range.startContainer) &&
+			target.contains(caret.range.endContainer)
+		) {
+			const selection = target.ownerDocument.getSelection();
+			selection?.removeAllRanges();
+			selection?.addRange(caret.range);
+		}
 	}, [windowRef, initialFocusRef, remembers]);
 
 	// Only the TRANSITIONS of owning the keyboard move the DOM focus, never a
 	// render and never the mount: of several windows restored together only
 	// the one the store has focused ever gains it, and a window that mounts
-	// without it has nothing to give up.
-	const ownsKeyboard = active && !collapsed;
-	const wasRef = useRef({ active: false, ownsKeyboard: false });
+	// without it has nothing to give up. Collapsing is no transition: a
+	// collapsed window keeps its focus (its contents are clipped, not hidden,
+	// ClassicyWindow.scss), and the keys typed go into it.
+	const ownsKeyboard = active;
+	const wasRef = useRef(false);
 	useEffect(() => {
 		const was = wasRef.current;
-		wasRef.current = enabled
-			? { active, ownsKeyboard }
-			: { active: false, ownsKeyboard: false };
+		wasRef.current = enabled && ownsKeyboard;
 		if (!enabled) return;
-		if (ownsKeyboard && !was.ownsKeyboard) {
+		if (ownsKeyboard && !was) {
 			restoreKeyboardFocus();
 			return;
 		}
-		if (!remembers) return;
-		const stoppedBeingActive = was.active && !active;
-		const collapsedInPlace = was.ownsKeyboard && !ownsKeyboard && active;
-		if (!stoppedBeingActive && !collapsedInPlace) return;
+		if (!remembers || !was || ownsKeyboard) return;
 		const el = windowRef.current;
 		const focused = el?.ownerDocument.activeElement;
 		if (!el || !(focused instanceof HTMLElement) || !el.contains(focused))
 			return;
-		// Collapsed and still the active window: its title bar is in use.
-		if (collapsedInPlace && inWindowFrame(focused)) return;
 		focused.blur();
-	}, [
-		enabled,
-		remembers,
-		active,
-		ownsKeyboard,
-		restoreKeyboardFocus,
-		windowRef,
-	]);
+	}, [enabled, remembers, ownsKeyboard, restoreKeyboardFocus, windowRef]);
+
+	// A press in the window that lands on nothing taking the focus (a label,
+	// blank contents, a disabled control) gives the focus to whatever the
+	// browser finds above it, the desktop's root (`tabIndex` -1) or the page,
+	// and the keys typed next went nowhere. Let go, the window takes its
+	// focus back, unless the press selected text (a drag across a PDF's text
+	// layer). The press's default is never prevented, so selecting works.
+	const ownsKeyboardRef = useRef(ownsKeyboard);
+	ownsKeyboardRef.current = ownsKeyboard;
+	useEffect(() => {
+		if (!enabled || !remembers || !ownsKeyboard || !windowNode) return;
+		const doc = windowNode.ownerDocument;
+		let pending: (() => void) | null = null;
+		const stopWaiting = () => {
+			if (!pending) return;
+			doc.removeEventListener("mouseup", pending, true);
+			pending = null;
+		};
+		const onPress = () => {
+			stopWaiting();
+			const onRelease = () => {
+				stopWaiting();
+				if (!ownsKeyboardRef.current) return;
+				const focused = doc.activeElement;
+				const onNothing =
+					!focused ||
+					focused === doc.body ||
+					focused === doc.documentElement ||
+					focused.classList.contains("classicyDesktop");
+				if (!onNothing) return;
+				const selection = doc.getSelection();
+				if (selection && !selection.isCollapsed) return;
+				restoreKeyboardFocus();
+			};
+			pending = onRelease;
+			doc.addEventListener("mouseup", onRelease, true);
+		};
+		windowNode.addEventListener("mousedown", onPress);
+		return () => {
+			windowNode.removeEventListener("mousedown", onPress);
+			stopWaiting();
+		};
+	}, [enabled, remembers, ownsKeyboard, windowNode, restoreKeyboardFocus]);
 
 	// While it owns the keyboard, the window answers
 	// `restoreClassicyActiveWindowKeyboardFocus`.

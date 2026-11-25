@@ -15,7 +15,7 @@
  * trap) is left alone.
  */
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type MouseEvent, type RefObject, useEffect, useRef } from "react";
 import { withClassicyAppearanceInput } from "@/Appearance/useClassicyAppearanceInput.internal";
 import { restoreClassicyActiveWindowKeyboardFocus } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKeyboardFocus.internal";
 
@@ -47,4 +47,37 @@ export function useClassicyMenuKeyboardReturn(
 			return;
 		restoreClassicyActiveWindowKeyboardFocus();
 	}, [open, barRef]);
+}
+
+/**
+ * Whether a press on `target` may take the DOM focus: a menu title or item
+ * (its menus give the keyboard back when they close, above) or a field a
+ * host's widget holds. Anything else on a menu bar or the Control Strip (the
+ * clock, the bar's empty stretch, an extension's button, a module, the
+ * strip's tab, arrows and collapse box) never has the keyboard in Mac OS:
+ * 8.1's Note Pad kept its insertion point after a click on the clock and
+ * after a Control Strip module was held and let go.
+ */
+const takesFocusFromPress = (target: EventTarget | null): boolean =>
+	target instanceof Element &&
+	target.closest(
+		'[role="menuitem"], [role="menuitemcheckbox"], input, textarea, select, [contenteditable]:not([contenteditable="false"])',
+	) !== null;
+
+/**
+ * A `mousedown` handler for a menu bar or the Control Strip: a press there
+ * that is not on a menu title or item moves no DOM focus (its default is
+ * prevented), so the active window keeps the keyboard; its click still
+ * reaches whatever was pressed. Only presses on `root`'s own elements, not
+ * on a pop-up a component inside it portals elsewhere (React hands their
+ * events up its tree).
+ */
+export function keepClassicyKeyboardOnPress(
+	event: MouseEvent<HTMLElement>,
+): void {
+	const target = event.target;
+	if (!(target instanceof Node) || !event.currentTarget.contains(target))
+		return;
+	if (takesFocusFromPress(target)) return;
+	event.preventDefault();
 }

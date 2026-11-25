@@ -496,15 +496,22 @@
 
 :where(.classicyWindow).collapsed {
   height: var(--window-collapsed-height);
+  // Its contents stay mounted below the title bar (below): clipped here.
+  overflow: clip;
 }
 
 .classicyWindowUtility.collapsed {
   height: var(--window-utility-collapsed-height);
 }
 
-// A collapsed window keeps its contents mounted but out of sight.
+// A collapsed window keeps its contents mounted but out of sight: clipped
+// by the window's own box (its title bar's height) and unpainted, never
+// `visibility: hidden`, which takes the DOM focus from a field in them, so
+// the keys typed while collapsed reach it, as Mac OS 8.1's collapsed Note Pad
+// took them. Nothing in them takes the pointer.
 :where(.classicyWindowContents, .classicyWindowContentsModal).collapsed {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 // The header and contents dim before the drag and resize rules: dragging or

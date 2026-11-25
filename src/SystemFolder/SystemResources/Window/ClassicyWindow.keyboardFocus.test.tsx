@@ -315,14 +315,16 @@ describe("a window that comes forward again has the keyboard back", () => {
 		expect(document.activeElement).toBe(text());
 	});
 
-	it("takes it back when it is expanded again", () => {
+	// Mac OS 8.1: "d" typed into Note Pad while it was collapsed was in its
+	// text when it was expanded. Collapsing changes nothing of the keyboard.
+	it("keeps the focus while it is collapsed and expanded", () => {
 		mockWindow.focused = true;
 		const ui = () => <Harness />;
 		const { rerender } = render(ui());
 		text().focus();
 
 		set(rerender, ui, { collapsed: true });
-		expect(document.activeElement).toBe(document.body);
+		expect(document.activeElement).toBe(text());
 		set(rerender, ui, { collapsed: false });
 
 		expect(document.activeElement).toBe(text());
@@ -394,6 +396,24 @@ describe("a window that comes forward again has the keyboard back", () => {
 		expect(document.activeElement).toBe(list());
 	});
 
+	it("skips a remembered control in a part the window hides now (a tab panel not shown)", () => {
+		mockWindow.focused = true;
+		const ui = (hide: boolean) => (
+			<Harness withInitial>
+				<div hidden={hide}>
+					<input aria-label="Tabbed" />
+				</div>
+			</Harness>
+		);
+		const { rerender } = render(ui(false));
+		(screen.getByLabelText("Tabbed") as HTMLElement).focus();
+		set(rerender, () => ui(false), { focused: false });
+
+		set(rerender, () => ui(true), { focused: true });
+
+		expect(document.activeElement).toBe(list());
+	});
+
 	it("skips a remembered control that is disabled now", () => {
 		mockWindow.focused = true;
 		const ui = () => <Harness withInitial />;
@@ -427,6 +447,89 @@ describe("a window that comes forward again has the keyboard back", () => {
 		set(rerender, ui, { focused: true });
 
 		expect(document.activeElement).toBe(document.body);
+	});
+});
+
+// A rich-text document (SimpleText's Markdown, MDXEditor's contenteditable)
+// keeps its insertion point in the document's selection, not in the element:
+// a focus() alone puts it at the start in Chromium (and where the browser
+// last had it in Firefox), so the window keeps the range the host had when
+// it lost the focus and puts it back (the window-core review: "helloX world"
+// came back as "Xhello world").
+describe("a window whose remembered element is a contenteditable", () => {
+	const Editor = () => (
+		<ClassicyWindow
+			id="TestWindow"
+			appId="TestApp"
+			title="Test"
+			appMenu={[{ id: "file", title: "File" }]}
+		>
+			<div
+				data-testid="document"
+				contentEditable
+				suppressContentEditableWarning
+				tabIndex={-1}
+			>
+				hello world
+			</div>
+			<input aria-label="Name" />
+		</ClassicyWindow>
+	);
+	const editor = () => screen.getByTestId("document") as HTMLElement;
+	const caretAt = (node: Node, offset: number) => {
+		const range = document.createRange();
+		range.setStart(node, offset);
+		range.collapse(true);
+		const selection = document.getSelection() as Selection;
+		selection.removeAllRanges();
+		selection.addRange(range);
+	};
+
+	it("puts the insertion point back where it was when it comes forward again", () => {
+		mockWindow.focused = true;
+		const ui = () => <Editor />;
+		const { rerender } = render(ui());
+		const text = editor().firstChild as Text;
+		editor().focus();
+		caretAt(text, 5);
+
+		set(rerender, ui, { focused: false });
+		expect(document.activeElement).not.toBe(editor());
+		// What Chromium's focus() does to a contenteditable: the caret at its
+		// start.
+		const focus = editor().focus.bind(editor());
+		editor().focus = (options?: FocusOptions) => {
+			focus(options);
+			caretAt(text, 0);
+		};
+		set(rerender, ui, { focused: true });
+
+		expect(document.activeElement).toBe(editor());
+		const selection = document.getSelection() as Selection;
+		expect(selection.anchorNode).toBe(text);
+		expect(selection.anchorOffset).toBe(5);
+		expect(selection.isCollapsed).toBe(true);
+	});
+
+	it("keeps a selection across the text, not only a caret", () => {
+		mockWindow.focused = true;
+		const ui = () => <Editor />;
+		const { rerender } = render(ui());
+		const text = editor().firstChild as Text;
+		editor().focus();
+		const range = document.createRange();
+		range.setStart(text, 0);
+		range.setEnd(text, 5);
+		document.getSelection()?.removeAllRanges();
+		document.getSelection()?.addRange(range);
+
+		set(rerender, ui, { focused: false });
+		// Another field's text selected in the meantime.
+		caretAt(text, 11);
+		document.getSelection()?.removeAllRanges();
+		set(rerender, ui, { focused: true });
+
+		expect(document.getSelection()?.toString()).toBe("hello");
 	});
 });
 
