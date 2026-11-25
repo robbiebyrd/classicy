@@ -234,7 +234,7 @@ describe("the Highlight Color (finding 10, C9 (2))", () => {
 	// from border to border), not its name alone.
 	it("draws Standard File's selected row across the list under Platinum", () => {
 		const row = rule(
-			".classicyFileOpenDialogWell .classicyTreeNodeRow:has(> .classicyTreeNodeLabelHolder.selected)",
+			".classicyFileOpenDialogWell :where(.classicyTreeNodeRow).selected",
 		);
 		expect(row["background-color"]).toBe("var(--color-highlight)");
 		expect(row["box-shadow"].replace(/\s+/g, " ")).toBe(

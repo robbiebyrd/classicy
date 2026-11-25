@@ -100,7 +100,7 @@
   // a selected row is the Highlight Color across the whole list, not its
   // name alone, the tree's own margins filled by its shadow (the 8.5
   // audit's A5, finder round 3).
-  .classicyFileOpenDialogWell .classicyTreeNodeRow:has(> .classicyTreeNodeLabelHolder.selected) {
+  .classicyFileOpenDialogWell :where(.classicyTreeNodeRow).selected {
     background-color: var(--color-highlight);
     box-shadow:
       calc(var(--window-padding-size) * -1) 0 0 0 var(--color-highlight),
