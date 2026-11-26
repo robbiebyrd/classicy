@@ -340,8 +340,11 @@ initialSize={[0, 0]}            // both from content (tool palettes)
 initialPosition={["center", "center"]}
 ```
 
-Persisted windows are re-clamped to the viewport on load, so a window saved off
-the edge of a large screen comes back on a small one.
+A window is drawn where it was left, past an edge of the desktop or under the
+menu bar included, as far as a drag could have put it (Mac OS 8.1 keeps a
+window where it is let go). One out of the pointer's reach, saved off the edge
+of a large screen say, is brought back into view on load and whenever the
+desktop resizes, so it comes back on a small one.
 
 ### Vetoing a close
 

@@ -4,6 +4,7 @@ import {
 	type ClassicyZoomRect,
 	type ClassicyZoomRectsSettings,
 	classicyWindowContentRect,
+	classicyWindowZoomRect,
 	classicyZoomFraction,
 	classicyZoomOriginForPath,
 	classicyZoomOriginOf,
@@ -695,5 +696,36 @@ describe("icons and windows", () => {
 			width: 385,
 			height: 165,
 		});
+	});
+});
+
+// Round 3 of the window-core track: a zoom heads to (and a close starts
+// from) the window's whole box, its frame with its drop shadow, as Mac OS
+// 8.5's Finder's rectangles do ((7,25)-(423,271) for the frame
+// (7,25)-(422,270) with its shadow).
+describe("classicyWindowZoomRect", () => {
+	it("is the border box with its outer shadow", () => {
+		const win = document.createElement("div");
+		win.style.boxShadow = "1px 1px 0px 0px black, inset 1px 1px 0px 0px white";
+		win.getBoundingClientRect = () =>
+			({
+				left: 7,
+				top: 25,
+				width: 416,
+				height: 246,
+				right: 423,
+				bottom: 271,
+				x: 7,
+				y: 25,
+				toJSON: () => ({}),
+			}) as DOMRect;
+		document.body.append(win);
+		expect(classicyWindowZoomRect(win)).toEqual({
+			left: 7,
+			top: 25,
+			width: 417,
+			height: 247,
+		});
+		win.remove();
 	});
 });

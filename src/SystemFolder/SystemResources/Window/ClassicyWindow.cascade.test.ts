@@ -91,6 +91,9 @@ describe("ClassicyWindow.scss cascade", () => {
 		[".classicyWindowResizing", ".classicyWindowContentsDimmed"],
 		// a dimmed placard bar keeps its own opacity while dragged
 		[".classicyWindowPlacardBarDimmed", ".classicyWindowResizing"],
+		// a collapsed window clips (`clip`, no scroll container), scrollable
+		// or not
+		[":where(.classicyWindow).collapsed", ".classicyWindowNoScroll"],
 	])("%s follows %s", (later, earlier) =>
 		expect(at(later)).toBeGreaterThan(at(earlier)));
 

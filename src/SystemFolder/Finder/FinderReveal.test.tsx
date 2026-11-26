@@ -64,6 +64,19 @@ const makeFs = () =>
 		},
 	});
 
+// The reveal scrolls its item into view within its own scrollers only
+// (`scrollClassicyIntoViewWithin`, never the desktop or the page): recorded
+// here, since jsdom lays nothing out.
+const scrolledIntoView = vi.hoisted(() => [] as Element[]);
+vi.mock(
+	"@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal",
+	() => ({
+		scrollClassicyIntoViewWithin: (el: Element | null | undefined) => {
+			if (el) scrolledIntoView.push(el);
+		},
+	}),
+);
+
 describe("ClassicyAppFinderRevealItem", () => {
 	it("opens the item's folder, puts the Finder in front and asks for the item", () => {
 		const ds = reduce(store(), {
@@ -319,37 +332,38 @@ describe("ClassicyFileBrowser's reveal", () => {
 
 	// The reveal scrolls its first item into view, in both views; an icon
 	// view mounting with the reveal lays its icons out a commit after the
-	// selection is set, so the scroll waits for them.
+	// selection is set, so the scroll waits for them. The list view reveals
+	// the item's row, which carries the scroll margin that keeps it clear of
+	// the sticky column header (its name cell's contents carry none).
 	it.each([
 		"icons",
 		"list",
 	] as const)("scrolls the revealed item into view in the %s view", (display) => {
-		const scrolled: Element[] = [];
-		const proto = Element.prototype as unknown as {
-			scrollIntoView?: (arg?: unknown) => void;
-		};
-		const had = Object.hasOwn(proto, "scrollIntoView");
-		const previous = proto.scrollIntoView;
-		proto.scrollIntoView = function (this: Element) {
-			scrolled.push(this);
-		};
-		try {
-			render(
-				<ClassicyFileBrowser
-					fs={makeFs()}
-					appId={FINDER}
-					path="Macintosh HD:Documents"
-					display={display}
-					reveal={{ paths: ["Macintosh HD:Documents:Read Me.txt"], key: 3 }}
-				/>,
+		scrolledIntoView.length = 0;
+		render(
+			<ClassicyFileBrowser
+				fs={makeFs()}
+				appId={FINDER}
+				path="Macintosh HD:Documents"
+				display={display}
+				reveal={{ paths: ["Macintosh HD:Documents:Read Me.txt"], key: 3 }}
+			/>,
+		);
+		expect(
+			scrolledIntoView.map(
+				(el) =>
+					el.getAttribute("data-classicy-file-path") ??
+					el
+						.querySelector("[data-classicy-file-path]")
+						?.getAttribute("data-classicy-file-path"),
+			),
+		).toEqual(["Macintosh HD:Documents:Read Me.txt"]);
+		if (display === "list")
+			expect(scrolledIntoView[0]).toHaveClass(
+				"classicyTableRow",
+				"classicyFileBrowserViewTableRow",
 			);
-			expect(
-				scrolled.map((el) => el.getAttribute("data-classicy-file-path")),
-			).toEqual(["Macintosh HD:Documents:Read Me.txt"]);
-		} finally {
-			if (had) proto.scrollIntoView = previous;
-			else delete proto.scrollIntoView;
-		}
+		else expect(scrolledIntoView[0]).toHaveClass("classicyIcon");
 	});
 
 	it("leaves the icons their own selection without a reveal", () => {

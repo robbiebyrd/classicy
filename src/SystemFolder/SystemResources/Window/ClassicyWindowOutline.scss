@@ -1,0 +1,40 @@
+// Window outlines (ClassicyWindowOutline.ts): where the drag outline and the
+// grow image sit, never how they look. The active Appearance Package draws
+// `[data-classicy-part="drag-outline"]`, `grow-outline`,
+// `grow-outline-content` and `grow-outline-grow-box`.
+//
+// The layer covers the desktop and makes no stacking context (no z-index,
+// opacity, transform or isolation), so each outline stacks in the desktop's
+// own context and blends with what lies under it, as the zoom rectangles do.
+.classicyWindowOutlines {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+// Over every window (the modal band's 370 included), the Control Strip (355)
+// and the floating layer (356), under the menu bar (500): the Window
+// Manager drew in its port, the desktop less the menu bar (Mac OS 8.5's
+// outline under the bar is cut at its underside). It never takes the
+// pointer.
+.classicyDragOutline,
+.classicyGrowOutline {
+  position: absolute;
+  z-index: 400;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.classicyGrowOutlineContent,
+.classicyGrowOutlineGrowBox {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.classicyDragOutline[hidden],
+.classicyGrowOutline[hidden],
+.classicyGrowOutlineGrowBox[hidden] {
+  display: none;
+}

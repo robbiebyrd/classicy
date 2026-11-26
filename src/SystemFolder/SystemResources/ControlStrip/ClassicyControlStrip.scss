@@ -156,6 +156,14 @@
       var(--control-strip-scroll-glyph-top) + var(--control-strip-pressed-shift)
     );
   }
+
+  // A disabled arrow hears no press (a browser sends none to a disabled
+  // button), so the press reaches the strip under it, which keeps the
+  // keyboard where it is (ClassicyControlStrip's `mousedown`); otherwise the
+  // browser's default gave the focus to the desktop's root.
+  &:disabled {
+    pointer-events: none;
+  }
 }
 
 // --- Modules ---------------------------------------------------------------

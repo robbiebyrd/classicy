@@ -356,6 +356,16 @@ const ClassicyStory = ({
 		packageId,
 	) as CSSProperties;
 	const isCanvas = context.viewMode === "story";
+	// The frame (a `.classicyDesktop`, the containing block of what a story
+	// places absolutely, such as QuickTime's docked controller) ends at the
+	// viewport's bottom: Storybook's padded and centered layouts put 1rem
+	// around the story (the body's padding, the root's), its fullscreen one
+	// none. A frame 100vh tall inside that padding hung 2rem past the
+	// viewport, and the docked controller with it.
+	const canvasMinHeight =
+		(context.parameters.layout ?? "padded") === "fullscreen"
+			? "100vh"
+			: "calc(100vh - 2rem)";
 	const typography: CSSProperties = {
 		fontFamily: "var(--ui-font)",
 		fontSize: "var(--ui-font-size)",
@@ -373,7 +383,7 @@ const ClassicyStory = ({
 					...typography,
 					backgroundColor: "var(--color-system-03)",
 					padding: "calc(var(--window-padding-size) * 4)",
-					minHeight: isCanvas ? "100vh" : undefined,
+					minHeight: isCanvas ? canvasMinHeight : undefined,
 					boxSizing: "border-box",
 				}}
 			>

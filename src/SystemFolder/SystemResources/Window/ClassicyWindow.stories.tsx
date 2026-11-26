@@ -491,6 +491,66 @@ export const IdealSizeZoom: Story = {
 };
 
 /**
+ * The screen-filling standard state: `idealSize={["100%", "100%"]}` is the
+ * whole room a zoom fills (the desktop under its menu bar, three pixels in,
+ * the window's frame and shadow counted), for a window whose contents fill
+ * it, as SimpleText's text editor does (Mac OS 8.5's SimpleText zooms to
+ * fill the screen). `bin/check-window-caps.ts` zooms it.
+ */
+export const FillZoom: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="fill-zoom"
+				appId="storybook.app"
+				title="Fill"
+				initialSize={[260, 160]}
+				idealSize={["100%", "100%"]}
+				initialPosition={[80, 60]}
+			>
+				<p style={{ padding: "1em" }}>
+					Click the zoom box: the window fills the desktop, three pixels in.
+				</p>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
+ * Two windows opened at the menu bar's band, taller than the desktop: one of
+ * a fixed size, as About This Computer is, and one sized by its contents.
+ * Their caps keep each frame, shadow and grow box inside the desktop, three
+ * pixels from its bottom, however short the desktop.
+ * `bin/check-window-caps.ts` measures them.
+ */
+export const OpenedAtTheBand: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="band-fixed"
+				appId="storybook.app"
+				title="Fixed Size"
+				initialSize={[240, 2000]}
+				initialPosition={[20, "top"]}
+			>
+				<p style={{ padding: "1em" }}>A fixed size taller than the desktop.</p>
+			</ClassicyWindow>
+			<ClassicyWindow
+				id="band-auto"
+				appId="storybook.app"
+				title="Sized by Its Contents"
+				initialSize={[240, 0]}
+				initialPosition={[300, "top"]}
+			>
+				<div style={{ height: 2000, padding: "1em" }}>
+					Contents taller than the desktop.
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
  * A window-level `contextMenu`. Right-clicking anywhere in the window focuses
  * it and opens this menu, with the HIG's Help item placed first. A
  * `ClassicyContextualMenuTarget` inside the window would win over it, and the

@@ -165,6 +165,12 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		desktopHeightRead.mockClear();
 
 		fireEvent.mouseDown(title, { clientX: 150, clientY: 120 });
+		// The press reads the desktop's box once, for the bounds the drag
+		// keeps the pointer's say in (ClassicyWindowDrag.internal.ts).
+		expect(desktopWidthRead).toHaveBeenCalledTimes(1);
+		expect(desktopHeightRead).toHaveBeenCalledTimes(1);
+		desktopWidthRead.mockClear();
+		desktopHeightRead.mockClear();
 		const moves = 20;
 		for (let i = 1; i <= moves; i++) {
 			fireEvent.mouseMove(document.body, {
@@ -173,16 +179,23 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 			});
 		}
 		// The drag really moved the stored record, so the window re-rendered
-		// on every move: (250, 220) less the (40, 10) click offset. The release
-		// re-reads the mocked rect, so this is checked before it.
+		// on every move: (250, 220) less the (40, 10) click offset.
 		expect(storedWindow()?.position).toEqual([210, 210]);
-		fireEvent.mouseUp(document.body, { clientX: 250, clientY: 220 });
-
-		expect(reads("--menu-bar-height")).toBe(0);
 		// The default initialSize/minimumSize are stable, so the resolveSize
-		// memos never re-run (and never force a layout read) during the drag.
+		// memos never re-run, and no move reads the desktop's size: neither
+		// for the drag's bounds nor for where the window is held.
+		expect(reads("--menu-bar-height")).toBe(0);
 		expect(desktopWidthRead).not.toHaveBeenCalled();
 		expect(desktopHeightRead).not.toHaveBeenCalled();
+
+		fireEvent.mouseUp(document.body, { clientX: 250, clientY: 220 });
+		// The release stores the window where the pointer let it go, and the
+		// render after it reads the desktop's box once more, to hold the
+		// window within the pointer's reach.
+		expect(storedWindow()?.position).toEqual([210, 210]);
+		expect(reads("--menu-bar-height")).toBe(0);
+		expect(desktopWidthRead).toHaveBeenCalledTimes(1);
+		expect(desktopHeightRead).toHaveBeenCalledTimes(1);
 	});
 
 	it("registers a boot-render window against the active theme's menu bar", () => {
@@ -231,11 +244,12 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		expect(storedWindow()?.position).toEqual([0, 40]);
 
 		// Still no desktop after mount: the layout-effect re-read keeps the
-		// active theme's 40 too, so a zoom lands at 8 margin + 40 + 8.
+		// active theme's 40 too, so a zoom lands at the 3-px margin (the
+		// Window Manager's three-pixel border), under the 40.
 		fireEvent.click(
 			document.querySelector(".classicyWindowZoomBox") as HTMLElement,
 		);
-		expect(storedWindow()?.position).toEqual([8, 48]);
+		expect(storedWindow()?.position).toEqual([3, 43]);
 	});
 
 	it("the React onMouseMove resize path adds the CSS inset once per gesture", () => {
@@ -350,7 +364,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 		renderInDesktop();
 		activate("test-window");
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 8]);
+		expect(storedWindow()?.position).toEqual([3, 3]);
 	});
 
 	it("follows a layout-only change of the placement", () => {
@@ -360,7 +374,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 		renderInDesktop();
 		activate("test-window");
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 8]);
+		expect(storedWindow()?.position).toEqual([3, 3]);
 		clickZoom();
 		// The same package re-registered with the screen bar: activeTheme does
 		// not change, only the layout does.
@@ -370,7 +384,7 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 			),
 		);
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([8, 38]);
+		expect(storedWindow()?.position).toEqual([3, 33]);
 	});
 
 	it("registers a boot-render top-left window at [0, 0] under window placement", () => {
@@ -450,6 +464,250 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 		} finally {
 			own.remove();
 		}
+	});
+
+	// Mac OS 8.5's Note Pad zoomed to the frame (3,23)-(635,475), its
+	// shadow at x 636 and y 476: three pixels from every edge counting the
+	// shadow, and three under the 20-row menu bar as it is drawn (the Window
+	// Manager's default standard state, the gray region less a three-pixel
+	// border; round 3 of the window-core track).
+	it("zooms to the desktop under its drawn menu bar, three pixels in, its shadow counted", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		// The band a window opens below, deeper than the bar is drawn.
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						// Larger than the desktop: the zoom fills its room.
+						idealSize: [5000, 5000],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			// The bar, beside the window (React's render takes the container
+			// over, so it goes in after).
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			// 640 less 3 on each side and the 1-px shadow; 480 less the bar's
+			// 20 and 3, 3 at the bottom and the shadow (jsdom draws no frame).
+			expect(storedWindow()?.size).toEqual([633, 453]);
+		} finally {
+			own.remove();
+		}
+	});
+
+	// Another laid-out desktop earlier in the page (Storybook Docs): the room
+	// is the window's own desktop's, not the page's first.
+	it("zooms to the room of its own desktop, not the page's first", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		// The band a window opens below, deeper than the bar is drawn.
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		const first = document.createElement("div");
+		first.id = "classicyDesktop";
+		first.className = "classicyDesktop";
+		Object.defineProperty(first, "clientWidth", { value: 1000 });
+		Object.defineProperty(first, "clientHeight", { value: 700 });
+		first.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 1000,
+				bottom: 700,
+				width: 1000,
+				height: 700,
+			}) as DOMRect;
+		document.body.prepend(first);
+		expect(document.getElementById("classicyDesktop")).toBe(first);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						// Larger than the desktop: the zoom fills its room.
+						idealSize: [5000, 5000],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			// The bar, beside the window (React's render takes the container
+			// over, so it goes in after).
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			// 640 less 3 on each side and the 1-px shadow; 480 less the bar's
+			// 20 and 3, 3 at the bottom and the shadow (jsdom draws no frame).
+			expect(storedWindow()?.size).toEqual([633, 453]);
+		} finally {
+			own.remove();
+			first.remove();
+		}
+	});
+
+	// ["100%", "100%"], SimpleText's standard state: the room of the window's
+	// own desktop, not a percentage of the page's first.
+	it("fills its own desktop's room with a 100% idealSize", () => {
+		const own = document.createElement("div");
+		own.id = "classicyDesktop";
+		own.className = "classicyDesktop";
+		own.style.setProperty("--window-zoom-margin", "3px");
+		own.style.setProperty("--menu-bar-height", "30px");
+		Object.defineProperty(own, "clientWidth", { value: 640 });
+		Object.defineProperty(own, "clientHeight", { value: 480 });
+		own.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 480,
+				width: 640,
+				height: 480,
+			}) as DOMRect;
+		const bar = document.createElement("div");
+		bar.className = "classicyDesktopMenuBar";
+		bar.getBoundingClientRect = () =>
+			({
+				left: 0,
+				top: 0,
+				right: 640,
+				bottom: 20,
+				width: 640,
+				height: 20,
+			}) as DOMRect;
+		document.body.prepend(own);
+		// A smaller desktop first in the page.
+		const first = document.createElement("div");
+		first.id = "classicyDesktop";
+		first.className = "classicyDesktop";
+		Object.defineProperty(first, "clientWidth", { value: 400 });
+		Object.defineProperty(first, "clientHeight", { value: 300 });
+		document.body.prepend(first);
+		try {
+			render(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Geometry",
+						initialPosition: [110, 110],
+						idealSize: ["100%", "100%"],
+						style: { boxShadow: "1px 1px 0px 0px black" },
+					},
+					createElement("p", null, "content"),
+				),
+				{ container: own },
+			);
+			own.append(bar);
+			fireEvent.click(
+				document.querySelector(".classicyWindowZoomBox") as HTMLElement,
+			);
+			expect(storedWindow()?.position).toEqual([3, 23]);
+			expect(storedWindow()?.size).toEqual([633, 453]);
+		} finally {
+			own.remove();
+			first.remove();
+		}
+	});
+
+	// The size caps keep the window's frame and shadow inside the desktop,
+	// measured off the window as drawn: 4-px padding and a 1-px border on
+	// each side (10) and a 1-px shadow.
+	it("caps its size by its measured frame and shadow", () => {
+		render(
+			createElement(
+				ClassicyWindow,
+				{
+					id: "win",
+					appId: APP,
+					title: "Geometry",
+					initialPosition: [110, 40],
+					style: {
+						padding: "4px",
+						border: "1px solid black",
+						boxShadow: "1px 1px 0px 0px black",
+					},
+				},
+				createElement("p", null, "content"),
+			),
+		);
+		const el = document.querySelector(".classicyWindow") as HTMLElement;
+		expect(el.style.maxHeight).toBe(
+			"max(calc(100% - var(--window-max-height-reserve)), calc(100% - 40px - 11px - var(--window-zoom-margin)))",
+		);
+		expect(el.style.maxWidth).toBe(
+			"max(calc(100% - 11px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - 110px - 11px - var(--window-zoom-margin)))",
+		);
 	});
 
 	it("adds the resize inset of the desktop it is in", () => {

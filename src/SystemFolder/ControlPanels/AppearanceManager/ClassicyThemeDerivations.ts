@@ -102,9 +102,9 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--window-zoom-margin",
-		formula: "window.paddingSize + window.borderSize * 2",
-		doc: "Gap a zoomed window keeps from the desktop edges: the padding plus a frame (ClassicyWindow.tsx zoom).",
-		compute: (i) => padding(i) + border(i) * 2,
+		formula: "window.borderSize * 3",
+		doc: "Gap a zoomed window and its drop shadow keep from the desktop's edges and the menu bar's underside: the Window Manager's default standard state, the gray region less a three-pixel border on all sides (Inside Macintosh: Macintosh Toolbox Essentials; Mac OS 8.5's Note Pad zoomed three pixels from every edge), three one-pixel frame lines (ClassicyWindow.tsx zoom).",
+		compute: (i) => border(i) * 3,
 	},
 	{
 		cssVar: "--window-resize-inset",
@@ -129,7 +129,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		cssVar: "--menu-bar-height",
 		formula:
 			"menuBar.bandHeight (when 0 or more), else window.controlSize * 2.5",
-		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package whose bar does not follow its control size sets the knob `menuBar.bandHeight` (System 7: 20, with 11 px window boxes); Platinum sets none, so its bar scales with the Metrics tab's control size.",
+		doc: "Height of the screen menu bar's band, which a window opens and zooms clear of (ClassicyWindow.tsx); a drag's bounds start four pixels under the bar as drawn (ClassicyDesktopBox.internal.ts), and under this band only where none is drawn. A package whose bar does not follow its control size sets the knob `menuBar.bandHeight` (System 7: 20, with 11 px window boxes); Platinum sets none, so its bar scales with the Metrics tab's control size.",
 		compute: (i) => menuBarBand(i) ?? control(i) * 2.5,
 	},
 	{
@@ -344,7 +344,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--window-max-height-reserve",
 		formula: "window.controlSize * 4 + window.paddingSize",
-		doc: "Height a document window leaves free of its container: its max-height is 100% minus this (ClassicyWindow.scss).",
+		doc: "Height a document window leaves free of its container: the stylesheet caps its height at 100% minus this (ClassicyWindow.scss), and the window's inline cap never goes below that (ClassicyWindow.tsx windowStyle: as far down as its frame and shadow fit from its top, or this, whichever is larger).",
 		compute: (i) => control(i) * 4 + padding(i),
 	},
 	{

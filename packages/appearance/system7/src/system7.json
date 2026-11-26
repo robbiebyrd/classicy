@@ -330,6 +330,14 @@
 				"trail": 4,
 				"width": 1,
 				"tileSize": 2
+			},
+			"dragOutline": {
+				"width": 1,
+				"tileSize": 2
+			},
+			"growOutline": {
+				"width": 1,
+				"tileSize": 2
 			}
 		},
 		"desktop": {
@@ -1010,7 +1018,8 @@
 	"layout": {
 		"window": {
 			"growBoxCorner": "bottom-right",
-			"centering": "wholePixel"
+			"centering": "wholePixel",
+			"dragFeedback": "outline"
 		},
 		"menuBar": {
 			"placement": "screen"

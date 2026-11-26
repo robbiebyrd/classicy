@@ -1,0 +1,8 @@
+frame-003.png 1385.3
+frame-004.png 1402.4
+frame-005.png 1419.1
+frame-006.png 1456.5
+frame-007.png 1469.4
+frame-008.png 1538.6
+frame-009.png 1567.0
+frame-010.png 1583.5

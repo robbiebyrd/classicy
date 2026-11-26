@@ -2,6 +2,17 @@
 @use '../../../Appearance/vocabulary/layout';
 
 .classicyDesktop {
+  // The desktop is the containing block of everything placed on it (windows,
+  // icons, the Control Strip, the floating layer), so its box clips them: a
+  // window left past an edge, or below a desktop that shrank, extends neither
+  // the desktop's scrollable area nor the page's, in a full-page desktop and
+  // in an embedded one alike. `hidden`, not `clip`: a `hidden` box is a
+  // scroll container, so the browser's scroll into view of something cut off
+  // inside it (a focus, a Tab, `scrollIntoView`, a find) stops here instead
+  // of scrolling the host's page, and ClassicyDesktop puts the box back at
+  // its origin at once (`holdClassicyDesktopOrigin`, its root's `onScroll`).
+  // A `clip` box is none, so those scrolls went on to the page.
+  position: relative;
   overflow: hidden;
   width: 100%;
   height: 100%;

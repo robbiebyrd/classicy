@@ -1,0 +1,238 @@
+// The smallest size a window can still be used at, measured off its drawn
+// parts (fix round 2, finding 3): its title bar (and its own menu bar) whole
+// above its grow box, and its title bar's boxes clear of one another. jsdom
+// lays nothing out, so each part's box is given here; the geometry is what
+// Chromium drew for SimpleText's Read Me.txt window under each package.
+import { afterEach, describe, expect, it } from "vitest";
+import { classicyWindowSmallestSize } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal";
+
+type Box = [left: number, top: number, width: number, height: number];
+
+const at = (el: Element, [left, top, width, height]: Box) => {
+	el.getBoundingClientRect = () =>
+		({
+			left,
+			top,
+			width,
+			height,
+			right: left + width,
+			bottom: top + height,
+			x: left,
+			y: top,
+			toJSON: () => ({}),
+		}) as DOMRect;
+	return el;
+};
+
+const part = (
+	parent: Element,
+	className: string,
+	box: Box,
+	attrs: Record<string, string> = {},
+) => {
+	const el = document.createElement("div");
+	el.className = className;
+	for (const [name, value] of Object.entries(attrs))
+		el.setAttribute(name, value);
+	parent.append(at(el, box));
+	return el;
+};
+
+/**
+ * A window at `win` whose frame is `pad` of padding and 1 px of border on
+ * every side, with a title bar at `title` (from the window's top) and its
+ * boxes, and a grow box at `grow`.
+ */
+const windowWith = ({
+	win,
+	pad,
+	title,
+	controls,
+	grow,
+}: {
+	win: Box;
+	pad: number;
+	title?: [top: number, height: number];
+	controls?: [kind: string, left: number, width: number][];
+	grow?: Box;
+}) => {
+	const el = document.createElement("div");
+	el.className = "classicyWindow";
+	el.style.padding = `${pad}px`;
+	el.style.border = "1px solid";
+	at(el, win);
+	document.body.append(el);
+	if (title) {
+		const bar = part(el, "classicyWindowTitleBar", [
+			win[0] + 1 + pad,
+			win[1] + title[0],
+			win[2] - 2 - 2 * pad,
+			title[1],
+		]);
+		for (const [kind, left, width] of controls ?? [])
+			part(
+				bar,
+				"classicyWindowControlBox",
+				[left, win[1] + title[0] + 3, width, width],
+				{
+					"data-classicy-control": kind,
+				},
+			);
+	}
+	if (grow) part(el, "classicyWindowResizer", grow);
+	return el;
+};
+
+const chrome = (pad: number): [number, number] => [2 * pad + 2, 2 * pad + 2];
+
+afterEach(() => {
+	document.body.replaceChildren();
+});
+
+describe("classicyWindowSmallestSize", () => {
+	it("under Platinum: the 20-px title bar whole above the 21.8-px grow box", () => {
+		// 411.6 x 361.6 at (200, 100); the title bar from 5.8 to 25.8 of it;
+		// the grow box 2 px in from its bottom-right corner.
+		const win = windowWith({
+			win: [200, 100, 411.59375, 361.59375],
+			pad: 4.8,
+			title: [5.796875, 20],
+			controls: [
+				["close", 210, 13],
+				["zoom", 571, 13],
+				["collapse", 589, 13],
+			],
+			grow: [587.796875, 437.796875, 21.796875, 21.796875],
+		});
+		const [width, height] = classicyWindowSmallestSize(win, chrome(4.8));
+		// 25.8 + (461.6 - 437.8) = 49.6 high, less the frame's 11.6.
+		expect(height).toBe(38);
+		// The close box's right (23) and the zoom box's left (40.6 from the
+		// right), side by side, less the frame.
+		expect(width).toBe(Math.ceil(23 + (611.59375 - 571) - 11.6));
+	});
+
+	it("under System 7: the 18-px title bar whole above the 15-px grow box", () => {
+		const win = windowWith({
+			win: [200, 100, 402, 352],
+			pad: 0,
+			title: [1, 18],
+			controls: [
+				["close", 208, 11],
+				["zoom", 583, 11],
+			],
+			grow: [586, 436, 15, 15],
+		});
+		// 19 + (452 - 436) = 35 high, less the 2-px border.
+		expect(classicyWindowSmallestSize(win, chrome(0))).toEqual([
+			Math.ceil(19 + (602 - 583) - 2),
+			33,
+		]);
+	});
+
+	it("keeps a window's own menu bar above the grow box too", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 0,
+			title: [1, 18],
+			grow: [284, 184, 15, 15],
+		});
+		part(win, "classicyWindowMenuBar", [1, 19, 298, 20], {
+			"data-classicy-part": "window-menu-bar",
+		});
+		expect(classicyWindowSmallestSize(win, chrome(0))[1]).toBe(39 + 16 - 2);
+	});
+
+	it("a grow box in the bottom-left corner: the frame on its right", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 4,
+			title: [5, 20],
+			grow: [1, 178, 21, 21],
+		});
+		// 22 to the grow box's right, then the right frame (4 + 1).
+		expect(classicyWindowSmallestSize(win, chrome(4))[0]).toBe(22 + 5 - 10);
+	});
+
+	it("a grow box in a top corner shares the title bar's band: both whole above the bottom frame", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 4,
+			title: [5, 20],
+			grow: [278, 1, 21, 30],
+		});
+		// The grow box's bottom (31), past the title bar's (25), then the
+		// bottom frame (5).
+		expect(classicyWindowSmallestSize(win, chrome(4))[1]).toBe(31 + 5 - 10);
+	});
+
+	it("passes over a box a package hides and the parts of a window inside it", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 0,
+			title: [1, 18],
+			controls: [
+				["close", 8, 11],
+				["zoom", 270, 11],
+				// System 7's collapse box: not drawn.
+				["collapse", 0, 0],
+			],
+			grow: [284, 184, 15, 15],
+		});
+		const inner = windowWith({
+			win: [10, 30, 200, 100],
+			pad: 0,
+			title: [1, 60],
+			controls: [["zoom", 20, 11]],
+			grow: [11, 31, 150, 60],
+		});
+		win.append(inner);
+		expect(classicyWindowSmallestSize(win, chrome(0))).toEqual([
+			19 + 30 - 2,
+			19 + 16 - 2,
+		]);
+	});
+
+	// Round 3, round 2's finding 6: every frame above is the same on both
+	// sides, so a width counted with the left and right frames swapped went
+	// unseen. A package with a wider frame on one side (here 7 + 1 on the
+	// left, 2 + 1 on the right) counts the frame on the grow box's far side.
+	it.each([
+		// Bottom-right: the grow box 30 px from the right edge, then the left
+		// frame (8) beyond it.
+		["bottom-right", [270, 178, 21, 21] as Box, 30 + 8],
+		// Bottom-left: the grow box's right 29 px in, then the right frame (3).
+		["bottom-left", [8, 178, 21, 21] as Box, 29 + 3],
+	])("counts the frame on the grow box's far side when the sides differ (%s)", (_corner, grow, reach) => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 0,
+			title: [1, 18],
+			grow,
+		});
+		win.style.paddingLeft = "7px";
+		win.style.paddingRight = "2px";
+		const sides: [number, number] = [7 + 2 + 2, 2];
+		expect(classicyWindowSmallestSize(win, sides)[0]).toBe(reach - sides[0]);
+	});
+
+	// A package that hides the grow box (none drawn): the title bar whole
+	// above the bottom frame.
+	it("keeps the title bar whole above the bottom frame with no grow box drawn", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 200],
+			pad: 4,
+			title: [5, 20],
+		});
+		// The title bar's bottom (25), then the bottom frame (4 + 1), less
+		// the chrome.
+		expect(classicyWindowSmallestSize(win, chrome(4))[1]).toBe(25 + 5 - 10);
+	});
+
+	it("is nothing where nothing is laid out", () => {
+		const win = document.createElement("div");
+		win.className = "classicyWindow";
+		document.body.append(win);
+		expect(classicyWindowSmallestSize(win, [0, 0])).toEqual([0, 0]);
+	});
+});

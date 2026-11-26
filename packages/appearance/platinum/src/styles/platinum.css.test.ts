@@ -1176,6 +1176,41 @@ describe("platinum.scss (compiled)", () => {
 		});
 	});
 
+	// The window-core track's round 3: Mac OS 8.5's DragWindow draws a band
+	// two pixels wide of the 50% checker in XOR just inside the window's
+	// frame and shadow (8.1 drew one pixel), and GrowWindow a one-pixel grow
+	// image: the new frame, and the content region notched around the grow
+	// box, the content's and the box's frames cancelling in XOR where they
+	// meet. The grow image's root draws its frame on `::before`, so the
+	// parts inside it are not masked with it, and lays its group over the
+	// desktop in XOR.
+	it("draws the drag outline as a two-pixel XOR checker band and the grow image in one pixel", () => {
+		const drag = rule(`${P} [data-classicy-part=drag-outline]`).props;
+		expect(drag.padding).toBe("var(--drag-outline-width)");
+		expect(drag["background-size"]).toBe(
+			"var(--drag-outline-tile-size) var(--drag-outline-tile-size)",
+		);
+		expect(drag["background-position"]).toBe(
+			"var(--classicy-pattern-origin-x) var(--classicy-pattern-origin-y)",
+		);
+		expect(drag["mask-composite"]).toBe("exclude");
+		expect(drag["mix-blend-mode"]).toBe("difference");
+		expect(rule(`${P} [data-classicy-part=grow-outline]`).props).toEqual({
+			"mix-blend-mode": "difference",
+		});
+		const frame = rule(`${P} [data-classicy-part=grow-outline]::before`).props;
+		expect(frame.padding).toBe("var(--grow-outline-width)");
+		expect(frame.inset).toBe("0");
+		const parts = rule(
+			`${P} [data-classicy-part=grow-outline-content], ${P} [data-classicy-part=grow-outline-grow-box]`,
+		).props;
+		expect(parts.padding).toBe("var(--grow-outline-width)");
+		expect(parts["mix-blend-mode"]).toBe("difference");
+		const m = JSON.parse(readPlatinum("platinum.json")).defaults.measurements;
+		expect(m.dragOutline).toEqual({ width: 2, tileSize: 2 });
+		expect(m.growOutline).toEqual({ width: 1, tileSize: 2 });
+	});
+
 	it("scopes the desktop scrollbars", () => {
 		expect(flat).toContain(`${P} *::-webkit-scrollbar {`);
 		expect(flat).toContain(`${P}.classicyDesktopSplitArrows`);

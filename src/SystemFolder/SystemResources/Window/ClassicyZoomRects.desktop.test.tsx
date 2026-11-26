@@ -23,7 +23,10 @@ import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
-import { noteClassicyWindowZoomSource } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
+import {
+	computeClassicyZoomRects,
+	noteClassicyWindowZoomSource,
+} from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 import { resetClassicyZoomSourcesForTests } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 // Zoom rectangles on the desktop (story 0230-n6c): a folder opened from a
@@ -188,10 +191,25 @@ describe("zoom rectangles from a desktop icon", () => {
 		frames(5);
 		expect(rects()).toHaveLength(6);
 		expect(hidden(HD)).toBe(true);
+		// Toward the window's whole box (400 x 300 at (50, 60); jsdom draws
+		// no shadow), not its content area (390 x 270 at (55, 85)), as Mac
+		// OS 8.5's Finder heads to the frame with its shadow (round 3 of the
+		// window-core track; 8.1's ended at the content area).
+		const drawn = [...rects()].map((r) =>
+			[r.style.left, r.style.top, r.style.width, r.style.height].map(
+				Number.parseFloat,
+			),
+		);
+		const toward = computeClassicyZoomRects(
+			{ left: 700, top: 40, width: 32, height: 32 },
+			{ left: 50, top: 60, width: 400, height: 300 },
+			"open",
+			{ steps: 11, growth: 1.4, firstStep: 5, trail: 0, rate: 60 },
+		).map((r) => [r.left, r.top, r.width, r.height]);
+		expect(drawn).toEqual(toward);
 		frames(1);
 		expect(rects()).toHaveLength(0);
 		expect(hidden(HD)).toBe(false);
-		// It ends at the content area's box: the last step lies inside it.
 		expect(record(HD)?.focused).toBe(true);
 	});
 
@@ -228,6 +246,24 @@ describe("zoom rectangles from a desktop icon", () => {
 			expect(widths[i]).toBeLessThan(widths[i - 1]);
 		frames(1);
 		expect(rects()).toHaveLength(0);
+	});
+
+	// 8.5's close zoom starts from the structure region, the frame and its
+	// drop shadow: (7,25)-(423,271) for a frame (7,25)-(422,270).
+	it("zoom back from the window's box with its drop shadow", () => {
+		renderDesktop();
+		openHd();
+		(finderWindow(HD) as HTMLElement).style.boxShadow =
+			"rgb(0, 0, 0) 1px 1px 0px 0px";
+		closeFolder(HD);
+		step(0);
+		const first = rects()[0];
+		expect([
+			first.style.left,
+			first.style.top,
+			first.style.width,
+			first.style.height,
+		]).toEqual(["50px", "60px", "401px", "301px"]);
 	});
 
 	it("end the opening zoom when the window closes during it, and zoom back from its box", () => {

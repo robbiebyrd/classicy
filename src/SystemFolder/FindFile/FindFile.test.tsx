@@ -12,6 +12,7 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -259,6 +260,21 @@ describe("Find File", { timeout: 30_000 }, () => {
 		});
 	});
 
+	// Mac OS 8.1: Find File opens with the insertion point and the keyboard
+	// focus frame in its name field, and "ab" typed with no click goes in
+	// (the window-core review's captures s11field.png and s12c.png).
+	it("opens with the keyboard in the first row's field, so the first key typed lands there", async () => {
+		renderDesktop();
+		await openFindFile();
+		const field = document.getElementById(
+			"classicy-find-file-row-0-value",
+		) as HTMLInputElement;
+		await waitFor(() => expect(document.activeElement).toBe(field));
+		const user = userEvent.setup({ delay: null });
+		await user.keyboard("ab");
+		expect(field.value).toBe("ab");
+	});
+
 	it("finds a document by part of its name, with its path", async () => {
 		renderDesktop();
 		await openFindFile();
@@ -481,6 +497,34 @@ describe("Find File's channels", { timeout: 30_000 }, () => {
 		fireEvent.change(field, { target: { value: words } });
 		fireEvent.click(screen.getByRole("button", { name: "Search" }));
 	};
+
+	it("gives the keyboard to the words field when the window comes forward on the Search Internet tab", async () => {
+		registerClassicyFindSource({
+			id: "archive",
+			name: "The Archive",
+			search: async () => [],
+		});
+		renderDesktop();
+		await openFindFile();
+		const tab = await screen.findByRole("tab", { name: "Search Internet" });
+		fireEvent.mouseDown(tab);
+		fireEvent.mouseUp(tab);
+		fireEvent.click(tab);
+		// Away and back: with nothing it remembers, the window's first field
+		// on the tab it shows takes the keyboard.
+		(document.activeElement as HTMLElement | null)?.blur?.();
+		act(() => {
+			dispatch({ type: "ClassicyAppFocus", app: { id: "Finder.app" } });
+		});
+		act(() => {
+			dispatch({ type: "ClassicyAppFocus", app: { id: FIND_FILE_APP_ID } });
+		});
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				document.getElementById("classicy-find-file-words"),
+			),
+		);
+	});
 
 	it("shows no channels until a source registers", async () => {
 		renderDesktop();

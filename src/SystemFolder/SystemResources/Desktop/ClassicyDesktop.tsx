@@ -38,6 +38,8 @@ import {
 	ClassicyFloatingLayer,
 	ClassicyFloatingLayerProvider,
 } from "@/SystemFolder/SystemResources/Window/ClassicyFloatingLayer";
+import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
+import type { ClassicyWindowDragFeedback } from "@/SystemFolder/SystemResources/Window/ClassicyWindowOutline";
 // Static, never lazy: WebViewer.tsx registers the "ClassicyAppWebViewer" plugin
 // handler as a module-graph side effect (it imports ./WebViewerContext), not a
 // mount side effect. A static import means the handler exists even when
@@ -94,6 +96,10 @@ import {
 	type ClassicyControlStripProps,
 } from "@/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip";
 import { useClassicyCursor } from "@/SystemFolder/SystemResources/Cursor/useClassicyCursor";
+import {
+	holdClassicyDesktopOrigin,
+	useClassicyDesktopSizePublisher,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 import { markClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import {
@@ -198,6 +204,15 @@ export interface ClassicyDesktopProps {
 	 * picture is used), and the link is then removed from the address.
 	 */
 	themeLinks?: boolean;
+	/**
+	 * How every window's move and resize show themselves while the button is
+	 * down, whatever the package declares (`layout.window.dragFeedback`):
+	 * `"outline"`, an outline follows the pointer and the window moves or
+	 * takes its size at the release, as Mac OS does; `"live"`, the window
+	 * follows the pointer. Omitted, the active package's choice (Platinum's
+	 * and System 7's: `"outline"`; a package that declares none: `"live"`).
+	 */
+	windowDragFeedback?: ClassicyWindowDragFeedback;
 	/** Extra class names, merged onto the `#classicyDesktop` surface (a style is merged after the theme custom properties) after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the `#classicyDesktop` surface (a style is merged after the theme custom properties) after the component's own. */
@@ -223,6 +238,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 
 	const { showContextMenu } = useClassicyContextualMenu();
 	const desktopRef = useRef<HTMLDivElement>(null);
+	// Its size, for the icon grid's reducer, which reads no DOM.
+	useClassicyDesktopSizePublisher(desktopRef);
 	// The selection rectangle a drag from the bare desktop draws.
 	const desktopMarquee = useClassicyDesktopMarquee(desktopRef);
 	// The elements a package lays a pattern in from a fixed origin
@@ -766,6 +783,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			onContextMenu={toggleDesktopContextMenu}
 			onMouseDown={startSelectBox}
 			onKeyDown={handleKeyDown}
+			// The desktop never scrolls (ClassicyDesktop.scss).
+			onScroll={holdClassicyDesktopOrigin}
 			{...{ [CLASSICY_DROP_DESKTOP_ATTRIBUTE]: "" }}
 		>
 			{/* The one floating layer (extension windows float in it). */}
@@ -963,6 +982,7 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	bootScreen,
 	controlStrip,
 	themeLinks,
+	windowDragFeedback,
 	className,
 	style,
 }) => {
@@ -985,20 +1005,24 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 		<ClassicyCrashScreen key={stateSync.epoch}>
 			<ClassicyContextualMenuProvider>
 				<ClassicyFloatingLayerProvider>
-					<ClassicyDesktopInner
-						startupScreen={startupScreen}
-						startupDuration={startupDuration}
-						preBootScreen={preBootScreen}
-						startupLogo={startupLogo}
-						startupWordmark={startupWordmark}
-						bootScreen={bootScreen}
-						controlStrip={controlStrip}
-						themeLinks={themeLinks}
-						className={className}
-						style={style}
+					<ClassicyWindowDragFeedbackContext.Provider
+						value={windowDragFeedback}
 					>
-						{children}
-					</ClassicyDesktopInner>
+						<ClassicyDesktopInner
+							startupScreen={startupScreen}
+							startupDuration={startupDuration}
+							preBootScreen={preBootScreen}
+							startupLogo={startupLogo}
+							startupWordmark={startupWordmark}
+							bootScreen={bootScreen}
+							controlStrip={controlStrip}
+							themeLinks={themeLinks}
+							className={className}
+							style={style}
+						>
+							{children}
+						</ClassicyDesktopInner>
+					</ClassicyWindowDragFeedbackContext.Provider>
 				</ClassicyFloatingLayerProvider>
 			</ClassicyContextualMenuProvider>
 		</ClassicyCrashScreen>

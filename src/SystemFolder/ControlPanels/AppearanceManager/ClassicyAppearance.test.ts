@@ -64,8 +64,11 @@ import {
 // after --application-switcher-named-button-width; the 8.5 audit's F12
 // added --progress-bar-pixel (the bar's art grid) and
 // --progress-bar-startup-width and --progress-bar-startup-height (the
-// startup bar's 160 x 12 frame) after --progress-bar-stripe-width (every
-// other key and value unchanged each time).
+// startup bar's 160 x 12 frame) after --progress-bar-stripe-width; the
+// window-core track added the dragOutline and growOutline families' four
+// (--drag-outline-width to --grow-outline-tile-size) after
+// --menu-bar-clock-end and made --window-zoom-margin three frame lines
+// (every other key and value unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -102,8 +105,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // six knobs, made 29 families and 124 keys, integration review G round 6;
 // Platinum's determinate progress bar's art grid and the startup bar's
 // frame, Mac OS 8.5's 160 x 12, three progressBar knobs, made 127, the 8.5
-// audit's F12).
-const PLATINUM_KNOB_COUNT = 127;
+// audit's F12; the window-core track's round 3, the dragOutline and
+// growOutline families' pens and checkers, made 31 families and 131 keys).
+const PLATINUM_KNOB_COUNT = 131;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -306,7 +310,7 @@ describe("getThemeVars", () => {
 			"--window-collapsed-height": "15px",
 			"--window-utility-collapsed-height": "6px",
 			"--window-frame-inset": "4.8px",
-			"--window-zoom-margin": "8px",
+			"--window-zoom-margin": "3px",
 			"--window-resize-inset": "5px",
 			"--window-header-font-size": "12.11px",
 			"--window-title-stripe-height": "15px",
@@ -450,7 +454,9 @@ describe("getThemeVars", () => {
 		expect(vars["--menu-bar-height"]).toBe("40px");
 		expect(vars["--popup-height"]).toBe("34px");
 		expect(vars["--window-frame-inset"]).toBe("6.4px");
-		expect(vars["--window-zoom-margin"]).toBe("10px");
+		// Three frame lines, whatever the padding (Inside Macintosh's
+		// three-pixel border; round 3 of the window-core track).
+		expect(vars["--window-zoom-margin"]).toBe("3px");
 		expect(vars["--window-resize-inset"]).toBe("7px");
 		// Font sizes are emitted unrounded (`unrounded`): 12 * 0.8 is
 		// 9.600000000000001 in JS, as in the calc() the readers replaced.

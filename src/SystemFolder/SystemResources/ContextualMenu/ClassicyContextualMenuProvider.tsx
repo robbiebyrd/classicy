@@ -5,11 +5,13 @@ import {
 	useCallback,
 	useContext,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { ClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenu";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { useClassicyMenuKeyboardReturn } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 
 interface OpenContextMenu {
 	items: ClassicyMenuItem[];
@@ -80,6 +82,13 @@ export const ClassicyContextualMenuProvider: FunctionalComponent<
 	PropsWithChildren
 > = ({ children }) => {
 	const [openMenu, setOpenMenu] = useState<OpenContextMenu | null>(null);
+	// A menu never has the keyboard (Mac OS 8.1): the press on an item takes
+	// the DOM focus (its row) and the menu's unmount leaves it on the page, so
+	// when the menu closes the active window takes its focus back. The menu
+	// is portaled into the desktop, so this ref holds no element: only a
+	// focus left on the page is taken back.
+	const menuRootRef = useRef<HTMLElement | null>(null);
+	useClassicyMenuKeyboardReturn(openMenu !== null, menuRootRef);
 
 	const showContextMenu = useCallback(
 		(items: ClassicyMenuItem[], clickAt: [number, number]) => {

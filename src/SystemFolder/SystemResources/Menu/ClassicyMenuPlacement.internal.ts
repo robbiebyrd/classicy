@@ -120,6 +120,23 @@ const boxShadowReach = (value: string | undefined) => {
 };
 
 /**
+ * What `el` paints of its own box: its border box with its outer
+ * `box-shadow`, in viewport pixels, and no pseudo-element (a window's
+ * structure region, its frame and drop shadow, which a window outline and
+ * a zoom rectangle trace).
+ */
+export const classicyBoxShadowInkBox = (el: Element): ClassicyMenuBox => {
+	const r = el.getBoundingClientRect();
+	const shadow = boxShadowReach(getComputedStyle(el)?.boxShadow);
+	return {
+		left: r.left - shadow.left,
+		top: r.top - shadow.top,
+		right: r.right + shadow.right,
+		bottom: r.bottom + shadow.bottom,
+	};
+};
+
+/**
  * Where an absolutely placed `::before` or `::after` of `el` paints (a menu
  * frame's shadow), from its computed insets and size against `el`'s padding
  * box, which is its containing block; null when it is not generated or is

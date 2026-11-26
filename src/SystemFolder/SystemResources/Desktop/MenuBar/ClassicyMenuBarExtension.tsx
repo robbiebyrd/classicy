@@ -13,6 +13,10 @@ import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceL
 import { ClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenu";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 
 export interface ClassicyMenuBarExtensionProps {
 	/** Unique id; also names the item's dropdown menu. */
@@ -77,6 +81,9 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 	const [regionNode, setRegionNode] = useState<HTMLElement | null>(null);
 	const itemRef = useRef<HTMLLIElement>(null);
 	const [open, setOpen] = useState(false);
+	// A menu never has the keyboard: when the pull-down closes, the active
+	// window takes its focus back from the page or the item.
+	useClassicyMenuKeyboardReturn(open, itemRef);
 	// The item's box when it opened its menu: the menu hangs from its left
 	// side, or with its right side under the item's right side where that
 	// would pass the desktop's edge, as a menu bar title's pull-down does.
@@ -117,6 +124,11 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 				className,
 			)}
 			style={{ order, ...style }}
+			// Portaled into the bar from outside its React tree, so the bar's
+			// own handler never hears this press: a press on the button moves
+			// no focus either (the menu bar never has the keyboard). Its
+			// keyboard path, Tab then Return or Space, is unchanged.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			{/* A real <button> gives native Enter/Space activation and a clean
 			    accessible name without an interactive role on the <li>. */}

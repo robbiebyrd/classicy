@@ -21,6 +21,11 @@ import {
 	isClassicyControlPress,
 	openClassicyControlPressContextMenu,
 } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
+import {
+	classicyContainingBlockOrigin,
+	holdClassicyDesktopIconLocation,
+	useClassicyDesktopResizeEpoch,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { defaultBalloonForKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconBalloons";
 import { takeClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
@@ -47,6 +52,7 @@ import {
 	type MouseEvent,
 	memo,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -411,10 +417,29 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				}
 			};
 
+			// Drawn where it is stored while any of it shows on the desktop; an
+			// icon the desktop shrank away from is drawn back inside it
+			// (`holdClassicyDesktopIconLocation`), measured once it is laid out
+			// and again when the desktop resizes, never once a drag has moved
+			// it. A press alone is no move: the icon stays drawn where it is
+			// held, under the pointer, until the first move puts it at the
+			// place the pointer takes it to (the press is measured from the
+			// held box, so that place is under the pointer too).
+			const desktopEpoch = useClassicyDesktopResizeEpoch(iconRef);
+			const [laidOut, setLaidOut] = useState(false);
+			useLayoutEffect(() => setLaidOut(true), []);
+			// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and laidOut are triggers: the desktop's box and the icon's are read when either changes
 			const thisLocation = useMemo(() => {
 				if (!iconLocation) return [0, 0];
-				return [iconLocation[1], iconLocation[0]];
-			}, [iconLocation]);
+				const [x, y] =
+					dragging && didDragRef.current
+						? iconLocation
+						: holdClassicyDesktopIconLocation(
+								[iconLocation[0], iconLocation[1]],
+								iconRef.current,
+							);
+				return [y, x];
+			}, [iconLocation, dragging, desktopEpoch, laidOut]);
 
 			const isLaunched = () => {
 				// Check if a Finder window is open
@@ -520,8 +545,18 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					return;
 				}
 
+				// The pressed point's place in the icon, plus the corner the
+				// icon's location counts from (the desktop's, which is the
+				// viewport's for a full-page desktop only), so the pointer less
+				// this is the icon's location.
 				const rect = iconRef.current.getBoundingClientRect();
-				setClickPosition([e.clientX - rect.left, e.clientY - rect.top]);
+				const [originX, originY] = classicyContainingBlockOrigin(
+					iconRef.current,
+				);
+				setClickPosition([
+					e.clientX - rect.left + originX,
+					e.clientY - rect.top + originY,
+				]);
 
 				setDragging(true);
 				dragEmittedRef.current = true;

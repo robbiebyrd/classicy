@@ -9,6 +9,10 @@ import {
 	type ClassicyMenuItem,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyMenuContext } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuContext";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyMenuProvider } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuProvider";
 import { useClassicyMenuCloseOnOutsideMouseDown } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuCloseOnOutsideMouseDown";
 import "@/SystemFolder/SystemResources/Menu/ClassicyMenu.scss";
@@ -241,6 +245,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	const notifiedAppIds = useClassicyNotifiedAppIds();
 	const notifications = useClassicyNotifications();
 	const [openTitle, setOpenTitle] = useState<string | null>(null);
+	// A menu never has the keyboard: when the pointer's menus close, the
+	// active window has its keyboard focus back.
+	useClassicyMenuKeyboardReturn(openTitle !== null, navRef);
 	const appSwitcherData = useMemo(
 		() => appSwitcherAppsFrom(apps, overrides, { frontAppId, notifiedAppIds }),
 		[apps, overrides, frontAppId, notifiedAppIds],
@@ -556,6 +563,8 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			ref={navRef}
 			className={classNames("classicyDesktopMenuBar", className)}
 			style={style}
+			// The clock, the empty stretch, an extension's button: no keyboard.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			<ClassicyMenu
 				name={"desktopMenuBar"}

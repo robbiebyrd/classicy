@@ -206,6 +206,38 @@ describe("system7.scss (compiled)", () => {
 		});
 	});
 
+	// The window-core track's round 3: System 7.5's DragWindow outline and
+	// GrowWindow grow image, the 50% gray in XOR one pixel wide (HIG
+	// pp.155-157, Figures 5-24 and 5-26): the frame and its shadow; the new
+	// frame, the line under the title bar and the scroll bars' lines across
+	// the content to the grow box.
+	it("draws the drag outline and the grow image in one pixel of XOR checker", () => {
+		const drag = rule("[data-classicy-part=drag-outline]");
+		expect(drag).toMatch(/padding: var\(--drag-outline-width\);/);
+		expect(drag).toMatch(/mix-blend-mode: difference;/);
+		expect(rule("[data-classicy-part=grow-outline]::before")).toMatch(
+			/padding: var\(--grow-outline-width\);/,
+		);
+		const content = rule("[data-classicy-part=grow-outline-content]");
+		expect(content).toMatch(
+			/mask: linear-gradient\(var\(--color-black\), var\(--color-black\)\) top left\/100% var\(--grow-outline-width\) no-repeat;/,
+		);
+		expect(rule("[data-classicy-part=grow-outline-grow-box]::before")).toMatch(
+			/height: var\(--classicy-grow-outline-content-height\);/,
+		);
+		expect(rule("[data-classicy-part=grow-outline-grow-box]::after")).toMatch(
+			/width: var\(--classicy-grow-outline-content-width\);/,
+		);
+		expect(system7JsonSource.defaults.measurements.dragOutline).toEqual({
+			width: 1,
+			tileSize: 2,
+		});
+		expect(system7JsonSource.defaults.measurements.growOutline).toEqual({
+			width: 1,
+			tileSize: 2,
+		});
+	});
+
 	// Plan 0018-dbd §3.2: the window chrome, from the 7.5 captures.
 	describe("windows", () => {
 		it("frames a window in one pixel with a one-pixel drop shadow and no frame ring", () => {
@@ -3386,12 +3418,17 @@ describe("system7.scss (compiled)", () => {
 			);
 
 	// Parts the core publishes the origin on itself, whatever the layout
-	// declares: the selection rectangle and each zoom rectangle carry the
-	// desktop's corner (useClassicyMarqueeSelection, story 0228-e9l;
-	// ClassicyZoomRects.ts, story 0230-n6c).
+	// declares: the selection rectangle, each zoom rectangle and the window
+	// outlines' parts carry the desktop's corner (useClassicyMarqueeSelection,
+	// story 0228-e9l; ClassicyZoomRects.ts, story 0230-n6c;
+	// ClassicyWindowOutline.ts, the window-core track's round 3).
 	const CORE_PUBLISHED = new Set([
 		"[data-classicy-part=selection-marquee]",
 		"[data-classicy-part=zoom-rect]",
+		"[data-classicy-part=drag-outline]",
+		"[data-classicy-part=grow-outline]",
+		"[data-classicy-part=grow-outline-content]",
+		"[data-classicy-part=grow-outline-grow-box]",
 	]);
 
 	it("reads the origin only where the package has it published", () => {

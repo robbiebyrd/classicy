@@ -89,7 +89,14 @@ describe("Find File and analytics", { timeout: 30_000 }, () => {
 		await waitFor(() =>
 			expect(screen.getByText("Items Found")).toBeInTheDocument(),
 		);
+		// Items Found is the active window now: the first press on Find
+		// File's tab only brings Find File forward (the first click in an
+		// inactive window, as Mac OS 8.5's Appearance window came forward
+		// from a click on a tab without switching it); the second switches.
 		const tab = screen.getByRole("tab", { name: "Search Internet" });
+		fireEvent.mouseDown(tab);
+		fireEvent.mouseUp(tab);
+		fireEvent.click(tab);
 		fireEvent.mouseDown(tab);
 		fireEvent.mouseUp(tab);
 		fireEvent.change(

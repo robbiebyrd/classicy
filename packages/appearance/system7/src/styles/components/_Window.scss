@@ -36,6 +36,7 @@
 // pixel grid: one-pixel rectangles (`classicy-px-rect` layers) placed in
 // multiples of `--box-pixel` (`px()` and `pixel-art()`, ../_pixel.scss).
 @use "pkg:@classicy/classicy/scss/layout";
+@use "../checkerFrame";
 @use "../pixel" as *;
 
 $b: var(--window-border-size);
@@ -596,7 +597,75 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     height: var(--window-utility-title-bar-height);
   }
 
-  // The move and resize outline: a dotted one-pixel rectangle (HIG p.154).
+  // The drag outline and the grow image (the core's ClassicyWindowOutline.ts,
+  // under the layout's `window.dragFeedback: "outline"`), as System 7.5 drew
+  // them: the 50% gray in XOR, one pixel wide (`dragOutline.width`
+  // and `growOutline.width`), laid from the desktop's corner. DragWindow's outline is
+  // the frame and its shadow (HIG pp.155, Figure 5-24); GrowWindow's grow
+  // image is the new frame with its shadow, the line under the title bar,
+  // and the scroll bars' lines across the content, crossing at the grow
+  // box's corner (HIG pp.156-157, Figure 5-26).
+  [data-classicy-part="drag-outline"] {
+    @include checkerFrame.xor-checker-frame(var(--drag-outline-width), var(--drag-outline-tile-size));
+  }
+
+  // The group its parts are drawn in, laid over the desktop in XOR: a pixel
+  // two of them light is black in the group, which changes nothing.
+  [data-classicy-part="grow-outline"] {
+    mix-blend-mode: difference;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      @include checkerFrame.xor-checker-frame(var(--grow-outline-width), var(--grow-outline-tile-size));
+    }
+  }
+
+  // The line under the title bar: the content region's top edge.
+  [data-classicy-part="grow-outline-content"] {
+    @include checkerFrame.xor-checker-top(var(--grow-outline-width), var(--grow-outline-tile-size));
+  }
+
+  // The scroll bars' lines, along the grow box's left and top sides, from
+  // the line under the title bar to the bottom frame and from the left frame
+  // to the right one.
+  [data-classicy-part="grow-outline-grow-box"] {
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+    }
+
+    &::before {
+      bottom: 0;
+      left: 0;
+      width: var(--grow-outline-width);
+      height: var(--classicy-grow-outline-content-height);
+      @include checkerFrame.xor-checker-fill(
+        var(--grow-outline-tile-size),
+        var(--classicy-pattern-origin-x),
+        calc(var(--classicy-pattern-origin-y) + var(--classicy-grow-outline-content-height) - var(--classicy-grow-outline-box-height))
+      );
+    }
+
+    &::after {
+      top: 0;
+      right: 0;
+      width: var(--classicy-grow-outline-content-width);
+      height: var(--grow-outline-width);
+      @include checkerFrame.xor-checker-fill(
+        var(--grow-outline-tile-size),
+        calc(var(--classicy-pattern-origin-x) + var(--classicy-grow-outline-content-width) - var(--classicy-grow-outline-box-width)),
+        var(--classicy-pattern-origin-y)
+      );
+    }
+  }
+
+  // The live feedback's look (`window.dragFeedback: "live"`, a host's
+  // `windowDragFeedback`), the move and resize outline being the window: a
+  // dotted one-pixel rectangle (HIG p.154).
   .classicyWindow.dragging,
   .classicyWindow.classicyWindowResizing {
     border: $b dotted var(--color-black);

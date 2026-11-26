@@ -810,8 +810,14 @@ describe("the System 7 appearance package", () => {
 		await import("./index");
 		expect(getClassicyAppearancePackage("system7")?.layout).toEqual({
 			// A centered window (an alert, a dialog) on whole pixels, so its
-			// one-pixel frame and Chicago text are never resampled.
-			window: { growBoxCorner: "bottom-right", centering: "wholePixel" },
+			// one-pixel frame and Chicago text are never resampled; a move and a
+			// resize draw an outline and move or size the window at the
+			// release (HIG pp.155-157, Figures 5-24 and 5-26).
+			window: {
+				growBoxCorner: "bottom-right",
+				centering: "wholePixel",
+				dragFeedback: "outline",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// The scroll box stays put, an outline follows the pointer and the

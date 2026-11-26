@@ -246,6 +246,12 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			titleArtSize: 16,
 			clockEnd: 6,
 		},
+		// The window outlines' pens and checkers, Platinum's (_Window.scss):
+		// the drag outline's band (Mac OS 8.5's two pixels) and the grow
+		// image's line (one), on the floor for the selection rectangle's
+		// reason (the window-core report, round 3).
+		dragOutline: { width: 2, tileSize: 2 },
+		growOutline: { width: 1, tileSize: 2 },
 	});
 
 /**

@@ -32,18 +32,36 @@ export type ClassicyWindowResizeResult = {
  *
  * On an axis whose grow box moves the window's left or top edge, two limits
  * keep the anchor fixed through the release:
- * - `floor` is the lowest left/top the window may take (the floor
- *   `clampWindowPositionToViewport` re-applies after the gesture); past it the
- *   size shrinks so the edge stops there.
+ * - `floor` is the lowest left/top a moved edge may take (the desktop's left
+ *   edge and the menu bar's band, where a window opens; not where a drag
+ *   stops, which may leave a window past it); past it the size shrinks so
+ *   the edge stops there.
  * - `minimum` is the window's minimum content size, which CSS draws however
  *   small the size; the position comes from the drawn size, so the edge stops
  *   at the minimum. The returned size stays raw. The minimum wins when both
- *   bind. No real press reaches that state: both bind only when
- *   `anchor − (minimum + chrome) < floor`, so a window drawn at least its
- *   minimum would have to start the gesture with its edge already past the
- *   floor, and the release clamp forbids such a press rect. If it is ever
- *   reached, the release clamp still moves the window onto the floor.
- * Bottom-right moves no edge, so it ignores both and its numbers are today's.
+ *   bind, which happens when `anchor − (minimum + chrome) < floor`: a window
+ *   a drag left with its edge past the floor (or under the band) and then
+ *   resized from that corner. Its edge then stays where the minimum puts it,
+ *   past the floor, as the window already was.
+ * Bottom-right moves no edge, so it ignores both.
+ *
+ * On an axis whose grow box moves the window's right or bottom edge,
+ * `limit` is the farthest right/bottom (viewport pixels) that edge's frame
+ * may reach: the desktop's edge less the window's drop shadow and the zoom
+ * margin, where a zoom's standard state ends. Past it the size stops, so a
+ * resize never stores more than the window's size caps draw (windowStyle):
+ * the window is drawn at the size it stores, its frame and grow box on the
+ * desktop.
+ * Past the anchored corner the size on that axis is `smallest` (the fudge
+ * alone with none given), never the distance the other way.
+ *
+ * `smallest` is the least size the window can still be used at
+ * (`classicyWindowSmallestSize`: its title bar whole above its grow box, its
+ * boxes clear of one another), and every corner's size is at least it, on
+ * both axes, as 8.1's GrowWindow keeps the outline at its sizeRect minimum.
+ * Unlike `minimum`, it is the returned size itself, so a window resized past
+ * its anchor is stored usable. It beats `floor` as `minimum` does: a moved
+ * edge then stops where the smallest size puts it.
  */
 export const computeClassicyWindowResize = (
 	corner: ClassicyAppearanceLayout["window"]["growBoxCorner"],
@@ -53,6 +71,11 @@ export const computeClassicyWindowResize = (
 	fudge = CLASSICY_WINDOW_RESIZE_FUDGE,
 	minimum: [number, number] = [0, 0],
 	floor: [number, number] = [0, 0],
+	smallest: [number, number] = [0, 0],
+	limit: [number, number] = [
+		Number.POSITIVE_INFINITY,
+		Number.POSITIVE_INFINITY,
+	],
 ): ClassicyWindowResizeResult => {
 	const flipped = [
 		corner === "bottom-left" || corner === "top-left",
@@ -64,11 +87,18 @@ export const computeClassicyWindowResize = (
 	const position: [number, number] = [rect.left, rect.top];
 	for (const i of [0, 1]) {
 		const anchor = flipped[i] ? far[i] : near[i];
-		size[i] = Math.abs(anchor - pointer[i]) + fudge;
-		if (!flipped[i]) continue;
-		if (anchor - (size[i] + chrome[i]) < floor[i]) {
+		// Past the anchor the size is the smallest, never the distance the
+		// other way: 8.1's GrowWindow stops the outline at the window's
+		// smallest size however far past it the pointer goes.
+		size[i] =
+			Math.max(0, flipped[i] ? anchor - pointer[i] : pointer[i] - anchor) +
+			fudge;
+		if (flipped[i] && anchor - (size[i] + chrome[i]) < floor[i]) {
 			size[i] = anchor - chrome[i] - floor[i];
 		}
+		if (!flipped[i]) size[i] = Math.min(size[i], limit[i] - anchor - chrome[i]);
+		size[i] = Math.max(size[i], smallest[i]);
+		if (!flipped[i]) continue;
 		position[i] = anchor - (Math.max(size[i], minimum[i]) + chrome[i]);
 	}
 	return { size, position };

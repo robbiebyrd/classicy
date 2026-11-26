@@ -136,7 +136,44 @@
     box-shadow: none;
   }
 
-  // The dotted drag and resize outline.
+  // The drag outline and the grow image (the core's ClassicyWindowOutline.ts,
+  // under the layout's `window.dragFeedback: "outline"`): its `drag-outline`,
+  // `grow-outline`, `grow-outline-content` and `grow-outline-grow-box`
+  // parts, drawn as Mac OS 8.5 draws them, the 50% gray in XOR laid from the
+  // desktop's corner (the window-core report, round 3; the resources
+  // README's 8.5 window rows):
+  // - the drag outline (DragWindow) is a band `dragOutline.width` (2)
+  //   wide just inside the window's frame and shadow, for every window, the
+  //   zoom and selection rectangles' pen (8.1 drew it one pixel wide);
+  // - the grow image (GrowWindow) is `growOutline.width` (1) wide: the
+  //   new frame with its shadow, and the content region notched around the
+  //   grow box. The content's frame and the grow box's meet on the box's two
+  //   outer sides, which cancel in XOR, leaving its two inner ones.
+  [data-classicy-part="drag-outline"] {
+    @include mixins.platinum-xor-checker-frame(var(--drag-outline-width), var(--drag-outline-tile-size));
+  }
+
+  // The group its parts are drawn in, laid over the desktop in XOR: a pixel
+  // two of them light is black in the group, which changes nothing.
+  [data-classicy-part="grow-outline"] {
+    mix-blend-mode: difference;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      @include mixins.platinum-xor-checker-frame(var(--grow-outline-width), var(--grow-outline-tile-size));
+    }
+  }
+
+  [data-classicy-part="grow-outline-content"],
+  [data-classicy-part="grow-outline-grow-box"] {
+    @include mixins.platinum-xor-checker-frame(var(--grow-outline-width), var(--grow-outline-tile-size));
+  }
+
+  // The live feedback's look (`window.dragFeedback: "live"`, a host's
+  // `windowDragFeedback`): the dotted drag and resize outline is the window.
   :where(.classicyWindow).dragging {
     border: var(--control-padding-tight) dotted;
     border-color: var(--color-black);

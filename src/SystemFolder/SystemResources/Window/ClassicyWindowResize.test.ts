@@ -32,6 +32,72 @@ describe("computeClassicyWindowResize", () => {
 		expect(
 			computeClassicyWindowResize("top-left", rect, [110, 110], chrome),
 		).toEqual({ size: [195, 145], position: [95, 75] }));
+	// Mac OS 8.1's GrowWindow: the outline stops at the window's smallest
+	// size however far past its anchored corner the pointer goes. The size
+	// was the distance either way, so the window grew again past it; then
+	// the fudge alone (5 x 5), which left a System 7 window 7 px high, its
+	// title bar a sliver and its grow box above its top (fix round 2,
+	// finding 3). Past the anchor it is the smallest size the window can be
+	// used at (`classicyWindowSmallestSize`; here 60 x 38).
+	const smallest: [number, number] = [60, 38];
+	it.each([
+		["bottom-right", [40, 30], [100, 100]],
+		["bottom-left", [380, 30], [300 - 60 - 10, 100]],
+		["top-right", [40, 320], [100, 250 - 38 - 30]],
+		["top-left", [380, 320], [300 - 60 - 10, 250 - 38 - 30]],
+	] as const)("%s: a pointer past the anchored corner gives the smallest usable size, not a mirrored one", (corner, pointer, position) =>
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				rect,
+				pointer as unknown as [number, number],
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 0],
+				smallest,
+			),
+		).toEqual({ size: smallest, position }));
+	it.each([
+		"bottom-right",
+		"bottom-left",
+		"top-right",
+		"top-left",
+	] as const)("%s: the smallest size changes nothing above it", (corner) => {
+		const pointer: [number, number] = [
+			corner.endsWith("left") ? 110 : 310,
+			corner.startsWith("top") ? 110 : 260,
+		];
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				rect,
+				pointer,
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 0],
+				smallest,
+			),
+		).toEqual(computeClassicyWindowResize(corner, rect, pointer, chrome));
+	});
+	// A top grow box taken up past the floor stops the edge at the floor,
+	// unless the window would be smaller than it can be used at: the
+	// smallest size wins, as the minimum does, and the edge stays past. (A
+	// window a drag left with its top under the band, 40 high in content.)
+	it("the smallest size beats the floor", () =>
+		expect(
+			computeClassicyWindowResize(
+				"top-right",
+				{ left: 100, top: 10, right: 300, bottom: 80 },
+				[310, 0],
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 30],
+				smallest,
+			),
+		).toEqual({ size: [215, 38], position: [100, 80 - 38 - 30] }));
 	it("the fudge is 5 until Part G measures it", () =>
 		expect(CLASSICY_WINDOW_RESIZE_FUDGE).toBe(5));
 	// The fudge is internal: the library barrel exports the function and its
@@ -121,5 +187,8 @@ describe("computeClassicyWindowResize", () => {
 				[300, 0],
 				[0, 30],
 			),
-		).toEqual({ size: [55, 85], position: [100, 100] }));
+			// The pointer is past the anchored top-left corner on both axes:
+			// the fudge alone with no smallest size given (it was the mirrored
+			// distance, 55 x 85, before; the window passes its smallest).
+		).toEqual({ size: [5, 5], position: [100, 100] }));
 });
