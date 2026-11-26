@@ -1,17 +1,19 @@
 // The Application Switcher's palette under Platinum (from
 // ClassicyApplicationSwitcher.scss), pixel for pixel as Mac OS 8.5 draws it
 // (`resources/screenshots/mac-os-8.5/platinum-85-switcher-palette.png`, with
-// `-no-names`, `-large-icons`, `-horizontal` and `-collapsed` beside it):
+// `-no-names`, `-large-icons`, `-horizontal` and `-collapsed` beside it).
 //
-// - the frame: a black line, then a one-pixel bevel (white top and left,
-//   #999999 bottom and right) with no padding inside it;
-// - the drag bar: 12 rows (a box's 10 and a row above and below), the close
-//   box against its left end, the zoom and collapse boxes against its right
-//   end a pixel apart, and between them three rows of raised dots on a 3 x 3
-//   grid (a white pixel, then #777777 down and to the right), two rows below
-//   the bar's top and two pixels clear of the boxes, broken by the title in
-//   the small font, bold, centered on the window; the narrow palette (small
-//   icons, no names) has room for no dots;
+// Its frame, drag bar and boxes are the floating window's
+// (`platinum-windoid`, `_mixins.scss`), with what 8.5 draws differently from
+// 8.1 that the windoid does not already draw as 8.5 (the dots' shade
+// #777777, the bevel's top right corner the face, the groove's white light
+// side): the bar a row taller above and below the boxes whether or not it
+// shows a title (twelve rows inside the bevel).
+// What is the palette's own:
+//
+// - the title, broken out of the dots, in the small font, bold, centered on
+//   the window (`platinum-windoid-title`); the narrow palette (small icons,
+//   no names) has room for no dots;
 // - the buttons: a sunken well (#999999 top and left, white bottom and
 //   right) around a black line, the buttons stacked in it with no gap, each
 //   a #CCCCCC face inside two bevels (#666666 / #333333 outside, white /
@@ -20,8 +22,9 @@
 //   #AAAAAA; the icon 4 pixels in from the button's edge on every side (2
 //   inside its inner bevel), the name's first ink 24 pixels in; with names
 //   a button 150 pixels wide at the least;
-// - down the side (horizontal): the bar 12 columns wide, the close box at
-//   its top, the zoom and collapse boxes at its bottom, the dots between;
+// - down the side (horizontal): the bar 10 columns wide, the close box at
+//   its top, the zoom and collapse boxes at its bottom, the dots between,
+//   the collapse glyph's bars turned down the box;
 // - collapsed: the frame around the bar (down the side, the bar the
 //   palette's height, its three boxes kept).
 //
@@ -29,17 +32,18 @@
 // its white (`classicy-tint`): exact under Platinum, and they follow an
 // edited black or white.
 @use "pkg:@classicy/classicy/scss/color" as c;
+@use "../mixins";
 
 $px: var(--window-border-size);
 $bevel: var(--control-bevel-sm);
 // Clear space between the dots and the boxes, and around the band.
 $gap: var(--control-padding-narrow);
-// The dots' pitch, the windoid's texture tile height (3).
-$pitch: var(--utility-title-bar-texture-height);
+// The dots' pitch, the windoid's dot cell (3).
+$pitch: var(--window-utility-dot-cell);
 // A box with its outer bevel (10), and the bar: a row above and below it.
 $box: var(--window-utility-title-bar-height);
 $bar: calc(#{$box} + #{$px} + #{$px});
-$band: calc(#{$box} + #{$px} + #{$px} - #{$gap} - #{$gap});
+$band: calc(#{$box} - #{$px} - #{$px});
 
 $gray-99: c.classicy-tint("--color-black", 60%);
 $gray-88: c.classicy-tint("--color-black", 53.333%);
@@ -50,107 +54,18 @@ $gray-44: c.classicy-tint("--color-black", 26.667%);
 $gray-33: c.classicy-tint("--color-black", 20%);
 $gray-11: c.classicy-tint("--color-black", 6.667%);
 
-// One raised dot per `$pitch` square, from the painted box's corner: the
-// white pixel, and the gray one a pixel down and to the right.
-@mixin raised-dots {
-  background-image: conic-gradient(from 270deg at #{$px} #{$px}, var(--color-white) 25%, transparent 0),
-    conic-gradient(from 270deg at #{$px} #{$px}, #{$gray-77} 25%, transparent 0);
-  background-position: 0 0, $px $px;
-  background-size: $pitch $pitch;
-}
-
 $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette";
 
 @mixin applicationSwitcher {
   #{$palette} {
-    padding: $px;
-    background-color: var(--color-system-03);
-    border: $px solid var(--color-black);
-    box-shadow: inset $px $px 0 0 var(--color-white),
-      inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-99,
-      $px $px 0 0 var(--color-black);
+    @include mixins.platinum-windoid($bar-pad: $px, $collapse: false);
+    @include mixins.platinum-windoid-title;
 
-    // The frame's drag edges are the frame's own width, so they never
-    // cover the boxes that sit against it.
-    > .classicyWindowFrameEdge-top,
-    > .classicyWindowFrameEdge-bottom {
-      height: $px;
-    }
-
-    > .classicyWindowFrameEdge-left,
-    > .classicyWindowFrameEdge-right {
-      width: $px;
-    }
-
-    > .classicyWindowTitleBar {
-      top: 0;
-      margin: 0;
-      padding: 0;
-      column-gap: 0;
-      height: $bar;
-      min-height: $bar;
-      align-items: center;
-
-      .classicyWindowControlBox {
-        box-sizing: border-box;
-        flex: none;
-        align-self: flex-start;
-        width: calc(#{$box} - #{$px});
-        height: calc(#{$box} - #{$px});
-        margin: $px 0 0;
-        padding: $px 0 0 $px;
-        box-shadow: inset $px $px $gray-88, $px $px var(--color-white);
-      }
-
-      [data-classicy-control="zoom"] {
-        margin-right: calc(#{$px} + #{$px});
-      }
-
-      [data-classicy-control="collapse"] {
-        margin-right: $px;
-      }
-
-      .classicyWindowTitle {
-        align-self: center;
-        align-items: center;
-        height: $bar;
-        margin: 0 $gap 0 calc(#{$px} + #{$gap});
-      }
-
-      // The dots fill the bar between the boxes; the title, in flow, takes
-      // its width out of them, the band before it starting a box wider so
-      // the title centers on the window (the bar ends in one box at the
-      // left and two at the right).
-      .classicyWindowTitleLeft,
-      .classicyWindowTitleRight,
-      .classicyWindowTitleCenter {
-        flex: 1 1 0;
-        min-width: $pitch;
-        height: $band;
-        margin: 0;
-        @include raised-dots;
-      }
-
-      .classicyWindowTitleLeft {
-        flex-basis: calc(#{$box} + #{$px});
-      }
-
-      .classicyWindowTitleText {
-        flex: none;
-        height: $bar;
-        margin: 0;
-        padding: 0;
-        line-height: $bar;
-        color: var(--color-black);
-        background: var(--color-system-03);
-        font-family: var(--ui-font-small, var(--body-font)), sans-serif;
-        font-size: var(--ui-font-size-small);
-        font-weight: bold;
-      }
-    }
-
+    // The buttons are the contents: the window's own contents box draws
+    // nothing, and the well below is theirs.
     > .classicyWindowContents {
       height: auto;
+      margin: 0;
       padding: 0;
       border: 0;
       box-shadow: none;
@@ -225,19 +140,24 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
     }
 
     // Down a column it collapses to its bar; across, the base sheet keeps its
-    // height and shows the bar down its side alone.
+    // height and shows the bar down its side alone (integration review G
+    // round 3, F2), so the windoid's own collapsed rule is left out above.
     &.collapsed:not(.classicyApplicationSwitcherHorizontal) {
       height: $bar;
     }
   }
 
-  // Down the side: the bar 12 columns wide, a box against its top (close)
-  // and its bottom (zoom, collapse), each against the left bevel, and the
-  // dots between, two rows clear of the boxes, a column in from the left.
+  // Down the side: the bar ten columns wide, the boxes' own width with their
+  // white line (8.5's horizontal palette: the well's #999999 bevel on the
+  // column after the boxes'; across the top the bar is twelve rows, a row
+  // above and below the boxes, but down the side it has no column beside
+  // them), a box against its top (close) and its bottom (zoom, collapse),
+  // each against the left bevel, and the dots between, two rows clear of
+  // the boxes, a column in from the left.
   #{$palette}.classicyApplicationSwitcherHorizontal > .classicyWindowTitleBar {
     left: 0;
-    width: $bar;
-    min-width: $bar;
+    width: $box;
+    min-width: $box;
     height: auto;
     padding: 0;
     row-gap: 0;
@@ -249,6 +169,16 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
 
     [data-classicy-control="zoom"] {
       margin: 0 0 calc(#{$px} + #{$px});
+    }
+
+    // The collapse glyph's two bars run down the box, as the bar does
+    // (`-horizontal.png`: columns 1 and 3 of the box's face).
+    .classicyWindowCollapseBox {
+      @include mixins.platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        mixins.platinum-collapse-glyph(var(--window-utility-control-box-glyph-inset), $down: true)
+      );
     }
 
     [data-classicy-control="collapse"] {

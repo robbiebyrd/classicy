@@ -13,7 +13,10 @@
   user-select: none;
   -webkit-user-select: none;
 
-  &:focus {
+  // The keyboard's focus ring only: a click, or a dialog opening with the
+  // mouse, shows none (Mac OS 8 draws no ring on a push button, HIGOS8
+  // p.66); keyboard users keep a visible focus (WCAG 2.4.7).
+  &:focus-visible {
     outline: var(--color-outline) solid var(--control-frame-width);
   }
 

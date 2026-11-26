@@ -39,12 +39,15 @@ const art = platinumArt;
  * windoid texture, which each band draws as its background image (owner
  * ruling E20: masks blend the anti-aliased row boundaries of a band drawn at
  * a fractional scale or position differently from the one image), the grip,
- * the dither and the slider strikes (their grays are the art), the zoom glyph
- * (the Illustrator rich black `#231f20` it was always drawn in) and the
- * QuickTime controller's seek and volume thumbs.
+ * the control boxes' faces (`windowDither` and the three `…ControlBox…`
+ * keys: Mac OS 8.1's stepped diagonal face inside a box's #222222 frame, a
+ * pixel a cell, pressed as HIGOS8 Figure 5-7 draws it; their grays are the
+ * art, and the glyphs over them are the package sheet's lines in the
+ * theme's #222222) and the slider strikes, and the QuickTime controller's
+ * seek and volume thumbs.
  *
  * Single-color shapes (`fill`/`stroke` is `currentColor`, no intrinsic size,
- * the original `viewBox`): the collapse glyph, the menu and pop-up arrows, the
+ * the original `viewBox`): the menu and pop-up arrows, the
  * thumb outlines, the tab outline and the halftone. Platinum draws all of
  * them as images, where `currentColor` resolves to black, except the halftone,
  * which `platinum-halftone` uses as a mask; a package could use any of them as
@@ -57,9 +60,10 @@ export const PLATINUM_SYSTEM_ART: Readonly<
 	windowStripesRed: art("title-bar-center-red.svg"),
 	windowUtilityTexture: art("title-bar-utility.svg"),
 	windowGrip: art("resizer.svg"),
-	windowDither: art("corner-dither.svg"),
-	zoomGlyph: art("zoom.svg"),
-	collapseGlyph: art("collapse.svg"),
+	windowDither: art("control-box.svg"),
+	windowControlBoxPressed: art("control-box-pressed.svg"),
+	windowUtilityControlBox: art("control-box-utility.svg"),
+	windowUtilityControlBoxPressed: art("control-box-utility-pressed.svg"),
 	submenuArrow: art("triangle.svg"),
 	popupArrows: art("down-arrow.svg"),
 	sliderThumb: art("slider-thumb.svg"),

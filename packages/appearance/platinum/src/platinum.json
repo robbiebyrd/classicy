@@ -214,7 +214,7 @@
 				"startupHeight": 12
 			},
 			"utilityTitleBar": {
-				"textureWidth": 4,
+				"textureWidth": 3,
 				"textureHeight": 3
 			},
 			"boot": {
@@ -274,7 +274,12 @@
 				"switcherTitleGap": 5,
 				"switcherTitleEnd": 7,
 				"titleArtSize": 16,
-				"clockEnd": 6
+				"clockEnd": 6,
+				"bandBorders": 8,
+				"titleGap": 13,
+				"titleInset": 9,
+				"appleTitleStart": 5,
+				"appleTitleEnd": 1
 			},
 			"dragOutline": {
 				"width": 2,
@@ -2069,7 +2074,8 @@
 	"layout": {
 		"window": {
 			"growBoxCorner": "bottom-right",
-			"dragFeedback": "outline"
+			"dragFeedback": "outline",
+			"centering": "wholePixel"
 		},
 		"menuBar": {
 			"placement": "screen"

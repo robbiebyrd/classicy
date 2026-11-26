@@ -29,23 +29,16 @@ $title-face: c.classicy-tint("--color-error", 80%);
 @mixin alert {
   // The title bar's stripes (Figures 3-6 and 3-8): six white rows over six
   // dark red rows, white first, the art's white rows over the dark red the
-  // bands draw from the theme. The shorthand alone on the side bands resets
-  // the focused bands' 99.8%. Keyed on the class ClassicyAlert puts on a
-  // movable alert's window (no `:has()`, which Firefox 113-120 lacks).
+  // bands draw from the theme, each dark row a pixel to the right of the
+  // white row above it, as every title bar's are (`platinum-title-bar-
+  // stripes`). Keyed on the class ClassicyAlert puts on a movable alert's
+  // window (no `:has()`, which Firefox 113-120 lacks).
   .classicyWindow.classicyAlertMovableWindow {
     .classicyWindowTitleBar {
       background-color: $title-face;
     }
 
-    @include mixins.platinum-title-bar-stripes("-red", $center-size: auto 100%, $ground: $frame-dark);
-
-    // A title-less alert's band (Figures 3-6 and 3-8 have no title) is as
-    // tall as the bands beside a title, so its six pairs draw a pixel a row
-    // as theirs do: the base's `--window-title-stripe-height` would stretch
-    // the art's twelve rows over fifteen.
-    .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {
-      height: var(--window-control-size);
-    }
+    @include mixins.platinum-title-bar-stripes("-red", $ground: $frame-dark, $face: $title-face);
   }
 
   // The frame, pixel for pixel at a one-pixel border (`--window-border-size`,
@@ -115,6 +108,29 @@ $title-face: c.classicy-tint("--color-error", 80%);
     &::after {
       bottom: var(--window-border-size);
       left: var(--window-border-size);
+    }
+  }
+
+  // An alert's text as Mac OS 8.5's standard alert draws it: the message in
+  // the system font, emphasized (the dialog's Charcoal 12 and its bold
+  // strike, `_Window.scss`), and the informative text in the small system
+  // font, Geneva 10 (`--ui-font-chrome-small`, led by its one-pixel strike,
+  // at `--chrome-text-small-font-size`), 1-bit while that size is not
+  // smoothed. Each line is a whole number of pixels, the font's ascent,
+  // descent and leading: 16 for Charcoal 12 (the 8.5 Put Away alert's line
+  // pitch), 13 for Geneva 10 (its strike's 10, 2 and 1).
+  .classicyWindow .classicyAlert {
+    font-size: var(--chrome-text-font-size);
+
+    .classicyAlertLabel {
+      line-height: calc(var(--chrome-text-font-size) + var(--control-bevel-sm) + var(--control-bevel-sm));
+    }
+
+    .classicyAlertMessage {
+      font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      line-height: calc(var(--chrome-text-small-font-size) + var(--control-bevel-sm) + var(--window-border-size));
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
     }
   }
 }

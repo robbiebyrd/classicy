@@ -151,6 +151,9 @@ describe("classicyMeasurementVars", () => {
 // theme, H-R27; formControl holds the hidden file input's size, for
 // form-control parts outside dialogs).
 const PLATINUM_KNOB_FAMILIES = [
+	// The window-chrome fix rounds: the screen bar's band (an optional
+	// knob) and its titles.
+	"menuBar",
 	"controlStrip",
 	"menuFrame",
 	"pager",
@@ -179,7 +182,6 @@ const PLATINUM_KNOB_FAMILIES = [
 	"selectionMarquee",
 	"zoomRects",
 	"applicationSwitcher",
-	"menuBar",
 	"dragOutline",
 	"growOutline",
 ];

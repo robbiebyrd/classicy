@@ -566,6 +566,11 @@ const RESERVED_THEME_VARS: ReadonlySet<string> = new Set([
 	// Emitted only when a theme sets `typography.uiSmall`, read as a font
 	// family: a measurement `uiFont.small` must never make it a length.
 	"--ui-font-small",
+	// The chrome text's face and smoothing (ClassicyFontSmoothing.ts).
+	"--ui-font-chrome",
+	"--ui-font-chrome-smoothing",
+	"--ui-font-chrome-small",
+	"--ui-font-chrome-small-smoothing",
 	...CLASSICY_THEME_DERIVED_VARS,
 	...CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar),
 ]);

@@ -17,6 +17,12 @@
 			"reason": "Pixel-grid multiples of the one bevel knob (--control-strip-bevel-width x 2, x 3, x 4) inside classicy-px-rect: coordinates on the Control Strip art's bevel-pixel grid, not theme proportions (H-R7)."
 		}
 	],
+	"packages/appearance/platinum/src/styles/components/_MenuBar.scss": [
+		{
+			"count": 2,
+			"reason": "Platinum's screen corners over the menu bar's ends, Mac OS 8.5's pixels (re-review round 2): one-pixel runs placed and sized in multiples of the border width (one site for the run's column, one for its width, in the corner-layers() helper), coordinates in the art, not theme proportions (H-R7, as System 7's menu-bar corners)."
+		}
+	],
 	"packages/appearance/platinum/src/styles/components/_ProgressBar.scss": [
 		{
 			"count": 1,

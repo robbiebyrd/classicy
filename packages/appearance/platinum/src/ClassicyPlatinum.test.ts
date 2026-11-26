@@ -104,13 +104,15 @@ describe("the Platinum appearance package", () => {
 		// The defaults are the `default` preset itself.
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
-		// The core's arrangement, Platinum's ghost drag on release, and its
-		// window outline while a move or a resize lasts.
+		// The core's arrangement, Platinum's ghost drag on release, its
+		// window outline while a move or a resize lasts, and a centered
+		// window on whole pixels.
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
 			window: {
 				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
 				dragFeedback: "outline",
+				centering: "wholePixel",
 			},
 			slider: { thumbDrag: "onRelease" },
 		});
@@ -259,7 +261,14 @@ describe("the Platinum appearance package", () => {
 		expect(platinumJson.layout).toEqual({
 			// Mac OS 8.5 (and 8.1) drag an outline and move the window at the
 			// release; GrowWindow likewise (the window-core report, round 3).
-			window: { growBoxCorner: "bottom-right", dragFeedback: "outline" },
+			// A window opened at a symbolic "center" (an alert, a dialog box)
+			// lands on whole pixels, so its frame and its title bar's stripes
+			// do at any device-pixel ratio (the window-chrome pass).
+			window: {
+				growBoxCorner: "bottom-right",
+				dragFeedback: "outline",
+				centering: "wholePixel",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its

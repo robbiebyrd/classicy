@@ -306,14 +306,18 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 		<ClassicyWindow
 			id={op}
 			title={dir._name}
-			// The Trash draws the active package's art at render, as its desktop
-			// icon does, not the `_icon` stored with the folder; with no Trash
-			// art registered, that `_icon`, else the directory icon.
+			// The proxy icon (Mac OS 8.5's: every Finder window represents its
+			// folder, disk or Trash). The Trash draws the active package's art at
+			// render, as its desktop icon does, not the `_icon` stored with the
+			// folder; with no Trash art registered, that `_icon`, else the
+			// directory icon, as for any folder or disk without one.
 			icon={
 				op === CLASSICY_TRASH_PATH
 					? trashIcon || dir._icon || iconImageByType(dir._type)
-					: dir._icon
+					: dir._icon || iconImageByType(dir._type)
 			}
+			// 8.5 draws no proxy for an inactive disk window.
+			iconVolume={dir._type === "drive"}
 			appId={appId}
 			defaultWindow={false}
 			hidden={false}

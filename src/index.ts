@@ -50,6 +50,7 @@ export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceOptions";
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyCustomTheme";
+export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyFontStack";
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 export * from "./SystemFolder/ControlPanels/AppearanceManager/ClassicySize";

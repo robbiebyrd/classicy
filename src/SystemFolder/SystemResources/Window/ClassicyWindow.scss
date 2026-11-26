@@ -439,20 +439,33 @@
   padding: 0;
 }
 
-// Named under `.classicyWindow` to outrank the document and utility title
-// bars' padding-bottom.
+// A window shifted onto the device-pixel grid when its container lies at a
+// fractional page offset (a host centering the desktop by `margin: auto`):
+// `useClassicyWholePixelWindow` sets the shift under a package whose
+// `layout.window.centering` is `"wholePixel"`. Two classes, over the modal's
+// margin.
+.classicyWindow.classicyWindow {
+  margin-left: var(--classicy-window-snap-x, 0);
+  margin-top: var(--classicy-window-snap-y, 0);
+}
+
+// A modal window has no frame ring (its padding is 0), so its title bar
+// keeps the ring's width at its sides; above and below it is the document
+// title bar, the same rows between the frame and the contents (Mac OS 8.1's
+// dialog boxes: twenty). Named under `.classicyWindow` to outrank the
+// utility title bar's padding.
 .classicyWindow .classicyWindowTitleBarModal {
-  padding: var(--window-frame-inset)
-    var(--window-frame-inset);
+  padding: 0 var(--window-frame-inset) var(--window-border-size);
 
   & .classicyWindowTitle {
     width: calc(100% - var(--window-modal-title-reserve));
   }
 }
 
+// An inactive window's look (Platinum's flat frame, System 7's gray one) is
+// its package's; the base dims nothing.
 :where(.classicyWindow).inactive {
   user-select: none;
-  filter: contrast(0.6) brightness(1.25);
 }
 
 :where(.classicyWindow).active {
@@ -526,17 +539,6 @@
   pointer-events: none;
 }
 
-// The header and contents dim before the drag and resize rules: dragging or
-// resizing hides every child (opacity 0), dimmed or not.
-.classicyWindowHeaderDimmed {
-  opacity: 0.5;
-}
-
-.classicyWindowContentsDimmed {
-  opacity: 0.8;
-  filter: contrast(0.9);
-}
-
 :where(.classicyWindow).dragging {
   cursor: grabbing; /* Set cursor for the dragging element itself */
   background: transparent;
@@ -558,10 +560,6 @@
   * {
     opacity: 0;
   }
-}
-
-.classicyWindowContentsNotDimmed {
-  filter: contrast(1.667) brightness(0.8);
 }
 
 // The dimmed contents' and resizer's look (no bevel, no grip art) is in the
@@ -587,11 +585,9 @@
   }
 }
 
-// After the drag and resize rules, unlike the dimmed header and contents: a
-// dimmed placard bar keeps its own opacity while its window is dragged.
-.classicyWindowPlacardBarDimmed {
-  opacity: 0.6;
-}
+// An inactive window's placard bar carries `classicyWindowPlacardBarDimmed`;
+// its look (Platinum's and System 7's fade) is its package's, as the rest of
+// an inactive window's is: the base dims nothing.
 
 .classicyWindowContentsFramedDimmed {
   border-color: var(--color-system-05);

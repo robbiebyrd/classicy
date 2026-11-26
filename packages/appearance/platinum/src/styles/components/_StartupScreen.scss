@@ -4,7 +4,7 @@
 
 @mixin startupScreen {
   .classicyStartupScreenPanel {
-    @include mixins.platinum-window-border;
+    @include mixins.platinum-raised-border;
   }
 
   // "Starting Up..." over Mac OS 8.5's progress bar, its frame 160 x 12

@@ -16,6 +16,7 @@
  */
 
 import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { classicyProgrammaticFocusOptions } from "@/Appearance/useClassicyAppearanceInput.internal";
 
 /** The class of an open modal window's root (`ClassicyWindow`). */
 const MODAL_WINDOW_SELECTOR = ".classicyWindowModal";
@@ -250,7 +251,8 @@ export function useClassicyWindowKeyboardFocus({
 					? initial
 					: null;
 		if (!target) return;
-		target.focus({ preventScroll: true });
+		// The ring only after a keyboard gesture (the window-chrome track).
+		target.focus(classicyProgrammaticFocusOptions({ preventScroll: true }));
 		// The insertion point the host had, put back: its focus alone moves it.
 		const caret = caretRef.current;
 		if (

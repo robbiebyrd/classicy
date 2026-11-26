@@ -85,6 +85,30 @@ export function withClassicyAppearanceInput(detail?: object) {
 }
 
 /**
+ * The modality of the most recent press or release, `"pointer"` before any.
+ * @internal
+ */
+export const lastClassicyAppearanceInput = (): ClassicyAppearanceInput =>
+	lastInput;
+
+/**
+ * Focus options for a focus the code moves on the user's behalf (a dialog's
+ * default button as it opens, a window's initial target): the browser's
+ * focus ring (`:focus-visible`) only when the gesture behind it was the
+ * keyboard's, never after a click, as Mac OS 8 draws no ring on a push
+ * button (HIGOS8 p.66) while keyboard users keep a visible focus (WCAG
+ * 2.4.7). Browsers without the option ignore it.
+ * @internal
+ */
+export const classicyProgrammaticFocusOptions = (
+	options: FocusOptions = {},
+): FocusOptions =>
+	({
+		...options,
+		focusVisible: lastInput === "keyboard",
+	}) as FocusOptions;
+
+/**
  * Test helper: remove the listeners, as if no control had mounted yet.
  * @internal
  */

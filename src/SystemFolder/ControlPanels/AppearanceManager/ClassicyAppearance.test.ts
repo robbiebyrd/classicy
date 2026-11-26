@@ -68,7 +68,18 @@ import {
 // window-core track added the dragOutline and growOutline families' four
 // (--drag-outline-width to --grow-outline-tile-size) after
 // --menu-bar-clock-end and made --window-zoom-margin three frame lines
-// (every other key and value unchanged each time).
+// (every other key and value unchanged each time); the window-chrome pass
+// (Mac OS 8.1's windows) changed two values in every theme and no key: the
+// floating window's dot grid, --utility-title-bar-texture-width, from 4px to
+// 3px (HIGOS8 Figure 5-4), and --window-modal-contents-chrome-height from
+// 30px to 24.5px (a modal window's title bar is the document bar, twenty
+// rows); the window chrome's second fix round, in every theme, replaced
+// --menu-bar-band-height with --menu-bar-band-borders (8px), added the bar
+// titles' four knobs (--menu-bar-title-gap 13px, --menu-bar-title-inset 9px,
+// --menu-bar-apple-title-start 5px, --menu-bar-apple-title-end 1px), the
+// derivation --chrome-text-small-font-size (10px) beside
+// --chrome-text-font-size (12px, now a derivation), and the small chrome
+// face, --ui-font-chrome-small and its -smoothing.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -106,8 +117,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // Platinum's determinate progress bar's art grid and the startup bar's
 // frame, Mac OS 8.5's 160 x 12, three progressBar knobs, made 127, the 8.5
 // audit's F12; the window-core track's round 3, the dragOutline and
-// growOutline families' pens and checkers, made 31 families and 131 keys).
-const PLATINUM_KNOB_COUNT = 131;
+// growOutline families' pens and checkers, made 31 families and 131 keys;
+// the window-chrome track's second round, the bar titles' four menuBar
+// knobs and menuBar.bandBorders, the band as border widths, made 136).
+const PLATINUM_KNOB_COUNT = 136;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -272,7 +285,8 @@ describe("getThemeVars", () => {
 		expect(vars["--dialog-file-input-hidden-size"]).toBeUndefined();
 		// H-B1 and H-R11.
 		expect(vars["--pager-font-size"]).toBe("12px");
-		expect(vars["--utility-title-bar-texture-width"]).toBe("4px");
+		// The floating window's dots lie on a 3 x 3 grid (HIGOS8 Figure 5-4).
+		expect(vars["--utility-title-bar-texture-width"]).toBe("3px");
 		expect(vars["--utility-title-bar-texture-height"]).toBe("3px");
 	});
 
@@ -314,7 +328,7 @@ describe("getThemeVars", () => {
 			"--window-resize-inset": "5px",
 			"--window-header-font-size": "12.11px",
 			"--window-title-stripe-height": "15px",
-			"--menu-bar-height": "30px",
+			"--menu-bar-height": "20px",
 			"--menu-min-width": "180px",
 			"--menu-item-icon-size": "15px",
 			"--menu-item-icon-gap": "6px",
@@ -353,7 +367,7 @@ describe("getThemeVars", () => {
 			"--window-max-height-reserve": "54px",
 			"--window-contents-chrome-height": "21px",
 			"--window-contents-header-chrome-height": "42px",
-			"--window-modal-contents-chrome-height": "30px",
+			"--window-modal-contents-chrome-height": "24.5px",
 			"--window-utility-contents-chrome-height": "12px",
 			"--window-placard-end-reserve": "42px",
 			"--window-modal-title-reserve": "60px",
@@ -430,9 +444,13 @@ describe("getThemeVars", () => {
 			"--slider-tick-labels-height": "16.8px",
 			"--table-sort-arrow-height": "7px",
 			"--window-frame-body-padding": "12px",
+			"--window-title-bar-rows": "20px",
+			"--window-control-box-glyph-inset": "5px",
+			"--window-utility-control-box-glyph-inset": "3px",
+			"--window-utility-dot-cell": "3px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(119);
+		expect(Object.keys(expected)).toHaveLength(123);
 	});
 
 	it("derives from the inputs, not constants", () => {
@@ -451,7 +469,22 @@ describe("getThemeVars", () => {
 		});
 		const vars = getThemeVars(theme) as Record<string, string>;
 		expect(vars["--window-collapsed-height"]).toBe("20px");
-		expect(vars["--menu-bar-height"]).toBe("40px");
+		// Platinum's band is the control size and eight border widths
+		// (`menuBar.bandBorders`): 24 at Control Size 16, 20 at 12, so it
+		// follows the Metrics tab (H-R25); a theme without the knob derives
+		// it from the control size alone.
+		expect(vars["--menu-bar-height"]).toBe("24px");
+		const { menuBar: _band, ...noBand } = theme.measurements;
+		const band = CLASSICY_THEME_DERIVATIONS.find(
+			(d) => d.cssVar === "--menu-bar-height",
+		);
+		expect(
+			band?.compute({
+				measurements: noBand as typeof theme.measurements,
+				typography: theme.typography,
+				desktop: theme.desktop,
+			}),
+		).toBe(40);
 		expect(vars["--popup-height"]).toBe("34px");
 		expect(vars["--window-frame-inset"]).toBe("6.4px");
 		// Three frame lines, whatever the padding (Inside Macintosh's

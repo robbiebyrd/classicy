@@ -25,7 +25,7 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * The measurements every theme is completed with, whatever its package
  * (`classicyThemeMeasurementDefaults` merges the registered package's own
  * values over these): the core five families (`CLASSICY_DEFAULT_THEME_METRICS`)
- * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 115
+ * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 132
  * knobs a base stylesheet (`classicy.base`), component code (the `zoomRects`
  * path and pace) or the SCSS vocabulary (`dither.tileSize`) reads, and those
  * Platinum's own partials read without a fallback: `ChangeTheme` may draw
@@ -38,10 +38,12 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * story 0235-xgi such a theme is also completed from the drawing package's
  * own defaults, `classicyDrawnThemeMeasurements`, and they stay here so no
  * theme's variables change). Only
- * Platinum's three optional knobs stay in its `platinum.json` alone: the two
- * `fileBrowserList` knobs, which the file browser reads with a fallback, and
+ * Platinum's four optional knobs stay in its `platinum.json` alone: the two
+ * `fileBrowserList` knobs, which the file browser reads with a fallback,
  * `zoomRects.enabled`, the zoom rectangles' opt-in, a package's own (read
- * with a fallback of 0). Frozen all the way down.
+ * with a fallback of 0), and `menuBar.bandBorders`, the screen bar's band
+ * (read with the control size × 2.5 as its fallback). Frozen all the way
+ * down.
  */
 export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasurements> =
 	deepFreeze({
@@ -193,7 +195,7 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// .scss, _Slider.scss), on the floor for the same reason: a theme of
 		// another package drawn under Platinum emitted none of them, and its
 		// slider lost its art (story 0225-ci7).
-		utilityTitleBar: { textureWidth: 4, textureHeight: 3 },
+		utilityTitleBar: { textureWidth: 3, textureHeight: 3 },
 		quickTime: { captionShadowBlur: 3 },
 		slider: {
 			pixel: 1,
@@ -237,7 +239,11 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// before the title's grip; on the floor for 0225-ci7's reason
 		// (integration review G round 6, W14/B3). System 7 overrides five of
 		// the six in its own `menuBar` family; its icon-only title reads no
-		// `switcherTitleGap`, so it keeps the floor's.
+		// `switcherTitleGap`, so it keeps the floor's. Then the screen menu
+		// bar's titles, Platinum's (_MenuBar.scss: Mac OS 8.5's strides,
+		// highlight and Apple title), on the floor for 0225-ci7's reason (the
+		// window-chrome track's round 2). Not `bandBorders`: the band's knob
+		// is optional, read with the control size × 2.5 as its fallback.
 		menuBar: {
 			endInset: 11,
 			switcherTitleStart: 6,
@@ -245,6 +251,10 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			switcherTitleEnd: 7,
 			titleArtSize: 16,
 			clockEnd: 6,
+			titleGap: 13,
+			titleInset: 9,
+			appleTitleStart: 5,
+			appleTitleEnd: 1,
 		},
 		// The window outlines' pens and checkers, Platinum's (_Window.scss):
 		// the drag outline's band (Mac OS 8.5's two pixels) and the grow

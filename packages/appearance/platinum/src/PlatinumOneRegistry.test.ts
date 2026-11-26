@@ -167,9 +167,12 @@ describe("the built bundle and the core's registries", () => {
 				"stars4.webp",
 			]),
 		);
-		// Nothing else is in dist/assets: the fonts, the package's art (the
-		// small folder its last), and the savers' 23 images.
-		expect(assets).toHaveLength(13 + 19 + 47 + 2 + 12 + 1 + 23);
+		// Nothing else is in dist/assets: the fonts (the pixel strikes
+		// Charcoal 12 and Geneva 10 among the seventeen), the package's art
+		// (the small folder, disk and Trash icons; the control boxes' four
+		// faces among it), and the savers' 23
+		// images.
+		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

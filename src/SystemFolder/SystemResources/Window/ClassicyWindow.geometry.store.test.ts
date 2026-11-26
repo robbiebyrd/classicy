@@ -213,12 +213,13 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 							...state.System.Manager,
 							Appearance: {
 								...state.System.Manager.Appearance,
-								// controlSize 16 → --menu-bar-height 40 (control × 2.5).
+								// A band of 40 (Platinum's own is its bar's 20 rows,
+								// `menuBar.bandHeight`).
 								activeTheme: {
 									...theme,
 									measurements: {
 										...theme.measurements,
-										window: { ...theme.measurements.window, controlSize: 16 },
+										menuBar: { bandHeight: 40 },
 									},
 								},
 							},
@@ -384,7 +385,8 @@ describe("ClassicyWindow geometry under the menu-bar placement (G17)", () => {
 			),
 		);
 		clickZoom();
-		expect(storedWindow()?.position).toEqual([3, 33]);
+		// 3 margin + Platinum's 20-row band.
+		expect(storedWindow()?.position).toEqual([3, 23]);
 	});
 
 	it("registers a boot-render top-left window at [0, 0] under window placement", () => {

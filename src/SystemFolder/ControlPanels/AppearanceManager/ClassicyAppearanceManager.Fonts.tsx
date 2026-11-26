@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from "react";
+import { useActiveClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackage";
 import { useClassicyAssetTree } from "@/Appearance/ClassicyAssetRegistry";
 import type { ClassicyThemeTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import { CLASSICY_FONT_SMOOTHING_DEFAULT_SIZE } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
+import { useAppManagerDispatch } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import { ClassicyControlLabel } from "@/SystemFolder/SystemResources/ControlLabel/ClassicyControlLabel";
 import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
 import { ClassicySpinner } from "@/SystemFolder/SystemResources/Spinner/ClassicySpinner";
@@ -17,6 +21,13 @@ import {
 const CLASSICY_FONT_LABELS: Record<string, string> = {
 	"VCR OSD Mono": "Digital",
 };
+
+/**
+ * A family named for a pixel size (`"Charcoal 12"`) is a one-pixel strike
+ * the chrome draws its text in while fonts are not smoothed
+ * (`ClassicyFontSmoothing.ts`), not a family to pick.
+ */
+const isPixelStrike = (family: string) => /\s\d+$/.test(family);
 
 interface FontsTabProps {
 	typography: ClassicyThemeTypography;
@@ -46,11 +57,28 @@ export const useFontsTab = ({
 	);
 	const fontOptions = useMemo(
 		() =>
-			Object.keys(fonts).map((family) => ({
-				label: CLASSICY_FONT_LABELS[family] ?? family,
-				value: family,
-			})),
+			Object.keys(fonts)
+				.filter((family) => !isPixelStrike(family))
+				.map((family) => ({
+					label: CLASSICY_FONT_LABELS[family] ?? family,
+					value: family,
+				})),
 		[fonts],
+	);
+	// Mac OS 8.5's "Smooth all fonts on screen" and its size, as its Fonts
+	// tab lays them out (the size dimmed while the box is clear), offered
+	// only while the drawing package's chrome text follows it (Platinum, not
+	// System 7, whose 7.5 had no such option).
+	const offersSmoothing =
+		useActiveClassicyAppearancePackage().fontSmoothing === true;
+	const dispatch = useAppManagerDispatch();
+	const smoothFonts = typography.smoothFonts === true;
+	const smoothFontsSize =
+		typography.smoothFontsSize ?? CLASSICY_FONT_SMOOTHING_DEFAULT_SIZE;
+	const changeSmoothing = useCallback(
+		(change: { smoothFonts?: boolean; smoothFontsSize?: number }) =>
+			dispatch({ type: "ClassicyDesktopChangeFontSmoothing", ...change }),
+		[dispatch],
 	);
 	return useMemo(
 		() => ({
@@ -158,6 +186,42 @@ export const useFontsTab = ({
 							onChangeFunc={(e) => reportSize("digitalSize", e.target.value)}
 						/>
 					</div>
+					{offersSmoothing && (
+						<div className={"classicyAppearanceManagerFontsSmoothing"}>
+							<ClassicyCheckbox
+								id={"smoothFonts"}
+								label={"Smooth all fonts on screen"}
+								checked={smoothFonts}
+								onClickFunc={(checked) =>
+									changeSmoothing({ smoothFonts: checked })
+								}
+							/>
+							<div className={"classicyAppearanceManagerFontsRow"}>
+								<ClassicyControlLabel
+									label={
+										"turns on anti-aliasing for fonts equal and greater than:"
+									}
+									labelSize={"small"}
+									direction={"left"}
+								/>
+								<ClassicySpinner
+									id={"smoothFontsSize"}
+									labelTitle={"Size:"}
+									prefillValue={smoothFontsSize}
+									minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+									maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+									disabled={!smoothFonts}
+									onChangeFunc={(e) => {
+										const size = clampClassicyThemeFontSize(
+											Number(e.target.value),
+										);
+										if (size !== undefined)
+											changeSmoothing({ smoothFontsSize: size });
+									}}
+								/>
+							</div>
+						</div>
+					)}
 					{/* The small UI text's family, for a theme that names one
 					    (`typography.uiSmall`, System 7's Geneva): its size is the
 					    theme's `uiText.smallFontSize` knob, not edited here. */}
@@ -181,6 +245,15 @@ export const useFontsTab = ({
 				</div>
 			),
 		}),
-		[typography, changeFont, reportSize, fontOptions],
+		[
+			typography,
+			changeFont,
+			reportSize,
+			fontOptions,
+			smoothFonts,
+			offersSmoothing,
+			smoothFontsSize,
+			changeSmoothing,
+		],
 	);
 };

@@ -4,8 +4,35 @@
 // (classicy-px-rect, classicy-no-select) live in the core vocabulary
 // (`pkg:@classicy/classicy/scss/layout`, src/Appearance/vocabulary/_layout.scss).
 @use 'sass:list';
+@use 'sass:map';
+@use 'sass:string';
 @use 'pkg:@classicy/classicy/scss/color' as c;
 @use 'pkg:@classicy/classicy/scss/layout';
+
+// A step of HIGOS8's gray ramp, Platinum's own color family (`grayRamp`,
+// `--package-color-gray-ramp-step<n>`: step 5 is #555555, step 9 #999999),
+// which only Platinum's themes emit: a theme of another package drawn under
+// Platinum falls back to the core palette token nearest the step.
+$platinum-gray-fallbacks: (
+  "2": "--color-system-07",
+  "5": "--color-system-06",
+  "7": "--color-system-05",
+  "8": "--color-system-05",
+  "9": "--color-system-04",
+  "-a": "--color-system-04",
+  "-b": "--color-system-03",
+  "-c": "--color-system-03",
+  "-d": "--color-system-02",
+  "-e": "--color-system-01",
+);
+
+@function platinum-gray($step) {
+  @if not map.has-key($platinum-gray-fallbacks, $step) {
+    @error "platinum-gray has no fallback for step #{$step}";
+  }
+  $name: "--package-color-gray-ramp-step#{$step}";
+  @return var(#{$name}, var(#{map.get($platinum-gray-fallbacks, $step)}));
+}
 
 // The Platinum menu frame, pixel-for-pixel from HIGOS8 Figure 6-15: a 1 px
 // black border; inside it a white highlight on the top and left and a
@@ -87,14 +114,81 @@
   border-bottom-color: var(--color-white);
 }
 
+// A window's drop shadow, as Mac OS 8.1 draws it (HIGOS8 Figures 3-4, 3-6
+// and 3-8; resources/screenshots/mac-os-8.1/: the Finder's windows and
+// alerts, Script Editor's and SimpleText's dialog boxes, the About Help
+// floating window): one border width of black along the right and the
+// bottom, starting two border widths in from the top and from the left, so
+// the pixel beside the top right corner and the one under the bottom left
+// corner stay clear. Three solid layers, each the window's box drawn a
+// border width smaller: the right column from two widths down, the bottom
+// row from two widths in, and the corner between them. An inactive window's
+// is `$color` #555555 (8.1's and 8.5's Finder windows behind the front one).
+@function platinum-window-drop-shadow($color: var(--color-black)) {
+  $b: var(--window-border-size);
+  $in: calc(#{$b} + #{$b});
+  $shrink: calc(#{$b} * -1);
+
+  @return (
+    $in $b 0 $shrink $color,
+    $b $in 0 $shrink $color,
+    $in $in 0 $shrink $color
+  );
+}
+
+// A window's frame bevel (#999999 along the bottom and right, as Mac OS
+// 8.1 draws it, light along the top and left) and its drop shadow.
 @mixin platinum-window-box-shadow {
+  box-shadow: list.join(
+    (
+      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) platinum-gray("9"),
+      inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset)
+    ),
+    platinum-window-drop-shadow()
+  );
+}
+
+// The groove around a window's contents (Mac OS 8.5's Finder windows and
+// floating windows; 8.1's and HIGOS8 Figure 5-4's but for one corner),
+// outside the contents' black border: #999999 along the top and left (the
+// top left corner included, and the left side down to the border's last
+// row) and `$light` along the right and bottom (the bottom right corner
+// included); the top right and bottom left corners are left the face, as
+// 8.5 draws them (8.1 drew the bottom left one `$light`). `$top: false`
+// leaves the top out, for contents under a header strip, whose groove the
+// strip draws (`platinum-window-header`).
+@mixin platinum-contents-groove($light, $top: true) {
+  $px: var(--window-border-size);
+
+  @if $top {
+    box-shadow: calc(#{$px} * -1) 0 0 0 platinum-gray("9"),
+      0 calc(#{$px} * -1) 0 0 platinum-gray("9"),
+      calc(#{$px} * -1) calc(#{$px} * -1) 0 0 platinum-gray("9"),
+      $px 0 0 0 $light,
+      0 $px 0 0 $light,
+      $px $px 0 0 $light;
+  } @else {
+    box-shadow: calc(#{$px} * -1) 0 0 0 platinum-gray("9"),
+      $px 0 0 0 $light,
+      0 $px 0 0 $light,
+      $px $px 0 0 $light;
+  }
+}
+
+// The same bevel on a raised part that is not a window (a table's column
+// titles, the split view's divider, a placard's menu, the startup panel,
+// the modal window's contents): a black line one border width wide along
+// the right and bottom, from one width in.
+@mixin platinum-raised-box-shadow {
   box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05),
   inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset),
   var(--window-border-size) var(--window-border-size) 0 0 var(--color-black);
 }
 
+// The line around a control box: #888888 along its top and left, white
+// along its right and bottom (Mac OS 8.1's windows; HIGOS8 Figure 5-4).
 @mixin platinum-box-shadow {
-  box-shadow: inset var(--window-border-size) var(--window-border-size) var(--color-system-05),
+  box-shadow: inset var(--window-border-size) var(--window-border-size) platinum-gray("8"),
   var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
 }
 
@@ -103,11 +197,65 @@
   @include platinum-window-box-shadow;
 }
 
+// The window border's line and bevel on a raised part that is not a window.
+@mixin platinum-raised-border {
+  border: var(--window-border-size) solid var(--color-window-border);
+  @include platinum-raised-box-shadow;
+}
+
+// The Assistant's header band's beveled border (`_Assistant.scss`).
 @mixin platinum-window-header-border {
   border: var(--window-border-size) solid var(--color-system-07);
   border-bottom: var(--window-border-size) solid var(--color-system-05);
-  @include platinum-window-box-shadow;
   box-shadow: inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
+}
+
+// A window's header strip (the Finder's and the file browsers' item count,
+// `ClassicyWindow`'s `header`) as Mac OS 8.5 draws it (its Finder windows;
+// 8.1's but for one corner), inside the contents' black frame and groove,
+// rows from the window's border: 20 the groove's #999999, 21 the contents'
+// black line, 22 the strip's white bevel, 23 to 40 its #DDDDDD face, 41 its
+// #AAAAAA bevel, 42 a black line, the contents' top one; the white bevel
+// along its left, the #AAAAAA one along its right, the bevel's top right and
+// bottom left corners the face (8.1 drew the top right one white); the
+// groove beside it, #999999 on the left and white on the right, runs on down
+// beside the contents (`platinum-contents-groove($top: false)`). The strip is
+// positioned (sticky), so its corners are its pseudo-elements.
+@mixin platinum-window-header($light) {
+  $px: var(--window-border-size);
+
+  box-sizing: content-box;
+  height: var(--control-row-height);
+  padding-top: $px;
+  padding-bottom: $px;
+  border: $px solid var(--color-window-border);
+  background-color: var(--color-system-02);
+  box-shadow: inset $px $px 0 0 var(--color-white),
+    inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 var(--color-system-04),
+    calc(#{$px} * -1) 0 0 0 platinum-gray("9"),
+    0 calc(#{$px} * -1) 0 0 platinum-gray("9"),
+    calc(#{$px} * -1) calc(#{$px} * -1) 0 0 platinum-gray("9"),
+    $px 0 0 0 $light;
+
+  &::before,
+  &::after {
+    position: absolute;
+    width: $px;
+    height: $px;
+    content: "";
+    background-color: var(--color-system-02);
+    pointer-events: none;
+  }
+
+  &::before {
+    top: 0;
+    right: 0;
+  }
+
+  &::after {
+    bottom: 0;
+    left: 0;
+  }
 }
 
 @mixin platinum-window-header-border-depressed {
@@ -133,42 +281,98 @@
   @include platinum-window-inner-box-shadow;
 }
 
+// A window's control box (close, zoom, collapse) as Mac OS 8.1 and 8.5 draw
+// it (resources/screenshots/mac-os-8.1/platinum-81-finder-document-window.png
+// and the 8.5 Finder's, identical; HIGOS8 p.105, Figure 5-7): a #222222 frame,
+// and inside it the registered face (`$face`, the art in its own grays: a
+// white top left pixel, #CCCCCC along the top row and left column, a stepped
+// diagonal ramp from #999999 to #FFFFFF, #888888 along the right column and
+// bottom row), pressed the darker face of Figure 5-7's pressed box
+// (`$pressed`). `$glyph` is a list of the glyph's lines (`classicy-px-rect`
+// layers in the frame's #222222), laid over the face from the frame's inner
+// corner; the box draws no pseudo-element of its own. The #888888 line along
+// the box's top and left and the white one along its right and bottom are
+// its wrapper's (`platinum-box-shadow`). Published (`scss/mixins`): called
+// with no arguments it draws the registered document box faces
+// (`windowDither`, pressed `windowControlBoxPressed`).
+@mixin platinum-window-control-box(
+  $face: var(--classicy-art-window-dither),
+  $pressed: var(--classicy-art-window-control-box-pressed),
+  $glyph: ()
+) {
+  box-sizing: border-box;
+  border: var(--window-border-size) solid platinum-gray("2");
+  box-shadow: none;
+  background: list.join($glyph, (string.unquote("#{$face} 0 0 / 100% 100% no-repeat"),), $separator: comma);
+
+  &::before,
+  &::after {
+    content: none;
+  }
+
+  &:active {
+    $images: ();
+    @each $layer in $glyph {
+      $images: list.append($images, list.nth($layer, 1), $separator: comma);
+    }
+    background-image: list.append($images, $pressed, $separator: comma);
+  }
+}
+
+// A bordered box in the control boxes' old frame: a #222222 border with a
+// #AAAAAA (`system-03`) bevel along its top and left inside it and a #777777
+// (`system-05`) one along its right and bottom. Platinum's window control
+// boxes no longer draw it (they are 8.1's, above); kept, unchanged, for hosts
+// that `@use` the published mixins (the example's Browser bar does).
 @mixin platinum-window-control-box-border {
   box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03),
   inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
-  border: var(--window-border-size) solid var(--color-black);
+  border: var(--window-border-size) solid platinum-gray("2");
 }
 
-// A window control box's face and dither. The box's size and the geometry of
-// its ::before (the dither layer) and ::after (the glyph layer) are
-// structure, in ClassicyWindowTitleBar.scss.
-@mixin platinum-window-control-box {
-  background: linear-gradient(135deg, var(--color-system-05), var(--color-white) 80%);
-
-  &:before {
-    background-image: var(--classicy-art-window-dither);
-    background-repeat: no-repeat;
-    background-size: cover;
-    mix-blend-mode: luminosity;
-    opacity: 0.25;
-  }
+// A control box that draws its pressed face while held: the published name
+// of `platinum-window-control-box`, which now swaps its face on `:active`
+// itself (Figure 5-7's pressed box).
+@mixin platinum-window-control-box-depressable(
+  $face: var(--classicy-art-window-dither),
+  $pressed: var(--classicy-art-window-control-box-pressed),
+  $glyph: ()
+) {
+  @include platinum-window-control-box($face, $pressed, $glyph);
 }
 
-@mixin platinum-window-control-box-depressable {
-  @include platinum-window-control-box;
-  @include platinum-window-control-box-border;
-  &:active {
-    box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-07),
-    inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05);
-    background: linear-gradient(135deg, var(--color-system-06), var(--color-system-05));
+// The zoom box's glyph (Figure 5-7; 8.1's and 8.5's windows): a line across
+// and a line down from the frame's inner corner to `$inset`, the inner box of
+// the zoom box's two, its far corner the lines' meeting.
+@function platinum-zoom-glyph($inset) {
+  $px: var(--window-border-size);
+  $reach: calc(#{$inset} + #{$px});
+
+  @return (
+    layout.classicy-px-rect(platinum-gray("2"), 0, $inset, $reach, $px),
+    layout.classicy-px-rect(platinum-gray("2"), $inset, 0, $px, $reach)
+  );
+}
+
+// The collapse box's glyph: two bars across the box, two rows apart, the
+// lower at `$inset` (8.1's and 8.5's windows); `$down`, two bars down it,
+// for a box whose window is laid out down the side (8.5's horizontal
+// Application Switcher palette).
+@function platinum-collapse-glyph($inset, $down: false) {
+  $px: var(--window-border-size);
+  $upper: calc(#{$inset} - var(--control-frame-width));
+
+  @if $down {
+    @return (
+      layout.classicy-px-rect(platinum-gray("2"), $upper, 0, $px, 100%),
+      layout.classicy-px-rect(platinum-gray("2"), $inset, 0, $px, 100%)
+    );
   }
-  // The glyph image's placement in the glyph layer (the art is the
-  // component partial's).
-  &:after {
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-size: contain;
-  }
+
+  @return (
+    layout.classicy-px-rect(platinum-gray("2"), 0, $upper, 100%, $px),
+    layout.classicy-px-rect(platinum-gray("2"), 0, $inset, 100%, $px)
+  );
 }
 
 @mixin platinum-window-undepressable {
@@ -192,14 +396,18 @@
     color: var(--color-white);
   }
 
+  // A disabled push button keeps its #DDDDDD face and loses its bevel, its
+  // frame and title #888888 (HIGOS8 p.23, Figure 2-3): the face is the
+  // button's own, not the window's, so it reads the same on a dialog box's
+  // #DDDDDD as on a window's #CCCCCC.
   &:disabled {
     box-shadow: none;
-    background-color: var(--color-system-03);
-    border-color: var(--color-system-05);
-    color: var(--color-system-05);
+    background-color: var(--color-system-02);
+    border-color: platinum-gray("8");
+    color: platinum-gray("8");
 
     * {
-      color: var(--color-system-05);
+      color: platinum-gray("8");
     }
   }
 }
@@ -265,30 +473,43 @@
   }
 }
 
-// The title-bar pinstripes (HIGOS8 Figure 3-1) on the stripe bands of a
-// ClassicyWindowTitleBar: included in the rule of the bar's ancestor (the
-// window state or the frame), it draws the registered stripe art
-// (`--classicy-art-window-stripes`, `-red` for `$tone: "-red"`) as each band's
-// background image, in the art's own colors. The `background` shorthand
-// resets the band's other background longhands, as the stripes always have;
-// `$center-size` and `$side-size` (the title-less center band and the two
-// bands beside a title) follow it when given.
+// The title-bar stripes (HIGOS8 Figures 3-2, 3-6 and 3-8; Mac OS 8.1's
+// windows and dialog boxes, resources/screenshots/mac-os-8.1/) on the stripe
+// bands of a ClassicyWindowTitleBar: included in the rule of the bar's
+// ancestor (the window state or the frame). They are ridges, each a white
+// row over a dark one, a pixel a row, and the dark row lies a pixel to the
+// right of the white one: across a band the white rows run from its first
+// column to one short of its last, the dark rows from its second column to
+// its last.
 //
-// An image, not masks over theme colors (owner ruling E20): a band drawn at a
-// fractional scale or position anti-aliases its row boundaries inside the one
-// image, and no stack of masks, two or four layers or one per row, blends
-// them the same (up to 21 levels off in Chromium, 25 in Firefox). A package
-// recolors the stripes by registering recolored art.
-// `$ground`, when given, is the bands' color under the art, for art whose
-// rows leave it clear (the movable alert's red stripes, `_Alert.scss`).
-@mixin platinum-title-bar-stripes($tone: "", $center-size: null, $side-size: null, $ground: null) {
-  .classicyWindowTitleBar .classicyWindowTitle {
-    .classicyWindowTitleCenter {
-      background: var(--classicy-art-window-stripes#{$tone});
+// The registered art (`--classicy-art-window-stripes`, `-red` for
+// `$tone: "-red"`) is one ridge, a white row over a dark one, in its own
+// colors (owner ruling E20: an image, not masks over theme colors; a
+// package recolors the stripes by registering recolored art). It is laid as
+// a tile two border widths square, so a row is a pixel at any band height
+// (a band is a control box tall, whatever the control size: the art is
+// never stretched over it), and whole tiles meet on whole pixels. The rows'
+// ends are the band's own: over the tiles, a column of `$face` (the title
+// bar's face) a border width wide covers the dark rows at the band's first
+// column and another the white rows at its last, each laid from its own
+// edge of the band, so a band whose inner end falls between pixels (beside
+// a title of any width) still ends on a whole one.
+//
+// `$ground`, when given, is the color of the dark rows, for art that draws
+// the white row alone (the movable alert's red stripes, `_Alert.scss`,
+// whose dark rows are the theme's): the band's color under the art.
+@mixin platinum-title-bar-stripes($tone: "", $ground: null, $face: var(--color-window-frame)) {
+  $b: var(--window-border-size);
+  $ridge: calc(#{$b} + #{$b});
 
-      @if $center-size {
-        background-size: $center-size;
-      }
+  .classicyWindowTitleBar .classicyWindowTitle {
+    .classicyWindowTitleCenter,
+    .classicyWindowTitleLeft,
+    .classicyWindowTitleRight {
+      background:
+        linear-gradient(to bottom, transparent 50%, #{$face} 50%) left top / #{$b} #{$ridge} repeat-y,
+        linear-gradient(to bottom, #{$face} 50%, transparent 50%) right top / #{$b} #{$ridge} repeat-y,
+        var(--classicy-art-window-stripes#{$tone}) left top / #{$ridge} #{$ridge} repeat;
 
       @if $ground {
         background-color: $ground;
@@ -297,16 +518,6 @@
 
     .classicyWindowTitleLeft,
     .classicyWindowTitleRight {
-      background: var(--classicy-art-window-stripes#{$tone});
-
-      @if $side-size {
-        background-size: $side-size;
-      }
-
-      @if $ground {
-        background-color: $ground;
-      }
-
       // The base sheet's zero-height end boxes get an empty image layer: it
       // paints nothing, but Chromium rasters the control boxes' luminosity
       // dither one level differently without it (it stands in for the cap
@@ -315,6 +526,366 @@
       &:after {
         background-image: linear-gradient(transparent, transparent);
       }
+    }
+  }
+}
+
+// The stripe bands' places in a title bar, as Mac OS 8.1 lays them out (its
+// Finder windows and dialog boxes, resources/screenshots/mac-os-8.1/;
+// HIGOS8 Figures 3-2, 3-6 and 3-8): included in the rule of the bar's
+// `.classicyWindowTitle`. A band's first column (a white row's first pixel)
+// is five pixels after the frame's border or the box before it, and its
+// last (a dark row's last pixel) five before the border or box after it:
+// the bar's own inset (the frame ring, four pixels) or the gap between its
+// parts (four), and no margin of the band's own. Beside a title the left
+// band ends three pixels before the title's box and the right one starts
+// two after it (8.1 leaves four pixels between the dark rows and the
+// title's ink on both sides; Charcoal's letters stand a pixel inside their
+// box). A title-less bar's one band is a control box tall, as the bands
+// beside a title are: the base's taller band would draw rows below the
+// boxes.
+@mixin platinum-title-bar-bands {
+  .classicyWindowTitleCenter,
+  .classicyWindowTitleLeft,
+  .classicyWindowTitleRight {
+    height: var(--window-control-size);
+    margin: 0;
+  }
+
+  // The title centers on the bar, not between its boxes, as 8.1 centers it
+  // on the window (the Finder window: the left band 109 pixels long, the
+  // right one 94, beside the zoom and collapse boxes): the band on the side
+  // with fewer boxes takes a box and a gap for each it lacks as its basis
+  // (`--classicy-title-bar-lead` / `-trail`, which the title bar sets).
+  .classicyWindowTitleLeft {
+    flex-basis: calc(
+      var(--classicy-title-bar-lead, 0) * (var(--window-control-size) + var(--control-bevel-lg))
+    );
+    margin-right: var(--control-bevel-md);
+  }
+
+  .classicyWindowTitleRight {
+    flex-basis: calc(
+      var(--classicy-title-bar-trail, 0) * (var(--window-control-size) + var(--control-bevel-lg))
+    );
+    margin-left: var(--control-bevel-sm);
+  }
+
+  // The title in Charcoal 12, Mac OS 8.1's and 8.5's large system font
+  // (`--chrome-text-font-size`, the UI size's derivation), 1-bit while fonts are not smoothed: the
+  // theme's chrome face (`--ui-font-chrome`, the UI family led by its
+  // one-pixel strike, "Charcoal 12"), its caps on bar rows 6 to 14.
+  // Drawn in a layer of its own: Chromium draws text in the window's
+  // opaque layer with subpixel (LCD) anti-aliasing, which fringes even the
+  // strike's whole-pixel squares with color, and grayscale in a transparent
+  // layer, so the strike stays 1-bit (and smoothed text grayscale, as 8.5
+  // smoothed it). Menus are already layers of their own.
+  .classicyWindowTitleText {
+    font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-smoothing, antialiased);
+    will-change: transform;
+  }
+
+  // A title too long for the bar is drawn condensed, each glyph's advance a
+  // pixel tighter, and truncated with an ellipsis (Mac OS 8.5, TN1142;
+  // `platinum-85-finder-long-title.png`).
+  .classicyWindowTitleCondensed > p {
+    letter-spacing: calc(var(--window-border-size) * -1);
+  }
+
+  // The proxy icon (Mac OS 8.5's Finder windows; 8.1 draws none, and 8.5
+  // none for a window that represents no item): the item's small icon,
+  // sixteen pixels square and never scaled, its top on the bar's third row,
+  // a row above the bands, four pixels clear of the left band's dark rows
+  // and three before the title's box; the icon, the gap and the title
+  // center as one (the bands either side share the rest).
+  .classicyWindowIcon {
+    box-sizing: content-box;
+    flex: none;
+    width: var(--icon-small-size);
+    height: var(--icon-small-size);
+    max-width: none;
+    max-height: none;
+    // Its small image a pixel a pixel at 2x too, and a 32 px icon with no
+    // small image (a host's) downscaled to whole pixels, alike in every
+    // browser (re-review finding 7).
+    image-rendering: pixelated;
+    margin: calc(var(--window-border-size) * -1) 0 0 var(--window-border-size);
+    padding: 0 var(--control-bevel-md) 0 0;
+  }
+}
+
+// An inactive window's proxy icon (Mac OS 8.5's Finder windows behind the
+// front one): a folder's or a document's drawn half way to white, each
+// channel (c + 255) / 2 (#000000 as #7F7F7F, #555555 as #AAAAAA), its
+// edges' alpha kept, so they blend with the bar as the dimmed color; a
+// volume's not drawn, the title keeping its place.
+@mixin platinum-title-bar-inactive-icon {
+  .classicyWindowIcon img {
+    filter: invert(1) brightness(0.5) invert(1);
+  }
+
+  .classicyWindowIconVolume {
+    visibility: hidden;
+  }
+}
+
+// The raised dots of a floating window's drag bar (HIGOS8 Figure 5-4, "the
+// crosshatch pattern which is used to fill the drag region"; Mac OS 8.1's
+// About Help window and 8.5's floating windows): one dot per cell three
+// border widths square (`--window-utility-dot-cell`) from the band's own
+// corner, a white pixel and `$shade` a pixel down and to the right of it,
+// each a border width square, so the dots scale with the frame's border as
+// the stripes do (and no theme file's texture knobs reach them). The white
+// pixel is the registered art (`--classicy-art-window-utility-texture`, the
+// white pixel alone in a 3 x 3 box, in its own color, as the red stripes'
+// white rows are), laid as the cell's tile; under it, the shade is a column
+// of `$shade` a border width into each cell with the cell's first and last
+// rows covered by `$face`, so the shade follows the theme. Every layer is a
+// tile or a line on whole pixels, never a gradient's angle, so each dot is
+// crisp in every browser at every scale (a conic quadrant blends in Firefox
+// at 2x). Only whole dots are drawn, as 8.1 draws them: a column of `$face`
+// (the bar's face) over the white pixels' rows of the band's last column
+// hides a white pixel whose shade would fall past the band's end.
+@mixin platinum-windoid-dots($shade, $face: var(--color-system-03)) {
+  $px: var(--window-border-size);
+  $two: calc(#{$px} + #{$px});
+  $cell: var(--window-utility-dot-cell) var(--window-utility-dot-cell);
+
+  background-image:
+    linear-gradient(to bottom, #{$face} #{$px}, transparent #{$px}),
+    var(--classicy-art-window-utility-texture),
+    linear-gradient(to bottom, #{$face} #{$px}, transparent #{$px}, transparent #{$two}, #{$face} #{$two}),
+    linear-gradient(to right, transparent #{$px}, #{$shade} #{$px}, #{$shade} #{$two}, transparent #{$two});
+  background-position: right top, 0 0, 0 0, 0 0;
+  background-size: $px var(--window-utility-dot-cell), $cell, $cell, $cell;
+  background-repeat: repeat-y, repeat, repeat, repeat;
+}
+
+// A floating window (a utility window, a "windoid") as Mac OS 8.1 draws it
+// (HIGOS8 p.102, Figure 5-4, and 8.1's About Help window): included in the
+// rule of the window's root.
+//
+// - The frame: a black line, then a one-pixel bevel (white along the top
+//   and left, #999999 along the right and bottom, the bottom left corner
+//   the face, and the top right one too with `$face-corners`, as Mac OS
+//   8.5's Application Switcher draws it; 8.1's is white) with no ring of
+//   face inside it.
+// - The drag bar: a control box tall (`window.utilityTitleBarHeight`, 10)
+//   plus `$bar-pad` rows above and below (none in 8.1; the bar of Mac OS
+//   8.5's Application Switcher, and of any windoid with a title, has one),
+//   the close box against its left end, the zoom and collapse boxes against
+//   its right end a pixel apart, each a #222222 box inside a #888888 line
+//   along its top and left and a white one along its right and bottom, and
+//   between the boxes three rows of raised dots, from a row below the
+//   boxes' top, two pixels clear of the boxes.
+// - The contents: a black line inside a groove, #999999 along its top and
+//   left and `$groove-light` along its right and bottom, its top right and
+//   bottom left corners the face (Mac OS 8.5's Guide window,
+//   `platinum-85-guide-floating-window.png`).
+// - Collapsed: the frame around the bar (with `$collapse`; the Application
+//   Switcher's palette collapses only down a column, its own rule).
+@mixin platinum-windoid(
+  $bar-pad: 0,
+  $shade: platinum-gray("7"),
+  $groove-light: var(--color-white),
+  $face-corners: true,
+  $collapse: true
+) {
+  $px: var(--window-border-size);
+  // Clear space between the dots and the boxes, and above and below them.
+  $gap: var(--control-bevel-sm);
+  // A box with its two lines.
+  $box: var(--window-utility-title-bar-height);
+  $bar: $box;
+  @if $bar-pad != 0 {
+    $bar: calc(#{$box} + #{$bar-pad} + #{$bar-pad});
+  }
+  // The dots' band: the box less a row above and below.
+  $band: calc(#{$box} - #{$px} - #{$px});
+
+  padding: $px;
+  border: $px solid var(--color-black);
+  background-color: var(--color-system-03);
+  box-shadow: list.join(
+    (
+      inset $px $px 0 0 var(--color-white),
+      inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 platinum-gray("9")
+    ),
+    platinum-window-drop-shadow()
+  );
+
+  // The bevel's bottom left corner, the face (over the white column's end).
+  &::after {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: $px;
+    height: $px;
+    content: "";
+    background-color: var(--color-system-03);
+    pointer-events: none;
+  }
+
+  // 8.5's top right corner, the face too (over the white row's end).
+  @if $face-corners {
+    &::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: $px;
+      height: $px;
+      content: "";
+      background-color: var(--color-system-03);
+      pointer-events: none;
+    }
+  }
+
+  // The frame's drag edges are the frame's own width, so they never cover
+  // the boxes that sit against it.
+  > .classicyWindowFrameEdge-top,
+  > .classicyWindowFrameEdge-bottom {
+    height: $px;
+  }
+
+  > .classicyWindowFrameEdge-left,
+  > .classicyWindowFrameEdge-right {
+    width: $px;
+  }
+
+  > .classicyWindowTitleBar {
+    top: 0;
+    margin: 0;
+    padding: 0;
+    column-gap: 0;
+    height: $bar;
+    min-height: $bar;
+    align-items: center;
+
+    .classicyWindowControlBox {
+      box-sizing: border-box;
+      flex: none;
+      align-self: flex-start;
+      width: calc(#{$box} - #{$px});
+      height: calc(#{$box} - #{$px});
+      margin: $bar-pad 0 0;
+      padding: $px 0 0 $px;
+      box-shadow: inset $px $px platinum-gray("8"), $px $px var(--color-white);
+    }
+
+    // The boxes' #222222 frame (eight pixels) and face, Mac OS 8.1's About
+    // Help and 8.5's floating windows: the document box's face in six
+    // pixels, the zoom and collapse glyphs three in.
+    .classicyWindowCloseBox,
+    .classicyWindowZoomBox,
+    .classicyWindowCollapseBox {
+      width: calc(#{$box} - #{$px} - #{$px});
+      height: calc(#{$box} - #{$px} - #{$px});
+    }
+
+    .classicyWindowCloseBox {
+      @include platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed)
+      );
+    }
+
+    .classicyWindowZoomBox {
+      @include platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        platinum-zoom-glyph(var(--window-utility-control-box-glyph-inset))
+      );
+    }
+
+    .classicyWindowCollapseBox {
+      @include platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        platinum-collapse-glyph(var(--window-utility-control-box-glyph-inset))
+      );
+    }
+
+    [data-classicy-control="zoom"] {
+      margin-right: calc(#{$px} + #{$px});
+    }
+
+    [data-classicy-control="collapse"] {
+      margin-right: $px;
+    }
+
+    .classicyWindowTitle {
+      align-self: center;
+      align-items: center;
+      height: $bar;
+      margin: 0 $gap 0 calc(#{$px} + #{$gap});
+    }
+
+    // The dots fill the bar between the boxes. Named down to
+    // `.classicyWindowTitle`, so they outrank the focused title bar's
+    // stripes (four classes).
+    .classicyWindowTitle .classicyWindowTitleLeft,
+    .classicyWindowTitle .classicyWindowTitleRight,
+    .classicyWindowTitle .classicyWindowTitleCenter {
+      flex: 1 1 0;
+      min-width: var(--window-utility-dot-cell);
+      height: $band;
+      margin: 0;
+
+      @include platinum-windoid-dots($shade);
+    }
+  }
+
+  > .classicyWindowContents {
+    height: calc(100% - #{$bar} - var(--control-bevel-lg));
+    margin: $px;
+    border: $px solid var(--color-black);
+
+    @include platinum-contents-groove($groove-light);
+  }
+
+  @if $collapse {
+    &.collapsed {
+      height: $bar;
+    }
+  }
+}
+
+// A floating window's title (HIGOS8 p.103; Mac OS 8.5's Application
+// Switcher palette), for a window drawn by `platinum-windoid` with a
+// `$bar-pad` of a border width: the title, in flow, takes its width out of
+// the dots, the band before it starting a box wider so that the title
+// centers on the window (the bar ends in one box at the left and two at the
+// right), the bar's height its line, in Mac OS 8.5's small emphasized system
+// font, Geneva 10 bold: the theme's small chrome face
+// (`--ui-font-chrome-small`, led by Platinum's one-pixel strike "Geneva 10",
+// QuickDraw's bold of 8.1's own bitmaps) at `--chrome-text-small-font-size`,
+// 1-bit while fonts of its size are not smoothed, in a layer of its own as
+// the window titles are (`.classicyWindowTitleText` above).
+@mixin platinum-windoid-title {
+  $px: var(--window-border-size);
+  $box: var(--window-utility-title-bar-height);
+  $bar: calc(#{$box} + #{$px} + #{$px});
+
+  > .classicyWindowTitleBar {
+    .classicyWindowTitle .classicyWindowTitleLeft {
+      flex-basis: calc(#{$box} + #{$px});
+    }
+
+    .classicyWindowTitleText {
+      flex: none;
+      height: $bar;
+      margin: 0;
+      padding: 0;
+      line-height: $bar;
+      color: var(--color-black);
+      background: var(--color-system-03);
+      font-family: var(--ui-font-chrome-small, var(--body-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      font-weight: bold;
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+      will-change: transform;
     }
   }
 }

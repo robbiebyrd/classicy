@@ -33,7 +33,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { ClassicyAppearanceLayout } from "@/Appearance/ClassicyAppearancePackage";
-import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
 import { withClassicyAppearanceInput } from "@/Appearance/useClassicyAppearanceInput.internal";
 import {
@@ -50,6 +49,7 @@ import {
 	getAppWindow,
 	listAppWindows,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { useClassicyWholePixelWindow } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
 // Pixels the pointer must travel with the button held before a title bar
 // mousedown becomes a window drag; anything less is treated as a click.
@@ -406,12 +406,19 @@ interface ClassicyWindowProps {
 	/** Id of the owning `ClassicyApp`. The window must render inside that app. */
 	appId: string;
 	/**
-	 * Icon drawn beside the title of a titled document window. Defaults to the
-	 * generic file icon.
+	 * The proxy icon drawn beside the title of a titled document window, for
+	 * a window that represents an item (a folder, disk or document), as Mac
+	 * OS 8.5 draws one. Without it the title stands alone, as in a window
+	 * whose application sets no proxy (SimpleText's "untitled").
 	 */
 	icon?: string;
 	/** Hide the title-bar icon. Defaults to `false`. */
 	hideIcon?: boolean;
+	/**
+	 * The icon stands for a volume (a disk): Mac OS 8.5 draws no proxy for an
+	 * inactive disk window, the title keeping its place. Defaults to `false`.
+	 */
+	iconVolume?: boolean;
 	/**
 	 * Register the window closed. Only the first registration reads it: once
 	 * the window has a store record, that record's `closed` flag wins. A closed
@@ -563,8 +570,11 @@ interface ClassicyWindowProps {
 	 */
 	zoomIconPath?: string;
 	/**
-	 * Fade the contents while the window is inactive (not applied to modals).
-	 * `false` uses a contrast-only inactive treatment instead. Defaults to
+	 * Picks the class an inactive (non-modal) window's contents carry:
+	 * `classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`,
+	 * for an Appearance Package to style. Neither shipped package fades
+	 * either (Mac OS 8.1, 8.5 and System 7.5 draw an inactive window's
+	 * contents as they are), and the base sheet dims nothing. Defaults to
 	 * `true`.
 	 */
 	dimContents?: boolean;
@@ -766,8 +776,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	id,
 	title = "",
 	appId,
-	icon: iconProp,
+	icon,
 	hideIcon = false,
+	iconVolume = false,
 	hidden = false,
 	closable = true,
 	zoomable = true,
@@ -809,9 +820,6 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	className,
 	style,
 }) => {
-	const fileIcon = useClassicyAsset("icons", "system.files.file") ?? "";
-	const icon = iconProp || fileIcon;
-
 	const currentApp = useAppManager(
 		(state) => state.System.Manager.Applications.apps[appId],
 	);
@@ -1383,6 +1391,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		observer.observe(el);
 		return () => observer.disconnect();
 	}, [ws.closed, windowNode]);
+
+	// Whole device pixels under a `"wholePixel"` package: a content-sized
+	// window's height and width, and every window's place under a container
+	// at a fractional page offset (useClassicyWholePixelWindow.internal.ts).
+	useClassicyWholePixelWindow(windowNode, centering === "wholePixel", [
+		size[0] === 0,
+		size[1] === 0 && !ws.collapsed,
+	]);
 
 	// Scroll bars only while there is something to scroll. The contents'
 	// ClassicyScrollArea draws both bars (Mac OS 8 style) only while its
@@ -2885,6 +2901,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				windowType === "utility"
 					? "classicyWindowUtility"
 					: "classicyWindowDocument",
+				// A utility window whose bar draws its title (`utilityTitle`):
+				// a package may give that bar a height of its own, and the
+				// window's collapsed height with it.
+				windowType === "utility" && utilityTitle && title !== ""
+					? "classicyWindowUtilityTitled"
+					: "",
 				appearance.className,
 				isFrontApp && !isActive() ? "classicyWindowActiveApp" : "",
 				windowType === "utility"
@@ -2950,6 +2972,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				title={title}
 				icon={icon}
 				hideIcon={hideIcon}
+				iconVolume={iconVolume}
 				variant={windowType === "utility" ? "utility" : "document"}
 				utilityTitle={utilityTitle}
 				modal={modal === true}

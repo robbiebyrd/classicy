@@ -17,6 +17,7 @@ import {
 	listClassicyPackageBuiltInThemes,
 	listClassicyThemes,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyCustomTheme";
+import { isClassicyFontSmoothingChange } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import {
 	isDeclaredThemeColorFamily,
 	setThemeColorFamily,
@@ -660,6 +661,18 @@ export const classicyDesktopEventHandler = (
 						theme.typography[action.fontType] = action.font;
 						break;
 				}
+			});
+			break;
+		}
+		// "Smooth all fonts on screen" and its size (Mac OS 8.5's Fonts tab),
+		// checked before the edit so a refused change forks nothing.
+		case "ClassicyDesktopChangeFontSmoothing": {
+			if (!isClassicyFontSmoothingChange(action)) break;
+			editActiveClassicyTheme(ds.System.Manager.Appearance, (theme) => {
+				if (action.smoothFonts !== undefined)
+					theme.typography.smoothFonts = action.smoothFonts;
+				if (action.smoothFontsSize !== undefined)
+					theme.typography.smoothFontsSize = action.smoothFontsSize;
 			});
 			break;
 		}

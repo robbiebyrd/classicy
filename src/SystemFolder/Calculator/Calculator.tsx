@@ -212,7 +212,6 @@ export const Calculator: FunctionalComponent = () => {
 				id={WINDOW_ID}
 				title={identity.name}
 				appId={APP_ID}
-				icon={identity.icon}
 				closable={true}
 				resizable={false}
 				zoomable={false}

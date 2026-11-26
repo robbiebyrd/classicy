@@ -109,7 +109,8 @@ describe("the Platinum package's assets folder", () => {
 		).toHaveLength(PLATINUM_WALLPAPERS.length);
 		expect(
 			tracked("src/assets/art").filter((file) => file.endsWith(".webp")),
-		).toHaveLength(7);
+			// The seven, and the hard disk's and the Trash's small icons.
+		).toHaveLength(10);
 		expect(
 			tracked("src/assets/cursors").every((file) => file.endsWith(".png")),
 		).toBe(true);

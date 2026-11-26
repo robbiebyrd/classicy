@@ -297,6 +297,15 @@ describe("platinum.scss (compiled)", () => {
 		return { at, props };
 	};
 
+	// The three stripe bands of `ancestor`'s title bar, as one selector list.
+	const stripeBands = (ancestor: string) =>
+		["Center", "Left", "Right"]
+			.map(
+				(band) =>
+					`${ancestor} .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitle${band}`,
+			)
+			.join(", ");
+
 	// HIGOS8 p.61, Figure 3-4: a movable alert box has red highlights on its
 	// title bar, whatever the alert's type (the window is marked, not the
 	// icon); Platinum draws them now that the base sheet holds no look
@@ -306,14 +315,19 @@ describe("platinum.scss (compiled)", () => {
 			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar`,
 		).props;
 		expect(bar["background-color"]).toContain("var(--color-error)");
-		expect(flat).toContain(
-			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {`,
+		const bands = stripeBands(
+			`${P} .classicyWindow.classicyAlertMovableWindow`,
 		);
-		expect(
-			rule(
-				`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter`,
-			).props.background,
-		).toBe("var(--classicy-art-window-stripes-red)");
+		expect(flat).toContain(`${bands} {`);
+		// The art's white rows over the theme's dark red, between two columns
+		// of the bar's own face (windowChrome.css.test.ts has the pixels).
+		const props = rule(bands).props;
+		expect(props.background).toMatch(
+			/, var\(--classicy-art-window-stripes-red\) left top\/[^,]+ repeat$/,
+		);
+		expect(props["background-color"]).toBe(
+			"color-mix(in srgb, var(--color-error), white 40%)",
+		);
 	});
 
 	it("scopes the window chrome", () => {
@@ -321,7 +335,7 @@ describe("platinum.scss (compiled)", () => {
 		expect(window_.border).toBeDefined();
 		expect(window_["box-shadow"]).toBeDefined();
 		expect(flat).toContain(
-			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {`,
+			`${stripeBands(`${P} .classicyWindow.classicyAlertMovableWindow`)} {`,
 		);
 		expect(
 			rule(`${P} .classicyWindow .classicyWindowResizer`).props[
@@ -329,7 +343,7 @@ describe("platinum.scss (compiled)", () => {
 			],
 		).toBe("var(--classicy-art-window-grip)");
 		expect(flat).toContain(
-			`${P} :where(.classicyWindow).active .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {`,
+			`${stripeBands(`${P} :where(.classicyWindow).active`)} {`,
 		);
 	});
 
@@ -345,19 +359,24 @@ describe("platinum.scss (compiled)", () => {
 			display: "none",
 		});
 		const contents = rule(`${fixed} > .classicyWindowContentsModal`);
-		// The contents fill the window, with no line across the top; they
-		// keep the modal contents' bevel (the face's light and shaded edges).
+		// The contents fill the window (less the two rings above and below,
+		// their padding), with no line across the top.
 		expect(contents.props).toEqual({
 			height:
-				"calc(100% - var(--control-padding-tight) - var(--control-padding-tight))",
+				"calc(100% - var(--control-frame-width) - var(--control-frame-width))",
 			"border-top": "none",
 		});
-		expect(
-			rule(`${P} .classicyWindow .classicyWindowContentsModal`).props[
-				"box-shadow"
-			],
-		).toBeDefined();
-		// After the modal contents' bevel.
+		// They draw Figure 3-3's two rings, after the movable box's (the same
+		// two classes: order decides) and under the alert's (three).
+		const rings = (selector: string) => rule(`${P} ${selector}`);
+		const fixedRings = rings(
+			".classicyWindowModalFixed > .classicyWindowContentsModal",
+		);
+		expect(fixedRings.props["box-shadow"]).toBeDefined();
+		expect(fixedRings.at).toBeGreaterThan(
+			rings(".classicyWindowModal > .classicyWindowContentsModal").at,
+		);
+		// After the modal contents' own box.
 		expect(contents.at).toBeGreaterThan(
 			rule(`${P} .classicyWindow .classicyWindowContentsModal`).at,
 		);
@@ -1263,18 +1282,58 @@ describe("platinum.scss (compiled)", () => {
 		// P2: the dotted drag/resize outline. (P1, the error border color, is
 		// gone: the fixed alert's border is black, as Mac OS 8.1 draws it,
 		// HIGOS8 p.62, Figure 3-5; story 0236-2f8.)
-		winsOver(
-			":where(.classicyWindow).dragging",
-			".classicyWindow",
-			"box-shadow",
-			"none",
+		// Every window's, the floating window's, the Application Switcher
+		// palette's (three classes) and an inactive window's (four) included:
+		// the outline rule names the class four times and comes after them.
+		const outline =
+			".classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging, " +
+			`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing`;
+		// The specificity of a compound selector, read from its text: ids,
+		// then classes, attributes and pseudo-classes, then types (no
+		// :not()/:is() here; `:where()` counts nothing).
+		const selectorSpecificity = (
+			selector: string,
+		): [number, number, number] => {
+			const bare = selector.replace(/:where\([^)]*\)/g, "");
+			return [
+				(bare.match(/#[\w-]+/g) ?? []).length,
+				(bare.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) ?? []).length,
+				(bare.match(/(?:^|[\s>+~])[a-z][\w-]*/g) ?? []).length,
+			];
+		};
+		const beats = (a: [number, number, number], b: [number, number, number]) =>
+			a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+		const outlineSpecificity = selectorSpecificity(
+			`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging`,
 		);
-		winsOver(
-			".classicyWindowResizing",
+		for (const loser of [
 			".classicyWindow",
-			"box-shadow",
-			"none",
-		);
+			".classicyWindow.classicyWindowUtility",
+			".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled",
+			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette",
+			".classicyWindow.classicyWindow.classicyWindow.inactive",
+		] as const) {
+			// Specificity decides (the palette's partial comes later in the
+			// sheet): the outline's selector, computed from its text, beats
+			// every root rule's.
+			const props = rule(`${P} ${outline}`).props;
+			expect(props["box-shadow"]).toBe("none");
+			expect(props["background-color"]).toBe("transparent");
+			expect(props.border).toBe(
+				"var(--control-padding-tight) dotted var(--color-black)",
+			);
+			expect(rule(`${P} ${loser}`).props, loser).toBeDefined();
+			expect(
+				beats(outlineSpecificity, selectorSpecificity(`${P} ${loser}`)),
+				loser,
+			).toBe(true);
+		}
+		// The frame's corner squares go too.
+		expect(
+			rule(
+				`${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging::before, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.dragging::after, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing::before, ${P} .classicyWindow.classicyWindow.classicyWindow.classicyWindow.classicyWindowResizing::after`,
+			).props.content,
+		).toBe("none");
 		// P5, P6, P7: dimmed and list parts drop their bevels.
 		winsOver(
 			".classicyWindow .classicyWindowResizerDimmed",
@@ -1310,28 +1369,14 @@ describe("platinum.scss (compiled)", () => {
 		expect(
 			rule(`${P} .classicyWindow .classicyWindowTitleBar`).props.border,
 		).toBe("none");
-		// P3, P4: utility stripes off; the stripe images keep the sizes they
-		// had before Part E (E 6.1, owner ruling E20; ClassicyWindow.art.test.ts
-		// has the rest of the bands).
-		const group = (prefix: string, a: string, b: string) =>
-			`${prefix} ${a}, ${prefix} ${b}`;
-		const utility = `${P} .classicyWindow.classicyWindowUtility .classicyWindowTitleBar .classicyWindowTitle`;
-		expect(
-			rule(
-				group(utility, ".classicyWindowTitleLeft", ".classicyWindowTitleRight"),
-			).props.background,
-		).toBe("none");
-		expect(
-			rule(`${utility} .classicyWindowTitleCenter`).props["background-size"],
-		).toBe(
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)",
-		);
+		// P3, P4: the floating window's bands draw its dots over the active
+		// stripes (ClassicyWindow.art.test.ts has the rest of the bands).
+		const utility = `${P} .classicyWindow.classicyWindowUtility > .classicyWindowTitleBar .classicyWindowTitle`;
 		const active = `${P} :where(.classicyWindow).active .classicyWindowTitleBar .classicyWindowTitle`;
-		// The windoid's side bands drop the active stripes. Specificity decides,
-		// not source order (the utility group comes first): it outranks the
-		// active group, (0,7,0) against (0,6,0) with the root prefix.
-		// (ids, classes/attributes/pseudo-classes, types/pseudo-elements);
-		// `:where()` counts nothing.
+		// Specificity decides, not source order (the active group comes
+		// last): the windoid's bands outrank it, (0,7,0) against (0,6,0) with
+		// the root prefix. (ids, classes/attributes/pseudo-classes,
+		// types/pseudo-elements); `:where()` counts nothing.
 		const specificity = (selector: string) => {
 			const s = selector.replace(/:where\([^)]*\)/g, "");
 			return [
@@ -1340,66 +1385,78 @@ describe("platinum.scss (compiled)", () => {
 				(s.match(/::[\w-]+|(?:^|[\s>+~])[a-z][\w-]*/gi) ?? []).length,
 			];
 		};
-		// (Both groups are asserted present above and below.)
-		for (const band of [
+		const BANDS = [
 			".classicyWindowTitleLeft",
 			".classicyWindowTitleRight",
-		]) {
+			".classicyWindowTitleCenter",
+		];
+		const dots = rule(BANDS.map((band) => `${utility} ${band}`).join(", "));
+		expect(dots.props["background-image"]).toContain(
+			"var(--classicy-art-window-utility-texture)",
+		);
+		for (const band of BANDS) {
 			expect(specificity(`${utility} ${band}`), band).toEqual([0, 7, 0]);
 			expect(specificity(`${active} ${band}`), band).toEqual([0, 6, 0]);
 		}
-		const activeSides = rule(
-			group(active, ".classicyWindowTitleLeft", ".classicyWindowTitleRight"),
+		const activeBands = rule(
+			stripeBands(`${P} :where(.classicyWindow).active`),
 		);
-		expect(activeSides.props["background-size"]).toBe("auto 100%");
-		// The movable alert's red side bands outrank the active ones, (0,7,0)
-		// against (0,6,0), though they come first, and their shorthand resets
-		// the size to auto. (The fixed alert, a red window, has no title bar
-		// under Platinum, so no stripes: story 0236-2f8.)
-		const red = `${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle`;
-		expect(
-			rule(`${red} .classicyWindowTitleCenter`).props["background-size"],
-		).toBe("auto 100%");
-		const redSides = rule(
-			group(red, ".classicyWindowTitleLeft", ".classicyWindowTitleRight"),
+		expect(activeBands.props.background).toContain(
+			"var(--classicy-art-window-stripes) ",
 		);
-		expect(redSides.props.background).toBe(
-			"var(--classicy-art-window-stripes-red)",
+		// The movable alert's red bands outrank the active ones, (0,7,0)
+		// against (0,6,0), though they come first. (The fixed alert, a red
+		// window, has no title bar under Platinum, so no stripes: story
+		// 0236-2f8.)
+		const red = `${P} .classicyWindow.classicyAlertMovableWindow`;
+		const redBands = rule(stripeBands(red));
+		expect(redBands.props.background).toContain(
+			"var(--classicy-art-window-stripes-red) ",
 		);
-		expect(redSides.props["background-size"]).toBeUndefined();
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		])
-			expect(specificity(`${red} ${band}`), band).toEqual([0, 7, 0]);
+		expect(redBands.at).toBeLessThan(activeBands.at);
+		for (const band of BANDS)
+			expect(
+				specificity(
+					`${red} .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+				),
+				band,
+			).toEqual([0, 7, 0]);
 		expect(flat).not.toContain(
 			`${P} .classicyWindowRed .classicyWindowTitleBar`,
 		);
 		expect(
-			rule(
-				group(
-					`${P} .classicyWindowFrame .classicyWindowTitleBar .classicyWindowTitle`,
-					".classicyWindowTitleLeft",
-					".classicyWindowTitleRight",
-				),
-			).props["background-size"],
-		).toBe("auto 100%");
-		// The control boxes' glyph images sit top left, over the mixin's
-		// centering. The boxes' sizes and glyph offsets, the windoid's smaller
-		// ones included, are structure in the base sheets (story 0088-sz9), so
-		// the package sizes no box.
+			rule(stripeBands(`${P} .classicyWindowFrame`)).props.background,
+		).toBe(activeBands.props.background);
+		// The control boxes are Mac OS 8.1's (windowChrome.css.test.ts lays
+		// them on the 8.1 and 8.5 captures): the package sizes its box, an
+		// eleven-pixel frame a control size less a border, and its wrapper,
+		// a control size, inside the base's layout (the parts' order and
+		// gaps); a box draws its registered face with its glyph's lines over
+		// it, and no pseudo-element (the base's two layers are not drawn).
 		const bar = `${P} .classicyWindow .classicyWindowTitleBar`;
-		const glyphs = rule(
-			group(
-				bar,
-				".classicyWindowCollapseBox:after",
-				".classicyWindowZoomBox:after",
-			),
+		const sizes = rule(
+			`${bar} .classicyWindowCloseBox, ${bar} .classicyWindowZoomBox, ${bar} .classicyWindowCollapseBox`,
+		).props;
+		expect(sizes.width).toBe(
+			"calc(var(--window-control-size) - var(--window-border-size))",
 		);
-		for (const box of ["CollapseBox", "ZoomBox"]) {
-			const own = rule(`${bar} .classicyWindow${box}:after`);
-			expect(own.props["background-position"]).toBe("top left");
-			expect(own.at).toBeGreaterThan(glyphs.at);
+		expect(sizes.height).toBe(sizes.width);
+		expect(rule(`${bar} .classicyWindowControlBox`).props.width).toBe(
+			"var(--window-control-size)",
+		);
+		for (const box of ["CloseBox", "ZoomBox", "CollapseBox"]) {
+			const own = rule(`${bar} .classicyWindow${box}`).props;
+			expect(own.background, box).toMatch(
+				/var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat$/,
+			);
+			expect(
+				rule(
+					`${bar} .classicyWindow${box}::before, ${bar} .classicyWindow${box}::after`,
+				).props.content,
+			).toBe("none");
+			expect(
+				rule(`${bar} .classicyWindow${box}:active`).props["background-image"],
+			).toMatch(/var\(--classicy-art-window-control-box-pressed\)$/);
 		}
 		const boxRules = [
 			...flat.matchAll(/\n([^\n{}@][^\n{}]*) \{\n([^}]*)\}/g),
@@ -1408,29 +1465,55 @@ describe("platinum.scss (compiled)", () => {
 		);
 		expect(boxRules.length).toBeGreaterThan(0);
 		for (const [, selectors, body] of boxRules)
-			expect(body, selectors).not.toMatch(
-				/(^|\n)(width|height|top|position|display|content):/,
-			);
+			expect(body, selectors).not.toMatch(/(^|\n)(top|position|display):/);
 	});
 
-	// A titled windoid (the Application Switcher's palette, Mac OS 8.5's
-	// `platinum-85-switcher-palette.png`): the texture on both sides of the
-	// title, over the untitled windoid's bare side bands by order at equal
-	// specificity; and a hidden application's icon in the palette dimmed as
-	// in the Application menu, for an icon a canvas cannot read.
-	it("textures a titled windoid's side bands and dims a hidden app in the palette", () => {
-		const utility = `${P} .classicyWindow.classicyWindowUtility .classicyWindowTitleBar .classicyWindowTitle`;
-		const titled = `${P} .classicyWindow.classicyWindowUtility .classicyWindowTitleBarUtilityTitle .classicyWindowTitle`;
-		const bands = (prefix: string) =>
-			`${prefix} .classicyWindowTitleLeft, ${prefix} .classicyWindowTitleRight`;
-		const sides = rule(bands(titled));
-		expect(sides.props["background-image"]).toBe(
-			"var(--classicy-art-window-utility-texture)",
+	// A floating window (HIGOS8 Figure 5-4, Mac OS 8.1's About Help): one
+	// shared look (`platinum-windoid`), and with a title (`utilityTitle`) the
+	// bar a row taller above and below its boxes, the title in the small
+	// font, bold (Mac OS 8.5's palette). A hidden application's icon in the
+	// palette is dimmed as in the Application menu, for an icon a canvas
+	// cannot read. (windowChrome.css.test.ts compares the pixels.)
+	it("draws a floating window's frame and bar, a titled one's a row taller", () => {
+		const px = "var(--window-border-size)";
+		const windoid = `${P} .classicyWindow.classicyWindowUtility`;
+		const frame = rule(windoid);
+		expect(frame.props.padding).toBe(px);
+		expect(frame.props.border).toBe(`${px} solid var(--color-black)`);
+		expect(frame.props["box-shadow"]).toBe(
+			`inset ${px} ${px} 0 0 var(--color-white), inset calc(${px} * -1) calc(${px} * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), calc(${px} + ${px}) ${px} 0 calc(${px} * -1) var(--color-black), ${px} calc(${px} + ${px}) 0 calc(${px} * -1) var(--color-black), calc(${px} + ${px}) calc(${px} + ${px}) 0 calc(${px} * -1) var(--color-black)`,
 		);
-		expect(sides.props["background-size"]).toBe(
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)",
+		expect(rule(`${windoid} > .classicyWindowTitleBar`).props.height).toBe(
+			"var(--window-utility-title-bar-height)",
 		);
-		expect(sides.at).toBeGreaterThan(rule(bands(utility)).at);
+		expect(rule(`${windoid}.collapsed`).props.height).toBe(
+			"var(--window-utility-title-bar-height)",
+		);
+		expect(rule(`${windoid} > .classicyWindowContents`).props.height).toBe(
+			"calc(100% - var(--window-utility-title-bar-height) - var(--control-bevel-lg))",
+		);
+		const titled = `${windoid}.classicyWindowUtilityTitled`;
+		const tall = `calc(var(--window-utility-title-bar-height) + ${px} + ${px})`;
+		const titledBar = rule(`${titled} > .classicyWindowTitleBar`);
+		expect(titledBar.props.height).toBe(tall);
+		expect(titledBar.at).toBeGreaterThan(
+			rule(`${windoid} > .classicyWindowTitleBar`).at,
+		);
+		expect(rule(`${titled}.collapsed`).props.height).toBe(tall);
+		const title = rule(
+			`${titled} > .classicyWindowTitleBar .classicyWindowTitleText`,
+		).props;
+		// Mac OS 8.5's small emphasized system font, Geneva 10 bold, its
+		// one-pixel strike while unsmoothed (re-review finding 6).
+		expect(title["font-family"]).toBe(
+			"var(--ui-font-chrome-small, var(--body-font)), sans-serif",
+		);
+		expect(title["font-size"]).toBe("var(--chrome-text-small-font-size)");
+		expect(title["font-weight"]).toBe("bold");
+		expect(title["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-small-smoothing, antialiased)",
+		);
+		expect(title["will-change"]).toBe("transform");
 		expect(
 			rule(
 				`${P} .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage), ${P} .classicyApplicationSwitcherHidden .classicyApplicationSwitcherIcon:not(.classicyIconDimmedImage)`,
@@ -1440,26 +1523,23 @@ describe("platinum.scss (compiled)", () => {
 
 	// The Application Switcher's palette as Mac OS 8.5 draws it
 	// (`resources/screenshots/mac-os-8.5/platinum-85-switcher-palette.png`,
-	// review M8 of story 0231-8c6): a one-pixel frame and bevel with no
-	// padding, a 12-row bar of raised dots on a 3 x 3 grid with the title in
-	// the small font, bold, and a sunken well of packed buttons with two
-	// one-pixel bevels each, the held one darker.
+	// review M8 of story 0231-8c6): the floating window's frame and bar
+	// (`platinum-windoid`), the bar a row taller above and below the boxes
+	// and its dots' shade #777777 as 8.5 draws them, the title in the small
+	// font, bold, and a sunken well of packed buttons with two one-pixel
+	// bevels each, the held one darker.
 	it("draws the Application Switcher's palette as Mac OS 8.5 does", () => {
-		const palette = `${P} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette`;
+		const windoid = `${P} .classicyWindow.classicyWindowUtility`;
+		const palette = `${windoid}.classicyApplicationSwitcherPalette`;
 		const px = "var(--window-border-size)";
 		const gray = (pct: string) =>
 			`color-mix(in srgb, var(--color-black), white ${pct})`;
 		const frame = rule(palette);
-		expect(frame.props.padding).toBe(px);
-		expect(frame.props.border).toBe(`${px} solid var(--color-black)`);
-		expect(frame.props["box-shadow"]).toBe(
-			`inset ${px} ${px} 0 0 var(--color-white), inset calc(${px} * -1) calc(${px} * -1) 0 0 ${gray("60%")}, ${px} ${px} 0 0 var(--color-black)`,
-		);
-		// After the windoid's own rules, whose padding and bars it replaces.
+		// The shared frame: every declaration the floating window's.
+		expect(frame.props).toEqual(rule(windoid).props);
+		// After the floating window's own rules, whose bar it makes taller.
 		expect(frame.at).toBeGreaterThan(
-			rule(
-				`${P} .classicyWindow.classicyWindowUtility .classicyWindowTitleBarUtilityTitle .classicyWindowTitle .classicyWindowTitleLeft, ${P} .classicyWindow.classicyWindowUtility .classicyWindowTitleBarUtilityTitle .classicyWindowTitle .classicyWindowTitleRight`,
-			).at,
+			rule(`${windoid}.classicyWindowUtilityTitled`).at,
 		);
 
 		const bar = rule(`${palette} > .classicyWindowTitleBar`);
@@ -1468,27 +1548,63 @@ describe("platinum.scss (compiled)", () => {
 		);
 		const bands = ["Left", "Right", "Center"]
 			.map(
-				(b) => `${palette} > .classicyWindowTitleBar .classicyWindowTitle${b}`,
+				(b) =>
+					`${palette} > .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitle${b}`,
 			)
 			.join(", ");
-		const dot = (ink: string) =>
-			`conic-gradient(from 270deg at ${px} ${px}, ${ink} 25%, transparent 0)`;
-		const tile =
-			"var(--utility-title-bar-texture-height) var(--utility-title-bar-texture-height)";
+		// The white pixel is the registered art; the shade, a column a pixel
+		// into each cell with the cell's first and last rows covered by the
+		// face, is 8.5's #777777.
+		const two = `calc(${px} + ${px})`;
+		const face = "var(--color-system-03)";
+		const cell =
+			"var(--window-utility-dot-cell) var(--window-utility-dot-cell)";
 		const dots = rule(bands).props;
 		expect(dots["background-image"]).toBe(
-			`${dot("var(--color-white)")}, ${dot(gray("46.667%"))}`,
+			[
+				`linear-gradient(to bottom, ${face} ${px}, transparent ${px})`,
+				"var(--classicy-art-window-utility-texture)",
+				`linear-gradient(to bottom, ${face} ${px}, transparent ${px}, transparent ${two}, ${face} ${two})`,
+				`linear-gradient(to right, transparent ${px}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${px}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${two}, transparent ${two})`,
+			].join(", "),
 		);
-		expect(dots["background-position"]).toBe(`0 0, ${px} ${px}`);
-		expect(dots["background-size"]).toBe(tile);
+		expect(dots["background-position"]).toBe("right top, 0 0, 0 0, 0 0");
+		expect(dots["background-size"]).toBe(
+			`${px} var(--window-utility-dot-cell), ${cell}, ${cell}, ${cell}`,
+		);
 		const title = rule(
 			`${palette} > .classicyWindowTitleBar .classicyWindowTitleText`,
 		).props;
+		// Mac OS 8.5's small emphasized system font, Geneva 10 bold, its
+		// one-pixel strike while unsmoothed (re-review finding 6).
 		expect(title["font-family"]).toBe(
-			"var(--ui-font-small, var(--body-font)), sans-serif",
+			"var(--ui-font-chrome-small, var(--body-font)), sans-serif",
 		);
-		expect(title["font-size"]).toBe("var(--ui-font-size-small)");
+		expect(title["font-size"]).toBe("var(--chrome-text-small-font-size)");
 		expect(title["font-weight"]).toBe("bold");
+		expect(title["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-small-smoothing, antialiased)",
+		);
+		expect(title["will-change"]).toBe("transform");
+		// The buttons are the contents: the window's own contents box draws
+		// nothing of the floating window's groove.
+		const ownContents = `\n${palette} > .classicyWindowContents {\n`;
+		const last = flat.lastIndexOf(ownContents);
+		expect(last).toBeGreaterThan(flat.indexOf(ownContents));
+		expect(
+			flat
+				.slice(last + ownContents.length, flat.indexOf("}", last))
+				.trim()
+				.split(";\n")
+				.map((line) => line.replace(/;$/, "")),
+		).toEqual([
+			"height: auto",
+			"margin: 0",
+			"padding: 0",
+			"border: 0",
+			"box-shadow: none",
+			"background: transparent",
+		]);
 
 		expect(
 			rule(`${palette} .classicyApplicationSwitcherButtons`).props.border,
@@ -1767,7 +1883,13 @@ describe("platinum.scss (compiled)", () => {
 			"--package-color-gray-ramp-step9": "--color-system-04",
 			"--package-color-gray-ramp-step-a": "--color-system-04",
 			"--package-color-gray-ramp-step-b": "--color-system-03",
+			// The screen's rounded corners over the menu bar (Mac OS 8.5's
+			// #CCCCCC, _MenuBar.scss).
+			"--package-color-gray-ramp-step-c": "--color-system-03",
 			"--package-color-gray-ramp-step-d": "--color-system-02",
+			// The floating window's groove (Mac OS 8.1's #EEEEEE; the
+			// window-chrome pass, `platinum-gray` in _mixins.scss).
+			"--package-color-gray-ramp-step-e": "--color-system-01",
 		};
 		const withoutFallbacks = (background: string): string =>
 			background.replace(
@@ -2754,12 +2876,13 @@ describe("platinum.scss (compiled)", () => {
 				"0",
 			);
 			// P8b: the default ring's layers are one border each (border, frame,
-			// --button-default-ring), and a disabled
-			// default button shows no pressed shadow.
+			// --button-default-ring), its outer row #777777 along the bottom
+			// and right (8.1's OK button), and a disabled default button shows
+			// no pressed shadow.
 			expect(
 				rules(":where(.classicyButton).default").props["box-shadow"],
 			).toMatch(
-				/^0 0 0 var\(--window-border-size\) var\(--color-system-04\), 0 0 0 var\(--control-frame-width\) var\(--color-system-02\), 0 0 0 var\(--button-default-ring\) /,
+				/^0 0 0 var\(--window-border-size\) var\(--color-system-04\), var\(--window-border-size\) var\(--window-border-size\) 0 var\(--window-border-size\) var\(--package-color-gray-ramp-step7, var\(--color-system-05\)\), 0 0 0 var\(--control-frame-width\) var\(--color-system-02\), 0 0 0 var\(--button-default-ring\) /,
 			);
 			winsOver(
 				":where(.classicyButton).default:active:disabled",
@@ -2906,21 +3029,32 @@ describe("the moved Platinum mixin files", () => {
 
 	it("declare only the renamed mixins", () => {
 		expect(declared("_mixins.scss")).toEqual([
+			// The window-chrome pass (Mac OS 8.1's windows): the gray ramp's
+			// steps, the window's drop shadow apart from a raised part's line,
+			// the contents' groove, the bands' places and the floating window.
+			"function platinum-gray",
 			"mixin platinum-menu-frame",
 			"function platinum-menu-frame-bevel",
 			"mixin platinum-menu-frame-shadow",
 			"mixin platinum-menu-divider",
+			"function platinum-window-drop-shadow",
 			"mixin platinum-window-box-shadow",
+			"mixin platinum-contents-groove",
+			"mixin platinum-raised-box-shadow",
 			"mixin platinum-box-shadow",
 			"mixin platinum-window-border",
+			"mixin platinum-raised-border",
 			"mixin platinum-window-header-border",
+			"mixin platinum-window-header",
 			"mixin platinum-window-header-border-depressed",
 			"mixin platinum-window-inner-box-shadow",
 			"mixin platinum-window-inner-box-shadow-outer",
 			"mixin platinum-window-inner-border",
-			"mixin platinum-window-control-box-border",
 			"mixin platinum-window-control-box",
+			"mixin platinum-window-control-box-border",
 			"mixin platinum-window-control-box-depressable",
+			"function platinum-zoom-glyph",
+			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
 			"mixin platinum-window-depressable",
 			"mixin platinum-window-depressed",
@@ -2928,6 +3062,11 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-depressable-box-shadow-active",
 			"mixin platinum-halftone",
 			"mixin platinum-title-bar-stripes",
+			"mixin platinum-title-bar-bands",
+			"mixin platinum-title-bar-inactive-icon",
+			"mixin platinum-windoid-dots",
+			"mixin platinum-windoid",
+			"mixin platinum-windoid-title",
 			"mixin platinum-xor-checker-frame",
 		]);
 		expect(declared("_scrollbars.scss")).toEqual([
@@ -3043,14 +3182,14 @@ describe("the moved Platinum mixin files", () => {
 	it("platinum-window-box-shadow compiles to its pinned output", () =>
 		expect(mixin("platinum-window-box-shadow")).toMatchInlineSnapshot(`
 			".x {
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset), var(--window-border-size) var(--window-border-size) 0 0 var(--color-black);
+			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step9, var(--color-system-04)), inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset), calc(var(--window-border-size) + var(--window-border-size)) var(--window-border-size) 0 calc(var(--window-border-size) * -1) var(--color-black), var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) 0 calc(var(--window-border-size) * -1) var(--color-black), calc(var(--window-border-size) + var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size)) 0 calc(var(--window-border-size) * -1) var(--color-black);
 			}"
 		`));
 
 	it("platinum-box-shadow compiles to its pinned output", () =>
 		expect(mixin("platinum-box-shadow")).toMatchInlineSnapshot(`
 			".x {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) var(--color-system-05), var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
+			  box-shadow: inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step8, var(--color-system-05)), var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
 			}"
 		`));
 
@@ -3058,7 +3197,7 @@ describe("the moved Platinum mixin files", () => {
 		expect(mixin("platinum-window-border")).toMatchInlineSnapshot(`
 			".x {
 			  border: var(--window-border-size) solid var(--color-window-border);
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset), var(--window-border-size) var(--window-border-size) 0 0 var(--color-black);
+			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step9, var(--color-system-04)), inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset), calc(var(--window-border-size) + var(--window-border-size)) var(--window-border-size) 0 calc(var(--window-border-size) * -1) var(--color-black), var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) 0 calc(var(--window-border-size) * -1) var(--color-black), calc(var(--window-border-size) + var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size)) 0 calc(var(--window-border-size) * -1) var(--color-black);
 			}"
 		`));
 
@@ -3067,7 +3206,6 @@ describe("the moved Platinum mixin files", () => {
 			".x {
 			  border: var(--window-border-size) solid var(--color-system-07);
 			  border-bottom: var(--window-border-size) solid var(--color-system-05);
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset), var(--window-border-size) var(--window-border-size) 0 0 var(--color-black);
 			  box-shadow: inset var(--window-border-size) var(--window-border-size) var(--color-window-border-outset);
 			}"
 		`));
@@ -3111,50 +3249,102 @@ describe("the moved Platinum mixin files", () => {
 		expect(mixin("platinum-window-control-box-border")).toMatchInlineSnapshot(`
 			".x {
 			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03), inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
-			  border: var(--window-border-size) solid var(--color-black);
+			  border: var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07));
 			}"
 		`));
+
+	// The published names a host may still call bare: the registered
+	// document box faces, the pressed one while held.
+	it("platinum-window-control-box and -depressable compile with no arguments", () => {
+		for (const name of [
+			"platinum-window-control-box",
+			"platinum-window-control-box-depressable",
+		]) {
+			const css = mixin(name);
+			expect(css, name).toMatch(
+				/background: var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat;/,
+			);
+			expect(css, name).toMatch(
+				/\.x:active \{\n\s+background-image: var\(--classicy-art-window-control-box-pressed\);/,
+			);
+		}
+	});
 
 	it("platinum-window-control-box compiles to its pinned output", () =>
-		expect(mixin("platinum-window-control-box")).toMatchInlineSnapshot(`
+		expect(
+			mixin(
+				"platinum-window-control-box",
+				"(var(--face), var(--pressed), m.platinum-zoom-glyph(var(--inset)))",
+			),
+		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(135deg, var(--color-system-05), var(--color-white) 80%);
+			  box-sizing: border-box;
+			  border: var(--window-border-size) solid var(--package-color-gray-ramp-step2, var(--color-system-07));
+			  box-shadow: none;
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 var(--inset)/calc(var(--inset) + var(--window-border-size)) var(--window-border-size) no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) var(--inset) 0/var(--window-border-size) calc(var(--inset) + var(--window-border-size)) no-repeat, var(--face) 0 0 / 100% 100% no-repeat;
 			}
-			.x:before {
-			  background-image: var(--classicy-art-window-dither);
-			  background-repeat: no-repeat;
-			  background-size: cover;
-			  mix-blend-mode: luminosity;
-			  opacity: 0.25;
+			.x::before, .x::after {
+			  content: none;
+			}
+			.x:active {
+			  background-image: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))), linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))), var(--pressed);
 			}"
 		`));
 
-	it("platinum-window-control-box-depressable compiles to its pinned output", () =>
+	it("platinum-collapse-glyph compiles to its pinned output", () =>
 		expect(
-			mixin("platinum-window-control-box-depressable"),
+			compileString(
+				`@use "${STYLES}/mixins" as m;\n.x { background: m.platinum-collapse-glyph(var(--inset)); }\n.y { background: m.platinum-collapse-glyph(var(--inset), $down: true); }`,
+				LOAD,
+			).css,
 		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(135deg, var(--color-system-05), var(--color-white) 80%);
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 calc(var(--inset) - var(--control-frame-width))/100% var(--window-border-size) no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) 0 var(--inset)/100% var(--window-border-size) no-repeat;
 			}
-			.x:before {
-			  background-image: var(--classicy-art-window-dither);
-			  background-repeat: no-repeat;
-			  background-size: cover;
-			  mix-blend-mode: luminosity;
-			  opacity: 0.25;
+
+			.y {
+			  background: linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) calc(var(--inset) - var(--control-frame-width)) 0/var(--window-border-size) 100% no-repeat, linear-gradient(var(--package-color-gray-ramp-step2, var(--color-system-07)), var(--package-color-gray-ramp-step2, var(--color-system-07))) var(--inset) 0/var(--window-border-size) 100% no-repeat;
+			}"
+		`));
+
+	it("platinum-window-header compiles to its pinned output", () =>
+		expect(
+			mixin("platinum-window-header", "(var(--light))"),
+		).toMatchInlineSnapshot(`
+			".x {
+			  box-sizing: content-box;
+			  height: var(--control-row-height);
+			  padding-top: var(--window-border-size);
+			  padding-bottom: var(--window-border-size);
+			  border: var(--window-border-size) solid var(--color-window-border);
+			  background-color: var(--color-system-02);
+			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-04), calc(var(--window-border-size) * -1) 0 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), 0 calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04)), var(--window-border-size) 0 0 0 var(--light);
 			}
-			.x {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-03), inset calc((var(--window-border-size)) * -1) calc((var(--window-border-size)) * -1) 0 0 var(--color-system-05);
-			  border: var(--window-border-size) solid var(--color-black);
+			.x::before, .x::after {
+			  position: absolute;
+			  width: var(--window-border-size);
+			  height: var(--window-border-size);
+			  content: "";
+			  background-color: var(--color-system-02);
+			  pointer-events: none;
 			}
-			.x:active {
-			  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-07), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05);
-			  background: linear-gradient(135deg, var(--color-system-06), var(--color-system-05));
+			.x::before {
+			  top: 0;
+			  right: 0;
 			}
-			.x:after {
-			  background-position: center center;
-			  background-repeat: no-repeat;
-			  background-size: contain;
+			.x::after {
+			  bottom: 0;
+			  left: 0;
+			}"
+		`));
+
+	it("platinum-title-bar-inactive-icon compiles to its pinned output", () =>
+		expect(mixin("platinum-title-bar-inactive-icon")).toMatchInlineSnapshot(`
+			".x .classicyWindowIcon img {
+			  filter: invert(1) brightness(0.5) invert(1);
+			}
+			.x .classicyWindowIconVolume {
+			  visibility: hidden;
 			}"
 		`));
 
@@ -3183,12 +3373,12 @@ describe("the moved Platinum mixin files", () => {
 			}
 			.x:disabled {
 			  box-shadow: none;
-			  background-color: var(--color-system-03);
-			  border-color: var(--color-system-05);
-			  color: var(--color-system-05);
+			  background-color: var(--color-system-02);
+			  border-color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
 			}
 			.x:disabled * {
-			  color: var(--color-system-05);
+			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
 			}"
 		`));
 
@@ -3217,12 +3407,12 @@ describe("the moved Platinum mixin files", () => {
 			}
 			.x:disabled {
 			  box-shadow: none;
-			  background-color: var(--color-system-03);
-			  border-color: var(--color-system-05);
-			  color: var(--color-system-05);
+			  background-color: var(--color-system-02);
+			  border-color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
 			}
 			.x:disabled * {
-			  color: var(--color-system-05);
+			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
 			}
 			.x {
 			  box-shadow: 0 0 0 var(--window-border-size) var(--color-system-04), 0 0 0 var(--control-frame-width) var(--color-system-02), 0 0 0 var(--control-bevel-md) var(--color-black), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05), inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
@@ -3274,16 +3464,11 @@ describe("the moved Platinum mixin files", () => {
 		));
 
 	it("platinum-title-bar-stripes compiles to its pinned output", () =>
-		expect(
-			mixin("platinum-title-bar-stripes", "($side-size: auto 100%)"),
-		).toMatchInlineSnapshot(`
-			".x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {
-			  background: var(--classicy-art-window-stripes);
-			}
+		expect(mixin("platinum-title-bar-stripes")).toMatchInlineSnapshot(`
+			".x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleRight {
-			  background: var(--classicy-art-window-stripes);
-			  background-size: auto 100%;
+			  background: linear-gradient(to bottom, transparent 50%, var(--color-window-frame) 50%) left top/var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) repeat-y, linear-gradient(to bottom, var(--color-window-frame) 50%, transparent 50%) right top/var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) repeat-y, var(--classicy-art-window-stripes) left top/calc(var(--window-border-size) + var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size)) repeat;
 			}
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft:before, .x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft:after,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleRight:before,
@@ -3294,20 +3479,33 @@ describe("the moved Platinum mixin files", () => {
 
 	it("platinum-title-bar-stripes compiles to its pinned output, red", () =>
 		expect(
-			mixin("platinum-title-bar-stripes", '("-red", $center-size: auto 100%)'),
+			mixin(
+				"platinum-title-bar-stripes",
+				'("-red", $ground: var(--color-error), $face: var(--color-white))',
+			),
 		).toMatchInlineSnapshot(`
-			".x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter {
-			  background: var(--classicy-art-window-stripes-red);
-			  background-size: auto 100%;
-			}
+			".x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleRight {
-			  background: var(--classicy-art-window-stripes-red);
+			  background: linear-gradient(to bottom, transparent 50%, var(--color-white) 50%) left top/var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) repeat-y, linear-gradient(to bottom, var(--color-white) 50%, transparent 50%) right top/var(--window-border-size) calc(var(--window-border-size) + var(--window-border-size)) repeat-y, var(--classicy-art-window-stripes-red) left top/calc(var(--window-border-size) + var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size)) repeat;
+			  background-color: var(--color-error);
 			}
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft:before, .x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleLeft:after,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleRight:before,
 			.x .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleRight:after {
 			  background-image: linear-gradient(transparent, transparent);
+			}"
+		`));
+
+	it("platinum-windoid-dots compiles to its pinned output", () =>
+		expect(
+			mixin("platinum-windoid-dots", "(var(--color-black))"),
+		).toMatchInlineSnapshot(`
+			".x {
+			  background-image: linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size)), var(--classicy-art-window-utility-texture), linear-gradient(to bottom, var(--color-system-03) var(--window-border-size), transparent var(--window-border-size), transparent calc(var(--window-border-size) + var(--window-border-size)), var(--color-system-03) calc(var(--window-border-size) + var(--window-border-size))), linear-gradient(to right, transparent var(--window-border-size), var(--color-black) var(--window-border-size), var(--color-black) calc(var(--window-border-size) + var(--window-border-size)), transparent calc(var(--window-border-size) + var(--window-border-size)));
+			  background-position: right top, 0 0, 0 0, 0 0;
+			  background-size: var(--window-border-size) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell), var(--window-utility-dot-cell) var(--window-utility-dot-cell);
+			  background-repeat: repeat-y, repeat, repeat, repeat;
 			}"
 		`));
 

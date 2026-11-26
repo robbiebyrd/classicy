@@ -19,4 +19,11 @@
   .classicyControlGroupLegend {
     background-color: var(--color-system-03);
   }
+
+  // In a modal dialog box the face behind the title is the dialog's
+  // (#DDDDDD, or the window's own `backgroundColor`), not the window
+  // frame's.
+  .classicyWindowContentsModal .classicyControlGroupLegend {
+    background-color: var(--classicy-window-contents-bg, var(--color-system-02));
+  }
 }

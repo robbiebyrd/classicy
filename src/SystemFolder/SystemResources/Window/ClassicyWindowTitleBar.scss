@@ -43,6 +43,10 @@
     }
 
     .classicyWindowIcon {
+      // Shifted with the title onto the device-pixel grid
+      // (`--classicy-title-snap`, set on the title area).
+      position: relative;
+      left: var(--classicy-title-snap, 0);
       max-width: var(--control-square-size);
       max-height: var(--window-title-stripe-height);
       padding: 0 var(--control-padding);
@@ -69,6 +73,11 @@
       min-width: 0;
 
       .classicyWindowTitleText {
+        // Shifted onto the device-pixel grid by the title bar
+        // (`--classicy-title-snap`, set on the title area), so a pixel
+        // strike draws 1-bit.
+        position: relative;
+        left: var(--classicy-title-snap, 0);
         font-size: var(--ui-font-size);
         overflow: hidden;
         align-content: flex-start;

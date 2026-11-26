@@ -105,7 +105,11 @@ describe("ClassicyDesktop layout", () => {
 
 	it("publishes the layout on the desktop root", () => {
 		expect(platinum.layout).toEqual({
-			window: { growBoxCorner: "bottom-right", dragFeedback: "outline" },
+			window: {
+				growBoxCorner: "bottom-right",
+				dragFeedback: "outline",
+				centering: "wholePixel",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			slider: { thumbDrag: "onRelease" },
@@ -208,18 +212,19 @@ describe("ClassicyDesktop layout", () => {
 		});
 
 		// G17: the screen bar is headless under window placement, so its band
-		// is 0 on the root; the layout's override follows the theme's 30px,
-		// and a host style still beats both.
+		// is 0 on the root; the layout's override follows the theme's 20px
+		// (Platinum's bar, `menuBar.bandHeight`), and a host style still beats
+		// both.
 		it("zeroes --menu-bar-height on the root under window placement", () => {
 			registerTestMirrorPackage();
 			const { container } = renderDesktop();
 			const height = () =>
 				desktopRoot(container)?.style.getPropertyValue("--menu-bar-height");
-			expect(height()).toBe("30px");
+			expect(height()).toBe("20px");
 			activate(TEST_MIRROR_PACKAGE_ID);
 			expect(height()).toBe("0px");
 			activate(PLATINUM_APPEARANCE_PACKAGE_ID);
-			expect(height()).toBe("30px");
+			expect(height()).toBe("20px");
 		});
 
 		it("lets the host's style override --menu-bar-height under window placement", () => {

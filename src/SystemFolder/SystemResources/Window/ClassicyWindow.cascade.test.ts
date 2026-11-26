@@ -64,10 +64,6 @@ describe("ClassicyWindow.scss cascade", () => {
 			".classicyWindowBackgrounded",
 			".classicyWindowModalFront",
 			".classicyWindowNoScroll",
-			".classicyWindowHeaderDimmed",
-			".classicyWindowContentsDimmed",
-			".classicyWindowContentsNotDimmed",
-			".classicyWindowPlacardBarDimmed",
 			".classicyWindowContentsFramedDimmed",
 		])
 			expect(at(s)).toBeGreaterThan(base);
@@ -83,14 +79,6 @@ describe("ClassicyWindow.scss cascade", () => {
 		// a focused modal keeps the modal band, an alert the red band
 		[".classicyWindowModalFront", ":where(.classicyWindow).active"],
 		[".classicyWindowRed", ":where(.classicyWindow).active"],
-		// a dimmed part keeps its base look's other declarations
-		[".classicyWindowHeaderDimmed", ".classicyWindowHeader"],
-		// dragging and resizing hide the dimmed header and contents too
-		[":where(.classicyWindow).dragging", ".classicyWindowHeaderDimmed"],
-		[":where(.classicyWindow).dragging", ".classicyWindowContentsDimmed"],
-		[".classicyWindowResizing", ".classicyWindowContentsDimmed"],
-		// a dimmed placard bar keeps its own opacity while dragged
-		[".classicyWindowPlacardBarDimmed", ".classicyWindowResizing"],
 		// a collapsed window clips (`clip`, no scroll container), scrollable
 		// or not
 		[":where(.classicyWindow).collapsed", ".classicyWindowNoScroll"],
@@ -100,9 +88,19 @@ describe("ClassicyWindow.scss cascade", () => {
 	it("the state rules keep their values", () => {
 		expect(rule(".classicyWindowBackgrounded")["z-index"]).toBe("20");
 		expect(rule(".classicyWindowNoScroll").overflow).toBe("hidden");
-		expect(rule(".classicyWindowHeaderDimmed").opacity).toBe("0.5");
-		expect(rule(".classicyWindowContentsDimmed").opacity).toBe("0.8");
-		expect(rule(".classicyWindowPlacardBarDimmed").opacity).toBe("0.6");
+		// An inactive window's look is its package's: the base dims nothing
+		// (Platinum draws 8.1's flat inactive frame, System 7 its gray one;
+		// the placard bar's fade moved to both packages, re-review finding 13).
+		expect(rule(":where(.classicyWindow).inactive")).not.toHaveProperty(
+			"filter",
+		);
+		for (const dimmed of [
+			".classicyWindowHeaderDimmed",
+			".classicyWindowContentsDimmed",
+			".classicyWindowContentsNotDimmed",
+			".classicyWindowPlacardBarDimmed",
+		])
+			expect(() => rule(dimmed), dimmed).toThrow(/no rule/);
 	});
 
 	it("utility collapsed height follows document collapsed height", () =>
@@ -141,8 +139,11 @@ describe("ClassicyWindow.scss cascade", () => {
 	// The control-box size is structure, in the title bar's base rules (story
 	// 0088-sz9); Platinum's control-box mixin draws only the look.
 	it("the control-box size is base structure, not a !important package size", () => {
+		// The face mixin sizes nothing; Platinum's sheet sizes its own boxes
+		// (8.1's eleven-pixel frame, windowChrome.css.test.ts) in its window
+		// rules, with no `!important`.
 		const mixin = sass.compileString(
-			'@use "mixins";\n.box { @include mixins.platinum-window-control-box; }',
+			'@use "mixins";\n.box { @include mixins.platinum-window-control-box(var(--a), var(--b)); }',
 			{
 				style: "expanded",
 				loadPaths: [

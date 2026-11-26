@@ -394,69 +394,82 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 	});
 
 	it("draws the title bar's stripes as Figures 3-6 and 3-8 do: white rows over dark red rows, white first", () => {
-		// The art: six white rows, on the even rows of its 12, the odd rows
-		// left clear for the band's own ground. Each row overhangs the
-		// 12.01-wide box by 0.24 on either side, as the gray art's do, so a
-		// tile's edge columns are fully covered: rows ending at the box drew
-		// #FFFEFE at Firefox's tile seams over the ground.
+		// The art: one ridge's white row, in a two-by-two box the bands lay
+		// as a tile two border widths square, its second row left clear for
+		// the band's own ground.
 		const svg = readFileSync(
 			path.join(PLATINUM_SRC, "assets", "art", "title-bar-center-red.svg"),
 			"utf8",
 		);
-		expect(svg).toContain('viewBox="0 0 12.01 12"');
-		const rows = [
-			...svg.matchAll(/<path\b[^>]*\bd="M-\.24,(\d+)h12\.49v1H-\.24v-1Z"/g),
-		].map(([, y]) => Number(y));
-		expect(rows).toEqual([0, 2, 4, 6, 8, 10]);
-		expect(svg).toMatch(/\.cls-1 \{\s*fill: #fff;/);
-		expect(svg).not.toMatch(/cls-2/);
-		// The bands draw it over the dark red, from the theme.
-		for (const selector of [
-			`${STRIPES} .classicyWindowTitleCenter`,
-			`${STRIPES} .classicyWindowTitleLeft, ${STRIPES} .classicyWindowTitleRight`,
-		]) {
-			const props = rule(selector);
-			expect(props.background, selector).toBe(
-				"var(--classicy-art-window-stripes-red)",
-			);
-			expect(props["background-color"], selector).toBe(DARK);
-		}
-		// The art fills each band's height (`auto 100%`, or contain for the
-		// side bands' `auto`), and every band is as tall as the art's twelve
-		// rows at a 12 px control size: the side bands by the base sheet's
-		// `--window-control-size`, the title-less band (Figures 3-6 and 3-8
-		// have no title) by the alert's own rule, so no band stretches the
-		// rows over the base's fifteen-pixel `--window-title-stripe-height`.
-		expect(rule(`${STRIPES} .classicyWindowTitleCenter`)).toMatchObject({
-			"background-size": "auto 100%",
-			height: "var(--window-control-size)",
-		});
-		const base = compile(
-			path.join(
-				CORE_SRC,
-				"SystemFolder/SystemResources/Window/ClassicyWindow.scss",
-			),
-			{ loadPaths: [CORE_SRC] },
-		)
-			.css.replace(/,\s*\n\s*/g, ", ")
-			.replace(/\n\s+/g, "\n");
-		expect(base).toMatch(
-			/\.classicyWindowTitleLeft, [^{]*\.classicyWindowTitleRight \{\n[^}]*height: var\(--window-control-size\);/,
+		expect(svg).toContain('viewBox="0 0 2 2"');
+		expect(svg.match(/<path\b[^>]*>/g)).toEqual([
+			'<path d="M0 0h2v1H0z" fill="#fff"/>',
+		]);
+		// Every band draws it over the dark red, from the theme, between two
+		// columns of the title bar's face: one over the dark rows at the
+		// band's first column, one over the white rows at its last, so each
+		// white row ends a pixel left of the dark row under it.
+		const PX = "var(--window-border-size)";
+		const RIDGE = `calc(${PX} + ${PX})`;
+		const props = rule(
+			[
+				".classicyWindowTitleCenter",
+				".classicyWindowTitleLeft",
+				".classicyWindowTitleRight",
+			]
+				.map((band) => `${STRIPES} ${band}`)
+				.join(", "),
 		);
-		// The figures' stripes: six white rows (window rows 4, 6, … 14) and
-		// six dark red rows (5, 7, … 15), white first, in exactly the two
-		// colors the art and its ground draw.
+		expect(layers(props.background)).toEqual([
+			`linear-gradient(to bottom, transparent 50%, ${TITLE_FACE} 50%) left top/${PX} ${RIDGE} repeat-y`,
+			`linear-gradient(to bottom, ${TITLE_FACE} 50%, transparent 50%) right top/${PX} ${RIDGE} repeat-y`,
+			`var(--classicy-art-window-stripes-red) left top/${RIDGE} ${RIDGE} repeat`,
+		]);
+		expect(props["background-color"]).toBe(DARK);
+		expect(props).not.toHaveProperty("background-size");
+		// A band is a control box tall (the bands' shared rule, _mixins.scss),
+		// the title-less one too: Figures 3-6 and 3-8 have no title.
+		expect(
+			rule(
+				[
+					".classicyWindowTitleCenter",
+					".classicyWindowTitleLeft",
+					".classicyWindowTitleRight",
+				]
+					.map(
+						(band) =>
+							`${P} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+					)
+					.join(", "),
+			).height,
+		).toBe("var(--window-control-size)");
+		// The figures' stripes, pixel for pixel: twelve rows from window row
+		// 4, white first, the band's first column five pixels inside the
+		// border (x 5) and its last five short of the far one (x 368); a
+		// white row runs to 367, a dark one from 6.
+		const [white, dark, face] = ["var(--color-white)", DARK, TITLE_FACE].map(
+			resolve,
+		);
+		const width = 368 - 5 + 1;
+		const band = Array.from({ length: 12 }, (_, y) =>
+			Array.from({ length: width }, (_, x) =>
+				y % 2 === 0 ? (x === width - 1 ? face : white) : x === 0 ? face : dark,
+			),
+		);
 		for (const [name, image] of [
 			["3-6", figure36],
 			["3-8", figure38],
 		] as const) {
-			for (let y = 4; y <= 15; y++) {
-				const run = image[y].slice(10, 360);
-				expect(new Set(run), `${name} row ${y}`).toEqual(
-					new Set([
-						y % 2 === 0 ? resolve("var(--color-white)") : resolve(DARK),
-					]),
+			expect(image[4][373], name).toBe("000000");
+			for (let y = 0; y < 12; y++) {
+				expect(image[4 + y].slice(5, 369), `${name} row ${4 + y}`).toEqual(
+					band[y],
 				);
+				// The face on both sides of the band.
+				expect(
+					[image[4 + y][4], image[4 + y][369]],
+					`${name} row ${4 + y}`,
+				).toEqual([face, face]);
 			}
 		}
 	});
@@ -504,8 +517,7 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 			`${CONTENTS}::before, ${CONTENTS}::after, ${FIXED_CONTENTS}::before, ${FIXED_CONTENTS}::after`,
 		]);
 		expect(owners(DARK)).toEqual([
-			`${STRIPES} .classicyWindowTitleCenter`,
-			`${STRIPES} .classicyWindowTitleLeft, ${STRIPES} .classicyWindowTitleRight`,
+			`${STRIPES} .classicyWindowTitleCenter, ${STRIPES} .classicyWindowTitleLeft, ${STRIPES} .classicyWindowTitleRight`,
 			BOTH_CONTENTS,
 		]);
 		expect(owners(SHADOW)).toEqual([BOTH_CONTENTS]);

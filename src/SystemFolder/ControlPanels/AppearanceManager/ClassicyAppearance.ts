@@ -4,6 +4,7 @@ import { listClassicyAppearancePackages } from "@/Appearance/ClassicyAppearanceP
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
 import { intToHex } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
+import { classicyChromeFontVars } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import {
 	intToPct,
 	intToPx,
@@ -119,6 +120,15 @@ export type ClassicyThemeTypography = {
 	 * 7.5.5 draws them; Platinum sets none.
 	 */
 	uiSmall?: string;
+	/**
+	 * Mac OS 8.5's "Smooth all fonts on screen" (the Fonts tab), off when
+	 * absent: the chrome's text (window titles, menus) then draws its UI
+	 * family's one-pixel strike, as 8.5's Mac OS Default theme and 8.1 draw
+	 * Charcoal 12 (`ClassicyFontSmoothing.ts`).
+	 */
+	smoothFonts?: boolean;
+	/** The smallest size smoothed when `smoothFonts` is on; 12 when absent. */
+	smoothFontsSize?: number;
 	header: string;
 	headerSize: number;
 	body: string;
@@ -323,6 +333,7 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 		...(theme.typography.uiSmall
 			? { "--ui-font-small": theme.typography.uiSmall }
 			: {}),
+		...classicyChromeFontVars(theme.typography),
 		"--mono-font": theme.typography.mono,
 		"--mono-font-size": intToPx(theme.typography.monoSize),
 		"--digital-font": theme.typography.digital,

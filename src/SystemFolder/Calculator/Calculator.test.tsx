@@ -48,6 +48,12 @@ afterEach(() => {
 });
 
 describe("Calculator", () => {
+	it("draws no proxy icon: its window represents no item (Mac OS 8.5)", () => {
+		const { container } = renderOpen();
+		expect(container.querySelector(".classicyWindowTitleText")).not.toBeNull();
+		expect(container.querySelector(".classicyWindowIcon")).toBeNull();
+	});
+
 	it("lays out the keys as specified, = twice", () => {
 		renderOpen();
 		expect(keyLabels()).toEqual([

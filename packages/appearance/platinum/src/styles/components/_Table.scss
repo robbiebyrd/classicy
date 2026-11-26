@@ -25,7 +25,7 @@ $sorted: var(--color-system-02);
   }
 
   .classicyTableColumnHeader {
-    @include mixins.platinum-window-box-shadow;
+    @include mixins.platinum-raised-box-shadow;
   }
 
   :where(.classicyTableColumnHeader).selected {

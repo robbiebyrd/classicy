@@ -7,6 +7,7 @@ import {
 	screen,
 	userEvent,
 } from "@/__tests__/test-utils";
+import "@/__tests__/withPlatinum";
 import "../../../../packages/appearance/platinum/src/assets/platinumAssets";
 import { registerClassicyFonts } from "@/Appearance/ClassicyAssetRegistry";
 import {
@@ -211,5 +212,65 @@ describe("useFontsTab — the small UI font", () => {
 		const menus = screen.getAllByRole("combobox");
 		expect(menus).toHaveLength(ROWS.length + 1);
 		expect(menus[ROWS.length]).toHaveTextContent("Geneva");
+	});
+});
+
+// Mac OS 8.5's "Smooth all fonts on screen" (its Fonts tab, the Mac OS
+// Default theme's box clear, Size 12 dimmed).
+describe("useFontsTab: font smoothing", () => {
+	it("offers no pixel strike in the font menus", () => {
+		render(<Host />);
+		expect(menu("ui")).not.toHaveTextContent("Charcoal 12");
+		for (const option of screen.queryAllByRole("option"))
+			expect(option.textContent).not.toMatch(/\s\d+$/);
+	});
+
+	it("shows the box clear and the size 12, dimmed, then dispatches a change", async () => {
+		const { useAppManager } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		const { rerender } = render(<Host />);
+		const box = screen.getByRole("checkbox", {
+			name: "Smooth all fonts on screen",
+		});
+		expect(box).not.toBeChecked();
+		const size = document.getElementById("smoothFontsSize") as HTMLInputElement;
+		expect(size.value).toBe("12");
+		expect(size).toBeDisabled();
+		await userEvent.click(box);
+		const typography =
+			useAppManager.getState().System.Manager.Appearance.activeTheme.typography;
+		expect(typography.smoothFonts).toBe(true);
+		rerender(<Host typography={typography} />);
+		expect(
+			document.getElementById("smoothFontsSize") as HTMLInputElement,
+		).not.toBeDisabled();
+	});
+
+	it("offers no smoothing while System 7 draws, whose chrome does not follow it", async () => {
+		await import("@classicy/appearance-system7");
+		const { dispatch } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		act(() =>
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: "system7",
+			}),
+		);
+		try {
+			render(<Host />);
+			expect(
+				screen.queryByRole("checkbox", { name: "Smooth all fonts on screen" }),
+			).toBeNull();
+			expect(document.getElementById("smoothFontsSize")).toBeNull();
+		} finally {
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopChangeAppearancePackage",
+					packageId: "platinum",
+				}),
+			);
+		}
 	});
 });

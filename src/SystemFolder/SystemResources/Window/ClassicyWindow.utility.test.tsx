@@ -172,6 +172,36 @@ describe("ClassicyWindow utility windows have no title text and no icon", () => 
 		});
 		expect(container.querySelector(".classicyWindowTitleText")).not.toBeNull();
 	});
+
+	// A utility window that draws its title (`utilityTitle`) says so on its
+	// root too: a package may give that bar a height of its own (Platinum
+	// draws it a row taller above and below the boxes, as Mac OS 8.5's
+	// palette), and the collapsed window's height follows the root, which a
+	// class on the bar cannot reach without `:has()`.
+	it("marks the root of a utility window that draws its title", () => {
+		const root = (props: Parameters<typeof renderWindow>[0]) =>
+			renderWindow(props).container.querySelector(".classicyWindow");
+		const titled = root({
+			windowType: "utility",
+			utilityTitle: true,
+			title: "Tools",
+		});
+		expect(titled?.classList.contains("classicyWindowUtilityTitled")).toBe(
+			true,
+		);
+		expect(
+			titled?.querySelector(".classicyWindowTitleBarUtilityTitle"),
+		).not.toBeNull();
+		for (const props of [
+			{ windowType: "utility", title: "Tools" },
+			{ windowType: "utility", utilityTitle: true, title: "" },
+			{ windowType: "document", utilityTitle: true, title: "Tools" },
+		] as const)
+			expect(
+				root(props)?.classList.contains("classicyWindowUtilityTitled"),
+				JSON.stringify(props),
+			).toBe(false);
+	});
 });
 
 describe("ClassicyWindow utility windows expose title as accessible name", () => {

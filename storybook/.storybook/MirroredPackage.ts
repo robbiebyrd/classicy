@@ -2,7 +2,8 @@
 // proof that every arrangement slot works, and the template for a package
 // that rearranges Classicy:
 //   - `layout` flips all three declarations from Platinum's (grow box
-//     bottom-left, menus in each window, desktop icons from the top left);
+//     bottom-left, menus in each window, desktop icons from the top left)
+//     and keeps its whole-pixel window centering;
 //   - mirrored.scss is Platinum's look, rescoped, plus CSS `order` and flex
 //     flips on the part attributes (data-classicy-control, -role, -part).
 // Only ./mirrored.ts imports this module, and only the six `Mirrored` story
@@ -30,8 +31,16 @@ registerClassicyAppearancePackage({
 	},
 	layout: {
 		// Platinum's drag feedback: an outline, drawn by its rescoped sheet.
-		window: { growBoxCorner: "bottom-left", dragFeedback: "outline" },
+		// Platinum's look lies on whole pixels only where windows open on
+		// them, so the mirrored package centers them as Platinum does.
+		window: {
+			growBoxCorner: "bottom-left",
+			dragFeedback: "outline",
+			centering: "wholePixel",
+		},
 		menuBar: { placement: "window" },
 		desktop: { iconGridOrigin: "top-left" },
 	},
+	// Platinum's mixins, so its titles read the chrome faces too.
+	fontSmoothing: true,
 });

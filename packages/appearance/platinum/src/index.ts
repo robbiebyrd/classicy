@@ -147,4 +147,7 @@ registerClassicyAppearancePackage({
 	// The Help menu's first item, as HIGOS8 Figure 4-2 (p. 92) words it.
 	helpMenu: { aboutTitle: "About Help" },
 	iconDimming: PLATINUM_ICON_DIMMING,
+	// Its titles, menus, dialog text and palette titles read the chrome
+	// faces, so the Fonts tab's "Smooth all fonts on screen" reaches them.
+	fontSmoothing: true,
 });

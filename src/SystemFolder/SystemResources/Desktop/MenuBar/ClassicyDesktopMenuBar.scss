@@ -39,9 +39,8 @@
   list-style: none;
   user-select: none;
   border-radius: var(--window-control-size) var(--window-control-size) 0 0;
-  background-color: var(--color-system-02);
-  box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-05),
-    var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-black);
+  // The bar's face, bevel and bottom line are its package's (Platinum's
+  // _MenuBar.scss, System 7's).
   -webkit-user-drag: none;
 
   > * {

@@ -46,7 +46,6 @@ export const BlueBox = () => {
 			<ClassicyWindow
 				id={"blueBox"}
 				title={appName}
-				icon={appIcon}
 				appId={appId}
 				scrollable={false}
 				initialSize={[645, 485]}

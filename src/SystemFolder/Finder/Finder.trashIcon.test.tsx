@@ -13,6 +13,7 @@ import { unregisterClassicyAppearancePackage } from "@/Appearance/ClassicyAppear
 import {
 	registerClassicySystemArt,
 	resolveClassicyAsset,
+	resolveClassicyIconImage,
 } from "@/Appearance/ClassicyAssetRegistry";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -55,6 +56,9 @@ const defaultEmpty = () =>
 		CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
 		"",
 	) as string;
+
+/** What the title bar's 16-pixel proxy draws for it: Platinum's small image. */
+const defaultEmptySmall = () => resolveClassicyIconImage(defaultEmpty(), 16);
 
 const storedIcon = () =>
 	new ClassicyFileSystem().resolve(CLASSICY_TRASH_PATH)?._icon;
@@ -110,7 +114,7 @@ describe("the Trash folder's icon", () => {
 		renderFinder();
 		await waitFor(() => expect(storedIcon()).toBe(defaultEmpty()));
 		openTrash();
-		await waitFor(() => expect(titleIcon()).toBe(defaultEmpty()));
+		await waitFor(() => expect(titleIcon()).toBe(defaultEmptySmall()));
 
 		const journal: ClassicyFileSystemJournalEntry[] = [];
 		registerClassicyFileSystemAdapter({
@@ -124,7 +128,7 @@ describe("the Trash folder's icon", () => {
 		await waitFor(() => expect(titleIcon()).toBe(OTHER_EMPTY));
 		await waitFor(() => expect(desktopTrashIcon()).toBe(OTHER_EMPTY));
 		switchPackage(PLATINUM_APPEARANCE_PACKAGE_ID);
-		await waitFor(() => expect(titleIcon()).toBe(defaultEmpty()));
+		await waitFor(() => expect(titleIcon()).toBe(defaultEmptySmall()));
 
 		expect(journal.filter((e) => e.path === CLASSICY_TRASH_PATH)).toEqual([]);
 		expect(storedIcon()).toBe(defaultEmpty());
