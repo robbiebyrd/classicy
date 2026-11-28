@@ -100,7 +100,8 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
 `window.collapse: "minimize"`, `window.zoom: "maximize"`,
 `window.titleDoubleClick: "zoom"`, `window.frameEdges: "resize"`,
 `window.systemMenu`, `window.captionTooltips`, `window.utilityTitle`,
-`dialog.caption: "titled"`), so Platinum and System 7 are unchanged.
+`dialog.caption: "titled"`, `dialog.modality: "application"`), so Platinum
+and System 7 are unchanged.
 
 - **Taskbar**, in the Control Strip's place (WIG Ch.3). A 28-pixel ButtonFace
   bar with Windows' raised edge facing the desktop. The Start button is a
@@ -109,13 +110,26 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   button, in the order the windows opened, at most 160 pixels wide and sharing
   the bar evenly when it fills, each with its icon and its title cut with an
   ellipsis: a click activates the window, minimizes it if it is already
-  active, or restores it if it is minimized; a right-click opens the window's
-  pop-up menu; a cut-short title shows whole in a tooltip; a file drag resting
+  active, or restores it if it is minimized; a right-click activates the
+  window and opens its pop-up menu when the right button is released, the
+  button no longer looking pressed; a cut-short title shows whole in a tooltip; a file drag resting
   500 ms on a button brings that window up for the drop. The active window's
   button is pushed in over the checkered face with its title in bold. When too
   many windows are open, the buttons shrink to their icons and show one row at
   a time behind small up and down arrows, the active window's row coming into
-  view on its own.
+  view on its own. A window button acts only when the press is let go over it.
+  Secondary windows such as Finder Preferences and About This Computer get no
+  button (new `ClassicyWindow` prop `taskbarButton`, default true). Letting go
+  of a file on a window button does not drop it there: Windows 98's "You
+  cannot drag an item onto a button on the taskbar." message explains why.
+- **Sizing the taskbar.** Drag its inner edge: a top or bottom taskbar grows a
+  row of window buttons at a time (up to half the screen), a side taskbar
+  widens in pixels from the Start button's width to half the screen, and each
+  edge keeps its own size.
+- **The taskbar from the keyboard.** Start, Quick Launch, the window buttons
+  and the notification area are one Tab stop each; the arrow keys, Home and End
+  move within each, Enter or Space presses a button, and Shift+F10 opens a
+  notification icon's menu. CTRL+ESC then Escape leaves the focus on Start.
 - **The status area**: a sunken pane holding the Control Strip's modules as
   16-pixel notification icons (Sound, Screen Saver, Appearance and any a host
   registers), the menu bar extensions as status indicators, and the clock
@@ -124,6 +138,12 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   control (Sound's volume slider) or its menu above the taskbar, a right-click
   its menu at the pointer, a double-click its default item, and each icon
   names its module in a tooltip after 500 ms, whatever Balloon Help says.
+  The control panel command is each menu's default (bold; a double-click runs
+  it). The volume icon reads "Volume" ("Volume (muted)" while muted), and its
+  right-click menu is Windows 98's "Open Volume Controls", which opens the
+  Sound control panel. Menu bar extensions there are icons alone, never text,
+  with their title as the tooltip; one without an icon shows Windows' generic
+  program icon.
 - **The Start menu** (Figure 3.1), one raised frame holding Windows 98's
   navy-to-blue banner and its items: About This Computer; Programs (the apps in
   Applications, by display name), Documents (the documents opened this
@@ -133,12 +153,20 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   Down... . First-level items use 32-pixel icons. CTRL+ESC opens and closes it
   where the browser passes the key, nothing opens it while a modal dialog is
   open, and it follows Windows' menu loop: Down and Up select the first and
-  last item, Escape returns focus to the Start button.
+  last item, Escape returns focus to the Start button. The Start button shows
+  Windows 98's own flag, and the banner is Windows 98's own "Windows98"
+  bitmap at the menu's foot, its navy carried up to the top as Windows 98
+  painted it. The items carry Windows 98's access keys (Programs P, Documents
+  D, Settings S, Control Panel C, Taskbar & Start Menu T, Help H, Run R, Log
+  Off L, Shut Down u). Press the Start button and drag into the menu to choose
+  an item where you let go; let go off the menu and it closes. Right-click the
+  Start button for Open and Explore, which open the Applications folder.
 - **The taskbar's menu** (right-click the taskbar): Toolbars ▸ Quick Launch;
   Cascade Windows, Tile Windows Horizontally and Tile Windows Vertically (front
   window last and active, maximized windows restored first, minimum sizes
   kept); Minimize All Windows; one Undo for whichever of those was last (Undo
-  Cascade, Undo Tile, Undo Minimize All); Properties. **Quick Launch**, beside
+  Cascade, Undo Tile, Undo Minimize All, which goes away once another window
+  opens or is activated, as in Windows 98); Properties. **Quick Launch**, beside
   the Start button and on by default, holds the Finder (Windows Explorer), Show
   Desktop (a second click brings the windows back) and any app marked with
   `ClassicyApp`'s new `showInQuickLaunch`.
@@ -150,9 +178,13 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   on top, Auto hide (the taskbar slides off its edge to a thin strip and
   returns when the pointer reaches it), Show small icons in Start menu and
   Show Clock, applied on OK or Apply, and Clear, which empties Start ▸
-  Documents and the Run history. All of it persists with the desktop.
+  Documents and the Run history; above them, Windows 98's preview picture
+  follows each check box before Apply (new system art keys `taskbarPreview`
+  and `taskbarPreviewShadow`). All of it persists with the desktop.
 - **Shut Down, Run and Log Off**, after Windows 98 SE's own dialogs. Shut Down
-  Windows dims the screen and offers Stand by (a dark screen until a key or
+  Windows (Windows 98's own Shut Down icon, shell32 #136, new core icon key
+  `system.shutDown`; Start ▸ Shut Down... uses shell32 #28; a Help button that
+  opens Help Topics) dims the screen and offers Stand by (a dark screen until a key or
   click), Shut down ("It's now safe to turn off your computer.") and Restart
   (a fresh session with the startup screen), remembering the last choice;
   settings and files are kept. Run opens a program by name, a file or folder
@@ -175,7 +207,13 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   (the record's persisted `restoreRect`). Double-clicking a title bar
   maximizes or restores. A resizable window sizes from any edge and from
   within a caption's height of a corner, with the resize pointers; a fixed
-  frame does nothing. A palette's small caption carries its title.
+  frame does nothing. A palette's small caption carries its title. A window
+  being moved shows the normal arrow pointer, and dragging the size grip keeps
+  the diagonal resize pointer. When the desktop gets smaller, every window that
+  would fall off it moves back into the area above the taskbar (only when it
+  has to; maximized windows refit the work area). ALT+SHIFT+F6 and ALT+F6 go to
+  the program's previous and next window, palettes included, minimized windows
+  and dialogs skipped (Option+F6 on a Mac).
 - **The window pop-up (system) menu**, from a right-click anywhere in a title
   bar, a press on its icon, ALT+SPACE or a task button's right-click: Restore,
   Move, Size, Minimize, Maximize and Close on a document window, Move and
@@ -183,7 +221,9 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   them, Close bold with ALT+F4. Move and Size work from the keyboard: the
   arrows move the window, or the edge or corner being sized, 8 px at a time,
   the mouse moves it too, ENTER or a click ends it and ESC puts it back.
-  Double-clicking the icon or pressing ALT+F4 closes the window (a window's
+  The menu's items carry Windows 98's access keys (Restore R, Move M, Size S,
+  Minimize n, Maximize x, Close C). Double-clicking the icon or pressing
+  ALT+F4 closes the window (a window's
   `onBeforeClose` veto still applies). On a Mac the keys are Option+Space and
   Option+F4; a browser on Windows keeps ALT+SPACE and ALT+F4 for itself.
 - **Dialogs and message boxes** are captioned as Windows captions them (WIG
@@ -192,16 +232,32 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   <name>") and a Close button that does what Cancel does, or what OK does on a
   box with only OK; on a Yes/No question the Close button is dimmed and ALT+F4
   leaves the box open. Every dialog moves by its title bar. Each title-bar
-  button names itself in a tooltip after half a second.
+  button names itself in a tooltip after half a second. A dialog blocks only
+  its own program, as in Windows 98 (application modal, `dialog.modality:
+  "application"`; without the key every modal still draws its desktop-wide
+  scrim): the program's other windows cannot be clicked (a click there beeps
+  and brings the dialog back), while other programs, the desktop, the taskbar
+  and the Start menu (CTRL+ESC too) keep working. Error messages and the
+  system's own dialogs (Shut Down, Log Off, emptying the Recycle Bin, Reset
+  PRAM) still block the whole screen, and Run blocks nothing.
 - **Window menu bars.** No menu bar crosses the top of the screen: each window
   has its own, a flat ButtonFace band under the title bar whose height, font
   and colors follow the scheme (SM_CYMENU, the menu font, MenuText); a title
-  is sunken by one ring while its menu is open or the keyboard is on it, an
-  unavailable title is embossed, and each menu hangs from its title's
-  bottom-left corner. It ends with one Help menu: Help Topics and What's This?
+  is sunken by one ring, its text a pixel down and right, while its menu is
+  open or the keyboard is on it (ALT or F10), an unavailable title is
+  embossed, an inactive window's bar looks the same as an active one's, and
+  each menu hangs from its title's bottom-left corner. It ends with one Help
+  menu (access key H): Help Topics and What's This?
   (Shift+F1) under Windows 98, Classicy's help items, the app's, then "About
-  <app>" last. A program's Quit reads "Exit" there (access key X), keeping its
-  handler.
+  <app>" last (access key A). There is no Show/Hide Balloons item and
+  Option+H (⌥H) does nothing, because Windows 98's tooltips always show;
+  Start ▸ Settings keeps the switch. Each window's File menu ends with a
+  separator and Exit (a program's Quit, access key X, keeping its handler; a
+  folder window's ends with Close), and no window shows a Special menu: Empty
+  Trash and Reset PRAM are in the Start menu, and Empty Recycle Bin is on the
+  Recycle Bin's own menu. Pressing the Start button, its menu, a taskbar
+  button, a notification icon or a window's menu bar keeps the selected
+  desktop icons and every folder window's selection, as Windows 98 does.
 - **Pop-up menus as Windows'.** A right-click menu opens with its corner at
   the pointer and carries no leading Help item (`contextMenu.helpItem: false`,
   `contextMenu.placement: "corner"`); a caller's own options still win.
@@ -210,8 +266,22 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   dialog font and carry the "?" caption box, with What's This? help on their
   check boxes.
 - **Desktop icon labels** wrap within the icon spacing, a long word broken,
-  and stop at two lines with an ellipsis unless the icon has the focus, so a
-  large scheme's labels no longer run off the screen or over the icon below.
+  and show only the whole lines that fit, the last ending in an ellipsis,
+  unless the icon has the focus, so a large scheme's labels no longer run off
+  the screen or over the icon below. Icons keep Windows 98's 75-pixel spacing
+  in every scheme.
+- **Explorer's status bar.** Folder windows end with it ("n object(s)",
+  "(plus n hidden)", "n object(s) selected", the files' size, "My Computer")
+  in place of the Finder's header; Platinum and System 7 keep the header (new
+  `ClassicyWindow` `headerVariant: "status"`).
+- **My Computer.** Opening My Computer on the desktop opens a My Computer
+  window, as Windows 98 does. It lists your disks (each opens its own window)
+  and a Control Panel folder, which holds the control panels (Date/Time,
+  Display, Keyboard, Screen Saver, Sounds, Taskbar & Start Menu) and opens each
+  one. Both windows have Explorer's status bar, and in Control Panel a selected
+  panel's description shows there. My Computer's right-click menu is Open and
+  Properties; Properties shows About This Computer. Platinum and System 7 still
+  open the startup disk's own window.
 - **Each scheme's chrome.** The caption takes the scheme's caption font (a
   tool window's, the small caption font), its marks are inked in ButtonText
   and drawn twice the size in buttons 24 px or taller (the new
@@ -244,8 +314,12 @@ Windows 98 declares (`menuBar.placement: "window"`, `taskbar`,
   `computeClassicyWindowResize` an optional last `ceiling`; both default to
   today's behavior. A window's root carries `classicyWindowMaximized`,
   `classicyWindowMinimized` and `classicyWindowSizingBorder` under their keys.
-- **Recorded deviation.** A dialog blocks the taskbar along with the rest of
-  the desktop; Windows leaves the taskbar usable.
+- **For developers, the shell's last pieces.** New
+  `resolveClassicyOwnAsset` / `useClassicyOwnAsset` read only a package's own
+  registered assets; new system art key `startMenuBanner`; Control Strip
+  modules accept optional `panel` and `trayLabel`, read only by the Windows
+  shell's status area (`classicyControlStripOpenControlPanelItemId` names the
+  Open item).
 - **Storybook**: Appearance/Windows 98/Shell draws every scene, under the
   Windows Standard, Windows 95 and Rainy Day schemes; `parameters.classicy.userName`
   gives the desktop a signed-in user. **Example app**: Demo has a Quick Launch

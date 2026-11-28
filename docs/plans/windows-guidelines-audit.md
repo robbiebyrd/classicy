@@ -1,6 +1,6 @@
 # Windows Interface Guidelines — Windows 98 Appearance Package Compliance Audit
 
-_Last updated: 2026-11-25_
+_Last updated: 2026-11-28_
 
 ## About this document
 
@@ -201,12 +201,12 @@ Normative checklist (WIG Ch.1 and Ch.2) and surface mapping:
 | Ch.1 "Consistency" (p.2) | Within a product, the same command for functions that seem alike. | core `moveClassicyItemsToTrash` (menu, Control-Backspace, Delete, drag), open on double-click and Enter (`ClassicyIcon`, `ClassicyDesktopIcon`), one OpenFile route | ✅ |
 | Ch.1 "Consistency" (p.2) | A consistent visual presentation within the product. | `_Window.scss` (the header's etched line); the Assistant's header (no rule) | 🔧 see 1.5 |
 | Ch.1 "Consistency" (p.2) | Follow the environment's conventions so users apply skills they have. | `windows98.json` `layout` (`iconGridOrigin` top-left, `growBoxCorner` bottom-right, `scrollBar.fitsBars` shown, `fileDialog` flat with `saveName` selected); caption buttons reordered by `order` | ✅ (gaps 1.6–1.16) |
-| Ch.1 "Consistency" (p.2); Ch.2 "Putting Theory into Practice" (p.13); Ch.7 "The File Menu" (p.98), "The Help Menu" (p.99) | Each primary window carries its own menu bar acting on its selection; File ends with Exit (Close for a folder); Help holds About last. | `layout.menuBar.placement` "screen" (one Mac-style bar); core ClassicyWindowMenuBar (`placement: "window"`); `_Window.scss` window bar rule | ⚠️ see 1.6 (shell) |
+| Ch.1 "Consistency" (p.2); Ch.2 "Putting Theory into Practice" (p.13); Ch.7 "The File Menu" (p.98), "The Help Menu" (p.99) | Each primary window carries its own menu bar acting on its selection; File ends with Exit (Close for a folder); Help holds About last. | `layout.menuBar.placement` "screen" (one Mac-style bar); core ClassicyWindowMenuBar (`placement: "window"`); `_Window.scss` window bar rule | 🔧 see 1.6 (shell) |
 | Ch.1 "Understanding Users" (p.9); Ch.3 "Window Buttons" (p.15), Figure 3.1 | Every open primary window keeps a taskbar button that brings it back with one click. | `_MenuBar.scss` (the front application's single button); core Hide/Hide Others/Show All | 🔧 see 1.7 (shell) |
 | Ch.1 "Understanding Users" (p.9); Ch.2 "Persistence" (p.12) | A minimized window stays reachable from its button and keeps its size and place for Restore. | core collapse box (WindowShade) under the package's Minimize mark | 🔧 see 1.8 (shell) |
-| Ch.1 "Understanding Users" (p.8), "Simplicity" (p.3); Ch.3 "The Start Button" (p.15) | Applications open with single clicks; choices disclosed progressively. | `_MenuBar.scss` `.classicyDesktopMenuApple` (the Apple menu as the Start button, its art only) | ⚠️ see 1.9 (shell) |
+| Ch.1 "Understanding Users" (p.8), "Simplicity" (p.3); Ch.3 "The Start Button" (p.15) | Applications open with single clicks; choices disclosed progressively. | `_MenuBar.scss` `.classicyDesktopMenuApple` (the Apple menu as the Start button, its art only) | 🔧 see 1.9 (shell) |
 | Ch.1 "Consistency" (p.2); Ch.3 "The Status Area" (p.16) | Status indicators and the clock sit in the taskbar's status area, opposite Start. | `_MenuBar.scss` tray icons and clock pane; core ClassicyControlStrip (a separate floating strip) | 🔧 see 1.10 (shell) |
-| Ch.1 "User in Control" (p.1), "Simplicity" (p.3); Ch.3 "The Taskbar" (p.15) | The user moves the taskbar to another edge by a plain drag. | the screen menu bar, fixed at the top | ⚠️ see 1.11 (shell) |
+| Ch.1 "User in Control" (p.1), "Simplicity" (p.3); Ch.3 "The Taskbar" (p.15) | The user moves the taskbar to another edge by a plain drag. | the screen menu bar, fixed at the top | 🔧 see 1.11 (shell) |
 | Ch.1 "Consistency" (p.2); Ch.7 "Shortcut Keys in Menu Items" (p.110); Ch.4 "Shortcut Keys" (p.27) | Keyboard conventions as Windows has them: Ctrl+, Alt+, Shift+ spelled out, access keys underlined, no Alt+letter shortcuts. | core ClassicyKbd / ClassicyKeyboardShortcut (glyphs), ClassicyMenuItem (no access key) | 🔧 see 1.12 |
 | Ch.1 "Consistency" (p.2); Ch.7 "Types of Menu Items" (pp.107–108) | An ellipsis only on a command that needs more information; none before a message box. | core `ClassicySpecialMenu.tsx` ("Empty Trash…", "Reset PRAM…"), the Trash icon's "Empty Trash…" (`Finder.tsx`) | 🔧 see 1.13 |
 | Ch.1 "Consistency" (p.2); Ch.2 "Putting Theory into Practice" (p.13); Ch.13 "Icon Design" (pp.314–316), "Pointer Design" (pp.316–317) | Icons, pointers and system art follow the environment's conventions. | core asset registry (the active package, then the default package); the package registers no art, icons or cursors | 🔧 see 1.14 |
@@ -251,12 +251,12 @@ Normative checklist (WIG Ch.1 and Ch.2) and surface mapping:
 | 1.3 | MEDIUM | HyperCard's armed part tool (a one-shot placing mode) is marked only by the `selected` class, which Windows 98 does not draw: the armed entry looks like every other, and a part appears where the user did not expect one. | `_HyperCard.scss` | 🔧 Fixed (d7b4ea532) |
 | 1.4 | LOW | Escape in the HyperCard editor deselects the part but leaves an armed placing mode armed. | core `HyperCardEditorOverlay.tsx` | 🔧 Fixed (d7b4ea532) |
 | 1.5 | LOW | The Assistant's header band (Apple Guide's window) has no rule under it, where every other header band under Windows 98 has the etched line. | core ClassicyAssistant (`.classicyAssistantHeader`); no Windows 98 rule | 🔧 Fixed (d7b4ea532) |
-| 1.6 | MEDIUM | One Mac-style menu bar serves every window; About is in the Apple menu, Quit in the app's menu, Empty Trash and Reset PRAM in Special. | `layout.menuBar.placement` "screen"; core ClassicyDesktopMenuBar | 🔧 Fixed in part (0c937b0e7, ef9a323d7); ⚠️ addendum B1 |
+| 1.6 | MEDIUM | One Mac-style menu bar serves every window; About is in the Apple menu, Quit in the app's menu, Empty Trash and Reset PRAM in Special. | `layout.menuBar.placement` "screen"; core ClassicyDesktopMenuBar | 🔧 Fixed (0c937b0e7, ef9a323d7, 879a099ab) |
 | 1.7 | HIGH | The bar shows one button, the front application's; other windows are reached only through the Application menu or an exposed edge, and Hide sets windows to `display: none` with nothing on screen to show they exist. | `_MenuBar.scss`; core Application menu | 🔧 Fixed (11d0b9502, f21282e6c) |
 | 1.8 | MEDIUM | Minimize collapses the window to its caption where it stands (WindowShade), so a minimized window still covers the desktop. | core collapse box | 🔧 Fixed (4c42d9b56, 0c937b0e7) |
-| 1.9 | HIGH | The Start button shows Platinum's Apple logo, no "Start" label, and opens the Mac Apple menu; on the desktop an application opens only by double-click or the keyboard. | `_MenuBar.scss` `.classicyDesktopMenuApple`; core ClassicyDesktopMenuBar | 🔧 Fixed in part (22ca9cc74, 8b668e667); ⚠️ addendum B2 |
-| 1.10 | LOW | The Control Strip's modules live in a separate floating strip, a Mac construct; the tray holds only the menu bar extensions, Sound and the clock. | core ClassicyControlStrip; `_ControlStrip.scss` | 🔧 Fixed (b86689686, 0c937b0e7) |
-| 1.11 | LOW | The bar is fixed at the top of the screen; nothing moves it. | the coming taskbar | 🔧 Fixed in part (c89e4f72a); ⚠️ addendum B5 |
+| 1.9 | HIGH | The Start button shows Platinum's Apple logo, no "Start" label, and opens the Mac Apple menu; on the desktop an application opens only by double-click or the keyboard. | `_MenuBar.scss` `.classicyDesktopMenuApple`; core ClassicyDesktopMenuBar | 🔧 Fixed (22ca9cc74, 8b668e667, aa8ec3c4d) |
+| 1.10 | LOW | The Control Strip's modules live in a separate floating strip, a Mac construct; the tray holds only the menu bar extensions, Sound and the clock. | core ClassicyControlStrip; `_ControlStrip.scss` | 🔧 Fixed (b86689686, 0c937b0e7, aa8ec3c4d) |
+| 1.11 | LOW | The bar is fixed at the top of the screen; nothing moves it. | the coming taskbar | 🔧 Fixed (c89e4f72a, e050dfe12) |
 | 1.12 | MEDIUM | Shortcuts are written as Mac glyphs where Windows writes `Ctrl+`; no title or label carries an access key; Option chords are Alt chords on a PC keyboard (Hide Balloons' Option-H is Alt+H, the Help menu's access key). Same as 7.15 and 7.1 / 8.9. | core ClassicyKbd, ClassicyKeyboardShortcut, ClassicyMenuItem | 🔧 Fixed (7470e0537) |
 | 1.13 | LOW | "Empty Trash…" (and "Reset PRAM…") opens only a warning alert, yet Windows' Empty Recycle Bin carries no ellipsis; the titles are shared menu data a package cannot change. | core `ClassicySpecialMenu.tsx`, `Finder.tsx` | 🔧 Fixed (7bc33b74f) |
 | 1.14 | HIGH | Every picture falls back to Platinum's: the Apple logo as Start, the Mac OS face at startup, the Mac Trash can, Mac drive, folder and document icons, the curved alias arrow, the Mac watch as the busy pointer, the Sad Mac. | the package (registers no art, icons or cursors) | 🔧 Fixed (41de137d5) |
@@ -828,7 +828,7 @@ Normative checklist (WIG Ch.4) and surface mapping:
 | "Mouse Pointers" (pp.23–24), Table 4.1 | Over most objects, controls included, the pointer is the arrow; the slashed circle means an object cannot take an operation, not that a control is disabled. | base `cursor: pointer` / `not-allowed` on list rows, tree rows, disclosure buttons, tab scroll arrows, pager arrows, sliders and swatches, none overridden by the package | 🔧 see 4.1 |
 | "Mouse Pointers" (p.23), Table 4.1 | A sizing or splitting pointer shows its axis: the grip the diagonal arrow, a split bar the split pointer. | `_Window.scss` `.classicyWindowResizer`, `_ScrollBar.scss` `.classicySplitViewDivider` (the base's `--classicy-cursor-resize-*`, Platinum's images) | 🔧 see 4.2 |
 | "Mouse Pointers" (p.23), Table 4.1 | The same, for the page-wide pointer the core sets during a gesture. | core `useClassicyCursor.ts` (`document.body.style.cursor`), the asset registry's fallback to the default package | 🔧 see 4.3 |
-| "Mouse Pointers" (p.23), Table 4.1; Ch.6 "Moving Windows" (p.83) | A window keeps the arrow while moved and the sizing pointer while resized. | base `:where(.classicyWindow).dragging { cursor: grabbing }`; `_Window.scss` drag band (no cursor) | ⚠️ see 4.4 |
+| "Mouse Pointers" (p.23), Table 4.1; Ch.6 "Moving Windows" (p.83) | A window keeps the arrow while moved and the sizing pointer while resized. | base `:where(.classicyWindow).dragging { cursor: grabbing }`; `_Window.scss` drag band (no cursor) | 🔧 see 4.4 |
 | "Mouse Pointers" (p.23), Table 4.1; Ch.13 "Pointer Design" (p.316) | The hourglass over something busy, the arrow with hourglass over background work. | the startup screen (`_Desktop.scss`), `.pdfViewerDocumentLoading`; `useClassicyCursor("watch")` has no caller | 🔧 see 4.5 |
 | "Mouse Pointers" (p.23), Table 4.1 | The arrow with "?" in contextual Help mode. | none (no What's This? mode; 12.2) | ➖ |
 | "Mouse Pointers" (p.23), Table 4.1; p.24 | The magnifier while zooming a view; applications may define pointers. | `PDFViewerDocument.scss` `.pdfViewerDocumentToolZoom` (`--classicy-pdf-zoom-cursor`, `zoom-in`) | ✅ |
@@ -852,7 +852,7 @@ Normative checklist (WIG Ch.4) and surface mapping:
 | "Access Keys" (p.26) | Nonroman scripts may prefix a roman access-key character. | none (English labels only) | ➖ |
 | "Mode Keys" (p.26) | Toggle keys switch a mode on and off. | none (the OS owns CAPS LOCK and NUM LOCK; matching ignores case) | ➖ |
 | "Mode Keys" (p.27) | Prefer spring-loaded modifier modes; avoid multiple modifiers as the main way in. | bundled chords (one modifier each); `checkKeyboardEquivalent`; the Control-drag lasts while held | ✅ |
-| "Mode Keys" (p.27); Ch.3 "The Taskbar" (p.15) | Modifier-based actions only as quick access to operations reachable otherwise. | core `ClassicyControlStrip.tsx` (Control-drag); the coming taskbar | ⚠️ see 4.13 (shell; today's strip 1.20) |
+| "Mode Keys" (p.27); Ch.3 "The Taskbar" (p.15) | Modifier-based actions only as quick access to operations reachable otherwise. | core `ClassicyControlStrip.tsx` (Control-drag); the coming taskbar | 🔧 see 4.13 (shell; today's strip 1.20) |
 | "Shortcut Keys" (p.27) | A shortcut is never the only way; prefer CTRL+letter and function keys; single keys where possible. | every bundled chord duplicates a menu item; Delete, Return and the arrows as single keys | ✅ |
 | "Shortcut Keys" (p.27) | Modifier+letter combinations are case-insensitive. | `ClassicyKeyboardShortcut.ts` `keyMatchesEvent` (lowercased `e.key`, `e.code` fallback) | ✅ |
 | "Shortcut Keys" (p.27) | SHIFT+key extends or reverses; CTRL+key for larger effects and letter commands. | Shift range selection in ClassicyTable and ClassicyListBox; native Ctrl+letter edit keys | ✅ |
@@ -868,8 +868,8 @@ Normative checklist (WIG Ch.4) and surface mapping:
 | "Pen Input" (pp.28–31), "Pen Pointers" (p.31), Table 4.2 | Pen actions, barrel buttons, pen pointers. | none (a pen arrives as pointer events, handled as the mouse) | ➖ |
 | "Pen Gestures" (pp.31–32), "Pen Recognition" and "Ink Input" (p.32) | Gestures as shortcuts only; recognition with easy correction; ink as data. | none | ➖ |
 | "Targeting" (p.33), Figure 4.1 | Pen gestures aimed by context. | none | ➖ |
-| "Mouse Actions" (p.24); "Mouse Pointers" (p.23), Table 4.1 | The taskbar's buttons show feedback at the press and act at the release; the arrow over the bar. | the coming taskbar | ⚠️ see 4.20 (shell) |
-| "Access Keys" (p.26); App. B Table B.5 (p.360) | Window-bar titles and items, and the Start menu's items, carry unique underlined access keys. | the coming window bars and Start menu | ⚠️ see 4.21 (shell) |
+| "Mouse Actions" (p.24); "Mouse Pointers" (p.23), Table 4.1 | The taskbar's buttons show feedback at the press and act at the release; the arrow over the bar. | the coming taskbar | 🔧 see 4.20 (shell) |
+| "Access Keys" (p.26); App. B Table B.5 (p.360) | Window-bar titles and items, and the Start menu's items, carry unique underlined access keys. | the coming window bars and Start menu | 🔧 see 4.21 (shell) |
 
 ### Findings — Chapter 4
 
@@ -878,7 +878,7 @@ Normative checklist (WIG Ch.4) and surface mapping:
 | 4.1 | MEDIUM | The base's hand pointer shows over list box rows, tree rows, the list view's expand buttons, tab scroll arrows, pager arrows, sliders and their thumbs, and the Colors tab's swatches; a disabled slider shows the slashed circle. Windows shows the arrow over all of these. | `_ListBox.scss`, `_Table.scss`, `_Tabs.scss`, `_Placard.scss`, `_Slider.scss`, `_AppearanceManager.scss` | 🔧 Fixed (7bc33b74f) |
 | 4.2 | MEDIUM | The size grip and the split dividers read the `resize-*` cursor roles, which fall back to Platinum's Mac arrows when Platinum is loaded: the grip shows a horizontal arrow, not the diagonal one. | `_Window.scss`, `_ScrollBar.scss` | 🔧 Fixed (7bc33b74f) |
 | 4.3 | LOW | During a split-view drag the core writes the resolved role's URL (Platinum's image) into `body`'s inline cursor, outside the package's scope; the PDF viewer's pan tool shows Platinum's hand. | core `useClassicyCursor.ts`, `ClassicyAssetRegistry.ts` | 🔧 Fixed (41de137d5) |
-| 4.4 | LOW | A title-bar drag and a grip drag both show the browser's closed hand (`grabbing`); Windows keeps the arrow while moving and the diagonal arrow while sizing. | `_Window.scss` | 🔧 Fixed in part (a206f0031); ⚠️ addendum B4 |
+| 4.4 | LOW | A title-bar drag and a grip drag both show the browser's closed hand (`grabbing`); Windows keeps the arrow while moving and the diagonal arrow while sizing. | `_Window.scss` | 🔧 Fixed (a206f0031, 4aeca92ff) |
 | 4.5 | LOW | Nothing shows a busy pointer: the startup screen and the PDF viewer's "Loading…" keep the arrow. | `_Desktop.scss`; a new `_PDFViewer.scss` | 🔧 Fixed (7bc33b74f) |
 | 4.6 | LOW | Over a surface that refuses a file drag (a window, the menu bar, the Control Strip, a dialog) nothing changes; the `body` class is outside the package's scope, so the package cannot draw the not-available pointer. | core `ClassicyFileDrag.ts` | 🔧 Fixed (37d580c6d) |
 | 4.7 | MEDIUM | Every command chosen from a menu runs 400 ms after the release, its menu still drawn. Same as 1.19. | the package's hooks; `_Menu.scss` | 🔧 Fixed (7bc33b74f) |
@@ -886,16 +886,16 @@ Normative checklist (WIG Ch.4) and surface mapping:
 | 4.9 | LOW | A non-file desktop icon moves on the first mousemove with the button down, so a one-pixel jitter moves it and swallows the click; ClassicyIcon without `onFileDrag` re-centers on the pointer at the first move. | core ClassicyDesktopIcon, ClassicyIcon | 🔧 Fixed (be51df8bd) |
 | 4.10 | LOW | A middle or right press-drag moves or resizes a window and drags a split divider, a column edge or an app icon; a middle press on the desktop starts the selection rectangle, and buttons 3 and 4 open the desktop menu. | core ClassicyWindow, ClassicyWindowTitleBar, ClassicyDesktop, ClassicySplitView, ClassicyTable, ClassicyDesktopIcon | 🔧 Fixed (be51df8bd, 1ed1b21f7) |
 | 4.11 | MEDIUM | No access keys anywhere: no `accessKey` in src or the package, no underline, no Alt+letter handling. Same as 7.1 / 8.9 (rated MEDIUM here: the gap shows in every menu and dialog). | core menus and controls; `_Menu.scss`, `_MenuBar.scss`, `_Button.scss`, `_TextField.scss` | 🔧 Fixed (7470e0537) |
-| 4.12 | LOW | No bundled label has an access key assigned, and nothing checks for duplicates within a menu or window. | core bundled menus and dialogs, ClassicyControlLabel | 🔧 Fixed (7470e0537) |
-| 4.13 | LOW | The Control Strip's position is reachable only by Control-dragging; the taskbar that replaces it must move and size without a modifier. | the coming taskbar; core ClassicyControlStrip | ⚠️ Deferred (shell addendum B5, not implemented) |
+| 4.12 | LOW | No bundled label has an access key assigned, and nothing checks for duplicates within a menu or window. | core bundled menus and dialogs, ClassicyControlLabel | 🔧 Fixed (7470e0537, aa8ec3c4d) |
+| 4.13 | LOW | The Control Strip's position is reachable only by Control-dragging; the taskbar that replaces it must move and size without a modifier. | the coming taskbar; core ClassicyControlStrip | 🔧 Fixed (c89e4f72a, e050dfe12) |
 | 4.14 | LOW | Close ⌥W, Quit ⌥Q and Hide ⌥H are Alt+W, Alt+Q and Alt+H on a PC keyboard: Alt+H is the Help menu's access key everywhere, Alt+W a Window menu's. Harmless only while access keys do not exist. | core ClassicyDesktopMenuBar, the control panels, Calculator, `shortcutMatchesEvent` | 🔧 Fixed (7470e0537) |
 | 4.15 | LOW | Bundled shortcuts are literals in each app's menus; no panel edits them, though `ClassicyKeyboardEquivalentField` exists. | core `KeyboardEquivalent/` | 🔧 Fixed (3066b9019, 3a30ada87) |
 | 4.16 | LOW | Escape does not take back a window move or resize, a split, icon or column drag, the selection rectangle or the Control Strip's drags. Same as 1.18. | core (see 1.18) | 🔧 Fixed (be51df8bd, 1ed1b21f7) |
 | 4.17 | LOW | No handler reads the ContextMenu key or Shift+F10; the desktop's selected icons are never the target, since the root shows its menu only for itself. Same as 7.9. | core ClassicyContextualMenuTarget, ClassicyFileBrowser, ClassicyDesktop, ClassicyWindow | 🔧 Fixed (3066b9019) |
 | 4.18 | LOW | There is no Start menu yet for the Windows keys and CTRL+ESC. | the coming Start button | 🔧 Fixed (22ca9cc74) |
 | 4.19 | LOW | On a Windows keyboard `e.metaKey` is the Windows key, so every Command equivalent (and Finder's ⌘A) also fires on Win+letter, and Win+period cancels a dialog. | core `ClassicyKeyboardShortcut.ts`, `ClassicyShortcutDispatcher.ts`, `useKeyboardEquivalents.ts` | 🔧 Fixed (7470e0537) |
-| 4.20 | LOW | The taskbar's Start and window buttons do not exist yet. | the coming taskbar | ⚠️ Deferred (shell addendum B5, B6, not implemented) |
-| 4.21 | MEDIUM | The window bars and the Start menu do not exist yet, and their access keys depend on 4.11. | the coming window bars and Start menu | ⚠️ Deferred (shell addendum B7, not implemented) |
+| 4.20 | LOW | The taskbar's Start and window buttons do not exist yet. | the coming taskbar | 🔧 Fixed (e050dfe12, f05e712f5) |
+| 4.21 | MEDIUM | The window bars and the Start menu do not exist yet, and their access keys depend on 4.11. | the coming window bars and Start menu | 🔧 Fixed (aa8ec3c4d) |
 
 **Details & fixes**
 
@@ -1235,9 +1235,9 @@ Normative checklist (WIG Ch.5) and surface mapping:
 | "Operations on Linked Objects" (pp.70–71) | Linked objects keep absolute and relative paths. | none (shortcuts name URLs or app ids) | ➖ |
 | "Operations on Linked Objects" (p.72), Figure 5.19 | A jump looks like a button or shows the hand. | `ClassicyLink.scss` (`cursor: pointer`), `_Placard.scss` `.classicyLink`; HyperCard buttons | ✅ |
 | "View Operations" (p.45, Help), "View Shortcuts" (p.47, F1, SHIFT+F1, ALT+F4) | F1 Help, SHIFT+F1 Help mode, ALT+F4 closes. | none here (Help is Ch.12's, 12.2–12.4; the OS takes ALT+F4 on a Windows host, B.8) | ➖ |
-| "Scope of Selection" (p.37) | The taskbar, Start menu, tray and each window's bar are scopes of their own. | the coming shell; `ClassicyDesktopFocus` | ⚠️ see 5.41 (shell) |
-| Table 5.1 (pp.35–36); "Keyboard Navigation" (p.35) | The taskbar is reached by TAB as fields; the navigation keys move inside each. | the coming taskbar | ⚠️ see 5.42 (shell) |
-| "Selection with the Mouse" (pp.37–38), "Selection Feedback" (p.36) | Button 2 on a taskbar item shows its menu at the release; button 1 shows feedback at once. | the coming taskbar | ⚠️ see 5.43 (shell) |
+| "Scope of Selection" (p.37) | The taskbar, Start menu, tray and each window's bar are scopes of their own. | the coming shell; `ClassicyDesktopFocus` | 🔧 see 5.41 (shell) |
+| Table 5.1 (pp.35–36); "Keyboard Navigation" (p.35) | The taskbar is reached by TAB as fields; the navigation keys move inside each. | the coming taskbar | 🔧 see 5.42 (shell) |
+| "Selection with the Mouse" (pp.37–38), "Selection Feedback" (p.36) | Button 2 on a taskbar item shows its menu at the release; button 1 shows feedback at once. | the coming taskbar | 🔧 see 5.43 (shell) |
 | "Command Method" (p.59), "Properties" (p.51), "Operations for a Multiple Selection" (p.44) | The window's own Edit and File menus carry the command method, acting on that window alone. | the coming window bars | 🔧 see 5.44 (shell) |
 | "Direct Manipulation Method" (p.62); Ch.3 "Window Buttons" (p.16) | Dragging over a taskbar button activates its window for the drop. | the coming task buttons; `BLOCKING_SELECTOR` | 🔧 see 5.45 (shell) |
 | "View Operations" (p.45) | The new window's button appears and shows the active state. | the coming task buttons | 🔧 see 5.46 (shell) |
@@ -1287,9 +1287,9 @@ Normative checklist (WIG Ch.5) and surface mapping:
 | 5.38 | LOW | A list-view folder row under a drag keeps the base's Mac OS 8 darkening (`filter: brightness(0.55)`) instead of the selected look the package gives icons. | `_Table.scss` | 🔧 Fixed (37d580c6d) |
 | 5.39 | LOW | Delete works as the WIG says but keeps the Mac name "Move To Trash"; the container's name is 1.15. | core Finder, ClassicyDesktop | 🔧 Fixed (c1ab2bf24) |
 | 5.40 | MEDIUM | Folders can be created only inside a Save dialog: Finder's File menu, a folder window's background and the empty desktop's menu have no New. | core Finder, ClassicyDesktop | 🔧 Fixed (c1ab2bf24, 3a30ada87) |
-| 5.41 | MEDIUM | Using the taskbar, Start menu, tray or a window's bar must never change a selection; today `ClassicyDesktopFocus` clears the desktop icons for any press whose target is `#classicyDesktop`. | the coming shell; `ClassicyDesktopManager.tsx` | ⚠️ Deferred (shell addendum B9, not implemented) |
-| 5.42 | MEDIUM | The taskbar's keyboard navigation is not defined yet. | the coming taskbar | ⚠️ Deferred (shell addendum B10, not implemented) |
-| 5.43 | LOW | The taskbar's button-2 menus and button-1 feedback are not defined yet. | the coming taskbar | ⚠️ Deferred (shell addendum B11, not implemented) |
+| 5.41 | MEDIUM | Using the taskbar, Start menu, tray or a window's bar must never change a selection; today `ClassicyDesktopFocus` clears the desktop icons for any press whose target is `#classicyDesktop`. | the coming shell; `ClassicyDesktopManager.tsx` | 🔧 Fixed (4aeca92ff; already met, now pinned by tests) |
+| 5.42 | MEDIUM | The taskbar's keyboard navigation is not defined yet. | the coming taskbar | 🔧 Fixed (f05e712f5) |
+| 5.43 | LOW | The taskbar's button-2 menus and button-1 feedback are not defined yet. | the coming taskbar | 🔧 Fixed (f05e712f5) |
 | 5.44 | MEDIUM | Folder windows' Edit menu holds only Select All and Preferences…, and the Edit commands resolve their target outside the window (5.21). | the coming window bars; bundled `appMenu`s | 🔧 Fixed (fdbf94e78, 1ed1b21f7) |
 | 5.45 | LOW | The screen bar is in `BLOCKING_SELECTOR`, so a drag over it is refused without activation or feedback; a minimized window cannot take a drop. | the coming task buttons; `ClassicyFileDrag.ts` | 🔧 Fixed (f39f67a54, 37d580c6d) |
 | 5.46 | LOW | The task buttons must show the core's open and active state. | the coming task buttons | 🔧 Fixed (11d0b9502) |
@@ -2514,7 +2514,7 @@ Normative checklist (WIG Ch.9 and Ch.10) and surface mapping:
 | Ch.9 "Workbooks" (pp.183–184), Figure 9.5 | Views as tabbed sections of one window. | none (the Appearance Manager's tabs are one object's pages) | ➖ |
 | Ch.9 "Projects" (pp.184–185), Figure 9.6 | A project's children are desktop peers with their own buttons and bars. | none (no project container; the look is 9.1 and 9.4) | ➖ |
 | Ch.9 "Presentation of Object or Task" (p.186) | Documents get a primary window; simple objects menus and a property sheet. | document apps' resizable windows; control panels fixed (`resizable={false}`, drawn with `classicyWindowNoResize`) | ✅ |
-| Ch.9 "Display Layout" (p.187); Figure 9.6 (p.185) | Shared elements make clear what they apply to; nothing crowds the work area at VGA; each window its own bar, an inactive one drawn as an active one. | one screen menu bar shared by every app (`_MenuBar.scss`) | ⚠️ see 9.4 (shell) |
+| Ch.9 "Display Layout" (p.187); Figure 9.6 (p.185) | Shared elements make clear what they apply to; nothing crowds the work area at VGA; each window its own bar, an inactive one drawn as an active one. | one screen menu bar shared by every app (`_MenuBar.scss`) | 🔧 see 9.4 (shell) |
 | Ch.9 "Display Layout" (p.187) | Let users choose which components show; basic functions stay reachable. | the Control Strip and its modules hideable; Finder's list columns; Balloon Help's toggle | ✅ |
 | Ch.10 "The Registry" (p.189) | Registry key syntax, value size, creation functions. | none (no registry; the analogues below) | ➖ |
 | Ch.10 "Registering Application State Information" (pp.189–190) | Save state when the primary window closes; restore a reopened window. | the store's persistence (`classicyDesktopState`); window records | ✅ |
@@ -2544,23 +2544,23 @@ Normative checklist (WIG Ch.9 and Ch.10) and surface mapping:
 | Ch.10 "System Naming Conventions" (p.210) | A system-supplied name is the type name, numbered with the first free ordinal when taken. | the Trash's and derived folders' numbering ✅; the New Folder prompt (empty, refuses a taken name) | 🔧 see 10.10 |
 | Ch.10 "System Naming Conventions" (p.210) | "Copy of X", "Shortcut to X". | none (no copy or shortcut command yet; 5.28 names copies so) | ➖ |
 | Ch.10 "System Naming Conventions" (pp.210–211) | UNC paths, MS-DOS aliases, abbreviated paths. | none (no network volumes or aliases; no full path shown) | ➖ |
-| Ch.10 "Taskbar Window Buttons" (p.211); Ch.8 "Appearance and Behavior" (p.145) | A button appears with a primary window and goes with it; no button for windowless apps or secondary windows. | the coming task buttons (plan §2 "Which windows") | ⚠️ see 10.11 (shell) |
-| Ch.10 "Taskbar Window Buttons" (p.211) | Dragging over a task button restores its window for the drop. | the coming task buttons | ⚠️ see 10.12 (shell; = 5.45) |
-| Ch.10 "Status Notification" (p.211) | Only global or monitored information in the taskbar, as a graphic. | the coming tray; `ClassicyMenuBarExtension` (`icon?`) | ⚠️ see 10.13 (shell) |
+| Ch.10 "Taskbar Window Buttons" (p.211); Ch.8 "Appearance and Behavior" (p.145) | A button appears with a primary window and goes with it; no button for windowless apps or secondary windows. | the coming task buttons (plan §2 "Which windows") | 🔧 see 10.11 (shell) |
+| Ch.10 "Taskbar Window Buttons" (p.211) | Dragging over a task button restores its window for the drop. | the coming task buttons | 🔧 see 10.12 (shell; = 5.45) |
+| Ch.10 "Status Notification" (p.211) | Only global or monitored information in the taskbar, as a graphic. | the coming tray; `ClassicyMenuBarExtension` (`icon?`) | 🔧 see 10.13 (shell) |
 | Ch.10 "Status Notification" (p.211), Figure 10.2 | The status area is one sunken pane holding the icons, then the clock. | `_MenuBar.scss` (the icons outside the clock's pane) | 🔧 see 10.14 (shell) |
 | Ch.10 "Status Notification" (p.211) | Button 1 opens a pop-up window near the indicator, dismissed by a click elsewhere. | `ClassicySoundControlStripModule.tsx` `content`; the coming tray | 🔧 see 10.15 (shell) |
-| Ch.10 "Status Notification" (pp.211–212) | Button 2 shows a menu with the related windows' commands and What's This?. | `classicyControlStripOpenControlPanelItem`; Sound (no menu) | ⚠️ see 10.16 (shell) |
-| Ch.10 "Status Notification" (p.212) | A double-click runs the menu's default command. | `classicyControlStripOpenControlPanelItem` (no `isDefault`) | ⚠️ see 10.17 (shell) |
-| Ch.10 "Status Notification" (p.212) | Each indicator has a tooltip naming it, with a value. | the Control Strip's cells (none, 7.28) | ⚠️ see 10.18 (shell) |
+| Ch.10 "Status Notification" (pp.211–212) | Button 2 shows a menu with the related windows' commands and What's This?. | `classicyControlStripOpenControlPanelItem`; Sound (no menu) | 🔧 see 10.16 (shell) |
+| Ch.10 "Status Notification" (p.212) | A double-click runs the menu's default command. | `classicyControlStripOpenControlPanelItem` (no `isDefault`) | 🔧 see 10.17 (shell) |
+| Ch.10 "Status Notification" (p.212) | Each indicator has a tooltip naming it, with a value. | the Control Strip's cells (none, 7.28) | 🔧 see 10.18 (shell) |
 | Ch.10 "Message Notification" (p.212), Figure 10.3 | An inactive application flashes its task button three times, then leaves it highlighted. | none (no attention signal) | 🔧 see 10.19 (shell) |
 | Ch.10 "Message Notification" (p.212) | A system-modal message flushes the input queue. | `useKeyboardEquivalents.ts` (`e.repeat` never checked) | 🔧 see 10.20 |
-| Ch.10 "Message Notification" (p.212); "Modeless Interaction" (p.214) | System-modal messages only for system integrity and data; an application's dialog blocks only its owner. | ClassicyWindow's modal scrim (`.classicyWindowModalScrim`, the whole desktop) | ⚠️ see 10.21 |
+| Ch.10 "Message Notification" (p.212); "Modeless Interaction" (p.214) | System-modal messages only for system integrity and data; an application's dialog blocks only its owner. | ClassicyWindow's modal scrim (`.classicyWindowModalScrim`, the whole desktop) | 🔧 see 10.21 |
 | Ch.10 "Recycle Bin Integration" (p.212) | Deleted files go to the Recycle Bin. | `trashClassicyFileSystemItems`, `moveClassicyItemsToTrash`; only Empty Trash removes | ✅ |
 | Ch.10 "Recycle Bin Integration" (p.212) | The repository is named the Recycle Bin. | the Trash desktop icon and window | 🔧 see 10.22 (= 1.15) |
 | Ch.10 "Control Panel Integration", "Adding Control Panel Objects" (p.212) | Control Panel objects, mostly a single secondary window. | the control panels (one fixed window each) | ✅ |
 | Ch.10 "Adding Control Panel Objects" (p.212) | A Control Panel object represents a concrete object. | `APP_NAME`s ("Appearance Manager", "Sound Manager", "Date and Time Manager", "Control Strip"); the package declares no `apps` | 🔧 see 10.23 |
 | Ch.10 "Adding to the Passwords Object" (p.213) | Register password services. | none | ➖ |
-| Ch.10 "Plug and Play Support" (p.213) | Resize windows and toolbars when the screen size changes. | `clampWindowPositionToViewport` (read at render, no resize subscription); menus re-place ✅ | ⚠️ see 10.24 (shell) |
+| Ch.10 "Plug and Play Support" (p.213) | Resize windows and toolbars when the screen size changes. | `clampWindowPositionToViewport` (read at render, no resize subscription); menus re-place ✅ | 🔧 see 10.24 (shell) |
 | Ch.10 "Plug and Play Support" (p.213) | Power, dock and media events. | none (sync adapters degrade to local-wins) | ➖ |
 | Ch.10 "System Settings and Notification" (pp.213–214) | Match the system metrics and settings; adjust when they change. | every metric and color a theme variable (`getThemeVars`, the gates); `readClassicyThemeVar`; reduced motion honored (forced colors is 14.3) | ✅ |
 | Ch.10 "Modeless Interaction" (p.214) | Long processes in the background, the foreground interactive. | `PDFViewerDocument` lazy load, Finder's "Calculating…", the adapters | ✅ |
@@ -2572,7 +2572,7 @@ Normative checklist (WIG Ch.9 and Ch.10) and surface mapping:
 | 9.1 | HIGH | No window has a taskbar entry of its own: the bar draws one button, the front application's. Same requirement as 1.7, with Figure 9.6's layout. | `_MenuBar.scss`; the coming ClassicyTaskbar | 🔧 Fixed (11d0b9502, f21282e6c) |
 | 9.2 | LOW | Reopening an open document from Finder runs `openApp`, which raises the app's last-focused window, not the document's. Same as 5.24. | the kernel's generic OpenFile branch; `PDFViewerContext.tsx`, `PictureViewerContext.tsx` | 🔧 Fixed (3ee697577) |
 | 9.3 | LOW | An extension file, which has no primary window, opens an alert on double-click, and its menu holds only Move To Trash: no Properties, no default. | `ClassicyFileSystemExtensions.ts`, `ClassicyFileSystemControlStripModules.ts`, FinderContext, Finder | 🔧 Fixed (c1ab2bf24) |
-| 9.4 | MEDIUM | Every application and window shares one bar; only the pressed switcher names what it applies to. Extends 1.6 with Figure 9.6. | ClassicyDesktopMenuBar; `_MenuBar.scss` | ⚠️ Deferred (shell addendum B12, not implemented) |
+| 9.4 | MEDIUM | Every application and window shares one bar; only the pressed switcher names what it applies to. Extends 1.6 with Figure 9.6. | ClassicyDesktopMenuBar; `_MenuBar.scss` | 🔧 Fixed (e5aff48a9; already met, now pinned) |
 | 10.1 | LOW | A type no app claims opens a path-only window or the alert "Finder cannot open the file type you requested."; neither offers Open With. | the kernel's `fileTypeHandlers`, FinderContext, ClassicyApp's plain file window | 🔧 Fixed (57ae34974) |
 | 10.2 | LOW | Type names are the type id capitalized: sentence case ("Text file"), "Pdf" miscapitalized, "Directory" where Windows says "File Folder". | `fileTypeDisplayName` | 🔧 Fixed (57ae34974) |
 | 10.3 | LOW | Neither a folder window nor the desktop has a New command for the registered types. Extends 5.40. | core Finder, ClassicyDesktop | 🔧 Fixed (c1ab2bf24) |
@@ -2583,20 +2583,20 @@ Normative checklist (WIG Ch.9 and Ch.10) and surface mapping:
 | 10.8 | LOW | Names carry their extensions on every surface, registered type or not. | the two views, desktop item labels, Finder's window title | 🔧 Fixed (57ae34974) |
 | 10.9 | LOW | Only `:` is refused in a name, so `a*b`, `x?y` or `c\|d` save under Windows 98. | `ClassicyFileDialog.tsx` | 🔧 Fixed (c1ab2bf24) |
 | 10.10 | LOW | The New Folder prompt supplies no name (an empty field under an "untitled folder" placeholder) and refuses a taken name instead of numbering it. | `ClassicyFileDialog.tsx` | 🔧 Fixed (c1ab2bf24) |
-| 10.11 | HIGH | No per-window task buttons yet; the plan would give buttons to non-modal secondary windows (Finder Preferences, About This Computer) that Windows 98 gives none. | the coming task buttons; `FinderPreferences.tsx` | ⚠️ Deferred (shell addendum B13, not implemented) |
-| 10.12 | LOW | No taskbar yet to take a drag. Same requirement as 5.45. | the coming task buttons | ⚠️ Deferred (shell addendum B15, not implemented) |
-| 10.13 | LOW | A menu bar extension may have a title and no icon, which would put text in the tray. | `ClassicyMenuBarExtension`; the coming tray | ⚠️ Deferred (shell addendum B16, not implemented) |
+| 10.11 | HIGH | No per-window task buttons yet; the plan would give buttons to non-modal secondary windows (Finder Preferences, About This Computer) that Windows 98 gives none. | the coming task buttons; `FinderPreferences.tsx` | 🔧 Fixed (f05e712f5) |
+| 10.12 | LOW | No taskbar yet to take a drag. Same requirement as 5.45. | the coming task buttons | 🔧 Fixed (f05e712f5) |
+| 10.13 | LOW | A menu bar extension may have a title and no icon, which would put text in the tray. | `ClassicyMenuBarExtension`; the coming tray | 🔧 Fixed (aa8ec3c4d) |
 | 10.14 | LOW | The pre-shell bar draws the extensions and Sound as flat icons outside the clock's sunken pane; Figure 10.2 puts them inside it. Corrects the Ch.3 "The Status Area" row. | `_MenuBar.scss`; the coming `_Taskbar.scss` | 🔧 Fixed (f21282e6c) |
 | 10.15 | LOW | The plan opens a menu-only module's `menuItems` on button 1, where the text says to show nothing. | the coming tray | 🔧 Fixed (b86689686) |
-| 10.16 | LOW | Screen Saver and Appearance menus have "Open … Control Panel" but no What's This?; Sound has no menu at all. | `ClassicyControlStripRegistry.ts`, `ClassicySoundControlStripModule.tsx` | ⚠️ Deferred (shell addendum B3, not implemented) |
-| 10.17 | LOW | No module menu item is a default, so the plan's double-click has nothing to run. | `classicyControlStripOpenControlPanelItem`; the coming tray | ⚠️ Deferred (shell addendum B3, not implemented) |
-| 10.18 | LOW | No tray yet; the Control Strip's cells carry no tooltip (7.28). | the coming tray | 🔧 Fixed in part (b86689686); ⚠️ addendum B3 |
+| 10.16 | LOW | Screen Saver and Appearance menus have "Open … Control Panel" but no What's This?; Sound has no menu at all. | `ClassicyControlStripRegistry.ts`, `ClassicySoundControlStripModule.tsx` | 🔧 Fixed (aa8ec3c4d; no What's This?, as Windows 98 SE ships) |
+| 10.17 | LOW | No module menu item is a default, so the plan's double-click has nothing to run. | `classicyControlStripOpenControlPanelItem`; the coming tray | 🔧 Fixed (aa8ec3c4d) |
+| 10.18 | LOW | No tray yet; the Control Strip's cells carry no tooltip (7.28). | the coming tray | 🔧 Fixed (b86689686, aa8ec3c4d) |
 | 10.19 | LOW | Classicy has no attention signal: an inactive app can only open a modal, which takes the desktop (10.21). | the coming task buttons; core | 🔧 Fixed (ca8fbeb6d) |
 | 10.20 | LOW | `onDefault` runs on any Enter keydown, auto-repeat included, so an Enter held from the action that raised an alert dismisses it the moment it mounts. | core `useKeyboardEquivalents.ts` | 🔧 Fixed (7bc33b74f) |
-| 10.21 | MEDIUM | Every modal renders a scrim over the whole desktop: any app's dialog, a Save dialog included, blocks every other app, the desktop and (per the plan) the taskbar, system-modal in effect. Corrects the Ch.8 "Modeless vs. Modal" row. | core ClassicyWindow (`.classicyWindowModalScrim`) | ⚠️ Deferred (shell addendum B18, not implemented) |
+| 10.21 | MEDIUM | Every modal renders a scrim over the whole desktop: any app's dialog, a Save dialog included, blocks every other app, the desktop and (per the plan) the taskbar, system-modal in effect. Corrects the Ch.8 "Modeless vs. Modal" row. | core ClassicyWindow (`.classicyWindowModalScrim`) | 🔧 Fixed (4aeca92ff) |
 | 10.22 | MEDIUM | The desktop shows "Trash" and the package cannot rename it. Same as 1.15. | core ClassicyDesktopIcon, the Trash window, the Empty item | 🔧 Fixed (41de137d5) |
 | 10.23 | LOW | Under Windows 98 the panels are titled as managers and a Mac part ("Appearance Manager", "Sound Manager", "Date and Time Manager", "Control Strip"), where Windows 98 names the objects (Display, Sounds, Date/Time, Taskbar). | `packages/appearance/windows98/src/index.ts` | 🔧 Fixed (104ebd968) |
-| 10.24 | LOW | A window's viewport clamp reads `window.innerWidth` and `innerHeight` at render with no resize subscription, so after a browser resize a window stays where it was until it re-renders. | `clampWindowPositionToViewport` (`ClassicyWindow.tsx` l.246) | ⚠️ Deferred (shell addendum B14, not implemented) |
+| 10.24 | LOW | A window's viewport clamp reads `window.innerWidth` and `innerHeight` at render with no resize subscription, so after a browser resize a window stays where it was until it re-renders. | `clampWindowPositionToViewport` (`ClassicyWindow.tsx` l.246) | 🔧 Fixed (4aeca92ff) |
 
 **Details & fixes**
 
@@ -2883,7 +2883,7 @@ Normative checklist (WIG Ch.11) and surface mapping:
 | "Inserting New Objects" (p.226), "Displaying Objects" (p.230), Figure 11.11 (p.233) | Every shortcut icon carries the graphic, in a folder window too. | core ClassicyIcon, ClassicyFileBrowserViewIcons, ClassicyFileBrowserViewTable (no badge); the Applications folder's `AppShortcut` entries | 🔧 see 11.2 |
 | "Accessing Commands for Selected Objects" (p.234); Ch.7 "Pop-up Menu Interaction" (p.101) | Pressing button 2 on an object selects it, and its menu applies to that selection. | the desktop ✅ (`clickFocus` before `showContextMenu`); Finder windows: core ClassicyFileBrowser `onContextMenu`, ClassicyIcon, ClassicyTable | 🔧 see 11.3 (= 5.6) |
 | "OLE Visual Editing of OLE Embedded Objects" (p.237), Note; Ch.7 "Pop-up Menu Interaction" (p.101) | SHIFT+F10 and the Application key display the selection's pop-up menu. | core ClassicyContextualMenuTarget (the `contextmenu` event alone) | 🔧 see 11.4 (= 4.17) |
-| "Keyboard Interface Integration", "Access Keys" (pp.243–244); Figures 11.12 (p.234), 11.18 (p.242) | A window bar's titles have unique access keys, File F; underlined at all times; Help last. | the coming window bars (ClassicyWindowMenuBar under `layout.taskbar`) | ⚠️ see 11.5 (shell; = 4.21) |
+| "Keyboard Interface Integration", "Access Keys" (pp.243–244); Figures 11.12 (p.234), 11.18 (p.242) | A window bar's titles have unique access keys, File F; underlined at all times; Help last. | the coming window bars (ClassicyWindowMenuBar under `layout.taskbar`) | 🔧 see 11.5 (shell; = 4.21) |
 | "Access Keys" (p.244) | A repeated access character cycles the selection on each press; ENTER carries out the selected candidate ("standard system behavior for menus"). | core `ClassicyMenu.tsx` item keydown (Enter only; 7.1, 7.7) | 🔧 see 11.6 |
 | "Direct Manipulation" (pp.224–225); Ch.5 "Nondefault Drag and Drop" (pp.62–64), Figure 5.13 | A button-2 drag ends in a transfer menu, the default bold, Cancel last. | core drag sources (button 0 only) | 🔧 see 11.7 (= 5.33) |
 | Figures 11.30–11.43 (pp.256–263); Ch.8 "Message Boxes" (p.164) | A message box is captioned with its context in the bold caption font, Close alone (grayed on a box with more than one button and no Cancel), the symbol at the left, one centered row with the default first, access keys on Yes, No, Retry. | plan 0020-w98 §6 `dialog.caption: "titled"`; `_Window.scss` `.classicyWindowTitleBarModal`, `_Alert.scss` | 🔧 see 11.8 (shell) |
@@ -2922,7 +2922,7 @@ Normative checklist (WIG Ch.11) and surface mapping:
 | 11.2 | LOW | Only desktop icons draw the graphic; Finder's Applications window shows its `AppShortcut` entries with none, and the package cannot add it (`.classicyIconMaskOuter` is masked by the icon's own shape). | core ClassicyIcon, ClassicyFileBrowserViewIcons, ClassicyFileBrowserViewTable; `_Icon.scss`, `_Table.scss` | 🔧 Fixed (7bc33b74f) |
 | 11.3 | LOW | In Finder windows a right-click on an unselected item shows its menu without selecting it: Move To Trash then trashes an item drawn unselected while the old selection stays highlighted. Same as 5.6. | core ClassicyFileBrowser, ClassicyIcon, ClassicyTable, Finder | 🔧 Fixed (be51df8bd) |
 | 11.4 | LOW | Nothing on this branch handles F10 or the ContextMenu key. Same as 4.17 (= 7.9). | core ClassicyContextualMenuTarget, ClassicyContextualMenuProvider | 🔧 Fixed (3066b9019) |
-| 11.5 | LOW | The shell's window bars and their appended Help menu carry no access keys (plan 0020-w98 leaves access keys out). Same as 4.21. | the coming ClassicyWindowMenuBar; `_Window.scss` | ⚠️ Deferred (shell addendum B7, not implemented) |
+| 11.5 | LOW | The shell's window bars and their appended Help menu carry no access keys (plan 0020-w98 leaves access keys out). Same as 4.21. | the coming ClassicyWindowMenuBar; `_Window.scss` | 🔧 Fixed (aa8ec3c4d) |
 | 11.6 | LOW | A menu's items handle Enter alone and have no access keys; lane 2's type-ahead (wip/w98-lane2, 08d728581) moves to the next item a letter starts but neither knows access keys nor carries out a unique match. | core `ClassicyMenu.tsx` | 🔧 Fixed (ce8bde683, 08d728581, 7470e0537) |
 | 11.7 | LOW | Every file drag starts on button 1 only; a button-2 press shows the item's menu instead, and `fs` has no copy or shortcut writer. Same as 5.33. | core ClassicyIcon, ClassicyDesktopIcon, ClassicyFileBrowserViewTable | 🔧 Fixed (37d580c6d) |
 | 11.8 | LOW | Today a modal's caption has no icon and no collapse box (8.1) and a Close box only when `closable`; the plan's titled captions must match Figures 11.30–11.43 box by box. | plan 0020-w98 §6; `_Window.scss`, `_Alert.scss` | 🔧 Fixed (7d1d67f52, 7470e0537) |
@@ -3052,7 +3052,7 @@ Normative checklist (WIG Ch.12) and surface mapping:
 
 | Topic (page) | WIG rule | Classicy surface | Status |
 | --- | --- | --- | --- |
-| "The Help Topics Browser" (p.284); Ch.7 "The Help Menu" (p.99) | The Help menu holds Help Topics (or Contents, Index, Find Topic), other assistance, then "About <application>" last, with no ellipsis. | ClassicyDesktopMenuBar `helpMenuItem` (About Balloon Help…, Show/Hide Balloons ⌥H); plan 0020-w98 §4 (`classicySystemHelpItems` into each window's Help) | ⚠️ see 12.1 (shell) |
+| "The Help Topics Browser" (p.284); Ch.7 "The Help Menu" (p.99) | The Help menu holds Help Topics (or Contents, Index, Find Topic), other assistance, then "About <application>" last, with no ellipsis. | ClassicyDesktopMenuBar `helpMenuItem` (About Balloon Help…, Show/Hide Balloons ⌥H); plan 0020-w98 §4 (`classicySystemHelpItems` into each window's Help) | 🔧 see 12.1 (shell) |
 | "Context-Sensitive Help" (pp.273–274), Figures 12.1 and 12.2; App. B Table B.2 (p.358) | What's This? (a command, a button, or SHIFT+F1) enters a mode with the contextual Help pointer over the active window. | core `useClassicyBalloonHelp.tsx` (hover only), `ClassicyCursorRole` (no `help`), no SHIFT+F1 | 🔧 see 12.2 |
 | "Context-Sensitive Help" (pp.274–275), Figures 12.3 and 12.4 | In the mode a click shows the object's pop-up and ends the mode; ESC, an outside click or the command again cancels it; What's This? on a pop-up menu shows it at once. | core balloon hook and ClassicyContextualMenu (no mode); `_BalloonHelp.scss` (the hover ToolTip only) | 🔧 see 12.3 |
 | "Context-Sensitive Help" (p.275); App. B Table B.2 (p.358) | F1 shows the focused object's context-sensitive Help. | core (no F1 handler) | 🔧 see 12.4 |
@@ -3092,7 +3092,7 @@ Normative checklist (WIG Ch.12) and surface mapping:
 
 | # | Severity | Finding | Component | Status |
 | --- | --- | --- | --- | --- |
-| 12.1 | MEDIUM | The Help menu reads About Balloon Help… then Show/Hide Balloons ⌥H, with no Help Topics; the plan carries both Mac items unchanged into the Windows window bars. | ClassicyDesktopMenuBar `helpMenuItem`; plan 0020-w98 §4 | 🔧 Fixed in part (ec433430a, 1ed1b21f7); ⚠️ addendum B19 |
+| 12.1 | MEDIUM | The Help menu reads About Balloon Help… then Show/Hide Balloons ⌥H, with no Help Topics; the plan carries both Mac items unchanged into the Windows window bars. | ClassicyDesktopMenuBar `helpMenuItem`; plan 0020-w98 §4 | 🔧 Fixed (ec433430a, 1ed1b21f7, 879a099ab) |
 | 12.2 | LOW | Classicy's contextual help is Balloon Help on hover after 600 ms; no command or key enters a mode, and no pointer changes (no `help` cursor role). | core `useClassicyBalloonHelp.tsx`, `ClassicyAssetRegistry.ts` | 🔧 Fixed (8e57449df, 1ed1b21f7) |
 | 12.3 | LOW | No click shows a balloon: they show on `mouseenter` and hide on `mouseleave`, and there is no mode for ESC or an outside click to end. | core balloon hook, ClassicyContextualMenu; `_BalloonHelp.scss` | 🔧 Fixed (8e57449df) |
 | 12.4 | LOW | F1 appears only in the shortcut-parsing docs; no handler acts on it, so the browser's own Help opens. | core | 🔧 Fixed (8e57449df) |
@@ -3703,7 +3703,7 @@ Normative checklist (WIG Appendix A) and surface mapping:
 | Table A.2 (p.351, SHIFT+Press on white space); Table A.3 (pp.354–355) and note 4 (p.356) | SHIFT+press on white space extends; CTRL+press starts a disjoint region toggling what it covers to the first object's state. | core ClassicyDesktop `startSelectBox` (always clears), `resizeSelectBox` (replaces) | 🔧 see A.7 (= 5.11) |
 | Table A.3 (p.355, "CTRL+Drag") and notes 2–3 (p.356) | CTRL+drag copies; releasing CTRL before the button reverts to the default transfer. | core `ClassicyFileDrag.ts` (move only, no modifier), `fs` (no copy) | 🔧 see A.8 (= 5.34) |
 | Table A.2 (pp.352–353, SHIFT+Double-click); Table A.3 (p.356, CTRL+Double-click) | A modified double-click adjusts the selection, then runs the default command on the whole set. | core ClassicyTable (`onActivateRow`, l.739), ClassicyListBox (l.278), the Finder's views | 🔧 see A.9 |
-| Table A.1 (pp.349–350); Ch.3 "The Taskbar" (p.15) | Every taskbar object follows the mouse table: button 2 shows its menu at the release, a double-click runs its default. | the coming taskbar, Start button, task buttons and tray | ⚠️ see A.10 (shell) |
+| Table A.1 (pp.349–350); Ch.3 "The Taskbar" (p.15) | Every taskbar object follows the mouse table: button 2 shows its menu at the release, a double-click runs its default. | the coming taskbar, Start button, task buttons and tray | 🔧 see A.10 (shell) |
 
 ### Findings — Appendix A
 
@@ -3718,7 +3718,7 @@ Normative checklist (WIG Appendix A) and surface mapping:
 | A.7 | LOW | Every rectangle clears the selection, then replaces it with what it covers. Same as 5.11. | core ClassicyDesktop | 🔧 Fixed (d4a23b190, 3a30ada87) |
 | A.8 | LOW | Every file drag moves; there is no copy and no modifier read at the release. Same as 5.34. | core `ClassicyFileDrag.ts`, `ClassicyFileSystem.ts` | 🔧 Fixed (37d580c6d) |
 | A.9 | LOW | A double-click activates only the row under the pointer, after its two clicks have already toggled or extended the selection; the default command never runs on the set. | core ClassicyTable, ClassicyListBox; Finder | 🔧 Fixed (27e4d9d61) |
-| A.10 | MEDIUM | The taskbar's Start button, task buttons, tray and white space do not exist yet; today the screen bar stands in for the taskbar and the Control Strip for the tray. | the coming taskbar | 🔧 Fixed in part (11d0b9502, 22ca9cc74, b86689686); ⚠️ addendum B11 |
+| A.10 | MEDIUM | The taskbar's Start button, task buttons, tray and white space do not exist yet; today the screen bar stands in for the taskbar and the Control Strip for the tray. | the coming taskbar | 🔧 Fixed (11d0b9502, 22ca9cc74, b86689686, f05e712f5) |
 
 **Details & fixes**
 
@@ -3815,12 +3815,12 @@ Normative checklist (WIG Appendix B) and surface mapping:
 | Table B.2 (p.358); Table B.3 (p.359) | SHIFT+F10 and the APPLICATION key show the selection's pop-up menu. | core contextual menus (the `contextmenu` event alone) | 🔧 see B.6 (= 4.17) |
 | Table B.2 (p.358) | SPACEBAR selects, as a button-1 click. | native check boxes, radios and buttons; ClassicyListBox (l.208), ClassicyTree (l.519–520) | ✅ (tables and icons, 5.16) |
 | Table B.2 (p.358) | ESC cancels. | `useKeyboardEquivalents.ts` `onCancel` (Escape or Ctrl/⌘+period) | ✅ (contextual menus, 7.8) |
-| Table B.2 (p.358), with Table B.5 (p.360) | ALT alone enters or leaves menu-bar mode; ALT+letter reaches a title by its access key. | ClassicyShortcutDispatcher (ignores a bare ALT); ⌥H, ⌥W, ⌥Q bound | ⚠️ see B.7 (shell) |
-| Table B.2 (p.358) | ALT+SPACEBAR the window menu; ALT+F4 closes; CTRL+ESC the Start button. | plan 0020-w98 §2 "Keyboard", §5 (not built) | 🔧 see B.8 (shell) |
-| Table B.2 (p.358) | ALT+F6 switches among an application's windows. | none bound (not in the plan) | ⚠️ see B.9 (shell) |
+| Table B.2 (p.358), with Table B.5 (p.360) | ALT alone enters or leaves menu-bar mode; ALT+letter reaches a title by its access key. | ClassicyShortcutDispatcher (ignores a bare ALT); ⌥H, ⌥W, ⌥Q bound | 🔧 see B.7 (shell) |
+| Table B.2 (p.358) | ALT+SPACEBAR the window menu; ALT+F4 closes; CTRL+ESC the Start button. | plan 0020-w98 §2 "Keyboard", §5 (built: steps 9 and 12) | 🔧 see B.8 (shell) |
+| Table B.2 (p.358) | ALT+F6 switches among an application's windows. | none bound (not in the plan) | 🔧 see B.9 (shell) |
 | Table B.2 (p.358) | ALT+ENTER shows the selection's property sheet. | none (no Properties, 2.2) | 🔧 see B.10 (= 2.2) |
 | Table B.2 (p.358) | ALT+TAB, ALT+ESC, ALT+PRINT SCREEN, CTRL+ALT+DEL, ALT+HYPHEN; not reassigned. | none assigned (the OS takes the first four; ALT+HYPHEN is MDI's) | ➖ |
-| Table B.3 (p.359) | The Windows key opens Start; WINDOWS+M minimizes all; SHIFT+WINDOWS+M undoes it; Windows-key chords are the shell's alone. | plan 0020-w98 §2 (the taskbar's menu: Minimize All Windows, Undo Minimize All, Properties; the key unbound; not built) | ⚠️ see B.11 (shell) |
+| Table B.3 (p.359) | The Windows key opens Start; WINDOWS+M minimizes all; SHIFT+WINDOWS+M undoes it; Windows-key chords are the shell's alone. | plan 0020-w98 §2 (the taskbar's menu: Minimize All Windows, Undo Minimize All, Properties; the key unbound; built, steps 13 and E1, addendum B21) | 🔧 see B.11 (shell) |
 | Table B.4 (p.359) | Accessibility key sequences toggle High Contrast, MouseKeys, StickyKeys, FilterKeys, ToggleKeys. | none (the OS handles them; forced colors is 14.3) | ➖ |
 | Table B.5 (p.360); Ch.7 "Menu Titles" (p.106) | Use the recommended access keys in menus and command buttons. | core ClassicyMenu, ClassicyMenuItem, control labels and buttons (no `accessKey`) | 🔧 see B.12 (= 4.11, 4.12) |
 | Table B.5 (p.360) | No access keys on OK and Cancel when ENTER and ESC reach them. | ClassicyAlert, InputDialog, FileDialog (no keys; Enter and Escape drive default and cancel) | ✅ |
@@ -3835,11 +3835,11 @@ Normative checklist (WIG Appendix B) and surface mapping:
 | B.4 | LOW | SimpleText's Open… and Save carry no keyboard equivalent, so on a Windows host CTRL+O and CTRL+S reach the browser's Open and Save Page. | core `SimpleText.tsx` | 🔧 Fixed (3ee697577) |
 | B.5 | LOW | Neither F1 nor SHIFT+F1 is bound. Same as 12.4 and 12.2. | core | 🔧 Fixed (8e57449df, 1ed1b21f7) |
 | B.6 | LOW | No handler places a menu at a keyboard-focused target. Same as 4.17 (= 7.9). | core contextual menus | 🔧 Fixed (3066b9019) |
-| B.7 | LOW | Nothing acts on a bare ALT; ⌥H (ALT+H) toggles balloons, where Table B.5 gives H to Help; ⌥W and ⌥Q are Close Window and Quit. | the coming ClassicyWindowMenuBar; ClassicyShortcutDispatcher; ClassicyDesktopMenuBar l.328 | ⚠️ Deferred (shell addendum B8, not implemented) |
+| B.7 | LOW | Nothing acts on a bare ALT; ⌥H (ALT+H) toggles balloons, where Table B.5 gives H to Help; ⌥W and ⌥Q are Close Window and Quit. | the coming ClassicyWindowMenuBar; ClassicyShortcutDispatcher; ClassicyDesktopMenuBar l.328 | 🔧 Fixed (e5aff48a9, 879a099ab) |
 | B.8 | LOW | ALT+SPACE, ALT+F4 and CTRL+ESC are planned but not built (no ClassicyTaskbar in src). | plan 0020-w98 §2, §5 | 🔧 Fixed (63ebc2f3f, 22ca9cc74, ce8bde683) |
-| B.9 | LOW | Nothing binds ALT+F6, and the plan does not list it. | the shell's window registry | ⚠️ Deferred (shell addendum B20, not implemented) |
+| B.9 | LOW | Nothing binds ALT+F6, and the plan does not list it. | the shell's window registry | 🔧 Fixed (879a099ab) |
 | B.10 | LOW | Classicy has no Properties command for ALT+ENTER to run. Same as 2.2. | core Finder, desktop icon menus | 🔧 Fixed (57ae34974) |
-| B.11 | LOW | Classicy binds no Windows-key chord of its own (compliant); WINDOWS+M's and SHIFT+WINDOWS+M's commands, the taskbar menu's Minimize All Windows and Undo Minimize All, are planned but not built. | plan 0020-w98 §2 | 🔧 Fixed in part (b86689686, bf26606e9); ⚠️ addendum B21 |
+| B.11 | LOW | Classicy binds no Windows-key chord of its own (compliant); WINDOWS+M's and SHIFT+WINDOWS+M's commands, the taskbar menu's Minimize All Windows and Undo Minimize All, are planned but not built. | plan 0020-w98 §2 | 🔧 Fixed (b86689686, bf26606e9, f05e712f5) |
 | B.12 | MEDIUM | No menu title, item or button has an access key. Same as 4.11 and 4.12 (= 7.1 / 8.9). | core menus and controls | 🔧 Fixed (7470e0537) |
 
 **Details & fixes**
@@ -3965,11 +3965,15 @@ its wiring of lane 4's modules into the shell (section C, commits 3a30ada87 and
 1ed1b21f7), "section A" a requirement the numbered steps met, confirmed at
 integration against each step's result.
 
-"E4's reason" is the reason the shell's step E4 gave for every section B
-requirement it left: "These are 21 separate shell requirements, each about the
-size of a plan step (several need new layout keys, new art assets or lane-2 menu
-infrastructure). They do not fit in this step's session alongside E4. Each still
-needs its own step; none is half-done in the tree."
+The shell's step E4 left section B's requirements to steps of their own; they
+were built afterwards, each in its own commit (e5aff48a9 and 879a099ab: B1, B8,
+B12, B19, B20; aa8ec3c4d: B2, B3, B7, B16; f05e712f5 and e050dfe12: B5, B6,
+B10, B11, B13, B15, B21; 4aeca92ff: B4, B9, B14, B18; B17 in ca8fbeb6d), and every
+section B requirement is now built. Two further Windows 98 commits followed
+them without closing a finding of their own: 404640063 (Explorer's status bar
+in folder windows, Shut Down Windows' icon and Help button, Taskbar Properties'
+preview, icon labels cut to the lines that fit in the large schemes) and
+27be433aa (My Computer and Control Panel windows from the startup disk's icon).
 
 | # | Status | Commit(s) | Outcome |
 | --- | --- | --- | --- |
@@ -3978,12 +3982,12 @@ needs its own step; none is half-done in the tree."
 | 1.3 | 🔧 Fixed | d7b4ea532 | `_HyperCard.scss` latches the armed palette entry: the ButtonHilight/ButtonFace checker inside the pressed rings (Figure 13.12). |
 | 1.4 | 🔧 Fixed | d7b4ea532 | Under `input.escapeCancels`, Escape on the card (and, added here, in the Tools palette) disarms an armed part tool before it deselects. |
 | 1.5 | 🔧 Fixed | d7b4ea532 | `_Assistant.scss` rules the Assistant's header off with the etched line the window header draws. |
-| 1.6 | 🔧 Fixed in part | 0c937b0e7, ef9a323d7 | Each window carries its own menu bar under `menuBar.placement: "window"` (steps 16 and 17) and Help ends with About <name> (step 11); File's Exit and the absent Special menu (addendum B1) are not implemented (E4's reason). |
+| 1.6 | 🔧 Fixed | 0c937b0e7, ef9a323d7, 879a099ab | Each window carries its own menu bar under `menuBar.placement: "window"` (steps 16 and 17) and Help ends with About <name> (step 11). Addendum B1: under `layout.taskbar` `withClassicyWindowsFileMenu` draws no Special menu (its items are in the Start menu, Empty Recycle Bin on the Recycle Bin's own menu) and ends File with a divider and Exit (the Quit item moved there), or Close for a folder window's File with no Quit. |
 | 1.7 | 🔧 Fixed | 11d0b9502, f21282e6c | A task button per open primary window (steps 4 and 18); a hidden app's windows keep their buttons. Confirmed at integration (shell addendum section A). |
 | 1.8 | 🔧 Fixed | 4c42d9b56, 0c937b0e7 | `window.collapse: "minimize"`: a minimized window leaves the screen and is restored from its task button (steps 5 and 16). Confirmed at integration (shell addendum section A). |
-| 1.9 | 🔧 Fixed in part | 22ca9cc74, 8b668e667 | The Start button reads "Start" in bold and opens Windows' Start menu, which opens programs with one click (steps 12 and 19); the flag drawn from lane 3's `appleMenu` art and the banner from explorer.exe bitmap 157 (addendum B2) are not implemented: the button draws the package's pixel-art glyph and the banner is drawn from the bitmap's colors and metrics (E4's reason). |
-| 1.10 | 🔧 Fixed | b86689686, 0c937b0e7 | The Control Strip's modules are the tray's notification icons (step 13), and no strip is drawn under Windows 98 (step 16). The tray menus' refinements are 10.16 and 10.17. |
-| 1.11 | 🔧 Fixed in part | c89e4f72a | The taskbar docks to any edge by a plain drag, with Taskbar Properties (E4); sizing it by its inner edge (addendum B5) is not: E4's reason |
+| 1.9 | 🔧 Fixed | 22ca9cc74, 8b668e667, aa8ec3c4d | The Start button reads "Start" in bold and opens Windows' Start menu, which opens programs with one click (steps 12 and 19). Addendum B2: the button draws the package's own `appleMenu` art, Windows 98's flag (`classicyTaskbarStartFlag`, `useClassicyOwnAsset`, never Platinum's Apple), and the banner is explorer.exe bitmap 157 (`startMenuBanner` system art) at the menu's foot with its first row stretched above, as ReactOS's CMenuDeskBar::_OnPaint paints it. |
+| 1.10 | 🔧 Fixed | b86689686, 0c937b0e7, aa8ec3c4d | The Control Strip's modules are the tray's notification icons (step 13), and no strip is drawn under Windows 98 (step 16). The tray menus' refinements (10.16, 10.17) are addendum B3. |
+| 1.11 | 🔧 Fixed | c89e4f72a, e050dfe12 | The taskbar docks to any edge by a plain drag, with Taskbar Properties (E4). Addendum B5: a drag of its inner edge (`classicyTaskbarSizer`) sizes it by whole rows at the top or bottom and in pixels at a side, up to half the desktop, stored per edge (`Desktop.taskbar.size`). |
 | 1.12 | 🔧 Fixed | 7470e0537 | Shortcuts spelled as Windows spells them (`menu.shortcutSpelling: "names"`, ⌘ as Ctrl+ under `keyboard.command: "ctrl"`), access keys on menus, labels and every control. |
 | 1.13 | 🔧 Fixed | 7bc33b74f | Items that confirm with a message box carry no ellipsis under Windows 98 (`ClassicyMenuItem.confirms`, `menu.confirmEllipsis: false`). |
 | 1.14 | 🔧 Fixed | 41de137d5 | Windows 98 SE's own art, icons and cursors (lane 3), and Windows 98's fatal-exception screen in place of the Sad Mac (`layout.crashScreen: "fatalException"`). |
@@ -4001,7 +4005,7 @@ needs its own step; none is half-done in the tree."
 | 4.1 | 🔧 Fixed | 7bc33b74f | The arrow pointer over list and tree rows, expand buttons, tab and pager arrows, sliders and swatches. |
 | 4.2 | 🔧 Fixed | 7bc33b74f | The split dividers show the horizontal and vertical size cursors, kept through their drags; the size grip's is lane 3's. |
 | 4.3 | 🔧 Fixed | 41de137d5 | Every cursor role is registered from USER.EXE's cursors, notAllowed and appStarting included, so no role draws Platinum's image. |
-| 4.4 | 🔧 Fixed in part | a206f0031 | The size grip shows USER.EXE's diagonal size cursor; the arrow while a window is moved (addendum B4) is not: lane 3's reason, "Neither Platinum nor System 7 draws its registered arrow, watch, ibeam or crosshair from a stylesheet; base rules set cursor: default and similar keywords per element … outside this item", and the shell's addendum B4 was not implemented (E4's reason). |
+| 4.4 | 🔧 Fixed | a206f0031, 4aeca92ff | The size grip shows USER.EXE's diagonal size cursor (lane 3). Addendum B4: a window being moved shows the arrow (`.classicyWindow.dragging`), and a grip drag keeps the diagonal size pointer, in Windows 98's `_Window.scss` only. |
 | 4.5 | 🔧 Fixed | 7bc33b74f | The wait pointer over the startup screen and the working-in-background pointer over the PDF viewer's Loading…. |
 | 4.6 | 🔧 Fixed | 37d580c6d | The no-drop pointer shows wherever a drag has no target (`data-classicy-drop="none"`). |
 | 4.7 | 🔧 Fixed | 7bc33b74f | Same fix as 1.19. |
@@ -4009,16 +4013,16 @@ needs its own step; none is half-done in the tree."
 | 4.9 | 🔧 Fixed | be51df8bd | A non-file icon drag starts past a 4 px threshold and keeps the grab offset (`mouse: "windows"`). |
 | 4.10 | 🔧 Fixed | be51df8bd, 1ed1b21f7 | Gestures start only from button 1 under `mouse: "windows"` (`isClassicyGestureButton`): split views, tables, icons, and since C5 the window's move, resize and frame edges. |
 | 4.11 | 🔧 Fixed | 7470e0537 | Push buttons, check boxes, option buttons and tabs have `accessKey` through lane 2's one register, with the automatic pick (OK and Cancel excepted, tabs only when given). |
-| 4.12 | 🔧 Fixed | 7470e0537 | The bundled menus and message boxes carry Windows 98 SE's access keys (`useClassicyBundledAccessKeys`, gated on `menu.accessKeys`); development builds warn on duplicates. |
-| 4.13 | ⚠️ Deferred | — | Shell addendum B5 (sizing the taskbar by its inner edge) not implemented (E4's reason). |
+| 4.12 | 🔧 Fixed | 7470e0537, aa8ec3c4d | The bundled menus and message boxes carry Windows 98 SE's access keys (`useClassicyBundledAccessKeys`, gated on `menu.accessKeys`); development builds warn on duplicates. Addendum B7 gave the window pop-up menu its keys (R, M, S, n, x, C). |
+| 4.13 | 🔧 Fixed | c89e4f72a, e050dfe12 | The taskbar moves by a plain drag (E4) and sizes by a plain drag of its inner edge (addendum B5); no modifier is needed. |
 | 4.14 | 🔧 Fixed | 7470e0537 | Under `menu.accessKeys`, the menu bars' and labels' Alt+letter listeners run in the capture phase and call preventDefault, so an access key in scope wins over a ⌥ equivalent and the dispatcher stands down unchanged. |
 | 4.15 | 🔧 Fixed | 3066b9019, 3a30ada87 | Editable shortcuts (`keyboard.editableShortcuts`, the Keyboard control panel); the desktop's Move To Trash chord follows them since C1. |
 | 4.16 | 🔧 Fixed | be51df8bd, 1ed1b21f7 | Same as 1.18. |
 | 4.17 | 🔧 Fixed | 3066b9019 | Same as 7.9: under `keyboard.contextMenuKey` Shift+F10 and the context-menu key open the focused selection's menu at its lower left. |
 | 4.18 | 🔧 Fixed | 22ca9cc74 | CTRL+ESC opens the Start menu with its first item highlighted, Escape returns to Start (step 12); the lone Windows-key release stays out (the OS takes the key on Windows, and it is Command on macOS). Confirmed at integration (shell addendum section A). |
 | 4.19 | 🔧 Fixed | 7470e0537 | `layout.keyboard.command` "ctrl" (Windows 98): shortcutMatchesEvent, canonicalChordsFromEvent, keyboardShortcutFromEvent and classicyCommandKeyHeld treat Command as Ctrl alone and ignore Windows-key chords, so Win+letter fires nothing and Win+period cancels no. |
-| 4.20 | ⚠️ Deferred | — | Shell addendum B5, B6 (sizing the taskbar; Start's press-drag and the task buttons' release) not implemented (E4's reason). |
-| 4.21 | ⚠️ Deferred | — | Shell addendum B7 (access keys in the shell's menus) not implemented (E4's reason). |
+| 4.20 | 🔧 Fixed | e050dfe12, f05e712f5 | Addendum B5 sizes the taskbar; B6 follows a press on Start to its release (`classicyStartPressRelease`: released over an item it chooses it, off the menu it closes) and runs a task button only at a button-1 release over the same button. |
+| 4.21 | 🔧 Fixed | aa8ec3c4d | Addendum B7: the Start menu's items carry explorer.exe menu 204's keys (P, D, S, C, T, H, R, L, u), a window bar's appended Help title takes H, and the system menu R, M, S, n, x, C; a bare ALT and F10 focus the active window's bar. |
 | 5.1 | 🔧 Fixed | cb7ffc984, d4a23b190 | Umbrella finding: closed by the menu keys (7.7–7.9), 5.17 and 5.18. |
 | 5.2 | 🔧 Fixed | 462e43608 | `layout.selection.pageKeys: "move"` (Windows 98 only): `useListNavigation`'s `pageRows`, plus ClassicyTable's PageUp and PageDown through `moveCursorTo`, use comctl32's list-view page rule. |
 | 5.3 | 🔧 Fixed | 27e4d9d61 | A press dragged across a list box's or table's rows selects the range from the anchor (`selection.dragRange`), scrolling past the list's ends. |
@@ -4059,9 +4063,9 @@ needs its own step; none is half-done in the tree."
 | 5.38 | 🔧 Fixed | 37d580c6d | A list row under a drag is drawn selected. |
 | 5.39 | 🔧 Fixed | c1ab2bf24 | Delete with Del, and Windows 98 SE's Confirm File, Folder and Multiple File Delete box on every route (the drop on the Recycle Bin's box recorded as unverified). |
 | 5.40 | 🔧 Fixed | c1ab2bf24, 3a30ada87 | New ▸ Folder in the File menu and on folder and desktop white space, named "New Folder (2)"…, selected, its name edited in place. |
-| 5.41 | ⚠️ Deferred | — | Shell addendum B9 (shell presses keep every selection) not implemented (E4's reason). |
-| 5.42 | ⚠️ Deferred | — | Shell addendum B10 (the taskbar from the keyboard) not implemented (E4's reason). |
-| 5.43 | ⚠️ Deferred | — | Shell addendum B11 (button 2 on the taskbar's objects) not implemented (E4's reason). |
+| 5.41 | 🔧 Fixed | 4aeca92ff | Addendum B9: pressing Start, its menu, a task button, a tray icon or a window bar's title keeps the desktop's and every folder window's selection. The code already met it (only a press on `#classicyDesktop` itself clears icons); `ClassicyTaskbar.selection.test.tsx` now pins it. |
+| 5.42 | 🔧 Fixed | f05e712f5 | Addendum B10: Start, Quick Launch, the task band and the tray are one Tab stop each with a roving focus (`useClassicyTaskbarRovingGroup`); the arrows, Home and End move inside each, Shift+F10 opens a tray icon's menu, and Escape after CTRL+ESC leaves the focus on Start. |
+| 5.43 | 🔧 Fixed | f05e712f5 | Addendum B11: button 2 on Start opens Open and Explore (the Applications folder), a task button's menu opens at the release without drawing it pressed, and the window is activated, as ReactOS's CTaskSwitchWnd::HandleTaskItemRightClick does (recorded). |
 | 5.44 | 🔧 Fixed | fdbf94e78, 1ed1b21f7 | Window bars' Edit menus take Notepad's form (`edit.menu: "windows"`) and act in their own window (`edit.scope: "window"`); the shell's C9 wiring and tests close it. |
 | 5.45 | 🔧 Fixed | f39f67a54, 37d580c6d | A file drag resting 500 ms on a task button restores or activates its window (step 15); the no-drop pointer shows over the taskbar (`data-classicy-drop="none"`, 4.6). 10.12's message box is separate. Confirmed at integration (shell addendum section A). |
 | 5.46 | 🔧 Fixed | 11d0b9502 | Task buttons carry `active`, `collapsed` and `pressed` from the window registry (step 4). Confirmed at integration (shell addendum section A). |
@@ -4098,7 +4102,7 @@ needs its own step; none is half-done in the tree."
 | 9.1 | 🔧 Fixed | 11d0b9502, f21282e6c | Each open primary window has its own task button, laid out as Figure 9.6 (steps 4 and 18). Confirmed at integration (shell addendum section A). |
 | 9.2 | 🔧 Fixed | 3ee697577 | Same fix as 5.24, the PDF Viewer's and Picture Viewer's own window keys included (and the Movie Player's). |
 | 9.3 | 🔧 Fixed | c1ab2bf24 | An extension's Properties is its first command and its double-click, opening its control panel. |
-| 9.4 | ⚠️ Deferred | — | Shell addendum B12 (an inactive window's bar drawn as an active one's) not implemented (E4's reason). |
+| 9.4 | 🔧 Fixed | e5aff48a9 | Addendum B12: an inactive window's bar is drawn as an active one's (no `inactive` rule reaches the bar, its titles or access keys; only disabled titles use GrayText). The code already met it; pins in `windows98.css.test.ts` hold it. |
 | 10.1 | 🔧 Fixed | 57ae34974 | Under `files.unregisteredOpen: "openWith"`, a type only Finder opens shows shell32's Open With dialog, with "Always use this program". |
 | 10.2 | 🔧 Fixed | 57ae34974 | The package's `fileTypeNames` give the Kind column and the Properties sheet Windows 98's type names (File Folder, Text Document, …). |
 | 10.3 | 🔧 Fixed | c1ab2bf24 | `registerApp` `creates`, SimpleText's Text Document, New ▸ lists the mounted apps' types, Rename on the menus and F2. |
@@ -4109,29 +4113,29 @@ needs its own step; none is half-done in the tree."
 | 10.8 | 🔧 Fixed | 57ae34974 | Registered types' extensions are hidden in the views, labels, the sheet and Open With (`files.extensions: "hideRegistered"`), with Finder Preferences' option. |
 | 10.9 | 🔧 Fixed | c1ab2bf24 | `isClassicyValidFileName` under `files.names: "windows"`, Windows 98's refusal in the Rename box and in the dialog's prompt, Save and Create dimmed. |
 | 10.10 | 🔧 Fixed | c1ab2bf24 | `classicyFirstFreeName`, "New Folder (2)", the dialog's New Folder `initialValue`, selected. |
-| 10.11 | ⚠️ Deferred | — | Shell addendum B13 (no task button for secondary windows) not implemented (E4's reason). |
-| 10.12 | ⚠️ Deferred | — | Shell addendum B15 (the message on a drop over a task button) not implemented (E4's reason). |
-| 10.13 | ⚠️ Deferred | — | Shell addendum B16 (no text in the tray) not implemented (E4's reason). |
+| 10.11 | 🔧 Fixed | f05e712f5 | Addendum B13: `ClassicyWindow`'s `taskbarButton` (default true), read only by the taskbar; Finder Preferences and About This Computer pass `false`. |
+| 10.12 | 🔧 Fixed | f05e712f5 | Addendum B15: a file let go on a task button is refused (`classicy:droprefused`) and shows explorer.exe's "You cannot drag an item onto a button on the taskbar." box (title "Taskbar", string 518; its text string 711). |
+| 10.13 | 🔧 Fixed | aa8ec3c4d | Addendum B16: under a taskbar a menu bar extension is its icon alone, else the package's generic application icon (shell32 #3 under Windows 98), its title the forced tooltip; its children are not drawn there (recorded). |
 | 10.14 | 🔧 Fixed | f21282e6c | The status area's icons and extensions sit inside its sunken pane, the clock at its far end (step 18). Confirmed at integration (shell addendum section A). |
 | 10.15 | 🔧 Fixed | b86689686 | A tray icon opens its module's `content`, else its menu; recorded as Windows 98 as shipped over the 1995 text (step 13 and its decision). Confirmed at integration (shell addendum section A). |
-| 10.16 | ⚠️ Deferred | — | Shell addendum B3 (the tray's menus: Sound's menu, no What's This?) not implemented (E4's reason). |
-| 10.17 | ⚠️ Deferred | — | Shell addendum B3 (the tray menus' default item) not implemented (E4's reason). |
-| 10.18 | 🔧 Fixed in part | b86689686 | Every tray icon names its module in a forced 500 ms tooltip; the Sound icon's "Volume" / "Volume (muted)" tips (addendum B3) are not implemented (E4's reason). |
+| 10.16 | 🔧 Fixed | aa8ec3c4d | Addendum B3: Sound's tray menu is Windows 98's "Open Volume Controls" (a module's `panel`); no What's This? item, because Windows 98 SE's systray.exe menus have none (the OS as shipped over the 1995 text, recorded). |
+| 10.17 | 🔧 Fixed | aa8ec3c4d | Addendum B3: the tray's copy of a module's menu (`classicyTaskbarTrayMenuItems`) makes its Open item the default, so a double-click runs it. |
+| 10.18 | 🔧 Fixed | b86689686, aa8ec3c4d | Every tray icon names its module in a forced 500 ms tooltip; the volume icon reads "Volume" / "Volume (muted)" (a module's `trayLabel`, addendum B3). |
 | 10.19 | 🔧 Fixed | ca8fbeb6d | Flashing task buttons through `ClassicyAppRequestAttention`, triggered by a background app's modal. |
 | 10.20 | 🔧 Fixed | 7bc33b74f | Held keys are kept out of a dialog that opens under them (`dialog.flushInput`). |
-| 10.21 | ⚠️ Deferred | — | Shell addendum B18 (application-modal dialogs, `dialog.modality`) not implemented (E4's reason). |
+| 10.21 | 🔧 Fixed | 4aeca92ff | Addendum B18: `dialog.modality: "application"` (Windows 98): no scrim; the dialog's own app's other windows are `inert` and a press there beeps and refocuses the dialog. Error alerts and the system's dialogs (Shut Down, Log Off, Empty Trash, Reset PRAM) keep the scrim; Run blocks nothing. |
 | 10.22 | 🔧 Fixed | 41de137d5 | Same as 1.15: the Recycle Bin's name reaches every surface. |
 | 10.23 | 🔧 Fixed | 104ebd968 | `WINDOWS98_APPS` names the panels as Windows 98 does: Display, Sounds, Date/Time, Taskbar & Start Menu. |
-| 10.24 | ⚠️ Deferred | — | Shell addendum B14 (re-clamping on a resize) not implemented (E4's reason). |
+| 10.24 | 🔧 Fixed | 4aeca92ff | Addendum B14: under a taskbar each open, unmaximized window re-clamps into the work area on a desktop resize, dispatching `ClassicyWindowMove` only when the clamp moves it. |
 | 11.1 | 🔧 Fixed | 104ebd968, cf4e1bc7a | The shortcut graphic is shell32 #30, registered as the package's `aliasBadge` and sized to the icon; it no longer depends on Platinum. |
 | 11.2 | 🔧 Fixed | 7bc33b74f | Shortcuts carry the shortcut graphic in the icon and list views as on the desktop (`icon.aliasBadge: "everywhere"`). |
 | 11.3 | 🔧 Fixed | be51df8bd | Same as 5.6. |
 | 11.4 | 🔧 Fixed | 3066b9019 | Same as 4.17. |
-| 11.5 | ⚠️ Deferred | — | Shell addendum B7 (access keys in the shell's menus) not implemented (E4's reason). |
+| 11.5 | 🔧 Fixed | aa8ec3c4d | Addendum B7: the window bars' appended Help title takes H, the app's titles their own letters, and About its A (879a099ab). |
 | 11.6 | 🔧 Fixed | ce8bde683, 08d728581, 7470e0537 | Typed access keys in open menus (`useClassicyMenuBarAccessKeys`): a unique match carries out its item, as Windows does. |
 | 11.7 | 🔧 Fixed | 37d580c6d | Same as 5.33. |
 | 11.8 | 🔧 Fixed | 7d1d67f52, 7470e0537 | `dialog.caption: "titled"`: message boxes' captions are titled with a Close box (step 10); Yes, No and Retry carry access keys (L4-H1). Confirmed at integration (shell addendum section A). |
-| 12.1 | 🔧 Fixed in part | ec433430a, 1ed1b21f7 | A window bar's Help holds Help Topics (C7) and What's This? (C8); dropping the balloon toggle from it and About's access key (addendum B19) are not implemented (E4's reason). |
+| 12.1 | 🔧 Fixed | ec433430a, 1ed1b21f7, 879a099ab | A window bar's Help holds Help Topics (C7) and What's This? (C8); addendum B19 drops the balloon toggle and ⌥H from it (Start ▸ Settings keeps the toggle) and gives About <name> access key A. |
 | 12.2 | 🔧 Fixed | 8e57449df, 1ed1b21f7 | What's This? (`balloonHelp.contextHelp: "whatsThis"`, Shift+F1) with the help pointer, reached from a window bar's Help and a dialog's "?" box since C8. |
 | 12.3 | 🔧 Fixed | 8e57449df | In What's This? mode a click on a described control shows its help as WinHelp's context-sensitive pop-up and ends the mode; a right-click offers What's This?. |
 | 12.4 | 🔧 Fixed | 8e57449df | F1 shows the focused element's help below it, else opens Help Topics. |
@@ -4167,18 +4171,18 @@ needs its own step; none is half-done in the tree."
 | A.7 | 🔧 Fixed | d4a23b190, 3a30ada87 | Same as 5.11: a modified rectangle keeps the desktop's selection, wired by C2. |
 | A.8 | 🔧 Fixed | 37d580c6d | Same as 5.34. |
 | A.9 | 🔧 Fixed | 27e4d9d61 | A modified double-click adjusts nothing and opens the whole selection (`onActivateSelection`). |
-| A.10 | 🔧 Fixed in part | 11d0b9502, 22ca9cc74, b86689686 | The Start button, task buttons, tray and white space exist (steps 4, 12, 13); button 2 on each of them as Table A.1 has it (addendum B11) is not: E4's reason |
+| A.10 | 🔧 Fixed | 11d0b9502, 22ca9cc74, b86689686, f05e712f5 | The Start button, task buttons, tray and white space exist (steps 4, 12, 13), and button 2 on each follows Table A.1 (addendum B11). |
 | B.1 | 🔧 Fixed | 08d728581, 3ed578659 | Same as 7.7 and 7.26: menus take arrow-key navigation (roving focus, Home/End, Return/Space), and ClassicySpinner takes Up and Down Arrow. |
 | B.2 | 🔧 Fixed | d4a23b190, 3a30ada87 | Home and End go to the desktop's first and last icon through `classicyDesktopKeyCommand`, wired by C3. |
 | B.3 | 🔧 Fixed | 462e43608 | Page keys as in 5.2. Under `layout.tree.keys: "windows"`, ClassicyTree's Ctrl/⌘ with an arrow, Home, End or a page key scrolls without changing the selection (TREEVIEW_ScrollKeyDown), giving way to the bare arrows from 7.21. |
 | B.4 | 🔧 Fixed | 3ee697577 | Under `menu.standardShortcuts: "windows"`, SimpleText's Open… and Save carry Ctrl+O and Ctrl+S, claimed with preventDefault. |
 | B.5 | 🔧 Fixed | 8e57449df, 1ed1b21f7 | F1 and Shift+F1 are bound under `balloonHelp.contextHelp`; the "?" box and the Help menu item start the same mode since C8. |
 | B.6 | 🔧 Fixed | 3066b9019 | Same as 4.17. |
-| B.7 | ⚠️ Deferred | — | Shell addendum B8 (menu-bar mode on a window bar) not implemented (E4's reason). |
+| B.7 | 🔧 Fixed | e5aff48a9, 879a099ab | Addendum B8: a bare ALT and F10 enter menu-bar mode on the active window's bar; the title the keyboard tracks is drawn sunken with its text a pixel down and right, as ReactOS's MENU_DrawMenuItem draws it (recorded over Wine). ⌥H no longer toggles balloons under a taskbar. |
 | B.8 | 🔧 Fixed | 63ebc2f3f, 22ca9cc74, ce8bde683 | ALT+SPACE and ALT+F4 (step 9) and CTRL+ESC (step 12) are bound; the system menu spells ⌥F4 as "Alt+F4" under `menu.shortcutSpelling: "names"`. Confirmed at integration (shell addendum section A). |
-| B.9 | ⚠️ Deferred | — | Shell addendum B20 (ALT+F6) not implemented (E4's reason). |
+| B.9 | 🔧 Fixed | 879a099ab | Addendum B20: ALT+F6 and ALT+SHIFT+F6 go to the focused app's next and previous open, unminimized, non-modal window, palettes included (`classicyWindowShellSwitchTarget`). |
 | B.10 | 🔧 Fixed | 57ae34974 | Same as 2.2: Alt+Enter on a selected item or a focused desktop icon runs Properties. |
-| B.11 | 🔧 Fixed in part | b86689686, bf26606e9 | The taskbar menu's Minimize All Windows and Undo Minimize All are built (step 13, E1's form); Undo Minimize All forgetting its list when another window is activated or opened (addendum B21) is not: E1's notDone, "That is E4's B21, out of E1's scope", and E4's reason. |
+| B.11 | 🔧 Fixed | b86689686, bf26606e9, f05e712f5 | The taskbar menu's Minimize All Windows and Undo Minimize All (step 13, E1), and Undo Minimize All forgets its list once another window opens or is activated (addendum B21). |
 | B.12 | 🔧 Fixed | 7470e0537 | Same as 4.11 and 4.12: the bundled titles, items and buttons carry Table B.5's letters, checked against Windows 98 SE's own menus. |
 
 ---
@@ -4236,7 +4240,11 @@ titles (7.5) and auto-scroll under a file drag (6.11), both of which Mac OS 8
 and System 7 have as well. By lane:
 
 - **The Windows shell** (plan 0020-w98, steps 1–21 and E1–E4, with reviews A–C;
-  04876e927 … be687a48b): `window.collapse`, `window.zoom`,
+  04876e927 … be687a48b; its addendum's section B, e5aff48a9 … 4aeca92ff, adds
+  `dialog.modality`, the window bar's File and Help shaping, ALT+F6, the
+  taskbar's sizing, keyboard and button-2 handling, ClassicyWindow's
+  `taskbarButton`, the Control Strip modules' optional `panel` and
+  `trayLabel`, and the `startMenuBanner` system art): `window.collapse`, `window.zoom`,
   `window.titleDoubleClick`, `window.frameEdges`, `window.systemMenu`,
   `window.captionTooltips`, `dialog.caption`, `menuBar.placement: "window"`
   with Help in each window bar, and `taskbar` (the Start menu, task buttons,
@@ -4276,21 +4284,12 @@ and System 7 have as well. By lane:
 
 **Still open** (each with the reason in the table above):
 
-- **The shell addendum's section B** (B1, B3–B16, B18–B21; B2 and B19 in
-  part): File's Exit and no Special menu in window bars (1.6), the Start flag
-  and banner bitmaps (1.9), the tray's menus, default item and Sound tips
-  (10.16–10.18), the pointer while moving a window (4.4), sizing the taskbar
-  by its inner edge (1.11, 4.13, 4.20), Start's press-drag (4.20), access keys
-  in the shell's menus (4.21, 11.5), menu-bar mode on a window bar (B.7),
-  shell presses keeping every selection (5.41), the taskbar from the keyboard
-  (5.42), button 2 on the taskbar's objects (5.43, A.10), an inactive window's
-  bar (9.4), no task button for secondary windows (10.11), re-clamping on a
-  resize (10.24), the message on a drop over a task button (10.12), no text in
-  the tray (10.13), application-modal dialogs (10.21), the rest of a window's
-  Help menu (12.1), ALT+F6 (B.9) and Undo Minimize All forgetting its list
-  (B.11). The shell's E4 result left all of them, none half-done in the tree.
 - **6.9**, a product decision: Windows 95/98's disabled bar kept over the 1995
   text's full-length scroll box.
+
+Nothing else is open: every finding of both passes and every requirement of the
+shell addendum's sections A, B and C is fixed, not applicable (➖), or this
+recorded decision.
 
 **Product decisions recorded** (the OS as shipped kept, or a reading chosen):
 
@@ -4301,6 +4300,13 @@ and System 7 have as well. By lane:
   flat ones elsewhere, from the `toolbar.restBevel` knob (376c49cb5).
 - **14.3** a forced-colors block and the twelve High Contrast schemes, both
   (376c49cb5).
+- **Section B's recorded choices**: ReactOS's +1,+1 offset of the keyboard's
+  menu bar title over Wine's in-place text (B8); the Start banner's bitmap
+  kept pixel for pixel, its first row stretched above it (B2); no What's This?
+  in tray menus and no Adjust Audio Properties, as systray.exe ships (B3); a
+  taskbar button's right-click activating its window (B11); a taskbar row's
+  pitch of the button height plus 3 px (B5); `type="error"` alerts kept system
+  modal (B18).
 - Each lane's results record the smaller choices in the AGENT-REFERENCE
   sections they wrote (for example Windows 98 SE's "&Help Topics" over Table
   B.5's T, comctl32's press-time tab choice over the 1995 text, Send To left
@@ -4308,12 +4314,11 @@ and System 7 have as well. By lane:
 
 ## Next pass
 
-- The shell addendum's section B requirements listed under "Still open", each
-  about the size of a plan step.
 - Review C's open question: with Always on top cleared, whether Windows 98
   lets maximized windows cover the taskbar (the shell follows ReactOS and keeps
   the work area reserved); it needs a Windows 98 capture.
 - Visual parity of the Windows 98 shell against a Windows 98 SE capture, which
   step 21 could not make (no capture was available; the values were checked
   against the WIG figures, the CD's bitmaps and Wine's and ReactOS's
-  constants).
+  constants). The taskbar drop box's title ("Taskbar", B15) and the multi-row
+  taskbar's pitch (B5) are among the values a capture would confirm.

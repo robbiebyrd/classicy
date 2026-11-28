@@ -261,9 +261,9 @@ and `nodenext` resolution).
   Reset; the Mac packages list no such panel and keep every application's
   own keys), an empty submenu showing a dimmed
   "(Empty)", desktop icons from the top left, as Windows laid them, their
-  labels wrapped within the 75-pixel icon spacing, two lines at most with
-  an ellipsis unless the icon has the focus (so a large scheme's labels
-  stay on the screen), a
+  labels wrapped within the 75-pixel icon spacing, as many whole lines as
+  fit, the last ending in an ellipsis, unless the icon has the focus (so a
+  large scheme's labels stay on the screen), a
   window's scroll bars kept where its content fits, a dragged scroll box
   that snaps back, the document with it, when the pointer strays well away
   from its bar (more than eight bar widths to the side or two past its
