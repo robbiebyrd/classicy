@@ -195,6 +195,10 @@ const copyClassicyFileSystemEntry = (
 ): ClassicyFileSystemEntry => {
 	const copy: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(entry)) {
+		// A stored tree is parsed JSON, which can hold an own "__proto__" key;
+		// writing it onto the copy would set the copy's prototype.
+		if (key === "__proto__" || key === "constructor" || key === "prototype")
+			continue;
 		if (root && CLASSICY_COPY_DROPPED_METADATA.includes(key)) continue;
 		if (
 			!key.startsWith("_") &&

@@ -191,6 +191,23 @@ describe("ClassicyFileSystem.copy", () => {
 		expect(original._createdOn).toBe("2001-01-01T00:00:00.000Z");
 	});
 
+	it("never copies a stored __proto__ key onto the copy's prototype", () => {
+		const parsed = JSON.parse(
+			`{"_type":"directory","Macintosh HD":{"_type":"drive","Archive":{"_type":"directory"},"Bad":{"_type":"directory","__proto__":{"polluted":true}}}}`,
+		);
+		const fs = new ClassicyFileSystem(`test-copy-${++storageCounter}`, parsed);
+		expect(fs.copy("Macintosh HD:Bad", "Macintosh HD:Archive")).toMatchObject({
+			ok: true,
+		});
+		const copy = fs.resolve("Macintosh HD:Archive:Bad") as Record<
+			string,
+			unknown
+		>;
+		expect(Object.getPrototypeOf(copy)).toBe(Object.prototype);
+		expect(copy.polluted).toBeUndefined();
+		expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+	});
+
 	it("leaves out the entries a derived overlay generated", () => {
 		const fs = makeFs();
 		expect(
