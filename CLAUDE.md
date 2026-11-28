@@ -308,7 +308,18 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   the box. Each bundled dialog passes its Cancel (an alert its cancel-role
   button, else its only button; none for Yes/No). `layout.window.captionTooltips:
   true` gives each box a forced 500 ms tooltip of its label (the title bar's
-  `buttonTooltips`). `layout.window.utilityTitle: true` (Windows 98) makes a
+  `buttonTooltips`). Under `layout.dialog.modality: "application"` (Windows
+  98, the shell addendum's B18; absent, `"desktop"`, every modal draws its
+  scrim) a modal draws no `classicyWindowModalScrim` and
+  `useClassicyApplicationModal` (`Window/ClassicyWindowModality.internal.ts`)
+  makes its app's other modeless windows (from the window registry) `inert`;
+  a capture-phase press over one (or handed past it to the desktop, an icon
+  or a lower window, `classicyApplicationModalBlocks`) beeps, focuses the
+  dialog and returns focus to its last-focused control; it leaves the
+  modal-front band while its app is unfocused. `type="error"` alerts and
+  dialogs under the internal `ClassicyWindowModalOwnerContext` `"system"`
+  (errorDialog, Empty Trash, Reset PRAM, Shut Down, Log Off) keep the scrim;
+  `"taskbar"` (Run) blocks nothing. `layout.window.utilityTitle: true` (Windows 98) makes a
   palette's caption show its title (the title bar's `utilityTitle`); a
   package may set `--window-frame-inset` on its windows (Windows 98's
   `sizingBorder.frame`, SM_CXFRAME), which the keyboard Size mode and the
@@ -370,6 +381,10 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   maximize, and a grow-box drag's `ceiling`, passed only while a band is
   not 0), Cascade and Tile, Clean Up's grid and every menu's bounds keep to
   the work area it leaves, so with no taskbar every number is today's.
+  Under a taskbar each window also re-clamps its stored position into the
+  work area on a `#classicyDesktop` resize (ResizeObserver, else the
+  viewport's `resize`), dispatching `ClassicyWindowMove` only when the clamp
+  moves it (B14; maximized windows re-apply their rect instead).
 - Opening a document or folder that is already open, under a package's
   `layout.document.reopenActivates` (Windows 98), focuses the object's own
   window once the app has come forward: the generic `*OpenFile` route
@@ -864,7 +879,9 @@ modules become the status area's notification icons (Windows Shell, below).
 
 Modules come only from `registerClassicyControlStripModule`
 (`ClassicyControlStripRegistry.ts`) — `{ id, label, icon, appId?, order?,
-menuItems?, content?, fileIcon? }`, called at module scope. There is no
+menuItems?, content?, fileIcon?, panel?, trayLabel? }`, called at module scope
+(`panel` `{ id, name, icon, command? }` and `trayLabel` are read only by the
+Windows shell's status area, never by the strip). There is no
 `modules` prop. The registry is live (`useSyncExternalStore`), so the strip,
 the control panel and the file system follow registrations made after mount.
 
@@ -950,6 +967,7 @@ before; Windows 98 declares them all (`windows98.json` `layout`):
 | `window.captionTooltips` | `true` | `false` | Window Order & Focus Succession |
 | `window.utilityTitle` | `true`: a palette's (tool window's) small caption carries its title | `false`: one title-less band | Window Order & Focus Succession |
 | `dialog.caption` | `"titled"` | `"plain"` | the same |
+| `dialog.modality` | `"application"`: no scrim; the modal's own app's other windows `inert`, a press there beeps and refocuses the dialog | `"desktop"`: every modal's desktop-wide scrim | Window Order & Focus Succession |
 | `document.titleAppName` | `true`: "<document> - <app>" window titles (WIG Ch.6 p.78) | the document's name alone | SimpleText, the taskbar buttons |
 
 The window behaviors (minimize and `classicyVisibleSuccession`, maximize and
@@ -977,13 +995,23 @@ draws every scene.
 p.15, Figure 3.1) is a `ClassicyBevelButtonPopup` (`#classicy-start-menu`,
 `classicyStartMenu`) against the Start button, flipped onto the band's edge,
 with the layout's `taskbar.startBanner` as its `aside`
-(`classicyStartMenuBanner`, `start-menu-banner` part) and Windows' menu loop
+(`classicyStartMenuBanner`, `start-menu-banner` part; while the active
+package registers its own `startMenuBanner` system art, `useClassicyOwnAsset`,
+it is that bitmap, `classicyStartMenuBannerArt`, `role="img"` named by the
+banner text, Windows 98's Explorer bitmap 157 at the foot with its first row
+stretched above; the Start icon carries `classicyTaskbarStartFlag` while the
+package registers its own `appleMenu` art, never Platinum's) and Windows' menu loop
 as its `keyboard`: About This Computer, Programs ▸ (the Applications folder's
 mounted apps), Documents ▸, Settings ▸ (Control Panel ▸, the balloon
 toggle), Help, Run..., Empty Trash… and Reset PRAM…, Log Off <name>... and
 Shut Down... . The Start button toggles it, and so does CTRL+ESC anywhere on
 the page (`useClassicyTaskbarKeys.internal.ts`, WIG App. B Table B.2; not
-while a modal's scrim is open; the WINDOWS key is Command and is not bound).
+while a modal's scrim is open, so it works over an application modal; the
+WINDOWS key is Command and is not bound; the items carry explorer.exe's
+access keys, P, D, S, C, T, H, R, L, u). A press that opens it is followed to
+its release (`classicyStartPressRelease`): over an enabled leaf it chooses it,
+off the menu and the button it closes. The Start button's button 2 opens Open
+and Explore (`classicyStartButtonMenuItems`) on the Applications folder.
 
 **The taskbar.** `ClassicyDesktop` mounts `ClassicyTaskbar` (`Taskbar/`) in
 the Control Strip's place, at the same point among its children, and no
@@ -992,10 +1020,12 @@ bottom, or the edge it is docked to (z-index 355) with the Start button (`taskba
 tooltip Windows 98's "Click here to begin.", forced, 500 ms, never over the
 open menu), a
 button per open primary window from the window registry (`taskbar-tasks`;
-no modal or palette; `active` for the active window or, under its app's
+no modal, palette or window with `taskbarButton={false}` (Finder Preferences,
+About This Computer); `active` for the active window or, under its app's
 dialog or palette, the app's front window; `collapsed`; `pressed`; a click
-restores, minimizes or activates through the registry, button 2 asks for
-the window's `systemMenu`; creation order for the session; a cut-short title
+restores, minimizes or activates through the registry at a button-1 release
+over it (never after a release elsewhere or a lost pointer stream), button 2
+activates the window and asks for its `systemMenu` at the release; creation order for the session; a cut-short title
 is a forced 500 ms tooltip; each carries `data-classicy-drop-activate`, so a
 file drag resting on it 500 ms restores or activates its window, never
 minimizing it, WIG Ch.3 p.16; `classicyTaskbarTaskAttention` while its
@@ -1003,7 +1033,20 @@ record's session-only `attention` is set, below) and the status area
 (`taskbar-tray`). It takes
 `controlStrip`'s `disabledModules` (published for the control panel, as the
 strip does) and `hideModules` for `controlStrip={false}`, and publishes its
-measured height as the taskbar band.
+measured height as the taskbar band. Its inner edge (`classicyTaskbarSizer`,
+`taskbar-sizer`, `Taskbar/ClassicyTaskbarSize.internal.ts`) sizes it by a
+drag: whole rows at the top or bottom, px at a side, between one row (the
+Start button's width) and half the desktop, stored per edge as
+`Desktop.taskbar.size` (`ClassicyDesktopTaskbarSetSize`,
+`classicyTaskbarSize`); past one row the root carries `classicyTaskbarRows`
+and the list `classicyTaskbarTasksRows` with `--classicy-taskbar-rows|columns`,
+paging only once every row is full. Start, Quick Launch, the window buttons
+and the tray are one Tab stop each with a roving focus
+(`useClassicyTaskbarRovingGroup`, `classicyTaskbarRovingKey`). A file let go
+on a window button gets `classicy:droprefused` and the `taskbarDrop` shell
+dialog. Pressing any of it, or a window's menu bar, keeps the desktop's and
+every folder window's selection (only a press on `#classicyDesktop` itself
+clears the icons).
 
 **The status area.** Under a taskbar the strip's modules are its notification icons
 (`ClassicyTaskbarTray.internal.tsx`, WIG Ch.10 pp.211–212): the strip's
@@ -1015,9 +1058,16 @@ while its surface is) opening its own `ClassicyBevelButtonPopup`
 (`classicyTaskbarTrayPopup`, flipped above the band). Button 1 opens
 `content`, else `menuItems` (after 500 ms when the menu has an `isDefault`
 item, so a double-click runs that item alone); button 2 opens `menuItems` at
-the pointer; the label is a forced 500 ms tooltip. Then the menu bar
+the pointer; the label (the module's `trayLabel`, else its label: Sound's
+"Volume" / "Volume (muted)") is a forced 500 ms tooltip, and Shift+F10 or the
+Application key on a focused icon opens its menu. The menu is the tray's own
+copy (`classicyTaskbarTrayMenuItems`): a module's `panel` makes its Open item
+(`classicyControlStripOpenControlPanelItemId`) the default, and gives a module
+with no menu that one command (Sound's "Open Volume Controls"); no What's
+This?, as systray.exe's menus have none. Then the menu bar
 extensions' region, `ul#classicyDesktopMenuExtensions`
-(`classicyTaskbarTrayExtensions`), which `ClassicyMenuBarExtension` looks up
+(`classicyTaskbarTrayExtensions`; an extension there is its icon alone, else
+the package's generic application icon, never its children or text), which `ClassicyMenuBarExtension` looks up
 again when the placement or the taskbar's presence changes; then the clock
 (`ClassicyTaskbarClock.internal.tsx`, `time.classicyTaskbarClock`, the
 `clock` part): `h:mm AM` (`HH:mm` under `militaryTime`), hidden while
@@ -1038,7 +1088,8 @@ each shown window button's window from the back through the registry's
 (`ClassicyTaskbarArrange.internal.ts`), Minimize All Windows (one
 `ClassicyWindowCollapse` per window with a Minimize box, from one handler,
 the active window last), the one Undo of the last of those (Undo Cascade,
-Undo Tile, Undo Minimize All), and Properties (the Control Strip control
+Undo Tile, Undo Minimize All, which a window opening or another window's
+activation forgets), and Properties (the Control Strip control
 panel). Quick Launch (`ClassicyTaskbarQuickLaunch.internal.tsx`) follows the
 Start button: the Finder, Show Desktop (Minimize All, then its Undo) and the
 apps marked `showInQuickLaunch` (a runtime mark,
@@ -1063,7 +1114,11 @@ Under a taskbar the Control Strip control panel is Taskbar Properties
 `classicyTaskbarBelow`, z-index 15, until the taskbar is used), Auto hide
 (`classicyTaskbarAutoHide`, `collapsed` while slid off to a 2 px strip, no
 band), Show small icons in Start menu (`classicyStartMenuSmallIcons`, no
-banner) and Show Clock, written together by `ClassicyDesktopTaskbarSetOptions`
+banner) and Show Clock (above them explorer's preview,
+`classicyTaskbarPropertiesPreview` and its `…StartMenu`, `…Taskbar`,
+`…NoClock` and `…Window` pieces drawn from the page's choices, painted by the
+package from the system art `taskbarPreview` and `taskbarPreviewShadow`),
+written together by `ClassicyDesktopTaskbarSetOptions`
 on OK or Apply (`Desktop.taskbar.alwaysOnTop|autoHide|smallStartMenuIcons|showClock`,
 defaults from `classicyTaskbarOptions`); Clear
 (`ClassicyDesktopTaskbarClearHistory`) empties Documents and the Run history.
@@ -1076,10 +1131,13 @@ them; store-free, never persisted), Run..., and, after Empty Trash… and
 Reset PRAM…, Log Off <name>... (only with `ClassicyDesktop`'s `userName`) and
 Shut Down...; no Favorites or Find (Classicy has no search). Those open the
 shell's dialogs through `ClassicyDesktopShowSystemDialog` (`"shutDown"`,
-`"run"`, `"logOff"`, accepted only under `layout.taskbar`), which
+`"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box, accepted
+only under `layout.taskbar`), which
 `ClassicyDesktop` draws (`Taskbar/ClassicyShellDialogs.internal.tsx`, mounted
 only under a taskbar; Windows 98 SE's shell32 dialogs): Shut Down Windows
-(Stand by: a dark `classicyPowerScreen` until a key or press; Shut down:
+(dialog 1064: icon `system.shutDown`, shell32 #136 under Windows 98; OK,
+Cancel and Help, which dispatches `APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT` and
+leaves the dialog open; Stand by: a dark `classicyPowerScreen` until a key or press; Shut down:
 `closeClassicySessionPrograms`, then "It's now safe to turn off your
 computer." until a key or press reloads; Restart: the programs closed, then
 `startClassicyFreshSession("restart")`, a reload replaying the startup
@@ -1107,7 +1165,7 @@ Right-click menus resolve target-based, innermost wins: a `ClassicyContextualMen
 - Right-clicking a window focuses it first, so the active menu always tracks focus.
 - `showContextMenu(items, at, options?)` takes optional `ClassicyContextualMenuOptions` (`helpItem: false` leaves the HIG's leading Help item out; `placement: "corner"` puts the menu's top-left at `at` instead of 1 px off a click; `focusFirstItem`; `keyboard`: the arrows walk the items, ESC closes, no idle timeout; `anchor`: a press on that element is not an outside press, for a menu opened by a press, whose outside-press listener is in place before that press reaches the document). With none, a menu opens exactly as before.
 - A call that leaves `helpItem` or `placement` unsaid takes the package's `layout.contextMenu.helpItem` (false: no leading Help item) and `layout.contextMenu.placement` (`"corner"`: the menu's corner at the click). Windows 98 declares both; absent, Mac OS 8's Help item and 1 px offset. Under `finder.commands: "windows"` the empty desktop's menu is Explorer's (`useClassicyDesktopCommands().whiteSpaceMenu`), and the bar's File, Edit and View are Explorer's, with Special after them.
-- **The window pop-up (system) menu** (`layout.window.systemMenu: true`, Windows 98 only; plan 0020-w98 §5, WIG Ch.7 p.102): a right-click anywhere in a window's own title bar shows `classicyWindowSystemMenuItems` (`Window/ClassicyWindowSystemMenu.ts`: Restore, Move, Size, Minimize, Maximize, Close; Move and Close on a modal; Move, Size, Close on a palette; enabled as Wine's `MENU_InitSysMenuPopup`; Close the `isDefault` item with `⌥F4`) instead of the `contextMenu` chain, with no Help item; a press on the title bar's icon (`ClassicyWindowTitleBar`'s `onIconMouseDown`) and ALT+SPACE drop it from the caption's bottom-left (Wine's `NC_GetSysPopupPos`), the icon's double-click (`onIconDoubleClick`) and ALT+F4 close the window, and a taskbar button's right-click opens it through the registry's `systemMenu` command. Each item runs the window registry command of its name. `ClassicyDesktop` binds the two keys (`useClassicyWindowShellKeys`, `Window/useClassicyWindowShellKeys.internal.ts`) only under the flag. Without it the title bar's right-click resolves as anywhere in the window and the icon is inert.
+- **The window pop-up (system) menu** (`layout.window.systemMenu: true`, Windows 98 only; plan 0020-w98 §5, WIG Ch.7 p.102): a right-click anywhere in a window's own title bar shows `classicyWindowSystemMenuItems` (`Window/ClassicyWindowSystemMenu.ts`: Restore, Move, Size, Minimize, Maximize, Close; Move and Close on a modal; Move, Size, Close on a palette; enabled as Wine's `MENU_InitSysMenuPopup`; Close the `isDefault` item with `⌥F4`) instead of the `contextMenu` chain, with no Help item; a press on the title bar's icon (`ClassicyWindowTitleBar`'s `onIconMouseDown`) and ALT+SPACE drop it from the caption's bottom-left (Wine's `NC_GetSysPopupPos`), the icon's double-click (`onIconDoubleClick`) and ALT+F4 close the window, and a taskbar button's right-click opens it through the registry's `systemMenu` command. Each item runs the window registry command of its name. `ClassicyDesktop` binds the two keys (`useClassicyWindowShellKeys`, `Window/useClassicyWindowShellKeys.internal.ts`) only under the flag. Without it the title bar's right-click resolves as anywhere in the window and the icon is inert. The menu's items carry `CLASSICY_WINDOW_SYSTEM_MENU_ACCESS_KEYS` (R, M, S, n, x, C). Under `layout.taskbar` the same hook (`{ switchWindows }`) also binds ALT+F6 and ALT+SHIFT+F6 (WIG App. B Table B.2): the focused app's next or previous open, unminimized, non-modal window, palettes included, in ascending `zOrder` with wrap-around (`classicyWindowShellSwitchTarget`), activated through the registry; nothing while a modal is focused.
 - Shift+F10 and the Application key open the focused element's menu only under `layout.keyboard.contextMenuKey` (Windows 98; `useClassicyContextMenuKey`, mounted by the provider), and Escape closes an open one a level at a time only under `layout.menu.keys: "windows"`; a Mac OS package declares neither.
 - Under a package whose layout says `contextMenu.openOn: "release"` (Windows 98) the provider holds a `showContextMenu` made while button 2 is down (a capture-phase document `mousedown`/`mouseup` watch) and opens it at the release; under `selection.secondaryButton: "select"` a right-click on a selected desktop icon or table row keeps the selection for its menu, and an unselected one is selected alone at the press. The press discipline (`layout.mouse`, `isClassicyGestureButton`, `Utils/ClassicyMousePolicy.ts`) and Escape's cancel of a drag (`layout.input.escapeCancels`, `useClassicyEscapeCancel`/`onClassicyEscapeCancel`, `Keyboard/useClassicyEscapeCancel.internal.ts`) are read the same way; the desktop's empty-area press rule is `classicyDesktopSelectPress` (`Desktop/ClassicyDesktopSelectBox.internal.ts`).
 - Under `layout.textField.contextMenu: "edit"` (Windows 98) a text field is the innermost target: `ClassicyInput`, `ClassicyTextEditor`, `ClassicyRichTextEditor`'s text, `ClassicyComboBox`'s and `ClassicySpinner`'s fields put `useClassicyTextFieldContextMenu()` (`App/ClassicyTextFieldMenu.internal.ts`; `undefined` under other layouts, so no handler is attached) on the field, which keeps its selection through the button-2 press and opens user.exe's edit menu (Undo, Cut, Copy, Paste, Delete, Select All) with `showContextMenu(items, at, { helpItem: false })`, each item running `classicyEditCommandsFor(field)`. The hook reads the context from `ContextualMenu/ClassicyContextualMenuContext.internal.ts`, never the provider module: a field importing the provider's renderer moved the store's evaluation order and broke wallpaper healing at boot (`ClassicyWallpaperPersistence.test.ts`).
@@ -1218,7 +1276,12 @@ access keys); `mac` and absent keep Mac OS 8's menus byte for byte. The
 shared pieces are `File/ClassicyFileCommands.internal.ts` (New ▸, Arrange
 Icons ▸, Line Up Icons, Delete with a native Del, Rename, the rules
 `classicyCanMakeItemIn` and `classicyCanRename`, and
-`classicyDeleteConfirmation`'s three Windows 98 boxes). A folder window's File
+`classicyDeleteConfirmation`'s three Windows 98 boxes). A folder window's
+header is Explorer's status bar (`ClassicyWindow` `headerVariant: "status"`,
+drawn after the contents as `classicyWindowHeaderStatus`, `role="status"`, its
+parts `classicyWindowStatusPart`; `Finder/FinderStatusBar.ts`: "n object(s)"
+/ "(plus n hidden)" / "n object(s) selected" from the browser's
+`onSelectionChange`, the files' size, "My Computer"). A folder window's File
 menu is Open ⌃O, New ▸, Delete, Rename, Close; its View menu Large Icons,
 Details, Arrange Icons ▸, Line Up Icons; its white space's menu is
 `ClassicyFileBrowser`'s `backgroundContextMenu(at)`; an item's menu Open,
@@ -1567,9 +1630,9 @@ A package's optional `iconDimming` (`ClassicyIconDimming.ts`; three surfaces: `h
 
 #### App display overrides (`apps` on a package)
 
-A package's optional `apps: Record<appId, { name?, icon?, description? }>` (`ClassicyAppIdentityOverride`, validated by `ClassicyAppIdentityOverrideSchema`) shows any app, bundled or host, by another name, icon or desktop-icon balloon copy; the package beats the `ClassicyApp` `name`/`icon` props for display, the props stay the internal identity, and Platinum declares none. Display only: ids, action types (`ClassicyApp${name}OpenFile`/`CloseFile` keep the internal name; bundled apps use literal types), routing, records (`loadApp` refreshes `apps[id].name/icon` from code, though a host `defaultState` seed wins for a first session; parade entries carry a `followsAppIcon` flag, never the override), persisted state (pinned by `ClassicyAppIdentityPersistence.test.tsx`) and analytics (the pageview app segment, paths, the About box's and desktop icons' `track` payloads) never take it; Quit stays "Quit" (under a taskbar the window menu bar titles the app's `${appId}_quit` item "Exit", `withClassicyExitItem`), but window titles reach GA verbatim and a window's `track` payload carries its `icon` prop. Read it with `useClassicyAppIdentity(appId, fallback)` / `useClassicyAppIdentityOverrides()` in components and `resolveClassicyAppIdentity(appId, fallback, packageId?)` / `classicyAppIdentityFrom` elsewhere (`src/Appearance/ClassicyAppIdentity.ts`): **store-free**, like `useClassicyAppearanceLayout.ts`, so reducers may import it; lookups use `Object.hasOwn`. Desktop icons resolve it only for `kind === "app_shortcut"` (drives share `Finder.app`); an app shortcut's balloon is the stored `desktopIconBalloonHelp`, else the package's `description`, else the manifest's, else the kind's stock copy, titled with the name shown. Menu helpers (`appSwitcherAppsFrom`, `withClassicyAppIdentityMenuItems`, `withClassicyAppIdentityAboutItem`) live in `ClassicyAppSwitcherUtils.ts`; stored About titles keep `About ${internal name}`, and the window menu bar retitles only the `${appId}_about` item titled that way, except under a taskbar (`layout.taskbar`), where it moves the app's About (found as the screen bar finds it) to the end of the Help menu it ends with, always titled "About <display name>". Help is one menu in every package (`ClassicyHelpMenu.internal.ts`): the screen bar merges a focused app's own top-level Help menus into its `help-menu`, after the system's and the registered (`useClassicyHelpMenu`) items, dropping an app item that repeats the balloon toggle, and chords keep their scopes (the app's raw `appMenu`; the Apple menu, system Help and registered items). A Control Strip module with an `appId` takes the app's display name only when it is overridden (`classicyControlStripModuleLabel`). The derived Applications, Extensions and Control Strip Modules folders key entries by **display name** (`classicyDerivedAppEntryNames`, `ClassicyDerivedAppEntrySource`): static entries are never overwritten (only an untouched `_placeholder` gives way), and an app that cannot take its name falls back to its own name, then `"<own name> (<id>)"`, numbered `"… 2"`, warning once; `_derived` entries are stripped from every snapshot and the localStorage write, so a switch never changes persisted bytes; a display name holding `fs.separator` is never a key, in Control Strip Modules too. Display names are 1–64 chars with no surrounding spaces, leading `_`, `:`, control, bidi or invisible characters, checked by code point (tags, Hangul fillers and variation selectors refused, VS16 after an emoji allowed); registration stores a frozen copy of the validated `apps`. Every asset `url()` an emitter writes, in src or a workspace package's source, is quoted, `url("…")`, as `isClassicyAssetSource` assumes (`ClassicyQuotedUrl.repo.test.ts`). The Storybook-only `renamed` package (`storybook/.storybook/RenamedPackage.ts`, `RenamedByPackage` story) is the proof. Details: `docs/AGENT-REFERENCE.md` §8, "App display overrides".
+A package's optional `apps: Record<appId, { name?, icon?, description? }>` (`ClassicyAppIdentityOverride`, validated by `ClassicyAppIdentityOverrideSchema`) shows any app, bundled or host, by another name, icon or desktop-icon balloon copy; the package beats the `ClassicyApp` `name`/`icon` props for display, the props stay the internal identity, and Platinum declares none. Display only: ids, action types (`ClassicyApp${name}OpenFile`/`CloseFile` keep the internal name; bundled apps use literal types), routing, records (`loadApp` refreshes `apps[id].name/icon` from code, though a host `defaultState` seed wins for a first session; parade entries carry a `followsAppIcon` flag, never the override), persisted state (pinned by `ClassicyAppIdentityPersistence.test.tsx`) and analytics (the pageview app segment, paths, the About box's and desktop icons' `track` payloads) never take it; Quit stays "Quit" (under a taskbar the window menu bar titles the app's `${appId}_quit` item "Exit", `withClassicyExitItem`), but window titles reach GA verbatim and a window's `track` payload carries its `icon` prop. Read it with `useClassicyAppIdentity(appId, fallback)` / `useClassicyAppIdentityOverrides()` in components and `resolveClassicyAppIdentity(appId, fallback, packageId?)` / `classicyAppIdentityFrom` elsewhere (`src/Appearance/ClassicyAppIdentity.ts`): **store-free**, like `useClassicyAppearanceLayout.ts`, so reducers may import it; lookups use `Object.hasOwn`. Desktop icons resolve it only for `kind === "app_shortcut"` (drives share `Finder.app`); an app shortcut's balloon is the stored `desktopIconBalloonHelp`, else the package's `description`, else the manifest's, else the kind's stock copy, titled with the name shown. Menu helpers (`appSwitcherAppsFrom`, `withClassicyAppIdentityMenuItems`, `withClassicyAppIdentityAboutItem`) live in `ClassicyAppSwitcherUtils.ts`; stored About titles keep `About ${internal name}`, and the window menu bar retitles only the `${appId}_about` item titled that way, except under a taskbar (`layout.taskbar`), where it moves the app's About (found as the screen bar finds it) to the end of the Help menu it ends with, always titled "About <display name>" (access key A). Under a taskbar the window bar also shapes the app's menus as Windows' (`withClassicyWindowsFileMenu`, shell addendum B1): no Special menu (id ending `_special` or titled "Special"; its items are in the Start menu), File ending with a divider and Exit (the Quit item, id ending `_quit` or titled "Quit", retitled and moved), or Close for a File with no Quit (its Close Window retitled). Its Help (access key H) has no Show/Hide Balloons toggle (`classicyWindowSystemHelpItems`), and the headless screen bar then claims no ⌥H either; Start ▸ Settings keeps the toggle. A title the keyboard tracks (ALT, F10) is drawn sunken with its text a pixel down and right (ReactOS's `MENU_DrawMenuItem`), and an inactive window's bar is drawn as an active one's. Help is one menu in every package (`ClassicyHelpMenu.internal.ts`): the screen bar merges a focused app's own top-level Help menus into its `help-menu`, after the system's and the registered (`useClassicyHelpMenu`) items, dropping an app item that repeats the balloon toggle, and chords keep their scopes (the app's raw `appMenu`; the Apple menu, system Help and registered items). A Control Strip module with an `appId` takes the app's display name only when it is overridden (`classicyControlStripModuleLabel`). The derived Applications, Extensions and Control Strip Modules folders key entries by **display name** (`classicyDerivedAppEntryNames`, `ClassicyDerivedAppEntrySource`): static entries are never overwritten (only an untouched `_placeholder` gives way), and an app that cannot take its name falls back to its own name, then `"<own name> (<id>)"`, numbered `"… 2"`, warning once; `_derived` entries are stripped from every snapshot and the localStorage write, so a switch never changes persisted bytes; a display name holding `fs.separator` is never a key, in Control Strip Modules too. Display names are 1–64 chars with no surrounding spaces, leading `_`, `:`, control, bidi or invisible characters, checked by code point (tags, Hangul fillers and variation selectors refused, VS16 after an emoji allowed); registration stores a frozen copy of the validated `apps`. Every asset `url()` an emitter writes, in src or a workspace package's source, is quoted, `url("…")`, as `isClassicyAssetSource` assumes (`ClassicyQuotedUrl.repo.test.ts`). The Storybook-only `renamed` package (`storybook/.storybook/RenamedPackage.ts`, `RenamedByPackage` story) is the proof. Details: `docs/AGENT-REFERENCE.md` §8, "App display overrides".
 
-A package's optional `desktopIcons: { trash?: { name?, description? }, startupDisk?: { name?, icon?, description? } }` (`ClassicyDesktopIconOverrides`, `ClassicyDesktopIconOverridesSchema`, the same display-name rules, stored as a frozen copy) shows the desktop's own icons otherwise, display only, as `apps` does (Windows 98's Recycle Bin and My Computer): `ClassicyDesktopIcon` applies it to a `kind: "trash"` icon and to a `drive` icon with its `startupDisk` prop, which `ClassicyDesktop` sets on the first drive's icon (`classicyStartupDisk`, read through the file-system accessor only while the active package declares `startupDisk`); the label, image, alt text, mask, balloon copy (in place of the kind's stock copy) and type-select follow it, a `label` still wins, and records, paths, analytics and persisted state keep their own names. Absent, as under Platinum and System 7, nothing changes. Read it with `useClassicyDesktopIconIdentity(icon, fallback)` / `resolveClassicyDesktopIconIdentity` (`ClassicyAppIdentity.ts`, store-free). Details: `docs/AGENT-REFERENCE.md` §8, "Desktop icon overrides".
+A package's optional `desktopIcons: { trash?: { name?, description? }, startupDisk?: { name?, icon?, description? } }` (`ClassicyDesktopIconOverrides`, `ClassicyDesktopIconOverridesSchema`, the same display-name rules, stored as a frozen copy) shows the desktop's own icons otherwise, display only, as `apps` does (Windows 98's Recycle Bin and My Computer): `ClassicyDesktopIcon` applies it to a `kind: "trash"` icon and to a `drive` icon with its `startupDisk` prop, which `ClassicyDesktop` sets on the first drive's icon (`classicyStartupDisk`, read through the file-system accessor only while the active package declares `startupDisk`); the label, image, alt text, mask, balloon copy (in place of the kind's stock copy) and type-select follow it, a `label` still wins, and records, paths, analytics and persisted state keep their own names. Absent, as under Platinum and System 7, nothing changes. Read it with `useClassicyDesktopIconIdentity(icon, fallback)` / `resolveClassicyDesktopIconIdentity` (`ClassicyAppIdentity.ts`, store-free). While the active package declares `startupDisk` (`classicyFinderShowsMyComputer`, `Finder/FinderShellFolders.ts`), opening that icon (double-click, Enter, the desktop's File ▸ Open: `classicyIsMyComputerIcon`) dispatches `ClassicyAppFinderOpenShellFolder { folder: "myComputer" }`, and its menu is My Computer's (`classicyMyComputerContextMenu`: Open, then Properties, which opens About This Computer). Finder draws My Computer and Control Panel as windows that stand for no path (`FinderShellFolderWindow.tsx`, ids `finder_my_computer`/`finder_control_panel`, `FinderShellFolderIds.ts`): My Computer lists the root drives (each opens its own window) and Control Panel; Control Panel lists Start ▸ Settings ▸ Control Panel's entries (`classicyControlPanelMenuItems`). Finder's `shellFolders` is session state: `sanitizeStateForPersistence` drops it and the windows' records, and the reducer ignores the open action without the override. Details: `docs/AGENT-REFERENCE.md` §8, "Desktop icon overrides".
 
 ### Vocabulary and cascade
 
