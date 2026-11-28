@@ -141,7 +141,7 @@ describe("windows98.scss (compiled)", () => {
 			),
 		).toEqual([`${scope} > :not(.classicyDesktopIcon)`]);
 		const preview = new RegExp(
-			`${scope.replace(/[.[\]]/g, "\\$&")} \\.classicyAppearanceManagerDesktopPreview \\{([^}]*)\\}`,
+			`${scope.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\.classicyAppearanceManagerDesktopPreview \\{([^}]*)\\}`,
 		).exec(css)?.[1];
 		for (const declaration of [
 			"object-fit: none;",
