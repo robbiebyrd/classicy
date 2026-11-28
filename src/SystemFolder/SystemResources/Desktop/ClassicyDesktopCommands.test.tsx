@@ -13,6 +13,8 @@ import {
 import { markClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import {
 	type ClassicyDesktopCommands,
+	classicyIsMyComputerIcon,
+	classicyOpenDesktopIcon,
 	useClassicyDesktopCommands,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopCommands.internal";
 import {
@@ -692,5 +694,77 @@ describe("useClassicyDesktopCommands", () => {
 				}
 			});
 		});
+	});
+});
+
+// My Computer (Windows 98's startup disk, `desktopIcons.startupDisk`): the
+// desktop's Open on it opens My Computer, as its double-click does.
+describe("classicyIsMyComputerIcon", () => {
+	afterEach(() => {
+		restorePackage?.();
+		restorePackage = null;
+	});
+
+	const startupDisk = (fs: ClassicyFileSystem) =>
+		Object.keys(fs.filterByType("", "drive"))[0];
+
+	it("is the startup disk's icon under a package that shows it as My Computer", () => {
+		restorePackage = activateTestWindowsKeysPackage(
+			{},
+			{ desktopIcons: { startupDisk: { name: "My Computer" } } },
+		);
+		const fs = new ClassicyFileSystem("myComputerIconTest");
+		const disk = startupDisk(fs);
+		expect(
+			classicyIsMyComputerIcon({ kind: "drive", filePath: disk }, fs),
+		).toBe(true);
+		expect(
+			classicyIsMyComputerIcon({ kind: "drive", filePath: "Other Disk" }, fs),
+		).toBe(false);
+		expect(
+			classicyIsMyComputerIcon({ kind: "trash", filePath: disk }, fs),
+		).toBe(false);
+		const sent: Record<string, unknown>[] = [];
+		classicyOpenDesktopIcon(
+			{
+				appId: "Finder.app",
+				appName: disk,
+				icon: "",
+				kind: "drive",
+				filePath: disk,
+				event: "ClassicyAppFinderOpenFolder",
+				eventData: { path: disk },
+				noLaunch: true,
+			} as Parameters<typeof classicyOpenDesktopIcon>[0],
+			fs,
+			(action) => sent.push(action),
+		);
+		expect(sent).toEqual([
+			{ type: "ClassicyAppFinderOpenShellFolder", folder: "myComputer" },
+		]);
+	});
+
+	it("is never an icon under a package that declares no startup disk", () => {
+		const fs = new ClassicyFileSystem("myComputerIconTest");
+		const disk = startupDisk(fs);
+		expect(
+			classicyIsMyComputerIcon({ kind: "drive", filePath: disk }, fs),
+		).toBe(false);
+		const sent: Record<string, unknown>[] = [];
+		classicyOpenDesktopIcon(
+			{
+				appId: "Finder.app",
+				appName: disk,
+				icon: "",
+				kind: "drive",
+				filePath: disk,
+				event: "ClassicyAppFinderOpenFolder",
+				eventData: { path: disk },
+				noLaunch: true,
+			} as Parameters<typeof classicyOpenDesktopIcon>[0],
+			fs,
+			(action) => sent.push(action),
+		);
+		expect(sent).toEqual([{ type: "ClassicyAppFinderOpenFolder", path: disk }]);
 	});
 });

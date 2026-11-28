@@ -8,6 +8,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	useClassicyAppIdentityOverrides,
+	useClassicyDesktopIconOverrides,
+} from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
@@ -35,6 +39,17 @@ import {
 } from "@/SystemFolder/Finder/FinderContext";
 import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
 import {
+	CLASSICY_CONTROL_PANEL_FOLDER_NAME,
+	CLASSICY_FINDER_CLOSE_SHELL_FOLDER_ACTION,
+	classicyFinderShellFolderWindowId,
+} from "@/SystemFolder/Finder/FinderShellFolderIds";
+import {
+	type ClassicyFinderShellFolderItem,
+	classicyControlPanelFolderItems,
+	classicyMyComputerItems,
+} from "@/SystemFolder/Finder/FinderShellFolders";
+import { FinderShellFolderWindow } from "@/SystemFolder/Finder/FinderShellFolderWindow";
+import {
 	CLASSICY_EXPLORER_STATUS_ZONE,
 	classicyExplorerStatusObjects,
 	classicyExplorerStatusSize,
@@ -51,7 +66,9 @@ import {
 	closeAllWindowsMenuItemHelper,
 	closeWindowMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { useClassicyMountedApps } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { startClassicyDesktopIconRename } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconRename.internal";
+import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { classicySpecialMenuItems } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 import {
 	ClassicyFileBrowser,
@@ -114,6 +131,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileShortcut";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { useClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
+import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import { classicyExtensionControlPanelId } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemExtensions";
 import {
 	type ClassicyFileSystemEntry,
@@ -136,6 +154,10 @@ import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Key
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import {
+	CLASSICY_START_MENU_CONTROL_PANEL_PREFIX,
+	classicyControlPanelMenuItems,
+} from "@/SystemFolder/SystemResources/Taskbar/ClassicyStartMenuItems.internal";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 type FinderWindowProps = {
@@ -814,6 +836,10 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 
 const FinderWindowMemo = memo(FinderWindow);
 
+/** No open shell folder, and the icons Control Panel reads while closed. */
+const NO_SHELL_FOLDERS: readonly ("myComputer" | "controlPanel")[] = [];
+const NO_DESKTOP_ICONS: readonly ClassicyStoreSystemDesktopManagerIcon[] = [];
+
 type FinderFolderWindowProps = Omit<FinderWindowProps, "dir" | "op"> & {
 	path: string;
 };
@@ -1136,6 +1162,101 @@ export const Finder = () => {
 			});
 		};
 	}, [drivesKey, desktopEventDispatch, windowsCommands, ak]);
+
+	// My Computer and its Control Panel (Windows 98 SE's shell folders,
+	// `FinderShellFolders.ts`): only while the active package shows the
+	// startup disk as My Computer (`desktopIcons.startupDisk`). Absent, none
+	// of this draws anything.
+	const startupDiskOverride = useClassicyDesktopIconOverrides().startupDisk;
+	const shellFolders =
+		startupDiskOverride !== undefined
+			? (finderData.shellFolders ?? NO_SHELL_FOLDERS)
+			: NO_SHELL_FOLDERS;
+	const showsControlPanel = shellFolders.includes("controlPanel");
+	// Read only while Control Panel is open, so Finder does not re-render on
+	// every desktop icon change (a drag moves one) under any other package.
+	const systemMenu = useAppManager((s) =>
+		showsControlPanel ? s.System.Manager.Desktop.systemMenu : undefined,
+	);
+	const desktopIconRecords = useAppManager((s) =>
+		showsControlPanel ? s.System.Manager.Desktop.icons : NO_DESKTOP_ICONS,
+	);
+	const mountedApps = useClassicyMountedApps();
+	const appIdentityOverrides = useClassicyAppIdentityOverrides();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: drivesKey stands for the drives the items list; the tree is read through the accessor
+	const myComputerItems = useMemo(
+		() =>
+			shellFolders.includes("myComputer")
+				? classicyMyComputerItems(
+						fs,
+						classicyCoreIcon("system.folders.controlPanels"),
+						iconImageByType,
+					)
+				: [],
+		[drivesKey, shellFolders.includes("myComputer")],
+	);
+	const controlPanelItems = useMemo(
+		() =>
+			showsControlPanel
+				? classicyControlPanelFolderItems(
+						classicyControlPanelMenuItems({
+							systemMenu: systemMenu ?? [],
+							icons: desktopIconRecords,
+							mountedApps,
+							overrides: appIdentityOverrides,
+						}),
+						CLASSICY_START_MENU_CONTROL_PANEL_PREFIX,
+					)
+				: [],
+		[
+			showsControlPanel,
+			systemMenu,
+			desktopIconRecords,
+			mountedApps,
+			appIdentityOverrides,
+		],
+	);
+	const openShellFolderItem = useCallback(
+		(item: ClassicyFinderShellFolderItem) => {
+			if (item.kind === "drive" && item.path) openFolder(item.path);
+			else desktopEventDispatch(item.open);
+		},
+		[openFolder, desktopEventDispatch],
+	);
+	const shellFolderItemMenu = useCallback(
+		(item: ClassicyFinderShellFolderItem): ClassicyMenuItem[] =>
+			item.kind === "drive" && item.path
+				? buildDriveContextMenu(item.path, isDriveSyncConnected(), {
+						open: windowsCommands,
+						openAccessKey: ak("o"),
+						createShortcut: windowsCommands,
+						createShortcutAccessKey: ak("S"),
+						properties: windowsCommands,
+						propertiesAccessKey: ak("r"),
+					})
+				: [
+						{
+							id: `${appId}_${item.id}_open`,
+							title: "Open",
+							...(ak("o") !== undefined ? { accessKey: ak("o") } : {}),
+							...(windowsCommands ? { isDefault: true } : {}),
+							onClickFunc: () => openShellFolderItem(item),
+						},
+					],
+		[windowsCommands, ak, openShellFolderItem],
+	);
+	const shellFolderHelpItems = useMemo<ClassicyMenuItem[]>(
+		() => [
+			{
+				id: `${appId}_shell_help_balloon`,
+				title: disableBalloonHelp ? "Show Balloon Help" : "Hide Balloon Help",
+				event: "ClassicyDesktopSetBalloonHelp",
+				eventData: { disableBalloonHelp: !disableBalloonHelp },
+			},
+			aboutMenuItem,
+		],
+		[disableBalloonHelp, aboutMenuItem],
+	);
 
 	// Finder drags: move dragged items into a folder, a drive or the desktop
 	// (its Desktop Folder), with icons dropped on the desktop placed where
@@ -1760,6 +1881,43 @@ export const Finder = () => {
 						/>
 					))
 				: null}
+			{shellFolders.map((folder, index) => (
+				<FinderShellFolderWindow
+					key={`${appName}_shell_${folder}`}
+					appId={appId}
+					folder={folder}
+					title={
+						folder === "myComputer"
+							? (startupDiskOverride?.name ??
+								CLASSICY_CONTROL_PANEL_FOLDER_NAME)
+							: CLASSICY_CONTROL_PANEL_FOLDER_NAME
+					}
+					icon={
+						folder === "myComputer"
+							? (startupDiskOverride?.icon ??
+								iconImageByType(ClassicyFileSystemEntryFileType.Drive))
+							: classicyCoreIcon("system.folders.controlPanels")
+					}
+					items={folder === "myComputer" ? myComputerItems : controlPanelItems}
+					idx={(finderData.openPaths?.length ?? 0) + index}
+					openItem={openShellFolderItem}
+					itemContextMenu={shellFolderItemMenu}
+					close={() =>
+						closeWindow(classicyFinderShellFolderWindowId(folder), {
+							type: CLASSICY_FINDER_CLOSE_SHELL_FOLDER_ACTION,
+							folder,
+						})
+					}
+					onClosed={() =>
+						desktopEventDispatch({
+							type: CLASSICY_FINDER_CLOSE_SHELL_FOLDER_ACTION,
+							folder,
+						})
+					}
+					windowsCommands={windowsCommands}
+					helpItems={shellFolderHelpItems}
+				/>
+			))}
 			{finderData.confirmDelete ? (
 				<FinderDeleteConfirmation
 					appId={appId}

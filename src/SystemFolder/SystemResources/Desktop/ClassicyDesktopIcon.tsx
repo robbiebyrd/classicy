@@ -2,6 +2,7 @@ import {
 	type ClassicyDesktopSystemIcon,
 	useClassicyAppIdentity,
 	useClassicyDesktopIconIdentity,
+	useClassicyDesktopIconOverrides,
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
@@ -12,6 +13,10 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppManifest } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
+import {
+	CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION,
+	FINDER_MY_COMPUTER_WINDOW_ID,
+} from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
 import { useClassicySelectedIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicySelectedIconImage.internal";
 import { withoutZIndex } from "@/SystemFolder/SystemResources/Utils/withoutZIndex.internal";
@@ -217,6 +222,44 @@ interface ClassicyDesktopIconProps {
 }
 
 /** File-backed icons drag as files; drives and the Trash only take drops. */
+/**
+ * My Computer's menu (Windows 98 SE's, its desktop icon's: Open, the
+ * default, then Properties, System Properties, which is Classicy's About
+ * This Computer), from the startup disk's stored drive menu: its Open's and
+ * Properties' access keys, and whether Open is the default (Explorer's
+ * commands lead with it). Windows 98's Explore, Find, the network drive
+ * commands, Create Shortcut and Rename have no counterpart: My Computer is
+ * no path to explore, find in, make a shortcut to or rename. Pure.
+ */
+export const classicyMyComputerContextMenu = (
+	driveMenu: readonly ClassicyMenuItem[] | undefined,
+): ClassicyMenuItem[] => {
+	const open = driveMenu?.find((item) => item.id.endsWith("_open"));
+	const properties = driveMenu?.find((item) => item.id.endsWith("_properties"));
+	return [
+		{
+			id: "my_computer_open",
+			title: "Open",
+			...(open?.accessKey !== undefined ? { accessKey: open.accessKey } : {}),
+			...(open?.isDefault ? { isDefault: true } : {}),
+			event: CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION,
+			eventData: { folder: "myComputer" },
+		},
+		{ id: "spacer" },
+		{
+			id: "my_computer_properties",
+			title: "Properties",
+			...(properties?.accessKey !== undefined
+				? { accessKey: properties.accessKey }
+				: {}),
+			event: MY_COMPUTER_PROPERTIES_EVENT,
+		},
+	];
+};
+
+/** My Computer's Properties: System Properties, Classicy's About This Computer. */
+const MY_COMPUTER_PROPERTIES_EVENT = "ClassicyAppFinderAboutThisComputerOpen";
+
 const draggedAsFile = (kind: string, filePath: string | undefined) =>
 	filePath !== undefined && kind !== "drive" && kind !== "trash";
 
@@ -375,6 +418,15 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 							: "drive"
 						: undefined;
 			const identity = useClassicyDesktopIconIdentity(systemIcon, appIdentity);
+			// The startup disk shown as My Computer (the package's
+			// `desktopIcons.startupDisk`, Windows 98's): opening it opens My
+			// Computer, Finder's shell folder listing the drives and Control
+			// Panel, in place of the disk's own window. Absent, it opens its
+			// drive as every drive does.
+			const showsMyComputer =
+				useClassicyDesktopIconOverrides().startupDisk !== undefined;
+			const opensMyComputer =
+				startupDisk && kind === "drive" && showsMyComputer;
 			const [clickPosition, setClickPosition] = useState<[number, number]>([
 				0, 0,
 			]);
@@ -463,11 +515,13 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// Only Finder folder icons — drives, and folders in the Desktop
 			// Folder — care about a window: true while the Finder window for this
 			// icon's folder path is registered and not closed.
-			const finderFolderPath = appId.startsWith("Finder.app")
-				? eventData?.path
-				: kind === "directory"
-					? filePath
-					: undefined;
+			const finderFolderPath = opensMyComputer
+				? FINDER_MY_COMPUTER_WINDOW_ID
+				: appId.startsWith("Finder.app")
+					? eventData?.path
+					: kind === "directory"
+						? filePath
+						: undefined;
 			const finderPathWindowOpen = useAppManager((s) => {
 				if (finderFolderPath === undefined) return false;
 				const path = finderFolderPath;
@@ -632,6 +686,12 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// icon's item or application.
 			const propertiesFromIcon = layout.finder?.commands === "windows";
 			const showProperties = () => {
+				// My Computer's Properties: System Properties (About This
+				// Computer).
+				if (opensMyComputer) {
+					desktopEventDispatch({ type: MY_COMPUTER_PROPERTIES_EVENT });
+					return;
+				}
 				const desktop = useAppManager.getState?.()?.System?.Manager?.Desktop;
 				if (!desktop) return;
 				const target = classicyDesktopIconPropertiesTarget(
@@ -651,7 +711,12 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				if (filePath !== undefined && draggedAsFile(kind, filePath)) {
 					onOpenFilePath?.(filePath);
 				}
-				if (event && eventData) {
+				if (opensMyComputer) {
+					desktopEventDispatch({
+						type: CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION,
+						folder: "myComputer",
+					});
+				} else if (event && eventData) {
 					desktopEventDispatch({
 						type: event,
 						...eventData,
@@ -1138,8 +1203,11 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 						} else {
 							clickFocus(e); // selects the icon and stops propagation
 						}
-						if (contextMenu && contextMenu.length > 0) {
-							showContextMenu(contextMenu, [e.clientX, e.clientY]);
+						const menu = opensMyComputer
+							? classicyMyComputerContextMenu(contextMenu)
+							: contextMenu;
+						if (menu && menu.length > 0) {
+							showContextMenu(menu, [e.clientX, e.clientY]);
 						}
 					}}
 					className={classNames(

@@ -19,7 +19,8 @@
 			"classicyFileCut",
 			"classicyFileDragGhost",
 			"classicyFileDragging",
-			"classicyFileDropTarget"
+			"classicyFileDropTarget",
+			"classicyFinderShellFolder"
 		],
 		"MenuItem": ["classicyMenuWrapper"],
 		"PixelArt": [

@@ -31,6 +31,9 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 /** The id prefix of every item the Start menu builds. */
 export const CLASSICY_START_MENU_ITEM_PREFIX = "start-menu_";
 
+/** The id prefix of Settings ▸ Control Panel's items, before the app id. */
+export const CLASSICY_START_MENU_CONTROL_PANEL_PREFIX = `${CLASSICY_START_MENU_ITEM_PREFIX}control-panel_`;
+
 /** The balloon toggle's event, the system Help menu's (`classicySystemHelpItems`). */
 const BALLOON_HELP_EVENT = "ClassicyDesktopSetBalloonHelp";
 
@@ -167,14 +170,18 @@ const programItems = ({
  * (`system_menu_<appId>`) for mounted apps the Applications folder does not
  * list (every bundled control panel, and no bundled app), by display name
  * (`withClassicyAppIdentityMenuItems`), sorted. Each keeps its entry's
- * `ClassicyAppOpen`.
+ * `ClassicyAppOpen`. My Computer's Control Panel folder lists the same
+ * panels (`FinderShellFolderWindow`).
  */
-const controlPanelItems = ({
+export const classicyControlPanelMenuItems = ({
 	systemMenu,
 	icons,
 	mountedApps,
 	overrides,
-}: ClassicyStartMenuItemsInput): ClassicyMenuItem[] => {
+}: Pick<
+	ClassicyStartMenuItemsInput,
+	"systemMenu" | "icons" | "mountedApps" | "overrides"
+>): ClassicyMenuItem[] => {
 	const listed = new Set(
 		icons.filter(isClassicyApplicationsEntry).map((icon) => icon.appId),
 	);
@@ -186,7 +193,7 @@ const controlPanelItems = ({
 	return (withClassicyAppIdentityMenuItems(entries, overrides) ?? [])
 		.map((item) => ({
 			...item,
-			id: `${CLASSICY_START_MENU_ITEM_PREFIX}control-panel_${item.id.slice(
+			id: `${CLASSICY_START_MENU_CONTROL_PANEL_PREFIX}${item.id.slice(
 				CLASSICY_SYSTEM_MENU_APP_PREFIX.length,
 			)}`,
 		}))
@@ -238,7 +245,7 @@ const shellDialogItem = (
  * 2. A divider.
  * 3. **Programs ▸**: `programItems`, or a disabled "(Empty)".
  * 4. **Documents ▸**: `documentItems`, or a disabled "(Empty)" (E2).
- * 5. **Settings ▸**: **Control Panel ▸** (`controlPanelItems`, or "(Empty)"),
+ * 5. **Settings ▸**: **Control Panel ▸** (`classicyControlPanelMenuItems`, or "(Empty)"),
  *    **Taskbar & Start Menu...** (the Control Strip control panel's entry,
  *    by its display name, while it is mounted; Windows 98's own item), a
  *    divider, then the system Help menu's **Show Balloons** / **Hide
@@ -315,7 +322,7 @@ export const classicyStartMenuItems = (
 	});
 
 	const controlPanelId = `${CLASSICY_START_MENU_ITEM_PREFIX}control-panel`;
-	const controlPanels = controlPanelItems(input);
+	const controlPanels = classicyControlPanelMenuItems(input);
 	const balloons = classicySystemHelpItems(disableBalloonHelp).find(
 		(item) => item.event === BALLOON_HELP_EVENT,
 	);

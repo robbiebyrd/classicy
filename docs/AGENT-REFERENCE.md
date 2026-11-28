@@ -5144,6 +5144,45 @@ registerClassicyAppearancePackage({
 a stored balloon still wins); and desktop type-select, which matches the
 shown name. A non-empty `label` beats the override, as for `apps`.
 
+**My Computer** (Windows 98 SE's shell folders, shell32's `CLSID_MyComputer`
+and `CLSID_ControlPanel`; `Finder/FinderShellFolders.ts`,
+`FinderShellFolderIds.ts`, `FinderShellFolderWindow.tsx`). While the active
+package declares `startupDisk` (`classicyFinderShowsMyComputer(packageId?)`,
+store-free), opening the startup disk's icon (its double-click, Enter, the
+desktop's File ▸ Open, `classicyOpenDesktopIcon`/`classicyIsMyComputerIcon`)
+dispatches `ClassicyAppFinderOpenShellFolder { folder: "myComputer" }` in
+place of its drive's `ClassicyAppFinderOpenFolder`, and its menu is My
+Computer's (`classicyMyComputerContextMenu`: Open, the default under
+Explorer's commands, and Properties, System Properties, which is About This
+Computer; Alt+Enter and the desktop's Properties open it too). Finder draws
+each open shell folder as a window that stands for no path (ids
+`finder_my_computer`, `finder_control_panel`): My Computer, titled and drawn
+with the override's `name` and `icon`, lists every drive at the tree's root
+in its order, by its own name and icon (the Trash is no drive), then a
+Control Panel folder (`classicyMyComputerItems`); Control Panel lists Start
+▸ Settings ▸ Control Panel's entries (`classicyControlPanelMenuItems`, the
+mounted control panels by display name, sorted;
+`classicyControlPanelFolderItems`), each opening its panel. Opening a drive
+there opens its own window, as before. The icons lie on the icon view's
+lattice (`cleanupIcon`) in that order and do not move; a click selects one
+(modified clicks as the icon view's under `fileBrowser.keys`), the arrows,
+Home and End (under "windows") and type-ahead move the selection, a
+double-click or Enter opens; button 2 shows a drive's menu
+(`buildDriveContextMenu`, as on the desktop) or Open. The window's menus are
+File (Open, Close), Edit (Select All), View (Large Icons) and Help, and its
+footer is Explorer's status bar under `finder.commands` "windows" (the
+objects, or a lone selected control panel's description, as Control Panel's
+status bar shows it, and the zone), else "n items". Windows 98 SE opened
+these folders in Web View; Classicy has none, so they show the classic
+style's Large Icons, and leave out Printers, Dial-Up Networking and
+Scheduled Tasks, which Classicy has none of. `ClassicyAppFinderCloseShellFolder
+{ folder }` closes one. Finder's `shellFolders` (the open ones, in open
+order) is session state: `sanitizeStateForPersistence` drops it and the
+windows' records, the reducer ignores the open action under a package
+without the override, and Finder draws none while the active package has
+none, so Platinum's and System 7's trees, menus and persisted state never
+change.
+
 **What never changes.** The icons' records (`appId`, `appName`, `icon`,
 `filePath`), the Trash's path and the drive's, the open actions, analytics
 payloads and persisted state.
@@ -6565,7 +6604,9 @@ README lists what it ships and every asset's source.
   every surface: the window, Empty Recycle Bin, Delete's question, the
   Empty alert; 1.15) and the startup disk as My Computer, with Windows 98's
   own InfoTips, and gives the other drives "Shows the files and folders on
-  this disk." (12.5) ("Desktop icon overrides").
+  this disk." (12.5) ("Desktop icon overrides"). Opening My Computer opens
+  its window, listing the drives and Control Panel, whose window lists the
+  control panels (same section, "My Computer").
 - **What lane 3 left** (`src/assets/windows98AssetAdditions.ts`): the
   document icons by type (`system.files.byType`: the text document,
   shell32.dll #152; Imaging's document, kodakimg.exe #129; the video and

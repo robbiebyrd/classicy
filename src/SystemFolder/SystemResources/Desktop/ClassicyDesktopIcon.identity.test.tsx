@@ -25,8 +25,12 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppManifest } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { MoviePlayerAppInfo } from "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayerUtils";
+import { ClassicyContextualMenuProvider } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
-import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
+import {
+	ClassicyDesktopIcon,
+	classicyMyComputerContextMenu,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 // Side-effect import: registers Movie Player's manifest (its description is
 // the balloon under Platinum), as the package barrel does in the real app.
 import "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayerContext";
@@ -700,6 +704,156 @@ describe("test-rename", () => {
 				renderDesktop();
 				expect(label("Finder.app")).toBe("Macintosh HD");
 				expect(typeOnDesktop("Mac")).toEqual(["Finder.app"]);
+			});
+		});
+
+		// Opening the startup disk shown as My Computer opens My Computer
+		// (Finder's shell folder), in place of the drive's window; under a
+		// package that declares no `startupDisk`, the drive opens as before.
+		describe("My Computer", () => {
+			const renderStartupDisk = (startupDisk = true) =>
+				render(
+					<ClassicyContextualMenuProvider>
+						<div className="classicyDesktop" id="classicyDesktop">
+							<ClassicyDesktopIcon
+								appId="Finder.app"
+								appName="Macintosh HD"
+								icon={HD_ICON}
+								kind="drive"
+								filePath="Macintosh HD"
+								event="ClassicyAppFinderOpenFolder"
+								eventData={{ path: "Macintosh HD" }}
+								contextMenu={[
+									{
+										id: "drive_Macintosh HD_open",
+										title: "Open",
+										accessKey: "O",
+										isDefault: true,
+										event: "ClassicyAppFinderOpenFolder",
+										eventData: { path: "Macintosh HD" },
+									},
+									{ id: "spacer" },
+									{
+										id: "drive_Macintosh HD_initialize",
+										title: "Initialize…",
+										event: "ClassicyDesktopDriveSetupInitialize",
+									},
+									{ id: "spacer" },
+									{
+										id: "drive_Macintosh HD_properties",
+										title: "Properties",
+										accessKey: "r",
+										event: "ClassicyAppFinderPropertiesOpen",
+										eventData: { paths: ["Macintosh HD"] },
+									},
+								]}
+								startupDisk={startupDisk}
+							/>
+						</div>
+					</ClassicyContextualMenuProvider>,
+				);
+			const menuTitles = () =>
+				Array.from(document.querySelectorAll(".classicyContextMenu li"))
+					.map((item) => item.textContent?.trim())
+					.join("|");
+			const opened = () =>
+				dispatched.filter(
+					(a) =>
+						a.type === "ClassicyAppFinderOpenShellFolder" ||
+						a.type === "ClassicyAppFinderOpenFolder",
+				);
+
+			it("opens My Computer on a double-click", () => {
+				relabel();
+				renderStartupDisk();
+				dispatched.length = 0;
+				fireEvent.doubleClick(iconRoot("Finder.app"));
+				expect(opened()).toEqual([
+					{ type: "ClassicyAppFinderOpenShellFolder", folder: "myComputer" },
+				]);
+			});
+
+			it("opens My Computer on Enter", () => {
+				relabel();
+				renderStartupDisk();
+				dispatched.length = 0;
+				fireEvent.keyDown(iconRoot("Finder.app"), { key: "Enter" });
+				expect(opened()).toEqual([
+					{ type: "ClassicyAppFinderOpenShellFolder", folder: "myComputer" },
+				]);
+			});
+
+			it("opens the drive's own window under a package that declares no startup disk", () => {
+				renderStartupDisk();
+				dispatched.length = 0;
+				fireEvent.doubleClick(iconRoot("Finder.app"));
+				expect(opened()).toEqual([
+					{ type: "ClassicyAppFinderOpenFolder", path: "Macintosh HD" },
+				]);
+			});
+
+			it("opens another drive's own window under the override", () => {
+				relabel();
+				renderStartupDisk(false);
+				dispatched.length = 0;
+				fireEvent.doubleClick(iconRoot("Finder.app"));
+				expect(opened()).toEqual([
+					{ type: "ClassicyAppFinderOpenFolder", path: "Macintosh HD" },
+				]);
+			});
+
+			it("shows My Computer's menu: Open, the default, and Properties", () => {
+				relabel();
+				renderStartupDisk();
+				fireEvent.contextMenu(iconRoot("Finder.app"));
+				const titles = menuTitles();
+				expect(titles).toContain("Open");
+				expect(titles).toContain("Properties");
+				expect(titles).not.toContain("Initialize");
+			});
+
+			it("keeps the drive's menu under a package that declares no startup disk", () => {
+				renderStartupDisk();
+				fireEvent.contextMenu(iconRoot("Finder.app"));
+				const titles = menuTitles();
+				expect(titles).toContain("Initialize");
+			});
+
+			it("builds My Computer's menu from the drive's access keys and default", () => {
+				expect(
+					classicyMyComputerContextMenu([
+						{
+							id: "drive_x_open",
+							title: "Open",
+							accessKey: "O",
+							isDefault: true,
+						},
+						{ id: "drive_x_properties", title: "Properties", accessKey: "r" },
+					]),
+				).toEqual([
+					{
+						id: "my_computer_open",
+						title: "Open",
+						accessKey: "O",
+						isDefault: true,
+						event: "ClassicyAppFinderOpenShellFolder",
+						eventData: { folder: "myComputer" },
+					},
+					{ id: "spacer" },
+					{
+						id: "my_computer_properties",
+						title: "Properties",
+						accessKey: "r",
+						event: "ClassicyAppFinderAboutThisComputerOpen",
+					},
+				]);
+				// Mac OS 8's menus set no default and no access keys.
+				expect(classicyMyComputerContextMenu([])[0]).toEqual({
+					id: "my_computer_open",
+					title: "Open",
+					event: "ClassicyAppFinderOpenShellFolder",
+					eventData: { folder: "myComputer" },
+				});
 			});
 		});
 	});

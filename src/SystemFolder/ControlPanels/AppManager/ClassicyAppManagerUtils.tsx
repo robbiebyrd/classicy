@@ -9,6 +9,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type {
@@ -826,9 +827,17 @@ export function sanitizeStateForPersistence(
 		if (finderApp?.data && "openWith" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).openWith;
 		}
+		// And My Computer's and Control Panel's windows (Windows 98 SE's
+		// shell folders): Windows reopens no folder window after a restart.
+		if (finderApp?.data && "shellFolders" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).shellFolders;
+		}
 		if (finderApp?.windows) {
 			for (const record of listAppWindows(finderApp)) {
-				if (isClassicyPropertiesWindowId(record.id))
+				if (
+					isClassicyPropertiesWindowId(record.id) ||
+					isClassicyFinderShellFolderWindowId(record.id)
+				)
 					removeAppWindow(finderApp, record.id);
 			}
 		}

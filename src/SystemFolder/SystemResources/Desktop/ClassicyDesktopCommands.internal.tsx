@@ -10,6 +10,8 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION } from "@/SystemFolder/Finder/FinderShellFolderIds";
+import { classicyFinderShowsMyComputer } from "@/SystemFolder/Finder/FinderShellFolders";
 import { classicyDesktopFreeIconLocation } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconContext";
 import { startClassicyDesktopIconRename } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconRename.internal";
 import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
@@ -45,6 +47,7 @@ import {
 	CLASSICY_DESKTOP_ITEM_ICON_PREFIX,
 	classicyDesktopDropLocation,
 	classicyDesktopItemIconAction,
+	classicyStartupDisk,
 	ensureClassicyDesktopFolder,
 	moveClassicyItemsToTrash,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
@@ -115,6 +118,19 @@ const selectedShortcutTargets = (): string[] =>
 	);
 
 /**
+ * Whether `icon` is the startup disk's icon shown as My Computer (the active
+ * package's `desktopIcons.startupDisk`, Windows 98's). Store-free.
+ */
+export const classicyIsMyComputerIcon = (
+	icon: Pick<ClassicyStoreSystemDesktopManagerIcon, "kind" | "filePath">,
+	fs: ClassicyFileSystem,
+): boolean =>
+	icon.kind === "drive" &&
+	icon.filePath !== undefined &&
+	icon.filePath === classicyStartupDisk(fs) &&
+	classicyFinderShowsMyComputer();
+
+/**
  * Opens a desktop icon as its double-click does: a Desktop Folder item
  * through the file system (a folder in Finder, a file in its app), any
  * other icon by its stored event and its app's launch.
@@ -145,7 +161,14 @@ export const classicyOpenDesktopIcon = (
 		}
 		return;
 	}
-	if (icon.event && icon.eventData) {
+	// The startup disk shown as My Computer (the active package's
+	// `desktopIcons.startupDisk`) opens My Computer, as its double-click does.
+	if (classicyIsMyComputerIcon(icon, fs)) {
+		dispatch({
+			type: CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION,
+			folder: "myComputer",
+		});
+	} else if (icon.event && icon.eventData) {
 		dispatch({ type: icon.event, ...icon.eventData });
 	}
 	if (!icon.noLaunch) {
@@ -329,6 +352,14 @@ export const useClassicyDesktopCommands = (): ClassicyDesktopCommands => {
 		const properties = () => {
 			const desktop = useAppManager.getState().System.Manager.Desktop;
 			const selected = selectedDesktopIcons();
+			// My Computer alone: System Properties (About This Computer).
+			if (
+				selected.length === 1 &&
+				classicyIsMyComputerIcon(selected[0], getFileSystem())
+			) {
+				dispatch({ type: "ClassicyAppFinderAboutThisComputerOpen" });
+				return;
+			}
 			const target =
 				selected.length > 0
 					? classicyDesktopIconPropertiesTarget(

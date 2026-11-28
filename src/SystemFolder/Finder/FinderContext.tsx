@@ -37,6 +37,13 @@ import {
 	updateAppWindow,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { focusClassicyReopenedWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyDocumentReopen";
+import {
+	CLASSICY_FINDER_CLOSE_SHELL_FOLDER_ACTION,
+	CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION,
+	classicyFinderShellFolderWindowId,
+	isClassicyFinderShellFolder,
+} from "@/SystemFolder/Finder/FinderShellFolderIds";
+import { classicyFinderShowsMyComputer } from "@/SystemFolder/Finder/FinderShellFolders";
 import { MoviePlayerAppInfo } from "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayerUtils";
 import { classicyDesktopEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import {
@@ -182,6 +189,12 @@ export const FinderDataSchema = z.looseObject({
 		.optional()
 		.describe(
 			"The open property sheets (Explorer's Properties, `layout.finder.commands` \"windows\"), in open order: each its key (one path, several sorted paths joined by ::, or : and an app id) and the items' paths or the application's id. Session-only: never persisted.",
+		),
+	shellFolders: z
+		.array(z.enum(["myComputer", "controlPanel"]))
+		.optional()
+		.describe(
+			"The open shell folder windows, My Computer and its Control Panel, in open order (only while the active package shows the startup disk as My Computer, `desktopIcons.startupDisk`). Session-only: never persisted.",
 		),
 	openWith: z
 		.object({
@@ -581,6 +594,40 @@ export const classicyFinderEventHandler = (
 			);
 			break;
 		}
+		case CLASSICY_FINDER_OPEN_SHELL_FOLDER_ACTION: {
+			// My Computer and its Control Panel (Windows 98 SE's shell
+			// folders): only while the active package shows the startup disk
+			// as My Computer; absent, the action changes nothing. Opening one
+			// already open brings its window forward, as Explorer does.
+			const folder = (action as { folder?: unknown }).folder;
+			if (!isClassicyFinderShellFolder(folder)) break;
+			if (
+				!classicyFinderShowsMyComputer(ds.System.Manager.Appearance?.packageId)
+			)
+				break;
+			const open = appData.shellFolders ?? [];
+			if (!open.includes(folder)) {
+				appData = { ...appData, shellFolders: [...open, folder] };
+			}
+			ds = focusWindow(ds, appId, classicyFinderShellFolderWindowId(folder));
+			break;
+		}
+		case CLASSICY_FINDER_CLOSE_SHELL_FOLDER_ACTION: {
+			const folder = (action as { folder?: unknown }).folder;
+			if (!isClassicyFinderShellFolder(folder) || !appData.shellFolders) break;
+			const rest = appData.shellFolders.filter((f) => f !== folder);
+			if (rest.length > 0) appData = { ...appData, shellFolders: rest };
+			else {
+				const { shellFolders: _closed, ...others } = appData;
+				appData = others;
+			}
+			updateAppWindow(
+				ds.System.Manager.Applications.apps[appId],
+				classicyFinderShellFolderWindowId(folder),
+				{ closed: true, focused: false },
+			);
+			break;
+		}
 		case "ClassicyAppFinderSetHideFileExtensions": {
 			const hide = (action as { hide?: unknown }).hide;
 			if (typeof hide !== "boolean") break;
@@ -963,6 +1010,23 @@ registerApp({
 			description: "Close a property sheet (its OK, Cancel or close box).",
 			params: z.object({
 				key: z.string().describe("The sheet's key, as its open recorded it."),
+			}),
+		},
+		ClassicyAppFinderOpenShellFolder: {
+			description:
+				"Open My Computer or its Control Panel (Windows 98 SE's shell folders), or bring its window forward; only while the active package shows the startup disk as My Computer (`desktopIcons.startupDisk`).",
+			params: z.object({
+				folder: z
+					.enum(["myComputer", "controlPanel"])
+					.describe("The shell folder to open."),
+			}),
+		},
+		ClassicyAppFinderCloseShellFolder: {
+			description: "Close My Computer's or Control Panel's window.",
+			params: z.object({
+				folder: z
+					.enum(["myComputer", "controlPanel"])
+					.describe("The shell folder to close."),
 			}),
 		},
 		ClassicyAppFinderSetHideFileExtensions: {

@@ -655,7 +655,16 @@ and `nodenext` resolution).
   own tip, and another disk's tip reads "Shows the files and folders on
   this disk." The Recycle Bin is named so everywhere: its window's title,
   Empty Recycle Bin (B) on its menu and the Special menu, Delete's
-  question ("…to the Recycle Bin?") and its Properties. Emptying it asks
+  question ("…to the Recycle Bin?") and its Properties. Opening My
+  Computer opens its window, as Windows 98's: the disks, each opening its
+  own window, and Control Panel, whose window holds Date/Time, Display,
+  Keyboard, Screen Saver, Sounds and Taskbar & Start Menu (the control
+  panels the host has mounted), each opening its panel, with Explorer's
+  status bar (a panel's description when it is selected). Its menu is
+  Open and Properties (About This Computer, Classicy's System Properties).
+  Windows 98 SE drew these windows as Web pages by default; they show the
+  classic style's Large Icons here, and leave out Printers, Dial-Up
+  Networking and Scheduled Tasks. Emptying it asks
   Windows 98's own question ("Are you sure you want to delete these 3
   items?", Yes and No). Display only: their ids, records, paths and saved
   state keep their own names.
