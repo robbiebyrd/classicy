@@ -7,7 +7,7 @@
 # that already exists on the registry (`npm help trust`, "Package must
 # exist"). A package push.yml has never published therefore needs one publish
 # by hand first (story 0156-tx7). For each package.json given (default: the
-# core's, Platinum's and System 7's) this:
+# core's, the three Appearance Packages' and create-classicy's) this:
 #   1. publishes a placeholder, <name>@0.0.0, under the `bootstrap` dist-tag,
 #      unless the name is on npm already;
 #   2. deprecates <name>@0.0.0, naming the first real release, so nobody
@@ -55,11 +55,12 @@ if ! [[ "$PUBLISH_WAIT_SECONDS" =~ ^[0-9]+$ && "$PUBLISH_POLL_SECONDS" =~ ^[1-9]
 fi
 # The release the placeholder makes way for, named in its deprecation. It is
 # per package: the core and Platinum first shipped in 3.0.0, System 7 in 3.5.0,
-# Windows 98 in 3.8.0.
+# Windows 98 in 3.8.0, create-classicy in 3.9.0.
 first_release_for() {
 	case "$1" in
 	@classicy/appearance-system7) echo "3.5.0" ;;
 	@classicy/appearance-windows98) echo "3.8.0" ;;
+	create-classicy) echo "3.9.0" ;;
 	*) echo "3.0.0" ;;
 	esac
 }
@@ -82,7 +83,7 @@ for arg in "$@"; do
 	esac
 done
 if [ "${#MANIFESTS[@]}" -eq 0 ]; then
-	MANIFESTS=("$ROOT/package.json" "$ROOT/packages/appearance/platinum/package.json" "$ROOT/packages/appearance/system7/package.json" "$ROOT/packages/appearance/windows98/package.json")
+	MANIFESTS=("$ROOT/package.json" "$ROOT/packages/appearance/platinum/package.json" "$ROOT/packages/appearance/system7/package.json" "$ROOT/packages/appearance/windows98/package.json" "$ROOT/packages/create-classicy/package.json")
 fi
 
 NPM_VERSION="$(npm --version)"

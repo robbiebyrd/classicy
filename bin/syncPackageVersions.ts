@@ -1,5 +1,6 @@
 // `pnpm sync:versions`: sets every Appearance Package
-// (packages/appearance/<id>/package.json) to the root's version, the
+// (packages/appearance/<id>/package.json) and create-classicy
+// (packages/create-classicy/package.json) to the root's version, the
 // lockstep push.yml keeps on main with each bump. A branch that merges main
 // between releases takes main's new root version but keeps its packages'
 // old ones (main may have none of them to bump), so the manifest tests fail
@@ -45,10 +46,13 @@ const writeVersion = (file: string, to: string) => {
 	writeFileSync(file, next);
 };
 
+/** The other workspace packages released at the root's version. */
+export const CLASSICY_LOCKSTEP_PACKAGE_DIRS = ["packages/create-classicy"];
+
 /**
- * Brings every `packages/appearance/<id>/package.json` under `root` to the
- * root manifest's version and returns what changed (in check mode, what
- * would), sorted by path.
+ * Brings every `packages/appearance/<id>/package.json` under `root`, and each
+ * of `CLASSICY_LOCKSTEP_PACKAGE_DIRS`, to the root manifest's version and
+ * returns what changed (in check mode, what would), sorted by path.
  */
 export function syncClassicyPackageVersions(
 	root: string,
@@ -56,12 +60,16 @@ export function syncClassicyPackageVersions(
 ): ClassicyPackageVersionChange[] {
 	const to = versionOf(join(root, "package.json"));
 	const packagesDir = join(root, "packages", "appearance");
+	const files = [
+		...readdirSync(packagesDir, { withFileTypes: true })
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => join(packagesDir, entry.name, "package.json")),
+		...CLASSICY_LOCKSTEP_PACKAGE_DIRS.map((dir) =>
+			join(root, dir, "package.json"),
+		),
+	].sort((a, b) => a.localeCompare(b));
 	const changes: ClassicyPackageVersionChange[] = [];
-	for (const entry of readdirSync(packagesDir, { withFileTypes: true }).sort(
-		(a, b) => a.name.localeCompare(b.name),
-	)) {
-		if (!entry.isDirectory()) continue;
-		const file = join(packagesDir, entry.name, "package.json");
+	for (const file of files) {
 		let from: string;
 		try {
 			from = versionOf(file);
@@ -91,12 +99,12 @@ if (
 		console.log(`${file}: ${from} -> ${to}`);
 	if (check && changes.length > 0) {
 		console.error(
-			"These Appearance Packages are behind the core's version; run `pnpm sync:versions`.",
+			"These packages are behind the core's version; run `pnpm sync:versions`.",
 		);
 		process.exit(1);
 	}
 	if (changes.length === 0)
 		console.log(
-			`Every Appearance Package is at the core's version (${versionOf(join(root, "package.json"))}).`,
+			`Every Appearance Package and create-classicy is at the core's version (${versionOf(join(root, "package.json"))}).`,
 		);
 }

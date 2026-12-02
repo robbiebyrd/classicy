@@ -14,6 +14,25 @@ A UI framework using native CSS/JS replications of the Mac OS 8 interface compon
 
 ### [See our Storybook collection here!](https://demo.classicy.ing/storybook/)
 
+## Start a new app
+
+`create-classicy` scaffolds a Vite + React + TypeScript app with Classicy and
+a starter application, asking which looks to install:
+
+```sh
+npm create classicy@latest my-app
+# or: pnpm create classicy my-app, yarn create classicy my-app, npx create-classicy my-app
+cd my-app
+npm install
+npm run dev
+```
+
+Pass `--appearance windows98,platinum` (`platinum`, `system7`, `windows98` or
+`all`; the first is the look a first visit starts in) and `--yes` to skip the
+questions; with npm, put them after `--`. The templates live in
+[`templates/`](templates/), the tool in
+[`packages/create-classicy`](packages/create-classicy/).
+
 ## Using Classicy in a Vite app
 
 Classicy is a framework, `@classicy/classicy`, and the looks it draws, its

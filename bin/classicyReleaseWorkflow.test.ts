@@ -265,6 +265,23 @@ describe("push.yml release workflow", () => {
 		expect(step(/^Setup Node/).text).toMatch(/registry-url:/);
 	});
 
+	// The apps create-classicy scaffolds pin every @classicy/* package at its
+	// version, so it publishes only after the wait finds them all listed.
+	it("publishes create-classicy only after the framework is live on npm", () => {
+		const cli = step(/^Publish create-classicy$/);
+		expect(cli.index).toBeGreaterThan(
+			step(/^Wait for the release to appear on npm/).index,
+		);
+		expect(cli.text).toContain(
+			"pnpm --filter create-classicy publish --access public --no-git-checks",
+		);
+		expect(step(/^Publish to npm$/).text).not.toContain("create-classicy");
+		// The wait polls the framework's packages only.
+		expect(scriptOf(step(/^Wait for the release/))).not.toMatch(
+			/PACKAGES\+=.*create-classicy/,
+		);
+	});
+
 	// Story 0156-tx7: releases authenticate with npm trusted publishing. pnpm
 	// 10 publishes through the npm CLI, which exchanges the job's OIDC token
 	// first and falls back to the configured token only when the exchange is
@@ -279,6 +296,7 @@ describe("push.yml release workflow", () => {
 			step(/^Check trusted publishing/),
 			step(/^Publish to npm$/),
 			step(/core only/),
+			step(/^Publish create-classicy$/),
 		]) {
 			// Empty, not unset: setup-node's .npmrc reads ${NODE_AUTH_TOKEN}.
 			expect(s.text, s.name).toMatch(/^ {10}NODE_AUTH_TOKEN: ''$/m);

@@ -2,3 +2,4 @@ packages:
   - 'example'
   - 'storybook'
   - 'packages/*/*'
+  - 'packages/create-classicy'

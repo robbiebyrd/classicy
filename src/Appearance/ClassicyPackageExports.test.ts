@@ -428,7 +428,8 @@ describe("the rename to @classicy/classicy", () => {
 			String.raw`(?<=["'\x60\s(:]|node_modules\/)classicy\/[\w*]`,
 			String.raw`"classicy":\s*"workspace`,
 			String.raw`\[\s*["']classicy["']\s*\]`,
-			String.raw`(?<![\w@/.-])classicy(?:@)`,
+			// `npm create classicy@…` runs create-classicy, not the old package.
+			String.raw`(?<![\w@/.-])(?<!\bcreate\s+)classicy(?:@)`,
 			String.raw`\b(?:add|install|remove)\s+classicy(?![\w-])`,
 			String.raw`\^classicy(?:\$|\\/)`,
 			String.raw`(?<![\w@/.-])classicy["']?:\s*path\.`,
@@ -548,6 +549,9 @@ describe("the rename to @classicy/classicy", () => {
 				[
 					`import { ClassicyApp } from "@classicy/classicy";`,
 					`@use "pkg:@classicy/classicy/scss/layout";`,
+					// npm create runs create-classicy.
+					`npm create ${OLD_NAME}@latest my-app`,
+					`pnpm create ${OLD_NAME} my-app`,
 					"https://github.com/robbiebyrd/classicy/blob/main/README.md",
 					"dist/classicy.es.js and dist/classicy-platinum.css",
 					'disposition: "classicy"',
