@@ -87,7 +87,7 @@ describe("classicyTableColumnDropOrder", () => {
 });
 
 describe("ClassicyTable's 8.5 columns", () => {
-	it("lets the last column take the rest of the list, down to its minimum", () => {
+	it("lets the last column take the rest of the list, down to its own width", () => {
 		const { container } = render(
 			<ClassicyTable
 				columns={columns}
@@ -106,8 +106,10 @@ describe("ClassicyTable's 8.5 columns", () => {
 		expect(date.querySelector(".resizer")).toBeTruthy();
 		const table = container.querySelector("table") as HTMLElement;
 		expect(table.classList.contains("classicyTableFillLast")).toBe(true);
+		// Never narrower than every column at its own width: past the list,
+		// the last column keeps its own 170 and the list scrolls sideways.
 		expect(table.style.getPropertyValue("--classicy-table-columns-width")).toBe(
-			"413px",
+			"563px",
 		);
 		// Its cells too.
 		const cells = container.querySelectorAll<HTMLElement>("tbody tr td");
@@ -216,6 +218,45 @@ describe("ClassicyTable's 8.5 columns", () => {
 			expect.objectContaining({ order: ["name", "kind", "date"] }),
 		);
 		expect(onSort).not.toHaveBeenCalled();
+	});
+
+	it("sorts on the next header click after a drag whose release reached no header", () => {
+		const onSort = vi.fn();
+		const { container } = render(
+			<div className="classicyDesktop">
+				<ClassicyTable
+					columns={columns}
+					rows={rows}
+					getRowId={(f) => f.id}
+					reorderColumns
+					onSortChange={onSort}
+				/>
+			</div>,
+		);
+		const [name, date, kind] = headers(container);
+		// A drag released away from its header: a browser sends that
+		// release's click to the common ancestor (here, none reaches a th).
+		fireEvent.mouseDown(kind, { button: 0, clientX: 450 });
+		fireEvent.mouseMove(document, { clientX: 300 });
+		fireEvent.mouseUp(document, { clientX: 300 });
+		// The user's next click on a header sorts.
+		fireEvent.mouseDown(date, { button: 0, clientX: 300 });
+		fireEvent.mouseUp(date, { button: 0, clientX: 300 });
+		fireEvent.click(date);
+		expect(onSort).toHaveBeenCalledTimes(1);
+		// So does one after a drag canceled with Escape and released elsewhere.
+		fireEvent.mouseDown(kind, { button: 0, clientX: 450 });
+		fireEvent.mouseMove(document, { clientX: 300 });
+		act(() => {
+			document.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+			);
+		});
+		fireEvent.mouseUp(document, { clientX: 300 });
+		fireEvent.mouseDown(name, { button: 0, clientX: 100 });
+		fireEvent.mouseUp(name, { button: 0, clientX: 100 });
+		fireEvent.click(name);
+		expect(onSort).toHaveBeenCalledTimes(2);
 	});
 
 	it("leaves the order on Escape, and Name never moves", () => {

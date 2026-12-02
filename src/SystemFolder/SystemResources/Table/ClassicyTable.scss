@@ -21,8 +21,9 @@
   border-collapse: collapse;
 }
 
-// `fillLastColumn`: the list's width, or the columns' sum when they pass
-// it, so the last column (no width of its own) takes what is left.
+// `fillLastColumn`: the list's width, or every column's own width when
+// they pass it, so the last column (drawn with no width) takes what is left
+// and never less than its own width.
 table.classicyTable.classicyTableFillLast {
   width: max(100%, var(--classicy-table-columns-width));
 }

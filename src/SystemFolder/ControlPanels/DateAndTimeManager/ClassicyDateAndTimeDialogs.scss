@@ -56,7 +56,12 @@
 .classicyDateFormatsLong,
 .classicyDateFormatsShort,
 .classicyTimeFormatsFormat,
-.classicyClockOptionsBoxes,
+.classicyClockOptionsBoxes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--control-padding);
+}
 
 .classicyDateFormatsLong,
 .classicyTimeFormatsFormat {

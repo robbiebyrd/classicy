@@ -128,3 +128,36 @@ describe("a list view's columns under a package without them", () => {
 		).toBe(false);
 	});
 });
+
+describe("a layout kept under 8.5's knobs, drawn by a package without them", () => {
+	it("leaves the package's own columns, order and widths", () => {
+		const root = desktop({});
+		const { container } = render(
+			<ClassicyFileBrowser
+				fs={fs()}
+				appId="Finder.app"
+				path="Documents"
+				display="list"
+				listViewOptions={OPTIONS}
+				listColumnLayout={{
+					order: ["_name", "_type", "_modifiedOn", "_size"],
+					widths: { _name: 215, _type: 170, _modifiedOn: 178, _size: 66 },
+				}}
+			/>,
+			{ container: root.appendChild(document.createElement("div")) },
+		);
+		const ths = headers(container);
+		expect(ths.map((th) => th.textContent?.replace("Up Arrow", ""))).toEqual([
+			"Filename",
+			"Date Modified",
+			"Size",
+			"Kind",
+		]);
+		expect(ths.map((th) => th.style.width)).toEqual([
+			"150px",
+			"150px",
+			"150px",
+			"150px",
+		]);
+	});
+});
