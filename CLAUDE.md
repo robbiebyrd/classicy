@@ -1025,7 +1025,7 @@ About This Computer); `active` for the active window or, under its app's
 dialog or palette, the app's front window; `collapsed`; `pressed`; a click
 restores, minimizes or activates through the registry at a button-1 release
 over it (never after a release elsewhere or a lost pointer stream), button 2
-activates the window and asks for its `systemMenu` at the release; creation order for the session; a cut-short title
+activates the window (unless it is minimized) and asks for its `systemMenu` at the release; creation order for the session; a cut-short title
 is a forced 500 ms tooltip; each carries `data-classicy-drop-activate`, so a
 file drag resting on it 500 ms restores or activates its window, never
 minimizing it, WIG Ch.3 p.16; `classicyTaskbarTaskAttention` while its
