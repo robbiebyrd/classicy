@@ -3238,8 +3238,11 @@ and long menu titles are truncated if the screen is too narrow"; no stock
 8.5 application crowded a 512-pixel bar past `icon`, so the last three
 follow its words). Under Platinum with SimpleText in front the bar holds
 `full` at 512, `icon` at 400, `condensed` at 340, `clockless` at 320 and
-truncates from 240; every title at its floor, the bar is about 220 wide,
-and a narrower desktop clips the bar's right end. It is measured again
+truncates from 240 (Chromium and Firefox). With every title at its floor
+the bar needs 221 px under Platinum in Chromium, 232 in Firefox, and 241
+under System 7 in Firefox (its wider ellipsis), the least a bar holding SimpleText's menus, the
+Apple, Help and Application menus and an extension can be drawn in; on a
+narrower desktop its right end is clipped. It is measured again
 when the bar, a title or a cluster changes size (the clock's own box: its
 ticks never refit the bar), when titles come or go and when a title's
 text changes, and attached again to the `<nav>` a placement change draws
