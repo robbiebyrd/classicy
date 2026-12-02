@@ -59,5 +59,7 @@ published packages, so CI runs the package's unit tests instead.
   player Classicy unloads on purpose logs no load error.
 - **One highlighted item in Platinum's bevel pop-up menus.** With the
   keyboard on one item and the pointer resting on another, both were
-  highlighted. While the pointer is over the pop-up, the item under it is
-  the one highlighted, as System 7's menus already did.
+  highlighted. Now the one highlighted is the item tracked by whichever
+  moved last: the pointer's item once the pointer moves, the arrows' item
+  after an arrow key, until the pointer moves again (the pop-up carries the
+  `focused` state meanwhile, as a menu's own keyboard tracking does).

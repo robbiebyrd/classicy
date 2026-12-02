@@ -1896,17 +1896,21 @@ describe("platinum.scss (compiled)", () => {
 		// pop-up, the item under it is the one tracked, and the item the
 		// arrows left elsewhere shows plain (one open on its submenu keeps
 		// its highlight), as System 7's menus do.
-		it("lets the pointer's item alone stay highlighted while the pointer is over a bevel pop-up", () => {
-			const plain = `${P} .classicyBevelButtonPopup:hover .classicyMenuItem:not(:hover):not(.open):focus-visible`;
-			expect(rule(plain).props).toEqual({
-				color: "inherit",
-				"background-color": "transparent",
-			});
-			expect(flat.indexOf(plain)).toBeGreaterThan(
-				flat.indexOf(
-					`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
-				),
+		it("highlights one item in a bevel pop-up, the one tracked by whichever of pointer and keyboard moved last", () => {
+			const focusRule = flat.indexOf(
+				`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
 			);
+			// The pointer moved last: the keyboard's item shows plain.
+			const pointerLed = `${P} .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(:hover):not(.open):focus-visible`;
+			// The arrows moved last: the resting pointer's item shows plain.
+			const keyboardLed = `${P} .classicyBevelButtonPopup.focused .classicyMenuItem:hover:not(:focus-visible):not(.open)`;
+			for (const selector of [pointerLed, keyboardLed]) {
+				expect(rule(selector).props).toEqual({
+					color: "inherit",
+					"background-color": "transparent",
+				});
+				expect(flat.indexOf(selector)).toBeGreaterThan(focusRule);
+			}
 		});
 
 		it("scopes the checkbox border and keeps its pressed, disabled and default overrides after it (P13)", () => {
