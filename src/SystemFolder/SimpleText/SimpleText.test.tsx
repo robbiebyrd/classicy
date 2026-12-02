@@ -881,6 +881,15 @@ const writeDocuments = () => {
 	fs.writeFile(NOTES, "notes");
 };
 
+// The window titled `title`, if one is open (the Apple menu's Recent
+// Documents lists a document's name too, so a name alone finds more than its
+// window).
+const queryWindowOf = (title: string) =>
+	screen
+		.queryAllByText(title)
+		.map((el) => el.closest(".classicyWindow"))
+		.find((el): el is HTMLElement => el !== null) ?? null;
+
 const windowOf = (title: string) => {
 	const win = screen
 		.getAllByText(title)
@@ -929,9 +938,7 @@ const simpleTextOpen = () =>
 
 const openLetter = async () => {
 	openFileInSimpleText(LETTER);
-	await waitFor(() =>
-		expect(screen.getByText("Letter.txt")).toBeInTheDocument(),
-	);
+	await waitFor(() => expect(windowOf("Letter.txt")).toBeInTheDocument());
 };
 
 describe("SimpleText under Notepad's keys", {
@@ -986,7 +993,7 @@ describe("SimpleText under Notepad's keys", {
 		await waitFor(() => expect(promptOf()).not.toBeNull());
 		answer("Yes");
 		await waitFor(() =>
-			expect(screen.queryByText("Letter.txt")).not.toBeInTheDocument(),
+			expect(queryWindowOf("Letter.txt")).not.toBeInTheDocument(),
 		);
 		expect(textOf(LETTER)).toBe("SAVED ON CLOSE");
 	});
@@ -1001,7 +1008,7 @@ describe("SimpleText under Notepad's keys", {
 		await waitFor(() => expect(promptOf()).not.toBeNull());
 		answer("No");
 		await waitFor(() =>
-			expect(screen.queryByText("Letter.txt")).not.toBeInTheDocument(),
+			expect(queryWindowOf("Letter.txt")).not.toBeInTheDocument(),
 		);
 		expect(textOf(LETTER)).toBe(LETTER_TEXT);
 		await openLetter();
@@ -1017,7 +1024,7 @@ describe("SimpleText under Notepad's keys", {
 		await waitFor(() => expect(promptOf()).not.toBeNull(), { timeout: 2000 });
 		answer("Cancel");
 		await waitFor(() => expect(promptOf()).toBeNull());
-		expect(screen.getByText("Letter.txt")).toBeInTheDocument();
+		expect(windowOf("Letter.txt")).toBeInTheDocument();
 	});
 
 	it("takes the Markdown editor's rewrite of a file for no change, and asks after an edit", async () => {
@@ -1026,19 +1033,15 @@ describe("SimpleText under Notepad's keys", {
 		});
 		renderDesktop();
 		openFileInSimpleText(STYLED);
-		await waitFor(() =>
-			expect(screen.getByText("Styled.md")).toBeInTheDocument(),
-		);
+		await waitFor(() => expect(windowOf("Styled.md")).toBeInTheDocument());
 		clickCloseBox("Styled.md");
 		await waitFor(() =>
-			expect(screen.queryByText("Styled.md")).not.toBeInTheDocument(),
+			expect(queryWindowOf("Styled.md")).not.toBeInTheDocument(),
 		);
 		expect(promptOf()).toBeNull();
 
 		openFileInSimpleText(STYLED);
-		await waitFor(() =>
-			expect(screen.getByText("Styled.md")).toBeInTheDocument(),
-		);
+		await waitFor(() => expect(windowOf("Styled.md")).toBeInTheDocument());
 		fireEvent.change(screen.getByTestId("rich-text"), {
 			target: { value: "# Retitled" },
 		});
@@ -1054,7 +1057,7 @@ describe("SimpleText under Notepad's keys", {
 		await openLetter();
 		clickCloseBox("Letter.txt");
 		await waitFor(() =>
-			expect(screen.queryByText("Letter.txt")).not.toBeInTheDocument(),
+			expect(queryWindowOf("Letter.txt")).not.toBeInTheDocument(),
 		);
 		expect(promptOf()).toBeNull();
 	});
@@ -1065,7 +1068,7 @@ describe("SimpleText under Notepad's keys", {
 		renderDesktop();
 		openSimpleText();
 		await waitFor(() =>
-			expect(screen.getByText("Untitled - SimpleText")).toBeInTheDocument(),
+			expect(windowOf("Untitled - SimpleText")).toBeInTheDocument(),
 		);
 	});
 
@@ -1073,9 +1076,7 @@ describe("SimpleText under Notepad's keys", {
 		const user = setupUser();
 		renderDesktop();
 		openSimpleText();
-		await waitFor(() =>
-			expect(screen.getByText("Untitled")).toBeInTheDocument(),
-		);
+		await waitFor(() => expect(windowOf("Untitled")).toBeInTheDocument());
 		await editDocument(user, "Untitled", "a new note");
 
 		clickCloseBox("Untitled");
@@ -1099,9 +1100,7 @@ describe("SimpleText under Notepad's keys", {
 		const user = setupUser();
 		renderDesktop();
 		openSimpleText();
-		await waitFor(() =>
-			expect(screen.getByText("Untitled")).toBeInTheDocument(),
-		);
+		await waitFor(() => expect(windowOf("Untitled")).toBeInTheDocument());
 		await editDocument(user, "Untitled", "kept for later");
 
 		clickCloseBox("Untitled");
@@ -1132,7 +1131,7 @@ describe("SimpleText under Notepad's keys", {
 					(!key.startsWith("_") && holds(child, name)),
 			);
 		expect(holds(new ClassicyFileSystem().fs, "Kept.txt")).toBe(true);
-		expect(screen.queryByText("Kept.txt")).not.toBeInTheDocument();
+		expect(queryWindowOf("Kept.txt")).not.toBeInTheDocument();
 		const openFiles =
 			useAppManager.getState().System.Manager.Applications.apps[SIMPLE_TEXT.id]
 				?.data?.openFiles;
@@ -1144,9 +1143,7 @@ describe("SimpleText under Notepad's keys", {
 		renderDesktop();
 		await openLetter();
 		openFileInSimpleText(NOTES);
-		await waitFor(() =>
-			expect(screen.getByText("Notes.txt")).toBeInTheDocument(),
-		);
+		await waitFor(() => expect(windowOf("Notes.txt")).toBeInTheDocument());
 		await editDocument(user, "Letter.txt", "LETTER CHANGED");
 		await editDocument(user, "Notes.txt", "NOTES CHANGED");
 
@@ -1223,7 +1220,7 @@ describe("SimpleText under Notepad's keys", {
 
 		clickCloseBox("Letter.txt");
 		await waitFor(() =>
-			expect(screen.queryByText("Letter.txt")).not.toBeInTheDocument(),
+			expect(queryWindowOf("Letter.txt")).not.toBeInTheDocument(),
 		);
 		await openLetter();
 		const reopened = windowOf("Letter.txt").querySelector(
@@ -1243,7 +1240,10 @@ describe("SimpleText without Notepad's keys", {
 		writeDocuments();
 	});
 
-	it("closes a changed document without asking, takes no Control-S, and keeps no caret", async () => {
+	// Mac OS 8.1's SimpleText asks with its own alert (Save, Don’t Save,
+	// Cancel) before a changed document closes; Notepad's keys are no part of
+	// it.
+	it("asks with Mac OS 8.1's alert before closing a changed document, takes no Control-S, and keeps no caret", async () => {
 		const user = setupUser();
 		renderDesktop();
 		await openLetter();
@@ -1270,10 +1270,16 @@ describe("SimpleText without Notepad's keys", {
 		expect(record).not.toHaveProperty("caret");
 
 		clickCloseBox("Letter.txt");
-		await waitFor(() =>
-			expect(screen.queryByText("Letter.txt")).not.toBeInTheDocument(),
+		await waitFor(() => expect(promptOf()).not.toBeNull());
+		fireEvent.click(
+			within(promptOf() as HTMLElement).getByRole("button", {
+				name: /Don.t Save/,
+			}),
 		);
-		expect(promptOf()).toBeNull();
+		await waitFor(() =>
+			expect(queryWindowOf("Letter.txt")).not.toBeInTheDocument(),
+		);
+		expect(textOf(LETTER)).toBe(LETTER_TEXT);
 	});
 });
 

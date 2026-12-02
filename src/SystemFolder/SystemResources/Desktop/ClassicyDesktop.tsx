@@ -712,7 +712,9 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		// The rectangle first, so Escape can restore the selection the press
 		// clears.
 		if (!controlPress) desktopMarquee.start(e);
-		clearActives(e, press.keep !== "none");
+		// Shift keeps the selection on the Mac too (the rectangle toggles
+		// against it, `useClassicyMarqueeSelection`).
+		clearActives(e, press.keep !== "none" || (!windowsMouse && e.shiftKey));
 		if (controlPress) openClassicyControlPressContextMenu(e.nativeEvent);
 	};
 
@@ -1001,7 +1003,9 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			{desktopMarquee.marquee}
 			<ClassicyDesktopMenuBar />
 			<Finder />
-			<FindFile />
+			{/* Mac OS 8.1's Find File, an Apple menu item: not under the
+			    Windows shell, whose Start menu leaves Find out. */}
+			{layout.taskbar === undefined && <FindFile />}
 			<AppleGuide />
 			<ClassicyScreenSaver />
 			<ClassicyApplicationSwitcher />

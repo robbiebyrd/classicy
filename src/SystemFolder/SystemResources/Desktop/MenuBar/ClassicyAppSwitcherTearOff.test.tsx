@@ -153,14 +153,17 @@ describe("tearing off the Application menu", () => {
 		expect(switcherData()?.paletteOpen).toBeFalsy();
 	});
 
-	it("opens the closed menu when a press on its title is pulled down, then tears it off", () => {
+	// A press on a bar title opens its menu at once (`useClassicyMenuPress`,
+	// as Mac OS opens a menu on the press); pulled on down past it, the
+	// press tears the menu off.
+	it("opens the closed menu at a press on its title, then tears it off when pulled down", () => {
 		render(<ClassicyDesktopMenuBar />);
 		expect(isOpen()).toBe(false);
 		fireEvent.mouseDown(switcher().querySelector("p") as HTMLElement, {
 			button: 0,
 		});
 		move(660, 10);
-		expect(isOpen()).toBe(false);
+		expect(isOpen()).toBe(true);
 		move(660, 30);
 		expect(isOpen()).toBe(true);
 		move(660, 300);

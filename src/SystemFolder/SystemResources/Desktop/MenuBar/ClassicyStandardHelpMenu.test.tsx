@@ -216,19 +216,23 @@ describe("useClassicyStandardHelpMenu merge", () => {
 				menuChildren: [{ id: "a", title: "A" }, { id: "spacer" }],
 			},
 		]);
-		expect(tail(m)).toEqual(["A"]);
+		// The app's own items follow a divider (`classicyHelpMenuChildren`).
+		expect(tail(m)).toEqual(["|", "A"]);
 		expect(m.appMenu).toEqual([]);
 	});
 
-	it("merges several Help menus and a childless Help, drawing one", () => {
+	// Help menus merge, a divider between two (`classicyHelpMenuChildren`);
+	// a bare command titled "Help" is no Help menu
+	// (`isClassicyAppHelpMenu`) and stays among the app's menus.
+	it("merges several Help menus, leaving a childless Help command where it is", () => {
 		const m = merge([
 			{ id: "f", title: "File", menuChildren: [{ id: "x", title: "X" }] },
 			{ id: "h1", title: "Help", menuChildren: [{ id: "a", title: "A" }] },
 			{ id: "h2", title: "Help", menuChildren: [{ id: "b", title: "B" }] },
 			{ id: "h3", title: "Help", onClickFunc: () => {} },
 		]);
-		expect(tail(m)).toEqual(["A", "B", "Help"]);
-		expect(m.appMenu?.map((i) => i.title)).toEqual(["File"]);
+		expect(tail(m)).toEqual(["|", "A", "|", "B"]);
+		expect(m.appMenu?.map((i) => i.title)).toEqual(["File", "Help"]);
 	});
 
 	it("a chord on a merged Help item stays in the item", () => {

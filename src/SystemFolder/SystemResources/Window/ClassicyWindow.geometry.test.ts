@@ -446,16 +446,30 @@ describe("ClassicyWindow geometry above the taskbar's band", () => {
 			expect(opened()?.window.position).toEqual([362, 284]);
 		});
 
+		// A stored window stays where a drag could have left it (Mac OS 8.1's
+		// rule, `holdClassicyWindowPosition`): the band is held clear of as the
+		// menu bar is, so a window wholly under it, out of the pointer's reach
+		// once it is published, is drawn above it at once, and one a drag
+		// could have left hanging past the band stays.
 		it("draws a stored window above the band as soon as it is published", () => {
-			mockRecord.position = [110, 560];
+			mockRecord.position = [110, 745];
 			const { container } = renderWindow();
 			const root = container.querySelector(".classicyWindow") as HTMLElement;
-			// 768 − 200 leaves room for 560 with no taskbar.
-			expect(root.style.top).toBe("560px");
+			// With no taskbar 745 is within a drag's reach of the 768 px desktop.
+			expect(root.style.top).toBe("745px");
 			act(() => setClassicyTaskbarBand(28));
+			// Under the 28 px band: brought back wholly into the work area.
 			expect(root.style.top).toBe("540px");
 			// The taskbar going gives the room back.
 			act(() => setClassicyTaskbarBand(0));
+			expect(root.style.top).toBe("745px");
+		});
+
+		it("keeps a stored window a drag could have left past the band", () => {
+			mockRecord.position = [110, 560];
+			const { container } = renderWindow();
+			const root = container.querySelector(".classicyWindow") as HTMLElement;
+			act(() => setClassicyTaskbarBand(28));
 			expect(root.style.top).toBe("560px");
 		});
 	});

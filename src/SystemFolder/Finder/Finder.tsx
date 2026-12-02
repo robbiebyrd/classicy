@@ -199,7 +199,6 @@ type FinderWindowProps = {
 	openItems: (paths: string[]) => void;
 	getHeaderString: (dir: ClassicyFileSystemEntryMetadata) => string;
 	fs: ClassicyFileSystem;
-	disableBalloonHelp: boolean;
 	aboutMenuItem: ClassicyMenuItem;
 	openPreferences: () => void;
 	viewType: "icons" | "list";
@@ -297,7 +296,6 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	openItems,
 	getHeaderString,
 	fs,
-	disableBalloonHelp,
 	aboutMenuItem,
 	openPreferences,
 	viewType,
@@ -818,19 +816,10 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				id: `${appId}_${op}_help`,
 				title: "Help",
 				accessKey: ak("h"),
-				menuChildren: [
-					// An event item, not a callback, so the screen bar's Help merge
-					// knows it for the system's Show/Hide Balloons and drops it.
-					{
-						id: `${appId}_${op}_help_balloon`,
-						title: disableBalloonHelp
-							? "Show Balloon Help"
-							: "Hide Balloon Help",
-						event: "ClassicyDesktopSetBalloonHelp",
-						eventData: { disableBalloonHelp: !disableBalloonHelp },
-					},
-					aboutMenuItem,
-				],
+				// No balloon toggle: the bar's standard Help menu owns Show/Hide
+				// Balloons (Mac OS 8.1's Help menu), and the Windows shell has
+				// none. About stays, which the Apple menu hoists.
+				menuChildren: [aboutMenuItem],
 			},
 		],
 		[
@@ -839,7 +828,6 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			closeWindow,
 			closeAllFolders,
 			setFolderView,
-			disableBalloonHelp,
 			aboutMenuItem,
 			openPreferences,
 			viewType,
@@ -1136,10 +1124,6 @@ export const Finder = () => {
 	const finderData: FinderData = isFinderData(appState?.data ?? {})
 		? (appState?.data as FinderData)
 		: {};
-	const disableBalloonHelp = useAppManager(
-		(state) => state.System.Manager.Desktop.disableBalloonHelp,
-	);
-
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	// Memoized on the primitive fields, not the DateAndTime object's identity —
 	// a fresh Date or a new object every render would invalidate the memos the
@@ -1459,16 +1443,8 @@ export const Finder = () => {
 		[windowsCommands, ak, openShellFolderItem],
 	);
 	const shellFolderHelpItems = useMemo<ClassicyMenuItem[]>(
-		() => [
-			{
-				id: `${appId}_shell_help_balloon`,
-				title: disableBalloonHelp ? "Show Balloon Help" : "Hide Balloon Help",
-				event: "ClassicyDesktopSetBalloonHelp",
-				eventData: { disableBalloonHelp: !disableBalloonHelp },
-			},
-			aboutMenuItem,
-		],
-		[disableBalloonHelp, aboutMenuItem],
+		() => [aboutMenuItem],
+		[aboutMenuItem],
 	);
 
 	// Finder drags: move dragged items into a folder, a drive or the desktop
@@ -2105,7 +2081,6 @@ export const Finder = () => {
 							openItems={openItems}
 							getHeaderString={getHeaderString}
 							fs={fs}
-							disableBalloonHelp={disableBalloonHelp}
 							aboutMenuItem={aboutMenuItem}
 							openPreferences={openPreferences}
 							// A path absent from folderViews follows the standard views'

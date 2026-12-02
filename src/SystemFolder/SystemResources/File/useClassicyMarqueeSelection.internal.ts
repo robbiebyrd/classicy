@@ -56,6 +56,7 @@ import { readClassicyIconOpaqueMask } from "@/SystemFolder/SystemResources/File/
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { CLASSICY_PRESS_REPEAT_INTERVAL_MS } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
 import { CLASSICY_SCROLL_LINE_STEP } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaMetrics";
+import { classicyScrollViewportOf } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollViewportRegistry.internal";
 
 /**
  * Pixels the pointer must travel from the press, on either axis, before the
@@ -579,13 +580,21 @@ export function useClassicyMarqueeSelection(options: ClassicyMarqueeOptions): {
 				const v = shown();
 				return v ? classicyMarqueeScrollDirection(pointer, v) : [0, 0];
 			};
-			// One line toward the pointer, as a scroll arrow steps.
+			// One line toward the pointer, as a scroll arrow steps: through the
+			// scroll area that owns the scroller when there is one (its own
+			// line step, its bars redrawn), else by the scroller's offsets.
 			const scrollStep = () => {
 				const el = scroller();
 				const [dx, dy] = scrollDirection();
 				if (!el || !shapes || (dx === 0 && dy === 0)) return stopScrolling();
-				el.scrollLeft += dx * CLASSICY_SCROLL_LINE_STEP;
-				el.scrollTop += dy * CLASSICY_SCROLL_LINE_STEP;
+				const area = classicyScrollViewportOf(el);
+				if (area && area.element === el) {
+					const step = area.entry.lineStep();
+					area.entry.scrollBy(dx * step, dy * step);
+				} else {
+					el.scrollLeft += dx * CLASSICY_SCROLL_LINE_STEP;
+					el.scrollTop += dy * CLASSICY_SCROLL_LINE_STEP;
+				}
 				update();
 			};
 			const followScroll = () => {

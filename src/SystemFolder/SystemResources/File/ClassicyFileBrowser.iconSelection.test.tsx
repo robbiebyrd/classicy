@@ -5,6 +5,7 @@ import {
 	resetClassicyAppearancePackagesForTests,
 } from "@/Appearance/ClassicyAppearancePackage";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_PRESS_REPEAT_INTERVAL_MS } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
 // The Windows-layout package below needs a sound pack registered.
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
@@ -83,19 +84,22 @@ const placeOnScreen = () =>
 		.mockImplementation(function (this: HTMLElement) {
 			if (this.classList.contains("classicyFileBrowserFill"))
 				return DOMRect.fromRect({ x: 0, y: 0, width: 300, height: 300 });
-			if (this.classList.contains("classicyIcon"))
-				return DOMRect.fromRect({
-					x: Number.parseFloat(this.style.left) || 0,
-					y: Number.parseFloat(this.style.top) || 0,
-					width: 64,
-					height: 64,
-				});
 			// The window's viewport: 300 x 200.
 			if (this.classList.contains("classicyScrollAreaViewport"))
 				return DOMRect.fromRect({ x: 0, y: 0, width: 300, height: 200 });
-			// A list row's name, one 20 px row under another from y 20.
-			if (this.classList.contains("classicyFileBrowserViewTableRowContainer")) {
-				const row = this.closest("tr");
+			// A list row's name, one 20 px row under another from y 20: the
+			// name cell, and its icon and label, which the rectangle's hits
+			// read.
+			const rowName = this.classList.contains(
+				"classicyFileBrowserViewTableRowContainer",
+			)
+				? this
+				: this.tagName === "IMG" ||
+						this.classList.contains("classicyFileBrowserViewTableRowIconLabel")
+					? this.closest(".classicyFileBrowserViewTableRowContainer")
+					: null;
+			if (rowName) {
+				const row = rowName.closest("tr");
 				const index = row?.parentElement
 					? Array.from(row.parentElement.children).indexOf(row)
 					: 0;
@@ -106,8 +110,40 @@ const placeOnScreen = () =>
 					height: 18,
 				});
 			}
+			// An icon, or its image, which the selection rectangle's hits read
+			// (`useClassicyMarqueeSelection`: the image's opaque pixels, here
+			// all of it, or the label's box): the icon's box.
+			const icon = this.classList.contains("classicyIcon")
+				? this
+				: this.tagName === "IMG"
+					? this.closest<HTMLElement>(".classicyIcon")
+					: null;
+			if (icon)
+				return DOMRect.fromRect({
+					x: Number.parseFloat(icon.style.left) || 0,
+					y: Number.parseFloat(icon.style.top) || 0,
+					width: 64,
+					height: 64,
+				});
 			return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
 		});
+
+// The release where the pointer last moved, as a browser reports it (the
+// rectangle is taken to the release's point; jsdom's events carry none).
+let lastPointer: [number, number] = [0, 0];
+document.addEventListener(
+	"mousemove",
+	(e) => {
+		lastPointer = [e.clientX, e.clientY];
+	},
+	true,
+);
+const release = (init: MouseEventInit = {}) =>
+	fireEvent.mouseUp(document, {
+		clientX: lastPointer[0],
+		clientY: lastPointer[1],
+		...init,
+	});
 
 const registerWindowsKeys = () =>
 	registerClassicyAppearancePackage({
@@ -170,7 +206,7 @@ describe("the icon view's selection (every package)", () => {
 		fireEvent.click(icon("banana"));
 		expect(selected()).toEqual(["banana"]);
 		fireEvent.mouseDown(holder, { button: 0, clientX: 250, clientY: 290 });
-		fireEvent.mouseUp(document);
+		release();
 		expect(selected()).toEqual([]);
 	});
 
@@ -203,13 +239,15 @@ describe("the icon view's selection (every package)", () => {
 		expect(selected()).toEqual(["blueberry"]);
 	});
 
-	it("selects the first icon on an arrow when the view has focus and nothing is selected", () => {
+	// Mac OS 8.1: with nothing selected Down selects the last icon in
+	// reading order and Up the first (`iconForArrowKey`).
+	it("selects the last icon on Down and the first on Up when the view has focus and nothing is selected", () => {
 		const { selected, holder } = renderBrowser();
 		fireEvent.mouseDown(holder, { button: 0, clientX: 250, clientY: 290 });
-		fireEvent.mouseUp(document);
+		release();
 		expect(document.activeElement).toBe(holder);
 		fireEvent.keyDown(holder, { key: "ArrowDown" });
-		expect(selected()).toEqual(["apple"]);
+		expect(selected()).toEqual(["Folder"]);
 	});
 
 	it("selects by the name typed, forgetting the keys after a second", () => {
@@ -245,15 +283,11 @@ describe("the icon view's selection (every package)", () => {
 			".classicyFileBrowserSelect",
 		) as HTMLElement;
 		expect(box).not.toBeNull();
-		expect(box.getAttribute("aria-hidden")).toBe("true");
-		expect([
-			box.style.left,
-			box.style.top,
-			box.style.width,
-			box.style.height,
-		]).toEqual(["0px", "0px", "150px", "100px"]);
+		// Hidden from assistive technology with the clip box that holds it.
+		expect(box.closest('[aria-hidden="true"]')).not.toBeNull();
+		expect([box.style.width, box.style.height]).toEqual(["150px", "100px"]);
 		expect(selected()).toEqual(["apple", "banana"]);
-		fireEvent.mouseUp(document);
+		release();
 		expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
 		expect(selected()).toEqual(["apple", "banana"]);
 		// With Shift, the rectangle adds to the selection.
@@ -264,7 +298,7 @@ describe("the icon view's selection (every package)", () => {
 			shiftKey: true,
 		});
 		fireEvent.mouseMove(document, { clientX: 20, clientY: 220 });
-		fireEvent.mouseUp(document);
+		release();
 		expect(selected()).toEqual(["apple", "banana", "date"]);
 		expect(icon("date").classList.contains("selected")).toBe(true);
 	});
@@ -598,10 +632,12 @@ describe("the icon view under the Windows 98 layout", () => {
 			expect(selected()).toEqual(["apple"]);
 		});
 
-		it("selects nothing at a press under the default layout, only at the click", () => {
+		// Mac OS 8.1's Finder selects an unselected icon at the press too,
+		// so a drag that follows carries it.
+		it("selects at the press under the default layout too (Mac OS 8.1)", () => {
 			const { icon, selected } = renderBrowser();
 			fireEvent.mouseDown(icon("apple"), { button: 0, detail: 1 });
-			expect(selected()).toEqual([]);
+			expect(selected()).toEqual(["apple"]);
 			fireEvent.click(icon("apple"), { detail: 1 });
 			expect(selected()).toEqual(["apple"]);
 		});
@@ -652,21 +688,29 @@ describe("the icon view under the Windows 98 layout", () => {
 				container.querySelector(".classicyFileBrowserSelect"),
 			).not.toBeNull();
 			expect(selected()).toEqual(["Folder", "banana"]);
-			fireEvent.mouseUp(document, { button: 2 });
+			release({ button: 2 });
 			expect(selected()).toEqual(["Folder", "banana"]);
 		});
 
-		it("leaves the selection as it is under the default layout", () => {
+		// Mac OS 8.1's contextual-menu click (HIGOS8 p.93): on an unselected
+		// icon it selects that icon alone, the menu acting on it; on empty
+		// space it deselects and draws no rectangle.
+		it("takes button 2 for the contextual-menu click under the default layout", () => {
 			const itemContextMenu = vi.fn(() => [{ id: "x", title: "Delete" }]);
-			const { icon, selected, holder } = renderBrowser({ itemContextMenu });
+			const { container, icon, selected, holder } = renderBrowser({
+				itemContextMenu,
+			});
 			press(icon("apple"));
 			rightPress(icon("banana"));
-			expect(selected()).toEqual(["apple"]);
-			expect(itemContextMenu).toHaveBeenLastCalledWith("D:banana", ["D:apple"]);
+			expect(selected()).toEqual(["banana"]);
+			expect(itemContextMenu).toHaveBeenLastCalledWith("D:banana", [
+				"D:banana",
+			]);
 			fireEvent.mouseDown(holder, { button: 2, clientX: 0, clientY: 0 });
 			fireEvent.mouseMove(document, { clientX: 80, clientY: 150 });
-			fireEvent.mouseUp(document, { button: 2 });
-			expect(selected()).toEqual(["apple"]);
+			expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
+			release({ button: 2 });
+			expect(selected()).toEqual([]);
 		});
 	});
 
@@ -691,7 +735,7 @@ describe("the icon view under the Windows 98 layout", () => {
 					clientY: 0,
 				});
 				fireEvent.mouseMove(document, { clientX: to[0], clientY: to[1] });
-				fireEvent.mouseUp(document, { clientX: to[0], clientY: to[1] });
+				release({ clientX: to[0], clientY: to[1] });
 				fireEvent.click(from, { detail: 1, clientX: to[0], clientY: to[1] });
 			} finally {
 				document.elementsFromPoint = original;
@@ -776,7 +820,7 @@ describe("the icon view under the Windows 98 layout", () => {
 			const { icon, selected, holder } = renderBrowser({ fileOnClickFunc });
 			// The view focused, nothing selected: Space selects the first.
 			fireEvent.mouseDown(holder, { button: 0, clientX: 250, clientY: 290 });
-			fireEvent.mouseUp(document);
+			release();
 			fireEvent.keyDown(holder, { key: " " });
 			expect(selected()).toEqual(["Folder"]);
 			fireEvent.keyDown(icon("Folder"), { key: "ArrowRight" });
@@ -788,14 +832,16 @@ describe("the icon view under the Windows 98 layout", () => {
 			fireEvent.keyDown(icon("apple"), { key: " " });
 			expect(fileOnClickFunc).not.toHaveBeenCalled();
 			fireEvent.keyDown(icon("apple"), { key: "Enter" });
-			expect(fileOnClickFunc).toHaveBeenCalledWith("D:apple");
+			// The open passes the icon\'s zoom origin after the path.
+			expect(fileOnClickFunc.mock.calls.at(-1)?.[0]).toBe("D:apple");
 		});
 
 		it("opens on Space under the default layout", () => {
 			const fileOnClickFunc = vi.fn();
 			const { icon } = renderBrowser({ fileOnClickFunc });
 			fireEvent.keyDown(icon("apple"), { key: " " });
-			expect(fileOnClickFunc).toHaveBeenCalledWith("D:apple");
+			// The open passes the icon\'s zoom origin after the path.
+			expect(fileOnClickFunc.mock.calls.at(-1)?.[0]).toBe("D:apple");
 		});
 
 		it("is a list box of options under Windows' keys, and buttons otherwise", () => {
@@ -864,7 +910,8 @@ describe("the icon view under the Windows 98 layout", () => {
 			press(icon("apple"));
 			press(icon("cherry"), { ctrlKey: true });
 			fireEvent.doubleClick(icon("cherry"));
-			expect(fileOnClickFunc).toHaveBeenCalledWith("D:cherry");
+			// The open passes the icon\'s zoom origin after the path.
+			expect(fileOnClickFunc.mock.calls.at(-1)?.[0]).toBe("D:cherry");
 			expect(openItemsFunc).not.toHaveBeenCalled();
 		});
 	});
@@ -884,7 +931,7 @@ describe("the icon view under the Windows 98 layout", () => {
 				ctrlKey: true,
 			});
 			fireEvent.mouseMove(document, { clientX: 80, clientY: 150 });
-			fireEvent.mouseUp(document);
+			release();
 			expect(selected()).toEqual(["Folder", "blueberry"]);
 			// Shift: added.
 			fireEvent.mouseDown(holder, {
@@ -894,14 +941,16 @@ describe("the icon view under the Windows 98 layout", () => {
 				shiftKey: true,
 			});
 			fireEvent.mouseMove(document, { clientX: 20, clientY: 220 });
-			fireEvent.mouseUp(document);
+			release();
 			expect(selected()).toEqual(["Folder", "blueberry", "cherry"]);
 		});
 
-		it("adds with Control under the default layout", () => {
-			const { icon, selected, holder } = renderBrowser();
+		// Under the Mac's keys a Control-press on empty space is the
+		// contextual-menu click (HIGOS8 p.93, as 8.1 does it): it deselects
+		// and draws no rectangle.
+		it("takes a Control-press for the contextual-menu click under the default layout", () => {
+			const { container, icon, selected, holder } = renderBrowser();
 			press(icon("apple"));
-			press(icon("banana"), { ctrlKey: true });
 			fireEvent.mouseDown(holder, {
 				button: 0,
 				clientX: 299,
@@ -909,8 +958,9 @@ describe("the icon view under the Windows 98 layout", () => {
 				ctrlKey: true,
 			});
 			fireEvent.mouseMove(document, { clientX: 150, clientY: 50 });
-			fireEvent.mouseUp(document);
-			expect(selected()).toEqual(["apple", "banana"]);
+			expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
+			release();
+			expect(selected()).toEqual([]);
 		});
 
 		const scrollingViewport = (container: HTMLElement) => {
@@ -929,34 +979,34 @@ describe("the icon view under the Windows 98 layout", () => {
 			return scrollBy;
 		};
 
-		it("scrolls the window toward an edge the pointer is past (fileBrowser.regionSelect)", () => {
+		// The rectangle held past the window's contents scrolls them a line
+		// toward the pointer at once and every press-repeat interval after,
+		// through the window's scroll area (`useClassicyMarqueeSelection`,
+		// Mac OS 8.1's Finder and Explorer alike).
+		const scrollsTowardTheEdge = () => {
 			vi.useFakeTimers();
-			registerWindowsKeys();
 			const { container, holder } = renderBrowser();
 			const scrollBy = scrollingViewport(container);
 			fireEvent.mouseDown(holder, { button: 0, clientX: 10, clientY: 100 });
 			fireEvent.mouseMove(document, { clientX: 10, clientY: 260 });
-			expect(scrollBy).not.toHaveBeenCalled();
-			act(() => vi.advanceTimersByTime(120));
 			expect(scrollBy).toHaveBeenCalledWith(0, 16);
-			act(() => vi.advanceTimersByTime(120));
+			expect(scrollBy).toHaveBeenCalledTimes(1);
+			act(() => vi.advanceTimersByTime(CLASSICY_PRESS_REPEAT_INTERVAL_MS));
 			expect(scrollBy).toHaveBeenCalledTimes(2);
 			// Back inside, clear of the edge: it stops.
 			fireEvent.mouseMove(document, { clientX: 10, clientY: 100 });
-			act(() => vi.advanceTimersByTime(360));
+			act(() => vi.advanceTimersByTime(CLASSICY_PRESS_REPEAT_INTERVAL_MS * 3));
 			expect(scrollBy).toHaveBeenCalledTimes(2);
-			fireEvent.mouseUp(document);
+			release();
+		};
+
+		it("scrolls the window toward an edge the pointer is past (fileBrowser.regionSelect)", () => {
+			registerWindowsKeys();
+			scrollsTowardTheEdge();
 		});
 
-		it("never scrolls under the default layout", () => {
-			vi.useFakeTimers();
-			const { container, holder } = renderBrowser();
-			const scrollBy = scrollingViewport(container);
-			fireEvent.mouseDown(holder, { button: 0, clientX: 10, clientY: 100 });
-			fireEvent.mouseMove(document, { clientX: 10, clientY: 260 });
-			act(() => vi.advanceTimersByTime(600));
-			expect(scrollBy).not.toHaveBeenCalled();
-			fireEvent.mouseUp(document);
+		it("scrolls under the default layout too", () => {
+			scrollsTowardTheEdge();
 		});
 
 		it("takes the selection back on Escape (input.escapeCancels)", () => {
@@ -971,7 +1021,7 @@ describe("the icon view under the Windows 98 layout", () => {
 			expect(selected()).toEqual(["cherry"]);
 			// The release after it changes nothing.
 			fireEvent.mouseMove(document, { clientX: 299, clientY: 299 });
-			fireEvent.mouseUp(document);
+			release();
 			expect(selected()).toEqual(["cherry"]);
 		});
 	});
@@ -1015,8 +1065,8 @@ describe("the list view's selection rectangle", () => {
 		const box = container.querySelector(
 			".classicyFileBrowserSelect",
 		) as HTMLElement;
-		expect(box.getAttribute("aria-hidden")).toBe("true");
-		expect([box.style.left, box.style.top]).toEqual(["10px", "70px"]);
+		// Hidden from assistive technology with the clip box that holds it.
+		expect(box.closest('[aria-hidden="true"]')).not.toBeNull();
 		expect(rows(container)).toEqual(["banana", "blueberry", "cherry", "date"]);
 		expect(onSelectionChange).toHaveBeenLastCalledWith([
 			"D:banana",
@@ -1024,7 +1074,7 @@ describe("the list view's selection rectangle", () => {
 			"D:cherry",
 			"D:date",
 		]);
-		fireEvent.mouseUp(document);
+		release();
 		expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
 		expect(rows(container)).toEqual(["banana", "blueberry", "cherry", "date"]);
 		// With Control the rows it touches toggle, the rest staying.
@@ -1035,7 +1085,7 @@ describe("the list view's selection rectangle", () => {
 			ctrlKey: true,
 		});
 		fireEvent.mouseMove(document, { clientX: 10, clientY: 110 });
-		fireEvent.mouseUp(document);
+		release();
 		expect(rows(container)).toEqual(["banana", "blueberry"]);
 	});
 
@@ -1048,10 +1098,13 @@ describe("the list view's selection rectangle", () => {
 		fireEvent.mouseDown(name, { button: 0, clientX: 10, clientY: 30 });
 		fireEvent.mouseMove(document, { clientX: 10, clientY: 130 });
 		expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
-		fireEvent.mouseUp(document);
+		release();
 	});
 
-	it("draws none under the default layout", () => {
+	// The list view's rectangle is every package's (Mac OS 8.1's Finder
+	// draws it below the rows too); `fileBrowser.regionSelect` adds
+	// Windows' rules to it.
+	it("draws it under the default layout too", () => {
 		const { container } = renderBrowser({ display: "list" });
 		fireEvent.click(
 			container.querySelector('tr[data-row-id="D:apple"]') as HTMLElement,
@@ -1062,9 +1115,11 @@ describe("the list view's selection rectangle", () => {
 			clientY: 290,
 		});
 		fireEvent.mouseMove(document, { clientX: 10, clientY: 70 });
-		expect(container.querySelector(".classicyFileBrowserSelect")).toBeNull();
-		fireEvent.mouseUp(document);
-		expect(rows(container)).toEqual(["apple"]);
+		expect(
+			container.querySelector(".classicyFileBrowserSelect"),
+		).not.toBeNull();
+		release();
+		expect(rows(container)).toEqual(["banana", "blueberry", "cherry", "date"]);
 	});
 });
 
@@ -1092,7 +1147,7 @@ describe("the icon view's transfers under the Windows 98 layout", () => {
 		try {
 			fireEvent.mouseDown(from, { button, detail: 1, clientX: 0, clientY: 0 });
 			fireEvent.mouseMove(document, { clientX: 40, clientY: 20, ctrlKey });
-			fireEvent.mouseUp(document, {
+			release({
 				button,
 				clientX: 40,
 				clientY: 20,

@@ -249,43 +249,13 @@ describe("Finder folder-window menu bar", () => {
 		expect(editItem("Select All")?.disabled).toBeFalsy();
 	});
 
-	// Plan 0020-w98 §4: the toggle is an event item, so the screen bar's
-	// Help merge knows it for the system's own Show/Hide Balloons and drops
-	// it. Its id and title are unchanged, so a window bar draws it as before.
-	it("makes Help's balloon toggle an event item that flips the flag", async () => {
+	// The bar's standard Help menu owns Show/Hide Balloons (Mac OS 8.1's,
+	// and the merge drops any repeat), so Finder's own Help holds About alone.
+	it("keeps Help to About: the bar's standard Help menu owns the balloon toggle", async () => {
 		await openDocuments();
-		const balloon = () =>
-			menuNamed("Help")?.menuChildren?.find((m) =>
-				m.id.endsWith("_help_balloon"),
-			);
-		expect(balloon()).toEqual({
-			id: `Finder.app_${DOCUMENTS_PATH}_help_balloon`,
-			title: "Hide Balloon Help",
-			event: "ClassicyDesktopSetBalloonHelp",
-			eventData: { disableBalloonHelp: true },
-		});
-		// About follows it, as before.
 		expect(menuNamed("Help")?.menuChildren?.map((m) => m.id)).toEqual([
-			`Finder.app_${DOCUMENTS_PATH}_help_balloon`,
 			"Finder.app_about",
 		]);
-
-		act(() => {
-			dispatch({
-				type: "ClassicyDesktopSetBalloonHelp",
-				disableBalloonHelp: true,
-			});
-		});
-		await waitFor(() => {
-			expect(balloon()?.title).toBe("Show Balloon Help");
-		});
-		expect(balloon()?.eventData).toEqual({ disableBalloonHelp: false });
-		act(() => {
-			dispatch({
-				type: "ClassicyDesktopSetBalloonHelp",
-				disableBalloonHelp: false,
-			});
-		});
 	});
 });
 
@@ -693,10 +663,15 @@ describe("Finder folder-window menus under Explorer's commands", () => {
 			"Close All Windows",
 			"—",
 			"Move To Trash",
+			"—",
+			"Find…",
 		]);
+		// Mac OS 8.5's list columns add Reset Column Positions.
 		expect(titlesOf(menuNamed("View")?.menuChildren)).toEqual([
 			"View as Icons",
 			"View as List",
+			"—",
+			"Reset Column Positions",
 		]);
 		expect(capturedBackgroundMenuByPath[DOCUMENTS_PATH]).toBeUndefined();
 		// No Cut, Copy or Paste of files, and no keys for them (5.28).
@@ -722,10 +697,15 @@ describe("Finder folder-window menus under Explorer's commands", () => {
 				"Close All Windows",
 				"—",
 				"Move To Trash",
+				"—",
+				"Find…",
 			]);
+			// Mac OS 8.5's list columns add Reset Column Positions.
 			expect(titlesOf(menuNamed("View")?.menuChildren)).toEqual([
 				"View as Icons",
 				"View as List",
+				"—",
+				"Reset Column Positions",
 			]);
 			expect(capturedBackgroundMenuByPath[DOCUMENTS_PATH]).toBeUndefined();
 			expect(titlesOf(menuNamed("Edit")?.menuChildren)).toEqual([

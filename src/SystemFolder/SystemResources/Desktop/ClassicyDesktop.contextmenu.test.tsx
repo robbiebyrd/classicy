@@ -264,8 +264,11 @@ describe("ClassicyDesktop's Explorer commands (C1)", () => {
 			"finder_special",
 		]);
 		const desktopMenu = useAppManager.getState().System.Manager.Desktop.appMenu;
+		// Find… (Mac OS 8.1's Find File) after a divider.
 		expect(desktopMenu?.[0].menuChildren?.map((i) => i.title)).toEqual([
 			"Move To Trash",
+			undefined,
+			"Find…",
 		]);
 		expect(desktopMenu?.[1].disabled).toBe(true);
 	});

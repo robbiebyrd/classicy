@@ -26,7 +26,9 @@ describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
 	// Guide: 245, 114 and 240 rows), the shell track's 8.5 difference M8:
 	// the content area is 341 wide by the knob and as tall as its page.
 	it("sizes the topic's content area 341 wide by the knob, and as tall as its page", () => {
-		const content = rule(".appleGuideWindow");
+		const content = rule(
+			".appleGuideWindow:not(.appleGuideWindowWithButtonBar)",
+		);
 		expect(content).toContain("width: var(--apple-guide-content-width);");
 		expect(content).toContain("height: auto;");
 		expect(css).not.toContain("--apple-guide-content-height");
@@ -39,7 +41,9 @@ describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
 	});
 
 	it("gives the guide's pager its own sizes, all seven", () => {
-		const content = rule(".appleGuideWindow");
+		const content = rule(
+			".appleGuideWindow:not(.appleGuideWindowWithButtonBar)",
+		);
 		for (const [pager, guide] of [
 			["cell-height", "pager-cell-height"],
 			["arrow-width", "pager-arrow-width"],
@@ -64,5 +68,20 @@ describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
 		expect(css).toMatch(
 			/\.appleGuideWindow \.classicyAssistantBody \.classicyKbd,\s*\.appleGuideWindow \.classicyAssistantBody strong \{\s*line-height: 0;/,
 		);
+	});
+
+	// Windows 98's WinHelp window (`help.topicWindow` "winhelp") is
+	// resizable: its topic fills the window and scrolls, as 3.8 drew it, so
+	// none of the windoid's sizing reaches it.
+	it("leaves WinHelp's resizable window its own layout", () => {
+		expect(rule(".appleGuideWindowWithButtonBar")).toContain("height: 100%;");
+		expect(
+			rule(".appleGuideWindowWithButtonBar .classicyAssistantBody"),
+		).toContain("line-height: 1.45;");
+		const footer = rule(
+			".appleGuideWindowWithButtonBar .classicyAssistantFooter",
+		);
+		expect(footer).toContain("height: var(--apple-guide-footer-height);");
+		expect(footer).toContain("padding: 0 var(--apple-guide-footer-padding-x);");
 	});
 });

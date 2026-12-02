@@ -292,6 +292,8 @@ export const SimpleText = () => {
 	const confirmsUnsaved = layout.document?.confirmUnsavedClose === true;
 	// "Untitled - Notepad" (`document.titleAppName`; WIG Figure 6.6).
 	const titleAppName = layout.document?.titleAppName === true;
+	// Windows' document rules (any `layout.document` key: Windows 98's).
+	const windowsDocument = confirmsUnsaved || titleAppName;
 	const standardShortcuts = layout.menu?.standardShortcuts === "windows";
 	// The name the message box is titled with: the app as the package shows
 	// it (Notepad's MessageBox caption is the application's name).
@@ -577,8 +579,9 @@ export const SimpleText = () => {
 			(doc): OpenDoc => ({
 				key: `untitled:${doc.id}`,
 				windowId: doc.id,
-				// Mac OS 8.1's SimpleText names a new document "untitled".
-				title: "untitled",
+				// Mac OS 8.1's SimpleText names a new document "untitled";
+				// Notepad "Untitled" (under Windows' document rules).
+				title: windowsDocument ? "Untitled" : "untitled",
 				content: doc.content,
 				type: doc.type,
 				target: { kind: "untitled", id: doc.id },
@@ -609,7 +612,8 @@ export const SimpleText = () => {
 	);
 
 	// Quit (SimpleText's quit guard, run by requestClassicyAppQuit): ask
-	// about each unsaved document, front window first, each coming to the
+	// about each unsaved document, front window first (in opening order
+	// under Windows' document rules), each coming to the
 	// front as it is asked about and closing once answered (Save or Don’t
 	// Save), as the Mac closed each window in turn; Cancel on any stops the
 	// Quit and leaves the documents not yet answered open.
@@ -619,13 +623,16 @@ export const SimpleText = () => {
 	quitGuardRef.current = async () => {
 		const windows =
 			useAppManager.getState().System.Manager.Applications.apps[appId]?.windows;
-		const unsaved = docsRef.current
-			.filter((doc) => isUnsaved(doc.target))
-			.sort(
-				(a, b) =>
-					(windows?.[b.windowId]?.zOrder ?? 0) -
-					(windows?.[a.windowId]?.zOrder ?? 0),
-			);
+		const changed = docsRef.current.filter((doc) => isUnsaved(doc.target));
+		// Under Windows' document rules each document is asked about in the
+		// order it was opened, as Notepad's windows would each ask in turn.
+		const unsaved = windowsDocument
+			? changed
+			: changed.sort(
+					(a, b) =>
+						(windows?.[b.windowId]?.zOrder ?? 0) -
+						(windows?.[a.windowId]?.zOrder ?? 0),
+				);
 		for (const doc of unsaved) {
 			desktopEventDispatch({
 				type: "ClassicyWindowFocus",

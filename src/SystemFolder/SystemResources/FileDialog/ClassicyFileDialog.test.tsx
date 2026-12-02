@@ -1021,7 +1021,8 @@ describe("ClassicyFileDialog's names under files.names windows", () => {
 		);
 		act(() => buttonNamed("New Folder")?.click());
 		const field = await promptField();
-		expect(field.value).toBe("");
+		// Mac OS 8.1's and 8.5's New Folder fills in "untitled folder".
+		expect(field.value).toBe("untitled folder");
 		act(() => {
 			fireEvent.change(field, { target: { value: "a?b" } });
 		});

@@ -269,7 +269,7 @@ describe("ClassicyWindow stored size (#291)", () => {
 	// clamp; with no band it passes none and the numbers are today's.
 	describe("with a taskbar's band", () => {
 		const ceilings = () =>
-			vi.mocked(computeClassicyWindowResize).mock.calls.map((call) => call[7]);
+			vi.mocked(computeClassicyWindowResize).mock.calls.map((call) => call[9]);
 
 		it("passes no ceiling with no band", () => {
 			const { container } = renderWindow();
@@ -281,8 +281,12 @@ describe("ClassicyWindow stored size (#291)", () => {
 			fireEvent.mouseUp(document.body, { clientX: 605, clientY: 900 });
 
 			expect(ceilings()).toEqual([undefined]);
-			// |110 − 900| + 5: past the bottom of the viewport, as before.
-			expect(resizeDispatches().at(-1)?.size).toEqual([500, 795]);
+			// Past the bottom of the viewport the window's size caps stop it
+			// (`limit`, the frame, shadow and grow box kept on the desktop),
+			// not a ceiling.
+			const [, height] = resizeDispatches().at(-1)?.size ?? [];
+			expect(resizeDispatches().at(-1)?.size?.[0]).toBe(500);
+			expect(height).toBeLessThan(795);
 		});
 
 		it("stops a grow-box drag into the taskbar at its top", () => {

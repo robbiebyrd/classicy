@@ -82,6 +82,7 @@ describe("ClassicyWindowTitleBar", () => {
 				icon="tools.png"
 				variant="utility"
 				utilityTitle
+				utilityTitleLayout="leading"
 			/>,
 		);
 		const title = container.querySelector(".classicyWindowTitle");
@@ -99,7 +100,9 @@ describe("ClassicyWindowTitleBar", () => {
 		expect(
 			container.querySelector(".classicyWindowTitleCenter"),
 		).not.toBeNull();
-		rerender(<ClassicyWindowTitleBar title="Letter" utilityTitle />);
+		rerender(
+			<ClassicyWindowTitleBar title="Letter" icon="tools.png" utilityTitle />,
+		);
 		expect(
 			[
 				...(container.querySelector(".classicyWindowTitle")?.children ?? []),

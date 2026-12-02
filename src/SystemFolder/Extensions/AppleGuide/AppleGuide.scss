@@ -12,7 +12,7 @@
 // Every line, bevel, fill and mark is the
 // package's (Platinum's and System 7's `components/_AppleGuide.scss`).
 
-.appleGuideWindow {
+.appleGuideWindow:not(.appleGuideWindowWithButtonBar) {
   // The topic's content area, 341 px wide and as tall as its page. The
   // window has no size of its own (AppleGuideWindow): it is the package's
   // windoid around this box (8.1's frame makes About Help 349 × 164).
@@ -34,6 +34,7 @@
 // the row of command buttons above the topic, the assistant taking the rest
 // of the window's height. The row's look is the package's.
 .appleGuideWindowWithButtonBar {
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -149,4 +150,28 @@
   // line), its right edge 3 px in from the content's.
   align-items: flex-start;
   padding: var(--apple-guide-footer-padding-top) var(--apple-guide-footer-padding-x) 0;
+}
+
+// WinHelp's window is resizable (Windows 98): the topic fills it and
+// scrolls, as 3.8's layout drew it, so the 8.1 windoid's fixed width,
+// page-fitted height, one-line rows and pager band stand down. Windows 98's
+// own `appleGuide` knobs size its bands (windows98.json); the window's
+// height is set with the button bar's column above.
+.appleGuideWindowWithButtonBar .classicyAssistantBody {
+  line-height: 1.45;
+
+  .appleGuideLine {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+.appleGuideWindowWithButtonBar .classicyAssistantBodyViewport > :last-child {
+  margin-bottom: var(--apple-guide-paragraph-gap);
+}
+
+.appleGuideWindowWithButtonBar .classicyAssistantFooter {
+  height: var(--apple-guide-footer-height);
+  align-items: normal;
+  padding: 0 var(--apple-guide-footer-padding-x);
 }

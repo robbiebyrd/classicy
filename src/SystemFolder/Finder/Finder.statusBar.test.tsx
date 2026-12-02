@@ -129,7 +129,8 @@ describe("Finder's folder window footer", () => {
 		await openDocuments();
 		expect(captured[DOCUMENTS]?.headerVariant).toBeUndefined();
 		expect(parts()).toEqual([]);
-		expect(selectionChange).toBeUndefined();
+		// The browser still reports its selection: the Finder's own menus
+		// and Find read it (the Finder selection), with no status part.
 		expect(
 			document.querySelector(`[data-testid="header-${DOCUMENTS}"]`)
 				?.textContent,

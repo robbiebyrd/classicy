@@ -37,6 +37,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { ensureClassicyTrash } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 
 // Explorer's commands' pieces (the remaining chapters' audit's 5.23, 5.39,
 // 5.40, 10.3; Windows 98 SE's menus and strings, shell32.dll): what Finder's
@@ -451,6 +452,8 @@ describe("Cut, Copy and Paste", () => {
 
 	it("takes a Trash item for a Cut, never a Copy", () => {
 		const fs = freshFs();
+		// The Trash is made by Finder on mount; this file system has none yet.
+		ensureClassicyTrash(fs);
 		fs.writeFile(`${FOLDER}:old.txt`, "o");
 		fs.move(`${FOLDER}:old.txt`, "Trash", {
 			metadata: { _trashed: true, _trashedFrom: FOLDER },

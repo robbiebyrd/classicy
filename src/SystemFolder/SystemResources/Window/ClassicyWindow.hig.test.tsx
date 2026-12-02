@@ -928,7 +928,10 @@ describe("ClassicyWindow under window.zoom", () => {
 			expect(record()?.position).toEqual([8, 38]);
 		});
 
-		it("is clamped back on screen under another package, keeps its zoom and un-zooms to its stored rect", () => {
+		// The maximized rect's frame lies a frame's width past the left edge,
+		// a place a drag could leave a window under Mac OS 8.1's rules
+		// (`holdClassicyWindowPosition`), so another package draws it there.
+		it("is drawn where it was stored under another package, keeps its zoom and un-zooms to its stored rect", () => {
 			const view = render(mainWindow());
 			fireEvent.click(zoomBox());
 			view.unmount();
@@ -946,7 +949,7 @@ describe("ClassicyWindow under window.zoom", () => {
 			render(mainWindow());
 			expect(root()).not.toHaveClass("classicyWindowMaximized");
 			expect(root()).toHaveClass("expanded");
-			expect(Number.parseFloat(root().style.left)).toBeGreaterThanOrEqual(0);
+			expect(Number.parseFloat(root().style.left)).toBe(record()?.position[0]);
 			expect(zoomBox()).toHaveAttribute("aria-label", "Zoom");
 
 			fireEvent.click(zoomBox());

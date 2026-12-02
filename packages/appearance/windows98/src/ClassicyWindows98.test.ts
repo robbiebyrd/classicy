@@ -1826,11 +1826,27 @@ describe("the Windows 98 appearance package", () => {
 
 	// The Help topic window (Apple Guide's) sets its title and its topic in
 	// the system font at MS Sans Serif 8's 11 px, where the core floor's
-	// (Platinum's) `appleGuide` sizes are 13 and 14 (12.17; WIG Ch.12 "Task
-	// Topic Windows", p.280); the family's other keys stay the floor's.
+	// (Platinum's) `appleGuide` sizes are 12, Mac OS 8.1's (12.17; WIG Ch.12
+	// "Task Topic Windows", p.280). Its bands and padding are the package's
+	// own, the sizes it drew while the floor held them (the floor now holds
+	// 8.1's windoid's), declared in its defaults, which complete the presets.
 	it("sets the Help topic window's title and text at 11 px in every theme", async () => {
 		await import("./index");
-		for (const theme of [windows98Json.defaults, ...windows98Json.presets])
+		expect(windows98Json.defaults.measurements.appleGuide).toEqual({
+			headerFontSize: 11,
+			bodyFontSize: 11,
+			headerHeight: 42,
+			headerPaddingX: 12,
+			bodyPaddingTop: 12,
+			bodyPaddingBottom: 12,
+			bodyPaddingX: 20,
+			paragraphGap: 12,
+			listIndent: 18,
+			listItemGap: 2,
+			footerHeight: 48,
+			footerPaddingX: 10,
+		});
+		for (const theme of windows98Json.presets)
 			expect(theme.measurements.appleGuide, theme.id).toEqual({
 				headerFontSize: 11,
 				bodyFontSize: 11,
@@ -1902,18 +1918,30 @@ describe("the Windows 98 appearance package", () => {
 
 	// The menu frame is `b.window-frame` from `--window-border-size`, so the
 	// `menuFrame` family (Platinum's menu border, bevel and shadow knobs) is
-	// read by nothing in this package: no theme declares it, the Options tab
-	// does not offer it, and no `--menu-frame-*` variable is emitted for a
-	// Windows 98 theme (the family is not in the core floor).
-	it("declares no menuFrame family and emits no --menu-frame-* variable", async () => {
+	// read by nothing in this package: no theme declares it and the Options
+	// tab does not offer it. Its theme still emits the core floor's values
+	// (the family is structural: Platinum's partials read it, and a Windows
+	// 98 theme may be drawn under Platinum), so a Windows 98 theme there
+	// draws Platinum's menu frame.
+	it("declares no menuFrame family and emits the floor's --menu-frame-* variables", async () => {
 		await import("./index");
 		for (const theme of [windows98Json.defaults, ...windows98Json.presets])
 			expect(theme.measurements, theme.id).not.toHaveProperty("menuFrame");
 		expect(windows98Json.knobs).not.toHaveProperty("menuFrame");
 		const vars = getThemeVars(getTheme("windows98") as ClassicyTheme);
 		expect(
-			Object.keys(vars).filter((name) => name.startsWith("--menu-frame-")),
-		).toEqual([]);
+			Object.fromEntries(
+				Object.entries(vars).filter(([name]) =>
+					name.startsWith("--menu-frame-"),
+				),
+			),
+		).toEqual({
+			"--menu-frame-border-width": "1px",
+			"--menu-frame-bevel-width": "1px",
+			"--menu-frame-shadow-width": "1px",
+			"--menu-frame-shadow-start": "1px",
+			"--menu-frame-shadow-gap": "0px",
+		});
 	});
 
 	// The pack: Windows 98 SE's own sounds, mapped as its default scheme

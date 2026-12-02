@@ -369,16 +369,20 @@ describe("the Trash's name and Windows 98's Empty confirmation", () => {
 		});
 	});
 
-	it("notes an empty Recycle Bin by its name", () => {
+	// The command is dimmed while the Recycle Bin is empty, as Mac OS 8.1
+	// dims Empty Trash; a dialog dispatched anyway closes at once.
+	it("draws nothing for an empty Recycle Bin, and closes", () => {
 		restore = activateTestWindowsKeysPackage({}, RECYCLE_BIN);
-		render(
+		const onClose = vi.fn();
+		const { container } = render(
 			<ClassicyEmptyTrashAlert
 				itemCount={0}
 				onEmpty={vi.fn()}
-				onClose={vi.fn()}
+				onClose={onClose}
 			/>,
 		);
-		expect(screen.getByText("The Recycle Bin is empty.")).toBeInTheDocument();
+		expect(container).toBeEmptyDOMElement();
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
 	it("keeps Mac OS 8's wording, renamed, without Explorer's commands", () => {
@@ -395,7 +399,7 @@ describe("the Trash's name and Windows 98's Empty confirmation", () => {
 		);
 		expect(
 			screen.getByText(
-				"The Recycle Bin contains 2 items. Are you sure you want to permanently remove these items?",
+				"The Recycle Bin contains 2 items. Are you sure you want to remove these items permanently?",
 			),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Yes")).not.toBeInTheDocument();

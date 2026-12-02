@@ -574,10 +574,12 @@ describe("reopening an open document or folder", () => {
 			).toEqual([FOLDER]);
 		});
 
-		it("changes no window under the default layout", () => {
+		// Mac OS 8.1's Finder brings an open folder's window to the front
+		// from its icon too, under every layout.
+		it("brings its window forward under the default layout too", () => {
 			const result = reopened();
 
-			expect(focusedWindowOf(result, "Finder.app")).toBeUndefined();
+			expect(focusedWindowOf(result, "Finder.app")).toBe(FOLDER);
 		});
 
 		it("leaves a closed folder window to its own registration", () => {

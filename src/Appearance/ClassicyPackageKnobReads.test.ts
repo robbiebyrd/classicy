@@ -1,5 +1,6 @@
 import "@classicy/appearance-platinum";
 import "@classicy/appearance-system7";
+import "@classicy/appearance-windows98";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { compile, NodePackageImporter } from "sass";

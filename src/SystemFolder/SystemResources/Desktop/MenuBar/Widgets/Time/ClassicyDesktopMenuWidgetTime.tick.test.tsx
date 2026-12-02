@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, renderHook } from "@/__tests__/test-utils";
+import { act, render, renderHook } from "@/__tests__/test-utils";
 import type {
 	ActionMessage,
 	ClassicyStoreSystemDateAndTimeManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
 import { ClassicyDesktopMenuWidgetTime } from "@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime";
 import { useClassicyClockTime } from "@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/useClassicyClockTime.internal";
 
@@ -54,6 +53,9 @@ const clock = () =>
 const dateTimeSets = () =>
 	dispatched.filter((a) => a.type === "ClassicyManagerDateTimeSet");
 
+// The widget's DOM and click toggle (Mac OS 8.5's clock) are tested in
+// ClassicyDesktopMenuWidgetTime.test.tsx; this file holds 3.8.0's tick and
+// clock-hook tests.
 describe("ClassicyDesktopMenuWidgetTime", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -82,49 +84,6 @@ describe("ClassicyDesktopMenuWidgetTime", () => {
 	});
 
 	describe("its DOM", () => {
-		it("is a menu-bar item, the clock part, showing the day, the time with seconds and the period", () => {
-			render(<ClassicyDesktopMenuWidgetTime />);
-			expect(clock()?.outerHTML).toBe(
-				'<li class="classicyMenuItem classicyMenuItemNoImage classicyDesktopMenuTime" data-classicy-part="clock">' +
-					"<div>" +
-					'<span class="classicyDesktopMenuTimeSeparatorRight">Wed</span>' +
-					"<span> 4</span>" +
-					'<span><span class="">:</span>37</span>' +
-					'<span class="textBlinker">:</span><span>12</span>' +
-					'<span class="classicyDesktopMenuTimeSeparatorLeft"> PM</span>' +
-					"</div></li>",
-			);
-		});
-
-		it("blinks the minutes' separator when it shows no seconds, and spells the long day", () => {
-			setDateAndTime({ displaySeconds: false, displayLongDay: true });
-			render(<ClassicyDesktopMenuWidgetTime />);
-			expect(clock()?.innerHTML).toBe(
-				"<div>" +
-					'<span class="classicyDesktopMenuTimeSeparatorRight">Wednesday</span>' +
-					"<span> 4</span>" +
-					'<span><span class="textBlinker">:</span>37</span>' +
-					'<span class="classicyDesktopMenuTimeSeparatorLeft"> PM</span>' +
-					"</div>",
-			);
-		});
-
-		it("shows 24-hour time with no period, no day and steady separators", () => {
-			setDateAndTime({
-				militaryTime: true,
-				displayDay: false,
-				flashSeparators: false,
-			});
-			render(<ClassicyDesktopMenuWidgetTime />);
-			expect(clock()?.innerHTML).toBe(
-				"<div>" +
-					"<span> 16</span>" +
-					'<span><span class="">:</span>37</span>' +
-					"<span>:</span><span>12</span>" +
-					"</div>",
-			);
-		});
-
 		it("keeps the separators steady while the clock is paused", () => {
 			setDateAndTime({ paused: true });
 			render(<ClassicyDesktopMenuWidgetTime />);
@@ -146,40 +105,6 @@ describe("ClassicyDesktopMenuWidgetTime", () => {
 			);
 			expect(clock()).toHaveClass("classicyDesktopMenuTime", "hostClock");
 			expect(clock()).toHaveStyle({ color: "rgb(255, 0, 0)" });
-		});
-	});
-
-	describe("its click toggle", () => {
-		it("shows the date on a click, and the time again on the next", () => {
-			render(<ClassicyDesktopMenuWidgetTime />);
-			const item = clock() as HTMLLIElement;
-			fireEvent.click(item);
-			expect(item.innerHTML).toBe("<div><span> 11/25/2026</span></div>");
-			fireEvent.click(item);
-			expect(item.textContent).toBe("Wed 4:37:12 PM");
-		});
-
-		it("toggles on Enter and Space", () => {
-			render(<ClassicyDesktopMenuWidgetTime />);
-			const item = clock() as HTMLLIElement;
-			fireEvent.keyDown(item, { key: "Enter" });
-			expect(item.textContent).toBe(" 11/25/2026");
-			fireEvent.keyDown(item, { key: " " });
-			expect(item.textContent).toBe("Wed 4:37:12 PM");
-			fireEvent.keyDown(item, { key: "a" });
-			expect(item.textContent).toBe("Wed 4:37:12 PM");
-		});
-
-		it("opens the Date & Time control panel on a double-click", () => {
-			render(<ClassicyDesktopMenuWidgetTime />);
-			fireEvent.doubleClick(clock() as HTMLLIElement);
-			const open = dispatched.find((a) => a.type === "ClassicyAppOpen");
-			expect(open).toMatchObject({
-				app: {
-					id: DATE_AND_TIME_MANAGER_APP_ID,
-					name: "Date and Time Manager",
-				},
-			});
 		});
 	});
 

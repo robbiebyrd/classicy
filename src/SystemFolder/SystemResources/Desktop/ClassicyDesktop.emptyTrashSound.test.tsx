@@ -65,7 +65,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Special ▸ Empty Trash's sound", () => {
-	it("plays ClassicyTrashEmpty, interrupting, once the Trash's items are gone", () => {
+	it("plays ClassicyTrashEmpty, interrupting, once the Trash's items are gone", async () => {
 		renderDesktop();
 		act(() => {
 			const fs = new ClassicyFileSystem();
@@ -74,8 +74,10 @@ describe("Special ▸ Empty Trash's sound", () => {
 		});
 		openEmptyTrash();
 		expect(trashSounds()).toEqual([]);
+		// The alert draws once the Trash's size is added up.
+		const ok = await screen.findByText("OK");
 		act(() => {
-			fireEvent.click(screen.getByText("OK"));
+			fireEvent.click(ok);
 		});
 		expect(listClassicyTrashItems(new ClassicyFileSystem())).toEqual([]);
 		expect(trashSounds()).toEqual([
@@ -83,7 +85,7 @@ describe("Special ▸ Empty Trash's sound", () => {
 		]);
 	});
 
-	it("plays nothing when the user cancels", () => {
+	it("plays nothing when the user cancels", async () => {
 		renderDesktop();
 		act(() => {
 			const fs = new ClassicyFileSystem();
@@ -91,14 +93,17 @@ describe("Special ▸ Empty Trash's sound", () => {
 			trashClassicyFileSystemItems(fs, ["Macintosh HD:Kept.txt"]);
 		});
 		openEmptyTrash();
+		const cancel = await screen.findByText("Cancel");
 		act(() => {
-			fireEvent.click(screen.getByText("Cancel"));
+			fireEvent.click(cancel);
 		});
 		expect(listClassicyTrashItems(new ClassicyFileSystem())).toHaveLength(1);
 		expect(trashSounds()).toEqual([]);
 	});
 
-	it("plays nothing for an empty Trash, which only notes it", () => {
+	// Empty Trash… is dimmed while the Trash is empty (Mac OS 8.1); the
+	// dialog dispatched anyway draws nothing and closes.
+	it("plays nothing for an empty Trash, whose dialog closes at once", () => {
 		renderDesktop();
 		act(() => {
 			const fs = new ClassicyFileSystem();
@@ -106,10 +111,10 @@ describe("Special ▸ Empty Trash's sound", () => {
 			emptyClassicyTrash(fs);
 		});
 		openEmptyTrash();
-		expect(screen.getByText("The Trash is empty.")).toBeInTheDocument();
-		act(() => {
-			fireEvent.click(screen.getByText("OK"));
-		});
+		expect(screen.queryByText("OK")).not.toBeInTheDocument();
+		expect(
+			useAppManager.getState().System.Manager.Desktop.systemDialog ?? null,
+		).toBeNull();
 		expect(trashSounds()).toEqual([]);
 	});
 });

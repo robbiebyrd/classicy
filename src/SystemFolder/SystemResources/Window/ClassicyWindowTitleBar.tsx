@@ -442,6 +442,14 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 			className={classNames(
 				"classicyWindowTitleBar",
 				modal === true ? "classicyWindowTitleBarModal" : "",
+				// The banded palette title (Mac OS 8.5's Application Switcher):
+				// its title band's own sizing (ClassicyWindow.scss).
+				variant === "utility" &&
+					utilityTitle &&
+					utilityTitleLayout === "bands" &&
+					title !== ""
+					? "classicyWindowTitleBarUtilityTitle"
+					: "",
 				className,
 			)}
 			style={style}

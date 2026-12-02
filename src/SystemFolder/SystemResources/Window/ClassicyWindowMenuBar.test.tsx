@@ -256,17 +256,24 @@ describe("ClassicyWindowMenuBar's Help menu", () => {
 			expect(rowTitle(`${APP}_quit`)).toBe("Quit");
 		});
 
-		it("draws the window's menus as given, its own Help included", () => {
+		// Without a taskbar the bar ends with the standard Help menu, as the
+		// screen bar does (`useClassicyStandardHelpMenu`): the window's own
+		// "Help" is folded into it, its balloon toggle (repeating the
+		// menu's own) dropped, its About kept.
+		it("folds the window's own Help into the standard Help menu", () => {
 			const { container } = renderBar();
 			expect(titles(container)).toEqual(["File", "Help"]);
-			expect(rows(finderHelpId)).toEqual([
-				`${APP}_${WINDOW}_help_balloon`,
-				`${APP}_about`,
-			]);
+			expect(document.getElementById(finderHelpId)).toBeNull();
 			expect(document.getElementById(shellHelpId)).toBeNull();
-			// Neither the system's items nor the registered ones are added.
-			expect(document.getElementById("help-toggle-balloons")).toBeNull();
-			expect(document.getElementById("host_finder_tips")).toBeNull();
+			const help = container.querySelector<HTMLElement>(
+				'[id$="_help-menu"]',
+			) as HTMLElement;
+			const ids = rows(help.id);
+			expect(ids).toContain(`${APP}_about`);
+			expect(ids).not.toContain(`${APP}_${WINDOW}_help_balloon`);
+			expect(
+				ids.filter((id) => id.endsWith("help-toggle-balloons")),
+			).toHaveLength(1);
 		});
 	});
 
@@ -679,7 +686,8 @@ describe("ClassicyWindowMenuBar's File and Special menus (B1)", () => {
 			]);
 			cleanup();
 			const { container } = renderBar("Finder.app", finderMenu);
-			expect(titles(container)).toEqual(["File", "Special"]);
+			// The standard Help menu closes the bar (no taskbar).
+			expect(titles(container)).toEqual(["File", "Special", "Help"]);
 			expect(rowTitles("Finder.app_HD_file")).toEqual([
 				"Close Window",
 				"Close All Windows",

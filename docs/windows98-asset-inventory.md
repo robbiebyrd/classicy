@@ -95,6 +95,7 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `applications.systemProfiler.app` | export | `msinfo32.exe` #128: System Information | `msinfo32-128-32.webp`, `msinfo32-128-16.webp` | System Information |
 | `applications.simpletext.app` | export | `notepad.exe` #2: Notepad (the program) | `notepad-2-32.webp`, `notepad-2-16.webp` | Notepad |
 | `applications.calculator.app` | export | `calc.exe` #SC: Calculator | `calc-SC-32.webp`, `calc-SC-16.webp` |  |
+| `applications.findFile.app` | core | — | — | Mac OS 8.1's Find File (merged from feature-review after 3.8.0); Windows 98's Find is a Start menu command, with no icon of its own exported yet |
 | `controlPanels.appearanceManager.app` | export | `deskcp16.dll` #40: Display (Control Panel) | `deskcp16-40-32.webp`, `deskcp16-40-16.webp` | Display |
 | `controlPanels.appearanceManager.backgroundCenter` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
 | `controlPanels.appearanceManager.backgroundFill` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
@@ -102,8 +103,10 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `controlPanels.appearanceManager.backgroundTile` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
 | `controlPanels.appearanceManager.file` | export | `themes.cpl` #101: Desktop Themes (Control Panel); .theme files | `themes-101-32.webp`, `themes-101-16.webp` | a .theme file showed Desktop Themes' icon |
 | `controlPanels.appearanceManager.preferences` | reuse | `system.files.preferences` | — |  |
+| `controlPanels.appleMenuOptions.app` | core | — | — | Mac OS 8.1's Apple Menu Options control panel (merged from feature-review after 3.8.0): no Windows 98 counterpart |
 | `controlPanels.controlStripManager.app` | export | `shell32.dll` #40: Taskbar (Taskbar & Start Menu properties) | `shell32-40-32.webp`, `shell32-40-16.webp` | Taskbar & Start Menu |
 | `controlPanels.dateTimeManager.dateTimeManager` | export | `timedate.cpl` #200: Date/Time (Control Panel) | `timedate-200-32.webp`, `timedate-200-16.webp` |  |
+| `controlPanels.easyOpen.app` | core | — | — | Mac OS Easy Open's control panel (merged from feature-review after 3.8.0): no Windows 98 counterpart (Explorer's Open With needs none) |
 | `controlPanels.keyboard.app` | export | `main.cpl` #200: Keyboard (Control Panel) | `main-200-32.webp`, `main-200-16.webp` |  |
 | `controlPanels.location.app` | export | `intl.cpl` #101: Regional Settings (Control Panel) | `intl-101-32.webp`, `intl-101-16.webp` | Regional Settings |
 | `controlPanels.location.map` | core | — | — | a world-map picture (timedate.cpl's time-zone map is a bitmap of its own, not an icon) |
@@ -355,6 +358,9 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `windowUtilityTexture` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `windowGrip` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `windowDither` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
+| `windowControlBoxPressed` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
+| `windowUtilityControlBox` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
+| `windowUtilityControlBoxPressed` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
 | `zoomGlyph` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `collapseGlyph` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `submenuArrow` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
@@ -372,6 +378,14 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `newFolderGlyph` | default | — | — | the base sheet hides the glyph: the button stays in words, as the Open and Save boxes' New Folder button had none |
 | `openFolderIcon` | register | `shell32.dll` #5: open folder (16 px, 8-bit) | `icons/shell32-5-16.webp` | the open folder the Look in list shows |
 | `fileDialogFolderIcon` | register | `shell32.dll` #4: folder (16 px, 8-bit) | `icons/shell32-4-16.webp` | the folder in the Open and Save lists |
+| `navShortcuts` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navFavorites` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navRecent` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navRecentDimmed` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navNetwork` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navConnectServer` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navNewFolder` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navGrip` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
 | `controlStripCollapse` | default | — | — | pixel art the package draws from tokens |
 | `controlStripScrollLeft` | default | — | — | pixel art the package draws from tokens |
 | `controlStripScrollLeftDisabled` | default | — | — | pixel art the package draws from tokens |

@@ -366,9 +366,11 @@ describe("transferClassicyFileSystemItems", () => {
 			{ kind: "folder", path: "Macintosh HD:Locked" },
 			dispatch,
 		);
-		// The default is a move, refused here as a move is.
+		// The default is a move, refused here as a move is, in the Finder's
+		// own alert (`finder: true`, placed at the Finder's alert place).
 		expect(dispatch).toHaveBeenLastCalledWith({
 			type: "ClassicyDesktopShowErrorDialog",
+			finder: true,
 			message:
 				"“Plan.txt” can’t be moved, because it or “Locked” is locked or used by the system software.",
 		});

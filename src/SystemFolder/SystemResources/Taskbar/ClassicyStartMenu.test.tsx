@@ -442,13 +442,17 @@ describe("the Start menu", () => {
 		const full = resolveClassicyAsset("systemArt", "trashFull");
 		expect(empty).toBeTruthy();
 		expect(full).not.toBe(empty);
-		expect(art()).toBe(empty);
+		// The art itself, or the 16 px image the icon tree pairs with it
+		// (Platinum's `system.trash` leaves), drawn small in the menu.
+		const drawnAs = (src: string | null | undefined) =>
+			src?.replace(/-small(\.[a-z]+)$/, "$1");
+		expect(drawnAs(art())).toBe(empty);
 		act(() => {
 			const fs = new ClassicyFileSystem();
 			fs.writeFile("Macintosh HD:Documents:Old Note.txt", "");
 			trashClassicyFileSystemItems(fs, ["Macintosh HD:Documents:Old Note.txt"]);
 		});
-		expect(art()).toBe(full);
+		expect(drawnAs(art())).toBe(full);
 	});
 
 	it("closes on a choice, and runs it", async () => {

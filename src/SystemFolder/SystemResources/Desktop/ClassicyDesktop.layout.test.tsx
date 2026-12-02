@@ -386,15 +386,17 @@ describe("ClassicyDesktop layout", () => {
 				container.querySelector("[data-classicy-drop-activate]"),
 			).toBeNull();
 			const list = children(container);
-			// The menu bar, then the apps' containers, then the strip, then
-			// the desktop icons.
-			expect(list[0]).toBe("nav.classicyDesktopMenuBar");
+			// The floating layer (Mac OS 8.5's palettes and Apple Guide), the
+			// menu bar, then the apps' containers, then the strip, then the
+			// desktop icons.
+			expect(list[0]).toBe("div.#classicy-floating-layer");
+			expect(list[1]).toBe("nav.classicyDesktopMenuBar");
 			const strip = list.indexOf("div.classicyControlStrip");
 			const firstIcon = list.findIndex((c) =>
 				c.startsWith("div.classicyDesktopIcon"),
 			);
 			expect(strip).toBe(firstIcon - 1);
-			expect(list.slice(1, strip).every((c) => c === "div.")).toBe(true);
+			expect(list.slice(2, strip).every((c) => c === "div.")).toBe(true);
 			expect(list.slice(firstIcon)).toEqual([
 				"div.classicyDesktopIcon#Finder.app.shortcut",
 				"div.classicyDesktopIcon#Trash.shortcut",
@@ -426,8 +428,11 @@ describe("ClassicyDesktop layout", () => {
 			const taskbar = container.querySelectorAll(".classicyTaskbar");
 			expect(taskbar).toHaveLength(1);
 			expect(taskbar[0].parentElement).toBe(desktopRoot(container));
-			expect(children(container)).toEqual(
-				withStrip.map((c) =>
+			// The apps' bare containers aside: the Mac's own Find File and
+			// Apple Menu Options are not mounted under the Windows shell.
+			const notApps = (list: string[]) => list.filter((c) => c !== "div.");
+			expect(notApps(children(container))).toEqual(
+				notApps(withStrip).map((c) =>
 					c === "div.classicyControlStrip" ? "nav.classicyTaskbar" : c,
 				),
 			);
@@ -756,6 +761,8 @@ describe("ClassicyDesktop layout", () => {
 			expect(root.getAttribute("role")).toBe("listbox");
 			expect(root.getAttribute("aria-multiselectable")).toBe("true");
 			fireEvent.mouseDown(root, { button: 2, clientX: 300, clientY: 300 });
+			// Drawn once the pointer travels from the press.
+			fireEvent.mouseMove(root, { clientX: 320, clientY: 320 });
 			expect(root.querySelector(".classicyDesktopSelect")).not.toBeNull();
 			expect(document.querySelector(".classicyContextMenuWrapper")).toBeNull();
 			fireEvent.mouseUp(root, { button: 2, clientX: 300, clientY: 300 });

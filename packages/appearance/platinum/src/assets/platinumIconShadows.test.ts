@@ -666,6 +666,9 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 		// LDAP, SSL and Sherlock 2 icons, its locked System Folder).
 		"big-switch-off.png": "not on the disk",
 		"big-switch-on.png": "not on the disk",
+		// The big switch again, the core's key for the Windows shell's Shut
+		// Down dialog (3.8.0), which Platinum never draws.
+		"shut-down.png": "not on the disk",
 		"comport1.png": "not on the disk",
 		"comport2.png": "not on the disk",
 		"files/file-invisible.png": "not on the disk",

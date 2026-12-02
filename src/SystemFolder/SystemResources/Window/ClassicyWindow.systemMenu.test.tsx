@@ -251,7 +251,9 @@ describe("ClassicyWindow's window pop-up menu", () => {
 
 	describe("under a layout without the system menu (the default)", () => {
 		it("keeps the icon inert: a press arms a move and opens nothing, a double-click closes nothing", () => {
-			renderShell(sysWindow(), false);
+			// Under the Mac's layout a caption draws an icon only for a window
+			// that represents an item (its proxy icon), so this one passes one.
+			renderShell(sysWindow({ icon: "/doc.png" }), false);
 			fireEvent.mouseDown(icon(), {
 				button: 0,
 				detail: 1,

@@ -11,7 +11,10 @@ import type { ClassicyDesktopSystemDialog } from "@/SystemFolder/SystemResources
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { listClassicyTrashItems } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
-import { classicyTrashDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyTrashName";
+import {
+	classicyTrashDisplayName,
+	useClassicyTrashName,
+} from "@/SystemFolder/SystemResources/File/ClassicyTrashName";
 import { classicyFinderDiskSpace } from "@/SystemFolder/SystemResources/File/ClassicyTrashSize.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
@@ -90,16 +93,17 @@ export const classicySpecialMenuItems = (
 export const classicyEmptyTrashAlertText = (
 	itemCount: number,
 	size?: number,
+	trashName = "Trash",
 ): string => {
 	if (size === undefined) {
 		return itemCount === 1
-			? "The Trash contains 1 item. Are you sure you want to remove it permanently?"
-			: `The Trash contains ${itemCount} items. Are you sure you want to remove these items permanently?`;
+			? `The ${trashName} contains 1 item. Are you sure you want to remove it permanently?`
+			: `The ${trashName} contains ${itemCount} items. Are you sure you want to remove these items permanently?`;
 	}
 	const space = classicyFinderDiskSpace(size);
 	return itemCount === 1
-		? `The Trash contains 1 item. It uses ${space} of disk space. Are you sure you want to remove it permanently?`
-		: `The Trash contains ${itemCount} items, which use ${space} of disk space. Are you sure you want to remove these items permanently?`;
+		? `The ${trashName} contains 1 item. It uses ${space} of disk space. Are you sure you want to remove it permanently?`
+		: `The ${trashName} contains ${itemCount} items, which use ${space} of disk space. Are you sure you want to remove these items permanently?`;
 };
 
 /**
@@ -174,6 +178,8 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 	const windowsCommands =
 		useClassicyAppearanceLayout().finder?.commands === "windows";
 	const getFileSystem = useClassicyFileSystemAccessor();
+	// The Trash as the package names it (Windows 98's "Recycle Bin").
+	const trashName = useClassicyTrashName();
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
 	const nothingToEmpty = itemCount === 0;
@@ -220,7 +226,7 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 			appId={"Finder.app"}
 			position={"finderAlert"}
 			alertType={"caution"}
-			label={classicyEmptyTrashAlertText(itemCount, size)}
+			label={classicyEmptyTrashAlertText(itemCount, size, trashName)}
 			defaultButtonId={"ok"}
 			buttons={[
 				{ id: "cancel", label: "Cancel", role: "cancel" },

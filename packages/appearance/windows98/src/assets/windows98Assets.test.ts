@@ -236,7 +236,7 @@ describe("Windows 98's assets", () => {
 			const core = ICON_KEYS.filter(
 				(key) => !withFiles.includes(key) && !reused.includes(key),
 			);
-			expect(core.length).toBe(100);
+			expect(core.length).toBe(103);
 			for (const key of core)
 				expect(resolveClassicyAsset("icons", key, WINDOWS98), key).toBe(
 					coreIcon(key),
@@ -396,7 +396,7 @@ describe("Windows 98's assets", () => {
 		// Windows 98's stylesheet hides or replaces where it would show.
 		it("leaves every other key to the default package", () => {
 			const others = ART_KEYS.filter((key) => !(key in WINDOWS98_SYSTEM_ART));
-			expect(others.length).toBe(37);
+			expect(others.length).toBe(48);
 			for (const key of others)
 				expect(resolveClassicyAsset("systemArt", key, WINDOWS98), key).toBe(
 					resolveClassicyAsset("systemArt", key, PLATINUM),

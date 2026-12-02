@@ -1140,6 +1140,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 								onOpen={handleOpen}
 								onClose={handleClose}
 								inBar={horizontal}
+								barTitle={isRoot && menuBar}
 								submenuDelayMs={submenuDelayMs}
 								onPointerEnter={handleItemPointerEnter}
 								accessKeyChar={accessKeys[index]?.key ?? null}
@@ -1196,6 +1197,11 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	onClose: () => void;
 	/** It is a menu bar's title (its list is a horizontal root's). */
 	inBar: boolean;
+	/**
+	 * It is a title of a list drawn as a menu bar (`menuBar`), whose dimmed
+	 * titles still pull down their menus.
+	 */
+	barTitle: boolean;
 	/** The package's `layout.menu.submenuDelayMs`. */
 	submenuDelayMs: number | undefined;
 	/** Its list's pointer time-outs: the pointer entered this item. */
@@ -1218,6 +1224,7 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		onOpen,
 		onClose: _onClose,
 		inBar,
+		barTitle,
 		submenuDelayMs,
 		onPointerEnter,
 		accessKeyChar,
@@ -1410,7 +1417,7 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	const activate = () => {
 		// A dimmed title still pulls down its menu (its items dimmed), as Mac
 		// OS draws a dimmed menu (HIGOS7 1995 p. 54).
-		if (menuItem.disabled && !(inBar && hasChildren)) return;
+		if (menuItem.disabled && !(barTitle && hasChildren)) return;
 
 		if (hasChildren) {
 			if (isOpen) {

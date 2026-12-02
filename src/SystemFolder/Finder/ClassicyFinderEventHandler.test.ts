@@ -1441,11 +1441,13 @@ describe("classicyFinderEventHandler — Open With", () => {
 		}
 	});
 
-	it("keeps today's open without the key", () => {
+	// Without the key the Mac's own fallback answers: Easy Open's
+	// translation choice (Mac OS 8.1), not Windows' Open With.
+	it("asks through Easy Open without the key", () => {
 		const ds = makeStore();
 		openFile(ds);
-		expect(data(ds).openWith).toBeUndefined();
-		expect(data(ds).openFiles).toEqual(["Macintosh HD:data.bin"]);
+		expect(data(ds).openWith).toMatchObject({ path: "Macintosh HD:data.bin" });
+		expect(data(ds).openWith).not.toHaveProperty("trust");
 	});
 
 	it("is never persisted", () => {

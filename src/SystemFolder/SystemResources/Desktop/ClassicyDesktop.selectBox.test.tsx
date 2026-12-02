@@ -155,10 +155,15 @@ describe("ClassicyDesktop's Windows selection rules (C2, C3)", () => {
 		const original = Element.prototype.getBoundingClientRect;
 		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
 			function (this: Element) {
-				const id = this.id.replace(/\.shortcut$/, "");
-				const at = this.classList.contains("classicyDesktopIcon")
-					? (ICONS[id] ?? [900, 900])
-					: null;
+				// An icon, or its image (which the rectangle's hits read, by
+				// the image's opaque pixels or the label's box): the icon's box.
+				const icon = this.classList.contains("classicyDesktopIcon")
+					? this
+					: this.tagName === "IMG"
+						? this.closest(".classicyDesktopIcon")
+						: null;
+				const id = icon?.id.replace(/\.shortcut$/, "") ?? "";
+				const at = icon ? (ICONS[id] ?? [900, 900]) : null;
 				return at ? new DOMRect(at[0], at[1], 40, 40) : original.call(this);
 			},
 		);
@@ -176,17 +181,24 @@ describe("ClassicyDesktop's Windows selection rules (C2, C3)", () => {
 		);
 	};
 
+	// The rectangle is drawn once the pointer has traveled past
+	// `CLASSICY_MARQUEE_THRESHOLD` from the press (one engine,
+	// `useClassicyMarqueeSelection`), so each press here moves before it is
+	// looked for.
 	it("opens the menu at a button-2 press and selects with the middle button under Platinum", () => {
 		renderDesktop();
 		seedIcons();
 		press({ button: 2 });
+		moveTo(150, 150);
 		expect(selectBox()).toBeNull();
 		expect(
 			document.querySelector(".classicyContextMenuWrapper"),
 		).not.toBeNull();
 		fireEvent.mouseDown(document.body);
 		press({ button: 1 });
+		moveTo(150, 150);
 		expect(selectBox()).not.toBeNull();
+		fireEvent.mouseUp(desktop());
 	});
 
 	it("starts the rectangle at a button-2 press, leaves the menu to the release and ignores the middle button under the Windows keys", () => {
@@ -195,31 +207,35 @@ describe("ClassicyDesktop's Windows selection rules (C2, C3)", () => {
 		seedIcons();
 		select(["A.app"]);
 		press({ button: 1 });
+		moveTo(150, 150);
 		expect(selectBox()).toBeNull();
 		expect(selected()).toEqual(["A.app"]);
 		press({ button: 2 });
+		moveTo(150, 150);
 		expect(selectBox()).not.toBeNull();
-		expect(selected()).toEqual([]);
+		expect(selected()).toEqual(["A.app"]);
 		expect(document.querySelector(".classicyContextMenuWrapper")).toBeNull();
 		fireEvent.mouseUp(desktop());
 	});
 
-	it("marks the outline empty until it has a size", () => {
+	it("draws no rectangle until the pointer has traveled from the press", () => {
 		renderDesktop();
 		seedIcons();
 		press({ button: 0 });
-		expect(selectBox()).toHaveClass("classicyDesktopSelectEmpty");
+		expect(selectBox()).toBeNull();
 		moveTo(150, 150);
-		expect(selectBox()).not.toHaveClass("classicyDesktopSelectEmpty");
+		expect(selectBox()).not.toBeNull();
+		fireEvent.mouseUp(desktop());
 	});
 
-	it("adds to the selection with Shift and toggles with Control under the Windows keys, and replaces it under Platinum", () => {
+	it("toggles with Shift under Platinum, adds with Shift and toggles with Control under the Windows keys", () => {
 		renderDesktop();
 		seedIcons();
 		select(["A.app"]);
+		// Mac OS 8.1: Shift keeps the selection and toggles what it touches.
 		press({ button: 0, shiftKey: true, clientX: 190 });
 		moveTo(250, 150);
-		expect(selected()).toEqual(["B.app"]);
+		expect(selected()).toEqual(["A.app", "B.app"]);
 		fireEvent.mouseUp(desktop());
 
 		useWindows();
@@ -238,14 +254,16 @@ describe("ClassicyDesktop's Windows selection rules (C2, C3)", () => {
 		fireEvent.mouseUp(desktop());
 	});
 
-	it("takes the rectangle back on Escape under the Windows keys, and not under Platinum", () => {
+	it("takes the rectangle back on Escape, restoring the selection the press found", () => {
 		renderDesktop();
 		seedIcons();
+		select(["C.app"]);
 		press({ button: 0 });
 		moveTo(150, 150);
-		fireEvent.keyDown(document, { key: "Escape" });
-		expect(selectBox()).not.toBeNull();
 		expect(selected()).toEqual(["A.app"]);
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(selectBox()).toBeNull();
+		expect(selected()).toEqual(["C.app"]);
 		fireEvent.mouseUp(desktop());
 
 		useWindows();
@@ -259,13 +277,7 @@ describe("ClassicyDesktop's Windows selection rules (C2, C3)", () => {
 		// The pointer moving on selects nothing more.
 		moveTo(350, 150);
 		expect(selected()).toEqual(["A.app"]);
-
-		// A plain press cleared the selection: Escape leaves none.
-		press({ button: 0 });
-		moveTo(150, 150);
-		expect(selected()).toEqual(["A.app"]);
-		fireEvent.keyDown(document, { key: "Escape" });
-		expect(selected()).toEqual([]);
+		fireEvent.mouseUp(desktop());
 	});
 
 	it("moves the focus icon with Home, End and Control under the Windows keys, and leaves Home to Platinum's type-select", () => {

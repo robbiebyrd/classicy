@@ -300,7 +300,17 @@
 			},
 			"appleGuide": {
 				"headerFontSize": 11,
-				"bodyFontSize": 11
+				"bodyFontSize": 11,
+				"headerHeight": 42,
+				"headerPaddingX": 12,
+				"bodyPaddingTop": 12,
+				"bodyPaddingBottom": 12,
+				"bodyPaddingX": 20,
+				"paragraphGap": 12,
+				"listIndent": 18,
+				"listItemGap": 2,
+				"footerHeight": 48,
+				"footerPaddingX": 10
 			},
 			"sizingBorder": {
 				"width": 1,

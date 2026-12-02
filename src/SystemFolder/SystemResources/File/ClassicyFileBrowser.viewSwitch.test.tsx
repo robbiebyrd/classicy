@@ -120,7 +120,8 @@ describe("ClassicyFileBrowser keeps its selection across views", () => {
 		fireEvent.click(icon(container, MANGO));
 		expect(onSelectionChange).toHaveBeenLastCalledWith([MANGO]);
 		fireEvent.click(icon(container, APPLE), { shiftKey: true });
-		expect(onSelectionChange).toHaveBeenLastCalledWith([MANGO, APPLE]);
+		// In the view's order, what a drag or the commands act on.
+		expect(onSelectionChange).toHaveBeenLastCalledWith([APPLE, MANGO]);
 	});
 
 	it("switches with nothing selected to nothing selected", () => {

@@ -338,12 +338,16 @@ describe("ClassicyIcon — dragging it under the Windows layout", () => {
 		return event;
 	};
 
-	it("centers the icon under the pointer from the first move without the key", () => {
+	// Without the key the icon waits for the Finder drag's threshold
+	// (`CLASSICY_FILE_DRAG_THRESHOLD`, 4 px), then centers under the pointer.
+	it("centers the icon under the pointer once past the Finder's threshold without the key", () => {
 		const icon = renderIcon();
 		fireEvent.mouseDown(icon, { button: 0, clientX: 60, clientY: 60 });
 		fireEvent.mouseMove(icon, { clientX: 61, clientY: 60 });
+		expect(at(icon)).toEqual(["50px", "50px"]);
+		fireEvent.mouseMove(icon, { clientX: 64, clientY: 60 });
 		// The holder and the icon measure 0 here: the pointer is the corner.
-		expect(at(icon)).toEqual(["61px", "60px"]);
+		expect(at(icon)).toEqual(["64px", "60px"]);
 		fireEvent.mouseUp(icon);
 	});
 
