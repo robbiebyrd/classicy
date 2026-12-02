@@ -20,6 +20,9 @@
 // - Desktop/Finder/Easy Open's Dialog: its list is the same; under Platinum
 //   the box (the window, its frame included) is 437 x 278, each within a
 //   pixel;
+// - Desktop/FileBrowser's ListViewWithOptions: under Platinum the last
+//   column keeps its own 150 px in a window narrower than the columns, the
+//   list wider than the window (round 5's finding 6);
 // - Desktop/Finder/Easy Open's NoApplication: Easy Open's stop alert, under
 //   Platinum 380 px wide with its frame (8.1: 380 x 170; its height follows
 //   the text, which Classicy's type sets wider than 8.1's, and is
@@ -169,6 +172,45 @@ for (const pkg of packages) {
 				);
 			else
 				process.stdout.write(`info ${pkg} ${story}: box ${box?.join(" x ")}\n`);
+		} finally {
+			await ctx.close();
+		}
+	}
+	{
+		// Platinum's 8.5 list (finder round 5, finding 6): in a window
+		// narrower than its columns (Desktop/FileBrowser's ListViewWithOptions,
+		// 480 px against Name 215, Date Modified and Date Created 178 each,
+		// Size 66, Kind 170 and Label, the last, at the table's own 150) the
+		// last column keeps its own width and the list scrolls sideways, never
+		// squeezed to a stub (it was TanStack's 20).
+		const story = "desktop-filebrowser--list-view-with-options";
+		const { ctx, page } = await open(story);
+		try {
+			await page.waitForSelector(".classicyTable thead th", {
+				timeout: 30000,
+			});
+			await page.waitForTimeout(400);
+			const list = await page.evaluate(() => {
+				const ths = Array.from(
+					document.querySelectorAll(".classicyTable thead th"),
+				).filter((th) => (th as HTMLElement).offsetParent !== null);
+				const last = ths[ths.length - 1];
+				const table = last?.closest("table");
+				return {
+					last: last ? last.getBoundingClientRect().width : 0,
+					table: table ? table.getBoundingClientRect().width : 0,
+					fill: !!table?.classList.contains("classicyTableFillLast"),
+				};
+			});
+			if (pkg === "platinum")
+				report(
+					list.fill && list.last >= 150 - 1 && list.table > 480,
+					`${pkg} ${story}: last column ${list.last} px (its own 150), list ${list.table} px wide (the window 480)`,
+				);
+			else
+				process.stdout.write(
+					`info ${pkg} ${story}: last column ${list.last} px\n`,
+				);
 		} finally {
 			await ctx.close();
 		}
