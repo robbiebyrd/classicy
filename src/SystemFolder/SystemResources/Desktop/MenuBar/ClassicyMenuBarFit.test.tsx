@@ -178,9 +178,22 @@ describe("classicyMenuBarTitleCaps", () => {
 describe("fitClassicyMenuBar at the truncated fit", () => {
 	it("sets each cut title's cap from its width and its floor", () => {
 		let room = 300;
-		const nav = bar(WIDTHS, () => room);
-		const list = nav.querySelector(".classicyDesktopMenu") as HTMLElement;
 		const widths = [31, 33, 52];
+		// At `truncated` the list is 380 wide less what the caps cut.
+		const cutWidths = {
+			...WIDTHS,
+			get truncated() {
+				const lis = nav.querySelectorAll<HTMLElement>("li");
+				return [...lis].reduce((width, li, i) => {
+					const cap = Number.parseFloat(
+						li.style.getPropertyValue(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY),
+					);
+					return Number.isNaN(cap) ? width : width - (widths[i] - cap);
+				}, WIDTHS.truncated);
+			},
+		};
+		const nav = bar(cutWidths, () => room);
+		const list = nav.querySelector(".classicyDesktopMenu") as HTMLElement;
 		for (const [i, title] of ["File", "Edit", "Format"].entries()) {
 			const li = document.createElement("li");
 			li.setAttribute("data-classicy-part", "app");
@@ -193,7 +206,8 @@ describe("fitClassicyMenuBar at the truncated fit", () => {
 		document.body.append(nav);
 		// jsdom lays nothing out: the stubbed list overflows by 80 at
 		// `truncated` (380 in 300), and every floor is 0, so the three
-		// titles are cut to the one width that gives back 80: 12.
+		// titles are cut to the one width that gives back 80: 12. Then
+		// nothing is left over, so no second pass cuts more.
 		expect(fitClassicyMenuBar(nav)).toBe("truncated");
 		const caps = Array.from(
 			list.querySelectorAll<HTMLElement>("[data-classicy-part=app]"),
@@ -355,5 +369,52 @@ describe("the Application menu's title in its sizer", () => {
 		expect(
 			container.querySelector(".classicyMenuItemTitleSizer")?.textContent,
 		).toBe("Finder");
+	});
+});
+
+// Firefox, System 7, 240 px: the caps gave back the overflow to the
+// fraction, and the list, measured in whole pixels, was a pixel over.
+describe("fitClassicyMenuBar's leftover pixel", () => {
+	it("cuts again for what a cut leaves over", () => {
+		const widths = [39.4, 40.4, 52.4];
+		// 260 uncut in 240; the cut titles' fractions and the list's
+		// rounding leave the list two pixels wider than the cut says.
+		const nav = bar(
+			{
+				...WIDTHS,
+				get truncated() {
+					const lis = [...nav.querySelectorAll<HTMLElement>("li")];
+					let cut = 0;
+					lis.forEach((li, i) => {
+						const cap = Number.parseFloat(
+							li.style.getPropertyValue(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY),
+						);
+						if (!Number.isNaN(cap)) cut += widths[i] - cap;
+					});
+					return cut === 0 ? 260 : Math.ceil(260 - cut) + 2;
+				},
+			},
+			240,
+		);
+		const list = nav.querySelector(".classicyDesktopMenu") as HTMLElement;
+		for (const [i, title] of ["File", "Edit", "Format"].entries()) {
+			const li = document.createElement("li");
+			li.setAttribute("data-classicy-part", "app");
+			li.append(
+				Object.assign(document.createElement("p"), { textContent: title }),
+			);
+			li.getBoundingClientRect = () => ({ width: widths[i] }) as DOMRect;
+			list.append(li);
+		}
+		document.body.append(nav);
+		expect(fitClassicyMenuBar(nav)).toBe("truncated");
+		// The first cut (to 37) leaves a pixel over twice; the third, asked
+		// for 22, cuts to 36, and the list fits.
+		expect(list.scrollWidth).toBeLessThanOrEqual(240);
+		expect(
+			[...list.querySelectorAll<HTMLElement>("li")].map((li) =>
+				li.style.getPropertyValue(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY),
+			),
+		).toEqual(["36px", "36px", "36px"]);
 	});
 });

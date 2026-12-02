@@ -165,16 +165,30 @@ function truncateTitles(bar: HTMLElement): void {
 	if (over <= 0) return;
 	const widths = cut.map((title) => title.getBoundingClientRect().width);
 	const floors = cut.map(titleFloor);
-	const caps = classicyMenuBarTitleCaps(widths, floors, over);
-	cut.forEach((title, i) => {
-		const cap = caps[i];
-		if (cap !== undefined)
+	const apply = (need: number) => {
+		const caps = classicyMenuBarTitleCaps(widths, floors, need);
+		cut.forEach((title, i) => {
+			const cap = caps[i];
+			if (cap === undefined)
+				title.style.removeProperty(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY);
 			// Spelled out: the theme-variable coverage test reads sets by name.
-			title.style.setProperty(
-				"--classicy-menu-bar-title-max-width",
-				`${cap}px`,
-			);
-	});
+			else
+				title.style.setProperty(
+					"--classicy-menu-bar-title-max-width",
+					`${cap}px`,
+				);
+		});
+	};
+	// The titles' widths are fractional and the list's overflow whole
+	// pixels, so a cut that gives back exactly the overflow can leave a
+	// pixel over: asked again for what is left, a pixel at a time.
+	let need = over;
+	for (let pass = 0; pass < 3; pass++) {
+		apply(need);
+		const left = overflow(bar);
+		if (left <= 0) return;
+		need += left;
+	}
 }
 
 /**
