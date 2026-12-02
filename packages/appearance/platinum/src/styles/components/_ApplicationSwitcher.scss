@@ -145,6 +145,16 @@ $palette: ".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPale
     &.collapsed:not(.classicyApplicationSwitcherHorizontal) {
       height: $bar;
     }
+
+    // Across, the floating window's own collapsed height (every
+    // `.classicyWindowUtility.collapsed`, `platinum-windoid` in `_Window.scss`)
+    // is in this layer, which beats the base sheet's `height: auto` whatever
+    // its specificity: the palette shrank to its bar's 14 by 14 pixels, its
+    // zoom and collapse boxes cut off (integration review G round 7). So the
+    // base sheet's height is restated here, above the windoid's.
+    &.classicyApplicationSwitcherHorizontal.collapsed {
+      height: auto;
+    }
   }
 
   // Down the side: the bar ten columns wide, the boxes' own width with their

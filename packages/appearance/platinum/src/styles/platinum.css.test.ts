@@ -1694,6 +1694,61 @@ describe("platinum.scss (compiled)", () => {
 		expect(() => rule(`${palette}.collapsed`)).toThrow();
 	});
 
+	// Integration review G round 7: the floating window's collapsed height
+	// (`platinum-windoid`, every `.classicyWindowUtility.collapsed`) is in the
+	// package layer, which beats the base sheet's `height: auto` for a
+	// horizontal palette whatever its specificity, so collapsed across the
+	// palette shrank to its bar's 14 by 14 pixels and its zoom and collapse
+	// boxes were cut off. Within the package layer, the `height` that wins on
+	// the collapsed palette's root (specificity, then source order) is `auto`
+	// across and the bar's height down a column.
+	it("keeps a horizontal palette's height when collapsed, over the floating window's collapsed height", () => {
+		const winningHeight = (classes: readonly string[]) => {
+			const has = new Set(classes);
+			// A compound of the root alone: classes, and `:not()` of one class.
+			const compound = /^(?:\.[\w-]+|:not\(\.[\w-]+\))+$/;
+			let best: { selector: string; at: number; value: string } | undefined;
+			const head = /\n([^\n{}@]+) \{\n/g;
+			for (let m = head.exec(flat); m; m = head.exec(flat)) {
+				const body = flat.slice(
+					m.index + m[0].length,
+					flat.indexOf("}", m.index),
+				);
+				const height = body.match(/(?:^|;\n|\n)height: ([^;]+);/);
+				if (!height) continue;
+				for (const selector of splitSelectorList(m[1])) {
+					if (!selector.startsWith(`${P} `)) continue;
+					const tail = selector.slice(P.length + 1);
+					if (!compound.test(tail)) continue;
+					const matches = [...tail.matchAll(/(:not\()?\.([\w-]+)\)?/g)].every(
+						([, not, name]) => (not ? !has.has(name) : has.has(name)),
+					);
+					if (!matches) continue;
+					if (!best || compareSpecificity(selector, best.selector) >= 0)
+						best = { selector, at: m.index, value: height[1].trim() };
+				}
+			}
+			return best;
+		};
+		const root = [
+			"classicyWindow",
+			"classicyWindowUtility",
+			"classicyApplicationSwitcherPalette",
+			"classicyApplicationSwitcherLargeIcons",
+			"collapsed",
+		];
+		// The floating window's own collapsed rule reaches the palette.
+		expect(
+			rule(`${P} .classicyWindow.classicyWindowUtility.collapsed`).props.height,
+		).toBe("var(--window-utility-title-bar-height)");
+		expect(
+			winningHeight([...root, "classicyApplicationSwitcherHorizontal"])?.value,
+		).toBe("auto");
+		expect(winningHeight(root)?.value).toBe(
+			"calc(var(--window-utility-title-bar-height) + var(--window-border-size) + var(--window-border-size))",
+		);
+	});
+
 	// The inactive window's scroll-bar rules targeted the window root, which
 	// never scrolls (its contents do), and tied the desktop's `& *` rules and
 	// lost on order anyway: dead, so removed (0082-lgo d). Nothing styles the
