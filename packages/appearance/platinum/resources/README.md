@@ -194,6 +194,26 @@ compares each file below with the core art it names.
 | `internet-icl8-232.png` | `Control Panels:Internet`, `icl8` 232 | `assets/img/icons/system/network/usenet.png` |
 | `sherlock-icl8-130.png` | `Apple Menu Items:Sherlock`, `icl8` 130 | `assets/img/icons/system/sherlock/search-files.png` |
 | `sherlock-icl8-131.png` | `Apple Menu Items:Sherlock`, `icl8` 131 | `assets/img/icons/system/sherlock/sherlock.png` |
+| `system-resources-icns-3982.png` | `System Resources`, `icns` -3982 | `assets/img/icons/system/folders/apple_menu_item.png` |
+| `system-resources-icns-3944.png` | `System Resources`, `icns` -3944 | `assets/img/icons/system/folders/application_support.png` |
+| `system-resources-icns-3946.png` | `System Resources`, `icns` -3946 | `assets/img/icons/system/folders/assistant.png` |
+| `system-resources-icns-20792.png` | `System Resources`, `icns` -20792 | `assets/img/icons/system/folders/colorsync_profiles.png` |
+| `system-resources-icns-3942.png` | `System Resources`, `icns` -3942 | `assets/img/icons/system/folders/contextual_menu_items.png` |
+| `system-resources-icns-3976.png` | `System Resources`, `icns` -3976 | `assets/img/icons/system/folders/control_panels.png` |
+| `system-resources-icns-3962.png` | `System Resources`, `icns` -3962 | `assets/img/icons/system/folders/control_strip.png` |
+| `system-resources-icns-3973.png` | `System Resources`, `icns` -3973 | `assets/img/icons/system/folders/extensions.png` |
+| `system-resources-icns-3943.png` | `System Resources`, `icns` -3943 | `assets/img/icons/system/folders/extras.png` |
+| `system-resources-icns-20729.png` | `System Resources`, `icns` -20729 | `assets/img/icons/system/folders/favorites.png` |
+| `system-resources-icns-3968.png` | `System Resources`, `icns` -3968 | `assets/img/icons/system/folders/fonts.png` |
+| `system-resources-icns-3960.png` | `System Resources`, `icns` -3960 | `assets/img/icons/system/folders/help.png` |
+| `system-resources-icns-20744.png` | `System Resources`, `icns` -20744 | `assets/img/icons/system/folders/internet.png` |
+| `system-resources-icns-20801.png` | `System Resources`, `icns` -20801 | `assets/img/icons/system/folders/internet_search_sites.png` |
+| `system-resources-icns-3974.png` | `System Resources`, `icns` -3974 | `assets/img/icons/system/folders/preferences.png` |
+| `system-resources-icns-20797.png` | `System Resources`, `icns` -20797 | `assets/img/icons/system/folders/scripts.png` |
+| `system-resources-icns-3981.png` | `System Resources`, `icns` -3981 | `assets/img/icons/system/folders/startup_items.png` |
+| `system-resources-icns-3983.png` | `System Resources`, `icns` -3983 | `assets/img/icons/system/folders/system.png` |
+| `system-resources-icns-3955.png` | `System Resources`, `icns` -3955 | `assets/img/icons/system/folders/text_encodings.png` |
+| `system-resources-icns-3945.png` | `System Resources`, `icns` -3945 | `assets/img/icons/system/folders/utilities.png` |
 
 ## `screenshots/zoom-rects/mac-os-8.5/`
 

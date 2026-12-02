@@ -662,6 +662,46 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 		// The generic file server, which 8.5 draws as a networked drive.
 		["network/file-server.png", "system-resources-icns-3972.png", "graded"],
 		["folders/folder-system-protected.png", "system-icns-3774.png", "graded"],
+		// The special folders under the keys the file system and the Finder
+		// draw (`system.folders.extensions`, `controlPanels`, `system`…):
+		// 8.5's colors, but a shadow of other art, cut short beside the tab
+		// and below the folder (their `folder-*` twins were solved in round 5).
+		["folders/apple_menu_item.png", "system-resources-icns-3982.png", "graded"],
+		[
+			"folders/application_support.png",
+			"system-resources-icns-3944.png",
+			"graded",
+		],
+		["folders/assistant.png", "system-resources-icns-3946.png", "graded"],
+		[
+			"folders/colorsync_profiles.png",
+			"system-resources-icns-20792.png",
+			"graded",
+		],
+		[
+			"folders/contextual_menu_items.png",
+			"system-resources-icns-3942.png",
+			"graded",
+		],
+		["folders/control_panels.png", "system-resources-icns-3976.png", "graded"],
+		["folders/control_strip.png", "system-resources-icns-3962.png", "graded"],
+		["folders/extensions.png", "system-resources-icns-3973.png", "graded"],
+		["folders/extras.png", "system-resources-icns-3943.png", "graded"],
+		["folders/favorites.png", "system-resources-icns-20729.png", "graded"],
+		["folders/fonts.png", "system-resources-icns-3968.png", "graded"],
+		["folders/help.png", "system-resources-icns-3960.png", "graded"],
+		["folders/internet.png", "system-resources-icns-20744.png", "graded"],
+		[
+			"folders/internet_search_sites.png",
+			"system-resources-icns-20801.png",
+			"graded",
+		],
+		["folders/preferences.png", "system-resources-icns-3974.png", "graded"],
+		["folders/scripts.png", "system-resources-icns-20797.png", "graded"],
+		["folders/startup_items.png", "system-resources-icns-3981.png", "graded"],
+		["folders/system.png", "system-resources-icns-3983.png", "graded"],
+		["folders/text_encodings.png", "system-resources-icns-3955.png", "graded"],
+		["folders/utilities.png", "system-resources-icns-3945.png", "graded"],
 		// Still 1-bit in 8.5: the core's art is 8.5's resource.
 		["drives/dvd.png", "udf-volume-access-icl8-1006.png", "1-bit"],
 		["drives/dvd-video.png", "udf-volume-access-icl8-1007.png", "1-bit"],
