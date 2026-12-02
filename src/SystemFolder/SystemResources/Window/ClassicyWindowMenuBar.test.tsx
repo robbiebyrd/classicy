@@ -857,7 +857,10 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 		);
 		act(() => a.focus());
 		await choose("a", "select_all");
-		expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]);
+		// The item's command may run after its flash ends; wait for it.
+		await waitFor(() =>
+			expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]),
+		);
 	});
 });
 
