@@ -11431,6 +11431,9 @@
 		"finder": {
 			"commands": "windows"
 		},
+		"find": {
+			"window": "filesOrFolders"
+		},
 		"files": {
 			"names": "windows",
 			"unregisteredOpen": "openWith",

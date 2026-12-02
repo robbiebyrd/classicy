@@ -1,0 +1,369 @@
+// Find: All Files (the core's `FindFilesOrFolders.internal.tsx`, the
+// layout's `find.window` "filesOrFolders"), included by windows98.scss inside
+// the package wrapper: Windows 98 SE's shell32.dll dialog 1062 and its pages
+// 1066 (Name & Location), 1068 (Date) and 1067 (Advanced), read from the
+// CD's WIN98_41.CAB, laid out as Windows maps their dialog units at MS Sans
+// Serif 8 (a horizontal unit 1.5 pixels, a vertical one 1.625,
+// MulDiv-rounded), as the shell dialogs' partial does:
+//
+// - The dialog's top part: the tab control at (7, 7) 212 x 92 units (11, 11;
+//   318 x 150 pixels); Find Now, Stop and New Search at x 228 (342), y 18,
+//   35, 52 (29, 57, 85), 50 x 14 (75 x 23); the animation (SysAnimate32,
+//   AVI 151, its own 48 x 50) at (228, 67), (342, 109); the part 431 pixels
+//   wide (287 units) and, before a search, 172 tall: the tab control's
+//   bottom and the dialog margin. A search adds the results list below it,
+//   the window's width, and the status bar.
+// - A page sits in the tab control's display rectangle, 4 pixels in and
+//   22 down (comctl32's TCM_ADJUSTRECT: two of padding and two of border
+//   each side, under one row of tabs 18 high at this font; Wine's
+//   TAB_AdjustRect), each control at its template's place from there.
+// - The animation shows its first frame at rest and plays its 23 frames at
+//   7 a second (the AVI's 142,857 microseconds a frame) while a search runs,
+//   from the package's `findAnimation` art.
+//
+// Every length is grid pixels (`px()`), a knob or a ring; every color a token.
+@use "../bevels" as b;
+@use "../pixel" as *;
+@use "Dialog";
+
+// A control at (x, y), `w` wide, from its page's (or the top part's) corner.
+@mixin at($x, $y, $w: null) {
+  position: absolute;
+  left: px($x);
+  top: px($y);
+  margin: 0;
+
+  @if $w {
+    box-sizing: border-box;
+    width: px($w);
+    min-width: px($w);
+    max-width: px($w);
+  }
+}
+
+@mixin find-files {
+  .classicyFindFilesTop {
+    width: px(431);
+    height: px(172);
+  }
+
+  .classicyFindFilesForm {
+    @include at(11, 11, 318);
+
+    height: px(150);
+  }
+
+  // The tab control fills its template box, its page area the rest.
+  .classicyFindFilesTabs {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+
+    > .classicyTabsHolder {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+
+  .classicyFindFilesButtons {
+    @include at(342, 29, 75);
+
+    gap: px(5);
+
+    > .classicyButton {
+      box-sizing: border-box;
+      width: px(75);
+      min-width: px(75);
+      height: px(23);
+      margin: 0;
+      white-space: nowrap;
+    }
+  }
+
+  .classicyFindFilesAnimation {
+    width: px(48);
+    height: px(50);
+    margin-top: px(1);
+    background-image: var(--classicy-art-find-animation, none);
+    background-repeat: no-repeat;
+    background-position: 0 0;
+  }
+
+  .classicyFindFilesAnimationRunning {
+    animation: classicyFindFilesFrames 3286ms steps(23) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .classicyFindFilesAnimationRunning {
+      animation: none;
+    }
+  }
+
+  // The page: the tab control's display rectangle, from the form's corner,
+  // its static text in the dialog font.
+  .classicyFindFilesPage {
+    font-family: var(--ui-font);
+    font-size: var(--ui-font-size);
+    position: absolute;
+    left: px(4);
+    top: px(22);
+    width: px(310);
+    height: px(124);
+  }
+
+  // Name & Location (dialog 1066).
+  .classicyFindFilesNamedLabel {
+    @include at(11, 21);
+  }
+
+  .classicyFindFilesNamed {
+    @include at(93, 18, 213);
+  }
+
+  .classicyFindFilesContainingLabel {
+    @include at(11, 50);
+  }
+
+  .classicyFindFilesContaining {
+    @include at(93, 46, 213);
+  }
+
+  .classicyFindFilesLookInLabel {
+    @include at(11, 80);
+  }
+
+  .classicyFindFilesLookIn {
+    @include at(93, 76, 213);
+  }
+
+  .classicyFindFilesNamed,
+  .classicyFindFilesLookIn {
+    .classicyComboBox {
+      width: 100%;
+    }
+  }
+
+  .classicyFindFilesBrowseButton {
+    @include at(231, 106, 75);
+
+    height: px(23);
+  }
+
+  .classicyFindFilesSubfolders {
+    @include at(57, 109, 120);
+  }
+
+  // Date (dialog 1068): All files and Find all files at (7, 7) and (7, 20),
+  // its pop-up at (62, 18) 70 wide, the ranges at x 18 from y 36, 52 and
+  // 69, the dates at (62, 34) and (144, 34) 61 wide, "and" at (126, 36),
+  // the counts at (95, 50) and (95, 67) 36 wide, their units at x 135.
+  .classicyFindFilesDateMode .classicyRadioInputMargin,
+  .classicyFindFilesDateRange .classicyRadioInputMargin {
+    position: absolute;
+    margin: 0;
+  }
+
+  .classicyFindFilesDateMode .classicyRadioInputMargin:nth-child(1) {
+    left: px(11);
+    top: px(11);
+  }
+
+  .classicyFindFilesDateMode .classicyRadioInputMargin:nth-child(2) {
+    left: px(11);
+    top: px(33);
+  }
+
+  .classicyFindFilesDateField {
+    @include at(93, 29, 105);
+  }
+
+  .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(1) {
+    left: px(27);
+    top: px(59);
+  }
+
+  .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(2) {
+    left: px(27);
+    top: px(85);
+  }
+
+  .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(3) {
+    left: px(27);
+    top: px(112);
+  }
+
+  .classicyFindFilesDateFrom {
+    @include at(93, 55, 92);
+  }
+
+  .classicyFindFilesDateAnd {
+    @include at(189, 59);
+  }
+
+  .classicyFindFilesDateTo {
+    @include at(216, 55, 92);
+  }
+
+  .classicyFindFilesMonths {
+    @include at(143, 81, 54);
+  }
+
+  .classicyFindFilesMonthsUnit {
+    @include at(203, 85);
+  }
+
+  .classicyFindFilesDays {
+    @include at(143, 109, 54);
+  }
+
+  .classicyFindFilesDaysUnit {
+    @include at(203, 114);
+  }
+
+  // The search sources' page (Find File's channels form, a page Windows 98
+  // did not have): its Words field and sites list in the page's margins,
+  // searched by Find Now and stopped by Stop, so its own Search button goes.
+  .classicyFindFilesSourcesPage {
+    .classicyFindFileForm {
+      position: absolute;
+      inset: px(11);
+      display: flex;
+      flex-direction: column;
+      gap: px(8);
+      margin: 0;
+      padding: 0;
+    }
+
+    .classicyFindFileChannels {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      gap: px(8);
+    }
+
+    .classicyFindFileChannelList {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .classicyFindFileButtons {
+      display: none;
+    }
+  }
+
+  // Advanced (dialog 1067): Of type at (7, 14), its list at (60, 12) 144
+  // wide; Size is at (7, 33), its pop-up at (60, 30) 45 wide, the count at
+  // (110, 30) 51 wide with its arrows, "KB" at (158, 34).
+  .classicyFindFilesOfTypeLabel {
+    @include at(11, 23);
+  }
+
+  .classicyFindFilesOfType {
+    @include at(90, 20, 216);
+  }
+
+  .classicyFindFilesSizeLabel {
+    @include at(11, 54);
+  }
+
+  .classicyFindFilesSizeOperator {
+    @include at(90, 49, 68);
+  }
+
+  .classicyFindFilesSize {
+    @include at(165, 49, 77);
+  }
+
+  .classicyFindFilesSizeUnit {
+    @include at(247, 55);
+  }
+
+  .classicyFindFilesDateAnd,
+  .classicyFindFilesMonthsUnit,
+  .classicyFindFilesDaysUnit,
+  .classicyFindFilesSizeUnit {
+    color: b.$text;
+  }
+
+  // The results: the list view the window's width under the top part,
+  // sunken, then the status bar (the window's).
+  .classicyFindFilesResults {
+    min-height: px(127);
+    border-top: b.$b solid b.$face;
+    // The list never widens the window: the top part (431) or the user's
+    // size does.
+    contain: inline-size;
+  }
+
+  // The status bar: the count, then "Monitoring New Items" at its own width
+  // (Explorer's fixed size part is 90 wide).
+  .classicyWindow:has(.classicyFindFiles) .classicyWindowStatusPart:nth-child(2) {
+    width: auto;
+  }
+
+  .classicyFindFilesNameIcon {
+    width: px(16);
+    height: px(16);
+  }
+
+  .classicyFindFilesRename {
+    @include Dialog.edit-box;
+
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+  }
+
+  // Browse for Folder (dialog 1079): 212 x 188 units (318 x 306), the prompt
+  // at (7, 7) 197 x 20 (11, 11; 296 x 33), the tree at (7, 42) 197 x 112
+  // (11, 68; 296 x 182), OK and Cancel 50 x 14 at (100, 166) and (154, 166)
+  // (150 and 231, y 270; 75 x 23).
+  .classicyFindFilesBrowse {
+    font-family: var(--ui-font);
+    font-size: var(--ui-font-size);
+    position: relative;
+    width: px(318);
+    height: px(306);
+    padding: 0;
+  }
+
+  .classicyFindFilesBrowsePrompt {
+    @include at(11, 11, 296);
+
+    font: inherit;
+
+    height: px(33);
+    color: b.$text;
+  }
+
+  .classicyFindFilesBrowseTree {
+    @include at(11, 68, 296);
+    @include Dialog.edit-box;
+
+    overflow: auto;
+
+    height: px(182);
+  }
+
+  .classicyFindFilesBrowseButtons {
+    @include at(150, 270);
+
+    gap: px(6);
+
+    > .classicyButton {
+      box-sizing: border-box;
+      width: px(75);
+      min-width: px(75);
+      height: px(23);
+      margin: 0;
+    }
+  }
+
+  // The animation's frames: the strip slid a frame (48 pixels) a step.
+  @keyframes classicyFindFilesFrames {
+    to {
+      background-position: px(-1104) 0;
+    }
+  }
+}

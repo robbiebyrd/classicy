@@ -190,7 +190,7 @@ describe("docs/windows98-asset-inventory.md", () => {
 
 	it("gives each app the name, icon and description the package declares", () => {
 		const rows = sectionRows("Apps");
-		expect(rows).toHaveLength(16);
+		expect(rows).toHaveLength(17);
 		const declared = (cell: string) => (cell === "—" ? undefined : cell);
 		for (const [appCell, name, icon, description] of rows) {
 			const appId = code(appCell);

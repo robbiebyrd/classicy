@@ -71,6 +71,7 @@ export const CLASSICY_COMPONENT = {
 	FileOpenDialog: "classicyFileOpenDialog",
 	FileProperties: "classicyFileProperties",
 	FindFile: "classicyFindFile",
+	FindFiles: "classicyFindFiles",
 	Form: "classicyForm",
 	HelpButton: "classicyHelpButton",
 	HelpTopics: "classicyHelpTopics",

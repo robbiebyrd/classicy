@@ -34,6 +34,12 @@ export const WINDOWS98_APPS: Readonly<
 		name: "Notepad",
 		description: "Creates and edits text files.",
 	},
+	// Find File is Windows 98's Find: All Files (`layout.find.window`):
+	// Start ▸ Find, and its window's "Find: " title.
+	"FindFile.app": {
+		name: "Find",
+		description: "Finds files or folders by name, text, date, type or size.",
+	},
 	"Calculator.app": {
 		description: "Performs mathematical calculations.",
 	},

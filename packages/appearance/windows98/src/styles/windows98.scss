@@ -25,6 +25,7 @@
 @use "components/Dialog";
 @use "components/Alert";
 @use "components/ShellDialog";
+@use "components/FindFiles";
 @use "components/Button";
 @use "components/Checkbox";
 @use "components/RadioInput";
@@ -62,6 +63,7 @@
   @include Dialog.dialog;
   @include Alert.alert;
   @include ShellDialog.shell-dialog;
+  @include FindFiles.find-files;
   @include Button.button;
   @include Checkbox.checkbox;
   @include RadioInput.radio-input;

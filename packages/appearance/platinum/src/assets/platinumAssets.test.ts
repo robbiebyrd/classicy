@@ -87,6 +87,7 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	startMenuBanner: false,
 	taskbarPreview: false,
 	taskbarPreviewShadow: false,
+	findAnimation: false,
 };
 
 const entries = Object.entries(PLATINUM_REGISTERS) as [

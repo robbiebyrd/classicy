@@ -151,6 +151,10 @@ export const WINDOWS98_SYSTEM_ART: Readonly<
 	startMenuBanner: art("explorer-bitmap-157"),
 	taskbarPreview: art("taskbar-preview"),
 	taskbarPreviewShadow: art("taskbar-preview-shadow"),
+	// Find: All Files' search animation (shell32.dll's AVI 151, the
+	// SysAnimate32 of dialog 1062): its 23 frames of 48 x 50 side by side,
+	// its magenta key clear (ACS_TRANSPARENT).
+	findAnimation: art("shell32-avi-151"),
 	openFolderIcon: windows98IconFile("shell32-5-16"),
 	fileDialogFolderIcon: windows98IconFile("shell32-4-16"),
 };

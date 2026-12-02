@@ -1003,9 +1003,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			{desktopMarquee.marquee}
 			<ClassicyDesktopMenuBar />
 			<Finder />
-			{/* Mac OS 8.1's Find File, an Apple menu item: not under the
-			    Windows shell, whose Start menu leaves Find out. */}
-			{layout.taskbar === undefined && <FindFile />}
+			{/* Mac OS 8.1's Find File, an Apple menu item; under a package
+			    whose layout says find.window "filesOrFolders", Windows 98's
+			    Find: All Files, from Start ▸ Find and F3. A Windows shell
+			    without it has no Find (the Apple menu item would land in
+			    Start ▸ Settings ▸ Control Panel). */}
+			{(layout.taskbar === undefined ||
+				layout.find?.window === "filesOrFolders") && <FindFile />}
 			<AppleGuide />
 			<ClassicyScreenSaver />
 			<ClassicyApplicationSwitcher />

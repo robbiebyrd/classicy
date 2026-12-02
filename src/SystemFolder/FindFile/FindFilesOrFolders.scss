@@ -1,0 +1,58 @@
+// Windows 98's Find: All Files (`FindFilesOrFolders.internal.tsx`; finder
+// round 5): the structure alone. The package that asks for the window
+// (`layout.find.window` "filesOrFolders", Windows 98) places every control
+// at its dialog template's place and draws the animation.
+
+.classicyFindFiles {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.classicyFindFilesTop {
+  position: relative;
+  flex: none;
+}
+
+.classicyFindFilesButtons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--control-padding);
+}
+
+.classicyFindFilesPage {
+  position: relative;
+}
+
+.classicyFindFilesName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--control-padding);
+  white-space: nowrap;
+}
+
+.classicyFindFilesResults {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  > * {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.classicyFindFilesBrowse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-dialog-edge);
+  padding: var(--layout-dialog-edge);
+}
+
+.classicyFindFilesBrowseButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--control-padding);
+}
