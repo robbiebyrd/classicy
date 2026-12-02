@@ -374,7 +374,9 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   publishes in effect, on the edge it is docked to (plan 0020-w98 E4);
   `getClassicyTaskbarInsets`/`useClassicyTaskbarInsets` give it per edge,
   `getClassicyTaskbarBand`/`useClassicyTaskbarBand` the bottom's; all 0
-  with no taskbar or under Auto hide).
+  with no taskbar, under Auto hide or with Always on top off, as Windows 98
+  SE's explorer.exe reserves the tray's edge only while Always on top is on
+  and Auto hide is off).
   Window geometry (`resolveSize`, `resolvePosition`,
   `clampWindowPositionToViewport`, each with an optional `bottomBand` that
   takes the insets, a number being the bottom's, the zoom's standard state,
@@ -1111,7 +1113,8 @@ the work area, and the Start menu and tray pop-ups open toward the desktop.
 Under a taskbar the Control Strip control panel is Taskbar Properties
 (`Taskbar/ClassicyTaskbarProperties.internal.tsx`; Windows 98 names the panel
 "Taskbar & Start Menu" through its `apps`): Always on top (off:
-`classicyTaskbarBelow`, z-index 15, until the taskbar is used), Auto hide
+`classicyTaskbarBelow`, z-index 15, until the taskbar is used, and no band,
+so a maximized window covers it), Auto hide
 (`classicyTaskbarAutoHide`, `collapsed` while slid off to a 2 px strip, no
 band), Show small icons in Start menu (`classicyStartMenuSmallIcons`, no
 banner) and Show Clock (above them explorer's preview,
@@ -1131,7 +1134,9 @@ them; store-free, never persisted), Run..., and, after Empty Trash… and
 Reset PRAM…, Log Off <name>... (only with `ClassicyDesktop`'s `userName`) and
 Shut Down...; no Favorites or Find (Classicy has no search). Those open the
 shell's dialogs through `ClassicyDesktopShowSystemDialog` (`"shutDown"`,
-`"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box, accepted
+`"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box (titled
+"Taskbar", the stop icon, as explorer.exe's `ShellMessageBox(…, 711, 518,
+MB_ICONHAND)`), accepted
 only under `layout.taskbar`), which
 `ClassicyDesktop` draws (`Taskbar/ClassicyShellDialogs.internal.tsx`, mounted
 only under a taskbar; Windows 98 SE's shell32 dialogs): Shut Down Windows
