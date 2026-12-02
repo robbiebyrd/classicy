@@ -1800,10 +1800,7 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 			layers.map((imageValue, i) => ({
 				image: imageValue,
 				position: split(dots()["background-position"], ",")[i],
-				size: split(dots()["background-size"], ",")[i].replace(
-					/var\(--window-utility-dot-cell\)/g,
-					"var(--window-utility-dot-cell)",
-				),
+				size: split(dots()["background-size"], ",")[i],
 				repeat: split(dots()["background-repeat"], ",")[i],
 			})),
 			null,
