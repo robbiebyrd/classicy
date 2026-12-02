@@ -1,8 +1,9 @@
 // Platinum's alert boxes (HIGOS8 pp.61-64). A movable alert box (Figures
 // 3-4, 3-6, 3-7 and 3-8) "has red highlights on its title bar, which
-// distinguish it from a movable modal dialog box" (p.61): the red stripes
-// over a red tint, for every alert type (the highlight marks the window as
-// an alert box, the icon gives its type). A fixed one (Figure 3-5, and Mac
+// distinguish it from a movable modal dialog box" (p.61), for every alert
+// type (the highlight marks the window as an alert box, the icon gives its
+// type): Mac OS 8.5's bar, drawn here (below), not `.classicyWindowRed`'s
+// stripe art. A fixed one (Figure 3-5, and Mac
 // OS 8.1's Finder alerts) has no title bar (`_Window.scss` drops every fixed
 // modal's) and "a red border around the placard which forms the content
 // region" (p.62). Both draw the same red frame around their contents. An
