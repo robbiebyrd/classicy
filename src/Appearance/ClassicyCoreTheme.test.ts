@@ -43,6 +43,8 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // (`fileBrowserList`) and Apple Menu Options' fields (`appleMenuOptions`),
 // optional knobs read with a fallback, so other packages keep their own.
 const LOOK_ONLY = [
+	"controlPanel.dateTimeWidth",
+	"uiText.smallFontSize",
 	"fileDialog.width",
 	"fileDialog.height",
 	"fileDialog.saveWidth",
@@ -123,12 +125,12 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(222);
+		expect(documented.size).toBe(223);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
 			.sort();
-		expect(structural).toHaveLength(203);
+		expect(structural).toHaveLength(202);
 		const knobs = leaves(CLASSICY_CORE_MEASUREMENT_DEFAULTS)
 			.filter((path) => !CORE_FIVE.includes(path.split(".")[0]))
 			.sort();
@@ -243,22 +245,28 @@ describe("themes with no package registered", () => {
 		// The band is derived from an optional knob (`menuBar.bandBorders`):
 		// Platinum's bar is 20 rows, the floor's band the control size × 2.5.
 		expect(today["--menu-bar-height"]).toBe("20px");
+		// So is the small text's size (`uiText.smallFontSize`): Platinum's
+		// Geneva 10, the floor's the UI size × 0.8.
+		expect(today["--ui-font-size-small"]).toBe("10px");
 		const expected = Object.fromEntries(
 			Object.entries(today).filter(
 				([name]) =>
 					!lookOnly.includes(name) &&
 					!name.startsWith("--package-color-") &&
 					name !== "--desktop-background-image" &&
-					name !== "--menu-bar-height",
+					name !== "--menu-bar-height" &&
+					name !== "--ui-font-size-small",
 			),
 		);
 		expect(today).toHaveProperty("--package-color-gray-ramp-step2");
 		const {
 			"--desktop-background-image": _wallpaper,
 			"--menu-bar-height": floorBand,
+			"--ui-font-size-small": floorSmall,
 			...rest
 		} = floor;
 		expect(floorBand).toBe("30px");
+		expect(Number.parseFloat(floorSmall)).toBeCloseTo(12 * 0.8, 6);
 		expect(rest).toEqual(expected);
 		for (const name of lookOnly) expect(floor).not.toHaveProperty(name);
 	});

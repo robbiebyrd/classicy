@@ -49,6 +49,7 @@
 @use "components/AppearanceManager";
 @use "components/NavigationDialog";
 @use "components/EasyOpen";
+@use "components/DateAndTime";
 @use "components/BalloonHelp";
 @use "screenSavers";
 
@@ -106,6 +107,7 @@
   // Mac OS 8.5's Navigation Services file dialogs.
   @include NavigationDialog.navigationDialog;
   @include EasyOpen.easyOpen;
+  @include DateAndTime.dateAndTime;
   // Out of bundle order, last: the help balloon of surfaces the core's
   // balloon does not draw (the rich text editor's toolbar tips), matched by
   // no other partial's rule.

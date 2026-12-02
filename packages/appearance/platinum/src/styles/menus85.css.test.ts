@@ -9,8 +9,10 @@ import { describe, expect, it } from "vitest";
 // its knobs: every column below is counted from a menu's left or right black
 // border, a bar title's from the bar's left.
 //
-// - W12/W13: the Apple title's box at 9-36 and each title's box its text
-//   with 6 px clear on each side, abutting (File's ink at 44).
+// - W12/W13: the Apple title's box at 9-36 and each title's box its pen 6
+//   px in and the next title's pen 13 after its advance, abutting (File's
+//   box 37-71, its pen at 43 and its ink at 44). `_MenuBar.scss` lays them,
+//   the one placement of the bar's titles.
 // - M1: a title's ink 22 px in (40 after a small icon at 19), the mark at 4,
 //   the widest title's last ink 13 and a command key's 16-17 from the right
 //   border; a menu as wide as its widest row.
@@ -77,9 +79,30 @@ const VARS: Record<string, number> = {
 	"--menu-frame-border-width": knobs.menuFrame.borderWidth,
 	"--menu-mark-pixel": knobs.menu.markPixel,
 };
-for (const [key, value] of Object.entries(knobs.menu))
-	VARS[`--menu-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] =
-		value as number;
+for (const [family, prefix] of [
+	["menu", "menu"],
+	["menuBar", "menu-bar"],
+] as const)
+	for (const [key, value] of Object.entries(knobs[family]))
+		VARS[`--${prefix}-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] =
+			value as number;
+
+/** A shorthand's values, split at its top-level spaces (not inside `calc()`). */
+const valuesOf = (shorthand: string): string[] => {
+	const out: string[] = [];
+	let depth = 0;
+	let current = "";
+	for (const c of shorthand) {
+		if (c === "(") depth++;
+		if (c === ")") depth--;
+		if (c === " " && depth === 0) {
+			if (current) out.push(current);
+			current = "";
+		} else current += c;
+	}
+	if (current) out.push(current);
+	return out;
+};
 
 /** A `calc()` (or a lone `var()`) in px, its variables put in. */
 const px = (value: string): number => {
@@ -126,22 +149,53 @@ const LISTS =
 	":is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu)";
 
 describe("Platinum's menu bar, as Mac OS 8.5 draws it (W12, W13)", () => {
-	it("starts the Apple title's box 9 px in, each title's box its text and 6 px each side, abutting", () => {
+	const TITLE = `${SCOPE} .classicyDesktopMenu > .classicyMenuItem:not(.classicyDesktopMenuApple)`;
+	const APPLE = `${SCOPE} .classicyDesktopMenu > .classicyDesktopMenuApple`;
+
+	it("starts the Apple title's box 9 px in, each title's box 6 px before its pen and 7 after its advance, abutting", () => {
 		expect(
 			px(declarations(`${SCOPE} .classicyDesktopMenu`)["padding-left"]),
 		).toBe(9);
-		expect(
-			declarations(
-				`${SCOPE} .classicyDesktopMenu > :is([data-classicy-part=apple], [data-classicy-part=app], [data-classicy-part=help])`,
-			).padding,
-		).toBe("0 var(--menu-title-padding)");
-		const apple = declarations(`${SCOPE} .classicyDesktopMenuApple > p > img`);
-		expect([px(apple.width), apple["margin-right"]]).toEqual([16, "0"]);
-		// The Apple box 9-36, File's pen at 43 and its ink at 44, as 8.5.
-		const pad = VARS["--menu-title-padding"];
-		const appleEnd = 9 + pad + 16 + pad - 1;
-		expect(appleEnd).toBe(36);
-		expect(appleEnd + 1 + pad + BEARING).toBe(44);
+		const [top, end, bottom, start] = valuesOf(declarations(TITLE).padding);
+		expect([top, bottom]).toEqual(["0", "0"]);
+		const [before, after] = [px(start), px(end)];
+		expect([before, after]).toEqual([6, 7]);
+		const [appleStart, appleEnd] = (() => {
+			const parts = valuesOf(declarations(APPLE).padding);
+			return [px(parts[3]), px(parts[1])];
+		})();
+		// The apple's 12 columns, 17 to 28, in the box 9 to 36.
+		const art = 12;
+		expect(9 + appleStart).toBe(17);
+		const appleBoxEnd = 9 + appleStart + art + appleEnd - 1;
+		expect(appleBoxEnd).toBe(36);
+		// The titles' boxes and pens from their Charcoal 12 advances (the
+		// strike's: File 22, Edit 24, View 31, Special 46), as 8.5's bar
+		// (`platinum-85-finder-menu-bar.png`: ink at 44, 79, 115, 160 and
+		// 219; `-file-title-open.png` and `-edit-title-open-under-alert.png`:
+		// File's box 37-71, Edit's 72-108).
+		let left = appleBoxEnd + 1;
+		const boxes: [number, number, number][] = [];
+		for (const advance of [22, 24, 31, 46, 28]) {
+			const right = left + before + advance + after - 1;
+			boxes.push([left, left + before, right]);
+			left = right + 1;
+		}
+		// Pens 43, 78, 115, 159 and 218: each ink a column after its pen, but
+		// View's V, whose ink starts on its pen.
+		expect(boxes.map(([, pen]) => pen)).toEqual([43, 78, 115, 159, 218]);
+		expect(boxes[0]).toEqual([37, 43, 71]);
+		expect(boxes[1]).toEqual([72, 78, 108]);
+		// No title, the Help and Application menus' included, is laid by
+		// `_Menu.scss` any more.
+		expect(css).not.toContain("var(--menu-title-padding)");
+	});
+
+	it("draws the apple at its own size and any other image no larger than a small icon (finding 1)", () => {
+		const img = declarations(`${APPLE} > p > img`);
+		expect([img.width, img.height]).toEqual(["auto", "auto"]);
+		expect([px(img["max-width"]), px(img["max-height"])]).toEqual([16, 16]);
+		expect(img["image-rendering"]).toBe("pixelated");
 	});
 });
 
@@ -314,12 +368,16 @@ describe("the bar's rows and the highlight, as 8.1 and 8.5 draw them", () => {
 	});
 
 	it("highlights #333399 under a #6666CC row, a bar title over a #000088 row", () => {
+		// A bar title's highlight is its box (`_MenuBar.scss`): three layers.
 		const title = declarations(
 			`${SCOPE} .classicyDesktopMenu > .classicyMenuItem.open`,
 		);
-		expect(title["background-color"]).toBe("var(--color-theme-05)");
-		expect(title["box-shadow"]).toContain("var(--color-theme-04)");
-		expect(title["box-shadow"]).toContain("var(--color-theme-06)");
+		expect(title.background).toContain("var(--color-theme-04)");
+		expect(title.background).toContain("var(--color-theme-06)");
+		expect(title.background.trim().endsWith("var(--color-theme-05)")).toBe(
+			true,
+		);
+		expect(title["box-shadow"]).toBe("none");
 		const item = declarations(
 			`${SCOPE} ${LISTS} .classicyMenuItem:not(.disabled):hover`,
 		);

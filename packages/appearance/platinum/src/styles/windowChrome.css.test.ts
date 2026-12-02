@@ -2071,6 +2071,50 @@ describe("Platinum's dialog items and title-bar parts (the review's untested par
 	});
 });
 
+// The 8.5 audit's A8 (the re-review's finding 2): dialog and alert text in
+// the one-pixel strikes, on whole-pixel lines, Mac OS 8.5's Put Away alert's.
+describe("Platinum's dialog and alert text (Mac OS 8.5, A8)", () => {
+	const text = {
+		...LENGTHS,
+		"--chrome-text-font-size": 12,
+		"--chrome-text-small-font-size": 10,
+	};
+
+	it("draws a modal's contents in the chrome face and size, a layer of its own", () => {
+		const contents = rule(".classicyWindow .classicyWindowContentsModal");
+		expect(contents["--ui-font"]).toBe("var(--ui-font-chrome)");
+		expect(contents["--ui-font-size"]).toBe("var(--chrome-text-font-size)");
+		expect(contents["font-family"]).toBe(
+			"var(--ui-font-chrome, var(--ui-font)), sans-serif",
+		);
+		expect(contents["font-size"]).toBe("var(--chrome-text-font-size)");
+		expect(contents["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-smoothing, antialiased)",
+		);
+		// In an opaque layer Chromium drew the strike with LCD fringes.
+		expect(contents["will-change"]).toBe("transform");
+	});
+
+	it("lays an alert's message on 16-row lines and its informative text in Geneva 10 on 13", () => {
+		const label = rule(".classicyWindow .classicyAlert .classicyAlertLabel");
+		expect(px(label["line-height"], text)).toBe(16);
+		const message = rule(
+			".classicyWindow .classicyAlert .classicyAlertMessage",
+		);
+		expect(message["font-family"]).toBe(
+			"var(--ui-font-chrome-small, var(--ui-font)), sans-serif",
+		);
+		expect(message["font-size"]).toBe("var(--chrome-text-small-font-size)");
+		expect(px(message["line-height"], text)).toBe(13);
+		expect(message["-webkit-font-smoothing"]).toBe(
+			"var(--ui-font-chrome-small-smoothing, antialiased)",
+		);
+		// 8.5's Put Away alert: its message's two lines 16 rows apart.
+		const alert = rule(".classicyWindow .classicyAlert");
+		expect(alert["font-size"]).toBe("var(--chrome-text-font-size)");
+	});
+});
+
 describe("Platinum's window titles in Charcoal 12 (Mac OS 8.1 and 8.5)", () => {
 	// Measured in Chromium: in the window's opaque layer the strike's
 	// whole-pixel squares were drawn with subpixel (LCD) fringes, #3F0C00,
@@ -2284,11 +2328,90 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 			).toEqual(model[0]);
 	});
 
-	it("fades the placard bar, a rule of the package's own (the base dims nothing)", () => {
+	it("draws the horizontal bar the same way across, its lines along its top and bottom (finding 3)", () => {
+		const track = rule(
+			".classicyScrollBarHorizontal.inactive .classicyScrollBarArrow, " +
+				`${P} .classicyScrollBarHorizontal.inactive .classicyScrollBarArrowStart, ` +
+				`${P} .classicyScrollBarHorizontal.inactive .classicyScrollBarArrowEnd, ` +
+				`${P} .classicyScrollBarHorizontal.inactive .classicyScrollBarTrack`,
+		);
+		expect(track["background-clip"]).toBe("border-box");
+		expect(track["background-origin"]).toBe("border-box");
+		// 8.5's horizontal bar, rows 314 to 329, the same column at every x;
+		// laid as columns (a vertical bar's lines), it is not.
+		const [y0, height] = [314, 16];
+		const layers = backgroundLayers(
+			track.background.replace(/, var\(--color-system-01\)$/, ""),
+		);
+		const ground = paint("var(--color-system-01)");
+		const at85 = image(INACTIVE_85);
+		for (const width of [1, 15, 120]) {
+			const model = canvas(width, height);
+			paintBackground(model, layers, ground, 0, 0, width, height);
+			const column = Array.from({ length: height }, (_, y) => model[y][0]);
+			expect(column, `width ${width}`).toEqual([
+				"555555",
+				...Array.from({ length: height - 2 }, () => "EEEEEE"),
+				"555555",
+			]);
+			for (let x = 0; x < width; x++)
+				expect(Array.from({ length: height }, (_, y) => model[y][x])).toEqual(
+					column,
+				);
+			for (const x of [20, 70, 120])
+				expect(
+					Array.from({ length: height }, (_, y) => at85(x, y0 + y)),
+					`8.5 column ${x}`,
+				).toEqual(column);
+		}
+	});
+
+	it("drops the frame's corner squares and draws the header's text #777777 (finding 3)", () => {
+		expect(rule(`${I}::before, ${P} ${I}::after`).content).toBe("none");
+		const header = rule(`${I} > .classicyWindowHeader`);
+		expect(paint(header.color)).toBe("777777");
+		expect(paint(header["background-color"])).toBe("EEEEEE");
+		// 8.5's inactive header holds #777777 text and no black.
+		const at85 = image(INACTIVE_85);
+		const inks = new Set<string>();
+		for (let y = TOP + 22; y < TOP + 41; y++)
+			for (let x = LEFT + 10; x < RIGHT - 10; x++) inks.add(at85(x, y));
+		expect(inks).toContain("777777");
+		expect(inks).not.toContain("000000");
+		// The proxy icon shifts with the title (the base title bar's snap,
+		// set on the title area).
+		const icon = ruleOf(
+			base,
+			".classicyWindow .classicyWindowTitleBar .classicyWindowIcon",
+		);
+		expect(icon.position).toBe("relative");
+		expect(icon.left).toBe("var(--classicy-title-snap, 0)");
+	});
+
+	it("fades the placard bar, a rule of the package's own (the base draws no inactive look)", () => {
 		expect(rule(".classicyWindowPlacardBarDimmed").opacity).toBe("0.6");
 		expect(() => ruleOf(base, ".classicyWindowPlacardBarDimmed")).toThrow(
 			/no rule/,
 		);
+	});
+
+	it("grays the grip's edges and a framed window's frame, rules of the package's own (finding 6)", () => {
+		const grip = rule(".classicyWindow .classicyWindowResizerDimmed::before");
+		expect(grip["border-top"]).toBe(
+			"var(--window-border-size) solid var(--color-system-05)",
+		);
+		expect(grip["border-left"]).toBe(
+			"var(--window-border-size) solid var(--color-system-05)",
+		);
+		expect(grip["box-shadow"]).toBe("none");
+		expect(rule(".classicyWindowContentsFramedDimmed")["border-color"]).toBe(
+			"var(--color-system-05)",
+		);
+		for (const selector of [
+			".classicyWindowContentsFramedDimmed",
+			".classicyWindow .classicyWindowResizerDimmed::before",
+		])
+			expect(() => ruleOf(base, selector), selector).toThrow(/no rule/);
 	});
 
 	it("draws the grow box flat, the bars' #555555 lines along its top and left", () => {
@@ -2430,40 +2553,99 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 		expect(p["line-height"]).toBe("var(--chrome-text-font-size)");
 	});
 
-	it("highlights an open title over the bar's face rows, nine pixels either side of its text, as 8.1's View", () => {
-		const open = titleRule(".open::before");
-		expect(open.top).toBe("0");
-		expect(open.bottom).toBe("0");
+	it("highlights an open title's box over the bar's face rows, as 8.5's File and Edit", () => {
+		const open = rule(
+			`${BAR} > .classicyMenuItem.open, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open`,
+		);
+		expect(open["box-shadow"]).toBe("none");
+		// No highlight drawn outside the title's box (8.1's ::before, nine
+		// pixels either side, collided with the Application menu's grip:
+		// the re-review's finding 9), and so no layer to stack it under.
+		expect(() => titleRule(".open::before")).toThrow(/no rule/);
+		expect(titleRule("")).not.toHaveProperty("isolation");
 		const title = titleRule("");
-		expect(title.padding).toBe("0 0 0 var(--menu-bar-title-gap)");
-		// View's pen at x 114 in 8.1's bar; its advance 31 (Charcoal 12).
-		const [pen, advance] = [114, 31];
-		const left = pen - lengths["--menu-bar-title-gap"] + px(open.left, lengths);
-		const right = pen + advance - px(open.right, lengths);
-		expect([left, right]).toEqual([105, 154]);
+		expect(title.padding).toBe(
+			"0 calc(var(--menu-bar-title-gap) - var(--menu-bar-title-inset)) 0 var(--menu-bar-title-inset)",
+		);
+		// File's pen at 43 and its advance 22: the box 37-71 (8.5).
+		const [pen, advance] = [43, 22];
+		const left = pen - lengths["--menu-bar-title-inset"];
+		const right =
+			pen +
+			advance +
+			lengths["--menu-bar-title-gap"] -
+			lengths["--menu-bar-title-inset"];
+		expect([left, right - 1]).toEqual([37, 71]);
 		const rows = 19;
 		const model = canvas(640, rows);
 		paintLayers(model, open.background, right - left, rows, left);
-		// 8.1's capture through its display curve: #8787DA, #5454B3 and
-		// #0000A5 are the theme's #6666CC, #333399 and #000088.
-		const SHOWN: Record<string, string> = {
-			"8787DA": "6666CC",
-			"5454B3": "333399",
-			"0000A5": "000088",
-		};
-		const at81 = image("mac-os-8.1/platinum-81-finder-view-menu.png");
-		for (const x of [left, left + 3, right - 1])
+		const at85 = image("mac-os-8.5/platinum-85-file-title-open.png");
+		for (const x of [left, left + 3, pen, right - 1])
 			expect(
-				Array.from({ length: rows }, (_, y) => SHOWN[at81(x, y)] ?? at81(x, y)),
+				Array.from({ length: rows }, (_, y) => at85(x, y)),
 				`x ${x}`,
 			).toEqual(Array.from({ length: rows }, (_, y) => model[y][x]));
-		expect(at81(left - 1, 2)).not.toBe("5454B3");
-		expect(at81(right, 2)).not.toBe("5454B3");
-		// The pull-down's left side under the highlight's.
-		expect(at81(left, 25)).toBe("000000");
+		// The face either side: no highlight past the box.
+		expect(at85(left - 1, 2)).not.toBe("333399");
+		expect(at85(right, 2)).not.toBe("333399");
+		const edit = image(
+			"mac-os-8.5/platinum-85-edit-title-open-under-alert.png",
+		);
+		expect([edit(71, 2), edit(72, 2), edit(108, 2), edit(109, 2)]).toEqual([
+			"DDDDDD",
+			"333399",
+			"333399",
+			"DDDDDD",
+		]);
+		// The pull-down's left border under the box's left column (8.5: x 37
+		// on row 20), and, flipped, its right border under the box's right
+		// column: the pull-down hangs from the title's content box, so it is
+		// moved by the pen's inset left, or the trailing room right.
+		expect(at85(left, 20)).toBe("000000");
 		expect(
 			titleRule(" > .classicyMenuWrapper > .classicySubMenu")["margin-left"],
 		).toBe("calc(var(--menu-bar-title-inset) * -1)");
+		const flipped = titleRule(
+			" > .classicyMenuWrapper > .classicySubMenu.classicySubMenuFlipLeft",
+		);
+		expect(flipped["margin-left"]).toBe("0");
+		expect(flipped["margin-right"]).toBe(
+			"calc((var(--menu-bar-title-gap) - var(--menu-bar-title-inset)) * -1)",
+		);
+	});
+
+	it("lays the apple on columns 17 to 28 of the box 9 to 36, square-cornered bar (finding 3)", () => {
+		const APPLE = `${BAR} > .classicyDesktopMenuApple, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple`;
+		const apple = rule(APPLE);
+		expect(apple.padding).toBe(
+			"0 var(--menu-bar-apple-title-end) 0 var(--menu-bar-apple-title-start)",
+		);
+		const barLeft = px(rule(BAR)["padding-left"], {
+			...lengths,
+			"--menu-first-title-left":
+				platinum.defaults.measurements.menu.firstTitleLeft,
+		});
+		const [start, end] = [KNOBS.appleTitleStart, KNOBS.appleTitleEnd];
+		expect(barLeft + start).toBe(17);
+		expect(barLeft + start + 12 - 1).toBe(28);
+		expect(barLeft + start + 12 + end - 1).toBe(36);
+		const at85 = image("mac-os-8.5/platinum-85-apple-menu.png");
+		expect([at85(8, 1), at85(9, 1), at85(36, 1), at85(37, 1)]).toEqual([
+			"DDDDDD",
+			"333399",
+			"333399",
+			"DDDDDD",
+		]);
+		// The apple's art at its own size, no larger than a small icon.
+		const img = rule(
+			`${BAR} > .classicyDesktopMenuApple > p > img, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple > p > img`,
+		);
+		expect([img.width, img.height]).toEqual(["auto", "auto"]);
+		expect([img["max-width"], img["max-height"]]).toEqual([
+			"var(--menu-image-size)",
+			"var(--menu-image-size)",
+		]);
+		expect(rule(BAR)["border-radius"]).toBe("0");
 	});
 });
 

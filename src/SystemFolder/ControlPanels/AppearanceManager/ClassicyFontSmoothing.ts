@@ -24,7 +24,7 @@ export const CLASSICY_FONT_SMOOTHING_DEFAULT_SIZE = 12;
 
 /**
  * The chrome text's size (window titles, menus): the `--chrome-text-font-size`
- * derivation of the theme's UI size, 12 at the default 14.
+ * derivation of the theme's UI size, 12 at Platinum's default.
  */
 const chromeFontSize = (typography: ClassicyThemeTypography): number =>
 	classicyChromeTextFontSize(typography.uiSize);

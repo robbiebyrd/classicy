@@ -50,7 +50,7 @@
 		},
 		"typography": {
 			"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-			"uiSize": 14,
+			"uiSize": 12,
 			"header": "\"AppleGaramond\", serif",
 			"headerSize": 22,
 			"body": "\"Geneva\", serif",
@@ -232,9 +232,13 @@
 			"formControl": {
 				"fileInputHiddenSize": 1
 			},
+			"uiText": {
+				"smallFontSize": 10
+			},
 			"controlPanel": {
 				"listMaxHeight": 180,
-				"colorsScrollMaxHeight": 210
+				"colorsScrollMaxHeight": 210,
+				"dateTimeWidth": 364
 			},
 			"progressBar": {
 				"stripeWidth": 10,
@@ -306,7 +310,6 @@
 				"popUpMaxHeight": 300,
 				"markPixel": 1,
 				"firstTitleLeft": 9,
-				"titlePadding": 6,
 				"imageSize": 16,
 				"markInset": 4,
 				"textInset": 21,
@@ -369,9 +372,9 @@
 				"clockEnd": 6,
 				"bandBorders": 8,
 				"titleGap": 13,
-				"titleInset": 9,
-				"appleTitleStart": 5,
-				"appleTitleEnd": 1
+				"titleInset": 6,
+				"appleTitleStart": 8,
+				"appleTitleEnd": 8
 			},
 			"dragOutline": {
 				"width": 2,
@@ -424,7 +427,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -509,7 +512,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -592,7 +595,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -677,7 +680,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -762,7 +765,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -845,7 +848,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -930,7 +933,7 @@
 			},
 			"typography": {
 				"ui": "\"ChicagoFLF\", \"Charcoal\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1015,7 +1018,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1098,7 +1101,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1181,7 +1184,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1266,7 +1269,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1351,7 +1354,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1436,7 +1439,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1521,7 +1524,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1606,7 +1609,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1691,7 +1694,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1774,7 +1777,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1859,7 +1862,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -1942,7 +1945,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -2025,7 +2028,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",
@@ -2110,7 +2113,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",

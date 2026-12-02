@@ -16,6 +16,9 @@ const SHOTS = path.resolve(import.meta.dirname, "../../resources/screenshots");
 type Strike = {
 	unitsPerPixel: number;
 	ascent: number;
+	descent: number;
+	lineGap: number;
+	em: number;
 	glyph: (char: string) => { rows: Map<number, Set<number>>; advance: number };
 };
 
@@ -83,6 +86,8 @@ const strike = (file: string): Strike => {
 	const unitsPerEm = table.head.readUInt16BE(18);
 	const longLoca = table.head.readInt16BE(50) === 1;
 	const ascent = table.hhea.readInt16BE(4);
+	const descent = -table.hhea.readInt16BE(6);
+	const lineGap = table.hhea.readInt16BE(8);
 	const metrics = table.hhea.readUInt16BE(34);
 	// The cmap's format 4 subtable.
 	const cmap = table.cmap;
@@ -122,6 +127,9 @@ const strike = (file: string): Strike => {
 	return {
 		unitsPerPixel: unit,
 		ascent: ascent / unit,
+		descent: descent / unit,
+		lineGap: lineGap / unit,
+		em: unitsPerEm / unit,
 		glyph: (char) => {
 			const id = glyphId(char.codePointAt(0) as number);
 			expect(id, `no glyph for ${char}`).toBeGreaterThan(0);
@@ -238,8 +246,29 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 	const genevaBold = strike("Geneva10-bold-normal.woff2");
 
 	it("are drawn a pixel a square: Charcoal 12 at 12 px, Geneva 10 at 10 px", () => {
-		expect(charcoal.ascent).toBe(11);
-		expect(geneva.ascent).toBe(10);
+		expect(charcoal.em).toBe(12);
+		expect(geneva.em).toBe(10);
+	});
+
+	it("lay a line as Mac OS does, the same in every browser (finding 11)", () => {
+		// Charcoal 12's FontInfo is ascent 12, descent 3 and leading 1: a
+		// 16-row line (8.5's alert labels). The strike's line is the same 16
+		// rows, so `line-height: normal` is the Mac's, and, having leading,
+		// is that in Firefox too, which takes 1.2 em (14.4) for a font with
+		// none (Chromium took 12). Its baseline keeps its place in any line
+		// box: a line's middle sits five rows above it, as with the old
+		// ascent 11 and descent 1.
+		const line = (f: typeof charcoal) => f.ascent + f.descent + f.lineGap;
+		expect([charcoal.ascent, charcoal.descent, charcoal.lineGap]).toEqual([
+			12, 2, 2,
+		]);
+		expect(line(charcoal)).toBe(16);
+		expect(charcoal.ascent - (charcoal.ascent + charcoal.descent) / 2).toBe(5);
+		// Firefox's rule: no internal and no external leading, 1.2 em.
+		for (const f of [charcoal, charcoalBold, geneva, genevaBold])
+			expect(f.ascent + f.descent - f.em + f.lineGap).toBeGreaterThan(0);
+		// Geneva 10: ascent 10, descent 2, a 12-row line (its NFNT's).
+		expect(line(geneva)).toBe(12);
 	});
 
 	it('draws 8.1\'s Finder window title, "Macintosh HD", pixel for pixel and as wide', () => {

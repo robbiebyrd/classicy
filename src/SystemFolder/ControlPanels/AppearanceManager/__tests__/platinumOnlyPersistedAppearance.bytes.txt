@@ -45,7 +45,7 @@
 		},
 		"typography": {
 			"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-			"uiSize": 14,
+			"uiSize": 12,
 			"header": "\"AppleGaramond\", serif",
 			"headerSize": 22,
 			"body": "\"Geneva\", serif",
@@ -143,7 +143,7 @@
 			},
 			"typography": {
 				"ui": "\"Charcoal\", \"ChicagoFLF\", \"Geneva\", sans-serif",
-				"uiSize": 14,
+				"uiSize": 12,
 				"header": "\"AppleGaramond\", serif",
 				"headerSize": 22,
 				"body": "\"Geneva\", serif",

@@ -1,0 +1,75 @@
+// Platinum's Date & Time control panel (from ClassicyDateAndTimeManager.scss),
+// at Mac OS 8.5's size (`resources/screenshots/mac-os-8.5/date-time/
+// 85-date-time.png`: the window 376 x 369, its content area 364 x 341 with
+// 12-pixel margins; the 8.5 audit's D16): the content area
+// `controlPanel.dateTimeWidth` (364) wide, the window's frame around it,
+// and the notes under the Time Zone and network time checkboxes (the
+// city, the server, the last synchronization) in 8.5's small system font,
+// Geneva 10, 1-bit while fonts are not smoothed, as 8.5 draws them (their
+// caps eight rows tall, `85-date-time.png` rows 220 to 227).
+@mixin dateAndTime {
+  .classicyDateAndTimeManagerContent {
+    width: var(--control-panel-date-time-width);
+  }
+
+  // Current Date and Current Time side by side in the content's width,
+  // each as wide as its fields and button need and alike in what is left
+  // (8.5's two boxes are 165 pixels each; Classicy's time picker, three
+  // fields and an AM/PM pop-up, needs more than 8.5's one field).
+  .classicyDateAndTimeManagerRow {
+    grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr);
+  }
+
+  .classicyDateAndTimeManagerNote,
+  .classicyDateAndTimeManagerServer {
+    font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-small-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+  }
+
+  // 8.5's boxes hold their field and button with no more room than the
+  // box's own margins: the field 7 rows above its Formats… button (the
+  // Current Date box: field rows 91 to 115, button 123 to 142), no padding
+  // around a picker and no margin around a button.
+  .classicyDateAndTimeManagerPicker > * {
+    padding: 0;
+  }
+
+  .classicyDateAndTimeManagerContent .classicyButton {
+    margin: 0;
+  }
+
+  .classicyDateAndTimeManagerButtons {
+    margin-top: calc(var(--layout-focus-gap) + var(--window-border-size));
+  }
+
+  // Fifteen rows from one box's frame to the next (8.5: 156 to 171, 253 to
+  // 269), the Clock Options… button's bottom 25 rows above the content's
+  // (375 against 400; the On and Off line it is centered in reaches four
+  // rows below it, so 21 below that line), and the Help button in the content's lower-left
+  // corner, 10 pixels in (x 147, rows 371 to 390), beside the clock's
+  // radio buttons rather than in a row of its own.
+  .classicyDateAndTimeManagerContent {
+    position: relative;
+    gap: calc(var(--layout-focus-gap) + var(--control-bevel-md));
+    padding-bottom: calc(var(--layout-dialog-edge) + var(--layout-dialog-edge) - var(--control-bevel-md));
+  }
+
+  .classicyDateAndTimeManagerHelp {
+    position: absolute;
+    left: calc(var(--layout-dialog-edge) - var(--control-frame-width));
+    bottom: calc(var(--layout-dialog-edge) - var(--control-frame-width));
+  }
+
+  // The Time Zone and network time boxes start their first line seven rows
+  // inside the frame (8.5: the frame on rows 171 and 172, the first check
+  // box's line from 180; the server line from 278 under the frame on 269
+  // and 270), and the check boxes' lines are 18 rows apart (182 and 200).
+  .classicyDateAndTimeManagerContent > .classicyControlGroupFieldset {
+    padding-top: calc(var(--layout-focus-gap) + var(--window-border-size));
+  }
+
+  .classicyDateAndTimeManagerZone {
+    gap: var(--control-frame-width);
+  }
+}

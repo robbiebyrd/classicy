@@ -100,7 +100,19 @@ if mode == "sfnt":
     face.set_pixel_sizes(0, ppem)
     flags = freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_MONO | freetype.FT_LOAD_MONOCHROME
     source = tt["name"].getDebugName(1)
-    ascent, descent = ppem - 1, 1
+    # The line: Mac OS's own for the face at this size (its FontInfo, from
+    # 'hhea': Charcoal 12's ascent 12, descent 3 and leading 1, a 16-row
+    # line, as 8.5's alerts lay their labels), so a browser's `normal` line
+    # height is the Mac's and the same in every browser (Firefox takes 1.2
+    # em for a font with no leading at all). The baseline keeps its place in
+    # any line box: the ascent the size and the descent 2, so the line's
+    # middle is ppem / 2 - 1 above the baseline, as with the old 11 and 1;
+    # the rest of the 16 rows is line gap.
+    upm = tt["head"].unitsPerEm
+    hh = tt["hhea"]
+    mac_line = round(hh.ascent * ppem / upm) + round(-hh.descent * ppem / upm) + round(hh.lineGap * ppem / upm)
+    ascent, descent = ppem, 2
+    line_gap = mac_line - ascent - descent
     for code, name in sorted(tt.getBestCmap().items()):
         face.load_char(code, flags)
         g = face.glyph
@@ -123,6 +135,7 @@ else:
     rid = int(arg)
     d = next(bytes(r) for r in resources if r.type == b"NFNT" and r.id == rid)
     (_, first, last, _, kern, _, _, height, owt, ascent, descent, _, row_words) = struct.unpack(">13h", d[:26])
+    line_gap = 0
     ppem = next(
         size
         for r in resources if r.type == b"FOND"
@@ -174,8 +187,9 @@ for name in order:
     adv = advances[name][0] if isinstance(advances[name], tuple) else advances[name]
     hmtx[name] = (adv, g.xMin if g.numberOfContours else 0)
 fb.setupHorizontalMetrics(hmtx)
-# The line box: the strike's ascent above the baseline and its descent below.
-fb.setupHorizontalHeader(ascent=ascent * UNIT, descent=-descent * UNIT, lineGap=0)
+# The line box: the strike's ascent above the baseline, its descent below
+# and its line gap.
+fb.setupHorizontalHeader(ascent=ascent * UNIT, descent=-descent * UNIT, lineGap=line_gap * UNIT)
 style = "Bold" if bold else "Regular"
 ps = family.replace(" ", "") + "-" + style
 fb.setupNameTable({
@@ -185,10 +199,10 @@ fb.setupNameTable({
     "fullName": family + (" Bold" if bold else ""),
     "psName": ps,
     "version": "Version 2.0",
-    "copyright": "Glyphs: Mac OS 8.1's " + source + " " + str(ppem) + (" (QuickDraw bold)" if bold else "") + ", one square a pixel",
+    "copyright": "Glyphs: Mac OS 8.5's " + source + " " + str(ppem) + (" (QuickDraw bold)" if bold else "") + ", one square a pixel",
 })
 fb.setupOS2(
-    sTypoAscender=ascent * UNIT, sTypoDescender=-descent * UNIT, sTypoLineGap=0,
+    sTypoAscender=ascent * UNIT, sTypoDescender=-descent * UNIT, sTypoLineGap=line_gap * UNIT,
     usWinAscent=ascent * UNIT, usWinDescent=descent * UNIT, fsType=0,
     usWeightClass=700 if bold else 400, fsSelection=0x20 if bold else 0x40,
 )
@@ -206,4 +220,4 @@ ttf = io.BytesIO()
 fb.save(ttf)
 ttf.seek(0)
 woff2.compress(ttf, out, transform_tables=set())
-print(out, "glyphs", len(order), "ppem", ppem, "ascent", ascent, "descent", descent)
+print(out, "glyphs", len(order), "ppem", ppem, "ascent", ascent, "descent", descent, "line gap", line_gap)

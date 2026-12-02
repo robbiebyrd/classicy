@@ -266,7 +266,6 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			popUpMaxHeight: 300,
 			markPixel: 1,
 			firstTitleLeft: 9,
-			titlePadding: 6,
 			imageSize: 16,
 			markInset: 4,
 			textInset: 21,
@@ -349,9 +348,9 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			titleArtSize: 16,
 			clockEnd: 6,
 			titleGap: 13,
-			titleInset: 9,
-			appleTitleStart: 5,
-			appleTitleEnd: 1,
+			titleInset: 6,
+			appleTitleStart: 8,
+			appleTitleEnd: 8,
 		},
 		// The window outlines' pens and checkers, Platinum's (_Window.scss):
 		// the drag outline's band (Mac OS 8.5's two pixels) and the grow
@@ -401,7 +400,7 @@ export const CLASSICY_CORE_DEFAULT_THEME: Readonly<ClassicyTheme> = deepFreeze({
 	sound: { pack: "platinum", disabled: [] },
 	typography: {
 		ui: '"Charcoal", "ChicagoFLF", "Geneva", sans-serif',
-		uiSize: 14,
+		uiSize: 12,
 		header: '"AppleGaramond", serif',
 		headerSize: 22,
 		body: '"Geneva", serif',

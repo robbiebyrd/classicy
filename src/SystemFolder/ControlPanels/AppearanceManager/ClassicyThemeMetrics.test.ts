@@ -188,6 +188,9 @@ const PLATINUM_KNOB_FAMILIES = [
 	// Mac OS 8.5's Navigation Services dialog (the shell track's 8.5 round).
 	"navDialog",
 	"fileDialog",
+	// The small system font's size, Geneva 10 (the chrome's third round, the
+	// owner's Mac OS 8.x metrics).
+	"uiText",
 ];
 
 // A package shaped like Storybook's Test Pack: a partial controlStrip (one

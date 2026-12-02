@@ -95,7 +95,14 @@ import {
 // (--file-browser-list-disclosure-inset to --file-browser-list-date-fit-padding)
 // after --file-browser-list-row-padding and the appleMenuOptions family's two
 // (--apple-menu-options-count-field-width, --apple-menu-options-row-pitch)
-// after them (every other key and value unchanged each time).
+// after them (every other key and value unchanged each time); the window
+// chrome's third round (the owner's ruling of 2026-11-25: Platinum at Mac OS
+// 8.x's metrics) made --ui-font-size 12px in every theme, and with it every
+// derivation of the UI size (--chrome-text-font-size stays 12px, now the UI
+// size itself), set --menu-bar-title-inset, --menu-bar-apple-title-start and
+// -end to 8.5's 6, 8 and 8px, dropped --menu-title-padding, and added
+// --control-panel-date-time-width (364px) and --ui-text-small-font-size
+// (10px, so --ui-font-size-small is 10px).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -142,8 +149,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // 33 families and 209 keys; the finder track's dialog.openWithWidth and
 // openWithAlertWidth, Mac OS Easy Open's boxes, nine more optional
 // fileBrowserList knobs, the list columns and name cell, and the optional
-// appleMenuOptions family's two, made 34 families and 222 keys).
-const PLATINUM_KNOB_COUNT = 222;
+// appleMenuOptions family's two, made 34 families and 222 keys; the third
+// chrome round dropped menu.titlePadding and added controlPanel.dateTimeWidth
+// and the uiText family's smallFontSize: 35 families and 223 keys).
+const PLATINUM_KNOB_COUNT = 223;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -349,7 +358,7 @@ describe("getThemeVars", () => {
 			"--window-frame-inset": "4.8px",
 			"--window-zoom-margin": "3px",
 			"--window-resize-inset": "5px",
-			"--window-header-font-size": "12.11px",
+			"--window-header-font-size": "10.379999999999999px",
 			"--window-title-stripe-height": "15px",
 			"--menu-bar-height": "20px",
 			"--menu-min-width": "180px",
@@ -366,11 +375,11 @@ describe("getThemeVars", () => {
 			"--control-padding-narrow": "2px",
 			"--control-padding-loose": "4px",
 			"--control-padding-wide": "9px",
-			"--ui-font-size-small": "11.200000000000001px",
-			"--ui-font-size-caption": "10.5px",
-			"--ui-font-size-compact": "11.666666666666666px",
-			"--ui-font-size-mini": "9.333333333333334px",
-			"--ui-font-size-large": "21px",
+			"--ui-font-size-small": "10px",
+			"--ui-font-size-caption": "9px",
+			"--ui-font-size-compact": "10px",
+			"--ui-font-size-mini": "8px",
+			"--ui-font-size-large": "18px",
 			"--tab-height": "19.2px",
 			"--tab-min-width": "48px",
 			"--tab-min-width-large": "108px",
@@ -395,22 +404,22 @@ describe("getThemeVars", () => {
 			"--window-placard-end-reserve": "42px",
 			"--window-modal-title-reserve": "60px",
 			"--window-menu-bar-height": "21px",
-			"--ui-font-size-xlarge": "28px",
+			"--ui-font-size-xlarge": "24px",
 			"--control-label-spacing": "6px",
 			"--radio-mark-width": "4px",
 			"--radio-mixed-mark-top": "4.8px",
 			"--radio-mixed-mark-height": "3px",
 			"--radio-mixed-mark-border": "1.5px",
-			"--checkbox-x-mark-font-size": "17.5px",
-			"--checkbox-x-mark-line-height": `${14 * 0.65}px`,
-			"--balloon-help-font-size": `${14 * 0.85}px`,
-			"--quick-time-time-font-size": `${14 * 0.85}px`,
+			"--checkbox-x-mark-font-size": "15px",
+			"--checkbox-x-mark-line-height": `${12 * 0.65}px`,
+			"--balloon-help-font-size": `${12 * 0.85}px`,
+			"--quick-time-time-font-size": `${12 * 0.85}px`,
 			"--quick-time-control-icon-size": "10.5px",
 			"--quick-time-volume-track-inset": "4.5px",
-			"--finder-about-font-size": `${14 * 0.8571}px`,
-			"--finder-about-title-font-size": `${14 * 1.8571}px`,
-			"--finder-about-heading-font-size": `${14 * 1.0714}px`,
-			"--finder-about-copyright-font-size": `${14 * 0.7857}px`,
+			"--finder-about-font-size": `${12 * 0.8571}px`,
+			"--finder-about-title-font-size": `${12 * 1.8571}px`,
+			"--finder-about-heading-font-size": `${12 * 1.0714}px`,
+			"--finder-about-copyright-font-size": `${12 * 0.7857}px`,
 			"--menu-item-padding-inline": "7.5px",
 			"--slider-thumb-corner-radius": "1.5px",
 			"--tab-scroll-arrow-size": "4px",
@@ -449,7 +458,7 @@ describe("getThemeVars", () => {
 			"--tab-large-padding-inline": "24px",
 			"--text-editor-height-inset": "4px",
 			"--text-editor-auto-min-height": "36px",
-			"--time-picker-period-min-width": "56px",
+			"--time-picker-period-min-width": "48px",
 			// H-R28b: the title-bar cap offset, its own role.
 			"--window-title-cap-offset": "3px",
 			// H 6.2b: the multipliers in H 6.1's files.
@@ -460,12 +469,12 @@ describe("getThemeVars", () => {
 			"--startup-screen-panel-padding-block": "36px",
 			"--startup-screen-panel-padding-inline": "48px",
 			"--startup-screen-extensions-inset": "12px",
-			"--control-group-legend-overhang": "7.35px",
+			"--control-group-legend-overhang": "6.3px",
 			"--keyboard-equivalent-display-inset": "32px",
 			"--slider-vertical-min-height": "96px",
 			"--slider-tick-length": "4.5px",
-			"--slider-tick-labels-height": "16.8px",
-			"--table-sort-arrow-height": "7px",
+			"--slider-tick-labels-height": "14.4px",
+			"--table-sort-arrow-height": "6px",
 			"--window-frame-body-padding": "12px",
 			"--window-title-bar-rows": "20px",
 			"--window-control-box-glyph-inset": "5px",
@@ -514,9 +523,10 @@ describe("getThemeVars", () => {
 		// three-pixel border; round 3 of the window-core track).
 		expect(vars["--window-zoom-margin"]).toBe("3px");
 		expect(vars["--window-resize-inset"]).toBe("7px");
-		// Font sizes are emitted unrounded (`unrounded`): 12 * 0.8 is
-		// 9.600000000000001 in JS, as in the calc() the readers replaced.
-		expect(vars["--ui-font-size-small"]).toBe(`${12 * 0.8}px`);
+		// Platinum's small text is its knob, Geneva 10 (`uiText.smallFontSize`;
+		// without one it is the UI size × 0.8, unrounded, as the calc() the
+		// readers replaced: ClassicyThemeDerivations.metricScaling.test.ts).
+		expect(vars["--ui-font-size-small"]).toBe("10px");
 		expect(vars["--ui-font-size-compact"]).toBe("10px");
 		expect(vars["--desktop-icon-cell"]).toBe("64px");
 		expect(vars["--desktop-icon-padding"]).toBe("8px");
