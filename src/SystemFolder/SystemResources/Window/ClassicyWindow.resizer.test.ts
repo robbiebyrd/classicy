@@ -192,13 +192,12 @@ describe("window resizer / scroll bar alignment", () => {
 	it("draws no highlight bevel that would seam against the scroll bars", () => {
 		// A white inset highlight here reads as a 1px white seam between the grow
 		// box's gray and the scroll bars' black borders; the grip's gray must meet
-		// those borders directly. The dimmed variant likewise carries no shadow.
+		// those borders directly. The dimmed variant's flat edges are each
+		// package's (Platinum's sheet: windowChrome.css.test.ts).
 		expect(grip["box-shadow"]).toBeUndefined();
-		expect(
-			rule(".classicyWindow .classicyWindowResizerDimmed::before")[
-				"box-shadow"
-			],
-		).toBe("none");
+		expect(() =>
+			rule(".classicyWindow .classicyWindowResizerDimmed::before"),
+		).toThrow();
 	});
 
 	it("pins the placard bar to the same line at the other end", () => {

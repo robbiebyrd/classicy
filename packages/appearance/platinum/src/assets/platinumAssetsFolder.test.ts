@@ -113,9 +113,11 @@ describe("the Platinum package's assets folder", () => {
 		// icons, New's folder, the grip).
 		expect(
 			tracked("src/assets/art").filter((file) => file.endsWith(".webp")),
-			// The seven, the hard disk's and the Trash's small icons, and the
-			// Navigation Services dialog's eight.
-		).toHaveLength(7 + 3 + 8);
+			// The seven, the hard disk's and the Trash's small icons, the
+			// Applications, Extensions and Control Strip Modules folders' (the
+			// window chrome's third round), and the Navigation Services
+			// dialog's eight.
+		).toHaveLength(7 + 3 + 3 + 8);
 		expect(
 			tracked("src/assets/cursors").every((file) => file.endsWith(".png")),
 		).toBe(true);

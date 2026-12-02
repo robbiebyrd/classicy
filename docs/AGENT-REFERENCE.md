@@ -2050,12 +2050,19 @@ compiled sheet on each reference's box and compares the pixels).
   `layout.window.centering` is `"wholePixel"` (as is the Storybook
   `mirrored` package's): a centered window lands on whole pixels, a
   content-sized one (an alert, a dialog, a palette) is rounded up to a
-  whole CSS pixel that is also a whole device pixel (at 2x Firefox drew a
-  half-CSS-pixel edge's ring a device row thin), its minimum dropped from
+  whole CSS pixel that is also a whole device pixel at a whole or
+  half-whole device pixel ratio (at 2x Firefox drew a half-CSS-pixel
+  edge's ring a device row thin), to the next whole CSS pixel alone at any
+  other (a 90% or 110% zoom, where no ring can be whole), its minimum dropped from
   an axis once the window takes a size of its own (a resize or a zoom), and
   every window is shifted onto the device grid under a
   container at a fractional page offset (`useClassicyWholePixelWindow`), so
-  its rings and shadow are crisp in Chromium and Firefox at 1x and 2x.
+  its rings and shadow are crisp in Chromium and Firefox at 1x and 2x
+  (`bin/check-dialog-rings.ts --port <n>`, on a served static Storybook,
+  checks the movable dialog box, the movable note, the input dialog and the
+  Application Switcher's palette in both browsers at both scales: whole
+  boxes, no CSS pixel of the frame drawn in two colors at 2x, 20-row push
+  buttons, the same size in both browsers).
 - **Document windows** (HIGOS8 p.104, Figure 5-6; the Finder windows). The
   window has no `padding-top`, and its title bar, border-box, fills
   `--window-title-bar-rows` from the border: twenty at the default metrics
@@ -2103,7 +2110,7 @@ compiled sheet on each reference's box and compares the pixels).
   by default; the Fonts tab, `typography.smoothFonts` and
   `smoothFontsSize`, `ClassicyFontSmoothing.ts`), in Platinum's one-pixel
   strike `"Charcoal 12"` (`--ui-font-chrome`), 1-bit, its caps on bar rows
-  6 to 14, on whole device pixels (`--classicy-title-snap`), in a layer of
+  6 to 14, on whole CSS pixels at a whole device pixel ratio, whole device pixels at any other (`--classicy-title-snap`), in a layer of
   its own (`will-change: transform`: in the window's opaque layer Chromium
   draws text with subpixel fringes, in a transparent one grayscale). A title too
   long for the bar is drawn condensed, each advance a pixel tighter, and
@@ -2127,7 +2134,12 @@ compiled sheet on each reference's box and compares the pixels).
   panel or Calculator window): the item's own small image, never its
   32-pixel icon scaled (Platinum registers Mac OS 8.5's System file small
   icons for the disk and the Trash, `disk-small.webp`,
-  `trash-empty-small.webp`, `trash-full-small.webp`, and HIGOS8's folder),
+  `trash-empty-small.webp`, `trash-full-small.webp`, and HIGOS8's folder;
+  and for the special folders a stored icon names: the Extensions
+  folder's 'ics8' -3973, the Applications folder's cut from 8.5's list
+  view, the Control Strip Modules folder's derived once from its 32-pixel
+  icon, `applications-small.webp`, `extensions-small.webp`,
+  `control-strip-small.webp`),
   sixteen pixels square, on bar rows 3 to 18, four pixels after the left band's dark row
   and three before the title's box, centered with the title. Inactive, a
   folder's is drawn half way to white, each channel (c + 255) / 2; a disk's
@@ -4526,9 +4538,13 @@ const wallpapers = useClassicyAssetTree('wallpapers')
   wins (variant, then the active package, then the default package), within a
   tree the first key, with one `classicyLog` warning per such `src`.
   `ClassicyInputDialog` draws its icon at the regular 32 px, so it draws the
-  regular image. Platinum registers one small image of its own, the list
+  regular image. Platinum registers small images of its own: the list
   view's 16 px folder (`system.folders.directory`, `art/folder-small.webp`,
-  cut pixel for pixel from HIGOS8 Fig. 2-24), over the core's 32 px folder.
+  cut pixel for pixel from HIGOS8 Fig. 2-24), over the core's 32 px folder;
+  the hard disk's and the Trash's; and the Applications, Extensions and
+  Control Strip Modules folders' (`system.folders.applications`,
+  `.extensions`, `.controlStrip`), so a Finder window's proxy icon never
+  scales a 32 px icon.
 - **Selected icon images** (3.5, story 0197-s0z):
   `registerClassicySelectedIconImages(packageId, { [image]: selectedImage },
   { variant? })` gives, for an icon image's URL (full-size or small, as drawn),

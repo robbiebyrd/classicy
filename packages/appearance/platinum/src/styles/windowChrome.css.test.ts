@@ -2404,6 +2404,18 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 			"var(--window-border-size) solid var(--color-system-05)",
 		);
 		expect(grip["box-shadow"]).toBe("none");
+		// A grip in another corner (a package's layout, the Storybook mirrored
+		// package's) grays its moved edges too.
+		for (const [edge, side] of [
+			["left", "right"],
+			["top", "bottom"],
+		])
+			expect(
+				ruleOf(
+					flat,
+					`${P}[data-classicy-grow-box*=${edge}] .classicyWindow .classicyWindowResizerDimmed::before`,
+				)[`border-${side}-color`],
+			).toBe("var(--color-system-05)");
 		expect(rule(".classicyWindowContentsFramedDimmed")["border-color"]).toBe(
 			"var(--color-system-05)",
 		);

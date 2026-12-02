@@ -110,7 +110,8 @@ describe("ClassicyDesktop with no Appearance Package", () => {
 			".classicyNoAppearancePackage",
 		);
 		expect(stop?.style.getPropertyValue("--color-black")).toBe("#000000");
-		expect(stop?.style.getPropertyValue("--ui-font-size")).toBe("14px");
+		// Platinum's UI size, 12 (Mac OS 8.x's Charcoal 12).
+		expect(stop?.style.getPropertyValue("--ui-font-size")).toBe("12px");
 	});
 
 	it("takes the desktop's className and style, as the desktop's root while it shows", () => {
