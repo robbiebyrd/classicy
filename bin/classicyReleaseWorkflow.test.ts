@@ -260,7 +260,7 @@ describe("push.yml release workflow", () => {
 		expect(WORKFLOW).not.toContain("JS-DevTools");
 		const publish = step(/^Publish to npm$/);
 		expect(publish.text).toContain(
-			"pnpm -r publish --filter @classicy/classicy --filter @classicy/appearance-platinum --filter @classicy/appearance-system7 --filter @classicy/appearance-windows98 --access public --no-git-checks",
+			"pnpm -r publish --filter @classicy/classicy --filter @classicy/appearance-platinum --filter @classicy/appearance-system7 --filter @classicy/appearance-windows98 --filter create-classicy --access public --no-git-checks",
 		);
 		expect(step(/^Setup Node/).text).toMatch(/registry-url:/);
 	});

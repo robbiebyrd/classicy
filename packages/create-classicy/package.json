@@ -1,0 +1,40 @@
+{
+	"name": "create-classicy",
+	"version": "3.8.0",
+	"description": "Create a new Classicy application: npm create classicy@latest",
+	"keywords": [
+		"classicy",
+		"create",
+		"scaffold",
+		"template",
+		"vite",
+		"react"
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/robbiebyrd/classicy",
+		"directory": "packages/create-classicy"
+	},
+	"author": "Robbie Byrd <me@robbiebyrd.com>",
+	"license": "Unlicense",
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"bin": {
+		"create-classicy": "index.js"
+	},
+	"main": "index.js",
+	"files": [
+		"index.js",
+		"templates"
+	],
+	"engines": {
+		"node": ">=20.12"
+	},
+	"scripts": {
+		"prepack": "node scripts/copyTemplates.js",
+		"postpack": "node scripts/copyTemplates.js --clean",
+		"check:template": "node scripts/checkTemplate.js"
+	}
+}
