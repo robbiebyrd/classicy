@@ -100,11 +100,13 @@ describe("Keyboard Shortcuts topic", () => {
 	// Review of round 3, findings 5 and 19: page 1 was four paragraphs, 256
 	// px of text in the 97 px body, cut through a line at its bottom edge and
 	// scrolled with a 7 px bar, where 8.1's guide panels are written to fit.
-	// The last page is on switching applications (story 0231-8c6).
+	// The last pages are on switching applications (story 0231-8c6): the
+	// chord, turning it on or off, and changing it (the palette's page needs
+	// a package, so the static form leaves it out).
 	it("is registered with its three panels on why, lists live, and the last on switching applications", () => {
 		const topic = getAppleGuideTopic(KEYBOARD_SHORTCUTS_TOPIC_ID);
 		expect(topic?.title).toBe("Keyboard Shortcuts");
-		expect(topic?.pages).toHaveLength(4);
+		expect(topic?.pages).toHaveLength(6);
 		expect(topic?.usePages).toBe(useKeyboardShortcutsPages);
 	});
 

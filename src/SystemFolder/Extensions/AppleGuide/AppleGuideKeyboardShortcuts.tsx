@@ -13,7 +13,10 @@ import {
 	appleGuidePanelLines,
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuidePanels";
 import { registerAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
-import { ClassicyApplicationSwitcherShortcutPage } from "@/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcherShortcutPage.internal";
+import {
+	classicyApplicationSwitcherShortcutPages,
+	useClassicyApplicationSwitcherTearsOff,
+} from "@/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcherShortcutPage.internal";
 import {
 	BALLOON_HELP_SHORTCUT,
 	KEYBOARD_SHORTCUTS_TOPIC_ID,
@@ -128,13 +131,12 @@ const WHY_PANELS: ReactNode[] = [
 	</>,
 ];
 
-// Page 4 of the static form, and the live form's last page: the
-// Application Switcher's chord, and changing it (story 0231-8c6).
-const SWITCHING_PAGE: ReactNode = (
-	<ClassicyApplicationSwitcherShortcutPage
-		key="switching"
-		appId={APPLE_GUIDE_APP_ID}
-	/>
+// The static form's last pages, and the live form's: the Application
+// Switcher's chord, and changing it (story 0231-8c6), each a page that fits.
+// The static form is read with no package: it leaves the palette's page out.
+const SWITCHING_PAGES: ReactNode[] = classicyApplicationSwitcherShortcutPages(
+	APPLE_GUIDE_APP_ID,
+	false,
 );
 
 /**
@@ -159,6 +161,7 @@ export function useKeyboardShortcutsPages(): ReactNode[] {
 		appMenu: undefined,
 		appId: undefined,
 	});
+	const tearsOff = useClassicyApplicationSwitcherTearsOff();
 	const name = app
 		? classicyAppIdentityFrom(overrides, app.id, app).name
 		: "Finder";
@@ -196,17 +199,27 @@ export function useKeyboardShortcutsPages(): ReactNode[] {
 				empty: "None.",
 				lines,
 			}),
-			// The last page: the Application Switcher's chord, and changing it
+			// The last pages: the Application Switcher's chord, and changing it
 			// (story 0231-8c6), as Mac OS 8.5's Mac OS Help offered it.
-			SWITCHING_PAGE,
+			...classicyApplicationSwitcherShortcutPages(APPLE_GUIDE_APP_ID, tearsOff),
 		];
-	}, [name, appMenu, systemMenu, helpItem, global, apps, overrides, theme]);
+	}, [
+		name,
+		appMenu,
+		systemMenu,
+		helpItem,
+		global,
+		apps,
+		overrides,
+		theme,
+		tearsOff,
+	]);
 }
 
 registerAppleGuideTopic({
 	id: KEYBOARD_SHORTCUTS_TOPIC_ID,
 	title: "Keyboard Shortcuts",
 	// Read without a window (the static form): why, no lists, and switching.
-	pages: [...WHY_PANELS, SWITCHING_PAGE],
+	pages: [...WHY_PANELS, ...SWITCHING_PAGES],
 	usePages: useKeyboardShortcutsPages,
 });

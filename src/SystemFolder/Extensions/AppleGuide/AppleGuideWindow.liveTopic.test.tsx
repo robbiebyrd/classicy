@@ -156,11 +156,25 @@ describe("Keyboard Shortcuts in its window", () => {
 		expect(
 			document.querySelectorAll(".appleGuideWindow li").length,
 		).toBeGreaterThan(0);
-		// Then its last page, on switching applications (story 0231-8c6),
-		// which ends it.
+		// Then its pages on switching applications (story 0231-8c6), each
+		// fitting the guide's six lines: the chord; the palette, where the
+		// package tears the Application menu off (Platinum); turning the
+		// chord on or off; and changing it, which ends the topic.
 		next();
 		expect(storedPage(KEYBOARD_SHORTCUTS_TOPIC_ID)).toBe(5);
 		expect(body()).toContain("Switching applications");
+		expect(body()).not.toContain("- End -");
+		next();
+		expect(body()).toContain("Application Switcher appears");
+		next();
+		expect(
+			screen.getByRole("checkbox", {
+				name: "Use a keyboard shortcut to switch applications",
+			}),
+		).toBeInTheDocument();
+		next();
+		expect(storedPage(KEYBOARD_SHORTCUTS_TOPIC_ID)).toBe(8);
+		expect(body()).toContain("Switch to the next application:");
 		expect(body()).toContain("- End -");
 		expect(screen.getByLabelText("Next page")).toBeDisabled();
 		expect(errors).toEqual([]);
@@ -172,7 +186,7 @@ describe("Keyboard Shortcuts in its window", () => {
 		setPage(KEYBOARD_SHORTCUTS_TOPIC_ID, 40);
 		// The reducer keeps the start; the window draws the last page there is.
 		expect(storedPage(KEYBOARD_SHORTCUTS_TOPIC_ID)).toBe(40);
-		expect(body()).toContain("Switching applications");
+		expect(body()).toContain("Switch to the next application:");
 		expect(body()).toContain("- End -");
 		expect(errors).toEqual([]);
 	});
