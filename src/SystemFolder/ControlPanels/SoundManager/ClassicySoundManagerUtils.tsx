@@ -113,12 +113,26 @@ export interface SoundPlayer {
 	}>;
 }
 
+/**
+ * Players Classicy unloaded on purpose (a pack switch). Howler reports a load
+ * that an unload cut short as a load error ("Decoding audio data failed"), so
+ * these are kept out of the log: nothing failed.
+ */
+const retiredSoundPlayers = new WeakSet<Howl>();
+
+/** Unload `player`, which may still be loading, without logging its load. */
+const retireSoundPlayer = (player: Howl | null | undefined) => {
+	if (!player) return;
+	retiredSoundPlayers.add(player);
+	player.unload();
+};
+
 export const createSoundPlayer = ({
 	soundData,
 	options,
 }: SoundPlayer): Howl | null => {
 	if ("src" in soundData && "sprite" in soundData) {
-		return new Howl({
+		const player: Howl = new Howl({
 			src: soundData.src,
 			sprite: soundData.sprite as Record<
 				string,
@@ -126,6 +140,7 @@ export const createSoundPlayer = ({
 			>,
 			...options,
 			onloaderror: (_id: number, err: unknown) => {
+				if (retiredSoundPlayers.has(player)) return;
 				classicyLog(
 					"error",
 					"ClassicySoundManager",
@@ -142,6 +157,7 @@ export const createSoundPlayer = ({
 				});
 			},
 		});
+		return player;
 	}
 	classicyLog(
 		"error",
@@ -389,17 +405,31 @@ export const ClassicySoundStateEventReducer = (
 					{ id: pack.id, missing },
 				);
 			}
-			ss.soundPlayer?.unload();
-			if (isDefault) ss.fallbackPlayer?.unload();
+			// The default pack's player is kept across a switch: leaving it, it
+			// becomes the stand-in for the sprites the new pack lacks; returning
+			// to it, the stand-in becomes the player. So a first visit that boots
+			// on the default pack and then switches (a seeded package) fetches
+			// it once, and no player is unloaded mid-load only to be rebuilt.
+			const leavingDefault =
+				ss.packId === CLASSICY_DEFAULT_SOUND_PACK_ID &&
+				getClassicySoundPack(CLASSICY_DEFAULT_SOUND_PACK_ID) !== undefined;
+			const soundPlayer = isDefault
+				? (ss.fallbackPlayer ?? createSoundPlayer({ soundData: pack }))
+				: createSoundPlayer({ soundData: pack });
+			const fallbackPlayer = isDefault
+				? null
+				: (ss.fallbackPlayer ??
+					(leavingDefault ? ss.soundPlayer : null) ??
+					createDefaultPackPlayer());
+			if (ss.soundPlayer !== soundPlayer && ss.soundPlayer !== fallbackPlayer)
+				retireSoundPlayer(ss.soundPlayer);
 			next = {
 				...ss,
-				soundPlayer: createSoundPlayer({ soundData: pack }),
+				soundPlayer,
 				packId: pack.id,
 				sprites: new Set(Object.keys(pack.sprite)),
 				labels: labelsFor(ss.labels, pack),
-				fallbackPlayer: isDefault
-					? null
-					: (ss.fallbackPlayer ?? createDefaultPackPlayer()),
+				fallbackPlayer,
 				disabled,
 			};
 			break;

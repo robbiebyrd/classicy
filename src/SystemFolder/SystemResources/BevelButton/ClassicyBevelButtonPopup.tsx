@@ -4,6 +4,7 @@ import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	type KeyboardEvent,
+	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type RefObject,
 	useContext,
@@ -13,6 +14,7 @@ import {
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import {
 	CLASSICY_BEVEL_POPUP_ANY_MENU_ITEM_SELECTOR,
 	CLASSICY_BEVEL_POPUP_MENU_ITEM_SELECTOR,
@@ -129,6 +131,20 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 	style: consumerStyle,
 }) => {
 	const wrapperRef = useRef<HTMLDivElement>(null);
+	// The keyboard, not the pointer, moved focus among the items last: the
+	// surface carries the `focused` state until the pointer itself moves, so
+	// a package can draw the keyboard's item alone meanwhile, and the
+	// pointer's item alone after it (Platinum's `_BevelButton.scss`).
+	const [keyboardLed, setKeyboardLed] = useState(false);
+	const pointerAtRef = useRef<{ x: number; y: number } | null>(null);
+	const onMenuMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+		const at = pointerAtRef.current;
+		pointerAtRef.current = { x: e.clientX, y: e.clientY };
+		// Not the browser's re-dispatch over content that moved under a
+		// resting pointer.
+		if (keyboardLed && (!at || at.x !== e.clientX || at.y !== e.clientY))
+			setKeyboardLed(false);
+	};
 	// In a window (its React tree's), not the taskbar's or Control Strip's.
 	const inWindow = useContext(ClassicyWindowActiveContext) !== undefined;
 	// Null until measured: the first paint is hidden so the popup never flashes
@@ -197,6 +213,7 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 				: PANEL_FOCUS_SELECTOR,
 		);
 		first?.focus();
+		if (first) setKeyboardLed(true);
 	}, [focusFirstItem, position, menuItems, keyboard]);
 
 	// `keyboard`: the arrows reach the menu from outside it too (its button,
@@ -215,6 +232,7 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 			if (items.length === 0) return;
 			e.preventDefault();
 			items[e.key === "ArrowDown" ? 0 : items.length - 1].focus();
+			setKeyboardLed(true);
 		};
 		document.addEventListener("keydown", onKeyDown);
 		return () => document.removeEventListener("keydown", onKeyDown);
@@ -284,6 +302,7 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 					: items.length - 1
 				: (current + step + items.length) % items.length;
 		items[next].focus();
+		setKeyboardLed(true);
 	};
 
 	// On whole pixels: a menu's frame and shadow placed a fraction across
@@ -321,9 +340,14 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 				id={id}
 				role="menu"
 				aria-label={label}
-				className={classNames("classicyBevelButtonPopup", className)}
+				className={classNames(
+					"classicyBevelButtonPopup",
+					classicyStateClasses({ focused: keyboardLed }),
+					className,
+				)}
 				style={style}
 				onKeyDown={onMenuKeyDown}
+				onMouseMove={onMenuMouseMove}
 			>
 				{aside}
 				{menuScrollMargin === undefined ? (

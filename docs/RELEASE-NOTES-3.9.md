@@ -45,3 +45,21 @@ naming 3.9.0).
 `pnpm --filter create-classicy check:template` scaffolds each template with
 every look, installs it from npm and builds it; it needs the network and the
 published packages, so CI runs the package's unit tests instead.
+
+## Fixes after 3.9.0
+
+- **No spurious sound error at startup.** A first visit that starts in a
+  package other than Platinum (a `defaultState` seed, or Platinum not
+  installed first) loaded Platinum's sound pack, then switched packs while it
+  was still loading. The switch unloaded the half-loaded player, which logged
+  "Failed to load audio sprite" ("Decoding audio data failed."), and built a
+  second Platinum player for the sprites the new pack lacks, fetching the
+  same sprite twice. A switch now keeps the default pack's player as that
+  stand-in (and, switching back, makes the stand-in the player), and a
+  player Classicy unloads on purpose logs no load error.
+- **One highlighted item in Platinum's bevel pop-up menus.** With the
+  keyboard on one item and the pointer resting on another, both were
+  highlighted. Now the one highlighted is the item tracked by whichever
+  moved last: the pointer's item once the pointer moves, the arrows' item
+  after an arrow key, until the pointer moves again (the pop-up carries the
+  `focused` state meanwhile, as a menu's own keyboard tracking does).

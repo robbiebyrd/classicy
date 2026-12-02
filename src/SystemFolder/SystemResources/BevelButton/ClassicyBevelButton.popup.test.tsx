@@ -253,6 +253,32 @@ describe("ClassicyBevelButton pop-up menu (HIGOS8 p.32)", () => {
 		expect(button).toHaveFocus();
 	});
 
+	it("marks the pop-up focused while the arrows moved last, until the pointer itself moves", () => {
+		render(
+			<ClassicyBevelButton
+				mode="popup"
+				aria-label="Marquee"
+				menuItems={lassoItems(vi.fn())}
+			/>,
+		);
+		quickClick(screen.getByRole("button", { name: "Marquee" }));
+		const surface = screen.getByRole("menu");
+		const [shrink, noShrink] = screen.getAllByRole("menuitemcheckbox");
+		// The pointer opened it: the pointer tracks.
+		expect(surface).not.toHaveClass("focused");
+		fireEvent.mouseMove(noShrink, { clientX: 10, clientY: 10 });
+		// The first arrow, with no item focused, takes the first item.
+		fireEvent.keyDown(surface, { key: "ArrowDown" });
+		expect(shrink).toHaveFocus();
+		expect(surface).toHaveClass("focused");
+		// A re-dispatch over a resting pointer keeps the keyboard's tracking.
+		fireEvent.mouseMove(noShrink, { clientX: 10, clientY: 10 });
+		expect(surface).toHaveClass("focused");
+		// The pointer itself moving hands the tracking back.
+		fireEvent.mouseMove(noShrink, { clientX: 12, clientY: 10 });
+		expect(surface).not.toHaveClass("focused");
+	});
+
 	it("opens with Down Arrow", () => {
 		render(
 			<ClassicyBevelButton

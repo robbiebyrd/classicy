@@ -19,19 +19,25 @@ import * as ClassicyLog from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 
 // Use vi.hoisted so the MockHowl constructor exists when the vi.mock factory
 // for "howler" runs (factories are hoisted before imports).
-const { MockHowl, howlSources } = vi.hoisted(() => {
+const { MockHowl, howlSources, howlOptions } = vi.hoisted(() => {
 	const howlSources: string[][] = [];
+	const howlOptions: { onloaderror?: (id: number, err: unknown) => void }[] =
+		[];
 	class MockHowl {
 		play = vi.fn();
 		stop = vi.fn();
 		volume = vi.fn();
 		playing = vi.fn().mockReturnValue(false);
 		unload = vi.fn();
-		constructor(opts?: { src?: string[] }) {
+		constructor(opts?: {
+			src?: string[];
+			onloaderror?: (id: number, err: unknown) => void;
+		}) {
 			howlSources.push(opts?.src ?? []);
+			howlOptions.push(opts ?? {});
 		}
 	}
-	return { MockHowl, howlSources };
+	return { MockHowl, howlSources, howlOptions };
 });
 
 vi.mock("howler", () => ({ Howl: MockHowl }));
@@ -652,7 +658,7 @@ const loadRemote = (ss: ClassicySoundState) =>
 
 describe("ClassicySoundLoad packs", () => {
 	it("ClassicySoundLoad sets packId, sprites and a platinum fallback player for a non-platinum pack", () => {
-		const next = loadRemote(makeSoundState());
+		const next = loadRemote(makeSoundState({ packId: "other" }));
 		expect(next.packId).toBe("remote");
 		expect(next.sprites.has("ClassicyBeep")).toBe(true);
 		expect(next.fallbackPlayer).toBeInstanceOf(MockHowl);
@@ -666,6 +672,31 @@ describe("ClassicySoundLoad packs", () => {
 			},
 		});
 		expect(platinum.fallbackPlayer).toBeNull();
+	});
+
+	// A first visit boots on the default pack, then a seeded package switches
+	// it: the default pack's player becomes the stand-in instead of being
+	// unloaded mid-load (a spurious "Failed to load audio sprite") and fetched
+	// again; switching back makes the stand-in the player.
+	it("keeps the default pack's player as the stand-in when leaving it, and back", () => {
+		const platinumPlayer = makePlayer();
+		const remote = loadRemote(makeSoundState({ soundPlayer: platinumPlayer }));
+		expect(remote.fallbackPlayer).toBe(platinumPlayer);
+		expect(platinumPlayer.unload).not.toHaveBeenCalled();
+		const remotePlayer = remote.soundPlayer;
+		const back = ClassicySoundStateEventReducer(remote, {
+			type: "ClassicySoundLoad" as ClassicySoundActionTypes,
+			pack: {
+				id: "platinum",
+				name: "Platinum",
+				src: ["test.mp3"],
+				sprite: { click: [0, 100] },
+			},
+		});
+		expect(back.soundPlayer).toBe(platinumPlayer);
+		expect(back.fallbackPlayer).toBeNull();
+		expect(remotePlayer?.unload).toHaveBeenCalledOnce();
+		expect(platinumPlayer.unload).not.toHaveBeenCalled();
 	});
 
 	it("plays a sprite missing from the active pack on the fallback player", () => {
@@ -703,8 +734,34 @@ describe("ClassicySoundLoad packs", () => {
 
 	it("unloads the previous player on reload", () => {
 		const previous = makePlayer();
-		loadRemote(makeSoundState({ soundPlayer: previous }));
+		loadRemote(makeSoundState({ soundPlayer: previous, packId: "other" }));
 		expect(previous.unload).toHaveBeenCalledOnce();
+	});
+});
+
+describe("a player Classicy unloads", () => {
+	it("logs no load error for its cut-short load, and others still do", () => {
+		const errors = vi.spyOn(ClassicyLog, "classicyLog");
+		const first = loadRemote(makeSoundState({ packId: "other" }));
+		const retiredOptions = howlOptions.at(-2);
+		howlOptions.length = 0;
+		const second = ClassicySoundStateEventReducer(first, {
+			type: "ClassicySoundLoad" as ClassicySoundActionTypes,
+			pack: { ...remotePack, id: "remote-2" },
+		});
+		expect(first.soundPlayer?.unload).toHaveBeenCalledOnce();
+		expect(second.soundPlayer).not.toBe(first.soundPlayer);
+		errors.mockClear();
+		retiredOptions?.onloaderror?.(1, "Decoding audio data failed.");
+		expect(errors).not.toHaveBeenCalled();
+		howlOptions[0]?.onloaderror?.(1, "Decoding audio data failed.");
+		expect(errors).toHaveBeenCalledWith(
+			"error",
+			"ClassicySoundManager",
+			"Failed to load audio sprite",
+			expect.anything(),
+		);
+		errors.mockRestore();
 	});
 });
 
