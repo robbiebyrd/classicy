@@ -1624,8 +1624,13 @@ the pointer's, never the window's:
 - The grow box goes no further than the desktop: the pointer a resize
   follows is held to the desktop's box, its last pixel included
   (`classicyPointWithinDesktop(point, box)`, the box read once at the
-  press), as a Mac's pointer, and so GrowWindow's grow box, stops at the
-  screen's edge; past the corner the window keeps (the anchor) the size on
+  press), as a Mac's pointer stops at the screen's edge, and the size stops
+  where the window's size caps do (`computeClassicyWindowResize`'s
+  `limit`, §8): the frame's shadow three pixels (`--window-zoom-margin`;
+  none under the Windows shell) in from the desktop's right and bottom, so
+  a resize to the corner is drawn at the size it stores. A window whose
+  frame already ends past that (a drag left it there) is never made smaller
+  by a pointer that grows it. Past the corner the window keeps (the anchor) the size on
   that axis is its smallest, never the distance the other way. The
   smallest is the least size the window can be used at
   (`classicyWindowSmallestSize(el, chrome)`,
@@ -1865,19 +1870,32 @@ Mac OS 8.5's Note Pad zoomed to (3,23)-(635,475) with its shadow at 636 and
 its fitted size inside that room, placed at its corner; a one-axis zoom
 (`horizontal`, `vertical`) fills that axis of it. A window's inline size
 caps keep its frame and drop shadow (`classicyWindowFrameReach`, measured
-off the window as drawn) the zoom margin clear of the desktop's right and
-bottom edges: `max-height` is `max(100% - --window-max-height-reserve,
-100% - <top>px - <reach>px - --window-zoom-margin)`, as far down as fits
-from the window's top but never less than the reserve's cap, so a window
-dragged low is not squashed below it, and `max-width` likewise from its
-left (`100% - <left>px - <reach>px - --window-zoom-margin`), never less
-than a full zoom's width, so a window dragged right is not squashed below
-that. So a zoom is drawn at the
-size it stores (a fill ends three pixels from the bottom with its shadow),
-a window opened under the menu bar's band, or left taller or wider than a
-desktop that shrank, still shows its frame and grow box, and a resize
-(`computeClassicyWindowResize`'s `limit`) stops where the caps do, so it too
-is drawn as stored. `bin/check-window-caps.ts` checks it in a browser.
+off the window as drawn, again whenever the theme, the package, the
+window's activation or its kind changes) the cap margin clear of the
+desktop's right and bottom edges, from where the window is:
+`max-height` is `100% - <top>px - <reach>px - <margin>` and `max-width`
+`100% - <left>px - <reach>px - <margin>`, the margin being
+`--window-zoom-margin` (none under a layout whose `window.zoom` is
+`"maximize"`, the Windows shell, which sizes a window to the screen's
+edge), with no floor but the window's minimum size (`min-width`,
+`min-height`). A move never squashes a window (Mac OS 8's DragWindow
+resizes none): from a move's start (a title-bar drag, the keyboard's
+Move) the caps count from the highest and leftmost place the window has
+had since, so it may be dragged past the desktop's right or bottom edge at
+its size; that holds on an axis until the desktop shrinks along it, and
+until the window closes (a window drawn again after a reload counts from
+its place). A resize in progress lifts the caps, since its own limits keep
+it in, and starts from the size the window is drawn at. A window opens
+where its caps draw it whole: its placement fits its frame, measured
+uncapped, to the room (the desktop below the band less its shadow and the
+cap margin, both margins across, so a window wider than the desktop is
+centered at the room's width) and clamps the place with its shadow and the
+margin counted, a numeric place included, once, as it first opens. So a
+zoom is drawn at the size it stores (a fill ends three pixels from the
+bottom with its shadow), a window opened anywhere, or left taller or wider
+than a desktop that shrank, shows its frame and grow box on the desktop,
+and a resize (`computeClassicyWindowResize`'s `limit`) stops where the caps
+do, so it too is drawn as stored. `bin/check-window-caps.ts` checks it in a browser.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the
@@ -2544,10 +2562,10 @@ release, a lost pointer stream ending it where it is): the named edges
 follow the pointer's travel (`computeClassicyWindowEdgeResize`, §8) and the
 others stay, each moving edge stopping at the menu bar's underside or the
 screen's left, at the work area's right and bottom (the viewport's right,
-the taskbar's top), at `minimumSize`, and at the height the window's
-`max-height` (`calc(100% - var(--window-max-height-reserve))`) draws it at
-most, so the stored size is the drawn one and the release clamp never moves
-a window just sized. A non-resizable window's edges (a fixed border, WIG
+the taskbar's top), at `minimumSize`, and at the room the window's size
+caps give it below the band (the caps are lifted while it sizes), so the
+stored size is the drawn one and the release clamp never moves a window
+just sized. A non-resizable window's edges (a fixed border, WIG
 Ch.6 "Window Frames", p.76, modals included) neither move nor size it, and
 it carries no sizing border; a maximized window draws no edges or arms. Under
 every other layout the edges move the window as always and no window
@@ -2748,9 +2766,8 @@ plan 0020-w98 E1: the taskbar's Cascade Windows, Tile Windows and their
 Undo, Windows' `CascadeWindows`, `TileWindows` and `SetWindowPlacement`)
 moves the window to `position` (its outer top-left, the record's
 `position`, rounded) and, when it is resizable, gives its content `size`
-(never below `minimumSize`, nor taller than its `max-height`,
-`--window-max-height-reserve`, lets CSS draw it, so the stored size is the
-drawn one), with no activation and no sound; a maximized
+(never below `minimumSize`, nor larger than its size caps let CSS draw it
+at the new place, so the stored size is the drawn one), with no activation and no sound; a maximized
 window is restored first, its zoom cleared and the rect it remembered
 dropped (the zoom event carries `cause: "resize"`), and with `maximized:
 true` a window that can maximize takes the work area afterwards, the rect
@@ -9374,7 +9391,7 @@ under a window-placement package draws the screen bar and, in each window
 with an `appMenu`, a window bar as well.
 
 **`computeClassicyWindowResize(corner, rect, pointer, chrome, fudge?,
-minimum?, floor?, ceiling?, smallest?)`** → `{ size: [w, h], position: [left, top] }`.
+minimum?, floor?, smallest?, limit?, ceiling?)`** → `{ size: [w, h], position: [left, top] }`.
 Pure; the size and position for a resize drag whose grow box is in
 `corner`. The corner opposite the grow box is the anchor: the size is the pointer's
 distance from it plus `fudge` (default 5, which keeps the grow box under the
@@ -9413,17 +9430,30 @@ beats `floor` as `minimum` does (the moved edge then stops where the
 smallest size puts it). On every axis the pointer past the anchor gives the
 smallest size (`fudge` alone with none given), never the distance the other
 way: the window stops at its smallest, as 8.1's GrowWindow outline does. `ClassicyWindow` holds the
-pointer it passes to the desktop's box (`classicyPointWithinDesktop`), so
-the grow box stops at the desktop's corner.
+pointer it passes to the desktop's box (`classicyPointWithinDesktop`).
 
-A third optional limit applies only on an axis whose grow box moves the
-right or bottom edge (both axes of `bottom-right`):
+Two more optional limits apply only on an axis whose grow box moves the
+right or bottom edge (both axes of `bottom-right`, which they bind):
+
+- `limit` (`[right, bottom]`, viewport pixels, default `[Infinity,
+  Infinity]`, no limit): the farthest right/bottom that edge's frame may
+  reach. `ClassicyWindow` passes the desktop's right and bottom edges less
+  the window's drop shadow (`classicyWindowShadowReach`) and the cap margin
+  (`--window-zoom-margin`, 3 px; 0 under a layout whose `window.zoom` is
+  `"maximize"`), read at the press, so a resize stores no more than the
+  window's size caps draw (§4.1): a resize to the desktop's corner stops
+  with the frame's shadow three pixels in from its right and bottom (at the
+  edge under the Windows shell), drawn at the size it stores. The limit
+  never takes the size below the one the window had at the press (`rect`
+  less `chrome`): a window whose frame already ends past it (a drag left it
+  there) keeps that size under a pointer that grows it, and shrinks only
+  under one that shrinks it.
 
 - `ceiling` (`[right, bottom]`, default `[Infinity, Infinity]`, no limit):
   the largest right/bottom that edge may reach, measured as the release
   clamp measures it, the left or top plus the content size; past it the
-  size shrinks so the edge stops there (never below 0), after the size caps
-  (`limit`) and before `smallest`, which still wins. `ClassicyWindow`
+  size shrinks so the edge stops there (never below 0), after `limit` and
+  before `smallest`, which still wins. `ClassicyWindow`
   passes the desktop's box less the taskbar's band, counted from the
   desktop's corner as the floor is, only while a taskbar's band is
   published (plan 0020-w98 §2), so a drag into the taskbar stops at its top
@@ -9463,9 +9493,13 @@ area and stops the edge at the window's tracking sizes (Wine's
   always: frame-edge sizing exists only under that flag.
 - `minimum` and `maximum` (`[w, h]`, defaults `[0, 0]` and `[Infinity,
   Infinity]`): the content size CSS draws at least and at most;
-  `ClassicyWindow` passes its `minimumSize` and, for the height, its
-  containing block's height less `--window-max-height-reserve` (the
-  `max-height` every window has), read once per gesture.
+  `ClassicyWindow` passes its `minimumSize` and, as the maximum, the room
+  its size caps give it counted from the floor (`windowViewportFloor`): its
+  containing block's width and height less that floor, its frame and drop
+  shadow and the cap margin, read once per gesture. The caps themselves are
+  lifted while a resize lasts (they count from the window's place, which a
+  left or top edge moves), so the gesture keeps to these limits and the
+  release draws the window at the size it stores.
 
 The size is never below 0, and the minimum wins over every other limit, as
 CSS's `min-height` beats `max-height`; it can conflict with the floor or the
@@ -10754,7 +10788,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-shadow-offset` | `borderSize × 2` | 2 | ClassicyWindowFrame.scss |
 | `--window-frame-inset-whole` | `floor(paddingSize / 1.25)` | 4 | ClassicyWindowFrame.scss |
 | `--progress-bar-stripe-period` | `progressBar.stripeWidth × 2` (a package knob) | 20 | ClassicyProgressBar.scss |
-| `--window-max-height-reserve` | `controlSize × 4 + paddingSize` | 54 | ClassicyWindow.scss, ClassicyWindow.tsx (`windowStyle`: the floor of the inline height cap) |
+| `--window-max-height-reserve` | `controlSize × 4 + paddingSize` | 54 | ClassicyWindow.scss (the stylesheet's height cap, which a window's inline caps replace while it is drawn at its size) |
 | `--window-contents-chrome-height` | `controlSize + paddingSize × 1.5` | 21 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
 | `--window-contents-header-chrome-height` | `controlSize × 3 + paddingSize` | 42 | ClassicyWindow.scss, ClassicyWindowMenuBar.scss |
 | `--window-modal-contents-chrome-height` | `titleBarHeight + borderSize + paddingSize × 0.75` | 24.5 | ClassicyWindow.scss |
