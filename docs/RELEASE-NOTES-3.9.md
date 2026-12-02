@@ -34,7 +34,10 @@ package) and asks which Appearance Packages to install:
   directory that is not empty.
 
 Every `@classicy/*` dependency it writes is `^` its own version: the five
-packages are released together. `push.yml` syncs its version on each bump,
+packages are released together, `create-classicy` last, once the other four
+are listed on npm, so an app scaffolded the moment it appears installs.
+It runs on Node `^20.19.0 || >=22.12.0`, the versions the template's Vite
+takes, and the template declares the same. `push.yml` syncs its version on each bump,
 `pnpm sync:versions` covers it, and its trusted publisher is bootstrapped like
 the others' (`bin/npm-bootstrap-trusted-publishing.sh`, the placeholder
 naming 3.9.0).

@@ -305,7 +305,7 @@ jobs:
         if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/appearance/platinum/package.json') != ''
         env:
           NODE_AUTH_TOKEN: ''
-        run: pnpm -r publish --filter @classicy/classicy --filter @classicy/appearance-platinum --filter @classicy/appearance-system7 --filter @classicy/appearance-windows98 --filter create-classicy --access public --no-git-checks
+        run: pnpm -r publish --filter @classicy/classicy --filter @classicy/appearance-platinum --filter @classicy/appearance-system7 --filter @classicy/appearance-windows98 --access public --no-git-checks
 
       # Until the Platinum package exists, only the root publishes.
       - name: Publish to npm (core only)
@@ -339,9 +339,6 @@ jobs:
           if [ -f packages/appearance/windows98/package.json ]; then
             PACKAGES+=("$(node -p 'require("./packages/appearance/windows98/package.json").name')")
           fi
-          if [ -f packages/create-classicy/package.json ]; then
-            PACKAGES+=("$(node -p 'require("./packages/create-classicy/package.json").name')")
-          fi
           POLL_SECONDS=30
           POLLS=90
           # Every package must be listed before anything downstream runs.
@@ -362,6 +359,16 @@ jobs:
               exit 1
             fi
           done
+
+      # create-classicy writes every @classicy/* dependency at this version,
+      # so it publishes only once those are listed: an app scaffolded before
+      # then could not install them. A failure here leaves the framework
+      # released; a re-run republishes only what is missing.
+      - name: Publish create-classicy
+        if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/create-classicy/package.json') != ''
+        env:
+          NODE_AUTH_TOKEN: ''
+        run: pnpm --filter create-classicy publish --access public --no-git-checks
 
       - name: Trigger classicy-web deploy
         if: steps.bump_version.outputs.newTag != ''

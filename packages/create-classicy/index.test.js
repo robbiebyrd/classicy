@@ -19,6 +19,7 @@ import {
 	parseAppearances,
 	parseCommandLine,
 	scaffold,
+	shellWord,
 	TEMPLATES,
 	templatesDir,
 	toValidPackageName,
@@ -298,5 +299,67 @@ describe("a template inside node_modules (as npx installs it)", () => {
 		expect(existsSync(join(target, "src", "HelloApp", "hello.png"))).toBe(true);
 		expect(existsSync(join(target, "node_modules"))).toBe(false);
 		expect(existsSync(join(target, "dist"))).toBe(false);
+	});
+});
+
+describe("an installed package (as npm lays it out)", () => {
+	it("finds its own templates when run from node_modules, with none passed in", async () => {
+		const { cpSync } = await import("node:fs");
+		const installed = join(scratch(), "node_modules", "create-classicy");
+		mkdirSync(installed, { recursive: true });
+		for (const file of ["index.js", "package.json"])
+			cpSync(join(import.meta.dirname, file), join(installed, file));
+		cpSync(templatesDir(), join(installed, "templates"), { recursive: true });
+		const cwd = scratch();
+		const result = spawnSync(
+			process.execPath,
+			[join(installed, "index.js"), "app", "--yes"],
+			{ cwd, encoding: "utf8" },
+		);
+		expect(result.status, result.stderr).toBe(0);
+		expect(JSON.parse(read(join(cwd, "app"), "package.json")).name).toBe("app");
+		expect(existsSync(join(cwd, "app", "src", "HelloApp", "hello.png"))).toBe(
+			true,
+		);
+	});
+});
+
+describe("safety", () => {
+	it("quotes the printed directory as one shell word", () => {
+		expect(shellWord("my-app")).toBe("my-app");
+		expect(shellWord("../sites/my_app.v2")).toBe("../sites/my_app.v2");
+		expect(shellWord("My App")).toBe("'My App'");
+		expect(shellWord("a;rm -rf ~")).toBe("'a;rm -rf ~'");
+		expect(shellWord("$(id)")).toBe("'$(id)'");
+		expect(shellWord("it's")).toBe("'it'\\''s'");
+	});
+
+	it("refuses to empty a symbolic link's directory, even with --overwrite", async () => {
+		const { symlinkSync } = await import("node:fs");
+		const real = scratch();
+		writeFileSync(join(real, "keep.txt"), "mine");
+		const link = join(scratch(), "link");
+		symlinkSync(real, link, "dir");
+		expect(() =>
+			scaffold({
+				targetDir: link,
+				packageName: "app",
+				appearances: ["platinum"],
+				overwrite: true,
+			}),
+		).toThrow(/symbolic link/);
+		expect(read(real, "keep.txt")).toBe("mine");
+	});
+
+	it("asks for the Node versions the template's Vite runs on", () => {
+		const vite = "^20.19.0 || >=22.12.0";
+		expect(
+			JSON.parse(read(import.meta.dirname, "package.json")).engines.node,
+		).toBe(vite);
+		for (const { name } of TEMPLATES)
+			expect(
+				JSON.parse(read(join(templatesDir(), name), "package.json")).engines
+					.node,
+			).toBe(vite);
 	});
 });

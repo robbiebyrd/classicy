@@ -12,6 +12,7 @@
 import {
 	cpSync,
 	existsSync,
+	lstatSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
@@ -148,6 +149,11 @@ export function scaffold({
 	if (!existsSync(source)) throw new Error(`No template at ${source}.`);
 
 	if (!isEmptyDirectory(targetDir)) {
+		// Emptying a link would empty the directory it points to.
+		if (lstatSync(targetDir).isSymbolicLink())
+			throw new Error(
+				`${targetDir} is a symbolic link to a directory that is not empty; choose the directory itself.`,
+			);
 		if (!overwrite)
 			throw new Error(
 				`${targetDir} is not empty. Pass --overwrite to empty it first.`,
@@ -227,6 +233,13 @@ function listFiles(dir, prefix = "") {
 			: [path];
 	});
 }
+
+/**
+ * A path as a POSIX shell word: bare when it holds only safe characters,
+ * else single-quoted, so the printed `cd` line runs nothing in a name.
+ */
+export const shellWord = (path) =>
+	/^[\w@%+=:,./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
 
 /** The package manager that ran this, from npm_config_user_agent. */
 export function packageManagerFrom(userAgent = "") {
@@ -362,7 +375,7 @@ export async function main(argv = process.argv.slice(2)) {
 		const pm = packageManagerFrom(process.env.npm_config_user_agent);
 		const cd = relative(process.cwd(), targetDir);
 		process.stdout.write(
-			`\nCreated ${packageName} with ${appearances.map(appearancePackageName).join(", ")}.\n\nNext:\n${cd ? `  cd ${cd.includes(" ") ? `"${cd}"` : cd}\n` : ""}  ${pm} install\n  ${pm === "npm" ? "npm run dev" : `${pm} dev`}\n`,
+			`\nCreated ${packageName} with ${appearances.map(appearancePackageName).join(", ")}.\n\nNext:\n${cd ? `  cd ${shellWord(cd)}\n` : ""}  ${pm} install\n  ${pm === "npm" ? "npm run dev" : `${pm} dev`}\n`,
 		);
 	} finally {
 		rl?.close();
