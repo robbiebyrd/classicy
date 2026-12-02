@@ -775,11 +775,81 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 		);
 		const el = document.querySelector(".classicyWindow") as HTMLElement;
 		expect(el.style.maxHeight).toBe(
-			"max(calc(100% - var(--window-max-height-reserve)), calc(100% - 40px - 11px - var(--window-zoom-margin)))",
+			"calc(100% - 40px - 11px - var(--window-zoom-margin))",
 		);
 		expect(el.style.maxWidth).toBe(
-			"max(calc(100% - 11px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - 110px - 11px - var(--window-zoom-margin)))",
+			"calc(100% - 110px - 11px - var(--window-zoom-margin))",
 		);
+	});
+
+	// The frame's reach is measured again whenever what draws the frame or
+	// its shadow may change: the theme, the window's activation, its kind.
+	it("measures its frame again when the theme, its activation or its kind changes", () => {
+		const geometryWindow = (id: string, extra: Record<string, unknown> = {}) =>
+			createElement(
+				ClassicyWindow,
+				{
+					id,
+					appId: APP,
+					title: "Geometry",
+					initialPosition: [110, 40],
+					style: {
+						padding: "4px",
+						border: "1px solid black",
+						boxShadow: "1px 1px 0px 0px black",
+					},
+					...extra,
+				},
+				createElement("p", null, "content"),
+			);
+		const { rerender } = render(
+			createElement("div", null, geometryWindow("win"), null),
+		);
+		const el = document.getElementById(`${APP}_win`) as HTMLElement;
+		const reachIn = () => el.style.maxHeight.match(/ - (\d+)px - var/)?.[1];
+		expect(reachIn()).toBe("11");
+		expect(el.style.maxWidth).toContain(" - 11px - ");
+		// A theme change: the frame now has 6-px padding (12 + 2 + 1).
+		el.style.padding = "6px";
+		act(() =>
+			useAppManager.setState((state) => ({
+				System: {
+					...state.System,
+					Manager: {
+						...state.System.Manager,
+						Appearance: {
+							...state.System.Manager.Appearance,
+							activeTheme: { ...state.System.Manager.Appearance.activeTheme },
+						},
+					},
+				},
+			})),
+		);
+		expect(reachIn()).toBe("15");
+		expect(el.style.maxWidth).toContain(" - 15px - ");
+		// Its activation: another window opening takes the focus from it.
+		el.style.padding = "2px";
+		rerender(
+			createElement(
+				"div",
+				null,
+				geometryWindow("win"),
+				geometryWindow("other", { initialPosition: [300, 300] }),
+			),
+		);
+		expect(storedWindow()?.focused).toBe(false);
+		expect(reachIn()).toBe("7");
+		// Its kind.
+		el.style.padding = "3px";
+		rerender(
+			createElement(
+				"div",
+				null,
+				geometryWindow("win", { windowType: "utility" }),
+				geometryWindow("other", { initialPosition: [300, 300] }),
+			),
+		);
+		expect(reachIn()).toBe("9");
 	});
 
 	it("adds the resize inset of the desktop it is in", () => {
