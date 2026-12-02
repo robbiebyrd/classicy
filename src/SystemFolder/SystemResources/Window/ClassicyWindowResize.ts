@@ -47,11 +47,14 @@ export type ClassicyWindowResizeResult = {
  *
  * On an axis whose grow box moves the window's right or bottom edge,
  * `limit` is the farthest right/bottom (viewport pixels) that edge's frame
- * may reach: the desktop's edge less the window's drop shadow and the zoom
- * margin, where a zoom's standard state ends. Past it the size stops, so a
- * resize never stores more than the window's size caps draw (windowStyle):
+ * may reach: `ClassicyWindow` passes the desktop's edge less the window's
+ * drop shadow and the cap margin (the zoom margin, where a zoom's standard
+ * state ends; none under the Windows shell). Past it the size stops, so a
+ * resize stores no more than the window's size caps draw (windowStyle):
  * the window is drawn at the size it stores, its frame and grow box on the
- * desktop.
+ * desktop. A window whose frame already ends past the limit at the press
+ * (`rect`) keeps that size on the axis as long as the pointer would grow
+ * it: the limit never shrinks a window below where the gesture started.
  * Past the anchored corner the size on that axis is `smallest` (the fudge
  * alone with none given), never the distance the other way.
  *
@@ -108,7 +111,15 @@ export const computeClassicyWindowResize = (
 			size[i] = anchor - chrome[i] - floor[i];
 		}
 		if (!flipped[i]) {
-			size[i] = Math.min(size[i], limit[i] - anchor - chrome[i]);
+			// Never past the limit, but never below the size the window had
+			// at the press on account of it: a window whose frame already
+			// ends past the limit (a drag left it there) keeps its size under
+			// a pointer that grows it, and shrinks only under one that
+			// shrinks it.
+			size[i] = Math.min(
+				size[i],
+				Math.max(limit[i] - anchor - chrome[i], far[i] - near[i] - chrome[i]),
+			);
 			// The far edge moves; the anchor is the left or top. Never below
 			// 0, even for a press whose left or top is already past it.
 			if (anchor + size[i] > ceiling[i]) {
