@@ -40,4 +40,13 @@
     color: var(--color-white);
     background-color: var(--color-theme-04);
   }
+
+  // While the pointer is over the pop-up it tracks the item under it alone,
+  // so the item the arrows left elsewhere in it shows plain, and only one
+  // item is ever highlighted (one open on its submenu stays highlighted).
+  // System 7's menus do the same (its `_Menu.scss`); no `:has()` needed.
+  .classicyBevelButtonPopup:hover .classicyMenuItem:not(:hover):not(.open):focus-visible {
+    color: inherit;
+    background-color: transparent;
+  }
 }

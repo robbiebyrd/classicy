@@ -1892,6 +1892,23 @@ describe("platinum.scss (compiled)", () => {
 			});
 		});
 
+		// One item highlighted at a time: while the pointer is over the
+		// pop-up, the item under it is the one tracked, and the item the
+		// arrows left elsewhere shows plain (one open on its submenu keeps
+		// its highlight), as System 7's menus do.
+		it("lets the pointer's item alone stay highlighted while the pointer is over a bevel pop-up", () => {
+			const plain = `${P} .classicyBevelButtonPopup:hover .classicyMenuItem:not(:hover):not(.open):focus-visible`;
+			expect(rule(plain).props).toEqual({
+				color: "inherit",
+				"background-color": "transparent",
+			});
+			expect(flat.indexOf(plain)).toBeGreaterThan(
+				flat.indexOf(
+					`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
+				),
+			);
+		});
+
 		it("scopes the checkbox border and keeps its pressed, disabled and default overrides after it (P13)", () => {
 			expect(rules(".classicyCheckbox").props.border).toBe(BORDER);
 			winsOver(
