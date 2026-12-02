@@ -160,7 +160,7 @@ describe("system art consumers read the registry", () => {
 				.querySelector('.classicyWindowIcon img[alt="Trash"]')
 				?.getAttribute("src");
 		// Platinum's art draws its own small image at the proxy's 16 pixels
-		// (Mac OS 8.1's 'ics8' -3993; re-review finding 7); a host's art with
+		// (Mac OS 8.5's 'ics8' -3993; re-review finding 7); a host's art with
 		// no small image is drawn as registered.
 		await waitFor(() => expect(titleIcon()).toBe(trashEmptySmall));
 		act(() => {

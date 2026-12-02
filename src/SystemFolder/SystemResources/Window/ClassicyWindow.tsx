@@ -1129,7 +1129,8 @@ interface ClassicyWindowProps {
 	 * `classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`,
 	 * for an Appearance Package to style. Neither shipped package fades
 	 * either (Mac OS 8.1, 8.5 and System 7.5 draw an inactive window's
-	 * contents as they are), and the base sheet dims nothing. Defaults to
+	 * contents as they are), and the base sheet draws no inactive look of
+	 * its own. Defaults to
 	 * `true`.
 	 */
 	dimContents?: boolean;

@@ -1,5 +1,5 @@
 import { act } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	fireEvent,
 	render,
@@ -247,31 +247,41 @@ describe("useFontsTab: font smoothing", () => {
 		).not.toBeDisabled();
 	});
 
-	it("offers no smoothing while System 7 draws, whose chrome does not follow it", async () => {
-		await import("@classicy/appearance-system7");
-		const { dispatch } = await import(
-			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
-		);
-		act(() =>
-			dispatch({
-				type: "ClassicyDesktopChangeAppearancePackage",
-				packageId: "system7",
-			}),
-		);
-		try {
-			render(<Host />);
-			expect(
-				screen.queryByRole("checkbox", { name: "Smooth all fonts on screen" }),
-			).toBeNull();
-			expect(document.getElementById("smoothFontsSize")).toBeNull();
-		} finally {
+	describe("under System 7", () => {
+		// Loading the package is the slow part (about 3 s alone, more under
+		// a loaded suite): done once, before the case, under its own limit,
+		// so the case itself runs well inside vitest's 5 s (finding 8).
+		beforeAll(async () => {
+			await import("@classicy/appearance-system7");
+		}, 30_000);
+
+		it("offers no smoothing while System 7 draws, whose chrome does not follow it", async () => {
+			const { dispatch } = await import(
+				"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+			);
 			act(() =>
 				dispatch({
 					type: "ClassicyDesktopChangeAppearancePackage",
-					packageId: "platinum",
+					packageId: "system7",
 				}),
 			);
-		}
+			try {
+				render(<Host />);
+				expect(
+					screen.queryByRole("checkbox", {
+						name: "Smooth all fonts on screen",
+					}),
+				).toBeNull();
+				expect(document.getElementById("smoothFontsSize")).toBeNull();
+			} finally {
+				act(() =>
+					dispatch({
+						type: "ClassicyDesktopChangeAppearancePackage",
+						packageId: "platinum",
+					}),
+				);
+			}
+		});
 	});
 });
 

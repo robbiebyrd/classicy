@@ -400,8 +400,9 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   // Inactive (HIG p.140): no stripes, boxes or size-box glyph; a white bar;
   // the frame, the line under the bar and the title gray in color (black in
   // 1-bit); the drop shadow and the scroll bars' lines stay black. No
-  // dimming filter (the base sheet dims nothing since the window-chrome fix
-  // round; kept explicit, as System 7's own statement of the look).
+  // dimming filter (the base sheet draws no inactive look since the
+  // window-chrome rounds; kept explicit, as System 7's own statement of the
+  // look).
   .classicyWindow.inactive {
     border-color: var(--color-system-07);
     filter: none;
@@ -416,8 +417,15 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     background: var(--color-window-document);
   }
 
+  // An inactive window's framed contents (`contentFrame`), their frame
+  // `--color-system-05` (the base sheet drew this until the third Platinum
+  // chrome round; it draws no inactive look now).
+  .classicyWindowContentsFramedDimmed {
+    border-color: var(--color-system-05);
+  }
+
   // An inactive window's placard bar fades, as it did from the base sheet
-  // (which dims nothing now).
+  // (which draws no inactive look now).
   .classicyWindowPlacardBarDimmed {
     opacity: 0.6;
   }

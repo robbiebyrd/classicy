@@ -83,6 +83,25 @@ describe("useClassicyWholePixelWindow", () => {
 		expect(classicyWholePixelShortfall(153 + 1 / 4096, 1)).toBe(0);
 	});
 
+	it("rounds to the next whole CSS pixel alone at a zoom no ring can be whole at (finding 4)", () => {
+		// 90% and 110%: a whole device length is ten CSS pixels apart, and a
+		// one-pixel ring is 0.9 or 1.1 device rows wherever it lies.
+		expect(classicyWholePixelShortfall(151, 1.1)).toBe(0);
+		expect(classicyWholePixelShortfall(151, 0.9)).toBe(0);
+		expect(classicyWholePixelShortfall(150.25, 1.1)).toBeCloseTo(0.75, 9);
+		expect(classicyWholePixelShortfall(150.25, 0.9)).toBeCloseTo(0.75, 9);
+		expect(classicyWholePixelShortfall(150.25, 0.8)).toBeCloseTo(0.75, 9);
+		expect(classicyWholePixelShortfall(150.25, 1.25)).toBeCloseTo(0.75, 9);
+		expect(classicyWholePixelShortfall(150.25, 1.75)).toBeCloseTo(0.75, 9);
+		// Never more than a CSS pixel at any ratio.
+		for (const ratio of [0.67, 0.8, 0.9, 1.1, 1.25, 1.33, 1.75, 2.2])
+			for (let length = 140; length < 160; length += 0.125)
+				expect(
+					classicyWholePixelShortfall(length, ratio),
+					`${length} at ${ratio}`,
+				).toBeLessThan(1);
+	});
+
 	it("measures the shift that puts a fractional page offset on the device grid", () => {
 		expect(classicyDevicePixelSnap(10.5, 1)).toBe(0.5);
 		expect(classicyDevicePixelSnap(10.25, 1)).toBe(-0.25);

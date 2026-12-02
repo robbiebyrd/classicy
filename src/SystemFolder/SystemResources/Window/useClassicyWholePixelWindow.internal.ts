@@ -1,14 +1,18 @@
 import { useLayoutEffect } from "react";
 
 /**
- * The amount `length` (CSS pixels) falls short of the next length that is a
- * whole CSS pixel and, at `ratio` device pixels a CSS pixel, a whole device
- * pixel too: 0 when it already is one (within a thousandth of a device
- * pixel, so a length the browser has rounded to its own layout unit is left
- * alone). A whole device pixel alone is not enough: at 2x Firefox rounds a
- * box's inset shadows and its border apart on a half-CSS-pixel edge, drawing
- * the outer ring's bottom row one device row thin. At a ratio no whole CSS
- * length below 64 more meets (an irrational zoom), the next whole CSS pixel.
+ * The amount `length` (CSS pixels) falls short of the next whole CSS pixel,
+ * and, when `ratio` (device pixels a CSS pixel) is a whole or half-whole
+ * number (1x, 1.5x, 2x, 2.5x, 3x...), of the next length that is a whole
+ * device pixel too: 0 when it already is one (within a thousandth of a
+ * device pixel, so a length the browser has rounded to its own layout unit
+ * is left alone). A whole device pixel alone is not enough: at 2x Firefox
+ * rounds a box's inset shadows and its border apart on a half-CSS-pixel
+ * edge, drawing the outer ring's bottom row one device row thin. At any
+ * other ratio (a browser zoom of 90% or 110%, say) a one-CSS-pixel ring is
+ * not a whole number of device rows wherever it lies, so the next whole CSS
+ * pixel is enough: looking further for a whole device length would grow the
+ * window by up to ten CSS pixels for nothing (the re-review's finding 4).
  */
 export const classicyWholePixelShortfall = (
 	length: number,
@@ -16,10 +20,14 @@ export const classicyWholePixelShortfall = (
 ): number => {
 	if (!Number.isFinite(length) || !(ratio > 0)) return 0;
 	const start = Math.ceil(length - 0.001 / ratio);
-	for (let n = start; n < start + 64; n++) {
-		const device = n * ratio;
-		if (Math.abs(device - Math.round(device)) < 0.001)
-			return n > length ? n - length : 0;
+	const halves = ratio * 2;
+	if (Math.abs(halves - Math.round(halves)) < 0.001) {
+		// A half-whole ratio meets a whole device pixel within two CSS pixels.
+		for (let n = start; n < start + 2; n++) {
+			const device = n * ratio;
+			if (Math.abs(device - Math.round(device)) < 0.001)
+				return n > length ? n - length : 0;
+		}
 	}
 	return start > length ? start - length : 0;
 };

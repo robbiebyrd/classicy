@@ -28,7 +28,7 @@ const face = (
 export const PLATINUM_FONT_FACES: readonly PlatinumFontFace[] = [
 	face("Charcoal", "Charcoal-normal-normal"),
 	// The one-pixel strikes Platinum draws in while fonts are not smoothed,
-	// Mac OS 8.1's own glyphs and advances (bin/pixel-strike.py; not offered
+	// Mac OS 8.5's own glyphs and advances (bin/pixel-strike.py; not offered
 	// in the Fonts tab's menus), plain and in QuickDraw's bold: Charcoal 12
 	// for window titles, menus and dialog text, Geneva 10 for a floating
 	// window's title and an alert's informative text.

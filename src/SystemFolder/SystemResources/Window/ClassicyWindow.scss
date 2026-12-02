@@ -565,7 +565,8 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 }
 
 // An inactive window's look (Platinum's flat frame, System 7's gray one) is
-// its package's; the base dims nothing.
+// its package's; the base draws none (the dimmed classes below are each
+// package's too).
 :where(.classicyWindow).inactive {
   user-select: none;
 }
@@ -686,36 +687,11 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
-// The dimmed contents' and resizer's look (no bevel, no grip art) is in the
-// Platinum package.
-.classicyWindow .classicyWindowResizerDimmed {
-  // The grip's two edges live on ::before (see .classicyWindowResizer).
-  &::before {
-    border-top: var(--window-border-size) solid var(--color-system-05);
-    border-left: var(--window-border-size) solid var(--color-system-05);
-    // Flat. The old outer shadow painted frame gray up and to the left to mask
-    // the gap the misaligned grip left behind; there is no gap to mask now,
-    // and an outer shadow would cover the inactive scroll bars' edges.
-    box-shadow: none;
-
-    // A moved grip's moved edges (see .classicyWindowResizer::before) dim too.
-    [data-classicy-grow-box*="left"] & {
-      border-right-color: var(--color-system-05);
-    }
-
-    [data-classicy-grow-box*="top"] & {
-      border-bottom-color: var(--color-system-05);
-    }
-  }
-}
-
-// An inactive window's placard bar carries `classicyWindowPlacardBarDimmed`;
-// its look (Platinum's and System 7's fade) is its package's, as the rest of
-// an inactive window's is: the base dims nothing.
-
-.classicyWindowContentsFramedDimmed {
-  border-color: var(--color-system-05);
-}
+// An inactive window's grow box (`classicyWindowResizerDimmed`), placard
+// bar (`classicyWindowPlacardBarDimmed`) and framed contents
+// (`classicyWindowContentsFramedDimmed`) are drawn by its package
+// (Platinum's and System 7's sheets), as the rest of an inactive window's
+// look is: the base sheet draws no inactive look of its own.
 
 // While a window zooms open out of an icon (ClassicyZoomRects.ts) it is laid
 // out but not drawn until the last rectangle is erased, as the Finder drew
