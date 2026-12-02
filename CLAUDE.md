@@ -1504,7 +1504,10 @@ at least 8.5's 150 px wide (knob `applicationSwitcher.namedButtonWidth`, on
 the core floor), names at `--ui-font-size-small`
 (`components/_ApplicationSwitcher.scss`); collapsed across, it keeps its
 height and shows its side bar alone, so its three boxes stay in reach
-(down a column, its bar); more apps than a column the desktop can hold wrap
+(down a column, its bar; Platinum's sheet restates that height over its
+floating window's collapsed one, which the package layer would otherwise
+apply; under Windows 98 the palette is a tool window whose caption runs
+across its top in either orientation, `_ApplicationSwitcher.scss`); more apps than a column the desktop can hold wrap
 into another column (`classicyAppSwitcherPaletteLines`, from the desktop's
 capacity, no more than the window's maximum height (its computed
 `max-height`, a `calc()` in a browser, resolved by `classicyCssLengthPx`),

@@ -4028,7 +4028,11 @@ front. The zoom box sets its options, as in 8.5: a click shows or hides the
 names, an Option-click switches small (16) and large (32) icons, an
 Option-Shift-click switches vertical and horizontal (the drag bar then runs
 down the left side: close box at the top, zoom and collapse boxes at the
-bottom); a column of small icons without names draws no title and no
+bottom; collapsed across, the palette keeps its height and shows that bar
+alone, which Platinum's sheet restates over its floating window's
+collapsed height; under Windows 98, whose palette is a tool window, the
+caption runs across the top in either orientation, as a tool window's
+does, WIG Ch.8 p.163); a column of small icons without names draws no title and no
 collapse box. It is an extension's menuless window, so it floats in the
 desktop's floating layer (§11) above every application's windows, stacking
 by recency with Apple Guide's, and never takes the menu bar, the focus, the

@@ -48,6 +48,7 @@
 @use "components/ControlStrip";
 @use "components/HyperCard";
 @use "components/PDFViewer";
+@use "components/ApplicationSwitcher";
 @use "components/ForcedColors";
 @use "screenSavers";
 
@@ -85,6 +86,7 @@
   @include ControlStrip.control-strip;
   @include HyperCard.hyper-card;
   @include PDFViewer.pdf-viewer;
+  @include ApplicationSwitcher.application-switcher;
 
   // Text that sets no color of its own is WindowText, as a window's client
   // area draws it (white in High Contrast Black; the browser's black, the

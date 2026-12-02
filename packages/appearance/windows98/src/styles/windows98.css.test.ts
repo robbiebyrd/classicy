@@ -157,6 +157,41 @@ describe("windows98.scss (compiled)", () => {
 	});
 
 	// The selector scan itself, so "every one scoped" cannot hold vacuously.
+	// Integration review G round 7: the base sheet lays a horizontal
+	// Application Switcher palette's bar down its left side (Mac OS 8.5's);
+	// under Windows 98's titled tool-window caption that bar was one cell
+	// wide, its title cut to a letter and its Close button below the
+	// window's bottom. A tool window's caption runs across its top (WIG Ch.8
+	// p.163), so every side-bar declaration the base sheet makes is set back
+	// here to the vertical palette's.
+	it("keeps a horizontal Application Switcher palette's caption across its top", () => {
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const palette = `${scope} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal`;
+		const body = (selector: string) => {
+			const head = `${selector} {\n`;
+			const at = css.indexOf(head);
+			expect(at, selector).toBeGreaterThan(-1);
+			return css.slice(at + head.length, css.indexOf("}", at));
+		};
+		const root = body(palette);
+		expect(root).toContain("display: block;");
+		expect(root).toContain("align-items: normal;");
+		const bar = body(`${palette} > .classicyWindowTitleBar`);
+		for (const declaration of [
+			"flex-direction: row;",
+			"width: auto;",
+			"min-width: 0;",
+			"left: 0;",
+			"row-gap: normal;",
+		])
+			expect(bar).toContain(declaration);
+		const title = body(
+			`${palette} > .classicyWindowTitleBar .classicyWindowTitle`,
+		);
+		expect(title).toContain("flex-direction: row;");
+		expect(title).toContain("min-height: auto;");
+	});
+
 	it("the scan catches an unscoped rule in a multi-line list", () =>
 		expect(
 			selectorsOf(
