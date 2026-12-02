@@ -20,6 +20,7 @@ import type {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { normalizeClassicyAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { normalizeClassicyFileDialogs } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
+import { validClassicyShortcutOverrides } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuShortcutOverrides";
 import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 
 /**
@@ -79,6 +80,10 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  * - Navigation Services: a malformed stored `Desktop.fileDialogs` (places,
  *   Favorites or Recent of the wrong shape) is normalized
  *   (`migrateFileDialogs`), dropping what is not a place or a location.
+ * - `Desktop.shortcutOverrides` (the user's keyboard shortcuts, written
+ *   under `layout.keyboard.editableShortcuts`) keeps only usable ids
+ *   holding a usable chord, in canonical form, and is dropped when none
+ *   is left (`migrateShortcutOverrides`).
  * - Every window's gesture flags (`resizing`, `dragging`, `moving`) are
  *   dropped (`stripWindowGestureFlags`). They belong to a gesture in
  *   progress, which a load ends; `sanitizeStateForPersistence` drops them on
@@ -92,16 +97,18 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   guide where it was left.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
-	return migrateFileDialogs(
-		migrateRecentItems(
-			migrateThemeMeasurementPins(
-				migrateThemeWallpapers(
-					migrateThemeFontSizes(
-						migrateAppearancePackage(
-							migrateThemeSoundPack(
-								migrateThemeMetrics(
-									forgetOldAppleGuideWindows(
-										stripWindowGestureFlags(migrateAppWindows(state)),
+	return migrateShortcutOverrides(
+		migrateFileDialogs(
+			migrateRecentItems(
+				migrateThemeMeasurementPins(
+					migrateThemeWallpapers(
+						migrateThemeFontSizes(
+							migrateAppearancePackage(
+								migrateThemeSoundPack(
+									migrateThemeMetrics(
+										forgetOldAppleGuideWindows(
+											stripWindowGestureFlags(migrateAppWindows(state)),
+										),
 									),
 								),
 							),
@@ -210,6 +217,32 @@ function migrateFileDialogs(state: ClassicyStore): ClassicyStore {
 			Manager: {
 				...System.Manager,
 				Desktop: { ...desktop, fileDialogs: normalized },
+			},
+		},
+	};
+}
+
+/**
+ * `Desktop.shortcutOverrides` (WIG Ch.4 "Shortcut Keys", p.27) made safe
+ * to read: only usable shortcut ids holding a usable chord, each in its
+ * canonical form (`validClassicyShortcutOverrides`); a map keeping none is
+ * dropped. Copy-on-write and idempotent: a valid map is the same object.
+ */
+function migrateShortcutOverrides(state: ClassicyStore): ClassicyStore {
+	const desktop = state?.System?.Manager?.Desktop;
+	if (!desktop || !Object.hasOwn(desktop, "shortcutOverrides")) return state;
+	const stored = desktop.shortcutOverrides;
+	const valid = validClassicyShortcutOverrides(stored);
+	if (valid === stored) return state;
+	const { shortcutOverrides: _dropped, ...rest } = desktop;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Desktop: valid ? { ...rest, shortcutOverrides: { ...valid } } : rest,
 			},
 		},
 	};

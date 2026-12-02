@@ -47,6 +47,12 @@ import {
 	withClassicyAppIdentityMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
+	classicyHelpMenuChildren,
+	classicySystemHelpItems,
+	findClassicyAppAboutItem,
+	stripClassicyAboutItem,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyHelpMenu.internal";
+import {
 	useClassicyMenuHoldsKeysOverModal,
 	useClassicyPressKeepsModalFocus,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
@@ -58,10 +64,7 @@ import {
 	useClassicyModalMenuState,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { useClassicyShortcutDispatcher } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
-import {
-	trimMenuSpacers,
-	useClassicyStandardHelpMenu,
-} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
+import { useClassicyStandardHelpMenu } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
 import { useClassicyMenuBarFit } from "@/SystemFolder/SystemResources/Desktop/MenuBar/useClassicyMenuBarFit.internal";
 import { collectMenuChords } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 import { useClassicyNotificationBlink } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationBlink.internal";
@@ -96,66 +99,9 @@ export type ClassicyDesktopMenuBarProps = {
 	placement?: ClassicyAppearanceLayout["menuBar"]["placement"];
 };
 
-/**
- * Depth-first search of a menu tree for an app's "About" item. Apps publish
- * their About entry (id `${appId}_about`, title "About") nested somewhere in
- * their menu (typically under a Help or apple submenu — see
- * `useClassicyAboutMenu`). Preference order per the HIG #209 rule: an exact
- * `${appId}_about` id, then any id ending in `_about`, then a title of "About".
- */
-const findAppAboutItem = (
-	items: ClassicyMenuItem[] | undefined,
-	appId: string,
-): ClassicyMenuItem | undefined => {
-	if (!items) return undefined;
-	const matches = (item: ClassicyMenuItem): boolean =>
-		item.id === `${appId}_about` ||
-		item.id?.endsWith("_about") === true ||
-		item.title === "About";
-	const search = (
-		list: ClassicyMenuItem[],
-		predicate: (item: ClassicyMenuItem) => boolean,
-	): ClassicyMenuItem | undefined => {
-		for (const item of list) {
-			if (predicate(item)) return item;
-			if (item.menuChildren && item.menuChildren.length > 0) {
-				const found = search(item.menuChildren, predicate);
-				if (found) return found;
-			}
-		}
-		return undefined;
-	};
-	// Prefer the focused app's exact About id before the looser fallbacks so an
-	// unrelated `_about` entry can't shadow the real one.
-	return (
-		search(items, (item) => item.id === `${appId}_about`) ??
-		search(items, matches)
-	);
-};
-
 /** True for the systemMenu's own leading "About This Computer" entry. */
 const isAboutThisComputerItem = (item: ClassicyMenuItem): boolean =>
 	item.id === "about" || item.title === "About This Computer";
-
-/**
- * Remove the hoisted About entry (matched by reference — it came out of this
- * same tree via `findAppAboutItem`) from the app's published menus so About
- * renders only in the Apple menu. Menus emptied by the removal are dropped
- * entirely, and dividers left dangling by it are tidied away.
- */
-const stripAboutItem = (
-	items: ClassicyMenuItem[],
-	aboutItem: ClassicyMenuItem,
-): ClassicyMenuItem[] =>
-	items.flatMap((item) => {
-		if (item === aboutItem) return [];
-		if (!item.menuChildren || item.menuChildren.length === 0) return [item];
-		const menuChildren = trimMenuSpacers(
-			stripAboutItem(item.menuChildren, aboutItem),
-		);
-		if (menuChildren.length === 0) return [];
-		return [{ ...item, menuChildren }];
-	});
 
 /**
  * The Mac OS 8 menu bar (HIGOS8 Ch.4, p.91) across the top of the desktop —
@@ -169,12 +115,16 @@ const stripAboutItem = (
  * <focused app>" when that app publishes an About item — the item is moved
  * out of the app's own menus — then its items in alphabetical order, Recent
  * Applications and Recent Documents among them), the focused window's
- * `appMenu`, the standard
- * Help menu (always the rightmost: About Balloon Help…, Show/Hide Balloons
- * ⌥H, Keyboard Shortcuts…, then the focused app's `useClassicyHelpMenu` items and the items of a top-level "Help" menu the app publishes itself, as Finder does: the bar draws one Help menu), then, at the far
- * right, menu bar extensions (`ClassicyMenuBarExtension`), the clock and the
- * App Switcher. Menus are sticky (HIGOS8 p.92): a click leaves one open, and
- * it closes after 15 seconds idle or on a click outside the bar.
+ * `appMenu` less its Help menus, the one standard Help menu
+ * (`useClassicyStandardHelpMenu`, always the rightmost: About Balloon Help…,
+ * Show/Hide Balloons ⌥H, then Keyboard Shortcuts…, the focused app's
+ * `useClassicyHelpMenu` items and the items of the app's own top-level Help
+ * menus, merged in rather than drawn as a second "Help" title, an app item
+ * repeating the balloon toggle dropped), then, at the far right, menu bar
+ * extensions (`ClassicyMenuBarExtension`), the clock and the App Switcher.
+ * Menus are sticky (HIGOS8 p.92): a click leaves one open, and it closes
+ * after the package's idle time-out (`layout.menuBar.idleTimeoutMs`, 15 s
+ * when it declares none; Windows 98 never) or on a click outside the bar.
  *
  * It also runs the app-wide keyboard-equivalent dispatcher: a chord fires the
  * matching item of the focused app's menus, then the system menus, then an
@@ -212,6 +162,12 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	const frontAppId = useFrontAppId();
 	const systemMenu = useAppManager((s) => s.System.Manager.Desktop.systemMenu);
 	const appMenu = useAppManager((s) => s.System.Manager.Desktop.appMenu);
+	// The system's own Help items' toggle and the focused app's registered
+	// Help items, whose chords the system scope claims (below).
+	const disableBalloonHelp = useAppManager(
+		(s) => s.System.Manager.Desktop.disableBalloonHelp,
+	);
+	const helpMenus = useAppManager((s) => s.System.Manager.Desktop?.helpMenu);
 	const recentMenuItems = useClassicyRecentItemsMenuItems();
 	const desktopEventDispatch = useAppManagerDispatch();
 	const navRef = useRef<HTMLElement>(null);
@@ -432,7 +388,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 					.name
 			: finderName;
 
-		const aboutItem = findAppAboutItem(appMenu, focusedAppId);
+		const aboutItem = findClassicyAppAboutItem(appMenu, focusedAppId);
 
 		let menuChildren: ClassicyMenuItem[];
 		// The system menu's items in alphabetical order (HIG7 p.98), Recent
@@ -477,7 +433,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			} satisfies ClassicyMenuItem,
 			// The hoisted About must not also render in the app's own menus.
 			strippedAppMenu:
-				aboutItem && appMenu ? stripAboutItem(appMenu, aboutItem) : appMenu,
+				aboutItem && appMenu
+					? stripClassicyAboutItem(appMenu, aboutItem)
+					: appMenu,
 		};
 	}, [
 		focusedMenuApp,
@@ -490,6 +448,27 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		recentMenuItems,
 	]);
 
+	// The system's own Help items (About Balloon Help…, Show/Hide Balloons ⌥H)
+	// and the focused app's registered ones (`useClassicyHelpMenu`): the Help
+	// menu the bar drew before the merge, and the one whose chords the system
+	// scope claims (below).
+	// Under a taskbar, with the bar headless (window placement), the
+	// windows' bars draw Help without the balloon toggle (Windows 98's
+	// ToolTips always show, WIG Ch.12 p.276; shell addendum B19), so this bar
+	// claims no ⌥H either; Start ▸ Settings keeps the toggle.
+	const shellHelp =
+		layout.taskbar !== undefined && resolvedPlacement === "window";
+	const systemHelpItems = useMemo(
+		() =>
+			classicySystemHelpItems(disableBalloonHelp).filter(
+				(item) => !shellHelp || item.id !== "help-toggle-balloons",
+			),
+		[disableBalloonHelp, shellHelp],
+	);
+	const registeredHelpItems = focusedMenuApp?.id
+		? helpMenus?.[focusedMenuApp.id]
+		: undefined;
+
 	// The standard Help menu, built from the app's menus with the About item
 	// already hoisted into the Apple menu; it absorbs a top-level "Help" the
 	// app publishes (Finder's), so the bar draws one.
@@ -497,6 +476,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		useClassicyStandardHelpMenu({
 			appMenu: strippedAppMenu,
 			appId: focusedMenuApp?.id,
+			omitBalloonToggle: shellHelp,
 		});
 
 	// While a modal is up every title stays, the front app's menus dimmed
@@ -558,14 +538,17 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	// Sourced from the RESOLVED Apple menu (not the raw systemMenu) so a claimed
 	// chord is always resolvable — the dispatcher searches defaultMenuItems,
 	// whose Apple submenu strips "About This Computer" (⌃S) whenever the
-	// focused app publishes an About entry.
+	// focused app publishes an About entry. Help contributes its own items and
+	// the registered ones, not the app Help items merged in: those stay the
+	// app's (appChordsKey reads the raw appMenu), so each scope claims what it
+	// claimed before the merge.
 	const systemChordsKey = useMemo(
 		() =>
 			collectMenuChords([
 				...(appleMenuItem.menuChildren ?? []),
-				helpMenuItem,
+				...classicyHelpMenuChildren(systemHelpItems, registeredHelpItems, []),
 			]).join("|"),
-		[appleMenuItem, helpMenuItem],
+		[appleMenuItem, systemHelpItems, registeredHelpItems],
 	);
 	useEffect(() => {
 		desktopEventDispatch({

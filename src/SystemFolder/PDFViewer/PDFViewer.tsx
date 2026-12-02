@@ -30,6 +30,7 @@ import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/
 import type { ClassicyFileOpenSelection } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialog";
 import { desktopVolume } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogVolume";
 import { ClassicyFileOpenDialog } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileOpenDialog";
+import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
@@ -121,24 +122,32 @@ export const PDFViewer: FunctionalComponent = () => {
 		appName,
 		appIcon,
 	);
+	// The menus' access keys under a package that has them (WIG Appendix B
+	// Table B.5: File F, About A, Close C, Help H; Quit unmarked).
+	const ak = useClassicyBundledAccessKeys();
 
 	const buildAppMenu = useCallback(
 		(windowId: string, path: string) => [
 			{
 				id: `${windowId}_file`,
 				title: "File",
+				accessKey: ak("f"),
 				menuChildren: [
 					{
 						id: `${windowId}_open`,
 						title: "Open…",
+						accessKey: ak("o"),
 						onClickFunc: () => setShowOpenDialog(true),
 					},
-					closeWindowMenuItemHelper(`${windowId}_close_window`, () =>
-						closeWindow(windowId, {
-							type: CLOSE_FILE,
-							app: { id: appId },
-							path,
-						}),
+					closeWindowMenuItemHelper(
+						`${windowId}_close_window`,
+						() =>
+							closeWindow(windowId, {
+								type: CLOSE_FILE,
+								app: { id: appId },
+								path,
+							}),
+						ak("c"),
 					),
 					closeAllWindowsMenuItemHelper(`${appId}_close_all_windows`, () => {
 						for (const p of openFiles) {
@@ -149,16 +158,17 @@ export const PDFViewer: FunctionalComponent = () => {
 							});
 						}
 					}),
-					quitMenuItemHelper(appId, appName, appIcon),
+					quitMenuItemHelper(appId, appName, appIcon, ak("")),
 				],
 			},
 			{
 				id: `${windowId}_help`,
 				title: "Help",
+				accessKey: ak("h"),
 				menuChildren: [aboutMenuItem],
 			},
 		],
-		[closeWindow, openFiles, aboutMenuItem, appIcon],
+		[closeWindow, openFiles, aboutMenuItem, appIcon, ak],
 	);
 
 	// The menus PDF Viewer keeps in the bar with no window open: File (Open…,
@@ -168,22 +178,25 @@ export const PDFViewer: FunctionalComponent = () => {
 			{
 				id: `${appId}_file`,
 				title: "File",
+				accessKey: ak("f"),
 				menuChildren: [
 					{
 						id: `${appId}_open`,
 						title: "Open…",
+						accessKey: ak("o"),
 						onClickFunc: askForDocument,
 					},
-					quitMenuItemHelper(appId, appName, appIcon),
+					quitMenuItemHelper(appId, appName, appIcon, ak("")),
 				],
 			},
 			{
 				id: `${appId}_help`,
 				title: "Help",
+				accessKey: ak("h"),
 				menuChildren: [aboutMenuItem],
 			},
 		],
-		[askForDocument, aboutMenuItem, appIcon],
+		[askForDocument, aboutMenuItem, appIcon, ak],
 	);
 
 	return (

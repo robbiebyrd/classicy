@@ -302,6 +302,24 @@ export type ClassicyMarqueeOptions = {
 	getVisibleBounds?: () => ClassicyMarqueeBounds | null;
 	/** Extra class names for the rectangle's element. */
 	className?: string;
+	/**
+	 * Whether the press keeps the selection it found, the rectangle's
+	 * items combined with it (`combine`). Left out: with Shift, as the Mac
+	 * OS 8.1 Finder's rectangle toggles (`classicyMarqueeSelection`). A
+	 * package's own rules pass both (Windows Explorer's: Shift adds,
+	 * Control toggles; `classicyIconMarqueeSelection`).
+	 */
+	keepsSelection?: (press: ClassicyMarqueePress) => boolean;
+	/**
+	 * The selection from the one the press found (`base`, empty unless
+	 * `keepsSelection`) and the items the rectangle touches. Left out: the
+	 * touched items, toggled against `base` while it is kept.
+	 */
+	combine?: (
+		base: readonly string[],
+		hits: readonly string[],
+		press: ClassicyMarqueePress,
+	) => string[];
 };
 
 /** What the layer draws: the rectangle, the box it is clipped to, and the desktop's corner from the rectangle's. */
@@ -408,6 +426,8 @@ export type ClassicyMarqueePress = {
 	clientX: number;
 	clientY: number;
 	shiftKey: boolean;
+	ctrlKey?: boolean;
+	metaKey?: boolean;
 };
 
 // Modifier keys alone never act, so they pass while the rectangle is held.
@@ -439,7 +459,8 @@ export function useClassicyMarqueeSelection(options: ClassicyMarqueeOptions): {
 			endRef.current?.();
 			const surface = optionsRef.current.surfaceRef.current;
 			if (!surface) return;
-			const toggle = press.shiftKey;
+			const toggle =
+				optionsRef.current.keepsSelection?.(press) ?? press.shiftKey;
 			const before = optionsRef.current.getSelection();
 			const base = toggle ? before : [];
 			// Against the selection as it is, so a change made by anything
@@ -492,12 +513,12 @@ export function useClassicyMarqueeSelection(options: ClassicyMarqueeOptions): {
 					);
 				}
 				const rect = classicyMarqueeRect(anchor, point);
+				const hits = classicyMarqueeHits(rect, shapes);
+				const combine = optionsRef.current.combine;
 				select(
-					classicyMarqueeSelection(
-						base,
-						classicyMarqueeHits(rect, shapes),
-						toggle,
-					),
+					combine
+						? combine(base, hits, press)
+						: classicyMarqueeSelection(base, hits, toggle),
 				);
 				if (rect.right <= rect.left || rect.bottom <= rect.top) {
 					store.set(null);

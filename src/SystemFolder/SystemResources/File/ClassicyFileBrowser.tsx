@@ -13,6 +13,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { readClassicyThemeVar } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricReader";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import type {
@@ -29,7 +30,9 @@ import {
 	useClassicyFileBrowserListMarquee,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserMarquee.internal";
 import {
+	type ClassicyFileBrowserArrangeKey,
 	type ClassicyFileBrowserMoveItems,
+	type ClassicyFileBrowserViewCommands,
 	ClassicyFileBrowserViewIcons,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
 import {
@@ -37,6 +40,10 @@ import {
 	type ClassicyFileBrowserListColumnMetrics,
 	ClassicyFileBrowserViewTable,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
+import {
+	type ClassicyFileClipboardCommand,
+	classicyFileClipboardKey,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileClipboard";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
@@ -48,6 +55,7 @@ import type {
 	ClassicyTableColumnLayout,
 	ClassicyTableSelectionApi,
 } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import { classicySecondaryButtonSelects } from "@/SystemFolder/SystemResources/Utils/ClassicyMousePolicy";
 import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 /**
@@ -63,6 +71,34 @@ export type ClassicyFileBrowserReveal = {
 export type ClassicyFileBrowserCommands = {
 	/** Paths of the selected items: highlighted icons, or selected list rows. */
 	selectedPaths(): string[];
+	/**
+	 * Makes `paths` the selection, alone, in the view shown: once they are
+	 * listed, so a caller may ask right after making an item (Explorer's
+	 * New, under `layout.finder.commands` "windows").
+	 */
+	select(paths: string[]): void;
+	/**
+	 * Begins editing the item's name in place (Explorer's Rename, and New's
+	 * new item), in either view, once it is listed, when it may be renamed
+	 * and the browser was given `onRenameItem`.
+	 */
+	rename(path: string): void;
+	/**
+	 * Where a new item's icon goes in the icon view: at the client point
+	 * `at` (where a white-space menu was opened), else the folder's first
+	 * free cell. Call it before the item is listed. The list view places
+	 * nothing.
+	 */
+	place(path: string, at?: [number, number]): void;
+	/**
+	 * Arrange Icons: lays the icon view's icons out once in `key`'s order,
+	 * or sorts the list view by that column.
+	 */
+	arrange(key: ClassicyFileBrowserArrangeKey): void;
+	/** Line Up Icons: each icon to its nearest free cell (the icon view). */
+	lineUp(): void;
+	/** The view shown, which Arrange Icons and Line Up Icons act on. */
+	display(): "icons" | "list";
 };
 
 type ClassicyFileBrowserProps = {
@@ -192,6 +228,67 @@ type ClassicyFileBrowserProps = {
 	 * moves a column, to keep them.
 	 */
 	onListColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
+	/**
+	 * Called with every selected item's path when a double-click opens the
+	 * whole selection: under a package whose layout says
+	 * `selection.modifiers: "windows"` (Windows 98; WIG App. A Tables A.2,
+	 * pp.352-353, and A.3, p.356), the selection as the double-click's own
+	 * clicks left it, in either view (Return on a selected icon too, as
+	 * Explorer opens its selection). Finder opens each. Omitted, or under
+	 * any other layout, a double-click opens its own item through
+	 * `dirOnClickFunc` / `fileOnClickFunc`.
+	 */
+	openItemsFunc?: (paths: string[]) => void;
+	/**
+	 * Rename an item: called with its path and the name typed when the user
+	 * commits a rename, begun in the icon view by a click on a selected
+	 * icon's name that no second click follows (Mac OS 8's Finder and
+	 * Windows Explorer alike), and in either view by `commandsRef`'s
+	 * `rename` (Explorer's Rename and New) or, under
+	 * `layout.fileBrowser.keys` "windows", F2. Return the item's new path
+	 * when it was renamed. Finder renames through
+	 * `renameClassicyFileSystemItem`. Without it, names are not editable.
+	 */
+	onRenameItem?: (path: string, name: string) => string | undefined;
+	/**
+	 * The contextual menu for the view's white space (a right-click on no
+	 * item), built when it is opened: given the client point it was opened
+	 * at. Return nothing to fall back to the window's or app's menu. Finder
+	 * gives Explorer's (View, Arrange Icons, Line Up Icons, New) under
+	 * `layout.finder.commands` "windows".
+	 */
+	backgroundContextMenu?: (
+		at: [number, number],
+	) => ClassicyMenuItem[] | undefined;
+	/**
+	 * Explorer's Properties from the keyboard and the mouse (WIG App. B
+	 * Table B.2, p.358: Alt+Enter; Ch.5 "View Shortcuts", p.47: an Alt
+	 * double-click): called with the selection's paths (none when nothing is
+	 * selected) on Alt+Enter (⌥↩ where the browser delivers it) in the view,
+	 * or with the selection holding the item (else the item alone) on an
+	 * Alt double-click on one, in place of opening it; the key's and the
+	 * double-click's defaults are prevented. Finder shows the items' property
+	 * sheet under `layout.finder.commands` "windows". Without it, Alt+Enter
+	 * and an Alt double-click do what Enter and a double-click do.
+	 */
+	onPropertiesItems?: (paths: string[]) => void;
+	/**
+	 * Explorer's Cut, Copy and Paste from the keyboard (WIG Ch.5 "Shortcut
+	 * Keys for Transfer Operations", pp.67-68; App. B Table B.2: Ctrl+X,
+	 * Ctrl+C, Ctrl+V, `classicyFileClipboardKey`): called with the command
+	 * and the selection's paths (none when nothing is selected) when the key
+	 * is pressed in the view, never in a text field (a name being edited
+	 * keeps the browser's own Cut, Copy and Paste); the key's default is
+	 * prevented. Finder fills and pastes the file clipboard
+	 * (`ClassicyFileClipboard.ts`) under `layout.finder.commands`
+	 * "windows". Without it the keys are not the browser's. Whatever the
+	 * prop, an item cut and waiting for a Paste is drawn cut
+	 * (`classicyFileCut`) in either view.
+	 */
+	onClipboardCommand?: (
+		command: ClassicyFileClipboardCommand,
+		paths: string[],
+	) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -261,12 +358,24 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	reveal,
 	listColumnLayout,
 	onListColumnLayoutChange,
+	openItemsFunc,
+	onRenameItem,
+	backgroundContextMenu,
+	onPropertiesItems,
+	onClipboardCommand,
 	className,
 	style,
 }) => {
 	const holderRef = useRef<HTMLDivElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const { showContextMenu } = useClassicyContextualMenu();
+	// The shown view's commands (select, rename, place, arrange, line up).
+	const viewCommandsRef = useRef<ClassicyFileBrowserViewCommands | null>(null);
+	const layout = useClassicyAppearanceLayout();
+	// Windows' keys: the list's selection rectangle takes Windows' modifiers,
+	// and button 2 starts it (`selection.secondaryButton` "select").
+	const windowsKeys = layout.fileBrowser?.keys === "windows";
+	const secondarySelects = classicySecondaryButtonSelects(layout);
 
 	// Both views report their selection here, so the browser always knows
 	// it, whichever view is shown.
@@ -288,8 +397,16 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	);
 	useImperativeHandle(
 		commandsRef,
-		() => ({ selectedPaths: currentSelection }),
-		[currentSelection],
+		() => ({
+			selectedPaths: currentSelection,
+			select: (paths) => viewCommandsRef.current?.select(paths),
+			rename: (itemPath) => viewCommandsRef.current?.rename(itemPath),
+			place: (itemPath, at) => viewCommandsRef.current?.place(itemPath, at),
+			arrange: (key) => viewCommandsRef.current?.arrange(key),
+			lineUp: () => viewCommandsRef.current?.lineUp(),
+			display: () => display,
+		}),
+		[currentSelection, display],
 	);
 	// Switching views keeps the selection, as Mac OS 8.1's View ▸ as List and
 	// as Icons did (Infinite Mac: Fonts and Scrapbook File stayed selected
@@ -390,7 +507,45 @@ export const ClassicyFileBrowser: FunctionalComponent<
 		enabled: display === "list",
 		getSelection: () => selectionRef.current,
 		select: (paths) => tableApiRef.current?.select?.(paths),
+		windowsKeys,
+		secondarySelects,
 	});
+
+	// Alt+Enter, ahead of the views (whose Enter opens the item): the
+	// selection's Properties.
+	const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (
+			!onPropertiesItems ||
+			e.defaultPrevented ||
+			e.key !== "Enter" ||
+			!e.altKey ||
+			e.ctrlKey ||
+			e.metaKey ||
+			e.shiftKey ||
+			(e.target as HTMLElement).closest("input, textarea")
+		)
+			return;
+		e.preventDefault();
+		e.stopPropagation();
+		onPropertiesItems(currentSelection());
+	};
+	// An Alt double-click on an item, ahead of the item's own (which opens
+	// it): the Properties of the selection holding it, else of the item.
+	const onDoubleClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+		if (!onPropertiesItems || !e.altKey) return;
+		// An icon, or a list row anywhere along it (its id is its path).
+		const target = e.target as Element;
+		const icon = target.closest(`[${CLASSICY_FILE_PATH_ATTRIBUTE}]`);
+		const item = icon ?? target.closest("tr[data-row-id]");
+		const itemPath = icon
+			? icon.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE)
+			: item?.getAttribute("data-row-id");
+		if (!item || !itemPath || !rootRef.current?.contains(item)) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const selected = currentSelection();
+		onPropertiesItems(selected.includes(itemPath) ? selected : [itemPath]);
+	};
 
 	const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (e.defaultPrevented) return;
@@ -413,6 +568,62 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			(display === "list" ? tableApiRef : iconsApiRef).current?.selectAll();
 			return;
 		}
+		// Explorer's Ctrl+X, Ctrl+C and Ctrl+V on the selection, outside a
+		// text field (a name being edited keeps the browser's own).
+		if (
+			onClipboardCommand &&
+			!e.defaultPrevented &&
+			!(e.target as HTMLElement).closest(
+				"input, textarea, [contenteditable='true']",
+			)
+		) {
+			const command = classicyFileClipboardKey(e.nativeEvent);
+			if (command) {
+				e.preventDefault();
+				onClipboardCommand(command, currentSelection());
+				return;
+			}
+		}
+		// Windows: F2 renames the one selected row (Explorer's Rename), as
+		// the icon view takes it itself.
+		if (
+			e.key === "F2" &&
+			display === "list" &&
+			layout.fileBrowser?.keys === "windows" &&
+			!e.defaultPrevented &&
+			!e.shiftKey &&
+			!e.altKey &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!(e.target as HTMLElement).closest("input, textarea")
+		) {
+			const only = currentSelection();
+			if (only.length === 1 && onRenameItem) {
+				e.preventDefault();
+				viewCommandsRef.current?.rename(only[0]);
+			}
+			return;
+		}
+		// Windows: F2 renames the one selected row (Explorer's Rename), as
+		// the icon view takes it itself.
+		if (
+			e.key === "F2" &&
+			display === "list" &&
+			layout.fileBrowser?.keys === "windows" &&
+			!e.defaultPrevented &&
+			!e.shiftKey &&
+			!e.altKey &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!(e.target as HTMLElement).closest("input, textarea")
+		) {
+			const only = currentSelection();
+			if (only.length === 1 && onRenameItem) {
+				e.preventDefault();
+				viewCommandsRef.current?.rename(only[0]);
+			}
+			return;
+		}
 		if (!onDeleteItems) return;
 		if (e.key !== "Backspace" && e.key !== "Delete") return;
 		if (e.altKey || e.shiftKey) return;
@@ -426,12 +637,23 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	};
 
 	const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
-		if (!itemContextMenu || e.defaultPrevented) return;
+		if (e.defaultPrevented) return;
 		const item = (e.target as Element).closest(
 			`[${CLASSICY_FILE_PATH_ATTRIBUTE}]`,
 		);
 		const path = item?.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE);
-		if (!item || !path || !rootRef.current?.contains(item)) return;
+		if (!item || !path || !rootRef.current?.contains(item)) {
+			// The white space: the view's own menu, when it has one.
+			if (!backgroundContextMenu || item) return;
+			if ((e.target as Element).closest("thead, .classicyScrollAreaHead"))
+				return;
+			const menu = backgroundContextMenu([e.clientX, e.clientY]);
+			if (!menu || menu.length === 0) return;
+			e.preventDefault();
+			showContextMenu(menu, [e.clientX, e.clientY]);
+			return;
+		}
+		if (!itemContextMenu) return;
 		const menu = itemContextMenu(path, currentSelection());
 		if (!menu || menu.length === 0) return;
 		e.preventDefault();
@@ -510,6 +732,8 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			style={style}
 			{...{ [CLASSICY_DROP_FOLDER_ATTRIBUTE]: path }}
 			onKeyDown={onKeyDown}
+			onKeyDownCapture={onKeyDownCapture}
+			onDoubleClickCapture={onDoubleClickCapture}
 			onContextMenu={onContextMenu}
 		>
 			{display === "list" ? (
@@ -518,6 +742,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						onMoveItems={onMoveItems}
 						fileOnClickFunc={fileOnClickFunc ?? defaultFileOnClick}
 						dirOnClickFunc={dirOnClickFunc ?? defaultDirOnClick}
+						openItemsFunc={openItemsFunc}
 						fs={fs}
 						path={path}
 						appId={appId}
@@ -548,6 +773,8 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						columnMetrics={listColumnMetrics}
 						columnLayout={listColumnLayout}
 						onColumnLayoutChange={onListColumnLayoutChange}
+						onRenameItem={onRenameItem}
+						viewCommandsRef={viewCommandsRef}
 					/>
 				</ClassicyFileBrowserListMarqueeContext.Provider>
 			) : (
@@ -565,6 +792,9 @@ export const ClassicyFileBrowser: FunctionalComponent<
 					selectionApiRef={iconsApiRef}
 					onSelectionChange={trackSelection}
 					onSelectionTouch={trackTouch}
+					onRenameItem={onRenameItem}
+					openItemsFunc={openItemsFunc}
+					viewCommandsRef={viewCommandsRef}
 				/>
 			)}
 			{listMarquee}

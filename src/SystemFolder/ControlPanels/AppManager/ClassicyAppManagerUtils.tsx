@@ -10,6 +10,8 @@ import {
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
 import { createClassicyRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
+import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
+import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type {
@@ -48,6 +50,7 @@ import {
 	mergeClassicyState,
 } from "./ClassicyAppManager";
 import { validateAppStateForAction } from "./ClassicyAppManifest";
+import { listAppWindows, removeAppWindow } from "./ClassicyAppWindows";
 import {
 	markClassicyDefaultStateSeedApplied,
 	wasClassicyDefaultStateSeedApplied,
@@ -966,6 +969,35 @@ export function sanitizeStateForPersistence(
 		if (finderApp?.data && "openWith" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).openWith;
 		}
+		// A Delete waiting for its confirmation (Explorer's commands) belongs to
+		// the session that asked: a reload must not greet the user with it.
+		if (finderApp?.data && "confirmDelete" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).confirmDelete;
+		}
+		// So does a Create Shortcut waiting for its desktop offer's answer.
+		if (finderApp?.data && "desktopShortcutOffer" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).desktopShortcutOffer;
+		}
+		// And the property sheets (Explorer's Properties; Open With is the
+		// openWith above): Windows reopens none after a restart, and a
+		// sheet's window keeps no place.
+		if (finderApp?.data && "properties" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).properties;
+		}
+		// And My Computer's and Control Panel's windows (Windows 98 SE's
+		// shell folders): Windows reopens no folder window after a restart.
+		if (finderApp?.data && "shellFolders" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).shellFolders;
+		}
+		if (finderApp?.windows) {
+			for (const record of listAppWindows(finderApp)) {
+				if (
+					isClassicyPropertiesWindowId(record.id) ||
+					isClassicyFinderShellFolderWindowId(record.id)
+				)
+					removeAppWindow(finderApp, record.id);
+			}
+		}
 		// The Special menu's confirmation alert belongs to the session that
 		// opened it; a reload must not greet the user with Empty Trash. An
 		// error alert is just as transient, and its message may name an item
@@ -977,6 +1009,11 @@ export function sanitizeStateForPersistence(
 			// Whose menus the bar holds is this session's: the next session's
 			// first focus writes it again.
 			delete draft.System.Manager.Desktop.appMenuAppId;
+			// The selection's anchor and the focus icon (Windows' layout keys
+			// `selection.modifiers` and `selection.iconNavigation`) belong to
+			// the session that set them, as a list's anchor and focus item do.
+			delete draft.System.Manager.Desktop.selectionAnchor;
+			delete draft.System.Manager.Desktop.focusIcon;
 		}
 		// Boot parade icons are session-only: owners re-register them on every
 		// mount, so persisting them would resurrect icons whose owner removed
@@ -1002,6 +1039,10 @@ export function sanitizeStateForPersistence(
 			delete app.launchedFor;
 			// A reopen request (TN1102) is answered at once, by the mounted app.
 			delete app.reopened;
+			// The file dialog's last folder and the tab strips' last tabs are
+			// the session's (WIG Ch.8 p.146: shown as last accessed); a reload
+			// opens them afresh.
+			delete app.session;
 			for (const [id, w] of Object.entries(app.windows ?? {})) {
 				// A modal window's record lives only while it is mounted (it is
 				// destroyed on unmount, which a reload never runs): an alert open
@@ -1014,6 +1055,10 @@ export function sanitizeStateForPersistence(
 					continue;
 				}
 				delete w.closedThisSession;
+				// A taskbar button's call for attention (the Windows shell's
+				// `ClassicyAppRequestAttention`) belongs to the session that
+				// raised it.
+				delete w.attention;
 				delete w.resizing;
 				delete w.dragging;
 				delete w.moving;
@@ -1158,6 +1203,16 @@ export function adoptPersistedClassicyState(state: unknown): boolean {
 	if (unsubscribeFn) writePersistedClassicyState(next);
 	useAppManager.setState(next, true);
 	return true;
+}
+
+/**
+ * Writes the state now when a debounced write is pending, so a reload that
+ * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
+ * 0020-w98 E2) loses nothing (`persistPendingAppManagerState`). With
+ * persistence stopped, or nothing pending, it writes nothing.
+ */
+export function flushAppManagerPersistence(): void {
+	persistPendingAppManagerState();
 }
 
 /** Call this during app cleanup or test teardown to stop localStorage sync. */

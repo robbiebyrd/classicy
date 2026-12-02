@@ -22,6 +22,7 @@ const BUNDLED_APP_IDS = [
 	"EasyOpen.app",
 	"Finder.app",
 	"HyperCard.app",
+	"KeyboardManager.app",
 	"MoviePlayer.app",
 	"PDFViewer.app",
 	"PictureViewer.app",

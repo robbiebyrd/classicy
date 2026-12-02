@@ -82,6 +82,11 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	// Platinum draws no dithers and titles its Help menu with the word.
 	ditherChecker: false,
 	helpMenuTitle: false,
+	// The Windows shell's Start menu banner: only a package with a taskbar
+	// draws one.
+	startMenuBanner: false,
+	taskbarPreview: false,
+	taskbarPreviewShadow: false,
 };
 
 const entries = Object.entries(PLATINUM_REGISTERS) as [
@@ -102,9 +107,9 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 45 of the 56 keys", () => {
+	it("registers 45 of the 59 keys", () => {
 		expect(REGISTERED).toHaveLength(45);
-		expect(UNREGISTERED).toHaveLength(11);
+		expect(UNREGISTERED).toHaveLength(14);
 	});
 
 	it("draws the Apple menu, trash, alias badge, help button and Sad Mac from its own src/assets/art", () => {
@@ -157,6 +162,13 @@ const PLATINUM_CURSORS: Record<ClassicyCursorRole, boolean> = {
 	resizeD: true,
 	resizeL: true,
 	resizeR: true,
+	// The contextual Help pointer of Windows' What's This? (WIG Ch.12
+	// "Context-Sensitive Help", p.273): Mac OS 8 had no such mode.
+	help: false,
+	// Windows' Unavailable and Working in Background pointers (WIG Ch.4
+	// Table 4.1), read only by the Windows 98 package's stylesheet.
+	notAllowed: false,
+	appStarting: false,
 };
 
 describe("Platinum cursors", () => {

@@ -4,6 +4,10 @@ import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { APPLE_GUIDE_SHOW_TOPIC_EVENT } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { ABOUT_BALLOON_HELP_TOPIC_ID } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
+import {
+	classicyHelpMenuChildren,
+	splitClassicyAppHelpMenus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyHelpMenu.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 /** The Apple Guide topic that lists the keyboard equivalents in effect. */
@@ -38,16 +42,6 @@ export const trimMenuSpacers = (
 	return trimmed;
 };
 
-/** A top-level menu titled "Help": the standard Help menu absorbs it. */
-const isOwnHelpMenu = (item: ClassicyMenuItem): boolean =>
-	item.title === "Help";
-
-/** The items a top-level "Help" menu contributes: its children, or itself. */
-const ownHelpItems = (menu: ClassicyMenuItem): ClassicyMenuItem[] =>
-	menu.menuChildren && menu.menuChildren.length > 0
-		? menu.menuChildren
-		: [menu];
-
 export type ClassicyStandardHelpMenu = {
 	/** The standard Help menu, to draw after the app's own menus. */
 	helpItem: ClassicyMenuItem;
@@ -64,9 +58,11 @@ export type ClassicyStandardHelpMenu = {
  * 1. the About item (worded by the active package's `helpMenu.aboutTitle`),
  * 2. Show/Hide Balloons (⌥H),
  * 3. Keyboard Shortcuts (the Apple Guide topic listing the equivalents in
- *    effect), then the app's `useClassicyHelpMenu` items and the items of any
- *    top-level "Help" menu in `appMenu` (Finder publishes one), which are
- *    taken out of the returned `appMenu` so the bar draws one Help menu.
+ *    effect), then the app's `useClassicyHelpMenu` items and the items of the
+ *    app's own top-level Help menus in `appMenu` (`isClassicyAppHelpMenu`:
+ *    Finder publishes one), which are taken out of the returned `appMenu` so
+ *    the bar draws one Help menu; an app item repeating the balloon toggle
+ *    is dropped (`classicyHelpMenuChildren`).
  *
  * Pass `appMenu` after any About item has been hoisted out of it (the screen
  * bar moves the app's About into the Apple menu); `appId` names the app whose
@@ -76,6 +72,7 @@ export function useClassicyStandardHelpMenu({
 	appMenu,
 	appId,
 	idPrefix = "",
+	omitBalloonToggle = false,
 }: {
 	appMenu: ClassicyMenuItem[] | undefined;
 	appId: string | undefined;
@@ -85,6 +82,11 @@ export function useClassicyStandardHelpMenu({
 	 * of its own, so no id repeats when several bars are on screen.
 	 */
 	idPrefix?: string;
+	/**
+	 * Leaves Show/Hide Balloons out (the screen bar under a taskbar, where
+	 * the windows' bars draw Help without it and Start ▸ Settings keeps it).
+	 */
+	omitBalloonToggle?: boolean;
 }): ClassicyStandardHelpMenu {
 	const titleArt = useClassicyAsset("systemArt", "helpMenuTitle");
 	const disableBalloonHelp = useAppManager(
@@ -98,7 +100,9 @@ export function useClassicyStandardHelpMenu({
 		CLASSICY_DEFAULT_HELP_ABOUT_TITLE;
 
 	return useMemo(() => {
-		const own = (appMenu ?? []).filter(isOwnHelpMenu).flatMap(ownHelpItems);
+		const { menus, helpMenus } = splitClassicyAppHelpMenus(appMenu ?? []);
+		// The app's registered items and its own Help menus' items, an item
+		// repeating the balloon toggle dropped.
 		const content = trimMenuSpacers([
 			{
 				id: `${idPrefix}help-keyboard-shortcuts`,
@@ -106,9 +110,22 @@ export function useClassicyStandardHelpMenu({
 				event: APPLE_GUIDE_SHOW_TOPIC_EVENT,
 				eventData: { topicId: KEYBOARD_SHORTCUTS_TOPIC_ID },
 			},
-			...(appHelp ?? []),
-			...own,
+			...classicyHelpMenuChildren([], appHelp, helpMenus),
 		]);
+		const toggle: ClassicyMenuItem[] = omitBalloonToggle
+			? []
+			: [
+					{
+						id: `${idPrefix}help-toggle-balloons`,
+						title: disableBalloonHelp ? "Show Balloons" : "Hide Balloons",
+						// Real working equivalent: Option-H rather than a Command
+						// combination, since the browser reserves most of those.
+						keyboardShortcut: BALLOON_HELP_SHORTCUT,
+						event: "ClassicyDesktopSetBalloonHelp",
+						eventData: { disableBalloonHelp: !disableBalloonHelp },
+					},
+					{ id: "spacer" },
+				];
 		const helpItem: ClassicyMenuItem = {
 			id: `${idPrefix}help-menu`,
 			// The art replaces the word, which stays its accessible name.
@@ -123,22 +140,21 @@ export function useClassicyStandardHelpMenu({
 					eventData: { topicId: ABOUT_BALLOON_HELP_TOPIC_ID },
 				},
 				{ id: "spacer" },
-				{
-					id: `${idPrefix}help-toggle-balloons`,
-					title: disableBalloonHelp ? "Show Balloons" : "Hide Balloons",
-					// Real working equivalent: Option-H rather than a Command
-					// combination, since the browser reserves most of those.
-					keyboardShortcut: BALLOON_HELP_SHORTCUT,
-					event: "ClassicyDesktopSetBalloonHelp",
-					eventData: { disableBalloonHelp: !disableBalloonHelp },
-				},
-				{ id: "spacer" },
+				...toggle,
 				...content,
 			],
 		};
 		return {
 			helpItem,
-			appMenu: appMenu?.filter((item) => !isOwnHelpMenu(item)),
+			appMenu: appMenu === undefined ? undefined : menus,
 		};
-	}, [appMenu, appHelp, titleArt, disableBalloonHelp, aboutTitle, idPrefix]);
+	}, [
+		appMenu,
+		appHelp,
+		titleArt,
+		disableBalloonHelp,
+		aboutTitle,
+		idPrefix,
+		omitBalloonToggle,
+	]);
 }

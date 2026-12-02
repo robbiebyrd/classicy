@@ -53,6 +53,7 @@ const ClassicyDesktopFrame = ({
 	controlStrip,
 	appearancePackage,
 	persistence,
+	userName,
 	children,
 }: {
 	themeId: string;
@@ -62,6 +63,8 @@ const ClassicyDesktopFrame = ({
 	 * for across a reload, as a host's page keeps it (the story, package and
 	 * theme: `classicyStorybookSavedStateOwner`). */
 	persistence?: string;
+	/** A Windows shell story's signed-in user (Start ▸ Log Off <name>…). */
+	userName?: string;
 	children: ReactNode;
 }) => {
 	const [ready, setReady] = useState(false);
@@ -108,7 +111,12 @@ const ClassicyDesktopFrame = ({
 	return (
 		// themeLinks: a story's address (its iframe's) opens a theme link
 		// Copy Theme Link made, after asking.
-		<Classicy startupScreen={false} controlStrip={controlStrip} themeLinks>
+		<Classicy
+			startupScreen={false}
+			controlStrip={controlStrip}
+			themeLinks
+			userName={userName}
+		>
 			{children}
 		</Classicy>
 	);
@@ -335,6 +343,13 @@ const ClassicyStory = ({
 					persistence={
 						context.parameters.classicy?.persistence === true
 							? classicyStorybookSavedStateOwner(context.id, packageId, themeId)
+							: undefined
+					}
+					// The signed-in user's name, for a Windows shell story's Start
+					// ▸ Log Off <name>…; absent, none (the desktop's default).
+					userName={
+						typeof context.parameters.classicy?.userName === "string"
+							? context.parameters.classicy.userName
 							: undefined
 					}
 				>

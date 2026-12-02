@@ -34,6 +34,12 @@ interface ThemesTabProps {
 	copyThemeLink?: () => void;
 	/** The theme whose link is on the clipboard, named in a status line. */
 	copiedThemeName?: string | null;
+	/**
+	 * The file picker's `accept` list: Classicy's JSON theme files, plus the
+	 * active package's theme file importer's extensions
+	 * (`classicyThemeFileAccept`). Default: JSON alone.
+	 */
+	themeFileAccept?: string;
 }
 
 export const useThemesTab = ({
@@ -50,6 +56,7 @@ export const useThemesTab = ({
 	loadThemeFile,
 	copyThemeLink,
 	copiedThemeName = null,
+	themeFileAccept = "application/json,.json",
 }: ThemesTabProps): TabIndividual => {
 	// A plain hidden file input, opened by the Load button: one file per pick
 	// and nothing to show, so ClassicyFileInput's running file list would only
@@ -102,7 +109,7 @@ export const useThemesTab = ({
 						<input
 							ref={fileInputRef}
 							type="file"
-							accept="application/json,.json"
+							accept={themeFileAccept}
 							hidden
 							data-testid="appearance_theme_file_input"
 							onChange={onFilePicked}
@@ -156,6 +163,7 @@ export const useThemesTab = ({
 			onFilePicked,
 			copyThemeLink,
 			copiedThemeName,
+			themeFileAccept,
 		],
 	);
 };

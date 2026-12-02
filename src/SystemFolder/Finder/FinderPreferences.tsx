@@ -1,6 +1,7 @@
 import "./FinderPreferences.scss";
 import type { CSSProperties, FC as FunctionalComponent } from "react";
 import { useMemo } from "react";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -15,6 +16,7 @@ import {
 import { useFinderViewsTab } from "@/SystemFolder/Finder/useFinderViewsTab";
 import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
 import { ClassicyTabs } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
+import { useClassicySessionTab } from "@/SystemFolder/SystemResources/Tabs/useClassicySessionTab";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 const appId = "Finder.app";
@@ -62,8 +64,19 @@ export const FinderPreferences: FunctionalComponent<FinderPreferencesProps> = ({
 		() => resolveStandardViews((rawData ?? {}) as FinderData),
 		[rawData],
 	);
-	const viewsTab = useFinderViewsTab(standardViews);
+	// Windows 98's "Hide file extensions for known file types", offered
+	// under `layout.files.extensions` "hideRegistered" (on unless false).
+	const offersExtensions =
+		useClassicyAppearanceLayout().files?.extensions === "hideRegistered";
+	const hideFileExtensions =
+		(rawData as FinderData | undefined)?.hideFileExtensions !== false;
+	const viewsTab = useFinderViewsTab(
+		standardViews,
+		offersExtensions ? { hide: hideFileExtensions } : undefined,
+	);
 	const tabs = useMemo(() => [viewsTab], [viewsTab]);
+	// Reopened in the session, on the tab it was left on.
+	const sessionTab = useClassicySessionTab(appId, "preferences");
 
 	return (
 		<ClassicyWindow
@@ -78,6 +91,7 @@ export const FinderPreferences: FunctionalComponent<FinderPreferencesProps> = ({
 			scrollable={false}
 			collapsable={false}
 			modal={false}
+			taskbarButton={false}
 			initialSize={[470, 0]}
 			initialPosition={["center", "center"]}
 			onCloseFunc={() =>
@@ -85,7 +99,7 @@ export const FinderPreferences: FunctionalComponent<FinderPreferencesProps> = ({
 			}
 		>
 			<div className={"finderPreferences"}>
-				<ClassicyTabs tabs={tabs} />
+				<ClassicyTabs tabs={tabs} {...sessionTab} />
 				{/* Mac OS 8.5's Help button beside the note (the 8.5 audit's
 				    F14, 42-prefs-views.png): it opens the Finder Preferences
 				    topic. */}

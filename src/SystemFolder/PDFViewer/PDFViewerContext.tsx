@@ -5,6 +5,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import type { ClassicyStore } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
+import { focusClassicyReopenedWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyDocumentReopen";
 import {
 	isPDFViewerData,
 	PDFViewerAppInfo,
@@ -46,11 +47,13 @@ export const classicyPDFViewerEventHandler = (
 	switch (action.type) {
 		case "ClassicyAppPDFViewerOpenFile": {
 			if (!action.path) break;
-			if (!appData.openFiles.includes(action.path)) {
+			const wasOpen = appData.openFiles.includes(action.path);
+			if (!wasOpen) {
 				appData.openFiles = [...appData.openFiles, action.path];
 			}
 			// Opening an already-open file still brings the app forward, as
-			// the generic OpenFile handler does.
+			// the generic OpenFile handler does, and under
+			// `document.reopenActivates` the file's own window with it.
 			// A document open: its window opens as it mounts, and Recent
 			// Documents remembers the path.
 			openApp(
@@ -59,6 +62,12 @@ export const classicyPDFViewerEventHandler = (
 				PDFViewerAppInfo.name,
 				PDFViewerAppInfo.icon,
 				{ document: action.path },
+			);
+			focusClassicyReopenedWindow(
+				ds,
+				appId,
+				`${appId}_file_${action.path}`,
+				wasOpen,
 			);
 			break;
 		}

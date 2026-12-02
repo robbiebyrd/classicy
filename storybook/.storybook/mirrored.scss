@@ -60,6 +60,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/AppearanceManager";
 @use "pkg:@classicy/appearance-platinum/scss/components/NavigationDialog";
 @use "pkg:@classicy/appearance-platinum/scss/components/EasyOpen";
+@use "pkg:@classicy/appearance-platinum/scss/components/BalloonHelp";
 
 @include package.classicy-package("mirrored") {
   @include assets.platinum-root-properties;
@@ -105,6 +106,7 @@
   @include AppearanceManager.appearanceManager;
   @include NavigationDialog.navigationDialog;
   @include EasyOpen.easyOpen;
+  @include BalloonHelp.balloonHelp;
 
   // ── Flips ────────────────────────────────────────────────────────────────
 

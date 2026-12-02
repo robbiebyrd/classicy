@@ -25,6 +25,12 @@ import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAler
 import { ClassicyBevelButton } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButton";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { classicyScreenMenuBarUnderside } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import {
+	CLASSICY_WINDOWS_FILE_NAME_REFUSAL,
+	classicyFirstFreeNameAmong,
+	classicyWindowsFileNames,
+	isClassicyValidFileName,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileNames";
 import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
@@ -108,8 +114,11 @@ type ClassicyFileDialogSharedProps = {
 	appId: string;
 	/**
 	 * Shows the dialog when true; renders nothing when false. Each false → true
-	 * transition starts a fresh session (selection, name and folder caches reset).
-	 * The dialog never closes itself — set this false from your callbacks.
+	 * transition starts a fresh session (selection, name and folder caches
+	 * reset), shown at the volume and folder the app's dialog was last left
+	 * at this session (`apps[appId].session.fileDialog`, Open and Save alike),
+	 * else the first volume's top. The dialog never closes itself — set this
+	 * false from your callbacks.
 	 */
 	open: boolean;
 	/**
@@ -126,7 +135,11 @@ type ClassicyFileDialogSharedProps = {
 	 * `ClassicyFileDialogVolume`. Keep the array stable (e.g. `useMemo`).
 	 */
 	volumes: ClassicyFileDialogVolume[];
-	/** Called when Cancel, Escape or Command-period fires. */
+	/**
+	 * Called when Cancel, Escape or Command-period fires, and, under a layout
+	 * whose `dialog.caption` is `"titled"` (Windows 98), by the caption's
+	 * Close box (drawn unavailable without it).
+	 */
 	onCancelFunc?: () => void;
 	/**
 	 * A line of instructions under the Name or Show row, in the small
@@ -274,7 +287,11 @@ export const ClassicyFileDialog: FunctionalComponent<
 	const desktopVolumeOffered = volumes.find((v) => v.id === "desktop");
 	// A fixed modal dialog box under a package whose layout says so (System
 	// 7); else the movable modal window of HIGOS8 p.59.
-	const dialogLayout = useClassicyAppearanceLayout().fileDialog;
+	const appearanceLayout = useClassicyAppearanceLayout();
+	const dialogLayout = appearanceLayout.fileDialog;
+	// Windows' names (`layout.files.names` "windows"; WIG Ch.10 p.210): none
+	// of `\ / : * ? " < > |`, and New Folder named "New Folder" (2)…
+	const windowsNames = classicyWindowsFileNames(appearanceLayout);
 	// Mac OS 8.5's Navigation Services dialogs (the package's
 	// `fileDialog.kind: "navigation"`, Platinum): movable and resizable,
 	// titled "Open: <app>" or "Save: <app>", Open browsing a tree and Save
@@ -287,6 +304,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 	// folders expand in place (Mac OS 8's tree). Navigation Services' Save
 	// shows one folder; its Open, a tree (8.5 observed).
 	const flat = nav ? mode === "save" : dialogLayout?.navigation === "flat";
+	// Windows' common dialogs flow a flat list in columns (the list view's
+	// List mode, WIG Ch.8 Figure 8.6), scrolling sideways; else one column.
+	const columns = !nav && flat && dialogLayout?.listFlow === "columns";
 	// System 7.5's Save box opens with its name field focused and the default
 	// name selected (the package's `fileDialog.saveName: "selected"`,
 	// `*-dialog-standardfile-save.png`), as Navigation Services' does (the
@@ -418,14 +438,39 @@ export const ClassicyFileDialog: FunctionalComponent<
 			});
 	};
 
-	// fresh dialog session: reset caches, load the first volume's root, or,
-	// for Navigation Services, the folder this application's dialog of this
-	// kind was left in, its item selected and its list sorted as it was
-	// (NavSvcs.5, NavSvcs.8; a folder that can no longer be read gives way to
-	// the first volume's root)
+	// Where the app's dialog was last left this session (read on opening).
+	const rememberedPlace = useAppManager(
+		(s) => s.System?.Manager?.Applications?.apps?.[appId]?.session?.fileDialog,
+	);
+	// The tree navigation's restored folders: each ancestor of the folder
+	// the dialog was last left at opens (`defaultOpen`), and the tree mounts
+	// afresh (`treeEpoch`) once they have loaded, as it reads `defaultOpen`
+	// on mount only.
+	const [restoredOpen, setRestoredOpen] = useState<ReadonlySet<string>>(
+		() => new Set(),
+	);
+	const [treeEpoch, setTreeEpoch] = useState(0);
+	// Each opening's token: a restore still loading when the dialog closes
+	// or opens again changes nothing.
+	const sessionRef = useRef(0);
+	// The tree's last expanded folder (open mode), for where the dialog was
+	// left when no file is selected.
+	const lastExpandedRef = useRef<string[]>([]);
+
+	// A fresh dialog session: reset caches, then, for Navigation Services,
+	// the folder this application's dialog of this kind was left in, its item
+	// selected and its list sorted as it was (NavSvcs.5, NavSvcs.8; a folder
+	// that can no longer be read gives way to the first volume's root); for
+	// Standard File, the volume and folder the app's dialog was last left at
+	// this session (WIG Ch.8 "Interaction
+	// with Other Windows", p.146: the Open dialog's current directory; Mac
+	// OS 8's Standard File reopened in the last folder too), else the first
+	// volume's top. A folder gone since, or a volume no longer offered,
+	// falls back to the top of the first.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: this effect must fire only on open transitions — volumes/loadFolder are read fresh from the current closure, not tracked as invalidation keys
 	useEffect(() => {
 		if (!open || volumes.length === 0) return;
+		const session = ++sessionRef.current;
 		setFolders(new Map());
 		setSelectedIds([]);
 		setFilterIndex(0);
@@ -435,35 +480,130 @@ export const ClassicyFileDialog: FunctionalComponent<
 		setReplacePrompt(null);
 		setNewFolderOpen(false);
 		setErrorPrompt(null);
+		setRestoredOpen(new Set());
+		lastExpandedRef.current = [];
 		setExpandedIds([]);
 		setRemoveFavoritesOpen(false);
 		visited.current = { back: [], forward: [] };
-		const place = nav
-			? classicyFileDialogPlaceOf(
-					useAppManager.getState().System.Manager.Desktop?.fileDialogs,
-					appId,
-					mode,
-				)
-			: undefined;
-		setSort(place?.sort ?? { column: "name", descending: false });
-		const volume = volumes.find((v) => v.id === place?.volumeId) ?? volumes[0];
-		const path = volume.id === place?.volumeId ? (place?.path ?? []) : [];
-		setActiveVolumeId(volume.id);
-		setCurrentPath(path);
-		selectAfterList.current = place?.selected ?? null;
-		selectFirstIn.current =
-			nav && (mode === "open" || place?.selected)
-				? cacheKey(volume.id, path)
-				: null;
-		loadFolder(volume, path, () => {
-			if (path.length === 0) return;
-			setCurrentPath([]);
+		if (nav) {
+			const place = classicyFileDialogPlaceOf(
+				useAppManager.getState().System.Manager.Desktop?.fileDialogs,
+				appId,
+				mode,
+			);
+			setSort(place?.sort ?? { column: "name", descending: false });
+			const volume =
+				volumes.find((v) => v.id === place?.volumeId) ?? volumes[0];
+			const path = volume.id === place?.volumeId ? (place?.path ?? []) : [];
+			setActiveVolumeId(volume.id);
+			setCurrentPath(path);
+			selectAfterList.current = place?.selected ?? null;
 			selectFirstIn.current =
-				nav && mode === "open" ? cacheKey(volume.id, []) : null;
-			selectAfterList.current = null;
-			loadFolder(volume, []);
-		});
+				mode === "open" || place?.selected ? cacheKey(volume.id, path) : null;
+			nameToSelect.current = selectsName ? (props.defaultFileName ?? "") : null;
+			loadFolder(volume, path, () => {
+				if (path.length === 0) return;
+				setCurrentPath([]);
+				selectFirstIn.current =
+					mode === "open" ? cacheKey(volume.id, []) : null;
+				selectAfterList.current = null;
+				loadFolder(volume, []);
+			});
+			return;
+		}
+		setSort({ column: "name", descending: false });
+		selectAfterList.current = null;
+		selectFirstIn.current = null;
+		const remembered = rememberedPlace;
+		const rememberedVolume = remembered
+			? volumes.find((v) => v.id === remembered.volumeId)
+			: undefined;
+		const volume = rememberedVolume ?? volumes[0];
+		const path = rememberedVolume && remembered ? remembered.path : [];
+		setActiveVolumeId(volume.id);
 		nameToSelect.current = selectsName ? (props.defaultFileName ?? "") : null;
+		if (path.length === 0) {
+			setCurrentPath([]);
+			loadFolder(volume, []);
+			return;
+		}
+		// The top and every folder down to the one left at, listed: a folder
+		// is still there while its parent's listing holds it (a volume may
+		// list a folder that is gone as empty).
+		const levels = [...path.keys(), path.length].map((n) => path.slice(0, n));
+		for (const level of levels)
+			setFolder(cacheKey(volume.id, level), "loading");
+		if (flat) setCurrentPath(path);
+		else setCurrentPath([]);
+		void Promise.all(
+			levels.map((level) =>
+				volume.list(level).then(
+					(entries) => entries,
+					() => null,
+				),
+			),
+		).then((listed) => {
+			if (sessionRef.current !== session) return;
+			// How deep the place still goes: the levels whose folder its
+			// parent lists.
+			let depth = 0;
+			while (
+				depth < path.length &&
+				listed[depth]?.some(
+					(entry) => entry.kind === "folder" && entry.name === path[depth],
+				) &&
+				listed[depth + 1] !== null
+			) {
+				depth += 1;
+			}
+			// The levels still there take their listings; the rest leave the
+			// cache, to be listed afresh if they come back.
+			setFolders((prev) => {
+				const next = new Map(prev);
+				listed.forEach((entries, n) => {
+					const key = cacheKey(volume.id, levels[n]);
+					if (n <= depth) next.set(key, entries ?? "error");
+					else next.delete(key);
+				});
+				return next;
+			});
+			if (flat) {
+				// A folder gone since: the volume's top.
+				if (depth < path.length) setCurrentPath([]);
+				return;
+			}
+			// The tree: those folders opened, the deepest Save's target.
+			const opened = new Set(
+				levels.slice(1, depth + 1).map((level) => cacheKey(volume.id, level)),
+			);
+			setRestoredOpen(opened);
+			setTreeEpoch((n) => n + 1);
+			lastExpandedRef.current = path.slice(0, depth);
+			if (mode === "save" && depth > 0) {
+				setSelectedIds([cacheKey(volume.id, path.slice(0, depth))]);
+			}
+		});
+	}, [open]);
+
+	// Where the dialog is left: the folder shown (flat), the folder Save
+	// saves into, else the selected file's folder or the folder last opened
+	// (the tree). Remembered for the app, for the session, when the dialog
+	// closes, however it closes.
+	const appDispatch = useAppManagerDispatch();
+	const placeRef = useRef<{ volumeId: string; path: string[] } | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: fires on open transitions only; the place is read from a ref kept current every render
+	useEffect(() => {
+		if (!open) return;
+		return () => {
+			const place = placeRef.current;
+			if (!place) return;
+			appDispatch({
+				type: "ClassicyAppRememberFileDialogFolder",
+				app: { id: appId },
+				volumeId: place.volumeId,
+				path: place.path,
+			});
+		};
 	}, [open]);
 
 	// Selects the Save box's default name once the field shows it, focusing
@@ -513,10 +653,12 @@ export const ClassicyFileDialog: FunctionalComponent<
 			if (entry.kind === "folder") {
 				// A folder node's id IS its children's cache key, so the toggle
 				// handler can split it straight back into path names.
+				const id = cacheKey(volume.id, [...path, entry.name]);
 				return {
-					id: cacheKey(volume.id, [...path, entry.name]),
+					id,
 					label: entry.name,
 					leftIcon: entry.icon,
+					defaultOpen: restoredOpen.has(id),
 					children: buildNodes(volume, [...path, entry.name]),
 					// Save mode's folder tree is a target picker (single click
 					// selects); open mode leaves folders as pure navigation
@@ -678,6 +820,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 		folderIcon,
 		listFolderIcon,
 		fileIcon,
+		restoredOpen,
 	]);
 
 	// A folder row a click selects alone and Open enters: a flat list's, and
@@ -771,8 +914,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 	const handleFolderToggle = (nodeId: string, isOpen: boolean) => {
 		if (!activeVolume || !isOpen) return;
 		if (nodeId.includes(`${SEP}#`)) return; // placeholder rows
+		const [, ...pathNames] = nodeId.split(SEP);
+		lastExpandedRef.current = pathNames;
 		if (!folders.has(nodeId)) {
-			const [, ...pathNames] = nodeId.split(SEP);
 			loadFolder(activeVolume, pathNames);
 		}
 	};
@@ -820,6 +964,19 @@ export const ClassicyFileDialog: FunctionalComponent<
 			setSelectedIds([nodeId]);
 		}
 	};
+
+	placeRef.current = activeVolume
+		? {
+				volumeId: activeVolume.id,
+				path: flat
+					? currentPath
+					: mode === "save"
+						? selectedFolderPath
+						: (liveSelectedIds
+								.map((sid) => nodeIndex.current.get(sid)?.path)
+								.find((p) => p !== undefined) ?? lastExpandedRef.current),
+			}
+		: null;
 
 	const commitOpen = (ids: string[]) => {
 		if (props.mode !== "open") return;
@@ -871,7 +1028,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 	const canSave =
 		mode === "save" &&
 		strippedBase.trim().length > 0 &&
-		!trimmedName.includes(":") &&
+		isClassicyValidFileName(trimmedName) &&
 		activeVolume?.write !== undefined &&
 		activeFormat !== undefined &&
 		!saving;
@@ -905,7 +1062,13 @@ export const ClassicyFileDialog: FunctionalComponent<
 		try {
 			if (confirmedName === undefined) {
 				const entries = await ensureListing(activeVolume, path);
-				const collision = entries.find((e) => e.name === targetName);
+				// Names differing only by case are one name (HFS and FAT both
+				// compared them so; ClassicyFileSystem does): the exact spelling
+				// first, then a case-only twin.
+				const folded = targetName.toLowerCase();
+				const collision =
+					entries.find((e) => e.name === targetName) ??
+					entries.find((e) => e.name.toLowerCase() === folded);
 				// A folder collision is refused outright: the underlying write
 				// would replace the directory subtree wholesale, destroying it.
 				// Only a same-named file offers the existing Replace prompt.
@@ -965,11 +1128,19 @@ export const ClassicyFileDialog: FunctionalComponent<
 		}
 	};
 
+	// The names already in the folder New Folder makes its folder in (the
+	// listing loaded for it; none while it loads).
+	const newFolderTakenNames = (): string[] => {
+		if (!activeVolume) return [];
+		const listing = folders.get(cacheKey(activeVolume.id, selectedFolderPath));
+		return Array.isArray(listing) ? listing.map((entry) => entry.name) : [];
+	};
+
 	const handleCreateFolder = async (rawName: string) => {
 		if (props.mode !== "save") return;
 		if (!activeVolume?.mkDir) return;
 		const name = rawName.trim();
-		if (name.length === 0 || name.includes(":")) return;
+		if (name.length === 0 || !isClassicyValidFileName(name)) return;
 		const path = selectedFolderPath;
 		try {
 			await activeVolume.mkDir(path, name);
@@ -1305,6 +1476,75 @@ export const ClassicyFileDialog: FunctionalComponent<
 			? { position: [rect[0], rect[1]], size: [rect[2], rect[3]] }
 			: fallback;
 	}, [open, nav, dialogSize]);
+
+	// The columns' geometry, measured from the rows: as many rows to a
+	// column as the list's height holds, each column as wide as the widest
+	// row (comctl32's list mode, one width for every column). Remeasured
+	// when the rows change and when the list is resized.
+	const wellRef = useRef<HTMLDivElement>(null);
+	const [listGrid, setListGrid] = useState<{
+		rows: number;
+		width: number;
+	} | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `nodes` is the trigger (new rows to measure); the measurement reads the DOM
+	useLayoutEffect(() => {
+		if (!columns || !open) {
+			setListGrid(null);
+			return;
+		}
+		const viewport = wellRef.current?.querySelector<HTMLElement>(
+			".classicyFileOpenDialogWellViewport",
+		);
+		if (!viewport) return;
+		const measure = () => {
+			const rows = Array.from(
+				viewport.querySelectorAll<HTMLElement>(
+					".classicyTree > .classicyTreeNode",
+				),
+			);
+			const rowHeight = rows[0]?.getBoundingClientRect().height ?? 0;
+			const perColumn =
+				rowHeight > 0
+					? Math.max(1, Math.floor(viewport.clientHeight / rowHeight))
+					: Math.max(1, rows.length);
+			const width = Math.ceil(
+				Math.max(0, ...rows.map((row) => row.getBoundingClientRect().width)),
+			);
+			setListGrid((prev) =>
+				prev && prev.rows === perColumn && prev.width === width
+					? prev
+					: { rows: perColumn, width },
+			);
+		};
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(viewport);
+		return () => observer.disconnect();
+	}, [columns, open, nodes]);
+
+	// Left and Right move a column, as the list mode's arrows do (Wine's
+	// LISTVIEW_GetNextItem: the item a column's rows away, or none); Up and
+	// Down, Home and End stay the list's, which runs down each column.
+	const handleColumnKeys = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (!columns || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+		if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+		const tree = wellRef.current?.querySelector(".classicyTree");
+		const target = e.target as HTMLElement;
+		if (!tree?.contains(target)) return;
+		const rows = Array.from(
+			tree.querySelectorAll<HTMLElement>(
+				":scope > .classicyTreeNode > .classicyTreeNodeRow > [tabindex]",
+			),
+		);
+		const at = rows.findIndex((row) => row === target || row.contains(target));
+		if (at < 0) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const step = listGrid?.rows ?? rows.length;
+		const next = at + (e.key === "ArrowRight" ? step : -step);
+		rows[next]?.focus();
+	};
 
 	const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (handleNavKey(e)) return;
@@ -1713,6 +1953,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 				// dismissed only via its Cancel button or Escape / Command-period
 				// (handled by the dialog-body useKeyboardEquivalents above).
 				closable={false}
+				// Under a titled caption (Windows 98: Open and Save As have a
+				// Close box, WIG Ch.8, Figures 8.6 and 8.7) the box is Cancel.
+				onCaptionClose={onCancelFunc}
 				zoomable={false}
 				collapsable={false}
 				// Navigation Services' dialogs have a size box (Mac OS 8.5: its
@@ -1744,6 +1987,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 								mode === "save" && "classicyFileDialogSaveBody",
 							)}
 							onKeyDown={handleKeyDown}
+							onKeyDownCapture={handleColumnKeys}
 						>
 							{flat && activeVolume ? (
 								// The folder pop-up (System 7.5's Standard File): the folder
@@ -1807,7 +2051,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 								/>
 							)}
 							{/* The volume shown, by its small icon and name: System 7.5's
-					    disk name at the top right. The base sheet hides it. */}
+							    disk name at the top right. The base sheet hides it. */}
 							<div className={"classicyFileOpenDialogVolume"}>
 								{activeVolume?.icon && (
 									<ClassicyIconImage
@@ -1820,11 +2064,29 @@ export const ClassicyFileDialog: FunctionalComponent<
 								<span>{activeVolume?.label}</span>
 							</div>
 							<ClassicyScrollArea
-								className={"classicyFileOpenDialogWell"}
+								ref={wellRef}
+								className={classNames(
+									"classicyFileOpenDialogWell",
+									columns && "classicyFileOpenDialogWellColumns",
+								)}
 								viewportClassName={"classicyFileOpenDialogWellViewport"}
-								vertical={wellVerticalPolicy}
+								vertical={columns ? "never" : wellVerticalPolicy}
+								horizontal={columns ? wellVerticalPolicy : "auto"}
+								style={
+									columns && listGrid
+										? ({
+												"--classicy-file-dialog-list-rows": listGrid.rows,
+												...(listGrid.width > 0
+													? {
+															"--classicy-file-dialog-list-column-width": `${listGrid.width}px`,
+														}
+													: {}),
+											} as CSSProperties)
+										: undefined
+								}
 							>
 								<ClassicyTree
+									key={flat ? "flat" : `tree-${treeEpoch}`}
 									nodes={nodes}
 									selectionMode={selectionMode === "multi" ? "multi" : "single"}
 									selectedIds={liveSelectedIds}
@@ -1901,8 +2163,8 @@ export const ClassicyFileDialog: FunctionalComponent<
 								)}
 								<div className={"classicyFileOpenDialogActions"}>
 									{/* System 7.5's Eject and Desktop buttons and the line
-							    under them; the base sheet hides them. Eject is dimmed:
-							    no volume here can be ejected. */}
+									    under them; the base sheet hides them. Eject is dimmed:
+									    no volume here can be ejected. */}
 									<ClassicyButton
 										className={"classicyFileOpenDialogEject"}
 										disabled
@@ -1927,11 +2189,11 @@ export const ClassicyFileDialog: FunctionalComponent<
 										<ClassicyButton
 											aria-label={"New Folder"}
 											disabled={activeVolume?.mkDir === undefined}
-											onClickFunc={openNewFolder}
+											onClickFunc={() => setNewFolderOpen(true)}
 										>
 											{/* "New", the noun and a folder glyph, the glyph a part the
-									    base sheet hides: a package may draw "New" and a folder
-									    instead, as System 7.5's Standard File does. */}
+											    base sheet hides: a package may draw "New" and a folder
+											    instead, as System 7.5's Standard File does. */}
 											New
 											<span className={"classicyFileDialogNewNoun"}>
 												{" "}
@@ -2004,12 +2266,27 @@ export const ClassicyFileDialog: FunctionalComponent<
 					id={`${id}-new-folder`}
 					appId={appId}
 					title={"New Folder"}
-					prompt={"Name of new folder:"}
-					initialValue={"untitled folder"}
+					// Under Windows' names a refused character turns the prompt
+					// into Windows 98's message (shell32.dll), and the name
+					// offered is the folder's first free "New Folder", selected
+					// (WIG Ch.10 p.210; Windows 98's "New Folder (2)"); else
+					// "untitled folder".
+					prompt={(name) =>
+						windowsNames && !isClassicyValidFileName(name)
+							? CLASSICY_WINDOWS_FILE_NAME_REFUSAL
+							: "Name of new folder:"
+					}
+					initialValue={
+						windowsNames
+							? classicyFirstFreeNameAmong(newFolderTakenNames(), "New Folder")
+							: "untitled folder"
+					}
 					confirmLabel={"Create"}
 					className={nav ? "classicyNavDialogNewFolder" : undefined}
 					{...(nav ? newFolderPlacement() : {})}
-					validate={(name) => name.trim().length > 0 && !name.includes(":")}
+					validate={(name) =>
+						name.trim().length > 0 && isClassicyValidFileName(name)
+					}
 					onConfirm={(name) => void handleCreateFolder(name)}
 					onCancel={() => setNewFolderOpen(false)}
 				/>

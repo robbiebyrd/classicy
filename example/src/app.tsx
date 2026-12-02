@@ -8,9 +8,10 @@ import {
 } from "@classicy/classicy";
 // The Appearance Packages: the core draws no desktop without one. Platinum
 // registers first, so it stays the default; System 7 adds its two themes
-// to the Appearance Manager (Themes tab).
+// and Windows 98 its thirty-four to the Appearance Manager (Themes tab).
 import "@classicy/appearance-platinum";
 import "@classicy/appearance-system7";
+import "@classicy/appearance-windows98";
 import { BlueBox } from "./Applications/BlueBox/BlueBox";
 import { Browser } from "./Applications/Browser/Browser";
 // Side-effect import: registers example HyperCard plugins (custom part, commands,
@@ -48,8 +49,10 @@ if (!rootElement) throw new Error("Root element not found");
 createRoot(rootElement).render(
 	<StrictMode>
 		{/* themeLinks: open the theme links its Appearance Manager's Copy
-		    Theme Link makes (#classicy-theme=…), after asking. */}
-		<Classicy themeLinks>
+		    Theme Link makes (#classicy-theme=…), after asking. userName: the
+		    Windows 98 shell's Start menu offers "Log Off Guest..." for it; no
+		    other package reads it. */}
+		<Classicy themeLinks userName="Guest">
 			<Browser />
 			<BlueBox />
 			<Demo />

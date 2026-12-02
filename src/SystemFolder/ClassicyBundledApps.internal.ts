@@ -15,6 +15,7 @@ import "@/SystemFolder/ControlPanels/ControlStripManager/ClassicyControlStripMan
 import "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
 import "@/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupManifest";
 import "@/SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpenManifest";
+import "@/SystemFolder/ControlPanels/KeyboardManager/ClassicyKeyboardManagerManifest";
 import "@/SystemFolder/ControlPanels/ScreenSaverManager/ClassicyScreenSaverManagerManifest";
 import "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerManifest";
 import "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -28,7 +30,9 @@ import type {
 import { desktopVolume } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogVolume";
 import { ClassicyFileOpenDialog } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileOpenDialog";
 import { ClassicyFileSaveDialog } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileSaveDialog";
+import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import { ClassicyRichTextEditor } from "@/SystemFolder/SystemResources/RichTextEditor/ClassicyRichTextEditor";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 import { ClassicyTextEditor } from "@/SystemFolder/SystemResources/TextEditor/ClassicyTextEditor";
@@ -36,6 +40,7 @@ import {
 	ClassicyWindow,
 	type ClassicyWindowSizeDimension,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { useClassicyWindowViewState } from "@/SystemFolder/SystemResources/Window/ClassicyWindowViewState.internal";
 
 const appName = "SimpleText";
 const appId = SIMPLE_TEXT_APP_ID;
@@ -92,6 +97,52 @@ const sameTarget = (a: SaveTarget, b: SaveTarget): boolean =>
 			? a.path === b.path
 			: false;
 
+/**
+ * A document window's editor, with the window's view state put back under
+ * a package's `layout.window.restoreViewState` (WIG Ch.2 "Persistence",
+ * p.12): the plain-text editor's caret and scroll offsets, for a document
+ * with a file (an untitled one is new each time). The Markdown editor grows
+ * with its text, so its window scrolls, and the window keeps that offset.
+ */
+const SimpleTextDocumentEditor = ({
+	doc,
+	fitsScrollBars,
+	onTextChange,
+}: {
+	doc: OpenDoc;
+	fitsScrollBars: boolean;
+	onTextChange: (doc: OpenDoc, text: string, normalized?: boolean) => void;
+}) => {
+	const viewState = useClassicyWindowViewState(appId, doc.windowId);
+	const keepsView = doc.target.kind === "path";
+	if (doc.type === ClassicyFileSystemEntryFileType.Markdown) {
+		return (
+			<ClassicyRichTextEditor
+				content={doc.content}
+				onChangeFunc={(markdown, normalized) =>
+					onTextChange(doc, markdown, normalized)
+				}
+			/>
+		);
+	}
+	return (
+		<ClassicyTextEditor
+			content={doc.content}
+			// A document: its bars stay while the text fits when the
+			// package keeps them (System 7's SimpleText).
+			fitsScrollBars={fitsScrollBars}
+			onChangeFunc={(e) => onTextChange(doc, e.target.value)}
+			{...(keepsView
+				? {
+						initialCaret: viewState.initialCaret,
+						onCaretSettled: viewState.onCaretSettled,
+						initialScroll: viewState.initialScroll,
+						onScrollSettled: viewState.onScrollSettled,
+					}
+				: {})}
+		/>
+	);
+};
 export const SimpleText = () => {
 	const appIcon =
 		useClassicyAsset("icons", "applications.simpletext.app") ?? "";
@@ -204,6 +255,52 @@ export const SimpleText = () => {
 		setPathContent((prev) => ({ ...prev, [path]: content }));
 		setUnsavedPaths((prev) => (prev[path] ? prev : { ...prev, [path]: true }));
 	}, []);
+
+	// An editor's text. `normalized`: the rich-text editor rewrote the text
+	// it was given in its own form (on load), which is no edit, so the
+	// document stays saved.
+	const setDocText = useCallback(
+		(doc: OpenDoc, text: string, normalized?: boolean) => {
+			if (normalized) {
+				if (doc.target.kind === "untitled") {
+					const { id } = doc.target;
+					setUntitledDocs((prev) =>
+						prev.map((d) => (d.id === id ? { ...d, content: text } : d)),
+					);
+				} else {
+					const { path } = doc.target;
+					setPathContent((prev) => ({ ...prev, [path]: text }));
+				}
+				return;
+			}
+			if (doc.target.kind === "untitled") {
+				setUntitledContent(doc.target.id, text);
+			} else {
+				setPathDocContent(doc.target.path, text);
+			}
+		},
+		[setUntitledContent, setPathDocContent],
+	);
+
+	// Notepad's ways under a package that declares them: a changed document
+	// asks in Notepad's message box (`document.confirmUnsavedClose`; WIG Ch.1
+	// "Forgiveness", pp.2-3, Ch.5 "View Operations", p.46, "Transactions",
+	// p.49), in place of Mac OS 8.1's "Save changes…" alert, and File ▸
+	// Open… and Save carry CTRL+O and CTRL+S (`menu.standardShortcuts`; WIG
+	// Appendix B Table B.2, p.358).
+	const layout = useClassicyAppearanceLayout();
+	const confirmsUnsaved = layout.document?.confirmUnsavedClose === true;
+	// "Untitled - Notepad" (`document.titleAppName`; WIG Figure 6.6).
+	const titleAppName = layout.document?.titleAppName === true;
+	const standardShortcuts = layout.menu?.standardShortcuts === "windows";
+	// The name the message box is titled with: the app as the package shows
+	// it (Notepad's MessageBox caption is the application's name).
+	const shownName = useClassicyAppIdentity(appId, {
+		name: appName,
+		icon: appIcon,
+	}).name;
+	const ak = useClassicyBundledAccessKeys();
+	const shortcut = useClassicyMenuItemShortcuts();
 
 	const closeWindow = useClassicyWindowClose(appId);
 	const editMenu = useClassicyEditMenu(appId);
@@ -584,33 +681,49 @@ export const SimpleText = () => {
 				{
 					id: `${doc.windowId}_file`,
 					title: "File",
+					accessKey: ak("f"),
 					menuChildren: [
-						{ id: `${doc.windowId}_new`, title: "New", onClickFunc: newFile },
+						{
+							id: `${doc.windowId}_new`,
+							title: "New",
+							accessKey: ak("n"),
+							onClickFunc: newFile,
+						},
 						{
 							id: `${doc.windowId}_open`,
 							title: "Open…",
+							accessKey: ak("o"),
+							...(standardShortcuts
+								? { keyboardShortcut: shortcut(`${appId}_file_open`, "⌃O") }
+								: {}),
 							onClickFunc: () => setShowOpenDialog(true),
 						},
 						{ id: "spacer" },
 						{
 							id: `${doc.windowId}_close`,
 							title: "Close",
+							accessKey: ak("c"),
 							onClickFunc: closeThis,
 						},
 						{
 							id: `${doc.windowId}_save`,
 							title: "Save",
+							accessKey: ak("s"),
+							...(standardShortcuts
+								? { keyboardShortcut: shortcut(`${appId}_file_save`, "⌃S") }
+								: {}),
 							onClickFunc: () => saveDoc(doc.target),
 						},
 						{
 							id: `${doc.windowId}_save_as`,
 							title: "Save As…",
+							accessKey: ak("A"),
 							onClickFunc: () => setSaveTarget(doc.target),
 						},
 						{ id: "spacer" },
 						// Quit asks about each unsaved document first.
 						{
-							...quitMenuItemHelper(appId, appName, appIcon),
+							...quitMenuItemHelper(appId, appName, appIcon, ak("")),
 							onClickFunc: quitAsking,
 						},
 					],
@@ -619,6 +732,7 @@ export const SimpleText = () => {
 				{
 					id: `${doc.windowId}_format`,
 					title: "Format",
+					accessKey: ak("o"),
 					menuChildren: [
 						{
 							id: `${doc.windowId}_toggle_format`,
@@ -630,6 +744,7 @@ export const SimpleText = () => {
 				{
 					id: `${doc.windowId}_help`,
 					title: "Help",
+					accessKey: ak("h"),
 					menuChildren: [aboutMenuItem],
 				},
 			];
@@ -644,6 +759,9 @@ export const SimpleText = () => {
 			editMenu,
 			aboutMenuItem,
 			appIcon,
+			ak,
+			standardShortcuts,
+			shortcut,
 		],
 	);
 
@@ -654,11 +772,21 @@ export const SimpleText = () => {
 			{
 				id: `${appId}_file`,
 				title: "File",
+				accessKey: ak("f"),
 				menuChildren: [
-					{ id: `${appId}_new`, title: "New", onClickFunc: newFile },
+					{
+						id: `${appId}_new`,
+						title: "New",
+						accessKey: ak("n"),
+						onClickFunc: newFile,
+					},
 					{
 						id: `${appId}_open`,
 						title: "Open…",
+						accessKey: ak("o"),
+						...(standardShortcuts
+							? { keyboardShortcut: shortcut(`${appId}_file_open`, "⌃O") }
+							: {}),
 						onClickFunc: () => setShowOpenDialog(true),
 					},
 					{ id: "spacer" },
@@ -666,7 +794,7 @@ export const SimpleText = () => {
 					// which asks about unsaved documents), so ⌥Q and File ▸
 					// Quit are one command with or without a window.
 					{
-						...quitMenuItemHelper(appId, appName, appIcon),
+						...quitMenuItemHelper(appId, appName, appIcon, ak("")),
 						onClickFunc: quitAsking,
 					},
 				],
@@ -675,10 +803,20 @@ export const SimpleText = () => {
 			{
 				id: `${appId}_help`,
 				title: "Help",
+				accessKey: ak("h"),
 				menuChildren: [aboutMenuItem],
 			},
 		],
-		[newFile, quitAsking, editMenu, aboutMenuItem, appIcon],
+		[
+			newFile,
+			quitAsking,
+			editMenu,
+			aboutMenuItem,
+			appIcon,
+			ak,
+			standardShortcuts,
+			shortcut,
+		],
 	);
 
 	// --- Dialog inputs -----------------------------------------------------
@@ -740,7 +878,7 @@ export const SimpleText = () => {
 				<ClassicyWindow
 					key={doc.key}
 					id={doc.windowId}
-					title={doc.title}
+					title={titleAppName ? `${doc.title} - ${shownName}` : doc.title}
 					appId={appId}
 					initialSize={[400, 350]}
 					// Its zoom fills the screen, as Mac OS 8.5's SimpleText's does: a
@@ -763,32 +901,11 @@ export const SimpleText = () => {
 					// window stays its scroller.
 					scrollable={doc.type === ClassicyFileSystemEntryFileType.Markdown}
 				>
-					{doc.type === ClassicyFileSystemEntryFileType.Markdown ? (
-						<ClassicyRichTextEditor
-							content={doc.content}
-							onChangeFunc={(markdown) => {
-								if (doc.target.kind === "untitled") {
-									setUntitledContent(doc.target.id, markdown);
-								} else {
-									setPathDocContent(doc.target.path, markdown);
-								}
-							}}
-						/>
-					) : (
-						<ClassicyTextEditor
-							content={doc.content}
-							// A document: its bars stay while the text fits when the
-							// package keeps them (System 7's SimpleText).
-							fitsScrollBars={keepsFitsBars}
-							onChangeFunc={(e) => {
-								if (doc.target.kind === "untitled") {
-									setUntitledContent(doc.target.id, e.target.value);
-								} else {
-									setPathDocContent(doc.target.path, e.target.value);
-								}
-							}}
-						/>
-					)}
+					<SimpleTextDocumentEditor
+						doc={doc}
+						fitsScrollBars={keepsFitsBars}
+						onTextChange={setDocText}
+					/>
 				</ClassicyWindow>
 			))}
 			<ClassicyFileOpenDialog
@@ -835,48 +952,94 @@ export const SimpleText = () => {
 				}}
 			/>
 			{saveAlert ? (
-				<ClassicyAlert
-					id={`${appId}_save_changes`}
-					appId={appId}
-					alertType={"caution"}
-					movable={true}
-					// Mac OS 8.1's SimpleText asks in a movable modal dialog box
-					// (gray title bar), not a movable alert box (red highlights).
-					dialogBox={true}
-					label={`Save changes to the document “${saveAlert.title}” before closing?`}
-					defaultButtonId={"save"}
-					buttons={[
-						{
-							id: "dont-save",
-							label: "Don’t Save",
-							role: "normal",
-							onClick: () => settleSaveAlert(true),
-						},
-						{
-							id: "cancel",
-							label: "Cancel",
-							role: "cancel",
-							onClick: () => settleSaveAlert(false),
-						},
-						{
-							id: "save",
-							label: "Save",
-							role: "default",
-							onClick: () => {
-								const { target } = saveAlert;
-								if (target.kind === "path") {
-									settleSaveAlert(saveExisting(target.path));
-									return;
-								}
-								// An untitled document has nowhere to go yet: the Save
-								// dialog answers (handleSaved, or its Cancel).
-								alertSaveTargetRef.current = target;
-								setSaveAlert(null);
-								setSaveTarget(target);
+				confirmsUnsaved ? (
+					// Notepad's message box (Windows 98 SE's notepad.exe
+					// strings): its caption the application's name, Yes, No
+					// and Cancel.
+					<ClassicyAlert
+						id={`${appId}_unsaved_changes`}
+						appId={appId}
+						alertType={"caution"}
+						movable={true}
+						title={shownName}
+						label={`The text in the ${saveAlert.title} file has changed.`}
+						message={"Do you want to save the changes?"}
+						defaultButtonId={"yes"}
+						buttons={[
+							{
+								id: "yes",
+								label: "Yes",
+								role: "default",
+								onClick: () => {
+									const { target } = saveAlert;
+									if (target.kind === "path") {
+										settleSaveAlert(saveExisting(target.path));
+										return;
+									}
+									// An untitled document has nowhere to go yet: the Save
+									// dialog answers (handleSaved, or its Cancel).
+									alertSaveTargetRef.current = target;
+									setSaveAlert(null);
+									setSaveTarget(target);
+								},
 							},
-						},
-					]}
-				/>
+							{
+								id: "no",
+								label: "No",
+								onClick: () => settleSaveAlert(true),
+							},
+							{
+								id: "cancel",
+								label: "Cancel",
+								role: "cancel",
+								onClick: () => settleSaveAlert(false),
+							},
+						]}
+					/>
+				) : (
+					<ClassicyAlert
+						id={`${appId}_save_changes`}
+						appId={appId}
+						alertType={"caution"}
+						movable={true}
+						// Mac OS 8.1's SimpleText asks in a movable modal dialog box
+						// (gray title bar), not a movable alert box (red highlights).
+						dialogBox={true}
+						label={`Save changes to the document “${saveAlert.title}” before closing?`}
+						defaultButtonId={"save"}
+						buttons={[
+							{
+								id: "dont-save",
+								label: "Don’t Save",
+								role: "normal",
+								onClick: () => settleSaveAlert(true),
+							},
+							{
+								id: "cancel",
+								label: "Cancel",
+								role: "cancel",
+								onClick: () => settleSaveAlert(false),
+							},
+							{
+								id: "save",
+								label: "Save",
+								role: "default",
+								onClick: () => {
+									const { target } = saveAlert;
+									if (target.kind === "path") {
+										settleSaveAlert(saveExisting(target.path));
+										return;
+									}
+									// An untitled document has nowhere to go yet: the Save
+									// dialog answers (handleSaved, or its Cancel).
+									alertSaveTargetRef.current = target;
+									setSaveAlert(null);
+									setSaveTarget(target);
+								},
+							},
+						]}
+					/>
+				)
 			) : null}
 			{aboutWindow}
 		</ClassicyApp>

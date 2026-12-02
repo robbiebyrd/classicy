@@ -143,9 +143,18 @@ const getHugeProcRoot = () => {
 	hugeProcRoot = root;
 	return root;
 };
-afterAll(() => {
-	if (hugeProcRoot) removeTree(hugeProcRoot);
-});
+// Removing it unlinks thousands of entries, which takes well past vitest's
+// 10 s hook default on a loaded machine (CI is not): the hook removes it off
+// the event loop's thread (`fs.promises.rm`) and allows what building it
+// does (the two tests that use it allow 120 s). A removal that fails still
+// fails the hook.
+afterAll(async () => {
+	if (!hugeProcRoot) return;
+	const root = hugeProcRoot;
+	hugeProcRoot = undefined;
+	await fs.promises.rm(root, { recursive: true, force: true });
+	expect(fs.existsSync(root)).toBe(false);
+}, 120_000);
 
 // Runs the script with at most `limit` open file descriptors, through a
 // helper script (not `bash -c`), so no command text is built from values.
