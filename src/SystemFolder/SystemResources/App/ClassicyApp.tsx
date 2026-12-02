@@ -123,8 +123,10 @@ export interface ClassicyAppProps {
 	/** The menus shown while this app is the front application with **no open
 	 *  window**, as on the Mac, where an application with every window closed
 	 *  keeps its menu bar (File ▸ New, Open, Quit). Not `ClassicyWindow`'s
-	 *  `appMenu`: any open window record of the app (a dialog, About, a
-	 *  palette) keeps this out and its own `appMenu` is the bar's. Under
+	 *  `appMenu`: an open document window of the app (About included) keeps
+	 *  this out and its own `appMenu` is the bar's; a dialog, an alert or a
+	 *  palette does not (it publishes no menus), so this is the bar's under
+	 *  them, dimmed under a modal. Under
 	 *  `menuBar.placement: "window"` there is no window to draw it in, so only
 	 *  its chords act. Memoize it: a new array each render is re-sent. */
 	windowlessMenu?: ClassicyMenuItem[];
@@ -413,10 +415,14 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 	}, [appContext, defaultWindow, restoreWindowFocus, desktopEventDispatch, id]);
 
 	// The windowless menu bar: while this app is the front application and has
-	// no open window, no window publishes menus, so publish the app's own.
+	// no open document window, no window publishes menus, so publish the
+	// app's own. A dialog, an alert or a palette publishes none, so the app's
+	// menus are the bar's under them too (dimmed under a modal).
 	const frontAppId = useFrontAppId();
 	const hasOpenWindow = appContext
-		? listAppWindows(appContext).some((w) => !w.closed)
+		? listAppWindows(appContext).some(
+				(w) => !w.closed && w.modal !== true && w.windowType !== "utility",
+			)
 		: false;
 	const appIsOpen = appContext?.open === true;
 	useEffect(() => {
@@ -425,6 +431,7 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 		desktopEventDispatch({
 			type: "ClassicyWindowMenu",
 			menuBar: windowlessMenu,
+			app: { id },
 		});
 	}, [
 		windowlessMenu,

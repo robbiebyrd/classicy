@@ -489,10 +489,14 @@ describe("ClassicyFileSaveDialog", () => {
 		);
 		await screen.findByText("Documents");
 		await user.click(screen.getByRole("button", { name: "New Folder" }));
-		await user.type(
-			await screen.findByPlaceholderText("untitled folder"),
-			"Projects",
-		);
+		// "untitled folder" is filled in and selected (Mac OS 8.1 and 8.5), so
+		// typing replaces it.
+		const field = await screen.findByDisplayValue("untitled folder");
+		expect([
+			(field as HTMLInputElement).selectionStart,
+			(field as HTMLInputElement).selectionEnd,
+		]).toEqual([0, "untitled folder".length]);
+		await user.type(field, "Projects", { skipClick: true });
 		await user.click(screen.getByRole("button", { name: "Create" }));
 		expect(vol.mkDir).toHaveBeenCalledWith([], "Projects");
 		// root listing reloaded after creation: initial load + reload
@@ -521,10 +525,14 @@ describe("ClassicyFileSaveDialog", () => {
 		);
 		await screen.findByText("Documents");
 		await user.click(screen.getByRole("button", { name: "New Folder" }));
-		await user.type(
-			await screen.findByPlaceholderText("untitled folder"),
-			"Projects",
-		);
+		// "untitled folder" is filled in and selected (Mac OS 8.1 and 8.5), so
+		// typing replaces it.
+		const field = await screen.findByDisplayValue("untitled folder");
+		expect([
+			(field as HTMLInputElement).selectionStart,
+			(field as HTMLInputElement).selectionEnd,
+		]).toEqual([0, "untitled folder".length]);
+		await user.type(field, "Projects", { skipClick: true });
 		await user.click(screen.getByRole("button", { name: "Create" }));
 		expect(
 			await screen.findByText("The folder could not be created."),

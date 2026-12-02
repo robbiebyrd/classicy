@@ -40,6 +40,10 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // another package is also completed from that package's own defaults
 // (ClassicyPackageKnobReads.test.ts); the floor keeps them all the same.
 const LOOK_ONLY = [
+	"fileDialog.width",
+	"fileDialog.height",
+	"fileDialog.saveWidth",
+	"fileDialog.saveHeight",
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
 	"zoomRects.enabled",
@@ -105,12 +109,12 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(136);
+		expect(documented.size).toBe(209);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
 			.sort();
-		expect(structural).toHaveLength(132);
+		expect(structural).toHaveLength(201);
 		const knobs = leaves(CLASSICY_CORE_MEASUREMENT_DEFAULTS)
 			.filter((path) => !CORE_FIVE.includes(path.split(".")[0]))
 			.sort();

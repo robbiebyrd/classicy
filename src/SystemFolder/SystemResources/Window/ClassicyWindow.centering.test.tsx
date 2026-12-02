@@ -402,6 +402,10 @@ describe("ClassicyWindow whole-pixel centering (a package's layout)", () => {
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		// A test's getBoundingClientRect spy on the prototype must not reach
+		// the next: the window is placed by its measured frame before it is
+		// drawn (the shell track's layout-effect placement).
+		vi.restoreAllMocks();
 		resetViewport();
 		resetClassicyAppearancePackagesForTests();
 	});

@@ -763,7 +763,9 @@ describe("SimpleText", { timeout: INTEGRATION_TIMEOUT_MS }, () => {
 			fireEvent.click(closeBoxOf("untitled"));
 			await waitFor(() => expect(alert()).toBeInTheDocument());
 			act(() => saveAs.onClickFunc?.());
-			const nameField = await screen.findByLabelText("Save As:");
+			// Platinum's Save is Mac OS 8.5's Navigation Services dialog:
+			// its field is labeled "Name:".
+			const nameField = await screen.findByLabelText("Name:");
 			await user.clear(nameField);
 			await user.type(nameField, "Plan");
 			const dialog = nameField.closest(".classicyWindow") as HTMLElement;

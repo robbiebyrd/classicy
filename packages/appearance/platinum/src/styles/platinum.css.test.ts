@@ -272,6 +272,19 @@ describe("platinum.scss (compiled)", () => {
 		expect(css).not.toMatch(/\.classicyDesktopMenuAppHidden > p > img \{/);
 	});
 
+	// Found during the feature-review integration: under an alert 8.1 dims
+	// the Apple and Application titles' images with the same rule
+	// (ClassicyModalMenus.ts); the opacity is their fallback too.
+	it("dims a dimmed menu-bar item's image by opacity only when the core drew no dimmed image", () => {
+		expect(css).toMatch(
+			/\.classicyDesktopMenu \.classicyMenuItem\.disabled > p > img:not\(\.classicyIconDimmedImage\) \{\s*opacity: 0\.46;\s*\}/,
+		);
+		// And a menu-bar extension's icon, dimmed under a fixed modal.
+		expect(css).toMatch(
+			/\.classicyDesktopMenuExtension\.disabled > \.classicyDesktopMenuExtensionTrigger > img:not\(\.classicyIconDimmedImage\) \{\s*opacity: 0\.46;\s*\}/,
+		);
+	});
+
 	it("contains no platinumCamelCase mixin name", () =>
 		expect(css).not.toMatch(/platinum[A-Z]/));
 
@@ -311,31 +324,36 @@ describe("platinum.scss (compiled)", () => {
 	// icon); Platinum draws them now that the base sheet holds no look
 	// (story 0226-a6f, found in its second re-review).
 	it("draws a movable alert box's red title bar, through the error token", () => {
+		// Mac OS 8.5's (task A1; alert85.css.test.ts holds its rows): the
+		// face and its bevel tints of the error token, the stripes too.
 		const bar = rule(
-			`${P} .classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar`,
+			`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar`,
 		).props;
-		expect(bar["background-color"]).toContain("var(--color-error)");
-		const bands = stripeBands(
-			`${P} .classicyWindow.classicyAlertMovableWindow`,
-		);
-		expect(flat).toContain(`${bands} {`);
-		// The art's white rows over the theme's dark red, between two columns
-		// of the bar's own face (windowChrome.css.test.ts has the pixels).
-		const props = rule(bands).props;
-		expect(props.background).toMatch(
-			/, var\(--classicy-art-window-stripes-red\) left top\/[^,]+ repeat$/,
-		);
-		expect(props["background-color"]).toBe(
-			"color-mix(in srgb, var(--color-error), white 40%)",
-		);
+		expect(bar.background).toContain("var(--color-error)");
+		expect(
+			rule(
+				[
+					".classicyWindowTitleCenter",
+					".classicyWindowTitleLeft",
+					".classicyWindowTitleRight",
+				]
+					.map(
+						(band) =>
+							`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+					)
+					.join(", "),
+			).props["background-image"],
+		).toContain("var(--color-error)");
 	});
 
 	it("scopes the window chrome", () => {
 		const window_ = rule(`${P} .classicyWindow`).props;
 		expect(window_.border).toBeDefined();
 		expect(window_["box-shadow"]).toBeDefined();
+		// The movable alert box draws Mac OS 8.5's bar of its own (_Alert.scss;
+		// alert85.css.test.ts), not the stripes' art.
 		expect(flat).toContain(
-			`${stripeBands(`${P} .classicyWindow.classicyAlertMovableWindow`)} {`,
+			`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar {`,
 		);
 		expect(
 			rule(`${P} .classicyWindow .classicyWindowResizer`).props[
@@ -479,11 +497,11 @@ describe("platinum.scss (compiled)", () => {
 	// ASCII: no `@charset` (or BOM) ahead of the layer block. This guards the
 	// Sass stage only; the shipped dist/*.css files are guarded by verify:dist
 	// invariant 9 (bin/classicyDistCharset.ts).
+	// The menu scroll indicators are no longer text: Mac OS 8.5's 11 × 6
+	// triangles, pixel art (menus85.css.test.ts).
 	it("draws the menu, pop-up, bevel, placard and file-input glyphs as content", () => {
 		const glyphs: [string, string][] = [
 			[".classicyMenuItemCheck.mixed::before", '"\\2013"'],
-			[".classicyPopUpMenuScrollArrowUp::before", '"\\25B2"'],
-			[".classicyPopUpMenuScrollArrowDown::before", '"\\25BC"'],
 			[".classicyBevelButtonArrowHorizontal::before", '"\\25B8"'],
 			[".classicyBevelButtonArrowVertical::before", '"\\25BE"'],
 			[".classicyPlacardArrow::before", '"\\25BE"'],
@@ -1404,23 +1422,26 @@ describe("platinum.scss (compiled)", () => {
 		expect(activeBands.props.background).toContain(
 			"var(--classicy-art-window-stripes) ",
 		);
-		// The movable alert's red bands outrank the active ones, (0,7,0)
-		// against (0,6,0), though they come first. (The fixed alert, a red
-		// window, has no title bar under Platinum, so no stripes: story
+		// The movable alert draws Mac OS 8.5's bar (_Alert.scss, the shell
+		// track): one-row gradients, not the stripes' art. (The fixed alert, a
+		// red window, has no title bar under Platinum, so no stripes: story
 		// 0236-2f8.)
-		const red = `${P} .classicyWindow.classicyAlertMovableWindow`;
-		const redBands = rule(stripeBands(red));
-		expect(redBands.props.background).toContain(
-			"var(--classicy-art-window-stripes-red) ",
+		expect(
+			rule(
+				[
+					".classicyWindowTitleCenter",
+					".classicyWindowTitleLeft",
+					".classicyWindowTitleRight",
+				]
+					.map(
+						(band) =>
+							`${P} .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle ${band}`,
+					)
+					.join(", "),
+			).props["background-size"],
+		).toBe(
+			"calc(100% - var(--window-border-size)) calc(var(--window-border-size) + var(--window-border-size))",
 		);
-		expect(redBands.at).toBeLessThan(activeBands.at);
-		for (const band of BANDS)
-			expect(
-				specificity(
-					`${red} .classicyWindowTitleBar .classicyWindowTitle ${band}`,
-				),
-				band,
-			).toEqual([0, 7, 0]);
 		expect(flat).not.toContain(
 			`${P} .classicyWindowRed .classicyWindowTitleBar`,
 		);
@@ -1786,7 +1807,7 @@ describe("platinum.scss (compiled)", () => {
 			});
 			expect(highlight.at).toBeGreaterThan(item.at);
 			expect(rule(`${P} .classicyPopUpMenuGroupHeader`).props).toEqual({
-				color: "var(--color-system-05)",
+				color: "var(--package-color-gray-ramp-step7, var(--color-system-05))",
 			});
 		});
 
@@ -1884,11 +1905,13 @@ describe("platinum.scss (compiled)", () => {
 			"--package-color-gray-ramp-step-a": "--color-system-04",
 			"--package-color-gray-ramp-step-b": "--color-system-03",
 			// The screen's rounded corners over the menu bar (Mac OS 8.5's
-			// #CCCCCC, _MenuBar.scss).
+			// #CCCCCC, _MenuBar.scss) and Navigation Services' list header
+			// (_NavigationDialog.scss).
 			"--package-color-gray-ramp-step-c": "--color-system-03",
 			"--package-color-gray-ramp-step-d": "--color-system-02",
 			// The floating window's groove (Mac OS 8.1's #EEEEEE; the
-			// window-chrome pass, `platinum-gray` in _mixins.scss).
+			// window-chrome pass, `platinum-gray` in _mixins.scss), Apple
+			// Guide's windoid's light side among them.
 			"--package-color-gray-ramp-step-e": "--color-system-01",
 		};
 		const withoutFallbacks = (background: string): string =>

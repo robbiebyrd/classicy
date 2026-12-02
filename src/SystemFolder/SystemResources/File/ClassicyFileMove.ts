@@ -215,6 +215,7 @@ export function moveClassicyFileSystemItems(
 		dispatch({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: refusalMessage(refusal.reason, refusal.name, folderName),
+			finder: true,
 		});
 	}
 	return moves;
@@ -269,6 +270,7 @@ export function moveClassicyItemsToTrash(
 		dispatch({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: trashRefusalMessage(refusal.reason, refusal.name),
+			finder: true,
 		});
 	}
 	return moves;
@@ -326,6 +328,7 @@ export function restoreClassicyTrashItems(
 		dispatch({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: restoreRefusalMessage(refusal.reason, refusal.name),
+			finder: true,
 		});
 	}
 	return moves;

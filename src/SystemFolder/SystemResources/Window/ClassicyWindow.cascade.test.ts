@@ -121,7 +121,10 @@ describe("ClassicyWindow.scss cascade", () => {
 		expect(rule(":where(.classicyWindow).active")["z-index"]).toBe("300");
 		expect(rule(".classicyWindowFloating")["z-index"]).toBe("350");
 		expect(rule(".classicyWindowModalFront")["z-index"]).toBe("370");
-		expect(rule(".classicyWindowRed")["z-index"]).toBe("99999");
+		// The alert band sits under Apple Guide's floating layer over a modal
+		// (99998) and the menu bar raised over a modal (99999): fix round 2
+		// of the feature-review integration's shell items.
+		expect(rule(".classicyWindowRed")["z-index"]).toBe("99997");
 		expect(rule(".classicyWindowActiveApp")["z-index"]).toBe("150");
 	});
 

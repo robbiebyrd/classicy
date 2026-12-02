@@ -1,0 +1,153 @@
+// Mac OS 8.5's Navigation Services dialogs as Platinum draws them (the base
+// sheet, ClassicyNavigationDialog.scss, places the parts; Infinite Mac,
+// Sherlock's Save: Find and Open: Find, Appearance's Choose a File;
+// `resources/screenshots/mac-os-8.5/`): the list in a black line, its header
+// a #888888 band over the sorted column and a #CCCCCC bevel over the other,
+// the sorted column's rows #DDDDDD and the other's #EEEEEE, a white line
+// under every row, a selected name inverted, the divider #888888 over white,
+// the bold Name, Show and Format labels, the 2 px ring of the focused list,
+// and the size box's grip: three diagonal lines in the face, no box.
+@use "sass:string";
+
+$b: var(--window-border-size);
+$gray8: var(--package-color-gray-ramp-step8, var(--color-system-05));
+$grayC: var(--package-color-gray-ramp-step-c, var(--color-system-03));
+$grayE: var(--package-color-gray-ramp-step-e, var(--color-system-01));
+$grayD: var(--color-system-02);
+
+@mixin navigationDialog {
+  // The face #DDDDDD inside the frame's line, its bevel two pixels deep:
+  // the face's own row and a white one along the top and left, #999999 and
+  // #555555 along the right and bottom (8.5's Save: Find, columns 105-108
+  // and 530-533, rows 124-127 and 392-395).
+  .classicyWindow:is(.classicyNavDialogWindow, .classicyNavDialogNewFolder) > .classicyWindowContentsModal {
+    background-color: var(--color-system-02);
+    box-shadow:
+      inset $b $b 0 0 var(--color-system-02),
+      inset calc(#{$b} * -1) calc(#{$b} * -1) 0 0 var(--package-color-gray-ramp-step5, var(--color-system-06)),
+      inset calc(#{$b} + #{$b}) calc(#{$b} + #{$b}) 0 0 var(--color-white),
+      inset calc((#{$b} + #{$b}) * -1) calc((#{$b} + #{$b}) * -1) 0 0 var(--package-color-gray-ramp-step9, var(--color-system-04));
+  }
+
+  .classicyNavDialogBody {
+    font-family: var(--ui-font);
+    font-size: var(--ui-font-size);
+  }
+
+  // The Location pop-up shows the folder's small icon before its name.
+  .classicyNavDialogLocation .classicyPopUpMenuButton > .classicyPopUpMenuValueIcon {
+    display: block;
+    flex: none;
+    width: var(--menu-image-size);
+    height: var(--menu-image-size);
+  }
+
+  .classicyNavDialogList {
+    border: $b solid var(--color-black);
+    background-color: $grayE;
+  }
+
+  // The list takes the keyboard: its 2 px ring, as 8.5 rings the field or
+  // the list Tab moves to.
+  .classicyNavDialogList:focus-within {
+    outline: var(--control-frame-width) solid var(--color-outline);
+  }
+
+  .classicyNavBrowser {
+    font-family: var(--body-font);
+    font-size: var(--ui-font-size-small);
+  }
+
+  .classicyNavBrowserHeader {
+    border-bottom: $b solid var(--color-black);
+    box-sizing: border-box;
+
+    > button {
+      white-space: nowrap;
+      overflow: hidden;
+      background-color: $grayC;
+      box-shadow:
+        inset $b $b 0 0 var(--color-white),
+        inset calc(#{$b} * -1) calc(#{$b} * -1) 0 0 $gray8;
+    }
+
+    > button.selected {
+      background-color: $gray8;
+      box-shadow:
+        inset $b $b 0 0 var(--package-color-gray-ramp-step5, var(--color-system-06)),
+        inset calc(#{$b} * -1) calc(#{$b} * -1) 0 0 var(--package-color-gray-ramp-step4, var(--color-system-06));
+    }
+  }
+
+  // The sort-order button: a black triangle pointing up while the order
+  // ascends, down while it descends.
+  // Escapes kept by `string.unquote`, so the Sass output stays ASCII.
+  .classicyNavBrowserOrder::before {
+    content: string.unquote('"\\25B2"'); // ▲
+  }
+
+  .classicyNavBrowserOrder.classicyNavBrowserOrderDescending::before {
+    content: string.unquote('"\\25BC"'); // ▼
+  }
+
+  .classicyNavBrowserRow {
+    border-bottom: $b solid var(--color-white);
+    box-sizing: border-box;
+  }
+
+  .classicyNavBrowserSortedName .classicyNavBrowserNameCell,
+  .classicyNavBrowserSortedDate .classicyNavBrowserDateCell {
+    background-color: $grayD;
+  }
+
+  .classicyNavBrowserRow.selected .classicyNavBrowserName {
+    color: var(--color-white);
+    background-color: var(--color-black);
+  }
+
+  .classicyNavBrowserRow.selected .classicyNavBrowserIcon {
+    filter: brightness(0.5);
+  }
+
+  .classicyNavBrowserRow.disabled .classicyNavBrowserName,
+  .classicyNavBrowserRow.disabled .classicyNavBrowserDateCell {
+    color: var(--package-color-gray-ramp-step7, var(--color-system-05));
+  }
+
+  .classicyNavDialogDivider {
+    height: 0;
+    border: 0;
+    border-top: $b solid $gray8;
+    border-bottom: $b solid var(--color-white);
+  }
+
+  .classicyNavDialogNameRow .classicyControlLabel,
+  .classicyNavDialogShow .classicyControlLabel,
+  .classicyNavDialogFormat .classicyControlLabel {
+    font-weight: bold;
+  }
+
+  .classicyNavDialogMessage {
+    font-family: var(--body-font);
+    font-size: var(--ui-font-size-small);
+  }
+
+  .classicyNavDialogNew > .classicyNavDialogNewGlyph {
+    vertical-align: middle;
+  }
+
+  // The size box: its grip alone, `navDialog.gripSize` square,
+  // `navDialog.gripInset` inside the frame's right and bottom lines.
+  .classicyWindow.classicyNavDialogWindow > .classicyWindowResizer {
+    right: var(--nav-dialog-grip-inset);
+    bottom: var(--nav-dialog-grip-inset);
+    width: var(--nav-dialog-grip-size);
+    height: var(--nav-dialog-grip-size);
+    border: 0;
+    box-shadow: none;
+    background-color: transparent;
+    background-image: var(--classicy-art-nav-grip);
+    background-repeat: no-repeat;
+    background-position: 0 0;
+  }
+}

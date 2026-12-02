@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, userEvent } from "@/__tests__/test-utils";
+import {
+	registerClassicyAppearancePackage,
+	resetClassicyAppearancePackagesForTests,
+} from "@/Appearance/ClassicyAppearancePackage";
+// Registers Platinum's sound pack, which the default theme names (a test
+// package's defaults must name a registered pack).
+import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
+import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import {
 	clampWindowPositionToViewport,
@@ -375,11 +384,74 @@ describe("ClassicyAlert", () => {
 				.filter((action) => action.type === "ClassicyWindowMove");
 			expect(moves).toHaveLength(1);
 
-			const expected = clampWindowPositionToViewport(
-				resolvePosition(["center", "center"], [500, 400]),
-				[500, 400],
+			// At the alert position, the box's real size measured: centered
+			// across (250 of the 1000), a fifth of the free height above it
+			// (HIGOS7 p. 150): the menu bar's 30, then floor((800 - 30 - 400) / 5).
+			// Pinned as numbers: the middle of the screen, where the alert
+			// re-centered before it took the alert position, is (250, 200).
+			expect(moves[0]?.position).toEqual([250, 104]);
+			expect(moves[0]?.position).toEqual(
+				clampWindowPositionToViewport(
+					resolvePosition(["center", "alert"], [500, 400]),
+					[500, 400],
+				),
 			);
-			expect(moves[0]?.position).toEqual(expected);
+		});
+
+		it("a Finder alert is put back at the Finder's place, not the alert position, under a package whose Finder has one", () => {
+			registerClassicyAppearancePackage({
+				id: "test-finder-alerts",
+				name: "Finder alerts",
+				css: "",
+				defaults: {
+					...CLASSICY_CORE_DEFAULT_THEME,
+					id: "test-finder-alerts-default",
+					package: "test-finder-alerts",
+				},
+				layout: {
+					...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+					window: {
+						...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window,
+						finderAlerts: "finderPosition",
+					},
+				},
+			});
+			// Unregistered however the test ends (finding 21: a failure left it
+			// registered for the rest of the file).
+			try {
+				render(
+					<ClassicyAlert
+						id="finder-alert"
+						appId="Finder.app"
+						alertType="note"
+						label="The Trash is empty."
+						position="finderAlert"
+					/>,
+				);
+				const windowEl = document.getElementById(
+					"Finder.app_finder-alert",
+				) as HTMLElement;
+				vi.spyOn(windowEl, "getBoundingClientRect").mockReturnValue({
+					width: 374,
+					height: 104,
+					top: 0,
+					left: 0,
+					right: 374,
+					bottom: 104,
+					x: 0,
+					y: 0,
+					toJSON: () => ({}),
+				} as DOMRect);
+				mockDispatch.mockClear();
+				MockResizeObserver.instances[0].callback();
+				const moves = mockDispatch.mock.calls
+					.map((call) => call[0] as { type: string; position?: number[] })
+					.filter((action) => action.type === "ClassicyWindowMove");
+				// floor((800 - 104 - 28) / 4), centered across on a whole pixel.
+				expect(moves[0]?.position).toEqual([313, 167]);
+			} finally {
+				resetClassicyAppearancePackagesForTests();
+			}
 		});
 	});
 });

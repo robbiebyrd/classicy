@@ -6,8 +6,8 @@
 //     and keeps its whole-pixel window centering;
 //   - mirrored.scss is Platinum's look, rescoped, plus CSS `order` and flex
 //     flips on the part attributes (data-classicy-control, -role, -part).
-// Only ./mirrored.ts imports this module, and only the six `Mirrored` story
-// files import that, so the package registers only in a story iframe that
+// Only ./mirrored.ts imports this module, and only the six story files that
+// hold the seven `Mirrored` stories import that, so the package registers only in a story iframe that
 // has loaded one of them (ruling F-R6), never in every iframe. Stories with
 // `parameters.classicy.appearancePackage: "mirrored"` (`mirroredParameters`)
 // switch to it; the decorator resets the store when such a story leaves, so

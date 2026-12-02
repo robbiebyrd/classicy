@@ -59,6 +59,14 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	newFolderGlyph: false,
 	openFolderIcon: false,
 	fileDialogFolderIcon: false,
+	navShortcuts: true,
+	navFavorites: true,
+	navRecent: true,
+	navRecentDimmed: true,
+	navNetwork: true,
+	navConnectServer: true,
+	navNewFolder: true,
+	navGrip: true,
 	controlStripCollapse: true,
 	controlStripScrollLeft: true,
 	controlStripScrollLeftDisabled: true,
@@ -94,8 +102,8 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 37 of the 48 keys", () => {
-		expect(REGISTERED).toHaveLength(37);
+	it("registers 45 of the 56 keys", () => {
+		expect(REGISTERED).toHaveLength(45);
 		expect(UNREGISTERED).toHaveLength(11);
 	});
 

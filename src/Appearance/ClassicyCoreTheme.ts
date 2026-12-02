@@ -25,7 +25,7 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * The measurements every theme is completed with, whatever its package
  * (`classicyThemeMeasurementDefaults` merges the registered package's own
  * values over these): the core five families (`CLASSICY_DEFAULT_THEME_METRICS`)
- * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 132
+ * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 201
  * knobs a base stylesheet (`classicy.base`), component code (the `zoomRects`
  * path and pace) or the SCSS vocabulary (`dither.tileSize`) reads, and those
  * Platinum's own partials read without a fallback: `ChangeTheme` may draw
@@ -133,18 +133,41 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			aboutLabelWidth: 80,
 			aboutValueWidth: 60,
 		},
+		// A guide topic's window, as Mac OS 8.1 opens one (Infinite Mac,
+		// 640×480 and 1024×768 alike; About Help measured): a 341 × 146 px
+		// content area (349 × 164 with 8.1's windoid frame), 6 px from the
+		// screen's left edge and its bottom 21 px above the screen's, whatever
+		// the Control Strip does (AppleGuideWindow); inside, a 23 px header, the
+		// body's 12 px text on a 14 px line pitch, a 1 px rule and a 25 px
+		// footer holding the pager, 58 × 19 by these sizes and 8.1's 57 × 19
+		// as Platinum draws it (its own sizes: the `pager` family is
+		// every other pager's).
 		appleGuide: {
-			headerHeight: 42,
-			headerPaddingX: 12,
-			headerFontSize: 13,
-			bodyFontSize: 14,
-			bodyPaddingY: 12,
-			bodyPaddingX: 20,
-			paragraphGap: 12,
-			listIndent: 18,
-			listItemGap: 2,
-			footerHeight: 48,
-			footerPaddingX: 10,
+			contentWidth: 341,
+			panelLines: 6,
+			windowLeft: 6,
+			windowBottom: 21,
+			headerHeight: 23,
+			headerPaddingX: 5,
+			headerFontSize: 12,
+			bodyFontSize: 12,
+			bodyLineHeight: 14,
+			bodyPaddingTop: 7,
+			bodyPaddingBottom: 6,
+			bodyPaddingX: 11,
+			paragraphGap: 14,
+			listIndent: 10,
+			listItemGap: 0,
+			footerHeight: 25,
+			footerPaddingX: 3,
+			footerPaddingTop: 3,
+			pagerCellHeight: 14,
+			pagerArrowWidth: 19,
+			pagerPageWidth: 16,
+			pagerGlyphHalfHeight: 6,
+			pagerGlyphDepth: 7,
+			pagerPunchHalfHeight: 4,
+			pagerPunchDepth: 5,
 		},
 		picker: {
 			wheelMax: 240,
@@ -184,7 +207,71 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 		// `markPixel`: the grid of Platinum's menu marks (_marks.scss), on
 		// the floor so a theme of another package drawn under Platinum still
 		// draws its checks and diamond (story 0225-ci7, review K1).
-		menu: { popUpMaxHeight: 300, markPixel: 1 },
+		// Mac OS 8.5's Navigation Services dialogs (ClassicyNavigationDialog.scss,
+		// ClassicyFileDialog.tsx read them).
+		navDialog: {
+			titleBarHeight: 20,
+			inset: 14,
+			listRightInset: 15,
+			buttonRightInset: 14,
+			locationTop: 13,
+			locationWidth: 200,
+			locationHeight: 20,
+			bevelTop: 10,
+			bevelWidth: 36,
+			bevelHeight: 27,
+			listTop: 41,
+			listBottom: 104,
+			saveListBottom: 95,
+			formatRowHeight: 29,
+			headerHeight: 21,
+			rowHeight: 20,
+			rowIndent: 20,
+			triangleLeft: 7,
+			iconLeft: 19,
+			nameLeft: 37,
+			showBottom: 75,
+			showLabelWidth: 42,
+			showWidth: 224,
+			messageBottom: 54,
+			saveMessageBottom: 49,
+			nameBottom: 65,
+			nameFieldLeft: 71,
+			nameFieldWidth: 220,
+			nameFieldHeight: 22,
+			newBottom: 66,
+			dividerBottom: 41,
+			buttonBottom: 14,
+			buttonWidth: 83,
+			buttonHeight: 20,
+			cancelRight: 109,
+			gripInset: 3,
+			gripSize: 12,
+			newFolderWidth: 251,
+			newFolderHeight: 124,
+		},
+		// The menu bar's titles and the menus' rows as Mac OS 8.5 draws them
+		// (Platinum's `_Menu.scss` and `_PopUpMenu.scss` read them).
+		menu: {
+			popUpMaxHeight: 300,
+			markPixel: 1,
+			firstTitleLeft: 9,
+			titlePadding: 6,
+			imageSize: 16,
+			markInset: 4,
+			textInset: 21,
+			imageInset: 19,
+			imageTextInset: 39,
+			textEnd: 12,
+			shortcutEnd: 16,
+			arrowEnd: 7,
+			scrollArrowInset: 19,
+			scrollArrowEdge: 6,
+			rowHeight: 16,
+			imageRowHeight: 18,
+			dividerHeight: 6,
+			dividerTop: 2,
+		},
 		table: { resizerWidth: 15 },
 		stripMenu: { overlap: 3 },
 		// `pixel`: the grid of Platinum's checkbox marks (_marks.scss; the

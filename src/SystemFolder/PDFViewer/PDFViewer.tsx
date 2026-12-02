@@ -224,7 +224,6 @@ export const PDFViewer: FunctionalComponent = () => {
 				id={`${appId}_open_dialog`}
 				appId={appId}
 				open={showOpenDialog}
-				title={"Open"}
 				volumes={volumes}
 				selectionMode={"single"}
 				fileTypeFilters={[

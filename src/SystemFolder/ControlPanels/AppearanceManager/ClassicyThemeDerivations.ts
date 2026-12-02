@@ -43,7 +43,8 @@ const border = (i: ClassicyThemeDerivationInputs): number =>
 const ui = (i: ClassicyThemeDerivationInputs): number => i.typography.uiSize;
 // Optional package knobs, not structural ones: the core floor has no value.
 // A package whose screen bar is a fixed number of border widths taller than
-// its control boxes sets `menuBar.bandBorders` (Platinum 8: 20 rows at
+// its control boxes sets `menuBar.bandBorders` (emitted as
+// `--menu-bar-band-borders`, read here by its key; Platinum 8: 20 rows at
 // Control Size 12, as Mac OS 8.1 and 8.5 draw the bar; System 7 9: 20 at
 // 11), so its band still follows the Metrics tab's control size and border
 // (H-R25). `menuBar.bandHeight`, a fixed band (3.5's knob, which neither

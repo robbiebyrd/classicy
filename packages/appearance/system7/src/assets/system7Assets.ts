@@ -190,6 +190,16 @@ const SYSTEM7_ART: Readonly<
 	trashFull: art("color/trash-full.webp"),
 	// System 7 has no alias badge (an alias shows only its italic name).
 	aliasBadge: art("alias-badge.svg"),
+	// Nor Mac OS 8.5's Navigation Services (its file dialog is Standard
+	// File): its buttons' art and grip are transparent.
+	navShortcuts: art("navigation-services.svg"),
+	navFavorites: art("navigation-services.svg"),
+	navRecent: art("navigation-services.svg"),
+	navRecentDimmed: art("navigation-services.svg"),
+	navNetwork: art("navigation-services.svg"),
+	navConnectServer: art("navigation-services.svg"),
+	navNewFolder: art("navigation-services.svg"),
+	navGrip: art("navigation-services.svg"),
 	// The Help menu's title, the balloon (HIG p.52, fig 4-2), is System 7's
 	// nearest help glyph.
 	helpButton: art("color/help-button.webp"),

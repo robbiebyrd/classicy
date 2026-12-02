@@ -3,6 +3,16 @@
   background: var(--color-black);
 }
 
+// While a modal is up the bar and its pull-downs sit over every modal band
+// (the alert's 99997) and Apple Guide's floating layer (99998), as Mac OS
+// draws menus over an alert and a guide, and under the
+// startup screen and balloons (100000)
+// and the screen saver (100001). The bar's stacking box is its menu wrapper
+// (relative, the menus' 5000); the nav itself is static.
+.classicyDesktopMenuBarOverModal > .classicyMenuWrapper {
+  z-index: 99999;
+}
+
 .classicyDesktopMenuApple {
   margin-left: 0;
 
@@ -234,4 +244,54 @@ $classicy-menu-bar-order: (
   padding: 0;
   user-select: none;
   touch-action: none;
+}
+
+// A narrow screen (Mac OS 8.5, W19; `useClassicyMenuBarFit`): the titles
+// never wrap or shrink, so the bar stays one row; when they would pass its
+// right end, the bar's `data-classicy-menu-bar-fit` drops the Application
+// menu's name (`icon`, observed), then draws the titles condensed, a pixel
+// closer per glyph (`condensed`), then cuts the long ones short
+// (`truncated`, Technote 1142).
+.classicyDesktopMenuBar .classicyDesktopMenu {
+  flex-wrap: nowrap;
+
+  > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="icon"], [data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="truncated"])
+  .classicyDesktopMenuAppSwitcher > p > .classicyMenuItemTitleSizer {
+  display: none;
+}
+
+.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="truncated"])
+  .classicyDesktopMenu
+  :is([data-classicy-part="app"], [data-classicy-part="help"]) > p {
+  letter-spacing: calc(var(--window-border-size) * -1);
+}
+
+.classicyDesktopMenuBar[data-classicy-menu-bar-fit="truncated"] .classicyDesktopMenu {
+  > [data-classicy-part="app"] {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  // A balloon-wrapped title's anchor, as the order rules above key it: a
+  // rule of its own, so a browser without :has() keeps the plain one.
+  > :has(> [data-classicy-part="app"]) {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  [data-classicy-part="app"] {
+    min-width: 0;
+    max-width: 100%;
+
+    > p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }

@@ -46,11 +46,23 @@ import {
 	appSwitcherEntryMark,
 	withClassicyAppIdentityMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
+import {
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
+	classicyAppleMenuUnderModal,
+	classicyAppMenusUnderModal,
+	classicyAppSwitcherMenuUnderModal,
+	classicyHelpMenuUnderModal,
+	useClassicyModalMenuState,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { useClassicyShortcutDispatcher } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
 import {
 	trimMenuSpacers,
 	useClassicyStandardHelpMenu,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
+import { useClassicyMenuBarFit } from "@/SystemFolder/SystemResources/Desktop/MenuBar/useClassicyMenuBarFit.internal";
 import { collectMenuChords } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 import { useClassicyNotificationBlink } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationBlink.internal";
 import {
@@ -487,25 +499,39 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			appId: focusedMenuApp?.id,
 		});
 
+	// While a modal is up every title stays, the front app's menus dimmed
+	// (ClassicyModalMenus.ts); the dispatcher below skips dimmed items. The
+	// bar never takes the keyboard from the modal, and a menu that is down
+	// holds the keys the modal would take, as Mac OS 8.1's do
+	// (ClassicyModalMenuFocus.internal.ts).
+	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(navRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const defaultMenuItems: ClassicyMenuItem[] = useMemo(() => {
-		const items = [appleMenuItem] as ClassicyMenuItem[];
-		if (appMenuWithoutHelp) {
-			items.push(
-				...appMenuWithoutHelp.map((item) => ({ ...item, part: "app" })),
-			);
-		}
+		const appMenus = (appMenuWithoutHelp ?? []).map(
+			(item): ClassicyMenuItem => ({ ...item, part: "app" }),
+		);
 		// Help is the rightmost standard menu; the App Switcher sits at the far
 		// right of the bar (8.5+ construct) and is kept last in the data. Where
 		// each one lands is set by its `part` (order via data-classicy-part; see
 		// ClassicyDesktopMenuBar.scss), not by its place in this list.
-		items.push(helpMenuItem);
-		items.push(appSwitcherMenuMenuItem);
-		return items;
+		return modalMenus
+			? [
+					classicyAppleMenuUnderModal(appleMenuItem, modalMenus),
+					...classicyAppMenusUnderModal(appMenus, modalMenus),
+					classicyHelpMenuUnderModal(helpMenuItem, modalMenus),
+					classicyAppSwitcherMenuUnderModal(
+						appSwitcherMenuMenuItem,
+						modalMenus,
+					),
+				]
+			: [appleMenuItem, ...appMenus, helpMenuItem, appSwitcherMenuMenuItem];
 	}, [
 		appleMenuItem,
 		appMenuWithoutHelp,
 		helpMenuItem,
 		appSwitcherMenuMenuItem,
+		modalMenus,
 	]);
 
 	useClassicyShortcutDispatcher(defaultMenuItems);
@@ -554,6 +580,10 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	// action whether or not a menu is dropped down. No separate listener is
 	// needed here.
 
+	// A narrow screen: the Application menu's name, then condensed titles,
+	// then truncated ones, as Mac OS 8.5 fits its bar (W19).
+	useClassicyMenuBarFit(navRef);
+
 	// Headless in window placement: every hook above has run, so chords still
 	// register and dispatch; only the bar itself is not drawn.
 	if (resolvedPlacement === "window") return null;
@@ -561,7 +591,13 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	return (
 		<nav
 			ref={navRef}
-			className={classNames("classicyDesktopMenuBar", className)}
+			className={classNames(
+				"classicyDesktopMenuBar",
+				// Over every modal band while one is up, so its dimmed titles
+				// still pull down over an alert, as Mac OS draws them.
+				modalMenus && "classicyDesktopMenuBarOverModal",
+				className,
+			)}
 			style={style}
 			// The clock, the empty stretch, an extension's button: no keyboard.
 			onMouseDown={keepClassicyKeyboardOnPress}
@@ -572,6 +608,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				navClass={"classicyDesktopMenu"}
 				subNavClass={"classicySubMenu"}
 				onOpenItemChange={setOpenTitle}
+				menuBar
 			>
 				{/* Sound lives on the Control Strip (ClassicyDesktop mounts it). */}
 				<ClassicyDesktopMenuWidgetTime />

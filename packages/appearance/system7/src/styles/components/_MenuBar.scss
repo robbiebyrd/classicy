@@ -228,13 +228,20 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   // marked `classicyIconDimmedImage`, and these rules stand down. For an
   // icon a canvas cannot read (cross-origin, no CORS) the fallback blends it
   // toward the menu's white, `menuItem.hiddenIconOpacity` of
-  // `hiddenIconOpacityScale` (53 of 100; 100 in 1-bit).
-  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+  // `hiddenIconOpacityScale` (53 of 100; 100 in 1-bit). A dimmed title's
+  // or item's image in a menu bar (the Apple and Application titles and
+  // their items under an alert, ClassicyModalMenus.ts) is dimmed the same
+  // way.
+  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
     @include d.classicy-dither-mask($dim-x, $dim-y);
   }
 
   @supports #{"(filter: invert(tan(atan2(1em, 1em))))"} {
-    .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+    .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+    .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+    .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
       opacity: tan(atan2(var(--menu-item-hidden-icon-opacity), var(--menu-item-hidden-icon-opacity-scale)));
     }
   }

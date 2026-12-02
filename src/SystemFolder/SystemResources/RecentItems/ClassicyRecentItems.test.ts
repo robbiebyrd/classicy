@@ -255,9 +255,11 @@ describe("the Apple Menu Options actions", () => {
 			path: "Macintosh HD:Gone.txt",
 		});
 		expect(targets(ds, "document")).toEqual(["Macintosh HD:Kept.txt"]);
+		// The Finder's alert, so it opens at the Finder's place.
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message:
 				"The alias “Gone.txt” could not be opened, because the original item could not be found.",
+			finder: true,
 		});
 		expect(classicyRecentItemMissingMessage("X")).toBe(
 			"The alias “X” could not be opened, because the original item could not be found.",

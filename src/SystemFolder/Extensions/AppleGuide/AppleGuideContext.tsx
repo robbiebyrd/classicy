@@ -133,9 +133,15 @@ export const classicyAppleGuideEventHandler = (
 			if (!topic) break;
 			const requested =
 				"page" in action && typeof action.page === "number" ? action.page : 0;
+			// A live topic's pages (`usePages`) are counted where its window
+			// renders, which shows the stored page or its last: only the start
+			// is held here.
+			const last = topic.usePages
+				? Number.MAX_SAFE_INTEGER
+				: Math.max(topic.pages.length - 1, 0);
 			const clamped = Math.min(
-				Math.max(requested, 0),
-				Math.max(topic.pages.length - 1, 0),
+				Math.max(Number.isFinite(requested) ? Math.trunc(requested) : 0, 0),
+				last,
 			);
 			appData = {
 				...appData,

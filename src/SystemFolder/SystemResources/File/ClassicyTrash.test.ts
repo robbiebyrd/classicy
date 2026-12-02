@@ -297,6 +297,8 @@ describe("Trash moves through the Finder helpers", () => {
 			expect.objectContaining({
 				type: "ClassicyDesktopShowErrorDialog",
 				message: expect.stringContaining("“TV” can’t be moved to the Trash"),
+				// The Finder's refusal, so it opens at the Finder's place.
+				finder: true,
 			}),
 		);
 	});
@@ -317,5 +319,23 @@ describe("Trash moves through the Finder helpers", () => {
 				location: [300, 40],
 			}),
 		);
+	});
+
+	// Review of fix round 4, finding 15: the refusal is the Finder's own
+	// alert, so it opens at the Finder's place, not the alert position.
+	it("reports a refused restore as the Finder's alert", () => {
+		const fs = makeFs();
+		trashClassicyFileSystemItems(fs, ["Macintosh HD:Documents:Plan.txt"]);
+		fs.writeFile("Macintosh HD:Documents:Plan.txt", "new");
+		const dispatch = vi.fn();
+		expect(restoreClassicyTrashItems(fs, ["Trash:Plan.txt"], dispatch)).toEqual(
+			[],
+		);
+		expect(dispatch).toHaveBeenCalledWith({
+			type: "ClassicyDesktopShowErrorDialog",
+			message:
+				"“Plan.txt” can’t be restored, because an item with that name is already where it came from.",
+			finder: true,
+		});
 	});
 });

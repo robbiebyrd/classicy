@@ -5,7 +5,10 @@ import {
 import { desktopParameters, StoryApp } from "@sb/helpers";
 import { mirroredParameters } from "@sb/mirrored";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
+import type { ClassicyMenuItem } from "../Menu/ClassicyMenu";
+import { ClassicyWindow } from "../Window/ClassicyWindow";
 import { ClassicyAlert } from "./ClassicyAlert";
 
 const meta = {
@@ -273,5 +276,61 @@ export const AppearanceHooks: StoryObj<Record<string, never>> = {
  */
 export const Mirrored: Story = {
 	...Caution,
+	parameters: mirroredParameters,
+};
+
+const WINDOW_BAR_MENU: ClassicyMenuItem[] = [
+	{
+		id: "alert_story_file",
+		title: "File",
+		menuChildren: [
+			{ id: "alert_story_new", title: "New", keyboardShortcut: "⌥N" },
+			{ id: "alert_story_close", title: "Close", keyboardShortcut: "⌥W" },
+		],
+	},
+	{
+		id: "alert_story_edit",
+		title: "Edit",
+		menuChildren: [{ id: "alert_story_clear", title: "Clear" }],
+	},
+];
+
+/** The `MirroredOverWindowMenuBar` story: a window with menus, under an alert. */
+function AlertOverWindowMenuBarStory() {
+	const [open, setOpen] = useState(true);
+	return (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="alert-story-window"
+				appId="storybook.app"
+				title="Untitled"
+				appMenu={WINDOW_BAR_MENU}
+				initialSize={[320, 140]}
+				initialPosition={[40, 320]}
+			>
+				<p>Its menu bar is dimmed while the alert is up.</p>
+			</ClassicyWindow>
+			{open && (
+				<ClassicyAlert
+					id="alert-over-window-bar"
+					appId="storybook.app"
+					alertType="note"
+					label="The document has been saved."
+					onClose={() => setOpen(false)}
+				/>
+			)}
+		</StoryApp>
+	);
+}
+
+/**
+ * An alert over a window that draws its own menu bar: the `mirrored`
+ * package's `menuBar.placement` is `"window"`. While the alert is up the
+ * window's titles are dimmed and the bar never takes the keyboard from the
+ * alert, as Mac OS 8.1's menus never do: Return still answers it, and OK
+ * closes it here, which undims the bar.
+ */
+export const MirroredOverWindowMenuBar: Story = {
+	render: () => <AlertOverWindowMenuBarStory />,
 	parameters: mirroredParameters,
 };

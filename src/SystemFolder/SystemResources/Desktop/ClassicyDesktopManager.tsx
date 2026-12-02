@@ -87,6 +87,10 @@ import { dispatchToPlugin } from "@/SystemFolder/ControlPanels/AppManager/Classi
 import { getClassicySoundPack } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import type { ClassicyIconBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import { CLASSICY_SYSTEM_MENU_APP_PREFIX } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
+import {
+	type ClassicyStoreFileDialogs,
+	nextClassicyFileDialogs,
+} from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import type { ClassicyStoreRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
@@ -175,6 +179,12 @@ export interface ClassicyStoreSystemDesktopManager
 	selectedIcons?: string[];
 	systemMenu: ClassicyMenuItem[];
 	appMenu: ClassicyMenuItem[];
+	/** The app whose menus `appMenu` holds, written with it by every writer
+	 *  (`focusWindow`, `ClassicyWindowMenu`, `ClassicyDesktopFocus`). Under a
+	 *  modal with no menus of its own the bar keeps `appMenu` only when this
+	 *  is the front application (`ClassicyModalMenus.ts`). Session-only:
+	 *  `sanitizeStateForPersistence` drops it. */
+	appMenuAppId?: string;
 	icons: ClassicyStoreSystemDesktopManagerIcon[];
 	selectBox: {
 		size: [number, number];
@@ -204,7 +214,14 @@ export interface ClassicyStoreSystemDesktopManager
 	 * `findAppAboutItem`, so an "About <App>…" item registered through this slot
 	 * is deliberately immune to the Apple-menu About hoist. */
 	helpMenu?: Record<string, ClassicyMenuItem[]>;
-	errorDialog?: { title?: string; message: string } | null;
+	/**
+	 * A stop alert the desktop shows (`ClassicyDesktopShowErrorDialog`).
+	 * `finder` marks the Finder's own (its refusals and its alias alerts),
+	 * which open where the Finder opens its alerts (`ClassicyAlert`'s
+	 * `"finderAlert"`); any other (an application's, a host's) opens at the
+	 * alert position, where Mac OS opens an application's alert.
+	 */
+	errorDialog?: { title?: string; message: string; finder?: true } | null;
 	/** The Special menu's confirmation alert on screen, if any: Empty Trash or
 	 * Reset PRAM (`ClassicyDesktopShowSystemDialog`). Session-only — never
 	 * persisted. */
@@ -236,6 +253,11 @@ export interface ClassicyStoreSystemDesktopManager
 	 *  used most recently, and the panel's settings. Persisted. Optional for
 	 *  state built by hand; the defaults always carry it. */
 	recentItems?: ClassicyStoreRecentItems;
+	/** What the Navigation Services file dialogs remember (Mac OS 8.5): each
+	 *  application's Open and Save place, size, folder, selection and sort,
+	 *  and the Favorites and Recent menus (`ClassicyFileDialogMemory.internal.ts`).
+	 *  Persisted. */
+	fileDialogs?: ClassicyStoreFileDialogs;
 }
 
 /** The default Control Strip arrangement: shown, nothing hidden or reordered. */
@@ -326,8 +348,10 @@ export const classicyDesktopEventHandler = (
 				];
 			}
 
+			// The desktop's own menus are the Finder's.
 			if (hasMenuBar(action)) {
 				ds.System.Manager.Desktop.appMenu = action.menuBar;
+				ds.System.Manager.Desktop.appMenuAppId = "Finder.app";
 			}
 
 			break;
@@ -724,6 +748,19 @@ export const classicyDesktopEventHandler = (
 			ds.System.Manager.Appearance.availableThemes = themes;
 			break;
 		}
+		// The Navigation Services file dialogs' memory: a dialog's place, and
+		// the Favorites and Recent menus (ClassicyFileDialogMemory.internal.ts
+		// checks each payload).
+		case "ClassicyDesktopFileDialogRemember":
+		case "ClassicyDesktopFileDialogFavorites":
+		case "ClassicyDesktopFileDialogRecent": {
+			const next = nextClassicyFileDialogs(
+				ds.System.Manager.Desktop.fileDialogs,
+				action as unknown as Record<string, unknown>,
+			);
+			if (next) ds.System.Manager.Desktop.fileDialogs = next;
+			break;
+		}
 		case "ClassicyDesktopSetBalloonHelp": {
 			if (!hasDisableBalloonHelp(action)) break;
 			ds.System.Manager.Desktop.disableBalloonHelp = action.disableBalloonHelp;
@@ -784,6 +821,7 @@ export const classicyDesktopEventHandler = (
 			ds.System.Manager.Desktop.errorDialog = {
 				title: typeof action.title === "string" ? action.title : undefined,
 				message: action.message,
+				...(action.finder === true ? { finder: true as const } : {}),
 			};
 			break;
 		}
@@ -854,6 +892,7 @@ export const classicyDesktopEventHandler = (
 			if (!isValidHttpUrl(url)) {
 				ds.System.Manager.Desktop.errorDialog = {
 					message: "This shortcut points to an address that cannot be opened.",
+					finder: true,
 				};
 				break;
 			}

@@ -184,6 +184,9 @@ const PLATINUM_KNOB_FAMILIES = [
 	"applicationSwitcher",
 	"dragOutline",
 	"growOutline",
+	// Mac OS 8.5's Navigation Services dialog (the shell track's 8.5 round).
+	"navDialog",
+	"fileDialog",
 ];
 
 // A package shaped like Storybook's Test Pack: a partial controlStrip (one

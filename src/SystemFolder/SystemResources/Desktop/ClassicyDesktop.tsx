@@ -112,16 +112,17 @@ import {
 	classicyDisabledDefaultAppCleanup,
 	classicyDisabledDefaultAppIds,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDisabledDefaultApps";
+import { ClassicyEmptyTrashDialog } from "@/SystemFolder/SystemResources/Desktop/ClassicyEmptyTrashDialog.internal";
 import { ClassicyNoAppearancePackage } from "@/SystemFolder/SystemResources/Desktop/ClassicyNoAppearancePackage";
 import { ClassicyOpenUrlController } from "@/SystemFolder/SystemResources/Desktop/ClassicyOpenUrlController";
 import {
-	ClassicyEmptyTrashAlert,
 	classicySpecialMenuItems,
 	SYSTEM_DIALOG_WINDOW_IDS,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 import { useClassicyThemeLinkImport } from "@/SystemFolder/SystemResources/Desktop/ClassicyThemeLinkImport.internal";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import { useClassicyClientRender } from "@/SystemFolder/SystemResources/Desktop/useClassicyClientRender.internal";
+import { useClassicyDesktopIconsInView } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconsInView.internal";
 import { useClassicyDesktopMarquee } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopMarquee.internal";
 import {
 	CLASSICY_DROP_DESKTOP_ATTRIBUTE,
@@ -137,14 +138,15 @@ import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/
 import {
 	CLASSICY_TRASH_PATH,
 	emptyClassicyTrash,
-	listClassicyTrashItems,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
+import { useClassicyTrashEmpty } from "@/SystemFolder/SystemResources/File/useClassicyTrashEmpty.internal";
 import { moveClassicyFocusOutOf } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTabbable.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyNotificationController } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationController.internal";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
 import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
+import { classicyWindowRoom } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
 import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 import "../../../index.css";
@@ -239,12 +241,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const { showContextMenu } = useClassicyContextualMenu();
 	const desktopRef = useRef<HTMLDivElement>(null);
 	// Its size, for the icon grid's reducer, which reads no DOM.
-	useClassicyDesktopSizePublisher(desktopRef);
+	useClassicyDesktopSizePublisher(desktopRef, classicyWindowRoom);
 	// The selection rectangle a drag from the bare desktop draws.
 	const desktopMarquee = useClassicyDesktopMarquee(desktopRef);
 	// The elements a package lays a pattern in from a fixed origin
 	// (`layout.patternOrigin.elements`): those outside every window.
 	useClassicyPatternOriginElements(desktopRef);
+	useClassicyDesktopIconsInView(desktopRef);
 	const typePrefixRef = useRef<string>("");
 	const typePrefixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -297,9 +300,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		(s) => s.System.Manager.Desktop.systemDialog ?? null,
 	);
 	const focusedAppId = useFrontAppId();
+	// A Finder alert or dialog over the desktop (Empty Trash, Reset PRAM)
+	// publishes no menus: the desktop's stay the bar's, dimmed under it.
 	const finderHasOpenWindow = useAppManager((s) =>
 		listAppWindows(s.System.Manager.Applications.apps["Finder.app"]).some(
-			(w) => !w.closed,
+			(w) => !w.closed && w.modal !== true,
 		),
 	);
 	const desktopEventDispatch = useAppManagerDispatch();
@@ -365,6 +370,9 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// through the shared file system at the moment of the event — the desktop
 	// itself doesn't re-render on file system changes.
 	const getFileSystem = useClassicyFileSystemAccessor();
+	// Whether Special ▸ Empty Trash… is dimmed (it re-renders the desktop
+	// only when the Trash fills or empties).
+	const trashEmpty = useClassicyTrashEmpty();
 
 	// Special ▸ Empty Trash, once confirmed: remove the Trash's contents for
 	// good, and close any Finder window open on a folder inside it.
@@ -637,10 +645,12 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			{
 				id: "finder_special",
 				title: "Special",
-				menuChildren: classicySpecialMenuItems(desktopEventDispatch, "finder"),
+				menuChildren: classicySpecialMenuItems(desktopEventDispatch, "finder", {
+					trashEmpty,
+				}),
 			},
 		],
-		[desktopEventDispatch, trashSelectedDesktopItems],
+		[desktopEventDispatch, trashSelectedDesktopItems, trashEmpty],
 	);
 
 	// When focus settles on the desktop — Finder is the focused app (or nothing
@@ -838,19 +848,18 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				/>
 			))}
 			{systemDialog === "emptyTrash" ? (
-				<div className={"classicyDesktopDialogOverlay"}>
-					<ClassicyEmptyTrashAlert
-						itemCount={listClassicyTrashItems(getFileSystem()).length}
-						onEmpty={emptyTrash}
-						onClose={closeSystemDialog}
-					/>
-				</div>
+				<ClassicyEmptyTrashDialog
+					onEmpty={emptyTrash}
+					onClose={closeSystemDialog}
+				/>
 			) : null}
 			{systemDialog === "resetPram" ? (
 				<div className={"classicyDesktopDialogOverlay"}>
 					<ClassicyAlert
 						id={SYSTEM_DIALOG_WINDOW_IDS.resetPram}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1).
+						position={"finderAlert"}
 						alertType={"caution"}
 						label={"Are you sure you want to reset PRAM?"}
 						message={
@@ -883,6 +892,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyAlert
 						id={SYSTEM_DIALOG_WINDOW_IDS.syncChoice}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1).
+						position={"finderAlert"}
 						alertType={"caution"}
 						label={"Use your saved settings on this computer?"}
 						message={
@@ -912,6 +923,9 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyAlert
 						id={"error_dialog"}
 						appId={"Finder.app"}
+						// The Finder's own alerts open at its own place (8.1);
+						// an application's or a host's, at the alert position.
+						position={errorDialog.finder ? "finderAlert" : "alert"}
 						alertType={"stop"}
 						title={errorDialog.title}
 						label={errorDialog.title ?? "Error"}

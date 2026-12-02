@@ -77,7 +77,7 @@ export function classicyPointWithinDesktop(
  * bounds start under the bar the screen shows (its menu bar 20 high, a
  * release at y 24 moved Note Pad and one at y 23 did not), which is not
  * always the theme's `--menu-bar-height`, the band a window opens and zooms
- * clear of (Platinum's is 30, its bar drawn 21 rows high). `fallback` (that
+ * clear of (Platinum's is 30, its bar drawn 20 rows high, as 8.1's). `fallback` (that
  * band) stands in where the desktop draws no bar: none mounted, one not laid
  * out (a test's DOM), or none at all (the `window` placement, whose band is
  * 0).
@@ -176,25 +176,41 @@ export function onClassicyDesktopResize(
 	};
 }
 
-// The page's desktop's size, as its desktop last published it: what a
-// reducer reads (it may not read the DOM: inside the store's `set()` a read
-// of the desktop's box forced a style recalc). One desktop per page.
+// The page's desktop's size, as its desktop last published it, and the room
+// on it (the part the user can bring into view, `classicyWindowRoom`): what
+// a reducer reads (it may not read the DOM: inside the store's `set()` a
+// read of the desktop's box forced a style recalc). One desktop per page.
 let published: {
 	desktop: HTMLElement;
 	width: number;
 	height: number;
+	room: [number, number];
 } | null = null;
 
 /**
  * Publishes `desktop`'s size now for `classicyPublishedDesktopSize` (`null`
- * withdraws it). `useClassicyDesktopSizePublisher` calls it.
+ * withdraws it), and the room on it for `classicyPublishedDesktopRoom`:
+ * what `measureRoom` reads of it (the window track's `classicyWindowRoom`,
+ * which `ClassicyDesktop` passes; this module may not import it, since it
+ * imports this one), else the whole desktop. `useClassicyDesktopSizePublisher`
+ * calls it.
  */
-export function publishClassicyDesktopSize(desktop: HTMLElement | null): void {
+export function publishClassicyDesktopSize(
+	desktop: HTMLElement | null,
+	measureRoom?: (desktop: HTMLElement) => [number, number],
+): void {
 	const width = desktop?.clientWidth ?? 0;
 	const height = desktop?.clientHeight ?? 0;
 	// Not laid out (a test's DOM, a hidden page): the viewport stands in.
 	published =
-		desktop && width > 0 && height > 0 ? { desktop, width, height } : null;
+		desktop && width > 0 && height > 0
+			? {
+					desktop,
+					width,
+					height,
+					room: measureRoom ? measureRoom(desktop) : [width, height],
+				}
+			: null;
 }
 
 /**
@@ -214,27 +230,41 @@ export function classicyPublishedDesktopSize(): {
 }
 
 /**
+ * The room on the page's desktop, `[width, height]`, as its desktop last
+ * published it (`publishClassicyDesktopSize`): the part of the desktop the
+ * user can bring into view, which desktop icons are laid out in, for code
+ * that may not read the DOM; else the published size, else the viewport's.
+ */
+export function classicyPublishedDesktopRoom(): [number, number] {
+	if (published) return [published.room[0], published.room[1]];
+	const { width, height } = viewportBox();
+	return [width, height];
+}
+
+/**
  * Publishes the size of the desktop `desktopRef` holds for
- * `classicyPublishedDesktopSize`: in a layout effect when it mounts (before
+ * `classicyPublishedDesktopSize`, and its room, by `measureRoom`, for
+ * `classicyPublishedDesktopRoom`: in a layout effect when it mounts (before
  * the passive effects of what it contains, which add their desktop icons),
  * again whenever it resizes (`onClassicyDesktopResize`), and withdrawn when
  * it unmounts. `ClassicyDesktop` calls it on its root.
  */
 export function useClassicyDesktopSizePublisher(
 	desktopRef: RefObject<HTMLElement | null>,
+	measureRoom?: (desktop: HTMLElement) => [number, number],
 ): void {
 	useLayoutEffect(() => {
 		const desktop = desktopRef.current;
 		if (!desktop) return;
-		publishClassicyDesktopSize(desktop);
+		publishClassicyDesktopSize(desktop, measureRoom);
 		const stop = onClassicyDesktopResize(desktop, () =>
-			publishClassicyDesktopSize(desktop),
+			publishClassicyDesktopSize(desktop, measureRoom),
 		);
 		return () => {
 			stop();
 			if (published?.desktop === desktop) published = null;
 		};
-	}, [desktopRef]);
+	}, [desktopRef, measureRoom]);
 }
 
 /**
@@ -261,10 +291,13 @@ export function useClassicyDesktopResizeEpoch(
  * Where a desktop icon stored at `location` (`[x, y]`) is drawn: where it is
  * stored while any of it shows on its desktop, and at the nearest place
  * wholly inside the desktop when none of it does (the desktop shrank, or a
- * larger one placed it), so no icon is left where it cannot be reached. The
- * stored location is not changed: on a desktop that grows back the icon is
- * where it was. `el` is the icon's element; not laid out, it is drawn as
- * stored.
+ * larger one placed it), so no icon is left where it cannot be reached. It
+ * changes only where the icon is drawn, never its stored location: it holds
+ * an icon from the moment the desktop shrinks until
+ * `ClassicyDesktopIconBringIntoView` (`ClassicyDesktopIconReach.internal.ts`,
+ * dispatched on every desktop resize) moves the stored location into the
+ * desktop's grid, where the icon then stays when the desktop grows back.
+ * `el` is the icon's element; not laid out, it is drawn as stored.
  */
 export function holdClassicyDesktopIconLocation(
 	location: readonly [number, number],

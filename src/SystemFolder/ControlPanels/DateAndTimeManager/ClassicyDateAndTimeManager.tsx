@@ -12,7 +12,9 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { DATE_AND_TIME_HELP_TOPIC_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeHelp";
 import { DATE_AND_TIME_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
+import { APPLE_GUIDE_SHOW_TOPIC_EVENT } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -27,6 +29,7 @@ import {
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyControlGroup } from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
 import { ClassicyDatePicker } from "@/SystemFolder/SystemResources/DatePicker/ClassicyDatePicker";
+import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
 import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
 import { ClassicyRadioInput } from "@/SystemFolder/SystemResources/RadioInput/ClassicyRadioInput";
 import { ClassicyTimePicker } from "@/SystemFolder/SystemResources/TimePicker/ClassicyTimePicker";
@@ -328,6 +331,17 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 						</ClassicyControlGroup>
 					</div>
 					<div className={"classicyDateAndTimeManagerButtonRow"}>
+						{/* Mac OS 8.5's Help button, at the panel's lower left
+						    (8.1's panel had none): the panel's guide topic. */}
+						<ClassicyHelpButton
+							label={"Date & Time Help"}
+							onClickFunc={() =>
+								desktopEventDispatch({
+									type: APPLE_GUIDE_SHOW_TOPIC_EVENT,
+									topicId: DATE_AND_TIME_HELP_TOPIC_ID,
+								})
+							}
+						/>
 						<ClassicyButton
 							isDefault={false}
 							onClickFunc={syncClock}

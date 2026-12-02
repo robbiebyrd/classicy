@@ -36,6 +36,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/ControlGroup";
 @use "pkg:@classicy/appearance-platinum/scss/components/PopUpMenu";
 @use "pkg:@classicy/appearance-platinum/scss/components/Assistant";
+@use "pkg:@classicy/appearance-platinum/scss/components/AppleGuide";
 @use "pkg:@classicy/appearance-platinum/scss/components/ProgressBar";
 @use "pkg:@classicy/appearance-platinum/scss/components/Icon";
 @use "pkg:@classicy/appearance-platinum/scss/components/Table";
@@ -57,6 +58,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/WindowFrame";
 @use "pkg:@classicy/appearance-platinum/scss/components/ApplicationSwitcher";
 @use "pkg:@classicy/appearance-platinum/scss/components/AppearanceManager";
+@use "pkg:@classicy/appearance-platinum/scss/components/NavigationDialog";
 
 @include package.classicy-package("mirrored") {
   @include assets.platinum-root-properties;
@@ -78,6 +80,7 @@
   @include ControlGroup.controlGroup;
   @include PopUpMenu.popUpMenu;
   @include Assistant.assistant;
+  @include AppleGuide.appleGuide;
   @include ProgressBar.progressBar;
   @include Icon.icon;
   @include Table.table;
@@ -99,6 +102,7 @@
   @include WindowFrame.windowFrame;
   @include ApplicationSwitcher.applicationSwitcher;
   @include AppearanceManager.appearanceManager;
+  @include NavigationDialog.navigationDialog;
 
   // ── Flips ────────────────────────────────────────────────────────────────
 

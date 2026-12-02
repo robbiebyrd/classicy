@@ -30,6 +30,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { noteClassicyClockTick } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
 import { computeAnchoredTime } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import { useClassicyModalMenuState } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 
 type ClassicyDesktopMenuWidgetTimeProps = {
 	/** Extra class names, merged onto the clock's `<li>` after the component's own. */
@@ -217,7 +218,14 @@ export const ClassicyDesktopMenuWidgetTime: FunctionalComponent<
 
 	const toggle = () => setShowingTime((shown) => !shown);
 
+	// Under every modal the clock stays live, a click showing the date, as
+	// Mac OS 8.1's does under an alert and under a movable dialog (observed on
+	// Infinite Mac). Its double-click, Classicy's way to the Date & Time
+	// control panel, does nothing under a fixed modal, where the Apple menu
+	// that holds the control panels is dimmed.
+	const underFixedModal = useClassicyModalMenuState()?.fixed === true;
 	const openDateTimeManager = () => {
+		if (underFixedModal) return;
 		desktopEventDispatch({
 			type: "ClassicyAppOpen",
 			app: {

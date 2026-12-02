@@ -2,7 +2,10 @@ import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@/__tests__/test-utils";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import { collectShortcutEntries } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideKeyboardShortcuts";
+import {
+	collectShortcutEntries,
+	useKeyboardShortcutsPages,
+} from "@/SystemFolder/Extensions/AppleGuide/AppleGuideKeyboardShortcuts";
 import { getAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import {
 	BALLOON_HELP_SHORTCUT,
@@ -57,10 +60,36 @@ function setFront(appId: string, name: string, appMenu: ClassicyMenuItem[]) {
 	});
 }
 
-const page = (index: number) => {
-	const topic = getAppleGuideTopic(KEYBOARD_SHORTCUTS_TOPIC_ID);
-	if (!topic) throw new Error("topic not registered");
-	return topic.pages[index];
+// The topic's pages as its window reads them (live, `usePages`), each in a
+// section: the three on why, then the front application's panels, then the
+// system's, which start with "In every application:".
+const AllPages = () => (
+	<>
+		{useKeyboardShortcutsPages().map((body, index) => (
+			// biome-ignore lint/suspicious/noArrayIndexKey: the pages are positional
+			<section key={index}>{body}</section>
+		))}
+	</>
+);
+type Part = "why" | "front" | "system";
+const renderPages = () => {
+	const view = render(<AllPages />);
+	const sections = (part: Part) => {
+		const all = [...view.container.querySelectorAll("section")];
+		const system = all.findIndex((s) =>
+			s.textContent?.startsWith("In every application:"),
+		);
+		return part === "why"
+			? all.slice(0, 3)
+			: part === "front"
+				? all.slice(3, system)
+				: all.slice(system);
+	};
+	const text = (part: Part) =>
+		sections(part)
+			.map((s) => s.textContent)
+			.join("\n");
+	return { ...view, sections, text };
 };
 
 describe("Keyboard Shortcuts topic", () => {
@@ -68,33 +97,40 @@ describe("Keyboard Shortcuts topic", () => {
 		setFront("Finder.app", "Finder", []);
 	});
 
-	it("is registered with four pages, the last on switching applications", () => {
+	// Review of round 3, findings 5 and 19: page 1 was four paragraphs, 256
+	// px of text in the 97 px body, cut through a line at its bottom edge and
+	// scrolled with a 7 px bar, where 8.1's guide panels are written to fit.
+	// The last page is on switching applications (story 0231-8c6).
+	it("is registered with its three panels on why, lists live, and the last on switching applications", () => {
 		const topic = getAppleGuideTopic(KEYBOARD_SHORTCUTS_TOPIC_ID);
 		expect(topic?.title).toBe("Keyboard Shortcuts");
 		expect(topic?.pages).toHaveLength(4);
+		expect(topic?.usePages).toBe(useKeyboardShortcutsPages);
 	});
 
 	it("explains why Control and Option stand in for Command", () => {
-		const { container } = render(<>{page(0)}</>);
-		expect(container.textContent).toContain("browser keeps");
-		expect(container.querySelectorAll("kbd").length).toBeGreaterThan(2);
-		expect(container.textContent).toContain("⌃");
-		expect(container.textContent).toContain("⌥");
+		const { text, sections } = renderPages();
+		expect(text("why")).toContain("browser keeps");
+		expect(
+			sections("why").flatMap((s) => [...s.querySelectorAll("kbd")]).length,
+		).toBeGreaterThan(2);
+		expect(text("why")).toContain("⌃");
+		expect(text("why")).toContain("⌥");
 	});
 
 	it("lists the frontmost app's equivalents and follows a change of front app", () => {
 		setFront("Alpha.app", "Alpha", menuFor("Do Alpha", "⌃A"));
-		const { container } = render(<>{page(1)}</>);
+		const { text } = renderPages();
 		expect(screen.getByText("Alpha")).toBeInTheDocument();
-		expect(container.textContent).toContain("Do Alpha");
-		expect(container.textContent).toContain("⌃A");
-		expect(container.textContent).not.toContain("No Shortcut");
+		expect(text("front")).toContain("Do Alpha");
+		expect(text("front")).toContain("⌃A");
+		expect(text("front")).not.toContain("No Shortcut");
 
 		setFront("Beta.app", "Beta", menuFor("Do Beta", "⌥B"));
 		expect(screen.getByText("Beta")).toBeInTheDocument();
-		expect(container.textContent).toContain("Do Beta");
-		expect(container.textContent).toContain("⌥B");
-		expect(container.textContent).not.toContain("Do Alpha");
+		expect(text("front")).toContain("Do Beta");
+		expect(text("front")).toContain("⌥B");
+		expect(text("front")).not.toContain("Do Alpha");
 	});
 
 	it("keeps the app that was in front while the Apple Guide window holds focus", () => {
@@ -134,9 +170,9 @@ describe("Keyboard Shortcuts topic", () => {
 				};
 			});
 		});
-		const { container } = render(<>{page(1)}</>);
+		const { text } = renderPages();
 		expect(screen.getByText("Alpha")).toBeInTheDocument();
-		expect(container.textContent).toContain("Do Alpha");
+		expect(text("front")).toContain("Do Alpha");
 	});
 
 	it("names Finder, not a quit app, when the guide holds focus and no app is open", () => {
@@ -176,7 +212,7 @@ describe("Keyboard Shortcuts topic", () => {
 				};
 			});
 		});
-		render(<>{page(1)}</>);
+		renderPages();
 		expect(screen.getByText("Finder")).toBeInTheDocument();
 		expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
 	});
@@ -196,11 +232,9 @@ describe("Keyboard Shortcuts topic", () => {
 				],
 			},
 		]);
-		const { container } = render(<>{page(1)}</>);
-		expect(container.textContent).toContain(
-			"Undo (Edit menu), the browser’s own",
-		);
-		expect(container.textContent).toMatch(/⌘Z|Ctrl\+Z/);
+		const { text } = renderPages();
+		expect(text("front")).toContain("Undo (Edit menu), the browser’s own");
+		expect(text("front")).toMatch(/⌘Z|Ctrl\+Z/);
 		expect(
 			collectShortcutEntries(
 				useAppManager.getState().System.Manager.Desktop.appMenu,
@@ -223,15 +257,15 @@ describe("Keyboard Shortcuts topic", () => {
 				],
 			},
 		]);
-		const { container } = render(<>{page(1)}</>);
-		expect(container.textContent).toContain(
+		const { text } = renderPages();
+		expect(text("front")).toContain(
 			"Select All (Edit menu), the browser’s own",
 		);
 	});
 
 	it("page 1 explains the editing commands keep the browser's keys", () => {
-		const { container } = render(<>{page(0)}</>);
-		expect(container.textContent).toContain("keep the browser’s own keys");
+		const { text } = renderPages();
+		expect(text("why")).toContain("keep the browser’s own keys");
 	});
 
 	it("decodes entities in item titles", () => {
@@ -271,8 +305,8 @@ describe("Keyboard Shortcuts topic", () => {
 				},
 			}));
 		});
-		const { container } = render(<>{page(2)}</>);
-		expect(container.textContent).toContain("Do The Thing");
+		const { text } = renderPages();
+		expect(text("system")).toContain("Do The Thing");
 		act(() => {
 			useAppManager.setState((s) => ({
 				...s,
@@ -308,8 +342,8 @@ describe("Keyboard Shortcuts topic", () => {
 				},
 			}));
 		});
-		const { container } = render(<>{page(2)}</>);
-		expect(container.textContent).not.toContain("Calc Help");
+		const { text } = renderPages();
+		expect(text("system")).not.toContain("Calc Help");
 		act(() => {
 			useAppManager.setState((s) => ({
 				...s,
@@ -326,7 +360,7 @@ describe("Keyboard Shortcuts topic", () => {
 
 	it("says so when the front app has none", () => {
 		setFront("Gamma.app", "Gamma", []);
-		render(<>{page(1)}</>);
+		renderPages();
 		expect(
 			screen.getByText("Gamma has no keyboard equivalents."),
 		).toBeInTheDocument();
@@ -334,10 +368,10 @@ describe("Keyboard Shortcuts topic", () => {
 
 	it("lists the system equivalents whichever app is in front", () => {
 		setFront("Alpha.app", "Alpha", []);
-		const { container } = render(<>{page(2)}</>);
-		expect(container.textContent).toContain("Hide Balloons");
-		expect(container.textContent).toContain(BALLOON_HELP_SHORTCUT);
-		expect(container.textContent).not.toContain("Do Alpha");
+		const { text } = renderPages();
+		expect(text("system")).toContain("Hide Balloons");
+		expect(text("system")).toContain(BALLOON_HELP_SHORTCUT);
+		expect(text("system")).not.toContain("Do Alpha");
 	});
 
 	it("includes shortcuts the Apple menu itself carries", () => {
@@ -358,9 +392,9 @@ describe("Keyboard Shortcuts topic", () => {
 				},
 			}));
 		});
-		const { container } = render(<>{page(2)}</>);
-		expect(container.textContent).toContain("Sys Command");
-		expect(container.textContent).toContain("⌃Y");
+		const { text } = renderPages();
+		expect(text("system")).toContain("Sys Command");
+		expect(text("system")).toContain("⌃Y");
 	});
 });
 

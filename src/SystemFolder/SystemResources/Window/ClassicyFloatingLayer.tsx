@@ -3,10 +3,15 @@ import {
 	createContext,
 	type FC as FunctionalComponent,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
+import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { useClassicyPressKeepsModalFocus } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import { classicyModalWindowOf } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 
 /** The id of the desktop's floating layer. */
 export const CLASSICY_FLOATING_LAYER_ID = "classicy-floating-layer";
@@ -24,7 +29,8 @@ export const CLASSICY_FLOATING_LAYER_Z_INDEX = 356;
 /**
  * The layer's box: it spans the desktop (a floating window's percentage sizes
  * resolve against it) at `CLASSICY_FLOATING_LAYER_Z_INDEX`, and catches no
- * pointer itself: its windows opt back in.
+ * pointer itself: its windows opt back in. While a modal is up it rises to
+ * `CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX`.
  */
 export const CLASSICY_FLOATING_LAYER_STYLE: CSSProperties = {
 	position: "absolute",
@@ -35,6 +41,21 @@ export const CLASSICY_FLOATING_LAYER_STYLE: CSSProperties = {
 	zIndex: CLASSICY_FLOATING_LAYER_Z_INDEX,
 	pointerEvents: "none",
 };
+
+/**
+ * The layer's z-index while a modal window or alert is up: over every modal
+ * band (a dialog's scrim 360 and band 370, the alert's scrim 99996 and band
+ * 99997) and under the menu bar raised over a modal (99999). Mac OS 8.1
+ * draws Apple Guide's windows over a movable dialog and over an alert, and
+ * lets the user drag them there (observed on Infinite Mac). A topic opens
+ * small in the lower-left corner, as 8.1's does (`AppleGuideWindow`), and an
+ * alert near the top (the alert position), so the two do not meet. Under a
+ * fixed modal Help's guide items are dimmed: only a topic already open rises.
+ * A press in the layer leaves the keyboard focus in the modal
+ * (`useClassicyPressKeepsModalFocus`), as the guide never took the keyboard
+ * from a dialog on Mac OS.
+ */
+export const CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX = 99998;
 
 type FloatingLayerContextValue = {
 	/** The live layer element; `null` until the desktop has committed it. */
@@ -71,11 +92,31 @@ export const ClassicyFloatingLayerProvider: FunctionalComponent<{
  */
 export const ClassicyFloatingLayer: FunctionalComponent = () => {
 	const ctx = useContext(ClassicyFloatingLayerContext);
+	const overModal = useAppManager(
+		(s) => classicyModalWindowOf(s.System.Manager.Applications) !== undefined,
+	);
+	const layerRef = useRef<HTMLDivElement | null>(null);
+	const setElement = ctx?.setElement;
+	const setLayer = useCallback(
+		(element: HTMLDivElement | null) => {
+			layerRef.current = element;
+			setElement?.(element);
+		},
+		[setElement],
+	);
+	useClassicyPressKeepsModalFocus(layerRef, overModal);
 	return (
 		<div
 			id={CLASSICY_FLOATING_LAYER_ID}
-			ref={ctx?.setElement}
-			style={CLASSICY_FLOATING_LAYER_STYLE}
+			ref={setLayer}
+			style={
+				overModal
+					? {
+							...CLASSICY_FLOATING_LAYER_STYLE,
+							zIndex: CLASSICY_FLOATING_LAYER_OVER_MODAL_Z_INDEX,
+						}
+					: CLASSICY_FLOATING_LAYER_STYLE
+			}
 		/>
 	);
 };

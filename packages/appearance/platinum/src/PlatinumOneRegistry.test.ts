@@ -153,6 +153,17 @@ describe("the built bundle and the core's registries", () => {
 				"platinum.webp",
 				// The list view's 16 px folder (HIGOS8 Fig. 2-24, story 0214-c61).
 				"folder-small.webp",
+				// Mac OS 8.5's Navigation Services dialog: its bevel buttons' art,
+				// New's folder and the size box's grip (the shell track's 8.5
+				// round, D1-D14).
+				"nav-shortcuts.webp",
+				"nav-favorites.webp",
+				"nav-recent.webp",
+				"nav-recent-dimmed.webp",
+				"nav-network.webp",
+				"nav-connect-server.webp",
+				"nav-new-folder.webp",
+				"nav-grip.webp",
 				"cursor-watch.png",
 				...["lr", "ud", "u", "d", "l", "r"].map(
 					(dir) => `cursor-resize-${dir}.png`,
@@ -170,9 +181,9 @@ describe("the built bundle and the core's registries", () => {
 		// Nothing else is in dist/assets: the fonts (the pixel strikes
 		// Charcoal 12 and Geneva 10 among the seventeen), the package's art
 		// (the small folder, disk and Trash icons; the control boxes' four
-		// faces among it), and the savers' 23
-		// images.
-		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 23);
+		// faces among it; then the Navigation Services dialog's eight, its
+		// last), and the savers' 23 images.
+		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 8 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

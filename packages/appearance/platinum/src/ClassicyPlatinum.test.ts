@@ -105,16 +105,21 @@ describe("the Platinum appearance package", () => {
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
 		// The core's arrangement, Platinum's ghost drag on release, its
-		// window outline while a move or a resize lasts, and a centered
-		// window on whole pixels.
+		// window outline while a move or a resize lasts, centered windows on
+		// whole pixels, as Mac OS 8.1 puts them, and the Finder's alerts as
+		// Mac OS 8.5's Finder draws them: movable alert boxes, their content
+		// at the 8.1 Finder's own place.
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
 			window: {
 				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
 				dragFeedback: "outline",
 				centering: "wholePixel",
+				finderAlerts: "finderMovable",
 			},
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs.
+			fileDialog: { kind: "navigation" },
 		});
 	});
 
@@ -261,19 +266,27 @@ describe("the Platinum appearance package", () => {
 		expect(platinumJson.layout).toEqual({
 			// Mac OS 8.5 (and 8.1) drag an outline and move the window at the
 			// release; GrowWindow likewise (the window-core report, round 3).
-			// A window opened at a symbolic "center" (an alert, a dialog box)
-			// lands on whole pixels, so its frame and its title bar's stripes
-			// do at any device-pixel ratio (the window-chrome pass).
+			// Mac OS 8.1 centers a box on whole pixels (Stickies' 374-wide
+			// alert at x 133 on 640×480, the Finder's at 229 on 832×624); a
+			// half pixel also blurs the frame in Firefox at 2x. The 8.1 Finder
+			// opens its own alerts at its own place (its 104 px box at y 87,
+			// 123 and 159 on 640×480, 832×624 and 1024×768), not at the alert
+			// position, where System 7.5.3's Finder opens them; Mac OS 8.5's
+			// Finder draws them as movable alert boxes, their content there.
 			window: {
 				growBoxCorner: "bottom-right",
 				dragFeedback: "outline",
 				centering: "wholePixel",
+				finderAlerts: "finderMovable",
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its
 			// ghost follows the pointer, and the value changes on release.
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs (owner,
+			// 2026-11-25: Platinum's file dialog follows 8.5).
+			fileDialog: { kind: "navigation" },
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;

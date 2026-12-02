@@ -53,7 +53,7 @@ const ACTIVE =
 	":where(.classicyWindow).active .classicyWindowTitleBar .classicyWindowTitle";
 const RED = ".classicyWindowRed .classicyWindowTitleBar .classicyWindowTitle";
 const ALERT =
-	".classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle";
+	".classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle";
 const FRAME =
 	".classicyWindowFrame .classicyWindowTitleBar .classicyWindowTitle";
 const UTILITY =
@@ -80,7 +80,6 @@ const stripes = (art: string, face: string) =>
 		`var(${art}) left top/${RIDGE} ${RIDGE} repeat`,
 	].join(", ");
 const FACE = "var(--color-window-frame)";
-const ALERT_FACE = "color-mix(in srgb, var(--color-error), white 80%)";
 
 describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	it("draws the active stripes as each band's image", () => {
@@ -95,20 +94,22 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 		}
 	});
 
-	// Story 0236-2f8: the red stripes are white rows over the dark red the
-	// bands draw from the theme (HIGOS8 Figures 3-6 and 3-8). The fixed alert
-	// (a red window) has no title bar under Platinum, so no stripes.
-	it("movable alerts draw the red stripes; red windows draw none", () => {
+	// A movable alert box draws Mac OS 8.5's bar instead (task A1;
+	// alert85.css.test.ts): crisp one-row stripes, no art.
+	it("movable alerts draw Mac OS 8.5's stripes as gradients, not the red art", () => {
 		for (const band of BANDS) {
 			const el = rule(`${ALERT} ${band}`);
-			expect(el.background, band).toBe(
-				stripes("--classicy-art-window-stripes-red", ALERT_FACE),
+			expect(el.background, band).toBeUndefined();
+			expect(el["background-image"], band).toMatch(
+				/^linear-gradient\(.*linear-gradient\(/,
 			);
-			expect(el["background-size"], band).toBeUndefined();
-			expect(el["background-color"], band).toBe(
-				"color-mix(in srgb, var(--color-error), white 40%)",
-			);
+			expect(el["background-image"], band).not.toContain("--classicy-art");
 		}
+	});
+
+	// Story 0236-2f8: the fixed alert (a red window) has no title bar under
+	// Platinum, so no stripes.
+	it("red windows draw no stripes", () => {
 		for (const band of BANDS)
 			expect(() => rule(`${RED} ${band}`), band).toThrow(/no rule/);
 	});
@@ -189,8 +190,9 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	// nothing, but it is part of the raster: without it Chromium blends the
 	// control boxes' luminosity dither one level differently, so deleting the
 	// "useless" gradient breaks pixel parity (ruling E25).
+	// A movable alert has no control boxes, and draws its own bands (above).
 	it("keeps the empty end-box layer Chromium needs to blend the control-box dither exactly (E25)", () => {
-		for (const chain of [ACTIVE, ALERT, FRAME])
+		for (const chain of [ACTIVE, FRAME])
 			for (const band of [
 				".classicyWindowTitleLeft",
 				".classicyWindowTitleRight",

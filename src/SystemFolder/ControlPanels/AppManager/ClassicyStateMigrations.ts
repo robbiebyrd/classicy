@@ -19,6 +19,7 @@ import type {
 	ClassicyStoreSystemApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { normalizeClassicyAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { normalizeClassicyFileDialogs } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 
 /**
@@ -75,21 +76,34 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   array of camelCase keys named once; an empty or malformed record is
  *   dropped (`withValidClassicyMeasurementPins`), on the active, built-in
  *   and custom themes.
+ * - Navigation Services: a malformed stored `Desktop.fileDialogs` (places,
+ *   Favorites or Recent of the wrong shape) is normalized
+ *   (`migrateFileDialogs`), dropping what is not a place or a location.
  * - Every window's gesture flags (`resizing`, `dragging`, `moving`) are
  *   dropped (`stripWindowGestureFlags`). They belong to a gesture in
  *   progress, which a load ends; `sanitizeStateForPersistence` drops them on
  *   save, and this pass drops them from state saved before it did, so a
  *   stale `dragging` never makes a window follow the pointer.
+ * - Apple Guide: a topic window's record saved at the size every topic took
+ *   before Mac OS 8.1's (700 × 322, centered) is forgotten
+ *   (`forgetOldAppleGuideWindows`), so the topic opens as 8.1 opens one,
+ *   small in the lower-left corner (`appleGuideWindowPlacement`); a record
+ *   of the new size, wherever the user left it, is kept, as 8.1 reopens a
+ *   guide where it was left.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
-	return migrateRecentItems(
-		migrateThemeMeasurementPins(
-			migrateThemeWallpapers(
-				migrateThemeFontSizes(
-					migrateAppearancePackage(
-						migrateThemeSoundPack(
-							migrateThemeMetrics(
-								stripWindowGestureFlags(migrateAppWindows(state)),
+	return migrateFileDialogs(
+		migrateRecentItems(
+			migrateThemeMeasurementPins(
+				migrateThemeWallpapers(
+					migrateThemeFontSizes(
+						migrateAppearancePackage(
+							migrateThemeSoundPack(
+								migrateThemeMetrics(
+									forgetOldAppleGuideWindows(
+										stripWindowGestureFlags(migrateAppWindows(state)),
+									),
+								),
 							),
 						),
 					),
@@ -97,6 +111,57 @@ export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
 			),
 		),
 	);
+}
+
+/** Apple Guide's app id (`APPLE_GUIDE_APP_ID`, not imported: its module
+ * registers the extension's reducer). */
+const CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID = "AppleGuide.app";
+
+/** The size every Apple Guide topic window took before it opened as Mac OS
+ * 8.1's (its `initialSize`). */
+const OLD_APPLE_GUIDE_WINDOW_SIZE = [700, 322] as const;
+
+/** Copy-on-write removal of Apple Guide's topic window records saved at the
+ * old size; runs after `migrateAppWindows`, so `windows` is a record.
+ * Idempotent: a record it keeps is never of the old size. */
+function forgetOldAppleGuideWindows(state: ClassicyStore): ClassicyStore {
+	const apps = state?.System?.Manager?.Applications?.apps;
+	const app = apps?.[CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID];
+	const windows = app?.windows;
+	if (!app || !windows || typeof windows !== "object") return state;
+	const old = Object.entries(windows).filter(
+		([, w]) =>
+			Array.isArray(w?.size) &&
+			w.size[0] === OLD_APPLE_GUIDE_WINDOW_SIZE[0] &&
+			w.size[1] === OLD_APPLE_GUIDE_WINDOW_SIZE[1],
+	);
+	if (old.length === 0) return state;
+	const forgotten = new Set(old.map(([id]) => id));
+	const nextWindows = Object.fromEntries(
+		Object.entries(windows).filter(([id]) => !forgotten.has(id)),
+	);
+	const nextApp = {
+		...app,
+		windows: nextWindows,
+		...(app.lastAccessedWindowId !== undefined &&
+		forgotten.has(app.lastAccessedWindowId)
+			? { lastAccessedWindowId: undefined }
+			: {}),
+	};
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Applications: {
+					...System.Manager.Applications,
+					apps: { ...apps, [CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID]: nextApp },
+				},
+			},
+		},
+	};
 }
 
 /**
@@ -121,6 +186,30 @@ function migrateRecentItems(state: ClassicyStore): ClassicyStore {
 			Manager: {
 				...System.Manager,
 				Desktop: { ...desktop, recentItems: normalized },
+			},
+		},
+	};
+}
+
+/**
+ * A stored `Desktop.fileDialogs` as `normalizeClassicyFileDialogs` reads it.
+ * Copy-on-write; a valid value, or none, is left as it is (idempotent).
+ */
+function migrateFileDialogs(state: ClassicyStore): ClassicyStore {
+	const desktop = state?.System?.Manager?.Desktop;
+	if (!desktop || typeof desktop !== "object" || !("fileDialogs" in desktop))
+		return state;
+	const normalized = normalizeClassicyFileDialogs(desktop.fileDialogs);
+	if (JSON.stringify(normalized) === JSON.stringify(desktop.fileDialogs))
+		return state;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Desktop: { ...desktop, fileDialogs: normalized },
 			},
 		},
 	};

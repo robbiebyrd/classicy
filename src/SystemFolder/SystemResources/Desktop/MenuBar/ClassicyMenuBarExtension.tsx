@@ -10,7 +10,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { ClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenu";
+import { useClassicyModalMenuState } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import {
@@ -57,7 +59,10 @@ export interface ClassicyMenuBarExtensionProps {
  * click outside. The menu hangs from the item's left side, or, where that
  * would pass the desktop's right edge, with its right side under the item's
  * right side, as a menu bar title's pull-down does; one still too wide is
- * pinned inside the desktop.
+ * pinned inside the desktop. Under a fixed modal (an alert, or a dialog the
+ * user cannot move) the item is dimmed and does nothing, as the Apple and
+ * Application menus are (Mac OS 8.1; HIGOS7 1995 p. 191); under a movable
+ * one it stays, as the system's Keyboard menu does (p. 187).
  *
  * ```tsx
  * <ClassicyMenuBarExtension id="myapp_menu" order={1} title={appName} menuItems={items}>
@@ -91,6 +96,12 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 
 	const hasMenu = !!menuItems && menuItems.length > 0;
 
+	// Dimmed while a fixed modal is up (an open menu goes with it).
+	const dimmed = useClassicyModalMenuState()?.fixed === true;
+	useEffect(() => {
+		if (dimmed) setOpen(false);
+	}, [dimmed]);
+
 	// The region is the screen bar's: a package with menus in each window
 	// removes it, and a switch back renders a new one. Look it up again
 	// whenever the placement changes (effects run after the bar's commit), so
@@ -102,6 +113,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 	}, [placement]);
 
 	const activate = () => {
+		if (dimmed) return;
 		if (hasMenu) {
 			const rect = itemRef.current?.getBoundingClientRect();
 			if (rect)
@@ -121,6 +133,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 			className={classNames(
 				"classicyMenuItem",
 				"classicyDesktopMenuExtension",
+				classicyStateClasses({ disabled: dimmed }),
 				className,
 			)}
 			style={{ order, ...style }}
@@ -136,10 +149,13 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 				type="button"
 				className={"classicyDesktopMenuExtensionTrigger"}
 				aria-label={title}
+				disabled={dimmed}
 				onClick={activate}
 			>
 				{children ??
-					(icon ? <ClassicyIconImage src={icon} alt={title ?? ""} /> : null)}
+					(icon ? (
+						<ClassicyIconImage src={icon} alt={title ?? ""} dimmed={dimmed} />
+					) : null)}
 			</button>
 		</li>
 	);
@@ -151,6 +167,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 			{createPortal(item, regionNode)}
 			{open &&
 				hasMenu &&
+				!dimmed &&
 				createPortal(
 					<ClassicyContextualMenu
 						name={`menubar-ext-${id}`}

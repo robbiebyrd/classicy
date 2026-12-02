@@ -256,6 +256,7 @@ export function useClassicyRecentItemsMenuItems(): ClassicyMenuItem[] {
 					dispatch({
 						type: "ClassicyDesktopShowErrorDialog",
 						message: classicyRecentItemInTrashMessage(entry.name),
+						finder: true,
 					});
 					return;
 				}

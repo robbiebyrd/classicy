@@ -148,6 +148,11 @@ export interface ClassicyStoreSystemAppWindow {
 	dragging?: boolean;
 	moving?: boolean;
 	modal?: boolean;
+	// Mirrors a modal window's kind: an alert or a dialog the user cannot
+	// move (`type="error"` or `movable={false}`). Sent with
+	// `ClassicyWindowOpen`, so the menu bars dim for the right kind from the
+	// commit the modal opens in (`ClassicyModalMenus.ts`).
+	fixedModal?: boolean;
 	menuBar?: ClassicyMenuItem[];
 	zOrder?: number;
 	// Session-only: set when the window is closed during this page session, so

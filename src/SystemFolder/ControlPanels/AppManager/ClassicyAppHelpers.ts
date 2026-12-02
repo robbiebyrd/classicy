@@ -68,11 +68,13 @@ export function deFocusApps(ds: ClassicyStore) {
  * Marks `appId` the focused app: every other app and window unfocused, the
  * app focused, stamped and recorded as `focusedAppId`, and shown when it was
  * hidden (an app that takes focus is shown, HIG7 p.127). Every path that
- * gives an app the menu bar goes through here.
+ * gives an app the menu bar goes through here, so an app that is not open
+ * (not running: its windows are not drawn) never takes the focus, and the
+ * focus stays where it was.
  */
 export function markAppFocused(ds: ClassicyStore, appId: string) {
 	const app = ownApp(ds, appId);
-	if (!app) return;
+	if (!app?.open) return;
 	deFocusApps(ds);
 	app.focused = true;
 	app.lastFocusedAt = Date.now();
@@ -87,7 +89,11 @@ export function focusWindow(
 	menuBar?: ClassicyMenuItem[],
 ) {
 	const app = ownApp(ds, appId);
-	if (!app) return ds;
+	// An app that is not open is not running, so it has no window to bring
+	// forward: a focus request for one of its windows (a dialog asked for
+	// before the app was launched) changes nothing. Launched, the window
+	// mounts and takes the focus as any new window does.
+	if (!app?.open) return ds;
 	const win0 = getAppWindow(app, windowId);
 	// A floating extension window (no menus of its own: Apple Guide's) comes
 	// to the top and is active, but leaves the front application, its menus,
@@ -117,7 +123,35 @@ export function focusWindow(
 		app.lastAccessedWindowId = windowId;
 		const menu = menuBar ?? win.menuBar;
 		if (menu && !floating) {
-			ds.System.Manager.Desktop.appMenu = menu;
+			const desktop = ds.System.Manager.Desktop;
+			if (win.modal === true && menu.length === 0) {
+				// A modal with no menus of its own leaves the front
+				// application's menus in the bar, which dims them (Mac OS keeps
+				// every title, dimmed, under a modal: HIGOS7 1995 pp. 54,
+				// 191-192): the menus already there when they are the front
+				// app's (its own dialog, or an extension's over it), else that
+				// app's most recent window's that has any, else none (its
+				// `windowlessMenu`, or the desktop's for the Finder, follows).
+				// Never another app's: an app launched straight into an alert
+				// would otherwise show, and then leave live, the menus of the
+				// app in front before it.
+				const front = frontAppIdOf(ds.System.Manager.Applications);
+				if (desktop.appMenuAppId !== front) {
+					const frontApp = front ? ownApp(ds, front) : undefined;
+					desktop.appMenu =
+						(frontApp &&
+							mostRecentAppWindow(
+								listAppWindows(frontApp).filter(
+									(w) => !w.closed && !w.modal && (w.menuBar?.length ?? 0) > 0,
+								),
+							)?.menuBar) ||
+						[];
+					desktop.appMenuAppId = front;
+				}
+			} else {
+				desktop.appMenu = menu;
+				desktop.appMenuAppId = appId;
+			}
 		}
 	}
 	return ds;
@@ -172,10 +206,12 @@ export function focusApp(ds: ClassicyStore, appId: string) {
 		// on its own: marked focused, it would unfocus the front application's
 		// window while `frontAppIdOf` still names that application, so the bar
 		// would show one app and the keyboard reach none. Its most recent open
-		// window (a utility window: the Application Switcher's palette) comes
+		// window (a utility window, which `pickWindowToRestore` passes over: the
+		// Application Switcher's palette, an Apple Guide topic's windoid) comes
 		// forward through `focusWindow`, which floats a menuless one over the
 		// front application, as a click in it does (the container's
-		// `ClassicyAppActivate`); with no open window nothing changes.
+		// `ClassicyAppActivate`); with no open window (the click on a topic's
+		// close box that closed the last one) nothing changes.
 		const latest = mostRecentAppWindow(
 			listAppWindows(app).filter((w) => !w.closed),
 		);

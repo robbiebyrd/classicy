@@ -78,6 +78,8 @@ export const CLASSICY_COMPONENT = {
 	Menu: "classicyMenu",
 	MenuItem: "classicyMenuItem",
 	Meter: "classicyMeter",
+	NavBrowser: "classicyNavBrowser",
+	NavDialog: "classicyNavDialog",
 	NoAppearancePackage: "classicyNoAppearancePackage",
 	Output: "classicyOutput",
 	Pager: "classicyPager",

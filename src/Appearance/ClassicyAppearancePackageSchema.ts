@@ -30,6 +30,9 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 		]),
 		centering: z.enum(["exact", "wholePixel"]).optional(),
 		dragFeedback: z.enum(["outline", "live"]).optional(),
+		finderAlerts: z
+			.enum(["alertPosition", "finderPosition", "finderMovable"])
+			.optional(),
 	}),
 	menuBar: z.object({ placement: z.enum(["screen", "window"]) }),
 	desktop: z.object({
@@ -74,6 +77,7 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 			frame: z.enum(["movable", "fixed"]).optional(),
 			navigation: z.enum(["tree", "flat"]).optional(),
 			saveName: z.enum(["plain", "selected"]).optional(),
+			kind: z.enum(["standardFile", "navigation"]).optional(),
 		})
 		.optional(),
 	fileBrowser: z

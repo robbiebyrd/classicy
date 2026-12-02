@@ -335,7 +335,7 @@
 }
 
 .classicyWindowModalScrimError {
-  z-index: 99998; // just below the red error modal (z-index 99999)
+  z-index: 99996; // just below the red error modal (z-index 99997)
 }
 
 // #205: utility (tool-palette) window — a crosshatch/pinstripe top drag region
@@ -492,15 +492,18 @@
 
 // Non-error modal dialogs (File Open/Save and friends) sit in a band ABOVE the
 // utility/tool-palette floating band (350) so a palette can never cover an open
-// dialog, yet BELOW the red error/alert band (99999) so system alerts still win.
+// dialog, yet BELOW the red error/alert band (99997) so system alerts still win.
 // The paired non-error modal scrim (below) sits just under this so it blocks and
 // separates every window beneath the dialog. Error modals keep classicyWindowRed.
 .classicyWindowModalFront {
   z-index: 370;
 }
 
+// The alert band. While a modal is up Apple Guide's floating layer (99998)
+// and the menu bar (99999) sit above it: Mac OS 8.1 draws a guide's window
+// and the menus over an alert (observed on Infinite Mac).
 .classicyWindowRed {
-  z-index: 99999;
+  z-index: 99997;
 
   .classicyWindowTitleBar {
     background-color: c.classicy-tint("--color-error", 80%);

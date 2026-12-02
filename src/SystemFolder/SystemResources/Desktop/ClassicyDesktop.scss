@@ -69,6 +69,10 @@
   position: fixed;
   inset: 0;
   z-index: 99999;
+  // Its alerts portal out of it, leaving it empty: it must not take the
+  // clicks the menu bar above an alert receives (the alert's own scrim
+  // catches the rest).
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;

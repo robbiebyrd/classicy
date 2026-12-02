@@ -978,7 +978,11 @@ export const HyperCard: FunctionalComponent = () => {
 	const desktopMenu = useAppManager((s) => s.System.Manager.Desktop.appMenu);
 	useEffect(() => {
 		if (isFocusedApp && desktopMenu !== appMenu) {
-			dispatch({ type: "ClassicyWindowMenu", menuBar: appMenu });
+			dispatch({
+				type: "ClassicyWindowMenu",
+				menuBar: appMenu,
+				app: { id: appId },
+			});
 		}
 	}, [isFocusedApp, desktopMenu, appMenu, dispatch]);
 

@@ -160,6 +160,8 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// The browser's selection, for File ▸ Move To Trash and Restore.
 	const commandsRef = useRef<ClassicyFileBrowserCommands | null>(null);
 	const inTrash = isInClassicyTrash(fs, op);
+	// Special ▸ Empty Trash… is dimmed while the Trash holds nothing.
+	const trashEmpty = listClassicyTrashItems(fs).length === 0;
 	// One handle per open folder window: a single shared ref would make every
 	// window's Select All drive whichever table mounted last.
 	const selectionApiRef = useRef<ClassicyTableSelectionApi | null>(null);
@@ -279,6 +281,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				menuChildren: classicySpecialMenuItems(
 					desktopEventDispatch,
 					`${appId}_${op}`,
+					{ trashEmpty },
 				),
 			},
 			{
@@ -296,6 +299,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			aboutMenuItem,
 			openPreferences,
 			inTrash,
+			trashEmpty,
 			trashItems,
 			restoreItems,
 			desktopEventDispatch,
@@ -608,7 +612,8 @@ export const Finder = () => {
 	// The Trash: a folder at the root of the tree, opened by the desktop's
 	// Trash icon — which shows full while anything is in it. The desktop icon
 	// and the Trash window draw the active package's art at render.
-	const trashIcon = useClassicyTrashIcon(listClassicyTrashItems(fs).length > 0);
+	const trashFull = listClassicyTrashItems(fs).length > 0;
+	const trashIcon = useClassicyTrashIcon(trashFull);
 	// The folder stores the default package's art, never the active one's, so
 	// a package switch writes nothing. Runs on every tree change (`fs` is
 	// handed out afresh), so it must stay idempotent: it writes only to create
@@ -661,6 +666,8 @@ export const Finder = () => {
 				{
 					id: "finder_trash_empty",
 					title: "Empty Trash\u2026",
+					// Dimmed while the Trash holds nothing, as Special's is.
+					disabled: !trashFull,
 					onClickFunc: () =>
 						desktopEventDispatch({
 							type: "ClassicyDesktopShowSystemDialog",
@@ -669,7 +676,7 @@ export const Finder = () => {
 				},
 			],
 		});
-	}, [trashIcon, desktopEventDispatch]);
+	}, [trashIcon, trashFull, desktopEventDispatch]);
 
 	const trashItems = useCallback(
 		(paths: string[]) => {

@@ -82,6 +82,23 @@ export type ClassicyAppearanceLayout = {
 		 * package with `ClassicyDesktop`'s `windowDragFeedback`.
 		 */
 		dragFeedback?: "outline" | "live";
+		/**
+		 * Where the Finder's own alerts open (`ClassicyAlert`'s
+		 * `position="finderAlert"`: Empty Trash, Reset PRAM, its refusal
+		 * alerts). Optional. `"alertPosition"` (the default; System 7.5.3's
+		 * Finder, whose 114 px alert sits at y 89 on a 640×480 screen): where
+		 * every alert opens. `"finderPosition"` (Platinum; the Mac OS 8.1
+		 * Finder, whose 104 px alert sits at y 87, 123 and 159 on 640×480,
+		 * 832×624 and 1024×768 screens): a quarter of the height the alert
+		 * leaves, less 28 px (`ClassicyWindow`'s `"finderAlert"` top).
+		 * `"finderMovable"` (Platinum; the Mac OS 8.5 Finder): there, as a
+		 * movable alert box with no title text (a red title bar the user
+		 * can drag), its content where 8.1's fixed box was and its title
+		 * bar above it (y 66, 102 and 138 for 8.5's 374 × 125 window on
+		 * those screens); an application's or a host's alerts are as they
+		 * were.
+		 */
+		finderAlerts?: "alertPosition" | "finderPosition" | "finderMovable";
 	};
 	menuBar: { placement: "screen" | "window" };
 	desktop: {
@@ -198,6 +215,19 @@ export type ClassicyAppearanceLayout = {
 		 * focused and the default name selected.
 		 */
 		saveName?: "plain" | "selected";
+		/**
+		 * Which dialog it is. `"standardFile"` (the default): the Standard
+		 * File box `frame`, `navigation` and `saveName` describe.
+		 * `"navigation"` (Platinum: Mac OS 8.5's Navigation Services 1.1
+		 * dialogs, NavSvcs; `frame`, `navigation` and `saveName` are then
+		 * ignored): a movable, resizable window titled "Open: <app>" or
+		 * "Save: <app>", centered under the menu bar or where the
+		 * application last left it, with a Location pop-up and Shortcuts,
+		 * Favorites and Recent buttons over a list of Name and Date Modified
+		 * (Open's a tree, Save's one folder), a Show or Name row, a message
+		 * line and Help, Cancel and the default button under a divider.
+		 */
+		kind?: "standardFile" | "navigation";
 	};
 	/**
 	 * How the file browser (`ClassicyFileBrowser`, the Finder's windows)

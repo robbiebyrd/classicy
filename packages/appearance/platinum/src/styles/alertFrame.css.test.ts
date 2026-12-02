@@ -37,7 +37,7 @@ const CONTENTS = `${ALERT} > .classicyWindowContentsModal`;
 const FIXED_CONTENTS = `${FIXED} > .classicyWindowContentsModal`;
 // The two alert boxes' contents share one rule.
 const BOTH_CONTENTS = `${CONTENTS}, ${FIXED_CONTENTS}`;
-const STRIPES = `${ALERT} .classicyWindowTitleBar .classicyWindowTitle`;
+const STRIPES = `${ALERT} > .classicyWindowTitleBar .classicyWindowTitle`;
 
 /**
  * The declarations of every rule whose selector list is `selector`, merged
@@ -303,6 +303,10 @@ const edges = (grid: string[][], ring: number, join = "") =>
 const sub = (from: string[][], x0: number, y0: number, w: number, h: number) =>
 	from.slice(y0, y0 + h).map((row) => row.slice(x0, x0 + w));
 
+// The movable box's title bar is Mac OS 8.5's (the shell track's
+// `_Alert.scss`; alert85.css.test.ts lays it on 8.5's capture row by row):
+// its bevel and stripes are no longer Figures 3-4, 3-6 and 3-8's, whose
+// pixels 8.5 redrew. The frame around the contents is still theirs.
 describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () => {
 	it("reads Figure 3-4 as a black border, a title bar and two rings below it", () => {
 		expect(figure).toHaveLength(132);
@@ -327,12 +331,6 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 		expect(edges(roles(figure36), 2)).toEqual(edges(figure, 2));
 		expect(edges(sub(roles(figure38), 0, 0, 375, 22), 2)).toEqual(
 			edges(sub(figure, 0, 0, 375, 22), 2),
-		);
-	});
-
-	it("draws the title bar's bevel: white top and left, light red bottom and right, its face at the far corners", () => {
-		expect(edges(paint(TITLE, 372, 20), 1)).toEqual(
-			edges(sub(figure, 1, 1, 372, 20), 1),
 		);
 	});
 
@@ -370,10 +368,6 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 			["3-6", figure36, 131],
 			["3-8", figure38, 137],
 		] as const) {
-			// The title bar's edge ring, its far corners included.
-			expect(edges(paintHex(TITLE, 372, 20), 1, " "), name).toEqual(
-				edges(sub(image, 1, 1, 372, 20), 1, " "),
-			);
 			// The contents' two rings.
 			const contents = height - 23;
 			expect(
@@ -387,91 +381,11 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 			"999999",
 			"FFCCCC",
 		]);
-		// The title bar's face is the figures' (inside its bevel).
-		expect(
-			resolve(rule(`${ALERT} .classicyWindowTitleBar`)["background-color"]),
-		).toBe(figure36[17][100]);
-	});
-
-	it("draws the title bar's stripes as Figures 3-6 and 3-8 do: white rows over dark red rows, white first", () => {
-		// The art: one ridge's white row, in a two-by-two box the bands lay
-		// as a tile two border widths square, its second row left clear for
-		// the band's own ground.
-		const svg = readFileSync(
-			path.join(PLATINUM_SRC, "assets", "art", "title-bar-center-red.svg"),
-			"utf8",
+		// The title bar's face is the figures' (and Mac OS 8.5's): its bar is
+		// 8.5's, pinned row by row by alert85.css.test.ts (the shell track).
+		expect(TITLE_FACE.length > 0 && resolve(TITLE_FACE)).toBe(
+			figure36[17][100],
 		);
-		expect(svg).toContain('viewBox="0 0 2 2"');
-		expect(svg.match(/<path\b[^>]*>/g)).toEqual([
-			'<path d="M0 0h2v1H0z" fill="#fff"/>',
-		]);
-		// Every band draws it over the dark red, from the theme, between two
-		// columns of the title bar's face: one over the dark rows at the
-		// band's first column, one over the white rows at its last, so each
-		// white row ends a pixel left of the dark row under it.
-		const PX = "var(--window-border-size)";
-		const RIDGE = `calc(${PX} + ${PX})`;
-		const props = rule(
-			[
-				".classicyWindowTitleCenter",
-				".classicyWindowTitleLeft",
-				".classicyWindowTitleRight",
-			]
-				.map((band) => `${STRIPES} ${band}`)
-				.join(", "),
-		);
-		expect(layers(props.background)).toEqual([
-			`linear-gradient(to bottom, transparent 50%, ${TITLE_FACE} 50%) left top/${PX} ${RIDGE} repeat-y`,
-			`linear-gradient(to bottom, ${TITLE_FACE} 50%, transparent 50%) right top/${PX} ${RIDGE} repeat-y`,
-			`var(--classicy-art-window-stripes-red) left top/${RIDGE} ${RIDGE} repeat`,
-		]);
-		expect(props["background-color"]).toBe(DARK);
-		expect(props).not.toHaveProperty("background-size");
-		// A band is a control box tall (the bands' shared rule, _mixins.scss),
-		// the title-less one too: Figures 3-6 and 3-8 have no title.
-		expect(
-			rule(
-				[
-					".classicyWindowTitleCenter",
-					".classicyWindowTitleLeft",
-					".classicyWindowTitleRight",
-				]
-					.map(
-						(band) =>
-							`${P} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle ${band}`,
-					)
-					.join(", "),
-			).height,
-		).toBe("var(--window-control-size)");
-		// The figures' stripes, pixel for pixel: twelve rows from window row
-		// 4, white first, the band's first column five pixels inside the
-		// border (x 5) and its last five short of the far one (x 368); a
-		// white row runs to 367, a dark one from 6.
-		const [white, dark, face] = ["var(--color-white)", DARK, TITLE_FACE].map(
-			resolve,
-		);
-		const width = 368 - 5 + 1;
-		const band = Array.from({ length: 12 }, (_, y) =>
-			Array.from({ length: width }, (_, x) =>
-				y % 2 === 0 ? (x === width - 1 ? face : white) : x === 0 ? face : dark,
-			),
-		);
-		for (const [name, image] of [
-			["3-6", figure36],
-			["3-8", figure38],
-		] as const) {
-			expect(image[4][373], name).toBe("000000");
-			for (let y = 0; y < 12; y++) {
-				expect(image[4 + y].slice(5, 369), `${name} row ${4 + y}`).toEqual(
-					band[y],
-				);
-				// The face on both sides of the band.
-				expect(
-					[image[4 + y][4], image[4 + y][369]],
-					`${name} row ${4 + y}`,
-				).toEqual([face, face]);
-			}
-		}
 	});
 
 	it("follows the border size: each ring a border wide", () => {
@@ -497,13 +411,6 @@ describe("Platinum's movable alert frame (HIGOS8 Figures 3-4, 3-6 and 3-8)", () 
 			[20, 20, "F"],
 		] as const)
 			expect(at(x, y), `${x},${y}`).toBe(role);
-		const bar = paint(TITLE, 40, 20, b);
-		expect([bar[1][1], bar[18][38], bar[0][39], bar[19][0]]).toEqual([
-			"W",
-			"L",
-			"F",
-			"F",
-		]);
 	});
 
 	it("leaves every other window's frame alone: only the alert boxes' own parts use the reds", () => {

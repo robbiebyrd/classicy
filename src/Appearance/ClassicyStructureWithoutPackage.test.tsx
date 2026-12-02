@@ -486,10 +486,24 @@ describe("structure without an appearance package (story 0088-sz9)", () => {
 			"align-self": "stretch",
 			width: "auto",
 			height: "var(--control-frame-width)",
-			"margin-top": "var(--control-padding)",
-			"margin-bottom": "var(--control-padding)",
 			"margin-left": "calc(var(--window-border-size) * -1)",
 			"margin-right": "calc(var(--window-border-size) * -1)",
+		});
+		// The slot it sits in is the base's control padding above and below,
+		// which Platinum sets to Mac OS 8.1's and 8.5's 6 px slot, its line two
+		// rows in (the shell track's 8.5 round, `menu.dividerHeight` and
+		// `menu.dividerTop`).
+		const vertical = ["margin-top", "margin-bottom"];
+		setPackage("storybook-probe");
+		expect(resolved(divider, null, vertical, NO_PACKAGE)).toEqual({
+			"margin-top": "var(--control-padding)",
+			"margin-bottom": "var(--control-padding)",
+		});
+		setPackage("platinum");
+		expect(resolved(divider, null, vertical, WITH_PLATINUM)).toEqual({
+			"margin-top": "var(--menu-divider-top)",
+			"margin-bottom":
+				"calc(var(--menu-divider-height) - var(--menu-divider-top) - var(--control-frame-width))",
 		});
 		expect(unmatchable).toEqual([]);
 	});

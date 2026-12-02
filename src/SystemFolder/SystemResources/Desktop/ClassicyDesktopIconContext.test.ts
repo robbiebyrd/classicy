@@ -712,6 +712,18 @@ describe("iconGridLattice (render-side)", () => {
 });
 
 describe("desktop Clean Up (reducer path)", () => {
+	// The theme variables read from the DOM (`getPropertyValue("--…")`): the
+	// reducer path reads none, its sizes coming from the theme in hand. (The
+	// room it lays icons out in is the desktop's box and the page's overflow,
+	// `classicyWindowRoom`, read from the DOM by design.)
+	const themeVarReads = () => {
+		const spy = vi.spyOn(CSSStyleDeclaration.prototype, "getPropertyValue");
+		return () =>
+			spy.mock.calls
+				.map(([name]) => name)
+				.filter((name) => name.startsWith("--"));
+	};
+
 	const icons = (): ClassicyStoreSystemDesktopManagerIcon[] => [
 		{ appId: "A.app", appName: "A", icon: "a.png", kind: "app_shortcut" },
 		{ appId: "B.app", appName: "B", icon: "b.png", kind: "app_shortcut" },
@@ -735,7 +747,7 @@ describe("desktop Clean Up (reducer path)", () => {
 		// jsdom's window is 1024 × 768.
 		expect([window.innerWidth, window.innerHeight]).toEqual([1024, 768]);
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		// Column 1 from the right: 1024 - (48 * 2 + 12) = 916; rows step by
 		// 108 from a top margin of 12 * 4 = 48.
 		expect(cleanUp(getTheme("default"))).toEqual([
@@ -743,12 +755,12 @@ describe("desktop Clean Up (reducer path)", () => {
 			[916, 156],
 			[916, 264],
 		]);
-		expect(styleRead).not.toHaveBeenCalled();
+		expect(varRead()).toEqual([]);
 	});
 
 	it("lays out a theme with a different desktop.iconSize from that theme", () => {
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		// iconSize 32, padding 8: 1024 - (32 * 2 + 8) = 952; rows step by 72
 		// from a top margin of 8 * 4 = 32.
 		expect(cleanUp(getTheme("default", { desktop: { iconSize: 32 } }))).toEqual(
@@ -758,13 +770,13 @@ describe("desktop Clean Up (reducer path)", () => {
 				[952, 176],
 			],
 		);
-		expect(styleRead).not.toHaveBeenCalled();
+		expect(varRead()).toEqual([]);
 	});
 
 	it("the spy does see a render-side read (sanity check for the tests above)", () => {
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		readClassicyDesktopIconMetrics(getTheme("default"));
-		expect(styleRead).toHaveBeenCalled();
+		expect(varRead()).toContain("--desktop-icon-size");
 	});
 });

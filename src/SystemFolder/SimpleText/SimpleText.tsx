@@ -797,7 +797,6 @@ export const SimpleText = () => {
 				id={`${appId}_open_dialog`}
 				appId={appId}
 				open={showOpenDialog}
-				title={"Open"}
 				volumes={volumes}
 				selectionMode={"single"}
 				// Only SimpleText's own types are selectable: opening some other
@@ -819,7 +818,6 @@ export const SimpleText = () => {
 				id={`${appId}_save_dialog`}
 				appId={appId}
 				open={saveTarget !== null}
-				title={"Save"}
 				volumes={volumes}
 				defaultFileName={saveDefaultName}
 				formats={saveFormats}

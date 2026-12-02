@@ -9,7 +9,17 @@
 // alert drawn as a dialog box (`dialogBox`, Mac OS 8.1's SimpleText "Save
 // changes" box) carries no `classicyAlertMovableWindow` and keeps the gray
 // movable modal title bar and frame.
+//
+// Its title bar is Mac OS 8.5's (the Finder's Empty Trash and Put Away
+// alerts, `resources/screenshots/mac-os-8.5/`, rows 67-86 under the frame's
+// row 66, the content's line at 87): `window.titleBarHeight` rows and the
+// border under them (20), the face #FFCCCC in a one-pixel bevel, white along
+// the top and left, #FF9999 along the bottom and right, each corner where
+// they meet the face; three rows down, six stripe pairs, a white row from
+// four columns in and an #FF6666 row a column further right, ending four
+// columns short of the right edge; crisp, never scaled.
 @use "pkg:@classicy/classicy/scss/color" as c;
+@use "pkg:@classicy/classicy/scss/layout";
 @use "../mixins";
 
 // The frame's colors, from the theme (story 0236-2f8): Figures 3-6 and 3-8,
@@ -26,51 +36,53 @@ $frame-dark: c.classicy-tint("--color-error", 40%);
 $frame-shadow: c.classicy-shade("--color-system-04", 10%);
 $title-face: c.classicy-tint("--color-error", 80%);
 
+$b: var(--window-border-size);
+
 @mixin alert {
-  // The title bar's stripes (Figures 3-6 and 3-8): six white rows over six
-  // dark red rows, white first, the art's white rows over the dark red the
-  // bands draw from the theme, each dark row a pixel to the right of the
-  // white row above it, as every title bar's are (`platinum-title-bar-
-  // stripes`). Keyed on the class ClassicyAlert puts on a movable alert's
-  // window (no `:has()`, which Firefox 113-120 lacks).
-  .classicyWindow.classicyAlertMovableWindow {
-    .classicyWindowTitleBar {
-      background-color: $title-face;
-    }
-
-    @include mixins.platinum-title-bar-stripes("-red", $ground: $frame-dark, $face: $title-face);
-  }
-
-  // The frame, pixel for pixel at a one-pixel border (`--window-border-size`,
-  // so it follows the editable metric). Solid fills only, box shadows and
-  // pseudo-elements: Chromium dithers a gradient band of a tint one level
-  // off in places. Child combinators, so a window nested in the alert keeps
-  // its own frame.
-  //
-  // Inside the black border, the movable box's title-bar bevel: white along
-  // its top and left, light red along its bottom and right, its two far
-  // corners its own face (the pseudo-elements, over the shadows' ends).
+  // Keyed on the class ClassicyAlert puts on a movable alert's window (no
+  // `:has()`, which Firefox 113-120 lacks). Child combinators, so a window
+  // nested in the alert keeps its own bar.
   .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar {
-    box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white),
-      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 $frame-light;
+    box-sizing: content-box;
+    height: calc(var(--window-title-bar-height) - #{$b} - #{$b} - #{$b});
+    padding: calc(#{$b} + #{$b} + #{$b}) calc(#{$b} + #{$b} + #{$b} + #{$b})
+      #{$b};
+    column-gap: 0;
+    background:
+      layout.classicy-px-rect(var(--color-white), 0, 0, calc(100% - #{$b}), $b),
+      layout.classicy-px-rect(var(--color-white), 0, 0, $b, calc(100% - #{$b})),
+      layout.classicy-px-rect($frame-light, $b, 100%, calc(100% - #{$b}), $b),
+      layout.classicy-px-rect($frame-light, 100%, $b, $b, calc(100% - #{$b})),
+      $title-face;
 
-    &::before,
-    &::after {
-      position: absolute;
-      width: var(--window-border-size);
-      height: var(--window-border-size);
-      content: "";
-      background-color: $title-face;
+    .classicyWindowTitle {
+      width: auto;
+      height: var(--window-control-size);
+      flex-grow: 1;
+      align-items: flex-start;
     }
 
-    &::before {
-      top: 0;
-      right: 0;
+    .classicyWindowTitle .classicyWindowTitleCenter,
+    .classicyWindowTitle .classicyWindowTitleLeft,
+    .classicyWindowTitle .classicyWindowTitleRight {
+      height: var(--window-control-size);
+      margin: 0;
+      // The pairs: white rows from the band's left, #FF6666 rows a column
+      // right of them, each a two-row tile repeated down the band (not a
+      // repeating gradient: Firefox fills a repeating gradient whose stop
+      // is a color-mix() solid).
+      background-color: transparent;
+      background-image:
+        linear-gradient(transparent 0 #{$b}, #{$frame-dark} #{$b} calc(#{$b} + #{$b})),
+        linear-gradient(var(--color-white) 0 #{$b}, transparent #{$b} calc(#{$b} + #{$b}));
+      background-position: $b 0, 0 0;
+      background-size: calc(100% - #{$b}) calc(#{$b} + #{$b});
+      background-repeat: repeat-y;
     }
 
-    &::after {
-      bottom: 0;
-      left: 0;
+    .classicyWindowTitleText {
+      height: var(--window-control-size);
+      line-height: var(--window-control-size);
     }
   }
 

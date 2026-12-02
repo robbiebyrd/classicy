@@ -11,6 +11,15 @@ import { useClassicyAppIdentityOverrides } from "@/Appearance/ClassicyAppIdentit
 import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { withClassicyAppIdentityAboutItem } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
+import {
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
+	classicyAppMenusUnderModal,
+	classicyHelpMenuUnderModal,
+	useClassicyModalMenuState,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { useClassicyStandardHelpMenu } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
 import {
 	ClassicyMenu,
@@ -108,9 +117,23 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 		appId,
 		idPrefix: `bar${barId.replace(/[^a-zA-Z0-9_-]/g, "")}_`,
 	});
+	// While a modal is up the window's menus stay, dimmed, as the screen
+	// bar's do (ClassicyModalMenus.ts). A window's bar then sits under the
+	// modal's scrim (a modal draws none), but one a host draws elsewhere
+	// never takes the keyboard from the modal either
+	// (ClassicyModalMenuFocus.internal.ts).
+	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(rootRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const items = useMemo(
-		() => [...(appMenu ?? []), helpItem],
-		[appMenu, helpItem],
+		() =>
+			modalMenus
+				? [
+						...classicyAppMenusUnderModal(appMenu ?? [], modalMenus),
+						classicyHelpMenuUnderModal(helpItem, modalMenus),
+					]
+				: [...(appMenu ?? []), helpItem],
+		[appMenu, helpItem, modalMenus],
 	);
 	return (
 		<div
@@ -125,6 +148,7 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 				navClass="classicyDesktopMenu classicyWindowMenu"
 				subNavClass="classicySubMenu"
 				onOpenItemChange={setOpenTitle}
+				menuBar
 			/>
 		</div>
 	);

@@ -79,7 +79,13 @@ import {
 // --menu-bar-apple-title-start 5px, --menu-bar-apple-title-end 1px), the
 // derivation --chrome-text-small-font-size (10px) beside
 // --chrome-text-font-size (12px, now a derivation), and the small chrome
-// face, --ui-font-chrome-small and its -smoothing.
+// face, --ui-font-chrome-small and its -smoothing; the feature-review
+// integration's shell items added appleGuide's four topic-window knobs
+// (--apple-guide-window-width, -height, -left, -bottom: 349, 164, 6, 21px)
+// before --apple-guide-header-height; the shell track's Mac OS 8.5 round
+// added sixteen menu knobs (--menu-first-title-left to --menu-divider-top)
+// after --menu-mark-pixel, then the navDialog family's 39 knobs and
+// fileDialog's four before --menu-pop-up-max-height.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -119,8 +125,12 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // audit's F12; the window-core track's round 3, the dragOutline and
 // growOutline families' pens and checkers, made 31 families and 131 keys;
 // the window-chrome track's second round, the bar titles' four menuBar
-// knobs and menuBar.bandBorders, the band as border widths, made 136).
-const PLATINUM_KNOB_COUNT = 136;
+// knobs and menuBar.bandBorders, the band as border widths, made 136; the
+// shell track's Apple Guide window and interior, fourteen appleGuide keys,
+// its Mac OS 8.5 round's sixteen menu keys, and its Navigation Services
+// dialog's navDialog family's 39 places and fileDialog's four sizes, made
+// 33 families and 209 keys).
+const PLATINUM_KNOB_COUNT = 209;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

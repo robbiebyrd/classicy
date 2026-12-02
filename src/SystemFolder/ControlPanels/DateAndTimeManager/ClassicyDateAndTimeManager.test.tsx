@@ -12,6 +12,7 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { getAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyDateAndTimeManager } from "./ClassicyDateAndTimeManager";
 
@@ -312,5 +313,30 @@ describe("ClassicyDateAndTimeManager — clock ticks don't reset the pickers", (
 		expect(
 			(document.getElementById("time_minutes") as HTMLInputElement).value,
 		).toBe("4");
+	});
+});
+
+// Mac OS 8.5's Date & Time panel has a Help button, 21 × 20, at its lower
+// left (the shell track's 8.5 difference D20); 8.1's had none. It opens the
+// panel's Apple Guide topic.
+describe("ClassicyDateAndTimeManager's Help button", () => {
+	it("opens the Date & Time guide topic", () => {
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: "AppleGuide.app", name: "Apple Guide", icon: "" },
+		});
+		renderOpen();
+		const help = screen.getByRole("button", { name: "Date & Time Help" });
+		const row = help.closest(".classicyDateAndTimeManagerButtonRow");
+		// At the row's start: the panel's lower left.
+		expect(row?.firstElementChild?.contains(help)).toBe(true);
+		act(() => {
+			fireEvent.click(help);
+		});
+		const guide = useAppManager.getState().System.Manager.Applications.apps[
+			"AppleGuide.app"
+		]?.data as { openTopics?: string[] } | undefined;
+		expect(guide?.openTopics).toContain("date-and-time");
+		expect(getAppleGuideTopic("date-and-time")?.title).toBe("Date & Time");
 	});
 });

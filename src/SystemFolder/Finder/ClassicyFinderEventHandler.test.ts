@@ -479,6 +479,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "This file is used by the system software. It cannot be opened.",
+			finder: true,
 		});
 		expect(
 			ds.System.Manager.Applications.apps["SimpleText.app"].data?.openFiles,
@@ -505,6 +506,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "This file is used by the system software. It cannot be opened.",
+			finder: true,
 		});
 		expect(
 			ds.System.Manager.Applications.apps["Finder.app"].data?.openFiles,
@@ -532,6 +534,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "Finder cannot open the file type you requested.",
+			finder: true,
 		});
 	});
 });
@@ -610,6 +613,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with an app s
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "The application that created this item could not be found.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["TV.app"].open).toBe(false);
 	});
@@ -621,6 +625,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with an app s
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "The application that created this item could not be found.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["Ghost.app"]).toBeUndefined();
 	});
@@ -647,6 +652,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile (Extension)",
 			title: "Library",
 			message:
 				"This file adds functionality to your computer. It cannot be opened.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["ClockExt.app"]).toBeUndefined();
 	});
@@ -724,9 +730,12 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		// The Finder's own alert, at the Finder's place (review of fix round
+		// 4, finding 15).
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 
 	// Distinct from "no target" above: _url is present but empty, not missing.
@@ -743,9 +752,10 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 });
 

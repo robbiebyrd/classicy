@@ -16,7 +16,11 @@ import {
 	useFocusTrap,
 	useKeyboardEquivalents,
 } from "@/SystemFolder/SystemResources/Keyboard/useKeyboardEquivalents";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowSelfPadding } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding";
 
 /** Props for `ClassicyInputDialog`. */
@@ -66,11 +70,35 @@ export type ClassicyInputDialogProps = {
 	 * unmount itself.
 	 */
 	onCancel?: () => void;
+	/**
+	 * Where the dialog opens, as `ClassicyWindow`'s `initialPosition`.
+	 * Defaults to centered in the desktop's room. A Navigation Services file
+	 * dialog centers its New Folder dialog on itself (Mac OS 8.5).
+	 */
+	initialPosition?: [ClassicyWindowPositionX, ClassicyWindowPositionY];
+	/**
+	 * Its size, as `ClassicyWindow`'s `initialSize`. Defaults to sized by
+	 * its content.
+	 */
+	initialSize?: [number, number];
+	/**
+	 * Its least size, as `ClassicyWindow`'s `minimumSize`. Defaults to the
+	 * window's own (300 across). A Navigation Services file dialog's New
+	 * Folder dialog passes its 251 × 124 (Mac OS 8.5).
+	 */
+	minimumSize?: [number, number];
 	/** Extra class names, merged onto the dialog window after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the dialog window after the component's own. */
 	style?: CSSProperties;
 };
+
+// Module-level, so the window's position memos keep one identity.
+const CENTERED: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
+	"center",
+	"center",
+];
+const CONTENT_SIZED: [number, number] = [0, 0];
 
 const defaultValidate = (value: string): boolean => value.trim().length > 0;
 
@@ -125,6 +153,9 @@ export const ClassicyInputDialog: FunctionalComponent<
 	icon,
 	onConfirm,
 	onCancel,
+	initialPosition,
+	initialSize,
+	minimumSize,
 	className,
 	style,
 }) => {
@@ -177,8 +208,9 @@ export const ClassicyInputDialog: FunctionalComponent<
 			collapsable={false}
 			scrollable={false}
 			modal={true}
-			initialSize={[0, 0]}
-			initialPosition={["center", "center"]}
+			initialSize={initialSize ?? CONTENT_SIZED}
+			{...(minimumSize ? { minimumSize } : {})}
+			initialPosition={initialPosition ?? CENTERED}
 			analyticsExclude
 		>
 			{/* Pads its own root, so its window is marked self-padded. */}

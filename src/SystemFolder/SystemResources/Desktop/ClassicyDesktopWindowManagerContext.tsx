@@ -42,7 +42,13 @@ const initialWindowState = {
 
 export type ClassicyWindowAction =
 	// Open the Window's Context Menu
-	| { type: "ClassicyWindowMenu"; menuBar: ClassicyMenuItem[] }
+	// The menus the bar shows, `app` the app they belong to (the front app
+	// when it is not given).
+	| {
+			type: "ClassicyWindowMenu";
+			menuBar: ClassicyMenuItem[];
+			app?: { id: string };
+	  }
 	// Open a Window
 	| {
 			type: "ClassicyWindowOpen";
@@ -175,6 +181,7 @@ export const classicyWindowEventHandler = (
 				windowType?: "document" | "utility";
 				collapsable?: unknown;
 				modal?: unknown;
+				fixedModal?: unknown;
 			};
 			// #278: persist the window's collapsable/modal props so Option-click
 			// collapse-all can skip windows that opted out. Only real booleans
@@ -183,6 +190,8 @@ export const classicyWindowEventHandler = (
 			if (typeof win.collapsable === "boolean")
 				flags.collapsable = win.collapsable;
 			if (typeof win.modal === "boolean") flags.modal = win.modal;
+			if (typeof win.fixedModal === "boolean")
+				flags.fixedModal = win.fixedModal;
 			// An app launched for a document opens only that document's
 			// windows (and its dialogs and palettes): another of its windows
 			// mounting with the launch (a main window, one the user closed
@@ -380,6 +389,9 @@ export const classicyWindowEventHandler = (
 		case "ClassicyWindowMenu": {
 			if (hasMenuBar(action)) {
 				ds.System.Manager.Desktop.appMenu = action.menuBar;
+				ds.System.Manager.Desktop.appMenuAppId = hasApp(action)
+					? action.app.id
+					: frontAppIdOf(ds.System.Manager.Applications);
 			}
 			break;
 		}

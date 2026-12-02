@@ -164,6 +164,7 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		desktopWidthRead.mockClear();
 		desktopHeightRead.mockClear();
 
+		// The room the window is kept in is measured once, on the press.
 		fireEvent.mouseDown(title, { clientX: 150, clientY: 120 });
 		// The press reads the desktop's box once, for the bounds the drag
 		// keeps the pointer's say in (ClassicyWindowDrag.internal.ts).
@@ -196,6 +197,75 @@ describe("ClassicyWindow geometry on the store-driven hot path", () => {
 		expect(reads("--menu-bar-height")).toBe(0);
 		expect(desktopWidthRead).toHaveBeenCalledTimes(1);
 		expect(desktopHeightRead).toHaveBeenCalledTimes(1);
+	});
+
+	// Review of fix round 4, finding 8: most apps pass inline arrays and
+	// read their own app's record (SimpleText's `apps[appId]`, its
+	// `initialPosition={[200 + idx * 30, …]}`), so a drag re-renders the
+	// window's parent on every move with a new array. The opening estimate
+	// then measured the room, the drawn bar and the frame's shadow during
+	// every render: 20 desktop size reads, 20 of its rects and 120 computed
+	// styles for 20 moves.
+	it("a drag reads no layout while its parent re-renders with the store and passes inline arrays", () => {
+		let hostRenders = 0;
+		const Host = () => {
+			hostRenders++;
+			useAppManager((s) => s.System.Manager.Applications.apps[APP]);
+			return createElement(
+				ClassicyWindow,
+				{
+					id: "win",
+					appId: APP,
+					title: "Geometry",
+					resizable: true,
+					initialPosition: [110, 110],
+					initialSize: [350, 0],
+					minimumSize: [300, 0],
+				},
+				createElement("p", null, "content"),
+			);
+		};
+		const { container } = render(createElement(Host), {
+			container: document.getElementById("classicyDesktop") as HTMLElement,
+		});
+		const title = container.querySelector(
+			".classicyWindowTitle",
+		) as HTMLElement;
+		fireEvent.mouseDown(title, { clientX: 150, clientY: 120 });
+		desktopWidthRead.mockClear();
+		desktopHeightRead.mockClear();
+		const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+		const desktopRects = vi.fn();
+		rectSpy.mockImplementation(function (this: Element) {
+			if (this === desktop) desktopRects();
+			return {
+				width: 350,
+				height: 200,
+				top: 110,
+				left: 110,
+				right: 460,
+				bottom: 310,
+				x: 110,
+				y: 110,
+				toJSON: () => {},
+			} as DOMRect;
+		});
+		const computedStyles = vi.spyOn(window, "getComputedStyle");
+		const rendersBefore = hostRenders;
+		for (let i = 1; i <= 20; i++) {
+			fireEvent.mouseMove(document.body, {
+				clientX: 150 + i * 5,
+				clientY: 120 + i * 5,
+			});
+		}
+		expect(storedWindow()?.position).toEqual([210, 210]);
+		// The window was re-rendered from its parent on every move.
+		expect(hostRenders - rendersBefore).toBeGreaterThanOrEqual(20);
+		expect(desktopWidthRead).not.toHaveBeenCalled();
+		expect(desktopHeightRead).not.toHaveBeenCalled();
+		expect(desktopRects).not.toHaveBeenCalled();
+		expect(computedStyles).not.toHaveBeenCalled();
+		fireEvent.mouseUp(document.body, { clientX: 250, clientY: 220 });
 	});
 
 	it("registers a boot-render window against the active theme's menu bar", () => {

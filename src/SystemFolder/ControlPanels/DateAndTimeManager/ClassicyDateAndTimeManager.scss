@@ -24,9 +24,16 @@
   flex-direction: column;
 }
 
+// The Help button at the row's left (Mac OS 8.5's place for it), the panel's
+// own buttons together at its right.
 .classicyDateAndTimeManagerButtonRow {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
+  gap: var(--button-gap);
+
+  > :first-child {
+    margin-right: auto;
+  }
 }

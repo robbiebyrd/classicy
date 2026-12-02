@@ -428,6 +428,7 @@ export const classicyFinderEventHandler = (
 				ds.System.Manager.Desktop.errorDialog = {
 					message:
 						"This file is used by the system software. It cannot be opened.",
+					finder: true,
 				};
 				return ds;
 			}
@@ -438,6 +439,7 @@ export const classicyFinderEventHandler = (
 					title: "Library",
 					message:
 						"This file adds functionality to your computer. It cannot be opened.",
+					finder: true,
 				};
 				return ds;
 			}
@@ -511,6 +513,7 @@ export const classicyFinderEventHandler = (
 					ds.System.Manager.Desktop.errorDialog = {
 						message:
 							"The application that created this item could not be found.",
+						finder: true,
 					};
 				}
 			} else if (
@@ -523,6 +526,7 @@ export const classicyFinderEventHandler = (
 				if (typeof file._url !== "string" || file._url === "") {
 					ds.System.Manager.Desktop.errorDialog = {
 						message: "The original item for this shortcut could not be found.",
+						finder: true,
 					};
 					return ds;
 				}
@@ -565,6 +569,7 @@ export const classicyFinderEventHandler = (
 					} else {
 						ds.System.Manager.Desktop.errorDialog = {
 							message: "Finder cannot open the file type you requested.",
+							finder: true,
 						};
 					}
 				}

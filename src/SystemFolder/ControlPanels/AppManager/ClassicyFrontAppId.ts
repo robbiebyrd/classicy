@@ -49,8 +49,9 @@ const extensionHoldsBar = (app: ClassicyStoreSystemApp): boolean => {
  * keyboard equivalents are in effect. It is the focused app. An extension
  * that holds focus with no menu-publishing window (Apple Guide) is not: the
  * front is then the most recently focused open, shown non-extension app
- * (`lastFocusedAt`, as `pickSuccessorApp` ranks them), else Finder. With no
- * app focused it is `undefined`.
+ * (`lastFocusedAt`, as `pickSuccessorApp` ranks them), else Finder. A
+ * focused app that is not open (a state saved before focus refused one) is
+ * passed over the same way. With no app focused it is `undefined`.
  *
  * Store-free, so reducers and hooks both read it (the hook is
  * `useFrontAppId`, `ClassicyFrontApp.ts`).
@@ -63,7 +64,9 @@ export function frontAppIdOf(
 		applications.focusedAppId ??
 		Object.values(apps ?? {}).find((a) => a.focused && !a.extension)?.id;
 	const focused = focusedAppId ? apps?.[focusedAppId] : undefined;
-	if (!focused?.extension || extensionHoldsBar(focused)) return focusedAppId;
+	const running = focused?.open !== false;
+	if (running && (!focused?.extension || extensionHoldsBar(focused)))
+		return focusedAppId;
 	let best: string | undefined;
 	let bestAt = Number.NEGATIVE_INFINITY;
 	for (const app of Object.values(apps)) {

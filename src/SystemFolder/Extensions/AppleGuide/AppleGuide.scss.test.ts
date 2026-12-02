@@ -1,0 +1,68 @@
+import path from "node:path";
+import * as sass from "sass";
+import { describe, expect, it } from "vitest";
+
+// Review of round 3 (shell), finding 21 (m26–m28): the guide's `--pager-*`
+// overrides, its 14 px line pitch and its 341 × 146 content size could each
+// be taken out of AppleGuide.scss with every test passing, the knobs then
+// read by nothing. The compiled sheet holds them.
+
+const css = sass.compile(
+	path.resolve(
+		process.cwd(),
+		"src/SystemFolder/Extensions/AppleGuide/AppleGuide.scss",
+	),
+	{ style: "expanded" },
+).css;
+
+const rule = (selector: string): string => {
+	const at = css.indexOf(`${selector} {`);
+	if (at === -1) throw new Error(`no rule ${selector}`);
+	return css.slice(at, css.indexOf("}", at));
+};
+
+describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
+	// Mac OS 8.5 sizes the guide's window to each page (Apple Video Player
+	// Guide: 245, 114 and 240 rows), the shell track's 8.5 difference M8:
+	// the content area is 341 wide by the knob and as tall as its page.
+	it("sizes the topic's content area 341 wide by the knob, and as tall as its page", () => {
+		const content = rule(".appleGuideWindow");
+		expect(content).toContain("width: var(--apple-guide-content-width);");
+		expect(content).toContain("height: auto;");
+		expect(css).not.toContain("--apple-guide-content-height");
+	});
+
+	it("sets the body's 12 px text on its 14 px pitch", () => {
+		const body = rule(".appleGuideWindow .classicyAssistantBody");
+		expect(body).toContain("font-size: var(--apple-guide-body-font-size);");
+		expect(body).toContain("line-height: var(--apple-guide-body-line-height);");
+	});
+
+	it("gives the guide's pager its own sizes, all seven", () => {
+		const content = rule(".appleGuideWindow");
+		for (const [pager, guide] of [
+			["cell-height", "pager-cell-height"],
+			["arrow-width", "pager-arrow-width"],
+			["page-min-width", "pager-page-width"],
+			["glyph-half-height", "pager-glyph-half-height"],
+			["glyph-depth", "pager-glyph-depth"],
+			["punch-half-height", "pager-punch-half-height"],
+			["punch-depth", "pager-punch-depth"],
+		]) {
+			expect(content).toContain(
+				`--pager-${pager}: var(--apple-guide-${guide});`,
+			);
+		}
+	});
+
+	it("keeps each list line and lead to one line, at the body's pitch", () => {
+		const line = rule(
+			".appleGuideWindow .classicyAssistantBody .appleGuideLine",
+		);
+		expect(line).toContain("white-space: nowrap;");
+		expect(line).toContain("text-overflow: ellipsis;");
+		expect(css).toMatch(
+			/\.appleGuideWindow \.classicyAssistantBody \.classicyKbd,\s*\.appleGuideWindow \.classicyAssistantBody strong \{\s*line-height: 0;/,
+		);
+	});
+});

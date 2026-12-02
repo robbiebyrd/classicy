@@ -25,6 +25,7 @@
 @use "components/ControlGroup";
 @use "components/PopUpMenu";
 @use "components/Assistant";
+@use "components/AppleGuide";
 @use "components/ProgressBar";
 @use "components/Icon";
 @use "components/Table";
@@ -46,6 +47,7 @@
 @use "components/WindowFrame";
 @use "components/ApplicationSwitcher";
 @use "components/AppearanceManager";
+@use "components/NavigationDialog";
 @use "screenSavers";
 
 @include package.classicy-package("platinum") {
@@ -69,6 +71,7 @@
   @include ControlGroup.controlGroup;
   @include PopUpMenu.popUpMenu;
   @include Assistant.assistant;
+  @include AppleGuide.appleGuide;
   @include ProgressBar.progressBar;
   @include Icon.icon;
   @include Table.table;
@@ -98,6 +101,8 @@
   // buttons over theirs.
   @include ApplicationSwitcher.applicationSwitcher;
   @include AppearanceManager.appearanceManager;
+  // Mac OS 8.5's Navigation Services file dialogs.
+  @include NavigationDialog.navigationDialog;
   // The screen savers (plan 0016-vbq §2.1): in the package layer, but at its
   // root, outside the package scope, keyed on their own classes (see
   // _screenSavers.scss).

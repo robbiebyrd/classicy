@@ -193,7 +193,13 @@ export function useClassicyWholePixelWindow(
 			view?.removeEventListener("resize", fitWindow);
 			observer?.disconnect();
 		};
-	});
+		// Keyed on what the fit depends on, never on every render: a window's
+		// parent re-renders on every move of a drag (inline arrays, a store
+		// selector), and a layout read per move is what the drag must not do
+		// (the shell track's hot-path test). A change of size the window does
+		// not make itself comes through its ResizeObserver and the page's
+		// resize.
+	}, [el, enabled, sizedX, sizedY, snap]);
 
 	// Cleared when the window goes or the package changes its mind.
 	useLayoutEffect(() => {
