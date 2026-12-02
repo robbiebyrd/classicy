@@ -156,8 +156,13 @@ describe("ClassicyAppFinderRevealItem", () => {
 });
 
 describe("ClassicyAppFinderOpenFolder with focus", () => {
-	it("brings an open folder's window forward only when asked", () => {
+	// A plain open brings an open folder's window forward, as Mac OS 8.1's
+	// Finder does from its icon (found during the feature-review
+	// integration); `focus` also puts the Finder in front for a folder whose
+	// window is not open yet.
+	it("brings an open folder's window forward, and the Finder for one not open only when asked", () => {
 		const ds = store();
+		ds.System.Manager.Applications.focusedAppId = "SimpleText.app";
 		setAppWindow(finder(ds), {
 			id: "Macintosh HD:Documents",
 			closed: false,
@@ -168,16 +173,20 @@ describe("ClassicyAppFinderOpenFolder with focus", () => {
 			path: "Macintosh HD:Documents",
 		});
 		expect(getAppWindow(finder(ds), "Macintosh HD:Documents")?.focused).toBe(
-			false,
-		);
-		reduce(ds, {
-			type: "ClassicyAppFinderOpenFolder",
-			path: "Macintosh HD:Documents",
-			focus: true,
-		});
-		expect(getAppWindow(finder(ds), "Macintosh HD:Documents")?.focused).toBe(
 			true,
 		);
+		ds.System.Manager.Applications.focusedAppId = "SimpleText.app";
+		reduce(ds, {
+			type: "ClassicyAppFinderOpenFolder",
+			path: "Macintosh HD:Applications",
+		});
+		expect(ds.System.Manager.Applications.focusedAppId).toBe("SimpleText.app");
+		reduce(ds, {
+			type: "ClassicyAppFinderOpenFolder",
+			path: "Macintosh HD:Applications",
+			focus: true,
+		});
+		expect(ds.System.Manager.Applications.focusedAppId).toBe(FINDER);
 	});
 });
 

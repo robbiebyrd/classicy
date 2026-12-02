@@ -1,11 +1,22 @@
-// The Apple Menu Options control panel (Mac OS 8.1): one group, its count
-// fields two digits wide, each starting where the others do.
+// The Apple Menu Options control panel as Mac OS 8.5 draws it (the 8.5
+// audit's F3: content 270 x 275 on the window's face): one primary group
+// titled by its checkbox, "Remember recently used items:", its count fields
+// 38 x 22 on a 45-px pitch, each label on its field's left, every field
+// starting where the others do. Platinum's optional knobs
+// `appleMenuOptions.countFieldWidth` (38) and `appleMenuOptions.rowPitch`
+// (45) hold 8.5's values; a theme without them keeps the form's own rhythm.
 .classicyAppleMenuOptions {
   padding: var(--window-padding-size);
+
+  .classicyControlGroupFormContent {
+    row-gap: calc(var(--apple-menu-options-row-pitch, calc(var(--edit-field-height) + var(--layout-focus-gap))) - var(--edit-field-height));
+  }
 
   // A count is 0 to 99: the field holds two digits, not the column's width.
   .classicyInput {
     justify-self: start;
-    width: 4ch;
+    box-sizing: border-box;
+    width: var(--apple-menu-options-count-field-width, 4ch);
+    height: var(--edit-field-height);
   }
 }

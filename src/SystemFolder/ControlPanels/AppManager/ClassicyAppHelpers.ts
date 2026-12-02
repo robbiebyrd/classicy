@@ -360,14 +360,19 @@ const showsClassicyDocument = (
  * Open `appId` (creating its record when nothing loaded it and the id is
  * assignable) and bring it forward.
  *
- * - A **plain** open reopens every window the app closed that is mounted;
- *   one that is not mounted (the app was quit, or the document it showed
- *   closed) reopens itself if and when it mounts (`ClassicyWindowOpen`), so
- *   no window record is left open with nothing on screen.
+ * - A **plain** open of an app that is running with a window open only
+ *   brings it forward (`focusApp`), its windows as they were and a closed
+ *   one left closed, as Mac OS 8.1's Process Manager activates a running
+ *   application. Otherwise it reopens every window the app closed that is
+ *   mounted; one that is not mounted (the app was quit, or the document it
+ *   showed closed) reopens itself if and when it mounts
+ *   (`ClassicyWindowOpen`), so no window record is left open with nothing
+ *   on screen.
  * - A **document** open (`options.document` or `options.windows`) reopens
  *   only the document's windows (`${appId}_file_${document}`, or the ids
  *   named) and brings them to the front; every other window the app closed
- *   stays closed. When it launches the app (the app was not open, its
+ *   stays closed; a document window already open comes to the front too.
+ *   When it launches the app (the app was not open, its
  *   `ClassicyApp` mounted), the windows that mount with the launch are held
  *   to the same rule (`launchedFor`, read by `mayClassicyWindowReopen`;
  *   modal and utility windows are never held), so after a quit, or on a
@@ -421,20 +426,32 @@ export function openApp(
 				windows: [...findApp.launchedFor.windows, ...open.windows],
 			};
 		}
-		let reopened: string | undefined;
-		for (const w of listAppWindows(findApp)) {
+		// Opened plainly while it runs with a window open (the Apple menu, its
+		// icon): it comes forward with its windows as they were, a closed one
+		// left closed, as Mac OS 8.1's Process Manager activates a running
+		// application (Find File's closed Find window stays closed behind
+		// Items Found; finding 17). With no window open it reopens them, below.
+		const activateOnly =
+			wasOpen && !forDocument && listAppWindows(findApp).some((w) => !w.closed);
+		let documentWindow: string | undefined;
+		for (const w of activateOnly ? [] : listAppWindows(findApp)) {
 			// Not on screen: it reopens itself when it mounts, if it ever does.
-			if (!w.closed || !isClassicyWindowMounted(appId, w.id)) continue;
+			if (!isClassicyWindowMounted(appId, w.id)) continue;
 			if (forDocument && !showsClassicyDocument(appId, w.id, open)) continue;
-			w.closed = false;
-			w.closedThisSession = false;
-			reopened = w.id;
+			if (w.closed) {
+				w.closed = false;
+				w.closedThisSession = false;
+			}
+			// A document's window, reopened or open already.
+			if (forDocument) documentWindow = w.id;
 		}
 		focusApp(ds, appId);
 		// The document's window comes to the front, over every other window
-		// of the app (its ClassicyWindowOpen, when it mounts again, finds it
-		// open already and leaves the focus where it is).
-		if (forDocument && reopened !== undefined) focusWindow(ds, appId, reopened);
+		// of the app, whether it was closed or open behind another of the
+		// app's windows (its ClassicyWindowOpen, when it mounts again, finds
+		// it open already and leaves the focus where it is).
+		if (forDocument && documentWindow !== undefined)
+			focusWindow(ds, appId, documentWindow);
 		// Opened again while it runs with no window open: Finder 8's reopen
 		// application Apple event (Apple Technote TN1102, "Mac OS 8",
 		// https://developer.apple.com/library/archive/technotes/tn/tn1102.html:

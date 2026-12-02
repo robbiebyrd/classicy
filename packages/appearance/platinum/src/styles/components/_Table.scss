@@ -31,4 +31,74 @@ $sorted: var(--color-system-02);
   :where(.classicyTableColumnHeader).selected {
     @include mixins.platinum-window-header-border-depressed;
   }
+
+  // The list view's name cell as Mac OS 8.5 lays it out (the 8.5 audit's
+  // F4, captures 06-list.png and 09-zoomed.png): the disclosure triangle's
+  // left edge 8 px inside the cell, the icon at 22 and the name's text at
+  // 42 (8.1's were 12, 28 and 49), Platinum's optional `fileBrowserList`
+  // knobs `disclosureInset` (3: the triangle's box, whose art starts about
+  // 5 px in), `iconInset` and `nameInset`. A theme without them keeps the
+  // base gutter.
+  $gutter: calc(var(--window-control-size) + var(--window-padding-size));
+  $icon-inset: var(--file-browser-list-icon-inset, #{$gutter});
+
+  .classicyFileBrowserViewTableDisclosure {
+    box-sizing: border-box;
+    flex-basis: $icon-inset;
+    justify-content: flex-start;
+    padding-left: var(--file-browser-list-disclosure-inset, 0);
+  }
+
+  .classicyFileBrowserViewTableRowIcon {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  // The label's own padding stays, so its highlight frames the name; the
+  // text starts at `nameInset`.
+  .classicyFileBrowserViewTableRowIconLabel {
+    margin-left: calc(
+      var(
+          --file-browser-list-name-inset,
+          calc(#{$icon-inset} + var(--classicy-file-browser-icon-size) + var(--file-browser-list-icon-spacing))
+        ) -
+        #{$icon-inset} - var(--classicy-file-browser-icon-size) - var(--file-browser-list-icon-spacing)
+    );
+  }
+
+  // A dragged column's sides: 1-px dotted lines that invert what lies
+  // under them, the list's full height (Mac OS 8.5's list views; the 8.5
+  // audit's F8: #111111 on #EEEEEE, #222222 on #DDDDDD).
+  .classicyTableColumnDragOutline::before,
+  .classicyTableColumnDragOutline::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--window-border-size);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--color-white) 0 var(--window-border-size),
+      transparent var(--window-border-size) var(--control-frame-width)
+    );
+    mix-blend-mode: difference;
+  }
+
+  .classicyTableColumnDragOutline::before {
+    left: 0;
+  }
+
+  .classicyTableColumnDragOutline::after {
+    right: 0;
+  }
+
+  // Date & Time's Set Time Zone list selects in the Highlight Color with its
+  // text, as Mac OS 8.5's dialog does (85-set-time-zone.png; the 8.5
+  // audit's D18, round 3's finding 3), as list boxes and Standard File do.
+  // Other generic tables keep their own selection (Drive Setup's inverted
+  // row, Find File's name highlight).
+  .classicySetTimeZoneList :where(.classicyTableRow).selected {
+    color: var(--color-highlight-text);
+    background: var(--color-highlight);
+  }
 }

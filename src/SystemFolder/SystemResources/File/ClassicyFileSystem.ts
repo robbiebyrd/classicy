@@ -8,6 +8,7 @@ import {
 	registerClassicyFileSystemPendingFlush,
 	unregisterClassicyFileSystemPendingFlush,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import {
 	type ClassicyFileSystemEntry,
@@ -712,11 +713,14 @@ export class ClassicyFileSystem {
 		if (!entry) return -1;
 
 		if ("_data" in entry) {
+			// Gzip data is measured inflated; anything else (plain text, the
+			// usual case, so no log) is its text's UTF-8 bytes (one Blob part:
+			// a part per character split an emoji's surrogate pair in two).
 			try {
 				const bytes = await decompressFromBase64(String(entry._data));
 				return bytes.byteLength;
 			} catch {
-				return new Blob(String(entry._data).split("")).size;
+				return new Blob([String(entry._data)]).size;
 			}
 		}
 
@@ -850,10 +854,12 @@ export class ClassicyFileSystem {
 		) as Record<string, unknown>;
 
 		// A file is a full entry object, not a raw string: type and icon metadata
-		// ride along with the data so listings and readFile() both work.
+		// ride along with the data so listings and readFile() both work. Date
+		// Created is on Classicy's clock (`classicyFileSystemNow`), as a save's
+		// Date Modified is, unless the writer gives one.
 		parent[name] = {
 			_type: ClassicyFileSystemEntryFileType.TextFile,
-			_createdOn: new Date().toISOString(),
+			_createdOn: classicyFileSystemNow().toISOString(),
 			...metaData,
 			_data: data,
 		} as ClassicyFileSystemEntry;

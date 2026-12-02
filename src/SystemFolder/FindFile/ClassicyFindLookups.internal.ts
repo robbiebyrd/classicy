@@ -14,6 +14,7 @@ import {
 	type ClassicyFileSystemEntry,
 	ClassicyFileSystemEntryFileType,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { isClassicyGzip } from "@/SystemFolder/SystemResources/Utils/ClassicyGzip.internal";
 
 /** How many reads run at once (sizes over the network, contents decoded). */
 export const CLASSICY_FIND_LOOKUPS = 4;
@@ -218,7 +219,7 @@ async function inflateText(
 	} catch {
 		return { kind: "notCompressed" };
 	}
-	if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return { kind: "notCompressed" };
+	if (!isClassicyGzip(bytes)) return { kind: "notCompressed" };
 	const reader = new Blob([new Uint8Array(bytes)])
 		.stream()
 		.pipeThrough(new DecompressionStream("gzip"))

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Registers Platinum's sound pack, which the core default theme names.
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
-import { fireEvent, render, screen, userEvent } from "@/__tests__/test-utils";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+} from "@/__tests__/test-utils";
 import {
 	registerClassicyAppearancePackage,
 	resetClassicyAppearancePackagesForTests,
@@ -118,6 +124,47 @@ describe("ClassicyListBox", () => {
 		fireEvent.click(screen.getByRole("option", { name: "Alpha" }));
 		await user.keyboard("{ArrowDown}");
 		expect(onChange).toHaveBeenLastCalledWith(["b"]);
+	});
+
+	// Mac OS 8.1's lists have no keyboard position apart from their
+	// selection: with nothing selected, Down Arrow selects the first row and
+	// Up Arrow nothing, wherever the focus rests (the finder fix round's
+	// findings 9 and 32).
+	it("with nothing selected, Down selects the first row and Up nothing", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyListBox
+				id="lb"
+				options={options}
+				selected={[]}
+				onChangeFunc={onChange}
+			/>,
+		);
+		const first = screen.getAllByRole("option")[0];
+		act(() => first.focus());
+		fireEvent.keyDown(first, { key: "ArrowUp" });
+		expect(onChange).not.toHaveBeenCalled();
+		fireEvent.keyDown(first, { key: "ArrowDown" });
+		expect(onChange).toHaveBeenLastCalledWith([options[0].value]);
+	});
+
+	// finder-fix2 finding 12 (E8): the first row Down selects is the first
+	// one that can be chosen; a dimmed row never is.
+	it("with nothing selected, Down skips a dimmed first row", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyListBox
+				id="lb"
+				options={[{ ...options[0], disabled: true }, ...options.slice(1)]}
+				selected={[]}
+				onChangeFunc={onChange}
+			/>,
+		);
+		const row = screen.getAllByRole("option")[1];
+		act(() => row.focus());
+		fireEvent.keyDown(row, { key: "ArrowDown" });
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange).toHaveBeenLastCalledWith([options[1].value]);
 	});
 
 	it("multi mode: Shift-arrows extend the range", async () => {
@@ -241,7 +288,7 @@ describe("ClassicyListBox scroll bar while its rows fit", () => {
 	const bars = (container: HTMLElement) =>
 		container.querySelectorAll<HTMLElement>('[data-classicy-part="scrollbar"]');
 
-	it("draws none by default (Mac OS 8)", () => {
+	it("draws none under a package that declares neither", () => {
 		const { container } = render(<ClassicyListBox id="lb" options={options} />);
 		expect(bars(container)).toHaveLength(0);
 	});
@@ -267,5 +314,40 @@ describe("ClassicyListBox scroll bar while its rows fit", () => {
 		expect(drawn).toHaveLength(1);
 		expect(drawn[0].classList.contains("classicyScrollBarVertical")).toBe(true);
 		expect(drawn[0].classList.contains("fits")).toBe(true);
+	});
+
+	const registerWithScrollBar = (
+		scrollBar: NonNullable<typeof CLASSICY_DEFAULT_APPEARANCE_LAYOUT.scrollBar>,
+	) => {
+		resetClassicyAppearancePackagesForTests();
+		registerClassicyAppearancePackage({
+			id: "test-list-bars",
+			name: "List Bars",
+			css: "",
+			defaults: {
+				...CLASSICY_CORE_DEFAULT_THEME,
+				id: "test-list-bars-default",
+				package: "test-list-bars",
+			},
+			layout: { ...CLASSICY_DEFAULT_APPEARANCE_LAYOUT, scrollBar },
+		});
+	};
+
+	// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows fit
+	// (Easy Open's, Standard File's, the Chooser's, Find File's path pane),
+	// though its document windows draw none: Platinum declares a list's bars
+	// alone (the finder fix round's finding 11).
+	it("keeps its vertical bar, fits, under a package that keeps a list's bars only", () => {
+		registerWithScrollBar({ listFitsBars: "shown" });
+		const { container } = render(<ClassicyListBox id="lb" options={options} />);
+		const drawn = bars(container);
+		expect(drawn).toHaveLength(1);
+		expect(drawn[0].classList.contains("fits")).toBe(true);
+	});
+
+	it("draws none when a package keeps the windows' bars but not a list's", () => {
+		registerWithScrollBar({ fitsBars: "shown", listFitsBars: "hidden" });
+		const { container } = render(<ClassicyListBox id="lb" options={options} />);
+		expect(bars(container)).toHaveLength(0);
 	});
 });

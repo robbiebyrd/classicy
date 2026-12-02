@@ -59,6 +59,13 @@ export type ClassicyPopUpMenuOption = {
 	 * first item.
 	 */
 	dividerBefore?: boolean;
+	/**
+	 * Dim the item: shown, never highlighted or chosen, by the pointer, the
+	 * arrow keys or typing (HIG7 p.83; Mac OS 8.1's Find File dims "in the
+	 * Finder selection" with no folder selected). Shown on the button when it
+	 * is the current choice.
+	 */
+	disabled?: boolean;
 };
 
 /** The `<optgroup>` equivalent: a titled, non-selectable run of options. */
@@ -161,6 +168,13 @@ type classicyPopUpMenuProps = {
 	 * File's location pop-up names the user's disks). Defaults to `false`.
 	 */
 	analyticsPrivate?: boolean;
+	/**
+	 * Report a re-pick of the current item to `onChangeFunc` too, for a menu
+	 * whose choice is an action as well as a setting (Date & Time's Region,
+	 * whose one region puts its formats back when chosen again). Defaults to
+	 * `false`, a native `<select>`'s behavior.
+	 */
+	reportRepick?: boolean;
 };
 
 /**
@@ -199,6 +213,7 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 	onChangeFunc,
 	disabled = false,
 	analyticsPrivate = false,
+	reportRepick = false,
 }) => {
 	// For the control label, "mini" maps to "small" — "mini" is a menu-only size
 	const controlLabelSize: ClassicyControlLabelSize =
@@ -275,6 +290,25 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 		: (placeholder ?? "");
 	const currentIndex = flatOptions.findIndex((o) => o.value === selectedItem);
 
+	/** Whether the item at `index` can be highlighted and chosen. */
+	const choosable = useCallback(
+		(index: number) =>
+			index >= 0 &&
+			index < flatOptions.length &&
+			flatOptions[index]?.disabled !== true,
+		[flatOptions],
+	);
+	/** The nearest item that can be chosen from `from`, stepping by `step`. */
+	const nextChoosable = useCallback(
+		(from: number, step: 1 | -1): number => {
+			for (let i = from; i >= 0 && i < flatOptions.length; i += step) {
+				if (choosable(i)) return i;
+			}
+			return -1;
+		},
+		[flatOptions, choosable],
+	);
+
 	const optionId = (index: number) => `${reactId}-opt-${index}`;
 	const listId = `${reactId}-list`;
 
@@ -330,7 +364,7 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 
 	const openMenu = useCallback(() => {
 		if (disabled) return;
-		setHighlight(currentIndex >= 0 ? currentIndex : 0);
+		setHighlight(choosable(currentIndex) ? currentIndex : nextChoosable(0, 1));
 		if (buttonRef.current) {
 			setMenuRect(buttonRef.current.getBoundingClientRect());
 		}
@@ -339,7 +373,7 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 		// Firefox/Safari don't focus a <button> on click (only Chromium does),
 		// so without this the keydown handler never runs after a mouse-open.
 		buttonRef.current?.focus();
-	}, [disabled, currentIndex, emitAppearance]);
+	}, [disabled, currentIndex, emitAppearance, choosable, nextChoosable]);
 
 	// Native-<select>-style type-ahead: accumulate typed chars (reset after
 	// 250ms idle) and jump the highlight to the first matching option label.
@@ -352,15 +386,15 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 			}, 250);
 
 			const buffer = typeaheadBufferRef.current.toLowerCase();
-			let index = flatOptions.findIndex((o) =>
-				o.label.toLowerCase().startsWith(buffer),
+			let index = flatOptions.findIndex(
+				(o) => !o.disabled && o.label.toLowerCase().startsWith(buffer),
 			);
 			// If the accumulated buffer no longer matches, fall back to the
 			// latest char alone (re-locates the first option with that initial).
 			if (index < 0) {
 				const last = char.toLowerCase();
-				index = flatOptions.findIndex((o) =>
-					o.label.toLowerCase().startsWith(last),
+				index = flatOptions.findIndex(
+					(o) => !o.disabled && o.label.toLowerCase().startsWith(last),
 				);
 			}
 			if (index < 0) return false;
@@ -379,10 +413,12 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 			const option = flatOptions[index];
 			closeMenu();
 			buttonRef.current?.focus();
-			if (!option || option.value === selectedItem) return;
+			// Let go over a dimmed item, the menu closes with no choice.
+			if (!option || option.disabled) return;
+			if (option.value === selectedItem && !reportRepick) return;
 			emitChange(option.value);
 		},
-		[flatOptions, selectedItem, emitChange, closeMenu],
+		[flatOptions, selectedItem, emitChange, closeMenu, reportRepick],
 	);
 
 	// Close on outside pointer-down (release outside = no change).
@@ -531,7 +567,10 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 				if (!open) {
 					openMenu();
 				} else {
-					setHighlight((h) => Math.min(flatOptions.length - 1, h + 1));
+					setHighlight((h) => {
+						const next = nextChoosable(h + 1, 1);
+						return next < 0 ? h : next;
+					});
 				}
 				break;
 			case "ArrowUp":
@@ -539,7 +578,13 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 				if (!open) {
 					openMenu();
 				} else {
-					setHighlight((h) => Math.max(0, h - 1));
+					setHighlight((h) => {
+						// With nothing highlighted (the pointer over a dimmed
+						// item), the first item, as before dimmed items.
+						if (h < 0) return nextChoosable(0, 1);
+						const next = nextChoosable(h - 1, -1);
+						return next < 0 ? h : next;
+					});
 				}
 				break;
 			case "Enter":
@@ -561,13 +606,13 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 			case "Home":
 				if (open) {
 					e.preventDefault();
-					setHighlight(0);
+					setHighlight(nextChoosable(0, 1));
 				}
 				break;
 			case "End":
 				if (open) {
 					e.preventDefault();
-					setHighlight(flatOptions.length - 1);
+					setHighlight(nextChoosable(flatOptions.length - 1, -1));
 				}
 				break;
 			default: {
@@ -730,13 +775,21 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 												role="option"
 												tabIndex={-1}
 												aria-selected={isSelected}
+												aria-disabled={o.disabled ? true : undefined}
 												className={classNames(
 													"classicyPopUpMenuListItem",
 													grouped && "classicyPopUpMenuListItemGrouped",
+													classicyStateClasses({
+														disabled: o.disabled === true,
+													}),
 													index === highlight &&
 														"classicyPopUpMenuListItemHighlight",
 												)}
-												onMouseEnter={() => setHighlight(index)}
+												// A dimmed item never highlights: the pointer over
+												// it highlights nothing (HIG7 p.83).
+												onMouseEnter={() =>
+													setHighlight(o.disabled ? -1 : index)
+												}
 												onClick={() => commitIndex(index)}
 												onKeyDown={(e) => {
 													if (e.key === "Enter" || e.key === " ") {

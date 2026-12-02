@@ -70,9 +70,9 @@ describe("the menu-bar clock as a Tab stop", () => {
 		const button = within(clock).getByRole("button");
 		button.focus();
 		await user.keyboard("{Enter}");
-		expect(clock.textContent).toBe(" 11/25/2026");
+		expect(clock.textContent).toBe(" 11/25/26");
 		expect(button).toHaveAccessibleName("Clock: show the time");
-		expect(button).toHaveAttribute("aria-description", "11/25/2026");
+		expect(button).toHaveAttribute("aria-description", "11/25/26");
 		await user.keyboard(" ");
 		expect(clock.textContent).toBe("Wed 3:14:44 PM");
 		expect(button).toHaveAccessibleName("Clock: show the date");
@@ -91,7 +91,7 @@ describe("the menu-bar clock as a Tab stop", () => {
 			fireEvent.mouseDown(screen.getByRole("button", { name: /Clock/ })),
 		).toBe(false);
 		await user.click(within(clock).getByRole("button"));
-		expect(clock.textContent).toBe(" 11/25/2026");
+		expect(clock.textContent).toBe(" 11/25/26");
 		expect(document.activeElement).toBe(outside);
 		outside.remove();
 	});

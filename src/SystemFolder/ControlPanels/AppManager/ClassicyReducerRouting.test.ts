@@ -519,7 +519,12 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 		expect(app.data?.openFiles).toEqual(["Macintosh HD:Documents:Notes.md"]);
 	});
 
-	it("falls back to Finder (default handler) when no specific handler is registered", () => {
+	// No application opens a type the Finder still holds (every type's
+	// default handler), or whose application is gone: the Finder asks which
+	// application to open it with, as Mac OS 8.1's Easy Open did (fix round 3
+	// of the feature-review integration, R2-2). It used to queue the file on
+	// its own record, which drew a stub window showing the path.
+	it("asks which application to open it with when no specific handler is registered", () => {
 		const ds = makeStore();
 
 		const result = classicyDesktopStateEventReducer(ds, {
@@ -531,12 +536,15 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 			path: "Macintosh HD:Library:Extensions",
 		});
 
-		// Finder is the default handler for all types — it should get the file in openFiles
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
-		expect(finder.data?.openFiles).toEqual(["Macintosh HD:Library:Extensions"]);
+		expect(finder.data?.openWith).toEqual({
+			path: "Macintosh HD:Library:Extensions",
+			kind: `${ClassicyFileSystemEntryFileType.File}|`,
+		});
+		expect(finder.data?.openFiles).toBeUndefined();
 	});
 
-	it("falls back to Finder when fileTypeHandlers points at a missing app", () => {
+	it("asks when fileTypeHandlers points at a missing app", () => {
 		const ds = makeStore();
 		ds.System.Manager.Applications.fileTypeHandlers[
 			ClassicyFileSystemEntryFileType.TextFile
@@ -552,13 +560,15 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 		});
 
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
-		expect(finder.data?.openFiles).toEqual([
-			"Macintosh HD:Documents:Read Me.txt",
-		]);
+		expect(finder.data?.openWith).toEqual({
+			path: "Macintosh HD:Documents:Read Me.txt",
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
+		});
+		expect(finder.data?.openFiles).toBeUndefined();
 		expect(result.System.Manager.Desktop.errorDialog ?? null).toBeNull();
 	});
 
-	it("shows an error dialog when neither the registered app nor Finder can open the file type", () => {
+	it("asks, rather than refusing, when the Finder no longer claims the file type", () => {
 		const ds = makeStore();
 		// Point the handler at a non-existent app
 		ds.System.Manager.Applications.fileTypeHandlers[
@@ -578,10 +588,12 @@ describe("ClassicyAppFinderOpenFile file-type routing", () => {
 			path: "Macintosh HD:Documents:Read Me.txt",
 		});
 
-		expect(result.System.Manager.Desktop.errorDialog?.message).toBe(
-			"Finder cannot open the file type you requested.",
-		);
+		expect(result.System.Manager.Desktop.errorDialog ?? null).toBeNull();
 		const finder = result.System.Manager.Applications.apps["Finder.app"];
+		expect(finder.data?.openWith).toEqual({
+			path: "Macintosh HD:Documents:Read Me.txt",
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
+		});
 		expect(finder.data?.openFiles ?? []).not.toContain(
 			"Macintosh HD:Documents:Read Me.txt",
 		);

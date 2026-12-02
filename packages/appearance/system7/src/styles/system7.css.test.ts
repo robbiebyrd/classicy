@@ -1288,9 +1288,12 @@ describe("system7.scss (compiled)", () => {
 			expect(rule("*::marker")).toMatch(/color: currentColor;/);
 		});
 
-		it("inverts selected text in both themes, over the base sheet's theme-02", () => {
+		// White on System 7's black highlight, the text the highlight takes
+		// (`--color-highlight-text`, so a light highlight keeps black text;
+		// the finder fix round's finding 10).
+		it("inverts selected text in both themes, in the highlight's text color", () => {
 			const selection = rule("*::selection");
-			expect(selection).toMatch(/color: var\(--color-white\);/);
+			expect(selection).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selection).toMatch(/background: var\(--color-highlight\);/);
 		});
 
@@ -2016,7 +2019,7 @@ describe("system7.scss (compiled)", () => {
 			);
 			expect(rule(".classicyListBoxViewport")).toMatch(/box-shadow: none;/);
 			const selected = rule(":where(.classicyListBoxOption).selected");
-			expect(selected).toMatch(/color: var\(--color-white\);/);
+			expect(selected).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selected).toMatch(/background-color: var\(--color-highlight\);/);
 		});
 
@@ -2669,8 +2672,9 @@ describe("system7.scss (compiled)", () => {
 
 		// Story 0197-s0z: a Finder list view's selected small icon is an
 		// `<img>`, so the same knob drives its filter: tan(atan2(knob, 1 px))
-		// is 1 in 1-bit (inverted, no darkening) and 0 in color (the base
-		// sheet's contrast(0.75) brightness(0.5), unchanged).
+		// is 1 in 1-bit (inverted, no darkening) and 0 in color (System
+		// 7.5's Icon Utilities darkening, contrast(0.75) brightness(0.5); the
+		// base sheet draws Mac OS 8.5's brightness(50%)).
 		it("inverts a selected list-view icon in 1-bit by the same knob, and never one drawing its selected image", () => {
 			const N = "tan(atan2(var(--icon-selection-invert), var(--box-pixel)))";
 			expect(
@@ -3330,6 +3334,11 @@ describe("system7.scss (compiled)", () => {
 				"dim",
 			],
 		".classicyPopUpMenuGroupHeader": [".classicyPopUpMenuGroupHeader", "dim"],
+		// A dimmed pop-up item (Find File's "in the Finder selection").
+		".classicyPopUpMenuListItem.disabled": [
+			".classicyPopUpMenuListItem.disabled",
+			"dim",
+		],
 		":where(.classicyPopUpMenuButton).disabled": ["PopUpMenu", "own"],
 		":where(.classicyPopUpMenuButton).disabled .classicyPopUpMenuValue": [
 			".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",

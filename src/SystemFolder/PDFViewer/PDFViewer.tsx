@@ -23,6 +23,7 @@ import {
 	closeWindowMenuItemHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import { resolveFileSystemEntrySource } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContentResolver";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -111,6 +112,10 @@ export const PDFViewer: FunctionalComponent = () => {
 	);
 
 	const closeWindow = useClassicyWindowClose(appId);
+	// A document PDF Viewer cannot load (any document reaches it through the
+	// Finder's Easy Open dialog): its window closes and PDF Viewer says so in
+	// its own alert, in front (findings 8 and 27, C6).
+	const openFailure = useClassicyDocumentOpenFailureAlert(appId);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -216,6 +221,14 @@ export const PDFViewer: FunctionalComponent = () => {
 						<PDFViewerDocument
 							url={source.kind === "url" ? source.url : ""}
 							data={source.kind === "data" ? source.data : undefined}
+							onLoadError={() => {
+								openFailure.report(fileName);
+								closeWindow(windowId, {
+									type: CLOSE_FILE,
+									app: { id: appId },
+									path: filePath,
+								});
+							}}
 						/>
 					</ClassicyWindow>
 				);
@@ -235,6 +248,7 @@ export const PDFViewer: FunctionalComponent = () => {
 				onOpenFunc={openSelections}
 				onCancelFunc={() => setShowOpenDialog(false)}
 			/>
+			{openFailure.alert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

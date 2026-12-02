@@ -47,6 +47,7 @@ export const ClassicyAppearanceLayoutSchema = z.object({
 		.object({
 			thumbDrag: z.enum(["live", "onRelease"]).optional(),
 			fitsBars: z.enum(["hidden", "shown"]).optional(),
+			listFitsBars: z.enum(["hidden", "shown"]).optional(),
 			patternOrigin: z.enum(["element", "window"]).optional(),
 		})
 		.optional(),

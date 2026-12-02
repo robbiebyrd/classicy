@@ -1,7 +1,8 @@
 /**
  * Find File's manifest and reducer (story 0227-815). The Finder's File ▸
  * Find… sends `ClassicyAppFindFileShowFind`, which launches Find File or
- * brings its Find window back to the front. The location pop-up's choice is
+ * brings it to the front, its windows in their own order (the Find window
+ * reopened only when none is open). The location pop-up's choice is
  * kept (`data.location`), as Mac OS 8.1 kept it across launches; the rows
  * and the results are the open session's, and go when Find File quits.
  */
@@ -18,6 +19,7 @@ import type {
 import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
 	getAppWindow,
+	listAppWindows,
 	updateAppWindow,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 
@@ -33,7 +35,7 @@ export const FindFileDataSchema = z.looseObject({
 		.string()
 		.optional()
 		.describe(
-			"The location pop-up's choice: all, local, desktop or disk:<name>. Kept across launches, as Mac OS 8.1 kept it.",
+			"The location pop-up's choice: all, local, desktop, selection (the Finder selection) or disk:<name>. Kept across launches, as Mac OS 8.1 kept it, except the Finder selection, which a launch turns to all.",
 		),
 });
 
@@ -52,8 +54,18 @@ export const classicyFindFileEventHandler = (
 				openApp(ds, FIND_FILE_APP_ID, app.name, app.icon);
 				break;
 			}
+			// From the Finder, running with a window open: Find File comes
+			// forward with its windows in their own order, the one in front
+			// last in front (Items Found when it was), and a closed Find window
+			// stays closed, as Mac OS 8.1's ⌘F from the Finder did (Infinite
+			// Mac; re-review 2, R2-4). Find File's own Find… (`findWindow`)
+			// brings the Find window itself forward, reopened if closed.
 			const find = getAppWindow(app, FIND_FILE_WINDOW_ID);
-			if (!find) {
+			if (
+				!find ||
+				(action.findWindow !== true &&
+					listAppWindows(app).some((w) => !w.closed))
+			) {
 				focusApp(ds, FIND_FILE_APP_ID);
 				break;
 			}
@@ -84,14 +96,24 @@ registerApp({
 	actions: {
 		ClassicyAppFindFileShowFind: {
 			description:
-				"Launch Find File, or bring its Find window to the front (the Finder's File ▸ Find…).",
+				"Launch Find File, or bring it to the front with its windows in their own order, reopening the Find window when none is open (the Finder's File ▸ Find…).",
+			params: z.object({
+				findWindow: z
+					.boolean()
+					.optional()
+					.describe(
+						"Bring the Find window itself to the front, reopened if it was closed (Find File's own File ▸ Find…).",
+					),
+			}),
 		},
 		ClassicyAppFindFileSetLocation: {
 			description: "Remember the location pop-up's choice.",
 			params: z.object({
 				location: z
 					.string()
-					.describe("all, local, desktop or disk:<name> (one disk)."),
+					.describe(
+						"all, local, desktop, selection (the Finder selection) or disk:<name> (one disk).",
+					),
 			}),
 		},
 	},

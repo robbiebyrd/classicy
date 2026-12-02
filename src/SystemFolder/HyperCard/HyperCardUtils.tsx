@@ -180,7 +180,8 @@ export interface HyperCardData {
 	 * File-system paths of `.stack` documents awaiting load — written by
 	 * ClassicyAppHyperCardOpenFile (dispatched, or Finder's open-with for
 	 * ClassicyFileSystemEntryFileType.Stack). The HyperCard component fetches, validates,
-	 * and opens each, then consumes the path (OpenFileConsumed/OpenFileFailed).
+	 * and opens each (OpenStack), then consumes the path (OpenFileConsumed);
+	 * one it cannot open it says so in its own alert and consumes too.
 	 */
 	openFiles?: string[];
 }

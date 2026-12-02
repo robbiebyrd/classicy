@@ -39,6 +39,35 @@ export const Single: Story = {
 	},
 };
 
+/**
+ * Rows that fit: three rows in a list of six (it shrinks to its rows, as the
+ * Control Strip control panel's does). Its vertical bar stays in the `fits`
+ * state with no thumb under Platinum, and nothing scrolls: each row's label
+ * is one row tall (finder round 3, round 2's finding 1).
+ * `bin/check-list-geometry.ts` measures it.
+ */
+export const Fits: Story = {
+	args: {
+		id: "listbox-fits",
+		label: "Installed modules",
+		visibleRows: 6,
+		options: fonts.slice(0, 3),
+	},
+};
+
+/**
+ * Exactly as many rows as show (six of six, Easy Open's list): its rows end
+ * at the viewport's bottom with nothing to scroll.
+ */
+export const ExactlyVisibleRows: Story = {
+	args: {
+		id: "listbox-exact",
+		label: "Font",
+		visibleRows: 6,
+		options: fonts,
+	},
+};
+
 /** Multi selection: ⌘/Ctrl-click toggles, Shift-click (or Shift-arrows) extends a range. */
 export const MultiSelect: Story = {
 	args: {

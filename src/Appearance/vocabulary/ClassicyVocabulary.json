@@ -261,13 +261,38 @@
 			"TabRight"
 		],
 		"CrashScreen": [],
+		"DateAndTimeDialog": [
+			"Buttons",
+			"ButtonsLeft",
+			"Columns",
+			"Region",
+			"Samples",
+			"Window"
+		],
 		"DateAndTimeManager": [
-			"ButtonRow",
-			"Column",
+			"Buttons",
+			"Clock",
 			"Content",
-			"DateColumn",
+			"Heading",
+			"Help",
+			"Line",
+			"Note",
+			"Picker",
 			"Row",
-			"TimeColumn"
+			"Server",
+			"Zone"
+		],
+		"DateFormats": ["Long", "LongPart", "Short", "Window"],
+		"TimeFormats": ["Format", "Noon", "Samples", "Window"],
+		"SetTimeZone": ["List", "Prompt", "Window"],
+		"ServerOptions": ["Every", "Update", "Window"],
+		"ClockOptions": [
+			"Boxes",
+			"ChimesLabel",
+			"Column",
+			"Sample",
+			"SelectColor",
+			"Window"
 		],
 		"DatePicker": ["Default", "Field", "Holder", "InputLong", "InputShort"],
 		"Desktop": [
@@ -306,6 +331,14 @@
 		"DesktopMenuBar": ["OverModal"],
 		"Disclosure": ["Header", "Inner", "InnerClose"],
 		"DriveSetupList": ["Header", "Row", "Table"],
+		"EasyOpen": [
+			"Choices",
+			"Columns",
+			"Label",
+			"Right",
+			"Translation",
+			"Version"
+		],
 		"FileBrowser": [
 			"Fill",
 			"FillList",
@@ -547,7 +580,7 @@
 			"Indeterminate",
 			"SlideByScript"
 		],
-		"RadioInput": ["Group", "GroupColumns", "Margin", "Wrapper"],
+		"RadioInput": ["Group", "GroupColumns", "Margin", "Trailing", "Wrapper"],
 		"RichTextEditor": [],
 		"ScreenSaver": [
 			"Active",
@@ -606,10 +639,14 @@
 		"Table": [
 			"Cell",
 			"CellSorted",
+			"ColumnDragGhost",
+			"ColumnDragOutline",
+			"ColumnDragging",
 			"ColumnHeader",
 			"Container",
 			"Content",
 			"DetachedHeader",
+			"FillLast",
 			"Header",
 			"HeaderCellContent",
 			"HeaderGroup",

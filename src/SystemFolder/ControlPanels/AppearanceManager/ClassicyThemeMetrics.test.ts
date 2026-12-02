@@ -162,6 +162,7 @@ const PLATINUM_KNOB_FAMILIES = [
 	"scrollbar",
 	"hyperCard",
 	"fileBrowserList",
+	"appleMenuOptions",
 	"finder",
 	"appleGuide",
 	"picker",

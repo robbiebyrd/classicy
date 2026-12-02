@@ -169,6 +169,58 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFolder", () => {
 		expect(openPaths(ds)).toEqual(["/Users/test"]);
 		expect(openPaths(ds)).toHaveLength(1);
 	});
+
+	// Mac OS 8.1 (Infinite Mac): opening a folder whose window is open brings
+	// that window to the front, expanded. Found during the feature-review
+	// integration.
+	it("brings the folder's open window to the front, expanded", () => {
+		const ds = makeStore();
+		const finder = ds.System.Manager.Applications.apps["Finder.app"];
+		finder.data = { openPaths: ["HD", "HD:Docs"] };
+		finder.windows = windowsRecord(
+			{ id: "HD", closed: false, focused: false, collapsed: true, zOrder: 1 },
+			{ id: "HD:Docs", closed: false, focused: true, zOrder: 2 },
+		) as never;
+
+		classicyFinderEventHandler(
+			ds,
+			{ type: "ClassicyAppFinderOpenFolder", path: "HD" },
+			"trusted",
+		);
+
+		const windows = Object.fromEntries(
+			listAppWindows(finder).map((w) => [w.id, w]),
+		);
+		expect(windows.HD.focused).toBe(true);
+		expect(windows.HD.collapsed).toBe(false);
+		expect(windows.HD.zOrder ?? 0).toBeGreaterThan(
+			windows["HD:Docs"].zOrder ?? 0,
+		);
+		expect(windows["HD:Docs"].focused).toBe(false);
+		expect(finder.lastAccessedWindowId).toBe("HD");
+	});
+
+	it("leaves a closed window to reopen as it mounts", () => {
+		const ds = makeStore();
+		const finder = ds.System.Manager.Applications.apps["Finder.app"];
+		finder.windows = windowsRecord(
+			{ id: "HD", closed: true, focused: false, zOrder: 1 },
+			{ id: "HD:Docs", closed: false, focused: true, zOrder: 2 },
+		) as never;
+
+		classicyFinderEventHandler(
+			ds,
+			{ type: "ClassicyAppFinderOpenFolder", path: "HD" },
+			"trusted",
+		);
+
+		const windows = Object.fromEntries(
+			listAppWindows(finder).map((w) => [w.id, w]),
+		);
+		expect(openPaths(ds)).toContain("HD");
+		expect(windows.HD.closed).toBe(true);
+		expect(windows["HD:Docs"].focused).toBe(true);
+	});
 });
 
 describe("classicyFinderEventHandler — ClassicyAppFinderOpenFolders", () => {
@@ -513,7 +565,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 		).toBeUndefined();
 	});
 
-	it("does not affect non-system files with no registered handler for their type", () => {
+	it("asks which application should open a non-system file with no registered handler for its type", () => {
 		const ds = makeStore();
 		// fileTypeHandlers is a typed Record; widen it to allow deletion in tests
 		delete (
@@ -532,10 +584,19 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 			"trusted",
 		);
 
-		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
-			message: "Finder cannot open the file type you requested.",
-			finder: true,
-		});
+		// Mac OS 8.1's Easy Open dialog, not an error (fix round 3, R2-2).
+		expect(ds.System.Manager.Desktop.errorDialog ?? null).toBeNull();
+		expect(ds.System.Manager.Applications.apps["Finder.app"].data).toEqual(
+			expect.objectContaining({
+				openWith: {
+					path: "Macintosh HD:Utilities:Terminal.app",
+					kind: `${ClassicyFileSystemEntryFileType.File}|`,
+				},
+			}),
+		);
+		expect(
+			ds.System.Manager.Applications.apps["Finder.app"].data?.openFiles,
+		).toBeUndefined();
 	});
 });
 

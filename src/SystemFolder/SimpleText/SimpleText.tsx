@@ -17,6 +17,7 @@ import {
 	requestClassicyAppQuit,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import { quitMenuItemHelper } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { useClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import type {
@@ -100,10 +101,6 @@ export const SimpleText = () => {
 	);
 
 	const fs = useClassicyFileSystem();
-	// The Classicy virtual clock, used to stamp Date Modified on a save.
-	const dateTime = useAppManager(
-		(state) => state.System.Manager.DateAndTime.dateTime,
-	);
 
 	const rawOpenFiles = appState?.data?.openFiles;
 	const openFiles: string[] = Array.isArray(rawOpenFiles) ? rawOpenFiles : [];
@@ -256,7 +253,8 @@ export const SimpleText = () => {
 			}
 			const wrote = fs.setMetadata(path, {
 				_data: pathContent[path] ?? "",
-				_modifiedOn: new Date(dateTime),
+				// Classicy's running clock, as Date Created is stamped.
+				_modifiedOn: classicyFileSystemNow(),
 			});
 			if (!wrote) {
 				desktopEventDispatch({
@@ -273,7 +271,7 @@ export const SimpleText = () => {
 			});
 			return true;
 		},
-		[fs, pathContent, dateTime, desktopEventDispatch],
+		[fs, pathContent, desktopEventDispatch],
 	);
 
 	// Save writes straight to disk for a titled document; an untitled one has no

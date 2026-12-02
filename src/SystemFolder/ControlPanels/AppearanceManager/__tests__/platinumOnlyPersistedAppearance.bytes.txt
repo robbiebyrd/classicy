@@ -7,7 +7,7 @@
 		"color": {
 			"outline": 7707088,
 			"select": 14540253,
-			"highlight": 11184810,
+			"highlight": 9680618,
 			"window": {
 				"border": 0,
 				"borderOutset": 16777215,
@@ -105,7 +105,7 @@
 			"color": {
 				"outline": 7707088,
 				"select": 14540253,
-				"highlight": 11184810,
+				"highlight": 9680618,
 				"window": {
 					"border": 0,
 					"borderOutset": 16777215,
@@ -196,6 +196,7 @@
 			}
 		}
 	],
+	"themeFormat": 2,
 	"alertVolume": 100,
 	"smartScrolling": true
 }

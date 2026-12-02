@@ -1,0 +1,137 @@
+// Date & Time's movable modal dialogs (ClassicyDateAndTimeDialogs.internal.tsx)
+// as Mac OS 8.5 lays them out (resources/screenshots/mac-os-8.5/date-time/85-date-formats.png, 85-time-formats.png, 85-set-time-zone.png, 85-clock-options.png, 85-server-options.png): the region
+// pop-up across the top, two groups side by side, the samples or the list
+// under them, then Cancel and OK at the right. Structure only; the package
+// draws the controls.
+.classicyDateAndTimeDialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-focus-gap);
+  padding: var(--layout-dialog-edge);
+  font-family: var(--ui-font), sans-serif;
+  font-size: var(--ui-font-size);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.classicyDateAndTimeDialogButtons {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--button-gap);
+}
+
+.classicyDateAndTimeDialogButtonsLeft {
+  margin-right: auto;
+}
+
+.classicyDateAndTimeDialogRegion {
+  display: flex;
+  flex-direction: row;
+  align-self: flex-start;
+}
+
+.classicyDateAndTimeDialogColumns {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--layout-dialog-edge);
+}
+
+.classicyDateAndTimeDialogSamples {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+.classicyTimeFormatsSamples {
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+.classicyDateFormatsLong,
+.classicyDateFormatsShort,
+.classicyTimeFormatsFormat,
+.classicyClockOptionsBoxes,
+
+.classicyDateFormatsLong,
+.classicyTimeFormatsFormat {
+  align-items: flex-end;
+}
+
+.classicyDateFormatsLongPart {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+// The short fields hold a few characters (a separator, an AM/PM string).
+// Scoped under the dialog: other panels size their fields alike.
+.classicyDateAndTimeDialog .classicyDateFormatsLongPart .classicyInput,
+.classicyDateAndTimeDialog .classicyTimeFormatsFormat .classicyInput {
+  width: 6ch;
+}
+
+.classicyTimeFormatsNoon {
+  display: flex;
+  flex-direction: column;
+  padding-left: var(--layout-group-gap);
+}
+
+// The hours and their unit, under "every", indented as the radios' labels.
+.classicyServerOptionsEvery {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--control-padding);
+}
+
+.classicyDateAndTimeDialog .classicyServerOptionsEvery .classicyInput {
+  width: 5ch;
+}
+
+.classicyClockOptionsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-focus-gap);
+  flex: 1 1 0;
+}
+
+.classicyClockOptionsSelectColor {
+  align-self: flex-end;
+}
+
+.classicyClockOptionsSample {
+  text-align: right;
+}
+
+.classicySetTimeZonePrompt {
+  margin: 0;
+}
+
+// Six rows of cities show, as 8.5's list does, across the box.
+.classicySetTimeZoneList {
+  width: 100%;
+  height: var(--control-panel-list-max-height);
+}
+
+// Server Options at 8.5's width (325 with its frame): "Network Time
+// Server:" on one line, the pop-up taking the rest and cutting the server's
+// name, as 8.5's "Apple Americas/U…" is, and the buttons' titles whole.
+.classicyServerOptionsWindow {
+  .classicyLabelLeft > .classicyControlLabelHolder,
+  .classicyButton {
+    white-space: nowrap;
+  }
+
+  .classicyLabelLeft,
+  .classicyLabelLeft > .classicyPopUpMenuWrapper,
+  .classicyLabelLeft .classicyPopUpMenu {
+    min-width: 0;
+  }
+}

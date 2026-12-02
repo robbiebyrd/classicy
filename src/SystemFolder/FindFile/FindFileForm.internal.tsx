@@ -53,6 +53,7 @@ export const classicyFindPopUpOptions = (
 			label: choice.label,
 			...(icon ? { icon } : {}),
 			...(divider ? { dividerBefore: true } : {}),
+			...(choice.disabled ? { disabled: true } : {}),
 		});
 		divider = false;
 	}

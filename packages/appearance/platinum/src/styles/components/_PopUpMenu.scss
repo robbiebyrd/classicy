@@ -128,6 +128,12 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
     color: var(--package-color-gray-ramp-step7, var(--color-system-05));
   }
 
+  // A dimmed item (Find File's "in the Finder selection" with nothing to
+  // search), grayed as a disabled menu item's text is.
+  .classicyPopUpMenuListItem.disabled {
+    color: var(--color-system-05);
+  }
+
   // Mac OS 8.5's indicator, in every menu kind alike (the Control Panels
   // submenu and the Views Font pop-up): a solid triangle eleven columns wide
   // and six rows tall, its base from `menu.scrollArrowInset` (19) to ten

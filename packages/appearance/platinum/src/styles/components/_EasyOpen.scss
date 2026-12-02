@@ -1,0 +1,114 @@
+// Mac OS Easy Open's dialog (FinderOpenWith.internal.tsx, the window class
+// `finderOpenWithWindow`) as Mac OS 8.1 draws it
+// (resources/screenshots/easy-open/81-easy-open-dialog.png, Infinite Mac):
+// 437 px wide with its frame (`dialog.openWithWidth`), white inside, framed
+// in black with a one-pixel light bevel at the top and left and a two-pixel
+// dark one at the right and bottom, and a one-pixel black shadow at the
+// right and bottom that starts two pixels in (the finder fix round's
+// findings 13 and 30, C9 (1)). The emulator shows #BBBBBB as #CDCDCD,
+// #999999 as #B3B3B3 and #555555 as #777777 (resources/README.md); each is
+// mixed from the system grays. The base sheet lays the dialog out; its place
+// is the shared alert and dialog placement's. Easy Open's stop alert (no
+// application to offer, the window class `finderOpenWithAlertWindow`) is
+// the same white box, 380 px wide with its frame
+// (`dialog.openWithAlertWidth`; 81-easy-open-no-application-alert.png, 380
+// x 170; finder round 3, finder 3).
+@mixin easyOpen {
+  .classicyWindow.finderOpenWithWindow,
+  .classicyWindow.finderOpenWithAlertWindow {
+    background-color: var(--color-white);
+    box-shadow: none;
+    // The shadow lies outside the window's box.
+    overflow: visible;
+
+    // The shadow: a black box under the window, from two pixels in to a
+    // pixel past its right and bottom edges, where alone it shows.
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: var(--window-border-size);
+      left: var(--window-border-size);
+      right: calc(var(--control-frame-width) * -1);
+      bottom: calc(var(--control-frame-width) * -1);
+      background-color: var(--color-black);
+      pointer-events: none;
+    }
+
+    // The bevel is the contents', which fill the frame: the dialog's own
+    // padding holds its items off it.
+    > .classicyWindowContentsModal {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      background-color: var(--color-white);
+      box-shadow:
+        inset var(--window-border-size) var(--window-border-size) 0 0
+          color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+        inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0
+          color-mix(in srgb, var(--color-system-05) 40%, var(--color-system-06)),
+        inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0
+          color-mix(in srgb, var(--color-system-04) 60%, var(--color-system-05));
+
+      // The light bevel's mitred ends: a pixel into the dark one at the top
+      // right and at the bottom left, as 8.1 draws the corners.
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        width: var(--window-border-size);
+        height: var(--window-border-size);
+        background-color: color-mix(in srgb, var(--color-system-03), var(--color-system-04));
+        pointer-events: none;
+      }
+
+      &::before {
+        top: var(--window-border-size);
+        right: var(--window-border-size);
+      }
+
+      &::after {
+        left: var(--window-border-size);
+        bottom: var(--window-border-size);
+      }
+    }
+
+    .classicyWindowContentsModalInner {
+      padding: 0;
+    }
+
+    .finderOpenWith {
+      box-sizing: border-box;
+      width: calc(var(--dialog-open-with-width) - var(--control-frame-width));
+    }
+
+    .finderOpenWith.finderOpenWithAlert {
+      width: calc(var(--dialog-open-with-alert-width) - var(--control-frame-width));
+    }
+
+    // 8.1's vertical rhythm, so the box keeps 8.1's 278 px: text on the
+    // system font's 16-px pitch (`control.staticTextHeight`, HIGOS8's static
+    // text height), the paragraphs 12 px apart (8.1: 11), the list 8 px
+    // under the text (the column's gap and two pixels) and six of the List
+    // Manager's 18-px rows tall in its frame, 110 px (Platinum's list box).
+    .finderOpenWithText {
+      gap: var(--layout-dialog-edge);
+
+      p {
+        line-height: var(--control-static-text-height);
+      }
+    }
+
+    .finderOpenWithTop {
+      margin-bottom: var(--control-frame-width);
+    }
+
+    // Cancel and Open sit the column's gap under the checkbox and the
+    // dialog's edge above the bottom, as 8.1's do: no margin above or below.
+    .finderOpenWithButtons .classicyButton {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+  }
+}

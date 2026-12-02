@@ -1,7 +1,8 @@
-// The Apple Menu Options control panel (story 0226-a6f): Mac OS 8.1's
-// "Recent Items" group, observed on Infinite Mac: "Remember recently used
-// items" (on), Documents 10, Applications 10; off dims and empties the
-// fields; a count is 0 to 99.
+// The Apple Menu Options control panel (story 0226-a6f), as Mac OS 8.5 draws
+// it (finder round 4, the 8.5 audit's F3): one group titled by its checkbox,
+// "Remember recently used items:" (on), Documents 10, Applications 10; off
+// dims and empties the fields; a count is 0 to 99. 8.1 titled the group
+// "Recent Items", its checkbox inside it.
 import {
 	act,
 	cleanup,
@@ -64,10 +65,15 @@ describe("ClassicyAppleMenuOptions", () => {
 
 	it("shows the Mac's defaults: on, 10 documents, 10 applications", () => {
 		renderOpen();
-		expect(screen.getByText("Recent Items")).toBeInTheDocument();
-		expect(
-			screen.getByRole("checkbox", { name: "Remember recently used items" }),
-		).toBeChecked();
+		expect(screen.queryByText("Recent Items")).toBeNull();
+		const remember = screen.getByRole("checkbox", {
+			name: "Remember recently used items:",
+		});
+		expect(remember).toBeChecked();
+		// The checkbox is the group's title, the fields inside the group.
+		const group = remember.closest("fieldset") as HTMLElement;
+		expect(remember.closest("legend")).toBeTruthy();
+		expect(group.contains(field("AppleMenuOptions_documents"))).toBe(true);
 		expect(field("AppleMenuOptions_documents")?.value).toBe("10");
 		expect(field("AppleMenuOptions_applications")?.value).toBe("10");
 		expect(screen.getByText("Documents:")).toBeInTheDocument();
@@ -110,7 +116,7 @@ describe("ClassicyAppleMenuOptions", () => {
 		});
 		renderOpen();
 		const box = screen.getByRole("checkbox", {
-			name: "Remember recently used items",
+			name: "Remember recently used items:",
 		});
 		fireEvent.click(box);
 		expect(recent()).toMatchObject({ enabled: false, items: [] });

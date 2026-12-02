@@ -232,6 +232,12 @@ describe("the location pop-up", () => {
 			{ value: "local", label: "on local disks" },
 			null,
 			{ value: "desktop", label: "on the desktop" },
+			// Dimmed: the Finder has nothing selected.
+			{
+				value: "selection",
+				label: "in the Finder selection",
+				disabled: true,
+			},
 			null,
 			{ value: "disk:Macintosh HD", label: "on “Macintosh HD”" },
 			{ value: "disk:Backup", label: "on “Backup”" },

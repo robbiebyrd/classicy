@@ -7,6 +7,9 @@
   min-width: var(--dialog-alert-min-width);
   max-width: var(--dialog-alert-max-width);
   font-family: var(--ui-font), sans-serif;
+  // The system font's size, as its buttons have it: the label inherited the
+  // page's body size (the finder fix round's finding 12).
+  font-size: var(--ui-font-size);
 
   // With no default button the alert itself holds the keyboard focus
   // (ClassicyAlert.tsx); Mac OS draws no ring around an alert.

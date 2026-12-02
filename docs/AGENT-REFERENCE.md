@@ -861,7 +861,7 @@ Common built-in actions:
 
 | Action | Payload | Effect |
 |---|---|---|
-| `ClassicyAppOpen` | `{ app: { id, name, icon } }` | Open an app |
+| `ClassicyAppOpen` | `{ app: { id, name, icon } }` | Open an app (`openApp`, plainly): launch it, or bring a running one forward, its windows as they were when one is open (a closed one left closed, as Mac OS 8.1's Process Manager activates a running application), reopening them when none is |
 | `ClassicyAppLoad` | `{ app: { id, name, icon }, contextMenu?, extension?, bootParade? }` | Register or refresh an app's record (`ClassicyApp` sends it on mount; `name`, `icon`, `contextMenu` and the extension flags are code-derived, refreshed on every load). `bootParade: false` on an extension (`ClassicyApp`'s `bootIcon={false}`) sets the record's `noBootParade`, which keeps it out of the startup parade; a load without it clears the field, and a non-extension never takes it |
 | `ClassicyAppClose` | `{ app: { id } }` | Close an app |
 | `ClassicyAppFocus` | `{ app: { id } }` | Focus an app (and show it, when hidden) |
@@ -870,10 +870,17 @@ Common built-in actions:
 | `ClassicyAppShowAll` | `{}` | Show every hidden app (Show All) |
 | `ClassicyWindowOpen` | `{ app: { id }, window: { id, size, minimumSize, position?, autoPosition?, menuBar?, windowType?, collapsable?, modal? } }` | Register (or reopen) a window. A new window opens at `position` as given, `[0, 0]` included. With no `position`, or with `autoPosition: true`, it is cascaded instead: `[30 + 10·n, 30 + 10·n]`, n being the app's window count. An existing window keeps its stored position. `ClassicyWindow` always passes a position (its `initialPosition`, default `[110, 110]`), so it never cascades |
 | `ClassicyWindowFocus` | `{ app: { id }, window: { id } }` | Focus a window. A window of an app that is not open (`apps[id].open` false: not running, its windows not drawn) is never focused and its app never takes the focus: the request changes nothing (`focusWindow`, `markAppFocused`), as a Mac OS application that is not running has no windows and a background one should not "take control from the user by placing an alert box on the screen" (HIGOS7 1995, Appendix C, p. 352). Launched later, the window mounts and takes the focus as any new window does |
-| `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; with `focus: true` the Finder and that window also come to the front (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
+| `ClassicyAppFinderOpenFolder` | `{ path, focus? }` | Open a Finder window on a folder or disk; a window already open comes to the front, expanded if collapsed, with no zoom (Mac OS 8.1's Finder, double-clicking the icon of a folder whose window is open); with `focus: true` the Finder also comes to the front for a window not open yet (what `openClassicyFileSystemPath` sends, so a folder opened from another app is seen) |
+| `ClassicyAppFinderOpenFile` | `{ file, path }` | Open an item the Finder's way: a folder or a disk in its Finder window, in front; a document in the application registered for its type (`routeClassicyAppOpenFile`); a document no application opens (the Finder is every type's handler until an application registers one) goes to Mac OS Easy Open, as 8.1 with its defaults: the application remembered for the document's kind (`<type>|<creator>`, `classicyEasyOpenKind`; `Finder.app` `data.openWithChoices`, persisted) opens it while it is offered, unless "Always show dialog box" (`data.openWithAlwaysAsk`); else the one application offered (mounted, `classicyFinderOpenWithOffered`) opens it at once while "Auto pick if only 1 choice" (`data.openWithAutoPick`, default on); an untrusted open that may not reach that application asks instead. Otherwise it brings the Finder forward with Easy Open's dialog (`data.openWith { path, kind, selected? }`, session only; `selected`, the remembered application, comes up selected, Open enabled): the caution icon, "Could not find the application program that created the document named “…” ." (8.1 sets a space before the period), "To open the document, select an alternate program, with or without translation:", the applications that open documents (mounted, by display name: an own declared `<prefix>OpenFile`, or registered file types, `handlesFileTypes`; never the Finder; `classicyFinderCanOpenWith`), "Show only recommended choices" checked and dimmed, and Cancel / Open (Open the default, dimmed until a choice, its ring in grays; Return, a double-click or typing a name work as in the list, Down Arrow with nothing selected selects the first application and Up Arrow nothing, Tab and Shift-Tab select the first application and keep the keyboard in the list; Escape cancels; Open brings the application chosen forward with the document's window; answered once). All its text is in the system font (`--ui-font-size`). Its window, `finderOpenWithWindow`, is a fixed modal opened at `"center"`, so it takes the shared alert and dialog placement; each package draws it: Platinum as 8.1 does (`resources/screenshots/easy-open/`), 437 px wide with its frame (`dialog.openWithWidth`), white, in black with a light bevel at the top and left, a two-pixel dark one at the right and bottom and a one-pixel shadow (`_EasyOpen.scss`). With no application to offer, Easy Open's own stop alert (8.1 with Easy Open on, `resources/screenshots/easy-open/81-easy-open-no-application-alert.png`): in the same white box (`finderOpenWithAlertWindow`, Platinum 380 px with its frame, `dialog.openWithAlertWidth`), the stop icon, "The document “…” could not be opened, because the application program that created it could not be found." and, in the same system font, "Could not find a translation extension with appropriate translators.", OK (the default; Return). With "Automatic document translation" off (`data.openWithTranslation: false`), the Finder's own stop alert instead, its first sentence alone (`data.openWith.finderAlert`). Use `openClassicyFileSystemPath` |
+| `ClassicyAppFinderOpenWith` | `{ path, app: { id } }` | The Easy Open dialog's Open: opens the document in that application through `routeClassicyAppOpenFile`, under this action's trust (the dialog dispatches it trusted: the user's choice), remembers the choice for the document's kind (`data.openWithChoices`) and closes the dialog; an application that opens no documents, or the Finder, is refused with a logged warning |
+| `ClassicyAppFinderSetEasyOpenOption` | `{ option: "translation" \| "alwaysAsk" \| "autoPick", value: boolean }` | The Mac OS Easy Open control panel's Automatic document translation (`data.openWithTranslation`, default on), Always show dialog box (`data.openWithAlwaysAsk`, off) and Auto pick if only 1 choice (`data.openWithAutoPick`, on); persisted. Any other option or a value that is not a boolean is ignored |
+| `ClassicyAppFinderDeleteEasyOpenPreferences` | `{}` | Its Delete Preferences…: forgets every remembered choice (`data.openWithChoices`), so each kind asks again |
+| `ClassicyAppFinderSetFolderColumns` | `{ path, order?, widths? }` | A folder window's list columns as the user left them, Mac OS 8.5's per-window layout (`Finder.app` `data.folderColumns[path]`, persisted, validated by `FinderFolderColumnsSchema`; follows the folder through `PathsMoved`); the window sends it when a column resize or move ends and hands it back to its `ClassicyFileBrowser` as `listColumnLayout`. Under a package with 8.5's list knobs (Platinum: `fileBrowserList.nameColumnWidth` and its siblings, §8) the list is 8.5's: Name 215, Date Modified and Date Created 178 (no narrower than 83), Size 66, the last column taking the rest, the headers but Name movable, and each date in the longest of 8.5's forms that fits its column (`formatFinderClockDateForm`, `pickFinderDateForm`) |
+| `ClassicyAppFinderResetFolderColumns` | `{ path }` | View ▸ Reset Column Positions (always in the folder window's View menu, dimmed in icon view, after 8.5's movable caution alert, "Are you sure you want to reset the column order and width settings of the window “…” to the original layout?", Cancel and Reset, Reset the default): forgets the window's layout, so it shows the default order and widths |
+| `ClassicyAppFinderOpenWithCancel` | `{}` | The Easy Open dialog's Cancel: closes it, opening nothing; the Finder stays in front |
 | `ClassicyAppFinderRevealItem` | `{ path }` | Find File's Open Enclosing Folder: the Finder comes to the front with the item selected, in its folder's window (opened or focused; `Finder.app` `data.reveal { path, seq }`, session only, which that window's `ClassicyFileBrowser` applies as its `reveal`), or, for an item mirrored on the desktop (`classicy-desktop-item:<path>`), its desktop icon selected and no window. Use `revealClassicyFileSystemPath`, which refuses invisible places first (§11, "Find File") |
 | `ClassicyAppFinderRevealDone` | `{ seq }` | Sent by the folder's Finder window once its browser has selected the revealed item: forgets `data.reveal` when its `seq` matches, so the reveal is never applied again (closing that folder's window, `ClassicyAppFinderCloseFolder`, forgets it too) |
-| `ClassicyAppFindFileShowFind` | `{}` | Launch Find File, or bring its Find window to the front (the Finder's File ▸ Find…, ⌥F) |
+| `ClassicyAppFindFileShowFind` | `{ findWindow?: boolean }` | Launch Find File, or bring it to the front with its windows in their own order, the Find window reopened only when none is open (the Finder's File ▸ Find…, ⌥F); `findWindow: true` brings the Find window itself forward, reopened if closed (Find File's own File ▸ Find…) |
 | `ClassicyDesktopChangeTheme` | `{ activeTheme: "<themeId>" }` | Switch theme (the active package's loaded built-ins, then its defaults and presets, then custom themes, then other packages' built-ins) |
 | `ClassicyDesktopChangeAppearancePackage` | `{ packageId: string }` | Switch the active Appearance Package (`System.Manager.Appearance.packageId`, persisted, default `"platinum"`); activates a copy of the package's default theme unless the active theme already belongs to it (`theme.package`). An unregistered id is a logged no-op; untrusted dispatches never reach it (`ClassicyDesktop*` floor) |
 | `ClassicyDesktopChangeColor` | `{ colorKey, index?, color }` or `{ family, key, color }` | Set one theme color, or one of the active package's own colors (forks a built-in into "Custom"; see §8, "Package color families") |
@@ -890,13 +897,15 @@ Common built-in actions:
 
 Helper functions (exported, callable inside custom handlers): `openApp`
 (`(ds, id, name, icon, { document?, windows?, forOwnWindow? }?)`: a plain
-open reopens every window the app closed that is mounted, and of a running
-app left with no window open counts a reopen for `ClassicyApp`'s `onReopen`;
-a document open reopens and fronts only the document's windows
-(`${id}_file_${document}`, `classicyDocumentWindowId`, and `windows`), holds
-a launch to the same rule, and remembers `document` under Recent Documents,
-§11 "Recent Items"; `forOwnWindow`, a plain open made for a document whose
-window the kernel cannot name, counts no reopen),
+open of an app running with a window open only brings it forward
+(`focusApp`), otherwise it reopens every window the app closed that is
+mounted, and of a running app left with no window open counts a reopen for
+`ClassicyApp`'s `onReopen`; a document open reopens and fronts only the
+document's windows (`${id}_file_${document}`, `classicyDocumentWindowId`,
+and `windows`), one already open behind another of the app's windows
+included, holds a launch to the same rule, and remembers `document` under
+Recent Documents, §11 "Recent Items"; `forOwnWindow`, a plain open made for
+a document whose window the kernel cannot name, counts no reopen),
 `closeApp` (quit: closes the windows and the documents, `data.openFiles`
 and what the app's quit handler closes), `focusApp` / `activateApp`, `deFocusApps`, `focusWindow`,
 `loadApp`, `getDefaultAppForFileType`, `pickSuccessorApp`,
@@ -2134,7 +2143,10 @@ last):
   ends, as 8.1 drew SimpleText's window after its zoom; they open without a
   zoom of their own. Quitting draws none (`mac-os-8.1/quit/`).
 - **Not zoomed:** a folder whose window is already open (it comes to the
-  front; 7.5 drew none, `system-7.5/reopen-open-folder/`), a window opened by
+  front, expanded if collapsed: `ClassicyAppFinderOpenFolder`; 7.5 drew none,
+  `system-7.5/reopen-open-folder/`, and neither did 8.1, from a desktop icon
+  or an icon in a window, observed on Infinite Mac in the feature-review
+  integration), a window opened by
   anything but an icon (a restored session, a direct
   `ClassicyAppFinderOpenFolder` with no source), a package that has not opted
   in, and a user who prefers reduced motion (`prefers-reduced-motion:
@@ -2213,8 +2225,8 @@ step a tick. The Finder's own icon box was a few pixels larger than the icon
 the icon image's box. 8.1's desktop icons started their zoom from a box
 offset from where the icon was drawn (Infinite Mac lays the disks out for
 its screen size; `mac-os-8.1/open-from-desktop/`); Classicy starts from the
-icon. Whether 8.1 zoomed from an
-already-open folder's icon was captured only in 7.5 (none).
+icon. 8.1 drew no zoom from an already-open folder's icon, as 7.5 drew
+none (the window only came forward).
 
 **`ClassicyWindowFrame`** — presentational chrome only (no store coupling;
 usable pre-boot): `title?`, `children` *, `className?`, `width?`. It draws the
@@ -2263,7 +2275,7 @@ chrome"; §5, "System art"). The control boxes are `role="button"` elements name
 | `ClassicyHelpButton` | `onClickFunc?`, `label? ("Help")`, `disabled?`, `id?`, `className?` | HIG Help button (HIGOS8 p.86): 20 × 21 small-bevel button with the help glyph (system-art key `helpButton`); `label` is the accessible name. Place it lower left aligned with the push buttons (`margin-right: auto` in a right-aligned row), else upper right. `ClassicyAlert`'s `help` button role renders it |
 | `ClassicyButtonToolbar` / `ClassicyButtonToolbarGroup` | `children` *, `size? ("large"\|"medium"\|"small")` (toolbar only; default `"large"`), `className?` | auto dividers between groups; roving-tabindex keyboard nav |
 | `ClassicyCheckbox` | `id` *, `checked?`, `mixed?`, `disabled?`, `onClickFunc?(checked)`, `label?`, `labelPosition?`, `labelSize?`, `mark? ("check"\|"x")`, `isDefault?` | `mark="x"` draws an ✕ instead of the checkmark, for locales where a checkmark is not acceptable (HIGOS8 p.28); `isDefault` draws the checked box in the theme accent |
-| `ClassicyRadioInput` | `name` *, `inputs` * (`{id, label?, checked?, disabled?}[]`), `onClickFunc?(id)`, `align? ("rows"\|"columns")`, `label?` | `align` defaults to `"rows"` (side by side); `"columns"` stacks the buttons in one column |
+| `ClassicyRadioInput` | `name` *, `inputs` * (`{id, label?, checked?, disabled?, trailing?}[]`; an item's `id` is its `<input>`'s DOM id, so give a group ids of its own, never a bare `on`/`off` another panel may share; `trailing` draws controls on the item's line after its label, `classicyRadioInputTrailing`, as Server Options' "every [24] [hours]" does), `onClickFunc?(id)`, `align? ("rows"\|"columns")`, `label?` | `align` defaults to `"rows"` (side by side); `"columns"` stacks the buttons in one column |
 | `ClassicyDisclosure` | `direction?`, `label?`, `labelSize?`, `labelPosition? ("left"\|"right")`, `children` | collapsible section; `labelPosition="left"` puts the text before the triangle (default `"right"`) |
 | `ClassicyTriangle` | `direction?`, `open?`, `defaultOpen?`, `onToggle?`, `interactive?` | disclosure triangle primitive |
 | `ClassicyLink` | `href?`, `disposition? ("classicy"\|"browser"\|"browser-new")`, `event?`/`eventData?`, `onClickFunc?`, `disabled?` | real `<a>`; plain clicks dispatch `ClassicyDesktopOpenUrl`, modifier/middle clicks fall through to the browser; `event` form dispatches an internal action instead (anchor gets `role="button"`) |
@@ -2279,10 +2291,10 @@ chrome"; §5, "System art"). The control boxes are `role="button"` elements name
 | `ClassicyTextEditor` | `content?`, `prefillValue?`, `onChangeFunc?`, `autoHeight?`, `border?`, `labelTitle?`, `fitsScrollBars? (false)` | plain textarea. `autoHeight` grows the field with its text, at least three control heights: by CSS `field-sizing: content` where the browser has it (Chrome 123), else the editor sets the field's height to its scroll height whenever the text, the field's width or a loaded font changes (Firefox, Safari, Chrome 120–122), and removes it with `autoHeight`. `fitsScrollBars` keeps both bars drawn (`fits`) while the text fits, for a document editor that fills its window; SimpleText passes the package's declaration (`useClassicyFitsScrollBars()`), so its plain-text window keeps its bars under System 7 |
 | `ClassicyRichTextEditor` | `content` *, `onChangeFunc?(markdown)`, `editorRef?` | MDXEditor-backed markdown |
 | `ClassicyFileInput` | `id` *, `accept?`, `multiple?`, `maxFiles?`, `maxFileSizeMb?`, `onChangeFunc?(files: File[])` | forwardRef handle `{ addFiles(File[]) }` |
-| `ClassicyDatePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?` | defaults to the Classicy virtual clock (`DateAndTime.dateTime`); re-syncs when `prefillValue` changes to a different moment |
-| `ClassicyTimePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?` | defaults to the Classicy virtual clock, like the date picker; re-syncs when `prefillValue` changes to a different moment |
-| `ClassicyPopUpMenu` | `id` *, `options` * (`{value, label, icon?, dividerBefore?}` or `{groupLabel, options}` entries; `dividerBefore` draws a divider, a `ClassicySeparator`, above that item in the open menu, starting a group as Find File's location and date pop-ups do; ignored on the first item; each package draws it as its menus' divider), `selected?`, `onChangeFunc?`, `size? (incl. "mini")`, `label?`, `disabled?`, `analyticsPrivate?` (its `selected` analytics event names neither the item chosen nor the options nor the current choice: Find File's location pop-up, whose choices name the user's disks, sets it) | Platinum select; a divider is a decorative `ClassicySeparator` (`role="presentation"`: a listbox holds options only); group entries render `<optgroup>`-style titled, non-selectable runs. A list too long for its space scrolls as Mac OS menus do (HIG7 pp.78, 83), with no scroll bar: an indicator over the first or last row while items lie hidden past that end (`data-classicy-part` `menu-scroll-up` / `menu-scroll-down`, `.classicyPopUpMenuScrollArrow` + `Up`/`Down`, `aria-hidden`, a fixed-position sibling of the list that the package draws), and the list scrolls a row at a time while the pointer rests on one; the wheel over an indicator scrolls it (by rows for a wheel that counts lines), and the keyboard's highlight scrolls it clear of the indicators (scroll padding a row tall). Opened aligned and scrolled, the selection never lands under an indicator: it sits a row in from that end |
-| `ClassicyListBox` | `id` *, `options` * (`{value, label, icon?, disabled?, depth?}[]`; `depth` indents the row one icon's width a level, published as `--classicy-listbox-depth`, as Find File's path pane does), `selectionMode? ("single"\|"multi")`, `selected?: string[]`, `onChangeFunc?(values)`, `onActivateFunc?(value)` (double-click/Enter), `visibleRows?`, `label?`, `disabled?` | List Manager scrolling list; multi = plain-click replaces, ⌘/Ctrl-click toggles, Shift-click/Shift-arrows extend; selection follows the keyboard. Its vertical bar shows while the rows overflow, or always (in the `fits` state while they fit) under a package whose layout says `scrollBar.fitsBars: "shown"` (§8) |
+| `ClassicyDatePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?`, `showCentury?`, `order?` (`"mdy"` default, `"dmy"`, `"ymd"`, `"myd"`, `"dym"`, `"ydm"`), `separator?` (`"/"`), `leadingZeroMonth?`, `leadingZeroDay?` (Date Formats' short date) | defaults to the Classicy virtual clock (`DateAndTime.dateTime`); re-syncs when `prefillValue` changes to a different moment; reads and writes the Date's local fields, or with `utc` (default `false`) its UTC fields, taken as given with no zone or daylight-saving change (pass `prefillValue` and the bounds in that frame; Date & Time passes the clock's wall time this way). The year shows its last two digits, Mac OS 8.1's default short date ("11/25/26"), and two digits typed are a year of the date's own century; `showCentury` (default `false`) shows and takes all four. A month or year step, or a typed month, keeps the day inside the month (January 31 a month on is February 28). Each field is sized for its digits; leaving a field shows the date it holds and reports nothing (each keystroke was reported) |
+| `ClassicyTimePicker` | `id` *, `onChangeFunc?(date)`, `prefillValue?`, `minValue?/maxValue?`, `utc?`, `hourCycle?` (`"h12"` default: 12, 1 … 11; `"h11"`: noon and midnight at 0:00; `"h23"`: the 24-hour clock, no am/pm pop-up), `leadingZeroHour?`, `separator?` (`":"`), `periodLabels?` (`{ am, pm }`, default `"am"`/`"pm"`) (Time Formats) | defaults to the Classicy virtual clock, like the date picker; re-syncs when `prefillValue` changes to a different moment; `utc` as the date picker's (a 2:30 the browser's zone skips shows as 2:30). Minutes and seconds show two digits ("3:03:54", as 8.1's Date & Time), a field keeping what is typed until it is left; each field is two digits wide; leaving a field reports nothing |
+| `ClassicyPopUpMenu` | `id` *, `options` * (`{value, label, icon?, dividerBefore?, disabled?}` or `{groupLabel, options}` entries; `dividerBefore` draws a divider, a `ClassicySeparator`, above that item in the open menu, starting a group as Find File's location and date pop-ups do; ignored on the first item; each package draws it as its menus' divider; `disabled` dims the item, `aria-disabled` and the `disabled` state class, drawn as each package's dimmed menu text: never highlighted by the pointer, passed by the arrow keys, Home, End and typing, a click on it closes the menu with no change, and the menu opens on the first item that can be chosen when the current one is dimmed (HIG7 p.83; Find File's "in the Finder selection")), `selected?`, `onChangeFunc?`, `size? (incl. "mini")`, `label?`, `disabled?`, `analyticsPrivate?` (its `selected` analytics event names neither the item chosen nor the options nor the current choice: Find File's location pop-up, whose choices name the user's disks, sets it), `reportRepick?` (re-picking the current item calls `onChangeFunc` too, for a choice that is also an action: Date & Time's Region, whose one region puts its formats back; default `false`, a native `<select>`'s behavior) | Platinum select; a divider is a decorative `ClassicySeparator` (`role="presentation"`: a listbox holds options only); group entries render `<optgroup>`-style titled, non-selectable runs. A list too long for its space scrolls as Mac OS menus do (HIG7 pp.78, 83), with no scroll bar: an indicator over the first or last row while items lie hidden past that end (`data-classicy-part` `menu-scroll-up` / `menu-scroll-down`, `.classicyPopUpMenuScrollArrow` + `Up`/`Down`, `aria-hidden`, a fixed-position sibling of the list that the package draws), and the list scrolls a row at a time while the pointer rests on one; the wheel over an indicator scrolls it (by rows for a wheel that counts lines), and the keyboard's highlight scrolls it clear of the indicators (scroll padding a row tall). Opened aligned and scrolled, the selection never lands under an indicator: it sits a row in from that end |
+| `ClassicyListBox` | `id` *, `options` * (`{value, label, icon?, disabled?, depth?}[]`; `depth` indents the row one icon's width a level, published as `--classicy-listbox-depth`, as Find File's path pane does), `selectionMode? ("single"\|"multi")`, `selected?: string[]`, `onChangeFunc?(values)`, `onActivateFunc?(value)` (double-click/Enter), `visibleRows?`, `label?`, `disabled?` | List Manager scrolling list; multi = plain-click replaces, ⌘/Ctrl-click toggles, Shift-click/Shift-arrows extend; selection follows the keyboard. Its vertical bar shows while the rows overflow, or always (in the `fits` state while they fit) under a package whose layout says `scrollBar.listFitsBars` (else `fitsBars`) `"shown"` (§8; Platinum and System 7). With nothing selected, Down Arrow selects the first row and Up Arrow nothing (Mac OS 8.1); a selected row is the Highlight Color (§8, `--color-highlight-text`). Rows are `--classicy-listbox-row-height` apart (base: the control row plus a border, 19 px; Platinum: the control row, 18 px, 8.1's List Manager pitch in Easy Open's and Standard File's lists; System 7: `listBox.rowHeight`, 16), and the list is at most `--classicy-listbox-rows-height` tall (the visible rows; Platinum and System 7 add their frame outside them, as the List Manager does, so they show whole: six Platinum rows are 110 px, Easy Open's, six System 7 rows 98). A row's label is one row tall under Platinum (`line-height` the row's), so a list whose rows fit has nothing to scroll and its bar stays in `fits`; `node bin/check-list-geometry.ts --port <n>` measures that, and Easy Open's 437 x 278 box, in a served static Storybook |
 | `ClassicyComboBox` | `id` *, `options` * (flat options and/or `{groupLabel, options}` groups), `prefillValue?`, `filter? ("startsWith"\|"contains"\|false)`, `freeText? (true)`, `onChangeFunc?(text)`, `onSelectFunc?(value, option)`, `placeholder?`, `label?`, `disabled?` | editable field + arrow; suggestion menu reuses the PopUpMenu look/flip logic and its scroll indicators; focus stays in the input (`aria-activedescendant`) |
 
 ### 4.4 Labels, grouping, display
@@ -2305,7 +2317,7 @@ chrome"; §5, "System art"). The control boxes are `role="button"` elements name
 | `ClassicyKbd` | `shortcut?` (any `parseKeyboardShortcut` spelling) or children, `variant? ("inline"\|"keycaps")` | real `<kbd>` in canonical glyph order (⌃⌥⇧⌘ + key); each modifier is a `<span class="classicyKbdModifier" data-classicy-part="modifier-<name>">` holding its glyph (inside its own cap in `keycaps`), so the text is unchanged; menu items render their `keyboardShortcut` through it |
 | `ClassicyTabs` | `tabs` * (`{title?, icon?, children}[]`), `size? ("small"\|"medium"\|"large")`, `stripPosition? ("top"\|"bottom")` | tab height and label type scale; small tabs suit dense panels. `stripPosition="bottom"` puts the strip under the panel (same DOM order; the stylesheet moves it with `order`, root class `classicyTabStripBottom`); the tabs' outline art still points up |
 | `ClassicyTree` | `nodes` *, `direction?` (closed triangles' direction; default right), `selectionMode? ("none"\|"single"\|"multi")`, `selectedIds?`, `onSelectNode?`, `onActivateNode?`, `onToggleNode?` | hierarchical list; a `disabled` node's `leftIcon` is dimmed by the active package's `iconDimming.disabledItem` rule where it declares one (§8, "Icon dimming") |
-| `ClassicyTable` | `columns` * (`{id, title, accessor, render?, sortable?, resizable?, width?, align?}[]`), `rows` *, `getRowId` *, `selectionMode? ("none"\|"single"\|"multi")`, `selected?: string[]`, `onSelectionChange?`, `onActivateRow?`, `defaultSort?`, `onSortChange?({ columnId, desc } \| undefined)` (after a header click changes the sort, never for the one it starts with; Find File's View menu follows it), `stickyHeader? (true)`, `rowClassName?`; tree rows: `getSubRows?`, `rowCanExpand?`, `expanded?: string[]`, `onToggleRow?`; handles: `selectionApiRef?` (`{ selectAll, select? }`; `select(ids)` selects exactly those rows in `"multi"` mode, as the file browser's selection rectangle does), `containerRef?` (the focusable list box, e.g. for a window's `initialFocusRef`); `scrollable? (true)` (`false`: the rows scroll in an ancestor, as the Finder's list view does in its window); `windowed? (false)` (draw only the rows its scroll area shows and ten either side, two `classicyTableSpacer` rows, `aria-hidden`, holding the others' height; every row one height, measured from the first drawn; the table gets `aria-rowcount` (header rows plus all rows), the header row `aria-rowindex="1"` and each body row its place after it, so the titles above the list (`headerPlacement="aboveList"`) count from the table's own header row; arrows, Home, End, type-select and Shift ranges reach rows not drawn, scrolling to them; a sort keeps the scroll position; with `scrollable` only; before it can measure, the first 60 rows; Find File's Items Found), `onRowsShown?(ids)` (with `windowed`: after a commit that changes them, the ids of the rows drawn, in the visual order, compared id by id; a table that is not windowed reports nothing), `headerPlacement? ("inList"\|"aboveList", "inList")` (`aboveList`: the column titles above the list's scrolling region, in its scroll area's head, its own or, with `scrollable={false}`, the scrolling ancestor's: a copy, `classicyTableDetachedHeader`, `aria-hidden`, taking the container's custom properties, its table and each column as wide as the list's, padded after by the head's room past the viewport so the two scroll as far sideways; the table's own header row stays for assistive technology, laid out with no height, `classicyTableHeaderHidden`; with no scroll area the titles stay in the list) | generic Platinum list view over `@tanstack/react-table` (a core dependency); semantic `<table>` + `aria-sort`; Shift/⌘ selection over the current sorted order; arrows/Home/End/Enter/type-select keyboard. A column resize whose pointer stream is lost (window `blur`, `pointercancel`, page hidden) ends where it is, keeping the width reached. `render(row, expansion)` receives `{ depth, canExpand, isExpanded, toggle, emitDrag? }` so a column can draw its own disclosure (this is how the Finder list view is built); `emitDrag("dragStart" \| "dragEnd", detail?)` reports a drag the cell starts to the Appearance Package from the table's root (§8, "Package hooks"; a `dragEnd` detail must carry `lost`, `ClassicyAppearanceDragEnd`, which the type enforces); always set by the table, optional in the type so a hand-built context still type-checks. The sorted column's body cells carry the part class `classicyTableCellSorted`, and the root publishes the sorted header's place from its left edge as `--classicy-table-sorted-start` and `--classicy-table-sorted-width` (px, both `0px` with nothing sorted; measured after each sort or column resize and as the table resizes), so a package can draw the sorted column below the last row too: Platinum draws it in `--color-system-02` in the Finder's list view only (`.classicyFileBrowserViewTableContainer`), cells and the empty list alike, as HIGOS8 Figs. 2-24 and 2-43 (Finder list views) do; generic tables keep one face |
+| `ClassicyTable` | `columns` * (`{id, title, accessor, render?, sortable?, resizable?, width?, minWidth?, reorderable?, align?}[]`; `minWidth` bounds a resize, Mac OS 8.5's Date Modified stops at 83), `fillLastColumn? (false)` (the last column takes the rest of the list, `classicyTableFillLast`, the columns' boxes border-box; widening another narrows it down to its `minWidth`, then the list scrolls sideways; no resize handle at its edge; 8.5's list views), `reorderColumns? (false)` (a header but a `reorderable: false` one drags to another place: past 4 px it follows the pointer in `classicyTableColumnDragOutline`, fixed in the desktop, its sides drawn by the package, Platinum and System 7 as 1-px dotted lines that invert, its header `classicyTableColumnDragGhost`, the dragged header `dragging`, the container `classicyTableColumnDragging` under the browser's grabbing cursor; the release moves it unless the drop lands before a fixed column; Escape or a lost pointer stream leaves the order; the click ending a drag never sorts; `classicyTableColumnDropOrder` is the pure rule), `columnWidths?`, `columnOrder?` (a starting layout, re-applied when its values change), `onColumnLayoutChange?({ order, widths })` (after a resize or a move ends), and every cell's `render` context carries `width`, the column as drawn, `rows` *, `getRowId` *, `selectionMode? ("none"\|"single"\|"multi")`, `selected?: string[]`, `onSelectionChange?`, `onActivateRow?`, `defaultSort?`, `onSortChange?({ columnId, desc } \| undefined)` (after a header click changes the sort, never for the one it starts with; Find File's View menu follows it), `stickyHeader? (true)`, `rowClassName?`; tree rows: `getSubRows?`, `rowCanExpand?`, `expanded?: string[]`, `onToggleRow?`; handles: `selectionApiRef?` (`{ selectAll, select? }`; `select(ids)` selects exactly those rows in `"multi"` mode, as the file browser's selection rectangle does), `containerRef?` (the focusable list box, e.g. for a window's `initialFocusRef`); `scrollable? (true)` (`false`: the rows scroll in an ancestor, as the Finder's list view does in its window); `windowed? (false)` (draw only the rows its scroll area shows and ten either side, two `classicyTableSpacer` rows, `aria-hidden`, holding the others' height; every row one height, measured from the first drawn; the table gets `aria-rowcount` (header rows plus all rows), the header row `aria-rowindex="1"` and each body row its place after it, so the titles above the list (`headerPlacement="aboveList"`) count from the table's own header row; arrows, Home, End, type-select and Shift ranges reach rows not drawn, scrolling to them; a sort keeps the scroll position; with `scrollable` only; before it can measure, the first 60 rows; Find File's Items Found), `onRowsShown?(ids)` (with `windowed`: after a commit that changes them, the ids of the rows drawn, in the visual order, compared id by id; a table that is not windowed reports nothing), `headerPlacement? ("inList"\|"aboveList", "inList")` (`aboveList`: the column titles above the list's scrolling region, in its scroll area's head, its own or, with `scrollable={false}`, the scrolling ancestor's: a copy, `classicyTableDetachedHeader`, `aria-hidden`, taking the container's custom properties, its table and each column as wide as the list's, padded after by the head's room past the viewport so the two scroll as far sideways; the table's own header row stays for assistive technology, laid out with no height, `classicyTableHeaderHidden`; with no scroll area the titles stay in the list) | generic Platinum list view over `@tanstack/react-table` (a core dependency); semantic `<table>` + `aria-sort`; Shift/⌘ selection over the current sorted order; arrows/Home/End/Enter/type-select keyboard. A column resize whose pointer stream is lost (window `blur`, `pointercancel`, page hidden) ends where it is, keeping the width reached. `render(row, expansion)` receives `{ depth, canExpand, isExpanded, toggle, emitDrag? }` so a column can draw its own disclosure (this is how the Finder list view is built); `emitDrag("dragStart" \| "dragEnd", detail?)` reports a drag the cell starts to the Appearance Package from the table's root (§8, "Package hooks"; a `dragEnd` detail must carry `lost`, `ClassicyAppearanceDragEnd`, which the type enforces); always set by the table, optional in the type so a hand-built context still type-checks. The sorted column's body cells carry the part class `classicyTableCellSorted`, and the root publishes the sorted header's place from its left edge as `--classicy-table-sorted-start` and `--classicy-table-sorted-width` (px, both `0px` with nothing sorted; measured after each sort or column resize and as the table resizes), so a package can draw the sorted column below the last row too: Platinum draws it in `--color-system-02` in the Finder's list view only (`.classicyFileBrowserViewTableContainer`), cells and the empty list alike, as HIGOS8 Figs. 2-24 and 2-43 (Finder list views) do; generic tables keep one face |
 | `ClassicyPager` | `page` *, `pageCount` *, `onPageChange` *, `pageClassName?` (extra class for the page-number cell) | Apple Guide page control |
 | `ClassicySplitView` | `children` * (2–3 panes), `direction? ("horizontal"\|"vertical")`, `defaultSizes? (number[], pct, normalized)`, `minPaneSize? (48 px)`, `onResize?(sizes)`, `onResizeCommit?(sizes, { lost })` | resizable pane container; divider is draggable and keyboard-operable (ARIA separator, arrow keys). Max 3 panes — nest split views for grids. Uncontrolled after mount: persist via `onResizeCommit`, restore via `defaultSizes`. A drag whose pointer stream is lost (window `blur`, `pointercancel`, page hidden) ends where it is and commits, with `lost: true` (`ClassicyGestureEnd`; a release or key release passes `false`) |
 | `ClassicyScrollArea` | `children`, `vertical?`/`horizontal? ("auto"\|"always"\|"never", "auto")`, `pairBars?` (either drawn → both), `scrollable? (true)` (`false` clips), `inactive?` (default: its window's), `lineStep? (16)`, `viewportRef?` (`Ref<HTMLElement>`: the area's `<div>`, or a `renderViewport` scroller), `viewportClassName?`, `viewportProps?`, `onScroll?`, `onOverflowChange?({ vertical, horizontal })` (whether the content overflows each axis by more than a pixel, once measured and on each change; `ClassicyWindow` decides its bars from it), `renderViewport?(viewport)` (a scroller of your own, e.g. a `<textarea>`), `head?` (content above the viewport and the vertical bar, the area's full width, scrolled sideways with the viewport: the part `classicyScrollAreaHead`, which the vertical bar starts under; the area also draws one while a descendant asks for it, as a list with `scrollable={false}` does to put its titles there), `onHeadChange?(present)` (whether the head is drawn, once and on each change, and `false` when the area unmounts while drawing one; `ClassicyWindow` marks its header `classicyWindowHeaderAboveHead` from it), and any `<div>` attribute for the root (forwarded `ref`) | a scrolling area with Classicy's own scroll bars, which an Appearance Package draws (parts and states in §4.0.1). The content scrolls natively in the viewport (wheel, keyboard, touch, selection and accessibility are the browser's), whose own bars are hidden (`scrollbar-width: none` and `::-webkit-scrollbar`); the bars are `aria-hidden` and never take focus. An arrow press scrolls a line and repeats while held; a track press pages toward the pointer, repeating until the thumb reaches it; dragging the thumb scrolls in proportion, as it goes, or on release when the package's `layout.scrollBar.thumbDrag` is `"onRelease"` (§8, "Layout declarations": the thumb stays put while a `scroll-drag-outline` part follows the pointer, snapping back over the thumb while the pointer is more than the theme's `--scroll-bar-snap-back`, else the bar's thickness, from the bar; Escape cancels it, and the keys and the wheel wait while it is held); a lost pointer stream ends any of them (an on-release drag scrolling nothing). Content changes (elements, text, and the `class`, `style` and `hidden` attributes) are measured once an animation frame. A root made focusable by its caller scrolls for Page Up/Down, Space, Home/End and the arrows its own `onKeyDown` leaves. Thumb length and position follow Chromium's rules (`computeClassicyScrollThumb`), and each bar sits on the device-pixel grid, so a package draws exactly what the browser drew. Bars are sized by `--window-scrollbar-size`; the thumb's minimum length is the package's `min-height` (vertical) or `min-width` (horizontal), and its maximum the package's `max-height` or `max-width` (the minimum winning, as in CSS; equal limits fix its length, as System 7's square scroll box does); only px lengths count, any other value leaving that limit unset. Windows, list boxes, tables, text editors, split-view panes, the Assistant, file dialogs and the color picker scroll in one |
@@ -2738,7 +2750,7 @@ off:
 |---|---|---|
 | `Finder` | The Finder (file browsing, trash, Applications) | always on |
 | `FindFile` | Find File (the Finder's File ▸ Find…, ⌥F, and the Apple menu): search the file system, and the host's search sources (§11, "Find File") | always on |
-| `ClassicyControlPanels` | Appearance, Sound, Date & Time, Drive Setup, Screen Saver, Control Strip and Apple Menu Options panels | always on |
+| `ClassicyControlPanels` | Appearance, Sound, Date & Time, Drive Setup, Screen Saver, Control Strip, Apple Menu Options and Mac OS Easy Open panels | always on |
 | `SimpleText` | Text editor | `disableSimpleText` |
 | `HyperCard` | Stack player (+ `HyperCard/Editor/*` authoring UI) | `disableHyperCard` |
 | `PDFViewer` | PDF viewer | `disablePDFViewer` |
@@ -2756,8 +2768,18 @@ are also individually exported (`ClassicyAppearanceManager`,
 `ClassicyScreenSaverManager`, `ClassicyControlStripManager`,
 `ClassicyAppleMenuOptions`; the Date & Time panel has Mac OS 8.5's Help
 button at its lower left, opening its Apple Guide topic, `date-and-time`),
-and `PDFViewerDocument` (`{ url, data? }` — data = gzip+base64url bytes) is a
-standalone PDF renderer with zoom/pan usable inside any consumer window.
+and `PDFViewerDocument` (`{ url, data?, onLoadError? }` — data = gzip+base64url bytes;
+`onLoadError(error)` is called once when the document cannot be loaded, after
+"Couldn't load this PDF." shows) is a standalone PDF renderer with zoom/pan
+usable inside any consumer window.
+
+A document a bundled viewer cannot read (any document reaches Movie Player,
+Picture Viewer, PDF Viewer and HyperCard through the Finder's Easy Open
+dialog) closes its window, and the application says "The document “…” could
+not be opened." in its own stop alert, in front (HyperCard keeps its own
+sentence for a file that is not a valid stack); `useResolvedMediaSource(url,
+data, mimeType, onError?)` reports `_data` it cannot decode to `onError`,
+never as an unhandled rejection.
 
 An Appearance Package may rename or re-icon any built-in app by its id
 (`apps: { "MoviePlayer.app": { name: "Media Player" } }`, §8, "App display
@@ -4301,7 +4323,14 @@ trusted. Finder's open-with follows this rule, so a host that allowlists
 target app's OpenFile type (its declared `<prefix>OpenFile`, or the generic
 `ClassicyApp${name}OpenFile`) and, for legacy QuickTime documents,
 `ClassicyAppMoviePlayerOpenDocument`. A URL shortcut never opens under
-untrusted trust: `ClassicyDesktopOpenUrl` is on the guarded floor.
+untrusted trust: `ClassicyDesktopOpenUrl` is on the guarded floor. A document
+no application opens goes to the remembered or the one offered application
+only when the open's trust may reach it (its routed OpenFile type is
+permitted), and otherwise shows the Finder's Easy Open dialog whatever the
+trust (it opens nothing by itself); the dialog's choice is the user's and
+dispatches `ClassicyAppFinderOpenWith` trusted, while an untrusted
+`ClassicyAppFinderOpenWith` reaches the chosen application only when its
+OpenFile type is permitted, as any routed open.
 
 ---
 
@@ -4399,7 +4428,7 @@ An entry is a plain object: underscore-prefixed keys are metadata
 | `_openIn` | `"classicy" \| "browser" \| "browser-new"` | how a shortcut's `_url` opens (absent = `"classicy"`, the in-desktop WebViewer window) |
 | `_data` | `unknown` | file contents; a string read via `resolveFileSystemEntrySource` is gzip+base64url bytes and takes precedence over `_url` |
 | `_icon` / `_badge` | `string` / `ReactNode` | icon URL / badge overlay |
-| `_createdOn` / `_modifiedOn` | `Date` | timestamps |
+| `_createdOn` / `_modifiedOn` | `Date` | timestamps, both on Classicy's clock running: `writeFile` stamps `_createdOn` (unless its metadata gives one) and SimpleText's save `_modifiedOn` from the clock the store registers, the stored `DateAndTime.dateTime` plus the real time since it was written (frozen while paused or held at a bound), as the menu bar's clock runs it, with or without a desktop (the real time with no store loaded) |
 | `_readOnly` / `_nameLocked` / `_trashed` / `_system` / `_invisible` | `boolean` | content locked / name locked / in Trash / system file / hidden |
 | `_derived` | `boolean` | generated by a derived-folder overlay (Applications, Extensions, Control Strip Modules); dropped when the overlay is rebuilt |
 | `_placeholder` | `boolean` | a seeded stand-in in a derived folder that gives way to the app or module of its name while it is exactly as seeded (Platinum's invisible SimpleText and Calculator in Applications; unmarked ones from older builds are recognized by their exact seeded shape). Once edited (a `_modifiedOn`, other `_data`, any other key changed) it is the user's file. Any other entry, a user's file included, keeps its name, and the app is listed beside it as "<own name> (<id>)", numbered ("… 2") when that name is taken too. "Exactly as seeded" means Platinum's stand-in, every key and value (`CLASSICY_SEEDED_PLACEHOLDER`, in the internal `ClassicyDerivedFolderPlaceholders.internal.ts`): a host-marked `_placeholder` of any other shape is kept like a user's file, and the app is suffixed. A host tree merged over `Applications:SimpleText` or `Calculator` inherits the marker, so it gives way only while it equals the seed. A placeholder that gives way is consumed, not shadowed (K-R13 m2): the derived entry replaces it in the live tree and is never persisted, so after the first write the stored folder no longer holds it, and the marker and the legacy-shape check matter only on a tree's first build. A package that renames SimpleText shows no SimpleText placeholder either, and one that names an app "Calculator" consumes that placeholder the same way; both are invisible, so nothing visible is lost. See §8, "App display overrides" |
@@ -4416,7 +4445,18 @@ A live tree is seeded from a deep copy of its default tree, so neither
 `DefaultFSContent` nor a host's `defaultFileSystem` is ever changed by edits.
 
 Browse UI: `ClassicyFileBrowser` (`fs` *, `path` *, `appId` *,
-`display? ("icons"|"list")`, `dirOnClickFunc?(path, origin?)`,
+`display? ("icons"|"list")` — switching it keeps the selection, the view
+shown next selecting the same items, as Mac OS 8.1's View ▸ as List and as
+Icons did, `onSelectionChange?(paths)` — the selected items' paths whenever
+they change, in either view, an item that left the folder (moved, trashed,
+renamed, removed) dropped from the selection of either view (each Finder
+window publishes them for Find File's "in the Finder selection", §11),
+`onSelectionTouch?(paths)` — the selection, when a click on the item
+already selected alone leaves it as it was (the Finder makes that window's
+selection the Finder selection again), `selectedPaths?` — controlled
+selection, list view only: while the list shows it, it is the browser's
+selection (`selectedPaths()`), and a switch to the icon view carries it,
+`dirOnClickFunc?(path, origin?)`,
 `fileOnClickFunc?(path, origin?)` — the opened item's zoom origin, when it
 has a box, for a window it opens (§4.1, "Zoom rectangles"),
 `onMoveItems?(paths, destination, outlineTopLeft)`,
@@ -6512,7 +6552,7 @@ how they look) has two halves:
    optional `scrollBar`, `patternOrigin` and `slider` groups, which declare
    behavior rather than arrangement. The groups and each of their keys are
    optional, so a package that leaves one out keeps the core's behavior;
-   Platinum declares only `slider`.
+   Platinum declares only `slider` and `scrollBar.listFitsBars`.
 
 | Key | Values (Platinum's first) | Drives |
 |---|---|---|
@@ -6529,7 +6569,8 @@ how they look) has two halves:
 | `fileDialog.kind` (optional) | `standardFile`, `navigation` | which file dialog `ClassicyFileDialog` is. `standardFile` (the default): the Standard File box `frame`, `navigation` and `saveName` describe. `navigation` (Platinum; Mac OS 8.5's Navigation Services 1.1, NavSvcs, observed on Infinite Mac; those three keys are then ignored): a movable, resizable window (8.5's grip, three diagonal lines in the face, `navGrip` art; never smaller than its default size, `fileDialog.width` × `height`, or `saveWidth` × `saveHeight`, 429 × 287 and 429 × 293 across the frame), its title "Open: <app>" or "Save: <app>" (the app's name as the package shows it; `title` overrides), framed as 8.5's (a 20-row title bar, `navDialog.titleBarHeight`, the face #DDDDDD in a two-pixel bevel), a Save with more than one format a Format row (`navDialog.formatRowHeight`) taller, its default and least size alike, the list keeping its height, opening where the application's dialog of that kind was left, at its size, if that rect shows whole, else centered under the menu bar (`initialPosition`'s `"navigation"`: Save at (105, 103) on 640×480, Open at (105, 106)). It remembers per application and kind (Open apart from Save) its rect, the volume and folder shown, the row selected and the list's sort, in `Desktop.fileDialogs` (`ClassicyDesktopFileDialogRemember`, written as it closes; `ClassicyFileDialogMemory.internal.ts`), normalized on load (a `migrateClassicyState` step) and on every read (`normalizeClassicyFileDialogs`: places, Favorites and Recent of the wrong shape are dropped, never thrown on). Its parts, placed by the `navDialog` knobs from the content box (ClassicyNavigationDialog.scss): an unlabeled Location pop-up (the folder shown, checked, each enclosing folder up to its volume, then the Desktop, each by its small icon; every pop-up in the dialog 8.5's 20 rows, `navDialog.locationHeight`); Shortcuts (Desktop ⌃D, Network and Connect to Server… dimmed, since Classicy's volumes have no network, a divider, the volumes, a divider, Eject Disk dimmed), Favorites (Add to Favorites, Remove From Favorites…, which opens a dialog to remove a favorite, as NavSvcs.6 has it, then the favorites) and Recent (the documents opened, then a divider and the folders saved into, each newest first and ten at most, NavSvcs.6; dimmed while empty) bevel buttons with 8.5's art (`navShortcuts`, `navFavorites`, `navRecent` or `navRecentDimmed`); the list (`ClassicyNavigationBrowser.internal.tsx`): a header of Name and Date Modified (clicking one sorts by it; the sort-order button at its right end reverses), the sorted column shaded, 20 px rows, a vertical bar always drawn, a selected name inverted, Open's folders disclosing in place under triangles (Control-Right, Control-Left), Save showing one folder (a folder selected makes its default button Open, which enters it), Date Modified in the widest form its column holds ("Wednesday, July 16, 1997, 9:05 AM" down to "7/16/97"; "Today", "Yesterday"); Open selects the first row of a folder it shows (or the row it was left on), Save none, and Down with nothing selected picks the last row; under the list Save's Name: field (focused, its name selected) and New with its folder glyph (`navNewFolder`), its Format: pop-up a row lower when it has formats, or Open's Show: pop-up, then the `message` line; the divider; Help (dimmed without `onHelpFunc`), Cancel and the ringed default button. Keys (NavSvcs.7; 8.5's Command chords on Control or Option): Tab and Shift-Tab between the dialog's two focus items, Save's name field and list, Open's list and Show pop-up (the list ringed 2 px #6666CC while it has the keyboard; from any other control Tab goes to the first, Shift-Tab to the last), Control-Up the enclosing folder (selecting the folder left), Control-Down into the selected folder (Open only, as 8.5's Save did nothing), Control-D or Shift-Control-Up the Desktop, Control-A every document the list shows (Open, `selectionMode` `multi`; Shift-arrows extend), Control-O Open, Control-S Save, Option-N New Folder (Save), Option-Left and Option-Right back and forward, Page Up and Page Down a screen of the list without moving the selection, Home, End, type-select, Return and Escape. New Folder is 8.5's 251 × 124 dialog centered on the file dialog (`navDialog.newFolderWidth`, `newFolderHeight`: its window's size and least size, the field `nameFieldWidth` × `nameFieldHeight` under the prompt, the buttons `buttonHeight` tall `buttonBottom` and `buttonRightInset` in, framed as the file dialog), and when it closes, created or cancelled, the keyboard goes back to what held it in the file dialog (else the name field, else the list) |
 | `fileDialog.saveName` (optional) | `plain`, `selected` | how the Save box opens. `plain` (the default, Mac OS 8): the modal focuses its first control. `selected` (System 7.5, `*-dialog-standardfile-save.png`): the name field is the modal's first focus (`initialFocusRef`) and, once it shows the default name, takes focus with the whole name selected (the field's `selected` state, which System 7 draws as TextEdit's whole-line highlight) |
 | `slider.thumbDrag` (optional) | `live`, `onRelease` | how a `ClassicySlider` drawn with a `ghost` drags. `live` (the default): the indicator follows the pointer and the value changes as it goes, the ghost with it. `onRelease` (Platinum, HIGOS8 p.34, Figure 2-17, "a slider with a downward pointing indicator shadowed by a ghost indicator"): the indicator stays where it was while the ghost follows the pointer, and the value changes once, when the button comes up (`onChangeFunc`, then `onCommitFunc`); a lost pointer stream drops the ghost's value. A slider without a ghost drags live under either, the HIG's "live feedback" (p.35); the keyboard and the wheel are unaffected; touch stays the browser's live drag, even under `onRelease` |
-| `scrollBar.fitsBars` (optional) | `hidden`, `shown` | whether bars stay while the content fits. `hidden` (Mac OS 8): a window draws its bars only while its content overflows (or it has a placard), a `ClassicyListBox` its vertical bar only while its rows do. `shown` (System 7, HIG p.160, "If the document is no larger than the window, the scroll bars are inactive"): a document window always draws both bars, and a list box (`ClassicyListBox`, Standard File's list) its vertical bar, in the `fits` state (no thumb) while their axis fits. It is the default of `ClassicyWindow`'s `fitsScrollBars` for a resizable, non-utility window; a window with no size box or a utility window keeps the `hidden` rule, and a window passing `fitsScrollBars={false}` (Movie Player, Picture Viewer, a HyperCard card) does too. Lists read it through `useClassicyFitsBarPolicy(keep?)` (`"always"` or `"auto"`), windows through `useClassicyFitsScrollBars()` |
+| `scrollBar.fitsBars` (optional) | `hidden`, `shown` | whether bars stay while the content fits. `hidden` (Mac OS 8's document windows): a window draws its bars only while its content overflows (or it has a placard), and a `ClassicyListBox` its vertical bar only while its rows do, unless `listFitsBars` (below) keeps a list's (Platinum does, as 8.1's lists keep theirs). `shown` (System 7, HIG p.160, "If the document is no larger than the window, the scroll bars are inactive"): a document window always draws both bars, and a list box (`ClassicyListBox`, Standard File's list) its vertical bar, in the `fits` state (no thumb) while their axis fits. It is the default of `ClassicyWindow`'s `fitsScrollBars` for a resizable, non-utility window; a window with no size box or a utility window keeps the `hidden` rule, and a window passing `fitsScrollBars={false}` (Movie Player, Picture Viewer, a HyperCard card) does too. Lists read it through `useClassicyFitsBarPolicy(keep?)` (`"always"` or `"auto"`), windows through `useClassicyFitsScrollBars()` |
+| `scrollBar.listFitsBars` (optional) | `hidden`, `shown` | `fitsBars` for a list alone (`ClassicyListBox`, Standard File's list), the windows left as `fitsBars` says; defaults to `fitsBars`. `shown` (Platinum): a list keeps its vertical bar, in the `fits` state, while its rows fit, as Mac OS 8.1's List Manager lists do (Easy Open's, Standard File's, the Chooser's, Find File's path pane: `resources/screenshots/easy-open/81-standard-file-list.png`), while its document windows draw no bar their content does not need. `useClassicyFitsBarPolicy` reads it |
 | `scrollBar.thumbDrag` (optional) | `live`, `onRelease` | how a `ClassicyScrollArea` thumb drag scrolls. `live` (Mac OS 8): the content follows the thumb. `onRelease` (System 7, HIG p.165): the thumb stays put and a drag outline (`data-classicy-part="scroll-drag-outline"`, `.classicyScrollBarDragOutline`, the thumb's length, which the package draws) follows the pointer; the content scrolls when the button comes up. While the pointer is more than the theme variable `--scroll-bar-snap-back` (px; System 7's knob `scrollBar.snapBack`, 24; a theme that does not emit it gets the bar's own thickness across, "the width of the scroll box") past the bar's own pixels on any side (its box grown by that much, the right and bottom edges counted out, as QuickDraw's `PtInRect`), the outline sits back over the thumb, and a release there scrolls nothing. Escape or a lost pointer stream cancels the drag, scrolling nothing; while the outline is held, the keys and the wheel are swallowed, so the content never moves under it (Mac OS tracked the mouse alone). Arrows, the track, and the keys and wheel outside a drag are unaffected |
 | `patternOrigin.<Component>` (optional) | `element`, `window`, `desktop` | where a component's patterns are laid from, per component: `ControlGroup`, `PopUpMenu`, `Separator`, `Slider` (`CLASSICY_PATTERN_ORIGIN_COMPONENTS`; another key is refused). `element` (the default, and a component left out): the core publishes nothing and watches nothing, and the package lays its pattern where its stylesheet anchors it (the part's own corner). `window` (System 7, as QuickDraw laid a pattern from the window's port): the window's content origin (inside its frame, under its title bar; outside a window, the desktop's corner). `desktop`: the desktop's corner (outside a desktop, the viewport's), whatever window holds the part. The core publishes that origin on each of the component's pattern-bearing elements (a `ControlGroup`'s fieldset; a `PopUpMenu`'s button and its indicator; a `Separator`'s rule; a `Slider`'s range input and its tick rail), from the element's padding-box corner (inside its computed border, not `clientLeft`, which Firefox makes a text field's border and padding), as `--classicy-pattern-origin-x` / `-y` (whole pixels on the device-pixel grid), and keeps it current on the scroll bars' signals (below, and the window's own attributes, so a window moved on the desktop republishes). An element with no client rects (not rendered: `display: none`, a hidden tab panel, a closed menu) is given none, and loses what it had, until it renders; so are a scroll bar and its track. One watcher per window (outside one, per desktop, else per document body) serves every part in it, scroll bars included: each signal reads every part, then writes the changed values; a DOM change and a scroll are read in the next animation frame, once however many came (before it paints; a change made in an animation frame callback is read the frame after), and a style write on an element marked `data-classicy-paint-only-style` (it repaints that element alone: `CLASSICY_PAINT_ONLY_STYLE_ATTRIBUTE`, `ClassicyPaintOnlyStyle.internal.ts`) not at all, and a settle signal (a resize, a transition or an animation ending, a font loading) at once (`ClassicyPatternOrigin.internal.ts`, `useClassicyPatternOrigin`) |
 | `patternOrigin.elements` (optional) | `{ selector, origin: "window" \| "desktop" }[]` | any other element a package fills or masks with a pattern (the core's dither mixins included: `classicy-dither-mask/-text/-line($x, $y)` place the checker's tile from the padding box, `mask-origin: padding-box`, when given a position), by CSS selector. Every `ClassicyWindow` publishes the origin on the matching elements whose nearest window it is, and `ClassicyDesktop` on those outside every window (menus, the menu bar), each selector queried on its own each signal, so an element that starts matching (a control dimmed, a menu opened) is published and one that stops has the properties removed, and its box and ancestors are watched like a component's (`useClassicyPatternOriginElements`, `watchClassicyPatternOriginSelector`). A selector the browser cannot parse (`:has()` before Firefox 121) is skipped with one warning, never refusing the package |
@@ -6738,12 +6779,22 @@ alone. Helpers live in `ClassicyThemeFile.ts`; the schema in
 File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json`:
 
 ```json
-{ "format": "classicy-theme", "version": 1, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
+{ "format": "classicy-theme", "version": 2, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
 ```
 
+- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 2:
+  every package draws the Highlight Color). A version 1 file still loads,
+  its theme read in format 2: a Platinum theme whose Highlight is exactly
+  0xAAAAAA, the value every Platinum preset held while Platinum drew no
+  Highlight, takes its accent's highlight, `color.theme[1]` (the value the
+  presets now hold), so its selection keeps the look it had. A version 2
+  file keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A
+  build before version 2 refuses a version 2 file as made by a newer
+  Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
-  copied from the `presets` of `packages/appearance/platinum/src/platinum.json`. A `format` other than `"classicy-theme"`, a
-  missing version, or a version other than `1` is rejected (a higher version
+  copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;
+  it carries no version and is read as the current format. A `format` other than `"classicy-theme"`, a
+  missing version, or a version other than `1` or `2` is rejected (a higher version
   reports "saved by a newer version of Classicy").
 - `theme.package` names the theme's Appearance Package (`"platinum"` when
   absent, so older files load as Platinum). Loading refuses a theme whose
@@ -7043,6 +7094,7 @@ Theme-driven variables (values change per theme):
 | Family | Variables |
 |---|---|
 | Core palette | `--color-black`, `--color-white`, `--color-alert`, `--color-error`, `--color-outline`, `--color-select`, `--color-highlight` |
+| Highlight text | `--color-highlight-text`, derived: `--color-white` on a black Highlight Color (pure black or the theme's own `black`: 8.1's Black & White, which inverts), else `--color-black`, a dark highlight such as navy included (the List Manager's hilite mode colors white with the highlight and keeps black text black; `classicyIsBlackHighlight`). Selected text (`*::selection`, the base sheet) and both packages' selected list rows and tree nodes are the Highlight Color with this text (Platinum draws Standard File's selected row across the whole list, as Mac OS 8.5 does, `resources/screenshots/mac-os-8.5/date-time/85-standard-file-highlight.png`), as Mac OS 8.1 draws a selection in the one color its Appearance control panel sets (HIGOS8 Figure 1-4). Platinum's presets set their accent's highlight (their `theme-02`, Lavender's #CCCCFF by default), System 7's black. A Platinum theme saved before Platinum drew the Highlight Color (theme format 1: a desktop state with no `Appearance.themeFormat`, a version 1 theme file or link) whose Highlight is exactly 0xAAAAAA, the value every Platinum preset held then, is read with its accent's highlight, `color.theme[1]`, on load (`ClassicyThemeFormat.internal.ts`): its customs and active theme, once, since the state saved after holds `themeFormat: 2`; a format 2 theme keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A host's own themes (`ClassicyDesktopLoadThemes`, a `defaultState` seed) and a bare theme object are read as written: a host theme copied from an older Platinum preset sets its Highlight to its `color.theme[1]` |
 | System grays | `--color-system-01` … `--color-system-07` (light → dark; `03` is the standard control-surface gray) |
 | Theme accents | `--color-theme-01` … `--color-theme-07` (light → dark accent ramp) |
 | Window chrome | `--color-window-border`, `--color-window-border-outset`, `--color-window-border-inset`, `--color-window-frame`, `--color-window-title`, `--color-window-document` |
@@ -7174,7 +7226,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 33 families of its own (209 keys)
+**Package knob families.** Platinum adds 34 families of its own (222 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -7204,9 +7256,9 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 201 of the 209 are
+  overriding the knob's value, never the base CSS. 203 of the 222 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 58 only Platinum's
+  table, so the floor and the column cannot drift), the 60 only Platinum's
   partials read among them (the Navigation Services dialog's grip, two
   `navDialog.grip*` knobs; Mac OS 8.5's menu bar and rows, the twelve
   `menu.*` knobs (sixteen) `_Menu.scss` and `_PopUpMenu.scss` read past
@@ -7222,7 +7274,8 @@ literals.
   and `_StartupScreen.scss`'s startup frame, and the window outlines' pens
   and checkers, `_Window.scss`'s `dragOutline` and `growOutline` two each,
   and the screen bar titles' four, `_MenuBar.scss`'s `menuBar.titleGap`,
-  `titleInset`, `appleTitleStart` and `appleTitleEnd`): until story 0225-ci7 the first 18 were look-only, Platinum's
+  `titleInset`, `appleTitleStart` and `appleTitleEnd`, and `_EasyOpen.scss`'s
+  `dialog.openWithWidth` and `dialog.openWithAlertWidth`): until story 0225-ci7 the first 18 were look-only, Platinum's
   alone, and a theme of another package drawn under Platinum emitted none
   of them; the rectangles' four (stories 0228-e9l and 0230-n6c), the
   palette's one (integration review G round 3, F5), the title's six
@@ -7235,9 +7288,10 @@ literals.
   package", below), which supplies those knobs whatever the floor holds;
   they stay on the floor so no theme's emitted variables change. A package
   with stylesheets of its own may ignore them; its themes emit them anyway.
-  The other seven are optional: the Navigation Services dialog's four
-  `fileDialog` sizes, read with a fallback, the two `fileBrowserList` knobs
-  (below) and `zoomRects.enabled`, the zoom rectangles' opt-in (§4.1, "Zoom
+  The other eighteen are optional: the Navigation Services dialog's four
+  `fileDialog` sizes, read with a fallback, the eleven `fileBrowserList`
+  knobs (below), the `appleMenuOptions` family's two (the Apple Menu
+  Options panel's 8.5 field width and row pitch, read with a fallback) and `zoomRects.enabled`, the zoom rectangles' opt-in (§4.1, "Zoom
   rectangles"), which the core reads with a fallback of 0 so a package
   that does not set it, and draws no rectangles, has no zoom.
 - **Optional knobs.** A third kind of knob is read by a core derivation but
@@ -7435,6 +7489,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `dialog.keyboardEquivalentMinWidth` | `--dialog-keyboard-equivalent-min-width` | 300 | — | yes | ClassicyKeyboardEquivalent.scss |
 | `dialog.keyboardEquivalentMaxWidth` | `--dialog-keyboard-equivalent-max-width` | 420 | — | yes | ClassicyKeyboardEquivalent.scss |
 | `dialog.fileDialogMinHeight` | `--dialog-file-dialog-min-height` | 220 | — | yes | ClassicyFileOpenDialog.scss |
+| `dialog.openWithWidth` | `--dialog-open-with-width` | 437 | — | yes | _EasyOpen.scss (Platinum: Mac OS Easy Open's box, frame included) |
+| `dialog.openWithAlertWidth` | `--dialog-open-with-alert-width` | 380 | — | yes | _EasyOpen.scss (Platinum: Easy Open's stop alert, frame included) |
 | `formControl.fileInputHiddenSize` | `--form-control-file-input-hidden-size` | 1 | — | yes | ClassicyFileInput.scss |
 | `controlPanel.listMaxHeight` | `--control-panel-list-max-height` | 180 | — | yes | DriveSetupList.scss |
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |
@@ -7521,6 +7577,17 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `checkbox.pixel` | `--checkbox-pixel` | 1 | — | yes | _marks.scss (the grid of the checkbox's check, mixed dash and X, Figure 2-8's bitmaps; on the floor so a theme of another package drawn under Platinum keeps its checkboxes) |
 | `fileBrowserList.mediumIconSize` | `--file-browser-list-medium-icon-size` | 16 | — | no | FinderViewOptions.ts (`LIST_VIEW_ICON_SIZE_VARS`, which the file browser reads; optional; HIGOS8 Fig. 2-24) |
 | `fileBrowserList.rowPadding` | `--file-browser-list-row-padding` | 1 | — | no | ClassicyFileBrowserViewTable.scss (optional; HIGOS8 Fig. 2-24) |
+| `fileBrowserList.disclosureInset` | `--file-browser-list-disclosure-inset` | 3 | — | no | _Table.scss (optional; Mac OS 8.5's list: the disclosure triangle's box in the name cell, whose art starts about 5 px in, so the triangle draws from 8.5's +8) |
+| `fileBrowserList.iconInset` | `--file-browser-list-icon-inset` | 22 | — | no | _Table.scss (optional; 8.5: the small icon's left edge) |
+| `fileBrowserList.nameInset` | `--file-browser-list-name-inset` | 42 | — | no | _Table.scss (optional; 8.5: the name text's start) |
+| `fileBrowserList.nameColumnWidth` | `--file-browser-list-name-column-width` | 215 | — | no | ClassicyFileBrowser.tsx (optional; 8.5's Name column; set, the list is 8.5's: the last column fills, the headers move) |
+| `fileBrowserList.dateColumnWidth` | `--file-browser-list-date-column-width` | 178 | — | no | ClassicyFileBrowser.tsx (optional; 8.5's Date Modified, and Date Created) |
+| `fileBrowserList.sizeColumnWidth` | `--file-browser-list-size-column-width` | 66 | — | no | ClassicyFileBrowser.tsx (optional; 8.5's Size) |
+| `fileBrowserList.kindColumnWidth` | `--file-browser-list-kind-column-width` | 170 | — | no | ClassicyFileBrowser.tsx (optional; 8.5's Kind, its own width wherever it stands) |
+| `fileBrowserList.dateColumnMinWidth` | `--file-browser-list-date-column-min-width` | 83 | — | no | ClassicyFileBrowser.tsx (optional; the narrowest a date column resizes to) |
+| `fileBrowserList.dateFitPadding` | `--file-browser-list-date-fit-padding` | 11 | — | no | ClassicyFileBrowser.tsx (optional; the room a date form needs past its text as the browser measures it: 8.5 left 21-25 px past its text's ink, but Classicy's Geneva sets the abbreviated date 4 px (Chromium, 159 px) to 11 px (Firefox, 166.2 px) wider, so 11 keeps 8.5's 178-px default column on the abbreviated form in both) |
+| `appleMenuOptions.countFieldWidth` | `--apple-menu-options-count-field-width` | 38 | — | no | ClassicyAppleMenuOptions.scss (optional; 8.5's count fields) |
+| `appleMenuOptions.rowPitch` | `--apple-menu-options-row-pitch` | 45 | — | no | ClassicyAppleMenuOptions.scss (optional; 8.5's field pitch) |
 | `selectionMarquee.width` | `--selection-marquee-width` | 2 | — | yes | _SelectionMarquee.scss (on the floor so a theme of another package drawn under Platinum keeps its selection rectangle) |
 | `selectionMarquee.tileSize` | `--selection-marquee-tile-size` | 2 | — | yes | _SelectionMarquee.scss |
 | `zoomRects.enabled` | `--zoom-rects-enabled` | 1 | — | no | ClassicyZoomRects.ts (optional, the package's opt-in; fallback 0) |
@@ -8943,8 +9010,12 @@ document alone; quitting with a document open and relaunching shows a new
 untitled window only.
 
 - `openApp(ds, appId, name, icon, options?)` (§2 helpers) opens an app
-  **plainly**, reopening every window it closed whose `ClassicyWindow` is
-  mounted (`ClassicyMountedWindows.internal.ts`); a window that is not
+  **plainly**. An app already running with a window open only comes forward
+  (`focusApp`), its windows as they were and a closed one left closed, as
+  Mac OS 8.1's Process Manager activates a running application (the Apple
+  menu's Find File leaves a closed Find window closed behind Items Found;
+  finder fix round, finding 17). Otherwise it reopens every window it
+  closed whose `ClassicyWindow` is mounted (`ClassicyMountedWindows.internal.ts`); a window that is not
   mounted (its app was quit, or the document it showed closed) reopens itself
   if and when it mounts (`ClassicyWindowOpen` on a closed record), so no
   window record ever reads open with nothing on screen. A plain open of an app
@@ -9123,8 +9194,14 @@ and that window's *title* reaches GA as every window title does, §9.)
 **Find File** (`FindFile.app`, `src/SystemFolder/FindFile/`, mounted by
 `ClassicyDesktop`, always on; story 0227-815) is Mac OS 8.1's: the Finder's
 File ▸ Find… (**⌥F**; 8.1's ⌘F, HIG7 Table 4-3) on every Finder File menu,
-the desktop's included, and an Apple-menu entry, launch it or bring its Find
-window to the front (`ClassicyAppFindFileShowFind`). Reference, observed on
+the desktop's included, and an Apple-menu entry, launch it or bring it to
+the front with its windows in their own order, Items Found still in front
+when it was and a closed Find window left closed while Items Found is open,
+as 8.1's ⌘F and Apple menu did (the Finder's Find…:
+`ClassicyAppFindFileShowFind`; the Apple-menu entry: a plain
+`ClassicyAppOpen`, which activates a running application as it is,
+`openApp`); Find File's own File ▸
+Find… brings the Find window itself forward (`findWindow: true`). Reference, observed on
 Infinite Mac (Mac OS 8.0 and 8.1, the same Find File; System 7.5.3; and
 Sherlock in Mac OS 8.5; HIGOS8 1997 Figure 1-2 draws the window). The
 captures cited below are in `packages/appearance/platinum/resources/screenshots/find-file/`
@@ -9140,15 +9217,57 @@ captures cited below are in `packages/appearance/platinum/resources/screenshots/
   `81-contents-searching-count.png`). The location pop-up: on all
   disks, on local disks (the default), on the desktop (the Desktop Folder
   itself and what is in it: 8.1 listed the Desktop Folder too,
-  `81-within-2-months-of-09-22-desktop-folder-only.png`), then on each disk
-  by name. 8.1's "on mounted servers" (dimmed with none mounted) is left
-  out, Classicy having no file servers; "in the Finder selection" is not
-  offered yet: it searches the Finder's selection, which the Finder's
-  windows do not publish today; it takes its place after "on the desktop"
-  once they do. The pop-up's choices stay out of analytics
+  `81-within-2-months-of-09-22-desktop-folder-only.png`), in the Finder
+  selection (`selection`, below), then on each disk by name. 8.1's "on
+  mounted servers" (dimmed with none mounted) is left out, Classicy having
+  no file servers. The pop-up's choices stay out of analytics
   (`analyticsPrivate`: they name the user's disks). It is kept across launches (`data.location`,
-  `ClassicyAppFindFileSetLocation`); the rows start again as one empty name
-  row. More Choices adds the first criterion no row uses (8.1: name, then
+  `ClassicyAppFindFileSetLocation`), except the Finder selection, which a
+  launch turns to "on all disks" (8.1 relaunched that way with a folder
+  still selected); the rows start again as one empty name row.
+- **In the Finder selection** (Mac OS 8.1, observed on Infinite Mac in the
+  feature-review integration): it searches each folder or disk the Finder
+  has selected, the folder itself and everything inside it at any depth,
+  and nothing beside it ("games" with Games selected found Games and four
+  items in it, not the "Alt Games" a search of the local disks found;
+  System 7.5.3's Find File offers the same choice and found the same five,
+  so both packages show it); a
+  selected disk is searched as "on" that disk is, its Trash items
+  included, and the selected Trash as the Trash; a selected file is left
+  out (8.1 did not find Scrapbook File beside the Fonts folder), so with
+  only files, or nothing, selected the choice is dimmed (the pop-up's
+  dimmed item, `ClassicyPopUpMenuOption.disabled`). The selection is read
+  when Find is clicked; with no folder left selected then, Find searches
+  every disk and the choice becomes "on all disks" (8.1 did both), which
+  the pop-up shows as soon as the selection empties. "The Finder
+  selection" is the selection of the place the user acted in last, a
+  Finder window or the desktop, that still selects something
+  (`ClassicyFinderSelection.internal.ts`, `getClassicyFinderSelection`):
+  8.1 had one selection, wherever it was made last (a folder opened from
+  its window stayed the selection while its new window came forward, and
+  Find File searched it), so the place acted in last was always the one
+  searched; Classicy, which keeps a selection in each window and one on
+  the desktop, takes the place whose selection changed last or that was
+  acted in again since: a click on the item already selected
+  (`ClassicyFileBrowser`'s `onSelectionTouch`), a window becoming the
+  focused one, or a click on the desktop itself or one of its icons (the
+  icon already selected and the contextual click included; read from the
+  click in the capture phase, never inferred from "the Finder in front
+  with no window focused", which is also the passing state while a window
+  Find File opens has not mounted) touch it
+  (`touchClassicyFinderWindowSelection`,
+  `touchClassicyFinderDesktopSelection`), a place selecting nothing being
+  passed over. A click on the bare desktop empties the desktop's
+  selection only: a window's still-highlighted selection stays the Finder
+  selection, where 8.1's one selection emptied (Classicy draws every
+  window's selection). Each Finder window publishes its
+  `ClassicyFileBrowser`'s `onSelectionChange` (an item that left the
+  folder, trashed or moved, drops out of it, in either view), and the
+  Finder the desktop's selected icons' paths (an app shortcut is no item),
+  session only: never in the store, a snapshot or localStorage, a
+  window's going with the window. `classicyFindSelectionFolders(fs,
+  paths)` names what a selection searches; `searchClassicyFileSystem`
+  takes `location: "selection"` with `selection: paths`. More Choices adds the first criterion no row uses (8.1: name, then
   size, then kind; after a row of size, name).
 - **Criteria and operators** (`CLASSICY_FIND_CRITERIA`,
   `ClassicyFindCriteria.ts`; every row must match):
@@ -9385,18 +9504,110 @@ const { localDate, localHMS, tzOffset, paused, boundaryLocked,
 ```
 
 `tick: true` (default `false`) makes `localDate` (TZ-adjusted `Date`) and
-`localHMS` (`"HH:MM:SS"`) advance every second, drift-free. Actions (all
+`localHMS` (`"HH:MM:SS"`) advance every second, drift-free. It stops at
+`maxDateTime` (`boundaryLocked`), and so does the menu bar's clock, which
+stores the bound as it reaches it and never shows a second past it. Actions (all
 routed via the `ClassicyManagerDateTime*` prefix):
 
 | Type | Payload | Effect |
 |---|---|---|
-| `ClassicyManagerDateTimeSet` | `{ dateTime: Date }` (a real `Date` instance) | set the clock; clamped into `[minDateTime, maxDateTime]` |
-| `ClassicyManagerDateTimeTZSet` | `{ tzOffset: string }` (numeric, −12…14) | set timezone offset |
-| `ClassicyManagerDateTimeSync` | — | adopt host machine time + offset (honors bounds) |
+| `ClassicyManagerDateTimeSet` | `{ dateTime: Date }` (a real `Date` instance) | set the clock; clamped into `[minDateTime, maxDateTime]`, the bounds compared as instants (`Date.parse`), so a bound written `"…T12:00:00Z"` or with an offset (`"…T17:00:00+05:00"`) locks the clock as `"…T12:00:00.000Z"` does; the bound reached is stored in `toISOString()`'s form |
+| `ClassicyManagerDateTimeTZSet` | `{ tzOffset: string }` (numeric, −12…14) | set timezone offset; the zone is no city's (`timeZoneCity` null) |
+| `ClassicyManagerDateTimeSync` | — | adopt host machine time + offset (honors bounds); with a city chosen, the time only, the city's zone kept (its daylight-saving time read at the new time), as 8.5's network time sets it, and under `syncTimeOnly` the calendar date shown (read in the city's zone) kept too, the city never forgotten; without a city, `daylightSavingInEffect` set to whether the browser's zone is in daylight-saving time, so the offset adopted and the flag agree; records `networkTime.lastSync` |
+| `ClassicyManagerDateTimeSetCity` | `{ city: string }` ("City, Country", one of `CLASSICY_TIME_ZONE_CITIES`) | Set Time Zone's OK: the city and its zone (an unknown city is refused with a warning) |
+| `ClassicyManagerDateTimeSetDaylightSaving` | `{ automatic?: boolean, inEffect?: boolean }` | "Set Daylight-Saving Time Automatically" (default on: a city's zone rules set `timeZoneOffset` and `daylightSavingInEffect` as the clock runs) and, while it is off, "Daylight-Saving Time is in effect" (the city's standard offset plus its shift; a clock with no city moves an hour) |
+| `ClassicyManagerDateTimeSetNetworkTime` | `{ enabled?, server?, update?: "automatic" \| "every" \| "manual", everyHours?: 1…999 }` | "Use a Network Time Server" and Server Options; while enabled, Date & Time syncs as Mac OS 8.5's: when the clock reads a second off the computer's ("automatically"), every N hours after the last sync, or only on Set Time Now (`useClassicyNetworkTime`, checked on mount and each minute; never while `dateTimeLocked`, paused or at a bound) |
+| `ClassicyManagerDateTimeSetDateFormat` | `{ dateFormat: Partial<ClassicyDateFormat> }` | Date Formats' OK: the short date's order, separator, leading zeros and century, the long date's prefix, parts, separators and leading zero; each field checked, a bad one kept as it was |
+| `ClassicyManagerDateTimeSetTimeFormat` | `{ timeFormat?: Partial<ClassicyTimeFormat>, militaryTime?: boolean }` | Time Formats' OK: 24 hour (`militaryTime`), noon and midnight at 0:00 or 12:00, the leading zero for the hour, the before/after-noon strings and the separator |
+| `ClassicyManagerDateTimeSetClockOptions` | `{ displaySeconds?, displayPeriod?, displayDay?, flashSeparators? }` | Clock Options' OK: the menu bar clock's display format (8.5's defaults: no seconds, AM/PM, no day, no flashing) |
+| `ClassicyManagerDateTimeShowClock` | `{ show: boolean }` | the panel's Menu Bar Clock On / Off |
 | `ClassicyManagerDateTimePause` / `Resume` | — | freeze/unfreeze (`Resume` is a no-op while `boundaryLocked`) |
 | `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI |
 
-Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`.
+Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`,
+`classicyClockOffsetHours(timeZoneOffset)` (the stored offset in hours
+east of UTC, fractional zones included: a Sync stores 5.5 in India, 5.75 in
+Nepal, -3.5 in Newfoundland; 0 for a value that is not a number; the one
+reading of the zone, which the menu bar's clock, the Date & Time control
+panel, `useClassicyDateTime`'s `tzOffset` and every date the Finder and
+Find File show go through) and `classicyClockDay(iso, tzOffsetHours)`
+(`YYYY-MM-DD` on the clock, for a selector that changes only at its
+midnight). The control panel shows the clock as it runs (the store's
+running clock, `classicyFileSystemNow`), reading the current second when
+its window opens and ticking each second while it is open, as Mac OS 8.1's
+does; a Sync, a time set or a zone chosen in it shows at once. While a
+field of its pickers holds the keyboard the fields stop, as 8.1's do, so
+an edit sets the hour, minutes and seconds the user sees, and leaving the
+fields lets them run on. An edit keeps every field it does not change as
+the panel shows it: a date edit the time shown, a time edit the date
+shown, and edits made in one visit each other's, each picker given the
+other's edits (never re-seeded itself while it is edited) and bounded on
+the whole date and time shown; nothing is read from the store's last
+write, which the menu bar's clock makes once a minute and nothing makes
+without it. It shows the clock's own wall time, given to its
+pickers in their `utc` mode as a Date whose UTC fields are the clock's
+(`toLocalDate`), a frame with no zone: the browser's daylight-saving
+changes never apply, so a summer date read on a winter day reads its own
+hour, and a clock time inside the browser zone's own spring-forward hour
+or repeated autumn hour reads as it is. It reads the pickers' UTC fields
+back as that wall time and takes it to the instant in milliseconds, so a fractional zone keeps its minutes and setting
+the time never moves the clock's date; it stores what it always stored,
+`dateTime` (a UTC instant) and the zone string.
+
+**The panel as Mac OS 8.5 draws it** (finder round 3; the 8.5 audit's
+captures, `resources/screenshots/mac-os-8.5/date-time/`): Current Date and
+Current Time boxes side by side, each with its field and Date Formats… or
+Time Formats…; the Time Zone box ("Set Daylight-Saving Time
+Automatically", "Daylight-Saving Time is in effect", dimmed while
+automatic, "<City> is a city in the current time zone." or "The time zone
+has not been specified.", Set Time Zone…); the Use a Network Time Server
+box (its checkbox the title; "Time server: …", the last sync, Server
+Options…, dimmed until it is checked); the Menu Bar Clock heading with On /
+Off (`show`) and Clock Options…; the Help button (Apple Guide's
+`date-and-time` topic). There are no Time Format radios, Sync or Quit
+button. Each button opens 8.5's movable modal dialog
+(`ClassicyDateAndTimeDialogs.internal.tsx`), titled, OK the default and
+Cancel on Escape: **Date Formats** (Region U.S., Long Date, Short Date,
+Samples) and **Time Formats** (Region, Clock 24 or 12 hour with noon and
+midnight, Format, leading zero, Samples) store `dateFormat` and
+`timeFormat` (`ClassicyDateTimeFormats.ts`: the U.S. defaults, `classicyDateFormatOf`,
+`classicyTimeFormatOf`, `formatClassicyShortDate`, `formatClassicyLongDate`,
+`formatClassicyTime`), which the pickers (`order`, `separator`, leading
+zeros, `showCentury`, `hourCycle`, `leadingZeroHour`, `periodLabels`) and
+the menu bar's clock (its hour, separator and strings, and the short date
+a click shows) read; **Set Time Zone** lists the cities
+(`CLASSICY_TIME_ZONE_CITIES`, `ClassicyTimeZones.ts`: Mac OS 8.5's and
+8.1's captured cities, TN1142's Regina and Tianjin, and a city for each
+zone the old pop-up offered, fractional ones included) in City and Country
+columns, sortable, sorted by City; a city's rules are its IANA zone's,
+read through `Intl` (`classicyZoneOffsetHours`, `classicyCityClockOffset`,
+and `classicyCityInstantForWall`, which the panel uses so a date set
+across a daylight-saving change keeps the time typed, as Mac OS keeps
+local time); **Server Options** (the server, the update rule, Set Time
+Now, which is `ClassicyManagerDateTimeSync`); **Clock Options** (Menu Bar
+Display Format's four options; the battery level, a custom clock color,
+the chimes and the clock's font drawn as 8.5 draws them and dimmed:
+Classicy has no battery, chime sounds or clock font of its own).
+
+**Dates on the clock.** Every date the Finder, a `ClassicyFileBrowser` and
+Find File show is on Classicy's clock, never in the browser's zone: the
+list view's Date Modified and Date Created, its "Today" and "Yesterday"
+(the clock's days), and Items Found's Last Modified, all in the zone the
+clock reads (`classicyClockOffsetHours`), so a file saved at the clock's
+8:30 reads 8:30 everywhere. A date is moved into the clock's frame with
+`classicyClockDate(date, offsetHours)` (from `FinderViewOptions.ts`; its UTC
+fields read the clock's wall time, `toLocalDate`'s frame) and written with
+`formatFinderClockDate(value, now, relative)`, which reads UTC fields;
+`formatFinderDate` still reads the browser's zone for hosts that call it.
+The list view's `now` is in that frame (Finder passes `toLocalDate` of the
+clock); omitted, it is the clock's day. The dates themselves come from the
+clock too: a file created (`writeFile`, a file dialog's save) or saved
+(SimpleText) while a user-set clock runs is dated on it, Date Created and
+Date Modified alike (`ClassicyFileSystemClock.internal.ts`, which the store
+points at its running clock as it loads: the stored `dateTime` plus the
+real time since it was written, frozen while paused or held at a bound,
+`ClassicyRunningClock.internal.ts`, so a host with file dialogs and no
+desktop, where no menu bar clock writes the minute, dates files on it too).
 
 ---
 

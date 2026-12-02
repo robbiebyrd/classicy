@@ -3,9 +3,15 @@
 // package's (packages/appearance/platinum/src/styles/components/_ListBox.scss).
 .classicyListBox {
   --classicy-listbox-row-height: calc(var(--control-row-height) + var(--window-border-size));
+  // The height the visible rows take, the box's frame included: a package
+  // whose frame lies outside the rows adds it (Platinum), so they show
+  // whole. A list of a fixed size reads it too (Easy Open's).
+  --classicy-listbox-rows-height: calc(
+    var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height)
+  );
 
   box-sizing: border-box;
-  max-height: calc(var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height));
+  max-height: var(--classicy-listbox-rows-height);
 }
 
 .classicyListBoxOption {

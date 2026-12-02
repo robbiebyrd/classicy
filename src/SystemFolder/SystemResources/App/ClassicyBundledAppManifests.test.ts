@@ -19,6 +19,7 @@ const BUNDLED_APP_IDS = [
 	"ControlStripManager.app",
 	"DateAndTimeManager.app",
 	"DriveSetup.app",
+	"EasyOpen.app",
 	"Finder.app",
 	"HyperCard.app",
 	"MoviePlayer.app",

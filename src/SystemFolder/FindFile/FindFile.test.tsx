@@ -438,6 +438,7 @@ describe("Find File", { timeout: 30_000 }, () => {
 			"on all disks",
 			"on local disks",
 			"on the desktop",
+			"in the Finder selection",
 			"on “Macintosh HD”",
 		]);
 		// Dividers between 8.1's groups.

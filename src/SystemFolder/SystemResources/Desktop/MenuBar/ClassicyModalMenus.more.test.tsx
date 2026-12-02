@@ -455,7 +455,8 @@ describe("M-3: menu-bar extensions and the clock under a modal", () => {
 		const before = clock().textContent;
 		fireEvent.click(clock());
 		expect(clock().textContent).not.toBe(before);
-		fireEvent.doubleClick(clock());
+		// A double-click is its second click (`detail` 2: the finder track).
+		fireEvent.click(clock(), { detail: 2 });
 		expect(dateAndTimeOpen()).toBe(false);
 	});
 
@@ -465,7 +466,8 @@ describe("M-3: menu-bar extensions and the clock under a modal", () => {
 		expect(button.disabled).toBe(false);
 		fireEvent.click(button);
 		expect(onClick).toHaveBeenCalledTimes(1);
-		fireEvent.doubleClick(clock());
+		// A double-click is its second click (`detail` 2: the finder track).
+		fireEvent.click(clock(), { detail: 2 });
 		expect(dateAndTimeOpen()).toBe(true);
 	});
 });

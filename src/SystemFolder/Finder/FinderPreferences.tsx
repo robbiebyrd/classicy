@@ -1,22 +1,48 @@
 import "./FinderPreferences.scss";
 import type { CSSProperties, FC as FunctionalComponent } from "react";
 import { useMemo } from "react";
-import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { APPLE_GUIDE_SHOW_TOPIC_EVENT } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
+import { registerAppleGuideTopic } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import {
 	FINDER_PREFERENCES_WINDOW_ID,
 	type FinderData,
 	resolveStandardViews,
 } from "@/SystemFolder/Finder/FinderContext";
 import { useFinderViewsTab } from "@/SystemFolder/Finder/useFinderViewsTab";
-import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
+import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
 import { ClassicyTabs } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 const appId = "Finder.app";
+
+/** The Apple Guide topic Preferences' Help button opens. */
+export const FINDER_PREFERENCES_HELP_TOPIC_ID = "finder-preferences";
+
+registerAppleGuideTopic({
+	id: FINDER_PREFERENCES_HELP_TOPIC_ID,
+	title: "Finder Preferences",
+	pages: [
+		<ul key="views">
+			<li>
+				Standard View Options for: choose Icons or List to set how folders that
+				use standard views look.
+			</li>
+			<li>
+				List: Use relative date shows "Today" and "Yesterday"; Calculate folder
+				sizes shows each folder's size; Icon Size sets the size of the icons;
+				Show Columns chooses the list's columns.
+			</li>
+			<li>
+				Changes are applied to all folders that are set to Standard views. Other
+				folders are not affected.
+			</li>
+		</ul>,
+	],
+});
 type FinderPreferencesProps = {
 	/** Extra class names, forwarded to the `ClassicyWindow` root. */
 	className?: string;
@@ -28,7 +54,6 @@ export const FinderPreferences: FunctionalComponent<FinderPreferencesProps> = ({
 	className,
 	style,
 }) => {
-	const helpIcon = useClassicyAsset("icons", "system.help") ?? "";
 	const dispatch = useAppManagerDispatch();
 	const rawData = useAppManager(
 		(state) => state.System.Manager.Applications.apps[appId]?.data,
@@ -61,14 +86,18 @@ export const FinderPreferences: FunctionalComponent<FinderPreferencesProps> = ({
 		>
 			<div className={"finderPreferences"}>
 				<ClassicyTabs tabs={tabs} />
-				{/* Static, exactly as in the Mac OS 8 dialog: the badge marks the
-				    note as explanatory help, it is not a control. Nothing here
-				    opens Apple Guide, so it is deliberately not a button. */}
+				{/* Mac OS 8.5's Help button beside the note (the 8.5 audit's
+				    F14, 42-prefs-views.png): it opens the Finder Preferences
+				    topic. */}
 				<div className={"finderPreferencesFooter"}>
-					<ClassicyIconImage
-						className={"finderPreferencesHelpIcon"}
-						src={helpIcon}
-						alt={"Help"}
+					<ClassicyHelpButton
+						label={"Finder Preferences Help"}
+						onClickFunc={() =>
+							dispatch({
+								type: APPLE_GUIDE_SHOW_TOPIC_EVENT,
+								topicId: FINDER_PREFERENCES_HELP_TOPIC_ID,
+							})
+						}
 					/>
 					<p className={"finderPreferencesNote"}>
 						Changes are applied to all folders that are set to Standard views.

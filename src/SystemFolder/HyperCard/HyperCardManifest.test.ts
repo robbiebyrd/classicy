@@ -18,6 +18,21 @@ describe("HyperCard merged manifest", () => {
 		expect(manifest?.actions.ClassicyAppHCEditEnter?.description).toBeTruthy();
 	});
 
+	// Finder round 3, round 2's finding 6: OpenFileFailed is kept for a
+	// host (HyperCard never dispatches it), so a host finds it described.
+	it("describes OpenFileFailed for the host it is kept for", () => {
+		const manifest = getAppManifest("HyperCard.app");
+		const failed = manifest?.actions.ClassicyAppHyperCardOpenFileFailed;
+		expect(failed?.description).toMatch(/host/);
+		expect(failed?.params?.safeParse({ path: "a.stack" }).success).toBe(true);
+		expect(
+			failed?.params?.safeParse({ path: "a.stack", message: "Bad stack." })
+				.success,
+		).toBe(true);
+		expect(failed?.params?.safeParse({}).success).toBe(false);
+		expect(failed?.scriptable).toBeFalsy();
+	});
+
 	it("validates player and editor state under one schema", () => {
 		const manifest = getAppManifest("HyperCard.app");
 		expect(

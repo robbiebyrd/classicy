@@ -355,16 +355,29 @@ export const ClassicyPackageThemeSchema = ClassicyThemeSchema.extend({
 
 /** `format` tag of a theme file. */
 export const CLASSICY_THEME_FILE_FORMAT = "classicy-theme";
-/** Current (and only) theme file version. */
-export const CLASSICY_THEME_FILE_VERSION = 1;
+/**
+ * Current theme file version, the theme format its theme is in
+ * (`CLASSICY_THEME_FORMAT`): 2, every package draws the Highlight Color.
+ * Version 1 files still load, their theme read in format 2
+ * (`ClassicyThemeFormat.internal.ts`); a build before version 2 refuses a
+ * version 2 file as made by a newer Classicy.
+ */
+export const CLASSICY_THEME_FILE_VERSION = 2;
+
+/** The theme file versions a load reads: 1 and the current one. */
+export const CLASSICY_THEME_FILE_VERSIONS = [
+	1,
+	CLASSICY_THEME_FILE_VERSION,
+] as const;
 
 /**
- * A saved theme file: `{ format: "classicy-theme", version: 1, theme }`.
- * The envelope lets the format change later without guessing at old files.
+ * A saved theme file: `{ format: "classicy-theme", version: 2, theme }`
+ * (version 1 read too). The envelope lets the format change later without
+ * guessing at old files.
  */
 export const ClassicyThemeFileSchema = z.object({
 	format: z.literal(CLASSICY_THEME_FILE_FORMAT),
-	version: z.literal(CLASSICY_THEME_FILE_VERSION),
+	version: z.union([z.literal(1), z.literal(CLASSICY_THEME_FILE_VERSION)]),
 	theme: ClassicyThemeSchema,
 });
 

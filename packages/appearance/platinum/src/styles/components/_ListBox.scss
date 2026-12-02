@@ -3,6 +3,18 @@
 // and the framed list and tree frames and the tree's selection.
 @mixin listBox {
   .classicyListBox {
+    // Mac OS 8.1's List Manager rows are 18 px, the control row: Easy
+    // Open's list (resources/screenshots/easy-open/81-easy-open-selected.png,
+    // rows from y 152 on an 18-px pitch, the selected one 224-241) and
+    // Standard File's (81-standard-file-yellow-highlight.png, the yellow row
+    // 112-129). Its frame lies outside them, so the visible rows show whole:
+    // six rows are 110 px, Easy Open's list (finder-fix2 findings 3, 10).
+    --classicy-listbox-row-height: var(--control-row-height);
+    --classicy-listbox-rows-height: calc(
+      var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height) +
+        var(--window-border-size) + var(--window-border-size)
+    );
+
     background: var(--color-white);
     // HIGOS8 Ch.2 "List Boxes and Frames" (p.39): a 2px frame whose inside
     // lines share the scroll bar's, matching the image well / edit text: 1px
@@ -23,9 +35,21 @@
     outline: none;
   }
 
+  // The label's line box is the row: the UI font's normal line (19 px at
+  // 14 px) ran half a pixel past an 18-px row at its top and bottom, so a
+  // list whose rows fit scrolled a pixel in Chromium and drew a thumb where
+  // its bar should sit in the `fits` state (finder round 3, round 2's
+  // finding 1). One line, as 8.1's List Manager draws a cell's text.
+  .classicyListBoxOptionLabel {
+    line-height: var(--classicy-listbox-row-height);
+  }
+
+  // A selected row is the Highlight Color, as selected text is (Mac OS
+  // 8.1's List Manager lists: black with white text under Black & White,
+  // yellow with black text under Yellow; the finder fix round's finding 10).
   :where(.classicyListBoxOption).selected {
-    color: var(--color-white);
-    background-color: var(--color-theme-04);
+    color: var(--color-highlight-text);
+    background-color: var(--color-highlight);
   }
 
   :where(.classicyListBoxOption).disabled {
@@ -65,9 +89,21 @@
   }
 
   :where(.classicyTreeNodeLabelHolder).selected {
-    background: var(--color-select);
+    background: var(--color-highlight);
     .classicyTreeNodeLabel {
-      color: var(--color-white);
+      color: var(--color-highlight-text);
     }
+  }
+
+  // Standard File's list as Mac OS 8.5 draws it
+  // (resources/screenshots/mac-os-8.5/date-time/85-standard-file-highlight.png):
+  // a selected row is the Highlight Color across the whole list, not its
+  // name alone, the tree's own margins filled by its shadow (the 8.5
+  // audit's A5, finder round 3).
+  .classicyFileOpenDialogWell :where(.classicyTreeNodeRow).selected {
+    background-color: var(--color-highlight);
+    box-shadow:
+      calc(var(--window-padding-size) * -1) 0 0 0 var(--color-highlight),
+      var(--window-padding-size) 0 0 0 var(--color-highlight);
   }
 }

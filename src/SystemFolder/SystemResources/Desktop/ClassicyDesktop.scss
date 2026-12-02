@@ -52,8 +52,13 @@
     }
   }
 
+  // Selected text is the Highlight Color, as a selected row is: Mac OS
+  // 8.1 draws both in the one color its Appearance control panel sets
+  // (HIGOS8 Figure 1-4; the finder fix round's finding 10), white text on
+  // a dark one (Black & White), else black.
   *::selection {
-    background: var(--color-theme-02);
+    color: var(--color-highlight-text);
+    background: var(--color-highlight);
   }
 
   // Mac OS 8 "Smart Scrolling" OFF (Appearance control panel) adds

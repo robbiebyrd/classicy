@@ -32,7 +32,11 @@ import {
 	type ClassicyFileBrowserMoveItems,
 	ClassicyFileBrowserViewIcons,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
-import { ClassicyFileBrowserViewTable } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
+import {
+	type ClassicyFileBrowserListColumnLayout,
+	type ClassicyFileBrowserListColumnMetrics,
+	ClassicyFileBrowserViewTable,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
@@ -40,7 +44,10 @@ import {
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 /**
@@ -112,10 +119,28 @@ type ClassicyFileBrowserProps = {
 	 * for Edit → Select All.
 	 */
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
-	/** Controlled selection by row path. Omit for uncontrolled. List view only. */
+	/**
+	 * Controlled selection by row path. Omit for uncontrolled. List view
+	 * only: while the list shows it, it is the browser's selection
+	 * (`commandsRef`'s `selectedPaths()`), and a switch to the icon view
+	 * carries it.
+	 */
 	selectedPaths?: string[];
-	/** Called with the selected row paths whenever the selection changes. List view only. */
+	/**
+	 * Called with the selected items' paths (rows or icons) whenever the
+	 * selection changes, in either view, an item that left the folder (moved,
+	 * trashed, renamed) dropped from it included. Switching `display` keeps
+	 * the selection (Mac OS 8.1's View menu kept it): the view shown next
+	 * selects the same items.
+	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when the user acts on it without changing it:
+	 * a click on the item already selected alone, in either view
+	 * (`onSelectionChange` reports a change). The Finder uses it so the
+	 * window clicked in last holds Find File's "Finder selection".
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	/**
 	 * Receives the element keyboard navigation acts on — the list view's
 	 * focusable list box, or the icon view's icons' holder (focusable from
@@ -156,6 +181,17 @@ type ClassicyFileBrowserProps = {
 	 * change the selection by the view's usual rules.
 	 */
 	reveal?: ClassicyFileBrowserReveal;
+	/**
+	 * The list view's column order and widths to show (a Finder window's,
+	 * Mac OS 8.5's per-window layout); a column absent from `widths` takes
+	 * the package's width. Re-applied when it changes.
+	 */
+	listColumnLayout?: ClassicyFileBrowserListColumnLayout;
+	/**
+	 * Told the list view's column order and widths when the user resizes or
+	 * moves a column, to keep them.
+	 */
+	onListColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -216,12 +252,15 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	selectionApiRef,
 	selectedPaths,
 	onSelectionChange,
+	onSelectionTouch,
 	focusTargetRef,
 	onMoveItems,
 	onDeleteItems,
 	itemContextMenu,
 	commandsRef,
 	reveal,
+	listColumnLayout,
+	onListColumnLayoutChange,
 	className,
 	style,
 }) => {
@@ -229,30 +268,52 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const rootRef = useRef<HTMLDivElement>(null);
 	const { showContextMenu } = useClassicyContextualMenu();
 
-	// The list view reports its selection; the icon view's lives in each icon
-	// (highlighted ones carry the selected state class), so it is read from the DOM.
-	const listSelectionRef = useRef<string[]>(selectedPaths ?? []);
-	const trackListSelection = useCallback(
-		(paths: string[]) => {
-			listSelectionRef.current = paths;
-			onSelectionChange?.(paths);
-		},
-		[onSelectionChange],
+	// Both views report their selection here, so the browser always knows
+	// it, whichever view is shown.
+	const selectionRef = useRef<string[]>(selectedPaths ?? []);
+	const onSelectionChangeRef = useRef(onSelectionChange);
+	onSelectionChangeRef.current = onSelectionChange;
+	const trackSelection = useCallback((paths: string[]) => {
+		selectionRef.current = paths;
+		onSelectionChangeRef.current?.(paths);
+	}, []);
+	const onSelectionTouchRef = useRef(onSelectionTouch);
+	onSelectionTouchRef.current = onSelectionTouch;
+	const trackTouch = useCallback((paths: string[]) => {
+		onSelectionTouchRef.current?.(paths);
+	}, []);
+	const currentSelection = useCallback(
+		(): string[] => selectionRef.current,
+		[],
 	);
-	const currentSelection = useCallback((): string[] => {
-		if (display === "list") return listSelectionRef.current;
-		return Array.from(
-			rootRef.current?.querySelectorAll(
-				`.classicyIcon.selected[${CLASSICY_FILE_PATH_ATTRIBUTE}]`,
-			) ?? [],
-			(el) => el.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE) ?? "",
-		).filter(Boolean);
-	}, [display]);
 	useImperativeHandle(
 		commandsRef,
 		() => ({ selectedPaths: currentSelection }),
 		[currentSelection],
 	);
+	// Switching views keeps the selection, as Mac OS 8.1's View ▸ as List and
+	// as Icons did (Infinite Mac: Fonts and Scrapbook File stayed selected
+	// both ways). The selection as of the switch is taken while rendering
+	// the new view, before it mounts, and handed to it once it has lent its
+	// handle (a passive effect runs after its child's).
+	const shownDisplayRef = useRef(display);
+	const carriedRef = useRef<string[] | undefined>(undefined);
+	// A host's controlled selection is the list's, so it is the browser's
+	// while the list shows it, and a switch out of the list carries it, one
+	// given with the switch included. Read as it changes, before the carry.
+	const givenSelectedPathsRef = useRef(selectedPaths);
+	if (givenSelectedPathsRef.current !== selectedPaths) {
+		givenSelectedPathsRef.current = selectedPaths;
+		if (
+			selectedPaths &&
+			(display === "list" || shownDisplayRef.current === "list")
+		)
+			selectionRef.current = selectedPaths;
+	}
+	if (shownDisplayRef.current !== display) {
+		shownDisplayRef.current = display;
+		carriedRef.current = selectionRef.current;
+	}
 
 	// The views' own handles on their selections (the list's table, the
 	// icon view's), lent to the host's `selectionApiRef`: Select All and the
@@ -270,6 +331,13 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			selectionApiRef.current = null;
 		};
 	}, [selectionApiRef, display]);
+	// The carried selection, applied when the display changes.
+	useEffect(() => {
+		const carried = carriedRef.current;
+		carriedRef.current = undefined;
+		if (!carried || carried.length === 0) return;
+		(display === "list" ? tableApiRef : iconsApiRef).current?.select?.(carried);
+	}, [display]);
 	// A reveal (the Finder's: Find File's Open Enclosing Folder) selects its
 	// items through the shown view's own selection, as a selection rectangle
 	// does, then brings the first into view once it has drawn. A passive
@@ -320,7 +388,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const listMarquee = useClassicyFileBrowserListMarquee({
 		rootRef,
 		enabled: display === "list",
-		getSelection: () => listSelectionRef.current,
+		getSelection: () => selectionRef.current,
 		select: (paths) => tableApiRef.current?.select?.(paths),
 	});
 
@@ -394,12 +462,38 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const [packageListIconSize, setPackageListIconSize] = useState(
 		readPackageListIconSize,
 	);
+	// The package's list columns (Mac OS 8.5's widths, a date column's
+	// minimum and the room a date form needs), read with the icon sizes:
+	// optional knobs, none when the theme gives none.
+	const [listColumnMetrics, setListColumnMetrics] = useState<
+		ClassicyFileBrowserListColumnMetrics | undefined
+	>(undefined);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: activeTheme is the trigger (its variables are read from the desktop, not from it); the reader closes over listIconStep only
 	useLayoutEffect(() => {
 		setDesktopIconSize(
 			readClassicyThemeVar("--desktop-icon-size", themeIconSize),
 		);
 		setPackageListIconSize(readPackageListIconSize());
+		const knob = (name: string) => {
+			const value = readClassicyThemeVar(name, 0);
+			return value > 0 ? value : undefined;
+		};
+		const next: ClassicyFileBrowserListColumnMetrics = {
+			nameColumnWidth: knob("--file-browser-list-name-column-width"),
+			dateColumnWidth: knob("--file-browser-list-date-column-width"),
+			sizeColumnWidth: knob("--file-browser-list-size-column-width"),
+			kindColumnWidth: knob("--file-browser-list-kind-column-width"),
+			dateColumnMinWidth: knob("--file-browser-list-date-column-min-width"),
+			dateFitPadding: knob("--file-browser-list-date-fit-padding"),
+		};
+		setListColumnMetrics((prev) =>
+			prev &&
+			(Object.keys(next) as (keyof typeof next)[]).every(
+				(k) => prev[k] === next[k],
+			)
+				? prev
+				: next,
+		);
 	}, [themeIconSize, activeTheme, listIconStep]);
 
 	return (
@@ -448,8 +542,12 @@ export const ClassicyFileBrowser: FunctionalComponent<
 						now={now}
 						selectionApiRef={tableApiRef}
 						selectedPaths={selectedPaths}
-						onSelectionChange={trackListSelection}
+						onSelectionChange={trackSelection}
+						onSelectionTouch={trackTouch}
 						focusTargetRef={focusTargetRef}
+						columnMetrics={listColumnMetrics}
+						columnLayout={listColumnLayout}
+						onColumnLayoutChange={onListColumnLayoutChange}
 					/>
 				</ClassicyFileBrowserListMarqueeContext.Provider>
 			) : (
@@ -465,6 +563,8 @@ export const ClassicyFileBrowser: FunctionalComponent<
 					showInvisible={showInvisible}
 					iconViewOptions={iconViewOptions}
 					selectionApiRef={iconsApiRef}
+					onSelectionChange={trackSelection}
+					onSelectionTouch={trackTouch}
 				/>
 			)}
 			{listMarquee}

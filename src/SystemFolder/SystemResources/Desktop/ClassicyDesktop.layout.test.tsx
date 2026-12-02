@@ -117,6 +117,7 @@ describe("ClassicyDesktop layout", () => {
 			// Mac OS 8.5's Navigation Services dialog (the shell track's 8.5
 			// round, D1-D14).
 			fileDialog: { kind: "navigation" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 		expect(getClassicyAppearancePackage(PLATINUM_APPEARANCE_PACKAGE_ID)).toBe(
 			platinum,

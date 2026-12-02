@@ -180,7 +180,8 @@ describe("Appearance Manager — Colors tab and Custom theme", {
 		expect(
 			appearance().availableThemes?.find((t) => t.id === "default")?.color
 				.highlight,
-		).toBe(0xaaaaaa);
+			// The built-in keeps its own, the accent's highlight (Lavender).
+		).toBe(0xccccff);
 		// Every tab's panel stays mounted (Colors and Metrics both carry the
 		// notice), so look only inside the one on show.
 		expect(

@@ -398,6 +398,55 @@ describe("classicyDateTimeManagerEventHandler — boundary enforcement", () => {
 	});
 });
 
+// Finding 18 / C3: the bounds are instants, however a host writes them.
+describe("classicyDateTimeManagerEventHandler — bounds written another way", () => {
+	it.each([
+		["without milliseconds", "2026-11-24T12:00:00Z"],
+		["with an offset", "2026-11-24T17:00:00+05:00"],
+	])("locks at a maximum written %s, storing its instant", (_, bound) => {
+		const ds = makeStore({ maxDateTime: bound });
+		classicyDateTimeManagerEventHandler(ds, {
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date("2026-11-24T12:00:00.000Z"),
+		});
+		expect(ds.System.Manager.DateAndTime.dateTime).toBe(
+			"2026-11-24T12:00:00.000Z",
+		);
+		expect(ds.System.Manager.DateAndTime.boundaryLocked).toBe(true);
+		// Past it: clamped, never stored as given.
+		classicyDateTimeManagerEventHandler(ds, {
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date("2026-11-24T12:00:00.500Z"),
+		});
+		expect(ds.System.Manager.DateAndTime.dateTime).toBe(
+			"2026-11-24T12:00:00.000Z",
+		);
+		expect(ds.System.Manager.DateAndTime.boundaryLocked).toBe(true);
+	});
+
+	it.each([
+		["without milliseconds", "2026-11-24T12:00:00Z"],
+		["with an offset", "2026-11-24T17:00:00+05:00"],
+	])("keeps a time just above a minimum written %s", (_, bound) => {
+		const ds = makeStore({ minDateTime: bound });
+		classicyDateTimeManagerEventHandler(ds, {
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date("2026-11-24T12:00:00.500Z"),
+		});
+		expect(ds.System.Manager.DateAndTime.dateTime).toBe(
+			"2026-11-24T12:00:00.500Z",
+		);
+		classicyDateTimeManagerEventHandler(ds, {
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date("2026-11-24T11:59:59.000Z"),
+		});
+		expect(ds.System.Manager.DateAndTime.dateTime).toBe(
+			"2026-11-24T12:00:00.000Z",
+		);
+		expect(ds.System.Manager.DateAndTime.boundaryLocked).toBe(false);
+	});
+});
+
 describe("computeAnchoredTime", () => {
 	afterEach(() => {
 		vi.useRealTimers();

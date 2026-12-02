@@ -13,6 +13,7 @@ import {
 	type CSSProperties,
 	type KeyboardEvent,
 	type ReactElement,
+	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type RefObject,
 	useCallback,
@@ -53,6 +54,13 @@ export type ClassicyTableCellContext = {
 	/** Expand or collapse the row (fires `onToggleRow`). */
 	toggle: () => void;
 	/**
+	 * The column's width as drawn, in px, for a cell that picks its text by
+	 * the room it has (the Finder's dates, Mac OS 8.5). Set by
+	 * `ClassicyTable` once the column is laid out; optional so a context
+	 * built by hand need not supply it.
+	 */
+	width?: number;
+	/**
 	 * Whether the row is selected, for a cell that draws its own selected
 	 * look (the file browser's list view draws a selected item's icon
 	 * selected). Always set by `ClassicyTable`; optional so a context built
@@ -92,6 +100,17 @@ export type ClassicyTableColumn<T> = {
 	resizable?: boolean;
 	/** Initial column width in px. */
 	width?: number;
+	/**
+	 * The narrowest a resize may make the column, in px (Mac OS 8.5's Date
+	 * Modified stops at 83). Defaults to TanStack's 20.
+	 */
+	minWidth?: number;
+	/**
+	 * With `reorderColumns`, whether this column's header may be dragged to
+	 * another place, and another column dropped before it. Defaults to
+	 * `true`; the Finder's Name column stays first (Mac OS 8.5).
+	 */
+	reorderable?: boolean;
 	/** Horizontal alignment of the header and cells. Defaults to `"left"`. */
 	align?: "left" | "center" | "right";
 };
@@ -202,6 +221,84 @@ type ClassicyTableProps<T> = {
 	 * the visual order: with `windowed`, the ones in or near view; else all.
 	 */
 	onRowsShown?: (ids: readonly string[]) => void;
+	/**
+	 * The columns' widths in px by column id, a resize's starting point;
+	 * a column absent from it takes its `width`. Re-applied when it
+	 * changes (a window's stored layout, or a reset).
+	 */
+	columnWidths?: Readonly<Record<string, number>>;
+	/**
+	 * The columns' order by id; ids it leaves out follow in `columns`'
+	 * order. Re-applied when it changes.
+	 */
+	columnOrder?: readonly string[];
+	/**
+	 * Told the columns' order and widths when a resize or a move ends, to
+	 * keep them (the Finder keeps each window's).
+	 */
+	onColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
+	/**
+	 * The last column takes the room left in the list, so narrowing another
+	 * column widens it, and widening one narrows it, down to its `minWidth`;
+	 * past that the list scrolls sideways (Mac OS 8.5's list views). Its own
+	 * width counts only where it stands elsewhere, and its edge has no
+	 * resize handle. Defaults to `false`.
+	 */
+	fillLastColumn?: boolean;
+	/**
+	 * A header may be dragged to another place among the `reorderable`
+	 * columns (Mac OS 8.5's list views): it follows the pointer, dotted lines
+	 * mark the column's place, and the release moves it there. A drop
+	 * before a column that is not reorderable, Escape or a lost pointer
+	 * stream leaves the order as it was; a drag is never a click, so it
+	 * never sorts. Defaults to `false`.
+	 */
+	reorderColumns?: boolean;
+};
+
+/** The columns' order and widths, as `onColumnLayoutChange` reports them. */
+export type ClassicyTableColumnLayout = {
+	order: string[];
+	widths: Record<string, number>;
+};
+
+/** TanStack's own minimum column width, for a column that sets none. */
+const CLASSICY_TABLE_MIN_COLUMN_WIDTH = 20;
+
+/** How far a header press moves before it is a drag, in px. */
+const CLASSICY_TABLE_COLUMN_DRAG_THRESHOLD = 4;
+
+/**
+ * Where a column dragged to `x` (from the header row's left edge) goes: its
+ * new order, or undefined when the drop changes nothing or lands before a
+ * column that is not reorderable. `edges` are the header cells' left edges
+ * and widths in the current order.
+ */
+export const classicyTableColumnDropOrder = (
+	order: readonly string[],
+	moving: string,
+	x: number,
+	edges: readonly { id: string; left: number; width: number }[],
+	reorderable: (id: string) => boolean,
+): string[] | undefined => {
+	const others = order.filter((id) => id !== moving);
+	// The first column whose middle lies past the pointer takes its place.
+	let insertAt = others.length;
+	for (let i = 0; i < others.length; i++) {
+		const edge = edges.find((e) => e.id === others[i]);
+		if (edge && x < edge.left + edge.width / 2) {
+			insertAt = i;
+			break;
+		}
+	}
+	// Never before a fixed column (the Finder's Name stays first).
+	if (others.slice(insertAt).some((id) => !reorderable(id))) return undefined;
+	const next = [
+		...others.slice(0, insertAt),
+		moving,
+		...others.slice(insertAt),
+	];
+	return next.every((id, i) => id === order[i]) ? undefined : next;
 };
 
 type SortingState = { id: string; desc: boolean }[];
@@ -268,6 +365,11 @@ export function ClassicyTable<T>({
 	headerPlacement = "inList",
 	windowed = false,
 	onRowsShown,
+	columnWidths,
+	columnOrder,
+	onColumnLayoutChange,
+	fillLastColumn = false,
+	reorderColumns = false,
 }: ClassicyTableProps<T>): ReactElement {
 	const arrowUpIcon = useClassicyAsset("icons", "ui.menuDropdownArrowUp") ?? "";
 	const [sorting, setSorting] = useState<SortingState>(
@@ -362,9 +464,17 @@ export function ClassicyTable<T>({
 				enableSorting: c.sortable !== false,
 				enableResizing: c.resizable !== false,
 				...(c.width !== undefined ? { size: c.width } : {}),
+				...(c.minWidth !== undefined ? { minSize: c.minWidth } : {}),
 			})),
 		[columns],
 	);
+
+	// The columns' widths and order start as the caller's and are TanStack's
+	// own state while the user resizes and moves them (a resize computes its
+	// widths inside TanStack's state updates, so they cannot be controlled
+	// from here), re-applied below when the caller's change.
+	const widthsKey = JSON.stringify(columnWidths ?? {});
+	const orderKey = (columnOrder ?? []).join("\n");
 
 	const table = useReactTable({
 		data: rows,
@@ -377,10 +487,38 @@ export function ClassicyTable<T>({
 		getCoreRowModel: getCoreRowModel(),
 		getSortedRowModel: getSortedRowModel(),
 		getExpandedRowModel: getExpandedRowModel(),
+		initialState: {
+			columnSizing: { ...(columnWidths ?? {}) },
+			columnOrder: [...(columnOrder ?? [])],
+		},
 		state: { sorting, expanded: expandedState },
 		onSortingChange: setSorting,
 		columnResizeMode: "onChange",
 	});
+	const appliedLayoutRef = useRef({ widthsKey, orderKey });
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-applied when the widths' values or the order's ids change, not their objects' identity
+	useEffect(() => {
+		const applied = appliedLayoutRef.current;
+		if (applied.widthsKey !== widthsKey)
+			table.setColumnSizing({ ...(columnWidths ?? {}) });
+		if (applied.orderKey !== orderKey)
+			table.setColumnOrder([...(columnOrder ?? [])]);
+		appliedLayoutRef.current = { widthsKey, orderKey };
+	}, [widthsKey, orderKey, table]);
+	const columnSizing = table.getState().columnSizing;
+	const order = table.getState().columnOrder;
+	/** The columns' order and widths as drawn now. */
+	const currentLayout = useCallback(
+		(): ClassicyTableColumnLayout => ({
+			order: table.getAllLeafColumns().map((c) => c.id),
+			widths: Object.fromEntries(
+				table.getAllLeafColumns().map((c) => [c.id, c.getSize()]),
+			),
+		}),
+		[table],
+	);
+	const onColumnLayoutChangeRef = useRef(onColumnLayoutChange);
+	onColumnLayoutChangeRef.current = onColumnLayoutChange;
 
 	// The rows drawn: all of them, or a window of them (`windowed`).
 	const viewportRef = useRef<HTMLElement | null>(null);
@@ -441,6 +579,14 @@ export function ClassicyTable<T>({
 		document.dispatchEvent(release);
 	}, []);
 	const resizingColumn = table.getState().columnSizingInfo.isResizingColumn;
+	// A resize that ended is reported once, with the widths it left.
+	const wasResizingRef = useRef(resizingColumn);
+	useEffect(() => {
+		const was = wasResizingRef.current;
+		wasResizingRef.current = resizingColumn;
+		if (was && !resizingColumn)
+			onColumnLayoutChangeRef.current?.(currentLayout());
+	}, [resizingColumn, currentLayout]);
 	useEffect(() => {
 		if (!resizingColumn) return;
 		const stopWatchingPointerStream =
@@ -671,10 +817,25 @@ export function ClassicyTable<T>({
 	};
 
 	const sortedColumnId = sorting[0]?.id;
-	const columnSizing = table.getState().columnSizing;
+	// Each column's width as drawn, for a cell that fits its text to it.
+	const [drawnWidths, setDrawnWidths] = useState<Record<string, number>>({});
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the sort, the columns and their sizes are what move the sorted header; the measure reads the DOM
 	useLayoutEffect(() => {
 		const measure = () => {
+			const cells = Array.from(tableRef.current?.tHead?.rows[0]?.cells ?? []);
+			const ids = table.getVisibleLeafColumns().map((c) => c.id);
+			const widths: Record<string, number> = {};
+			cells.forEach((cell, i) => {
+				if (ids[i] !== undefined)
+					widths[ids[i]] = Math.round(cell.getBoundingClientRect().width);
+			});
+			setDrawnWidths((prev) => {
+				const keys = Object.keys(widths);
+				return keys.length === Object.keys(prev).length &&
+					keys.every((k) => prev[k] === widths[k])
+					? prev
+					: widths;
+			});
 			const container = containerRef.current;
 			// Above the list, the titles drawn are the detached copy's.
 			const th = (
@@ -698,7 +859,7 @@ export function ClassicyTable<T>({
 		const observer = new ResizeObserver(measure);
 		observer.observe(tableEl);
 		return () => observer.disconnect();
-	}, [sortedColumnId, columnSizing, columns]);
+	}, [sortedColumnId, columnSizing, columns, order, fillLastColumn]);
 	const containerStyle: CSSProperties = {
 		"--classicy-table-sorted-start": `${sortedPlace[0]}px`,
 		"--classicy-table-sorted-width": `${sortedPlace[1]}px`,
@@ -711,6 +872,123 @@ export function ClassicyTable<T>({
 	const detachedStyle = Object.fromEntries(
 		Object.entries(containerStyle).filter(([key]) => key.startsWith("--")),
 	) as CSSProperties;
+
+	// A header dragged to another place (`reorderColumns`): the column, the
+	// pointer's travel, and where the column's header started, from the
+	// container's left edge.
+	const [columnDrag, setColumnDrag] = useState<{
+		id: string;
+		/** The moving column's box, in the viewport's coordinates. */
+		left: number;
+		width: number;
+		top: number;
+		height: number;
+		/** Its header's top and height. */
+		headerTop: number;
+		headerHeight: number;
+		/** Where it draws: the desktop, so its package's look applies. */
+		layer: Element;
+	} | null>(null);
+	// The click that ends a drag is no click: it never sorts.
+	const suppressHeaderClickRef = useRef(false);
+	const visibleColumns = table.getVisibleLeafColumns();
+	const lastColumnId = visibleColumns[visibleColumns.length - 1]?.id;
+	const isReorderable = useCallback(
+		(id: string) => columnById.get(id)?.reorderable !== false,
+		[columnById],
+	);
+	const startColumnDrag = (
+		e: ReactMouseEvent<HTMLTableCellElement>,
+		columnId: string,
+	) => {
+		if (!reorderColumns || e.button !== 0 || !isReorderable(columnId)) return;
+		if ((e.target as Element).closest(".resizer")) return;
+		const th = e.currentTarget;
+		const container = containerRef.current;
+		const list = tableRef.current;
+		if (!container || !list) return;
+		const startX = e.clientX;
+		const thBox = th.getBoundingClientRect();
+		// The lines run the list's height, within what its scroller shows.
+		const clip = (
+			container.closest(".classicyScrollAreaViewport") ??
+			container.querySelector(".classicyScrollAreaViewport") ??
+			container
+		).getBoundingClientRect();
+		let started = false;
+		let dx = 0;
+		const headerCells = () =>
+			Array.from(
+				(detachedTableRef.current ?? list).tHead?.rows[0]?.cells ?? [],
+			);
+		const finish = (drop: boolean) => {
+			document.removeEventListener("mousemove", onMove);
+			document.removeEventListener("mouseup", onUp);
+			document.removeEventListener("keydown", onKey, true);
+			stopWatching();
+			setColumnDrag(null);
+			if (!started || !drop) return;
+			const cells = headerCells();
+			const ids = visibleColumns.map((c) => c.id);
+			const originLeft = cells[0]?.getBoundingClientRect().left ?? 0;
+			const edges = cells.map((cell, i) => {
+				const r = cell.getBoundingClientRect();
+				return { id: ids[i], left: r.left - originLeft, width: r.width };
+			});
+			const pointer = thBox.left - originLeft + thBox.width / 2 + dx;
+			const next = classicyTableColumnDropOrder(
+				ids,
+				columnId,
+				pointer,
+				edges,
+				isReorderable,
+			);
+			if (!next) return;
+			const hidden = table
+				.getAllLeafColumns()
+				.map((c) => c.id)
+				.filter((id) => !ids.includes(id));
+			const full = [...next, ...hidden];
+			table.setColumnOrder(full);
+			onColumnLayoutChangeRef.current?.({
+				order: full,
+				widths: currentLayout().widths,
+			});
+		};
+		const onMove = (ev: globalThis.MouseEvent) => {
+			dx = ev.clientX - startX;
+			if (!started && Math.abs(dx) < CLASSICY_TABLE_COLUMN_DRAG_THRESHOLD)
+				return;
+			started = true;
+			suppressHeaderClickRef.current = true;
+			const listBox = list.getBoundingClientRect();
+			const top = Math.max(listBox.top, clip.top);
+			const bottom = Math.min(listBox.bottom, clip.bottom);
+			setColumnDrag({
+				id: columnId,
+				// Mac OS 8.5 outlines the column's own width, not the room
+				// a filling last column takes.
+				left: thBox.left + dx,
+				width: table.getColumn(columnId)?.getSize() ?? thBox.width,
+				top,
+				height: Math.max(0, bottom - top),
+				headerTop: thBox.top,
+				headerHeight: thBox.height,
+				layer: container.closest(".classicyDesktop") ?? document.body,
+			});
+		};
+		const onUp = () => finish(true);
+		const onKey = (ev: globalThis.KeyboardEvent) => {
+			if (ev.key !== "Escape" || !started) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			finish(false);
+		};
+		const stopWatching = onClassicyPointerStreamLost(() => finish(false));
+		document.addEventListener("mousemove", onMove);
+		document.addEventListener("mouseup", onUp);
+		document.addEventListener("keydown", onKey, true);
+	};
 
 	// The header row, drawn in the table's own header and, above the list,
 	// in the detached copy too.
@@ -733,13 +1011,26 @@ export function ClassicyTable<T>({
 									: "ascending"
 								: undefined
 						}
-						style={{ width: header.getSize() }}
+						style={{
+							width:
+								fillLastColumn && header.id === lastColumnId
+									? undefined
+									: header.getSize(),
+						}}
 						className={classNames(
 							"classicyTableColumnHeader",
 							header.column.getIsResizing() ? "isResizing" : "",
-							classicyStateClasses({ selected: !!isSorted }),
+							classicyStateClasses({
+								selected: !!isSorted,
+								dragging: columnDrag?.id === header.id,
+							}),
 						)}
+						onMouseDown={(e) => startColumnDrag(e, header.id)}
 						onClick={() => {
+							if (suppressHeaderClickRef.current) {
+								suppressHeaderClickRef.current = false;
+								return;
+							}
 							if (!header.column.getCanSort()) {
 								return;
 							}
@@ -770,23 +1061,24 @@ export function ClassicyTable<T>({
 									)}
 								/>
 							)}
-							{header.column.getCanResize() && (
-								// biome-ignore lint/a11y/noStaticElementInteractions: resize handle requires mouse events only; no keyboard equivalent
-								<div
-									onMouseDown={(e) => {
-										resizeInputRef.current = "mouse";
-										header.getResizeHandler()(e);
-									}}
-									onTouchStart={(e) => {
-										resizeInputRef.current = "touch";
-										header.getResizeHandler()(e);
-									}}
-									className={classNames(
-										"resizer",
-										header.column.getIsResizing() ? "isResizing" : "",
-									)}
-								></div>
-							)}
+							{header.column.getCanResize() &&
+								!(fillLastColumn && header.id === lastColumnId) && (
+									// biome-ignore lint/a11y/noStaticElementInteractions: resize handle requires mouse events only; no keyboard equivalent
+									<div
+										onMouseDown={(e) => {
+											resizeInputRef.current = "mouse";
+											header.getResizeHandler()(e);
+										}}
+										onTouchStart={(e) => {
+											resizeInputRef.current = "touch";
+											header.getResizeHandler()(e);
+										}}
+										className={classNames(
+											"resizer",
+											header.column.getIsResizing() ? "isResizing" : "",
+										)}
+									></div>
+								)}
 						</div>
 					</th>
 				);
@@ -794,10 +1086,59 @@ export function ClassicyTable<T>({
 		</tr>
 	));
 
+	// The dragged header and the dotted lines that mark its column (the
+	// package draws them), over everything, under the pointer.
+	const columnDragOverlay = columnDrag
+		? createPortal(
+				<div
+					className="classicyTableColumnDragOutline"
+					aria-hidden="true"
+					style={{
+						left: columnDrag.left,
+						top: columnDrag.top,
+						width: columnDrag.width,
+						height: columnDrag.height,
+					}}
+				>
+					<div
+						className="classicyTableColumnHeader classicyTableColumnDragGhost"
+						style={{
+							top: columnDrag.headerTop - columnDrag.top,
+							height: columnDrag.headerHeight,
+						}}
+					>
+						{columnById.get(columnDrag.id)?.title ?? ""}
+					</div>
+				</div>,
+				columnDrag.layer,
+			)
+		: null;
+
 	const tableElement = (
 		<table
 			ref={tableRef}
-			className="classicyTable"
+			className={classNames(
+				"classicyTable",
+				fillLastColumn && "classicyTableFillLast",
+			)}
+			// The last column takes the rest of the list: the table is the
+			// list's width, or the other columns' and the last one's minimum
+			// when they pass it (8.5 then scrolls sideways, the last column
+			// out of view).
+			style={
+				fillLastColumn
+					? ({
+							"--classicy-table-columns-width": `${visibleColumns.reduce(
+								(sum, c) =>
+									sum +
+									(c.id === lastColumnId
+										? (c.columnDef.minSize ?? CLASSICY_TABLE_MIN_COLUMN_WIDTH)
+										: c.getSize()),
+								0,
+							)}px`,
+						} as CSSProperties)
+					: undefined
+			}
 			aria-rowcount={rowWindow ? headerRowCount + visualRows.length : undefined}
 		>
 			<thead
@@ -857,7 +1198,10 @@ export function ClassicyTable<T>({
 											"classicyTableCellSorted",
 									)}
 									style={{
-										width: cell.column.getSize(),
+										width:
+											fillLastColumn && cell.column.id === lastColumnId
+												? undefined
+												: cell.column.getSize(),
 										textAlign: column?.align ?? "left",
 									}}
 								>
@@ -869,6 +1213,7 @@ export function ClassicyTable<T>({
 											toggle: () => toggleRow(row.id),
 											selected: effectiveSelected.includes(row.id),
 											emitDrag: appearance.emit,
+											width: drawnWidths[cell.column.id],
 										})
 									) : (
 										<span>{`${cell.getValue() ?? ""}`}</span>
@@ -978,11 +1323,13 @@ export function ClassicyTable<T>({
 				className={classNames(
 					"classicyTableContainer",
 					appearance.className,
+					columnDrag && "classicyTableColumnDragging",
 					className,
 				)}
 				style={containerStyle}
 			>
 				{tableElement}
+				{columnDragOverlay}
 				{detachedHeader && lentHead && createPortal(detachedHeader, lentHead)}
 			</div>
 		);
@@ -993,6 +1340,7 @@ export function ClassicyTable<T>({
 			className={classNames(
 				"classicyTableContainer",
 				appearance.className,
+				columnDrag && "classicyTableColumnDragging",
 				className,
 			)}
 			style={containerStyle}
@@ -1004,6 +1352,7 @@ export function ClassicyTable<T>({
 			head={detachedHeader ?? undefined}
 		>
 			{tableElement}
+			{columnDragOverlay}
 		</ClassicyScrollArea>
 	);
 }

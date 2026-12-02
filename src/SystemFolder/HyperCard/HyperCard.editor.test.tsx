@@ -447,27 +447,42 @@ describe("HyperCard editor integration", () => {
 		});
 	});
 
-	it("a rejecting provider.save dispatches OpenFileFailed instead of failing silently", async () => {
+	// finder-fix2 (finding 13's note): a failed save went to OpenFileFailed
+	// with no path, which the reducer drops, so it said nothing. It is said
+	// in HyperCard's own alert.
+	it.each([
+		[
+			"rejects",
+			() => Promise.reject(new Error("network down")),
+			"network down",
+		],
+		[
+			"reports an error",
+			async () => ({ ok: false as const, error: "disk full" }),
+			"disk full",
+		],
+	])("a provider.save that %s says so in HyperCard's own alert", async (_, save, error) => {
 		registerHyperCardSaveProvider({
 			id: "flaky",
 			label: "Flaky",
 			canSave: () => true,
-			save: () => Promise.reject(new Error("network down")),
+			save,
 		});
 		mockState = stateWith(makeEdit());
-		render(<HyperCard />);
-		menuItem(
-			capturedMenus.hypercard_main,
-			"file",
-			"save_flaky",
-		)?.onClickFunc?.();
-		await waitFor(() =>
-			expect(dispatch).toHaveBeenCalledWith({
-				type: "ClassicyAppHyperCardOpenFileFailed",
-				path: "",
-				message: "The stack can’t be saved: network down",
-			}),
+		const { findByText, queryByText } = render(<HyperCard />);
+		act(() => {
+			menuItem(
+				capturedMenus.hypercard_main,
+				"file",
+				"save_flaky",
+			)?.onClickFunc?.();
+		});
+		expect(await findByText(`The stack can’t be saved: ${error}`)).toBeTruthy();
+		expect(dispatch).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "ClassicyAppHyperCardOpenFileFailed" }),
 		);
+		fireEvent.click(await findByText("OK"));
+		expect(queryByText(`The stack can’t be saved: ${error}`)).toBeNull();
 	});
 
 	it("a successful save with a ref rebinds the open stack to the saved id", async () => {
@@ -971,7 +986,7 @@ describe("HyperCard unsaved-changes guard (#236)", () => {
 			save: async () => ({ ok: false, error: "disk full" }),
 		});
 		mockState = stateWith(makeEdit({ dirty: true }));
-		const { getByText } = render(<HyperCard />);
+		const { getByText, findByText } = render(<HyperCard />);
 		let result: boolean | Promise<boolean> | undefined;
 		act(() => {
 			result = capturedOnBeforeClose.hypercard_main?.("hypercard_main");
@@ -980,11 +995,39 @@ describe("HyperCard unsaved-changes guard (#236)", () => {
 			fireEvent.click(getByText("Save"));
 		});
 		await expect(result).resolves.toBe(false);
-		expect(dispatch).toHaveBeenCalledWith(
-			expect.objectContaining({
-				type: "ClassicyAppHyperCardOpenFileFailed",
-				message: "The stack can’t be saved: disk full",
-			}),
+		expect(
+			await findByText("The stack can’t be saved: disk full"),
+		).toBeTruthy();
+		expect(dispatch).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "ClassicyAppHyperCardOpenFileFailed" }),
+		);
+	});
+
+	// Finder round 3, round 2's finding 3: the guard's Save whose provider
+	// rejects goes through saveDirtyStack's `.catch`, which once dropped the
+	// failure (the close aborted with nothing said). It says so too.
+	it("a Save whose provider rejects says so and keeps the close from proceeding", async () => {
+		registerHyperCardSaveProvider({
+			id: "guard-reject-provider",
+			label: "GuardReject",
+			canSave: () => true,
+			save: () => Promise.reject(new Error("network down")),
+		});
+		mockState = stateWith(makeEdit({ dirty: true }));
+		const { getByText, findByText } = render(<HyperCard />);
+		let result: boolean | Promise<boolean> | undefined;
+		act(() => {
+			result = capturedOnBeforeClose.hypercard_main?.("hypercard_main");
+		});
+		act(() => {
+			fireEvent.click(getByText("Save"));
+		});
+		await expect(result).resolves.toBe(false);
+		expect(
+			await findByText("The stack can’t be saved: network down"),
+		).toBeTruthy();
+		expect(dispatch).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "ClassicyAppHyperCardOpenFileFailed" }),
 		);
 	});
 

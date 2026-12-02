@@ -10,7 +10,7 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import {
 	type ActionMessage,
@@ -38,6 +38,15 @@ import "@/SystemFolder/PDFViewer/PDFViewerContext";
 import "@/SystemFolder/HyperCard/HyperCardContext";
 import "@/SystemFolder/HyperCard/Editor/HyperCardEditorContext";
 import type { HCStack } from "@/SystemFolder/HyperCard/HyperCardModel";
+
+// The relaunch tests open PDF Viewer with a stand-in document
+// (Macintosh HD:Documents:Guide.pdf, no contents): the page renderer, which
+// needs pdf.js, would fail to load it and PDF Viewer would say so in its own
+// alert (the finder fix round's finding 8), at a time that depends on
+// pdf.js's import. What a relaunch shows never touches the renderer.
+vi.mock("@/SystemFolder/PDFViewer/PDFViewerDocument", () => ({
+	PDFViewerDocument: (): null => null,
+}));
 
 const READ_ME = "Macintosh HD:Documents:Read Me.txt";
 const NOTES = "Macintosh HD:Documents:Notes.txt";
@@ -439,8 +448,20 @@ describe("relaunching an app after Quit (story 0226-a6f)", {
 			expect(onScreen("Host.app", "host_main")).toBe(false);
 			expect(getAppWindow(apps()["Host.app"], "host_main")?.closed).toBe(true);
 			expect(phantomWindows()).toEqual([]);
-			// The launch is over: the next plain open brings the main window back.
+			// The launch is over. A plain open of Host, running with the
+			// document's window open, brings it forward as it is, the main
+			// window left closed, as Mac OS 8.1's Process Manager activates a
+			// running application (finder fix round, finding 17); with no
+			// window open, it brings the main window back.
 			expect(apps()["Host.app"].launchedFor).toBeUndefined();
+			launch("Host.app", "Host");
+			expect(getAppWindow(apps()["Host.app"], "host_main")?.closed).toBe(true);
+			expect(focusedWindow("Host.app")).toBe(`Host.app_file_${READ_ME}`);
+			send({
+				type: "ClassicyWindowClose",
+				app: { id: "Host.app" },
+				window: { id: `Host.app_file_${READ_ME}` },
+			});
 			launch("Host.app", "Host");
 			await waitFor(() => expect(onScreen("Host.app", "host_main")).toBe(true));
 		});

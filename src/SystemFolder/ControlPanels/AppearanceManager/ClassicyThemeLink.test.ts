@@ -254,11 +254,11 @@ describe("readClassicyThemeLink", () => {
 		expect(
 			await readError(
 				fragmentOf(
-					JSON.stringify({ format: "classicy-theme", version: 2, theme: {} }),
+					JSON.stringify({ format: "classicy-theme", version: 3, theme: {} }),
 				),
 			),
 		).toBe(
-			"This theme link was made by a newer version of Classicy (format version 2).",
+			"This theme link was made by a newer version of Classicy (format version 3).",
 		);
 		expect(
 			await readError(

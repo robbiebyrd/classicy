@@ -25,7 +25,7 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * The measurements every theme is completed with, whatever its package
  * (`classicyThemeMeasurementDefaults` merges the registered package's own
  * values over these): the core five families (`CLASSICY_DEFAULT_THEME_METRICS`)
- * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 201
+ * and every structural knob ("Structural: yes", AGENT-REFERENCE §8), the 203
  * knobs a base stylesheet (`classicy.base`), component code (the `zoomRects`
  * path and pace) or the SCSS vocabulary (`dither.tileSize`) reads, and those
  * Platinum's own partials read without a fallback: `ChangeTheme` may draw
@@ -38,9 +38,12 @@ const deepFreeze = <T>(value: T): Readonly<T> => {
  * story 0235-xgi such a theme is also completed from the drawing package's
  * own defaults, `classicyDrawnThemeMeasurements`, and they stay here so no
  * theme's variables change). Only
- * Platinum's four optional knobs stay in its `platinum.json` alone: the two
- * `fileBrowserList` knobs, which the file browser reads with a fallback,
- * `zoomRects.enabled`, the zoom rectangles' opt-in, a package's own (read
+ * Platinum's optional knobs stay in its `platinum.json` alone: the
+ * `fileBrowserList` knobs (its list view's icon size and row padding, and
+ * Mac OS 8.5's list columns and name cell), which the file browser and
+ * Platinum's sheet read with a fallback, the `appleMenuOptions` field width
+ * and row pitch, read the same way, the Navigation Services dialog's four
+ * `fileDialog` sizes, `zoomRects.enabled`, the zoom rectangles' opt-in, a package's own (read
  * with a fallback of 0), and `menuBar.bandBorders`, the screen bar's band
  * (read with the control size × 2.5 as its fallback). Frozen all the way
  * down.
@@ -189,6 +192,13 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			keyboardEquivalentMinWidth: 300,
 			keyboardEquivalentMaxWidth: 420,
 			fileDialogMinHeight: 220,
+			// Mac OS Easy Open's dialog, 437 px wide with its frame, as Mac OS
+			// 8.1 draws it (read by Platinum's _EasyOpen.scss; the finder fix
+			// round's finding 13).
+			openWithWidth: 437,
+			// Easy Open's stop alert (no application to offer), 380 px wide
+			// with its frame, as 8.1 draws it (finder round 3, finder 3).
+			openWithAlertWidth: 380,
 		},
 		formControl: { fileInputHiddenSize: 1 },
 		controlPanel: { listMaxHeight: 180, colorsScrollMaxHeight: 210 },
@@ -368,7 +378,7 @@ export const CLASSICY_CORE_DEFAULT_THEME: Readonly<ClassicyTheme> = deepFreeze({
 	color: {
 		outline: 0x6666cc,
 		select: 0xdddddd,
-		highlight: 0xaaaaaa,
+		highlight: 0xccccff,
 		window: {
 			border: 0x000000,
 			borderOutset: 0xffffff,

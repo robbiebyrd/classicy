@@ -16,6 +16,10 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 
+// Regenerated at the feature-review integration's merge of the finder track,
+// whose theme format 2 persists `themeFormat` and gives Platinum's presets
+// their accent's highlight (`color.highlight`): those two changes only, and
+// still no `measurementPins`.
 const EXPECTED = path.join(
 	import.meta.dirname,
 	"__tests__",

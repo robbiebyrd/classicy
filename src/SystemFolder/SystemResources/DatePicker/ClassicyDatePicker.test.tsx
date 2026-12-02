@@ -26,7 +26,7 @@ describe("ClassicyDatePicker", () => {
 		render(<ClassicyDatePicker id="d" prefillValue={prefill} />);
 		expect(field("d_month").value).toBe("7");
 		expect(field("d_day").value).toBe("14");
-		expect(field("d_year").value).toBe("1998");
+		expect(field("d_year").value).toBe("98");
 	});
 
 	it("forwards the ref to the month field (no longer ignored)", () => {

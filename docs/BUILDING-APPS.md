@@ -994,6 +994,19 @@ handler appends the path to `apps[id].data.openFiles` and opens the app. `name`
 here is always the internal name (the record's), never a package's display
 name, so the type does not change with the Appearance Package.
 
+Your app may also be handed a document of **any** type. When the user opens
+a document no application registered its type for, the Finder asks which
+application should open it, as Mac OS 8.1's Easy Open did (or opens it in
+the application chosen for that kind of document before, or in the one
+application offered; the Mac OS Easy Open control panel sets which), and lists every
+mounted app that declares its own `<prefix>OpenFile` or has a non-empty
+`handlesFileTypes` (`classicyFinderCanOpenWith`). The path chosen there
+reaches your app the same way, whatever the document holds, so your open
+must cope with a document it cannot read: say so in your own alert, with
+your app in front, and close any window it opened for it (Movie Player,
+Picture Viewer, PDF Viewer and HyperCard show "The document “…” could not
+be opened.").
+
 By default `ClassicyApp` then renders one plain window per queued path. To render
 your own windows instead, set `handlesOwnFiles` and read the queue:
 

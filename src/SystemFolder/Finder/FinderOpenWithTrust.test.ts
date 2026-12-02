@@ -167,9 +167,12 @@ describe("Finder's open-with under untrusted dispatch", () => {
 	});
 });
 
-describe("Finder opening a file itself", () => {
-	// A host seed can give Finder's record another name; the generic type it
-	// builds then is not the `ClassicyAppFinderOpenFile` that cleared the gate.
+describe("Finder with no application for a file", () => {
+	// A host seed can give Finder's record another name; it used to build the
+	// generic type Finder queued its own stub window with. Now no application
+	// opens the file, so the Finder asks which one should (Mac OS 8.1's Easy
+	// Open dialog, fix round 3, R2-2), whatever the trust, and opens nothing
+	// until the user, a trusted gesture, chooses.
 	const renamedFinder = (handler: string) =>
 		produce(DefaultAppManagerState, (draft) => {
 			draft.System.Manager.Applications.apps["Finder.app"].name = "Desk";
@@ -179,25 +182,66 @@ describe("Finder opening a file itself", () => {
 	it.each([
 		["as the type's handler", "Finder.app"],
 		["as the fallback for a missing handler", "Gone.app"],
-	])("checks its own generic OpenFile %s", (_label, handler) => {
-		const untrusted = finderOpen(
-			renamedFinder(handler),
-			{ _type: text },
-			path,
-			"untrusted",
-		);
-		expect(apps(untrusted)["Finder.app"].data?.openFiles).toBeUndefined();
-		expect(warn).toHaveBeenCalledWith(REJECTED, {
-			type: "ClassicyAppDeskOpenFile",
-		});
+	])("asks which application to open it with %s, and queues nothing", (_label, handler) => {
+		for (const trust of ["untrusted", "trusted"] as const) {
+			const result = finderOpen(
+				renamedFinder(handler),
+				{ _type: text },
+				path,
+				trust,
+			);
+			expect(apps(result)["Finder.app"].data?.openFiles).toBeUndefined();
+			expect(apps(result)["Finder.app"].data?.openWith).toEqual({
+				path,
+				kind: `${text}|`,
+			});
+			expect(result.System.Manager.Applications.focusedAppId).toBe(
+				"Finder.app",
+			);
+		}
+		expect(openFileTypes()).toEqual([]);
+		expect(warn).not.toHaveBeenCalled();
+	});
 
-		const trusted = finderOpen(
-			renamedFinder(handler),
-			{ _type: text },
-			path,
-			"trusted",
+	it("opens the chosen application under the trust of the choice", () => {
+		const asked = produce(
+			finderOpen(renamedFinder("Finder.app"), { _type: text }, path, "trusted"),
+			(draft) => {
+				draft.System.Manager.Applications.apps["LockedPad.app"] = {
+					id: "LockedPad.app",
+					name: "LockedPad",
+					icon: "",
+					windows: {},
+					open: false,
+					data: {},
+				};
+			},
 		);
-		expect(apps(trusted)["Finder.app"].data?.openFiles).toEqual([path]);
+		const choose = (trust: ClassicyActionTrust) =>
+			reduce(
+				asked,
+				{
+					type: "ClassicyAppFinderOpenWith",
+					path,
+					app: { id: "LockedPad.app" },
+				},
+				trust,
+			);
+		// The user's choice, from the dialog: trusted.
+		expect(apps(choose("trusted"))["LockedPad.app"].data?.lastOpened).toBe(
+			path,
+		);
+		// A script naming an application whose OpenFile it may not reach
+		// opens nothing, even with the Finder's OpenWith allowlisted: the
+		// routed open is checked under the script's trust.
+		registerClassicyUntrustedActionAllowlist("ClassicyAppFinderOpenWith");
+		warn.mockClear();
+		expect(
+			apps(choose("untrusted"))["LockedPad.app"].data?.lastOpened,
+		).toBeUndefined();
+		expect(warn).toHaveBeenCalledWith(REJECTED, {
+			type: "ClassicyAppLockedPadOpenFile",
+		});
 	});
 });
 

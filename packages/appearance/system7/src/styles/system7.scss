@@ -31,6 +31,7 @@
 @use "components/Desktop";
 @use "components/Icon";
 @use "components/SelectionMarquee";
+@use "components/ColumnDrag";
 @use "components/ZoomRects";
 @use "components/ControlStrip";
 @use "components/Tabs";
@@ -61,6 +62,7 @@
   @include Desktop.desktop;
   @include Icon.icon;
   @include SelectionMarquee.selection-marquee;
+  @include ColumnDrag.column-drag;
   @include ZoomRects.zoom-rects;
   @include ControlStrip.control-strip;
   @include Tabs.tabs;
@@ -83,11 +85,11 @@
   }
 
   // Selected text inverts in both themes: white on the highlight color,
-  // black in both (System 7.5's default "Black & White", HIG p.260), where
-  // the base sheet paints `--color-theme-02` (white in 1-bit, lavender in
-  // color).
+  // black in both (System 7.5's default "Black & White", HIG p.260); the
+  // text is `--color-highlight-text`, so a highlight set to a light color
+  // keeps black text.
   *::selection {
-    color: var(--color-white);
+    color: var(--color-highlight-text);
     background: var(--color-highlight);
   }
 

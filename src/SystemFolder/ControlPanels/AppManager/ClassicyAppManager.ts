@@ -3,6 +3,7 @@ import "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_THEME_FORMAT } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	hasApp,
 	hasAppAndFileType,
@@ -34,6 +35,12 @@ import {
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { migrateClassicyState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyStateMigrations";
 import { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
+import {
+	CLASSICY_DEFAULT_DATE_FORMAT,
+	CLASSICY_DEFAULT_TIME_FORMAT,
+	type ClassicyDateFormat,
+	type ClassicyTimeFormat,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
 import type { ClassicyStoreSystemSoundManager } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import {
 	type ClassicyStoreSystemBootManager,
@@ -234,7 +241,55 @@ export interface ClassicyStoreSystemDateAndTimeManager
 	 *  preserves the displayed calendar date. Set by the host app, e.g. for a
 	 *  desktop pinned to a fictional date that still wants a real clock. */
 	syncTimeOnly: boolean;
+	/**
+	 * The city chosen in Date & Time's Set Time Zone ("City, Country", one of
+	 * `CLASSICY_TIME_ZONE_CITIES`), or null: "The time zone has not been
+	 * specified." With a city, `timeZoneOffset` is its zone's (Mac OS 8.5).
+	 */
+	timeZoneCity?: string | null;
+	/**
+	 * Set Daylight-Saving Time Automatically (Mac OS 8.5; default true): with
+	 * a city, its zone's rules set `timeZoneOffset` and
+	 * `daylightSavingInEffect` as the clock runs.
+	 */
+	autoDaylightSaving?: boolean;
+	/**
+	 * Daylight-Saving Time is in effect: set by hand while automatic
+	 * daylight-saving time is off (it moves the clock's zone an hour), read
+	 * from the city's rules while it is on.
+	 */
+	daylightSavingInEffect?: boolean;
+	/** Use a Network Time Server and its Server Options (Mac OS 8.5). */
+	networkTime?: ClassicyNetworkTime;
+	/** Date Formats (Mac OS 8.5): the short and long date. */
+	dateFormat?: ClassicyDateFormat;
+	/** Time Formats (Mac OS 8.5); the 24-hour clock is `militaryTime`. */
+	timeFormat?: ClassicyTimeFormat;
 }
+
+/** Date & Time's network time server (Mac OS 8.5, the audit's D19). */
+export interface ClassicyNetworkTime {
+	/** Use a Network Time Server. */
+	enabled: boolean;
+	/** The Network Time Server pop-up's choice. */
+	server: string;
+	/** Update the time: automatically (when the clock differs), every N hours, or manually. */
+	update: "automatic" | "every" | "manual";
+	/** The N of "every N hours". */
+	everyHours: number;
+	/** When the clock was last synchronized (an ISO instant), or null. */
+	lastSync: string | null;
+}
+
+/** The network time settings Date & Time starts with: off, Apple Americas. */
+export const CLASSICY_DEFAULT_NETWORK_TIME: Readonly<ClassicyNetworkTime> =
+	Object.freeze({
+		enabled: false,
+		server: "time.apple.com",
+		update: "automatic",
+		everyHours: 24,
+		lastSync: null,
+	});
 
 // biome-ignore lint/complexity/noBannedTypes: Intentional empty base type extended by manager interfaces
 export type ClassicyStoreSystemManager = {};
@@ -699,17 +754,29 @@ export const DefaultAppManagerState: ClassicyStore = {
 				dateTime: new Date().toISOString(),
 				timeZoneOffset: (new Date().getTimezoneOffset() / -60).toString(),
 				militaryTime: false,
-				displaySeconds: true,
+				// Clock Options' defaults on Mac OS 8.1 and 8.5 (the audit's
+				// D23): no seconds, AM/PM, no day of the week, no flashing.
+				displaySeconds: false,
 				displayPeriod: true,
-				displayDay: true,
+				displayDay: false,
 				displayLongDay: false,
-				flashSeparators: true,
+				flashSeparators: false,
 				paused: false,
 				minDateTime: null,
 				maxDateTime: null,
 				boundaryLocked: false,
 				dateTimeLocked: false,
 				syncTimeOnly: false,
+				timeZoneCity: null,
+				autoDaylightSaving: true,
+				daylightSavingInEffect: false,
+				networkTime: { ...CLASSICY_DEFAULT_NETWORK_TIME },
+				dateFormat: {
+					...CLASSICY_DEFAULT_DATE_FORMAT,
+					longOrder: [...CLASSICY_DEFAULT_DATE_FORMAT.longOrder],
+					longSeparators: [...CLASSICY_DEFAULT_DATE_FORMAT.longSeparators],
+				},
+				timeFormat: { ...CLASSICY_DEFAULT_TIME_FORMAT },
 			},
 			Sound: {
 				volume: 100,
@@ -782,6 +849,8 @@ export const DefaultAppManagerState: ClassicyStore = {
 				// package's registration replaces it with its own "default".
 				activeTheme: CLASSICY_CORE_DEFAULT_THEME,
 				customThemes: [],
+				// The themes' format; a save made before formats has none.
+				themeFormat: CLASSICY_THEME_FORMAT,
 				// Alerts play at the full system volume until the user lowers it.
 				alertVolume: 100,
 				// Mac OS 8.0 shipped with Smart Scrolling on (arrows grouped at

@@ -1,0 +1,53 @@
+// The Mac OS Easy Open control panel as Mac OS 8.1 draws it
+// (resources/screenshots/easy-open/81-easy-open-control-panel.png): a white
+// document window; "Automatic document translation:" and its On / Off
+// across the top, centered; under it the "Translation Choices Dialog box"
+// group on the left and, on the right, "Translate 'TEXT' documents" over
+// Delete Preferences…; the version under the group.
+// The window takes the panel's width (round 3's finding 1), so the panel
+// never shrinks below its contents.
+.classicyEasyOpen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-item-gap);
+  width: max-content;
+  padding: var(--window-padding-size) var(--layout-dialog-edge);
+  font-family: var(--ui-font), sans-serif;
+  font-size: var(--ui-font-size);
+}
+
+.classicyEasyOpenTranslation {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--layout-dialog-edge);
+}
+
+// 8.1's panel sets its labels in the small system font (Geneva 9), its
+// button in the system font.
+.classicyEasyOpenLabel {
+  font-family: var(--ui-font-small, var(--ui-font)), sans-serif;
+  font-size: var(--ui-font-size-small);
+}
+
+.classicyEasyOpenColumns {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--layout-dialog-edge);
+}
+
+.classicyEasyOpenRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--layout-dialog-edge);
+  padding-top: var(--layout-dialog-edge);
+}
+
+.classicyEasyOpenVersion {
+  font-family: var(--ui-font-small, var(--ui-font)), sans-serif;
+  font-size: var(--ui-font-size-small);
+}

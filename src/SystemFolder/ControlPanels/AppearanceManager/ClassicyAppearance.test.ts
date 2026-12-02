@@ -85,7 +85,17 @@ import {
 // before --apple-guide-header-height; the shell track's Mac OS 8.5 round
 // added sixteen menu knobs (--menu-first-title-left to --menu-divider-top)
 // after --menu-mark-pixel, then the navDialog family's 39 knobs and
-// fileDialog's four before --menu-pop-up-max-height.
+// fileDialog's four before --menu-pop-up-max-height; the finder fix round
+// added dialog.openWithWidth (--dialog-open-with-width, 437px) after
+// --dialog-file-dialog-min-height and the derived --color-highlight-text
+// after --color-highlight, and gave Platinum's presets their accent's
+// highlight (theme-02) as --color-highlight; finder round 3 added
+// dialog.openWithAlertWidth (--dialog-open-with-alert-width, 380px) after
+// --dialog-open-with-width; finder round 4 added nine fileBrowserList knobs
+// (--file-browser-list-disclosure-inset to --file-browser-list-date-fit-padding)
+// after --file-browser-list-row-padding and the appleMenuOptions family's two
+// (--apple-menu-options-count-field-width, --apple-menu-options-row-pitch)
+// after them (every other key and value unchanged each time).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -129,8 +139,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // shell track's Apple Guide window and interior, fourteen appleGuide keys,
 // its Mac OS 8.5 round's sixteen menu keys, and its Navigation Services
 // dialog's navDialog family's 39 places and fileDialog's four sizes, made
-// 33 families and 209 keys).
-const PLATINUM_KNOB_COUNT = 209;
+// 33 families and 209 keys; the finder track's dialog.openWithWidth and
+// openWithAlertWidth, Mac OS Easy Open's boxes, nine more optional
+// fileBrowserList knobs, the list columns and name cell, and the optional
+// appleMenuOptions family's two, made 34 families and 222 keys).
+const PLATINUM_KNOB_COUNT = 222;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

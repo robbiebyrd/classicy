@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
@@ -13,11 +14,21 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
-import { toLocalDate } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyClockOffsetHours,
+	toLocalDate,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import {
 	buildDriveContextMenu,
 	isDriveSyncConnected,
 } from "@/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupUtils";
+import {
+	clearClassicyFinderWindowSelection,
+	setClassicyFinderDesktopSelection,
+	setClassicyFinderWindowSelection,
+	touchClassicyFinderDesktopSelection,
+	touchClassicyFinderWindowSelection,
+} from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 import { FinderAboutThisComputer } from "@/SystemFolder/Finder/FinderAboutThisComputer";
 import {
 	type FinderData,
@@ -26,9 +37,11 @@ import {
 	isFinderData,
 	resolveStandardViews,
 } from "@/SystemFolder/Finder/FinderContext";
+import { FinderOpenWith } from "@/SystemFolder/Finder/FinderOpenWith.internal";
 import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
 import { useFinderFolderSize } from "@/SystemFolder/Finder/useFinderFolderSize";
 import { classicyFinderFindMenuItem } from "@/SystemFolder/FindFile/ClassicyFinderFindMenuItem.internal";
+import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
 	useClassicyAboutMenu,
@@ -74,7 +87,10 @@ import {
 	useClassicyTrashIcon,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrashIcon.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import {
@@ -147,6 +163,28 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	reveal,
 }) => {
 	const desktopEventDispatch = useAppManagerDispatch();
+	// The list's columns as the user left them in this window (Mac OS 8.5;
+	// the 8.5 audit's F6 and F8), kept in the Finder's data by folder.
+	const folderColumns = useAppManager(
+		(state) =>
+			(
+				state.System.Manager.Applications.apps[appId]?.data as
+					| FinderData
+					| undefined
+			)?.folderColumns?.[op],
+	);
+	const keepFolderColumns = useCallback(
+		(layout: ClassicyTableColumnLayout) =>
+			desktopEventDispatch({
+				type: "ClassicyAppFinderSetFolderColumns",
+				path: op,
+				order: layout.order,
+				widths: layout.widths,
+			}),
+		[desktopEventDispatch, op],
+	);
+	// View ▸ Reset Column Positions asks first, as 8.5 does.
+	const [confirmingColumnReset, setConfirmingColumnReset] = useState(false);
 	// Once the browser has selected a revealed item (its effect, a child's,
 	// runs first), the reveal is spent: this window never applies it again.
 	const revealKey = reveal?.key;
@@ -159,6 +197,19 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	}, [revealKey, desktopEventDispatch]);
 	// The browser's selection, for File ▸ Move To Trash and Restore.
 	const commandsRef = useRef<ClassicyFileBrowserCommands | null>(null);
+	// And for Find File's "in the Finder selection": published as it changes,
+	// withdrawn when the window goes (session only).
+	const publishSelection = useCallback(
+		(paths: string[]) => setClassicyFinderWindowSelection(op, paths),
+		[op],
+	);
+	// A click on the item already selected is an act in this window too
+	// (8.1 had one selection: the place acted in last is the one searched).
+	const touchSelection = useCallback(
+		() => touchClassicyFinderWindowSelection(op),
+		[op],
+	);
+	useEffect(() => () => clearClassicyFinderWindowSelection(op), [op]);
 	const inTrash = isInClassicyTrash(fs, op);
 	// Special ▸ Empty Trash… is dimmed while the Trash holds nothing.
 	const trashEmpty = listClassicyTrashItems(fs).length === 0;
@@ -175,6 +226,11 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			!!getAppWindow(state.System.Manager.Applications.apps[appId], op)
 				?.focused,
 	);
+	// The window made the active one (a click in it, its title bar, a
+	// reveal): its selection, if any, is the Finder selection again.
+	useEffect(() => {
+		if (windowFocused) touchClassicyFinderWindowSelection(op);
+	}, [windowFocused, op]);
 
 	// Switching View as Icons/List swaps the browser's content but is no
 	// window-focus transition, so ClassicyWindow won't refocus on its own.
@@ -273,6 +329,15 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 						title: "View as List",
 						onClickFunc: () => setFolderView(op, "list"),
 					},
+					{ id: "spacer" },
+					// Mac OS 8.5's: always in the menu, dimmed in icon view
+					// (the 8.5 audit's F8).
+					{
+						id: `${appId}_${op}_view_reset_columns`,
+						title: "Reset Column Positions",
+						disabled: viewType !== "list",
+						onClickFunc: () => setConfirmingColumnReset(true),
+					},
 				],
 			},
 			{
@@ -303,63 +368,96 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			trashItems,
 			restoreItems,
 			desktopEventDispatch,
+			viewType,
 		],
 	);
 
 	return (
-		<ClassicyWindow
-			id={op}
-			title={dir._name}
-			// The proxy icon (Mac OS 8.5's: every Finder window represents its
-			// folder, disk or Trash). The Trash draws the active package's art at
-			// render, as its desktop icon does, not the `_icon` stored with the
-			// folder; with no Trash art registered, that `_icon`, else the
-			// directory icon, as for any folder or disk without one.
-			icon={
-				op === CLASSICY_TRASH_PATH
-					? trashIcon || dir._icon || iconImageByType(dir._type)
-					: dir._icon || iconImageByType(dir._type)
-			}
-			// 8.5 draws no proxy for an inactive disk window.
-			iconVolume={dir._type === "drive"}
-			appId={appId}
-			defaultWindow={false}
-			hidden={false}
-			initialSize={[425, 300]}
-			initialPosition={[50 + idx * 50, 50 + idx * 50]}
-			header={<span>{getHeaderString(dir)}</span>}
-			// Closing zooms back to the folder's icon.
-			zoomIconPath={op}
-			onCloseFunc={closeFolder}
-			appMenu={appMenu}
-			initialFocusRef={focusTargetRef}
-			// The first click on an icon in an inactive Finder window selects
-			// it as it brings the window forward (Mac OS 8.1 and 8.5); any
-			// other first click only brings it forward.
-			clickThrough={FINDER_CLICK_THROUGH}
-		>
-			<ClassicyFileBrowser
+		<>
+			<ClassicyWindow
+				id={op}
+				title={dir._name}
+				// The proxy icon (Mac OS 8.5's: every Finder window represents its
+				// folder, disk or Trash). The Trash draws the active package's art at
+				// render, as its desktop icon does, not the `_icon` stored with the
+				// folder; with no Trash art registered, that `_icon`, else the
+				// directory icon, as for any folder or disk without one.
+				icon={
+					op === CLASSICY_TRASH_PATH
+						? trashIcon || dir._icon || iconImageByType(dir._type)
+						: dir._icon || iconImageByType(dir._type)
+				}
+				// 8.5 draws no proxy for an inactive disk window.
+				iconVolume={dir._type === "drive"}
 				appId={appId}
-				fs={fs}
-				path={op}
-				dirOnClickFunc={openFolder}
-				fileOnClickFunc={openFile}
-				display={viewType}
-				iconViewOptions={iconViewOptions}
-				listViewOptions={listViewOptions}
-				now={now}
-				selectionApiRef={selectionApiRef}
-				focusTargetRef={focusTargetRef}
-				onMoveItems={onMoveItems}
-				// Invisible items (the Desktop Folder) stay out of Finder windows,
-				// as in Mac OS 8; the header counts them as hidden.
-				showInvisible={false}
-				onDeleteItems={inTrash ? undefined : trashItems}
-				itemContextMenu={itemContextMenu}
-				commandsRef={commandsRef}
-				reveal={reveal}
-			/>
-		</ClassicyWindow>
+				defaultWindow={false}
+				hidden={false}
+				initialSize={[425, 300]}
+				initialPosition={[50 + idx * 50, 50 + idx * 50]}
+				header={<span>{getHeaderString(dir)}</span>}
+				// Closing zooms back to the folder's icon.
+				zoomIconPath={op}
+				onCloseFunc={closeFolder}
+				appMenu={appMenu}
+				initialFocusRef={focusTargetRef}
+				// The first click on an icon in an inactive Finder window selects
+				// it as it brings the window forward (Mac OS 8.1 and 8.5); any
+				// other first click only brings it forward.
+				clickThrough={FINDER_CLICK_THROUGH}
+			>
+				<ClassicyFileBrowser
+					appId={appId}
+					fs={fs}
+					path={op}
+					dirOnClickFunc={openFolder}
+					fileOnClickFunc={openFile}
+					display={viewType}
+					iconViewOptions={iconViewOptions}
+					listViewOptions={listViewOptions}
+					now={now}
+					selectionApiRef={selectionApiRef}
+					focusTargetRef={focusTargetRef}
+					onMoveItems={onMoveItems}
+					// Invisible items (the Desktop Folder) stay out of Finder windows,
+					// as in Mac OS 8; the header counts them as hidden.
+					showInvisible={false}
+					onDeleteItems={inTrash ? undefined : trashItems}
+					itemContextMenu={itemContextMenu}
+					commandsRef={commandsRef}
+					reveal={reveal}
+					onSelectionChange={publishSelection}
+					onSelectionTouch={touchSelection}
+					listColumnLayout={folderColumns}
+					onListColumnLayoutChange={keepFolderColumns}
+				/>
+			</ClassicyWindow>
+			{confirmingColumnReset && (
+				// 8.5's movable caution alert, Reset the default (the 8.5
+				// audit's F8, 13-reset-cols.png).
+				<ClassicyAlert
+					id={`${op}_reset_columns`}
+					appId={appId}
+					alertType="caution"
+					movable={true}
+					label={`Are you sure you want to reset the column order and width settings of the window “${dir._name}” to the original layout?`}
+					buttons={[
+						{ id: "cancel", label: "Cancel", role: "cancel" },
+						{
+							id: "reset",
+							label: "Reset",
+							role: "normal",
+							onClick: () =>
+								desktopEventDispatch({
+									type: "ClassicyAppFinderResetFolderColumns",
+									path: op,
+								}),
+						},
+					]}
+					defaultButtonId="reset"
+					onClose={() => setConfirmingColumnReset(false)}
+				/>
+			)}
+		</>
 	);
 };
 
@@ -413,13 +511,54 @@ export const Finder = () => {
 		() =>
 			toLocalDate(
 				dateAndTime.dateTime,
-				parseInt(dateAndTime.timeZoneOffset, 10),
+				classicyClockOffsetHours(dateAndTime.timeZoneOffset),
 			),
 		[dateAndTime.dateTime, dateAndTime.timeZoneOffset],
 	);
 
 	const fs = useClassicyFileSystem();
 	const closeWindow = useClassicyWindowClose(appId);
+
+	// The desktop's selected icons' paths (disks, the Trash, Desktop Folder
+	// items; an app shortcut is no item), for Find File's "in the Finder
+	// selection", as one string so the selector's value is stable.
+	const desktopSelectionKey = useAppManager((s) => {
+		const { icons, selectedIcons } = s.System.Manager.Desktop;
+		return (selectedIcons ?? [])
+			.map((id) => icons.find((icon) => icon.appId === id)?.filePath)
+			.filter((path): path is string => typeof path === "string")
+			.join("\n");
+	});
+	useEffect(() => {
+		setClassicyFinderDesktopSelection(
+			desktopSelectionKey ? desktopSelectionKey.split("\n") : [],
+		);
+	}, [desktopSelectionKey]);
+	// A click on the desktop itself or on one of its icons (the icon already
+	// selected too, and the contextual click) is an act on the desktop: its
+	// selection, if any, is the Finder selection again. Read from the click,
+	// not inferred from the store, where "the Finder in front with no window
+	// focused" is also a passing state (Find File opening a folder whose
+	// window has not mounted yet). In the capture phase, before the icon's
+	// own handlers: a click that changes the selection publishes it after.
+	useEffect(() => {
+		if (typeof document === "undefined") return;
+		const onDesktopClick = (e: Event) => {
+			const target = e.target instanceof Element ? e.target : null;
+			if (!target) return;
+			const onDesktop =
+				target.id === "classicyDesktop" ||
+				(target.closest(".classicyDesktopIcon") !== null &&
+					target.closest(".classicyWindow") === null);
+			if (onDesktop) touchClassicyFinderDesktopSelection();
+		};
+		document.addEventListener("click", onDesktopClick, true);
+		document.addEventListener("contextmenu", onDesktopClick, true);
+		return () => {
+			document.removeEventListener("click", onDesktopClick, true);
+			document.removeEventListener("contextmenu", onDesktopClick, true);
+		};
+	}, []);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -845,6 +984,15 @@ export const Finder = () => {
 				<FinderAboutThisComputer />
 			) : null}
 			{finderData.showPreferences ? <FinderPreferences /> : null}
+			{/* A document no application opens: Easy Open's question (8.1). */}
+			{finderData.openWith ? (
+				<FinderOpenWith
+					key={finderData.openWith.path}
+					path={finderData.openWith.path}
+					selected={finderData.openWith.selected}
+					finderAlert={finderData.openWith.finderAlert === true}
+				/>
+			) : null}
 		</ClassicyApp>
 	);
 };

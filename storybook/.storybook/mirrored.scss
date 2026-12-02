@@ -59,6 +59,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/ApplicationSwitcher";
 @use "pkg:@classicy/appearance-platinum/scss/components/AppearanceManager";
 @use "pkg:@classicy/appearance-platinum/scss/components/NavigationDialog";
+@use "pkg:@classicy/appearance-platinum/scss/components/EasyOpen";
 
 @include package.classicy-package("mirrored") {
   @include assets.platinum-root-properties;
@@ -103,6 +104,7 @@
   @include ApplicationSwitcher.applicationSwitcher;
   @include AppearanceManager.appearanceManager;
   @include NavigationDialog.navigationDialog;
+  @include EasyOpen.easyOpen;
 
   // ── Flips ────────────────────────────────────────────────────────────────
 

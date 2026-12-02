@@ -44,6 +44,8 @@ export interface ClassicyFindCriterion {
 export interface ClassicyFindChoice {
 	value: string;
 	label: string;
+	/** Shown dimmed, never chosen (8.1's "in the Finder selection" with none). */
+	disabled?: boolean;
 }
 
 /** How a criterion's value is entered. */

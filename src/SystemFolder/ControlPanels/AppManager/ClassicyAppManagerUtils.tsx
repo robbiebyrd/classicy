@@ -9,6 +9,8 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { createClassicyRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
+import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type {
 	ClassicyStoreSystemAppearanceManager,
@@ -31,6 +33,7 @@ import {
 	classicyThemeColorFamilyDefaults,
 	withoutDefaultThemeColorFamilies,
 } from "../AppearanceManager/ClassicyThemeColorFamilies";
+import { withClassicyFormat2Appearance } from "../AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	classicyThemeMeasurementDefaults,
 	withoutDefaultThemeMeasurements,
@@ -540,6 +543,9 @@ function readPersistedClassicyState(
 			: undefined;
 	// The flag is the reference's, never theme data (0147-qyy).
 	if (reference) delete savedTheme.defaults;
+	// Read before the merge, which fills in the defaults' current format:
+	// a save made before formats holds none.
+	const savedThemeFormat = savedAppearance.themeFormat;
 	// Merge persisted state on top of current defaults so any new fields
 	// added since the state was saved get their default values instead of
 	// being undefined (e.g. new typography.monoSize / digitalSize keys).
@@ -549,13 +555,31 @@ function readPersistedClassicyState(
 	// idempotent pass keeps this load path correct on its own.)
 	// (The migration also stores a registered wallpaper by its
 	// filename; getThemeVars resolves it at render.)
-	const state = migrateClassicyState(
+	const merged = migrateClassicyState(
 		mergeClassicyState(
 			withoutDefaultActiveThemeMeasurements(DefaultAppManagerState),
 			saved,
 		),
 	);
-	return hasClassicyStateShape(state) ? { state, reference } : undefined;
+	if (!hasClassicyStateShape(merged)) return undefined;
+	// The saved themes read in the current format: a Platinum theme saved
+	// before Platinum drew the Highlight Color keeps its look
+	// (ClassicyThemeFormat.internal.ts).
+	const appearance = withClassicyFormat2Appearance(
+		merged.System.Manager.Appearance,
+		savedThemeFormat,
+	);
+	const state =
+		appearance === merged.System.Manager.Appearance
+			? merged
+			: {
+					...merged,
+					System: {
+						...merged.System,
+						Manager: { ...merged.System.Manager, Appearance: appearance },
+					},
+				};
+	return { state, reference };
 }
 
 function loadInitialState(): ClassicyStore {
@@ -595,6 +619,18 @@ export const useAppManager: UseBoundStore<StoreApi<ClassicyStore>> =
 	create<ClassicyStore>()(() => ({
 		...getInitialState(),
 	}));
+
+// A file created or saved while Classicy's clock runs is dated on it (Date
+// Created by `writeFile`, Date Modified by SimpleText's save): the running
+// clock, the stored time plus the real time since it was written, as the menu
+// bar's clock runs it, so a host with file dialogs and no desktop (no clock
+// writing the minute) dates files on it too.
+const runningClassicyClock = createClassicyRunningClock();
+runningClassicyClock.note(useAppManager.getState().System.Manager.DateAndTime);
+useAppManager.subscribe((state) =>
+	runningClassicyClock.note(state.System.Manager.DateAndTime),
+);
+setClassicyFileSystemClock(() => runningClassicyClock.nowMs());
 
 /**
  * Each registered package as the store last saw it, so a registry change
@@ -924,6 +960,11 @@ export function sanitizeStateForPersistence(
 		const finderApp = draft.System.Manager.Applications.apps["Finder.app"];
 		if (finderApp?.data && "reveal" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).reveal;
+		}
+		// The Finder's Easy Open dialog (a document no application opens) is
+		// just as transient: a reload must not greet the user with it.
+		if (finderApp?.data && "openWith" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).openWith;
 		}
 		// The Special menu's confirmation alert belongs to the session that
 		// opened it; a reload must not greet the user with Empty Trash. An

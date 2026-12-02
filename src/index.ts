@@ -74,11 +74,15 @@ export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTi
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManager";
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest";
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
+export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyTimeZones";
 export * from "./SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetup";
 export * from "./SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupManifest";
 export * from "./SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupUtils";
 export * from "./SystemFolder/ControlPanels/DriveSetup/DriveSetupController";
 export * from "./SystemFolder/ControlPanels/DriveSetup/DriveSetupList";
+export * from "./SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpen";
+export * from "./SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpenManifest";
 export * from "./SystemFolder/ControlPanels/ScreenSaverManager/ClassicyScreenSaverManager";
 export * from "./SystemFolder/ControlPanels/ScreenSaverManager/ClassicyScreenSaverManagerManifest";
 export * from "./SystemFolder/ControlPanels/SoundManager/ClassicyAlertSounds";

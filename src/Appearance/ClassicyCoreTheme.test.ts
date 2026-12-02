@@ -39,6 +39,9 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // pens and checkers included. Since story 0235-xgi a theme drawn under
 // another package is also completed from that package's own defaults
 // (ClassicyPackageKnobReads.test.ts); the floor keeps them all the same.
+// Finder round 4 added Platinum's Mac OS 8.5 list columns and name cell
+// (`fileBrowserList`) and Apple Menu Options' fields (`appleMenuOptions`),
+// optional knobs read with a fallback, so other packages keep their own.
 const LOOK_ONLY = [
 	"fileDialog.width",
 	"fileDialog.height",
@@ -46,6 +49,17 @@ const LOOK_ONLY = [
 	"fileDialog.saveHeight",
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
+	"fileBrowserList.disclosureInset",
+	"fileBrowserList.iconInset",
+	"fileBrowserList.nameInset",
+	"fileBrowserList.nameColumnWidth",
+	"fileBrowserList.dateColumnWidth",
+	"fileBrowserList.sizeColumnWidth",
+	"fileBrowserList.kindColumnWidth",
+	"fileBrowserList.dateColumnMinWidth",
+	"fileBrowserList.dateFitPadding",
+	"appleMenuOptions.countFieldWidth",
+	"appleMenuOptions.rowPitch",
 	"zoomRects.enabled",
 	"menuBar.bandBorders",
 ];
@@ -109,12 +123,12 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(209);
+		expect(documented.size).toBe(222);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
 			.sort();
-		expect(structural).toHaveLength(201);
+		expect(structural).toHaveLength(203);
 		const knobs = leaves(CLASSICY_CORE_MEASUREMENT_DEFAULTS)
 			.filter((path) => !CORE_FIVE.includes(path.split(".")[0]))
 			.sort();

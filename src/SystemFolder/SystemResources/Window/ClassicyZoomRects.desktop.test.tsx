@@ -313,6 +313,40 @@ describe("zoom rectangles from a desktop icon", () => {
 		expect(hidden(HD)).toBe(false);
 	});
 
+	// Mac OS 8.1 (Infinite Mac): a double-click on the icon of a folder whose
+	// window is open, behind another, brought it forward with no zoom, from
+	// a desktop icon and from an icon in a window alike (7.5 drew none
+	// either, `system-7.5/reopen-open-folder/`).
+	it("bring a window that is already open to the front with no zoom", () => {
+		const APPS = `${HD}:Applications`;
+		renderDesktop();
+		openHd();
+		act(() => {
+			dispatch({ type: "ClassicyAppFinderOpenFolder", path: APPS });
+		});
+		expect(record(APPS)?.focused).toBe(true);
+		act(() => {
+			fireEvent.doubleClick(driveIcon() as HTMLElement);
+		});
+		frames(8);
+		expect(rects()).toHaveLength(0);
+		expect(hidden(HD)).toBe(false);
+		expect(record(HD)?.focused).toBe(true);
+		expect(record(HD)?.zOrder ?? 0).toBeGreaterThan(record(APPS)?.zOrder ?? 0);
+
+		const item = finderWindow(HD)?.querySelector(
+			`[data-classicy-file-path="${APPS}"]`,
+		);
+		expect(item).not.toBeNull();
+		act(() => {
+			fireEvent.doubleClick(item as Element);
+		});
+		frames(8);
+		expect(rects()).toHaveLength(0);
+		expect(hidden(APPS)).toBe(false);
+		expect(record(APPS)?.focused).toBe(true);
+	});
+
 	it("zoom once each way under StrictMode", () => {
 		renderDesktop(undefined, true);
 		act(() => {

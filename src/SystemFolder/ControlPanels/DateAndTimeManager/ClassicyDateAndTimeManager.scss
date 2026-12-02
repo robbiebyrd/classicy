@@ -1,39 +1,84 @@
+// The Date & Time control panel as Mac OS 8.5 lays it out (the audit's
+// D16, `resources/screenshots/mac-os-8.5/date-time/85-date-time.png`): a 364 x 341 content area with 12-px
+// margins; Current Date and Current Time side by side, each a group with
+// its field over its Formats… button; the Time Zone and network time groups
+// across; the Menu Bar Clock heading, unboxed, over On / Off and Clock
+// Options…; the Help button at the lower left. Structure only; the package
+// draws the controls.
 .classicyDateAndTimeManagerContent {
-  background-color: var(--color-system-03);
-  height: 100%;
-  width: 100%;
-  padding: var(--window-padding-size);
-  box-sizing: border-box;
-}
-
-.classicyDateAndTimeManagerRow {
-  display: flex;
-  flex-direction: row;
-}
-
-.classicyDateAndTimeManagerDateColumn {
-  width: 42%;
-}
-
-.classicyDateAndTimeManagerTimeColumn {
-  width: 58%;
-}
-
-.classicyDateAndTimeManagerColumn {
   display: flex;
   flex-direction: column;
+  gap: var(--layout-focus-gap);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--layout-dialog-edge);
+  font-family: var(--ui-font), sans-serif;
+  font-size: var(--ui-font-size);
 }
 
-// The Help button at the row's left (Mac OS 8.5's place for it), the panel's
-// own buttons together at its right.
-.classicyDateAndTimeManagerButtonRow {
+// Current Date and Current Time side by side, each as wide as the wider
+// needs, as 8.5's two boxes are alike.
+.classicyDateAndTimeManagerRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--layout-dialog-edge);
+}
+
+.classicyDateAndTimeManagerPicker {
   display: flex;
   flex-direction: row;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--button-gap);
+  justify-content: center;
+}
 
-  > :first-child {
-    margin-right: auto;
+.classicyDateAndTimeManagerButtons {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  margin-top: var(--control-padding);
+}
+
+.classicyDateAndTimeManagerZone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--control-padding);
+}
+
+.classicyDateAndTimeManagerLine {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-dialog-edge);
+  align-self: stretch;
+
+  // A button keeps its title on one line; the note beside it wraps.
+  > .classicyButton {
+    flex: none;
   }
+}
+
+// Notes, the time server's name and the last sync are 8.5's small type.
+.classicyDateAndTimeManagerNote,
+.classicyDateAndTimeManagerServer {
+  font-size: var(--ui-font-size-small);
+}
+
+.classicyDateAndTimeManagerServer {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.classicyDateAndTimeManagerClock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--control-padding);
+  padding: 0 var(--layout-dialog-edge);
+}
+
+.classicyDateAndTimeManagerHelp {
+  display: flex;
+  flex-direction: row;
 }

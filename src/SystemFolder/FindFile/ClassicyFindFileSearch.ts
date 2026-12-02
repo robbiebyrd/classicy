@@ -38,13 +38,14 @@ import { CLASSICY_TRASH_PATH } from "@/SystemFolder/SystemResources/File/Classic
 
 /**
  * Where to search: every disk (`all`, `local`: Classicy's disks are all
- * local, and it has no file servers), the desktop, or one disk
- * (`disk:<name>`).
+ * local, and it has no file servers), the desktop, the folders and disks
+ * selected in the Finder (`selection`), or one disk (`disk:<name>`).
  */
 export type ClassicyFindLocation =
 	| "all"
 	| "local"
 	| "desktop"
+	| "selection"
 	| `disk:${string}`;
 
 /** 8.1's default location. */
@@ -61,20 +62,51 @@ export const classicyFindDisks = (fs: ClassicyFileSystem): string[] =>
 	Object.keys(fs.filterByType("", ClassicyFileSystemEntryFileType.Drive));
 
 /**
+ * What "in the Finder selection" searches among the selected `paths`: each
+ * folder or disk (the Trash too), in order, once; a file, an item that is
+ * gone and an item inside another one listed are left out (Mac OS 8.1:
+ * with only a file selected the choice is dimmed, and a selected file
+ * beside a folder is not found).
+ */
+export const classicyFindSelectionFolders = (
+	fs: ClassicyFileSystem,
+	paths: readonly string[],
+): string[] => {
+	const folders = paths.filter((path, i) => {
+		if (paths.indexOf(path) !== i) return false;
+		const entry = fs.resolve(path);
+		return !!entry && typeof entry === "object" && isClassicyFindFolder(entry);
+	});
+	const inside = (path: string, folder: string) =>
+		path.startsWith(`${folder}${fs.separator}`);
+	return folders.filter(
+		(path) => !folders.some((other) => other !== path && inside(path, other)),
+	);
+};
+
+/**
  * The location pop-up's choices, in 8.1's order: all disks, local disks, the
- * desktop, then each disk by name (its icon beside it). `null` entries are
- * the pop-up's dividers.
+ * desktop, the Finder selection (dimmed while it holds no folder or disk:
+ * `selection` is the Finder selection's paths), then each disk by name (its
+ * icon beside it). `null` entries are the pop-up's dividers.
  */
 export const classicyFindLocationChoices = (
 	fs: ClassicyFileSystem,
+	selection: readonly string[] = [],
 ): (ClassicyFindChoice | null)[] => [
 	{ value: "all", label: "on all disks" },
 	{ value: "local", label: "on local disks" },
 	null,
 	{ value: "desktop", label: "on the desktop" },
-	// 8.1's "in the Finder selection" belongs here, in the desktop's group
-	// (`81-location-popup.png`), dimmed with nothing selected: offered once
-	// the Finder's windows publish their selection.
+	// In the desktop's group, dimmed with no folder or disk selected
+	// (`81-location-popup.png`; with only a file selected too).
+	{
+		value: "selection",
+		label: "in the Finder selection",
+		...(classicyFindSelectionFolders(fs, selection).length === 0
+			? { disabled: true }
+			: {}),
+	},
 	null,
 	...classicyFindDisks(fs).map((disk) => ({
 		value: classicyFindDiskLocation(disk),
@@ -90,7 +122,12 @@ export const classicyFindUsableLocation = (
 	fs: ClassicyFileSystem,
 	location: unknown,
 ): ClassicyFindLocation => {
-	if (location === "all" || location === "local" || location === "desktop") {
+	if (
+		location === "all" ||
+		location === "local" ||
+		location === "desktop" ||
+		location === "selection"
+	) {
 		return location;
 	}
 	if (
@@ -120,6 +157,12 @@ export interface ClassicyFindFileResult {
 
 export interface ClassicyFindFileSearchOptions {
 	location: ClassicyFindLocation;
+	/**
+	 * The Finder selection's paths, for `location` `selection`: each folder
+	 * or disk among them is searched, itself and everything in it
+	 * (`classicyFindSelectionFolders`); with none, nothing is found.
+	 */
+	selection?: readonly string[];
 	criteria: readonly ClassicyFindCriterion[];
 	/** Aborting it rejects the search with the signal's reason. */
 	signal?: AbortSignal;
@@ -180,6 +223,7 @@ export async function searchClassicyFileSystem(
 	fs: ClassicyFileSystem,
 	{
 		location,
+		selection = [],
 		criteria,
 		signal,
 		timeZoneOffsetMinutes = 0,
@@ -218,11 +262,15 @@ export async function searchClassicyFileSystem(
 		onProgress?.(results.length);
 	};
 
+	/** Each item once, however many selected places hold it (the Trash). */
+	const considered = new Set<string>();
 	const consider = async (
 		path: string,
 		name: string,
 		entry: ClassicyFileSystemEntry,
 	) => {
+		if (considered.has(path)) return;
+		considered.add(path);
 		checked += 1;
 		if (checked % ITEMS_PER_SLICE === 0) {
 			await new Promise((resolve) => setTimeout(resolve, 0));
@@ -296,6 +344,26 @@ export async function searchClassicyFileSystem(
 			);
 			await consider(desktopFolder, name, folder);
 			await walk(desktopFolder, folder);
+		}
+	} else if (location === "selection") {
+		// Mac OS 8.1 found a selected folder itself (Games, by "games") and
+		// what is inside it at any depth, and nothing beside it; a selected
+		// disk is searched as "on" that disk is.
+		for (const path of classicyFindSelectionFolders(fs, selection)) {
+			const entry = fs.resolve(path);
+			if (!entry || typeof entry !== "object") continue;
+			if (disks.includes(path)) {
+				await walk(path, entry);
+				await walkTrash(path);
+				continue;
+			}
+			if (path === CLASSICY_TRASH_PATH) {
+				await walkTrash();
+				continue;
+			}
+			const name = path.slice(path.lastIndexOf(separator) + 1);
+			await consider(path, name, entry);
+			await walk(path, entry);
 		}
 	} else if (location.startsWith(DISK_PREFIX)) {
 		const disk = location.slice(DISK_PREFIX.length);

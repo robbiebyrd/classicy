@@ -34,7 +34,11 @@ vi.mock("@/SystemFolder/SystemResources/Window/ClassicyWindow", () => ({
 	},
 }));
 
-import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
+import { APPLE_GUIDE_SHOW_TOPIC_EVENT } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
+import {
+	FINDER_PREFERENCES_HELP_TOPIC_ID,
+	FinderPreferences,
+} from "@/SystemFolder/Finder/FinderPreferences";
 
 const withFinderData = (data: Record<string, unknown>) => {
 	mockState = {
@@ -61,17 +65,26 @@ describe("FinderPreferences", () => {
 		expect(tabs[0]).toHaveTextContent("Views");
 	});
 
-	it("labels the control group View Options", () => {
+	// Mac OS 8.5 titles the group with its pop-up (finder round 4, the 8.5
+	// audit's F14, 42-prefs-views.png).
+	it("titles the control group with its pop-up, Standard View Options for:", () => {
 		withFinderData({});
 		const { container } = render(<FinderPreferences />);
-		expect(container.querySelector("legend")).toHaveTextContent("View Options");
+		const legend = container.querySelector("legend") as HTMLElement;
+		expect(legend).toHaveTextContent("Standard View Options for:");
+		expect(
+			legend.querySelector('[role="combobox"]') ??
+				legend.querySelector(".classicyPopUpMenu"),
+		).toBeTruthy();
 	});
 
 	it("offers exactly Icons and List as view types", async () => {
 		withFinderData({});
 		const { default: userEvent } = await import("@testing-library/user-event");
 		render(<FinderPreferences />);
-		const combo = screen.getByRole("combobox", { name: "View type:" });
+		const combo = screen.getByRole("combobox", {
+			name: "Standard View Options for:",
+		});
 		await userEvent.click(combo);
 		// Accessible-name query rather than textContent: the selected option's
 		// checkmark glyph is aria-hidden, so it's excluded from the computed
@@ -92,7 +105,9 @@ describe("FinderPreferences", () => {
 			screen.queryByLabelText("Use relative date"),
 		).not.toBeInTheDocument();
 
-		const combo = screen.getByRole("combobox", { name: "View type:" });
+		const combo = screen.getByRole("combobox", {
+			name: "Standard View Options for:",
+		});
 		await userEvent.click(combo);
 		await userEvent.click(screen.getByRole("option", { name: "List" }));
 
@@ -104,7 +119,9 @@ describe("FinderPreferences", () => {
 		withFinderData({});
 		const { default: userEvent } = await import("@testing-library/user-event");
 		render(<FinderPreferences />);
-		const combo = screen.getByRole("combobox", { name: "View type:" });
+		const combo = screen.getByRole("combobox", {
+			name: "Standard View Options for:",
+		});
 		await userEvent.click(combo);
 		await userEvent.click(screen.getByRole("option", { name: "List" }));
 		await userEvent.click(screen.getByLabelText("Date Created"));
@@ -150,16 +167,24 @@ describe("FinderPreferences", () => {
 		).not.toBeDisabled();
 	});
 
-	it("renders the footer note beside a help icon", () => {
+	// 8.5's footnote, both sentences, beside its Help button, which opens
+	// the Finder Preferences topic (F14).
+	it("renders the footer note beside a Help button that opens its topic", async () => {
 		withFinderData({});
+		const { default: userEvent } = await import("@testing-library/user-event");
 		render(<FinderPreferences />);
 		expect(
-			screen.getByText(/Changes are applied to all folders/),
+			screen.getByText(
+				"Changes are applied to all folders that are set to Standard views. Other folders are not affected.",
+			),
 		).toBeInTheDocument();
-		const help = screen.getByAltText("Help");
-		expect(help).toBeInTheDocument();
-		// Static badge, not a control — the dialog wires nothing to it.
-		expect(help.closest("button")).toBeNull();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Finder Preferences Help" }),
+		);
+		expect(dispatch).toHaveBeenCalledWith({
+			type: APPLE_GUIDE_SHOW_TOPIC_EVENT,
+			topicId: FINDER_PREFERENCES_HELP_TOPIC_ID,
+		});
 	});
 
 	it("dispatches Close when the window closes", () => {

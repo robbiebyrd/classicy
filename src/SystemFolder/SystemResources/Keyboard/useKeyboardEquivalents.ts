@@ -107,8 +107,12 @@ export type UseFocusTrapOptions = {
 	initialFocusRef?: RefObject<HTMLElement | null>;
 };
 
+// A dimmed control is never in the trap, however it is marked: a disabled
+// `ClassicyButton` or `ClassicyCheckbox` keeps its `tabindex`, and a trap
+// ending on one let Tab past it out of the dialog and sent Shift-Tab to a
+// control that takes no focus (findings 5 and 25, C4).
 const FOCUSABLE =
-	'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+	'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]):not([disabled]):not([aria-disabled="true"])';
 
 export const useFocusTrap = ({
 	ref,

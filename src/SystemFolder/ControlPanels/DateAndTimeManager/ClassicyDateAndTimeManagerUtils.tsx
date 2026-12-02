@@ -6,6 +6,34 @@ import {
 
 export { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
 
+/**
+ * Classicy's clock zone, in hours east of UTC, fractional zones included
+ * (5.5 in India, 5.75 in Nepal, -3.5 in Newfoundland: what a Sync stores),
+ * from the store's `DateAndTime.timeZoneOffset`. Every reader of the clock
+ * goes through it (the menu bar's clock, Date & Time, `useClassicyDateTime`,
+ * the Finder's and Find File's dates), so a time shown anywhere reads as
+ * the clock does. 0 for a value that is not a number.
+ */
+export function classicyClockOffsetHours(timeZoneOffset: unknown): number {
+	const hours = Number.parseFloat(String(timeZoneOffset));
+	return Number.isFinite(hours) ? hours : 0;
+}
+
+/**
+ * The day Classicy's clock reads (`YYYY-MM-DD`) at `dateTime` (the store's
+ * UTC ISO string) in the zone `offsetHours` east of UTC: a value that only
+ * changes at the clock's midnight, for a selector. "1970-01-01" for a
+ * `dateTime` that is not a date.
+ */
+export function classicyClockDay(
+	dateTime: string,
+	offsetHours: number,
+): string {
+	const shifted = toLocalDate(dateTime, offsetHours);
+	if (Number.isNaN(shifted.getTime())) return "1970-01-01";
+	return shifted.toISOString().slice(0, 10);
+}
+
 /** Returns a new Date shifted by tzOffsetHours hours from the UTC ISO string. */
 export function toLocalDate(isoString: string, tzOffsetHours: number): Date {
 	return new Date(
@@ -41,7 +69,7 @@ export function computeAnchoredTime(
 export interface ClassicyDateTimeValue {
 	/** UTC ISO string from the store (updates on minute boundaries when tick is active). */
 	dateTime: string;
-	/** Parsed integer hours offset from the store. */
+	/** The clock's zone, hours east of UTC (`classicyClockOffsetHours`). */
 	tzOffset: number;
 	/**
 	 * TZ-adjusted Date. When tick is true, advances every second; otherwise
@@ -75,7 +103,7 @@ export function useClassicyDateTime(options?: {
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	const dispatch = useAppManagerDispatch();
 
-	const tzOffset = parseInt(dateAndTime.timeZoneOffset, 10);
+	const tzOffset = classicyClockOffsetHours(dateAndTime.timeZoneOffset);
 	const paused = dateAndTime.paused;
 
 	const [localDate, setLocalDate] = useState<Date>(() =>

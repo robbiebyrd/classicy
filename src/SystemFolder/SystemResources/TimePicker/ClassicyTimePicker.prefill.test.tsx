@@ -35,9 +35,9 @@ describe("ClassicyTimePicker and ClassicyDatePicker seeding (#312)", () => {
 			</>,
 		);
 		expect(field("t_hour").value).toBe("3");
-		expect(field("t_minutes").value).toBe("7");
-		expect(field("t_seconds").value).toBe("9");
-		expect(field("d_year").value).toBe("2001");
+		expect(field("t_minutes").value).toBe("07");
+		expect(field("t_seconds").value).toBe("09");
+		expect(field("d_year").value).toBe("01");
 		expect(field("d_month").value).toBe("3");
 	});
 
@@ -57,8 +57,8 @@ describe("ClassicyTimePicker and ClassicyDatePicker seeding (#312)", () => {
 			</>,
 		);
 		expect(field("t_hour").value).toBe("9");
-		expect(field("t_minutes").value).toBe("5");
-		expect(field("d_year").value).toBe("2004");
+		expect(field("t_minutes").value).toBe("05");
+		expect(field("d_year").value).toBe("04");
 		expect(field("d_month").value).toBe("1");
 		expect(field("d_day").value).toBe("2");
 	});

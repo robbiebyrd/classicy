@@ -3,7 +3,10 @@ import type { ClassicyAppearancePackage } from "@/Appearance/ClassicyAppearanceP
 import { listClassicyAppearancePackages } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
-import { intToHex } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
+import {
+	classicyIsBlackHighlight,
+	intToHex,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
 import { classicyChromeFontVars } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import {
 	intToPct,
@@ -47,6 +50,15 @@ export interface ClassicyStoreSystemAppearanceManager
 	customThemes?: ClassicyTheme[];
 	/** The theme in effect: a copy of a built-in or of a custom theme. */
 	activeTheme: ClassicyTheme;
+	/**
+	 * The format of the themes this state holds (`CLASSICY_THEME_FORMAT`,
+	 * 2: every package draws the Highlight Color). Absent in state saved
+	 * before formats, format 1, whose saved themes are read in format 2 on
+	 * load (a Platinum theme's undrawn Highlight 0xAAAAAA becomes its
+	 * accent's highlight, `ClassicyThemeFormat.internal.ts`); the default
+	 * state holds the current format, so a load reads the save's own.
+	 */
+	themeFormat?: number;
 	/** Sprite key of the user's default alert sound (a `ClassicyAlert*` sound). */
 	alertSound?: string;
 	/**
@@ -347,6 +359,16 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 		"--color-outline": intToHex(theme.color.outline),
 		"--color-select": intToHex(theme.color.select),
 		"--color-highlight": intToHex(theme.color.highlight),
+		// The text on the Highlight Color: black, as the List Manager's hilite
+		// mode colors white with the highlight and keeps black text black
+		// (8.1's Yellow highlight; the finder fix round's finding 10), a dark
+		// one (navy, a dark gray) included; white only on a black highlight,
+		// 8.1's Black & White, which inverts (finder-fix2 finding 7).
+		"--color-highlight-text": intToHex(
+			classicyIsBlackHighlight(theme.color.highlight, theme.color.black)
+				? theme.color.white
+				: theme.color.black,
+		),
 		// Themes hold a registered wallpaper by filename; resolved here, at
 		// render, through the asset registry (the theme's own package first).
 		// No picture is `none`: `url("")` resolves to the page's own URL.

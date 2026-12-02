@@ -51,6 +51,23 @@ $push-bevel: (
     }
   }
 
+  // A dimmed default button keeps its ring, in the dimmed grays, over the
+  // light face (HIGOS8 1997 p.23, Figure 2-3, the default ring "is
+  // coordinated with the state of the button"; Mac OS 8.1's dimmed Open in
+  // Easy Open, resources/screenshots/easy-open/81-easy-open-dialog.png:
+  // outward from the face, the #888888 outline, two pixels of #BBBBBB, the
+  // #888888 ring, which the emulator shows as #A5A5A5 and #CDCDCD). The
+  // depressable mixin's `:disabled` dropped the ring (the finder fix round's
+  // finding 14, C9 (3)). Two classes and a state, after it, so it wins.
+  .classicyButton.default:disabled {
+    background-color: var(--color-system-02);
+    border-color: color-mix(in srgb, var(--color-system-04) 19%, var(--color-system-05));
+    box-shadow:
+      0 0 0 var(--window-border-size) color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+      0 0 0 var(--control-frame-width) color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+      0 0 0 var(--button-default-ring) color-mix(in srgb, var(--color-system-04) 19%, var(--color-system-05));
+  }
+
   :where(.classicyButton).pressed {
     @include mixins.platinum-window-depressed;
   }

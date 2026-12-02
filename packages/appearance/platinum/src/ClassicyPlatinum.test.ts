@@ -106,9 +106,11 @@ describe("the Platinum appearance package", () => {
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
 		// The core's arrangement, Platinum's ghost drag on release, its
 		// window outline while a move or a resize lasts, centered windows on
-		// whole pixels, as Mac OS 8.1 puts them, and the Finder's alerts as
-		// Mac OS 8.5's Finder draws them: movable alert boxes, their content
-		// at the 8.1 Finder's own place.
+		// whole pixels, as Mac OS 8.1 puts them, the Finder's alerts as Mac
+		// OS 8.5's Finder draws them: movable alert boxes, their content at
+		// the 8.1 Finder's own place, and its lists' bars kept while their
+		// rows fit (Mac OS 8.1's List Manager lists; the finder fix round's
+		// finding 11).
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
 			window: {
@@ -120,6 +122,7 @@ describe("the Platinum appearance package", () => {
 			slider: { thumbDrag: "onRelease" },
 			// Mac OS 8.5's Navigation Services file dialogs.
 			fileDialog: { kind: "navigation" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 	});
 
@@ -250,9 +253,19 @@ describe("the Platinum appearance package", () => {
 			expect(vars["--file-browser-list-small-icon-size"]).toBeUndefined();
 			expect(vars["--file-browser-list-large-icon-size"]).toBeUndefined();
 		}
+		// Finder round 4 added Mac OS 8.5's list columns and name cell.
 		expect(platinumJson.defaults.measurements.fileBrowserList).toEqual({
 			mediumIconSize: 16,
 			rowPadding: 1,
+			disclosureInset: 3,
+			iconInset: 22,
+			nameInset: 42,
+			nameColumnWidth: 215,
+			dateColumnWidth: 178,
+			sizeColumnWidth: 66,
+			kindColumnWidth: 170,
+			dateColumnMinWidth: 83,
+			dateFitPadding: 11,
 		});
 	});
 
@@ -287,6 +300,9 @@ describe("the Platinum appearance package", () => {
 			// Mac OS 8.5's Navigation Services file dialogs (owner,
 			// 2026-11-25: Platinum's file dialog follows 8.5).
 			fileDialog: { kind: "navigation" },
+			// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows
+			// fit; its document windows draw none (finder fix round, finding 11).
+			scrollBar: { listFitsBars: "shown" },
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;

@@ -89,7 +89,8 @@ type SelectionModifiers = {
  * ⌘/Ctrl-click toggles, Shift-click (or Shift-arrows) extends a range from
  * the last plain selection. Keyboard navigation is the shared
  * `useListNavigation` roving tabindex (arrows, Home/End, type-selection), and
- * selection follows the keyboard as Platinum lists do.
+ * selection follows the keyboard as Platinum lists do; with nothing selected,
+ * Down Arrow selects the first row and Up Arrow nothing (Mac OS 8.1).
  *
  * Enter or a double-click calls `onActivateFunc` (Space selects). Pass
  * `selected` to control the selection, or leave it out and read changes from
@@ -196,6 +197,27 @@ export const ClassicyListBox: FunctionalComponent<ClassicyListBoxProps> = ({
 
 	const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
 		if (disabled) return;
+		// A Mac list has no keyboard position apart from its selection: with
+		// nothing selected, Down Arrow selects the first row and Up Arrow
+		// nothing, wherever the focus rests (Mac OS 8.1's Easy Open list,
+		// observed on Infinite Mac; finding 9, C11). The row the focus is on
+		// with nothing chosen is no starting point.
+		if (
+			effectiveSelected.length === 0 &&
+			(e.key === "ArrowDown" || e.key === "ArrowUp")
+		) {
+			e.preventDefault();
+			if (e.key === "ArrowUp") return;
+			const first = options.findIndex((o) => !o.disabled);
+			if (first < 0) return;
+			selectRow(options[first].value);
+			applySelection(first, {
+				shiftKey: false,
+				metaKey: false,
+				ctrlKey: false,
+			});
+			return;
+		}
 		const navId = handleNavKey(e);
 		if (navId !== null) {
 			// Platinum lists move the selection with the keyboard; Shift-arrows

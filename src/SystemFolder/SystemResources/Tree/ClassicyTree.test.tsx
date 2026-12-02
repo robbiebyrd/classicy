@@ -357,3 +357,30 @@ describe("ClassicyTree selection & disabled", () => {
 		expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
 	});
 });
+
+// Finder round 3, the 8.5 audit's A5: a selected item's row carries the
+// `selected` state too, so a package draws the selection across the list
+// (Platinum's Standard File) without `:has()`.
+describe("ClassicyTree's selected row", () => {
+	it("marks the row of a selected item, as its label holder is, and no other", () => {
+		const { container } = render(
+			<ClassicyTree nodes={nodes} selectedIds={["topLeaf"]} />,
+		);
+		const rows = Array.from(container.querySelectorAll(".classicyTreeNodeRow"));
+		const selected = rows.filter((r) => r.classList.contains("selected"));
+		expect(selected).toHaveLength(1);
+		expect(selected[0].textContent).toContain("Top Leaf");
+		expect(
+			selected[0].querySelector(".classicyTreeNodeLabelHolder.selected"),
+		).not.toBeNull();
+	});
+
+	it("leaves a branch's row unmarked where branches cannot be chosen", () => {
+		const { container } = render(
+			<ClassicyTree nodes={nodes} selectedIds={["branch"]} />,
+		);
+		expect(
+			container.querySelectorAll(".classicyTreeNodeRow.selected"),
+		).toHaveLength(0);
+	});
+});
