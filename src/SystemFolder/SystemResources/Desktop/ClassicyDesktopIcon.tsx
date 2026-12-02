@@ -221,7 +221,6 @@ interface ClassicyDesktopIconProps {
 	style?: CSSProperties;
 }
 
-/** File-backed icons drag as files; drives and the Trash only take drops. */
 /**
  * My Computer's menu (Windows 98 SE's, its desktop icon's: Open, the
  * default, then Properties, System Properties, which is Classicy's About
@@ -260,6 +259,7 @@ export const classicyMyComputerContextMenu = (
 /** My Computer's Properties: System Properties, Classicy's About This Computer. */
 const MY_COMPUTER_PROPERTIES_EVENT = "ClassicyAppFinderAboutThisComputerOpen";
 
+/** File-backed icons drag as files; drives and the Trash only take drops. */
 const draggedAsFile = (kind: string, filePath: string | undefined) =>
 	filePath !== undefined && kind !== "drive" && kind !== "trash";
 
