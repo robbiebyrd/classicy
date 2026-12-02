@@ -119,6 +119,7 @@ export * from "./SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaverOffer";
 export * from "./SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaverRegistry";
 export * from "./SystemFolder/FindFile/ClassicyFindCriteria";
 export * from "./SystemFolder/FindFile/ClassicyFindFileSearch";
+export * from "./SystemFolder/FindFile/ClassicyFindFilesOrFolders";
 export * from "./SystemFolder/FindFile/ClassicyFindSources";
 export * from "./SystemFolder/FindFile/FindFile";
 export * from "./SystemFolder/FindFile/FindFileContext";
