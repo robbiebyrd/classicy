@@ -564,8 +564,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	// needed here.
 
 	// A narrow screen: the Application menu's name, then condensed titles,
-	// then truncated ones, as Mac OS 8.5 fits its bar (W19).
-	useClassicyMenuBarFit(navRef);
+	// then the clock's room, then truncated ones, as Mac OS 8.5 fits its bar
+	// (W19); attached again to the <nav> a placement change draws.
+	useClassicyMenuBarFit(navRef, resolvedPlacement);
 
 	// Headless in window placement: every hook above has run, so chords still
 	// register and dispatch; only the bar itself is not drawn.
