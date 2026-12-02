@@ -475,9 +475,11 @@
 			"SizeLabel",
 			"SizeOperator",
 			"SizeUnit",
+			"SourcesPage",
 			"Subfolders",
 			"Tabs",
-			"Top"
+			"Top",
+			"Window"
 		],
 		"Form": ["ButtonRow", "Dialog"],
 		"HelpButton": [],

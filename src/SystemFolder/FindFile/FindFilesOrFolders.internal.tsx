@@ -1261,6 +1261,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			<ClassicyWindow
 				id={FIND_FILE_WINDOW_ID}
 				appId={FIND_FILE_APP_ID}
+				className="classicyFindFilesWindow"
 				title={title}
 				icon={identity.icon}
 				closable={true}
