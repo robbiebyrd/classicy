@@ -440,6 +440,28 @@ describe("ClassicyTaskbar docked and hidden", () => {
 			);
 			expect(bar()).toHaveClass("classicyTaskbarBelow");
 		});
+
+		// Windows 98 SE's explorer.exe subtracts the tray from the work area
+		// only while Always on top is set (and Auto hide is not), so a
+		// maximized window covers a taskbar that is not on top.
+		it("off, takes no band, and takes it back when turned on again", () => {
+			renderTaskbar();
+			expect(getClassicyTaskbarBand()).toBe(THICKNESS);
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopTaskbarSetOptions",
+					options: { alwaysOnTop: false },
+				}),
+			);
+			expect(getClassicyTaskbarBand()).toBe(0);
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopTaskbarSetOptions",
+					options: { alwaysOnTop: true },
+				}),
+			);
+			expect(getClassicyTaskbarBand()).toBe(THICKNESS);
+		});
 	});
 
 	describe("Show Clock", () => {

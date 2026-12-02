@@ -637,3 +637,105 @@ export const SmallStartMenuIcons: Story = {
 		await openStartMenu(canvasElement.ownerDocument);
 	},
 };
+
+// The shell addendum's scenes the build steps left out: a taskbar sized to
+// two rows (B5), an application-modal dialog (B18) and the shell folders.
+
+const MULTI_ROW_WINDOW_COUNT = 10;
+
+/**
+ * The taskbar sized to two rows by a drag of its inner edge (the shell
+ * addendum's B5, `ClassicyDesktopTaskbarSetSize`): the window buttons wrap
+ * onto the second row, a row's pitch the button height plus the 3 px
+ * between rows of comctl32's button-style tab control (Wine's
+ * `BUTTON_SPACINGY`), which Windows 98 SE's task band is.
+ */
+export const MultiRowTaskbar: Story = {
+	render: () => (
+		<WithActions
+			actions={[
+				{ type: "ClassicyDesktopTaskbarSetSize", edge: "bottom", size: 2 },
+			]}
+		>
+			<StoryApp id={NOTEPAD} name="Notepad">
+				{Array.from({ length: MULTI_ROW_WINDOW_COUNT }, (_, i) => (
+					<ClassicyWindow
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of windows
+						key={i}
+						id={`notepad-row-${i + 1}`}
+						appId={NOTEPAD}
+						title={`Letter ${i + 1} - Notepad`}
+						initialSize={[300, 140]}
+						initialPosition={[40 + i * 24, 30 + i * 20]}
+					>
+						<div style={{ padding: "calc(var(--window-padding-size) * 2)" }}>
+							<p>Letter {i + 1}</p>
+						</div>
+					</ClassicyWindow>
+				))}
+			</StoryApp>
+		</WithActions>
+	),
+};
+
+/**
+ * An application-modal message box (the shell addendum's B18, layout
+ * `dialog.modality: "application"`): Notepad's "save the changes?" box over
+ * Notepad's own window, which is blocked (a press there beeps and brings
+ * the box back), while Paint and the taskbar stay usable: the play opens
+ * the Start menu over it.
+ */
+export const ApplicationModalDialog: Story = {
+	render: () => (
+		<>
+			<Paint />
+			<Notepad />
+			<StoryApp id={NOTEPAD} name="Notepad">
+				<ClassicyAlert
+					id="notepad-save-changes"
+					appId={NOTEPAD}
+					// A movable box is a plain modal, so application-modal here
+					// (a non-movable alert is `type="error"`, which keeps the
+					// desktop-wide scrim under every package).
+					movable
+					alertType="caution"
+					title="Notepad"
+					label="The text in the Untitled file has changed."
+					message="Do you want to save the changes?"
+					buttons={[
+						{ id: "yes", label: "Yes", role: "default" },
+						{ id: "no", label: "No" },
+						{ id: "cancel", label: "Cancel", role: "cancel" },
+					]}
+				/>
+			</StoryApp>
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		const doc = canvasElement.ownerDocument;
+		await untilSelector(doc, ".classicyAlert[role='alertdialog']");
+		await openStartMenu(doc);
+	},
+};
+
+/**
+ * My Computer and its Control Panel (Windows 98 SE's shell folders, the
+ * package's `desktopIcons.startupDisk`): the drives and Control Panel in
+ * My Computer, Start ▸ Settings ▸ Control Panel's entries in Control Panel,
+ * opened as the startup disk's icon and My Computer's Control Panel open
+ * them (`ClassicyAppFinderOpenShellFolder`).
+ */
+export const MyComputerAndControlPanel: Story = {
+	render: () => (
+		<WithActions
+			actions={[
+				{ type: "ClassicyAppFinderOpenShellFolder", folder: "myComputer" },
+				{ type: "ClassicyAppFinderOpenShellFolder", folder: "controlPanel" },
+			]}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const doc = canvasElement.ownerDocument;
+		await untilSelector(doc, "[id$='finder_control_panel']");
+	},
+};

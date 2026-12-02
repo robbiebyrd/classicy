@@ -117,7 +117,7 @@ and `nodenext` resolution).
     a file dragged from a folder and held over a button brings its window
     up for the drop, while a file let go on a button is not dropped and
     Windows 98's "You cannot drag an item onto a button on the taskbar."
-    message explains why. When an application in the background puts up a
+    message, under its stop sign, explains why. When an application in the background puts up a
     message while you are working elsewhere, its message waits behind your
     window and its button flashes (three times, then it stays highlighted)
     until you switch to it, as Windows 98 did. When too many windows are open for the buttons to
@@ -159,7 +159,7 @@ and `nodenext` resolution).
   - **Taskbar Properties** (the taskbar menu's Properties, or Start ▸
     Settings ▸ Taskbar & Start Menu, the Control Strip control panel under
     Windows' name) offers Always on top (off, windows cover the taskbar
-    until you click it), Auto hide (it slides off its edge, leaving a thin
+    until you click it, and a maximized window takes the whole screen), Auto hide (it slides off its edge, leaving a thin
     strip, and slides back when the pointer reaches that edge), Show small
     icons in Start menu (small icons and no banner) and Show Clock, applied
     on OK or Apply, above them Windows 98's own preview picture, which

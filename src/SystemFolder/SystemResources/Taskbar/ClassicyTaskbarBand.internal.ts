@@ -124,8 +124,8 @@ const publish = () => {
  * Publish the band a taskbar takes: its root's thickness, in px, along
  * `edge` (the bottom unless given: its height there, its width at a side).
  * The taskbar publishes it in a layout effect and on each resize or move,
- * and publishes 0 when it unmounts (or hides itself, auto-hide), which
- * withdraws it. `owner` keeps one taskbar's band apart from another's (each
+ * and publishes 0 when it unmounts or reserves nothing (Auto hide, or
+ * Always on top off), which withdraws it. `owner` keeps one taskbar's band apart from another's (each
  * may pass its own object or symbol; omitted, every caller shares one); the
  * band in effect on each edge is the thickest any owner has published there.
  * A value that is not a finite number of zero or more is logged and taken as

@@ -219,9 +219,12 @@ const EDGE_CLASS: Record<ClassicyTaskbarEdge, string> = {
  * measured thickness on the edge it is docked to (its height at the top or
  * bottom, its width at a side), published once it is laid out and on each
  * resize or move, and withdrawn on unmount, so window geometry, the desktop
- * icon grid and every menu keep to the work area it leaves. An auto-hide
- * taskbar (`reserve` false) takes no band, as Windows gives an auto-hide
- * taskbar's edge back to the work area. Each mount owns its own band, so a
+ * icon grid and every menu keep to the work area it leaves. It takes no
+ * band (`reserve` false) while Auto hide is on or Always on top is off, as
+ * Windows 98 SE's explorer.exe gives the taskbar's edge back to the work
+ * area in both cases (its work-area routine subtracts the tray's rect only
+ * while Always on top is set and Auto hide is not), so a maximized window
+ * covers a taskbar that is not on top. Each mount owns its own band, so a
  * second desktop's taskbar on the page never clears this one's. Returns the
  * thickness last measured.
  */
@@ -419,7 +422,7 @@ export const ClassicyTaskbar: FunctionalComponent<ClassicyTaskbarProps> = ({
 	const thickness = useClassicyTaskbarBandPublisher(
 		rootRef,
 		edge,
-		!options.autoHide,
+		!options.autoHide && options.alwaysOnTop,
 	);
 	const { raised, raise } = useClassicyTaskbarRaised();
 

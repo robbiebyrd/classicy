@@ -2519,6 +2519,9 @@ describe("ClassicyTaskbar on a desktop, with real windows", () => {
 		expect(
 			document.getElementById(`Finder.app_taskbar_drop`),
 		).toHaveTextContent("Taskbar");
+		// explorer.exe's ShellMessageBox(…, 711, 518, MB_ICONHAND | MB_OK):
+		// the stop icon.
+		expect(box.querySelector("img")).toHaveAttribute("alt", "Error");
 		const ok = Array.from(box.querySelectorAll("button")).find(
 			(b) => b.textContent === "OK",
 		) as HTMLButtonElement;

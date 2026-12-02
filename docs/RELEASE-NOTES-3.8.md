@@ -121,11 +121,13 @@ and System 7 are unchanged.
   Secondary windows such as Finder Preferences and About This Computer get no
   button (new `ClassicyWindow` prop `taskbarButton`, default true). Letting go
   of a file on a window button does not drop it there: Windows 98's "You
-  cannot drag an item onto a button on the taskbar." message explains why.
+  cannot drag an item onto a button on the taskbar." message, titled
+  "Taskbar" under the stop sign as explorer.exe shows it, explains why.
 - **Sizing the taskbar.** Drag its inner edge: a top or bottom taskbar grows a
   row of window buttons at a time (up to half the screen), a side taskbar
   widens in pixels from the Start button's width to half the screen, and each
-  edge keeps its own size.
+  edge keeps its own size. Rows are the button height plus 3 pixels apart, the
+  row spacing of the button-style tab control Windows 98 SE's task band is.
 - **The taskbar from the keyboard.** Start, Quick Launch, the window buttons
   and the notification area are one Tab stop each; the arrow keys, Home and End
   move within each, Enter or Space presses a button, and Shift+F10 opens a
@@ -175,7 +177,9 @@ and System 7 are unchanged.
   windows, desktop icons and menus keep clear of it wherever it sits, the
   Start menu and the status area's pop-ups opening toward the desktop. Under
   the shell the Control Strip control panel becomes Taskbar Properties: Always
-  on top, Auto hide (the taskbar slides off its edge to a thin strip and
+  on top (off, windows cover the taskbar until it is used, and the work area
+  is the whole screen, so a maximized window covers it too, as Windows 98 SE's
+  explorer.exe does), Auto hide (the taskbar slides off its edge to a thin strip and
   returns when the pointer reaches it), Show small icons in Start menu and
   Show Clock, applied on OK or Apply, and Clear, which empties Start ▸
   Documents and the Run history; above them, Windows 98's preview picture
@@ -321,7 +325,10 @@ and System 7 are unchanged.
   shell's status area (`classicyControlStripOpenControlPanelItemId` names the
   Open item).
 - **Storybook**: Appearance/Windows 98/Shell draws every scene, under the
-  Windows Standard, Windows 95 and Rainy Day schemes; `parameters.classicy.userName`
+  Windows Standard, Windows 95 and Rainy Day schemes, a two-row taskbar
+  (Multi Row Taskbar), an application-modal message box over its own app's
+  window with the taskbar still usable (Application Modal Dialog), and My
+  Computer with Control Panel; `parameters.classicy.userName`
   gives the desktop a signed-in user. **Example app**: Demo has a Quick Launch
   button, Demo Extension shows a menu bar extension (a status indicator under
   Windows 98), and the desktop passes `userName="Guest"`.

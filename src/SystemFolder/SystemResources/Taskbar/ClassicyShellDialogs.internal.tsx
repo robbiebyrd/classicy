@@ -100,8 +100,9 @@ export const CLASSICY_SAFE_TO_TURN_OFF_LINES = [
 /**
  * The message box a file dropped on a taskbar window button shows (the shell
  * addendum's B15; WIG Ch.10 "Taskbar Window Buttons", p.211): Windows 98
- * SE's explorer.exe string 711, its two paragraphs, under the information
- * icon with OK, titled with string 518, "Taskbar".
+ * SE's explorer.exe string 711, its two paragraphs, under the stop icon with
+ * OK, titled with string 518, "Taskbar": explorer.exe passes exactly those
+ * (`ShellMessageBox(…, 711, 518, MB_ICONHAND | MB_OK)`).
  */
 export const CLASSICY_TASKBAR_DROP_TITLE = "Taskbar";
 export const CLASSICY_TASKBAR_DROP_MESSAGE = [
@@ -676,7 +677,7 @@ export const ClassicyShellDialogs: FunctionalComponent<
 				<ClassicyAlert
 					id={SYSTEM_DIALOG_WINDOW_IDS.taskbarDrop}
 					appId={SHELL_APP_ID}
-					alertType="note"
+					alertType="stop"
 					title={CLASSICY_TASKBAR_DROP_TITLE}
 					label={CLASSICY_TASKBAR_DROP_MESSAGE[0]}
 					message={CLASSICY_TASKBAR_DROP_MESSAGE[1]}

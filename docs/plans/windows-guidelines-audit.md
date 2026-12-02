@@ -4114,7 +4114,7 @@ preview, icon labels cut to the lines that fit in the large schemes) and
 | 10.9 | 🔧 Fixed | c1ab2bf24 | `isClassicyValidFileName` under `files.names: "windows"`, Windows 98's refusal in the Rename box and in the dialog's prompt, Save and Create dimmed. |
 | 10.10 | 🔧 Fixed | c1ab2bf24 | `classicyFirstFreeName`, "New Folder (2)", the dialog's New Folder `initialValue`, selected. |
 | 10.11 | 🔧 Fixed | f05e712f5 | Addendum B13: `ClassicyWindow`'s `taskbarButton` (default true), read only by the taskbar; Finder Preferences and About This Computer pass `false`. |
-| 10.12 | 🔧 Fixed | f05e712f5 | Addendum B15: a file let go on a task button is refused (`classicy:droprefused`) and shows explorer.exe's "You cannot drag an item onto a button on the taskbar." box (title "Taskbar", string 518; its text string 711). |
+| 10.12 | 🔧 Fixed | f05e712f5 | Addendum B15: a file let go on a task button is refused (`classicy:droprefused`) and shows explorer.exe's "You cannot drag an item onto a button on the taskbar." box (title "Taskbar", string 518; its text string 711; the stop icon, `MB_ICONHAND`, as explorer.exe passes it: "Next pass", below). |
 | 10.13 | 🔧 Fixed | aa8ec3c4d | Addendum B16: under a taskbar a menu bar extension is its icon alone, else the package's generic application icon (shell32 #3 under Windows 98), its title the forced tooltip; its children are not drawn there (recorded). |
 | 10.14 | 🔧 Fixed | f21282e6c | The status area's icons and extensions sit inside its sunken pane, the clock at its far end (step 18). Confirmed at integration (shell addendum section A). |
 | 10.15 | 🔧 Fixed | b86689686 | A tray icon opens its module's `content`, else its menu; recorded as Windows 98 as shipped over the 1995 text (step 13 and its decision). Confirmed at integration (shell addendum section A). |
@@ -4305,20 +4305,34 @@ recorded decision.
   kept pixel for pixel, its first row stretched above it (B2); no What's This?
   in tray menus and no Adjust Audio Properties, as systray.exe ships (B3); a
   taskbar button's right-click activating its window (B11); a taskbar row's
-  pitch of the button height plus 3 px (B5); `type="error"` alerts kept system
+  pitch of the button height plus 3 px (B5, since confirmed from explorer.exe
+  and comctl32: "Next pass", below); `type="error"` alerts kept system
   modal (B18).
 - Each lane's results record the smaller choices in the AGENT-REFERENCE
   sections they wrote (for example Windows 98 SE's "&Help Topics" over Table
   B.5's T, comctl32's press-time tab choice over the 1995 text, Send To left
   out).
 
-## Next pass
+## Next pass (closed)
 
-- Review C's open question: with Always on top cleared, whether Windows 98
-  lets maximized windows cover the taskbar (the shell follows ReactOS and keeps
-  the work area reserved); it needs a Windows 98 capture.
-- Visual parity of the Windows 98 shell against a Windows 98 SE capture, which
-  step 21 could not make (no capture was available; the values were checked
-  against the WIG figures, the CD's bitmaps and Wine's and ReactOS's
-  constants). The taskbar drop box's title ("Taskbar", B15) and the multi-row
-  taskbar's pitch (B5) are among the values a capture would confirm.
+The four values the step-21 note left for a Windows 98 SE capture were
+settled from Windows 98 SE's own binaries on the CD instead (explorer.exe
+disassembled with `objdump`, its dialog and string tables read with the
+resource reader), checked against ReactOS's explorer (`traywnd.cpp`,
+`taskswnd.cpp`) and Wine's comctl32 (`tab.c`). No capture was needed for
+the first three; the fourth was compared in a browser.
+
+| Item | Decision | Source | Status |
+|---|---|---|---|
+| Always on top cleared: do maximized windows cover the taskbar? | **Yes.** With Always on top off the taskbar reserves nothing, so the work area is the whole desktop and a maximized window covers it; it still comes forward when used (`classicyTaskbarBelow` as before). Changed: `ClassicyTaskbar` publishes a band of 0 unless Always on top is on and Auto hide is off (`ClassicyTaskbarDock.test.tsx`, "off, takes no band"). This reverses the shell's earlier choice, which followed ReactOS. | explorer.exe's work-area routine (at 0x406a74): it copies the monitor's rect and subtracts the tray's rect only when the Auto hide flag (bit 0 of the dword at 0x4150f0) is clear **and** the Always on top flag (bit 0 of the dword at 0x415034) is set (`test …,0x1; jne` / `test …,0x1; je`, both to the full-monitor path at 0x40b332). The flags are identified by the Taskbar Options page (dialog 6), whose init code checks box 1101 "Always on &top" from 0x415034 bit 0 and box 1102 "A&uto hide" from 0x4150f0 bit 0. ReactOS's `ResizeWorkArea` reserves the area whenever Auto hide is off, so it differs from Windows 98 SE here. | 🔧 Fixed |
+| The taskbar drop box's title (B15) | **"Taskbar"**, kept; its icon is the **stop** icon, not the information icon (changed: `alertType="stop"`, `ClassicyTaskbar.test.tsx`). | explorer.exe at 0x409abe: `push 0x10` (`MB_ICONHAND \| MB_OK`), `push 0x206` (string 518, "Taskbar", the caption), `push 0x2c7` (string 711, the text), then the `ShellMessageBox` call. | 🔧 Fixed |
+| The multi-row taskbar's row pitch (B5) | **Button height + 3 px**, kept (`--taskbar-button-gap`, the window buttons' `row-gap`). | Windows 98 SE's task band is a `SysTabControl32` (explorer.exe holds the class name and `MSTaskSwWClass`), a button-style tab control, whose rows Wine's comctl32 `tab.c` sets `BUTTON_SPACINGY` (3) apart; ReactOS's `CTaskSwitchWnd` spaces its toolbar rows by `3 * SM_CYEDGE / 2`, also 3 px. | ✅ Confirmed |
+| Overall visual parity | The shell's metrics measured in Chromium match Windows 98 SE's system metrics: caption 18 px (SM_CYCAPTION), caption buttons 16 x 14, menu bar 19 px (SM_CYMENU), sizing frame 4 px (SM_CXFRAME), taskbar 28 px, Start button 54 x 22, window buttons at most 160 x 22, 11 px MS Sans Serif text (bold in the caption). The example app under Windows Standard was compared with the reference screenshots (`win98-shots`, `98js-shots`, `lolstring-shots`, which are browser recreations, not Windows captures): the Start menu's item pitch, banner and dividers, the taskbar's bands, grippers and status area, window frames, caption gradients and menu bars agree; where a recreation differs (its tray volume icon, its menu text without access-key underlines) Windows 98 SE's own resources were followed (the volume icon stays mmsys.cpl's icon 110 from the CD, the recreation's being a later Windows' art; Windows 98 draws access keys always, keyboard cues coming with Windows 2000). Nothing was found to change. | `final3/` shots in the session scratchpad; Wine's `sysparams.c` for the metrics. | ✅ Compared |
+
+What only a real Windows 98 SE capture could still settle (no capture was
+available): how the raster MS Sans Serif's glyphs compare pixel for pixel
+with the Pixelated MS Sans Serif web font at every size; ClearType-free
+text antialiasing in the caption's gradient; the exact frames of
+Windows' minimize and restore caption animation (`DrawAnimatedRects`),
+which Classicy does not draw; and the Start menu's open slide, which
+Windows 98 SE draws with menu animation on and Classicy leaves out.

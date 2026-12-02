@@ -394,6 +394,9 @@ describe("the Windows 98 shell stories", () => {
 		"DockedTop",
 		"AutoHide",
 		"SmallStartMenuIcons",
+		"MultiRowTaskbar",
+		"ApplicationModalDialog",
+		"MyComputerAndControlPanel",
 	])("has the %s story", (name) => expect(exported).toContain(name));
 
 	it("leaves parameters.classicy.controlStrip unset, so the tray has its modules", () =>
