@@ -169,7 +169,11 @@ function truncateTitles(bar: HTMLElement): void {
 	cut.forEach((title, i) => {
 		const cap = caps[i];
 		if (cap !== undefined)
-			title.style.setProperty(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY, `${cap}px`);
+			// Spelled out: the theme-variable coverage test reads sets by name.
+			title.style.setProperty(
+				"--classicy-menu-bar-title-max-width",
+				`${cap}px`,
+			);
 	});
 }
 
