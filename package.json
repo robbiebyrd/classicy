@@ -3,8 +3,8 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "3.9.0",
-	"release": "Bartók",
+	"version": "3.10.0",
+	"release": "Satie",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"
