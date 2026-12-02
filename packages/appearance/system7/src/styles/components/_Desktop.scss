@@ -16,8 +16,11 @@
 // This partial adds only:
 // - the picture drawn whole pixels at any zoom: `image-rendering: pixelated`
 //   on the desktop, so a fractional zoom (125%, 150%) repeats the tile's
-//   pixels instead of blending them, and `auto` again for everything in it,
-//   which sets its own (desktop icons are pixelated by the base sheet);
+//   pixels instead of blending them, and `auto` again for everything in it
+//   but the desktop icons, which the base sheet pixelates
+//   (`.classicyDesktopIcon`): a package rule on them, in the later
+//   `classicy.package` layer, would beat that and smooth their 32 x 32 art
+//   at a device pixel ratio of 2 (a defect from 3.0 to 3.7);
 // - the desktop under the startup screen ("Welcome to Mac OS"), which 7.5
 //   drew on the desktop pattern, not on a flat color;
 // - the screen's rounded bottom corners, black, as its top ones over the
@@ -50,7 +53,7 @@ $screen-corner-bottom: (0 0 5 1) (0 1 3 1) (0 2 2 1) (0 3 1 2);
     image-rendering: pixelated;
   }
 
-  & > * {
+  & > :not(.classicyDesktopIcon) {
     image-rendering: auto;
   }
 
