@@ -641,61 +641,99 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 		expect(alphaLevels(icon)).toBeLessThanOrEqual(2);
 	});
 
+	// The core icons read from Mac OS 8.5's own resources (integration review
+	// G round 7, findings 1 and 3): Infinite Mac's "Mac OS 8.5 HD" disk,
+	// read whole (every file's resource fork) rather than through the
+	// emulator, which presents no CD, floppy or file server. Each reference
+	// in `resources/mac-os-8.5-icons/` is a resource decoded as 8.5's Icon
+	// Services draws it: an `icns` family's 32-bit `il32` image with its
+	// 8-bit `l8mk` mask where it has one (Icon Services' generic icons in
+	// System Resources, by the System file's ID), else the `icl8` image in
+	// the 8-bit system palette with its `ICN#` mask. The ID is the identity:
+	// each core icon is pixel for pixel the 8.1-era resource of that ID (the
+	// System file's `ICN#`/`icl8`), and 8.5 draws the `icns` of the same ID.
+	const RESOURCES = "packages/appearance/platinum/resources/mac-os-8.5-icons/";
+	const FROM_RESOURCES = [
+		// Graded in 8.5 (an 8-bit mask): the art is 8.5's.
+		["drives/cdrom.png", "system-resources-icns-3987.png", "graded"],
+		["drives/floppy.png", "system-resources-icns-3998.png", "graded"],
+		// The RAM disk icon (a floppy with a chip), the core's `rom` key.
+		["drives/rom.png", "system-resources-icns-3988.png", "graded"],
+		// The generic file server, which 8.5 draws as a networked drive.
+		["network/file-server.png", "system-resources-icns-3972.png", "graded"],
+		["folders/folder-system-protected.png", "system-icns-3774.png", "graded"],
+		// Still 1-bit in 8.5: the core's art is 8.5's resource.
+		["drives/dvd.png", "udf-volume-access-icl8-1006.png", "1-bit"],
+		["drives/dvd-video.png", "udf-volume-access-icl8-1007.png", "1-bit"],
+		["drives/dvd-audio.png", "udf-volume-access-icl8-1008.png", "1-bit"],
+		["drives/drive-external.png", "file-exchange-icl8-4052.png", "1-bit"],
+		["drives/floppy-mac.png", "file-exchange-icl8-4066.png", "1-bit"],
+		["drives/floppy-pc.png", "file-exchange-icl8-4048.png", "1-bit"],
+		["drives/network-drive.png", "system-icl8-20725.png", "1-bit"],
+		["drives/raid.png", "finder-icl8-500.png", "1-bit"],
+		["big-switch-on.png", "finder-icl8-29021.png", "1-bit"],
+		["comport1.png", "system-icl8-20192.png", "1-bit"],
+		["comport2.png", "system-icl8-20194.png", "1-bit"],
+		["files/file-invisible.png", "file-exchange-icl8-4036.png", "1-bit"],
+		["files/file-pc.png", "file-exchange-icl8-4041.png", "1-bit"],
+		["files/photo.png", "apple-photo-access-icl8-129.png", "1-bit"],
+		["files/slideshow.png", "apple-photo-access-icl8-128.png", "1-bit"],
+		["files/settings-sync.png", "system-icl8-16506.png", "1-bit"],
+		["folders/folder-ldap.png", "system-resources-icns-3977.png", "1-bit"],
+		["info.png", "system-resources-icns-3820.png", "1-bit"],
+		["internet.png", "browse-the-internet-icl8-16455.png", "1-bit"],
+		["network/network-public.png", "internet-icl8-233.png", "1-bit"],
+		["network/usenet.png", "internet-icl8-232.png", "1-bit"],
+		["sherlock/search-files.png", "sherlock-icl8-130.png", "1-bit"],
+		["sherlock/sherlock.png", "sherlock-icl8-131.png", "1-bit"],
+	] as const;
+
+	it.each(
+		FROM_RESOURCES,
+	)("%s is 8.5's resource %s, pixel for pixel", (art, reference, mask) => {
+		const icon = png(path.join(ROOT, `${CORE}${art}`));
+		const resource = png(path.join(ROOT, RESOURCES, reference));
+		expect([icon.width, icon.height]).toEqual([
+			resource.width,
+			resource.height,
+		]);
+		let differing = 0;
+		for (let i = 0; i < resource.data.length; i += 4) {
+			const a = resource.data[i + 3];
+			if (icon.data[i + 3] !== a) differing++;
+			else if (
+				a > 0 &&
+				[0, 1, 2].some((k) => icon.data[i + k] !== resource.data[i + k])
+			)
+				differing++;
+		}
+		expect(differing).toBe(0);
+		if (mask === "graded") expect(alphaLevels(icon)).toBeGreaterThan(2);
+		else expect(alphaLevels(icon)).toBeLessThanOrEqual(2);
+	});
+
 	// The core icons that keep a 1-bit mask and 8.1's opaque dark pixels
-	// with no 8.5 capture to grade them from (integration review G round 6;
-	// searched on 8.5's disk: the System Folder and its Extensions, Control
-	// Panels, Fonts, Preferences and Apple Menu Items folders, the System
-	// suitcase, Applications, Apple Extras, Assistants, Internet, the
-	// desktop and the Chooser).
+	// with no Mac OS 8.5 counterpart: no resource on 8.5's disk (every
+	// file's `ICN#`/`icl8` and `icns`, read whole) matches them within 120
+	// pixels, and the disk holds no 48-pixel icon at all.
 	const NO_85_CAPTURE: Record<string, string> = {
-		// Hardware and volumes this emulator cannot present: a CD-ROM image
-		// mounts as a SCSI disk, drawn with the disk's icon; no floppy drive,
-		// file server, external drive, RAID or ROM disk is attached.
-		"drives/cdrom.png": "hardware",
-		"drives/dvd.png": "hardware",
-		"drives/dvd-audio.png": "hardware",
-		"drives/dvd-video.png": "hardware",
-		"drives/drive-external.png": "hardware",
-		"drives/floppy.png": "hardware",
-		"drives/floppy-mac.png": "hardware",
-		"drives/floppy-pc.png": "hardware",
-		"drives/network-drive.png": "hardware",
-		"drives/raid.png": "hardware",
-		"drives/rom.png": "hardware",
 		// Items 8.5's disk does not hold, most of them later art (Mac OS 9's
-		// LDAP, SSL and Sherlock 2 icons, its locked System Folder).
+		// LDAP, SSL and Sherlock 2 icons).
 		"big-switch-off.png": "not on the disk",
-		"big-switch-on.png": "not on the disk",
 		// The big switch again, the core's key for the Windows shell's Shut
 		// Down dialog (3.8.0), which Platinum never draws.
 		"shut-down.png": "not on the disk",
-		"comport1.png": "not on the disk",
-		"comport2.png": "not on the disk",
-		"files/file-invisible.png": "not on the disk",
-		"files/file-pc.png": "not on the disk",
 		"files/internationalization.png": "not on the disk",
-		"files/photo.png": "not on the disk",
-		"files/settings-sync.png": "not on the disk",
-		"files/slideshow.png": "not on the disk",
 		"folders/folder-flip.png": "not on the disk",
-		"folders/folder-ldap.png": "not on the disk",
-		"folders/folder-system-protected.png": "not on the disk",
-		"info.png": "not on the disk",
-		"internet.png": "not on the disk",
 		"mac.png": "not on the disk",
 		"mac-wink.png": "not on the disk",
-		"network/file-server.png": "not on the disk",
-		"network/globe.png": "not on the disk",
-		"network/globe-animated.png": "not on the disk",
+		"network/globe.png": "not on the disk (48 pixels)",
+		"network/globe-animated.png": "not on the disk (48 pixels)",
 		"network/ldap-directory.png": "not on the disk",
-		"network/network-public.png": "not on the disk",
 		"network/ssl.png": "not on the disk",
 		"network/ssl-invalid.png": "not on the disk",
-		"network/usenet.png": "not on the disk",
 		"network/user-directory.png": "not on the disk",
 		"sherlock/search-data.png": "not on the disk",
-		"sherlock/search-files.png": "not on the disk",
-		"sherlock/sherlock.png": "not on the disk",
 		"shockwave.png": "not on the disk",
 		// Not icons: a 306 x 230 picture and a 26 x 22 toolbar button.
 		"quicktime/cc.png": "not an icon",
@@ -710,6 +748,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			),
 			...ONE_BACKGROUND.map(([art]) => art.slice(CORE.length)),
 			"printer.png",
+			...FROM_RESOURCES.map(([art]) => art),
 			...Object.keys(NO_85_CAPTURE),
 		]);
 		const flagged = (

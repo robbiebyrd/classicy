@@ -146,6 +146,55 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 
 The rows from `platinum-85-finder-putaway-alert-640x480.png` on were captured by the Mac OS 8.5 audit of the shell track (feature review, 2026-11-25; Power Macintosh 9500, true color). Platinum follows 8.5 where 8.5 has the feature and 8.1 where it does not (owner, 2026-11-25).
 
+## `mac-os-8.5-icons/`
+
+Mac OS 8.5's own icon resources, read from Infinite Mac's "Mac OS 8.5 HD"
+disk (the 200 MB HFS image its emulator boots, fetched as the site serves
+it, 256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and
+read with machfs 1.3 and macresources 1.2), not captured from the
+emulator, which presents no CD, floppy or file server (integration review
+G round 7). Each is a 32 x 32 RGBA PNG decoded as 8.5's Icon Services
+draws it: an `icns` family's `il32` image (RLE, per channel) with its 8-bit
+`l8mk` mask where the family has one, else its `icl8` image in the 8-bit
+system palette with its `ICN#` mask. The generic icons live in System
+Resources (new in 8.5) as `icns` under the System file's IDs; the System
+file keeps 8.1's `ICN#`/`icl8` of the same ID, which the core's art
+matches pixel for pixel. Every resource fork on the disk was searched for
+the core's other 1-bit icons (`ICN#`/`icl8` and `icns`); those with no
+match are named in `platinumIconShadows.test.ts`'s `NO_85_CAPTURE`, which
+compares each file below with the core art it names.
+
+| File | Resource (System Folder) | Core art |
+| --- | --- | --- |
+| `system-resources-icns-3987.png` | `System Resources`, `icns` -3987 | `assets/img/icons/system/drives/cdrom.png` |
+| `system-resources-icns-3998.png` | `System Resources`, `icns` -3998 | `assets/img/icons/system/drives/floppy.png` |
+| `system-resources-icns-3988.png` | `System Resources`, `icns` -3988 | `assets/img/icons/system/drives/rom.png` |
+| `system-resources-icns-3972.png` | `System Resources`, `icns` -3972 | `assets/img/icons/system/network/file-server.png` |
+| `system-icns-3774.png` | `System`, `icns` -3774 | `assets/img/icons/system/folders/folder-system-protected.png` |
+| `udf-volume-access-icl8-1006.png` | `Extensions:UDF Volume Access`, `icl8` 1006 | `assets/img/icons/system/drives/dvd.png` |
+| `udf-volume-access-icl8-1007.png` | `Extensions:UDF Volume Access`, `icl8` 1007 | `assets/img/icons/system/drives/dvd-video.png` |
+| `udf-volume-access-icl8-1008.png` | `Extensions:UDF Volume Access`, `icl8` 1008 | `assets/img/icons/system/drives/dvd-audio.png` |
+| `file-exchange-icl8-4052.png` | `Control Panels:File Exchange`, `icl8` -4052 | `assets/img/icons/system/drives/drive-external.png` |
+| `file-exchange-icl8-4066.png` | `Control Panels:File Exchange`, `icl8` -4066 | `assets/img/icons/system/drives/floppy-mac.png` |
+| `file-exchange-icl8-4048.png` | `Control Panels:File Exchange`, `icl8` -4048 | `assets/img/icons/system/drives/floppy-pc.png` |
+| `system-icl8-20725.png` | `System`, `icl8` -20725 | `assets/img/icons/system/drives/network-drive.png` |
+| `finder-icl8-500.png` | `Finder`, `icl8` 500 | `assets/img/icons/system/drives/raid.png` |
+| `finder-icl8-29021.png` | `Finder`, `icl8` 29021 | `assets/img/icons/system/big-switch-on.png` |
+| `system-icl8-20192.png` | `System`, `icl8` -20192 | `assets/img/icons/system/comport1.png` |
+| `system-icl8-20194.png` | `System`, `icl8` -20194 | `assets/img/icons/system/comport2.png` |
+| `file-exchange-icl8-4036.png` | `Control Panels:File Exchange`, `icl8` -4036 | `assets/img/icons/system/files/file-invisible.png` |
+| `file-exchange-icl8-4041.png` | `Control Panels:File Exchange`, `icl8` -4041 | `assets/img/icons/system/files/file-pc.png` |
+| `apple-photo-access-icl8-129.png` | `Extensions:Apple Photo Access`, `icl8` 129 | `assets/img/icons/system/files/photo.png` |
+| `apple-photo-access-icl8-128.png` | `Extensions:Apple Photo Access`, `icl8` 128 | `assets/img/icons/system/files/slideshow.png` |
+| `system-icl8-16506.png` | `System`, `icl8` -16506 | `assets/img/icons/system/files/settings-sync.png` |
+| `system-resources-icns-3977.png` | `System Resources`, `icns` -3977 | `assets/img/icons/system/folders/folder-ldap.png` |
+| `system-resources-icns-3820.png` | `System Resources`, `icns` -3820 | `assets/img/icons/system/info.png` |
+| `browse-the-internet-icl8-16455.png` | `Apple Menu Items:Internet Access:Browse the Internet`, `icl8` -16455 | `assets/img/icons/system/internet.png` |
+| `internet-icl8-233.png` | `Control Panels:Internet`, `icl8` 233 | `assets/img/icons/system/network/network-public.png` |
+| `internet-icl8-232.png` | `Control Panels:Internet`, `icl8` 232 | `assets/img/icons/system/network/usenet.png` |
+| `sherlock-icl8-130.png` | `Apple Menu Items:Sherlock`, `icl8` 130 | `assets/img/icons/system/sherlock/search-files.png` |
+| `sherlock-icl8-131.png` | `Apple Menu Items:Sherlock`, `icl8` 131 | `assets/img/icons/system/sherlock/sherlock.png` |
+
 ## `screenshots/zoom-rects/mac-os-8.5/`
 
 Mac OS 8.5's Finder zooming (the same emulator as `mac-os-8.5/`), frames
