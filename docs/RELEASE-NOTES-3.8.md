@@ -874,6 +874,35 @@ package:
   closed submenu, and `ClassicySpinner`'s Up and Down Arrow keep to its clamp
   (above).
 
+Three defects that predate 3.8, each fixed in the package or file that owns
+it:
+
+- **System 7's desktop icons are pixelated again.** The System 7 sheet sets
+  `image-rendering: auto` on the desktop's children so the desktop picture's
+  `pixelated` stays on the desktop itself, but that rule also matched the
+  desktop icons, and a package rule beats the base sheet's `pixelated` on
+  `.classicyDesktopIcon`, so at a device pixel ratio of 2 (or any zoom) their
+  32 x 32 art was smoothed. The rule now leaves the icons out
+  (`> :not(.classicyDesktopIcon)`); windows, menus, the Control Strip and every
+  other child keep `auto`. Checked in Chromium on the 28
+  Appearance/System 7/Desktop stories: at a device pixel ratio of 1 no pixel
+  changes; at 2 the desktop icons' pixels change (drawn in whole pixels, no
+  longer blurred) in all of them but StartupScreenBlackAndWhite and
+  StartupScreenColor, where the startup screen covers the icons.
+- **Platinum's bevel pop-up menus highlight the keyboard's item.** An item the
+  arrow keys walk to in a `ClassicyBevelButton` pop-up menu (Controls/BevelButton
+  PopupVertical and PopupHorizontal, the Control Strip's menus) was drawn with
+  the browser's focus ring around an unhighlighted item. Platinum now draws it
+  with the highlight the item under the pointer has (white on
+  `--color-theme-04`) and no ring, as Mac OS 8 marks the item being chosen
+  (HIGOS8 Ch.4, "Menus"). A dimmed item takes no highlight. System 7 and
+  Windows 98 are unchanged.
+- **For contributors:** `bin/gitClearStaleLock.test.ts`'s `afterAll`, which
+  removes a fake process table of several thousand directories, timed out at
+  vitest's 10 s hook default on a loaded machine. It now removes the table
+  asynchronously, allows 120 s as the tests that build it do, and still fails
+  if the removal fails.
+
 ## New in the core: the first audit pass
 
 Additive hooks the Windows 98 look needed in the audit's first pass; none changes what Platinum or

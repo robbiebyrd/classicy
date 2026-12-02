@@ -1873,6 +1873,25 @@ describe("platinum.scss (compiled)", () => {
 			);
 		});
 
+		// HIGOS8 Ch.4, "Menus": the item being chosen is drawn highlighted.
+		// The item the arrows walk to in a bevel button's pop-up menu takes
+		// the highlight the base sheet gives the item under the pointer, and
+		// no browser focus ring (3.0 to 3.7 drew the ring instead); a dimmed
+		// item takes no highlight.
+		it("highlights the keyboard's item in a bevel pop-up menu, with no focus ring", () => {
+			expect(
+				rule(`${P} .classicyBevelButtonPopup .classicyMenuItem:focus`).props,
+			).toEqual({ outline: "none" });
+			expect(
+				rule(
+					`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
+				).props,
+			).toEqual({
+				color: "var(--color-white)",
+				"background-color": "var(--color-theme-04)",
+			});
+		});
+
 		it("scopes the checkbox border and keeps its pressed, disabled and default overrides after it (P13)", () => {
 			expect(rules(".classicyCheckbox").props.border).toBe(BORDER);
 			winsOver(

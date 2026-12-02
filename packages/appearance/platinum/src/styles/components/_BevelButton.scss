@@ -1,7 +1,8 @@
 // The Platinum bevel button look (from ClassicyBevelButton.scss): the pop-up
 // arrow glyphs, then the pop-up panel — the menu frame around a non-menu
 // surface, then the panel's own face and inner highlight, which override the
-// frame's background and shadow.
+// frame's background and shadow, and the item the keyboard walks to in a
+// pop-up menu.
 @use "sass:string";
 @use "../mixins";
 
@@ -22,5 +23,21 @@
     @include mixins.platinum-menu-frame;
     background: var(--color-system-03);
     box-shadow: inset var(--menu-frame-bevel-width) var(--menu-frame-bevel-width) 0 0 var(--color-white);
+  }
+
+  // The item the arrows walk to in a pop-up menu (ClassicyBevelButtonPopup
+  // focuses it): drawn highlighted, as the base sheet highlights the item
+  // under the pointer, with no browser focus ring, since Mac OS 8 marks the
+  // current menu item only by its highlight (HIGOS8 Ch.4, "Menus": the item
+  // the user is choosing is highlighted). A dimmed item never highlights
+  // (the walk passes over it) and draws no ring either. 3.0 to 3.7 drew the
+  // browser's ring around the unhighlighted item.
+  .classicyBevelButtonPopup .classicyMenuItem:focus {
+    outline: none;
+  }
+
+  .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled) {
+    color: var(--color-white);
+    background-color: var(--color-theme-04);
   }
 }

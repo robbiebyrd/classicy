@@ -2476,7 +2476,30 @@ describe("system7.scss (compiled)", () => {
 				.join("\n");
 			expect(rootRules).toMatch(/image-rendering: pixelated;/);
 			expect(rootRules).not.toMatch(/background/);
-			expect(rule("> *")).toMatch(/image-rendering: auto;/);
+			expect(rule("> *")).toBe("");
+			expect(rule("> :not(.classicyDesktopIcon)")).toMatch(
+				/image-rendering: auto;/,
+			);
+		});
+
+		// The desktop's icons stay pixelated, as the base sheet draws them
+		// (`.classicyDesktopIcon`): the package's `auto` for the desktop's
+		// other children must not match them, since any package rule beats
+		// the base layer and smoothed their art at a device pixel ratio of 2
+		// (3.0 to 3.7).
+		it("leaves the desktop icons pixelated", () => {
+			const ROOT = ".classicyDesktop[data-classicy-appearance=system7]";
+			document.body.innerHTML = `<div class="classicyDesktop" data-classicy-appearance="system7"><div class="classicyDesktopIcon" id="icon"></div><div class="classicyWindow" id="win"></div></div>`;
+			const autoSelectors = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+				.filter(([, , declarations]) =>
+					/image-rendering: auto;/.test(declarations),
+				)
+				.flatMap(([, header]) => splitSelectors(header))
+				.filter((selector) => selector.startsWith(ROOT));
+			const icon = document.getElementById("icon") as HTMLElement;
+			const win = document.getElementById("win") as HTMLElement;
+			expect(autoSelectors.some((s) => win.matches(s))).toBe(true);
+			expect(autoSelectors.filter((s) => icon.matches(s))).toEqual([]);
 		});
 
 		// The screen's bottom corners, rounded in black as its top ones are

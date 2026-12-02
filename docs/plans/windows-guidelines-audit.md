@@ -4336,3 +4336,15 @@ text antialiasing in the caption's gradient; the exact frames of
 Windows' minimize and restore caption animation (`DrawAnimatedRects`),
 which Classicy does not draw; and the Start menu's open slide, which
 Windows 98 SE draws with menu animation on and Classicy leaves out.
+
+## Other packages' defects fixed alongside
+
+Not Windows findings: three defects that predate the Windows 98 work, found
+while it was checked, each fixed in the package or file that owns it and
+recorded in `docs/RELEASE-NOTES-3.8.md`. None changes what Windows 98 draws.
+
+| Defect | Fix | Status |
+|---|---|---|
+| System 7's `_Desktop.scss` set `image-rendering: auto` on every child of the desktop, desktop icons included, beating the base sheet's `pixelated` icons, so they were smoothed at a device pixel ratio of 2. | The rule leaves `.classicyDesktopIcon` out; checked in Chromium on the 28 Appearance/System 7/Desktop stories: no pixel changes at DPR 1; at DPR 2 the icons are drawn in whole pixels in all but the two Startup Screen stories, whose icons the startup screen covers. | 🔧 Fixed |
+| Platinum's bevel pop-up menu drew the browser's focus ring on the item the arrow keys walked to, not Mac OS 8's highlight (HIGOS8 Ch.4, "Menus"). | Platinum's `_BevelButton.scss` highlights the focused item (white on `--color-theme-04`, as under the pointer) with no ring; checked in Chromium on Controls/BevelButton PopupVertical and PopupHorizontal. | 🔧 Fixed |
+| `bin/gitClearStaleLock.test.ts`'s `afterAll` timed out at 10 s on a loaded machine. | Asynchronous removal with a 120 s hook timeout; a failed removal still fails it. | 🔧 Fixed |
