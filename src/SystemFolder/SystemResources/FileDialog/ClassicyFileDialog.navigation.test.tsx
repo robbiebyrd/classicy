@@ -1,5 +1,12 @@
 import "@/__tests__/withPlatinum";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+	act,
+	createEvent,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
@@ -519,7 +526,7 @@ describe("the top row (D7)", () => {
 		expect(state?.recent).toHaveLength(10);
 	});
 
-	it("keeps ten documents and ten folders apart, the documents first in the menu (NavSvcs.6)", () => {
+	it("keeps ten documents and ten folders apart (NavSvcs.6)", () => {
 		let state = undefined as ReturnType<typeof nextClassicyFileDialogs>;
 		for (let i = 0; i < 3; i++)
 			state = nextClassicyFileDialogs(state, {
@@ -719,6 +726,70 @@ describe("Tab moves between the dialog's two focus items (D13, finding 1)", () =
 		expect(document.activeElement).toBe(list);
 		fireEvent.keyDown(list, { key: "Tab", shiftKey: true });
 		expect(document.activeElement).toBe(show);
+	});
+
+	// While a menu is down the Menu Manager has the keyboard: Tab moves no
+	// focus out from under it and leaves no menu open over another item.
+	it("moves nothing on Tab while a bevel menu is open", async () => {
+		await renderDialog({ mode: "save" });
+		const button = document.querySelector<HTMLElement>(
+			".classicyNavDialogShortcutsButton button, button.classicyNavDialogShortcutsButton",
+		) as HTMLElement;
+		button.focus();
+		fireEvent.keyDown(button, { key: "ArrowDown" });
+		await flush();
+		expect(button.getAttribute("aria-expanded")).toBe("true");
+		const at = document.activeElement as HTMLElement;
+		for (const shiftKey of [false, true]) {
+			const event = createEvent.keyDown(at, { key: "Tab", shiftKey });
+			fireEvent(at, event);
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(at);
+		}
+		expect(button.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.getByLabelText("Name:")).not.toBe(document.activeElement);
+	});
+
+	it("still moves the keyboard on Tab with a folder disclosed in the list", async () => {
+		await renderDialog({
+			mode: "open",
+			fileTypeFilters: [{ label: "All Documents", types: null }],
+		} as Props & { mode: "open" });
+		const list = screen.getByRole("tree", { name: "Items" });
+		list.focus();
+		fireEvent.keyDown(list, { key: "ArrowDown" });
+		fireEvent.keyDown(list, { key: "ArrowRight", ctrlKey: true });
+		await flush();
+		expect(
+			document.querySelector('[role="treeitem"][aria-expanded="true"]'),
+		).not.toBeNull();
+		fireEvent.keyDown(list, { key: "Tab" });
+		expect(document.activeElement).toBe(
+			document.querySelector(".classicyNavDialogShow button"),
+		);
+	});
+
+	it("moves nothing on Tab while a pop-up's list is open", async () => {
+		await renderDialog({
+			mode: "open",
+			fileTypeFilters: [
+				{ label: "All Documents", types: null },
+				{ label: "Text", types: ["text"] },
+			],
+		} as Props & { mode: "open" });
+		const show = document.querySelector<HTMLElement>(
+			".classicyNavDialogShow button",
+		) as HTMLElement;
+		show.focus();
+		fireEvent.keyDown(show, { key: "ArrowDown" });
+		await flush();
+		expect(show.getAttribute("aria-expanded")).toBe("true");
+		const at = document.activeElement as HTMLElement;
+		const event = createEvent.keyDown(at, { key: "Tab" });
+		fireEvent(at, event);
+		expect(event.defaultPrevented).toBe(true);
+		expect(document.activeElement).toBe(at);
+		expect(show.getAttribute("aria-expanded")).toBe("true");
 	});
 });
 
@@ -1001,6 +1072,42 @@ describe("the Shortcuts and Recent buttons (D7, finding 9)", () => {
 		view.rerender(<ClassicyFileDialog {...props} />);
 		expect(art()).toContain("nav-recent");
 		expect(art()).not.toContain("nav-recent-dimmed");
+	});
+
+	// NavSvcs.6, Figure 7: the Recent menu lists the documents, a divider,
+	// then the folders, each newest first, whatever order they were stored in.
+	it("lists Recent's documents first, a divider, then its folders", async () => {
+		const { view, props } = await renderDialog({ mode: "open" });
+		const record = (location: {
+			path: string[];
+			name: string;
+			select?: string;
+		}) =>
+			act(() => {
+				dispatch({
+					type: "ClassicyDesktopFileDialogRecent",
+					location: { volumeId: "hd", ...location },
+				});
+			});
+		record({ path: ["Apple Extras"], name: "Apple Extras" });
+		record({ path: [], name: "Zed.txt", select: "Zed.txt" });
+		record({ path: ["Fonts"], name: "Fonts" });
+		record({ path: [], name: "Alpha.txt", select: "Alpha.txt" });
+		view.rerender(<ClassicyFileDialog {...props} />);
+		await openMenu(".classicyNavDialogRecentButton");
+		const list = menuItem("Zed.txt")?.parentElement as HTMLElement;
+		const rows = [...list.children].map((row) =>
+			row.matches("hr.classicySeparator")
+				? "—"
+				: row.querySelector("p")?.textContent?.trim(),
+		);
+		expect(rows).toEqual([
+			"Alpha.txt",
+			"Zed.txt",
+			"—",
+			"Fonts",
+			"Apple Extras",
+		]);
 	});
 });
 

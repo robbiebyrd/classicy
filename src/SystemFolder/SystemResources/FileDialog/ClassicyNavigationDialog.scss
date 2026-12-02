@@ -194,8 +194,10 @@ $date-share: 83;
 
 	// Every pop-up in the dialog is 8.5's 20 rows (`locationHeight`; the
 	// Location, Show and Format pop-ups of Save: Find, Open: Find and Choose
-	// a File), not the control's own `--popup-height`.
+	// a File), not the control's own `--popup-height`: the frame's rows
+	// included, its border too (border box).
 	:is(.classicyNavDialogLocation, .classicyNavDialogFormat, .classicyNavDialogShow) .classicyPopUpMenu {
+		box-sizing: border-box;
 		height: var(--nav-dialog-location-height);
 	}
 
