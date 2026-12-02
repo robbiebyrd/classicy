@@ -10,15 +10,15 @@
 // `--browser firefox` (and `both`) needs a Playwright with Firefox
 // installed: point `$PARITY_PLAYWRIGHT` at one that has it
 // (bin/parity/parityBrowser.ts). Firefox's 2x is its own device pixel ratio
-// (the `layout.css.devPixelsPerPx` preference): a context's
-// `deviceScaleFactor` alone leaves its page at 1. For the movable dialog
+// (the `layout.css.devPixelsPerPx` preference, with the context's
+// `deviceScaleFactor`: either alone leaves its page at 1). For the movable dialog
 // box, the movable note alert, the input dialog and the Application
 // Switcher's palette, under Platinum, it checks that:
 //
 // - the window's box is whole CSS pixels (a 64th of a pixel, the browsers'
 //   layout unit, is the tolerance), so its border, rings and shadow end on
 //   whole device rows;
-// - no CSS pixel of the frame (the window's first and last ten rows and
+// - no CSS pixel of the frame (the window's first and last four rows and
 //   columns) is drawn in two colors at 2x: each ring is two device rows,
 //   none one device row thin;
 // - every push button is 20 rows tall (Mac OS 8.x's, `control.height`);
@@ -46,13 +46,15 @@ const STORIES: readonly { id: string; window: string }[] = [
 	{ id: "dialogs-inputdialog--default", window: ".classicyWindowModal" },
 	{
 		id: "desktop-application-switcher--palette",
-		window: ".classicyWindow:has(.classicyApplicationSwitcherPalette)",
+		window: ".classicyApplicationSwitcherPalette",
 	},
 ];
 /** A push button's height at Platinum's default metrics. */
 const BUTTON_HEIGHT = 20;
-/** The frame band checked at 2x, in CSS pixels. */
-const FRAME = 10;
+/** The frame band checked at 2x, in CSS pixels: the border and the two
+ * rings inside it (a dialog's), or the floating window's bevel and groove;
+ * the title's text and a palette's icons start further in. */
+const FRAME = 4;
 const LAYOUT_UNIT = 1 / 64;
 
 const usage = () => {
@@ -99,7 +101,8 @@ type Measured = { rect: number[]; buttons: number[] };
 /** The window's box, its push buttons' heights and the clip around it. */
 const measure = (page: Page, selector: string) =>
 	page.evaluate((sel) => {
-		const w = document.querySelector(sel);
+		const found = document.querySelector(sel);
+		const w = found?.closest(".classicyWindow") ?? found;
 		if (!w) return null;
 		const r = w.getBoundingClientRect();
 		return {
@@ -111,10 +114,10 @@ const measure = (page: Page, selector: string) =>
 	}, selector);
 
 /** CSS pixels of the frame band drawn in more than one color at `scale`. */
-const splitPixels = (png: PNG, scale: number): number => {
+const splitPixels = (png: PNG, scale: number): [number, number][] => {
 	const cssW = Math.floor(png.width / scale);
 	const cssH = Math.floor(png.height / scale);
-	let split = 0;
+	const split: [number, number][] = [];
 	for (let y = 0; y < cssH; y++)
 		for (let x = 0; x < cssW; x++) {
 			const inFrame =
@@ -128,7 +131,7 @@ const splitPixels = (png: PNG, scale: number): number => {
 			for (let dy = 0; dy < scale; dy++)
 				for (let dx = 0; dx < scale; dx++)
 					if (at(dx, dy) !== first) {
-						split++;
+						split.push([x, y]);
 						dy = scale;
 						break;
 					}
@@ -144,7 +147,7 @@ const launch = async (
 	if (name === "chromium")
 		return pw.chromium.launch({ args: [...PARITY_CHROMIUM_ARGS] });
 	return pw.firefox.launch({
-		firefoxUserPrefs: { "layout.css.devPixelsPerPx": String(scale) },
+		firefoxUserPrefs: { "layout.css.devPixelsPerPx": scale.toFixed(1) },
 	});
 };
 
@@ -162,16 +165,18 @@ for (const scale of scales)
 		}
 		try {
 			for (const story of STORIES) {
+				// Firefox draws at 2x with the preference and the context's
+				// deviceScaleFactor together (either alone left its page at 1).
 				const ctx = await browser.newContext({
 					viewport: { ...PARITY_VIEWPORT },
-					deviceScaleFactor: name === "chromium" ? scale : 1,
+					deviceScaleFactor: scale,
 				});
 				try {
 					const page = await ctx.newPage();
 					await page.clock.setFixedTime(PARITY_STORY_TIME);
 					await page.goto(storyUrl(baseUrl, story.id));
 					await waitForStoryReady(page);
-					await page.waitForTimeout(1000);
+					await page.waitForTimeout(2000);
 					const label = `${story.id} ${name} ${scale}x`;
 					const ratio = await page.evaluate(() => window.devicePixelRatio);
 					check(ratio === scale, `${label}: device pixel ratio ${ratio}`);
@@ -198,8 +203,15 @@ for (const scale of scales)
 						});
 						const split = splitPixels(PNG.sync.read(shot), scale);
 						check(
-							split === 0,
-							`${label}: ${split} CSS pixels of the frame drawn in two colors`,
+							split.length === 0,
+							`${label}: ${split.length} CSS pixels of the frame drawn in two colors${
+								split.length
+									? ` (at ${split
+											.slice(0, 6)
+											.map((p) => p.join(","))
+											.join(" ")} of the window)`
+									: ""
+							}`,
 						);
 					}
 				} finally {

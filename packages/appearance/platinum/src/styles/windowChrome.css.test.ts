@@ -2095,6 +2095,15 @@ describe("Platinum's dialog and alert text (Mac OS 8.5, A8)", () => {
 		expect(contents["will-change"]).toBe("transform");
 	});
 
+	it("lays a field's text and a dialog's prompt on whole lines in every browser (finding 11)", () => {
+		// The browsers' own field size (13.33 px) scaled the strike and laid
+		// the field a pixel apart; the base prompt's 1.2 em was 14.4 px.
+		expect(rule(".classicyInput")["font-size"]).toBe("var(--ui-font-size)");
+		expect(
+			rule(".classicyWindow .classicyInputDialogPrompt")["line-height"],
+		).toBe("normal");
+	});
+
 	it("lays an alert's message on 16-row lines and its informative text in Geneva 10 on 13", () => {
 		const label = rule(".classicyWindow .classicyAlert .classicyAlertLabel");
 		expect(px(label["line-height"], text)).toBe(16);

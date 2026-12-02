@@ -6,6 +6,11 @@
     // (--control-frame-width): a 1px black border + a 2px inset bevel (dark
     // top-left, light bottom-right).
     border: var(--window-border-size) solid var(--color-black);
+    // Its text the UI type at the UI size, Charcoal 12 (the owner's ruling
+    // of 2026-11-25): the browsers' own field size (13.33 px) drew the
+    // dialogs' one-pixel strike scaled, and Chromium and Firefox laid the
+    // field a pixel apart (the re-review's finding 11).
+    font-size: var(--ui-font-size);
     box-shadow:
       inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-system-05),
       inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-white);

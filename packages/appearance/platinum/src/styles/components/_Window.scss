@@ -229,6 +229,14 @@
   // with subpixel color fringes, even the strike's whole-pixel squares. Its
   // pop-up lists and balloons are portaled out of it, so the layer contains
   // no fixed-position surface.
+  // A dialog's prompt (`ClassicyInputDialog`) on the system font's own
+  // line, Charcoal 12's 16 rows (8.5's alert labels), whole in every
+  // browser: the base's 1.2 em was 14.4 px at the UI size 12, which
+  // Chromium and Firefox rounded apart (the re-review's finding 11).
+  .classicyWindow .classicyInputDialogPrompt {
+    line-height: normal;
+  }
+
   .classicyWindow .classicyWindowContentsModal {
     --ui-font: var(--ui-font-chrome);
     --ui-font-size: var(--chrome-text-font-size);
