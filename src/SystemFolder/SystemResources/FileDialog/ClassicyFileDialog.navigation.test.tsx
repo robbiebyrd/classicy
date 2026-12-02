@@ -769,6 +769,42 @@ describe("Tab moves between the dialog's two focus items (D13, finding 1)", () =
 		);
 	});
 
+	// The dialog's own Escape listener is on its body, a native listener
+	// that runs before the pop-up's React handler: the open list must keep
+	// the key (Escape closes the list), not cancel Save.
+	it("closes an open pop-up's list on Escape and keeps the dialog", async () => {
+		const { props } = await renderDialog({
+			mode: "save",
+			formats: [
+				{
+					label: "Plain Text",
+					extension: ".txt",
+					fileType: "text",
+					data: () => "",
+				},
+				{
+					label: "Rich Text",
+					extension: ".rtf",
+					fileType: "text",
+					data: () => "",
+				},
+			],
+		} as Props & { mode: "save" });
+		const format = document.querySelector<HTMLElement>(
+			".classicyNavDialogFormat button",
+		) as HTMLElement;
+		format.focus();
+		fireEvent.keyDown(format, { key: "ArrowDown" });
+		await flush();
+		expect(format.getAttribute("aria-expanded")).toBe("true");
+		fireEvent.keyDown(format, { key: "Escape" });
+		await flush();
+		expect(format.getAttribute("aria-expanded")).toBe("false");
+		expect(props.onCancelFunc).not.toHaveBeenCalled();
+		fireEvent.keyDown(format, { key: "Escape" });
+		expect(props.onCancelFunc).toHaveBeenCalledTimes(1);
+	});
+
 	it("moves nothing on Tab while a pop-up's list is open", async () => {
 		await renderDialog({
 			mode: "open",

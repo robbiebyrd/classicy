@@ -3426,7 +3426,9 @@ Under the package's `layout.dialog.flushInput` (Windows 98; WIG Ch.10
 ignores every auto-repeated keydown, and every keydown stamped before the
 hook mounted until a key comes up or a new key goes down, so a Return held
 from the command that raised an alert never dismisses it. Absent, any
-keydown counts.
+keydown counts. In every package it leaves a key typed on a pop-up whose
+list is open (`[aria-haspopup][aria-expanded="true"]`) to the list: Escape
+closes the list, not the dialog.
 The user's own shortcuts (the package's `layout.keyboard.editableShortcuts`,
 Windows 98; the audit's 4.15; §8): a bundled menu builder resolves each
 item's chord with `useClassicyMenuItemShortcuts()` (a resolver
