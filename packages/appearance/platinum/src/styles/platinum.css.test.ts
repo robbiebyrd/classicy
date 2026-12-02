@@ -777,6 +777,12 @@ describe("platinum.scss (compiled)", () => {
 				color: "var(--color-system-05)",
 			});
 		});
+
+		it("sizes the open menu's labels as the closed control's current item, .75em", () => {
+			expect(rule(`${P} .classicyPopUpMenuListItemLabel`).props).toEqual({
+				"font-size": "0.75em",
+			});
+		});
 	});
 
 	// Story 0194-5bs, fix rounds 3 and 4: Platinum's slider drawn pixel for

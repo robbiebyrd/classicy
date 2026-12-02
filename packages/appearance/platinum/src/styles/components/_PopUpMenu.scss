@@ -71,6 +71,14 @@
     color: var(--color-black);
   }
 
+  // An open menu's labels are the size of the current item's in the closed
+  // control (`.classicyPopUpMenu`, .75em). The list is a portal into the
+  // desktop, so it would otherwise take the desktop's larger size. ComboBox
+  // shares the list.
+  .classicyPopUpMenuListItemLabel {
+    font-size: .75em;
+  }
+
   .classicyPopUpMenuListItemHighlight {
     color: var(--color-white);
     background-color: var(--color-theme-04);
