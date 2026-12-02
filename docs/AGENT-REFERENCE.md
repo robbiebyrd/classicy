@@ -2197,10 +2197,12 @@ compiled sheet on each reference's box and compares the pixels).
   13 (File 35, Edit 37, View 44, Special 59; pens 43, 78, 115, 159, 218,
   Mac OS 8.5's: `platinum-85-finder-menu-bar.png`), the caps on rows 5 to
   13; `_MenuBar.scss` is the one placement of the bar's titles. The Apple
-  menu's apple (`appleMenu`, 8.1's and 8.5's 12 × 15 pixels at their own
-  size, any other image there no larger than `menu.imageSize`) on columns
-  17 to 28 of its box 9 to 36 (`menuBar.appleTitleStart`/`-End`, 8 and 8),
-  File's box 37 to 71. An open title's box is its highlight, over rows 0
+  title is a small icon's cell (`menu.imageSize`, 16) with 6 either side
+  (`menuBar.appleTitleStart`/`-End`), its box 9 to 36, the apple
+  (`appleMenu`, 8.1's and 8.5's 12 × 15 pixels at their own size) centered
+  across it and at its top, on columns 17 to 28 and rows 2 to 16, any
+  other image there (a notification's icon) scaled down into the cell, so
+  nothing after it moves; File's box 37 to 71. An open title's box is its highlight, over rows 0
   to 18 (#6666CC on row 0, #333399, #000088 on row 18: the theme's
   `--color-theme-04` to `-06`; `platinum-85-file-title-open.png`), its text
   white, the Application menu's title too, and its pull-down hangs from the
@@ -10454,8 +10456,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `menuBar.bandBorders` | `--menu-bar-band-borders` | 8 | — | no | ClassicyThemeDerivations.ts (optional, `--menu-bar-height`: the control size and this many border widths, the screen bar's rows, which Platinum's menu bar sheet draws that tall, Mac OS 8.1's and 8.5's twenty at Control Size 12; without it the band is the control size × 2.5) |
 | `menuBar.titleGap` | `--menu-bar-title-gap` | 13 | — | yes | _MenuBar.scss (a bar title's pen after the last title's advance, 8.1's and 8.5's strides, so a title's box is the inset, its advance and the rest of the gap, 7; on the floor so a theme of another package drawn under Platinum keeps its bar) |
 | `menuBar.titleInset` | `--menu-bar-title-inset` | 6 | — | yes | _MenuBar.scss (a bar title's pen in its box, which is its highlight and its pull-down's left side, Mac OS 8.5's: File's box 37-71, its pen 43) |
-| `menuBar.appleTitleStart` | `--menu-bar-apple-title-start` | 8 | — | yes | _MenuBar.scss (the apple's first column after the Apple title's box, 9, so 8.5's column 17) |
-| `menuBar.appleTitleEnd` | `--menu-bar-apple-title-end` | 8 | — | yes | _MenuBar.scss (the Apple title's box after the apple, to 8.5's column 36, so File's box from 37 and its pen on 43) |
+| `menuBar.appleTitleStart` | `--menu-bar-apple-title-start` | 6 | — | yes | _MenuBar.scss (the Apple title's padding before its small icon's cell, 16 wide, the apple centered in it: 8.5's box 9-36, the apple on 17-28) |
+| `menuBar.appleTitleEnd` | `--menu-bar-apple-title-end` | 6 | — | yes | _MenuBar.scss (the Apple title's padding after the cell, to 8.5's column 36, so File's box from 37 and its pen on 43) |
 | `zoomRects.steps` | `--zoom-rects-steps` | 11 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.growthPercent` | `--zoom-rects-growth-percent` | 140 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.firstStep` | `--zoom-rects-first-step` | 5 | — | yes | ClassicyZoomRects.ts |

@@ -349,8 +349,8 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			clockEnd: 6,
 			titleGap: 13,
 			titleInset: 6,
-			appleTitleStart: 8,
-			appleTitleEnd: 8,
+			appleTitleStart: 6,
+			appleTitleEnd: 6,
 		},
 		// The window outlines' pens and checkers, Platinum's (_Window.scss):
 		// the drag outline's band (Mac OS 8.5's two pixels) and the grow

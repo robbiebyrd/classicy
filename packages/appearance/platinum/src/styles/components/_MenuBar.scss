@@ -169,17 +169,17 @@ $corner-colors: (
     box-shadow: none;
   }
 
-  // The Apple menu's title: Mac OS 8.1's and 8.5's apple (`appleMenu`, the
-  // 12 x 15 pixels of their captures, drawn at its own size, its top on row
-  // 2), `--menu-bar-apple-title-start` (8) and `--menu-bar-apple-title-end`
-  // (8) either side, so its box is 9-36, the apple fills columns 17 to 28
-  // and File's pen is on column 43, as Mac OS 8.5 draws them
-  // (`platinum-85-apple-menu.png`, `platinum-85-finder-document-window.png`;
-  // 8.1's File is a column left, on 42). Any other image there (a
-  // Notification Manager request's icon blinking over the title: the app's
-  // icon, 32 x 32 for most) is drawn no larger than a small icon,
-  // `menu.imageSize` (16), its own proportions kept, so the bar's rows and
-  // the titles after it never move (the re-review's finding 1).
+  // The Apple menu's title: Mac OS 8.5's, a small icon's cell,
+  // `menu.imageSize` (16) square, with `--menu-bar-apple-title-start` (6)
+  // and `--menu-bar-apple-title-end` (6) either side, so its box is 9-36 and
+  // File's pen is on column 43 (`platinum-85-apple-menu.png`,
+  // `platinum-85-finder-document-window.png`; 8.1's File is a column left,
+  // on 42). The apple (`appleMenu`, the 12 x 15 pixels of 8.1's and 8.5's
+  // captures) is drawn at its own size, centered across the cell and at its
+  // top, on row 2, so on columns 17 to 28; any other image there (a
+  // Notification Manager request's icon blinking over the title: the
+  // app's icon, 32 x 32 for most) fills the cell, scaled down, so the bar's
+  // rows and the titles after it never move (the re-review's finding 1).
   .classicyDesktopMenu > .classicyDesktopMenuApple,
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple {
     padding: 0 var(--menu-bar-apple-title-end) 0 var(--menu-bar-apple-title-start);
@@ -187,11 +187,12 @@ $corner-colors: (
     // A pixel a pixel, and at 2x each a square of device pixels: Chromium
     // smoothed the apple's upscale.
     > p > img {
-      width: auto;
-      height: auto;
-      max-width: var(--menu-image-size);
-      max-height: var(--menu-image-size);
-      margin-right: 0;
+      align-self: flex-start;
+      width: var(--menu-image-size);
+      height: var(--menu-image-size);
+      margin: var(--control-frame-width) 0 0;
+      object-fit: scale-down;
+      object-position: center top;
       image-rendering: pixelated;
     }
   }

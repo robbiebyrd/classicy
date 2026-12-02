@@ -2614,6 +2614,45 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 		);
 	});
 
+	it("highlights the open Application menu's title as every title, its text white (finding 9)", () => {
+		// 8.5 (`platinum-85-appmenu-order.png`): the open title's box
+		// highlighted, three rows, white text. The title is a bar title, so
+		// the bar's `.open` box highlight is its own; nothing of the
+		// Application menu's paints a background or a ::before over it.
+		const switcherRules = [
+			...flat.matchAll(
+				/\n([^\n{}]*classicyDesktopMenuAppSwitcher[^\n{}]*) \{\n([^}]*)\}/g,
+			),
+		];
+		expect(switcherRules.length).toBeGreaterThan(0);
+		for (const [, selector, body] of switcherRules) {
+			if (/Grip/.test(selector)) continue;
+			expect(selector, selector).not.toMatch(/::?before/);
+			expect(body, selector).not.toMatch(/(^|\n)background(-color)?:/);
+		}
+		const open = rule(
+			`${BAR} > .classicyMenuItem.open, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open`,
+		);
+		expect(open.background).toContain("var(--color-theme-05)");
+		// The base sheet's open title draws its text white; the package's
+		// dimmed-but-open title too.
+		const baseMenu = compiled(
+			path.join(
+				CORE_SRC,
+				"SystemFolder/SystemResources/Menu/ClassicyMenu.scss",
+			),
+		);
+		expect(ruleOf(baseMenu, ":where(.classicyMenuItem).open").color).toBe(
+			"var(--color-white)",
+		);
+		const at85 = image("mac-os-8.5/platinum-85-appmenu-order.png");
+		expect([at85(625, 0), at85(625, 5), at85(625, 18)]).toEqual([
+			"6666CC",
+			"333399",
+			"000088",
+		]);
+	});
+
 	it("lays the apple on columns 17 to 28 of the box 9 to 36, square-cornered bar (finding 3)", () => {
 		const APPLE = `${BAR} > .classicyDesktopMenuApple, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple`;
 		const apple = rule(APPLE);
@@ -2625,10 +2664,12 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 			"--menu-first-title-left":
 				platinum.defaults.measurements.menu.firstTitleLeft,
 		});
+		const cell = platinum.defaults.measurements.menu.imageSize;
 		const [start, end] = [KNOBS.appleTitleStart, KNOBS.appleTitleEnd];
-		expect(barLeft + start).toBe(17);
-		expect(barLeft + start + 12 - 1).toBe(28);
-		expect(barLeft + start + 12 + end - 1).toBe(36);
+		// The apple, 12 wide, centered in a small icon's cell.
+		expect(barLeft + start + (cell - 12) / 2).toBe(17);
+		expect(barLeft + start + (cell - 12) / 2 + 12 - 1).toBe(28);
+		expect(barLeft + start + cell + end - 1).toBe(36);
 		const at85 = image("mac-os-8.5/platinum-85-apple-menu.png");
 		expect([at85(8, 1), at85(9, 1), at85(36, 1), at85(37, 1)]).toEqual([
 			"DDDDDD",
@@ -2636,15 +2677,14 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 			"333399",
 			"DDDDDD",
 		]);
-		// The apple's art at its own size, no larger than a small icon.
 		const img = rule(
 			`${BAR} > .classicyDesktopMenuApple > p > img, ${P} ${BAR} > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple > p > img`,
 		);
-		expect([img.width, img.height]).toEqual(["auto", "auto"]);
-		expect([img["max-width"], img["max-height"]]).toEqual([
+		expect([img.width, img.height]).toEqual([
 			"var(--menu-image-size)",
 			"var(--menu-image-size)",
 		]);
+		expect(img["object-fit"]).toBe("scale-down");
 		expect(rule(BAR)["border-radius"]).toBe("0");
 	});
 });

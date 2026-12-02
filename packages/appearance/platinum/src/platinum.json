@@ -373,8 +373,8 @@
 				"bandBorders": 8,
 				"titleGap": 13,
 				"titleInset": 6,
-				"appleTitleStart": 8,
-				"appleTitleEnd": 8
+				"appleTitleStart": 6,
+				"appleTitleEnd": 6
 			},
 			"dragOutline": {
 				"width": 2,

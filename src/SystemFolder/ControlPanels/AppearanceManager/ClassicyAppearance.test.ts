@@ -100,7 +100,8 @@ import {
 // 8.x's metrics) made --ui-font-size 12px in every theme, and with it every
 // derivation of the UI size (--chrome-text-font-size stays 12px, now the UI
 // size itself), set --menu-bar-title-inset, --menu-bar-apple-title-start and
-// -end to 8.5's 6, 8 and 8px, dropped --menu-title-padding, and added
+// -end to 8.5's 6, 6 and 6px (the apple centered in a small icon's 16-pixel
+// cell), dropped --menu-title-padding, and added
 // --control-panel-date-time-width (364px) and --ui-text-small-font-size
 // (10px, so --ui-font-size-small is 10px).
 // Regenerate it only for an intended change to the emitted variables, by

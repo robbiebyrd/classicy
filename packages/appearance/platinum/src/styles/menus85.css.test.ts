@@ -164,10 +164,12 @@ describe("Platinum's menu bar, as Mac OS 8.5 draws it (W12, W13)", () => {
 			const parts = valuesOf(declarations(APPLE).padding);
 			return [px(parts[3]), px(parts[1])];
 		})();
-		// The apple's 12 columns, 17 to 28, in the box 9 to 36.
-		const art = 12;
-		expect(9 + appleStart).toBe(17);
-		const appleBoxEnd = 9 + appleStart + art + appleEnd - 1;
+		// A small icon's cell, 16, in the box 9 to 36; the apple's 12
+		// columns centered in it, 17 to 28.
+		const cell = VARS["--menu-image-size"];
+		expect(cell).toBe(16);
+		expect(9 + appleStart + (cell - 12) / 2).toBe(17);
+		const appleBoxEnd = 9 + appleStart + cell + appleEnd - 1;
 		expect(appleBoxEnd).toBe(36);
 		// The titles' boxes and pens from their Charcoal 12 advances (the
 		// strike's: File 22, Edit 24, View 31, Special 46), as 8.5's bar
@@ -191,11 +193,15 @@ describe("Platinum's menu bar, as Mac OS 8.5 draws it (W12, W13)", () => {
 		expect(css).not.toContain("var(--menu-title-padding)");
 	});
 
-	it("draws the apple at its own size and any other image no larger than a small icon (finding 1)", () => {
+	it("draws the apple at its own size and any other image in a small icon's cell (finding 1)", () => {
 		const img = declarations(`${APPLE} > p > img`);
-		expect([img.width, img.height]).toEqual(["auto", "auto"]);
-		expect([px(img["max-width"]), px(img["max-height"])]).toEqual([16, 16]);
+		expect([px(img.width), px(img.height)]).toEqual([16, 16]);
+		expect(img["object-fit"]).toBe("scale-down");
+		expect(img["object-position"]).toBe("center top");
 		expect(img["image-rendering"]).toBe("pixelated");
+		// Its top on the bar's row 2, as the apple's.
+		expect(img["align-self"]).toBe("flex-start");
+		expect(img.margin).toBe("var(--control-frame-width) 0 0");
 	});
 });
 
