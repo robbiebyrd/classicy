@@ -174,6 +174,13 @@ export interface SoundPlayer {
 	}>;
 }
 
+/**
+ * Players Classicy unloaded on purpose (a pack switch). Howler reports a load
+ * that an unload cut short as a load error ("Decoding audio data failed"), so
+ * these are kept out of the log: nothing failed.
+ */
+const retiredSoundPlayers = new WeakSet<Howl>();
+
 export const createSoundPlayer = ({
 	soundData,
 	options,
@@ -187,7 +194,10 @@ export const createSoundPlayer = ({
 			logClassicySoundUnavailable();
 			return null;
 		}
-		return new Howl({
+		// Howler may report a load error while it is still being constructed
+		// (no format it can play): no player yet, so never a retired one.
+		let player: Howl | null = null;
+		player = new Howl({
 			src: soundData.src,
 			sprite: soundData.sprite as Record<
 				string,
@@ -195,6 +205,7 @@ export const createSoundPlayer = ({
 			>,
 			...options,
 			onloaderror: (_id: number, err: unknown) => {
+				if (player && retiredSoundPlayers.has(player)) return;
 				classicyLog(
 					"error",
 					"ClassicySoundManager",
@@ -211,6 +222,7 @@ export const createSoundPlayer = ({
 				});
 			},
 		});
+		return player;
 	}
 	classicyLog(
 		"error",
@@ -265,10 +277,13 @@ const warnClassicySoundPackMissingSprites = (pack: ClassicySoundPack) => {
 /**
  * Unload a player, if it can be: a host's stand-in for Howler (a test's
  * mock) may lack `unload`, and an unload is housekeeping, never worth an
- * exception (the provider's runs from a timer after it unmounts).
+ * exception (the provider's runs from a timer after it unmounts). The player
+ * is retired first, so a load the unload cuts short logs no error.
  */
 export const unloadClassicySoundPlayer = (player: Howl | null | undefined) => {
-	if (typeof player?.unload === "function") player.unload();
+	if (!player) return;
+	retiredSoundPlayers.add(player);
+	if (typeof player.unload === "function") player.unload();
 };
 
 /** The players a sound state plays through. */
@@ -765,14 +780,28 @@ export const ClassicySoundStateEventReducer = (
 	) {
 		const isDefault = action.pack.id === CLASSICY_DEFAULT_SOUND_PACK_ID;
 		warnClassicySoundPackMissingSprites(action.pack);
-		unloadClassicySoundPlayer(ss.soundPlayer);
-		if (isDefault) unloadClassicySoundPlayer(ss.fallbackPlayer);
+		// The default pack's player is kept across a switch: leaving it, it
+		// becomes the stand-in for the sprites the new pack lacks; returning
+		// to it, the stand-in becomes the player. So a first visit that boots
+		// on the default pack and then switches (a seeded package) fetches
+		// it once, and no player is unloaded mid-load only to be rebuilt.
+		const leavingDefault =
+			ss.packId === CLASSICY_DEFAULT_SOUND_PACK_ID &&
+			getClassicySoundPack(CLASSICY_DEFAULT_SOUND_PACK_ID) !== undefined;
+		const soundPlayer = isDefault
+			? (ss.fallbackPlayer ?? createSoundPlayer({ soundData: action.pack }))
+			: createSoundPlayer({ soundData: action.pack });
+		const fallbackPlayer = isDefault
+			? null
+			: (ss.fallbackPlayer ??
+				(leavingDefault ? ss.soundPlayer : null) ??
+				createDefaultPackPlayer());
+		if (ss.soundPlayer !== soundPlayer && ss.soundPlayer !== fallbackPlayer)
+			unloadClassicySoundPlayer(ss.soundPlayer);
 		next = {
 			...next,
-			soundPlayer: createSoundPlayer({ soundData: action.pack }),
-			fallbackPlayer: isDefault
-				? null
-				: (ss.fallbackPlayer ?? createDefaultPackPlayer()),
+			soundPlayer,
+			fallbackPlayer,
 			playersPackId: next.packId,
 		};
 	} else if (

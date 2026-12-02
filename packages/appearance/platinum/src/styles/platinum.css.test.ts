@@ -3029,6 +3029,27 @@ describe("platinum.scss (compiled)", () => {
 			});
 		});
 
+		// One item highlighted at a time: while the pointer is over the
+		// pop-up, the item under it is the one tracked, and the item the
+		// arrows left elsewhere shows plain (one open on its submenu keeps
+		// its highlight), as System 7's menus do.
+		it("highlights one item in a bevel pop-up, the one tracked by whichever of pointer and keyboard moved last", () => {
+			const focusRule = flat.indexOf(
+				`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
+			);
+			// The pointer moved last: the keyboard's item shows plain.
+			const pointerLed = `${P} .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(:hover):not(.open):focus-visible`;
+			// The arrows moved last: the resting pointer's item shows plain.
+			const keyboardLed = `${P} .classicyBevelButtonPopup.focused .classicyMenuItem:hover:not(:focus-visible):not(.open)`;
+			for (const selector of [pointerLed, keyboardLed]) {
+				expect(rule(selector).props).toEqual({
+					color: "inherit",
+					"background-color": "transparent",
+				});
+				expect(flat.indexOf(selector)).toBeGreaterThan(focusRule);
+			}
+		});
+
 		// Story 0225-ci7, fix round 3: the box is Figure 2-8's (its pixels
 		// are tested above); its state rules still follow the base rule.
 		it("scopes the checkbox border and keeps its pressed, disabled and default overrides after it (P13)", () => {

@@ -40,4 +40,22 @@
     color: var(--color-white);
     background-color: var(--color-theme-04);
   }
+
+  // One item is ever highlighted (one open on its submenu stays
+  // highlighted), the one tracked by whichever moved last. While the pointer
+  // moved last and is over the pop-up, it tracks the item under it alone, so
+  // the item the arrows left elsewhere shows plain; while the arrows moved
+  // last (the pop-up's `focused` state, cleared when the pointer moves), the
+  // item under a resting pointer drops its hover highlight instead, as the
+  // base sheet does for a menu's own keyboard tracking (`ClassicyMenu.scss`).
+  // No `:has()` needed.
+  .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(:hover):not(.open):focus-visible {
+    color: inherit;
+    background-color: transparent;
+  }
+
+  .classicyBevelButtonPopup.focused .classicyMenuItem:hover:not(:focus-visible):not(.open) {
+    color: inherit;
+    background-color: transparent;
+  }
 }
