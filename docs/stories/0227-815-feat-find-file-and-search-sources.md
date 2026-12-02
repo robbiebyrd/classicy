@@ -1,0 +1,96 @@
+---
+id: 0227-815
+title: Find File, with search sources that hosts can register
+purpose: Let users search the Classicy file system, and hosts make their own content findable, the way Find File and Sherlock did.
+type: feat
+status: in_progress
+priority: "3"
+effort: L
+created: "2026-11-24T05:14:28.398Z"
+updated: "2026-12-02T22:33:03.498Z"
+started: "2026-11-24T11:57:08.350Z"
+tags:
+  - find
+  - finder
+  - file-system
+  - feature-review
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 0
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - src/SystemFolder/Finder/Finder.tsx
+      - src/SystemFolder/ControlPanels/AppManager/ClassicyAppOpenFileRouting.ts
+      - docs/AGENT-REFERENCE.md
+      - docs/BUILDING-APPS.md
+  web:
+    comparison: https://github.com/saschb2b/react-ui-os
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+---
+
+# Find File, with search sources that hosts can register
+
+## Problem Statement
+
+In Mac OS 8, Finder's File ▸ Find… opens Find File: rows of criteria (name contains, kind, date modified, size, label and others), a pop-up for where to search (one disk or all disks), and a results window with a pane that shows the selected item's path. Mac OS 8.5's Sherlock added Find by Content and Search Internet through plug-ins. Classicy has a real, shared file tree but no way to search it, and hosts cannot make their own content findable.
+
+react-ui-os's Cmd-K palette with `registerSpotlightSource` is the modern counterpart. Its sources are synchronous, which rules out network search; Classicy's should be asynchronous.
+
+**Impact:** Users have to browse folder by folder, and hosts like rt911 cannot expose their archive to search inside the desktop.
+
+## Steps
+
+### 1: Research the reference
+
+Record Mac OS 8.0 and 8.1's Find File: its criteria and operators, the location pop-up, the results window and its path pane, opening and revealing an item, and the keyboard equivalents. Note what Sherlock changed in 8.5. Cite screenshots and documentation in the work log.
+
+### 2: Build Find File
+
+A registered app opened from Finder's File menu, with a keyboard equivalent that follows Classicy's Control and Option convention, since the browser keeps Command. It searches the live shared tree, handling invisible items as the reference does, and lists results in a window. Opening a result goes through Finder's open routing with the trust of the action; revealing opens the enclosing folder with the item selected.
+
+### 3: Add search sources
+
+`registerClassicyFindSource({ id, name, search(query, { signal }) })` returns a promise of results, each with `name`, `kind`, an optional `icon` and `open()`. A new query aborts the previous one, and a failing source is isolated and logged through `classicyLog`. Sources appear as the searchable channels, after Sherlock.
+
+### 4: Decide per Appearance Package
+
+System 7.5 had Find File but no Sherlock. Decide whether System 7 shows the source channels, and record the ruling.
+
+### 5: Document and demonstrate
+
+Add a Storybook story and an example-app source, and document the app and the source API.
+
+## Acceptance Criteria
+
+- [x] VERIFY: Tests cover each criterion and operator, the location choice, result order, opening and revealing a result, a source cancelled by a new query, and a failing source that does not break the others.
+- [ ] [MANUAL] In the example app, Find File finds a document by part of its name and reveals it in Finder, and an example source's results open, under Platinum and System 7.
+- [x] `docs/AGENT-REFERENCE.md` and `docs/BUILDING-APPS.md` document Find File and `registerClassicyFindSource`.
+- [ ] VERIFY: Under Windows 98, Find File is Windows 95/98's "Find Files or Folders" (Start ▸ Find ▸ Files or Folders…, F3), tested; Platinum and System 7 keep Mac OS 8.x Find File.
+
+## Files
+
+- `src/SystemFolder/Finder/Finder.tsx` - File ▸ Find… opens Find File.
+- `src/SystemFolder/ControlPanels/AppManager/ClassicyAppOpenFileRouting.ts` - Open results through Finder's routing.
+- `docs/AGENT-REFERENCE.md` - Find File and the source API.
+- `docs/BUILDING-APPS.md` - Registering a search source.
+
+## Work Log
+
+### 2026-11-24T16:49:28.736Z - Implemented on feat/fr-recent-find: 4c0021a19, c992a8ab1, aabb534d7 (Firefox new-tab race, also on main), 49d1adb73, 01637ab67, 85d7c6c15, 62c6ee095. Research: Infinite Mac 8.0, 8.1 and 7.5.3 Find File and 8.5 Sherlock; captures in packages/appearance/platinum/resources/screenshots/find-file/. Fable review (I1 serial size requests, I2 whole-list re-render) -> round 1 (fresh agent): 7f63e10d3..113bfd939 (sizes per shown row, windowed Items Found: one keystroke 767 -> 12 ms; contents criterion; within-N measured on 8.1; host-renamable labels; ClassicyInput typing-over-selection bug fixed, also on main). Re-review APPROVED -> round 2: 8e17791ba, 95a312a52, c1cbfff68, ac31bfa3e (contents cap 5 MiB, windowed table a11y, captures trimmed). Full suite 9595 at ac31bfa3e. Deferred to integration: the 'in the Finder selection' location (after 0228's selection rework); Finder list-view dates in browser time vs Classicy's clock. Criterion 2 (manual) is the owner's.
+
+### 2026-12-02T22:33:03.498Z - 2026-12-02 status sync (ledger and git). Since Nov 24: landed through Integration D (fa6eed0bb); the deferred "in the Finder selection" location shipped in the finder wave (b71587fa1..7162d9c0b, 'Finder selection' = most recent non-empty selection per 8.1; rounds d78dcd518..64d52e00e) and R2-2 Easy Open dialog 602077c7c, R2-4 Option-F raises Find above Items Found a7bf3df18; Find File test isolation/flaky fixes cf1798295, f2fe19d69 (CI green at e266eb35c); everything is on feat/feature-review through dee9cffc0, eb2673170, 44aa5afaf. Owner rulings 2026-12-02: Mac OS 8.1 rules win under Windows 98 where it declares no Windows behavior; Windows 98 Find File becomes Windows 95/98 "Find Files or Folders" (Start ▸ Find ▸ Files or Folders…, F3). That is IN PROGRESS in the finder track (feat/fr-int-finder, finder-round5, 5 commits beyond eb2673170) and is added as a new open criterion. Criteria 1 and 3 done; criterion 2 (example app) is the owner's.
