@@ -27,6 +27,22 @@
 //   windows, a fixed size and one sized by its contents, both taller than
 //   the desktop, end inside it, their grow boxes on it.
 //
+// Under Platinum, System 7 and Windows 98 (whose cap margin is 0: it
+// maximizes instead of zooming), window-core review round 6:
+//
+// - `desktop-window--opened-below-the-band` on 700x300 and 1024x768: three
+//   windows opened 50 px down, a fixed size and one sized by its contents,
+//   both taller than the desktop, and one wider than the room right of
+//   where it opens, end inside it, their grow boxes on it; on 1024x768 the
+//   wide one is drawn at its whole width;
+// - the ideal-size window dragged to (300, 100), resized from its grow box
+//   to the desktop's corner (not zoomed), then the desktop shrunk to
+//   700x500: inside, grow box on it;
+// - the same window dragged past the desktop's bottom: drawn at its size
+//   (a move never squashes a window);
+// - dragged so its frame ends in the desktop's last two pixels, then its
+//   grow box pressed and moved 1, 2 and 4 px outward: it does not shrink.
+//
 // It measures as a browser paints (each window's border box and its outer
 // box-shadow), independently of the window's own measurement.
 //
@@ -43,6 +59,9 @@ import {
 import { storyUrl } from "./parity/parityStories.ts";
 
 const PACKAGES = ["platinum", "system7"] as const;
+const ALL_PACKAGES = [...PACKAGES, "windows98"] as const;
+// The cap margin: the zoom margin, none under the Windows shell.
+const capMargin = (pkg: string) => (pkg === "windows98" ? 0 : 3);
 const FILL = "storybook.app_fill-zoom";
 const IDEAL = "storybook.app_ideal-zoom";
 // Sub-pixel layout: Chromium lays a Platinum fill out 3.016 px from the
@@ -385,6 +404,128 @@ try {
 					const what = `${id.slice("storybook.app_".length)} opened at the band on ${viewport.join("x")}`;
 					inside(pkg, what, need(await measure(page, id), what));
 				}
+			} finally {
+				await ctx.close();
+			}
+		}
+	}
+	for (const pkg of ALL_PACKAGES) {
+		const margin = capMargin(pkg);
+		// Windows opened below the band, larger than the room there.
+		for (const viewport of [
+			[700, 300],
+			[1024, 768],
+		] as [number, number][]) {
+			const { ctx, page } = await openStory(
+				browser,
+				"desktop-window--opened-below-the-band",
+				pkg,
+				viewport,
+			);
+			try {
+				for (const id of [
+					"storybook.app_below-fixed",
+					"storybook.app_below-auto",
+					"storybook.app_below-wide",
+				]) {
+					const what = `${id.slice("storybook.app_".length)} opened below the band on ${viewport.join("x")}`;
+					const m = need(await measure(page, id), what);
+					inside(pkg, what, m, margin);
+					report(
+						m.frame[0] >= m.desktop[0] - 0.01,
+						pkg,
+						`${what}: frame's left (${round(m.frame[0])}) on the desktop`,
+					);
+					if (id.endsWith("wide") && viewport[0] === 1024)
+						report(
+							near(m.drawn[0], 480),
+							pkg,
+							`${what}: drawn at its whole width (${round(m.drawn[0])})`,
+						);
+				}
+			} finally {
+				await ctx.close();
+			}
+		}
+
+		// A window moved and resized, then left over-tall and over-wide by a
+		// desktop that shrinks; then moves that must not squash it.
+		{
+			const what =
+				"moved to (300, 100), resized to the corner, desktop shrunk to 700x500";
+			const { ctx, page } = await openStory(
+				browser,
+				"desktop-window--ideal-size-zoom",
+				pkg,
+				[1100, 760],
+			);
+			const title = page.locator(`[id="${IDEAL}"] .classicyWindowTitleBar`);
+			const dragTitleBy = async (dx: number, dy: number) => {
+				const box = await title.boundingBox();
+				if (!box) environmentError(`${what}: no title bar`);
+				const x = (box?.x ?? 0) + 30;
+				const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+				await page.mouse.move(x, y);
+				await page.mouse.down();
+				await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 });
+				await page.mouse.move(x + dx, y + dy, { steps: 4 });
+				await page.mouse.up();
+				await page.waitForTimeout(800);
+			};
+			try {
+				let m = need(await measure(page, IDEAL), what);
+				await dragTitleBy(
+					300 - (m.frame[0] - m.desktop[0]),
+					100 - (m.frame[1] - m.desktop[1]),
+				);
+				m = need(await measure(page, IDEAL), what);
+				const grow = m.grow ?? environmentError(`${what}: no grow box`);
+				await page.mouse.move(grow[2] - 3, grow[3] - 3);
+				await page.mouse.down();
+				await page.mouse.move(700, 500, { steps: 4 });
+				await page.mouse.move(m.desktop[2] - 1, m.desktop[3] - 1, {
+					steps: 4,
+				});
+				await page.mouse.up();
+				await page.waitForTimeout(800);
+				m = need(await measure(page, IDEAL), what);
+				drawnAsStored(pkg, `${what} (before the shrink)`, m);
+				await page.setViewportSize({ width: 700, height: 500 });
+				await page.waitForTimeout(1200);
+				inside(pkg, what, need(await measure(page, IDEAL), what), margin);
+				// Back to a large desktop: a move down past its bottom keeps the
+				// window's size.
+				await page.setViewportSize({ width: 1100, height: 760 });
+				await page.waitForTimeout(1200);
+				const low = "dragged past the desktop's bottom";
+				const before = need(await measure(page, IDEAL), low);
+				await dragTitleBy(0, 300);
+				m = need(await measure(page, IDEAL), low);
+				report(
+					near(m.drawn[1], before.drawn[1]) && m.frame[3] > m.desktop[3],
+					pkg,
+					`${low}: drawn ${round(m.drawn[1])} tall, as before the move (${round(before.drawn[1])}), its frame past the bottom`,
+				);
+				// Its frame then ending in the desktop's last 2 px, a grow-box
+				// press moving outward.
+				const press =
+					"grow box pressed and moved outward, frame past the limit";
+				await dragTitleBy(0, m.desktop[3] - 2 - m.frame[3]);
+				const at = need(await measure(page, IDEAL), press);
+				const g = at.grow ?? environmentError(`${press}: no grow box`);
+				const [gx, gy] = [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2];
+				await page.mouse.move(gx, gy);
+				await page.mouse.down();
+				for (const d of [1, 2, 4]) await page.mouse.move(gx + d, gy + d);
+				await page.mouse.up();
+				await page.waitForTimeout(800);
+				m = need(await measure(page, IDEAL), press);
+				report(
+					m.stored[1] >= at.drawn[1] - TOLERANCE &&
+						m.drawn[1] >= at.drawn[1] - TOLERANCE,
+					pkg,
+					`${press}: ${round(at.drawn[1])} tall at the press, ${round(m.drawn[1])} after (stored ${round(m.stored[1])})`,
+				);
 			} finally {
 				await ctx.close();
 			}

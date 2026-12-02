@@ -400,12 +400,12 @@ describe("ClassicyWindow under window.frameEdges", () => {
 		// The height CSS draws a window at most (`max-height: calc(100% -
 		// var(--window-max-height-reserve))`, of its containing block): a top
 		// drag stops there, so the bottom edge stays where it was.
-		it("stops at the height reserve's cap, the opposite edge kept", () => {
+		it("stops at the room its caps draw below the band, the opposite edge kept", () => {
 			render(
 				sizingWindow({
 					style: {
 						...FRAME_STYLE,
-						["--window-max-height-reserve" as string]: "53px",
+						["--window-zoom-margin" as string]: "3px",
 					},
 				}),
 			);
@@ -413,10 +413,14 @@ describe("ClassicyWindow under window.frameEdges", () => {
 			Object.defineProperty(block, "clientHeight", { value: 453 });
 			Object.defineProperty(root(), "offsetParent", { value: block });
 			drag(edgeOf("top"), [200, TOP + 1], [200, TOP - 150]);
-			// 453 − 53: the content stops at 400 tall, its bottom at 508.
+			// The size caps lifted while it sizes, the content stops at the
+			// room below the band less the frame (no shadow here); this
+			// layout maximizes, so no zoom margin is kept (the 3 px set on
+			// the window is not read): 453 − band − 8. Its bottom stays at 508.
+			const cap = 453 - menuBarHeight() - CHROME;
 			expect(record()).toMatchObject({
-				position: [LEFT, BOTTOM - CHROME - 400],
-				size: [WIDTH, 400],
+				position: [LEFT, BOTTOM - CHROME - cap],
+				size: [WIDTH, cap],
 			});
 		});
 

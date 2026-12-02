@@ -1487,23 +1487,51 @@ describe("under the outline feedback (DragWindow's outline, GrowWindow's grow im
 describe("a window's height cap", () => {
 	const cap = () => windowElement().style.maxHeight;
 
-	it("reaches as far down as fits from the window's top, and follows it", () => {
+	it("reaches as far down and right as fits from the window's place, with no floor", () => {
 		renderWindow();
 		// Its frame and shadow (none drawn in jsdom: 0) and the zoom margin
-		// kept clear of the desktop's bottom, never less than the
-		// stylesheet's cap.
+		// kept clear of the desktop's bottom and right, from the window's top
+		// and left, whatever they are: no floor at the stylesheet's reserve or
+		// a full zoom's width, so a window opened low, or left by a desktop
+		// that shrank, keeps its frame and grow box on the desktop.
 		expect(cap()).toBe(
-			`max(calc(100% - var(--window-max-height-reserve)), calc(100% - ${START[1]}px - 0px - var(--window-zoom-margin)))`,
+			`calc(100% - ${START[1]}px - 0px - var(--window-zoom-margin))`,
 		);
 		expect(windowElement().style.maxWidth).toBe(
-			`max(calc(100% - 0px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - ${START[0]}px - 0px - var(--window-zoom-margin)))`,
+			`calc(100% - ${START[0]}px - 0px - var(--window-zoom-margin))`,
 		);
+	});
+
+	it("counts from where a move began, so a move never squashes the window", () => {
+		renderWindow();
 		press(70, 39);
-		moveTo(70, 139);
-		release(70, 139);
-		expect(storedWindow()?.position).toEqual([29, 129]);
-		expect(cap()).toContain(
-			"calc(100% - 129px - 0px - var(--window-zoom-margin))",
+		moveTo(170, 139);
+		release(170, 139);
+		expect(storedWindow()?.position).toEqual([129, 129]);
+		// Dragged down and right, it keeps the caps it had where the move
+		// began (DragWindow never resizes a window).
+		expect(cap()).toBe(
+			`calc(100% - ${START[1]}px - 0px - var(--window-zoom-margin))`,
+		);
+		expect(windowElement().style.maxWidth).toBe(
+			`calc(100% - ${START[0]}px - 0px - var(--window-zoom-margin))`,
+		);
+		// Dragged back above and left of that, they count from the highest
+		// and leftmost place it has had, through a later move down too.
+		press(170, 139);
+		moveTo(60, 29);
+		release(60, 29);
+		const high = storedWindow()?.position as [number, number];
+		expect(high[0]).toBeLessThan(START[0]);
+		expect(high[1]).toBeLessThan(START[1]);
+		press(60, 29);
+		moveTo(260, 229);
+		release(260, 229);
+		expect(cap()).toBe(
+			`calc(100% - ${high[1]}px - 0px - var(--window-zoom-margin))`,
+		);
+		expect(windowElement().style.maxWidth).toBe(
+			`calc(100% - ${high[0]}px - 0px - var(--window-zoom-margin))`,
 		);
 	});
 

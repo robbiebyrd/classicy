@@ -551,6 +551,54 @@ export const OpenedAtTheBand: Story = {
 };
 
 /**
+ * Windows opened below the menu bar's band (at 50 px down), each larger than
+ * a small desktop's room there: one of a fixed size taller than the desktop,
+ * one sized by contents taller than the desktop, and one wider than the
+ * room right of where it opens (the Appearance control panel's place and
+ * width). Each frame, shadow and grow box is kept on the desktop, three
+ * pixels from its right and bottom: the place is moved in as far as the
+ * room allows, and what still does not fit is drawn at the room left from
+ * the window's place. `bin/check-window-caps.ts` measures them.
+ */
+export const OpenedBelowTheBand: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="below-fixed"
+				appId="storybook.app"
+				title="Fixed Size"
+				initialSize={[200, 2000]}
+				initialPosition={[20, 50]}
+			>
+				<p style={{ padding: "1em" }}>A fixed size taller than the desktop.</p>
+			</ClassicyWindow>
+			<ClassicyWindow
+				id="below-auto"
+				appId="storybook.app"
+				title="Sized by Its Contents"
+				initialSize={[200, 0]}
+				initialPosition={[240, 50]}
+			>
+				<div style={{ height: 2000, padding: "1em" }}>
+					Contents taller than the desktop.
+				</div>
+			</ClassicyWindow>
+			<ClassicyWindow
+				id="below-wide"
+				appId="storybook.app"
+				title="Wider Than the Room"
+				initialSize={[480, 0]}
+				initialPosition={[300, 50]}
+			>
+				<div style={{ height: 120, padding: "1em" }}>
+					Wider than the room right of where it opens.
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
  * A window-level `contextMenu`. Right-clicking anywhere in the window focuses
  * it and opens this menu, with the HIG's Help item placed first. A
  * `ClassicyContextualMenuTarget` inside the window would win over it, and the
