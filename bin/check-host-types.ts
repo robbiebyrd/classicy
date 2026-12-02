@@ -322,12 +322,13 @@ import { renderToString } from "react-dom/server";
 import * as core from "@classicy/classicy";
 import "@classicy/appearance-platinum";
 import "@classicy/appearance-system7";
+import "@classicy/appearance-windows98";
 const ids = core.listClassicyAppearancePackages().map((p) => p.id).sort().join(",");
 const html = renderToString(createElement(core.ClassicyAppManagerProvider, null, createElement(core.ClassicyDesktop)));
 console.log(JSON.stringify({ ids, html }));
 `,
 		JSON.stringify({
-			ids: "platinum,system7",
+			ids: "platinum,system7,windows98",
 			html: '<div class="classicyDesktop"></div>',
 		}),
 	],
@@ -337,12 +338,13 @@ const { renderToString } = require("react-dom/server");
 const core = require("@classicy/classicy");
 require("@classicy/appearance-platinum");
 require("@classicy/appearance-system7");
+require("@classicy/appearance-windows98");
 const ids = core.listClassicyAppearancePackages().map((p) => p.id).sort().join(",");
 const html = renderToString(createElement(core.ClassicyAppManagerProvider, null, createElement(core.ClassicyDesktop)));
 console.log(JSON.stringify({ ids, html }));
 `,
 		JSON.stringify({
-			ids: "platinum,system7",
+			ids: "platinum,system7,windows98",
 			html: '<div class="classicyDesktop"></div>',
 		}),
 	],

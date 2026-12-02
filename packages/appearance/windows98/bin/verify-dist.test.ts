@@ -10,8 +10,15 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import {
+	classicyCommonJsDeclaration,
+	classicyCommonJsDeclarationFile,
+} from "../../../../bin/classicyCommonJsDeclarations";
 import { classicyFontStylesheet } from "../../../../bin/classicyFontStylesheet";
+import { CLASSICY_NODE_IMPORT_FIXTURE } from "../../../../bin/classicyNodeImportFixture";
 import { CLASSICY_LAYER_ORDER } from "../../../../bin/classicyStyleInjector";
+import { classicyUmdLoader } from "../../../../bin/classicyUmdLoader";
+import { CLASSICY_USE_CLIENT } from "../../../../bin/classicyUseClient";
 import { WINDOWS98_FONT_FACES } from "../src/assets/windows98Fonts.internal";
 
 // The package's dist check, bin/verify-dist.mjs, run for real on a fixture
@@ -76,7 +83,7 @@ const urls = SHIPPED.map(
 	(file) => `new URL("assets/${path.basename(file)}",import.meta.url).href`,
 ).join(",");
 const ES = `import{registerClassicyAppearancePackage as r}from"@classicy/classicy";const u=[${urls}];const css=${PACKAGE_LITERAL};r({css});export{u};\n//# sourceMappingURL=appearance-windows98.es.js.map\n`;
-const UMD = `(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy")):f(g.classicyAppearanceWindows98={},g.classicy)})(this,function(e,c){const i=typeof document>"u"?require("url").pathToFileURL(__dirname+"/assets/windows98.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});});\n`;
+const UMD = `(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy")):f(g.classicyAppearanceWindows98={},g.classicy)})(this,function(e,c){const i=typeof document>"u"?$classicyUrl().pathToFileURL(__dirname+"/assets/windows98.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});function $classicyUrl(){return process.getBuiltinModule("node:url")}});\n`;
 const FONTS = classicyFontStylesheet(
 	WINDOWS98_FONT_FACES,
 	(face) => `assets/${face.file}.woff2`,
@@ -95,6 +102,10 @@ const DIST: Record<string, string | Buffer> = {
 	"appearance-windows98.es.js.map": MAP,
 	"appearance-windows98.umd.js": UMD,
 	"appearance-windows98.umd.js.map": MAP,
+	"appearance-windows98.umd.cjs": classicyUmdLoader(
+		"appearance-windows98.umd.js",
+		"@classicy/appearance-windows98",
+	),
 	"classicy-windows98.css": `${CLASSICY_LAYER_ORDER}\n${PACKAGE}`,
 	"classicy-windows98.fonts.css": FONTS,
 	"types/index.d.ts": 'export * from "./windows98Apps.js";\n',
@@ -122,7 +133,23 @@ const verify = (
 		mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
 		writeFileSync(path.join(dir, file), content);
 	}
-	for (const [file, content] of Object.entries({ ...DIST, ...changes })) {
+	// What the bundles import, for the server-import invariant (11).
+	for (const [file, content] of Object.entries(CLASSICY_NODE_IMPORT_FIXTURE)) {
+		mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+		writeFileSync(path.join(dir, file), content);
+	}
+	// Each declaration's .d.cts twin, as the build writes it (invariant 7),
+	// unless the case sets the twin itself.
+	const files: Record<string, string | Buffer | null> = { ...DIST, ...changes };
+	for (const [file, content] of Object.entries(files))
+		if (
+			file.endsWith(".d.ts") &&
+			typeof content === "string" &&
+			!(classicyCommonJsDeclarationFile(file) in changes)
+		)
+			files[classicyCommonJsDeclarationFile(file)] =
+				classicyCommonJsDeclaration(content);
+	for (const [file, content] of Object.entries(files)) {
 		if (content === null) continue;
 		const target = path.join(dir, "dist", file);
 		mkdirSync(path.dirname(target), { recursive: true });
@@ -131,6 +158,8 @@ const verify = (
 	const result = spawnSync(process.execPath, [SCRIPT], {
 		cwd: dir,
 		encoding: "utf8",
+		// The fixture bundles start no load-time task to wait for (invariant 11).
+		env: { ...process.env, CLASSICY_NODE_IMPORT_SETTLE_MS: "0" },
 	});
 	return { status: result.status, stderr: result.stderr.trim() };
 };
@@ -375,4 +404,56 @@ it("reads every asset folder the package has", () => {
 			}).filter((entry) => entry.isDirectory()),
 			saver.name,
 		).toEqual([]);
+});
+
+describe("bin/verify-dist.mjs: the server-rendering invariants", () => {
+	// The exports map's `require` types (story 0223-a0y).
+	describe("7. dist/types declares the package, with .d.cts twins", () => {
+		it("fails a declaration without its .d.cts twin", () =>
+			expect(verify({ "types/windows98Apps.d.cts": null })).toEqual({
+				status: 1,
+				stderr:
+					"dist/types/windows98Apps.d.cts: missing -> a CommonJS TypeScript host reads it for require(); check afterBuild (classicyCommonJsDeclarationsWriter) on dts in vite.config.ts.",
+			}));
+
+		it("fails a .d.cts twin that is not its declaration's", () =>
+			expect(
+				verify({
+					"types/index.d.cts": 'export * from "./windows98Apps.js";\n',
+				}),
+			).toEqual({
+				status: 1,
+				stderr:
+					"dist/types/index.d.cts: is not index.d.ts with its relative specifiers ending in .cjs -> it is written by classicyCommonJsDeclarationsWriter (bin/classicyCommonJsDeclarations.ts), not by hand.",
+			}));
+	});
+
+	// Invariant 11 (story 0223-a0y): both bundles load in Node.
+	describe("11. both bundles load in Node, silently", () => {
+		it("fails a UMD bundle that requires Node's url module", () =>
+			expect(
+				verify({
+					"appearance-windows98.umd.js": UMD.replace(
+						"$classicyUrl()",
+						'require("url")',
+					),
+				}).stderr,
+			).toBe(
+				'dist/appearance-windows98.umd.js: externalizes "url", which is not the core or React -> check `external` in vite.config.ts.',
+			));
+	});
+
+	// Invariant 12 (story 0224-siu): the package is no client module, so a
+	// server component's import of it fails the host's build rather than
+	// never running in the browser.
+	describe("12. the ES bundle is no client module", () => {
+		it('fails the ES bundle with "use client" first', () =>
+			expect(
+				verify({
+					"appearance-windows98.es.js": `${CLASSICY_USE_CLIENT}\n${ES}`,
+				}).stderr,
+			).toMatch(
+				/^dist\/appearance-windows98\.es\.js: starts with a "use client" directive/,
+			));
+	});
 });

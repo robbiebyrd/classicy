@@ -35,9 +35,19 @@ describe("the exports", () => {
 	it("are the bundles with their types, the SCSS and the two strict-CSP stylesheets", () =>
 		expect(pkg.exports).toEqual({
 			".": {
-				types: "./dist/types/index.d.ts",
-				import: "./dist/appearance-windows98.es.js",
-				require: "./dist/appearance-windows98.umd.js",
+				import: {
+					types: "./dist/types/index.d.ts",
+					default: "./dist/appearance-windows98.es.js",
+				},
+				// Node's require() takes the CommonJS loader of the UMD bundle,
+				// any other resolver null (a browser bundle fails at its build,
+				// not when it runs); a CommonJS TypeScript host the .d.cts twins
+				// (story 0223-a0y).
+				require: {
+					types: "./dist/types/index.d.cts",
+					node: "./dist/appearance-windows98.umd.cjs",
+					default: null,
+				},
 			},
 			"./scss/*": "./src/styles/*",
 			"./classicy-windows98.css": "./dist/classicy-windows98.css",

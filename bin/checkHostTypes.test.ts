@@ -413,6 +413,10 @@ describe("runClassicyHostRuntime", () => {
 			join(dir, "node_modules/@classicy/appearance-system7"),
 			appearance("system7"),
 		);
+		write(
+			join(dir, "node_modules/@classicy/appearance-windows98"),
+			appearance("windows98"),
+		);
 		return Object.fromEntries(
 			runClassicyHostRuntime(dir).map(({ script, ok, output }) => [
 				script,

@@ -25,9 +25,15 @@
 	"module": "./dist/appearance-windows98.es.js",
 	"exports": {
 		".": {
-			"types": "./dist/types/index.d.ts",
-			"import": "./dist/appearance-windows98.es.js",
-			"require": "./dist/appearance-windows98.umd.js"
+			"import": {
+				"types": "./dist/types/index.d.ts",
+				"default": "./dist/appearance-windows98.es.js"
+			},
+			"require": {
+				"types": "./dist/types/index.d.cts",
+				"node": "./dist/appearance-windows98.umd.cjs",
+				"default": null
+			}
 		},
 		"./scss/*": "./src/styles/*",
 		"./classicy-windows98.css": "./dist/classicy-windows98.css",
