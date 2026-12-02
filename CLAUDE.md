@@ -1079,9 +1079,10 @@ widest row, never wrapping; dimmed text #777777, white on a dimmed title
 held open; the submenu triangle (6 × 11) 7 from the right border and the
 scroll indicators (11 × 6) at +19, pixel art. On a narrow screen the bar
 stays one row: its titles never wrap, and the Application menu drops its
-name to its icon, then the titles condense, then the long ones truncate
-(`useClassicyMenuBarFit`, `data-classicy-menu-bar-fit`; 8.5 observed at
-512 × 384, Technote 1142).
+name to its icon, then the titles condense, then the clock gives its
+room, then the longest titles truncate with an ellipsis, none below its
+first character (`useClassicyMenuBarFit`, `data-classicy-menu-bar-fit`;
+8.5 observed at 512 × 384, Technote 1142).
 
 Menus open where they show (`ClassicyMenuPlacement.internal.ts`,
 `useClassicySubmenuPlacement.internal.ts`): measured in layout effects, frame
@@ -1542,8 +1543,11 @@ matched by key or physical `code` (a letter by the character typed only;
 hands the keyboard to the app switched to, as a palette switch does (a
 focus left in another app's window is released,
 `ClassicyApplicationSwitcherKeyboard.internal.ts`); Help ▸ Keyboard
-Shortcuts… page 4 turns it off or records another
-(`ClassicyKeyboardEquivalentField`; Control, Option or Command, no Shift;
+Shortcuts… ends with its pages on switching (each fitting the guide's six
+lines, the palette's only where the menu tears off,
+`classicyApplicationSwitcherShortcutPages`), which turn it off or record
+another (`ClassicyKeyboardEquivalentField`, `groupBox={false}`; Control,
+Option or Command, no Shift;
 refused when any open app's menus use it, with or without Shift, Control
 and Command as one: `classicyAppSwitcherChordConflicts`). A package's
 `layout.applicationSwitcher.palette` is `"tearOff"` (default) or `"none"`
