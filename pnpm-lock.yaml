@@ -299,6 +299,8 @@ importers:
         specifier: workspace:*
         version: link:../../..
 
+  packages/create-classicy: {}
+
   storybook:
     dependencies:
       '@classicy/appearance-platinum':

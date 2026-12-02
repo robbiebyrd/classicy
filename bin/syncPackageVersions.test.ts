@@ -82,6 +82,42 @@ describe("syncClassicyPackageVersions", () => {
 	});
 });
 
+describe("create-classicy", () => {
+	it("is set to the root's version beside the Appearance Packages", () => {
+		const root = repo("3.9.0", { platinum: "3.8.0" });
+		mkdirSync(join(root, "packages/create-classicy"), { recursive: true });
+		writeFileSync(
+			join(root, "packages/create-classicy/package.json"),
+			manifest("create-classicy", "3.8.0"),
+		);
+		expect(syncClassicyPackageVersions(root)).toEqual([
+			{
+				file: "packages/appearance/platinum/package.json",
+				from: "3.8.0",
+				to: "3.9.0",
+			},
+			{
+				file: "packages/create-classicy/package.json",
+				from: "3.8.0",
+				to: "3.9.0",
+			},
+		]);
+		expect(
+			JSON.parse(
+				readFileSync(
+					join(root, "packages/create-classicy/package.json"),
+					"utf8",
+				),
+			).version,
+		).toBe("3.9.0");
+	});
+
+	it("is skipped when the repository has none", () => {
+		const root = repo("3.9.0", { platinum: "3.9.0" });
+		expect(syncClassicyPackageVersions(root)).toEqual([]);
+	});
+});
+
 describe("the sync:versions command", () => {
 	const cli = (root: string, ...args: string[]) =>
 		spawnSync(

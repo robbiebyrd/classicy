@@ -57,6 +57,7 @@ export default defineConfig({
 			"./packages/appearance/platinum",
 			"./packages/appearance/system7",
 			"./packages/appearance/windows98",
+			"./packages/create-classicy",
 		],
 	},
 	resolve: {

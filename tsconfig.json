@@ -53,6 +53,9 @@
 	},
 	"exclude": [
 		"example/",
+		// Each template is type-checked as the app it scaffolds, under its own
+		// tsconfig (create-classicy's check:template).
+		"templates/",
 		"rt911/",
 		"storybook/",
 		"src/**/*.stories.tsx",

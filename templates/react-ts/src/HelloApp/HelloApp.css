@@ -1,0 +1,7 @@
+/* Your app's own styles. Classicy's sit in CSS cascade layers, so these,
+   unlayered, win over them; use the theme's variables to match the look. */
+.helloApp {
+	padding: 1em;
+	font-family: var(--ui-font);
+	font-size: var(--ui-font-size);
+}

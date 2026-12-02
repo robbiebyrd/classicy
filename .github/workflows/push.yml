@@ -153,6 +153,19 @@ jobs:
           git add packages/appearance/windows98/package.json
           git diff --cached --quiet || git commit -m "ci: set @classicy/appearance-windows98 to $VERSION [skip ci]"
 
+      # create-classicy ships at the root's version too: the apps it scaffolds
+      # pin every @classicy/* package to its own version.
+      - name: Sync the create-classicy package version
+        if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/create-classicy/package.json') != ''
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'require("./package.json").version')"
+          npm pkg set version="$VERSION" --prefix packages/create-classicy
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add packages/create-classicy/package.json
+          git diff --cached --quiet || git commit -m "ci: set create-classicy to $VERSION [skip ci]"
+
       # Releases publish with npm trusted publishing (OIDC), never a stored
       # token (story 0156-tx7). Checked here, before the build and the push, so
       # a package whose trusted publisher is missing, mistyped or expired (a new
@@ -185,6 +198,9 @@ jobs:
           fi
           if [ -f packages/appearance/windows98/package.json ]; then
             DIRS+=(packages/appearance/windows98)
+          fi
+          if [ -f packages/create-classicy/package.json ]; then
+            DIRS+=(packages/create-classicy)
           fi
           FAILED=0
           for DIR in "${DIRS[@]}"; do
@@ -343,6 +359,16 @@ jobs:
               exit 1
             fi
           done
+
+      # create-classicy writes every @classicy/* dependency at this version,
+      # so it publishes only once those are listed: an app scaffolded before
+      # then could not install them. A failure here leaves the framework
+      # released; a re-run republishes only what is missing.
+      - name: Publish create-classicy
+        if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/create-classicy/package.json') != ''
+        env:
+          NODE_AUTH_TOKEN: ''
+        run: pnpm --filter create-classicy publish --access public --no-git-checks
 
       - name: Trigger classicy-web deploy
         if: steps.bump_version.outputs.newTag != ''

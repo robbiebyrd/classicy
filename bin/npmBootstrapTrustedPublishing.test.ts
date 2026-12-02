@@ -22,6 +22,7 @@ const CORE = join(ROOT, "package.json");
 const PLATINUM = join(ROOT, "packages/appearance/platinum/package.json");
 const SYSTEM7 = join(ROOT, "packages/appearance/system7/package.json");
 const WINDOWS98 = join(ROOT, "packages/appearance/windows98/package.json");
+const CREATE = join(ROOT, "packages/create-classicy/package.json");
 
 const tmp = mkdtempSync(join(tmpdir(), "classicy-bootstrap-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -173,6 +174,7 @@ exit 0
 		"@classicy/appearance-platinum",
 		"@classicy/appearance-system7",
 		"@classicy/appearance-windows98",
+		"create-classicy",
 	]) {
 		const f = join(dir, `placeholder-${slug(name)}.json`);
 		if (existsSync(f)) placeholders[name] = JSON.parse(readFileSync(f, "utf8"));
@@ -194,7 +196,7 @@ const trustArgs = (name: string) =>
 	`trust github ${name} --repo robbiebyrd/classicy --file push.yml --allow-publish`;
 
 describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
-	it("is a dry run by default, for the core, Platinum, System 7 and Windows 98, changing nothing", () => {
+	it("is a dry run by default, for the core, Platinum, System 7, Windows 98 and create-classicy, changing nothing", () => {
 		const r = run([]);
 		expect(r.status, r.out).toBe(0);
 		expect(r.calls).toEqual([
@@ -210,6 +212,9 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 			"view @classicy/appearance-windows98 name",
 			"publish --access public --tag bootstrap --dry-run",
 			`${trustArgs("@classicy/appearance-windows98")} --dry-run`,
+			"view create-classicy name",
+			"publish --access public --tag bootstrap --dry-run",
+			`${trustArgs("create-classicy")} --dry-run`,
 		]);
 		expect(r.calls.some((c) => c.startsWith("deprecate"))).toBe(false);
 		expect(r.out).toMatch(/dry run/i);
@@ -301,7 +306,7 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 			const r = run(args);
 			expect(r.status, r.out).toBe(0);
 			const publishes = r.calls.filter((c) => c.startsWith("publish"));
-			expect(publishes).toHaveLength(4);
+			expect(publishes).toHaveLength(5);
 			for (const c of publishes) {
 				expect(c).toContain("--tag bootstrap");
 				expect(c).not.toMatch(/--tag latest/);
@@ -309,7 +314,7 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 			expect(r.calls.some((c) => c.startsWith("dist-tag"))).toBe(false);
 			expect(r.out).toMatch(/`bootstrap` dist-tag/);
 			expect(r.out).toMatch(
-				/`latest` reads 0\.0\.0 until the 3\.0\.0, 3\.5\.0 and 3\.8\.0 releases/,
+				/`latest` reads 0\.0\.0 until the 3\.0\.0, 3\.5\.0, 3\.8\.0 and 3\.9\.0 releases/,
 			);
 			expect(r.out).toMatch(/`latest` stays unset until/);
 			expect(r.out).toContain("npm dist-tag ls <name>");
@@ -394,6 +399,11 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 				/^deprecate @classicy\/appearance-windows98@0\.0\.0 /,
 			),
 			`${trustArgs("@classicy/appearance-windows98")} --yes`,
+			"view create-classicy name",
+			"publish --access public --tag bootstrap",
+			"view create-classicy@0.0.0 version",
+			expect.stringMatching(/^deprecate create-classicy@0\.0\.0 /),
+			`${trustArgs("create-classicy")} --yes`,
 		]);
 		expect(r.out).toMatch(/@classicy\/classicy@0\.0\.0 is already deprecated/);
 		expect(r.out).toMatch(/@classicy\/classicy is already trusted/);
@@ -401,9 +411,9 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 
 	// Controller ruling (plan 0018-dbd, task 2.3): each package's deprecation
 	// names its own first release. The core and Platinum shipped in 3.0.0, so
-	// they exist on npm and are skipped; System 7 first shipped in 3.5.0, and
-	// Windows 98 first ships in 3.8.0.
-	it("names each package's own first release: 3.0.0 for the core and Platinum, 3.5.0 for System 7, 3.8.0 for Windows 98", () => {
+	// they exist on npm and are skipped; System 7 first shipped in 3.5.0,
+	// Windows 98 in 3.8.0, and create-classicy first ships in 3.9.0.
+	it("names each package's own first release: 3.0.0 for the core and Platinum, 3.5.0 for System 7, 3.8.0 for Windows 98, 3.9.0 for create-classicy", () => {
 		const r = run(["--publish"], {
 			existing: ["@classicy/classicy", "@classicy/appearance-platinum"],
 			trustList: {
@@ -426,6 +436,9 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 			expect.stringMatching(
 				/^deprecate @classicy\/appearance-windows98@0\.0\.0 .*install @classicy\/appearance-windows98@3\.8\.0 or later/,
 			),
+			expect.stringMatching(
+				/^deprecate create-classicy@0\.0\.0 .*install create-classicy@3\.9\.0 or later/,
+			),
 		]);
 		// System 7 alone: the closing notes name only its release.
 		const alone = run(["--publish", SYSTEM7]);
@@ -444,6 +457,15 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 		expect(win98.out).not.toContain("3.5.0");
 		expect(win98.placeholders["@classicy/appearance-windows98"]).toMatchObject({
 			name: "@classicy/appearance-windows98",
+			version: "0.0.0",
+		});
+		// create-classicy alone, likewise.
+		const create = run(["--publish", CREATE]);
+		expect(create.status, create.out).toBe(0);
+		expect(create.out).toMatch(/until the 3\.9\.0 release/);
+		expect(create.out).not.toContain("3.8.0");
+		expect(create.placeholders["create-classicy"]).toMatchObject({
+			name: "create-classicy",
 			version: "0.0.0",
 		});
 	});
