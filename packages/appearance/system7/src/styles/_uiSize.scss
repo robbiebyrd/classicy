@@ -1,6 +1,12 @@
 // System 7 at a raised UI size (the Fonts tab; chrome-round7 Part B, the
 // owner's ruling of 2026-12-03: under System 7 a raised UI size clips and
-// overlaps nothing, and the default size is pixel-identical).
+// overlaps nothing, and the default size is pixel-identical). The rows grow
+// with the text's line (`grown()`), and the clipped runs of text, a
+// window's title and a pop-up's value, keep room for their ink past their
+// boxes (`holds-its-ink`, chrome-round8). At 12 both are 0, so the default
+// draws as captured, a title's one-em box cutting its descenders' last
+// rows and its accented capitals' tops as it always has (the owner's
+// ruling on the default is pending).
 //
 // System 7.5 had no system font size, so each of its text-bearing rows is a
 // knob measured at Chicago 12 (the title bar's 19 rows, the menu bar's
@@ -13,9 +19,32 @@
 // Chicago 12). At the UI size 12 that is 0, so every knob draws as
 // captured; at 24 it is 14, so a row keeps the room above and below its
 // text that it has at 12.
+@use "pixel" as *;
+
 $ui-grow: calc(var(--ui-font-line-height) - var(--control-static-text-height));
 
 // A knob's length, grown with the text's line.
 @function grown($knob) {
   @return calc(#{$knob} + #{$ui-grow});
+}
+
+// The room a clipped run of text (a window's title, a pop-up's value) has
+// past its box for its ink at a raised UI size: the line's growth and one
+// pixel more, 0 at the UI size 12 and below (chrome-round8). ChicagoFLF's
+// ink passes the box it is set in: its descenders (0.204 em under the
+// baseline) end about 0.1 em under a one-em line and 0.6 em under the
+// pop-up's line's middle, its accented capitals (1 em tall over a 0.988 em
+// ascent) start about 0.11 em over a one-em line, and a glyph may pass its
+// advance by 0.03 em at either end; a box clipping at its padding edge cuts
+// them. The room is 2 px at 13 and 3 at 14, 15 at 24, past each (1.3, 1.4
+// and 2.4 px at the most). It is padding, given back as a negative margin,
+// so the box is laid out, and its text placed and cut short, as before;
+// whatever clips around the box still does (a title's area keeps its own
+// clip, `titleBar.titleTop` above the title).
+$ui-ink-room: calc(#{$ui-grow} + min(#{$ui-grow}, #{$px}));
+
+// A text box whose clip holds its ink at a raised UI size.
+@mixin holds-its-ink {
+  padding: $ui-ink-room;
+  margin: calc(#{$ui-ink-room} * -1);
 }

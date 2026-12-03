@@ -147,6 +147,13 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
       align-items: flex-start;
       height: auto;
       padding: var(--title-bar-title-top) var(--title-bar-title-gap) 0;
+
+      // The title's ink whole at a raised UI size (_uiSize.scss); at 12
+      // its one-em box cuts its descenders' last rows and its accented
+      // capitals' tops, as it always has.
+      > p {
+        @include holds-its-ink;
+      }
     }
 
     // Where the room left beside the title is odd, its extra pixel goes on

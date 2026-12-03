@@ -3,9 +3,14 @@
 // titles, menu items, pop-ups, push buttons, edit fields, list rows, small
 // tabs) grow with the text's line (_uiSize.scss), the date and time fields'
 // digits follow the UI size past the browser's field size, and Easy Open's
-// group title keeps its labels' small type, so nothing clips or overlaps;
-// at the UI size 12 every one is the knob it was, pixel for pixel.
+// group title keeps its labels' small type, and the window title and the
+// pop-up value keep room past their boxes for ChicagoFLF's ink
+// (chrome-round8), so nothing clips or overlaps; at the UI size 12 every
+// one is the knob it was, pixel for pixel, a title's one-em box cutting its
+// descenders' last rows and its accented capitals' tops as it always has
+// (the owner's ruling on the default is pending).
 import "../index";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { compile, NodePackageImporter } from "sass";
 import { describe, expect, it } from "vitest";
@@ -106,6 +111,10 @@ const px = (value: string, vars: Record<string, number>): number => {
 			const v = sum();
 			i++;
 			return v;
+		}
+		if (t === "-") {
+			i++;
+			return -atom();
 		}
 		i++;
 		const n = Number(t);
@@ -314,5 +323,86 @@ describe("System 7's rows at a raised UI size (chrome-round7 Part B)", () => {
 		expect(AT12["--ui-font-size-small"]).toBe(AT12["--ui-font-size-caption"]);
 		for (const uiSize of RAISED)
 			expect(varsAt(uiSize)["--ui-font-size-small"]).toBe(9);
+	});
+
+	// ChicagoFLF's ink (chrome-round8), in em: the font's ascent and descent
+	// (hhea and OS/2 typo, 988 and -200 of 1000, USE_TYPO_METRICS set, read
+	// from ChicagoFLF-normal-normal.woff2) and its glyphs' extremes, from a
+	// canvas's measureText at 1000 px over U+0020-U+007E and U+00A0-U+00FF in
+	// Chromium: "g" 0.204 under the baseline, "Å" 1 over it, "Ø" 0.032 before
+	// its origin and "í" 0.027 past its advance.
+	const CHICAGO = {
+		ascent: 0.988,
+		descent: 0.2,
+		inkAscent: 1,
+		inkDescent: 0.204,
+		inkSide: 0.032,
+	};
+	/**
+	 * The ink's reach past a box whose line is `lineHeight` px, set in
+	 * ChicagoFLF at `size` px: half the leading above the content area, the
+	 * baseline the ascent below it. A rasterizer moves the baseline to a
+	 * whole pixel, half a pixel at the most, so half a pixel more each way.
+	 */
+	const chicagoInkPast = (size: number, lineHeight: number) => {
+		const top = (lineHeight - (CHICAGO.ascent + CHICAGO.descent) * size) / 2;
+		const baseline = top + CHICAGO.ascent * size;
+		return {
+			above: CHICAGO.inkAscent * size - baseline + 0.5,
+			below: baseline + CHICAGO.inkDescent * size - lineHeight + 0.5,
+			side: CHICAGO.inkSide * size,
+		};
+	};
+	/**
+	 * A box `selector`, set in ChicagoFLF at the UI size on a line of
+	 * `lineHeight(vars)`, whose clip (its padding box) holds the ink at every
+	 * raised size, given back by an equal negative margin so the box lays out
+	 * as before, and is the box it was at 12 (no padding, no margin).
+	 */
+	const holdsItsInk = (
+		selector: string,
+		lineHeight: (vars: Record<string, number>) => number,
+	) => {
+		const box = rule(selector);
+		expect(px(box.padding, AT12), `${selector} padding at 12`).toBe(0);
+		expect(px(box.margin, AT12) + 0, `${selector} margin at 12`).toBe(0);
+		for (const uiSize of [13, 14, 15, 16, 17, 18, 20, 22, 24, 36, 72]) {
+			const vars = varsAt(uiSize);
+			const padding = px(box.padding, vars);
+			expect(px(box.margin, vars) + padding, `${selector} at ${uiSize}`).toBe(
+				0,
+			);
+			const ink = chicagoInkPast(uiSize, lineHeight(vars));
+			const at = `${selector} at ${uiSize}`;
+			expect(padding, `${at}, below`).toBeGreaterThanOrEqual(ink.below);
+			expect(padding, `${at}, at its ends`).toBeGreaterThanOrEqual(ink.side);
+			expect(padding, `${at}, above`).toBeGreaterThanOrEqual(ink.above);
+		}
+	};
+
+	it("holds a window title's ink in its box at a raised UI size, and cuts it as before at 12", () => {
+		// The title's line is one em (the base sheet's `line-height: 1`).
+		expect(
+			readFileSync(
+				path.join(
+					import.meta.dirname,
+					"../../../../../src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar.scss",
+				),
+				"utf8",
+			),
+		).toMatch(/\.classicyWindowTitleText \{[^}]*\n\s*line-height: 1;/);
+		for (const title of [
+			".classicyWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleText > p",
+			".classicyWindowFrame > .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleText > p",
+		])
+			holdsItsInk(title, (v) => v["--ui-font-size"]);
+		// The descenders' last rows past the one-em box at 12 (the owner's
+		// ruling on the default size is pending; it draws as it always has).
+		expect(chicagoInkPast(12, 12).below).toBeGreaterThan(0);
+	});
+
+	it("holds a pop-up's value's ink in its line at a raised UI size", () => {
+		const line = rule(".classicyPopUpMenu")["line-height"];
+		holdsItsInk(".classicyPopUpMenuValue", (v) => px(line, v));
 	});
 });
