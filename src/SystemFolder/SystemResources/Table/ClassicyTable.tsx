@@ -2,9 +2,7 @@ import "./ClassicyTable.scss";
 import {
 	type ColumnDef,
 	type ExpandedState,
-	getCoreRowModel,
 	getExpandedRowModel,
-	getSortedRowModel,
 	type Row,
 	useReactTable,
 } from "@tanstack/react-table";
@@ -50,6 +48,10 @@ import { useClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard
 import { ClassicyScrollArea } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 import { useClassicyScrollAreaHead } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaHead.internal";
 import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
+import {
+	classicyAppendingCoreRowModel,
+	classicyAppendingSortedRowModel,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTableRowModels.internal";
 import { useClassicyTableWindow } from "@/SystemFolder/SystemResources/Table/useClassicyTableWindow.internal";
 import {
 	classicyListDragSelection,
@@ -122,6 +124,13 @@ export type ClassicyTableColumn<T> = {
 	accessor: (row: T) => string | number | null | undefined;
 	/** Custom cell renderer; defaults to the accessor value as text. */
 	render?: (row: T, expansion: ClassicyTableCellContext) => ReactNode;
+	/**
+	 * How the column sorts two rows, ascending (negative when `a` comes
+	 * first); a descending sort reverses it, and rows it calls equal keep
+	 * their order in `rows`. Defaults to TanStack's comparison of the
+	 * `accessor`'s values.
+	 */
+	compare?: (a: T, b: T) => number;
 	/** Whether clicking the header sorts by this column. Defaults to `true`. */
 	sortable?: boolean;
 	/** Whether the header shows a drag handle to resize the column. Defaults to `true`. */
@@ -603,6 +612,12 @@ export function ClassicyTable<T>({
 			columns.map((c) => ({
 				id: c.id,
 				accessorFn: (row: T) => c.accessor(row),
+				...(c.compare
+					? {
+							sortingFn: (a: Row<T>, b: Row<T>) =>
+								(c.compare as (x: T, y: T) => number)(a.original, b.original),
+						}
+					: {}),
 				enableSorting: c.sortable !== false,
 				enableResizing: c.resizable !== false,
 				...(c.width !== undefined ? { size: c.width } : {}),
@@ -626,8 +641,10 @@ export function ClassicyTable<T>({
 		...(rowCanExpand
 			? { getRowCanExpand: (row: Row<T>) => rowCanExpand(row.original) }
 			: {}),
-		getCoreRowModel: getCoreRowModel(),
-		getSortedRowModel: getSortedRowModel(),
+		// A list that grows at its end (Find: All Files' items as they are
+		// found) makes and sorts rows for its new items alone.
+		getCoreRowModel: classicyAppendingCoreRowModel(),
+		getSortedRowModel: classicyAppendingSortedRowModel(),
 		getExpandedRowModel: getExpandedRowModel(),
 		initialState: {
 			columnSizing: { ...(columnWidths ?? {}) },

@@ -19,21 +19,13 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import { CLASSICY_EXPLORER_STATUS_ZONE } from "@/SystemFolder/Finder/FinderStatusBar";
-import {
-	asFinderDate,
-	classicyClockDate,
-} from "@/SystemFolder/Finder/FinderViewOptions";
-import {
-	classicyFindClockDay,
-	isClassicyFindFolder,
-} from "@/SystemFolder/FindFile/ClassicyFindCriteria";
+import { classicyFindClockDay } from "@/SystemFolder/FindFile/ClassicyFindCriteria";
 import {
 	type ClassicyFindFileResult,
 	type ClassicyFindLocation,
 	classicyFindDisks,
 	classicyFindFolderLocation,
 	classicyFindLocationFolder,
-	compareClassicyFindFileResults,
 	searchClassicyFileSystem,
 } from "@/SystemFolder/FindFile/ClassicyFindFileSearch";
 import {
@@ -69,6 +61,11 @@ import {
 } from "@/SystemFolder/FindFile/FindFileContext";
 import { FindFileChannelsForm } from "@/SystemFolder/FindFile/FindFileForm.internal";
 import { FindFilesBrowseForFolder } from "@/SystemFolder/FindFile/FindFilesBrowseForFolder.internal";
+import {
+	classicyFindFilesKeepOrder,
+	createClassicyFindFilesRows,
+	type FindFilesRow,
+} from "@/SystemFolder/FindFile/FindFilesRows.internal";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import {
 	closeWindowMenuItemHelper,
@@ -111,10 +108,7 @@ import {
 	useClassicyFileSystem,
 	useClassicyFileSystemAccessor,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
-import {
-	type ClassicyFileSystemEntry,
-	ClassicyFileSystemEntryFileType,
-} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -133,18 +127,6 @@ const LOG = "ClassicyFindFile";
 
 /** The results list's columns, by id, in Windows 98's order. */
 type FindFilesSortKey = "name" | "folder" | "size" | "type" | "modified";
-
-/** One found item, as the results list draws it. */
-type FindFilesRow = {
-	path: string;
-	name: string;
-	folder: string;
-	icon: string;
-	isFolder: boolean;
-	type: string;
-	size: number | undefined;
-	modified: Date | undefined;
-};
 
 /** A search source's result's row id, before its index. */
 const sourceRowPrefix = "\u0000source:";
@@ -177,10 +159,6 @@ const newForm = (today: string): ClassicyFindFilesForm => ({
 /** A `YYYY-MM-DD` day as the date pickers' Date (UTC midnight). */
 const dayDate = (day: string): Date => new Date(`${day}T00:00:00Z`);
 const dateDay = (date: Date): string => date.toISOString().slice(0, 10);
-
-/** The parent folder of a path, as In Folder shows it. */
-const parentOf = (path: string, separator: string): string =>
-	path.split(separator).slice(0, -1).join(separator);
 
 /**
  * Windows 98's Find: All Files (Windows 98 SE's shell32.dll dialog 1062 and
@@ -459,7 +437,12 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
 					if (!quiet) setMonitored(true);
-					setResults(found);
+					// In the order the list had them, so the rows already made
+					// and sorted stay (the engine's order is its own: the table
+					// sorts).
+					setResults((before) =>
+						classicyFindFilesKeepOrder(quiet ? before : partial, found),
+					);
 					setProgress(found.length);
 					const kept = new Set(found.map((r) => r.path));
 					if (quiet) setSelected((prev) => prev.filter((p) => kept.has(p)));
@@ -538,7 +521,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		setMonitored(false);
 		setRunning(false);
 		if (partial) {
-			const kept = [...partial.found].sort(compareClassicyFindFileResults);
+			// In the order they were listed (the table sorts them).
+			const kept = [...partial.found];
 			setResults(kept);
 			setProgress(kept.length);
 		}
@@ -573,7 +557,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		return () => window.clearTimeout(timer);
 	}, [fs]);
 
-	// The rows, from the entries now at the found paths.
+	// The rows, from the entries now at the found paths; a listing makes
+	// rows for its new items alone (`createClassicyFindFilesRows`).
+	const makeRows = useMemo(() => createClassicyFindFilesRows(), []);
 	const rows = useMemo<FindFilesRow[]>(() => {
 		if (sourceFound)
 			return sourceFound.map((result, i) => {
@@ -590,40 +576,16 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				};
 			});
 		if (!results) return [];
-		const list: FindFilesRow[] = [];
-		for (const result of results) {
-			const entry = fs.resolve(result.path) as
-				| ClassicyFileSystemEntry
-				| undefined;
-			if (!entry) continue;
-			const isFolder = isClassicyFindFolder(entry);
-			const known =
-				typeof entry._size === "number"
-					? entry._size
-					: typeof entry._data === "string"
-						? entry._data.length
-						: result.size;
-			list.push({
-				path: result.path,
-				name: result.name,
-				folder: parentOf(result.path, fs.separator),
-				icon:
-					typeof entry._icon === "string" && entry._icon !== ""
-						? entry._icon
-						: isFolder
-							? folderIcon
-							: fileIcon,
-				isFolder,
-				type: fileTypeDisplayName(String(entry._type ?? ""), packageId),
-				size: isFolder ? undefined : (sizes[result.path] ?? known),
-				modified: (() => {
-					const date = asFinderDate(entry._modifiedOn);
-					return date ? classicyClockDate(date, offsetHours) : undefined;
-				})(),
-			});
-		}
-		return list;
+		return makeRows(results, {
+			fs,
+			sizes,
+			packageId,
+			offsetHours,
+			folderIcon,
+			fileIcon,
+		});
 	}, [
+		makeRows,
 		results,
 		sourceFound,
 		sources,
@@ -635,13 +597,27 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		fileIcon,
 	]);
 
-	// Sizes not recorded are read as the rows show (a file held by URL).
+	// Sizes not recorded are read as the rows show (a file held by URL),
+	// each once while the tree stands: a listing asks for its new rows'.
+	const sizeReadsRef = useRef<{
+		fs: typeof fs;
+		controller: AbortController;
+		asked: Set<string>;
+	} | null>(null);
 	useEffect(() => {
-		const controller = new AbortController();
+		let reads = sizeReadsRef.current;
+		if (!reads || reads.fs !== fs || reads.controller.signal.aborted) {
+			reads?.controller.abort();
+			reads = { fs, controller: new AbortController(), asked: new Set() };
+			sizeReadsRef.current = reads;
+		}
+		const { controller, asked } = reads;
 		for (const row of rows) {
-			if (row.isFolder || row.size !== undefined) continue;
+			if (row.isFolder || row.size !== undefined || asked.has(row.path))
+				continue;
 			const entry = fs.resolve(row.path);
 			if (!entry) continue;
+			asked.add(row.path);
 			void classicyFindReadSize(fs, entry, {
 				signal: controller.signal,
 				memory,
@@ -650,8 +626,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				setSizes((prev) => ({ ...prev, [row.path]: size }));
 			});
 		}
-		return () => controller.abort();
 	}, [rows, fs, memory]);
+	useEffect(() => () => sizeReadsRef.current?.controller.abort(), []);
 
 	const open = useCallback(
 		(paths: readonly string[]) => {
@@ -864,6 +840,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Name",
 				width: 150,
 				accessor: (row) => row.name.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.name, b.name),
 				render: (row) =>
 					renaming === row.path ? (
 						<input
@@ -902,6 +879,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "In Folder",
 				width: 150,
 				accessor: (row) => row.folder.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.folder, b.folder) || byName(a.name, b.name),
 				render: (row) => <span>{row.folder}</span>,
 			},
 			{
@@ -910,6 +888,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				width: 60,
 				align: "right",
 				accessor: (row) => row.size ?? -1,
+				compare: (a, b) =>
+					(a.size ?? -1) - (b.size ?? -1) || byName(a.name, b.name),
 				render: (row) => <span>{classicyFindFilesSize(row.size)}</span>,
 			},
 			{
@@ -917,6 +897,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Type",
 				width: 110,
 				accessor: (row) => row.type.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.type, b.type) || byName(a.name, b.name),
 				render: (row) => <span>{row.type}</span>,
 			},
 			{
@@ -924,6 +905,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Modified",
 				width: 110,
 				accessor: (row) => row.modified?.getTime() ?? 0,
+				compare: (a, b) =>
+					(a.modified?.getTime() ?? 0) - (b.modified?.getTime() ?? 0) ||
+					byName(a.name, b.name),
 				render: (row) => <span>{classicyFindFilesDate(row.modified)}</span>,
 			},
 		],
@@ -932,6 +916,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 
 	const searched = results !== undefined || sourceFound !== undefined;
 	const selectedPaths = useMemo(() => {
+		if (selected.length === 0) return selected;
 		const shown = new Set(rows.map((r) => r.path));
 		return selected.filter((p) => shown.has(p));
 	}, [selected, rows]);
@@ -1364,13 +1349,6 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		</div>
 	);
 
-	// The rows by name (the table sorts by the chosen column, keeping this
-	// order among equal values).
-	const sortedRows = useMemo(
-		() => [...rows].sort((a, b) => byName(a.name, b.name)),
-		[rows],
-	);
-
 	return (
 		<>
 			<ClassicyWindow
@@ -1518,7 +1496,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 							<ClassicyTable
 								key={arrangeSeq}
 								columns={columns}
-								rows={sortedRows}
+								rows={rows}
 								windowed={true}
 								defaultSort={{ columnId: sort.key, desc: sort.desc }}
 								getRowId={(row) => row.path}
