@@ -53,8 +53,14 @@ describe("packages/appearance/platinum/package.json", () => {
 	it("depends on zod alone, at the core's range", () =>
 		expect(pkg.dependencies).toEqual({ zod: core.dependencies.zod }));
 
-	it("publishes dist, the SCSS, the README and the license", () =>
-		expect(pkg.files).toEqual(["dist", "src/styles", "README.md", "LICENSE"]));
+	it("publishes dist, the SCSS, the fonts' license note, the README and the license", () =>
+		expect(pkg.files).toEqual([
+			"dist",
+			"src/styles",
+			"src/assets/fonts/README.md",
+			"README.md",
+			"LICENSE",
+		]));
 
 	// Importing the entry registers Platinum. Its source modules that register
 	// at load (the assets, the sound pack, the screen savers and the Logo

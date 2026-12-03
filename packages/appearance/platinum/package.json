@@ -42,6 +42,7 @@
 	"files": [
 		"dist",
 		"src/styles",
+		"src/assets/fonts/README.md",
 		"README.md",
 		"LICENSE"
 	],
