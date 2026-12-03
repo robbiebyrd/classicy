@@ -56,8 +56,10 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
   // #6666CC on the left and #000088 on the right (the File menu's first
   // item: rows 20 and 21-35, columns 38 and 189,
   // `platinum-85-file-title-open.png`; 8.5's top right pixel is the face,
-  // here the right column's). A bar title's is `_MenuBar.scss`'s.
-  :is(#{$lists}) .classicyMenuItem:not(.disabled):hover,
+  // here the right column's). A bar title's is `_MenuBar.scss`'s. The row
+  // under the pointer is the one the menu tracks (the core's `hover`
+  // state, off while the keyboard tracks), never CSS `:hover`.
+  :is(#{$lists}) .classicyMenuItem:not(.disabled).hover,
   :is(#{$lists}) .classicyMenuItem:not(.disabled).open {
     background-color: var(--color-theme-05);
     box-shadow:

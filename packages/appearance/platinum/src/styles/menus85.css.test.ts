@@ -398,7 +398,7 @@ describe("the bar's rows and the highlight, as 8.1 and 8.5 draw them", () => {
 		);
 		expect(title["box-shadow"]).toBe("none");
 		const item = declarations(
-			`${SCOPE} ${LISTS} .classicyMenuItem:not(.disabled):hover`,
+			`${SCOPE} ${LISTS} .classicyMenuItem:not(.disabled).hover`,
 		);
 		expect(item["background-color"]).toBe("var(--color-theme-05)");
 		expect(item["box-shadow"]).toContain(

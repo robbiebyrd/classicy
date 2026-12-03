@@ -114,9 +114,9 @@ $gray-11: c.classicy-tint("--color-black", 6.667%);
   }
 
   // The item the arrows walk to in a pop-up menu (ClassicyBevelButtonPopup
-  // focuses it): drawn highlighted, as the base sheet highlights the item
-  // under the pointer, with no browser focus ring, since Mac OS 8 marks the
-  // current menu item only by its highlight (HIGOS8 Ch.4, "Menus": the item
+  // focuses it): drawn highlighted, as `_Menu.scss` highlights the item the
+  // menu tracks under the pointer, with no browser focus ring, since Mac OS
+  // 8 marks the current menu item only by its highlight (HIGOS8 Ch.4, "Menus": the item
   // the user is choosing is highlighted). A dimmed item never highlights
   // (the walk passes over it) and draws no ring either. 3.0 to 3.7 drew the
   // browser's ring around the unhighlighted item.
@@ -134,15 +134,16 @@ $gray-11: c.classicy-tint("--color-black", 6.667%);
   // moved last and is over the pop-up, it tracks the item under it alone, so
   // the item the arrows left elsewhere shows plain; while the arrows moved
   // last (the pop-up's `focused` state, cleared when the pointer moves), the
-  // item under a resting pointer drops its hover highlight instead, as the
-  // base sheet does for a menu's own keyboard tracking (`ClassicyMenu.scss`).
-  // No `:has()` needed.
-  .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(:hover):not(.open):focus-visible {
+  // item under a resting pointer drops its highlight instead. The item
+  // under the pointer is the one the menu tracks (the core's `hover` state,
+  // which a menu's own keyboard tracking takes off), never CSS `:hover` on
+  // an item. No `:has()` needed.
+  .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(.hover):not(.open):focus-visible {
     color: inherit;
     background-color: transparent;
   }
 
-  .classicyBevelButtonPopup.focused .classicyMenuItem:hover:not(:focus-visible):not(.open) {
+  .classicyBevelButtonPopup.focused .classicyMenuItem.hover:not(:focus-visible):not(.open) {
     color: inherit;
     background-color: transparent;
   }

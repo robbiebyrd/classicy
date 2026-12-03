@@ -3053,9 +3053,9 @@ describe("platinum.scss (compiled)", () => {
 				`${P} .classicyBevelButtonPopup .classicyMenuItem:focus-visible:not(.disabled)`,
 			);
 			// The pointer moved last: the keyboard's item shows plain.
-			const pointerLed = `${P} .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(:hover):not(.open):focus-visible`;
+			const pointerLed = `${P} .classicyBevelButtonPopup:hover:not(.focused) .classicyMenuItem:not(.hover):not(.open):focus-visible`;
 			// The arrows moved last: the resting pointer's item shows plain.
-			const keyboardLed = `${P} .classicyBevelButtonPopup.focused .classicyMenuItem:hover:not(:focus-visible):not(.open)`;
+			const keyboardLed = `${P} .classicyBevelButtonPopup.focused .classicyMenuItem.hover:not(:focus-visible):not(.open)`;
 			for (const selector of [pointerLed, keyboardLed]) {
 				expect(rule(selector).props).toEqual({
 					color: "inherit",
