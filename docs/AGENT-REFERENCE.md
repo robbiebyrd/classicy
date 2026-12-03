@@ -53,7 +53,7 @@ to `vite.config.ts`'s `optimizeDeps.exclude`; when the first is not
 Appearance: { packageId: "<first>" } } } }}`, which applies only while the
 origin has no saved `classicyDesktopState` (a saved desktop wins, and apps on
 one origin, such as `localhost:5173`, share it; state saves 500 ms after a
-change). In a terminal without `-y` it asks the name, the looks and whether to
+change, and at once on `pagehide` or when the page turns hidden). In a terminal without `-y` it asks the name, the looks and whether to
 empty a directory that is not empty; with `-y` or no terminal it asks nothing,
 takes the defaults and fails (exit 1, `create-classicy: <message>`) on a
 directory that is not empty without `--overwrite`. The
@@ -470,7 +470,9 @@ All optional, and all accepted by `Classicy` too:
 | `defaultMuted` | `boolean` | `false` | Boot with sound off (first mount only; not persisted) |
 
 State persists automatically to `localStorage` under the key
-`classicyDesktopState` (debounced 500 ms). Because persisted state wins over
+`classicyDesktopState` (debounced 500 ms; a pending write is made at once on
+`pagehide` and when the page turns hidden, `flushAppManagerPersistence`).
+Because persisted state wins over
 `defaultState`, clearing that key resets the desktop.
 
 ---

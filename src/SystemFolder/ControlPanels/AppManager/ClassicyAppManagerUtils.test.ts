@@ -148,6 +148,59 @@ describe("persistence lifecycle", () => {
 		expect(parsed.System.Manager.Applications.apps["Test.app"]).toBeDefined();
 	});
 
+	it("writes a pending save at once when the page is left (pagehide)", () => {
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: "Test.app", name: "Test", icon: "" },
+		});
+		expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+		window.dispatchEvent(new Event("pagehide"));
+		const parsed = JSON.parse(
+			localStorage.getItem("classicyDesktopState") ?? "null",
+		);
+		expect(parsed.System.Manager.Applications.apps["Test.app"]).toBeDefined();
+		// The debounced write was taken over, not repeated.
+		const setItem = vi.spyOn(Storage.prototype, "setItem");
+		vi.advanceTimersByTime(1000);
+		expect(setItem).not.toHaveBeenCalled();
+		setItem.mockRestore();
+	});
+
+	it("writes a pending save when the page goes hidden, not when it shows", () => {
+		const visibility = vi.spyOn(document, "visibilityState", "get");
+		try {
+			dispatch({
+				type: "ClassicyAppOpen",
+				app: { id: "Test.app", name: "Test", icon: "" },
+			});
+			visibility.mockReturnValue("visible");
+			document.dispatchEvent(new Event("visibilitychange"));
+			expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+			visibility.mockReturnValue("hidden");
+			document.dispatchEvent(new Event("visibilitychange"));
+			expect(localStorage.getItem("classicyDesktopState")).not.toBeNull();
+		} finally {
+			visibility.mockRestore();
+		}
+	});
+
+	it("writes nothing when the page is left with no save pending", () => {
+		const setItem = vi.spyOn(Storage.prototype, "setItem");
+		window.dispatchEvent(new Event("pagehide"));
+		expect(setItem).not.toHaveBeenCalled();
+		setItem.mockRestore();
+	});
+
+	it("stops listening for the page leaving once persistence stops", () => {
+		stopAppManagerPersistence();
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: "Test.app", name: "Test", icon: "" },
+		});
+		window.dispatchEvent(new Event("pagehide"));
+		expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+	});
+
 	it("does not write to localStorage before 500ms", () => {
 		dispatch({
 			type: "ClassicyAppOpen",
