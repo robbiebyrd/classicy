@@ -17,13 +17,17 @@ import {
 	type ClassicyStoreSystemApp,
 	DefaultAppManagerState,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
-import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import {
+	dispatch,
+	useAppManager,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	ClassicyWindow,
 	holdClassicyWindowPosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
+import { runClassicyWindowCommand } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal";
 
 const APP = "Drag.app";
 
@@ -1533,6 +1537,159 @@ describe("a window's height cap", () => {
 		expect(windowElement().style.maxWidth).toBe(
 			`calc(100% - ${high[0]}px - 0px - var(--window-zoom-margin))`,
 		);
+	});
+
+	// The caps as they count from `[left, top]` (jsdom draws no frame or
+	// shadow, so the reach is 0).
+	const capsFrom = (left: number, top: number) => [
+		`calc(100% - ${top}px - 0px - var(--window-zoom-margin))`,
+		`calc(100% - ${left}px - 0px - var(--window-zoom-margin))`,
+	];
+	const caps = () => [
+		windowElement().style.maxHeight,
+		windowElement().style.maxWidth,
+	];
+
+	it("counts from its place again when the desktop shrinks under a moved window", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(170, 139);
+		release(170, 139);
+		expect(caps()).toEqual(capsFrom(...START));
+		// The desktop grows: the move's origin is kept.
+		resizeDesktop(700, 520);
+		expect(caps()).toEqual(capsFrom(...START));
+		// It shrinks on both axes: the window left over-tall and over-wide is
+		// fitted from where it is.
+		resizeDesktop(600, 440);
+		expect(caps()).toEqual(capsFrom(129, 129));
+	});
+
+	it("counts from where the keyboard's Move began", () => {
+		renderWindow();
+		act(() => {
+			expect(runClassicyWindowCommand(APP, "win", { type: "move" })).toBe(true);
+		});
+		for (let i = 0; i < 4; i++)
+			fireEvent.keyDown(document.body, { key: "ArrowDown" });
+		fireEvent.keyDown(document.body, { key: "ArrowRight" });
+		fireEvent.keyDown(document.body, { key: "Enter" });
+		const at = storedWindow()?.position as [number, number];
+		expect(at[1]).toBeGreaterThan(START[1]);
+		expect(at[0]).toBeGreaterThan(START[0]);
+		expect(caps()).toEqual(capsFrom(...START));
+	});
+
+	it("counts from its place again once it closes and reopens", () => {
+		renderWindow();
+		press(70, 39);
+		moveTo(170, 139);
+		release(170, 139);
+		expect(caps()).toEqual(capsFrom(...START));
+		act(() => {
+			dispatch({
+				type: "ClassicyWindowClose",
+				app: { id: APP },
+				window: { id: "win" },
+			});
+		});
+		act(() => {
+			dispatch({
+				type: "ClassicyWindowOpen",
+				app: { id: APP },
+				window: { id: "win", size: SIZE, minimumSize: [0, 0] },
+			});
+		});
+		expect(storedWindow()?.closed).toBe(false);
+		const at = storedWindow()?.position as [number, number];
+		expect(caps()).toEqual(capsFrom(...at));
+	});
+
+	it("is lifted while the grow box sizes the window", () => {
+		renderWindow();
+		const grow = windowElement().querySelector(
+			".classicyWindowResizer",
+		) as HTMLElement;
+		fireEvent.mouseDown(grow, { clientX: 255, clientY: 321 });
+		fireEvent.mouseMove(document.body, { clientX: 265, clientY: 331 });
+		expect(caps()).toEqual(["none", "none"]);
+		release(265, 331);
+		expect(caps()).toEqual(capsFrom(...START));
+	});
+
+	it("starts a resize from the size the caps draw, not the larger size stored", () => {
+		renderWindow();
+		// The caps draw it 40 px narrower and 30 px shorter than it stores.
+		vi.spyOn(windowElement(), "getBoundingClientRect").mockImplementation(() =>
+			box(...drawnAt(), SIZE[0] - 40, SIZE[1] - 30),
+		);
+		const grow = windowElement().querySelector(
+			".classicyWindowResizer",
+		) as HTMLElement;
+		fireEvent.mouseDown(grow, { clientX: 250, clientY: 300 });
+		expect(windowElement().style.width).toBe(`${SIZE[0] - 40}px`);
+		expect(windowElement().style.height).toBe(`${SIZE[1] - 30}px`);
+		release(250, 300);
+	});
+
+	it("opens a window wider than the desktop centered with the margin across", () => {
+		DESKTOP_SIZE = [200, 480];
+		setViewport(...DESKTOP_SIZE);
+		renderWindow({ initialPosition: ["center", "center"] });
+		// Fitted to the room less a 3-px margin each side, then centered.
+		expect(drawnAt()[0]).toBe(3);
+	});
+
+	it("moves in a window at a numeric place whose measured frame passes the right edge", () => {
+		// Its content estimate (200) fits at 437; its frame, measured as it
+		// opens (232), does not, and is moved in by the margin.
+		renderWindow({ initialSize: [200, 298], initialPosition: [600, 29] });
+		expect(drawnAt()[0]).toBe(640 - 232 - 3);
+	});
+
+	it("clips a placed size to the caps at the new place", () => {
+		renderWindow();
+		act(() => {
+			runClassicyWindowCommand(APP, "win", {
+				type: "place",
+				position: [100, 50],
+				size: [2000, 2000],
+			});
+		});
+		expect(storedWindow()?.size).toEqual([640 - 100 - 3, 480 - 50 - 3]);
+	});
+
+	it("scrolls a whenCapped window only while the caps draw it smaller", () => {
+		renderWindow({
+			scrollable: "whenCapped",
+			resizable: false,
+			minimumSize: [0, 0],
+		});
+		const viewport = () =>
+			windowElement().querySelector(".classicyScrollAreaViewport");
+		// At its size: drawn as a window that does not scroll.
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		expect(viewport()?.classList).toContain(
+			"classicyScrollAreaViewportClipped",
+		);
+		// A desktop narrower than its place and width: it scrolls.
+		const inner = () =>
+			windowElement().querySelector(
+				".classicyWindowContentsInner",
+			) as HTMLElement;
+		expect(inner().style.minWidth).toBe("");
+		resizeDesktop(200, 480);
+		expect(windowElement().classList).not.toContain("classicyWindowNoScroll");
+		// Its contents keep the size they had at the window's size.
+		expect(inner().style.minWidth).toBe(`${SIZE[0]}px`);
+		expect(inner().style.minHeight).toBe(`${SIZE[1]}px`);
+		expect(viewport()?.classList).not.toContain(
+			"classicyScrollAreaViewportClipped",
+		);
+		// Room again: back as it was.
+		resizeDesktop(640, 480);
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		expect(inner().style.minWidth).toBe("");
 	});
 
 	it("is the stylesheet's own for a collapsed window", () => {

@@ -850,6 +850,43 @@ describe("ClassicyWindow reads its own desktop's variables", () => {
 			),
 		);
 		expect(reachIn()).toBe("9");
+		// The package (its id alone: the layout and the theme stay).
+		el.style.padding = "5px";
+		act(() =>
+			useAppManager.setState((state) => ({
+				System: {
+					...state.System,
+					Manager: {
+						...state.System.Manager,
+						Appearance: {
+							...state.System.Manager.Appearance,
+							packageId: "geometry-other-package",
+						},
+					},
+				},
+			})),
+		);
+		expect(reachIn()).toBe("13");
+		// Its modality (a modal's root is a new element, given the padding by
+		// its style).
+		rerender(
+			createElement(
+				"div",
+				null,
+				geometryWindow("win", {
+					windowType: "utility",
+					modal: true,
+					style: {
+						padding: "7px",
+						border: "1px solid black",
+						boxShadow: "1px 1px 0px 0px black",
+					},
+				}),
+				geometryWindow("other", { initialPosition: [300, 300] }),
+			),
+		);
+		const modalEl = document.getElementById(`${APP}_win`) as HTMLElement;
+		expect(modalEl.style.maxHeight.match(/ - (\d+)px - var/)?.[1]).toBe("17");
 	});
 
 	it("adds the resize inset of the desktop it is in", () => {

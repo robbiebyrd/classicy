@@ -301,12 +301,17 @@ describe("ClassicyWindow stored size (#291)", () => {
 
 			// jsdom's 768 px viewport less the 28 px band.
 			expect(ceilings()).toEqual([[Number.POSITIVE_INFINITY, 740]]);
-			// The top (110) plus the height reaches 740 and no further, which
-			// the release clamp leaves where it is.
-			expect(resizeDispatches().at(-1)?.size).toEqual([500, 630]);
-			expect(root.style.height).toBe("630px");
+			// The size caps count to the taskbar's top too, so the resize
+			// stops where they draw the window (`limit`): its frame (top 110,
+			// the content, the chrome) ends the zoom margin (3) above 740, and
+			// the size stored is the size drawn. The release clamp leaves it
+			// where it is.
+			const height = 740 - 3 - 110 - CHROME;
+			expect(resizeDispatches().at(-1)?.size?.[0]).toBe(500);
+			expect(resizeDispatches().at(-1)?.size?.[1]).toBeCloseTo(height);
+			expect(Number.parseFloat(root.style.height)).toBeCloseTo(height);
 			expect(
-				clampWindowPositionToViewport([110, 110], [500, 630], 0, 28),
+				clampWindowPositionToViewport([110, 110], [500, height], 0, 28),
 			).toEqual([110, 110]);
 		});
 	});

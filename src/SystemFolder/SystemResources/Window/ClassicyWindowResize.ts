@@ -47,8 +47,8 @@ export type ClassicyWindowResizeResult = {
  *
  * On an axis whose grow box moves the window's right or bottom edge,
  * `limit` is the farthest right/bottom (viewport pixels) that edge's frame
- * may reach: `ClassicyWindow` passes the desktop's edge less the window's
- * drop shadow and the cap margin (the zoom margin, where a zoom's standard
+ * may reach: `ClassicyWindow` passes the desktop's edge less a taskbar's
+ * band on that edge, the window's drop shadow and the cap margin (the zoom margin, where a zoom's standard
  * state ends; none under the Windows shell). Past it the size stops, so a
  * resize stores no more than the window's size caps draw (windowStyle):
  * the window is drawn at the size it stores, its frame and grow box on the
@@ -168,8 +168,11 @@ export type ClassicyWindowSizingEdges =
  *   the content size;
  * - any moving edge where the content would pass `minimum` or `maximum`
  *   (the content size CSS draws at least and at most: `ClassicyWindow`
- *   passes its `minimumSize` and its height reserve's cap, so the size it
- *   stores is the size it draws, and a fixed edge never moves).
+ *   passes its `minimumSize` and the room its size caps give it, less its
+ *   frame, shadow and cap margin, counted from its place on an axis whose
+ *   right or bottom edge moves and from the floor on one whose left or top
+ *   edge moves, the caps lifted while it sizes; so the size it stores is
+ *   the size it draws, and a fixed edge never moves).
  *
  * The returned size is never below 0. The minimum wins over every other
  * limit, as CSS's `min-height` beats `max-height`; it conflicts with the
