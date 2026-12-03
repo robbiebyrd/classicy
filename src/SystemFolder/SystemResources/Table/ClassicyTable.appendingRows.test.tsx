@@ -11,8 +11,9 @@ type Item = { id: string; name: string; size: number };
 
 const item = (i: number): Item => ({
 	id: `item-${i}`,
-	// Not in id order, with ties: every seventh name repeats.
-	name: `n${String((i * 7919) % 1000).padStart(3, "0")}`,
+	// Not in id order, with ties: item i has item i + 97's name (7919 and
+	// 97 are coprime), so every list past 97 items holds equal names.
+	name: `n${String((i * 7919) % 97).padStart(2, "0")}`,
 	size: (i * 31) % 17,
 });
 
@@ -119,6 +120,146 @@ describe("ClassicyTable rows that grow at their end", () => {
 		// The same items, a new array: nothing changes.
 		act(() => rerender(table([...fewer])));
 		expect(order()).toEqual(sortedIds(fewer, bySize, true));
+	});
+
+	it("has equal names to keep in their order (the fixture's ties)", () => {
+		const names = Array.from({ length: 240 }, (_, i) => item(i).name);
+		expect(new Set(names).size).toBe(97);
+		expect(new Set(names.slice(0, 97)).size).toBe(97);
+	});
+
+	it("reads the items again when a new array of the same length comes", () => {
+		const rows = [
+			{ id: "a", name: "a", size: 1 },
+			{ id: "b", name: "b", size: 2 },
+			{ id: "c", name: "c", size: 3 },
+		];
+		const { rerender } = render(table(rows));
+		fireEvent.click(screen.getByText("Size"));
+		expect(order()).toEqual(["a", "b", "c"]);
+		(rows[0] as Item).size = 9;
+		rerender(table([...rows]));
+		expect(order()).toEqual(["b", "c", "a"]);
+	});
+});
+
+/** Rows with no `compare`: TanStack's own comparison of the values. */
+type Named = { id: string; name: string };
+const DEFAULT_COLUMNS = [
+	{ id: "name", title: "Name", accessor: (r: Named) => r.name },
+];
+const defaultTable = (rows: Named[]) => (
+	<ClassicyTable<Named>
+		columns={DEFAULT_COLUMNS}
+		rows={rows}
+		getRowId={(r) => r.id}
+		defaultSort={{ columnId: "name" }}
+	/>
+);
+const named = (names: string[]) => names.map((name) => ({ id: name, name }));
+
+/** The order a table built at once from `rows` gives (TanStack's sort). */
+const freshOrder = (rows: Named[]) => {
+	const { unmount } = render(defaultTable(rows));
+	const ids = order();
+	unmount();
+	return ids;
+};
+
+describe("ClassicyTable rows that grow, under TanStack's comparison", () => {
+	// TanStack's "auto" comparison is chosen from the rows past the tenth:
+	// basic (case-sensitive) with ten rows or fewer, text (case-insensitive)
+	// past them, alphanumeric once a value has digits. The rows sorted under
+	// one cannot take new rows merged under another.
+	it("sorts the whole list again when growing past ten rows changes the comparison", () => {
+		const items = named([
+			"beta",
+			"Zeta",
+			"alpha",
+			"Delta",
+			"Echo",
+			"fox",
+			"Golf",
+			"hotel",
+			"India",
+			"juliet",
+			"Kilo",
+		]);
+		const { rerender, unmount } = render(defaultTable(items.slice(0, 4)));
+		const seen: (string | null)[][] = [];
+		for (let n = 5; n <= items.length; n++) {
+			rerender(defaultTable(items.slice(0, n)));
+			seen.push(order());
+		}
+		unmount();
+		expect(seen.at(-1)).toEqual([
+			"alpha",
+			"beta",
+			"Delta",
+			"Echo",
+			"fox",
+			"Golf",
+			"hotel",
+			"India",
+			"juliet",
+			"Kilo",
+			"Zeta",
+		]);
+		for (let n = 5; n <= items.length; n++)
+			expect(seen[n - 5]).toEqual(freshOrder(items.slice(0, n)));
+	});
+
+	it("sorts the whole list again when a value with digits changes the comparison", () => {
+		const items = named([
+			"Gamma 2.txt",
+			"Gamma 11.txt",
+			"alpha",
+			"beta",
+			"Delta",
+			"echo",
+			"foxtrot",
+			"golf",
+			"hotel",
+			"india",
+			"juliet",
+			"kilo",
+			"File 3.txt",
+			"lima",
+		]);
+		const { rerender, unmount } = render(defaultTable(items.slice(0, 4)));
+		const seen: (string | null)[][] = [];
+		for (let n = 5; n <= items.length; n++) {
+			rerender(defaultTable(items.slice(0, n)));
+			seen.push(order());
+		}
+		unmount();
+		const last = seen.at(-1) as string[];
+		expect(last.indexOf("Gamma 2.txt")).toBeLessThan(
+			last.indexOf("Gamma 11.txt"),
+		);
+		for (let n = 5; n <= items.length; n++)
+			expect(seen[n - 5]).toEqual(freshOrder(items.slice(0, n)));
+	});
+
+	it("keeps a list growing past ten rows of one case in TanStack's order", () => {
+		// Past ten rows, all lowercase letters: text throughout.
+		const items = named(
+			Array.from({ length: 40 }, (_, i) =>
+				`${String.fromCharCode(97 + ((i * 7) % 26))}${String.fromCharCode(97 + ((i * 11) % 26))}${i}`.replace(
+					/\d+$/,
+					(d) => "q".repeat((Number(d) % 5) + 1),
+				),
+			),
+		);
+		const expected = Array.from({ length: 21 }, (_, k) =>
+			freshOrder(items.slice(0, 20 + k)),
+		);
+		const { rerender, unmount } = render(defaultTable(items.slice(0, 20)));
+		for (let n = 21; n <= 40; n++) {
+			rerender(defaultTable(items.slice(0, n)));
+			expect(order()).toEqual(expected[n - 20]);
+		}
+		unmount();
 	});
 });
 

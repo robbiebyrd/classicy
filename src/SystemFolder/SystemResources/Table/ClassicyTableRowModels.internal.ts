@@ -9,8 +9,12 @@
 // rows for the new items alone, and the sorted model sorts the new items and
 // merges them into the rows it sorted last (a binary search per new row,
 // then one pass), so a listing's sorting grows with its batch. Anything else
-// (an item gone or moved, another sort, new columns, a tree of rows) is
-// TanStack's own model, rebuilt as before.
+// (an item gone or moved, a new array of the same items, another sort, new
+// columns, a tree of rows, or a sorted column whose comparison is no longer
+// the one the kept rows were sorted with: TanStack's "auto" comparison is
+// chosen from the rows past the tenth, finder round 8, finding 1) is
+// TanStack's own model, rebuilt as before. An item kept is read once: its
+// values are not read again (a changed item takes a new object).
 import {
 	createRow,
 	getCoreRowModel,
@@ -45,7 +49,8 @@ const startsWith = <T>(prev: readonly T[], next: readonly T[]): boolean => {
 /**
  * TanStack's `getCoreRowModel`, keeping the rows it made when the new data
  * adds items at its end (a flat table: no `getSubRows`, and the same
- * columns): only the new items get rows.
+ * columns): only the new items get rows. A new array of the same length is
+ * rebuilt, so its items' values are read again (finder round 8, finding 3).
  */
 export function classicyAppendingCoreRowModel<T extends RowData>(): (
 	table: Table<T>,
@@ -65,35 +70,32 @@ export function classicyAppendingCoreRowModel<T extends RowData>(): (
 					prev &&
 					!table.options.getSubRows &&
 					prev.columns === columns &&
+					data.length > prev.data.length &&
 					startsWith(prev.data, data)
 				) {
-					if (data.length === prev.data.length) {
-						model = prev.model;
-					} else {
-						const from = prev.data.length;
-						const rows = prev.model.rows.slice();
-						const flatRows = prev.model.flatRows.slice();
-						// Shared with the model it replaces, which nothing reads again.
-						const rowsById = prev.model.rowsById;
-						for (let i = from; i < data.length; i++) {
-							const original = data[i] as T;
-							const row = createRow(
-								table,
-								table._getRowId(original, i),
-								original,
-								i,
-								0,
-							);
-							rows.push(row);
-							flatRows.push(row);
-							rowsById[row.id] = row;
-						}
-						model = { rows, flatRows, rowsById };
-						appendedModels.set(model, {
-							base: prev.model as RowModel<unknown>,
-							from,
-						});
+					const from = prev.data.length;
+					const rows = prev.model.rows.slice();
+					const flatRows = prev.model.flatRows.slice();
+					// Shared with the model it replaces, which nothing reads again.
+					const rowsById = prev.model.rowsById;
+					for (let i = from; i < data.length; i++) {
+						const original = data[i] as T;
+						const row = createRow(
+							table,
+							table._getRowId(original, i),
+							original,
+							i,
+							0,
+						);
+						rows.push(row);
+						flatRows.push(row);
+						rowsById[row.id] = row;
 					}
+					model = { rows, flatRows, rowsById };
+					appendedModels.set(model, {
+						base: prev.model as RowModel<unknown>,
+						from,
+					});
 				} else {
 					model = rebuild();
 				}
@@ -107,16 +109,25 @@ export function classicyAppendingCoreRowModel<T extends RowData>(): (
 	};
 }
 
+/** One sorted column, as TanStack's `getSortedRowModel` resolves it now. */
+type ClassicyResolvedSort<T extends RowData> = {
+	id: string;
+	desc: boolean;
+	sortUndefined: false | -1 | 1 | "first" | "last" | undefined;
+	invert: boolean;
+	sortingFn: SortingFn<T>;
+};
+
 /**
- * TanStack's comparison of two rows under `sorting`, as its
- * `getSortedRowModel` sorts (`sortUndefined`, `invertSorting`, descending
- * columns, and the rows' indexes last, so it never calls two rows equal).
+ * The sorted columns of `sorting` as TanStack's `getSortedRowModel` sorts
+ * them: each column's comparison resolved now (`column.getSortingFn()`; an
+ * "auto" column's changes with the rows).
  */
-const classicyRowComparator = <T extends RowData>(
+const classicyResolveSorts = <T extends RowData>(
 	table: Table<T>,
 	sorting: SortingState,
-): ((a: Row<T>, b: Row<T>) => number) => {
-	const sorts = sorting
+): ClassicyResolvedSort<T>[] =>
+	sorting
 		.filter((sort) => table.getColumn(sort.id)?.getCanSort())
 		.flatMap((sort) => {
 			const column = table.getColumn(sort.id);
@@ -131,6 +142,25 @@ const classicyRowComparator = <T extends RowData>(
 				},
 			];
 		});
+
+/** Whether two resolutions compare with the same functions, column by column. */
+const sameSortingFns = <T extends RowData>(
+	a: readonly ClassicyResolvedSort<T>[],
+	b: readonly ClassicyResolvedSort<T>[],
+): boolean =>
+	a.length === b.length &&
+	a.every(
+		(sort, i) => sort.id === b[i]?.id && sort.sortingFn === b[i]?.sortingFn,
+	);
+
+/**
+ * TanStack's comparison of two rows under `sorts`, as its
+ * `getSortedRowModel` sorts (`sortUndefined`, `invertSorting`, descending
+ * columns, and the rows' indexes last, so it never calls two rows equal).
+ */
+const classicyRowComparator = <T extends RowData>(
+	sorts: readonly ClassicyResolvedSort<T>[],
+): ((a: Row<T>, b: Row<T>) => number) => {
 	return (a, b) => {
 		for (const sort of sorts) {
 			let order = 0;
@@ -187,7 +217,8 @@ export const classicyMergeSortedRows = <R>(
 
 /**
  * TanStack's `getSortedRowModel`, merging the rows a core model added at
- * its end into the rows it sorted last, under the same sort.
+ * its end into the rows it sorted last, under the same sort and the same
+ * comparison functions (else it sorts them all again).
  */
 export function classicyAppendingSortedRowModel<T extends RowData>(): (
 	table: Table<T>,
@@ -195,13 +226,21 @@ export function classicyAppendingSortedRowModel<T extends RowData>(): (
 	return (table) => {
 		const resort = getSortedRowModel<T>()(table);
 		let last:
-			| { sorting: SortingState; pre: RowModel<T>; model: RowModel<T> }
+			| {
+					sorting: SortingState;
+					sorts: ClassicyResolvedSort<T>[];
+					pre: RowModel<T>;
+					model: RowModel<T>;
+			  }
 			| undefined;
 		return memo(
 			() => [table.getState().sorting, table.getPreSortedRowModel()],
 			(sorting, pre) => {
 				const prev = last;
 				const appended = appendedModels.get(pre);
+				// Resolved after the core model took the new rows, as
+				// TanStack's own sort resolves them.
+				const sorts = classicyResolveSorts(table, sorting);
 				let model: RowModel<T>;
 				if (
 					prev &&
@@ -209,9 +248,10 @@ export function classicyAppendingSortedRowModel<T extends RowData>(): (
 					appended.base === prev.pre &&
 					prev.sorting === sorting &&
 					sorting.length > 0 &&
-					prev.model !== prev.pre
+					prev.model !== prev.pre &&
+					sameSortingFns(prev.sorts, sorts)
 				) {
-					const compare = classicyRowComparator(table, sorting);
+					const compare = classicyRowComparator(sorts);
 					// Copied as TanStack's sort copies its rows.
 					const added = pre.rows
 						.slice(appended.from)
@@ -222,7 +262,7 @@ export function classicyAppendingSortedRowModel<T extends RowData>(): (
 				} else {
 					model = resort();
 				}
-				last = { sorting, pre, model };
+				last = { sorting, sorts, pre, model };
 				return model;
 			},
 			getMemoOptions(table.options, "debugTable", "getSortedRowModel", () =>

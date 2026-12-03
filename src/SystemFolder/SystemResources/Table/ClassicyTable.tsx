@@ -177,7 +177,15 @@ export type ClassicyTableSelectionApi = {
 type ClassicyTableProps<T> = {
 	/** Column definitions, left to right. The first column drives type-select. */
 	columns: ClassicyTableColumn<T>[];
-	/** Row data, in unsorted order (top-level rows only when using `getSubRows`). */
+	/**
+	 * Row data, in unsorted order (top-level rows only when using
+	 * `getSubRows`). A new array that holds the last one's items, the same
+	 * objects in order, with more after them (a flat table, the same
+	 * columns) keeps the rows made and sorted before and adds the new ones;
+	 * a kept item is not read again, so a changed item takes a new object.
+	 * Any other change, a new array of the same length included, builds and
+	 * sorts every row again.
+	 */
 	rows: T[];
 	/** Stable, unique id for a row; selection, expansion and callbacks use it. */
 	getRowId: (row: T) => string;
