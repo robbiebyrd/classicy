@@ -339,18 +339,20 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 	// 7.5 draw a four-pixel u (#..# on four rows, then .###, ...#, ##..), and
 	// "i" and "l" are plain stems where they carry a pixel left of the stem's
 	// top. The strike is 8.5's own (NFNT 15197 in its Geneva suitcase).
+	const bitmap9 = (font: Strike, char: string) => {
+		const { rows, advance } = font.glyph(char);
+		const lines = [];
+		for (let row = 7; row >= -1; row--)
+			lines.push(
+				Array.from({ length: advance }, (_, x) =>
+					rows.get(row)?.has(x) ? "#" : ".",
+				).join(""),
+			);
+		return lines;
+	};
+
 	it("draws Geneva 9's y, i and l as Mac OS 8.5 revised them", () => {
-		const bitmap = (char: string) => {
-			const { rows, advance } = geneva9.glyph(char);
-			const lines = [];
-			for (let row = 7; row >= -1; row--)
-				lines.push(
-					Array.from({ length: advance }, (_, x) =>
-						rows.get(row)?.has(x) ? "#" : ".",
-					).join(""),
-				);
-			return lines;
-		};
+		const bitmap = (char: string) => bitmap9(geneva9, char);
 		// Rows 7 (the ascender's top) to -1 (the descender's foot); the
 		// baseline is under row 1.
 		expect(bitmap("y")).toEqual([
@@ -385,6 +387,35 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 			".#.",
 			"...",
 			"...",
+		]);
+	});
+
+	// The bold strike's revised glyphs are the plain ones in QuickDraw's
+	// bold (none of 8.5's General Controls titles holds a "y", so the
+	// capture test below cannot see its bold y; fonts round 2, finding 6).
+	it("draws bold Geneva 9's y, i and l as the revised plain ones smeared a pixel right", () => {
+		for (const char of ["y", "i", "l"]) {
+			const p = geneva9.glyph(char);
+			const b = geneva9Bold.glyph(char);
+			expect(b.advance, char).toBe(p.advance + 1);
+			const smeared = new Map(
+				[...p.rows].map(([y, xs]) => [
+					y,
+					new Set([...xs].flatMap((x) => [x, x + 1])),
+				]),
+			);
+			expect(sorted(b.rows), char).toEqual(sorted(smeared));
+		}
+		expect(bitmap9(geneva9Bold, "y")).toEqual([
+			".......",
+			".......",
+			"##..##.",
+			"##..##.",
+			".####..",
+			".####..",
+			"..##...",
+			"..##...",
+			"###....",
 		]);
 	});
 
