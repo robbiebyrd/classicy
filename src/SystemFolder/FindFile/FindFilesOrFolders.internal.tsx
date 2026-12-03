@@ -19,21 +19,13 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { classicyClockOffsetHours } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import { CLASSICY_EXPLORER_STATUS_ZONE } from "@/SystemFolder/Finder/FinderStatusBar";
-import {
-	asFinderDate,
-	classicyClockDate,
-} from "@/SystemFolder/Finder/FinderViewOptions";
-import {
-	classicyFindClockDay,
-	isClassicyFindFolder,
-} from "@/SystemFolder/FindFile/ClassicyFindCriteria";
+import { classicyFindClockDay } from "@/SystemFolder/FindFile/ClassicyFindCriteria";
 import {
 	type ClassicyFindFileResult,
 	type ClassicyFindLocation,
 	classicyFindDisks,
 	classicyFindFolderLocation,
 	classicyFindLocationFolder,
-	compareClassicyFindFileResults,
 	searchClassicyFileSystem,
 } from "@/SystemFolder/FindFile/ClassicyFindFileSearch";
 import {
@@ -69,6 +61,15 @@ import {
 } from "@/SystemFolder/FindFile/FindFileContext";
 import { FindFileChannelsForm } from "@/SystemFolder/FindFile/FindFileForm.internal";
 import { FindFilesBrowseForFolder } from "@/SystemFolder/FindFile/FindFilesBrowseForFolder.internal";
+import {
+	type ClassicyFindFilesLister,
+	createClassicyFindFilesLister,
+} from "@/SystemFolder/FindFile/FindFilesListing.internal";
+import {
+	classicyFindFilesKeepOrder,
+	createClassicyFindFilesRows,
+	type FindFilesRow,
+} from "@/SystemFolder/FindFile/FindFilesRows.internal";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import {
 	closeWindowMenuItemHelper,
@@ -111,10 +112,7 @@ import {
 	useClassicyFileSystem,
 	useClassicyFileSystemAccessor,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
-import {
-	type ClassicyFileSystemEntry,
-	ClassicyFileSystemEntryFileType,
-} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -133,18 +131,6 @@ const LOG = "ClassicyFindFile";
 
 /** The results list's columns, by id, in Windows 98's order. */
 type FindFilesSortKey = "name" | "folder" | "size" | "type" | "modified";
-
-/** One found item, as the results list draws it. */
-type FindFilesRow = {
-	path: string;
-	name: string;
-	folder: string;
-	icon: string;
-	isFolder: boolean;
-	type: string;
-	size: number | undefined;
-	modified: Date | undefined;
-};
 
 /** A search source's result's row id, before its index. */
 const sourceRowPrefix = "\u0000source:";
@@ -177,10 +163,6 @@ const newForm = (today: string): ClassicyFindFilesForm => ({
 /** A `YYYY-MM-DD` day as the date pickers' Date (UTC midnight). */
 const dayDate = (day: string): Date => new Date(`${day}T00:00:00Z`);
 const dateDay = (date: Date): string => date.toISOString().slice(0, 10);
-
-/** The parent folder of a path, as In Folder shows it. */
-const parentOf = (path: string, separator: string): string =>
-	path.split(separator).slice(0, -1).join(separator);
 
 /**
  * Windows 98's Find: All Files (Windows 98 SE's shell32.dll dialog 1062 and
@@ -287,11 +269,16 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	/** The running search's items found so far, kept by Stop. */
 	const partialRef = useRef<{
 		controller: AbortController;
-		found: ClassicyFindFileResult[];
+		lister: ClassicyFindFilesLister;
 	} | null>(null);
+	/** The listing of a search's items, which may outlast the search. */
+	const listingRef = useRef<ClassicyFindFilesLister | null>(null);
 	// Whether the list shown is watched for new items: a Find Now's search
 	// once it ends, never one Stop ended or a search source's.
 	const [monitored, setMonitored] = useState(false);
+	// Whether the list is still listing items found (after the search's end
+	// or Stop, a batch a turn): the status bar counts every item found.
+	const [listing, setListing] = useState(false);
 	/** The last search's criteria and place, run again as the tree changes. */
 	const lastSearchRef = useRef<{
 		criteria: ReturnType<typeof classicyFindFilesCriteria>;
@@ -323,7 +310,13 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	}, [lookInSeq]);
 
 	// A search in flight ends with the session (Close).
-	useEffect(() => () => searchRef.current?.abort(), []);
+	useEffect(
+		() => () => {
+			searchRef.current?.abort();
+			listingRef.current?.cancel();
+		},
+		[],
+	);
 
 	const desktopFolder = classicyDesktopFolderPath(fs);
 	const lookInFolder = classicyFindLocationFolder(lookIn);
@@ -399,6 +392,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	);
 	const close = useCallback(() => {
 		searchRef.current?.abort();
+		listingRef.current?.cancel();
 		dispatch({
 			type: "ClassicyWindowClose",
 			app: { id: FIND_FILE_APP_ID },
@@ -421,19 +415,20 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			quiet: boolean,
 		) => {
 			searchRef.current?.abort();
+			// A search run again lists its items at its end, with the rest.
+			listingRef.current?.cancel();
+			listingRef.current = null;
 			const controller = new AbortController();
 			searchRef.current = controller;
-			// The items found so far, listed as they come (a few times a
-			// second, so a long search does not redraw the list per item).
-			const partial: ClassicyFindFileResult[] = [];
-			let shown: number | undefined;
-			const show = () => {
-				shown = undefined;
-				if (controller.signal.aborted) return;
-				setResults([...partial]);
-			};
-			if (!quiet) {
-				partialRef.current = { controller, found: partial };
+			// The items found so far, listed as they come: a few times a
+			// second, a batch at most a listing (`FindFilesListing.internal.ts`).
+			const lister = quiet
+				? undefined
+				: createClassicyFindFilesLister((listed) => setResults(listed));
+			if (lister) {
+				listingRef.current = lister;
+				setListing(true);
+				partialRef.current = { controller, lister };
 				setRunning(true);
 				setMonitored(false);
 				setProgress(0);
@@ -447,26 +442,31 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				signal: controller.signal,
 				timeZoneOffsetMinutes: offsetHours * 60,
 				onProgress: quiet ? undefined : setProgress,
-				onResult: quiet
-					? undefined
-					: (result) => {
-							partial.push(result);
-							shown ??= window.setTimeout(show, 250);
-						},
+				onResult: lister ? (result) => lister.add(result) : undefined,
 				memory,
 			})
 				.then((found) => {
-					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
-					if (!quiet) setMonitored(true);
-					setResults(found);
 					setProgress(found.length);
+					// In the order the list had them, so the rows already made
+					// and sorted stay (the engine's order is its own: the table
+					// sorts).
+					const done = () => {
+						setListing(false);
+						setMonitored(true);
+						setResults((before) =>
+							classicyFindFilesKeepOrder(lister ? lister.found : before, found),
+						);
+					};
+					if (lister) lister.flush(done);
+					else done();
 					const kept = new Set(found.map((r) => r.path));
 					if (quiet) setSelected((prev) => prev.filter((p) => kept.has(p)));
 				})
 				.catch((error: unknown) => {
-					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
+					lister?.cancel();
+					setListing(false);
 					classicyLog("error", LOG, "The search failed", { error });
 					setResults([]);
 				})
@@ -483,6 +483,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 
 	const searchSources = () => {
 		searchRef.current?.abort();
+		listingRef.current?.cancel();
+		listingRef.current = null;
+		setListing(false);
 		const controller = new AbortController();
 		searchRef.current = controller;
 		lastSearchRef.current = null;
@@ -538,14 +541,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		setMonitored(false);
 		setRunning(false);
 		if (partial) {
-			const kept = [...partial.found].sort(compareClassicyFindFileResults);
-			setResults(kept);
-			setProgress(kept.length);
+			// Every item found, those not listed yet too, a batch a turn.
+			partial.lister.flush(() => setListing(false));
+			setProgress(partial.lister.found.length);
 		}
 	};
 
 	const newSearch = () => {
 		stop();
+		listingRef.current?.cancel();
+		listingRef.current = null;
+		setListing(false);
 		lastSearchRef.current = null;
 		setForm(newForm(today));
 		setLookIn(LOOK_IN_LOCAL);
@@ -573,7 +579,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		return () => window.clearTimeout(timer);
 	}, [fs]);
 
-	// The rows, from the entries now at the found paths.
+	// The rows, from the entries now at the found paths; a listing makes
+	// rows for its new items alone (`createClassicyFindFilesRows`).
+	const makeRows = useMemo(() => createClassicyFindFilesRows(), []);
 	const rows = useMemo<FindFilesRow[]>(() => {
 		if (sourceFound)
 			return sourceFound.map((result, i) => {
@@ -590,40 +598,16 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				};
 			});
 		if (!results) return [];
-		const list: FindFilesRow[] = [];
-		for (const result of results) {
-			const entry = fs.resolve(result.path) as
-				| ClassicyFileSystemEntry
-				| undefined;
-			if (!entry) continue;
-			const isFolder = isClassicyFindFolder(entry);
-			const known =
-				typeof entry._size === "number"
-					? entry._size
-					: typeof entry._data === "string"
-						? entry._data.length
-						: result.size;
-			list.push({
-				path: result.path,
-				name: result.name,
-				folder: parentOf(result.path, fs.separator),
-				icon:
-					typeof entry._icon === "string" && entry._icon !== ""
-						? entry._icon
-						: isFolder
-							? folderIcon
-							: fileIcon,
-				isFolder,
-				type: fileTypeDisplayName(String(entry._type ?? ""), packageId),
-				size: isFolder ? undefined : (sizes[result.path] ?? known),
-				modified: (() => {
-					const date = asFinderDate(entry._modifiedOn);
-					return date ? classicyClockDate(date, offsetHours) : undefined;
-				})(),
-			});
-		}
-		return list;
+		return makeRows(results, {
+			fs,
+			sizes,
+			packageId,
+			offsetHours,
+			folderIcon,
+			fileIcon,
+		});
 	}, [
+		makeRows,
 		results,
 		sourceFound,
 		sources,
@@ -635,13 +619,27 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		fileIcon,
 	]);
 
-	// Sizes not recorded are read as the rows show (a file held by URL).
+	// Sizes not recorded are read as the rows show (a file held by URL),
+	// each once while the tree stands: a listing asks for its new rows'.
+	const sizeReadsRef = useRef<{
+		fs: typeof fs;
+		controller: AbortController;
+		asked: Set<string>;
+	} | null>(null);
 	useEffect(() => {
-		const controller = new AbortController();
+		let reads = sizeReadsRef.current;
+		if (!reads || reads.fs !== fs || reads.controller.signal.aborted) {
+			reads?.controller.abort();
+			reads = { fs, controller: new AbortController(), asked: new Set() };
+			sizeReadsRef.current = reads;
+		}
+		const { controller, asked } = reads;
 		for (const row of rows) {
-			if (row.isFolder || row.size !== undefined) continue;
+			if (row.isFolder || row.size !== undefined || asked.has(row.path))
+				continue;
 			const entry = fs.resolve(row.path);
 			if (!entry) continue;
+			asked.add(row.path);
 			void classicyFindReadSize(fs, entry, {
 				signal: controller.signal,
 				memory,
@@ -650,8 +648,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				setSizes((prev) => ({ ...prev, [row.path]: size }));
 			});
 		}
-		return () => controller.abort();
 	}, [rows, fs, memory]);
+	useEffect(() => () => sizeReadsRef.current?.controller.abort(), []);
 
 	const open = useCallback(
 		(paths: readonly string[]) => {
@@ -864,6 +862,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Name",
 				width: 150,
 				accessor: (row) => row.name.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.name, b.name),
 				render: (row) =>
 					renaming === row.path ? (
 						<input
@@ -902,6 +901,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "In Folder",
 				width: 150,
 				accessor: (row) => row.folder.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.folder, b.folder) || byName(a.name, b.name),
 				render: (row) => <span>{row.folder}</span>,
 			},
 			{
@@ -910,6 +910,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				width: 60,
 				align: "right",
 				accessor: (row) => row.size ?? -1,
+				compare: (a, b) =>
+					(a.size ?? -1) - (b.size ?? -1) || byName(a.name, b.name),
 				render: (row) => <span>{classicyFindFilesSize(row.size)}</span>,
 			},
 			{
@@ -917,6 +919,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Type",
 				width: 110,
 				accessor: (row) => row.type.toLocaleLowerCase(),
+				compare: (a, b) => byName(a.type, b.type) || byName(a.name, b.name),
 				render: (row) => <span>{row.type}</span>,
 			},
 			{
@@ -924,6 +927,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				title: "Modified",
 				width: 110,
 				accessor: (row) => row.modified?.getTime() ?? 0,
+				compare: (a, b) =>
+					(a.modified?.getTime() ?? 0) - (b.modified?.getTime() ?? 0) ||
+					byName(a.name, b.name),
 				render: (row) => <span>{classicyFindFilesDate(row.modified)}</span>,
 			},
 		],
@@ -932,6 +938,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 
 	const searched = results !== undefined || sourceFound !== undefined;
 	const selectedPaths = useMemo(() => {
+		if (selected.length === 0) return selected;
 		const shown = new Set(rows.map((r) => r.path));
 		return selected.filter((p) => shown.has(p));
 	}, [selected, rows]);
@@ -1364,13 +1371,6 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		</div>
 	);
 
-	// The rows by name (the table sorts by the chosen column, keeping this
-	// order among equal values).
-	const sortedRows = useMemo(
-		() => [...rows].sort((a, b) => byName(a.name, b.name)),
-		[rows],
-	);
-
 	return (
 		<>
 			<ClassicyWindow
@@ -1389,6 +1389,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				appMenu={appMenu}
 				onCloseFunc={() => {
 					searchRef.current?.abort();
+					listingRef.current?.cancel();
 					dispatch(quit);
 				}}
 				initialFocusRef={namedRef}
@@ -1396,7 +1397,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					searched ? (
 						<>
 							<span className="classicyWindowStatusPart">
-								{classicyFindFilesFound(running ? progress : rows.length)}
+								{classicyFindFilesFound(
+									running || listing ? progress : rows.length,
+								)}
 							</span>
 							<span className="classicyWindowStatusPart">
 								{!running && monitored ? CLASSICY_FIND_FILES_MONITORING : ""}
@@ -1518,7 +1521,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 							<ClassicyTable
 								key={arrangeSeq}
 								columns={columns}
-								rows={sortedRows}
+								rows={rows}
 								windowed={true}
 								defaultSort={{ columnId: sort.key, desc: sort.desc }}
 								getRowId={(row) => row.path}

@@ -164,9 +164,10 @@
   // Across, every control is at its template's x. Down, the template's
   // fields are 12 units (20 pixels) a row; Classicy's are 22 (the edit
   // control's height at the font, which they never go under), so the three
-  // range rows step 24 pixels from the dates' y 55 (34 units), ending at the
-  // page's bottom (124), each radio button and static text 4 below its
-  // field's top, as the template has them 2 units down.
+  // range rows step 24 pixels from y 54, one pixel above the dates'
+  // template y (34 units, 55), so the third row's field ends at the page's
+  // bottom (102 + 22 = 124); each radio button and static text sits 4 below
+  // its field's top, as the template has them 2 units down.
   .classicyFindFilesDateMode .classicyRadioInputMargin,
   .classicyFindFilesDateRange .classicyRadioInputMargin {
     position: absolute;

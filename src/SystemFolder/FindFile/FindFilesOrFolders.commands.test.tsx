@@ -5,6 +5,7 @@
 // windows; Start ▸ Find and the Start button's Find...; the results' keys,
 // Browse for Folder, a double-click, Case Sensitive and the Date page.
 import "@/__tests__/withPlatinum";
+import type * as TableModule from "@tanstack/react-table";
 import {
 	act,
 	cleanup,
@@ -38,6 +39,7 @@ import {
 	FIND_FILE_LOOK_IN_MY_COMPUTER,
 	FIND_FILE_WINDOW_ID,
 } from "@/SystemFolder/FindFile/FindFileContext";
+import type * as ListingModule from "@/SystemFolder/FindFile/FindFilesListing.internal";
 import { classicyFindFilesKeyTarget } from "@/SystemFolder/FindFile/useClassicyFindFilesKey.internal";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import {
@@ -56,6 +58,8 @@ const searches = vi.hoisted(() => ({
 	calls: [] as unknown[],
 	// A search that finds what it is given, then waits for its abort.
 	hold: undefined as string[] | undefined,
+	// The held search's own arguments, to report more items later.
+	live: undefined as SearchArgs | undefined,
 }));
 vi.mock(
 	"@/SystemFolder/FindFile/ClassicyFindFileSearch",
@@ -67,6 +71,7 @@ vi.mock(
 				searches.calls.push(args[1]);
 				const held = searches.hold;
 				if (held) {
+					searches.live = args;
 					const [fs, options] = args;
 					const search = new Promise<never>((_, reject) => {
 						held.forEach((path, i) => {
@@ -91,6 +96,72 @@ vi.mock(
 		};
 	},
 );
+
+// Find's listings: the items each hands the list, and the options Find
+// makes its lister with; `batch` makes a test's listings smaller than
+// Find's own batch, unless Find passes one of its own.
+const listings = vi.hoisted(() => ({
+	sizes: [] as number[],
+	options: [] as unknown[],
+	batch: undefined as number | undefined,
+}));
+vi.mock(
+	"@/SystemFolder/FindFile/FindFilesListing.internal",
+	async (importOriginal) => {
+		const actual = await importOriginal<typeof ListingModule>();
+		return {
+			...actual,
+			createClassicyFindFilesLister: (
+				onList: Parameters<typeof actual.createClassicyFindFilesLister>[0],
+				options?: Parameters<typeof actual.createClassicyFindFilesLister>[1],
+			) => {
+				listings.options.push(options);
+				return actual.createClassicyFindFilesLister(
+					(listed) => {
+						listings.sizes.push(listed.length);
+						onList(listed);
+					},
+					listings.batch === undefined
+						? options
+						: { batch: listings.batch, ...options },
+				);
+			},
+		};
+	},
+);
+
+// The tables' full rebuilds and sorts (TanStack's own row models, which
+// the table falls back to), by the number of items each took.
+const fullModels = vi.hoisted(() => ({
+	core: [] as unknown[][],
+	sorted: [] as unknown[][],
+}));
+vi.mock("@tanstack/react-table", async (importOriginal) => {
+	const actual = await importOriginal<typeof TableModule>();
+	return {
+		...actual,
+		getCoreRowModel:
+			<T,>() =>
+			(table: TableModule.Table<T>) => {
+				const model = actual.getCoreRowModel<T>()(table);
+				return () => {
+					fullModels.core.push(table.options.data as unknown[]);
+					return model();
+				};
+			},
+		getSortedRowModel:
+			<T,>() =>
+			(table: TableModule.Table<T>) => {
+				const model = actual.getSortedRowModel<T>()(table);
+				return () => {
+					fullModels.sorted.push(
+						table.getPreSortedRowModel().rows.map((r) => r.original),
+					);
+					return model();
+				};
+			},
+	};
+});
 
 const searchEnds = () =>
 	act(async () => {
@@ -182,6 +253,10 @@ describe("Find: All Files' commands", { timeout: 30_000 }, () => {
 		searches.files = undefined;
 		searches.calls = [];
 		searches.hold = undefined;
+		searches.live = undefined;
+		listings.sizes = [];
+		listings.options = [];
+		listings.batch = undefined;
 		clearClassicyFileClipboard();
 		useLayout();
 		const fs = new ClassicyFileSystem();
@@ -237,6 +312,162 @@ describe("Find: All Files' commands", { timeout: 30_000 }, () => {
 		expect(searches.calls.length).toBe(calls);
 		expect(status()).toEqual(["2 file(s) found", ""]);
 		expect(screen.queryAllByText("Monitoring New Items")).toEqual([]);
+	});
+
+	it("keeps the items found so far when Stop comes before the first listing", async () => {
+		renderDesktop();
+		const win = await openFind();
+		searches.hold = [NOTES, PLAN];
+		setField(`${FIND_FILE_APP_ID}_named`, "txt");
+		fireEvent.click(within(win).getByRole("button", { name: "Find Now" }));
+		// The search has found both, but the list shows them only at its
+		// first listing, 250 ms on: Stop comes first.
+		expect(row(PLAN)).toBeNull();
+		fireEvent.click(within(win).getByRole("button", { name: "Stop" }));
+		await searchEnds();
+		// Stop lists what is left at once, not at the listing due.
+		expect(row(PLAN)).toBeTruthy();
+		expect(row(NOTES)).toBeTruthy();
+		expect(status()).toEqual(["2 file(s) found", ""]);
+		// The listing that was due draws nothing more.
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		});
+		expect(
+			(findWindow() as HTMLElement).querySelectorAll(
+				".classicyFindFilesResults tbody tr[data-row-id]",
+			),
+		).toHaveLength(2);
+		expect(status()).toEqual(["2 file(s) found", ""]);
+	});
+
+	it("lists a long search a batch at a time, each listing adding its new rows to those it sorted", async () => {
+		const folder = "Macintosh HD:Find Test:Many";
+		const fs = new ClassicyFileSystem();
+		// Names out of the order found, so each listing's rows sort in.
+		const paths = Array.from(
+			{ length: 251 },
+			(_, i) =>
+				`${folder}:Item ${String((i * 7919) % 251).padStart(3, "0")}.txt`,
+		);
+		for (const path of paths)
+			fs.writeFile(path, "x", {
+				_type: ClassicyFileSystemEntryFileType.TextFile,
+			});
+		renderDesktop();
+		const win = await openFind();
+		listings.batch = 100;
+		searches.hold = paths.slice(0, 250);
+		setField(`${FIND_FILE_APP_ID}_named`, "Item");
+		fullModels.core = [];
+		fullModels.sorted = [];
+		fireEvent.click(within(win).getByRole("button", { name: "Find Now" }));
+		// Found at once, listed a batch a listing: 100, 200, then 250.
+		await waitFor(() => expect(listings.sizes).toContain(250));
+		expect(status()[0]).toBe("250 file(s) found");
+		// Find makes its lister with its own batch.
+		expect(
+			(listings.options.at(-1) as { batch?: number } | undefined)?.batch,
+		).toBeUndefined();
+		// One more item, found later: a listing of its own.
+		const [, options] = searches.live as SearchArgs;
+		act(() => {
+			options.onResult?.({
+				path: paths[250] as string,
+				name: (paths[250] as string).split(":").pop() as string,
+				entry: fs.resolve(paths[250] as string) as never,
+			});
+			options.onProgress?.(251);
+		});
+		await waitFor(() => expect(listings.sizes).toContain(251));
+		await waitFor(() => expect(status()[0]).toBe("251 file(s) found"));
+		const sizes = listings.sizes.filter((n) => n > 0);
+		expect(sizes).toEqual([100, 200, 250, 251]);
+		// The list shows them in name order.
+		const shown = Array.from(
+			(findWindow() as HTMLElement).querySelectorAll(
+				".classicyFindFilesResults tbody tr[data-row-id]",
+			),
+		).map((tr) => tr.getAttribute("data-row-id"));
+		expect(shown.slice(0, 3)).toEqual([
+			`${folder}:Item 000.txt`,
+			`${folder}:Item 001.txt`,
+			`${folder}:Item 002.txt`,
+		]);
+		// No listing built the results' rows whole: each made rows for its
+		// new items alone (the first's added to the empty list's). Only the
+		// first sorted them whole; each later one sorted its new rows alone
+		// and merged them in.
+		const results = (items: unknown[]) =>
+			items.length > 0 &&
+			String((items[0] as { path?: unknown }).path).startsWith(folder);
+		expect(
+			fullModels.core.filter(results).map((items) => items.length),
+		).toEqual([]);
+		expect(
+			fullModels.sorted.filter(results).map((items) => items.length),
+		).toEqual([100]);
+		fireEvent.click(within(win).getByRole("button", { name: "Stop" }));
+		await searchEnds();
+	});
+
+	it("sorts by View ▸ Arrange Icons, and keeps a header's direction through New Search", async () => {
+		const fs = new ClassicyFileSystem();
+		const folder = "Macintosh HD:Find Test:Arrange";
+		const [A, B, C] = ["A", "B", "C"].map((x) => `${folder}:Arrange ${x}.txt`);
+		// By name A, B, C; by size C (5), A (10), B (20).
+		for (const [file, data] of [
+			[A, "0123456789"],
+			[B, "01234567890123456789"],
+			[C, "01234"],
+		] as const)
+			fs.writeFile(file as string, data, {
+				_type: ClassicyFileSystemEntryFileType.TextFile,
+			});
+		renderDesktop();
+		const win = await openFind(folder);
+		const find = async () => {
+			setField(`${FIND_FILE_APP_ID}_named`, "Arrange *.txt");
+			fireEvent.click(within(win).getByRole("button", { name: "Find Now" }));
+			await searchEnds();
+			await waitFor(() => expect(status()[0]).toBe("3 file(s) found"));
+		};
+		await find();
+		const order = () =>
+			Array.from(
+				(findWindow() as HTMLElement).querySelectorAll(
+					".classicyFindFilesResults tbody tr[data-row-id]",
+				),
+			).map((tr) => tr.getAttribute("data-row-id"));
+		const header = (title: string) =>
+			Array.from(
+				(findWindow() as HTMLElement).querySelectorAll<HTMLElement>(
+					".classicyFindFilesResults th",
+				),
+			).find((th) => th.textContent?.startsWith(title));
+		expect(order()).toEqual([A, B, C]);
+		await chooseItem(`${FIND_FILE_APP_ID}_view_arrange_size`, () =>
+			expect(order()).toEqual([C, A, B]),
+		);
+		expect(header("Size")?.getAttribute("aria-sort")).toBe("ascending");
+		expect(header("Name")?.getAttribute("aria-sort")).not.toBe("ascending");
+		await chooseItem(`${FIND_FILE_APP_ID}_view_arrange_name`, () =>
+			expect(order()).toEqual([A, B, C]),
+		);
+		// Size's header: ascending, then descending.
+		fireEvent.click(header("Size") as HTMLElement);
+		fireEvent.click(header("Size") as HTMLElement);
+		await waitFor(() =>
+			expect(header("Size")?.getAttribute("aria-sort")).toBe("descending"),
+		);
+		expect(order()).toEqual([B, A, C]);
+		// New Search clears the list; the next search lists by Size, down.
+		fireEvent.click(within(win).getByRole("button", { name: "New Search" }));
+		fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+		await waitFor(() => expect(order()).toEqual([]));
+		await find();
+		expect(header("Size")?.getAttribute("aria-sort")).toBe("descending");
+		expect(order()).toEqual([B, A, C]);
 	});
 
 	it("sorts by a header at its first click and reverses at its second", async () => {
@@ -378,6 +609,22 @@ describe("Find: All Files' commands", { timeout: 30_000 }, () => {
 		expect(finderOpens()).toContain("Notes.txt");
 	});
 
+	it("opens Properties on an Alt double-click, not the file", async () => {
+		renderDesktop();
+		const win = await openFind("Macintosh HD:Find Test");
+		await findTxt(win);
+		const opens = () => JSON.stringify(app("SimpleText.app") ?? {});
+		const before = opens();
+		fireEvent.doubleClick(row(NOTES) as HTMLElement, { altKey: true });
+		await waitFor(() =>
+			expect(
+				JSON.stringify(app("Finder.app")?.data?.properties ?? null),
+			).toContain("Notes.txt"),
+		);
+		expect(opens()).toBe(before);
+		expect(app("SimpleText.app")?.open ?? false).toBe(false);
+	});
+
 	it("looks in the folder Browse for Folder's OK chooses, and Cancel leaves it", async () => {
 		renderDesktop();
 		const win = await openFind();
@@ -441,6 +688,51 @@ describe("Find: All Files' commands", { timeout: 30_000 }, () => {
 				(row) => row.key === "dateModified" && row.operator === "between",
 			),
 		).toBe(true);
+	});
+
+	it("dims the Date page's static texts with their rows", async () => {
+		renderDesktop();
+		const win = await openFind();
+		const dimmed = () =>
+			Object.fromEntries(
+				[
+					"classicyFindFilesDateAnd",
+					"classicyFindFilesMonthsUnit",
+					"classicyFindFilesDaysUnit",
+				].map((name) => [
+					name,
+					(win.querySelector(`.${name}`) as HTMLElement).classList.contains(
+						"disabled",
+					),
+				]),
+			);
+		const choose = (id: string) =>
+			fireEvent.click(document.getElementById(id) as HTMLElement);
+		// All files: every row is off.
+		expect(dimmed()).toEqual({
+			classicyFindFilesDateAnd: true,
+			classicyFindFilesMonthsUnit: true,
+			classicyFindFilesDaysUnit: true,
+		});
+		choose(`${FIND_FILE_APP_ID}_date_find`);
+		for (const [range, on] of [
+			["between", "classicyFindFilesDateAnd"],
+			["months", "classicyFindFilesMonthsUnit"],
+			["days", "classicyFindFilesDaysUnit"],
+		] as const) {
+			choose(`${FIND_FILE_APP_ID}_date_range_${range}`);
+			await waitFor(() =>
+				expect(dimmed()).toEqual({
+					classicyFindFilesDateAnd: on !== "classicyFindFilesDateAnd",
+					classicyFindFilesMonthsUnit: on !== "classicyFindFilesMonthsUnit",
+					classicyFindFilesDaysUnit: on !== "classicyFindFilesDaysUnit",
+				}),
+			);
+		}
+		choose(`${FIND_FILE_APP_ID}_date_all`);
+		await waitFor(() =>
+			expect(Object.values(dimmed())).toEqual([true, true, true]),
+		);
 	});
 
 	it("opens from Start ▸ Find ▸ Files or Folders...", async () => {
