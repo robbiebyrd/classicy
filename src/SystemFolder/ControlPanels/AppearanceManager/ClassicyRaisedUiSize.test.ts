@@ -188,16 +188,21 @@ describe("tabs at a raised UI size", () => {
 				`small sides at ${uiSize}`,
 			).toBeGreaterThanOrEqual(vars["--ui-font-size-compact"]);
 		}
-		// The control's square and the knobs at the UI size 12.
-		const at12 = varsOf(theme, 12);
-		expect(px(medium.height, at12)).toBe(at12["--control-square-size"]);
-		expect(px(smallBox.height, at12)).toBe(at12["--tab-height"]);
-		expect(px(sides(medium.padding)[1], at12)).toBe(
-			at12["--tab-padding-inline"],
-		);
-		expect(px(sides(small.padding)[1], at12)).toBe(
-			at12["--tab-small-padding-inline"],
-		);
+		// The control's square and the knobs at Platinum's and System 7's
+		// defaults (Windows 98 draws its own tabs' height and padding).
+		for (const packageId of ["platinum", "system7"]) {
+			const at = varsOf(defaultsOf(packageId));
+			expect(px(medium.height, at), packageId).toBe(
+				at["--control-square-size"],
+			);
+			expect(px(smallBox.height, at), packageId).toBe(at["--tab-height"]);
+			expect(px(sides(medium.padding)[1], at), packageId).toBe(
+				at["--tab-padding-inline"],
+			);
+			expect(px(sides(small.padding)[1], at), packageId).toBe(
+				at["--tab-small-padding-inline"],
+			);
+		}
 	});
 });
 
