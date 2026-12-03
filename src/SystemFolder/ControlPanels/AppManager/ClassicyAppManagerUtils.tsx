@@ -12,6 +12,11 @@ import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperInd
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import {
+	isClassicySessionWritable,
+	onClassicySessionOwned,
+	onClassicySessionReleasing,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import type {
 	ClassicyStoreSystemAppearanceManager,
 	ClassicyTheme,
@@ -727,6 +732,9 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let savePending = false;
 
 function writeDesktopState(): void {
+	// Another tab holds the desktop, or its answer is pending: the change
+	// stays pending (written when this tab gains the session, else never).
+	if (!isClassicySessionWritable()) return;
 	try {
 		localStorage.setItem(
 			"classicyDesktopState",
@@ -986,3 +994,9 @@ export function stopAppManagerPersistence(): void {
 
 // Auto-start persistence (consumers can call stopAppManagerPersistence to clean up)
 startAppManagerPersistence();
+
+// One tab saves the desktop at a time (ClassicySessionLock): a change held
+// back while the lock's answer was pending is written once this tab has
+// it, and what is pending is written before this tab hands it over.
+onClassicySessionOwned(flushAppManagerPersistence);
+onClassicySessionReleasing(flushAppManagerPersistence);

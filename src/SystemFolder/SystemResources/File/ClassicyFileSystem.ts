@@ -3,6 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import {
 	type ClassicyFileSystemJournalEntry,
 	type ClassicyFileSystemSnapshot,
+	flushAllClassicyFileSystemPending,
 	flushClassicyFileSystemPendingForStorageKey,
 	getClassicyFileSystemAdapters,
 	getClassicyFileSystemSnapshotDebounceMs,
@@ -25,6 +26,11 @@ import {
 import { isValidFileSystemEntry } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemValidation";
 import { DefaultFSContent } from "@/SystemFolder/SystemResources/File/DefaultClassicyFileSystem";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import {
+	isClassicySessionWritable,
+	onClassicySessionOwned,
+	onClassicySessionReleasing,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import { decompressFromBase64 } from "@/SystemFolder/SystemResources/Utils/base64Compression";
 import { deepMergeReplacingArrays } from "@/SystemFolder/SystemResources/Utils/deepMerge";
 
@@ -237,6 +243,18 @@ type ClassicyFileSystemSharedTree = {
 const sharedTrees = new Map<string, ClassicyFileSystemSharedTree>();
 const treeListeners = new Map<string, Set<() => void>>();
 
+// One tab writes the file system at a time (ClassicySessionLock). A write
+// made while this tab may not (the lock's answer pending, or another tab
+// holding it) waits here, the latest per key, and runs once this tab has
+// the session; pending flushes run before it hands the session over.
+const writesAwaitingSession = new Map<string, () => void>();
+onClassicySessionOwned(() => {
+	const writes = [...writesAwaitingSession.values()];
+	writesAwaitingSession.clear();
+	for (const write of writes) write();
+});
+onClassicySessionReleasing(flushAllClassicyFileSystemPending);
+
 /**
  * Be told whenever the tree stored under `storageKey` changes (every journaled
  * mutation: write, mkdir, rmdir, meta, move, copy, load). Returns an unsubscribe
@@ -415,6 +433,12 @@ export class ClassicyFileSystem {
 	}
 
 	private writeAppliedSeedMigrations(applied: Set<string>): void {
+		if (!isClassicySessionWritable()) {
+			writesAwaitingSession.set(`${this.storageKey}:seedMigrations`, () =>
+				this.writeAppliedSeedMigrations(applied),
+			);
+			return;
+		}
 		try {
 			localStorage.setItem(
 				`${this.storageKey}:seedMigrations`,
@@ -481,6 +505,11 @@ export class ClassicyFileSystem {
 
 	/** Centralized localStorage persistence — the only place the tree is written. */
 	persist() {
+		if (!isClassicySessionWritable()) {
+			// Written (and handed to the adapters) once this tab has the session.
+			writesAwaitingSession.set(this.storageKey, () => this.flushNow());
+			return;
+		}
 		try {
 			localStorage.setItem(this.storageKey, this.snapshot());
 		} catch (error) {
@@ -504,6 +533,8 @@ export class ClassicyFileSystem {
 			// non-browser environment — seq stays in-memory
 		}
 		this.seq = Math.max(this.seq, stored) + 1;
+		// Another tab holds the desktop: the count stays in memory.
+		if (!isClassicySessionWritable()) return this.seq;
 		try {
 			localStorage.setItem(`${this.storageKey}:seq`, String(this.seq));
 		} catch {
@@ -531,11 +562,13 @@ export class ClassicyFileSystem {
 			timestamp: new Date().toISOString(),
 			...extra,
 		};
-		for (const adapter of getClassicyFileSystemAdapters()) {
-			// Journal delivery is fire-and-forget by design; the hook swallows its
-			// own failures, so there is never a rejection to handle here.
-			void invokeClassicyFileSystemAdapterHook(adapter, "onChange", entry);
-		}
+		// Only the tab holding the desktop reports to the adapters.
+		if (isClassicySessionWritable())
+			for (const adapter of getClassicyFileSystemAdapters()) {
+				// Journal delivery is fire-and-forget by design; the hook swallows its
+				// own failures, so there is never a rejection to handle here.
+				void invokeClassicyFileSystemAdapterHook(adapter, "onChange", entry);
+			}
 		this.scheduleFlush();
 		// Every view of this tree re-reads it (useClassicyFileSystem subscribes).
 		this.shared.version += 1;
@@ -605,6 +638,7 @@ export class ClassicyFileSystem {
 	 */
 	flushNow = () => {
 		const snapshot = this.prepareFlush();
+		if (!isClassicySessionWritable()) return;
 		for (const adapter of getClassicyFileSystemAdapters()) {
 			void invokeClassicyFileSystemAdapterHook(adapter, "onSnapshot", snapshot);
 		}
@@ -619,6 +653,7 @@ export class ClassicyFileSystem {
 	 */
 	flushNowAsync = async (): Promise<boolean> => {
 		const snapshot = this.prepareFlush();
+		if (!isClassicySessionWritable()) return false;
 		const results = await Promise.all(
 			getClassicyFileSystemAdapters().map((adapter) =>
 				invokeClassicyFileSystemAdapterHook(adapter, "onSnapshot", snapshot),

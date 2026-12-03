@@ -1,0 +1,53 @@
+// Another tab holds the desktop: what ClassicyDesktop draws in its place
+// (ClassicySessionElsewhere.tsx). It reads only the core default theme's
+// variables, which its root carries itself, as ClassicyNoAppearancePackage
+// does, and sizes everything else in ems.
+.classicySessionElsewhere {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1em;
+  color: var(--color-black);
+  background-color: var(--color-system-03);
+  font-family: var(--body-font);
+  font-size: var(--body-font-size);
+}
+
+.classicySessionElsewhereMessage {
+  box-sizing: border-box;
+  max-width: 36em;
+  padding: 1em 1.5em;
+  background-color: var(--color-white);
+  border: var(--window-border-size) solid var(--color-black);
+}
+
+.classicySessionElsewhereHeading {
+  margin: 0 0 0.5em;
+  font-family: var(--ui-font);
+  font-size: var(--ui-font-size-large);
+  font-weight: normal;
+}
+
+.classicySessionElsewhereBody {
+  margin: 0 0 1em;
+  line-height: 1.35;
+}
+
+.classicySessionElsewhereButton {
+  padding: 0.25em 1em;
+  color: var(--color-black);
+  background-color: var(--color-system-01);
+  border: var(--window-border-size) solid var(--color-black);
+  font-family: var(--ui-font);
+  font-size: var(--ui-font-size);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--color-system-05);
+    cursor: default;
+  }
+}

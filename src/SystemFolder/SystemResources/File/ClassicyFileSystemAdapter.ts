@@ -181,6 +181,14 @@ export function unregisterClassicyFileSystemPendingFlush(
 	pendingFlushes.delete(flush);
 }
 
+/** Run every pending flush now (before this tab hands the desktop to another,
+ * ClassicySessionLock). */
+export function flushAllClassicyFileSystemPending(): void {
+	for (const pending of [...pendingFlushes.keys()]) {
+		pending();
+	}
+}
+
 /**
  * Run any pending flushes for one storage key. Called by the
  * ClassicyFileSystem constructor so a rebuilt instance never seeds from

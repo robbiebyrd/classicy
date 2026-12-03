@@ -79,7 +79,7 @@ Event routing by prefix (unchanged):
 - `ClassicyAppFinder*`, `ClassicyAppMoviePlayer*`, `ClassicyAppPictureViewer*` → App-specific handlers
 - `ClassicyManagerDateTime*` → Date/time manager operations
 
-State persists to localStorage (key: `classicyDesktopState`) via Zustand's `subscribe()` on every state change, 500 ms after the last one; `startAppManagerPersistence` also writes a pending save at once on `pagehide` and on `visibilitychange` to hidden (`flushAppManagerPersistence`, which the Windows shell's Restart, Shut Down and Log Off call too), and `stopAppManagerPersistence` removes those listeners.
+State persists to localStorage (key: `classicyDesktopState`) via Zustand's `subscribe()` on every state change, 500 ms after the last one; `startAppManagerPersistence` also writes a pending save at once on `pagehide` and on `visibilitychange` to hidden (`flushAppManagerPersistence`, which the Windows shell's Restart, Shut Down and Log Off call too), and `stopAppManagerPersistence` removes those listeners. One tab writes at a time: `ClassicyDesktop`'s `sessionLock` (default on; `Session/ClassicySessionLock.ts`, the Web Locks API) gives the first tab the session; the desktop state's and the file system's writers (tree, journal count, seed-migration record, adapter delivery) check `isClassicySessionWritable()`, writes made while the lock's answer is pending land once it is granted, another tab draws `ClassicySessionElsewhere` (Use Here: the holder writes what is pending and lets go, the new tab reloads holding it), and with no Web Locks API or `sessionLock={false}` (Storybook) every tab writes as before. Tests use `src/__tests__/fakeWebLocks.ts`.
 
 ### Directory Structure
 

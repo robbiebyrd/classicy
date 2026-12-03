@@ -514,6 +514,7 @@
 			"Vertical"
 		],
 		"Separator": ["Horizontal", "Vertical"],
+		"SessionElsewhere": ["Body", "Button", "Heading", "Message"],
 		"ShellDialog": [
 			"Body",
 			"Buttons",

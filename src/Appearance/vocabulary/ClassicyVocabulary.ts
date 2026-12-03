@@ -96,6 +96,7 @@ export const CLASSICY_COMPONENT = {
 	ScrollArea: "classicyScrollArea",
 	ScrollBar: "classicyScrollBar",
 	Separator: "classicySeparator",
+	SessionElsewhere: "classicySessionElsewhere",
 	ShellDialog: "classicyShellDialog",
 	Slider: "classicySlider",
 	SoundManager: "classicySoundManager",
