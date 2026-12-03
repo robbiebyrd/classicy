@@ -11,6 +11,7 @@
 // the list as right of the buttons. The Save box keeps the base layout.
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 // The Open box and the Save box (7.5's `*-dialog-standardfile-save.png`:
 // the list, "Save this document as:" and its field under it, the same
@@ -94,6 +95,14 @@ $save: ".classicyFileOpenDialogBody.classicyFileDialogSaveBody";
     .classicyPopUpMenuValue {
       position: relative;
       top: var(--file-dialog-pop-up-content-drop);
+    }
+
+    // At a raised UI size the value's line fills the frame's interior, its
+    // text already a row lower than its line put it (_uiSize.scss), as low
+    // as the frame holds its ink: the name drops no further, so its box
+    // stays inside the frame.
+    .classicyPopUpMenuValue {
+      top: calc(var(--file-dialog-pop-up-content-drop) - min(#{$ui-grow}, var(--file-dialog-pop-up-content-drop)));
     }
   }
 

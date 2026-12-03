@@ -124,7 +124,8 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
 
 // The title bar's title area: no proxy icon (System 7 titles carry none;
 // it is Mac OS 8.5's), and the title, Chicago 12 on the stripes, its line
-// `titleBar.titleTop` below the bar's top, in a gap of face
+// `titleBar.titleTop` below the bar's top (lower at a large UI size, so an
+// accented capital stays in the bar, _uiSize.scss), in a gap of face
 // `titleBar.titleGap` wide on each side (with the face's one-pixel side
 // bearing, the seven pixels System 7 leaves between the stripes and the ink).
 @mixin title-area {
@@ -146,13 +147,13 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
       align-self: stretch;
       align-items: flex-start;
       height: auto;
-      padding: var(--title-bar-title-top) var(--title-bar-title-gap) 0;
+      padding: $title-line-top var(--title-bar-title-gap) 0;
 
-      // The title's ink whole at a raised UI size (_uiSize.scss); at 12
-      // its one-em box cuts its descenders' last rows and its accented
-      // capitals' tops, as it always has.
+      // The title's ink whole at every UI size, 12 included (_uiSize.scss,
+      // the owner's ruling of 2026-12-03): its box's clip lies past its
+      // descenders, its accented capitals and its ends.
       > p {
-        @include holds-its-ink;
+        @include title-holds-its-ink;
       }
     }
 
