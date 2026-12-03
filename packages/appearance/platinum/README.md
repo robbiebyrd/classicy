@@ -63,7 +63,8 @@ import { platinumAppearanceHooks } from "@classicy/appearance-platinum";
   inline `<style>` (below).
 
 Platinum's fonts, art, wallpapers and sound sprites are files in
-`dist/assets/`, loaded as `new URL("assets/…", import.meta.url)`. A Vite host
+`dist/assets/` (the fonts' origins, rights and changes are in the package's
+`src/assets/fonts/README.md`), loaded as `new URL("assets/…", import.meta.url)`. A Vite host
 keeps both packages out of the dev server's dependency pre-bundle, which
 would break those URLs:
 

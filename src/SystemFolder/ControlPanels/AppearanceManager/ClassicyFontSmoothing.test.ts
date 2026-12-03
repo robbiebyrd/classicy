@@ -96,4 +96,20 @@ describe("font smoothing (Mac OS 8.5's Fonts tab)", () => {
 			`"Charcoal 18", ${theme.typography.ui}`,
 		);
 	});
+
+	it("names the Geneva 9 strike at UI size 11 alone: round(uiSize × 5/6) is 9 only there", () => {
+		const small = (uiSize: number) =>
+			classicyChromeFontVars({ ...theme.typography, uiSize })[
+				"--ui-font-chrome-small"
+			];
+		// docs/AGENT-REFERENCE.md §4.1: UI size 10 rounds 8.33 to 8, naming
+		// "Geneva 8", which no package registers; 11 rounds 9.17 to 9.
+		expect(small(10)).toBe(`"Geneva 8", ${theme.typography.body}`);
+		expect(small(11)).toBe(`"Geneva 9", ${theme.typography.body}`);
+		expect(small(12)).toBe(`"Geneva 10", ${theme.typography.body}`);
+		const nine = [9, 10, 11, 12, 13, 14].filter((uiSize) =>
+			small(uiSize).startsWith('"Geneva 9"'),
+		);
+		expect(nine).toEqual([11]);
+	});
 });

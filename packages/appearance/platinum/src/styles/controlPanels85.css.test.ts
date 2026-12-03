@@ -717,7 +717,8 @@ describe("Mac OS Easy Open's layout follows the UI size (round 5)", () => {
 		// the group's 14 extra pixels (191 against 8.1's 177, the Geneva 10
 		// strike's longest label) move it 14 right of 8.1's 206: its check box
 		// and Delete Preferences… at 220 (the owner's ruling of 2026-12-03:
-		// Easy Open stays 402 wide in Geneva 10, no Geneva 9 strike).
+		// Easy Open stays 402 wide in Geneva 10: Platinum's Geneva 9 strike is
+		// 8.5's revision, and Easy Open is 8.1's alone).
 		expect(at.rightCheckbox[0]).toBe(307 - ox + 14);
 		expect(at.button[0]).toBe(307 - ox + 14);
 		// Delete Preferences… at 8.1's 89, the version at 8.1's 17, 112.

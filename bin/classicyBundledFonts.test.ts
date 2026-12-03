@@ -210,3 +210,78 @@ describe("the bundled font faces", () => {
 			),
 		).toBe(true));
 });
+
+/** A `name` table's Windows (platform 3) strings by name ID. */
+const namesOf = (name: Buffer): Map<number, string> => {
+	const names = new Map<number, string>();
+	const strings = name.readUInt16BE(4);
+	for (let i = 0; i < name.readUInt16BE(2); i++) {
+		const record = 6 + i * 12;
+		if (name.readUInt16BE(record) !== 3) continue;
+		const length = name.readUInt16BE(record + 8);
+		const offset = strings + name.readUInt16BE(record + 10);
+		names.set(
+			name.readUInt16BE(record + 6),
+			Buffer.from(name.subarray(offset, offset + length))
+				.swap16()
+				.toString("utf16le"),
+		);
+	}
+	return names;
+};
+
+// Platinum's and System 7's license notes (src/assets/fonts/README.md,
+// story 0234-exp): each face's row says where it came from "as the file
+// records it", so a designer the file's `name` table records (name ID 9)
+// is in its row, and a row says no maker is recorded only for a file that
+// records neither a designer nor a copyright (name ID 0). The note says
+// where it ships: at its own path (package.json's `files`), the faces in
+// dist/assets/, which holds no copy of it (fonts round 2, findings 2, 5).
+describe.each(["platinum", "system7"])("%s's fonts license note", (id) => {
+	const note = readFileSync(
+		path.join(PACKAGES, id, "src/assets/fonts/README.md"),
+		"utf8",
+	);
+	const rows = note
+		.split("\n")
+		.filter((line) => line.startsWith("| `"))
+		.map((line) => {
+			const [files, , origin] = line.split(" | ");
+			const patterns = [...files.matchAll(/`([^`]+)`/g)].map((m) =>
+				RegExp(`^${m[1].replace(/\./g, "\\.").replace(/\*/g, ".*")}$`),
+			);
+			return { patterns, origin };
+		});
+	const faces = fontFiles
+		.filter((file) => file.startsWith(`${id}/`))
+		.map((file) => path.basename(file));
+
+	it("has a row for every face it ships", () => {
+		for (const face of faces)
+			expect(
+				rows.filter((row) => row.patterns.some((p) => p.test(face))),
+				face,
+			).toHaveLength(1);
+	});
+
+	it.each(faces)("records %s's maker as its name table does", (face) => {
+		const row = rows.find((r) => r.patterns.some((p) => p.test(face)));
+		const names = namesOf(tablesOf(`${id}/src/assets/fonts/${face}`).name);
+		const designer = names.get(9);
+		if (designer) expect(row?.origin).toContain(designer);
+		if (designer || names.get(0)) expect(row?.origin).not.toMatch(/no maker/i);
+	});
+
+	it("says where it and the faces ship", () => {
+		const manifest = JSON.parse(
+			readFileSync(path.join(PACKAGES, id, "package.json"), "utf8"),
+		) as { files: string[] };
+		expect(manifest.files).toContain("src/assets/fonts/README.md");
+		const prose = note.replace(/\s+/g, " ");
+		expect(prose).toContain(
+			"This note ships in the package as `src/assets/fonts/README.md`",
+		);
+		expect(prose).toContain("the faces it describes ship in `dist/assets/`");
+		expect(prose).not.toMatch(/beside the `\.woff2` files in `dist\/assets/);
+	});
+});

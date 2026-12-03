@@ -5,7 +5,8 @@ some of them are modified, with the permission of the project's owner, who
 vouches for bundling, modifying and redistributing them (owner ruling of
 2026-12-03). They are not covered by the package's Unlicense: each keeps the
 rights its makers hold, as its own `name` table records them. This note ships
-in the package beside the `.woff2` files in `dist/assets/`.
+in the package as `src/assets/fonts/README.md`; the faces it describes ship
+in `dist/assets/` (the files named below), which holds no copy of it.
 
 | File | Face | Origin, as the file records it | Changed |
 | --- | --- | --- | --- |
@@ -19,7 +20,7 @@ in the package beside the `.woff2` files in `dist/assets/`.
 | `Geneva-normal-italic.woff2` | Geneva Oblique | MicroLogic Software, Inc., 1994 | Its `cmap` repaired (below) |
 | `AppleGaramond-*.woff2` (six faces) | Apple Garamond | © 1991 Bitstream Inc. | The two italics' `OS/2` style bits (below); the others no |
 | `Monaco-normal-normal.woff2` | Monaco | Jamie Place, 2012 (FontStruct), Creative Commons Attribution-ShareAlike | No |
-| `VCROSDMono-normal-normal.woff2` | VCR OSD Mono | No maker or license recorded in the file | Its `gasp` version (below) |
+| `VCROSDMono-normal-normal.woff2` | VCR OSD Mono | MrManet (designer), version 1.001 of March 31, 2015; no license recorded | Its `gasp` version (below) |
 
 ## What was changed (2026-12-03, story 0234-exp)
 

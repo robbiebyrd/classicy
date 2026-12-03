@@ -105,7 +105,9 @@ resolution).
   inline `<style>` (below).
 
 The fonts, the art, the wallpapers, the saver art and the sound sheet are
-files in `dist/assets/`, loaded as `new URL("assets/…", import.meta.url)`. A
+files in `dist/assets/` (the fonts' origins, rights and changes are in the
+package's `src/assets/fonts/README.md`), loaded as
+`new URL("assets/…", import.meta.url)`. A
 Vite host keeps the packages out of the dev server's dependency pre-bundle,
 which would break those URLs:
 

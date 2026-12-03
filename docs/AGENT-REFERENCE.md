@@ -2232,7 +2232,8 @@ compiled sheet on each reference's box and compares the pixels).
   advances, but for "w", from 8.1's captures; Geneva's NFNT 7227, and NFNT
   15197 for the 9-pixel strike `"Geneva 9"`, 8.5's revision with a V-shaped
   "y" and plain "i" and "l", which the small chrome stack names at 9 pixels
-  (UI sizes 10 and 11); bold as
+  (UI size 11, the one size whose round(uiSize × 5/6) is 9; UI size 10
+  names `"Geneva 8"`, which no package registers); bold as
   QuickDraw smears it), rebuilt by
   `packages/appearance/platinum/bin/pixel-strike.py` and pinned against
   8.1's and 8.5's captures by `platinumPixelStrikes.test.ts`. The Fonts

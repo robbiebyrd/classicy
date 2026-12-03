@@ -7,8 +7,9 @@ vouches for bundling, modifying and redistributing them (owner ruling of
 rights its makers hold, as its own `name` table records them. Each file is a
 byte-identical copy of Platinum's face of the same name
 (`packages/appearance/platinum/src/assets/fonts/`), so a host loading both
-packages draws one set of glyphs. This note ships in the package beside the
-`.woff2` files in `dist/assets/`.
+packages draws one set of glyphs. This note ships in the package as
+`src/assets/fonts/README.md`; the faces it describes ship in `dist/assets/`
+(the files named below), which holds no copy of it.
 
 | File | Face | Origin, as the file records it | Changed |
 | --- | --- | --- | --- |
