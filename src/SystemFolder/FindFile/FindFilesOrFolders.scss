@@ -9,7 +9,8 @@
 // takes the room left (its least, the package's min-height, while the window
 // sizes itself), scrolls its rows and draws only those in view, and the status
 // bar after it stays in the window however many items are found.
-.classicyWindow.classicyFindFilesWindow {
+// (A minimized window, `display: none`, is left alone.)
+.classicyWindow.classicyWindowDocument.classicyFindFilesWindow:not(.classicyWindowMinimized) {
   display: flex;
   flex-direction: column;
 
@@ -17,12 +18,15 @@
     flex: none;
   }
 
-  > .classicyScrollArea {
+  // The contents (the window never scrolls them: `scrollable={false}`).
+  > .classicyScrollArea.classicyWindowNoScroll {
     flex: 1 1 auto;
     min-height: 0;
   }
 
-  > .classicyScrollArea > .classicyScrollAreaBody > .classicyScrollAreaViewport,
+  > .classicyScrollArea.classicyWindowNoScroll
+    > .classicyScrollAreaBody
+    > .classicyScrollAreaViewport,
   .classicyWindowContentsInner {
     display: flex;
     flex-direction: column;
