@@ -386,7 +386,10 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   activates the window and takes the pointer's capture, and the moving edges
   (`computeClassicyWindowEdgeResize`, `ClassicyWindowResize.ts`) stop at the
   viewport floor, the work area's right and bottom, `minimumSize` and the
-  `max-height` reserve's cap, so the release clamp never moves the window. A
+  room the window's size caps give it, less its frame, shadow and cap
+  margin (a right or bottom edge from its place, a left or top one from the
+  band; the caps lifted while it sizes), so the size stored is the size
+  drawn and the release clamp never moves the window. A
   non-resizable window's edges do nothing.
 - Under `layout.mouse: "windows"` a window moves (its caption, a moving frame
   edge) and sizes (its grow box, a sizing frame edge) by button 1 alone
@@ -596,8 +599,8 @@ report holds the captures):
   (`--window-zoom-margin`) with its shadow counted, as 8.5's Note Pad
   zoomed (SimpleText's documents, `idealSize` `["100%", "100%"]`, fill it,
   as 8.5's SimpleText did); the window's inline `max-height` and `max-width` keep its frame and shadow
-  that margin (none under the Windows shell) inside the desktop's bottom
-  and right, counted from its place with no floor but its minimum size,
+  that margin (none under the Windows shell) inside the work area's bottom
+  and right (the desktop's, less a taskbar's band there), counted from its place with no floor but its minimum size,
   except that a move never squashes it (from a move's start they count from
   the highest, leftmost place it has had, until the desktop shrinks along
   that axis or it closes); its frame reach is measured again on a theme,
@@ -607,7 +610,11 @@ report holds the captures):
   the size it stores, a window opened anywhere or left over-tall or
   over-wide by a desktop that shrank keeps its frame and grow box on the
   desktop, and a resize stops there too, never shrinking a window past it
-  under a pointer that grows it (`bin/check-window-caps.ts`). A stored position is drawn as stored wherever a drag could
+  under a pointer that grows it (`bin/check-window-caps.ts`). A window with
+  `scrollable="whenCapped"` (About This Computer) is drawn as
+  `scrollable={false}` at its size and scrolls only while the caps draw it
+  smaller, its contents' inner box then held at the size it has at the
+  window's size, so they keep their layout. A stored position is drawn as stored wherever a drag could
   have left it (`holdClassicyWindowPosition`: some point of the frame within
   the bounds); only one out of the pointer's reach (the desktop shrank) is
   brought back by `clampWindowPositionToViewport` (#248), which also places

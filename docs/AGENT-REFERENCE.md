@@ -1658,7 +1658,8 @@ the pointer's, never the window's:
   press), as a Mac's pointer stops at the screen's edge, and the size stops
   where the window's size caps do (`computeClassicyWindowResize`'s
   `limit`, §8): the frame's shadow three pixels (`--window-zoom-margin`;
-  none under the Windows shell) in from the desktop's right and bottom, so
+  none under the Windows shell) in from the work area's right and bottom
+  (the desktop's, less a taskbar's band on those edges), so
   a resize to the corner is drawn at the size it stores. A window whose
   frame already ends past that (a drag left it there) is never made smaller
   by a pointer that grows it. Past the corner the window keeps (the anchor) the size on
@@ -1904,8 +1905,11 @@ caps keep its frame and drop shadow (`classicyWindowFrameReach`, measured
 off the window as drawn, again whenever the theme, the package, the
 window's activation or its kind changes) the cap margin clear of the
 desktop's right and bottom edges, from where the window is:
-`max-height` is `100% - <top>px - <reach>px - <margin>` and `max-width`
-`100% - <left>px - <reach>px - <margin>`, the margin being
+`max-height` is `100% - <band>px - <top>px - <reach>px - <margin>` and
+`max-width` `100% - <band>px - <left>px - <reach>px - <margin>`, `<band>`
+being a taskbar's band on the bottom or the right edge (the term left out
+with none there), so they count to the work area as the placement does, the
+margin being
 `--window-zoom-margin` (none under a layout whose `window.zoom` is
 `"maximize"`, the Windows shell, which sizes a window to the screen's
 edge), with no floor but the window's minimum size (`min-width`,
@@ -1918,15 +1922,26 @@ until the window closes (a window drawn again after a reload counts from
 its place). A resize in progress lifts the caps, since its own limits keep
 it in, and starts from the size the window is drawn at. A window opens
 where its caps draw it whole: its placement fits its frame, measured
-uncapped, to the room (the desktop below the band less its shadow and the
-cap margin, both margins across, so a window wider than the desktop is
+uncapped, to the room (the work area below the band less its shadow and
+the cap margin, both margins across, so a window wider than the desktop is
 centered at the room's width) and clamps the place with its shadow and the
 margin counted, a numeric place included, once, as it first opens. So a
 zoom is drawn at the size it stores (a fill ends three pixels from the
 bottom with its shadow), a window opened anywhere, or left taller or wider
 than a desktop that shrank, shows its frame and grow box on the desktop,
 and a resize (`computeClassicyWindowResize`'s `limit`) stops where the caps
-do, so it too is drawn as stored. `bin/check-window-caps.ts` checks it in a browser.
+do, so it too is drawn as stored. `bin/check-window-caps.ts` checks it in a browser,
+under Windows 98 against the taskbar's top.
+`scrollable="whenCapped"` makes a window that does not scroll at its size
+scroll only while its caps draw it smaller than its size (on either axis,
+its minimum counted): its root and contents carry `classicyWindowNoScroll`
+and its viewport `classicyScrollAreaViewportClipped` otherwise, so it
+renders exactly as `scrollable={false}` at its size. While it is capped,
+its contents' inner box (`classicyWindowContentsInner`) takes the size it
+has at the window's size as an inline minimum (measured as how much smaller
+than the window's content box it is, while no scroll bar is drawn), so the
+contents keep their layout and scroll rather than reflow. About This
+Computer uses it.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the
@@ -2615,7 +2630,11 @@ follow the pointer's travel (`computeClassicyWindowEdgeResize`, §8) and the
 others stay, each moving edge stopping at the menu bar's underside or the
 screen's left, at the work area's right and bottom (the viewport's right,
 the taskbar's top), at `minimumSize`, and at the room the window's size
-caps give it below the band (the caps are lifted while it sizes), so the
+caps give it, less its frame, shadow and cap margin: for a right or bottom
+edge, which leaves the place where it is, the room right of and below
+where the caps count from (its place, or where a move began), to the work
+area; for a left or top edge, which moves the place, the room from the
+band (the viewport floor). The caps are lifted while it sizes, so the
 stored size is the drawn one and the release clamp never moves a window
 just sized. A non-resizable window's edges (a fixed border, WIG
 Ch.6 "Window Frames", p.76, modals included) neither move nor size it, and
@@ -9270,7 +9289,7 @@ how they look) has two halves:
 | `window.collapse` (optional) | `shade`, `minimize` | what the collapse box does (and Option-click collapse-all, and a `ClassicyWindowCollapse` dispatch). `shade` (the default, Mac OS 8's WindowShade, every package but Windows 98): the window rolls up into its title bar. `minimize` (Windows 95/98, WIG Ch.6 "Minimizing Windows", p.85; Windows 98 declares it): the box is "Minimize", a primary window leaves the screen (`classicyWindowMinimized`, `display: none`, its tree kept mounted) and keeps its taskbar button, the box's click does not bubble, the zoom is kept, focus passes to the next window down that is on screen (the app's own, else another app's by `zOrder`, else the desktop; `ClassicyWindowClose` and a modal's `ClassicyWindowDestroy` too), and focusing the window again restores it (§4.1, "Minimize"). A modal or utility window draws no collapse box there and its collapse is refused (a stored one drawn expanded and kept), and an app's palettes are hidden while every one of its open primary windows is minimized (WIG Ch.8, p.145). Either way it is the store's `collapsed` flag, so a window minimized under one package is shaded under another. Requires `taskbar` (the schema refuses it without one: a minimized window comes back through its taskbar button). The root gains no attribute or custom property for it |
 | `window.zoom` (optional) | `standard`, `maximize` | what the zoom box does (and the window registry's `maximize` and `restore`). `standard` (the default, Mac OS 8, every package but Windows 98): it toggles the window between the rect the user gave it and its standard state, the content's ideal size within the desktop less `--window-zoom-margin` (`zoomMode`, `idealSize`). `maximize` (Windows 95/98, WIG Ch.6 "Maximizing Windows" and "Restoring Windows", pp.84–85; the audit's 6.6; Windows 98 declares it): the box is "Maximize", "Restore" while maximized; the window's content box takes the work area (the desktop less the menu bar's band and the taskbar's) with its frame just outside it, as Windows grows a maximized window's rect by its frame (`classicyMaximizedWindowRect`); `zoomMode` and `idealSize` are ignored; the rect it had goes with the zoom (`ClassicyWindowZoom`'s `restore`) and is stored as the record's `restoreRect`, deleted on un-zoom, so Restore survives a reload; while maximized the root carries `classicyWindowMaximized` (base rule `max-height: none`) beside `expanded`, the window is not clamped on screen, its caption's drag is refused, its frame edges and grow box are not drawn, and it takes the work area again on mount, on a band change and on a desktop resize (§4.1, "Maximize and restore"). A primary window with only one of the zoom and collapse boxes draws the other unavailable beside it (`zoomDisabled`, `collapseDisabled`), Windows 95's Minimize and Maximize pair (Wine's `NC_DrawCaption`). A utility window has no Maximize button there (WIG Ch.8, p.164, Figure 8.16), so it draws no zoom box and a stored zoom is drawn unmaximized. Either way it is the store's `zoomed` flag, so a window maximized under one package is a zoomed one under another (clamped back on screen, un-zoomed to its `restoreRect`). The root gains no attribute or custom property for it |
 | `window.titleDoubleClick` (optional) | `collapse`, `zoom` | what a double-click on the caption does. `collapse` (the default, Mac OS 8): it collapses the window while the desktop's `doubleClickTitleToCollapse` preference is on. `zoom` (Windows 95/98 as shipped, Wine's `NC_HandleNCLButtonDblClk`; Windows 98 declares it): it runs the zoom box's toggle (maximize or restore, under `window.zoom: "maximize"`) whatever the preference says (the preference stays stored and applies again under another package), and does nothing on a window that draws no zoom box or on a modal's caption, never a collapse (§4.1, "The caption's double-click"). The root gains no attribute or custom property for it |
-| `window.frameEdges` (optional) | `move`, `resize` | what the four frame edges do. `move` (the default, Mac OS 8, whose frame is a drag region; every package but Windows 98): a press on an edge moves the window, as the title bar does. `resize` (Windows 95/98, WIG Ch.6 "Sizing Borders", p.83; the audit's 6.5; Windows 98 declares it): a resizable window drawn at its size has a sizing border, its root carrying `classicyWindowSizingBorder`: each edge (the frame's width, `--window-frame-inset`, `SM_CXFRAME`) sizes it from that edge and eight corner arms (`classicyWindowFrameCorner-<corner>-<h\|v>`, reaching `--window-title-bar-height` past the inside of the frame along each edge, as Wine's `NC_HandleNCHitTest` makes a corner `SM_CXSIZE` long) size both edges of their corner, with the registry's resize cursors; a press activates the window and takes the pointer's capture, the moving edges follow the pointer (`computeClassicyWindowEdgeResize`, below) and stop at the work area, the minimum size and the height reserve's cap, so the release clamp never moves a window just sized. A non-resizable window's edges (modals included) do nothing, and a maximized window draws none (§4.1, "Frame-edge sizing"). The root gains no attribute or custom property for it |
+| `window.frameEdges` (optional) | `move`, `resize` | what the four frame edges do. `move` (the default, Mac OS 8, whose frame is a drag region; every package but Windows 98): a press on an edge moves the window, as the title bar does. `resize` (Windows 95/98, WIG Ch.6 "Sizing Borders", p.83; the audit's 6.5; Windows 98 declares it): a resizable window drawn at its size has a sizing border, its root carrying `classicyWindowSizingBorder`: each edge (the frame's width, `--window-frame-inset`, `SM_CXFRAME`) sizes it from that edge and eight corner arms (`classicyWindowFrameCorner-<corner>-<h\|v>`, reaching `--window-title-bar-height` past the inside of the frame along each edge, as Wine's `NC_HandleNCHitTest` makes a corner `SM_CXSIZE` long) size both edges of their corner, with the registry's resize cursors; a press activates the window and takes the pointer's capture, the moving edges follow the pointer (`computeClassicyWindowEdgeResize`, below) and stop at the work area, the minimum size and the room the window's size caps give it (from its place for a right or bottom edge, from the band for a left or top one, less its frame, shadow and cap margin, the caps lifted while it sizes), so the size stored is the size drawn and the release clamp never moves a window just sized. A non-resizable window's edges (modals included) do nothing, and a maximized window draws none (§4.1, "Frame-edge sizing"). The root gains no attribute or custom property for it |
 | `window.systemMenu` (optional) | `false`, `true` | whether windows have the window pop-up (system) menu. `false` (the default, every package but Windows 98): a right-click on the title bar shows the window's or its app's `contextMenu`, as anywhere in the window, the title bar's icon is inert, the window registry's `systemMenu` command reports `false`, and no key is bound. `true` (Windows 95/98, WIG Ch.6 "Title Bars", "Title Bar Icons", "Title Bar Buttons", pp.76–80; Ch.7 "The Window Pop-up Menu", p.102; Ch.8, pp.145 and 164; App. B, Table B.2, p.358; the audit's 6.2, 6.3, 7.10 and 8.7; Windows 98 declares it): the menu (Restore, Move, Size, Minimize, Maximize and Close; Move and Close on a modal; Move, Size and Close on a palette; each enabled as Wine's `MENU_InitSysMenuPopup` enables it; Close the bold default with ALT+F4; `classicyWindowSystemMenuItems`, below) opens at the pointer on a right-click anywhere in the title bar and on a window button's right-click on the taskbar, and drops from the caption's bottom-left on a press on its icon and on ALT+SPACE (the first item selected), with no Help item, the arrows walking it and ESC closing it; a double-click on the icon and ALT+F4 close the window through its Close box's path (veto included; nothing when it cannot close), and the menu's Move and Size run the keyboard modes (§4.1, "The window pop-up (system) menu"). `ClassicyDesktop` binds ALT+SPACE and ALT+F4 only under it (ALT+F6 and ALT+SHIFT+F6 follow `taskbar`, below). The root gains no class, attribute or custom property for it |
 | `window.captionTooltips` (optional) | `false`, `true` | whether each title-bar box names itself in a tooltip. `false` (the default, every package but Windows 98): none. `true` (Windows 98 as shipped; Windows 95 had none, and the 1995 guidelines say nothing; Windows 98 declares it): a box shows its label ("Close"; "Maximize" or "Restore", "Minimize" under the shell's flags, else "Zoom" and "Collapse"; "Help" for a help box) after the pointer rests on it 500 ms, whatever Balloon Help says, hidden by a press on it (`ClassicyWindowTitleBar`'s `buttonTooltips`, §4.1). The root gains no class, attribute or custom property for it |
 | `window.utilityTitle` (optional) | `false`, `true` | whether a utility window's (palette's) title bar shows its title. `false` (the default, every package but Windows 98): one title-less band, as Mac OS 8's and System 7's windoids. `true` (Windows 98: a WS_EX_TOOLWINDOW caption carries its title in the small caption font, Wine's `draw_nc_caption`; WIG Ch.8 "Palette Windows", p.163): the bar draws the title text before its band, no icon (`ClassicyWindowTitleBar`'s `utilityTitle`, §4.1). The root gains no class, attribute or custom property for it |
@@ -9522,7 +9541,7 @@ right or bottom edge (both axes of `bottom-right`, which they bind):
 - `limit` (`[right, bottom]`, viewport pixels, default `[Infinity,
   Infinity]`, no limit): the farthest right/bottom that edge's frame may
   reach. `ClassicyWindow` passes the desktop's right and bottom edges less
-  the window's drop shadow (`classicyWindowShadowReach`) and the cap margin
+  a taskbar's band on those edges, the window's drop shadow (`classicyWindowShadowReach`) and the cap margin
   (`--window-zoom-margin`, 3 px; 0 under a layout whose `window.zoom` is
   `"maximize"`), read at the press, so a resize stores no more than the
   window's size caps draw (§4.1): a resize to the desktop's corner stops
@@ -9578,9 +9597,13 @@ area and stops the edge at the window's tracking sizes (Wine's
 - `minimum` and `maximum` (`[w, h]`, defaults `[0, 0]` and `[Infinity,
   Infinity]`): the content size CSS draws at least and at most;
   `ClassicyWindow` passes its `minimumSize` and, as the maximum, the room
-  its size caps give it counted from the floor (`windowViewportFloor`): its
-  containing block's width and height less that floor, its frame and drop
-  shadow and the cap margin, read once per gesture. The caps themselves are
+  its size caps give it, read once per gesture: on an axis whose far
+  (right or bottom) edge moves, counted from where the caps count from (the
+  window's place, or where a move began), and on one whose near (left or
+  top) edge moves, from the floor (`windowViewportFloor`), the place it may
+  move to; each its containing block's width or height less that origin, a
+  taskbar's band on the right or bottom, its frame and drop shadow and the
+  cap margin. The caps themselves are
   lifted while a resize lasts (they count from the window's place, which a
   left or top edge moves), so the gesture keeps to these limits and the
   release draws the window at the size it stores.
