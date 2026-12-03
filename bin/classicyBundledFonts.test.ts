@@ -13,7 +13,14 @@ import { describe, expect, it } from "vitest";
 // (regular) to match fsSelection"), and VCR OSD Mono's version 0 'gasp'
 // used a version 1 flag ("gasp: Changed the version number to 1").
 
-const PACKAGES = path.resolve(import.meta.dirname, "../packages/appearance");
+// Read as bytes, never imported (so not a relative import into a package,
+// ClassicyPlatinumDeepImports.repo.test.ts).
+const PACKAGES = path.resolve(
+	import.meta.dirname,
+	"..",
+	"packages",
+	"appearance",
+);
 
 const fontFiles = readdirSync(PACKAGES).flatMap((id) => {
 	const dir = path.join(PACKAGES, id, "src/assets/fonts");
