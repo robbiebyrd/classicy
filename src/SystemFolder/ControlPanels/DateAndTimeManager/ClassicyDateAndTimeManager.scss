@@ -64,19 +64,16 @@
   font-size: var(--ui-font-size-small);
 }
 
-// The server's name is cut short at the right with an ellipsis, so its
-// line clips; its line box is a whole line, 1.2 of its size (12 at the UI
-// size 12's 10-px small text, the line `normal` gave there), so a raised UI
-// size (the Fonts tab) keeps its tall glyphs' ink, "(", ")", "A" and "/",
-// inside it (chrome-round7 finding 1: `normal` gave a 12-px font a 12-px
-// line, the ink a row above it, in Chromium at 14 and 16 and Firefox at
-// 18). Unrounded first, for a browser without `round()` (Chrome 120-124):
-// the same 12 at 12, and the ink inside at every size.
+// The server's name is cut short at the right with an ellipsis; only the
+// line's inline axis clips (`overflow-x: clip`, which leaves the block axis
+// visible, as `hidden` would not), so a package whose small text grows with
+// the UI size never has its tall glyphs' tops cut (chrome-round7 finding 1:
+// "(", ")", "A" and "/" at UI sizes 14 to 24). Platinum also makes the line
+// box hold them (_DateAndTime.scss).
 .classicyDateAndTimeManagerServer {
   max-width: 100%;
-  line-height: 1.2;
-  line-height: round(1.2em, var(--window-border-size));
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

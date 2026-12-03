@@ -1116,11 +1116,16 @@ describe("the panels at a raised UI size (round 6, finding 2)", () => {
 		// 1.083 of the small size (13 rows at 12 px, 21 at 20 px), so the
 		// line is at least 1.1 of it, whole, and 12 at 12, where `normal`
 		// laid it.
+		// The base sheet clips the inline axis alone, so no package cuts the
+		// glyphs' tops; Platinum's line box holds them too.
 		const server = declarations(baseCss, ".classicyDateAndTimeManagerServer");
-		expect(server.overflow).toBe("hidden");
+		expect(server).not.toHaveProperty("overflow");
+		expect(server["overflow-x"]).toBe("clip");
+		expect(server["overflow-y"]).toBe("visible");
+		expect(server["text-overflow"]).toBe("ellipsis");
 		const lines = declarationValues(
-			baseCss,
-			".classicyDateAndTimeManagerServer",
+			platinumCss,
+			`${SCOPE} .classicyDateAndTimeManagerServer`,
 			"line-height",
 		);
 		expect(lines).toEqual(["1.2", "round(1.2em, var(--window-border-size))"]);
