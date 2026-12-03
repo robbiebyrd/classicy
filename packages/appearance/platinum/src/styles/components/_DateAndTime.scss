@@ -93,11 +93,13 @@
   // first line starts a border width under it, as it does at the UI size
   // 12 (6 + 1 = 7), so a raised UI size (the Fonts tab) never draws the
   // title over it (chrome-round6 finding 2: "Use a Network Time Server"
-  // over the server line, "Time Zone" over its first check box). Unrounded
-  // first, for a browser without `round()` (Chrome 120-124), as the frame's
-  // own margin is.
+  // over the server line, "Time Zone" over its first check box). First,
+  // for a browser without `round()` (Chrome 120-124), 8.5's seven or the
+  // title's half line unrounded, `--control-group-legend-overhang`, without
+  // the border row: 7 at 12 as the rounded line gives (the overhang and a
+  // border would be 7.3, chrome-round7 finding 2), and never over the title.
   .classicyDateAndTimeManagerContent > .classicyControlGroupFieldset {
-    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), calc(var(--control-group-legend-overhang) + var(--window-border-size)));
+    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), var(--control-group-legend-overhang));
     padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), calc(round(var(--control-group-legend-overhang), var(--window-border-size)) + var(--window-border-size)));
   }
 
