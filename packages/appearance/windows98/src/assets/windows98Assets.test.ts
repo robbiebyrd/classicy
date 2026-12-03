@@ -400,7 +400,8 @@ describe("Windows 98's assets", () => {
 		// Windows 98's stylesheet hides or replaces where it would show.
 		it("leaves every other key to the default package", () => {
 			const others = ART_KEYS.filter((key) => !(key in WINDOWS98_SYSTEM_ART));
-			expect(others.length).toBe(48);
+			// 49 since chrome round 4 added Platinum's `helpButtonPressed`.
+			expect(others.length).toBe(49);
 			for (const key of others)
 				expect(resolveClassicyAsset("systemArt", key, WINDOWS98), key).toBe(
 					resolveClassicyAsset("systemArt", key, PLATINUM),
