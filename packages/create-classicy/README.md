@@ -117,9 +117,9 @@ package, since Platinum otherwise wins whenever it is installed:
 
 The seed applies only while the browser has no saved desktop for the page's
 address. Classicy saves the desktop in `localStorage`
-(`classicyDesktopState`) half a second after each change, and a saved
-desktop wins over the seed, the look a user picked included (a reload within
-that half second keeps the look saved before it). Apps served from the same
+(`classicyDesktopState`) half a second after each change, and at once when
+the page is reloaded, closed or hidden, and a saved desktop wins over the
+seed, the look a user picked included. Apps served from the same
 address share that saved desktop: every Vite app on
 `http://localhost:5173` does, so a new app can open in a look another app
 left there. Special ▸ Reset PRAM… (Start ▸ Reset PRAM… under Windows 98)
