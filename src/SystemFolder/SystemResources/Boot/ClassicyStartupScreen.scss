@@ -67,3 +67,16 @@
     image-rendering: pixelated;
   }
 }
+
+// A package's own boot screen (`bootScreen` system art): the image alone,
+// over the whole screen, kept in proportion and centered.
+.classicyStartupScreenImage {
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+
+    @include layout.classicy-no-select;
+  }
+}

@@ -3410,7 +3410,7 @@ root as `--classicy-art-<kebab-key>` (pixel art excepted: its
 | `halftone`, `halftoneLarge` | the open-icon dot pattern (the mask of `platinum-halftone`'s `::before`, no fallback) and the pre-boot dither |
 | `controlStripTab`, `controlStripCollapse`, `controlStripScrollLeft`, `controlStripScrollLeftDisabled`, `controlStripScrollRight`, `controlStripScrollRightDisabled`, `controlStripModuleArrow`, `popUpSliderTrack`, `popUpSliderThumb` | `ClassicyPixelArt` rows (`<ClassicyPixelArt art={key} />`, `useClassicyPixelArtRows`) |
 
-Unregistered by Platinum (10 keys): `newFolderGlyph` (pixel art the file
+Unregistered by Platinum (11 keys): `newFolderGlyph` (pixel art the file
 dialog's New Folder button draws after "New", in its part
 `classicyFileDialogNewGlyph`, which the base sheet hides; System 7 shows it
 and hides the noun part `classicyFileDialogNewNoun`), `openFolderIcon` (the
@@ -3432,7 +3432,15 @@ stays the image's `alt`; Platinum titles its Help menu with the word) and
 draws it while the active package registers its own, marking the banner
 `classicyStartMenuBannerArt` and naming it with the layout's
 `taskbar.startBanner` text, else that text; Windows 98 registers Explorer's
-bitmap 157; Platinum and System 7 have no taskbar).
+bitmap 157; Platinum and System 7 have no taskbar) and `bootScreen` (a
+full-screen boot image: while the active package registers its own, read
+with `useClassicyOwnAsset`, `ClassicyStartupScreen` draws it alone,
+`div.classicyStartupScreen.classicyStartupScreenImage` with the `<img>`
+contained in it, in place of the panel, progress bar and extensions parade,
+keeping the boot sound, `duration` and the once-per-session gating; Windows
+98 registers its animated LOGO.SYS as a GIF, and the Windows 95 theme's
+`windows95` asset variant Windows 95's; Platinum and System 7 register none
+and draw the panel).
 
 The window, menu, pop-up, slider, tab and QuickTime art is drawn as **image layers**,
 never masks, so it shows the colors the file holds (`currentColor` draws black

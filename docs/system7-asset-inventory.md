@@ -11,7 +11,7 @@ Every icon, system-art key, cursor, alert sound and window color the System 7 Ap
 | Section | Rows | Your work |
 | --- | --- | --- |
 | Icons | 296 keys | 64 export (up to 4 WebP files each; the Map control panel's world map is a picture, one file at both depths); 91 reuse and 141 core need nothing. Every ID is settled (each row's Source); five exports became reuses, their files not in the 7.5.5 install |
-| System art | 45 keys | the export and crop rows |
+| System art | 46 keys | the export and crop rows |
 | Cursors | 13 roles | 3 exports (`CURS` 1, 2, 4) |
 | Sounds | 6 alerts | Done: 5 sampled `snd ` written as WAV, Simple Beep rendered from its synthesizer commands, and one copy (plan 0018-dbd §4.2) |
 | Window colors | `wctb` and `cctb` | Done: both tables read, 6 screen colors sampled, the color theme's tokens mapped (plan 0018-dbd §4.2) |
@@ -577,6 +577,7 @@ Every `ClassicySystemArtKey` (`src/Appearance/ClassicyAssetRegistry.ts`; Platinu
 | [x] | `appleMenu` | Apple menu title glyph | crop | Color: System `ics8` -16386, the rainbow Apple the color menu bar draws (it is the screenshot's apple at 15,1, pixel for pixel), exported with its `ics#` mask; B&W: Chicago's apple character, which the 1-bit menu bar draws, the 16 × 16 cell at 15,1 of `bw-desktop-menubar-icons.png`, white made transparent. Both 16 × 16, the glyph where the menu bar draws it | `art/color/apple-menu.webp` | `art/bw/apple-menu.webp` |
 | — | `sadMac` | Sad Mac on the crash screen | draw | ROM art, the same on every Mac: Platinum's image (`art/sad-mac.webp`), written again by the script without Platinum's ICC profile | — | — |
 | [x] | `startupLogo` | Startup screen logo | export | The 7.5.5 "Mac OS" startup panel: System PICT -16503 (256 colors) and -16501 (B&W), cropped to the panel's black frame (225 × 143) | `art/color/startup-logo.webp` | `art/bw/startup-logo.webp` |
+| — | `bootScreen` | A package's own full-screen boot screen | core | None: System 7 starts up on the startup screen's panel and extensions parade, and the default package registers none, so nothing draws it | — | — |
 | [x] | `trashEmpty` | Trash, empty (desktop icon) | export | System, ID -3993 (`kTrashIconResource`): `icl8` with the `ICN#` mask for color, `ICN#` for B&W, 32 px only (the desktop's Trash icon is the only reader; no 16 px file) | `art/color/trash-empty.webp` | `art/bw/trash-empty.webp` |
 | [x] | `trashFull` | Trash, full (desktop icon) | export | System, ID -3984 (`kFullTrashIconResource`): `icl8` with the `ICN#` mask for color, `ICN#` for B&W, 32 px only (the desktop's Trash icon is the only reader; no 16 px file) | `art/color/trash-full.webp` | `art/bw/trash-full.webp` |
 | — | `aliasBadge` | Alias arrow over an alias's icon | draw | System 7 has no alias badge: aliases show only an italic name. A transparent 32×32 SVG (implementer) | — | — |
