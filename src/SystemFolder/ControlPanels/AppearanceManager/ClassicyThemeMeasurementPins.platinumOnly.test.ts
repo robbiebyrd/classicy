@@ -21,8 +21,10 @@ import {
 // their accent's highlight (`color.highlight`): those two changes only, and
 // still no `measurementPins`; and at Platinum's Mac OS 8.x metrics (the
 // owner's ruling of 2026-11-25), whose UI size is 12: that value only; and
-// at theme format 3 (Platinum's UI size is its chrome text's): `themeFormat`
-// 3 only.
+// at theme format 3 (Platinum's default UI size 12 where it was 14: a
+// format-1 or format-2 theme at the old default 14 reads as 12, any other UI
+// size, the user's choice, is kept; `ClassicyThemeFormat.internal.ts`):
+// `themeFormat` 3 only.
 const EXPECTED = path.join(
 	import.meta.dirname,
 	"__tests__",

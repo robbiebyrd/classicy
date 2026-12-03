@@ -379,10 +379,12 @@ export const CLASSICY_THEME_FILE_FORMAT = "classicy-theme";
 /**
  * Current theme file version, the theme format its theme is in
  * (`CLASSICY_THEME_FORMAT`): 3, every package draws the Highlight Color (2)
- * and Platinum's UI size is its chrome text's (3). Version 1 and 2 files
- * still load, their theme read in format 3
- * (`ClassicyThemeFormat.internal.ts`); a build before version 3 refuses a
- * version 3 file as made by a newer Classicy.
+ * and Platinum's default UI size is 12, Mac OS 8's Charcoal 12, where it was
+ * 14 (3). Version 1 and 2 files still load, their theme read in format 3
+ * (`ClassicyThemeFormat.internal.ts`): a Platinum theme at the old default,
+ * 14, which every preset held, reads as 12, and any other UI size, the
+ * user's choice, which every release drew whole, is kept; a build before
+ * version 3 refuses a version 3 file as made by a newer Classicy.
  */
 export const CLASSICY_THEME_FILE_VERSION = 3;
 

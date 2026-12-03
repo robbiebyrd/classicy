@@ -229,9 +229,11 @@
     left: calc(var(--layout-focus-gap) - var(--group-box-title-pad));
   }
 
-  // The right column's check box at 206, 54 and Delete Preferences… under
-  // it at 206, 89 (35 rows down, or more when the check box's row grows),
-  // 11 pixels from the content's right edge.
+  // The right column's check box on 8.1's row 54 and Delete Preferences…
+  // under it on row 89 (35 rows down, or more when the check box's row
+  // grows), 12 pixels from the group's frame and 11 from the content's right
+  // edge: at 8.1's 206 with 8.1's 177-wide group, at 220 with the Geneva 10
+  // strike's 191 (the owner's ruling of 2026-12-03).
   .classicyEasyOpen .classicyEasyOpenRight {
     grid-column: 3;
     grid-row: 2;
