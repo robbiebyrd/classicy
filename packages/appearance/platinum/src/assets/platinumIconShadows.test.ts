@@ -649,9 +649,16 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 	// Services draws it: an `icns` family's 32-bit `il32` image with its
 	// 8-bit `l8mk` mask where it has one (Icon Services' generic icons in
 	// System Resources, by the System file's ID), else the `icl8` image in
-	// the 8-bit system palette with its `ICN#` mask. The ID is the identity:
-	// each core icon is pixel for pixel the 8.1-era resource of that ID (the
-	// System file's `ICN#`/`icl8`), and 8.5 draws the `icns` of the same ID.
+	// the 8-bit system palette with its `ICN#` mask. For the drive and server
+	// icons (CD-ROM, floppy, RAM disk, file server) the ID is the identity:
+	// the core's old art was pixel for pixel the System file's 8.1-era
+	// `ICN#`/`icl8` of that ID, and 8.5 draws the `icns` of the same ID. The
+	// special folders' old art was not their 8.1 resource but other art in
+	// 8.5's colors (graded, so no 1-bit `ICN#` made it). The 1-bit rows come
+	// from the files their references name (UDF Volume Access, File
+	// Exchange, the Finder, Sherlock, Internet, Apple Photo Access, Browse
+	// the Internet, System Resources and the System file), not from the
+	// System file alone.
 	const RESOURCES = "packages/appearance/platinum/resources/mac-os-8.5-icons/";
 	const FROM_RESOURCES = [
 		// Graded in 8.5 (an 8-bit mask): the art is 8.5's.

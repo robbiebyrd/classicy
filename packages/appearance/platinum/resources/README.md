@@ -158,11 +158,14 @@ draws it: an `icns` family's `il32` image (RLE, per channel) with its 8-bit
 `l8mk` mask where the family has one, else its `icl8` image in the 8-bit
 system palette with its `ICN#` mask. The generic icons live in System
 Resources (new in 8.5) as `icns` under the System file's IDs; the System
-file keeps 8.1's `ICN#`/`icl8` of the same ID, which the core's art
-matches pixel for pixel. Every resource fork on the disk was searched for
-the core's other 1-bit icons (`ICN#`/`icl8` and `icns`); those with no
-match are named in `platinumIconShadows.test.ts`'s `NO_85_CAPTURE`, which
-compares each file below with the core art it names.
+file keeps 8.1's `ICN#`/`icl8` of the same ID, which the core's old CD-ROM,
+floppy, RAM disk and file server art matched pixel for pixel. The special
+folders' old art was not their 8.1 resource but other art in 8.5's colors;
+the 1-bit rows below come from the files the Resource column names. Every
+resource fork on the disk was searched for the core's other 1-bit icons
+(`ICN#`/`icl8` and `icns`). `platinumIconShadows.test.ts`'s
+`FROM_RESOURCES` compares each file below with the core art it names, and
+its `NO_85_CAPTURE` lists the icons with no match on the disk.
 
 | File | Resource (System Folder) | Core art |
 | --- | --- | --- |
