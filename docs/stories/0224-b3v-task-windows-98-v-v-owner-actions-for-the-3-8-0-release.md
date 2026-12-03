@@ -3,11 +3,13 @@ id: 0224-b3v
 title: 'Windows 98 V&V: owner actions for the 3.8.0 release'
 purpose: Hold the owner-only actions for the first release of @classicy/appearance-windows98, so story 0223-ck1 closes on automated evidence.
 type: task
-status: ready
+status: complete
 priority: "1"
 effort: S
 created: "2026-11-24T16:29:20.000Z"
-updated: "2026-11-24T16:29:20.000Z"
+updated: "2026-12-02T23:30:00.000Z"
+started: "2026-12-02T14:44:02.448Z"
+completed: "2026-12-02T15:14:22.226Z"
 tags: []
 milestone: ""
 due_date: ""
@@ -21,9 +23,9 @@ links:
     - ["0223-ck1", "depends"]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
 ---
 
 # Windows 98 V&V: owner actions for the 3.8.0 release
@@ -63,10 +65,12 @@ four.
 
 ## Acceptance Criteria
 
-- [ ] `npm view @classicy/appearance-windows98@3.8.0 version` prints `3.8.0`, and `npm view @classicy/appearance-windows98 dist-tags` shows `latest` on it.
+- [x] `npm view @classicy/appearance-windows98@3.8.0 version` prints `3.8.0`, and `npm view @classicy/appearance-windows98 dist-tags` shows `latest` on it.
 
 ## Files
 
 - `bin/npm-bootstrap-trusted-publishing.sh` - run
 
 ## Work Log
+
+- 2026-12-02: The owner ran the bootstrap (over SSH, with `NPM_CONFIG_BROWSER=false`); `0.0.0` published under `bootstrap` at 14:44 UTC. PR #346 merged and push.yml published 3.8.0 at 15:14 UTC, `latest` on it (since moved on to 3.10.0 with later releases).

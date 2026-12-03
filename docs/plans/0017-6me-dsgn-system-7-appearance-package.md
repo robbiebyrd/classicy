@@ -2,11 +2,12 @@
 id: 0017-6me
 title: System 7 Appearance Package
 type: dsgn
-status: in_progress
+status: complete
 priority: "2"
 effort: XL
 created: "2026-11-11T04:38:01.540Z"
-updated: "2026-11-11T15:14:26.353Z"
+updated: "2026-12-02T22:28:13.009Z"
+completed: "2026-12-02T22:28:13.009Z"
 tags: []
 milestone: ""
 due_date: ""

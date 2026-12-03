@@ -1,0 +1,72 @@
+---
+id: 0236-2f8
+title: Platinum's movable alert box lacks the red frame bevel of HIGOS8 Figure 3-4
+purpose: Draw Platinum's movable alert box frame as Mac OS 8 does.
+type: bugs
+status: in_progress
+priority: "3"
+effort: S
+created: "2026-11-24T11:32:09.451Z"
+updated: "2026-12-02T22:33:38.767Z"
+started: "2026-11-24T18:19:50.720Z"
+tags:
+  - platinum
+  - alert
+  - fidelity
+  - feature-review
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 0
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - packages/appearance/platinum/src/styles/components/_Alert.scss
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+---
+
+# Platinum's movable alert box lacks the red frame bevel of HIGOS8 Figure 3-4
+
+## Problem Statement
+
+HIGOS8 p.61, Figure 3-4 (a movable caution alert) draws a red bevel down the movable alert box's frame: light red on the left and top edges, darker red on the bottom and right, in addition to the red title-bar highlights. Classicy's movable alert box draws the red title bar but not the frame bevel. Found during story 0226-a6f's third re-review (2026-11-24), which confirmed the gap against the figure.
+
+**Impact:** Platinum's movable alerts do not match Mac OS 8.
+
+## Steps
+
+### 1: Measure the reference
+
+Measure Figure 3-4's frame bevel pixels and, if available, a Mac OS 8.1 capture of a movable alert (Infinite Mac); record both in Platinum's `resources/`.
+
+### 2: Draw it
+
+Draw the bevel in Platinum's alert stylesheet through theme tokens and knobs (no literals), for every alert type, leaving the dialog-box frame (`dialogBox`) and System 7 unchanged.
+
+### 3: Parity
+
+Shoot every movable-alert story under Platinum before and after, and show the crops.
+
+## Acceptance Criteria
+
+- [ ] [MANUAL] Platinum's movable alert frame matches Figure 3-4 pixel for pixel at 1x in Chromium and Firefox, for note, caution and stop alerts.
+- [ ] VERIFY: `pnpm lint` (pixel and color gates) and the full suite pass; System 7's alert stories and the dialog-box story are unchanged (AE 0).
+
+## Files
+
+- `packages/appearance/platinum/src/styles/components/_Alert.scss` - The movable alert frame's red bevel.
+
+## Work Log
+
+### 2026-11-24T18:19:53.162Z - Filed by the controller from a review finding during the feature-review integration (golden rule: nothing is pre-existing); implemented on feat/fr-int-appearance, branched from feat/feature-review, for the owner to see in the PR.
+
+### 2026-12-02T22:33:38.767Z - 2026-12-02 status sync (ledger and git). Filed Nov 24 from a 0226 review; implemented on feat/fr-int-appearance: 1aceac95a, opus review CHANGES REQUIRED 0C/3I/4M, fix round 0dbce7d0c (screen colors FF9999/FF6666/999999 exact test vs Figs 3-6/3-8, white stripes over FF6666 art, 12-row band, fixed alert has no title bar; parity 42 crops per browser, 30 AE 0), re-review APPROVED 0C/0I/2M. Merged as 4fffd627b; the window-wide items it routed (2 px drop shadow, dialog face DDDDDD, stripe ends, modal title bar 20 rows, windoid Fig 5-4 dots) went through the window chrome track (merged a7ad6c2a0, bf379b765, eb2673170). Both criteria stay open on purpose: criterion 1 is a manual pixel comparison against Figure 3-4 at 1x in Chromium and Firefox, and criterion 2 (System 7 alert and dialog-box stories AE 0) cannot be confirmed from the ledger after the later chrome and shell rounds restyled alerts; the full suite and lint passed at the merges (15778/15778 at dee9cffc0). In flight: chrome round 3 (feat/fr-int-window-chrome, 6 commits beyond eb2673170) on 8.x metrics, menu bar title placement and the App menu grip.
