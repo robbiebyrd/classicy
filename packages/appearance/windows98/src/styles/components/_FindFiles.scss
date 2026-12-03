@@ -144,8 +144,11 @@
     }
   }
 
+  // Browse... at (154, 65) is y 106, which with Classicy's 23-pixel button
+  // would end past the page (124 high); it sits 6 up, ending inside it, as
+  // Include subfolders (y 109, its box 13 high) does.
   .classicyFindFilesBrowseButton {
-    @include at(231, 106, 75);
+    @include at(231, 100, 75);
 
     height: px(23);
   }
@@ -158,6 +161,12 @@
   // its pop-up at (62, 18) 70 wide, the ranges at x 18 from y 36, 52 and
   // 69, the dates at (62, 34) and (144, 34) 61 wide, "and" at (126, 36),
   // the counts at (95, 50) and (95, 67) 36 wide, their units at x 135.
+  // Across, every control is at its template's x. Down, the template's
+  // fields are 12 units (20 pixels) a row; Classicy's are 22 (the edit
+  // control's height at the font, which they never go under), so the three
+  // range rows step 24 pixels from the dates' y 55 (34 units), ending at the
+  // page's bottom (124), each radio button and static text 4 below its
+  // field's top, as the template has them 2 units down.
   .classicyFindFilesDateMode .classicyRadioInputMargin,
   .classicyFindFilesDateRange .classicyRadioInputMargin {
     position: absolute;
@@ -180,45 +189,51 @@
 
   .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(1) {
     left: px(27);
-    top: px(59);
+    top: px(58);
   }
 
   .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(2) {
     left: px(27);
-    top: px(85);
+    top: px(82);
   }
 
   .classicyFindFilesDateRange .classicyRadioInputMargin:nth-child(3) {
     left: px(27);
-    top: px(112);
+    top: px(106);
+  }
+
+  // The date pickers' holders lose their padding: the frame is the control.
+  .classicyFindFilesDateFrom,
+  .classicyFindFilesDateTo {
+    padding: 0;
   }
 
   .classicyFindFilesDateFrom {
-    @include at(93, 55, 92);
+    @include at(93, 54, 92);
   }
 
   .classicyFindFilesDateAnd {
-    @include at(189, 59);
+    @include at(189, 58);
   }
 
   .classicyFindFilesDateTo {
-    @include at(216, 55, 92);
+    @include at(216, 54, 92);
   }
 
   .classicyFindFilesMonths {
-    @include at(143, 81, 54);
+    @include at(143, 78, 54);
   }
 
   .classicyFindFilesMonthsUnit {
-    @include at(203, 85);
+    @include at(203, 82);
   }
 
   .classicyFindFilesDays {
-    @include at(143, 109, 54);
+    @include at(143, 102, 54);
   }
 
   .classicyFindFilesDaysUnit {
-    @include at(203, 114);
+    @include at(203, 106);
   }
 
   // The search sources' page (Find File's channels form, a page Windows 98
@@ -284,6 +299,16 @@
   .classicyFindFilesDaysUnit,
   .classicyFindFilesSizeUnit {
     color: b.$text;
+  }
+
+  // A static text dims with its row's controls (GrayText, embossed).
+  :where(
+      .classicyFindFilesDateAnd,
+      .classicyFindFilesMonthsUnit,
+      .classicyFindFilesDaysUnit,
+      .classicyFindFilesSizeUnit
+    ).disabled {
+    @include b.disabled-text;
   }
 
   // The results: the list view the window's width under the top part,

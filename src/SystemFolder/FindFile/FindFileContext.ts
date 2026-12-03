@@ -30,13 +30,19 @@ export const FIND_FILE_APP_NAME = "Find File";
 export const FIND_FILE_WINDOW_ID = "FindFile.app_find";
 /** The results window, Items Found. */
 export const FIND_FILE_RESULTS_WINDOW_ID = "FindFile.app_results";
+/**
+ * `ClassicyAppFindFileShowFind`'s `lookIn` for Windows 98's "My Computer"
+ * (every disk): F3 in the Finder's My Computer window. No path starts with
+ * a NUL, so it never names a folder.
+ */
+export const FIND_FILE_LOOK_IN_MY_COMPUTER = "\u0000myComputer";
 
 export const FindFileDataSchema = z.looseObject({
 	lookIn: z
 		.string()
 		.optional()
 		.describe(
-			"Windows 98's Find: All Files only: the folder the last Show Find asked it to look in (F3 in a folder window, the Start button's Find...), else none; with `lookInSeq`, which each such Show Find advances.",
+			"Windows 98's Find: All Files only: the folder the last Show Find asked it to look in (F3 in a folder window, the Start button's Find...), or FIND_FILE_LOOK_IN_MY_COMPUTER (F3 in My Computer), else none; with `lookInSeq`, which each such Show Find advances.",
 		),
 	lookInSeq: z
 		.number()
@@ -138,7 +144,7 @@ registerApp({
 					.string()
 					.optional()
 					.describe(
-						"Windows 98's Find: All Files: the folder to look in (F3 in a folder window); absent, its default.",
+						"Windows 98's Find: All Files: the folder to look in (F3 in a folder window), or FIND_FILE_LOOK_IN_MY_COMPUTER for every disk (F3 in My Computer); absent, its default.",
 					),
 			}),
 		},

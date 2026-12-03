@@ -1474,8 +1474,10 @@ menu 303), mounted under the taskbar (a shell without the key has no Find),
 no Apple menu item (so Start ▸ Settings ▸ Control Panel does not list it):
 Start ▸ Find ▸ Files or Folders..., the Start button's Find... (Look in the
 Applications folder) and F3 on the desktop or in a Finder window
-(`useClassicyFindFilesKey.internal.ts`: Look in that folder; the browser's
-find in page prevented) open it through `ClassicyAppFindFileShowFind`'s
+(`useClassicyFindFilesKey.internal.ts`: Look in that folder, My Computer
+from My Computer's window (`FIND_FILE_LOOK_IN_MY_COMPUTER`), the default
+from any other Finder window; the browser's find in page prevented while the
+Finder is in front) open it through `ClassicyAppFindFileShowFind`'s
 `lookIn` (`data.lookIn`/`lookInSeq`, written only under the key). One window
 titled "Find: All Files", "Find: Files named …", "… containing text …", "Files
 of type …" as the criteria change: Name & Location (Named: names `;` or `,`
@@ -1491,10 +1493,15 @@ least / At most N KB); Find Now, Stop, New Search (Windows' "This will clear
 your current search." first) and the search animation (`find-animation`
 part, the package's `findAnimation` art, shell32's AVI 151). The results
 (Name, In Folder, Size "n KB", Type, Modified "M/d/yy h:mm AM") lie under the
-status bar's "n file(s) found" and "Monitoring New Items": a finished search
-runs again as the tree changes. A double-click opens a result; its menu (and
-File's) is Explorer's: Open, the verbs, Open Containing Folder, Cut, Copy,
-Create Shortcut, Delete, Rename (in place), Properties. Registered search
+status bar's "n file(s) found" and "Monitoring New Items": the items are
+listed as they are found (the engine's `onResult`, a few times a second),
+a finished search runs again as the tree changes, and Stop keeps the items
+found so far and watches nothing. A header click sorts the list (View ▸
+Arrange Icons too), a second reverses it. A double-click opens a result;
+its menu is Explorer's: Open, the verbs, Open Containing Folder, Cut, Copy,
+Create Shortcut, Delete, Rename (in place), Properties (File's the same
+without Cut and Copy, which are in Edit); Alt+Enter and an Alt double-click
+open Properties. Registered search
 sources get a fourth page (their `labels.tab`), searched by Find Now, their
 results in the same list. Save Search and Save
 Results are left out (Classicy has no `.fnd` documents). Platinum and System
@@ -1793,8 +1800,9 @@ documents, `File/ClassicyRecentDocuments.internal.ts`: Finder's
 only, most recent first, at most 15, `ClassicyAppFinderPathsMoved` renames
 them; store-free, never persisted), Run..., and, after Empty Trash… and
 Reset PRAM…, Log Off <name>... (only with `ClassicyDesktop`'s `userName`) and
-Shut Down...; Find ▸ Files or Folders... (below); no Favorites. Those open the
-shell's dialogs through `ClassicyDesktopShowSystemDialog` (`"shutDown"`,
+Shut Down...; Find ▸ Files or Folders... (Find File and search sources,
+above); no Favorites. Those open the shell's dialogs through
+`ClassicyDesktopShowSystemDialog` (`"shutDown"`,
 `"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box (titled
 "Taskbar", the stop icon, as explorer.exe's `ShellMessageBox(…, 711, 518,
 MB_ICONHAND)`), accepted
