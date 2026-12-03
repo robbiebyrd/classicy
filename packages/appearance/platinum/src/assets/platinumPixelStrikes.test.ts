@@ -3,6 +3,7 @@ import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
+import platinumJson from "../platinum.json";
 
 // Platinum's one-pixel strikes (bin/pixel-strike.py) against Mac OS 8.1's
 // and 8.5's own text: each glyph is squares of one pixel, so drawing a
@@ -342,7 +343,7 @@ describe("Apple Guide's Classicy Schoolbook 12 against Mac OS 8.1's About Help",
 	const [plain] = styles;
 	const shot = "mac-os-8.1/platinum-81-about-help-floating-window.png";
 	// The body's lines: its first baseline 17 rows under the header's rule
-	// (row 211), each 14 rows on.
+	// (row 211, measured below), each 14 rows on.
 	const lines: [string, number][] = [
 		["The Help menu includes:", 228],
 		["• Balloons—to help you identify items on the screen.", 256],
@@ -353,6 +354,31 @@ describe("Apple Guide's Classicy Schoolbook 12 against Mac OS 8.1's About Help",
 		return Math.max(...columns) - Math.min(...columns) + 1;
 	};
 
+	// The capture's first line's baseline, the lowest row of "menu" (x 184
+	// to 202, letters with no descender), and the header's rule, the first
+	// row above it that spans the body's whole width in one color other
+	// than the body's white.
+	const aboutHelpFirstLine = () => {
+		const png = PNG.sync.read(readFileSync(path.join(SHOTS, shot)));
+		const at = (x: number, y: number) => {
+			const i = (y * png.width + x) * 4;
+			return (png.data[i] << 16) | (png.data[i + 1] << 8) | png.data[i + 2];
+		};
+		const [x0, x1] = [122, 460];
+		const uniform = (y: number) => {
+			for (let x = x0 + 1; x < x1; x++)
+				if (at(x, y) !== at(x0, y)) return false;
+			return true;
+		};
+		let baseline = -1;
+		for (let y = 200; y < 250; y++)
+			for (let x = 184; x < 203; x++) if (at(x, y) === 0) baseline = y;
+		// Up from the baseline, past the text and the body's white rows.
+		let rule = baseline;
+		while (rule > 0 && !(uniform(rule) && at(x0, rule) !== 0xffffff)) rule--;
+		return { rule, baseline };
+	};
+
 	it("is drawn a pixel a square at 12 px, in four styles", () => {
 		for (const style of styles) expect(style.em).toBe(12);
 	});
@@ -360,17 +386,20 @@ describe("Apple Guide's Classicy Schoolbook 12 against Mac OS 8.1's About Help",
 	it("lays New York 12's line: ascent 9, descent 3 and 2 of leading, the baseline 10 rows into the guide's 14-row line", () => {
 		for (const style of styles)
 			expect([style.ascent, style.descent, style.lineGap]).toEqual([9, 3, 2]);
-		// The guide's 14 px pitch (`appleGuide.bodyLineHeight`) leaves a row
+		// The guide's pitch (`appleGuide.bodyLineHeight`, 14) leaves a row
 		// above and below the 12-row content area: the baseline is 10 rows
-		// down, 17 under the header's rule with the body's 7 rows of padding,
-		// as in the capture.
-		const pitch = 14;
-		expect((pitch - plain.ascent - plain.descent) / 2 + plain.ascent).toBe(10);
-		expect(
-			inkOf(shot, [122, 212, 460, 232], 228).size,
-			"the capture's first line sits on row 228",
-		).toBeGreaterThan(0);
-		expect(228 - 211).toBe(7 + 10);
+		// down. Under the header's rule it sits the body's top padding
+		// (`appleGuide.bodyPaddingTop`) and those rows down, as the capture's
+		// first line sits under its rule (rulings-serif-r2 finding 5: both
+		// measured, the knobs read from platinum.json).
+		const knobs = platinumJson.defaults.measurements.appleGuide;
+		const intoLine =
+			(knobs.bodyLineHeight - plain.ascent - plain.descent) / 2 + plain.ascent;
+		expect(intoLine).toBe(10);
+		const { rule, baseline } = aboutHelpFirstLine();
+		expect(baseline - rule).toBe(knobs.bodyPaddingTop + intoLine);
+		// The lines below are laid from that baseline.
+		expect(baseline).toBe(lines[0][1]);
 	});
 
 	it("has New York 12's x-height, 6 rows, as the capture's", () => {

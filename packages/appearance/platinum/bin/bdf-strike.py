@@ -148,7 +148,7 @@ gasp.gaspRange = {0xFFFF: 0}
 gasp.version = 1
 fb.font["gasp"] = gasp
 # Saved untransformed (no WOFF2 glyf/loca transform), so a test reads the
-# glyphs with Node's own Brotli (platinumGuideFont.test.ts).
+# glyphs with Node's own Brotli (src/assets/platinumPixelStrikes.test.ts).
 ttf = io.BytesIO()
 fb.save(ttf)
 ttf.seek(0)

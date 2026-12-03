@@ -6,7 +6,8 @@
 // are built from. `file` is the face's basename in ./fonts, without `.woff2`.
 // Order is the Fonts tab's order: Charcoal, ChicagoFLF, Geneva,
 // AppleGaramond, Monaco, then VCR OSD Mono ("Digital"), then Apple Guide's
-// body face (not offered there: a pixel strike).
+// body face, a pixel strike, offered only in the Apple Guide Font row (the
+// strikes drawn at the guide's body size), not in the general menus.
 //
 // Import-free, erasable TypeScript: bin/check-dist-imports.mjs loads it
 // through Node's type stripping.
