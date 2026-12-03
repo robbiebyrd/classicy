@@ -87,8 +87,18 @@
   // inside the frame (8.5: the frame on rows 171 and 172, the first check
   // box's line from 180; the server line from 278 under the frame on 269
   // and 270), and the check boxes' lines are 18 rows apart (182 and 200).
+  // Or lower, under a title taller than 8.5's: the title's line (one UI
+  // size, centered on the frame) reaches as far below the frame's top as
+  // above it, `--control-group-legend-overhang` on a whole pixel, and the
+  // first line starts a border width under it, as it does at the UI size
+  // 12 (6 + 1 = 7), so a raised UI size (the Fonts tab) never draws the
+  // title over it (chrome-round6 finding 2: "Use a Network Time Server"
+  // over the server line, "Time Zone" over its first check box). Unrounded
+  // first, for a browser without `round()` (Chrome 120-124), as the frame's
+  // own margin is.
   .classicyDateAndTimeManagerContent > .classicyControlGroupFieldset {
-    padding-top: calc(var(--layout-focus-gap) + var(--window-border-size));
+    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), calc(var(--control-group-legend-overhang) + var(--window-border-size)));
+    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), calc(round(var(--control-group-legend-overhang), var(--window-border-size)) + var(--window-border-size)));
   }
 
   .classicyDateAndTimeManagerZone {

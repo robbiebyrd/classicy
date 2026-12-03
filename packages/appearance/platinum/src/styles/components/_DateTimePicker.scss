@@ -12,7 +12,14 @@
     var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-04);
     background-color: var(--color-white);
 
+    // The fields' digits in the system font at the UI size, as the
+    // separators and labels beside them are (Mac OS 8.5's Date & Time draws
+    // its date and time in Charcoal 12); a field's own font size was the
+    // browser's 13.33 px at every UI size, so at a raised one its digits sat
+    // below the separators' baseline and out of the box (chrome-round6
+    // finding 2).
     input {
+      font-size: var(--ui-font-size);
       box-shadow: none;
       border: none;
       outline: none;

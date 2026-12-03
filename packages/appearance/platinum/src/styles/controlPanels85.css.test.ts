@@ -1044,3 +1044,73 @@ describe("round 4's panel rules, pinned (round 5, finding 3)", () => {
 		expect(panel).toContain("var(--color-system-04)");
 	});
 });
+
+// Chrome round 6, finding 2: at a raised UI size (the Fonts tab) nothing in
+// the panels runs over anything else: Date & Time's group titles clear their
+// first lines, list rows and menu rows hold their text's line, and the date
+// and time fields draw their digits at the UI size. Each holds 8.5's size at
+// the UI size 12.
+describe("the panels at a raised UI size (round 6, finding 2)", () => {
+	const SIZES = [12, 14, 16, 18, 24];
+	const MENU_LISTS =
+		":is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) .classicyMenuItem";
+
+	it("starts Date & Time's boxes' first lines under their titles", () => {
+		const fieldset = platinum(
+			".classicyDateAndTimeManagerContent > .classicyControlGroupFieldset",
+		);
+		const legend = platinum(".classicyControlGroupLegend");
+		expect(legend["line-height"]).toBe("var(--ui-font-size)");
+		for (const uiSize of SIZES) {
+			const vars = varsAt(uiSize);
+			const padTop = px(fieldset["padding-top"], vars);
+			// The title's line, one UI size, centered on the frame's middle
+			// row (`top: -border`, `translateY(-50%)` inside the 2-px frame).
+			const legendBottom =
+				vars["--control-frame-width"] -
+				vars["--window-border-size"] +
+				uiSize / 2;
+			const firstLine = vars["--control-frame-width"] + padTop;
+			expect(
+				firstLine - legendBottom,
+				`UI size ${uiSize}`,
+			).toBeGreaterThanOrEqual(vars["--window-border-size"]);
+			// 8.5's seven rows at the UI size 12.
+			if (uiSize === 12) expect(padTop).toBe(7);
+		}
+	});
+
+	it("gives list rows and menu rows their text's line", () => {
+		const list = platinum(".classicyListBox")["--classicy-listbox-row-height"];
+		const row = platinum(MENU_LISTS);
+		const imageRow = platinum(`${MENU_LISTS}.classicyMenuItemHasImage`);
+		for (const uiSize of SIZES) {
+			const vars = varsAt(uiSize);
+			const line = vars["--ui-font-line-height"];
+			for (const [name, value] of [
+				["list row", list],
+				["menu row", row.height],
+				["menu row's line", row["line-height"]],
+				["image row", imageRow.height],
+				["image row's line", imageRow["line-height"]],
+			] as const)
+				expect(px(value, vars), `${name} at ${uiSize}`).toBeGreaterThanOrEqual(
+					line,
+				);
+		}
+		// 8.1's 18-row list rows, 8.5's 16- and 18-row menu rows at 12.
+		const at12 = varsAt(12);
+		expect(px(list, at12)).toBe(18);
+		expect(px(row.height, at12)).toBe(16);
+		expect(px(imageRow.height, at12)).toBe(18);
+	});
+
+	it("draws the date and time fields' digits at the UI size", () => {
+		expect(platinum(".classicyDatePicker input")["font-size"]).toBe(
+			"var(--ui-font-size)",
+		);
+		expect(platinum(".classicyTimePicker input")["font-size"]).toBe(
+			"var(--ui-font-size)",
+		);
+	});
+});

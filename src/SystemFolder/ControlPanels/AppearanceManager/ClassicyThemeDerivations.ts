@@ -41,6 +41,9 @@ const padding = (i: ClassicyThemeDerivationInputs): number =>
 const border = (i: ClassicyThemeDerivationInputs): number =>
 	i.measurements.window.borderSize;
 const ui = (i: ClassicyThemeDerivationInputs): number => i.typography.uiSize;
+/** `--ui-font-line-height`: the UI size's whole-pixel line. */
+const uiLine = (i: ClassicyThemeDerivationInputs): number =>
+	Math.max(i.measurements.control.staticTextHeight, Math.ceil(ui(i) * 1.25));
 // Optional package knobs, not structural ones: the core floor has no value.
 // A package whose screen bar is a fixed number of border widths taller than
 // its control boxes sets `menuBar.bandBorders` (emitted as
@@ -59,7 +62,13 @@ const menuBarBand = (i: ClassicyThemeDerivationInputs): number | undefined => {
 	const fixed = finiteNonNegative(i.measurements.menuBar?.bandHeight);
 	if (fixed !== undefined) return fixed;
 	const borders = finiteNonNegative(i.measurements.menuBar?.bandBorders);
-	return borders === undefined ? undefined : control(i) + borders * border(i);
+	if (borders === undefined) return undefined;
+	// At least the titles' line and four border rows (the bar's 20 rows at
+	// the UI size 12: a white row and two of face above a 16-row line, the
+	// #999999 row and the black line under it), so a raised UI size (the
+	// Fonts tab) never draws its titles past the bar (chrome-round6
+	// finding 2's class); the control-size band at every shipped default.
+	return Math.max(control(i) + borders * border(i), uiLine(i) + 4 * border(i));
 };
 /**
  * The chrome text's size (window titles, menus, Platinum's dialog and control
@@ -169,8 +178,8 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--menu-bar-height",
 		formula:
-			"menuBar.bandHeight (when 0 or more), else window.controlSize + menuBar.bandBorders * window.borderSize (when bandBorders is 0 or more), else window.controlSize * 2.5",
-		doc: "Height of the screen menu bar's band, which a window opens and zooms clear of (ClassicyWindow.tsx); a drag's bounds start four pixels under the bar as drawn (ClassicyDesktopBox.internal.ts), and under this band only where none is drawn. A package sets the knob `menuBar.bandBorders` to the border widths its bar is taller than its control boxes, and draws the bar that tall (Platinum 8 and System 7 9: 20 rows at their default control sizes, as Mac OS 8.1 and System 7.5 draw it), so the band follows the control size and border; `menuBar.bandHeight`, when a theme sets it, is a fixed band; a package that sets neither gets a band that scales with the control size.",
+			"menuBar.bandHeight (when 0 or more), else max(window.controlSize + menuBar.bandBorders * window.borderSize, --ui-font-line-height + window.borderSize * 4) (when bandBorders is 0 or more), else window.controlSize * 2.5",
+		doc: "Height of the screen menu bar's band, which a window opens and zooms clear of (ClassicyWindow.tsx); a drag's bounds start four pixels under the bar as drawn (ClassicyDesktopBox.internal.ts), and under this band only where none is drawn. A package sets the knob `menuBar.bandBorders` to the border widths its bar is taller than its control boxes, and draws the bar that tall (Platinum 8 and System 7 9: 20 rows at their default control sizes, as Mac OS 8.1 and System 7.5 draw it), so the band follows the control size and border, and is at least the titles' line (`--ui-font-line-height`) and four border rows, so a raised UI size never draws its titles past the bar (20 at both packages' defaults either way); `menuBar.bandHeight`, when a theme sets it, is a fixed band; a package that sets neither gets a band that scales with the control size.",
 		compute: (i) => menuBarBand(i) ?? control(i) * 2.5,
 	},
 	{
@@ -189,11 +198,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		cssVar: "--ui-font-line-height",
 		formula: "max(control.staticTextHeight, ceil(typography.uiSize * 1.25))",
 		doc: "A whole-pixel line for text at the UI size: HIGOS8's static text height (`control.staticTextHeight`, 16 at the UI size 12), or, for a UI size whose text is taller, its content area on whole pixels, ceil(uiSize × 1.25) (Charcoal's ascent and descent, 1.25 em), so a raised UI size (the Fonts tab) never draws its text past its line and every browser lays the same whole-pixel lines (ClassicyOutput.scss; Platinum's Appearance Manager labels and tab lines, _AppearanceManager.scss; Easy Open's dialog text, _EasyOpen.scss; chrome-round5 findings 5 and 6).",
-		compute: (i) =>
-			Math.max(
-				i.measurements.control.staticTextHeight,
-				Math.ceil(ui(i) * 1.25),
-			),
+		compute: (i) => uiLine(i),
 	},
 	{
 		cssVar: "--menu-min-width",
@@ -804,12 +809,13 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--window-title-bar-rows",
 		formula:
-			"max(window.titleBarHeight + window.borderSize, window.controlSize + window.borderSize * 8)",
-		doc: "Rows a Platinum document or movable modal window's title bar takes inside its border: the bar and the line under it, or, when the control boxes are taller, three rows above the boxes, the boxes' band, four rows of face and the groove's row, as Mac OS 8.1 lays them (packages/appearance/platinum/src/styles/components/_Window.scss, _WindowFrame.scss). So a bar follows the Metrics tab's control size and never clips its boxes.",
+			"max(window.titleBarHeight + window.borderSize, window.controlSize + window.borderSize * 8, --ui-font-line-height + window.borderSize * 4)",
+		doc: "Rows a Platinum document or movable modal window's title bar takes inside its border: the bar and the line under it, or, when the control boxes are taller, three rows above the boxes, the boxes' band, four rows of face and the groove's row, as Mac OS 8.1 lays them (packages/appearance/platinum/src/styles/components/_Window.scss, _WindowFrame.scss), or, when the title's line is taller (a raised UI size, the Fonts tab), that line (`--ui-font-line-height`) and four border rows (the twenty at the UI size 12: three rows above a 16-row line, the groove's under it). So a bar follows the Metrics tab's control size and the Fonts tab's UI size and never clips its boxes or its title.",
 		compute: (i) =>
 			Math.max(
 				i.measurements.window.titleBarHeight + border(i),
 				control(i) + border(i) * 8,
+				uiLine(i) + border(i) * 4,
 			),
 	},
 	{

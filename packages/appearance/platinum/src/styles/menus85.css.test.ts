@@ -78,6 +78,9 @@ const VARS: Record<string, number> = {
 	"--window-border-size": knobs.window.borderSize,
 	"--menu-frame-border-width": knobs.menuFrame.borderWidth,
 	"--menu-mark-pixel": knobs.menu.markPixel,
+	// The UI size's line at Platinum's default UI size 12: max(the static
+	// text height, ceil(12 × 1.25)) = 16 (a row's floor at a raised one).
+	"--ui-font-line-height": Math.max(knobs.control.staticTextHeight, 15),
 };
 for (const [family, prefix] of [
 	["menu", "menu"],
@@ -104,7 +107,7 @@ const valuesOf = (shorthand: string): string[] => {
 	return out;
 };
 
-/** A `calc()` (or a lone `var()`) in px, its variables put in. */
+/** A `calc()`, `max()` (or a lone `var()`) in px, its variables put in. */
 const px = (value: string): number => {
 	const text = value
 		.replace(/var\((--[\w-]+)\)/g, (_, name: string) => {
@@ -113,10 +116,20 @@ const px = (value: string): number => {
 		})
 		.replace(/calc/g, "")
 		.replace(/px/g, "");
-	const tokens = text.match(/\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+	const tokens = text.match(/max|\d+(?:\.\d+)?|[-+*/(),]/g) ?? [];
 	let i = 0;
 	const atom = (): number => {
 		const t = tokens[i++];
+		if (t === "max") {
+			i++; // (
+			const args = [sum()];
+			while (tokens[i] === ",") {
+				i++;
+				args.push(sum());
+			}
+			i++; // )
+			return Math.max(...args);
+		}
 		if (t === "(") {
 			const v = sum();
 			i++;

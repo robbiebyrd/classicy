@@ -104,17 +104,19 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
   // rows (the Finder's File menu: rows from 20, 36, 52, …, under the frame's
   // line at 19); each divider a `menu.dividerHeight` (6) slot, its line
   // `menu.dividerTop` (2) rows into it (the line at 102 in the slot at
-  // 100-105).
+  // 100-105). A raised UI size (the Fonts tab) whose text's line is taller
+  // takes that line, so its rows never run into one another
+  // (chrome-round6, finding 2's class); 16 at the UI size 12.
   :is(#{$lists}) .classicyMenuItem {
-    height: var(--menu-row-height);
-    line-height: var(--menu-row-height);
+    height: max(var(--menu-row-height), var(--ui-font-line-height));
+    line-height: max(var(--menu-row-height), var(--ui-font-line-height));
   }
 
   // A row with a small icon is `menu.imageRowHeight` (18) tall: the icon and
   // a row above and below it (8.5's Apple menu: icons 16 rows apart by 2).
   :is(#{$lists}) .classicyMenuItem.classicyMenuItemHasImage {
-    height: var(--menu-image-row-height);
-    line-height: var(--menu-image-row-height);
+    height: max(var(--menu-image-row-height), var(--ui-font-line-height));
+    line-height: max(var(--menu-image-row-height), var(--ui-font-line-height));
   }
 
   :is(#{$lists}) > .classicySeparatorHorizontal {
