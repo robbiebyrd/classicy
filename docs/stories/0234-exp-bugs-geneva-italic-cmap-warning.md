@@ -3,11 +3,11 @@ id: 0234-exp
 title: Firefox reports a malformed cmap in the bundled Geneva italic face
 purpose: Ship a Geneva italic face that every browser's font sanitizer accepts without warnings, once its license allows a repair.
 type: bugs
-status: pending
+status: validated
 priority: "3"
 effort: S
 created: "2026-11-24T11:04:37.757Z"
-updated: "2026-12-02T22:33:40.181Z"
+updated: "2026-12-03T23:56:27.544Z"
 tags:
   - fonts
   - platinum
@@ -66,9 +66,9 @@ Firefox and Chromium load the face with no sanitizer warning, and text set in Ge
 
 ## Acceptance Criteria
 
-- [ ] A license note for the Geneva faces sits beside the fonts in both packages.
-- [ ] [MANUAL] Firefox loads Geneva italic with no `cmap` warning, and text in Geneva italic looks identical before and after.
-- [ ] VERIFY: `pnpm build:source` passes, including both packages' byte-identity checks for the fonts.
+- [x] A license note for the Geneva faces sits beside the fonts in both packages.
+- [x] [MANUAL] Firefox loads Geneva italic with no `cmap` warning, and text in Geneva italic looks identical before and after.
+- [x] VERIFY: `pnpm build:source` passes, including both packages' byte-identity checks for the fonts.
 
 ## Files
 
@@ -78,3 +78,5 @@ Firefox and Chromium load the face with no sanitizer warning, and text set in Ge
 ## Work Log
 
 ### 2026-12-02T22:33:40.181Z - 2026-12-02 status sync: still pending, waiting on the owner. Open owner question: whether to repair the Platinum Geneva-normal-italic.woff2 bad cmap (Firefox warning), since the font's origin and license are unrecorded and the repair modifies a third-party font. The 8.5 audit's A6/A7 glyph edits are held on the same license question (reviews/audit-85/owner-held.md). No status change.
+
+### 2026-12-03T23:56:24.459Z - Merged into feat/feature-review at efd58541a (PR #347); the five CI checks passed (16,262 tests, 923 files, lint, tsc, Storybook typecheck, build:source, example build). Geneva italic's cmap is repaired (no Firefox OTS warning), with byte-identical copies in Platinum and System 7. Added Geneva 9 regular and bold strikes with 8.5's y (V shape), i and l (no flag), used at UI size 11 only. License notes sit at src/assets/fonts/README.md in both packages. Tests pin the glyphs, the bold y and the byte-identical copies. Commits through 10a8b790b (round 1), 8a5976e45, a11eb26a5. Remaining for the final review: a test that pins the doc wording (section 4.1, "UI size 11").
