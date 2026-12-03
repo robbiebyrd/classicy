@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import "@classicy/appearance-platinum";
 import {
 	type ClassicyTheme,
+	classicyThemeAppleGuideBody,
 	getTheme,
 	getThemeVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
@@ -775,16 +776,22 @@ describe("--ui-font-small is reserved against package measurements", () => {
 
 // Owner ruling 3 (2026-12-03): Apple Guide's body text family is the
 // optional `typography.appleGuideBody`, emitted as `--apple-guide-body-font`
-// only when a theme sets it (Platinum's Classicy Schoolbook 12); the guide
-// reads it with the body family as the fallback, so a theme without it
-// (System 7's) sets its guide copy in the body family.
-describe("--apple-guide-body-font is typography.appleGuideBody when a theme sets it", () => {
-	const withGuide = (appleGuideBody: string | undefined): ClassicyTheme => {
+// (Platinum's Classicy Schoolbook 12), completed from the theme's own
+// package's defaults when the theme lacks it (rulings-serif-r2 finding 1: a
+// custom, host-loaded or file theme saved before Platinum named the face is
+// saved whole and never refreshed); the guide reads it with the body family
+// as the fallback, so a theme of a package naming none (System 7's) sets its
+// guide copy in the body family.
+describe("--apple-guide-body-font is typography.appleGuideBody, else its package's", () => {
+	const withGuide = (
+		appleGuideBody: string | undefined,
+		packageId = "platinum",
+	): ClassicyTheme => {
 		const theme = getTheme("default");
 		const typography: ClassicyTheme["typography"] = { ...theme.typography };
 		if (appleGuideBody === undefined) delete typography.appleGuideBody;
 		else typography.appleGuideBody = appleGuideBody;
-		return { ...theme, typography };
+		return { ...theme, package: packageId, typography };
 	};
 	const vars = (theme: ClassicyTheme) =>
 		getThemeVars(theme) as Record<string, string>;
@@ -797,11 +804,29 @@ describe("--apple-guide-body-font is typography.appleGuideBody when a theme sets
 		).toBe('"Classicy Schoolbook 12", serif');
 	});
 
-	it("is not emitted without the field, or with an empty one", () => {
-		expect(vars(withGuide(undefined))).not.toHaveProperty(
-			"--apple-guide-body-font",
-		);
-		expect(vars(withGuide(""))).not.toHaveProperty("--apple-guide-body-font");
+	it("is the theme's own over its package's", () => {
+		expect(
+			vars(withGuide('"Geneva", sans-serif'))["--apple-guide-body-font"],
+		).toBe('"Geneva", sans-serif');
+	});
+
+	// A Platinum custom theme forked before the face existed.
+	it("is Platinum's default for a Platinum theme without the field, or with an empty one", () => {
+		for (const theme of [withGuide(undefined), withGuide("")]) {
+			expect(classicyThemeAppleGuideBody(theme)).toBe(
+				'"Classicy Schoolbook 12", serif',
+			);
+			expect(vars(theme)["--apple-guide-body-font"]).toBe(
+				'"Classicy Schoolbook 12", serif',
+			);
+		}
+	});
+
+	// A package that names none (System 7) is pinned in ClassicySystem7.test.ts.
+	it("is not emitted for a theme of a package that is not registered", () => {
+		const unregistered = withGuide(undefined, "nonesuch");
+		expect(classicyThemeAppleGuideBody(unregistered)).toBeUndefined();
+		expect(vars(unregistered)).not.toHaveProperty("--apple-guide-body-font");
 	});
 
 	it("is a theme file's optional field", () => {

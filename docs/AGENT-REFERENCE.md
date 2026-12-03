@@ -10514,7 +10514,11 @@ literals.
   for a theme that has the field, and `ClassicyDesktopChangeFont` takes
   `fontType: "uiSmall"`). Apple Guide's body text has its own optional
   family, `typography.appleGuideBody` (owner ruling of 2026-12-03), emitted
-  as `--apple-guide-body-font` only when set and reserved like
+  as `--apple-guide-body-font` from the theme's field, else from its own
+  registered package's `defaults.typography.appleGuideBody`
+  (`classicyThemeAppleGuideBody(theme)`, store-free; never another
+  package's), so a custom, host-loaded or file theme saved before its
+  package named a face still sets its guide in it, and reserved like
   `--ui-font-small`; the guide's body reads
   `var(--apple-guide-body-font, var(--body-font)), serif`. Mac OS 8's
   Apple Guide sets its copy in New York 12; Platinum sets
@@ -10525,12 +10529,17 @@ literals.
   12's line, ascent 9, descent 3, line gap 2, and x-height, and Mac OS 8.1's
   About Help lines within 3 px of their widths, `platinumPixelStrikes.test.ts`).
   System 7 sets none (no System 7.5 Apple Guide capture shows its face). The
-  Fonts tab shows an "Apple Guide Font" row for a theme with the field, or of
-  a package whose defaults name one (a custom theme forked before the
-  package named its face shows the body family it falls back to), whose
-  menu also offers the strikes drawn at the guide's body size
+  Fonts tab shows an "Apple Guide Font" row while
+  `classicyThemeAppleGuideBody` gives a family, showing that family (a
+  custom theme forked before the package named its face shows the
+  package's), whose menu also offers the strikes drawn at the guide's body
+  size
   (`appleGuide.bodyFontSize`); `ClassicyDesktopChangeFont` takes
-  `fontType: "appleGuideBody"`. Two more optional knobs are read by core code with
+  `fontType: "appleGuideBody"`. The tab's font rows share one grid's
+  columns and row height (`classicyAppearanceManagerFontsGrid`, each row a
+  subgrid), so a row with no size field (Small UI Font, Apple Guide Font, a
+  package font without a size) lines its pop-up up with the others'; the
+  smoothing option follows the rows. Two more optional knobs are read by core code with
   Mac OS 8's values as the fallback: `fileDialog.width` and `fileDialog.height`
   (`--file-dialog-width`/`-height`, the Open box's size; System 7: 355 x
   195, the 7.5.5 Standard File box without QuickTime's Preview area) and

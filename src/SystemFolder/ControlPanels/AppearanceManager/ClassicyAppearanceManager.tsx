@@ -17,10 +17,11 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import type {
-	ClassicyTheme,
-	ClassicyThemeMeasurements,
-	ClassicyThemeTypography,
+import {
+	type ClassicyTheme,
+	type ClassicyThemeMeasurements,
+	type ClassicyThemeTypography,
+	classicyThemeAppleGuideBody,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
 	APPEARANCE_MANAGER_APP_ID,
@@ -647,10 +648,9 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		changeFamilyFont,
 		changeFamilyFontSize,
 		appleGuideBodySize,
-		// A theme of a package that names a guide family (a custom theme
-		// forked before Platinum named its face) still gets the row.
-		offersAppleGuideBody:
-			themePackage?.defaults?.typography.appleGuideBody !== undefined,
+		// The face the guide draws in: the theme's, else its package's
+		// default (a custom theme forked before Platinum named its face).
+		appleGuideBody: classicyThemeAppleGuideBody(appearanceState.activeTheme),
 	});
 
 	const metricsTab = useMetricsTab({

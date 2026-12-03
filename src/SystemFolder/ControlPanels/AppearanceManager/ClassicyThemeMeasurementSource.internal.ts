@@ -143,3 +143,34 @@ export const setClassicyPackageColorFamiliesLookup = (
 export const getClassicyPackageColorFamilies = (
 	packageId: string | undefined,
 ): unknown => colorFamiliesLookup(packageId);
+
+// The same for a package's `defaults.typography` (`classicyThemeAppleGuideBody`):
+// the theme's own package only, as for its colors, set by the registry too.
+
+/** A registered package's `defaults.typography`, by package id (the default
+ * package's for a missing id); `undefined` for an unregistered id. */
+export type ClassicyPackageTypographyLookup = (
+	packageId: string | undefined,
+) => unknown;
+
+let typographyLookup: ClassicyPackageTypographyLookup = () => undefined;
+
+/**
+ * Sets the typography lookup. Called once, by
+ * ClassicyAppearancePackageRegistry.
+ * @internal
+ */
+export const setClassicyPackageTypographyLookup = (
+	next: ClassicyPackageTypographyLookup,
+): void => {
+	typographyLookup = next;
+};
+
+/**
+ * The registered package's `defaults.typography` for `packageId`, or
+ * `undefined` while that package is not registered.
+ * @internal
+ */
+export const getClassicyPackageTypography = (
+	packageId: string | undefined,
+): unknown => typographyLookup(packageId);

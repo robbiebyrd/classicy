@@ -27,7 +27,7 @@ type HostProps = {
 	changeFont?: (fontType: string, font: string) => void;
 	changeFontSize?: (fontType: string, size: number) => void;
 	appleGuideBodySize?: number;
-	offersAppleGuideBody?: boolean;
+	appleGuideBody?: string;
 };
 
 const Host = ({
@@ -35,14 +35,14 @@ const Host = ({
 	changeFont = vi.fn(),
 	changeFontSize = vi.fn(),
 	appleGuideBodySize,
-	offersAppleGuideBody,
+	appleGuideBody,
 }: HostProps) => {
 	const tab = useFontsTab({
 		typography,
 		changeFont,
 		changeFontSize,
 		appleGuideBodySize,
-		offersAppleGuideBody,
+		...(appleGuideBody === undefined ? {} : { appleGuideBody }),
 	});
 	return <div>{tab.children}</div>;
 };
@@ -267,29 +267,25 @@ describe("useFontsTab — the Apple Guide font", () => {
 	});
 
 	// A custom theme forked before Platinum named its guide face has no
-	// field: its package still offers the row, showing the body family the
-	// guide falls back to, so the face can be picked there.
-	it("shows the row for a theme without the field when its package names one", async () => {
+	// field: the family it draws in (`appleGuideBody`, its package's default)
+	// is what the row shows and selects. The Manager's own wiring is pinned
+	// in ClassicyAppearanceManager.appleGuideFont.test.tsx.
+	it("shows the family passed for a theme without the field", async () => {
 		const changeFont = vi.fn();
 		render(
 			<Host
 				typography={withoutGuide()}
 				changeFont={changeFont}
 				appleGuideBodySize={12}
-				offersAppleGuideBody
+				appleGuideBody={'"Classicy Schoolbook 12", serif'}
 			/>,
 		);
 		expect(screen.getByText("Apple Guide Font")).toBeInTheDocument();
 		const guide = screen.getAllByRole("combobox")[ROWS.length];
-		expect(guide).toHaveTextContent("Geneva");
+		expect(guide).toHaveTextContent("Classicy Schoolbook 12");
 		await userEvent.click(guide);
-		await userEvent.click(
-			screen.getByRole("option", { name: "Classicy Schoolbook 12" }),
-		);
-		expect(changeFont).toHaveBeenCalledWith(
-			"appleGuideBody",
-			"Classicy Schoolbook 12",
-		);
+		await userEvent.click(screen.getByRole("option", { name: "Geneva" }));
+		expect(changeFont).toHaveBeenCalledWith("appleGuideBody", "Geneva");
 	});
 
 	it("offers no strike in the other rows", async () => {
