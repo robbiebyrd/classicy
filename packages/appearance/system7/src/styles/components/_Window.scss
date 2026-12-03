@@ -38,6 +38,7 @@
 @use "pkg:@classicy/classicy/scss/layout";
 @use "../checkerFrame";
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 $b: var(--window-border-size);
 
@@ -113,7 +114,9 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     z-index: -1;
     inset: 0 $inset;
     background-color: var(--color-system-06);
-    mask: var(--classicy-art-window-stripes) left $px / auto repeat-x;
+    // Centered on the bar, as its boxes are: one row down at its captured
+    // 17 rows inside, lower as a raised UI size grows the bar (_uiSize.scss).
+    mask: var(--classicy-art-window-stripes) left center / auto repeat-x;
     image-rendering: pixelated;
     pointer-events: none;
   }
@@ -196,11 +199,11 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   $header: calc(var(--header-strip-height) + var(--header-strip-rule));
 
   #{$root} .classicyWindowContents {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - #{$bar});
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - #{$bar});
   }
 
   #{$root} .classicyWindowContents.classicyWindowContentsWithHeader {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - #{$header} - #{$bar});
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - #{$header} - #{$bar});
   }
 
   #{$root}.classicyWindowUtility .classicyWindowContents {
@@ -256,7 +259,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     // Title bar, 19 px with the frame line above it and the line below it
     // (HIG p.138): 17 rows inside, then the line.
     .classicyWindowTitleBar {
-      height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+      height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
       padding: 0;
       column-gap: 0;
       align-items: center;
@@ -327,7 +330,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     // The contents fill the window under the title bar, flush with the
     // frame.
     .classicyWindowContents {
-      height: calc(100% - var(--window-title-bar-height) + #{$b});
+      height: calc(100% - grown(var(--window-title-bar-height)) + #{$b});
 
       // A scroll bar is 16 px with both its outlines, and each outline it
       // shares (HIG p.158; the captures): the outer ones lie on the frame,
@@ -447,7 +450,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
 
   // WindowShade: the title bar alone; its line lands on the bottom frame.
   .classicyWindow.collapsed {
-    height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+    height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
   }
 
   // The utility window (floating window, HIG p.137; Apple Guide's in the
@@ -565,7 +568,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   }
 
   .classicyWindow .classicyWindowHeaderAboveHead + .classicyWindowContents.classicyWindowContentsWithHeader {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - var(--header-strip-height));
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - var(--header-strip-height));
   }
 
   .classicyWindow.classicyWindowUtility
@@ -579,7 +582,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   // layer).
   .classicyWindow .classicyWindowContents.classicyWindowContentsWithHeader {
     height: calc(
-      100% - var(--window-title-bar-height) + #{$b} - var(--header-strip-height) - var(--header-strip-rule)
+      100% - grown(var(--window-title-bar-height)) + #{$b} - var(--header-strip-height) - var(--header-strip-rule)
     );
   }
 
@@ -695,7 +698,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     box-shadow: $b $b 0 0 var(--color-black);
 
     > .classicyWindowTitleBar {
-      height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+      height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
       padding: 0;
       column-gap: 0;
       align-items: center;

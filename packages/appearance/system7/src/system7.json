@@ -212,7 +212,8 @@
 			},
 			"textField": {
 				"inset": 3,
-				"lift": 2
+				"lift": 2,
+				"pickerFontSize": 13.333333333333334
 			},
 			"listBox": {
 				"rowHeight": 16,
@@ -562,7 +563,8 @@
 				},
 				"textField": {
 					"inset": 3,
-					"lift": 2
+					"lift": 2,
+					"pickerFontSize": 13.333333333333334
 				},
 				"listBox": {
 					"rowHeight": 16,
@@ -895,7 +897,8 @@
 				},
 				"textField": {
 					"inset": 3,
-					"lift": 2
+					"lift": 2,
+					"pickerFontSize": 13.333333333333334
 				},
 				"listBox": {
 					"rowHeight": 16,

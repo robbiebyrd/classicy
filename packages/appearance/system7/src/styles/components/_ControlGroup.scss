@@ -67,6 +67,16 @@ $cover: linear-gradient(var(--color-black), var(--color-black));
     padding-left: 0;
   }
 
+  // Easy Open's group title in its labels' small type (Mac OS Easy Open
+  // sets the panel's labels in the small system font, and System 7's small
+  // text is `uiText.smallFontSize`, 9, at every UI size): the title is the
+  // caption size, also 9, at the UI size 12, but the caption follows the
+  // Fonts tab's UI size, so at a raised one the title outgrew its box of
+  // fixed-size labels and met the right column (chrome-round7 Part B).
+  .classicyEasyOpen .classicyEasyOpenChoices > .classicyControlGroupLegend {
+    font-size: var(--ui-font-size-small);
+  }
+
   .classicySeparatorHorizontal,
   .classicySeparatorVertical {
     border: 0;

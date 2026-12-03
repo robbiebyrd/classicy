@@ -29,6 +29,7 @@
 // and line run under it. System 7 has no movable alert and no red title bar
 // (HIG p.193): Classicy's movable alert is drawn as a movable modal.
 @use "Window";
+@use "../uiSize" as *;
 
 $b: var(--window-border-size);
 $bevel: var(--dialog-frame-bevel);
@@ -39,7 +40,7 @@ $line: var(--dialog-frame-line);
 $frame: calc(#{$bevel} + var(--dialog-frame-band) + #{$bevel});
 
 // The title bar's height inside the frame, which a modal's has no line below.
-$bar: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+$bar: calc(#{grown(var(--window-title-bar-height))} - #{$b} - #{$b});
 
 @mixin dialog {
   // The outer bevel over the band, the bevel's dark side on top so it takes

@@ -11,10 +11,13 @@
 // list's scroll bar is the scroll bars' (§3.6).
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 @mixin list-box {
   .classicyListBox {
-    --classicy-listbox-row-height: var(--list-box-row-height);
+    // Grown with the text's line at a raised UI size (_uiSize.scss), so
+    // rows never overlap.
+    --classicy-listbox-row-height: #{grown(var(--list-box-row-height))};
     // The List Manager's frame lies outside its rows, as Platinum's does:
     // the visible rows show whole, six of 16 px in 98 px with the frame,
     // and a list with as many rows as show has nothing to scroll (finder

@@ -1,0 +1,21 @@
+// System 7 at a raised UI size (the Fonts tab; chrome-round7 Part B, the
+// owner's ruling of 2026-12-03: under System 7 a raised UI size clips and
+// overlaps nothing, and the default size is pixel-identical).
+//
+// System 7.5 had no system font size, so each of its text-bearing rows is a
+// knob measured at Chicago 12 (the title bar's 19 rows, the menu bar's
+// 16-row title line, a menu item's 16 rows and 14-row line, the pop-up's 18,
+// the push button's 20 and 16-row line, the edit field's 22, a list row's
+// 16, the small tab's height). Each grows by as much as the text's line
+// does: `--ui-font-line-height` (max(`control.staticTextHeight`,
+// ceil(uiSize x 1.25)), the core's whole-pixel line, the floor round 6 gave
+// Platinum's rows) past `control.staticTextHeight` (16, System 7's line at
+// Chicago 12). At the UI size 12 that is 0, so every knob draws as
+// captured; at 24 it is 14, so a row keeps the room above and below its
+// text that it has at 12.
+$ui-grow: calc(var(--ui-font-line-height) - var(--control-static-text-height));
+
+// A knob's length, grown with the text's line.
+@function grown($knob) {
+  @return calc(#{$knob} + #{$ui-grow});
+}
