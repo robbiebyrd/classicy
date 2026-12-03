@@ -30,17 +30,17 @@ describe("ClassicyMenu's scrolling rows", () => {
 	});
 });
 
-// While the keyboard moved a menu tree's tracking last (ClassicyMenu's
-// `focused` state on its root list), the item under a resting pointer drops
-// the base sheet's hover highlight, so the keyboard's item (the package's
-// `:focus-visible` look) is the one tracked. Keyed on the new state alone, so
-// a menu used with the pointer is drawn as before.
-describe("ClassicyMenu's keyboard tracking", () => {
-	it("drops the hover highlight under a resting pointer while the keyboard tracks", () => {
+// The base sheet draws no hover highlight on a menu item: each package draws
+// its own (Platinum's accent band over the frame's bevel, System 7's black
+// row, Windows 98's highlight), and a bar title highlights only while open.
+// A base fill across the item's inline padding showed through as a second,
+// differently colored highlight where a package drew none (Platinum's bar
+// titles), and needed cancel rules in the clock, the sound widget, System
+// 7 and Windows 98.
+describe("ClassicyMenu's hover", () => {
+	it("is left to the package", () => {
 		expect(
-			rule(
-				":where(.classicyMenuWrapper > .focused) .classicyMenuItem:hover:not(:focus-visible):not(.open)",
-			),
-		).toEqual({ color: "inherit", "background-color": "transparent" });
+			compileScss("src/SystemFolder/SystemResources/Menu/ClassicyMenu.scss"),
+		).not.toMatch(/:hover/);
 	});
 });

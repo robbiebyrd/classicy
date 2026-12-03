@@ -1148,8 +1148,9 @@ menu back to its title, then the bar, focus going back; a contextual menu
 too), F10 to the bar's first title and back (a window's bar only while its
 window is active); with focus outside a shown root, Escape and Up/Down come
 from a document capture listener; while the keyboard moved the tracking
-last, the root list carries `focused` until the pointer moves, the base
-sheet dropping the hover highlight under it. In every package a press on a
+last, the root list carries `focused` until the pointer moves, the
+package dropping its hover highlight under it (the base sheet draws none:
+every menu item's hover highlight is the package's). In every package a press on a
 bar title opens it at once (`useClassicyMenuPress.internal.ts`; HIGOS8
 p.92): released over an enabled leaf it chooses it, over the title or
 elsewhere in the menus it stays sticky (the ending click swallowed through

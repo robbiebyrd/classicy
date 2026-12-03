@@ -5,12 +5,6 @@
   margin: 0 var(--window-control-size);
 }
 
-// The clock never highlights. Nested under the menu bar: beats
-// `.classicyMenuItem:hover`.
-.classicyDesktopMenu .classicyDesktopMenuTime:hover {
-  color: var(--color-black);
-  background: transparent;
-}
 
 // The clock's readout is a button, its keyboard path (Enter or Space toggles
 // the date): the native button's chrome is taken away, so the readout draws
