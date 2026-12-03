@@ -26,7 +26,7 @@ describe("classicyFontStylesheet", () => {
 	it("holds the rules the runtime writes into <style id=classicy-fonts-platinum>, urls relative to dist", () => {
 		const runtime =
 			document.getElementById("classicy-fonts-platinum")?.textContent ?? "";
-		expect(runtime.match(/@font-face/g)).toHaveLength(17);
+		expect(runtime.match(/@font-face/g)).toHaveLength(21);
 		// The runtime's urls are the bundle's resolved asset URLs; the file's
 		// are the emitted names relative to dist/. Nothing else may differ.
 		const relative = runtime.replace(
@@ -36,8 +36,9 @@ describe("classicyFontStylesheet", () => {
 		expect(css).toBe(`${relative}\n`);
 	});
 
-	it("declares all seventeen Platinum faces", () =>
-		expect(css.match(/@font-face\{/g)).toHaveLength(17));
+	// Apple Guide's Classicy Schoolbook 12, in four styles, among them.
+	it("declares all twenty-one Platinum faces", () =>
+		expect(css.match(/@font-face\{/g)).toHaveLength(21));
 
 	it("is ASCII only and unlayered", () => {
 		expect([...css].every((ch) => ch.charCodeAt(0) < 0x80)).toBe(true);
