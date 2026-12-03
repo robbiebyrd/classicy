@@ -59,8 +59,14 @@ describe("packages/appearance/system7/package.json", () => {
 	it("has no dependencies of its own", () =>
 		expect(pkg.dependencies).toBeUndefined());
 
-	it("publishes dist, the SCSS, the README and the license", () =>
-		expect(pkg.files).toEqual(["dist", "src/styles", "README.md", "LICENSE"]));
+	it("publishes dist, the SCSS, the fonts' license note, the README and the license", () =>
+		expect(pkg.files).toEqual([
+			"dist",
+			"src/styles",
+			"src/assets/fonts/README.md",
+			"README.md",
+			"LICENSE",
+		]));
 
 	// Importing the entry registers System 7. Its source modules that register
 	// at load (the fonts, the sound pack) are side effects too, since a bundler

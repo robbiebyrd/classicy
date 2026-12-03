@@ -193,9 +193,10 @@ halftone, System 7's 1-bit menu titles, glyphs in `classicy.css`). Without
 it those draw as broken images, or with no mask.
 
 The fonts file holds the `@font-face` rules the runtime writes, generated at
-build time from the same face list and rule writer: the seventeen faces of
+build time from the same face list and rule writer: the nineteen faces of
 Charcoal (with its 12-pixel strike, `"Charcoal 12"`, plain and bold),
-ChicagoFLF, Geneva (with its 10-pixel strike, `"Geneva 10"`, plain and bold),
+ChicagoFLF, Geneva (with its 10-pixel and 9-pixel strikes, `"Geneva 10"` and
+`"Geneva 9"`, plain and bold),
 AppleGaramond, Monaco and VCR OSD Mono, with
 the same weights, styles and `font-display: swap`. They are unlayered
 (`@font-face` ignores layers) and ASCII only. Each `url("assets/<file>.woff2")`
@@ -2229,7 +2230,11 @@ compiled sheet on each reference's box and compares the pixels).
   at `--chrome-text-small-font-size`, round(uiSize × 5/6); the title in
   bold). The strikes are Mac OS 8.5's own fonts from its install CD
   (Charcoal's sfnt hinted by FreeType's classic interpreter at its 'hdmx'
-  advances, but for "w", from 8.1's captures; Geneva's NFNT 7227; bold as
+  advances, but for "w", from 8.1's captures; Geneva's NFNT 7227, and NFNT
+  15197 for the 9-pixel strike `"Geneva 9"`, 8.5's revision with a V-shaped
+  "y" and plain "i" and "l", which the small chrome stack names at 9 pixels
+  (UI size 11, the one size whose round(uiSize × 5/6) is 9; UI size 10
+  names `"Geneva 8"`, which no package registers); bold as
   QuickDraw smears it), rebuilt by
   `packages/appearance/platinum/bin/pixel-strike.py` and pinned against
   8.1's and 8.5's captures by `platinumPixelStrikes.test.ts`. The Fonts
@@ -2345,8 +2350,8 @@ compiled sheet on each reference's box and compares the pixels).
   pushes the items after a grown one along, the window taking them; the
   group keeps 8.1's insets (its rows as far from its right frame as its
   boxes from its left) and the right column 8.1's 12 pixels from it. Its
-  labels draw in the Geneva 10 strike on whole-pixel lines (Platinum has no
-  Geneva 9 strike, the owner's ruling of 2026-12-03), whose longest label
+  labels draw in the Geneva 10 strike on whole-pixel lines (Platinum's
+  Geneva 9 strike is 8.5's revision, and Easy Open is 8.1's alone), whose longest label
   widens the group past 8.1's 177 to 191 and the window to 402 × 154: at
   the UI size 12 the translation line, the group, its check boxes and the
   version are at 8.1's places, and the right column (its check box and
@@ -4582,7 +4587,7 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   `@font-face` rules into `<style id="classicy-fonts-<packageId>">` (placed
   after `classicy-styles`) and registers each face's primary source in the
   tree. A face with an unsafe family, descriptor or source is skipped with a
-  warning. Platinum's seventeen faces are `.woff2` files in `dist/assets/`.
+  warning. Platinum's nineteen faces are `.woff2` files in `dist/assets/`.
   A face may name its `file` (any non-empty name for its bytes, such as the
   basename): faces of two packages with the same family, weight, style and
   `file` share one rule, in the element of the package whose first

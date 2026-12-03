@@ -134,12 +134,15 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 				"package.json",
 				"README.md",
 				"LICENSE",
+				// The bundled fonts' license note, beside the fonts' source
+				// (they ship in dist/assets).
+				"src/assets/fonts/README.md",
 				...styleSheets,
 			]),
 		);
 	});
 
-	it("ships no test, no other source, no build script and nothing from resources/ or assets/", ({
+	it("ships no test, no other source, no build script and nothing from resources/ or assets/ but the fonts' license note", ({
 		skip,
 	}) => {
 		const shipped = files(skip);
@@ -147,7 +150,12 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 		expect(
 			shipped.filter(
 				(file) =>
-					!["package.json", "README.md", "LICENSE"].includes(file) &&
+					![
+						"package.json",
+						"README.md",
+						"LICENSE",
+						"src/assets/fonts/README.md",
+					].includes(file) &&
 					!file.startsWith("dist/") &&
 					!file.startsWith("src/styles/"),
 			),

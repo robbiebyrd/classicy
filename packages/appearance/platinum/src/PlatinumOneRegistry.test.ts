@@ -186,12 +186,12 @@ describe("the built bundle and the core's registries", () => {
 			]),
 		);
 		// Nothing else is in dist/assets: the fonts (the pixel strikes
-		// Charcoal 12 and Geneva 10 among the seventeen), the package's art
+		// Charcoal 12, Geneva 10 and Geneva 9 among the nineteen), the package's art
 		// (the small folder, disk and Trash icons; the control boxes' four
 		// faces among it; then the Navigation Services dialog's eight, its
 		// last; then the special folders' three small icons; then the pressed
 		// Help button's icon), and the savers' 23 images.
-		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 8 + 3 + 1 + 23);
+		expect(assets).toHaveLength(19 + 22 + 48 + 2 + 12 + 1 + 8 + 3 + 1 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

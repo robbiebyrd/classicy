@@ -123,7 +123,9 @@
   // down, 17 apart; "Translate 'TEXT' documents" at 206, 54; Delete
   // Preferences… at 206, 89, 159 x 20 with its frame (`easyOpen.buttonWidth`);
   // the version 17 in, 112 down (its caps at 114). 8.1 sets the labels in
-  // Geneva 9, which Platinum has no one-pixel strike of: they draw in its
+  // its Geneva 9; Platinum's Geneva 9 strike is 8.5's revision (its "y",
+  // "i" and "l" are not 8.1's), and Easy Open is 8.1's alone (8.5 replaced
+  // it with File Exchange), so they draw in its
   // Geneva 10 strike (`--ui-font-chrome-small`, a pixel taller), 1-bit and
   // on whole-pixel lines, so the panel is the same in every browser
   // (chrome-round4 finding 2). The group keeps Platinum's etched frame (8.1

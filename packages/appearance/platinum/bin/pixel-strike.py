@@ -26,7 +26,8 @@
 #       glyphs in SFNT_OVERRIDES. With `bold`, QuickDraw's bold of that
 #       raster, as below.
 #   nfnt <suitcase.rsrc> <resource id> [bold]   Geneva: the suitcase's
-#       bitmap strike (NFNT 7227 is 8.5's Geneva 10) drawn as is, and with
+#       bitmap strike (NFNT 7227 is 8.5's Geneva 10, NFNT 15197 its
+#       Geneva 9, with 8.5's revised "y", "i" and "l") drawn as is, and with
 #       `bold` as QuickDraw synthesizes bold from a plain strike (each glyph
 #       ORed with itself a pixel right, its advance a pixel wider; Inside
 #       Macintosh: Text, "Font Style"), which is 8.5's palette title
@@ -217,6 +218,7 @@ fb.font["gasp"] = gasp
 # Saved untransformed (no WOFF2 glyf/loca transform), so a test reads the
 # glyphs with Node's own Brotli (platinumPixelStrikes.test.ts).
 ttf = io.BytesIO()
+fb.font.recalcTimestamp = False  # keep the fixed dates above
 fb.save(ttf)
 ttf.seek(0)
 woff2.compress(ttf, out, transform_tables=set())
