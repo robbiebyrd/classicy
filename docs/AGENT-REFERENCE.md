@@ -10525,7 +10525,9 @@ literals.
   12's line, ascent 9, descent 3, line gap 2, and x-height, and Mac OS 8.1's
   About Help lines within 3 px of their widths, `platinumPixelStrikes.test.ts`).
   System 7 sets none (no System 7.5 Apple Guide capture shows its face). The
-  Fonts tab shows an "Apple Guide Font" row for a theme with the field, whose
+  Fonts tab shows an "Apple Guide Font" row for a theme with the field, or of
+  a package whose defaults name one (a custom theme forked before the
+  package named its face shows the body family it falls back to), whose
   menu also offers the strikes drawn at the guide's body size
   (`appleGuide.bodyFontSize`); `ClassicyDesktopChangeFont` takes
   `fontType: "appleGuideBody"`. Two more optional knobs are read by core code with

@@ -27,6 +27,7 @@ type HostProps = {
 	changeFont?: (fontType: string, font: string) => void;
 	changeFontSize?: (fontType: string, size: number) => void;
 	appleGuideBodySize?: number;
+	offersAppleGuideBody?: boolean;
 };
 
 const Host = ({
@@ -34,12 +35,14 @@ const Host = ({
 	changeFont = vi.fn(),
 	changeFontSize = vi.fn(),
 	appleGuideBodySize,
+	offersAppleGuideBody,
 }: HostProps) => {
 	const tab = useFontsTab({
 		typography,
 		changeFont,
 		changeFontSize,
 		appleGuideBodySize,
+		offersAppleGuideBody,
 	});
 	return <div>{tab.children}</div>;
 };
@@ -261,6 +264,32 @@ describe("useFontsTab — the Apple Guide font", () => {
 		expect(offered).not.toContain("Geneva 10");
 		await userEvent.click(screen.getByRole("option", { name: "Geneva" }));
 		expect(changeFont).toHaveBeenCalledWith("appleGuideBody", "Geneva");
+	});
+
+	// A custom theme forked before Platinum named its guide face has no
+	// field: its package still offers the row, showing the body family the
+	// guide falls back to, so the face can be picked there.
+	it("shows the row for a theme without the field when its package names one", async () => {
+		const changeFont = vi.fn();
+		render(
+			<Host
+				typography={withoutGuide()}
+				changeFont={changeFont}
+				appleGuideBodySize={12}
+				offersAppleGuideBody
+			/>,
+		);
+		expect(screen.getByText("Apple Guide Font")).toBeInTheDocument();
+		const guide = screen.getAllByRole("combobox")[ROWS.length];
+		expect(guide).toHaveTextContent("Geneva");
+		await userEvent.click(guide);
+		await userEvent.click(
+			screen.getByRole("option", { name: "Classicy Schoolbook 12" }),
+		);
+		expect(changeFont).toHaveBeenCalledWith(
+			"appleGuideBody",
+			"Classicy Schoolbook 12",
+		);
 	});
 
 	it("offers no strike in the other rows", async () => {

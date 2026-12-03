@@ -54,6 +54,13 @@ interface FontsTabProps {
 	 * Classicy Schoolbook 12).
 	 */
 	appleGuideBodySize?: number;
+	/**
+	 * The theme's package names an Apple Guide body family in its defaults:
+	 * the row shows even for a theme without the field (a custom theme
+	 * forked before the package named one), drawing the body family it
+	 * falls back to.
+	 */
+	offersAppleGuideBody?: boolean;
 }
 
 export const useFontsTab = ({
@@ -64,6 +71,7 @@ export const useFontsTab = ({
 	changeFamilyFont,
 	changeFamilyFontSize,
 	appleGuideBodySize,
+	offersAppleGuideBody = false,
 }: FontsTabProps): TabIndividual => {
 	const fonts = useClassicyAssetTree("fonts");
 	// The spinner shows a typed size clamped to its bounds but reports the raw
@@ -298,7 +306,8 @@ export const useFontsTab = ({
 					    (`typography.appleGuideBody`, Platinum's Classicy
 					    Schoolbook 12): its size is the theme's `appleGuide`
 					    knobs' (`--apple-guide-body-font-size`), not edited here. */}
-					{typography.appleGuideBody !== undefined && (
+					{(typography.appleGuideBody !== undefined ||
+						offersAppleGuideBody) && (
 						<div className={"classicyAppearanceManagerFontsRow"}>
 							<div className={"classicyAppearanceManagerFontsLabel"}>
 								<ClassicyControlLabel
@@ -309,7 +318,9 @@ export const useFontsTab = ({
 							<ClassicyPopUpMenu
 								id={"appleGuideBody"}
 								options={guideFontOptions}
-								selected={primaryFontFamily(typography.appleGuideBody)}
+								selected={primaryFontFamily(
+									typography.appleGuideBody ?? typography.body,
+								)}
 								placeholder={"Custom"}
 								onChangeFunc={(e) =>
 									changeFont("appleGuideBody", e.target.value)
@@ -353,6 +364,7 @@ export const useFontsTab = ({
 			reportSize,
 			fontOptions,
 			guideFontOptions,
+			offersAppleGuideBody,
 			smoothFonts,
 			offersSmoothing,
 			smoothFontsSize,

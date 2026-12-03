@@ -647,6 +647,10 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		changeFamilyFont,
 		changeFamilyFontSize,
 		appleGuideBodySize,
+		// A theme of a package that names a guide family (a custom theme
+		// forked before Platinum named its face) still gets the row.
+		offersAppleGuideBody:
+			themePackage?.defaults?.typography.appleGuideBody !== undefined,
 	});
 
 	const metricsTab = useMetricsTab({
