@@ -22,12 +22,15 @@ a starter application, asking which looks to install (Node.js
 
 ```sh
 npm create classicy@latest my-app
-# or: pnpm create classicy my-app, yarn create classicy my-app,
-#     bun create classicy my-app, npx create-classicy@latest my-app
 cd my-app
 npm install
 npm run dev
 ```
+
+With another package manager, use it throughout: `pnpm create classicy
+my-app`, then `pnpm install` and `pnpm dev` (`yarn` and `bun` alike);
+`npx create-classicy@latest my-app` goes with npm. The tool prints the next
+steps for the package manager that ran it.
 
 ```text
 create-classicy [directory] [options]
@@ -43,15 +46,19 @@ create-classicy [directory] [options]
 ```
 
 - **`directory`** (default `classicy-app`; `.` for the current directory)
-  must be empty or hold only `.git`. The app's package name is the
-  directory's name, made valid (`My App` becomes `my-app`).
+  should be empty or hold only `.git`. For one that is not, it asks before
+  removing its files (everything but `.git`), and `--overwrite` removes them
+  without asking. The app's package name is the directory's name, made valid
+  (`My App` becomes `my-app`).
 - **`--appearance`**: each package chosen is installed, imported in
   `src/main.tsx` and excluded from Vite's pre-bundling. The first is the look
   a first visit starts in (when it is not Platinum, `<Classicy>` is seeded
-  with it); every one installed is offered in the Appearance control panel.
-- Without `--yes` or a terminal to ask in (CI, a pipe), it takes the
-  defaults and stops on a directory that is not empty unless `--overwrite` is
-  given.
+  with it), unless the browser has a saved desktop for the address, which
+  wins (apps on one address, such as `localhost:5173`, share it); every one
+  installed is offered in the Appearance control panel.
+- With `--yes`, or with no terminal to ask in (CI, a pipe), it asks
+  nothing: it takes the defaults, and stops on a directory that is not empty
+  unless `--overwrite` is given.
 - **With npm, put options after `--`**:
   `npm create classicy@latest my-app -- --appearance windows98,platinum --yes`.
   pnpm, yarn, bun and npx pass them on as they are.

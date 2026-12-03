@@ -93,7 +93,8 @@ Give one or more ids, comma separated (`windows98,platinum`), or `all`
 sensitive (`Windows98` is `windows98`), and a repeat is dropped. Default:
 `platinum`.
 
-**The first id is the look a first visit starts in.** Every package installed
+**The first id is the look a first visit starts in**, one whose browser has
+no saved desktop for the app's address (below). Every package installed
 is offered in the app's Appearance control panel, so a user can switch. For
 each package chosen, it:
 
@@ -114,8 +115,15 @@ package, since Platinum otherwise wins whenever it is installed:
 >
 ```
 
-The seed sets only the first visit: once a user picks a look, the desktop
-remembers it.
+The seed applies only while the browser has no saved desktop for the page's
+address. Classicy saves the desktop in `localStorage`
+(`classicyDesktopState`) half a second after each change, and a saved
+desktop wins over the seed, the look a user picked included (a reload within
+that half second keeps the look saved before it). Apps served from the same
+address share that saved desktop: every Vite app on
+`http://localhost:5173` does, so a new app can open in a look another app
+left there. Special ▸ Reset PRAM… (Start ▸ Reset PRAM… under Windows 98)
+clears it, or clear the site's data in the browser.
 
 ### `-t, --template <name>`
 

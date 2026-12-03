@@ -40,17 +40,23 @@ pnpm create classicy my-app --appearance all --yes   # pnpm, yarn, bun, npx: no 
 ```
 
 `create-classicy [directory] [-t react-ts] [-a <ids>|all] [--overwrite] [-y]
-[-h] [-v]`. `directory` defaults to `classicy-app` (`.` = here) and must be
-empty or hold only `.git` (`--overwrite` empties it, keeping `.git`); the
+[-h] [-v]`. `directory` defaults to `classicy-app` (`.` = here) and should be
+empty or hold only `.git` (for one that is not, an interactive run asks
+before emptying it, and `--overwrite` empties it without asking, keeping
+`.git` either way); the
 package name is the directory's, made valid. `-a` takes `platinum`,
 `system7`, `windows98`, comma separated, or `all` (default `platinum`): each is
 added to `package.json` at the tool's own version (`^<version>`, as
 `@classicy/classicy` is), imported in `src/main.tsx` in that order and added
 to `vite.config.ts`'s `optimizeDeps.exclude`; when the first is not
 `platinum`, `<Classicy>` gets `defaultState={{ System: { Manager: {
-Appearance: { packageId: "<first>" } } } }}`. Without `-y` and a terminal it
-asks the name and the looks; with neither it takes the defaults and fails
-(exit 1, `create-classicy: <message>`) on a directory that is not empty. The
+Appearance: { packageId: "<first>" } } } }}`, which applies only while the
+origin has no saved `classicyDesktopState` (a saved desktop wins, and apps on
+one origin, such as `localhost:5173`, share it; state saves 500 ms after a
+change). In a terminal without `-y` it asks the name, the looks and whether to
+empty a directory that is not empty; with `-y` or no terminal it asks nothing,
+takes the defaults and fails (exit 1, `create-classicy: <message>`) on a
+directory that is not empty without `--overwrite`. The
 app's starter is `src/HelloApp/` (component, `registerApp` manifest, icon).
 Full reference: `packages/create-classicy/README.md`.
 
