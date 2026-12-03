@@ -3305,16 +3305,31 @@ the ellipsis plus its padding, so every menu stays readable and in reach
 draws; Technote 1142: "The menu bar is now drawn in condensed-style text,
 and long menu titles are truncated if the screen is too narrow"; no stock
 8.5 application crowded a 512-pixel bar past `icon`, so the last three
-follow its words). Under Platinum with SimpleText in front the bar holds
-`full` at 512, `icon` at 400, `condensed` at 340, `clockless` at 320 and
-truncates from 240 (Chromium and Firefox). With every title at its floor
-the bar needs 221 px under Platinum in Chromium, 232 in Firefox, and 241
-under System 7 in Firefox (its wider ellipsis), the least a bar holding SimpleText's menus, the
-Apple, Help and Application menus and an extension can be drawn in; on a
-narrower desktop its right end is clipped. It is measured again
-when the bar, a title or a cluster changes size (the clock's own box: its
-ticks never refit the bar), when titles come or go and when a title's
-text changes, and attached again to the `<nav>` a placement change draws
+follow its words). Measured on the example's production build with
+SimpleText in front, in 10 px steps, the clock reading "1:11 AM" (60 px
+wide under Platinum, 65 under System 7; a wider time moves the `full`,
+`icon` and `condensed` boundaries up by its extra width, and the browsers
+do not agree): under Platinum, Chromium draws `full` down to 430, `icon`
+420-360, `condensed` 350-340, `clockless` 330-270 and truncates from 260;
+Firefox draws `full` down to 440, `icon` 430-370, `condensed` 360-350,
+`clockless` 340-280 and truncates from 270. Under System 7, whose
+Application title is its icon already (so `icon` changes nothing),
+Chromium draws `full` down to 350, `condensed` at 340, `clockless`
+330-260 and truncates from 250; Firefox draws `full` down to 360,
+`condensed` 350-340, `clockless` 330-270 and truncates from 260. Where
+truncation starts does not depend on the time, since the clock is hidden by
+then. With every title at its floor
+the bar needs 231 px under Platinum in Chromium, 242 in Firefox, and 236
+and 241 under System 7 in Chromium and Firefox, the
+least a bar holding SimpleText's menus, the Apple, Help and Application
+menus and an extension can be drawn in; on a narrower desktop its right end
+is clipped. It is measured again when the bar, a title or a cluster changes
+size (while the clock is drawn, its own box reports a tick that changes its
+width, so a tick that does not never refits the bar), when titles come or
+go, when a title's text changes and, while the clock is hidden
+(`clockless`, `truncated`: its box is 0 × 0 and reports nothing), when the
+clock's text changes, so a narrower time brings the clock back where it
+fits again; and it is attached again to the `<nav>` a placement change draws
 (`useClassicyMenuBarFit(ref, placement)`).
 
 **Where menus open** (System 7.5's Menu Manager, measured: its Help menu at
