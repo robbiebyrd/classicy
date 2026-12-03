@@ -139,10 +139,12 @@ const boxOf = (declarations: [string, string][]) => {
 	return box;
 };
 
+// Importing the whole package registers Platinum; on a cold transform cache
+// under load that takes longer than the default 10 s hook timeout.
 beforeAll(async () => {
 	await import("../index");
 	vars = getThemeVars(getTheme("default")) as Record<string, string>;
-});
+}, 60_000);
 
 describe("Platinum's Apple Guide windoid: 8.1's frame on whole pixels (finding 4)", () => {
 	const frame = rule(
