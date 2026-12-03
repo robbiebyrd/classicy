@@ -14,7 +14,10 @@ import {
 	classicyClockPersistence,
 	classicyPersistedClock,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
-import { createClassicyRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
+import {
+	createClassicyRunningClock,
+	setClassicyStoreRunningClock,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
@@ -644,6 +647,9 @@ useAppManager.subscribe((state) =>
 	runningClassicyClock.note(state.System.Manager.DateAndTime),
 );
 setClassicyFileSystemClock(() => runningClassicyClock.nowMs());
+// The clocks that mount later (the menu bar's, useClassicyDateTime) anchor
+// on it, so they count the pauses they never saw.
+setClassicyStoreRunningClock(runningClassicyClock);
 
 /**
  * Each registered package as the store last saw it, so a registry change

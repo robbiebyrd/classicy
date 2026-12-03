@@ -193,6 +193,12 @@ describe("the taskbar's clock", () => {
 
 	beforeEach(() => {
 		localStorage.clear();
+		// The host's clock at NOW before the store's time is written: the
+		// store's running clock, which the clocks read when they mount,
+		// counts from the host's time at that write, so moving the host's
+		// clock after it would move Classicy's too.
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(NOW);
 		resetStore();
 		registerTestTaskbarPackage();
 		act(() =>

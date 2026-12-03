@@ -112,3 +112,29 @@ export const createClassicyRunningClock = (
 		holds,
 	};
 };
+
+/**
+ * The store's running clock (`ClassicyAppManagerUtils.tsx` sets it when the
+ * store is created), so a clock that mounts later reads the time from it.
+ */
+let storeRunningClock: ClassicyRunningClock | undefined;
+
+/** The store sets its running clock here (tests: undefined to forget it). */
+export const setClassicyStoreRunningClock = (
+	clock: ClassicyRunningClock | undefined,
+): void => {
+	storeRunningClock = clock;
+};
+
+/**
+ * The store's running clock read now, in epoch ms (UTC), when it holds
+ * `state` (the same `dateTime`, `paused` and `boundaryLocked`); else
+ * undefined (no store clock, or a store a test replaced). A clock anchoring
+ * a `dateTime` anchors this reading at `Date.now()`: the running clock has
+ * already counted every pause and resume since that `dateTime` was written,
+ * which a reader mounting after them never saw (round 2, finding 1).
+ */
+export const readClassicyStoreRunningClock = (
+	state: ClassicyRunningClockState,
+): number | undefined =>
+	storeRunningClock?.holds(state) ? storeRunningClock.nowMs() : undefined;

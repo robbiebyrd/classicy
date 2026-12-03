@@ -468,3 +468,111 @@ describe("Lock and Unlock work as they did, in both modes", () => {
 		).toBe(false);
 	});
 });
+
+// Round 2, finding 1: Pause and Resume write no `dateTime`, so a clock
+// mounted after them (the Date & Time panel opening, a remounted menu bar
+// clock, a host with no desktop and so no tick) anchored the stored time at
+// the tick's (or the load's) real time and showed the clock ahead by the
+// whole pause. Both readers now read the store's running clock, which
+// counted the pause.
+describe("a clock mounted after a Pause and Resume", () => {
+	/** The reader's local time as the UTC instant it shows. */
+	const mountReader = async (
+		reader: "the menu bar clock" | "useClassicyDateTime",
+		timeZoneOffset: string,
+	): Promise<() => number> => {
+		const { classicyClockOffsetHours } = await import(
+			"@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils"
+		);
+		const shiftMs = classicyClockOffsetHours(timeZoneOffset) * 3_600_000;
+		if (reader === "the menu bar clock") {
+			const { useClassicyClockTime } = await import(
+				"@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/useClassicyClockTime.internal"
+			);
+			const { result } = renderHook(() => useClassicyClockTime());
+			return () => result.current.getTime() - shiftMs;
+		}
+		const { useClassicyDateTime } = await import(
+			"@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils"
+		);
+		const { result } = renderHook(() => useClassicyDateTime({ tick: true }));
+		return () => result.current.localDate.getTime() - shiftMs;
+	};
+
+	/** Runs the clock 10 s, pauses it an hour, resumes it, runs 1 s. */
+	const pauseAnHour = (page: Awaited<ReturnType<typeof boot>>) => {
+		pass(10_000);
+		page.store.dispatch({ type: "ClassicyManagerDateTimePause" });
+		pass(60 * MINUTE);
+		page.store.dispatch({ type: "ClassicyManagerDateTimeResume" });
+		pass(1_000);
+	};
+
+	describe.each(["offset", "absolute"] as const)("%s", (mode) => {
+		it.each([
+			"the menu bar clock",
+			"useClassicyDateTime",
+		] as const)("%s, after the minute tick, shows the running clock, not the pause's length ahead", async (reader) => {
+			const page = await boot(null, mode);
+			page.set(SET_TIME);
+			pass(MINUTE);
+			page.tick(new Date(SET_TIME + MINUTE));
+			pauseAnHour(page);
+			vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+			const shown = await mountReader(reader, page.dt().timeZoneOffset);
+			act(() => {
+				vi.advanceTimersByTime(1_000);
+			});
+			// The tick, the 10 s before the pause, 1 s after it, 1 s mounted.
+			const truth = SET_TIME + MINUTE + 12_000;
+			expect(shown()).toBe(truth);
+		});
+
+		it.each([
+			"the menu bar clock",
+			"useClassicyDateTime",
+		] as const)("%s, after the load's reading with no tick (a host with no desktop), shows the running clock", async (reader) => {
+			const first = await boot(null, mode);
+			first.set(SET_TIME);
+			const saved = first.bytes();
+			pass(MINUTE);
+			const page = await boot(saved, mode);
+			// "offset" ran on while the page was closed; "absolute" did not.
+			const loaded = mode === "offset" ? SET_TIME + MINUTE : SET_TIME;
+			expect(Date.parse(page.dt().dateTime)).toBe(loaded);
+			pauseAnHour(page);
+			vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+			const shown = await mountReader(reader, page.dt().timeZoneOffset);
+			act(() => {
+				vi.advanceTimersByTime(1_000);
+			});
+			expect(shown()).toBe(loaded + 12_000);
+		});
+	});
+
+	it.each([
+		"the menu bar clock",
+		"useClassicyDateTime",
+	] as const)("%s, mounted while paused, stands where the clock paused and runs on from there", async (reader) => {
+		const page = await boot(null, "offset");
+		page.set(SET_TIME);
+		pass(MINUTE);
+		page.tick(new Date(SET_TIME + MINUTE));
+		pass(10_000);
+		page.store.dispatch({ type: "ClassicyManagerDateTimePause" });
+		pass(60 * MINUTE);
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const shown = await mountReader(reader, page.dt().timeZoneOffset);
+		act(() => {
+			vi.advanceTimersByTime(5_000);
+		});
+		expect(shown()).toBe(SET_TIME + MINUTE + 10_000);
+		act(() => {
+			page.store.dispatch({ type: "ClassicyManagerDateTimeResume" });
+		});
+		act(() => {
+			vi.advanceTimersByTime(2_000);
+		});
+		expect(shown()).toBe(SET_TIME + MINUTE + 12_000);
+	});
+});
