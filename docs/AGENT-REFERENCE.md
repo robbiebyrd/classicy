@@ -3372,10 +3372,11 @@ menus and an extension can be drawn in; on a narrower desktop its right end
 is clipped. It is measured again when the bar, a title or a cluster changes
 size (while the clock is drawn, its own box reports a tick that changes its
 width, so a tick that does not never refits the bar), when titles come or
-go, when a title's text changes and, while the clock is hidden
-(`clockless`, `truncated`: its box is 0 × 0 and reports nothing), when the
-clock's text changes, so a narrower time brings the clock back where it
-fits again; and it is attached again to the `<nav>` a placement change draws
+go, when a title's text changes and, while the clock is hidden at
+`clockless` (its box is 0 × 0 and reports nothing), when the clock's text
+changes, so a narrower time brings the clock back where it fits again (at
+`truncated` no time can: `clockless` overflows there, and `condensed` is
+`clockless` with the clock drawn, so its ticks refit nothing); and it is attached again to the `<nav>` a placement change draws
 (`useClassicyMenuBarFit(ref, placement)`).
 
 **Where menus open** (System 7.5's Menu Manager, measured: its Help menu at
