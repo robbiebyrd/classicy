@@ -9756,20 +9756,22 @@ File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json
 ```
 
 - The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 3:
-  every package draws the Highlight Color (2), and Platinum's UI size is
-  its chrome text's (3)). A version 1 file still loads, its theme read in
+  every package draws the Highlight Color (2), and Platinum's default UI
+  size is 12 (3)). A version 1 file still loads, its theme read in
   format 2: a Platinum theme whose Highlight is exactly 0xAAAAAA, the value
   every Platinum preset held while Platinum drew no Highlight, takes its
   accent's highlight, `color.theme[1]` (the value the presets now hold), so
   its selection keeps the look it had. A version 2 or later file keeps its
   Highlight, 0xAAAAAA (the Aluminum crayon) included. A version 1 or 2
-  file's Platinum theme reads its UI size as round(uiSize × 6/7), the size
-  its chrome text drew before the owner's ruling of 2026-11-25 (Platinum's
-  default UI size was 14 and its titles, menus and dialog text took 6/7 of
-  it, the Charcoal 12 strike; now the chrome text is the UI size itself, 12
-  by default), within 8-72 (`withClassicyFormat3UiSize`); a desktop state
-  saved in format 1 or 2 is read the same way once, its `themeFormat` then
-  3. A version 3 file keeps its UI size, 14 included. A build before
+  file's Platinum theme at the old default UI size, 14, reads as the new
+  default, 12 (the owner's ruling of 2026-11-25: the chrome text is the UI
+  size itself, Charcoal 12 by default; every release through 3.10.0 drew it
+  at the UI size too, but defaulted to 14, which every preset held, so a
+  Custom theme forked from one holds 14 unchosen), and keeps any other UI
+  size, the user's choice in the Fonts tab, which every release drew whole
+  (`withClassicyFormat3UiSize`); a desktop state saved in format 1 or 2 is
+  read the same way once, its `themeFormat` then 3. A version 3 file keeps
+  its UI size, 14 included. A build before
   version 3 refuses a version 3 file as made by a newer Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
   copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;

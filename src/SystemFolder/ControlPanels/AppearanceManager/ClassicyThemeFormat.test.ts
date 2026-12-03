@@ -6,11 +6,12 @@
 // Highlight reads as its accent's highlight, `color.theme[1]`; a format-2
 // theme keeps its Highlight, the Aluminum crayon's 0xAAAAAA included.
 //
-// Theme format 3: Platinum's UI size is its chrome text's (Charcoal 12 at
-// 12). Before it Platinum's default UI size was 14 and its chrome text took
-// 6/7 of it; a format-1 or format-2 Platinum theme's UI size reads as
-// round(uiSize × 6/7), so a Custom theme forked from an earlier preset (14)
-// keeps the Charcoal 12 strike (chrome-round4 finding 3).
+// Theme format 3: Platinum's default UI size is 12 (Charcoal 12), where every
+// release before it defaulted to 14, which every preset held and so every
+// Custom theme forked from one. Every release drew the chrome at the UI size
+// itself, so a format-1 or format-2 Platinum theme's UI size 14, the old
+// default, reads as the new default 12, and any other saved size, the user's
+// own choice, is kept (chrome-round5 finding 2).
 import "@classicy/appearance-platinum";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -216,7 +217,7 @@ describe("a version 1 theme file or link", () => {
 });
 
 describe("withClassicyFormat3UiSize", () => {
-	it("reads an earlier Platinum theme's UI size 14 as 12, the Charcoal 12 strike it drew", () => {
+	it("reads an earlier Platinum theme's old default UI size 14 as the new default 12", () => {
 		// Read as is, the old default draws 14-px smoothed Charcoal.
 		expect(chrome(oldFork())[0]).toBe("14px");
 		const read = withClassicyFormat3UiSize(oldFork());
@@ -228,18 +229,18 @@ describe("withClassicyFormat3UiSize", () => {
 		expect(read.color.highlight).toBe(OLD);
 	});
 
-	it("keeps every other size's chrome text as it drew, within 8-72", () => {
-		const at = (uiSize: number) =>
-			withClassicyFormat3UiSize(
-				oldFork({
-					typography: { ...oldFork().typography, uiSize },
-				}),
-			).typography.uiSize;
-		expect(at(16)).toBe(14);
-		expect(at(18)).toBe(15);
-		expect(at(9)).toBe(8);
-		expect(at(8)).toBe(8);
-		expect(at(72)).toBe(62);
+	it("keeps every other saved size, the user's choice every release drew whole", () => {
+		for (const uiSize of [8, 9, 10, 12, 13, 15, 16, 18, 24, 72]) {
+			const theme = oldFork({
+				typography: { ...oldFork().typography, uiSize },
+			});
+			// The same object back: nothing read differently.
+			expect(withClassicyFormat3UiSize(theme)).toBe(theme);
+			const v1 = withClassicyCurrentThemeFormat(theme, undefined);
+			expect(v1.typography.uiSize).toBe(uiSize);
+			const v2 = withClassicyCurrentThemeFormat(theme, 2);
+			expect(v2.typography.uiSize).toBe(uiSize);
+		}
 	});
 
 	it("leaves another package's theme, and a theme with no UI size, as they are", () => {
@@ -307,6 +308,23 @@ describe("a desktop state saved in format 2", () => {
 		expect(a.activeTheme.color.highlight).toBe(OLD);
 	});
 
+	it("keeps a UI size 18 or 12 the user chose before format 3", async () => {
+		for (const uiSize of [18, 12]) {
+			vi.resetModules();
+			localStorage.clear();
+			const chosen = oldFork({
+				typography: { ...oldFork().typography, uiSize },
+			});
+			const utils = await boot(2, chosen);
+			const a = utils.useAppManager.getState().System.Manager.Appearance;
+			expect(a.activeTheme.typography.uiSize).toBe(uiSize);
+			expect(a.customThemes?.[0].typography.uiSize).toBe(uiSize);
+			expect(chrome(a.activeTheme)[0]).toBe(`${uiSize}px`);
+			expect(a.themeFormat).toBe(CLASSICY_THEME_FORMAT);
+			utils.stopAppManagerPersistence();
+		}
+	});
+
 	it("keeps a UI size 14 chosen in format 3", async () => {
 		const utils = await boot(CLASSICY_THEME_FORMAT, oldFork());
 		const a = utils.useAppManager.getState().System.Manager.Appearance;
@@ -325,6 +343,19 @@ describe("a version 2 theme file or link", () => {
 			if (!result.ok) throw new Error(result.error);
 			expect(result.theme.typography.uiSize).toBe(12);
 			expect(result.theme.color.highlight).toBe(OLD);
+		}
+	});
+
+	it("keeps a version 1 or 2 file's UI size 16, the user's choice", () => {
+		const theme = oldFork({
+			typography: { ...oldFork().typography, uiSize: 16 },
+		});
+		for (const version of [1, 2]) {
+			const result = parseClassicyThemeFile(
+				JSON.stringify({ format: "classicy-theme", version, theme }),
+			);
+			if (!result.ok) throw new Error(result.error);
+			expect(result.theme.typography.uiSize).toBe(16);
 		}
 	});
 

@@ -149,9 +149,10 @@ describe("adopting a state saved by an older build", () => {
 		expect(Appearance.availableThemes).toEqual([]);
 		const custom = Appearance.customThemes[0];
 		expect(custom.desktop.backgroundImage).toBe("default.png");
-		// Clamped to 72, then read in theme format 3: an older build's
-		// Platinum UI size is the chrome size it drew, round(72 × 6/7).
-		expect(custom.typography.uiSize).toBe(62);
+		// Clamped to 72, then kept in theme format 3: only the old default
+		// UI size 14 reads as the new default 12; every other saved size is
+		// the user's choice, which every release drew whole.
+		expect(custom.typography.uiSize).toBe(72);
 		expect(custom.measurements?.window).toBeDefined();
 		expect(DateAndTime.dateTime).toBe("2001-09-11T12:46:00.000Z");
 		expect(remote.utils.wasHydratedFromStorage()).toBe(true);
