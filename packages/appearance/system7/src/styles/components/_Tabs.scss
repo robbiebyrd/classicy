@@ -19,6 +19,7 @@
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "pkg:@classicy/classicy/scss/layout";
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 // The tab's lines: the top and sides, stopping a pixel short of the top
 // corners, each corner's pixel one in.
@@ -64,8 +65,15 @@ $tab-lines: (
     }
   }
 
+  // A small tab's label is Chicago at the UI size, not the base sheet's
+  // compact size, so its height grows with that label's line (the base
+  // floor reads the compact size; _uiSize.scss): `--tab-height` at 12.
   .classicyTabsSizeSmall .classicyTabButton {
     font-size: var(--ui-font-size);
+  }
+
+  .classicyTabsSizeSmall :is(.classicyTabButtonWrapper, .classicyTabButton) {
+    height: grown(var(--tab-height));
   }
 
   .classicyTabActiveContent {

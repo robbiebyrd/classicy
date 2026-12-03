@@ -2348,7 +2348,9 @@ compiled sheet on each reference's box and compares the pixels).
   widens the group past 8.1's 177 to 191 and the window to 402 × 154: at
   the UI size 12 the translation line, the group, its check boxes and the
   version are at 8.1's places, and the right column (its check box and
-  Delete Preferences…) starts 14 pixels right of 8.1's 206, at 220.
+  Delete Preferences…) starts 14 pixels right of 8.1's 206, at 220 (x
+  from the corner the tests model 8.1's capture from, its content area's,
+  one pixel left of `.classicyWindowContents`' frame).
   `controlPanels85.css.test.ts` pins those places and the grid structure
   they rest on (display, the wrapper's `display: contents`, each item's
   cell, the alignments, the right column's flex column).
@@ -2360,9 +2362,15 @@ compiled sheet on each reference's box and compares the pixels).
   clips or overlaps (chrome-round6, `ClassicyRaisedUiSize.test.ts`,
   `controlPanels85.css.test.ts`): Date & Time's boxes start their first
   line a border width under the title's line (`round(--control-group-legend-overhang)`
-  past the frame, 8.5's seven rows at 12), its date and time fields draw
-  their digits at the UI size (Platinum) and the time fields are the
-  text's line tall, a tab is at least its label's size and padding tall
+  past the frame, 8.5's seven rows at 12; for a browser without `round()`,
+  max(the seven, the unrounded overhang), also 7 at 12), its "Time
+  server: …" line, which clips its name with an ellipsis along its inline
+  axis alone (`overflow-x: clip`, `ClassicyDateAndTimeManager.scss`, so no
+  package cuts its glyphs' tops), is a whole line 1.2 of its size in
+  Platinum (12 at 12, `_DateAndTime.scss`), so its glyphs' ink stays
+  inside it, its date and time fields draw
+  their digits at the UI size (Platinum) and the time fields are
+  max(the control row, the text's line) tall (18 at 12), a tab is at least its label's size and padding tall
   and padded by its label's size at its sides (the knobs at 12), and the
   Appearance Manager's theme file buttons wrap. Find File is 8.1's 472 ×
   142 with no search source (`findFile.width`, `findFile.locationWidth`,
@@ -8297,6 +8305,28 @@ Platinum (§1); its README lists what it ships.
   screen, icon grid from the top right, and `window.centering:
   "wholePixel"`, so a centered alert or dialog lands on whole pixels (as
   Platinum's does).
+- **A raised UI size** (the Fonts tab; chrome-round7 Part B, the owner's
+  ruling of 2026-12-03). System 7.5 had no system font size, so each of
+  its text-bearing rows is a knob measured at Chicago 12; each grows from
+  that knob by as much as the text's line, `--ui-font-line-height`, passes
+  `control.staticTextHeight` (16): `grown($knob)` in
+  `styles/_uiSize.scss`, 0 at the UI size 12. The rows: the window title
+  bar (`window.titleBarHeight`, every reader in `_Window.scss` and
+  `_Dialog.scss`; the stripes laid `left center`, centered like the boxes),
+  the menu bar's title line (`menuBar.lineHeight`; the band follows
+  `--menu-bar-height`), menu items and image items (`menuItem.height`,
+  `lineHeight`), the pop-up (`popUpMenu.height`, its triangle centered by
+  equal `popUpMenu.arrowTop` margins) and its list's rows, push buttons
+  (`--button-height`, `pushButton.lineHeight`), edit fields
+  (`--edit-field-height`), list rows (`listBox.rowHeight`) and small tabs
+  (`--tab-height`; their label is Chicago at the UI size, so the base
+  sheet's compact-size floor does not hold it). The date and time fields'
+  digits are max(`textField.pickerFontSize`, 13.333 px, the size a browser
+  gives a field and what they drew at 12; the UI size), and Easy Open's
+  group title is set in its labels' small type, `--ui-font-size-small`
+  (9 at every size; the caption size, also 9, at 12). At the UI size 12
+  every one draws as before, pixel for pixel
+  (`system7RaisedUiSize.css.test.ts`).
 - **Per-theme variants** (§5). Icons and system art register a color base
   tree and a `bw` variant tree under `system7`; the 1-bit theme selects
   `bw`, and a key the variant lacks falls back to the base. Cursors are one
@@ -11027,10 +11057,10 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-resize-inset` | `max(0, paddingSize - borderSize)` | 5 | ClassicyWindow.tsx |
 | `--window-header-font-size` | `uiSize × 0.865` | 10.379999999999999 (unrounded) | ClassicyWindow.scss |
 | `--window-title-stripe-height` | `controlSize × 1.25` | 15 | ClassicyWindowTitleBar.scss |
-| `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize + menuBar.bandBorders × borderSize` (when 0 or more), else `controlSize × 2.5` | 20 (Platinum's band; 30 without a knob) | ClassicyWindow.tsx, _MenuBar.scss |
+| `--menu-bar-height` | `menuBar.bandHeight (when 0 or more), else max(window.controlSize + menuBar.bandBorders * window.borderSize, --ui-font-line-height + window.borderSize * 4) (when bandBorders is 0 or more), else window.controlSize * 2.5` | 20 (Platinum's band; 30 without a knob) | ClassicyWindow.tsx, _MenuBar.scss |
 | `--chrome-text-font-size` | `round(uiSize)` | 12 | _mixins.scss, _MenuBar.scss, _Window.scss, _Alert.scss, ClassicyFontSmoothing.ts |
 | `--chrome-text-small-font-size` | `round(uiSize × 5 / 6)` | 10 | _mixins.scss, _Alert.scss, ClassicyFontSmoothing.ts |
-| `--ui-font-line-height` | `max(control.staticTextHeight, ceil(uiSize × 1.25))` | 16 | ClassicyOutput.scss, _AppearanceManager.scss, _EasyOpen.scss |
+| `--ui-font-line-height` | `max(control.staticTextHeight, ceil(uiSize × 1.25))` | 16 | ClassicyOutput.scss, ClassicyTimePicker.scss, _AppearanceManager.scss, _EasyOpen.scss, _ListBox.scss, _Menu.scss (Platinum), _uiSize.scss (System 7: every text row's growth), the derivations `--menu-bar-height` and `--window-title-bar-rows` |
 | `--menu-min-width` | `controlSize × 15` | 180 | ClassicyMenu.scss |
 | `--menu-item-icon-size` | `controlSize × 1.25` | 15 | ClassicyMenu.scss |
 | `--menu-item-icon-gap` | `controlSize × 0.5` | 6 | ClassicyMenu.scss |
@@ -11129,7 +11159,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--time-picker-period-min-width` | `uiSize × 4` | 48 | ClassicyTimePicker.scss |
 | `--window-title-cap-offset` | `paddingSize / 2` | 3 | ClassicyWindowTitleBar.scss |
 | `--window-utility-control-box-size` | `max(0, utilityTitleBarHeight - borderSize × 4)` | 6 | ClassicyWindow.scss |
-| `--window-title-bar-rows` | `max(titleBarHeight + borderSize, controlSize + borderSize × 8)` | 20 | _Window.scss, _WindowFrame.scss (Platinum: a document or movable modal window's bar rows, never clipping its boxes) |
+| `--window-title-bar-rows` | `max(window.titleBarHeight + window.borderSize, window.controlSize + window.borderSize * 8, --ui-font-line-height + window.borderSize * 4)` | 20 | _Window.scss, _WindowFrame.scss (Platinum: a document or movable modal window's bar rows, never clipping its boxes or its title) |
 | `--window-control-box-glyph-inset` | `controlSize / 2 - borderSize` | 5 | _Window.scss (Platinum: the zoom and collapse glyphs' place in a box's frame) |
 | `--window-utility-control-box-glyph-inset` | `max(0, utilityTitleBarHeight - borderSize × 4) / 2` | 3 | _mixins.scss (Platinum: a floating window's glyphs) |
 | `--window-utility-dot-cell` | `borderSize × 3` | 3 | _mixins.scss (Platinum: a floating window's dot cell) |

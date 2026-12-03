@@ -64,9 +64,16 @@
   font-size: var(--ui-font-size-small);
 }
 
+// The server's name is cut short at the right with an ellipsis; only the
+// line's inline axis clips (`overflow-x: clip`, which leaves the block axis
+// visible, as `hidden` would not), so a package whose small text grows with
+// the UI size never has its tall glyphs' tops cut (chrome-round7 finding 1:
+// "(", ")", "A" and "/" at UI sizes 14 to 24). Platinum also makes the line
+// box hold them (_DateAndTime.scss).
 .classicyDateAndTimeManagerServer {
   max-width: 100%;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

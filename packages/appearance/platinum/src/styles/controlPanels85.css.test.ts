@@ -112,6 +112,23 @@ const declarations = (
 const platinum = (selector: string) =>
 	declarations(platinumCss, `${SCOPE} ${selector}`);
 
+/** Every value `property` takes in the rules whose selector list holds
+ * `selector`, in order: a fallback and the declaration that overrides it. */
+const declarationValues = (
+	css: string,
+	selector: string,
+	property: string,
+): string[] => {
+	const out: string[] = [];
+	for (const [, list, body] of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+		if (!selectorsOf(list).includes(selector)) continue;
+		for (const d of body.split(";").map((x) => x.trim()))
+			if (d.slice(0, d.indexOf(":")).trim() === property)
+				out.push(d.slice(d.indexOf(":") + 1).trim());
+	}
+	return out;
+};
+
 /** Platinum's default theme's variables in px, `--ui-font-size` set to `uiSize`. */
 const varsAt = (uiSize = 12): Record<string, number> => {
 	const theme = getTheme("default");
@@ -1056,27 +1073,78 @@ describe("the panels at a raised UI size (round 6, finding 2)", () => {
 		":is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) .classicyMenuItem";
 
 	it("starts Date & Time's boxes' first lines under their titles", () => {
-		const fieldset = platinum(
-			".classicyDateAndTimeManagerContent > .classicyControlGroupFieldset",
-		);
 		const legend = platinum(".classicyControlGroupLegend");
 		expect(legend["line-height"]).toBe("var(--ui-font-size)");
-		for (const uiSize of SIZES) {
+		// The fallback for a browser without `round()` (Chrome 120-124), then
+		// the rounded line (chrome-round7 finding 2: the fallback gave 7.3 at
+		// 12): each holds, so either browser lays them.
+		const padTops = declarationValues(
+			platinumCss,
+			`${SCOPE} .classicyDateAndTimeManagerContent > .classicyControlGroupFieldset`,
+			"padding-top",
+		);
+		expect(padTops).toHaveLength(2);
+		expect(padTops[0]).not.toContain("round(");
+		expect(padTops[1]).toContain("round(");
+		for (const [which, value] of [
+			["fallback", padTops[0]],
+			["rounded", padTops[1]],
+		] as const)
+			for (const uiSize of SIZES) {
+				const vars = varsAt(uiSize);
+				const padTop = px(value, vars);
+				// The title's line, one UI size, centered on the frame's middle
+				// row (`top: -border`, `translateY(-50%)` inside the 2-px frame).
+				const legendBottom =
+					vars["--control-frame-width"] -
+					vars["--window-border-size"] +
+					uiSize / 2;
+				const firstLine = vars["--control-frame-width"] + padTop;
+				expect(
+					firstLine - legendBottom,
+					`${which} at UI size ${uiSize}`,
+				).toBeGreaterThanOrEqual(vars["--window-border-size"]);
+				// 8.5's seven rows at the UI size 12.
+				if (uiSize === 12) expect(padTop, which).toBe(7);
+			}
+	});
+
+	it("gives Date & Time's server line a box that holds its ink (chrome-round7 finding 1)", () => {
+		// The line clips (its name is cut short with an ellipsis), so its
+		// line box must hold the glyphs: measured in Chromium and Firefox at
+		// the UI sizes 12-24, the ink of "Time server: (" … ")" runs up to
+		// 1.083 of the small size (13 rows at 12 px, 21 at 20 px), so the
+		// line is at least 1.1 of it, whole, and 12 at 12, where `normal`
+		// laid it.
+		// The base sheet clips the inline axis alone, so no package cuts the
+		// glyphs' tops; Platinum's line box holds them too.
+		const server = declarations(baseCss, ".classicyDateAndTimeManagerServer");
+		expect(server).not.toHaveProperty("overflow");
+		expect(server["overflow-x"]).toBe("clip");
+		expect(server["overflow-y"]).toBe("visible");
+		expect(server["text-overflow"]).toBe("ellipsis");
+		const lines = declarationValues(
+			platinumCss,
+			`${SCOPE} .classicyDateAndTimeManagerServer`,
+			"line-height",
+		);
+		expect(lines).toEqual(["1.2", "round(1.2em, var(--window-border-size))"]);
+		for (const uiSize of [12, 14, 16, 18, 20, 24, 36, 72]) {
 			const vars = varsAt(uiSize);
-			const padTop = px(fieldset["padding-top"], vars);
-			// The title's line, one UI size, centered on the frame's middle
-			// row (`top: -border`, `translateY(-50%)` inside the 2-px frame).
-			const legendBottom =
-				vars["--control-frame-width"] -
-				vars["--window-border-size"] +
-				uiSize / 2;
-			const firstLine = vars["--control-frame-width"] + padTop;
-			expect(
-				firstLine - legendBottom,
-				`UI size ${uiSize}`,
-			).toBeGreaterThanOrEqual(vars["--window-border-size"]);
-			// 8.5's seven rows at the UI size 12.
-			if (uiSize === 12) expect(padTop).toBe(7);
+			const small = vars["--ui-font-size-small"];
+			const fallback = Number(lines[0]) * small;
+			const rounded = px(
+				lines[1].replace(/(\d+(?:\.\d+)?)em/, (_, n) =>
+					String(Number(n) * small),
+				),
+				vars,
+			);
+			expect(Number.isInteger(rounded), `whole at ${uiSize}`).toBe(true);
+			for (const line of [fallback, rounded])
+				expect(line, `UI size ${uiSize}`).toBeGreaterThanOrEqual(
+					Math.ceil(small * 1.1),
+				);
+			if (uiSize === 12) expect([fallback, rounded]).toEqual([12, 12]);
 		}
 	});
 

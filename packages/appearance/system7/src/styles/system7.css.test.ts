@@ -156,7 +156,7 @@ describe("system7.scss (compiled)", () => {
 	// gradient's edges blend at 125% and 150%, a nearest-neighbor mask's
 	// do not, and the ink stays the theme's.
 	const STRIPES =
-		/mask: var\(--classicy-art-window-stripes\) left var\(--box-pixel\) ?\/ ?auto repeat-x;/;
+		/mask: var\(--classicy-art-window-stripes\) left center ?\/ ?auto repeat-x;/;
 	const stripesOf = (bar: string) => {
 		const layer = rule(`${bar}::before`);
 		expect(layer, bar).toMatch(STRIPES);
@@ -424,7 +424,7 @@ describe("system7.scss (compiled)", () => {
 					".classicyWindow .classicyWindowContents.classicyWindowContentsWithHeader",
 				),
 			).toMatch(
-				/height: calc\(100% - var\(--window-title-bar-height\) \+ var\(--window-border-size\) - var\(--header-strip-height\) - var\(--header-strip-rule\)\);/,
+				/height: calc\(100% - \(var\(--window-title-bar-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\) \+ var\(--window-border-size\) - var\(--header-strip-height\) - var\(--header-strip-rule\)\);/,
 			);
 		});
 
@@ -589,9 +589,13 @@ describe("system7.scss (compiled)", () => {
 
 		it("sets items on the 16 px pitch, the title at the mark column's inset", () => {
 			const item = rule(`${MENUS} .classicyMenuItem`);
-			expect(item).toMatch(/height: var\(--menu-item-height\);/);
+			expect(item).toMatch(
+				/height: calc\(var\(--menu-item-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/padding: 0 0 0 var\(--menu-item-text-inset\);/);
-			expect(item).toMatch(/line-height: var\(--menu-item-line-height\);/);
+			expect(item).toMatch(
+				/line-height: calc\(var\(--menu-item-line-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/flex-wrap: nowrap;/);
 			expect(
 				rule(`${MENUS} .classicyMenuItem .classicyMenuItemKeyboardShortcut`),
@@ -640,7 +644,7 @@ describe("system7.scss (compiled)", () => {
 		it("puts a small icon at its item's top and the mark on the title's baseline", () => {
 			const imageRow = `${MENUS} .classicyMenuItem.classicyMenuItemHasImage`;
 			expect(rule(imageRow)).toMatch(
-				/height: calc\(var\(--menu-item-image-size\) \+ var\(--menu-item-image-pad\) \+ var\(--menu-item-image-pad\)\);/,
+				/height: calc\(calc\(var\(--menu-item-image-size\) \+ var\(--menu-item-image-pad\) \+ var\(--menu-item-image-pad\)\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(rule(`${imageRow} > p > img`)).toMatch(
 				/margin-top: calc\(var\(--menu-item-image-pad\) \* -1\);/,
@@ -1943,13 +1947,15 @@ describe("system7.scss (compiled)", () => {
 		it("frames a text field in one black pixel, with no bevel or focus ring, its selection inverted", () => {
 			const field = rule(".classicyInput");
 			expect(rule(".classicySpinner")).toMatch(
-				/height: var\(--edit-field-height\);/,
+				/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(field).toMatch(
 				/border: var\(--box-pixel\) solid var\(--color-black\);/,
 			);
 			expect(field).toMatch(/box-shadow: none;/);
-			expect(field).toMatch(/height: var\(--edit-field-height\);/);
+			expect(field).toMatch(
+				/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(rule(".classicyInput:focus-visible")).toMatch(/box-shadow: none;/);
 			expect(rule(".classicyInput::selection")).toMatch(
 				/background-color: var\(--color-highlight\);/,
@@ -2021,7 +2027,7 @@ describe("system7.scss (compiled)", () => {
 		it("frames a list in one black pixel and inverts its selected row", () => {
 			const list = rule(".classicyListBox");
 			expect(list).toMatch(
-				/--classicy-listbox-row-height: var\(--list-box-row-height\);/,
+				/--classicy-listbox-row-height: calc\(var\(--list-box-row-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(list).toMatch(
 				/border: var\(--box-pixel\) solid var\(--color-black\);/,
@@ -2952,7 +2958,7 @@ describe("system7.scss (compiled)", () => {
 					".classicyWindow .classicyWindowHeaderAboveHead + .classicyWindowContents.classicyWindowContentsWithHeader",
 				),
 			).toMatch(
-				/height: calc\(100% - var\(--window-title-bar-height\) \+ var\(--window-border-size\) - var\(--header-strip-height\)\);/,
+				/height: calc\(100% - \(var\(--window-title-bar-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\) \+ var\(--window-border-size\) - var\(--header-strip-height\)\);/,
 			);
 			// The titles look the same above the list and, where nothing
 			// above the list scrolls to hold them (a modal's contents), in

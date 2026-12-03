@@ -16,11 +16,11 @@
   flex-direction: row;
   flex-wrap: wrap;
   gap: var(--button-gap);
+  margin: var(--layout-focus-gap) 0;
 
   > .classicyButton {
     flex-shrink: 0;
   }
-  margin: var(--layout-focus-gap) 0;
 }
 
 // Copy Theme Link's status line: apart from the checkboxes below it, and

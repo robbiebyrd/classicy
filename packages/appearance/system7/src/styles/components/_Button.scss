@@ -15,6 +15,7 @@
 // would dim the frame with it.
 @use "sass:list";
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 // The button's corner, from FrameRoundRect with an 8 x 8 oval: the frame's
 // sides stop three pixels short, and two pixels round the corner.
@@ -59,7 +60,8 @@ $dimmed-label:
   .classicyButton {
     position: relative;
     isolation: isolate;
-    min-height: var(--button-height);
+    // Grown with the label's line at a raised UI size (_uiSize.scss).
+    min-height: grown(var(--button-height));
     // The label's line box sits one pixel below the frame, so the caps
     // start five rows down, as QuickDraw centered Chicago's ascent.
     padding-top: 0;
@@ -68,7 +70,7 @@ $dimmed-label:
     border-radius: 0;
     background: face(var(--color-white));
     color: var(--color-black);
-    line-height: var(--push-button-line-height);
+    line-height: grown(var(--push-button-line-height));
 
     &:focus {
       outline: none;
