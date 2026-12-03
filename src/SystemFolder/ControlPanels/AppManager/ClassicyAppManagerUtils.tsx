@@ -721,6 +721,27 @@ export const useAppManagerDispatch = (): ((
 // Persist to localStorage with a 500ms debounce on every state change
 let unsubscribeFn: (() => void) | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+// A change not yet written: set by every change, cleared only by a write
+// that succeeds, so a flush (the page left or hidden) writes a save that is
+// due or failed, never one already written (over what replaced it since).
+let savePending = false;
+
+function writeDesktopState(): void {
+	try {
+		localStorage.setItem(
+			"classicyDesktopState",
+			JSON.stringify(sanitizeStateForPersistence(useAppManager.getState())),
+		);
+		savePending = false;
+	} catch (error) {
+		classicyLog(
+			"error",
+			"ClassicyAppManager",
+			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
+			error,
+		);
+	}
+}
 
 /**
  * Produce a sanitized copy of state safe for persistence.
@@ -918,23 +939,12 @@ function watchPageLeaving(): () => void {
 export function startAppManagerPersistence(): () => void {
 	if (unsubscribeFn) return unsubscribeFn;
 	const unwatchPage = watchPageLeaving();
-	const unsubscribeStore = useAppManager.subscribe((state) => {
+	const unsubscribeStore = useAppManager.subscribe(() => {
+		savePending = true;
 		if (debounceTimer !== null) clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
-			try {
-				const stateToSave = sanitizeStateForPersistence(state);
-				localStorage.setItem(
-					"classicyDesktopState",
-					JSON.stringify(stateToSave),
-				);
-			} catch (error) {
-				classicyLog(
-					"error",
-					"ClassicyAppManager",
-					"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
-					error,
-				);
-			}
+			debounceTimer = null;
+			writeDesktopState();
 		}, 500);
 	});
 	unsubscribeFn = () => {
@@ -945,33 +955,25 @@ export function startAppManagerPersistence(): () => void {
 }
 
 /**
- * Writes the state now when a debounced write is pending, so a reload that
+ * Writes the state now when a change is not yet saved (its debounced write
+ * due, or failed), so a reload that
  * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
  * 0020-w98 E2; any page leaving or going hidden, `startAppManagerPersistence`)
  * loses nothing. With persistence stopped, or nothing pending,
  * it writes nothing.
  */
 export function flushAppManagerPersistence(): void {
-	if (!unsubscribeFn || debounceTimer === null) return;
-	clearTimeout(debounceTimer);
-	debounceTimer = null;
-	try {
-		localStorage.setItem(
-			"classicyDesktopState",
-			JSON.stringify(sanitizeStateForPersistence(useAppManager.getState())),
-		);
-	} catch (error) {
-		classicyLog(
-			"error",
-			"ClassicyAppManager",
-			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
-			error,
-		);
+	if (!unsubscribeFn || !savePending) return;
+	if (debounceTimer !== null) {
+		clearTimeout(debounceTimer);
+		debounceTimer = null;
 	}
+	writeDesktopState();
 }
 
 /** Call this during app cleanup or test teardown to stop localStorage sync. */
 export function stopAppManagerPersistence(): void {
+	savePending = false;
 	if (debounceTimer !== null) {
 		clearTimeout(debounceTimer);
 		debounceTimer = null;
