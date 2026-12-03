@@ -8271,9 +8271,17 @@ Platinum (§1); its README lists what it ships.
   digits are max(`textField.pickerFontSize`, 13.333 px, the size a browser
   gives a field and what they drew at 12; the UI size), and Easy Open's
   group title is set in its labels' small type, `--ui-font-size-small`
-  (9 at every size; the caption size, also 9, at 12). At the UI size 12
-  every one draws as before, pixel for pixel
-  (`system7RaisedUiSize.css.test.ts`).
+  (9 at every size; the caption size, also 9, at 12). A window's title
+  and a pop-up's value are clipped boxes whose ChicagoFLF ink passes the
+  line they are set on (descenders, accented capitals, a glyph's ends): at
+  a raised size each takes `$ui-ink-room` of padding on every side, the
+  line's growth and one pixel (2 px at 13, 3 at 14, 15 at 24), given back
+  as a negative margin, so its clip holds the ink while it lays out,
+  places and cuts its text short as before (`holds-its-ink`,
+  chrome-round8). At the UI size 12 every one draws as before, pixel for
+  pixel, the room 0, so a title's one-em box still cuts its descenders'
+  last rows and its accented capitals' tops there, as it always has (the owner's ruling on the default is
+  pending) (`system7RaisedUiSize.css.test.ts`).
 - **Per-theme variants** (§5). Icons and system art register a color base
   tree and a `bw` variant tree under `system7`; the 1-bit theme selects
   `bw`, and a key the variant lacks falls back to the base. Cursors are one
