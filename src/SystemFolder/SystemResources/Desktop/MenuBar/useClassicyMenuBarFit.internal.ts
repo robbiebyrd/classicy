@@ -212,18 +212,27 @@ export function fitClassicyMenuBar(bar: HTMLElement): ClassicyMenuBarFit {
 	return "truncated";
 }
 
+/** The fits that hide the clock (the bar's stylesheet). */
+const CLOCKLESS_FITS: readonly ClassicyMenuBarFit[] = [
+	"clockless",
+	"truncated",
+];
+
 /**
  * Whether a change the bar's MutationObserver saw can change a title's or a
  * cluster's width beyond what its ResizeObserver reports: a title or
- * cluster added or removed, or a title's text. The clock's ticks are not
- * (the clock's own box is watched for size), nor the fit's measuring span.
+ * cluster added or removed, or a title's text. The clock's ticks count only
+ * while the clock is hidden (`clockHidden`): drawn, its own box is watched
+ * for size, so a tick never refits the bar; hidden, its box is 0 × 0 and
+ * reports nothing, so a tick that narrows its text must refit the bar to
+ * find whether the clock fits again. The fit's measuring span never counts.
  */
-function changesTitles(record: MutationRecord): boolean {
+function changesTitles(record: MutationRecord, clockHidden: boolean): boolean {
 	const target =
 		record.target instanceof Element
 			? record.target
 			: record.target.parentElement;
-	if (target?.closest(CLOCK_SELECTOR)) return false;
+	if (target?.closest(CLOCK_SELECTOR)) return clockHidden;
 	if (record.type !== "childList") return true;
 	const nodes = [...record.addedNodes, ...record.removedNodes];
 	return !nodes.every(
@@ -234,7 +243,8 @@ function changesTitles(record: MutationRecord): boolean {
 /**
  * Keeps the bar `barRef` names at the loosest fit that holds its titles:
  * again whenever the bar or any of its titles or clusters changes size (the
- * screen, the clock's text), its titles change or a title's text changes.
+ * screen, the clock's text), its titles change, a title's text changes, or,
+ * while the clock is hidden, the clock's text changes.
  * `drawn` is what decides whether the bar's element exists (the menu bar's
  * placement): the fit attaches to the element drawn after it changes.
  */
@@ -272,7 +282,13 @@ export function useClassicyMenuBarFit(
 		const mutations =
 			typeof MutationObserver === "function"
 				? new MutationObserver((records) => {
-						if (!records.some(changesTitles)) return;
+						const clockHidden = CLOCKLESS_FITS.includes(
+							bar.getAttribute(
+								CLASSICY_MENU_BAR_FIT_ATTRIBUTE,
+							) as ClassicyMenuBarFit,
+						);
+						if (!records.some((record) => changesTitles(record, clockHidden)))
+							return;
 						watch();
 						refit();
 					})

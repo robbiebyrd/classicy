@@ -227,17 +227,125 @@ describe("fitClassicyMenuBar at the truncated fit", () => {
 	});
 });
 
+// Review finding (shell round 6): the floor the hook feeds the caps is each
+// title's padding and border, its first glyph and the ellipsis, the ellipsis
+// measured without the title's letter spacing (Firefox's "Fil" with no
+// ellipsis). jsdom measures nothing, so the titles' chrome is set inline and
+// the measuring span's width is stubbed from what it holds.
+describe("fitClassicyMenuBar's readable minimum", () => {
+	// Charcoal-like advances: the first glyphs, and the ellipsis as the
+	// title's -1 px condensed spacing would draw it, a pixel narrower.
+	const GLYPH: Record<string, number> = { F: 6.4, E: 7.4 };
+	const ELLIPSIS = 9;
+	const ELLIPSIS_CONDENSED = 8;
+	const CHROME = { left: 6, right: 7, borderLeft: 1, borderRight: 1 };
+	const chrome =
+		CHROME.left + CHROME.right + CHROME.borderLeft + CHROME.borderRight;
+
+	beforeEach(() => {
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: HTMLElement) {
+				if (!this.hasAttribute("data-classicy-menu-bar-measure"))
+					return { width: 0 } as DOMRect;
+				const width = [...this.children].reduce((sum, child) => {
+					const text = child.textContent ?? "";
+					if (text === "\u2026")
+						return (
+							sum +
+							((child as HTMLElement).style.letterSpacing === "normal"
+								? ELLIPSIS
+								: ELLIPSIS_CONDENSED)
+						);
+					return sum + (GLYPH[text] ?? 0);
+				}, 0);
+				return { width } as DOMRect;
+			},
+		);
+	});
+
+	afterEach(() => vi.restoreAllMocks());
+
+	const titledBar = (widths: number[], room: number) => {
+		const nav = bar(
+			{
+				...WIDTHS,
+				get truncated() {
+					const lis = [...nav.querySelectorAll<HTMLElement>("li")];
+					return lis.reduce((width, li, i) => {
+						const cap = Number.parseFloat(
+							li.style.getPropertyValue(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY),
+						);
+						return Number.isNaN(cap) ? width : width - (widths[i] - cap);
+					}, WIDTHS.truncated);
+				},
+			},
+			room,
+		);
+		const list = nav.querySelector(".classicyDesktopMenu") as HTMLElement;
+		for (const [i, title] of ["File", "Edit", "Format"].entries()) {
+			const li = document.createElement("li");
+			li.setAttribute("data-classicy-part", "app");
+			li.style.paddingLeft = `${CHROME.left}px`;
+			li.style.paddingRight = `${CHROME.right}px`;
+			li.style.borderLeftWidth = `${CHROME.borderLeft}px`;
+			li.style.borderRightWidth = `${CHROME.borderRight}px`;
+			li.append(
+				Object.assign(document.createElement("p"), { textContent: title }),
+			);
+			li.getBoundingClientRect = () => ({ width: widths[i] }) as DOMRect;
+			list.append(li);
+		}
+		document.body.append(nav);
+		return list;
+	};
+	const capsOf = (list: HTMLElement) =>
+		[...list.querySelectorAll<HTMLElement>("li")].map((li) =>
+			Number.parseFloat(
+				li.style.getPropertyValue(CLASSICY_MENU_BAR_TITLE_CAP_PROPERTY),
+			),
+		);
+
+	it("cuts no title below its padding, border, first glyph and unspaced ellipsis", () => {
+		// 380 in 100: far more over than the titles can give back.
+		const list = titledBar([38, 40, 60], 100);
+		const nav = list.closest("nav") as HTMLElement;
+		expect(fitClassicyMenuBar(nav)).toBe("truncated");
+		const floors = [
+			Math.ceil(chrome + GLYPH.F + ELLIPSIS),
+			Math.ceil(chrome + GLYPH.E + ELLIPSIS),
+			Math.ceil(chrome + GLYPH.F + ELLIPSIS),
+		];
+		expect(floors).toEqual([31, 32, 31]);
+		// Every title at its floor, none below.
+		expect(capsOf(list)).toEqual(floors);
+		// The measuring span is gone again.
+		expect(list.querySelector("[data-classicy-menu-bar-measure]")).toBeNull();
+	});
+
+	it("cuts above the floors when that gives back enough", () => {
+		// 380 in 360: 20 px over, given back by Format alone (60 → 40).
+		const list = titledBar([38, 40, 60], 360);
+		const nav = list.closest("nav") as HTMLElement;
+		expect(fitClassicyMenuBar(nav)).toBe("truncated");
+		const caps = capsOf(list);
+		expect(caps[0]).toBeNaN();
+		expect(caps[1]).toBeNaN();
+		expect(caps[2]).toBe(40);
+	});
+});
+
 // The bar itself (review finding 5): the hook is wired to the screen bar's
 // <nav>, and it follows the room (review findings 3 and 4: also when the
 // <nav> is drawn after a placement change).
 describe("ClassicyDesktopMenuBar's fit", () => {
 	let room = 640;
-	const scrollWidths: Record<ClassicyMenuBarFit, number> = WIDTHS;
+	let scrollWidths: Record<ClassicyMenuBarFit, number> = WIDTHS;
 	let observers: { callback: () => void; disconnected: boolean }[] = [];
 	let reads = 0;
 
 	beforeEach(() => {
 		room = 640;
+		scrollWidths = WIDTHS;
 		reads = 0;
 		observers = [];
 		act(() => {
@@ -353,6 +461,55 @@ describe("ClassicyDesktopMenuBar's fit", () => {
 			(title.firstChild as Text).data = "Help!";
 		});
 		expect(reads).toBeGreaterThan(0);
+	});
+
+	// Review finding (shell round 6): at `clockless` the clock is hidden, its
+	// box 0 × 0, so its ResizeObserver entry never fires; a tick that narrows
+	// its text must still bring the clock back where it fits again.
+	it("refits for the clock's ticks while the clock is hidden, and brings it back when it fits", async () => {
+		// The clock's text decides what the fits that draw it need: "12:59 PM"
+		// is 30 px wider than "1:00 PM" here.
+		let clockText = "12:59 PM";
+		const clockWide = () => (clockText.length > 7 ? 30 : 0);
+		scrollWidths = {
+			get full() {
+				return 530 + clockWide();
+			},
+			get icon() {
+				return 470 + clockWide();
+			},
+			get condensed() {
+				return 440 + clockWide();
+			},
+			clockless: 410,
+			truncated: 380,
+		};
+		room = 450;
+		const { container } = render(<ClassicyDesktopMenuBar />);
+		expect(fitOf(container)).toBe("clockless");
+		const tick = container.querySelector(
+			'[data-classicy-part="clock"] button span',
+		) as HTMLElement;
+		// A tick that leaves it as wide: measured, still clockless.
+		reads = 0;
+		clockText = "12:58 PM";
+		await act(async () => {
+			(tick.firstChild as Text).data = " 58";
+		});
+		expect(reads).toBeGreaterThan(0);
+		expect(fitOf(container)).toBe("clockless");
+		// 1:00 PM: condensed now fits with the clock drawn.
+		clockText = "1:00 PM";
+		await act(async () => {
+			(tick.firstChild as Text).data = " 00";
+		});
+		expect(fitOf(container)).toBe("condensed");
+		// Drawn again, its ticks are its box's to report, not the bar's.
+		reads = 0;
+		await act(async () => {
+			(tick.firstChild as Text).data = " 01";
+		});
+		expect(reads).toBe(0);
 	});
 });
 
