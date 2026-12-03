@@ -106,7 +106,8 @@ import {
 // (10px, so --ui-font-size-small is 10px); chrome round 4 made that knob
 // uiText.smallFontNumerator and smallFontDenominator (5 and 6, so
 // --ui-font-size-small follows the UI size, 10px at 12) and added
-// --control-panel-date-time-clock-indent (32px).
+// --control-panel-date-time-clock-indent (32px); chrome round 5 added
+// --ui-font-line-height (16px).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -488,9 +489,10 @@ describe("getThemeVars", () => {
 			"--window-control-box-glyph-inset": "5px",
 			"--window-utility-control-box-glyph-inset": "3px",
 			"--window-utility-dot-cell": "3px",
+			"--ui-font-line-height": "16px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(123);
+		expect(Object.keys(expected)).toHaveLength(124);
 	});
 
 	it("derives from the inputs, not constants", () => {

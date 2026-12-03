@@ -186,6 +186,16 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		compute: (i) => classicyChromeTextSmallFontSize(ui(i)),
 	},
 	{
+		cssVar: "--ui-font-line-height",
+		formula: "max(control.staticTextHeight, ceil(typography.uiSize * 1.25))",
+		doc: "A whole-pixel line for text at the UI size: HIGOS8's static text height (`control.staticTextHeight`, 16 at the UI size 12), or, for a UI size whose text is taller, its content area on whole pixels, ceil(uiSize × 1.25) (Charcoal's ascent and descent, 1.25 em), so a raised UI size (the Fonts tab) never draws its text past its line and every browser lays the same whole-pixel lines (ClassicyOutput.scss; Platinum's Appearance Manager labels and tab lines, _AppearanceManager.scss; Easy Open's dialog text, _EasyOpen.scss; chrome-round5 findings 5 and 6).",
+		compute: (i) =>
+			Math.max(
+				i.measurements.control.staticTextHeight,
+				Math.ceil(ui(i) * 1.25),
+			),
+	},
+	{
 		cssVar: "--menu-min-width",
 		formula: "window.controlSize * 15",
 		doc: "Minimum dropdown width (ClassicyMenu.scss).",

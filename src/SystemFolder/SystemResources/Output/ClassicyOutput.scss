@@ -4,8 +4,10 @@
   font-family: var(--ui-font);
   font-size: var(--ui-font-size);
   color: var(--color-black);
-  min-height: var(--control-static-text-height);
-  line-height: var(--control-static-text-height);
+  // HIGOS8's static text height at the default UI size, the text's own
+  // whole-pixel line at a raised one (chrome-round5 finding 6).
+  min-height: var(--ui-font-line-height);
+  line-height: var(--ui-font-line-height);
 }
 
 // The white beveled read-only result well.

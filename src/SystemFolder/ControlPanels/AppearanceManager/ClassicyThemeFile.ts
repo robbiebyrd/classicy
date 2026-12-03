@@ -45,8 +45,9 @@ import {
  * file loads with its theme read in format 2: a Platinum theme whose
  * Highlight is 0xAAAAAA, which Platinum did not draw then, takes its
  * accent's highlight (`withClassicyFormat2Highlight`); a version 1 or 2
- * file's Platinum theme takes the UI size its chrome text drew then,
- * round(uiSize × 6/7) (`withClassicyFormat3UiSize`). A bare theme object
+ * file's Platinum theme at the old default UI size, 14 (which every preset
+ * held), takes the new default, 12, and keeps any other UI size, the user's
+ * choice (`withClassicyFormat3UiSize`). A bare theme object
  * carries no version and is read as the current format.
  *
  * A theme names its sound pack as `sound: { pack, disabled }`; the pack must be
