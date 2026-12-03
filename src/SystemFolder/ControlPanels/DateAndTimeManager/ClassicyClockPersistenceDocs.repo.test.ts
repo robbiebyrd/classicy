@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Rulings round 2, track clock, finding 2: under the default "offset" clock
+// persistence a running clock is saved as `DateAndTime.clockOffsetMs`, with
+// no `dateTime`, so the saved state (and every desktop state adapter's
+// snapshot) changed shape. The adapter contract, CLAUDE.md's adapter
+// paragraph and the release notes' upgrading notes must say so.
+
+const read = (file: string) => readFileSync(file, "utf8");
+
+/** The text from `start` up to the next line that begins with `end`. */
+const section = (text: string, start: string, end: RegExp): string => {
+	const from = text.indexOf(start);
+	if (from === -1) throw new Error(`no "${start}"`);
+	const rest = text.slice(from + start.length);
+	const stop = rest.search(end);
+	return stop === -1 ? rest : rest.slice(0, stop);
+};
+
+describe("the saved clock's two shapes are documented for adapters", () => {
+	it("AGENT-REFERENCE's 'What counts as a change' names both fields, and the key leaves both out", () => {
+		const bullet = section(
+			read("docs/AGENT-REFERENCE.md"),
+			"- **What counts as a change.**",
+			/\n- \*\*/,
+		);
+		expect(bullet).toContain("`DateAndTime.clockOffsetMs`");
+		expect(bullet).toContain("`DateAndTime.dateTime`");
+		expect(bullet).toMatch(/without\s+`dateTime` and `clockOffsetMs`/);
+		expect(bullet).not.toMatch(/leaves\s+`dateTime` out/);
+	});
+
+	it("CLAUDE.md's Desktop State Sync Adapters paragraph names clockOffsetMs in the key", () => {
+		const paragraph = section(
+			read("CLAUDE.md"),
+			"### Desktop State Sync Adapters",
+			/\n### /,
+		);
+		expect(paragraph).toContain("`DateAndTime.clockOffsetMs`");
+		expect(paragraph).toMatch(/leaves both out/);
+		expect(paragraph).not.toMatch(/leaves\s+`DateAndTime\.dateTime`\s+out/);
+	});
+
+	it("the 3.12 release notes tell adapter and backend authors about the snapshot shape", () => {
+		const notes = read("docs/RELEASE-NOTES-3.12.md");
+		const adapters = section(
+			notes,
+			"**Desktop state adapters and backends.**",
+			/\n\n/,
+		);
+		expect(adapters).toContain("clockOffsetMs");
+		expect(adapters).toContain("registerClassicyStateAdapter");
+		expect(adapters).toContain('"absolute"');
+	});
+});

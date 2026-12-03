@@ -6600,17 +6600,25 @@ localStorage stays the primary store either way.
   `hash` is the sha256 hex of that JSON. `version` is the
   `@classicy/classicy` version that built it, so a backend can refuse to
   let an older build's copy replace a newer one's.
-- **What counts as a change.** The saved state holds the virtual clock
-  (`DateAndTime.dateTime`), which the menu bar clock writes once a minute.
+- **What counts as a change.** The saved state holds the virtual clock as
+  one of two fields, as the provider's `clockPersistence` says (Date & Time,
+  "Clock persistence"): under `"offset"`, the default, a running clock is
+  `DateAndTime.clockOffsetMs` (its lead over the host's clock, in ms) with
+  no `dateTime`, and a paused clock, or one held at its upper bound, is
+  `DateAndTime.dateTime`; under `"absolute"` it is always `dateTime`. A
+  backend reading the clock from a snapshot reads whichever is there (the
+  clock's time at any moment is the host's time then plus
+  `clockOffsetMs`, or `dateTime`). The menu bar clock writes the store's `dateTime` once a
+  minute, which changes a saved `dateTime` (and never a `clockOffsetMs`).
   That tick is not a change: whether to send, and `seq`, follow a key that
-  leaves `dateTime` out (the sha256 of the saved state without it) plus the
-  clock edits this page saw. A write of the clock is an edit unless it is
+  leaves both clock fields out (the sha256 of the saved state without
+  `dateTime` and `clockOffsetMs`) plus the clock edits this page saw. A write of the clock is an edit unless it is
   the menu bar clock's tick (it notes each one,
   `ClassicyClockTick.internal.ts`) or moves the virtual clock with the real
   one, within 1 s of the last tick or edit (a host running the clock
   itself; one running it faster drifts past that 1 s and counts). So an idle desktop
   sends nothing; a snapshot sent for any other reason carries the clock as
-  it is.
+  it is saved, `clockOffsetMs` or `dateTime`.
 - **`seq`** is the version of the saved state in this browser: one more
   each time it changes as above, stored in
   `localStorage["classicyDesktopState:seq"]` (with `:seqContent`), the
@@ -12916,11 +12924,16 @@ shape-detecting and idempotent, no version number) turns a
 `[minDateTime, maxDateTime]` (`boundaryLocked` at the upper bound), and
 drops it; the live store never holds `clockOffsetMs`. The step notes that
 read with its real time (`noteClassicyClockReading`,
-`ClassicyClockTick.internal.ts`), and the store's running clock, the menu
-bar clock and `useClassicyDateTime` anchor that `dateTime` there
-(`classicyClockAnchorRealMs`), not when they first see it, so a save and
-reload keeps the offset to the millisecond and a clock mounted after a
-startup screen shows the time now. A `dateTime` saved
+`ClassicyClockTick.internal.ts`), and the store's running clock anchors
+that `dateTime` there (`classicyClockAnchorRealMs`), not when it first sees
+it, so a save and reload keeps the offset to the millisecond. The menu bar
+clock and `useClassicyDateTime` (with `tick`) anchor on the store's running
+clock, read when they mount or the store's time changes
+(`readClassicyStoreRunningClock`, `ClassicyRunningClock.internal.ts`): it
+has counted every Pause and Resume since the stored time was written, which
+Pause and Resume do not rewrite, so a clock mounted after a startup screen,
+or after a Pause and Resume (the Date & Time panel opening, a host with no
+desktop and so no tick), shows the time now, as the file dates do. A `dateTime` saved
 alone, by a build before the option or under `"absolute"`, loads as it is:
 **an old save's first load under `"offset"` shows the moment it was saved
 at**, as it did before, and from the next save on the clock keeps running
