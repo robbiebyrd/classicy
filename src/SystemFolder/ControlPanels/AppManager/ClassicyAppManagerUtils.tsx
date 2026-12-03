@@ -12,6 +12,11 @@ import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperInd
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import {
+	isClassicySessionWritable,
+	onClassicySessionOwned,
+	onClassicySessionReleasing,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import type {
 	ClassicyStoreSystemAppearanceManager,
 	ClassicyTheme,
@@ -726,13 +731,18 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 // due or failed, never one already written (over what replaced it since).
 let savePending = false;
 
-function writeDesktopState(): void {
+/** Writes the state now; false when the write failed (or may not happen). */
+function writeDesktopState(): boolean {
+	// Another tab holds the desktop, or its answer is pending: the change
+	// stays pending (written when this tab gains the session, else never).
+	if (!isClassicySessionWritable()) return false;
 	try {
 		localStorage.setItem(
 			"classicyDesktopState",
 			JSON.stringify(sanitizeStateForPersistence(useAppManager.getState())),
 		);
 		savePending = false;
+		return true;
 	} catch (error) {
 		classicyLog(
 			"error",
@@ -740,6 +750,7 @@ function writeDesktopState(): void {
 			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
 			error,
 		);
+		return false;
 	}
 }
 
@@ -960,15 +971,16 @@ export function startAppManagerPersistence(): () => void {
  * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
  * 0020-w98 E2; any page leaving or going hidden, `startAppManagerPersistence`)
  * loses nothing. With persistence stopped, or nothing pending,
- * it writes nothing.
+ * it writes nothing. Returns false only when a write was due and failed (a
+ * hand-off to another tab is then refused, `ClassicySessionLock`).
  */
-export function flushAppManagerPersistence(): void {
-	if (!unsubscribeFn || !savePending) return;
+export function flushAppManagerPersistence(): boolean {
+	if (!unsubscribeFn || !savePending) return true;
 	if (debounceTimer !== null) {
 		clearTimeout(debounceTimer);
 		debounceTimer = null;
 	}
-	writeDesktopState();
+	return writeDesktopState();
 }
 
 /** Call this during app cleanup or test teardown to stop localStorage sync. */
@@ -986,3 +998,9 @@ export function stopAppManagerPersistence(): void {
 
 // Auto-start persistence (consumers can call stopAppManagerPersistence to clean up)
 startAppManagerPersistence();
+
+// One tab saves the desktop at a time (ClassicySessionLock): a change held
+// back while the lock's answer was pending is written once this tab has
+// it, and what is pending is written before this tab hands it over.
+onClassicySessionOwned(flushAppManagerPersistence);
+onClassicySessionReleasing(flushAppManagerPersistence);
