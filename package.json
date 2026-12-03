@@ -4,7 +4,7 @@
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
 	"version": "3.11.1",
-	"release": "Dawn of Buster",
+	"release": "Buster Rises",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"
