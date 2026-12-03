@@ -193,6 +193,12 @@ export interface ClassicyFindFileSearchOptions {
 	 * Found: N" beside Stop while it searches).
 	 */
 	onProgress?: (found: number) => void;
+	/**
+	 * Told each item as it is found, in the order found (Windows 98's Find
+	 * lists its items as it finds them, and keeps them when Stop ends the
+	 * search, which the rejection of an aborted search would lose).
+	 */
+	onResult?: (result: ClassicyFindFileResult) => void;
 	/** What the session remembers between reads (sizes that could not be had). */
 	memory?: ClassicyFindLookupMemory;
 	/**
@@ -255,6 +261,7 @@ export async function searchClassicyFileSystem(
 		signal,
 		timeZoneOffsetMinutes = 0,
 		onProgress,
+		onResult,
 		memory,
 		subfolders = true,
 	}: ClassicyFindFileSearchOptions,
@@ -281,12 +288,14 @@ export async function searchClassicyFileSystem(
 	) => rows.every((row) => classicyFindCriterionMatches(item, row));
 
 	const found = (path: string, item: ClassicyFindItem) => {
-		results.push({
+		const result: ClassicyFindFileResult = {
 			path,
 			name: item.name,
 			entry: item.entry,
 			...(item.size === undefined ? {} : { size: item.size }),
-		});
+		};
+		results.push(result);
+		onResult?.(result);
 		onProgress?.(results.length);
 	};
 

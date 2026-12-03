@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -32,6 +33,7 @@ import {
 	classicyFindDisks,
 	classicyFindFolderLocation,
 	classicyFindLocationFolder,
+	compareClassicyFindFileResults,
 	searchClassicyFileSystem,
 } from "@/SystemFolder/FindFile/ClassicyFindFileSearch";
 import {
@@ -61,6 +63,7 @@ import {
 import {
 	FIND_FILE_APP_ID,
 	FIND_FILE_APP_NAME,
+	FIND_FILE_LOOK_IN_MY_COMPUTER,
 	FIND_FILE_WINDOW_ID,
 	type FindFileData,
 } from "@/SystemFolder/FindFile/FindFileContext";
@@ -254,7 +257,14 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		undefined,
 	);
 	const [selected, setSelected] = useState<string[]>([]);
-	const [sortKey, setSortKey] = useState<FindFilesSortKey>("name");
+	// The list's sort: the table sorts on a header click and reports it; View
+	// ▸ Arrange Icons sets it, and remounts the table to start from it.
+	const [sort, setSort] = useState<{ key: FindFilesSortKey; desc: boolean }>({
+		key: "name",
+		desc: false,
+	});
+	const sortKey = sort.key;
+	const [arrangeSeq, setArrangeSeq] = useState(0);
 	const [browsing, setBrowsing] = useState(false);
 	const [confirmNew, setConfirmNew] = useState(false);
 	const [renaming, setRenaming] = useState<string | undefined>(undefined);
@@ -271,6 +281,14 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	>(undefined);
 	const onSourcesPage = sources.length > 0 && tab === 3;
 	const searchRef = useRef<AbortController | null>(null);
+	/** The running search's items found so far, kept by Stop. */
+	const partialRef = useRef<{
+		controller: AbortController;
+		found: ClassicyFindFileResult[];
+	} | null>(null);
+	// Whether the list shown is watched for new items: a Find Now's search
+	// once it ends, never one Stop ended or a search source's.
+	const [monitored, setMonitored] = useState(false);
 	/** The last search's criteria and place, run again as the tree changes. */
 	const lastSearchRef = useRef<{
 		criteria: ReturnType<typeof classicyFindFilesCriteria>;
@@ -292,7 +310,11 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				? lookInAsked
 				: undefined;
 		setLookIn(
-			folder === undefined ? LOOK_IN_LOCAL : classicyFindFolderLocation(folder),
+			lookInAsked === FIND_FILE_LOOK_IN_MY_COMPUTER
+				? LOOK_IN_ALL
+				: folder === undefined
+					? LOOK_IN_LOCAL
+					: classicyFindFolderLocation(folder),
 		);
 		setFieldsKey((k) => k + 1);
 	}, [lookInSeq]);
@@ -398,8 +420,19 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			searchRef.current?.abort();
 			const controller = new AbortController();
 			searchRef.current = controller;
+			// The items found so far, listed as they come (a few times a
+			// second, so a long search does not redraw the list per item).
+			const partial: ClassicyFindFileResult[] = [];
+			let shown: number | undefined;
+			const show = () => {
+				shown = undefined;
+				if (controller.signal.aborted) return;
+				setResults([...partial]);
+			};
 			if (!quiet) {
+				partialRef.current = { controller, found: partial };
 				setRunning(true);
+				setMonitored(false);
 				setProgress(0);
 				setResults([]);
 				setSelected([]);
@@ -411,10 +444,18 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				signal: controller.signal,
 				timeZoneOffsetMinutes: offsetHours * 60,
 				onProgress: quiet ? undefined : setProgress,
+				onResult: quiet
+					? undefined
+					: (result) => {
+							partial.push(result);
+							shown ??= window.setTimeout(show, 250);
+						},
 				memory,
 			})
 				.then((found) => {
+					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
+					if (!quiet) setMonitored(true);
 					setResults(found);
 					setProgress(found.length);
 					if (quiet)
@@ -423,11 +464,14 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 						);
 				})
 				.catch((error: unknown) => {
+					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
 					classicyLog("error", LOG, "The search failed", { error });
 					setResults([]);
 				})
 				.finally(() => {
+					if (partialRef.current?.controller === controller)
+						partialRef.current = null;
 					if (searchRef.current !== controller) return;
 					searchRef.current = null;
 					setRunning(false);
@@ -441,6 +485,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		const controller = new AbortController();
 		searchRef.current = controller;
 		lastSearchRef.current = null;
+		partialRef.current = null;
+		setMonitored(false);
 		setRunning(true);
 		setProgress(0);
 		setResults(undefined);
@@ -480,10 +526,21 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		runSearch(criteria, location, subfolders, false);
 	};
 
+	// Stop keeps what the search found so far, and the list is no longer
+	// watched: a later change to the tree runs nothing (Windows 98's Find).
 	const stop = () => {
+		const partial = partialRef.current;
+		partialRef.current = null;
 		searchRef.current?.abort();
 		searchRef.current = null;
+		lastSearchRef.current = null;
+		setMonitored(false);
 		setRunning(false);
+		if (partial) {
+			const kept = [...partial.found].sort(compareClassicyFindFileResults);
+			setResults(kept);
+			setProgress(kept.length);
+		}
 	};
 
 	const newSearch = () => {
@@ -644,9 +701,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	const commitRenameRef = useRef(commitRename);
 	commitRenameRef.current = commitRename;
 
-	/** Explorer's item menu for the results' `targets`. */
+	/**
+	 * Explorer's item menu for the results' `targets`; `clipboard` false
+	 * leaves Cut and Copy out (the File menu's copy: they are in Edit, and
+	 * Copy's C would be Close's).
+	 */
 	const itemMenu = useCallback(
-		(path: string, targets: readonly string[]): ClassicyMenuItem[] => {
+		(
+			path: string,
+			targets: readonly string[],
+			clipboard = true,
+		): ClassicyMenuItem[] => {
 			const entry = fs.resolve(path);
 			const type = typeof entry?._type === "string" ? entry._type : undefined;
 			return [
@@ -671,13 +736,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					onClickFunc: () => openContainingFolder(targets),
 				},
 				{ id: "spacer" },
-				classicyCutMenuItem(`${FIND_FILE_APP_ID}_item`, ak, () =>
-					classicyCutItems(getFs(), targets),
-				),
-				classicyCopyMenuItem(`${FIND_FILE_APP_ID}_item`, ak, () =>
-					classicyCopyItems(getFs(), targets),
-				),
-				{ id: "spacer" },
+				...(clipboard
+					? [
+							classicyCutMenuItem(`${FIND_FILE_APP_ID}_item`, ak, () =>
+								classicyCutItems(getFs(), targets),
+							),
+							classicyCopyMenuItem(`${FIND_FILE_APP_ID}_item`, ak, () =>
+								classicyCopyItems(getFs(), targets),
+							),
+							{ id: "spacer" },
+						]
+					: []),
 				classicyCreateShortcutMenuItem(`${FIND_FILE_APP_ID}_item`, ak, () =>
 					classicyCreateShortcuts(getFs(), targets, dispatch),
 				),
@@ -727,17 +796,49 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		);
 	};
 
-	// The list's own keys: Explorer's Enter, Delete, F2, Alt+Enter and the
-	// clipboard's Ctrl+X and Ctrl+C on the selection.
+	// Alt+Enter, ahead of the list (whose Enter opens the row), as the file
+	// browser takes it: the selection's Properties.
+	const onResultsKeyDownCapture = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+		if (
+			e.defaultPrevented ||
+			e.key !== "Enter" ||
+			!e.altKey ||
+			e.ctrlKey ||
+			e.metaKey ||
+			e.shiftKey ||
+			selectedFiles.length === 0 ||
+			(e.target as HTMLElement).closest("input, textarea")
+		)
+			return;
+		e.preventDefault();
+		e.stopPropagation();
+		dispatch(classicyPropertiesOpenAction({ paths: [...selectedFiles] }));
+	};
+	// An Alt double-click on a file, ahead of the row's own (which opens
+	// it): the Properties of the selection holding it, else of the file.
+	const onResultsDoubleClickCapture = (e: ReactMouseEvent<HTMLDivElement>) => {
+		if (!e.altKey) return;
+		const path = (e.target as Element)
+			.closest("tr[data-row-id]")
+			?.getAttribute("data-row-id");
+		if (!path || path.startsWith(sourceRowPrefix)) return;
+		e.preventDefault();
+		e.stopPropagation();
+		dispatch(
+			classicyPropertiesOpenAction({
+				paths: selectedFiles.includes(path) ? [...selectedFiles] : [path],
+			}),
+		);
+	};
+
+	// The list's own keys: Explorer's Delete, F2 and the clipboard's Ctrl+X
+	// and Ctrl+C on the selection (Enter opens it in the table).
 	const onResultsKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
 		const selected = selectedFiles;
 		if (e.defaultPrevented || selected.length === 0) return;
 		if ((e.target as HTMLElement).closest("input, textarea")) return;
 		const ctrl = e.ctrlKey || e.metaKey;
-		if (e.key === "Enter" && e.altKey) {
-			e.preventDefault();
-			dispatch(classicyPropertiesOpenAction({ paths: [...selected] }));
-		} else if (e.key === "Delete" && !ctrl && !e.altKey) {
+		if (e.key === "Delete" && !ctrl && !e.altKey) {
 			e.preventDefault();
 			moveClassicyItemsToTrash(getFs(), [...selected], dispatch);
 		} else if (e.key === "F2" && selected.length === 1) {
@@ -755,13 +856,6 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		}
 	};
 
-	const sortColumn: Record<FindFilesSortKey, string> = {
-		name: "name",
-		folder: "folder",
-		size: "size",
-		type: "type",
-		modified: "modified",
-	};
 	const columns = useMemo<ClassicyTableColumn<FindFilesRow>[]>(
 		() => [
 			{
@@ -859,7 +953,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				...(ak("F") !== undefined ? { accessKey: ak("F") } : {}),
 				menuChildren: [
 					...(first !== undefined
-						? [...itemMenu(first, selectedFiles), { id: "spacer" }]
+						? [...itemMenu(first, selectedFiles, false), { id: "spacer" }]
 						: [
 								{
 									id: `${FIND_FILE_APP_ID}_file_open_folder`,
@@ -936,7 +1030,10 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 							...(ak(letter) !== undefined ? { accessKey: ak(letter) } : {}),
 							checked: sortKey === key,
 							disabled: !searched,
-							onClickFunc: () => setSortKey(key),
+							onClickFunc: () => {
+								setSort({ key, desc: false });
+								setArrangeSeq((n) => n + 1);
+							},
 						})),
 					},
 				],
@@ -980,6 +1077,10 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	const sizeId = `${FIND_FILE_APP_ID}_size`;
 	const dateFieldId = `${FIND_FILE_APP_ID}_date_field`;
 	const datesOff = !form.byDate;
+	// Each range's controls, its static text included, dim with it.
+	const betweenOff = datesOff || form.dateRange !== "between";
+	const monthsOff = datesOff || form.dateRange !== "months";
+	const daysOff = datesOff || form.dateRange !== "days";
 	const dateGroupName = `${FIND_FILE_APP_ID}_date_range`;
 
 	const nameAndLocation = (
@@ -1142,17 +1243,24 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				id={`${FIND_FILE_APP_ID}_date_from`}
 				className="classicyFindFilesDateFrom"
 				utc={true}
-				disabled={datesOff || form.dateRange !== "between"}
+				disabled={betweenOff}
 				prefillValue={dayDate(form.from)}
 				onChangeFunc={(d) => patch({ from: dateDay(d) })}
 			/>
-			<span className="classicyFindFilesDateAnd">and</span>
+			<span
+				className={classNames(
+					"classicyFindFilesDateAnd",
+					classicyStateClasses({ disabled: betweenOff }),
+				)}
+			>
+				and
+			</span>
 			<ClassicyDatePicker
 				key={`to-${fieldsKey}`}
 				id={`${FIND_FILE_APP_ID}_date_to`}
 				className="classicyFindFilesDateTo"
 				utc={true}
-				disabled={datesOff || form.dateRange !== "between"}
+				disabled={betweenOff}
 				prefillValue={dayDate(form.to)}
 				onChangeFunc={(d) => patch({ to: dateDay(d) })}
 			/>
@@ -1163,10 +1271,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				minValue={1}
 				maxValue={999}
 				prefillValue={form.months}
-				disabled={datesOff || form.dateRange !== "months"}
+				disabled={monthsOff}
 				onChangeFunc={(e) => patch({ months: Number(e.target.value) || 1 })}
 			/>
-			<span className="classicyFindFilesMonthsUnit">month(s)</span>
+			<span
+				className={classNames(
+					"classicyFindFilesMonthsUnit",
+					classicyStateClasses({ disabled: monthsOff }),
+				)}
+			>
+				month(s)
+			</span>
 			<ClassicySpinner
 				key={`days-${fieldsKey}`}
 				id={`${FIND_FILE_APP_ID}_days`}
@@ -1174,10 +1289,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				minValue={1}
 				maxValue={999}
 				prefillValue={form.days}
-				disabled={datesOff || form.dateRange !== "days"}
+				disabled={daysOff}
 				onChangeFunc={(e) => patch({ days: Number(e.target.value) || 1 })}
 			/>
-			<span className="classicyFindFilesDaysUnit">day(s)</span>
+			<span
+				className={classNames(
+					"classicyFindFilesDaysUnit",
+					classicyStateClasses({ disabled: daysOff }),
+				)}
+			>
+				day(s)
+			</span>
 		</div>
 	);
 
@@ -1230,31 +1352,26 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				disabled={form.sizeOperator === ""}
 				onChangeFunc={(e) => patch({ sizeKb: Number(e.target.value) || 0 })}
 			/>
-			<span className="classicyFindFilesSizeUnit">KB</span>
+			<span
+				className={classNames(
+					"classicyFindFilesSizeUnit",
+					classicyStateClasses({ disabled: form.sizeOperator === "" }),
+				)}
+			>
+				KB
+			</span>
 		</div>
 	);
 
-	const sortedRows = useMemo(() => {
-		const key = sortKey;
-		return [...rows].sort((a, b) => {
-			switch (key) {
-				case "folder":
-					return (
-						a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name)
-					);
-				case "size":
-					return (a.size ?? -1) - (b.size ?? -1);
-				case "type":
-					return a.type.localeCompare(b.type) || a.name.localeCompare(b.name);
-				case "modified":
-					return (a.modified?.getTime() ?? 0) - (b.modified?.getTime() ?? 0);
-				default:
-					return a.name.localeCompare(b.name, undefined, {
-						sensitivity: "base",
-					});
-			}
-		});
-	}, [rows, sortKey]);
+	// The rows by name (the table sorts by the chosen column, keeping this
+	// order among equal values).
+	const sortedRows = useMemo(
+		() =>
+			[...rows].sort((a, b) =>
+				a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+			),
+		[rows],
+	);
 
 	return (
 		<>
@@ -1284,7 +1401,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 								{classicyFindFilesFound(running ? progress : rows.length)}
 							</span>
 							<span className="classicyWindowStatusPart">
-								{running ? "" : CLASSICY_FIND_FILES_MONITORING}
+								{!running && monitored ? CLASSICY_FIND_FILES_MONITORING : ""}
 							</span>
 						</>
 					) : undefined
@@ -1397,11 +1514,15 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 							className="classicyFindFilesResults"
 							onContextMenu={onResultsContextMenu}
 							onKeyDown={onResultsKeyDown}
+							onKeyDownCapture={onResultsKeyDownCapture}
+							onDoubleClickCapture={onResultsDoubleClickCapture}
 						>
 							<ClassicyTable
-								key={sortColumn[sortKey]}
+								key={arrangeSeq}
 								columns={columns}
 								rows={sortedRows}
+								windowed={true}
+								defaultSort={{ columnId: sort.key, desc: sort.desc }}
 								getRowId={(row) => row.path}
 								selectionMode="multi"
 								selected={selectedPaths}
@@ -1409,8 +1530,12 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 								onActivateRow={(id) => open([id])}
 								onActivateSelection={(ids) => open(ids)}
 								headerPlacement="aboveList"
-								onSortChange={(sort) => {
-									if (sort) setSortKey(sort.columnId as FindFilesSortKey);
+								onSortChange={(next) => {
+									if (next)
+										setSort({
+											key: next.columnId as FindFilesSortKey,
+											desc: next.desc,
+										});
 								}}
 							/>
 						</div>

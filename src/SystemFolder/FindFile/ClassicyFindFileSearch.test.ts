@@ -4,6 +4,8 @@ import type {
 	ClassicyFindCriterionKey,
 } from "@/SystemFolder/FindFile/ClassicyFindCriteria";
 import {
+	type ClassicyFindFileResult,
+	classicyFindFolderLocation,
 	classicyFindLocationChoices,
 	classicyFindUsableLocation,
 	searchClassicyFileSystem,
@@ -119,6 +121,50 @@ describe("searchClassicyFileSystem", () => {
 			"Macintosh HD:Documents:Projects:Plan.txt",
 			"Macintosh HD:Documents:Hidden:Secret Plan.txt",
 		]);
+	});
+
+	it("searches a disk chosen as a folder (Windows 98's Look in) with what of the Trash came from it, only with its subfolders", async () => {
+		const location = classicyFindFolderLocation("Macintosh HD");
+		expect(
+			paths(
+				await searchClassicyFileSystem(makeFs(), {
+					location,
+					criteria: nameContains("old plan"),
+				}),
+			),
+		).toEqual(["Trash:Old Plan.txt"]);
+		expect(
+			paths(
+				await searchClassicyFileSystem(makeFs(), {
+					location,
+					criteria: nameContains("old plan"),
+					subfolders: false,
+				}),
+			),
+		).toEqual([]);
+	});
+
+	it("tells onResult each item as it is found, and an aborted search's items stay told", async () => {
+		const told: ClassicyFindFileResult[] = [];
+		const results = await searchClassicyFileSystem(makeFs(), {
+			location: "local",
+			criteria: nameContains("plan"),
+			onResult: (result) => told.push(result),
+		});
+		expect(told.map((r) => r.path).sort()).toEqual(paths(results).sort());
+		const controller = new AbortController();
+		const before: ClassicyFindFileResult[] = [];
+		const search = searchClassicyFileSystem(makeFs(), {
+			location: "local",
+			criteria: nameContains("plan"),
+			signal: controller.signal,
+			onResult: (result) => {
+				before.push(result);
+				controller.abort();
+			},
+		});
+		await expect(search).rejects.toBeDefined();
+		expect(before.length).toBeGreaterThan(0);
 	});
 
 	it("searches the desktop: the Desktop Folder's items", async () => {
