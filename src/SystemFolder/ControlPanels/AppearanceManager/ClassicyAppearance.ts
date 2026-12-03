@@ -142,10 +142,11 @@ export type ClassicyThemeTypography = {
 	uiSmall?: string;
 	/**
 	 * Apple Guide's body text family (`--apple-guide-body-font`), optional:
-	 * the guide's body reads it with `--body-font` as the fallback, so a theme
-	 * without it sets its guide copy in the body family. Mac OS 8's guide set
-	 * its copy in New York 12; Platinum sets Classicy Schoolbook 12, its
-	 * openly licensed stand-in; System 7 sets none.
+	 * a theme without it takes its own registered package's default
+	 * (`classicyThemeAppleGuideBody`), and the guide's body falls back to
+	 * `--body-font` only when neither names one. Mac OS 8's guide set its
+	 * copy in New York 12; Platinum sets Classicy Schoolbook 12, its openly
+	 * licensed stand-in; System 7 sets none.
 	 */
 	appleGuideBody?: string;
 	/**

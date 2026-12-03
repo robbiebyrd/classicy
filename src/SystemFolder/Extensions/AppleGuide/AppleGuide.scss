@@ -72,9 +72,11 @@
 
 .appleGuideWindow .classicyAssistantBody {
   // The reference sets help copy in a serif face, unlike the UI chrome: New
-  // York 12, whose stand-in a theme names as its Apple Guide body family
-  // (`typography.appleGuideBody`, Platinum's Classicy Schoolbook 12), else
-  // the body family.
+  // York 12, whose stand-in is the Apple Guide body family
+  // (`--apple-guide-body-font`, from `classicyThemeAppleGuideBody`: the
+  // theme's `typography.appleGuideBody`, else its own registered package's
+  // default, Platinum's Classicy Schoolbook 12), and the body family only
+  // when neither names one.
   font-family: var(--apple-guide-body-font, var(--body-font)), serif;
   font-size: var(--apple-guide-body-font-size);
   line-height: var(--apple-guide-body-line-height);

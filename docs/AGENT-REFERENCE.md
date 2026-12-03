@@ -6827,7 +6827,7 @@ type ClassicyTheme = {
              window: { border; borderOutset; borderInset; frame; title; document } }  // colors are ints
     typography: { ui; uiSize; header; headerSize; body; bodySize; mono; monoSize; digital; digitalSize;
                   uiSmall?;                // the small UI text's family (System 7's Geneva)
-                  appleGuideBody?;         // Apple Guide's body family (Platinum's Classicy Schoolbook 12)
+                  appleGuideBody?;         // Apple Guide's body family; absent, its package's default (classicyThemeAppleGuideBody), else the body family
                   families?: Record<string, { font; size?; weight? }> }  // a package's own fonts (below)
     measurements: { window; control; button; groupBox; layout;  // the 20 core metrics (below)
                     [family: string]: Record<string, number> }   // plus a package's own families

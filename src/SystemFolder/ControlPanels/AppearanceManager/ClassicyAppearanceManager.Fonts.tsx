@@ -282,10 +282,14 @@ export const useFontsTab = ({
 								/>
 							</div>
 						)}
-						{/* Apple Guide's body text family, for a theme that names one
-						    (`typography.appleGuideBody`, Platinum's Classicy
-						    Schoolbook 12): its size is the theme's `appleGuide`
-						    knobs' (`--apple-guide-body-font-size`), not edited here. */}
+						{/* Apple Guide's body text family, shown while
+						    `classicyThemeAppleGuideBody` resolves to one: the
+						    theme's `typography.appleGuideBody`, else its own
+						    registered package's default (Platinum's Classicy
+						    Schoolbook 12); neither, the guide reads the body family
+						    and the row is hidden. Its size is the theme's
+						    `appleGuide` knobs' (`--apple-guide-body-font-size`), not
+						    edited here. */}
 						{appleGuideBody !== undefined && (
 							<div className={"classicyAppearanceManagerFontsRow"}>
 								<div className={"classicyAppearanceManagerFontsLabel"}>
