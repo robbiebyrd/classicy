@@ -5,6 +5,7 @@ import {
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { useClassicyPackageLaysWidth } from "@/SystemFolder/ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -125,6 +126,10 @@ export function ClassicyControlStripManager() {
 
 	const [selectedId, setSelectedId] = useState<string | undefined>();
 	const taskbar = useClassicyAppearanceLayout().taskbar !== undefined;
+	const packageLaysWidth = useClassicyPackageLaysWidth(
+		"controlPanel",
+		"controlStripWidth",
+	);
 	const selected = modules.find((m) => m.id === selectedId) ?? modules[0];
 	const index = selected ? ids.indexOf(selected.id) : -1;
 	const selectedHidden = selected ? hiddenModules.includes(selected.id) : false;
@@ -191,7 +196,11 @@ export function ClassicyControlStripManager() {
 					zoomable={false}
 					scrollable={false}
 					collapsable={false}
-					initialSize={[360, 0]}
+					// 360 wide, unless the package lays the contents out at a
+					// width of its own (Platinum's `controlPanel.controlStripWidth`,
+					// Mac OS 8.5's panel, 307 wide): then as wide as its contents.
+					initialSize={[packageLaysWidth ? 0 : 360, 0]}
+					minimumSize={[packageLaysWidth ? 0 : 360, 0]}
 					initialPosition={[340, 100]}
 					modal={false}
 					// Its contents on the window's document face (white under
@@ -226,7 +235,10 @@ export function ClassicyControlStripManager() {
 						},
 					]}
 				>
-					<div style={{ padding: "var(--window-padding-size)" }}>
+					<div
+						className="classicyControlStripManager"
+						style={{ padding: "var(--window-padding-size)" }}
+					>
 						<ClassicyControlGroup
 							label="Control Strip"
 							backgroundColor={CONTENTS_FACE}

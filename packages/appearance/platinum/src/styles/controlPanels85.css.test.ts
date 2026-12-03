@@ -366,3 +366,80 @@ describe("the Help button, as 8.5 draws it", () => {
 		).toBe("hidden");
 	});
 });
+
+// Chrome round 4, finding 2: the control panels at their Mac OS 8.x
+// captures' sizes, each the capture's window less Platinum's frame (six
+// pixels each side; a document window's title bar and frame 28 rows).
+describe("the control panels at their 8.x captures (finding 2)", () => {
+	const vars = varsAt(12);
+	const SCREENSHOTS = path.resolve(PLATINUM_SRC, "../resources/screenshots");
+	const frame = (file: string, row: number, column: number) => {
+		const png = PNG.sync.read(readFileSync(path.join(SCREENSHOTS, file)));
+		const black = (x: number, y: number) => {
+			const i = (y * png.width + x) * 4;
+			return png.data[i] + png.data[i + 1] + png.data[i + 2] < 60;
+		};
+		const xs: number[] = [];
+		for (let x = 0; x < png.width; x++) if (black(x, row)) xs.push(x);
+		const ys: number[] = [];
+		for (let y = 0; y < png.height; y++) if (black(column, y)) ys.push(y);
+		return { xs, ys };
+	};
+
+	it("lays Mac OS Easy Open at 8.1's 388 x 154", () => {
+		const { xs, ys } = frame(
+			"easy-open/81-easy-open-control-panel.png",
+			100,
+			300,
+		);
+		expect(xs).toEqual(expect.arrayContaining([95, 482]));
+		expect(ys).toEqual(expect.arrayContaining([39, 192]));
+		const panel = platinum(".classicyEasyOpen");
+		expect(px(panel["min-width"], vars)).toBe(482 - 95 + 1 - 2 * CONTENT_INSET);
+		expect(px(panel["min-height"], vars)).toBe(192 - 39 + 1 - 28);
+		// The items at 8.1's rectangles.
+		const group = platinum(".classicyEasyOpen .classicyEasyOpenChoices");
+		expect(
+			[group.left, group.top, group.width, group.height].map((v) =>
+				px(v, vars),
+			),
+		).toEqual([16, 43, 177, 66]);
+		const button = platinum(
+			".classicyEasyOpen .classicyEasyOpenRight .classicyButton",
+		);
+		expect(px(button.width, vars)).toBe(159);
+		// One whole-pixel line for every label: the same in every browser.
+		expect(
+			platinum(".classicyEasyOpen .classicyEasyOpenLabel")["line-height"],
+		).toBe("var(--chrome-text-small-font-size)");
+	});
+
+	it("lays Find File at 8.1's 472 wide", () => {
+		const { xs, ys } = frame("find-file/80-find-file-window.png", 160, 400);
+		expect(xs).toEqual(expect.arrayContaining([163, 634]));
+		expect(ys).toEqual(expect.arrayContaining([107, 248]));
+		const content = platinum(".classicyFindFile");
+		expect(content["box-sizing"]).toBe("border-box");
+		expect(px(content.width, vars)).toBe(634 - 163 + 1 - 2 * CONTENT_INSET);
+		expect(
+			px(
+				platinum(
+					".classicyFindFile .classicyFindFileLocation .classicyPopUpMenuWrapper",
+				).width,
+				vars,
+			),
+		).toBe(220);
+	});
+
+	it("lays the Control Strip panel at 8.5's 307 wide", () => {
+		const { xs } = frame(
+			"mac-os-8.5/platinum-85-control-strip-panel.png",
+			200,
+			320,
+		);
+		expect(xs).toEqual(expect.arrayContaining([166, 472]));
+		expect(px(platinum(".classicyControlStripManager").width, vars)).toBe(
+			472 - 166 + 1 - 2 * CONTENT_INSET,
+		);
+	});
+});

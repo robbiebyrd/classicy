@@ -240,7 +240,28 @@
 				"listMaxHeight": 180,
 				"colorsScrollMaxHeight": 210,
 				"dateTimeWidth": 364,
-				"dateTimeClockIndent": 32
+				"dateTimeClockIndent": 32,
+				"controlStripWidth": 295
+			},
+			"findFile": {
+				"width": 460,
+				"locationWidth": 220
+			},
+			"easyOpen": {
+				"width": 376,
+				"height": 126,
+				"translationTop": 5,
+				"groupLeft": 16,
+				"groupTop": 43,
+				"groupWidth": 177,
+				"groupHeight": 66,
+				"checkboxLeft": 27,
+				"checkboxTop": 54,
+				"checkboxPitch": 17,
+				"rightLeft": 206,
+				"buttonTop": 89,
+				"buttonWidth": 159,
+				"versionTop": 112
 			},
 			"progressBar": {
 				"stripeWidth": 10,

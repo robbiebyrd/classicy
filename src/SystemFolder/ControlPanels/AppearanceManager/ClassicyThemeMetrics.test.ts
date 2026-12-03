@@ -191,6 +191,9 @@ const PLATINUM_KNOB_FAMILIES = [
 	// The small system font's size, Geneva 10 (the chrome's third round, the
 	// owner's Mac OS 8.x metrics).
 	"uiText",
+	// Mac OS 8.1's Find File and Easy Open control panel (chrome round 4).
+	"findFile",
+	"easyOpen",
 ];
 
 // A package shaped like Storybook's Test Pack: a partial controlStrip (one

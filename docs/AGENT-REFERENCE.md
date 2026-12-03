@@ -2270,6 +2270,31 @@ compiled sheet on each reference's box and compares the pixels).
   bar's black row, the menu frame's top border, its left border under the
   box's left column (flipped, its right border under the box's right).
 
+- **Control panels at their 8.x captures** (chrome round 4). Date & Time
+  is 8.5's (`controlPanel.dateTimeWidth`; its Menu Bar Clock buttons
+  `controlPanel.dateTimeClockIndent` past the heading, right of the Help
+  button, as 8.5's). The Help button is 8.5's: 21 × 20 (`control.height`
+  tall), #666666 and #333333 outside, then the face and #777777, then white
+  and #999999, the face #CCCCCC, and 8.5's question mark in a circle (system
+  art `helpButton`, 15 × 14); held down, #111111/#444444, #444444/#BBBBBB,
+  #666666/#999999 on #888888 with `helpButtonPressed` (read as
+  `--classicy-art-help-button-pressed`, Platinum only;
+  `85-help-button-pressed.png`). Mac OS Easy Open is 8.1's 388 × 154, its
+  items placed at 8.1's dialog-item rectangles from the content's corner
+  (the `easyOpen` knobs; its labels in the Geneva 10 strike on whole-pixel
+  lines, since Platinum has no Geneva 9 strike). Find File is 8.1's 472 ×
+  142 with no search source (`findFile.width`, `findFile.locationWidth`,
+  8.1's raised content panel; with one, the tab strip adds its height). The
+  Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`);
+  its contents are Classicy's (8.5's held a hot key and the strip's font
+  instead), so its height is theirs. A window whose package sets such a
+  width knob in its defaults is sized by its contents
+  (`useClassicyPackageLaysWidth(family, key)`,
+  `ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal.ts`),
+  else it keeps its fixed width (System 7's Find File 460, Control Strip
+  360). A radio button's label is centered on its circle (`_RadioInput.scss`).
+  `styles/controlPanels85.css.test.ts` holds each size against its capture.
+
 #### Zoom rectangles
 
 A window opened from an icon zooms out of it, and a folder's window zooms
@@ -10477,6 +10502,23 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |
 | `controlPanel.dateTimeWidth` | `--control-panel-date-time-width` | 364 | — | no | _DateAndTime.scss (Platinum's: the Date & Time control panel's content area, Mac OS 8.5's 364 x 341, so its window is 8.5's 376 wide) |
 | `controlPanel.dateTimeClockIndent` | `--control-panel-date-time-clock-indent` | 32 | — | no | _DateAndTime.scss (Platinum's: the Menu Bar Clock's On and Off buttons past the heading's box, so the On button's circle is at 8.5's x 197, right of the Help button at 147-167) |
+| `controlPanel.controlStripWidth` | `--control-panel-control-strip-width` | 295 | — | no | _FindFile.scss (Platinum's: the Control Strip control panel's content, Mac OS 8.5's panel 307 wide; the panel's window is sized by its contents while the package sets it) |
+| `findFile.width` | `--find-file-width` | 460 | — | no | _FindFile.scss (Platinum's: Find File's content, Mac OS 8.1's 460, so its window is 8.1's 472 wide; the window is sized by its contents while the package sets it) |
+| `findFile.locationWidth` | `--find-file-location-width` | 220 | — | no | _FindFile.scss (Platinum's: the "Find items" location pop-up, 8.1's 220) |
+| `easyOpen.width` | `--easy-open-width` | 376 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the content area, so the window is 8.1's 388 wide) |
+| `easyOpen.height` | `--easy-open-height` | 126 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the content area, so the window is 8.1's 154 tall) |
+| `easyOpen.translationTop` | `--easy-open-translation-top` | 5 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the translation line's top, its circles on 8.1's rows 13-24) |
+| `easyOpen.groupLeft` | `--easy-open-group-left` | 16 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the group box's left) |
+| `easyOpen.groupTop` | `--easy-open-group-top` | 43 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the group box's top) |
+| `easyOpen.groupWidth` | `--easy-open-group-width` | 177 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the group box's width) |
+| `easyOpen.groupHeight` | `--easy-open-group-height` | 66 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the group box's height) |
+| `easyOpen.checkboxLeft` | `--easy-open-checkbox-left` | 27 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the group's check boxes' left) |
+| `easyOpen.checkboxTop` | `--easy-open-checkbox-top` | 54 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the first check boxes' top) |
+| `easyOpen.checkboxPitch` | `--easy-open-checkbox-pitch` | 17 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the check boxes' pitch) |
+| `easyOpen.rightLeft` | `--easy-open-right-left` | 206 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: Translate 'TEXT' documents and Delete Preferences…'s left) |
+| `easyOpen.buttonTop` | `--easy-open-button-top` | 89 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: Delete Preferences…'s top) |
+| `easyOpen.buttonWidth` | `--easy-open-button-width` | 159 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: Delete Preferences…'s width, its frame included) |
+| `easyOpen.versionTop` | `--easy-open-version-top` | 112 | — | no | _EasyOpen.scss (Platinum's: Mac OS 8.1's Easy Open control panel, `81-easy-open-control-panel.png`, from the content's corner: the version's top) |
 | `uiText.smallFontNumerator` | `--ui-text-small-font-numerator` | 5 | — | no | ClassicyThemeDerivations.ts (optional, with `smallFontDenominator`: `--ui-font-size-small` is round(UI size × 5/6), Mac OS 8.5's small system font, Geneva 10, at the default 12, a whole size following the Fonts tab; without them the small size is the UI size × 0.8) |
 | `uiText.smallFontDenominator` | `--ui-text-small-font-denominator` | 6 | — | no | ClassicyThemeDerivations.ts (the fraction's denominator, above) |
 | `progressBar.stripeWidth` | `--progress-bar-stripe-width` | 10 | — | yes | ClassicyProgressBar.scss |

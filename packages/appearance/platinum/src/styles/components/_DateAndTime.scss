@@ -45,14 +45,22 @@
 
   // Fifteen rows from one box's frame to the next (8.5: 156 to 171, 253 to
   // 269), the Clock Options… button's bottom 25 rows above the content's
-  // (375 against 400; the On and Off line it is centered in reaches four
-  // rows below it, so 21 below that line), and the Help button in the content's lower-left
+  // (375 against 400; the On and Off line it is centered in, its labels
+  // centered on their circles, reaches two rows below it, so 23 below that
+  // line), and the Help button in the content's lower-left
   // corner, 10 pixels in (x 147, rows 371 to 390), beside the clock's
   // radio buttons rather than in a row of its own.
   .classicyDateAndTimeManagerContent {
     position: relative;
     gap: calc(var(--layout-focus-gap) + var(--control-bevel-md));
-    padding-bottom: calc(var(--layout-dialog-edge) + var(--layout-dialog-edge) - var(--control-bevel-md));
+    padding-bottom: calc(var(--layout-dialog-edge) + var(--layout-dialog-edge) - var(--window-border-size));
+  }
+
+  // The Menu Bar Clock's line 15 rows under its heading's caps (8.5: caps
+  // from row 341, Clock Options… from 356), its button's bottom 31 rows above
+  // the window's (375 against 406), the radio buttons centered on it.
+  .classicyDateAndTimeManagerClock {
+    gap: 0;
   }
 
   // The Menu Bar Clock's On and Off buttons start right of the Help button,

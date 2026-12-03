@@ -45,6 +45,23 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 const LOOK_ONLY = [
 	"controlPanel.dateTimeWidth",
 	"controlPanel.dateTimeClockIndent",
+	"controlPanel.controlStripWidth",
+	"findFile.width",
+	"findFile.locationWidth",
+	"easyOpen.width",
+	"easyOpen.height",
+	"easyOpen.translationTop",
+	"easyOpen.groupLeft",
+	"easyOpen.groupTop",
+	"easyOpen.groupWidth",
+	"easyOpen.groupHeight",
+	"easyOpen.checkboxLeft",
+	"easyOpen.checkboxTop",
+	"easyOpen.checkboxPitch",
+	"easyOpen.rightLeft",
+	"easyOpen.buttonTop",
+	"easyOpen.buttonWidth",
+	"easyOpen.versionTop",
 	"uiText.smallFontNumerator",
 	"uiText.smallFontDenominator",
 	"fileDialog.width",
@@ -127,7 +144,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(225);
+		expect(documented.size).toBe(242);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)

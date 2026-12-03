@@ -157,8 +157,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // chrome round dropped menu.titlePadding and added controlPanel.dateTimeWidth
 // and the uiText family's smallFontSize: 35 families and 223 keys; round 4
 // made that knob smallFontNumerator and smallFontDenominator, and added
-// controlPanel.dateTimeClockIndent: 225 keys).
-const PLATINUM_KNOB_COUNT = 225;
+// controlPanel.dateTimeClockIndent: 225 keys; round 4's finding 2 added
+// controlPanel.controlStripWidth and the findFile (2) and easyOpen (14)
+// families: 37 families and 242 keys).
+const PLATINUM_KNOB_COUNT = 242;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
