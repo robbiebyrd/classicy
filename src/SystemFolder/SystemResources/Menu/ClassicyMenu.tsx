@@ -1696,17 +1696,22 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 				)}
 				{/* A mark and an image both draw: the Application menu's front
 				    application is checked beside its icon (HIG7 p.127). */}
+				{/* Never a native image drag: a press on an image title (the Apple
+				    menu's) dragged across the menus is the menus' press-drag-
+				    release, which Firefox's image drag otherwise swallows. */}
 				{menuItem.image ? (
 					<ClassicyIconImage
 						src={menuItem.image}
 						alt={menuItem.imageAlt ?? menuItem.title}
 						dimmed={menuItem.imageDimmed}
+						draggable={false}
 					/>
 				) : menuItem.icon ? (
 					<ClassicyIconImage
 						src={menuItem.icon}
 						alt={menuItem.title}
 						dimmed={menuItem.imageDimmed}
+						draggable={false}
 					/>
 				) : null}
 				{menuItem.title &&

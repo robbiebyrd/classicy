@@ -236,3 +236,33 @@ describe("ClassicyMenu — the tracked row's hover state", () => {
 		expect(hovered()).toEqual(["open"]);
 	});
 });
+
+// Firefox starts a native drag of an `<img>` pressed and moved, which took
+// the pointer's events from the menus: a press on the Apple menu's title
+// dragged down its menu chose nothing and tracked no row.
+describe("ClassicyMenu — image titles and items", () => {
+	it("never start a native image drag", () => {
+		render(
+			<ClassicyMenuProvider>
+				<ClassicyMenu
+					name="bar"
+					navClass="classicyDesktopMenu"
+					subNavClass="classicySubMenu"
+					menuItems={[
+						{
+							id: "apple",
+							image: "apple.png",
+							imageAlt: "Apple",
+							menuChildren: [
+								{ id: "about", title: "About", icon: "about.png" },
+							],
+						},
+					]}
+				/>
+			</ClassicyMenuProvider>,
+		);
+		const images = [...document.querySelectorAll(".classicyMenuItem img")];
+		expect(images).toHaveLength(2);
+		for (const img of images) expect(img).toHaveAttribute("draggable", "false");
+	});
+});
