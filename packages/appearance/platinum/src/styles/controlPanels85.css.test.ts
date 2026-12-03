@@ -525,8 +525,56 @@ describe("Mac OS Easy Open's layout follows the UI size (round 5)", () => {
 	const grow = (track: { min: number; grows: boolean }, content: number) =>
 		track.grows ? Math.max(track.min, content) : track.min;
 
+	/**
+	 * The structure `lay` assumes (chrome-round6 finding 1): the panel a grid
+	 * whose items start at their cells' corners, the columns' wrapper no box
+	 * of its own (so the group and the right column are the grid's items),
+	 * the translation line across the first row, the group in the middle
+	 * column and the right column in the last of the second row, the right
+	 * column a flex column whose button starts at its left, and the version
+	 * across the third row. Without any of these the items flow as blocks or
+	 * stack, which the model would not see; so `lay` checks them first.
+	 */
+	const assertGridStructure = () => {
+		expect(platinum(".classicyEasyOpen")).toMatchObject({
+			display: "grid",
+			"align-items": "start",
+			"justify-items": "start",
+		});
+		expect(rule(".classicyEasyOpenColumns")).toMatchObject({
+			display: "contents",
+		});
+		expect(rule(".classicyEasyOpenTranslation")).toMatchObject({
+			"grid-column": "1/-1",
+			"grid-row": "1",
+		});
+		expect(rule(".classicyEasyOpenChoices")).toMatchObject({
+			"grid-column": "2",
+			"grid-row": "2",
+		});
+		expect(rule(".classicyEasyOpenRight")).toMatchObject({
+			"grid-column": "3",
+			"grid-row": "2",
+			display: "flex",
+			"flex-direction": "column",
+			"align-items": "flex-start",
+		});
+		expect(rule(".classicyEasyOpenRight .classicyButton")).toMatchObject({
+			"align-self": "flex-start",
+		});
+		expect(rule(".classicyEasyOpenVersion")).toMatchObject({
+			"grid-column": "1/-1",
+			"grid-row": "3",
+		});
+		// Three column tracks and three row tracks, as the model reads them.
+		const root = platinum(".classicyEasyOpen");
+		expect(spaceParts(root["grid-template-columns"])).toHaveLength(3);
+		expect(spaceParts(root["grid-template-rows"])).toHaveLength(3);
+	};
+
 	/** The panel laid at `uiSize`, content-relative. */
 	const lay = (uiSize: number) => {
+		assertGridStructure();
 		const vars = varsAt(uiSize);
 		const fs = vars["--chrome-text-small-font-size"];
 		const text = (w: number) => (w * fs) / 10;
@@ -625,7 +673,11 @@ describe("Mac OS Easy Open's layout follows the UI size (round 5)", () => {
 		};
 	};
 
-	it("puts every item at 8.1's place at the UI size 12", () => {
+	it("lays its items on the grid the layout model assumes (round 6, finding 1)", () => {
+		assertGridStructure();
+	});
+
+	it("puts every item at 8.1's place at the UI size 12, the right column 14 pixels right of it (the owner's ruling of 2026-12-03)", () => {
 		const at = lay(12);
 		// 8.1's capture: the group's frame from (117, 104) to (293, 169), the
 		// check boxes' black frames from x 128 on rows 115, 132 and 149, the
@@ -644,6 +696,13 @@ describe("Mac OS Easy Open's layout follows the UI size (round 5)", () => {
 			[115, 132, 149].map((y) => [128 - ox, y - oy]),
 		);
 		expect(at.rightCheckbox[1]).toBe(115 - oy);
+		// The right column keeps 8.1's 12 pixels from the group's frame, so
+		// the group's 14 extra pixels (191 against 8.1's 177, the Geneva 10
+		// strike's longest label) move it 14 right of 8.1's 206: its check box
+		// and Delete Preferences… at 220 (the owner's ruling of 2026-12-03:
+		// Easy Open stays 402 wide in Geneva 10, no Geneva 9 strike).
+		expect(at.rightCheckbox[0]).toBe(307 - ox + 14);
+		expect(at.button[0]).toBe(307 - ox + 14);
 		// Delete Preferences… at 8.1's 89, the version at 8.1's 17, 112.
 		expect(at.button[1]).toBe(89);
 		expect(at.version).toEqual([17, 112]);
@@ -973,7 +1032,9 @@ describe("round 4's panel rules, pinned (round 5, finding 3)", () => {
 			vars["--control-height"] +
 			formBottom +
 			pad;
-		// 8.1: the window 142 rows, its title bar and frame 28.
+		// 8.1: the window 142 rows, its title bar and frame 28. With a search
+		// source Find File adds Classicy's tab strip and panel, 472 x 172 (the
+		// owner's ruling of 2026-12-03: it stays that size).
 		expect(groupHeight).toBe(35);
 		expect(height).toBe(248 - 107 + 1 - 28);
 		// The raised panel: white along the top and left, the shadow gray
@@ -981,5 +1042,75 @@ describe("round 4's panel rules, pinned (round 5, finding 3)", () => {
 		const panel = platinum(".classicyFindFile")["box-shadow"];
 		expect(panel).toContain("var(--color-white)");
 		expect(panel).toContain("var(--color-system-04)");
+	});
+});
+
+// Chrome round 6, finding 2: at a raised UI size (the Fonts tab) nothing in
+// the panels runs over anything else: Date & Time's group titles clear their
+// first lines, list rows and menu rows hold their text's line, and the date
+// and time fields draw their digits at the UI size. Each holds 8.5's size at
+// the UI size 12.
+describe("the panels at a raised UI size (round 6, finding 2)", () => {
+	const SIZES = [12, 14, 16, 18, 24];
+	const MENU_LISTS =
+		":is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) .classicyMenuItem";
+
+	it("starts Date & Time's boxes' first lines under their titles", () => {
+		const fieldset = platinum(
+			".classicyDateAndTimeManagerContent > .classicyControlGroupFieldset",
+		);
+		const legend = platinum(".classicyControlGroupLegend");
+		expect(legend["line-height"]).toBe("var(--ui-font-size)");
+		for (const uiSize of SIZES) {
+			const vars = varsAt(uiSize);
+			const padTop = px(fieldset["padding-top"], vars);
+			// The title's line, one UI size, centered on the frame's middle
+			// row (`top: -border`, `translateY(-50%)` inside the 2-px frame).
+			const legendBottom =
+				vars["--control-frame-width"] -
+				vars["--window-border-size"] +
+				uiSize / 2;
+			const firstLine = vars["--control-frame-width"] + padTop;
+			expect(
+				firstLine - legendBottom,
+				`UI size ${uiSize}`,
+			).toBeGreaterThanOrEqual(vars["--window-border-size"]);
+			// 8.5's seven rows at the UI size 12.
+			if (uiSize === 12) expect(padTop).toBe(7);
+		}
+	});
+
+	it("gives list rows and menu rows their text's line", () => {
+		const list = platinum(".classicyListBox")["--classicy-listbox-row-height"];
+		const row = platinum(MENU_LISTS);
+		const imageRow = platinum(`${MENU_LISTS}.classicyMenuItemHasImage`);
+		for (const uiSize of SIZES) {
+			const vars = varsAt(uiSize);
+			const line = vars["--ui-font-line-height"];
+			for (const [name, value] of [
+				["list row", list],
+				["menu row", row.height],
+				["menu row's line", row["line-height"]],
+				["image row", imageRow.height],
+				["image row's line", imageRow["line-height"]],
+			] as const)
+				expect(px(value, vars), `${name} at ${uiSize}`).toBeGreaterThanOrEqual(
+					line,
+				);
+		}
+		// 8.1's 18-row list rows, 8.5's 16- and 18-row menu rows at 12.
+		const at12 = varsAt(12);
+		expect(px(list, at12)).toBe(18);
+		expect(px(row.height, at12)).toBe(16);
+		expect(px(imageRow.height, at12)).toBe(18);
+	});
+
+	it("draws the date and time fields' digits at the UI size", () => {
+		expect(platinum(".classicyDatePicker input")["font-size"]).toBe(
+			"var(--ui-font-size)",
+		);
+		expect(platinum(".classicyTimePicker input")["font-size"]).toBe(
+			"var(--ui-font-size)",
+		);
 	});
 });

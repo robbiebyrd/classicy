@@ -63,8 +63,11 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 	// Easy Open's six rows are 110 px and the box 278 px (437 x 278), not 4
 	// px taller on 19-px rows. The box itself is measured in the browsers.
 	it("draws its list's six rows on 8.1's 18-px pitch, 110 px in their frame", () => {
+		// The control row, or the text's line at a raised UI size
+		// (chrome-round6 finding 2): 18 at the UI size 12.
 		expect(rule(".classicyListBox")).toMatchObject({
-			"--classicy-listbox-row-height": "var(--control-row-height)",
+			"--classicy-listbox-row-height":
+				"max(var(--control-row-height), var(--ui-font-line-height))",
 		});
 		expect(
 			rule(".classicyListBox")["--classicy-listbox-rows-height"].replace(
@@ -89,6 +92,7 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 		>;
 		const px = (name: string) => Number.parseFloat(vars[name]);
 		expect(px("--control-row-height")).toBe(18);
+		expect(px("--ui-font-line-height")).toBeLessThanOrEqual(18);
 		expect(px("--window-border-size")).toBe(1);
 		expect(
 			6 * px("--control-row-height") + 2 * px("--window-border-size"),
@@ -122,7 +126,13 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 			)
 			.replace(
 				/var\(--classicy-listbox-row-height\)/g,
-				rule(".classicyListBox")["--classicy-listbox-row-height"],
+				// max(the control row, the text's line), on the floor's values.
+				String(
+					Math.max(
+						Number.parseFloat(vars["--control-row-height"]),
+						Number.parseFloat(vars["--ui-font-line-height"]),
+					),
+				),
 			)
 			.replace(/var\((--[a-z-]+)\)/g, (_m, name: string) =>
 				String(Number.parseFloat(vars[name])),

@@ -9,7 +9,10 @@
     // Standard File's (81-standard-file-yellow-highlight.png, the yellow row
     // 112-129). Its frame lies outside them, so the visible rows show whole:
     // six rows are 110 px, Easy Open's list (finder-fix2 findings 3, 10).
-    --classicy-listbox-row-height: var(--control-row-height);
+    // A raised UI size (the Fonts tab) whose text's line is taller takes
+    // that line, so its rows never draw over one another (chrome-round6
+    // finding 2: the Control Strip panel's modules at 24); 18 at 12.
+    --classicy-listbox-row-height: max(var(--control-row-height), var(--ui-font-line-height));
     --classicy-listbox-rows-height: calc(
       var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height) +
         var(--window-border-size) + var(--window-border-size)

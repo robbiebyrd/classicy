@@ -137,6 +137,33 @@ describe("the Easy Open panel", () => {
 		errors.mockRestore();
 	});
 
+	// Platinum's sheet lays these as one grid's items (controlPanels85.css.
+	// test.ts "lays its items on the grid the layout model assumes"): the
+	// translation line, the columns' wrapper (no box of its own) holding the
+	// group and the right column, then the version (chrome-round6 finding 1).
+	it("holds the items Platinum's grid lays, in its order", () => {
+		openApp(EASY_OPEN_APP_ID, EASY_OPEN_APP_NAME);
+		const { container } = render(<ClassicyEasyOpen />);
+		const root = container.querySelector(".classicyEasyOpen") as HTMLElement;
+		const classes = (el: Element) =>
+			Array.from(el.children, (c) =>
+				Array.from(c.classList).find((n) => n.startsWith("classicyEasyOpen")),
+			);
+		expect(classes(root)).toEqual([
+			"classicyEasyOpenTranslation",
+			"classicyEasyOpenColumns",
+			"classicyEasyOpenVersion",
+		]);
+		const columns = root.querySelector(".classicyEasyOpenColumns") as Element;
+		expect(classes(columns)).toEqual([
+			"classicyEasyOpenChoices",
+			"classicyEasyOpenRight",
+		]);
+		const right = columns.querySelector(".classicyEasyOpenRight") as Element;
+		expect(right.children).toHaveLength(2);
+		expect(right.lastElementChild?.textContent).toContain("Delete Preferences");
+	});
+
 	it("turns 'Auto pick if only 1 choice' off and on", () => {
 		openApp(EASY_OPEN_APP_ID, EASY_OPEN_APP_NAME);
 		const { container } = render(<ClassicyEasyOpen />);

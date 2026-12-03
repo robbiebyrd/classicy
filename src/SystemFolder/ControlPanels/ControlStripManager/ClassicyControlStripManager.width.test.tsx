@@ -2,7 +2,10 @@
 // its contents under a package that lays them at a width of its own
 // (Platinum's `controlPanel.controlStripWidth`, Mac OS 8.5's 307-pixel
 // window: `useClassicyPackageLaysWidth`), and keeps its fixed 360 under any
-// other (System 7), so reverting either size fails here.
+// other (System 7), so reverting either size fails here. Its height is its
+// own contents', 272 under Platinum (the owner's ruling of 2026-12-03: the
+// panel stays 307 x 272, since 8.5's 276 holds controls Classicy has none
+// of).
 import "@classicy/appearance-platinum";
 import "@classicy/appearance-system7";
 import { act, cleanup, render } from "@testing-library/react";

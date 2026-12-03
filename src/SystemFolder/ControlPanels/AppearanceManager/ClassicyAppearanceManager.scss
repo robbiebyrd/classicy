@@ -7,10 +7,19 @@
 }
 
 // Save Theme… / Load Theme… sit side by side under the theme pop-up.
+// The theme file buttons wrap to a second line rather than shrink under
+// their titles, which never wrap (chrome-round6 finding 2: at a raised UI
+// size Save Theme…, Load Theme… and Copy Theme Link ran past their buttons
+// and over one another).
 .classicyAppearanceManagerThemeFileRow {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--button-gap);
+
+  > .classicyButton {
+    flex-shrink: 0;
+  }
   margin: var(--layout-focus-gap) 0;
 }
 

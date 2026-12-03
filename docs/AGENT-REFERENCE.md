@@ -2135,9 +2135,11 @@ compiled sheet on each reference's box and compares the pixels).
   (the bevel's row and two of face above the stripes and boxes, the stripes
   on rows 4 to 15, four of face, the groove's row 20, the contents' black
   line on row 21), more when the Metrics tab's control size grows
-  (`max(titleBarHeight + borderSize, controlSize + 8 × borderSize)`: three
-  rows, the boxes' band, four of face and the groove's), so a box is never
-  cut. The contents fill what the bar leaves, their lines included
+  (`max(titleBarHeight + borderSize, controlSize + 8 × borderSize,
+  --ui-font-line-height + 4 × borderSize)`: three rows, the boxes' band,
+  four of face and the groove's; or, when the Fonts tab's UI size makes the
+  title's line taller, that line and four rows, chrome-round6), so neither a
+  box nor the title is ever cut. The contents fill what the bar leaves, their lines included
   (Platinum's `--window-contents-chrome-height`), so the ring under them is
   8.1's four rows (white, two of face, the bevel's #999999). Collapsed,
   the window is the bar between the border's two lines, 22 rows.
@@ -2266,7 +2268,9 @@ compiled sheet on each reference's box and compares the pixels).
   row 18 and right column, then one black row; the screen's rounded
   corners over its ends (8.5's pixels, background layers); its height is
   the band windows keep clear of (the control size and
-  `menuBar.bandBorders` border widths, 20 at the default metrics), so the
+  `menuBar.bandBorders` border widths, 20 at the default metrics, or the
+  titles' line, `--ui-font-line-height`, and four border rows when a raised
+  UI size makes that taller), so the
   bar drawn, the drag's top bound and the opening and zoom floors are one.
   The titles' boxes abut from `menu.firstTitleLeft` (9), each a
   full-height box with its pen `menuBar.titleInset` (6) in and the next
@@ -2299,22 +2303,38 @@ compiled sheet on each reference's box and compares the pixels).
   `--classicy-art-help-button-pressed`, Platinum only;
   `85-help-button-pressed.png`). Mac OS Easy Open is laid from 8.1's 388 ×
   154 (`easyOpen` knobs): its items flow on a grid whose tracks are 8.1's
-  distances at least and grow with their contents, so every item starts at
-  8.1's place and a raised UI size pushes the items after a grown one
-  along, the window taking them; the group keeps 8.1's insets (its rows as
-  far from its right frame as its boxes from its left) and the right column
-  8.1's 12 pixels from it. Its labels draw in the Geneva 10 strike on
-  whole-pixel lines (Platinum has no Geneva 9 strike), whose longest label
-  widens the group past 8.1's 177 to 191 and the window to 402 × 154.
+  distances at least and grow with their contents, so a raised UI size
+  pushes the items after a grown one along, the window taking them; the
+  group keeps 8.1's insets (its rows as far from its right frame as its
+  boxes from its left) and the right column 8.1's 12 pixels from it. Its
+  labels draw in the Geneva 10 strike on whole-pixel lines (Platinum has no
+  Geneva 9 strike, the owner's ruling of 2026-12-03), whose longest label
+  widens the group past 8.1's 177 to 191 and the window to 402 × 154: at
+  the UI size 12 the translation line, the group, its check boxes and the
+  version are at 8.1's places, and the right column (its check box and
+  Delete Preferences…) starts 14 pixels right of 8.1's 206, at 220.
+  `controlPanels85.css.test.ts` pins those places and the grid structure
+  they rest on (display, the wrapper's `display: contents`, each item's
+  cell, the alignments, the right column's flex column).
   Text lines that follow the UI size use `--ui-font-line-height`
   (max(`control.staticTextHeight`, ceil(uiSize × 1.25)): 16 at 12, the
   Appearance Manager's labels and its tabs' lines two more, Easy Open's
-  dialog text, `ClassicyOutput`). Find File is 8.1's 472 ×
+  dialog text, `ClassicyOutput`; Platinum's list rows and menu rows take
+  it as their floor, 18 and 16/18 at 12). At a raised UI size nothing
+  clips or overlaps (chrome-round6, `ClassicyRaisedUiSize.test.ts`,
+  `controlPanels85.css.test.ts`): Date & Time's boxes start their first
+  line a border width under the title's line (`round(--control-group-legend-overhang)`
+  past the frame, 8.5's seven rows at 12), its date and time fields draw
+  their digits at the UI size (Platinum) and the time fields are the
+  text's line tall, a tab is at least its label's size and padding tall
+  and padded by its label's size at its sides (the knobs at 12), and the
+  Appearance Manager's theme file buttons wrap. Find File is 8.1's 472 ×
   142 with no search source (`findFile.width`, `findFile.locationWidth`,
-  8.1's raised content panel; with one, the tab strip adds its height). The
+  8.1's raised content panel; with one, the tab strip adds its height:
+  472 × 172, the owner's ruling of 2026-12-03). The
   Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`; Find File's and its widths are least ones, widened only by a raised UI size's unbreakable line);
   its contents are Classicy's (8.5's held a hot key and the strip's font
-  instead), so its height is theirs. A window whose package sets such a
+  instead), so its height is theirs: 307 × 272 (the same ruling). A window whose package sets such a
   width knob in its defaults is sized by its contents
   (`useClassicyPackageLaysWidth(family, key)`,
   `ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal.ts`),
@@ -10357,8 +10377,10 @@ literals.
   has no floor value: `menuBar.bandBorders` and `menuBar.bandHeight`.
   `--menu-bar-height` is `menuBar.bandHeight` when a theme sets it to a
   finite number of zero or more (a fixed band, 3.5's knob, which neither
-  shipped package now sets), else `window.controlSize +
-  menuBar.bandBorders × window.borderSize` when a theme sets that (a
+  shipped package now sets), else `max(window.controlSize +
+  menuBar.bandBorders × window.borderSize, --ui-font-line-height + 4 ×
+  window.borderSize)` when a theme sets that (the titles' line and four
+  rows: a raised UI size never draws them past the bar; a
   negative value of either is ignored), else `window.controlSize × 2.5`
   (`ClassicyThemeDerivations.ts`). Neither can be structural, since a floor
   value would change every package's band. Platinum sets `bandBorders: 8`

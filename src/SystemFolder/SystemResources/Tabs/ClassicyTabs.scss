@@ -84,7 +84,11 @@ $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
 // rule needs `:has()`, which Firefox 113-120 lacks.
 .classicyTabButtonWrapper {
   flex: 0 0 auto;
-  height: var(--control-square-size);
+  // The control's square, or, when a raised UI size (the Fonts tab) makes
+  // the label taller, the label's size and the button's padding, so the
+  // label never runs out of its tab (chrome-round6, finding 2's class); the
+  // square at every shipped default.
+  height: max(var(--control-square-size), calc(var(--ui-font-size) + var(--control-padding) + var(--window-padding-size)));
   clip-path: $tab-shape;
   // The appearance package's outline art (Platinum: `tabOutline`) is this
   // wrapper's background image, stretched to fill it above the fill.
@@ -102,8 +106,12 @@ $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
   font-family: var(--ui-font), sans-serif;
   font-size: var(--ui-font-size);
   width: 100%;
-  height: var(--control-square-size);
-  padding: var(--control-padding) var(--tab-padding-inline) var(--window-padding-size) var(--tab-padding-inline);
+  height: max(var(--control-square-size), calc(var(--ui-font-size) + var(--control-padding) + var(--window-padding-size)));
+  // The trapezoid's sides lean in by a share of the tab's width, so a label
+  // a raised UI size widens keeps clear of them only with padding that
+  // grows with its type: the label's size and the window padding, which is
+  // the knob's 18 at the UI size 12 (chrome-round6, finding 2's class).
+  padding: var(--control-padding) max(var(--tab-padding-inline), calc(var(--ui-font-size) + var(--window-padding-size))) var(--window-padding-size) max(var(--tab-padding-inline), calc(var(--ui-font-size) + var(--window-padding-size)));
   user-select: none;
   -webkit-appearance: none;
   appearance: none; // resets the UA-default buttonface background
@@ -216,14 +224,16 @@ $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
 
   .classicyTabButtonWrapper,
   .classicyTabButton {
-    height: var(--tab-height);
+    // At least the label's size and the padding, as the medium tab's.
+    height: max(var(--tab-height), calc(var(--ui-font-size-compact) + var(--control-padding-narrow) + var(--control-padding-loose)));
   }
 
   .classicyTabButton {
     // HIG 10 pt tab label = system font × (10 / 12); see the size note above.
     font-size: var(--ui-font-size-compact);
     min-width: var(--tab-min-width);
-    padding: var(--control-padding-narrow) var(--tab-small-padding-inline) var(--control-padding-loose) var(--tab-small-padding-inline);
+    // As the medium tab's: 12 at the UI size 12 either way.
+    padding: var(--control-padding-narrow) max(var(--tab-small-padding-inline), calc(var(--ui-font-size-compact) + var(--control-padding-narrow))) var(--control-padding-loose) max(var(--tab-small-padding-inline), calc(var(--ui-font-size-compact) + var(--control-padding-narrow)));
   }
 
   .classicyTabButtonIcon {
