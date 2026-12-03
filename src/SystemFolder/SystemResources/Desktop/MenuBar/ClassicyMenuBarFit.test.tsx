@@ -512,22 +512,25 @@ describe("ClassicyDesktopMenuBar's fit", () => {
 		expect(reads).toBe(0);
 	});
 
-	// Review finding (shell round 7): `truncated` hides the clock too, so its
-	// ticks must refit the bar there as well, not only at `clockless`.
-	it("refits for the clock's ticks at the truncated fit, and brings the clock back when it fits", async () => {
-		// "12:59 PM" is 30 px wider than "1:00 PM" here; even `clockless`
-		// overflows 400 px, so the bar starts at `truncated`.
+	// Review finding (shell round 7): `truncated` hides the clock too, but it
+	// is drawn only where `clockless` overflows, and `condensed` is
+	// `clockless` with the clock drawn (the bar's stylesheet), so it overflows
+	// by more whatever the time: a tick there can never loosen the fit, and
+	// the bar is not measured for it.
+	it("does not refit for the hidden clock's ticks at the truncated fit, where no time can bring it back", async () => {
+		// The widths as a layout gives them: each fit that draws the clock is
+		// `clockless` plus the clock's width.
 		let clockText = "12:59 PM";
-		const clockWide = () => (clockText.length > 7 ? 30 : 0);
+		const clock = () => clockText.length * 6;
 		scrollWidths = {
 			get full() {
-				return 530 + clockWide();
+				return 470 + clock();
 			},
 			get icon() {
-				return 470 + clockWide();
+				return 440 + clock();
 			},
 			get condensed() {
-				return 395 + clockWide();
+				return 410 + clock();
 			},
 			clockless: 410,
 			truncated: 380,
@@ -535,29 +538,29 @@ describe("ClassicyDesktopMenuBar's fit", () => {
 		room = 400;
 		const { container } = render(<ClassicyDesktopMenuBar />);
 		expect(fitOf(container)).toBe("truncated");
+		// No time fits `condensed` at 400 px, the narrowest included.
+		for (const text of ["12:59 PM", "1:00 PM", "1"]) {
+			clockText = text;
+			expect(scrollWidths.condensed).toBeGreaterThan(room);
+		}
+		clockText = "1:00 PM";
 		const tick = container.querySelector(
 			'[data-classicy-part="clock"] button span',
 		) as HTMLElement;
-		// A tick that leaves it as wide: measured, still truncated.
 		reads = 0;
-		clockText = "12:58 PM";
-		await act(async () => {
-			(tick.firstChild as Text).data = " 58";
-		});
-		expect(reads).toBeGreaterThan(0);
-		expect(fitOf(container)).toBe("truncated");
-		// 1:00 PM: condensed now fits with the clock drawn.
-		clockText = "1:00 PM";
 		await act(async () => {
 			(tick.firstChild as Text).data = " 00";
 		});
-		expect(fitOf(container)).toBe("condensed");
-		// Drawn again, its ticks are its box's to report, not the bar's.
+		expect(reads).toBe(0);
+		expect(fitOf(container)).toBe("truncated");
+		// Given the room, the bar goes to `clockless`, where the ticks count.
+		resize(420);
+		expect(fitOf(container)).toBe("clockless");
 		reads = 0;
 		await act(async () => {
 			(tick.firstChild as Text).data = " 01";
 		});
-		expect(reads).toBe(0);
+		expect(reads).toBeGreaterThan(0);
 	});
 });
 
