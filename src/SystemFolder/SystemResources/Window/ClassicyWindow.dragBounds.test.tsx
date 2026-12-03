@@ -22,6 +22,7 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { setClassicyTaskbarBand } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarBand.internal";
 import {
 	ClassicyWindow,
 	holdClassicyWindowPosition,
@@ -248,6 +249,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	act(() => setClassicyTaskbarBand(0));
 	if (offsetParent)
 		Object.defineProperty(HTMLElement.prototype, "offsetParent", offsetParent);
 	if (offsetWidth)
@@ -1690,6 +1692,224 @@ describe("a window's height cap", () => {
 		resizeDesktop(640, 480);
 		expect(windowElement().classList).toContain("classicyWindowNoScroll");
 		expect(inner().style.minWidth).toBe("");
+	});
+
+	it("keeps no inner minimum once it stops being whenCapped", () => {
+		const props = {
+			resizable: false,
+			minimumSize: [0, 0],
+		};
+		const { rerender } = renderWindow({ ...props, scrollable: "whenCapped" });
+		const inner = () =>
+			windowElement().querySelector(
+				".classicyWindowContentsInner",
+			) as HTMLElement;
+		resizeDesktop(200, 480);
+		expect(inner().style.minWidth).toBe(`${SIZE[0]}px`);
+		const again = (scrollable: boolean | "whenCapped") =>
+			rerender(
+				createElement(
+					ClassicyWindow,
+					{
+						id: "win",
+						appId: APP,
+						title: "Note Pad",
+						initialSize: SIZE,
+						initialPosition: START,
+						...props,
+						scrollable,
+					} as Parameters<typeof ClassicyWindow>[0],
+					createElement("p", null, "content"),
+				),
+			);
+		// Scrolling: its layout follows its size again.
+		act(() => {
+			again(true);
+		});
+		expect(windowElement().classList).not.toContain("classicyWindowNoScroll");
+		expect(inner().style.minWidth).toBe("");
+		expect(inner().style.minHeight).toBe("");
+		// Not scrolling: nothing holds its contents wider than it.
+		act(() => {
+			again(false);
+		});
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		expect(inner().style.minWidth).toBe("");
+		// whenCapped again, still capped: measured afresh.
+		act(() => {
+			again("whenCapped");
+		});
+		expect(windowElement().classList).not.toContain("classicyWindowNoScroll");
+		expect(inner().style.minWidth).toBe(`${SIZE[0]}px`);
+		resizeDesktop(640, 480);
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		expect(inner().style.minWidth).toBe("");
+	});
+
+	it("leaves a whenCapped window whose size the caps just give unscrolled", () => {
+		renderWindow({
+			scrollable: "whenCapped",
+			resizable: false,
+			minimumSize: [0, 0],
+		});
+		// The room from its left (29) less the margin (3) is its width exactly.
+		resizeDesktop(START[0] + SIZE[0] + 3, 480);
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		// A pixel less: capped.
+		resizeDesktop(START[0] + SIZE[0] + 2, 480);
+		expect(windowElement().classList).not.toContain("classicyWindowNoScroll");
+	});
+
+	it("leaves a whenCapped window unscrolled when its minimum is past the caps", () => {
+		// CSS draws a box at least its minimum, whatever its maximum: a window
+		// whose minimum is its size is drawn at its size, never smaller.
+		renderWindow({
+			scrollable: "whenCapped",
+			resizable: false,
+			minimumSize: SIZE,
+		});
+		resizeDesktop(200, 480);
+		expect(windowElement().style.minWidth).toBe(`${SIZE[0]}px`);
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		const inner = windowElement().querySelector(
+			".classicyWindowContentsInner",
+		) as HTMLElement;
+		expect(inner.style.minWidth).toBe("");
+	});
+
+	it("does not scroll a whenCapped window while it is sized, its caps lifted", () => {
+		renderWindow({ scrollable: "whenCapped", minimumSize: [0, 0] });
+		resizeDesktop(200, 480);
+		expect(windowElement().classList).not.toContain("classicyWindowNoScroll");
+		const grow = windowElement().querySelector(
+			".classicyWindowResizer",
+		) as HTMLElement;
+		// Pressed, the grow box lifts the caps and the window is drawn at its
+		// size: nothing to scroll.
+		fireEvent.mouseDown(grow, { clientX: 255, clientY: 321 });
+		expect(caps()).toEqual(["none", "none"]);
+		expect(storedWindow()?.size?.[0]).toBeGreaterThan(200 - START[0] - 3);
+		expect(windowElement().classList).toContain("classicyWindowNoScroll");
+		release(255, 321);
+	});
+
+	it("holds a capped whenCapped window's inner minimum through its re-renders", () => {
+		// The layout a browser would run: the window drawn as its caps let it
+		// (the room from its place less the margin), its inner box a gap
+		// smaller than its content box but never below its inline minimum.
+		const GAP: [number, number] = [10, 20];
+		const desktop = document.getElementById("classicyDesktop");
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: Element) {
+				if (this === desktop) return box(0, 0, ...DESKTOP_SIZE);
+				const win = this.closest<HTMLElement>(".classicyWindow");
+				if (!win) return box(0, 0, 0, 0);
+				if (
+					this.matches(
+						".classicyWindowTitleBar, .classicyWindowResizer, [data-classicy-control]",
+					)
+				)
+					return box(0, 0, 0, 0);
+				const left = Number.parseFloat(win.style.left) || 0;
+				const top = Number.parseFloat(win.style.top) || 0;
+				const drawn: [number, number] = [
+					Math.min(SIZE[0], DESKTOP_SIZE[0] - left - 3),
+					Math.min(SIZE[1], DESKTOP_SIZE[1] - top - 3),
+				];
+				if (this.classList.contains("classicyWindowContentsInner")) {
+					const style = (this as HTMLElement).style;
+					return box(
+						left,
+						top,
+						Math.max(drawn[0] - GAP[0], Number.parseFloat(style.minWidth) || 0),
+						Math.max(
+							drawn[1] - GAP[1],
+							Number.parseFloat(style.minHeight) || 0,
+						),
+					);
+				}
+				return box(left, top, ...drawn);
+			},
+		);
+		const { rerender } = renderWindow({
+			scrollable: "whenCapped",
+			resizable: false,
+			minimumSize: [0, 0],
+		});
+		const inner = () =>
+			windowElement().querySelector(
+				".classicyWindowContentsInner",
+			) as HTMLElement;
+		const held = [`${SIZE[0] - GAP[0]}px`, `${SIZE[1] - GAP[1]}px`];
+		resizeDesktop(200, 480);
+		expect([inner().style.minWidth, inner().style.minHeight]).toEqual(held);
+		// Measured again while it scrolls, the inner box (now its minimum)
+		// would read as the gap and grow the minimum each time.
+		for (const title of ["Note Pad 2", "Note Pad 3"])
+			act(() => {
+				rerender(
+					createElement(
+						ClassicyWindow,
+						{
+							id: "win",
+							appId: APP,
+							title,
+							initialSize: SIZE,
+							initialPosition: START,
+							resizable: false,
+							minimumSize: [0, 0],
+							scrollable: "whenCapped",
+						} as Parameters<typeof ClassicyWindow>[0],
+						createElement("p", null, "content"),
+					),
+				);
+			});
+		resizeDesktop(190, 470);
+		expect([inner().style.minWidth, inner().style.minHeight]).toEqual(held);
+	});
+
+	describe("under a taskbar's band", () => {
+		it("counts the bottom band out of the height cap, and the right band out of the width cap", () => {
+			act(() => setClassicyTaskbarBand(28));
+			renderWindow();
+			expect(caps()).toEqual([
+				`calc(100% - 28px - ${START[1]}px - 0px - var(--window-zoom-margin))`,
+				`calc(100% - ${START[0]}px - 0px - var(--window-zoom-margin))`,
+			]);
+			act(() => setClassicyTaskbarBand(60, Symbol("right"), "right"));
+			expect(caps()).toEqual([
+				`calc(100% - 28px - ${START[1]}px - 0px - var(--window-zoom-margin))`,
+				`calc(100% - 60px - ${START[0]}px - 0px - var(--window-zoom-margin))`,
+			]);
+		});
+
+		it("follows a band that appears or changes after the window opens", () => {
+			renderWindow();
+			expect(caps()).toEqual(capsFrom(...START));
+			act(() => setClassicyTaskbarBand(28));
+			expect(cap()).toBe(
+				`calc(100% - 28px - ${START[1]}px - 0px - var(--window-zoom-margin))`,
+			);
+			act(() => setClassicyTaskbarBand(56));
+			expect(cap()).toBe(
+				`calc(100% - 56px - ${START[1]}px - 0px - var(--window-zoom-margin))`,
+			);
+			act(() => setClassicyTaskbarBand(0));
+			expect(caps()).toEqual(capsFrom(...START));
+		});
+
+		it("clips a placed size to the caps the band leaves at the new place", () => {
+			act(() => setClassicyTaskbarBand(28));
+			renderWindow();
+			act(() => {
+				runClassicyWindowCommand(APP, "win", {
+					type: "place",
+					position: [100, 50],
+					size: [2000, 2000],
+				});
+			});
+			expect(storedWindow()?.size).toEqual([640 - 100 - 3, 480 - 28 - 50 - 3]);
+		});
 	});
 
 	it("is the stylesheet's own for a collapsed window", () => {

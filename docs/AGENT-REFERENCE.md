@@ -1940,8 +1940,10 @@ renders exactly as `scrollable={false}` at its size. While it is capped,
 its contents' inner box (`classicyWindowContentsInner`) takes the size it
 has at the window's size as an inline minimum (measured as how much smaller
 than the window's content box it is, while no scroll bar is drawn), so the
-contents keep their layout and scroll rather than reflow. About This
-Computer uses it.
+contents keep their layout and scroll rather than reflow. The minimum is
+held only while the window is `"whenCapped"` and capped: a window
+re-rendered with another `scrollable` drops it and what it measured. About
+This Computer uses it.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the

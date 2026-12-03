@@ -5241,10 +5241,18 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// from the room they count (`windowContentCap`, as windowStyle writes
 	// them), read when the size, the place they count from, the frame, the
 	// taskbar or the desktop changes. Never while it is not drawn at its
-	// size (shaded, maximized, sized: the caps lifted) or closed.
+	// size (shaded, maximized, sized: the caps lifted) or closed. Any other
+	// `scrollable` clears what it measured, so a window that stops being
+	// `"whenCapped"` keeps no stale inner minimum (and measures afresh if it
+	// becomes one again).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch is a trigger (the desktop's box is read when it changes), and the theme and package give the cap margin read here
 	useLayoutEffect(() => {
-		if (scrollable !== "whenCapped") return;
+		if (scrollable !== "whenCapped") {
+			capInsideRef.current = null;
+			setCapped(false);
+			setCapInnerMinimum(null);
+			return;
+		}
 		const el = windowRef.current;
 		let next = false;
 		const inner = contentsInnerRef.current;
@@ -5407,7 +5415,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// `scrollable="whenCapped"` while capped: the size it has at the
 			// window's size as its minimum (above).
 			style={
-				capInnerMinimum
+				scrollable === "whenCapped" && capInnerMinimum
 					? { minWidth: capInnerMinimum[0], minHeight: capInnerMinimum[1] }
 					: undefined
 			}
