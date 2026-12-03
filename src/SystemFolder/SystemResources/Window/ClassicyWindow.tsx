@@ -332,6 +332,34 @@ const FRAME_CORNER_ARMS: readonly [
 	["bottom-right", "v"],
 ];
 
+// The most content a frame-edge or keyboard sizing gesture may size a
+// window to, read at its start, so the size caps (windowStyle) draw it at
+// the size it stores: `fromPlace`, the room the caps give right of and
+// below where they count from (the window's place, or where a move began),
+// for an edge that moves away from it (right, bottom), the place staying;
+// `fromFloor`, the room from the viewport floor, for an edge that moves the
+// place (left, top), which may go as far as the floor. Picked per axis by
+// `classicyEdgeResizeMaximum`.
+type ClassicyWindowEdgeResizeCaps = {
+	fromPlace: [number, number];
+	fromFloor: [number, number];
+};
+
+// `computeClassicyWindowEdgeResize`'s `maximum` for `edges`: on each axis,
+// the room from the place where the far edge moves, else from the floor.
+const classicyEdgeResizeMaximum = (
+	edges: ClassicyWindowSizingEdges,
+	caps: ClassicyWindowEdgeResizeCaps,
+): [number, number] => [
+	edges.includes("right") ? caps.fromPlace[0] : caps.fromFloor[0],
+	edges.startsWith("bottom") ? caps.fromPlace[1] : caps.fromFloor[1],
+];
+
+// How far (px) a window's size may pass its caps' room before it counts as
+// drawn smaller (`scrollable="whenCapped"`): the caps' `100%` is the block's
+// possibly fractional width, the room read here its whole-pixel one.
+const CAPPED_TOLERANCE = 0.5;
+
 // A window's size caps counted from its place (`capOrigin` unheld).
 const UNHELD_CAPS: [number, number] = [
 	Number.POSITIVE_INFINITY,
@@ -341,26 +369,34 @@ const UNHELD_CAPS: [number, number] = [
 // The largest content size CSS draws a window at when its size caps
 // (windowStyle) count from `origin`: its containing block's padding box (an
 // absolutely positioned box's percentage resolves against it whatever that
-// block's own height) right of and below `origin`, less `reach` (the
-// window's frame and drop shadow, `classicyWindowFrameReach`) and `margin`
-// (the zoom margin, none under the Windows shell). So a sizing gesture or a
-// placement stores no more than the window is drawn at. No limit outside a
-// laid-out containing block (jsdom has no `offsetParent`). Read once per
-// gesture.
+// block's own height) right of and below `origin`, less a taskbar's band on
+// the right and bottom edges (`band`: the work area, as the placement
+// counts it), `reach` (the window's frame and drop shadow,
+// `classicyWindowFrameReach`) and `margin` (the zoom margin, none under the
+// Windows shell). So a sizing gesture or a placement stores no more than the
+// window is drawn at. No limit outside a laid-out containing block (jsdom
+// has no `offsetParent`). Read once per gesture.
 const windowContentCap = (
 	el: HTMLElement,
 	origin: readonly [number, number],
 	reach: readonly [number, number],
 	margin: number,
+	band: ClassicyTaskbarBandArg = 0,
 ): [number, number] => {
 	const block = el.offsetParent;
 	if (!(block instanceof HTMLElement))
 		return [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+	const { right, bottom } = classicyTaskbarInsetsOf(band);
 	return [
-		Math.max(0, block.clientWidth - origin[0] - reach[0] - margin),
-		Math.max(0, block.clientHeight - origin[1] - reach[1] - margin),
+		Math.max(0, block.clientWidth - right - origin[0] - reach[0] - margin),
+		Math.max(0, block.clientHeight - bottom - origin[1] - reach[1] - margin),
 	];
 };
+
+// A taskbar's band on one edge as a term of a size cap's calc() (windowStyle):
+// ` - <px>px`, or nothing with no band there, so a desktop with no taskbar
+// writes the caps it always wrote.
+const capBandCss = (px: number): string => (px > 0 ? ` - ${px}px` : "");
 
 // A press on a sizing border's edge or corner arm takes the pointer's
 // capture, so every move and the release go to it wherever the pointer
@@ -435,11 +471,12 @@ type ClassicyWindowKeyboardModeState = {
 	travel: [number, number];
 	reference: [number, number] | null;
 	// Size: the edges being moved, `null` until an arrow or the mouse picks
-	// one; the frame's chrome, the content-height cap CSS draws at, and the
-	// sizing border's thickness and corner reach the mouse's pick reads.
+	// one; the frame's chrome, the content size the caps draw at most
+	// (`ClassicyWindowEdgeResizeCaps`), and the sizing border's thickness and
+	// corner reach the mouse's pick reads.
 	edges: ClassicyWindowSizingEdges | null;
 	chrome: [number, number];
-	maximum: [number, number];
+	maximum: ClassicyWindowEdgeResizeCaps;
 	frame: number;
 	reach: number;
 	// Where the mode has put the window: its outer left/top and content size.
@@ -1000,9 +1037,15 @@ interface ClassicyWindowProps {
 	 * axis shows an empty track so the grow box keeps its corner. Content
 	 * that fills the window and scrolls itself (a full-window text area,
 	 * `ClassicySplitView` panes) must pass `false`, or that inner scrolling
-	 * counts as overflow and draws a second set of bars. Defaults to `true`.
+	 * counts as overflow and draws a second set of bars. `"whenCapped"`: the
+	 * window is drawn as `false` while it is drawn at its size, and scrolls
+	 * as `true` only while its size caps (the room the desktop leaves it)
+	 * draw it smaller, so a window whose contents keep a fixed layout (About
+	 * This Computer) renders exactly as a non-scrolling one at its size and
+	 * stays whole, scrolled, on a desktop too small for it. Defaults to
+	 * `true`.
 	 */
-	scrollable?: boolean;
+	scrollable?: boolean | "whenCapped";
 	/**
 	 * Keep both scroll bars drawn while the content fits, each in the `fits`
 	 * state (no thumb), as System 7 draws a document window's bars (HIG7
@@ -1808,12 +1851,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const resizeOriginRef = useRef<[number, number]>([0, 0]);
 	// A frame-edge sizing gesture's own inputs (`startEdgeResize`), beside
 	// the rect and chrome above: the edges it moves, the press's pointer, and
-	// the content-size cap CSS draws at; null for a grow-box resize and
+	// the content sizes the caps draw at most; null for a grow-box resize and
 	// between gestures.
 	const edgeResizeRef = useRef<{
 		edges: ClassicyWindowSizingEdges;
 		startPointer: [number, number];
-		maximum: [number, number];
+		maximum: ClassicyWindowEdgeResizeCaps;
 	} | null>(null);
 	// `--window-resize-inset`, read once when a resize gesture starts
 	// (startResizeWindow); null until the first gesture.
@@ -1828,7 +1871,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// drawn window when a resize gesture starts: no resize gives less.
 	const resizeSmallestRef = useRef<[number, number]>([0, 0]);
 	// The farthest right and bottom a resize's frame may reach (viewport
-	// pixels): the desktop's edges less the shadow and the cap margin (the
+	// pixels): the desktop's edges, less a taskbar's band on the right and
+	// bottom (the work area's), the shadow and the cap margin (the
 	// zoom margin; none under the Windows shell), where the size caps end, so
 	// a resize to the corner stops with the shadow that margin in and is
 	// drawn at the size it stores. A window already past it keeps its size
@@ -2228,6 +2272,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		Math.min(capOrigin[0], ws.position[0]),
 		Math.min(capOrigin[1], ws.position[1]),
 	];
+	// The taskbar's band on the right and bottom edges, which the caps leave
+	// out of the room as the placement (`placeInRoom`) does: they count to
+	// the work area's right and bottom, so a window opened or left over-tall
+	// above a taskbar keeps its frame and grow box clear of it.
+	const capBand = classicyTaskbarInsetsOf(taskbarBand);
 	const holdCapOrigin = () => {
 		const at = ws.position;
 		setCapOrigin((prev) => [
@@ -2258,16 +2307,26 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		});
 	}, [desktopEpoch, windowNode]);
 	// The most content a gesture that lifts the caps (a frame-edge or
-	// keyboard resize, which may move the top and left edges as far as the
-	// band) may size the window to: the room from that floor, so the caps
-	// that count from wherever the gesture leaves it draw it as stored.
-	const gestureContentCap = (el: HTMLElement): [number, number] =>
-		windowContentCap(
-			el,
-			windowViewportFloor(menuBarHeight, taskbarBand),
-			frameReach,
-			capMarginOf(el),
-		);
+	// keyboard resize) may size the window to, so the caps that count from
+	// wherever the gesture leaves it draw it as stored: a right or bottom
+	// edge, which leaves the place where it is, the room the caps give from
+	// where they count now (`capFrom`); a left or top edge, which may move
+	// the place as far as the band, the room from that floor.
+	const gestureContentCaps = (
+		el: HTMLElement,
+	): ClassicyWindowEdgeResizeCaps => {
+		const margin = capMarginOf(el);
+		return {
+			fromPlace: windowContentCap(el, capFrom, frameReach, margin, taskbarBand),
+			fromFloor: windowContentCap(
+				el,
+				windowViewportFloor(menuBarHeight, taskbarBand),
+				frameReach,
+				margin,
+				taskbarBand,
+			),
+		};
+	};
 	const drawnMinimumSize = useMemo<[number, number]>(
 		() => [
 			Math.max(resolvedMinimumSize[0], resizable ? smallestSize[0] : 0),
@@ -2472,6 +2531,24 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// overflow through `onOverflowChange`, so the window keeps no observer of
 	// its own.
 	const [contentOverflows, setContentOverflows] = useState(false);
+	// Whether the size caps (windowStyle) draw the window smaller than its
+	// size, measured for `scrollable="whenCapped"` alone (below), and so
+	// whether such a window scrolls (`scrolls`).
+	const [capped, setCapped] = useState(false);
+	// While such a window is capped, the size its contents' inner box
+	// (`classicyWindowContentsInner`) has at the window's size, given it as a
+	// minimum, so the contents keep their layout and scroll instead of
+	// reflowing; null otherwise (no inline minimum, the box drawn as a
+	// non-scrolling window's). Counted from `capInsideRef`: how much smaller
+	// than the window's content box the inner box is, measured while no
+	// scroll bar is drawn.
+	const [capInnerMinimum, setCapInnerMinimum] = useState<
+		[number, number] | null
+	>(null);
+	const capInsideRef = useRef<[number, number] | null>(null);
+	const contentsInnerRef = useRef<HTMLDivElement | null>(null);
+	const scrolls =
+		scrollable === true || (scrollable === "whenCapped" && capped);
 	// Whether the contents' scroll area draws a head (a list's column titles
 	// above its scrolling region, `classicyScrollAreaHead`), which then takes
 	// over the header's bottom edge: the header is marked
@@ -2494,7 +2571,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		fitsScrollBars ??
 		(packageKeepsFitsBars && resizable && windowType !== "utility");
 	const showScrollBars =
-		scrollable && (contentOverflows || Boolean(placard) || keepsFitsBars);
+		scrolls && (contentOverflows || Boolean(placard) || keepsFitsBars);
 
 	const pageviewPath = useMemo(
 		() => analyticsPath ?? classicyWindowPagePath(appId, id),
@@ -3202,8 +3279,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// the named edges follow the pointer's travel since the press, the others
 	// stay (`computeClassicyWindowEdgeResize`), each moving edge stopped at
 	// the viewport floor, the work area's right and bottom
-	// (`windowWorkAreaCeiling`), the minimum size and the height CSS draws at
-	// most, so the release clamp leaves the window where the user left it.
+	// (`windowWorkAreaCeiling`), the minimum size and the size the caps draw
+	// at most (`classicyEdgeResizeMaximum`), so the release clamp leaves the
+	// window where the user left it, drawn at the size it stores.
 	const applyEdgeResize = (
 		edgeResize: NonNullable<typeof edgeResizeRef.current>,
 		clientX: number,
@@ -3218,7 +3296,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			resolvedMinimumSize,
 			windowViewportFloor(menuBarHeight, taskbarBand),
 			windowWorkAreaCeiling(taskbarBand),
-			edgeResize.maximum,
+			classicyEdgeResizeMaximum(edgeResize.edges, edgeResize.maximum),
 		);
 		pendingSizeRef.current = size;
 		const el = windowRef.current;
@@ -3267,9 +3345,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				? classicyWindowShadowReach(windowRef.current)
 				: [0, 0];
 			const margin = capMarginOf(windowRef.current);
+			// The work area's right and bottom, a taskbar's band left out as
+			// the caps leave it, so the size stored is the size drawn.
 			resizeLimitRef.current = [
-				bounds.left + bounds.width - shadowX - margin,
-				bounds.top + bounds.height - shadowY - margin,
+				bounds.left + bounds.width - capBand.right - shadowX - margin,
+				bounds.top + bounds.height - capBand.bottom - shadowY - margin,
 			];
 		}
 		// Read once per gesture: the mousemove handlers use the ref, so a
@@ -3338,7 +3418,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			edgeResizeRef.current = {
 				edges,
 				startPointer: [e.clientX, e.clientY],
-				maximum: gestureContentCap(el),
+				maximum: gestureContentCaps(el),
 			};
 			isResizingRef.current = true;
 			watchPointerStream();
@@ -4388,8 +4468,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// Sizes the window by the mode's travel from its base (Size): the chosen
 	// edges move, the others stay (`computeClassicyWindowEdgeResize`), each
 	// stopping at the menu bar's underside or the screen's left, at the work
-	// area's right and bottom, at `minimumSize` and at the height CSS draws
-	// at most, as a frame-edge drag stops. Written to the inline style, as
+	// area's right and bottom, at `minimumSize` and at the size the caps
+	// draw at most (`classicyEdgeResizeMaximum`), as a frame-edge drag stops. Written to the inline style, as
 	// that drag writes it, and stored when the mode ends.
 	const sizeByKeyboard = (mode: ClassicyWindowKeyboardModeState) => {
 		if (!mode.edges) return;
@@ -4402,7 +4482,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			resolvedMinimumSize,
 			windowViewportFloor(menuBarHeight, taskbarBand),
 			windowWorkAreaCeiling(taskbarBand),
-			mode.maximum,
+			classicyEdgeResizeMaximum(mode.edges, mode.maximum),
 		);
 		if (
 			next[0] === mode.size[0] &&
@@ -4598,7 +4678,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			reference: null,
 			edges: null,
 			chrome,
-			maximum: gestureContentCap(el),
+			maximum: gestureContentCaps(el),
 			frame:
 				mode === "size"
 					? readClassicyThemeVar("--window-frame-inset", undefined, el)
@@ -5031,6 +5111,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					],
 					frameReach,
 					capMarginOf(el),
+					taskbarBand,
 				)
 			: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
 		const nextSize: [number, number] | undefined =
@@ -5155,6 +5236,71 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const resizingNow =
 		ws.resizing === true &&
 		(isResizingRef.current || keyboardModeRef.current?.mode === "size");
+	// `scrollable="whenCapped"`: whether the caps draw the window smaller than
+	// its size on either axis (its minimum, which CSS draws at least, counted),
+	// from the room they count (`windowContentCap`, as windowStyle writes
+	// them), read when the size, the place they count from, the frame, the
+	// taskbar or the desktop changes. Never while it is not drawn at its
+	// size (shaded, maximized, sized: the caps lifted) or closed.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch is a trigger (the desktop's box is read when it changes), and the theme and package give the cap margin read here
+	useLayoutEffect(() => {
+		if (scrollable !== "whenCapped") return;
+		const el = windowRef.current;
+		let next = false;
+		const inner = contentsInnerRef.current;
+		if (el && inner && !scrolls && !shaded && !maximized && !ws.closed) {
+			const drawn = classicyWindowContentSize(el);
+			const box = inner.getBoundingClientRect();
+			if (box.width > 0 && box.height > 0)
+				capInsideRef.current = [drawn[0] - box.width, drawn[1] - box.height];
+		}
+		if (el && !shaded && !maximized && !resizingNow && !ws.closed) {
+			const cap = windowContentCap(
+				el,
+				capFrom,
+				frameReach,
+				capMarginOf(el),
+				taskbarBand,
+			);
+			next = [0, 1].some(
+				(i) =>
+					size[i] > 0 &&
+					size[i] > Math.max(cap[i], drawnMinimumSize[i]) + CAPPED_TOLERANCE,
+			);
+		}
+		setCapped(next);
+		const inside = capInsideRef.current;
+		const minimum: [number, number] | null =
+			next && inside
+				? [Math.max(0, size[0] - inside[0]), Math.max(0, size[1] - inside[1])]
+				: null;
+		setCapInnerMinimum((prev) =>
+			prev === minimum ||
+			(prev && minimum && prev[0] === minimum[0] && prev[1] === minimum[1])
+				? prev
+				: minimum,
+		);
+	}, [
+		scrollable,
+		scrolls,
+		size[0],
+		size[1],
+		capFrom[0],
+		capFrom[1],
+		frameReach[0],
+		frameReach[1],
+		taskbarBand,
+		desktopEpoch,
+		shaded,
+		maximized,
+		resizingNow,
+		ws.closed,
+		drawnMinimumSize[0],
+		drawnMinimumSize[1],
+		activeTheme,
+		packageId,
+	]);
+
 	const windowStyle = useMemo(
 		() => ({
 			width: size[0] === 0 ? "auto" : size[0],
@@ -5169,7 +5315,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// The caps keep the window's ink (its frame and drop shadow,
 			// `frameReach`) inside the desktop, the cap margin (the zoom margin,
 			// `--window-zoom-margin`, as a zoom's standard state leaves it; none
-			// under the Windows shell) clear of its right and bottom edges, from
+			// under the Windows shell) clear of its right and bottom edges, a
+			// taskbar's band (`capBand`) left out of the room as the placement
+			// leaves it, from
 			// where they count (`capFrom`: the window's place, or where a move
 			// began). So a zoom is drawn at the size it stores, and a window
 			// opened at any place, or left taller or wider than a desktop that
@@ -5185,8 +5333,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				: resizingNow
 					? { maxHeight: "none", maxWidth: "none" }
 					: {
-							maxHeight: `calc(100% - ${capFrom[1]}px - ${frameReach[1]}px - ${capMarginCss})`,
-							maxWidth: `calc(100% - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`,
+							maxHeight: `calc(100%${capBandCss(capBand.bottom)} - ${capFrom[1]}px - ${frameReach[1]}px - ${capMarginCss})`,
+							maxWidth: `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`,
 						}),
 			// Inside the floating layer (356, above the palettes and the
 			// Control Strip, under the modal bands): the window's recency rank
@@ -5206,6 +5354,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			capFrom[0],
 			capFrom[1],
 			capMarginCss,
+			capBand.right,
+			capBand.bottom,
 			resizingNow,
 			drawnMinimumSize[0],
 			drawnMinimumSize[1],
@@ -5238,7 +5388,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				? "classicyWindowContentsDimmed"
 				: "classicyWindowContentsNotDimmed"
 			: "",
-		scrollable === true ? "" : "classicyWindowNoScroll",
+		scrolls ? "" : "classicyWindowNoScroll",
 		modal === true ? "classicyWindowContentsModal" : "classicyWindowContents",
 		header ? "classicyWindowContentsWithHeader" : "",
 		// The contents holding the modeless-dialog frame (`contentFrame`), so a
@@ -5253,6 +5403,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		: undefined;
 	const contentsInner = (
 		<div
+			ref={contentsInnerRef}
+			// `scrollable="whenCapped"` while capped: the size it has at the
+			// window's size as its minimum (above).
+			style={
+				capInnerMinimum
+					? { minWidth: capInnerMinimum[0], minHeight: capInnerMinimum[1] }
+					: undefined
+			}
 			className={classNames(
 				"classicyWindowContentsInner",
 				modal === true ? "classicyWindowContentsModalInner" : "",
@@ -5328,7 +5486,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// drop its bar; Platinum's fixed alert draws its red rings around
 				// the contents instead (HIGOS8 Figure 3-5, story 0236-2f8).
 				fixedModal ? "classicyWindowModalFixed" : "",
-				scrollable ? "" : "classicyWindowNoScroll",
+				scrolls ? "" : "classicyWindowNoScroll",
 				// A window that cannot be sized (`resizable={false}`: no grow box).
 				// Windows gives it the fixed frame, with no sizing border (WIG
 				// Ch.6 "Window Frames" (p.76)), which a package can draw from this
@@ -5339,7 +5497,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// maximized), which keys the edges' and corner arms' resize
 				// cursors and thickness. No other package emits it.
 				sizingBorder ? "classicyWindowSizingBorder" : "",
-				scrollable && !showScrollBars ? "classicyWindowScrollBarsHidden" : "",
+				scrolls && !showScrollBars ? "classicyWindowScrollBarsHidden" : "",
 				showsMenuBar ? "classicyWindowWithMenuBar" : "",
 				zoomHidden ? "classicyWindowZoomHidden" : "",
 				// Under `window.collapse: "minimize"` only: a minimized window,
@@ -5512,7 +5670,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 						className={classNames(contentsClasses)}
 						style={contentsStyle}
 						viewportRef={contentsRef}
-						scrollable={scrollable}
+						scrollable={scrolls}
 						vertical={showScrollBars ? "always" : "never"}
 						horizontal={showScrollBars ? "always" : "never"}
 						onOverflowChange={onContentOverflow}

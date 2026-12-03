@@ -44,7 +44,10 @@
 //   grow box pressed and moved 1, 2 and 4 px outward: it does not shrink.
 //
 // It measures as a browser paints (each window's border box and its outer
-// box-shadow), independently of the window's own measurement.
+// box-shadow), independently of the window's own measurement, against the
+// work area: the desktop, less the taskbar's band under Windows 98 (the
+// taskbar's top when it is docked to the bottom), where the window's caps
+// and placement end (window-core review, round 7).
 //
 // Exit codes: 0 when every check passes, 1 when one fails, 2 on a usage or
 // environment error. Build script, not library code: it reports through
@@ -94,7 +97,10 @@ type Measured = {
 	frame: [number, number, number, number];
 	/** Its border box with its outer box-shadow. */
 	ink: [number, number, number, number];
-	/** The desktop's padding box: left, top, right, bottom. */
+	/**
+	 * The work area: the desktop's padding box (left, top, right, bottom),
+	 * less a taskbar's band on its bottom or right edge (Windows 98).
+	 */
 	desktop: [number, number, number, number];
 	/** The size the window stores (its inline width and height). */
 	stored: [number, number];
@@ -143,10 +149,29 @@ const measure = (page: Page, id: string): Promise<Measured | null> =>
 		const g = el
 			.querySelector(".classicyWindowResizer")
 			?.getBoundingClientRect();
+		// The work area: the desktop less a taskbar's band (Windows 98) on
+		// the bottom or right edge it is docked to, where the window's caps
+		// and placement end; a taskbar that takes no band (Auto hide, or
+		// Always on top off) leaves the desktop's edges.
+		let [workR, workB] = [dl + desktop.clientWidth, dt + desktop.clientHeight];
+		const bar = desktop.querySelector<HTMLElement>(".classicyTaskbar");
+		if (
+			bar &&
+			!bar.classList.contains("classicyTaskbarAutoHide") &&
+			!bar.classList.contains("classicyTaskbarBelow")
+		) {
+			const t = bar.getBoundingClientRect();
+			if (t.width > 0 && t.height > 0) {
+				if (t.top > dt + desktop.clientHeight / 2)
+					workB = Math.min(workB, t.top);
+				else if (t.left > dl + desktop.clientWidth / 2)
+					workR = Math.min(workR, t.left);
+			}
+		}
 		return {
 			frame: [r.left, r.top, r.right, r.bottom],
 			ink: [left, top, right, bottom],
-			desktop: [dl, dt, dl + desktop.clientWidth, dt + desktop.clientHeight],
+			desktop: [dl, dt, workR, workB],
 			stored: [px(el.style.width), px(el.style.height)],
 			drawn: [r.width - chrome[0], r.height - chrome[1]],
 			grow: g ? [g.left, g.top, g.right, g.bottom] : null,
