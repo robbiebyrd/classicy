@@ -62,6 +62,10 @@ import {
 import { FindFileChannelsForm } from "@/SystemFolder/FindFile/FindFileForm.internal";
 import { FindFilesBrowseForFolder } from "@/SystemFolder/FindFile/FindFilesBrowseForFolder.internal";
 import {
+	type ClassicyFindFilesLister,
+	createClassicyFindFilesLister,
+} from "@/SystemFolder/FindFile/FindFilesListing.internal";
+import {
 	classicyFindFilesKeepOrder,
 	createClassicyFindFilesRows,
 	type FindFilesRow,
@@ -265,11 +269,16 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	/** The running search's items found so far, kept by Stop. */
 	const partialRef = useRef<{
 		controller: AbortController;
-		found: ClassicyFindFileResult[];
+		lister: ClassicyFindFilesLister;
 	} | null>(null);
+	/** The listing of a search's items, which may outlast the search. */
+	const listingRef = useRef<ClassicyFindFilesLister | null>(null);
 	// Whether the list shown is watched for new items: a Find Now's search
 	// once it ends, never one Stop ended or a search source's.
 	const [monitored, setMonitored] = useState(false);
+	// Whether the list is still listing items found (after the search's end
+	// or Stop, a batch a turn): the status bar counts every item found.
+	const [listing, setListing] = useState(false);
 	/** The last search's criteria and place, run again as the tree changes. */
 	const lastSearchRef = useRef<{
 		criteria: ReturnType<typeof classicyFindFilesCriteria>;
@@ -301,7 +310,13 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	}, [lookInSeq]);
 
 	// A search in flight ends with the session (Close).
-	useEffect(() => () => searchRef.current?.abort(), []);
+	useEffect(
+		() => () => {
+			searchRef.current?.abort();
+			listingRef.current?.cancel();
+		},
+		[],
+	);
 
 	const desktopFolder = classicyDesktopFolderPath(fs);
 	const lookInFolder = classicyFindLocationFolder(lookIn);
@@ -377,6 +392,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	);
 	const close = useCallback(() => {
 		searchRef.current?.abort();
+		listingRef.current?.cancel();
 		dispatch({
 			type: "ClassicyWindowClose",
 			app: { id: FIND_FILE_APP_ID },
@@ -399,19 +415,20 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			quiet: boolean,
 		) => {
 			searchRef.current?.abort();
+			// A search run again lists its items at its end, with the rest.
+			listingRef.current?.cancel();
+			listingRef.current = null;
 			const controller = new AbortController();
 			searchRef.current = controller;
-			// The items found so far, listed as they come (a few times a
-			// second, so a long search does not redraw the list per item).
-			const partial: ClassicyFindFileResult[] = [];
-			let shown: number | undefined;
-			const show = () => {
-				shown = undefined;
-				if (controller.signal.aborted) return;
-				setResults([...partial]);
-			};
-			if (!quiet) {
-				partialRef.current = { controller, found: partial };
+			// The items found so far, listed as they come: a few times a
+			// second, a batch at most a listing (`FindFilesListing.internal.ts`).
+			const lister = quiet
+				? undefined
+				: createClassicyFindFilesLister((listed) => setResults(listed));
+			if (lister) {
+				listingRef.current = lister;
+				setListing(true);
+				partialRef.current = { controller, lister };
 				setRunning(true);
 				setMonitored(false);
 				setProgress(0);
@@ -425,31 +442,31 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				signal: controller.signal,
 				timeZoneOffsetMinutes: offsetHours * 60,
 				onProgress: quiet ? undefined : setProgress,
-				onResult: quiet
-					? undefined
-					: (result) => {
-							partial.push(result);
-							shown ??= window.setTimeout(show, 250);
-						},
+				onResult: lister ? (result) => lister.add(result) : undefined,
 				memory,
 			})
 				.then((found) => {
-					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
-					if (!quiet) setMonitored(true);
+					setProgress(found.length);
 					// In the order the list had them, so the rows already made
 					// and sorted stay (the engine's order is its own: the table
 					// sorts).
-					setResults((before) =>
-						classicyFindFilesKeepOrder(quiet ? before : partial, found),
-					);
-					setProgress(found.length);
+					const done = () => {
+						setListing(false);
+						setMonitored(true);
+						setResults((before) =>
+							classicyFindFilesKeepOrder(lister ? lister.found : before, found),
+						);
+					};
+					if (lister) lister.flush(done);
+					else done();
 					const kept = new Set(found.map((r) => r.path));
 					if (quiet) setSelected((prev) => prev.filter((p) => kept.has(p)));
 				})
 				.catch((error: unknown) => {
-					if (shown !== undefined) window.clearTimeout(shown);
 					if (controller.signal.aborted) return;
+					lister?.cancel();
+					setListing(false);
 					classicyLog("error", LOG, "The search failed", { error });
 					setResults([]);
 				})
@@ -466,6 +483,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 
 	const searchSources = () => {
 		searchRef.current?.abort();
+		listingRef.current?.cancel();
+		listingRef.current = null;
+		setListing(false);
 		const controller = new AbortController();
 		searchRef.current = controller;
 		lastSearchRef.current = null;
@@ -521,15 +541,17 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		setMonitored(false);
 		setRunning(false);
 		if (partial) {
-			// In the order they were listed (the table sorts them).
-			const kept = [...partial.found];
-			setResults(kept);
-			setProgress(kept.length);
+			// Every item found, those not listed yet too, a batch a turn.
+			partial.lister.flush(() => setListing(false));
+			setProgress(partial.lister.found.length);
 		}
 	};
 
 	const newSearch = () => {
 		stop();
+		listingRef.current?.cancel();
+		listingRef.current = null;
+		setListing(false);
 		lastSearchRef.current = null;
 		setForm(newForm(today));
 		setLookIn(LOOK_IN_LOCAL);
@@ -1367,6 +1389,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 				appMenu={appMenu}
 				onCloseFunc={() => {
 					searchRef.current?.abort();
+					listingRef.current?.cancel();
 					dispatch(quit);
 				}}
 				initialFocusRef={namedRef}
@@ -1374,7 +1397,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					searched ? (
 						<>
 							<span className="classicyWindowStatusPart">
-								{classicyFindFilesFound(running ? progress : rows.length)}
+								{classicyFindFilesFound(
+									running || listing ? progress : rows.length,
+								)}
 							</span>
 							<span className="classicyWindowStatusPart">
 								{!running && monitored ? CLASSICY_FIND_FILES_MONITORING : ""}

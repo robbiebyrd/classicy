@@ -250,6 +250,7 @@ describe("Find: All Files' commands", { timeout: 30_000 }, () => {
 		expect(row(PLAN)).toBeNull();
 		fireEvent.click(within(win).getByRole("button", { name: "Stop" }));
 		await searchEnds();
+		// Stop lists what is left at once, not at the listing due.
 		expect(row(PLAN)).toBeTruthy();
 		expect(row(NOTES)).toBeTruthy();
 		expect(status()).toEqual(["2 file(s) found", ""]);

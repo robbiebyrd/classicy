@@ -1496,7 +1496,8 @@ part, the package's `findAnimation` art, shell32's AVI 151). The results
 (Name, In Folder, Size "n KB", Type, Modified "M/d/yy h:mm AM") lie under the
 status bar's "n file(s) found" and "Monitoring New Items": the items are
 listed as they are found (the engine's `onResult`, a few times a second,
-each listing making and sorting rows for its new items alone:
+at most 2,000 new items a listing, `FindFilesListing.internal.ts`, each
+listing making and sorting rows for its new items alone:
 `FindFilesRows.internal.ts`, and `ClassicyTable`'s rows that grow at their
 end, `ClassicyTableRowModels.internal.ts`),
 a finished search runs again as the tree changes, and Stop keeps the items

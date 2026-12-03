@@ -12612,7 +12612,10 @@ registerClassicyFindSource({
   "n file(s) found" and, once a search ends, "Monitoring New Items": the
   search runs again, quietly, whenever the tree changes. While a search
   runs its items are listed as they are found (`searchClassicyFileSystem`'s
-  `onResult`, shown at most every 250 ms; the table is `windowed`, and the
+  `onResult`, the first listing 250 ms after the first item and each adding
+  at most 2,000 items (`createClassicyFindFilesLister`,
+  `FindFilesListing.internal.ts`), the rest on the next turns of the event
+  loop, as the search's end and Stop list what is left; the table is `windowed`, and the
   window is a column of flex boxes down to the list, which starts at the
   package's least height (Windows 98: 127 px) and takes the room a resize or
   Maximize gives, so the list scrolls inside the window and the status bar
