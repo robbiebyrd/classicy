@@ -160,7 +160,7 @@ describe("Easy Open's box under Platinum (finding 13, C9 (1))", () => {
 	it("keeps 8.1's vertical rhythm (the box's 278 px is measured by bin/check-list-geometry.ts)", () => {
 		expect(
 			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText p"),
-		).toMatchObject({ "line-height": "var(--control-static-text-height)" });
+		).toMatchObject({ "line-height": "var(--ui-font-line-height)" });
 		expect(
 			rule(".classicyWindow.finderOpenWithWindow .finderOpenWithText"),
 		).toMatchObject({ gap: "var(--layout-dialog-edge)" });

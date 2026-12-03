@@ -1940,8 +1940,10 @@ renders exactly as `scrollable={false}` at its size. While it is capped,
 its contents' inner box (`classicyWindowContentsInner`) takes the size it
 has at the window's size as an inline minimum (measured as how much smaller
 than the window's content box it is, while no scroll bar is drawn), so the
-contents keep their layout and scroll rather than reflow. About This
-Computer uses it.
+contents keep their layout and scroll rather than reflow. The minimum is
+held only while the window is `"whenCapped"` and capped: a window
+re-rendered with another `scrollable` drops it and what it measured. About
+This Computer uses it.
 `hidden` registers the window closed, to be opened later with
 `ClassicyWindowOpen`; only the first registration reads it, after which the
 store record's `closed` flag wins. `growable` stretches the content area to the
@@ -2285,8 +2287,9 @@ compiled sheet on each reference's box and compares the pixels).
   bar's black row, the menu frame's top border, its left border under the
   box's left column (flipped, its right border under the box's right).
 
-- **Control panels at their 8.x captures** (chrome round 4). Date & Time
-  is 8.5's (`controlPanel.dateTimeWidth`; its Menu Bar Clock buttons
+- **Control panels at their 8.x captures** (chrome rounds 4 and 5). Date &
+  Time is 8.5's, at least (`controlPanel.dateTimeWidth`, wider only when a
+  raised UI size's unbreakable line is; its Menu Bar Clock buttons
   `controlPanel.dateTimeClockIndent` past the heading, right of the Help
   button, as 8.5's). The Help button is 8.5's: 21 × 20 (`control.height`
   tall), #666666 and #333333 outside, then the face and #777777, then white
@@ -2294,13 +2297,22 @@ compiled sheet on each reference's box and compares the pixels).
   art `helpButton`, 15 × 14); held down, #111111/#444444, #444444/#BBBBBB,
   #666666/#999999 on #888888 with `helpButtonPressed` (read as
   `--classicy-art-help-button-pressed`, Platinum only;
-  `85-help-button-pressed.png`). Mac OS Easy Open is 8.1's 388 × 154, its
-  items placed at 8.1's dialog-item rectangles from the content's corner
-  (the `easyOpen` knobs; its labels in the Geneva 10 strike on whole-pixel
-  lines, since Platinum has no Geneva 9 strike). Find File is 8.1's 472 ×
+  `85-help-button-pressed.png`). Mac OS Easy Open is laid from 8.1's 388 ×
+  154 (`easyOpen` knobs): its items flow on a grid whose tracks are 8.1's
+  distances at least and grow with their contents, so every item starts at
+  8.1's place and a raised UI size pushes the items after a grown one
+  along, the window taking them; the group keeps 8.1's insets (its rows as
+  far from its right frame as its boxes from its left) and the right column
+  8.1's 12 pixels from it. Its labels draw in the Geneva 10 strike on
+  whole-pixel lines (Platinum has no Geneva 9 strike), whose longest label
+  widens the group past 8.1's 177 to 191 and the window to 402 × 154.
+  Text lines that follow the UI size use `--ui-font-line-height`
+  (max(`control.staticTextHeight`, ceil(uiSize × 1.25)): 16 at 12, the
+  Appearance Manager's labels and its tabs' lines two more, Easy Open's
+  dialog text, `ClassicyOutput`). Find File is 8.1's 472 ×
   142 with no search source (`findFile.width`, `findFile.locationWidth`,
   8.1's raised content panel; with one, the tab strip adds its height). The
-  Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`);
+  Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`; Find File's and its widths are least ones, widened only by a raised UI size's unbreakable line);
   its contents are Classicy's (8.5's held a hot key and the strip's font
   instead), so its height is theirs. A window whose package sets such a
   width knob in its defaults is sized by its contents
@@ -2308,7 +2320,15 @@ compiled sheet on each reference's box and compares the pixels).
   `ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal.ts`),
   else it keeps its fixed width (System 7's Find File 460, Control Strip
   360). A radio button's label is centered on its circle (`_RadioInput.scss`).
-  `styles/controlPanels85.css.test.ts` holds each size against its capture.
+  `styles/controlPanels85.css.test.ts` lays the rules from the compiled
+  sheet against the captures: Easy Open's grid at UI sizes 12 to 24 (8.1's
+  places at 12, no overlap and nothing outside the content at every size),
+  Find File's 114-row content, Date & Time's width, clock rows and bottom
+  margin, the radio centering, the Appearance Manager's lines and the Help
+  button's rings, raster for raster against `85-date-time.png` and
+  `85-help-button-pressed.png`; `ClassicyControlStripManager.width.test.tsx`
+  holds the Control Strip window's width under Platinum (its contents') and
+  System 7 (360).
 
 #### Zoom rectangles
 
@@ -3370,10 +3390,11 @@ menus and an extension can be drawn in; on a narrower desktop its right end
 is clipped. It is measured again when the bar, a title or a cluster changes
 size (while the clock is drawn, its own box reports a tick that changes its
 width, so a tick that does not never refits the bar), when titles come or
-go, when a title's text changes and, while the clock is hidden
-(`clockless`, `truncated`: its box is 0 × 0 and reports nothing), when the
-clock's text changes, so a narrower time brings the clock back where it
-fits again; and it is attached again to the `<nav>` a placement change draws
+go, when a title's text changes and, while the clock is hidden at
+`clockless` (its box is 0 × 0 and reports nothing), when the clock's text
+changes, so a narrower time brings the clock back where it fits again (at
+`truncated` no time can: `clockless` overflows there, and `condensed` is
+`clockless` with the clock drawn, so its ticks refit nothing); and it is attached again to the `<nav>` a placement change draws
 (`useClassicyMenuBarFit(ref, placement)`).
 
 **Where menus open** (System 7.5's Menu Manager, measured: its Help menu at
@@ -5174,7 +5195,7 @@ authors:
   (`readClassicyThemeVar("--menu-pop-up-max-height", undefined, el)`) or
   passes its own cap.
 - **Breaking for packages: two more reserved name spaces.** A measurement
-  whose variable is one of the 125 named derivations (35 before Part H), or
+  whose variable is one of the 126 named derivations (35 before Part H), or
   starts with `--color-` (H-R16), is skipped by the walker with a warning and
   refused as a knob. Rename such a family or key (§8, "Reserved names").
 - **Breaking for host CSS: more sizes are derivations.** Part H added 84
@@ -9756,20 +9777,22 @@ File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json
 ```
 
 - The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 3:
-  every package draws the Highlight Color (2), and Platinum's UI size is
-  its chrome text's (3)). A version 1 file still loads, its theme read in
+  every package draws the Highlight Color (2), and Platinum's default UI
+  size is 12 (3)). A version 1 file still loads, its theme read in
   format 2: a Platinum theme whose Highlight is exactly 0xAAAAAA, the value
   every Platinum preset held while Platinum drew no Highlight, takes its
   accent's highlight, `color.theme[1]` (the value the presets now hold), so
   its selection keeps the look it had. A version 2 or later file keeps its
   Highlight, 0xAAAAAA (the Aluminum crayon) included. A version 1 or 2
-  file's Platinum theme reads its UI size as round(uiSize × 6/7), the size
-  its chrome text drew before the owner's ruling of 2026-11-25 (Platinum's
-  default UI size was 14 and its titles, menus and dialog text took 6/7 of
-  it, the Charcoal 12 strike; now the chrome text is the UI size itself, 12
-  by default), within 8-72 (`withClassicyFormat3UiSize`); a desktop state
-  saved in format 1 or 2 is read the same way once, its `themeFormat` then
-  3. A version 3 file keeps its UI size, 14 included. A build before
+  file's Platinum theme at the old default UI size, 14, reads as the new
+  default, 12 (the owner's ruling of 2026-11-25: the chrome text is the UI
+  size itself, Charcoal 12 by default; every release through 3.10.0 drew it
+  at the UI size too, but defaulted to 14, which every preset held, so a
+  Custom theme forked from one holds 14 unchosen), and keeps any other UI
+  size, the user's choice in the Fonts tab, which every release drew whole
+  (`withClassicyFormat3UiSize`); a desktop state saved in format 1 or 2 is
+  read the same way once, its `themeFormat` then 3. A version 3 file keeps
+  its UI size, 14 included. A build before
   version 3 refuses a version 3 file as made by a newer Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
   copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;
@@ -10932,6 +10955,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize + menuBar.bandBorders × borderSize` (when 0 or more), else `controlSize × 2.5` | 20 (Platinum's band; 30 without a knob) | ClassicyWindow.tsx, _MenuBar.scss |
 | `--chrome-text-font-size` | `round(uiSize)` | 12 | _mixins.scss, _MenuBar.scss, _Window.scss, _Alert.scss, ClassicyFontSmoothing.ts |
 | `--chrome-text-small-font-size` | `round(uiSize × 5 / 6)` | 10 | _mixins.scss, _Alert.scss, ClassicyFontSmoothing.ts |
+| `--ui-font-line-height` | `max(control.staticTextHeight, ceil(uiSize × 1.25))` | 16 | ClassicyOutput.scss, _AppearanceManager.scss, _EasyOpen.scss |
 | `--menu-min-width` | `controlSize × 15` | 180 | ClassicyMenu.scss |
 | `--menu-item-icon-size` | `controlSize × 1.25` | 15 | ClassicyMenu.scss |
 | `--menu-item-icon-gap` | `controlSize × 0.5` | 6 | ClassicyMenu.scss |
@@ -11132,7 +11156,7 @@ sets itself could never take effect. Those variables are reserved
 
 - the palette, font and desktop variables (`CLASSICY_THEME_NON_MEASUREMENT_VARS`, 44 names);
 - the derived metrics above (`CLASSICY_THEME_DERIVED_VARS`, 15 names);
-- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 125 names);
+- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 126 names);
 - every `--classicy-*` name. That prefix is Classicy's own: the desktop root
   sets `--classicy-layout-*` after the theme's variables, and
   `--classicy-art-*` and `--classicy-cursor-*` are read with fallbacks a

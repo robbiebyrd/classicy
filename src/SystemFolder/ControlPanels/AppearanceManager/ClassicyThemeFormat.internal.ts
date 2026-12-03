@@ -3,7 +3,6 @@ import type {
 	ClassicyStoreSystemAppearanceManager,
 	ClassicyTheme,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
-import { CLASSICY_THEME_FONT_SIZE_MIN } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFontSizes";
 
 /**
  * The format of the themes a desktop state holds (`Appearance.themeFormat`)
@@ -24,17 +23,16 @@ import { CLASSICY_THEME_FONT_SIZE_MIN } from "@/SystemFolder/ControlPanels/Appea
  * included.
  *
  * Format 3: a Platinum theme's UI size is Mac OS 8's system font size, the
- * chrome's text drawn at the UI size itself (the owner's ruling of
- * 2026-11-25: Charcoal 12 at Platinum's default 12). Before it Platinum's
- * default UI size was 14 and its chrome text took 6/7 of it, round(14 × 6/7)
- * = 12, the 1-bit Charcoal 12 strike. A Custom theme forked from a preset and
- * a theme file saved from one hold the UI size whole, so read as is a
- * format-2 theme would draw its window titles, menus and dialog text at 14 px
- * in the smoothed Charcoal (no Charcoal 14 strike exists). So a format-2
- * Platinum theme's UI size reads as the chrome size it drew,
- * round(uiSize × 6/7) (14 → 12, 16 → 14), within the theme's 8-72 px font
- * size range (chrome-round4 finding 3). A format-3 theme keeps its UI size,
- * 14 included.
+ * chrome's text drawn at the UI size itself, Platinum's default 12, the
+ * Charcoal 12 strike (the owner's ruling of 2026-11-25). Every release before
+ * it (through 3.10.0) also drew Platinum's chrome and controls at the UI size
+ * itself, but Platinum's default UI size was 14: every preset held 14, so a
+ * Custom theme forked from one and a theme file saved from one hold 14
+ * without the user ever choosing it. So a format-1 or format-2 Platinum theme
+ * whose UI size is exactly that old default, 14, reads as the new default,
+ * 12; any other saved UI size, one the user chose in the Fonts tab, is kept
+ * as it is, the size every release drew (chrome-round5 finding 2). A format-3
+ * theme keeps its UI size, 14 included.
  */
 export const CLASSICY_THEME_FORMAT = 3;
 
@@ -64,12 +62,19 @@ export function withClassicyFormat2Highlight<T extends ClassicyTheme>(
 	return { ...theme, color: { ...color, highlight: accent } };
 }
 
+/** Platinum's default UI size before format 3, which every preset held. */
+export const CLASSICY_FORMAT_2_PLATINUM_UI_SIZE = 14;
+
+/** Platinum's default UI size in format 3, the Charcoal 12 strike. */
+export const CLASSICY_FORMAT_3_PLATINUM_UI_SIZE = 12;
+
 /**
  * `theme` read in format 3 from format 2: a theme of the default package
- * (Platinum) takes the UI size its chrome text drew in format 2,
- * round(uiSize × 6/7), at least `CLASSICY_THEME_FONT_SIZE_MIN`.
- * Copy-on-write: any other theme, or one with no finite UI size, comes back
- * as it is.
+ * (Platinum) whose UI size is exactly the old default,
+ * `CLASSICY_FORMAT_2_PLATINUM_UI_SIZE` (14), takes the new default,
+ * `CLASSICY_FORMAT_3_PLATINUM_UI_SIZE` (12). Copy-on-write: any other theme,
+ * any other UI size (the user's choice, drawn whole by every release) and a
+ * theme with no UI size come back as they are.
  */
 export function withClassicyFormat3UiSize<T extends ClassicyTheme>(
 	theme: T,
@@ -82,14 +87,11 @@ export function withClassicyFormat3UiSize<T extends ClassicyTheme>(
 	if (packageId !== CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID) return theme;
 	const typography = theme.typography;
 	if (!typography || typeof typography !== "object") return theme;
-	const size = typography.uiSize;
-	if (typeof size !== "number" || !Number.isFinite(size)) return theme;
-	const read = Math.max(
-		CLASSICY_THEME_FONT_SIZE_MIN,
-		Math.round((size * 6) / 7),
-	);
-	if (read === size) return theme;
-	return { ...theme, typography: { ...typography, uiSize: read } };
+	if (typography.uiSize !== CLASSICY_FORMAT_2_PLATINUM_UI_SIZE) return theme;
+	return {
+		...theme,
+		typography: { ...typography, uiSize: CLASSICY_FORMAT_3_PLATINUM_UI_SIZE },
+	};
 }
 
 /**

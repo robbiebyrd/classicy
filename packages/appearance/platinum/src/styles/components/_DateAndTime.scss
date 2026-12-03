@@ -8,8 +8,13 @@
 // Geneva 10, 1-bit while fonts are not smoothed, as 8.5 draws them (their
 // caps eight rows tall, `85-date-time.png` rows 220 to 227).
 @mixin dateAndTime {
+  // At least that wide: as wide as its widest unbreakable line when that is
+  // wider, as the time picker and the Menu Bar Clock's line are at a raised
+  // UI size (the Fonts tab), so they never leave the window
+  // (chrome-round5, finding 6's class).
   .classicyDateAndTimeManagerContent {
-    width: var(--control-panel-date-time-width);
+    width: min-content;
+    min-width: var(--control-panel-date-time-width);
   }
 
   // Current Date and Current Time side by side in the content's width,
