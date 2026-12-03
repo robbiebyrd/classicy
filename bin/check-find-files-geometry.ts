@@ -13,7 +13,9 @@
 // button, a static text) lies inside the page's box, the tab control's
 // display area, and that no two controls overlap; on the Date page with
 // All files chosen it checks that every static text is dimmed with its
-// row. `--browser firefox` needs a Playwright with Firefox installed: point
+// row: drawn as a disabled control label is (its computed color and text
+// shadow), whatever classes it carries; with Find all files and between
+// chosen, "and" is drawn as an enabled label and the units stay dimmed. `--browser firefox` needs a Playwright with Firefox installed: point
 // `$PARITY_PLAYWRIGHT` at one that has it (bin/parity/parityBrowser.ts).
 //
 // Exit codes: 0 when every check holds, 1 when one fails, 2 on a usage or
@@ -94,13 +96,29 @@ const measure = (page: Page): Promise<Measured> =>
 		const controls = all.filter(
 			(el) => !all.some((other) => other !== el && other.contains(el)),
 		);
-		const grayOf = (el: HTMLElement) => {
+		// A disabled control label's look (GrayText, embossed: its color and
+		// its text shadow), in the same parent, so the same rules reach it.
+		// Judged by computed style alone: a class the stylesheet draws
+		// nothing for is no dimming (finder round 7, finding 5).
+		const looks = (el: HTMLElement) => {
+			const style = getComputedStyle(el);
+			return `${style.color} | ${style.textShadow}`;
+		};
+		const labelLook = (el: HTMLElement, disabled: boolean) => {
 			const probe = document.createElement("span");
-			probe.className = "classicyControlLabel disabled";
+			probe.className = disabled
+				? "classicyControlLabel disabled"
+				: "classicyControlLabel";
+			probe.textContent = "x";
 			el.parentElement?.appendChild(probe);
-			const gray = getComputedStyle(probe).color;
+			const look = looks(probe);
 			probe.remove();
-			return gray;
+			return look;
+		};
+		const dimmedLike = (el: HTMLElement) => {
+			const gray = labelLook(el, true);
+			// A disabled label that looks like an enabled one proves nothing.
+			return gray !== labelLook(el, false) && looks(el) === gray;
 		};
 		return {
 			page: { width: pageBox.width, height: pageBox.height },
@@ -114,9 +132,7 @@ const measure = (page: Page): Promise<Measured> =>
 						box.right - pageBox.left,
 						box.bottom - pageBox.top,
 					] as [number, number, number, number],
-					dimmed:
-						el.classList.contains("disabled") ||
-						getComputedStyle(el).color === grayOf(el),
+					dimmed: dimmedLike(el),
 					disabledRow: el.matches(
 						".classicyFindFilesDateAnd, .classicyFindFilesMonthsUnit, .classicyFindFilesDaysUnit",
 					),
@@ -203,9 +219,26 @@ try {
 		await page.waitForTimeout(300);
 		const measured = await measure(page);
 		checkPage(tab, measured);
-		if (tab === "Date")
+		if (tab === "Date") {
 			for (const c of measured.controls.filter((x) => x.disabledRow))
 				check(c.dimmed, `Date, All files: ${c.name} dimmed with its row`);
+			// Find all files, between: "and" drawn as its row's enabled
+			// controls are, the two units still dimmed.
+			await page
+				.locator(`${WINDOW} label`, { hasText: /^Find all files$/ })
+				.click();
+			await page.locator(`${WINDOW} label`, { hasText: /^between$/ }).click();
+			await page.waitForTimeout(300);
+			const between = await measure(page);
+			for (const c of between.controls.filter((x) => x.disabledRow)) {
+				const isAnd = c.name.includes('"and"');
+				check(
+					c.dimmed !== isAnd,
+					`Date, between: ${c.name} ${isAnd ? "not dimmed" : "dimmed"}`,
+				);
+			}
+			await page.locator(`${WINDOW} label`, { hasText: /^All files$/ }).click();
+		}
 	}
 	// The results: a search finding many items keeps the list, its scroll
 	// bar and the status bar inside the window, scrolls the list and draws
