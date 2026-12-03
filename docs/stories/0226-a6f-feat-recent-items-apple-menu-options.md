@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: M
 created: "2026-11-24T05:14:25.679Z"
-updated: "2026-12-02T22:32:59.555Z"
+updated: "2026-12-03T00:47:13.258Z"
 started: "2026-11-24T05:22:05.955Z"
 tags:
   - apple-menu
@@ -99,3 +99,5 @@ Recent item names never appear in analytics payloads. Any derived mirror folders
 ### 2026-11-24T11:57:03.168Z - Implemented on feat/fr-recent-find: b0f540c73, 0d24542b1. Fable review (I1 count field, I2 QuickTime docs, I3 unloaded app; 9 minors) -> round 1: fe6993fd5, b1967f252, fae2f9f26 (also: a document open shows only its window; Untitled defect). Re-review (R1 relaunch shows nothing, R2 host doc ids) -> round 2: 5930b24d2, 8aff82b0f (SimpleText save prompt per 8.1), 99c86a07a, 22d15f170 (fileSystemStorageKey), be228bf7f. Re-review 2 (A1 held modals, A2 PDF Viewer windowless, A3 host doc launch, A4 unsaved text) -> round 3: a408c46fc, 05f1f2847 (requestClassicyAppQuit/registerClassicyAppQuitGuard, beforeunload), 8b80cdf5e, 4f0bdc8b5 (ClassicyAlert dialogBox; red title bar is per HIGOS8 p.61 for alerts), 8b9e4e9e1, 2c604cc4d. Re-review 3 (B1) -> round 4: 4e279af19, 423a81d49 (also a quit-queue leak fix), a2f3b510f, a6764e836, 495480dd8; controller read B1 and the quit fix: correct. CI five pass at 495480dd8 (9280 tests). Found and filed: alert frame bevel (0236-2f8). Deferred to integration: N4 (PDF Viewer quit rule once windowless apps have a menu bar, Track F). Criterion 3 (manual) is the owner's.
 
 ### 2026-12-02T22:32:59.555Z - 2026-12-02 status sync (ledger and git). Since Nov 24: fable review rounds 1-3 (count typing, QuickTime doc, untrusted second open, relaunch after Quit, handlesOwnFiles reopen, modal/palette launches, PDF Viewer windowless, SimpleText save prompt via requestClassicyAppQuit/registerClassicyAppQuitGuard, B1 fail-open) through round 4 (4e279af19..495480dd8); rulings: movable alert red per HIGOS8 p.61 with a gray dialogBox option. Merged as Integration D (fa6eed0bb; RR2-4 test enabled a63480ab1, onReopen 7d0d52c90, PDF Viewer keeps running d3ad5403c; fix round f5db38772, 6a97df9e0, cb95cca97, re-review APPROVED), CI five 10291/0 skipped; all six tracks merged at 055807710, then through b2a985c66, bf379b765, dee9cffc0, eb2673170, 44aa5afaf. Criteria 1, 2, 4 done; criterion 3 (example app, both packages) is the owner's. Open note: Windows 98 declares no Recent Items behavior; owner chose Mac rules where no Windows key exists. Nothing in flight.
+
+### 2026-12-03T00:47:13.258Z - Correction to the 2026-12-02 status sync, which said "Open note: Windows 98 declares no Recent Items behavior": that was an inference, not verified against Windows 98's own behavior. Whether Windows 95/98 has a Recent Items equivalent (for example Start ▸ Documents) was not checked here, so treat the Mac-rules choice for Windows 98 as open until it is.

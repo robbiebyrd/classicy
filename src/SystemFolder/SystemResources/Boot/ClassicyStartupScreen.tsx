@@ -11,7 +11,10 @@ import {
 	classicyAppIdentityFrom,
 	useClassicyAppIdentityOverrides,
 } from "@/Appearance/ClassicyAppIdentity";
-import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import {
+	useClassicyAsset,
+	useClassicyOwnAsset,
+} from "@/Appearance/ClassicyAssetRegistry";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import { useClassicyBootScreenActive } from "@/SystemFolder/SystemResources/Boot/ClassicyBootScreenActive";
@@ -52,6 +55,13 @@ interface ClassicyStartupScreenProps {
  * each in registration order — the last
  * lands before the bar completes.
  *
+ * An Appearance Package that registers its own `bootScreen` system art (an
+ * image; Windows 98's animated boot screen, Windows 95's under its theme's
+ * asset variant) is drawn instead, alone, over the whole screen
+ * (`classicyStartupScreenImage`): no panel, progress bar or parade, the boot
+ * sound and `duration` kept. Only the active package's own registration
+ * counts, so Platinum and System 7, which register none, draw the panel.
+ *
  * Shows once per browser-tab session (sessionStorage); call
  * `resetStartupScreenSession()` to show it again in tests or demos. You rarely
  * mount it yourself: `ClassicyDesktop` does (through `ClassicyBootSequence`),
@@ -64,6 +74,7 @@ export const ClassicyStartupScreen: FunctionalComponent<
 	ClassicyStartupScreenProps
 > = ({ duration = 4000, logo, wordmark = "Classicy", className, style }) => {
 	const defaultLogo = useClassicyAsset("systemArt", "startupLogo") ?? "";
+	const bootImage = useClassicyOwnAsset("systemArt", "bootScreen");
 	const [visible, setVisible] = useState(
 		() => !hasShownStartupScreenThisSession(),
 	);
@@ -148,6 +159,23 @@ export const ClassicyStartupScreen: FunctionalComponent<
 	}, [visible, duration]);
 
 	if (!visible) return null;
+
+	if (bootImage) {
+		return (
+			<div
+				className={classNames(
+					"classicyStartupScreen",
+					"classicyStartupScreenImage",
+					className,
+				)}
+				style={style}
+				role="status"
+				aria-label="Starting Up…"
+			>
+				<img src={bootImage} alt="" draggable={false} />
+			</div>
+		);
+	}
 
 	return (
 		<div

@@ -39,11 +39,26 @@ export function invokeClassicyAdapterHook<Payload>(
 		return false;
 	};
 	try {
-		return Promise.resolve(hook.call(adapter, payload)).then(
-			() => true,
-			logFailure,
+		return trackAdapterHook(
+			Promise.resolve(hook.call(adapter, payload)).then(() => true, logFailure),
 		);
 	} catch (error) {
 		return Promise.resolve(logFailure(error));
 	}
+}
+
+// Adapter calls still running, both adapters': a tab handing the desktop to
+// another (ClassicySessionLock) waits for them, so none lands after the new
+// owner's.
+const adapterHooksInFlight = new Set<Promise<boolean>>();
+
+function trackAdapterHook(hook: Promise<boolean>): Promise<boolean> {
+	adapterHooksInFlight.add(hook);
+	void hook.finally(() => adapterHooksInFlight.delete(hook));
+	return hook;
+}
+
+/** Resolves once every adapter call running now has settled. */
+export function settleClassicyAdapterHooks(): Promise<void> {
+	return Promise.allSettled([...adapterHooksInFlight]).then(() => undefined);
 }

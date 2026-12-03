@@ -445,3 +445,67 @@ describe("ClassicyStartupScreen parade under a renaming package", () => {
 		expect(img).toHaveAttribute("title", "Media Player");
 	});
 });
+
+describe("ClassicyStartupScreen under a package's own boot screen", () => {
+	beforeEach(() => {
+		sessionStorage.clear();
+		mockPlayer.mockClear();
+		mockApps.current = {
+			"ext.app": {
+				id: "ext.app",
+				name: "Ext",
+				icon: "ext.png",
+				open: false,
+				extension: true,
+			},
+		};
+		mockParadeIcons.current = [];
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		activePackage.id = "platinum";
+		vi.useRealTimers();
+	});
+
+	it("draws the package's bootScreen alone: no panel, progress bar or parade", () => {
+		registerClassicySystemArt("test-boot-screen", { bootScreen: "boot.gif" });
+		activePackage.id = "test-boot-screen";
+		const { container } = render(<ClassicyStartupScreen />);
+		const root = container.querySelector(".classicyStartupScreen");
+		expect(root).toHaveClass("classicyStartupScreenImage");
+		expect(root).toHaveAttribute("role", "status");
+		expect(root?.querySelector("img")).toHaveAttribute("src", "boot.gif");
+		act(() => {
+			vi.advanceTimersByTime(3000);
+		});
+		expect(
+			container.querySelector(
+				".classicyStartupScreenPanel, .classicyStartupScreenExtensions",
+			),
+		).toBeNull();
+		expect(mockPlayer).toHaveBeenCalledWith({
+			type: "ClassicySoundPlay",
+			sound: "ClassicyBoot",
+		});
+		act(() => {
+			vi.advanceTimersByTime(1100);
+		});
+		expect(container.querySelector(".classicyStartupScreen")).toBeNull();
+	});
+
+	it("keeps the panel and the parade under a package that registers none", () => {
+		registerClassicySystemArt("test-boot-screen", { bootScreen: "boot.gif" });
+		const { container } = render(<ClassicyStartupScreen />);
+		act(() => {
+			vi.advanceTimersByTime(3000);
+		});
+		expect(container.querySelector(".classicyStartupScreenImage")).toBeNull();
+		expect(
+			container.querySelector(".classicyStartupScreenPanel"),
+		).toBeInTheDocument();
+		expect(
+			container.querySelector(".classicyStartupScreenExtensions img"),
+		).toHaveAttribute("alt", "Ext");
+	});
+});

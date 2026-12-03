@@ -81,6 +81,16 @@ export const windows98IconFile = (stem: string): ClassicyAssetSource =>
 const art = (stem: string): ClassicyAssetSource =>
 	artFiles[`./art/${stem}.webp`] ?? "";
 
+// The boot screens, GIFs as Windows drew them: Windows 98's animated
+// LOGO.SYS (its bar running along the bottom) and Windows 95's, kept byte
+// for byte (no WebP encoder here writes an animation).
+const bootFiles = import.meta.glob("./art/*.gif", {
+	eager: true,
+	import: "default",
+}) as Record<string, string>;
+const bootScreen = (stem: string): ClassicyAssetSource =>
+	bootFiles[`./art/${stem}.gif`] ?? "";
+
 /** A key's leaf: its image with its own 16 px one, where the group has one. */
 const iconLeaf = ({ src, small }: Windows98IconFiles): ClassicyIconLeaf =>
 	small
@@ -147,6 +157,7 @@ export const WINDOWS98_SYSTEM_ART: Readonly<
 	trashFull: windows98IconFile("shell32-33-32"),
 	aliasBadge: windows98IconFile("shell32-30-32"),
 	startupLogo: art("shell32-bitmap-130"),
+	bootScreen: bootScreen("boot-windows98"),
 	aboutLogo: art("shell32-bitmap-130"),
 	startMenuBanner: art("explorer-bitmap-157"),
 	taskbarPreview: art("taskbar-preview"),
@@ -160,6 +171,14 @@ export const WINDOWS98_SYSTEM_ART: Readonly<
 };
 
 registerClassicySystemArt(WINDOWS98, WINDOWS98_SYSTEM_ART);
+
+// The Windows 95 theme's asset variant (`assetVariant: "windows95"`): its
+// boot screen over the base tree's Windows 98 one, and nothing else.
+registerClassicySystemArt(
+	WINDOWS98,
+	{ bootScreen: bootScreen("boot-windows95") },
+	{ variant: "windows95" },
+);
 
 /** The emitted URL of a file in cursors/ by its stem, or `""`. */
 const cursorFile = (stem: string): ClassicyAssetSource =>

@@ -353,10 +353,13 @@ describe("bin/verify-dist.mjs", () => {
 // the Start flag (Explorer's bitmap 143),
 // the Start menu banner (Explorer's bitmap 157), the Windows logo (shell32's
 // bitmap 130), Taskbar Properties' preview (Explorer's bitmaps 149-153,
-// stacked, and its ButtonShadow mask) and the package's own SVG icon.
+// stacked, and its ButtonShadow mask), the boot screens (Windows 98's and
+// Windows 95's, GIFs) and the package's own SVG icon.
 it("ships exactly the package's art", () => {
 	const art = path.resolve(import.meta.dirname, "../src/assets/art");
 	expect(readdirSync(art).sort()).toEqual([
+		"boot-windows95.gif",
+		"boot-windows98.gif",
 		"explorer-bitmap-143.webp",
 		"explorer-bitmap-157.webp",
 		"shell32-avi-151.webp",

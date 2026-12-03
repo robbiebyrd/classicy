@@ -1,4 +1,7 @@
-import { invokeClassicyAdapterHook } from "@/SystemFolder/SystemResources/Utils/ClassicySyncAdapterHook.internal";
+import {
+	invokeClassicyAdapterHook,
+	settleClassicyAdapterHooks,
+} from "@/SystemFolder/SystemResources/Utils/ClassicySyncAdapterHook.internal";
 /**
  * ClassicyFileSystem sync adapter API — lets a host application mirror the
  * browser-local filesystem to a backend of its choosing. Capability-based:
@@ -137,17 +140,25 @@ export function invokeClassicyFileSystemAdapterHook(
 	);
 }
 
+/** Resolves once every adapter call running now has settled, the file
+ * system's and the desktop state's (`settleClassicyAdapterHooks`): a tab
+ * handing the desktop to another (ClassicySessionLock) waits for them, so
+ * none lands after the new owner's. */
+export function settleClassicyFileSystemAdapterHooks(): Promise<void> {
+	return settleClassicyAdapterHooks();
+}
+
 // ---------------------------------------------------------------------------
 // pagehide flush — a debounced persist could otherwise be lost when the tab
 // closes inside the debounce window. Instances register their pending flush;
 // a single lazily-attached pagehide listener drains the set synchronously.
 // ---------------------------------------------------------------------------
 
-const pendingFlushes = new Map<() => void, string>();
+const pendingFlushes = new Map<() => boolean, string>();
 let pagehideListenerAttached = false;
 
 export function registerClassicyFileSystemPendingFlush(
-	flush: () => void,
+	flush: () => boolean,
 	storageKey: string,
 ): void {
 	pendingFlushes.set(flush, storageKey);
@@ -171,9 +182,19 @@ export function flushClassicyFileSystemPending(): void {
 }
 
 export function unregisterClassicyFileSystemPendingFlush(
-	flush: () => void,
+	flush: () => boolean,
 ): void {
 	pendingFlushes.delete(flush);
+}
+
+/** Run every pending flush now (before this tab hands the desktop to another,
+ * ClassicySessionLock); false when one could not write. */
+export function flushAllClassicyFileSystemPending(): boolean {
+	let written = true;
+	for (const pending of [...pendingFlushes.keys()]) {
+		if (pending() === false) written = false;
+	}
+	return written;
 }
 
 /**

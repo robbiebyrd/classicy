@@ -330,6 +330,12 @@ $label-line: calc(var(--desktop-icon-font-size) + #{px(2)});
   }
 
   // --- The startup screen ---------------------------------------------------
+  // Windows' own boot screen (the `bootScreen` art, LOGO.SYS): black where
+  // the 4:3 picture leaves the screen uncovered, as a CRT showed it.
+  .classicyStartupScreenImage {
+    background: var(--color-black);
+  }
+
   .classicyStartupScreenPanel {
     background: b.$face;
     @include b.window-frame;

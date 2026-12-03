@@ -175,6 +175,7 @@ describe("the built bundle and the core's registries", () => {
 			.filter(
 				(file) =>
 					/\.(webp|svg|woff2)$/.test(file) ||
+					/^src\/assets\/art\/[^/]+\.gif$/.test(file) ||
 					/^src\/assets\/cursors\/[^/]+\.png$/.test(file) ||
 					/^src\/assets\/sounds\/windows98\/windows98\.(ogg|m4a)$/.test(file),
 			);

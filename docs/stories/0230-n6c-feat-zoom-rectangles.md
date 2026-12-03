@@ -7,7 +7,7 @@ status: in_progress
 priority: "4"
 effort: M
 created: "2026-11-24T05:14:37.937Z"
-updated: "2026-12-02T22:33:18.772Z"
+updated: "2026-12-03T00:47:24.777Z"
 started: "2026-11-24T12:53:49.627Z"
 tags:
   - windows
@@ -93,3 +93,5 @@ Tests with fake timers for the timing, reduced motion, and an open with no sourc
 ### 2026-11-24T15:39:35.096Z - Implemented on feat/fr-finder-pointer: 9b3c3ec91, bb036b290; review (I-1 click during zoom fell through, I-2 opt-in per package, M-2 content-area target; 7 minors) -> round 1: 143bda846, 52f51058b, 7f17783c9 (captures); re-review APPROVED (0228's selection-rectangle stories AE 0); N-1: 7cf42a067 (57 surplus frames dropped, all 17 capture folders cited). CI five pass at 143bda846 (9311 tests). Criterion 3 (manual) is the owner's.
 
 ### 2026-12-02T22:33:18.772Z - 2026-12-02 status sync (ledger and git). Since Nov 24: opus review CHANGES REQUIRED (I-1 click during zoom, I-2 opt-in per package, M-2 content-area target) fixed in 143bda846, 52f51058b, 7f17783c9; re-review APPROVED (0228's 8 selection-rectangle stories AE 0 vs e6beca09f), N-1 7cf42a067 trimmed 57 capture files. Research recorded in the work log earlier (8.1 six steps of an 11-step 1.4x path, about 100 ms, 2 px dotted XOR; 7.5 all 11, about 183 ms, 1 px; US5754178). Merged as Integration C (2a6bd9ce4; zoomRects knobs on the core floor, n3 pointer-events test 4c3583c8a), then through the later merges to 44aa5afaf; window core track later added B2 (zoom rects end at the whole window) in the core rounds merged as 9672e6533. Criteria 1, 2, 4 done; criterion 3 (open/close folder zoom under Platinum, Chromium and Firefox) is the owner's. In flight: core round 6 (feat/fr-int-window-core, 4 commits beyond eb2673170) for the window-core wave; nothing story-specific.
+
+### 2026-12-03T00:47:24.777Z - Correction to the 2026-12-02 status sync, which said "window core track later added B2 (zoom rects end at the whole window) in the core rounds merged as 9672e6533": unconfirmed. Commit 9672e6533 was not verified to contain that work, so the claim that B2's zoom-rect change landed there stands unverified until the commit is checked.

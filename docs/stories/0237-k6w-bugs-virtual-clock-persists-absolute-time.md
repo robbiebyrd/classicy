@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-11-24T12:52:00.086Z"
-updated: "2026-12-02T22:33:41.056Z"
+updated: "2026-12-03T00:47:25.609Z"
 tags:
   - date-time
   - persistence
@@ -70,3 +70,5 @@ Store the anchor, derive the shown time, stop the per-minute write, and add a `m
 ## Work Log
 
 ### 2026-12-02T22:33:41.055Z - 2026-12-02 status sync: still pending, waiting on the owner. Open owner decision: the virtual clock persists absolute time (found in 0229-ymq), which makes the state adapter send about one snapshot a minute; the persisted clock model was deliberately left untouched in the finder and appearance rounds. No status change.
+
+### 2026-12-03T00:47:25.608Z - Correction to the 2026-12-02 status sync, which said the persisted clock "makes the state adapter send about one snapshot a minute": overstated. 0229-ymq's log has the accurate description: its adapter leaves the clock tick out of its change key as a workaround, and the state still changes every minute on an idle desktop (the saved state, not necessarily the snapshots sent).

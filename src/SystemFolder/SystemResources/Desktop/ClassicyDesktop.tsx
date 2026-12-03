@@ -62,6 +62,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
 import {
@@ -159,6 +160,12 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import { ClassicyNotificationController } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationController.internal";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
+import { ClassicySessionElsewhere } from "@/SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
+import {
+	getClassicySessionStatus,
+	startClassicySessionLock,
+	subscribeClassicySession,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import { ClassicyShellDialogs } from "@/SystemFolder/SystemResources/Taskbar/ClassicyShellDialogs.internal";
 import { ClassicyTaskbar } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbar";
 import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
@@ -250,6 +257,15 @@ export interface ClassicyDesktopProps {
 	 * into a fresh session with every setting and file kept.
 	 */
 	onLogOff?: () => void;
+	/**
+	 * One tab at a time uses the desktop (default `true`): the first tab of
+	 * the site to load holds it and is the only one that saves the desktop
+	 * and its files, and another tab shows that it is open elsewhere, with
+	 * "Use Here" to move it (`ClassicySessionLock`, the Web Locks API). Pass
+	 * `false` to let every tab use and save it, the last save winning, as
+	 * before 3.11 (Storybook does). Read once, when the desktop first mounts.
+	 */
+	sessionLock?: boolean;
 	/** Extra class names, merged onto the `#classicyDesktop` surface (a style is merged after the theme custom properties) after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the `#classicyDesktop` surface (a style is merged after the theme custom properties) after the component's own. */
@@ -440,16 +456,20 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	}, [disabledAppsKey, desktopEventDispatch]);
 
 	// Special ▸ Reset PRAM: forget every saved setting and start over (a
-	// desktop state adapter's copy too: ClassicyStateSync.internal.ts). The
+	// desktop state adapter's copy too: ClassicyStateSync.internal.ts). Saving
+	// stops first, so neither a pending save nor the reload's own flush
+	// (`pagehide`) writes the desktop back; when the saved state cannot be
+	// removed, nothing is reset: saving goes on and the page stays. The
 	// wristwatch shows while the adapters take the reset (HIG7 p.270).
 	const stateMirrored = useClassicyStateMirrored();
 	const setCursor = useClassicyCursor();
 	const resetPram = useCallback(() => {
 		setCursor("watch");
-		resetClassicyPersistedState(() => {
+		const resetting = resetClassicyPersistedState(() => {
 			resetStartupScreenSession();
 			window.location.reload();
 		});
+		if (!resetting) setCursor();
 	}, [setCursor]);
 
 	const closeSystemDialog = useCallback(() => {
@@ -1237,9 +1257,20 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	windowDragFeedback,
 	userName,
 	onLogOff,
+	sessionLock = true,
 	className,
 	style,
 }) => {
+	// One tab uses the desktop: ask for it before anything below mounts
+	// (idempotent, once per page; a no-op without the Web Locks API).
+	useState(() => {
+		if (sessionLock) startClassicySessionLock();
+	});
+	const sessionStatus = useSyncExternalStore(
+		subscribeClassicySession,
+		getClassicySessionStatus,
+		getClassicySessionStatus,
+	);
 	// No package, no desktop: nothing below can draw without one.
 	const packages = useClassicyAppearancePackages();
 	// A server render (and the client's hydration of it) draws an empty shell,
@@ -1255,6 +1286,12 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 		);
 	if (packages.length === 0)
 		return <ClassicyNoAppearancePackage className={className} style={style} />;
+	// Another tab holds the desktop; or its answer is a moment away, while
+	// nothing mounts (a desktop that would only unmount again plays its boot).
+	if (sessionStatus === "elsewhere")
+		return <ClassicySessionElsewhere className={className} style={style} />;
+	if (sessionStatus === "pending")
+		return <div className={className} style={style} />;
 	return (
 		<ClassicyCrashScreen key={stateSync.epoch}>
 			<ClassicyContextualMenuProvider>

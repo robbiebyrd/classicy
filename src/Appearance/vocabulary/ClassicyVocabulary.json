@@ -710,6 +710,7 @@
 			"Vertical"
 		],
 		"Separator": ["Horizontal", "Vertical"],
+		"SessionElsewhere": ["Body", "Button", "Heading", "Message", "Problem"],
 		"ShellDialog": [
 			"Body",
 			"Buttons",
@@ -762,7 +763,14 @@
 			"BannerTitle",
 			"SmallIcons"
 		],
-		"StartupScreen": ["Extensions", "Logo", "Panel", "Progress", "Wordmark"],
+		"StartupScreen": [
+			"Extensions",
+			"Image",
+			"Logo",
+			"Panel",
+			"Progress",
+			"Wordmark"
+		],
 		"Storage": [],
 		"SubMenu": ["FlipLeft"],
 		"Table": [

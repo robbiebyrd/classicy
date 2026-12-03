@@ -333,6 +333,8 @@ export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaMetrics";
 export * from "./SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 export * from "./SystemFolder/SystemResources/Separator/ClassicySeparator";
+export * from "./SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
+export * from "./SystemFolder/SystemResources/Session/ClassicySessionLock";
 export * from "./SystemFolder/SystemResources/Shortcut/ClassicyShortcut";
 export * from "./SystemFolder/SystemResources/Slider/ClassicySlider";
 export * from "./SystemFolder/SystemResources/Spinner/ClassicySpinner";

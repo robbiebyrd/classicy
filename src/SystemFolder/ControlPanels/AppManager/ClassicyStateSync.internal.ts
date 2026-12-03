@@ -2,6 +2,11 @@ import { useEffect, useSyncExternalStore } from "react";
 import { isClassicyClockTick } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import {
+	isClassicySessionWritable,
+	onClassicySessionOwned,
+	onClassicySessionReleasing,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
+import {
 	classicySha256Hex,
 	invokeClassicyAdapterHook,
 } from "@/SystemFolder/SystemResources/Utils/ClassicySyncAdapterHook.internal";
@@ -16,6 +21,7 @@ import {
 	persistAppManagerStateNow,
 	persistPendingAppManagerState,
 	sanitizeStateForPersistence,
+	startAppManagerPersistence,
 	stopAppManagerPersistence,
 	useAppManager,
 } from "./ClassicyAppManagerUtils";
@@ -463,6 +469,10 @@ let epoch = 0;
 let adopting = false;
 /** A snapshot came due while a reconcile held every snapshot back. */
 let snapshotHeld = false;
+/** A snapshot came due while another tab held the desktop, or the session
+ * lock's answer was pending (ClassicySessionLock): sent once this tab may
+ * write, as the localStorage write is. */
+let snapshotHeldForSession = false;
 /** Reset PRAM is under way: nothing more is sent, the page reloads. */
 let resetting = false;
 
@@ -1143,6 +1153,11 @@ function deliverSnapshot(built: Built, now = false): Promise<boolean> {
 function deliverDueSnapshot(now = false): void {
 	snapshotTimer = null;
 	if (resetting || !hasSnapshotAdapter()) return;
+	// Only the tab that saves the desktop sends it (ClassicySessionLock).
+	if (!isClassicySessionWritable()) {
+		snapshotHeldForSession = true;
+		return;
+	}
 	if (holdingSnapshots()) {
 		snapshotHeld = true;
 		// Sent once the reconcile settles; if the page goes first, the user's
@@ -1156,11 +1171,12 @@ function deliverDueSnapshot(now = false): void {
 	void deliverSnapshot(build(), now);
 }
 
-/** The page hides: a snapshot still due, waiting on its debounce or behind a
- * delivery under way, is sent at once, best-effort (an async delivery may
- * not finish), as the file system's is, with the pending localStorage write
- * made first, so the backend never gets a state this browser did not save
- * (reviews M8, N2). */
+/** The page is left (`pagehide`) or hidden (`visibilitychange`, after which a
+ * mobile browser may discard the tab with no `pagehide`): a snapshot still
+ * due, waiting on its debounce or behind a delivery under way, is sent at
+ * once, best-effort (an async delivery may not finish), as the file system's
+ * is, with the pending localStorage write made first, so the backend never
+ * gets a state this browser did not save (reviews M8, N2). */
 const onPagehide = (): void => {
 	if (resetting) return;
 	const waiting = [...registry.values()].some((entry) => entry.queued);
@@ -1170,6 +1186,10 @@ const onPagehide = (): void => {
 	deliverDueSnapshot(true);
 };
 
+const onVisibilityChange = (): void => {
+	if (document.visibilityState === "hidden") onPagehide();
+};
+
 function scheduleSnapshot(): void {
 	if (resetting || !hasSnapshotAdapter()) return;
 	if (snapshotTimer !== null) clearTimeout(snapshotTimer);
@@ -1177,8 +1197,26 @@ function scheduleSnapshot(): void {
 	if (!pagehideAttached) {
 		pagehideAttached = true;
 		window.addEventListener("pagehide", onPagehide);
+		document.addEventListener("visibilitychange", onVisibilityChange);
 	}
 }
+
+// One tab saves the desktop at a time (ClassicySessionLock): a snapshot held
+// back while this tab could not write is sent once it may, and one still due
+// is sent before this tab hands the desktop over (the hand-off then waits for
+// the delivery, `settleClassicyAdapterHooks`).
+onClassicySessionOwned(() => {
+	if (!snapshotHeldForSession) return;
+	snapshotHeldForSession = false;
+	scheduleSnapshot();
+});
+onClassicySessionReleasing(() => {
+	if (snapshotTimer !== null) {
+		clearTimeout(snapshotTimer);
+		deliverDueSnapshot(true);
+	}
+	return true;
+});
 
 const onStoreChange = (state: ClassicyStore): void => {
 	// No window, no snapshot: a server's store is no user's desktop (and a
@@ -1257,6 +1295,7 @@ export function unregisterClassicyStateAdapter(id: string): void {
 		if (snapshotTimer !== null) clearTimeout(snapshotTimer);
 		snapshotTimer = null;
 		snapshotHeld = false;
+		snapshotHeldForSession = false;
 	}
 	emitGate();
 }
@@ -1294,11 +1333,32 @@ export async function flushClassicyState(): Promise<boolean> {
  * calls `restart` (the caller reloads): at once with no adapter taking
  * snapshots, else once every adapter took it, or after
  * `CLASSICY_STATE_DEFAULT_RECONCILE_TIMEOUT_MS`. A second call while one runs
- * does nothing (review M1).
+ * does nothing (review M1). When the saved state cannot be removed, nothing
+ * is reset: saving starts again, `restart` is not called, and it returns
+ * false (the page stays). Else true.
  */
-export function resetClassicyPersistedState(restart: () => void): void {
-	if (resetting) return;
+export function resetClassicyPersistedState(restart: () => void): boolean {
+	if (resetting) return true;
 	resetting = true;
+	// A write still to come would bring the forgotten state back, and so
+	// would the reload's own page-leave flush (`pagehide`).
+	stopAppManagerPersistence();
+	if (typeof window !== "undefined") {
+		try {
+			localStorage.removeItem(CLASSICY_DESKTOP_STATE_STORAGE_KEY);
+		} catch (error) {
+			// Nothing was reset: keep saving, and stay on this page.
+			resetting = false;
+			startAppManagerPersistence();
+			classicyLog(
+				"error",
+				SUBSYSTEM,
+				"Reset PRAM could not remove the saved desktop state.",
+				error,
+			);
+			return false;
+		}
+	}
 	pendingChoice = null;
 	if (snapshotTimer !== null) clearTimeout(snapshotTimer);
 	snapshotTimer = null;
@@ -1306,12 +1366,9 @@ export function resetClassicyPersistedState(restart: () => void): void {
 		if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
 		entry.retryTimer = undefined;
 	}
-	// A write still to come would bring the forgotten state back.
-	stopAppManagerPersistence();
 	const mirrored = typeof window !== "undefined" && hasSnapshotAdapter();
 	if (typeof window !== "undefined") {
 		try {
-			localStorage.removeItem(CLASSICY_DESKTOP_STATE_STORAGE_KEY);
 			// Nothing of this browser's is left to send.
 			localStorage.removeItem(unsentKey());
 			if (mirrored) localStorage.setItem(resetKey(), "1");
@@ -1326,7 +1383,7 @@ export function resetClassicyPersistedState(restart: () => void): void {
 	}
 	if (!mirrored) {
 		restart();
-		return;
+		return true;
 	}
 	const seed = rememberedClassicyDefaultStateSeed() as
 		| DeepPartial<ClassicyStore>
@@ -1350,6 +1407,7 @@ export function resetClassicyPersistedState(restart: () => void): void {
 			return deliverTo(entry, reset);
 		});
 	void Promise.all(deliveries).then(once);
+	return true;
 }
 
 /** Tests: forget every adapter and start the page over. @internal */
@@ -1377,6 +1435,7 @@ export function resetClassicyStateSyncForTests(): void {
 	epoch = 0;
 	adopting = false;
 	snapshotHeld = false;
+	snapshotHeldForSession = false;
 	resetting = false;
 	seq = 0;
 	seqContent = undefined;

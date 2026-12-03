@@ -16,7 +16,8 @@
 //    (src/assets/fonts: the two woff2 faces, not their readme and license
 //    files, which ship in the tarball beside them), the art
 //    (src/assets/art: the package's SVG icon and the WebP bitmaps, the
-//    Start flag, the Start menu banner and the Windows logo), the icons (src/assets/icons: WebP,
+//    Start flag, the Start menu banner and the Windows logo, and the GIF
+//    boot screens), the icons (src/assets/icons: WebP,
 //    the Windows 98 SE icon groups' 32 px and 16 px images, IE 5's toolbar
 //    cells and Web View's sky), the cursors (src/assets/cursors: PNG,
 //    USER.EXE's), the wallpapers (src/assets/wallpapers: WebP, the CD's
@@ -238,7 +239,7 @@ const listFiles = async (dir, accept = () => true) =>
 // src/assets/wallpapers; a screen saver's art WebP, in its own folder under
 // src/screenSavers.
 const FONT = /\.woff2$/;
-const ART = /\.(?:svg|webp)$/;
+const ART = /\.(?:svg|webp|gif)$/;
 const WEBP = /\.webp$/;
 const CURSOR = /\.png$/;
 const saverFolders = (

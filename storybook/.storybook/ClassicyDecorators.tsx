@@ -116,6 +116,8 @@ const ClassicyDesktopFrame = ({
 			controlStrip={controlStrip}
 			themeLinks
 			userName={userName}
+			// Every Storybook tab draws its stories: none waits for another.
+			sessionLock={false}
 		>
 			{children}
 		</Classicy>

@@ -264,9 +264,10 @@ describe("System 7's assets", () => {
 	describe("system art", () => {
 		// Every key but the Windows shell's Start menu banner, Taskbar
 		// Properties' preview and Find: All Files' animation, which only a
-		// package with the Windows shell draws, and Platinum's pressed help
+		// package with the Windows shell draws, Platinum's pressed help
 		// glyph (Mac OS 8.5's darkened icon), which only Platinum's sheet
-		// reads.
+		// reads, and the full-screen boot screen, which replaces System 7's
+		// own panel.
 		it("registers every ClassicySystemArtKey", () => {
 			expect(ART_KEYS.length).toBeGreaterThan(40);
 			for (const variant of [BASE, BW])
@@ -274,6 +275,7 @@ describe("System 7's assets", () => {
 					ART_KEYS.filter(
 						(key) =>
 							key !== "startMenuBanner" &&
+							key !== "bootScreen" &&
 							key !== "taskbarPreview" &&
 							key !== "taskbarPreviewShadow" &&
 							key !== "findAnimation" &&

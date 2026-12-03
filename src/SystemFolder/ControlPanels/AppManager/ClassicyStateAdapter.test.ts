@@ -364,6 +364,24 @@ describe("snapshots", () => {
 		expect(snapshots).toHaveLength(1);
 	});
 
+	it("sends a waiting snapshot, and saves, when the page turns hidden", () => {
+		const { adapter, snapshots } = collector();
+		registerClassicyStateAdapter(adapter, { snapshotDebounceMs: 3000 });
+		openApp("A.app");
+		const visibility = vi
+			.spyOn(document, "visibilityState", "get")
+			.mockReturnValue("hidden");
+		try {
+			document.dispatchEvent(new Event("visibilitychange"));
+		} finally {
+			visibility.mockRestore();
+		}
+		expect(snapshots).toHaveLength(1);
+		expect(localStorage.getItem(KEY)).not.toBeNull();
+		vi.advanceTimersByTime(3000);
+		expect(snapshots).toHaveLength(1);
+	});
+
 	it("flushClassicyState saves now and resolves once delivered", async () => {
 		const { adapter, snapshots } = collector();
 		registerClassicyStateAdapter(adapter, { snapshotDebounceMs: 3000 });

@@ -14,6 +14,11 @@ import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/Finde
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import {
+	isClassicySessionWritable,
+	onClassicySessionOwned,
+	onClassicySessionReleasing,
+} from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import type {
 	ClassicyStoreSystemAppearanceManager,
 	ClassicyTheme,
@@ -870,6 +875,18 @@ export const useAppManagerDispatch = (): ((
 // Persist to localStorage with a 500ms debounce on every state change
 let unsubscribeFn: (() => void) | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+// A change not yet written: set by every change, cleared only by a write
+// that succeeds, so a flush (the page left or hidden) writes a save that is
+// due or failed, never one already written (over what replaced it since).
+let savePending = false;
+
+/** Writes the live state now; false when the write failed (or may not
+ * happen). Only a write that succeeds clears the pending save. */
+function writeDesktopState(): boolean {
+	const written = writePersistedClassicyState(useAppManager.getState());
+	if (written) savePending = false;
+	return written;
+}
 
 /**
  * Produce a sanitized copy of state safe for persistence.
@@ -1067,15 +1084,20 @@ export function sanitizeStateForPersistence(
 	});
 }
 
-/** Write `state`, sanitized, to localStorage now. No window, no write: never
- * `typeof localStorage` (see `startAppManagerPersistence`). */
-function writePersistedClassicyState(state: ClassicyStore): void {
-	if (typeof window === "undefined") return;
+/** Write `state`, sanitized, to localStorage now; false when it was not
+ * written. No window, no write: never `typeof localStorage` (see
+ * `startAppManagerPersistence`). Nor while another tab holds the desktop, or
+ * its answer is pending (ClassicySessionLock): the change stays pending,
+ * written when this tab gains the session, else never. */
+function writePersistedClassicyState(state: ClassicyStore): boolean {
+	if (typeof window === "undefined") return false;
+	if (!isClassicySessionWritable()) return false;
 	try {
 		localStorage.setItem(
 			CLASSICY_DESKTOP_STATE_STORAGE_KEY,
 			JSON.stringify(sanitizeStateForPersistence(state)),
 		);
+		return true;
 	} catch (error) {
 		classicyLog(
 			"error",
@@ -1083,53 +1105,105 @@ function writePersistedClassicyState(state: ClassicyStore): void {
 			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
 			error,
 		);
+		return false;
 	}
 }
 
-/** Start persisting state to localStorage. Returns an unsubscribe function. */
+// A page leaving (reload, close, navigation: `pagehide`) or going to the
+// background (`visibilitychange` to hidden, after which a mobile browser may
+// discard the tab with no `pagehide`) writes a pending debounced save at
+// once, so a change made in the half second before it is kept. (A storage
+// adapter's snapshot is sent then too, ClassicyStateSync.internal.ts.)
+const flushWhenHidden = () => {
+	if (document.visibilityState === "hidden") flushAppManagerPersistence();
+};
+
+function watchPageLeaving(): () => void {
+	if (typeof window === "undefined" || typeof document === "undefined")
+		return () => {};
+	window.addEventListener("pagehide", flushAppManagerPersistence);
+	document.addEventListener("visibilitychange", flushWhenHidden);
+	return () => {
+		window.removeEventListener("pagehide", flushAppManagerPersistence);
+		document.removeEventListener("visibilitychange", flushWhenHidden);
+	};
+}
+
+/**
+ * Start persisting state to localStorage: a write 500 ms after the last
+ * change, and at once when the page is left or hidden. Returns a function
+ * that stops both.
+ */
 export function startAppManagerPersistence(): () => void {
 	if (unsubscribeFn) return unsubscribeFn;
-	unsubscribeFn = useAppManager.subscribe((state) => {
+	const unwatchPage = watchPageLeaving();
+	const unsubscribeStore = useAppManager.subscribe(() => {
 		// No window, nothing to write: a server, where an Appearance Package
 		// registering at import changes the store (story 0223-a0y). Never
 		// `typeof localStorage`: from Node 25 that is a read of Node's own
 		// accessor, which throws (25.2), hands back an object without
 		// setItem (25.5) or warns (26) when no --localstorage-file is given.
 		if (typeof window === "undefined") return;
+		savePending = true;
 		if (debounceTimer !== null) clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
 			debounceTimer = null;
-			writePersistedClassicyState(state);
+			writeDesktopState();
 		}, 500);
 	});
+	unsubscribeFn = () => {
+		unsubscribeStore();
+		unwatchPage();
+	};
 	return unsubscribeFn;
 }
 
 /**
  * Write the desktop state to localStorage now, canceling the pending
  * debounced write (`flushClassicyState`, ClassicyStateAdapter.ts). Nothing
- * while persistence is stopped, or without a window.
+ * while persistence is stopped, or without a window. False when the write
+ * was not made.
  * @internal
  */
-export function persistAppManagerStateNow(): void {
-	if (!unsubscribeFn) return;
+export function persistAppManagerStateNow(): boolean {
+	if (!unsubscribeFn) return true;
 	if (debounceTimer !== null) {
 		clearTimeout(debounceTimer);
 		debounceTimer = null;
 	}
-	writePersistedClassicyState(useAppManager.getState());
+	return writeDesktopState();
 }
 
 /**
- * Write the pending debounced localStorage write now, if there is one: the
- * page is going away (`pagehide`, ClassicyStateSync.internal.ts), and the
- * state a snapshot sends then must be the one this browser keeps (review
- * M8). Nothing when no write is pending, so a host that cleared the saved
- * state before reloading keeps it cleared.
+ * Writes the state now when a change is not yet saved (its debounced write
+ * due, or failed), so a reload that follows at once (the Windows shell's
+ * Restart, Shut down and Log Off, plan 0020-w98 E2; any page leaving or going
+ * hidden, `startAppManagerPersistence`) loses nothing, and the state a storage
+ * adapter's snapshot sends then is the one this browser keeps
+ * (`persistPendingAppManagerState`, review M8). With persistence stopped, or
+ * nothing pending, it writes nothing, so a host that cleared the saved state
+ * before reloading keeps it cleared. Returns false only when a write was due
+ * and failed (a hand-off to another tab is then refused,
+ * `ClassicySessionLock`).
+ */
+export function flushAppManagerPersistence(): boolean {
+	if (!unsubscribeFn || !savePending) return true;
+	if (debounceTimer !== null) {
+		clearTimeout(debounceTimer);
+		debounceTimer = null;
+	}
+	return writeDesktopState();
+}
+
+/**
+ * Write the pending save now, if there is one: the page is going away
+ * (`pagehide`, ClassicyStateSync.internal.ts), and the state a snapshot sends
+ * then must be the one this browser keeps (review M8). The same as
+ * `flushAppManagerPersistence`.
  * @internal
  */
-export function persistPendingAppManagerState(): void {
-	if (debounceTimer !== null) persistAppManagerStateNow();
+export function persistPendingAppManagerState(): boolean {
+	return flushAppManagerPersistence();
 }
 
 /** `state` read as `adoptPersistedClassicyState` reads it, or undefined
@@ -1205,18 +1279,9 @@ export function adoptPersistedClassicyState(state: unknown): boolean {
 	return true;
 }
 
-/**
- * Writes the state now when a debounced write is pending, so a reload that
- * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
- * 0020-w98 E2) loses nothing (`persistPendingAppManagerState`). With
- * persistence stopped, or nothing pending, it writes nothing.
- */
-export function flushAppManagerPersistence(): void {
-	persistPendingAppManagerState();
-}
-
 /** Call this during app cleanup or test teardown to stop localStorage sync. */
 export function stopAppManagerPersistence(): void {
+	savePending = false;
 	if (debounceTimer !== null) {
 		clearTimeout(debounceTimer);
 		debounceTimer = null;
@@ -1229,3 +1294,9 @@ export function stopAppManagerPersistence(): void {
 
 // Auto-start persistence (consumers can call stopAppManagerPersistence to clean up)
 startAppManagerPersistence();
+
+// One tab saves the desktop at a time (ClassicySessionLock): a change held
+// back while the lock's answer was pending is written once this tab has
+// it, and what is pending is written before this tab hands it over.
+onClassicySessionOwned(flushAppManagerPersistence);
+onClassicySessionReleasing(flushAppManagerPersistence);
