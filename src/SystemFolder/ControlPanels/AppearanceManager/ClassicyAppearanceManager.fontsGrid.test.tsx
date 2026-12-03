@@ -65,6 +65,14 @@ describe("the Fonts tab's rows share one grid", () => {
 		// Every row with a pop-up is in the grid.
 		for (const menu of container.querySelectorAll("[role=combobox]"))
 			expect(grid.contains(menu)).toBe(true);
+		// "Smooth all fonts on screen" (Platinum offers it) follows the grid,
+		// outside it, as Mac OS 8.5's Fonts tab puts it last.
+		const smoothing = container.querySelector(
+			".classicyAppearanceManagerFontsSmoothing",
+		);
+		expect(smoothing).not.toBeNull();
+		expect(grid.contains(smoothing)).toBe(false);
+		expect(grid.nextElementSibling).toBe(smoothing);
 	});
 
 	it("lays its rows on its three columns, one row height", () => {
@@ -79,5 +87,18 @@ describe("the Fonts tab's rows share one grid", () => {
 		);
 		expect(row).toContain("grid-column: 1/-1;");
 		expect(row).toContain("grid-template-columns: subgrid;");
+	});
+
+	it("lets a grid row's label fill its column, not the flex rows' half", () => {
+		// The flex rows' label is half its row; in the grid that half would be
+		// half the label column, so the grid's rows take the column's width.
+		expect(rule(".classicyAppearanceManagerFontsLabel")).toContain(
+			"width: 50%;",
+		);
+		expect(
+			rule(
+				".classicyAppearanceManagerFontsGrid > .classicyAppearanceManagerFontsRow > .classicyAppearanceManagerFontsLabel",
+			),
+		).toContain("width: auto;");
 	});
 });
