@@ -4,6 +4,7 @@ import {
 	getThemeVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
+	startAppManagerPersistence,
 	stopAppManagerPersistence,
 	useAppManager,
 	useAppManagerDispatch,
@@ -389,7 +390,19 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// (`pagehide`) writes the desktop back.
 	const resetPram = useCallback(() => {
 		stopAppManagerPersistence();
-		localStorage.removeItem("classicyDesktopState");
+		try {
+			localStorage.removeItem("classicyDesktopState");
+		} catch (error) {
+			// Nothing was reset: keep saving, and stay on this page.
+			startAppManagerPersistence();
+			classicyLog(
+				"error",
+				"ClassicyDesktop",
+				"Reset PRAM could not remove the saved desktop state.",
+				error,
+			);
+			return;
+		}
 		resetStartupScreenSession();
 		window.location.reload();
 	}, []);

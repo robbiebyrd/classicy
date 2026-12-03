@@ -380,10 +380,14 @@ describe("ClassicyDesktop startup screen", () => {
 		expect(sessionStorage.getItem("classicyStartupScreenShown")).toBeNull();
 		expect(reload).toHaveBeenCalled();
 		vi.unstubAllGlobals();
+		// Reset PRAM stops saving; the next test starts with it running.
+		startAppManagerPersistence();
 	});
 
 	it("leaves nothing saved after Reset PRAM, a save pending and the reload's pagehide", () => {
 		vi.stubGlobal("location", { ...window.location, reload: vi.fn() });
+		// Saving runs, with a change waiting, when Reset PRAM is chosen.
+		startAppManagerPersistence();
 		try {
 			render(
 				<ClassicyAppManagerProvider>
@@ -408,6 +412,45 @@ describe("ClassicyDesktop startup screen", () => {
 			window.dispatchEvent(new Event("pagehide"));
 			expect(localStorage.getItem("classicyDesktopState")).toBeNull();
 		} finally {
+			vi.unstubAllGlobals();
+			startAppManagerPersistence();
+		}
+	});
+
+	it("keeps saving and stays when Reset PRAM cannot remove the saved state", () => {
+		const reload = vi.fn();
+		vi.stubGlobal("location", { ...window.location, reload });
+		startAppManagerPersistence();
+		const removeItem = vi
+			.spyOn(localStorage, "removeItem")
+			.mockImplementation(() => {
+				throw new DOMException("denied", "SecurityError");
+			});
+		try {
+			render(
+				<ClassicyAppManagerProvider>
+					<ClassicyDesktop />
+				</ClassicyAppManagerProvider>,
+			);
+			act(() => {
+				dispatch({
+					type: "ClassicyDesktopShowSystemDialog",
+					dialog: "resetPram",
+				});
+			});
+			fireEvent.click(screen.getByText("Reset"));
+			expect(reload).not.toHaveBeenCalled();
+			localStorage.clear();
+			act(() => {
+				dispatch({
+					type: "ClassicyAppOpen",
+					app: { id: "After.app", name: "After", icon: "" },
+				});
+			});
+			window.dispatchEvent(new Event("pagehide"));
+			expect(localStorage.getItem("classicyDesktopState")).not.toBeNull();
+		} finally {
+			removeItem.mockRestore();
 			vi.unstubAllGlobals();
 			startAppManagerPersistence();
 		}

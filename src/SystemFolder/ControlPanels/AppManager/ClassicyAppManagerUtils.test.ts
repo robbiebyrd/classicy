@@ -160,7 +160,7 @@ describe("persistence lifecycle", () => {
 		);
 		expect(parsed.System.Manager.Applications.apps["Test.app"]).toBeDefined();
 		// The debounced write was taken over, not repeated.
-		const setItem = vi.spyOn(Storage.prototype, "setItem");
+		const setItem = vi.spyOn(localStorage, "setItem");
 		vi.advanceTimersByTime(1000);
 		expect(setItem).not.toHaveBeenCalled();
 		setItem.mockRestore();
@@ -197,8 +197,31 @@ describe("persistence lifecycle", () => {
 		expect(localStorage.getItem("classicyDesktopState")).toBeNull();
 	});
 
+	it("retries on leaving a save whose debounced write failed", () => {
+		const setItem = vi
+			.spyOn(localStorage, "setItem")
+			.mockImplementationOnce(() => {
+				throw new DOMException("full", "QuotaExceededError");
+			});
+		try {
+			dispatch({
+				type: "ClassicyAppOpen",
+				app: { id: "Test.app", name: "Test", icon: "" },
+			});
+			vi.advanceTimersByTime(500);
+			expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+			window.dispatchEvent(new Event("pagehide"));
+			const parsed = JSON.parse(
+				localStorage.getItem("classicyDesktopState") ?? "null",
+			);
+			expect(parsed.System.Manager.Applications.apps["Test.app"]).toBeDefined();
+		} finally {
+			setItem.mockRestore();
+		}
+	});
+
 	it("writes nothing when the page is left with no save pending", () => {
-		const setItem = vi.spyOn(Storage.prototype, "setItem");
+		const setItem = vi.spyOn(localStorage, "setItem");
 		window.dispatchEvent(new Event("pagehide"));
 		expect(setItem).not.toHaveBeenCalled();
 		setItem.mockRestore();
