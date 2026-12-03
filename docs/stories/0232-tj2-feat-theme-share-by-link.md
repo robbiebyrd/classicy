@@ -7,7 +7,7 @@ status: in_progress
 priority: "4"
 effort: S
 created: "2026-11-24T05:14:43.740Z"
-updated: "2026-12-02T22:33:27.504Z"
+updated: "2026-12-03T04:25:19.320Z"
 started: "2026-11-24T05:22:08.494Z"
 tags:
   - appearance
@@ -92,3 +92,5 @@ Enable it in Storybook and the example app, and document it.
 ### 2026-11-24T07:19:30.763Z - Implemented on feat/fr-themes-guide: 281747248, 001b4078b; fix round 1 (Fable review: I1 alerts behind the startup screen, 9 minors): 9afc9e94f, 0ea06e05f, 3778c6d50; fix round 2 (re-review APPROVED; copy-of-a-copy naming observed on Mac OS 8.1, preBootScreen test): 9e20fc8f4. CI five pass at 3778c6d50 (607 files, 9212 tests). Research: HIGOS8 p.23 and p.72 (Cancel default on the left), Mac OS 8.1 Finder duplicate naming on Infinite Mac. Criteria 1 and 3 done; criterion 2 is the owner's manual check (scripted Chromium and Firefox runs passed as supporting evidence; Safari not runnable here).
 
 ### 2026-12-02T22:33:27.504Z - 2026-12-02 status sync (ledger and git). Since Nov 24: fable review CHANGES REQUIRED (I1 alert behind startup screen) fixed in 9afc9e94f (naming: a taken name gets a suffix, never its own number incremented), 0ea06e05f, 3778c6d50; re-review APPROVED; round 2 9e20fc8f4 (copy-of-copy naming matches 8.1 Finder). Merged first in the integration (Nov 24 14:20, clean, hash not in the ledger), with the startup-hold unified into one boot hold (b5363674e, 87a3ba8ab), and carried through 9672e6533, bf379b765, dee9cffc0, eb2673170, 44aa5afaf. Cancel-default stays on the left per HIGOS8 p.72. Rule breach noted at the time: implementer rm -rf'd its own scratch screenshot dir. Criteria 1 and 3 done; criterion 2 (link opens in another browser profile and adds a custom theme) remains the owner's. Theme links carry every knob (System 7's longest 4175 chars); the guard was raised rather than dropping defaults (PR note). Nothing in flight.
+
+### 2026-12-03T04:25:19.320Z - 2026-12-03 fix round (window chrome round 4, merged as a37acccba): 4a3e2da59 changed the theme file format to version 3, which converts every Platinum theme saved before this version (uiSize becomes round(uiSize x 6/7), so 14 becomes 12 and 72 becomes 62), and theme files, and so theme links, are now written as version 3 that older builds refuse. Reviewers for the track: browser lens CHANGES_REQUIRED, code lens CHANGES_REQUIRED. Finding standing against this change, queued for the next round: Important, theme format 3 shrinks every non-default Platinum UI size from a released build by 1/7 on a premise the reviewer found false for every release (ClassicyThemeFormat.internal.ts). The link's own tests and criteria are unchanged; no criterion changed state.
