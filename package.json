@@ -3,7 +3,7 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "3.10.2",
+	"version": "3.11.0",
 	"release": "Buster's Ghost",
 	"repository": {
 		"type": "git",
