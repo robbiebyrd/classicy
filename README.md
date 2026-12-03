@@ -1,6 +1,9 @@
-# [Classicy](https://classicy.ing)
+<div align="center">
+
+![Classicy](https://classicy.ing/logo.svg)
 
 ##### Previously Platinum
+</div>
 
 A UI framework using native CSS/JS replications of the Mac OS 8 interface components.
 
