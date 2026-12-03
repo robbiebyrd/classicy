@@ -1,6 +1,6 @@
 {
 	"name": "create-classicy",
-	"version": "3.10.1",
+	"version": "3.10.2",
 	"description": "Create a new Classicy application: npm create classicy@latest",
 	"keywords": [
 		"classicy",
