@@ -4,7 +4,15 @@
 // the package's `dateFitPadding`. jsdom has no canvas, so the canvas and the
 // header boxes are stubbed: each form is 6 px a character.
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import { act } from "@/__tests__/test-utils";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
@@ -75,6 +83,19 @@ beforeAll(() => {
 		);
 	});
 });
+
+// The list shows Classicy's clock, whose zone the default state takes from
+// the machine's: pin it to UTC, the fixture's, so the test holds in any
+// zone.
+const pinClockToUtc = () =>
+	act(() => {
+		useAppManager.setState((state) => {
+			const next = structuredClone(state);
+			next.System.Manager.DateAndTime.timeZoneOffset = "0";
+			return next;
+		}, true);
+	});
+beforeEach(pinClockToUtc);
 
 afterEach(() => {
 	cleanup();
