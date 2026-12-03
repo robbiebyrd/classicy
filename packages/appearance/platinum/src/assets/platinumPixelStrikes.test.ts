@@ -244,10 +244,17 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 	const charcoalBold = strike("Charcoal12-bold-normal.woff2");
 	const geneva = strike("Geneva10-normal-normal.woff2");
 	const genevaBold = strike("Geneva10-bold-normal.woff2");
+	const geneva9 = strike("Geneva9-normal-normal.woff2");
+	const geneva9Bold = strike("Geneva9-bold-normal.woff2");
 
-	it("are drawn a pixel a square: Charcoal 12 at 12 px, Geneva 10 at 10 px", () => {
+	it("are drawn a pixel a square: Charcoal 12 at 12 px, Geneva 10 at 10 px, Geneva 9 at 9 px", () => {
 		expect(charcoal.em).toBe(12);
 		expect(geneva.em).toBe(10);
+		expect(geneva9.em).toBe(9);
+		// Geneva 9's NFNT line: ascent 10, descent 2, as Geneva 10's.
+		expect([geneva9.ascent, geneva9.descent, geneva9.lineGap]).toEqual([
+			10, 2, 0,
+		]);
 	});
 
 	it("lay a line as Mac OS does, the same in every browser (finding 11)", () => {
@@ -311,6 +318,7 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 		for (const [plain, bold] of [
 			[charcoal, charcoalBold],
 			[geneva, genevaBold],
+			[geneva9, geneva9Bold],
 		] as const)
 			for (const char of ["A", "g", "W", "1"]) {
 				const p = plain.glyph(char);
@@ -324,5 +332,87 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 				);
 				expect(sorted(b.rows)).toEqual(sorted(smeared));
 			}
+	});
+
+	// Mac OS 8.5 revised three of Geneva 9's glyphs, their advances unchanged
+	// (the 8.5 audit's A6 and A7): "y" is a five-pixel V where 8.1 and System
+	// 7.5 draw a four-pixel u (#..# on four rows, then .###, ...#, ##..), and
+	// "i" and "l" are plain stems where they carry a pixel left of the stem's
+	// top. The strike is 8.5's own (NFNT 15197 in its Geneva suitcase).
+	it("draws Geneva 9's y, i and l as Mac OS 8.5 revised them", () => {
+		const bitmap = (char: string) => {
+			const { rows, advance } = geneva9.glyph(char);
+			const lines = [];
+			for (let row = 7; row >= -1; row--)
+				lines.push(
+					Array.from({ length: advance }, (_, x) =>
+						rows.get(row)?.has(x) ? "#" : ".",
+					).join(""),
+				);
+			return lines;
+		};
+		// Rows 7 (the ascender's top) to -1 (the descender's foot); the
+		// baseline is under row 1.
+		expect(bitmap("y")).toEqual([
+			"......",
+			"......",
+			"#...#.",
+			"#...#.",
+			".#.#..",
+			".#.#..",
+			"..#...",
+			"..#...",
+			"##....",
+		]);
+		expect(bitmap("i")).toEqual([
+			".#.",
+			"...",
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			"...",
+			"...",
+		]);
+		expect(bitmap("l")).toEqual([
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			".#.",
+			"...",
+			"...",
+		]);
+	});
+
+	it("draws 8.5's General Controls labels and group box titles (Geneva 9, plain and bold) pixel for pixel", () => {
+		// platinum-85-general-controls-1024x768.png: each string's pen and the
+		// last row above its baseline; the titles are QuickDraw's bold.
+		const shot = "mac-os-8.5/platinum-85-general-controls-1024x768.png";
+		for (const [font, text, pen, baseline] of [
+			[geneva9, "Show Desktop when in background", 49, 90],
+			[geneva9, "Slow", 390, 108],
+			[geneva9, "Show Launcher at system startup", 49, 138],
+			[geneva9, "Warn me if computer was shut down improperly", 49, 195],
+			[geneva9, "Protect System Folder", 49, 248],
+			[geneva9, "Protect Applications folder", 49, 288],
+			[geneva9Bold, "Desktop", 35, 61],
+			[geneva9Bold, "Insertion Point Blinking", 318, 61],
+			[geneva9Bold, "Menu Blinking", 318, 139],
+			[geneva9Bold, "Shut Down Warning", 35, 181],
+			[geneva9Bold, "Folder Protection", 35, 221],
+			[geneva9Bold, "Documents", 270, 221],
+		] as const) {
+			const drawn = draw(font, text);
+			const ink = inkOf(
+				shot,
+				[pen - 1, baseline - 9, pen + drawn.advance + 1, baseline + 3],
+				baseline,
+			);
+			expect(sorted(shifted(drawn.rows, 1)), text).toEqual(sorted(ink));
+		}
 	});
 });
