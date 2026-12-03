@@ -778,6 +778,7 @@ All optional, and all accepted by `Classicy` too:
 | `defaultFileSystemSeedMigrations` | `ClassicyFileSystemSeedMigration[]` | — | Corrections applied to a **returning** visitor's persisted tree (see `ClassicyFileSystemSeedMigrations.ts`), after the core's own `DefaultFSSeedMigrations` (skipped in `"exclusive"` mode). Without an `id` an op runs every boot, kept harmless by its guards (`ifData`, or `ifUrl` on `delete`); with one it runs once per storage key, recorded in `localStorage["<key>:seedMigrations"]`, and a fresh seed records it unrun. Give every `add` an id, or a deleted entry returns on the next boot |
 | `disableSimpleText`, `disablePDFViewer`, `disableMoviePlayer`, `disablePictureViewer`, `disableHyperCard`, `disableWebViewer`, `disableCalculator` | `boolean` | `false` | Turn off individual built-in apps. `ClassicyDesktop` also clears what a disabled app saved earlier (Apple-menu entry, icon record, open record; `classicyDisabledDefaultAppCleanup`, `ClassicyDisabledDefaultApps.ts`) unless the app is mounted anyway |
 | `defaultMuted` | `boolean` | `false` | Boot with sound off (first mount only; not persisted) |
+| `clockPersistence` | `"offset" \| "absolute"` | `"offset"` | How the desktop state saves the virtual clock (§12, "Clock persistence"): `"offset"` its lead over the host's clock, so it runs on while the page is closed and the minute tick changes nothing saved; `"absolute"` the moment it last showed, so a reload resumes there. A developer's choice, never saved. Projects that run the clock on real time as a playback position, such as 911realtime.org, set `"absolute"` |
 
 State persists automatically to `localStorage` under the key
 `classicyDesktopState` (debounced 500 ms; a pending write is made at once on
@@ -12882,7 +12883,60 @@ routed via the `ClassicyManagerDateTime*` prefix):
 | `ClassicyManagerDateTimeSetClockOptions` | `{ displaySeconds?, displayPeriod?, displayDay?, flashSeparators? }` | Clock Options' OK: the menu bar clock's display format (8.5's defaults: no seconds, AM/PM, no day, no flashing) |
 | `ClassicyManagerDateTimeShowClock` | `{ show: boolean }` | the panel's Menu Bar Clock On / Off |
 | `ClassicyManagerDateTimePause` / `Resume` | — | freeze/unfreeze (`Resume` is a no-op while `boundaryLocked`) |
-| `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI |
+| `ClassicyManagerDateTimeLock` / `Unlock` | — | lock the control panel UI (`dateTimeLocked`, persisted; not a write guard: `Set` still applies), the same under either clock persistence |
+
+**Clock persistence** (story 0237-k6w, the owner's ruling of 2026-12-03).
+The provider's `clockPersistence` prop (`ClassicyClockPersistence`,
+`ClassicyClockPersistence.ts`; also on `Classicy`) chooses how
+`sanitizeStateForPersistence` saves the clock. It is a developer's option,
+not a user setting, and is never saved. It is the provider's because saving
+is the store's concern, which the provider configures (`defaultState`, the
+file system), and a host with file dialogs and no desktop dates its files on
+the same running clock.
+
+- `"offset"` (the default): a running clock is saved as
+  `DateAndTime.clockOffsetMs`, its lead over the host's clock in ms, with no
+  `dateTime`, so it keeps running while the page is closed: a reload N
+  minutes later shows the time N minutes on. The offset comes from the
+  store's running clock (`ClassicyRunningClock.internal.ts`), which keeps
+  its anchor at the menu bar clock's minute tick (`isClassicyClockTick`), so
+  the tick, still written to the live store each minute for every reader of
+  `dateTime`, changes no saved byte. Setting a time or a time zone, a Sync,
+  Pause and Resume behave as before; a stopped clock (paused, or held at
+  `maxDateTime`) is saved as `dateTime`, the moment it stopped at, and a
+  Resume runs on from there.
+- `"absolute"`: `dateTime` is saved as the store holds it, written at each
+  minute, as every earlier build did, so a reload resumes from the saved
+  moment.
+
+A save holds one of the two fields, so the load reads it the same under
+either mode: `migrateClassicyState`'s clock step (`migrateClockOffset`,
+shape-detecting and idempotent, no version number) turns a
+`clockOffsetMs` into `dateTime`, the host's time now plus it, kept within
+`[minDateTime, maxDateTime]` (`boundaryLocked` at the upper bound), and
+drops it; the live store never holds `clockOffsetMs`. The step notes that
+read with its real time (`noteClassicyClockReading`,
+`ClassicyClockTick.internal.ts`), and the store's running clock, the menu
+bar clock and `useClassicyDateTime` anchor that `dateTime` there
+(`classicyClockAnchorRealMs`), not when they first see it, so a save and
+reload keeps the offset to the millisecond and a clock mounted after a
+startup screen shows the time now. A `dateTime` saved
+alone, by a build before the option or under `"absolute"`, loads as it is:
+**an old save's first load under `"offset"` shows the moment it was saved
+at**, as it did before, and from the next save on the clock keeps running
+across reloads. A save made under `"offset"` and loaded under `"absolute"`
+shows the time the offset reaches now.
+
+**Projects that run on real time must set it.** A project whose clock is a
+playback position, such as 911realtime.org
+([github.com/keeping-history/rt911](https://github.com/keeping-history/rt911)),
+which replays September 11, 2001 in real time and locks the clock to its
+broadcast's time (`ClassicyManagerDateTimeLock` while an operator forces
+it), sets `clockPersistence="absolute"` in its own project: a returning
+visitor resumes the day where they left it, and the stream seeks to that
+moment, rather than skipping everything that aired while the page was
+closed. The default changed with this option, so such a project must set it
+explicitly.
 
 Pure helpers: `toLocalDate(iso, tzOffsetHours)`, `toLocalHMS(iso, tzOffsetHours)`,
 `classicyClockOffsetHours(timeZoneOffset)` (the stored offset in hours

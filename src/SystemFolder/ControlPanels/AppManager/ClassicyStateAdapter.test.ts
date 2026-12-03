@@ -769,6 +769,11 @@ describe("the clock's minute tick (review I1)", () => {
 	it("an idle desktop sends nothing over several minutes; a real edit still sends", async () => {
 		const { adapter, snapshots } = collector();
 		registerClassicyStateAdapter(adapter);
+		// The clock set an hour ahead of the host's, as the first state.
+		dispatch({
+			type: "ClassicyManagerDateTimeSet",
+			dateTime: new Date(Date.now() + 3_600_000),
+		});
 		openApp("A.app");
 		await vi.advanceTimersByTimeAsync(500);
 		expect(snapshots).toHaveLength(1);
@@ -784,11 +789,13 @@ describe("the clock's minute tick (review I1)", () => {
 		openApp("Edit.app");
 		await vi.advanceTimersByTimeAsync(500);
 		expect(snapshots).toHaveLength(2);
-		// The ticks moved no seq; the snapshot carries the clock as it is.
+		// The ticks moved no seq; the snapshot carries the clock as it is:
+		// under the default "offset" clock persistence, its lead over the
+		// host's clock (story 0237-k6w), which the ticks left alone.
 		expect(snapshots[1].seq).toBe(firstSeq + 1);
-		expect(
-			Date.parse(snapshots[1].state.System.Manager.DateAndTime.dateTime),
-		).toBe(virtual);
+		const saved = snapshots[1].state.System.Manager.DateAndTime;
+		expect(saved.dateTime).toBeUndefined();
+		expect(saved.clockOffsetMs).toBe(3_600_000);
 		expect(snapshots[1].hash).toBe(
 			classicySha256Hex(JSON.stringify(snapshots[1].state)),
 		);

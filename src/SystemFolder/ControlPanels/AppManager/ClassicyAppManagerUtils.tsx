@@ -9,6 +9,11 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import type { ClassicyClockPersistence } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence";
+import {
+	classicyClockPersistence,
+	classicyPersistedClock,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
 import { createClassicyRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
@@ -894,6 +899,7 @@ function writeDesktopState(): boolean {
  */
 export function sanitizeStateForPersistence(
 	state: ClassicyStore,
+	clockPersistence: ClassicyClockPersistence = classicyClockPersistence(),
 ): ClassicyStore {
 	// Built-in themes are not persisted: they come from the code on load
 	// (ClassicyBuiltInThemes.internal.ts), so `availableThemes` is dropped and
@@ -917,7 +923,32 @@ export function sanitizeStateForPersistence(
 		next: ClassicyTheme[] | undefined,
 		prev: ClassicyTheme[] | undefined,
 	) => next?.some((t, i) => t !== prev?.[i]) ?? false;
+	// The clock as the host's `clockPersistence` saves it (story 0237-k6w):
+	// under "offset" a running clock is its lead over the host's clock, so
+	// the minute tick changes nothing saved.
+	const dateAndTime = state.System?.Manager?.DateAndTime;
+	const clock = dateAndTime
+		? classicyPersistedClock(
+				dateAndTime,
+				clockPersistence,
+				runningClassicyClock,
+			)
+		: undefined;
 	return produce(state, (draft) => {
+		const draftDateAndTime = draft.System?.Manager?.DateAndTime as
+			| (Omit<ClassicyStore["System"]["Manager"]["DateAndTime"], "dateTime"> & {
+					dateTime?: string;
+			  })
+			| undefined;
+		if (draftDateAndTime && clock) {
+			if (clock.clockOffsetMs !== undefined) {
+				delete draftDateAndTime.dateTime;
+				draftDateAndTime.clockOffsetMs = clock.clockOffsetMs;
+			} else {
+				draftDateAndTime.dateTime = clock.dateTime;
+				delete draftDateAndTime.clockOffsetMs;
+			}
+		}
 		const draftAppearance = draft.System?.Manager?.Appearance;
 		if (draftAppearance && appearance) {
 			if (activeTheme && activeTheme !== appearance.activeTheme) {

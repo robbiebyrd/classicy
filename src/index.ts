@@ -72,6 +72,7 @@ export * from "./SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOp
 export * from "./SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOptionsManifest";
 export * from "./SystemFolder/ControlPanels/ControlStripManager/ClassicyControlStripManager";
 export * from "./SystemFolder/ControlPanels/ControlStripManager/ClassicyControlStripManagerManifest";
+export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence";
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeHelp";
 export * from "./SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManager";

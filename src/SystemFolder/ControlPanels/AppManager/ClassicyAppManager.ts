@@ -322,6 +322,14 @@ export interface ClassicyStoreSystemDateAndTimeManager
 	dateFormat?: ClassicyDateFormat;
 	/** Time Formats (Mac OS 8.5); the 24-hour clock is `militaryTime`. */
 	timeFormat?: ClassicyTimeFormat;
+	/**
+	 * Saved state only, never the live store: a running clock saved under
+	 * the `"offset"` clock persistence (`ClassicyClockPersistence`) is its
+	 * lead over the host's clock in ms, in place of `dateTime`. The load
+	 * turns it back into `dateTime` (the host's time now plus it) and drops
+	 * it (`migrateClassicyState`).
+	 */
+	clockOffsetMs?: number;
 }
 
 /** Date & Time's network time server (Mac OS 8.5, the audit's D19). */

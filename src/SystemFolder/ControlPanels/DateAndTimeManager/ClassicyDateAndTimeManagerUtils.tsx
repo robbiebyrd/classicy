@@ -4,6 +4,8 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 
+import { classicyClockAnchorRealMs } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
+
 export { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
 
 /**
@@ -139,7 +141,11 @@ export function useClassicyDateTime(options?: {
 	useEffect(() => {
 		const newVirtualMs = toLocalDate(dateAndTime.dateTime, tzOffset).getTime();
 		virtualAnchorMsRef.current = newVirtualMs;
-		realAnchorMsRef.current = Date.now();
+		// A tick (or the load's read of a saved offset) is the clock read at
+		// the real time it was noted: anchoring there, not at this later
+		// moment, loses nothing at each minute or at the load.
+		realAnchorMsRef.current =
+			classicyClockAnchorRealMs(Date.parse(dateAndTime.dateTime)) ?? Date.now();
 		setLocalDate(new Date(newVirtualMs));
 	}, [dateAndTime.dateTime, tzOffset]);
 
@@ -147,7 +153,12 @@ export function useClassicyDateTime(options?: {
 	// yields that frozen time on all subsequent ticks.
 	// Resume: keep virtualAnchorMs at the frozen moment, reset realAnchorMs to
 	// now so elapsed real time counts from the exact resume instant.
+	// Only on a change: at mount the anchors are the store's time, read
+	// where it was read (a tick, or the load's read of a saved offset).
+	const anchoredPausedRef = useRef(paused);
 	useEffect(() => {
+		if (anchoredPausedRef.current === paused) return;
+		anchoredPausedRef.current = paused;
 		if (paused) {
 			const frozenMs =
 				virtualAnchorMsRef.current + (Date.now() - realAnchorMsRef.current);

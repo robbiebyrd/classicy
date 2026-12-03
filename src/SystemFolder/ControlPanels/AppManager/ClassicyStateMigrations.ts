@@ -19,6 +19,7 @@ import type {
 	ClassicyStoreSystemApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { normalizeClassicyAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { noteClassicyClockReading } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
 import { normalizeClassicyFileDialogs } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { validClassicyShortcutOverrides } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuShortcutOverrides";
 import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
@@ -95,8 +96,17 @@ import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/Rec
  *   small in the lower-left corner (`appleGuideWindowPlacement`); a record
  *   of the new size, wherever the user left it, is kept, as 8.1 reopens a
  *   guide where it was left.
+ * - The clock (story 0237-k6w): a `DateAndTime.clockOffsetMs`, saved under
+ *   the `"offset"` clock persistence, becomes `dateTime`, the host's time
+ *   now plus it (`migrateClockOffset`). A `dateTime` saved alone, by a build
+ *   before the option or under `"absolute"`, is kept as it is.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
+	return migrateClockOffset(migrateLayoutAndThemes(state));
+}
+
+/** Every step but the clock's, in their order. */
+function migrateLayoutAndThemes(state: ClassicyStore): ClassicyStore {
 	return migrateShortcutOverrides(
 		migrateFileDialogs(
 			migrateRecentItems(
@@ -118,6 +128,68 @@ export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
 			),
 		),
 	);
+}
+
+/**
+ * The clock saved under the `"offset"` clock persistence (story 0237-k6w):
+ * `DateAndTime.clockOffsetMs`, the clock's lead over the host's clock, in
+ * place of `dateTime`. It becomes the live store's shape: `dateTime` the
+ * host's time now plus the offset, kept within `[minDateTime, maxDateTime]`
+ * as the reducer keeps a set time (at the upper bound the clock is held
+ * there, `boundaryLocked`), and `clockOffsetMs` dropped. A save that holds
+ * `dateTime` alone (every build before the option, and the `"absolute"`
+ * persistence) is already that shape and is left as it is, so it shows the
+ * moment it was saved at under either persistence. Copy-on-write and
+ * idempotent: its result holds no `clockOffsetMs`. An offset that is not a
+ * finite number is dropped and `dateTime` kept.
+ */
+function migrateClockOffset(state: ClassicyStore): ClassicyStore {
+	const dt = state?.System?.Manager?.DateAndTime;
+	if (!dt || typeof dt !== "object" || !Object.hasOwn(dt, "clockOffsetMs"))
+		return state;
+	const { clockOffsetMs, ...rest } = dt;
+	let next: typeof rest = rest;
+	if (typeof clockOffsetMs === "number" && Number.isFinite(clockOffsetMs)) {
+		const realMs = Date.now();
+		const ms = realMs + clockOffsetMs;
+		const maxMs =
+			typeof dt.maxDateTime === "string"
+				? Date.parse(dt.maxDateTime)
+				: Number.NaN;
+		const minMs =
+			typeof dt.minDateTime === "string"
+				? Date.parse(dt.minDateTime)
+				: Number.NaN;
+		if (ms >= maxMs)
+			next = {
+				...rest,
+				dateTime: new Date(maxMs).toISOString(),
+				boundaryLocked: true,
+			};
+		else if (ms < minMs)
+			next = {
+				...rest,
+				dateTime: new Date(minMs).toISOString(),
+				boundaryLocked: false,
+			};
+		else
+			next = {
+				...rest,
+				dateTime: new Date(ms).toISOString(),
+				boundaryLocked: false,
+			};
+		// The clocks anchor this read at its real time, not when they first
+		// see it, so a save and reload keeps the offset to the millisecond.
+		noteClassicyClockReading(Date.parse(next.dateTime), realMs);
+	}
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: { ...System.Manager, DateAndTime: next },
+		},
+	};
 }
 
 /** Apple Guide's app id (`APPLE_GUIDE_APP_ID`, not imported: its module
