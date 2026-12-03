@@ -435,6 +435,19 @@ describe("the System 7 appearance package", () => {
 			});
 	});
 
+	// Owner ruling 3 (2026-12-03): Platinum sets Apple Guide's body in a New
+	// York stand-in; System 7 sets none (no System 7.5 Apple Guide capture
+	// shows its face), so its guide copy stays in its body family.
+	it("names no Apple Guide body family in either theme or the defaults", async () => {
+		await import("./index");
+		const pkg = getClassicyAppearancePackage("system7");
+		const themes = [pkg?.defaults, ...(pkg?.presets ?? [])] as ClassicyTheme[];
+		for (const theme of themes) {
+			expect(theme.typography).not.toHaveProperty("appleGuideBody");
+			expect(getThemeVars(theme)).not.toHaveProperty("--apple-guide-body-font");
+		}
+	});
+
 	// The dialogs', alerts' and push buttons' knobs (styles/components/
 	// _Dialog.scss, _Alert.scss, _Button.scss and the window header in
 	// _Window.scss), measured from the 7.5 captures. The modal frame differs

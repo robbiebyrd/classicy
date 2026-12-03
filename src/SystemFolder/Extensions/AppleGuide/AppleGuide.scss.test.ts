@@ -34,6 +34,17 @@ describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
 		expect(css).not.toContain("--apple-guide-content-height");
 	});
 
+	// Owner ruling 3 (2026-12-03): Mac OS 8's guide sets its copy in New
+	// York 12. The body reads the theme's Apple Guide body family
+	// (`typography.appleGuideBody`, Platinum's Classicy Schoolbook 12), else
+	// the body family, then a serif.
+	it("sets the body in the theme's Apple Guide family, else the body family", () => {
+		const body = rule(".appleGuideWindow .classicyAssistantBody");
+		expect(body).toContain(
+			"font-family: var(--apple-guide-body-font, var(--body-font)), serif;",
+		);
+	});
+
 	it("sets the body's 12 px text on its 14 px pitch", () => {
 		const body = rule(".appleGuideWindow .classicyAssistantBody");
 		expect(body).toContain("font-size: var(--apple-guide-body-font-size);");

@@ -402,3 +402,42 @@ describe("the Platinum appearance package", () => {
 		expect(api).not.toHaveProperty("PLATINUM_APPEARANCE_PACKAGE_ID");
 	}, 60_000);
 });
+
+// Owner ruling 3 (2026-12-03): Mac OS 8's Apple Guide sets its copy in New
+// York 12. Platinum names its openly licensed stand-in, Classicy Schoolbook
+// 12, as every theme's Apple Guide body family (`typography.appleGuideBody`,
+// emitted as `--apple-guide-body-font`), and registers its four styles.
+describe("Platinum's Apple Guide body face", () => {
+	const GUIDE_FONT = '"Classicy Schoolbook 12", serif';
+
+	it("is set in the defaults and in every preset, and emitted", async () => {
+		await import("./index");
+		expect(platinumJson.defaults.typography.appleGuideBody).toBe(GUIDE_FONT);
+		const pkg = getClassicyAppearancePackage("platinum");
+		const themes = [pkg?.defaults, ...(pkg?.presets ?? [])];
+		expect(themes).toHaveLength(PRESET_IDS.length + 1);
+		for (const theme of themes) {
+			expect(theme?.typography.appleGuideBody, theme?.id).toBe(GUIDE_FONT);
+			if (theme)
+				expect(getThemeVars(theme)).toMatchObject({
+					"--apple-guide-body-font": GUIDE_FONT,
+				});
+		}
+	});
+
+	it("registers the face's four styles, each its own file", async () => {
+		await import("./index");
+		const css =
+			document.getElementById("classicy-fonts-platinum")?.textContent ?? "";
+		for (const file of [
+			"ClassicySchoolbook12-normal-normal",
+			"ClassicySchoolbook12-bold-normal",
+			"ClassicySchoolbook12-normal-italic",
+			"ClassicySchoolbook12-bold-italic",
+		])
+			expect(css, file).toContain(`${file}.woff2`);
+		expect(css.match(/font-family: ?"Classicy Schoolbook 12"/g)).toHaveLength(
+			4,
+		);
+	});
+});

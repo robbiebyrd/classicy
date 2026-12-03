@@ -194,6 +194,8 @@ export const ClassicyThemeSchema = z.object({
 		uiSize: fontSize,
 		// The small UI text's family; optional, the UI family without it.
 		uiSmall: fontStack.optional(),
+		// Apple Guide's body text family; optional, the body family without it.
+		appleGuideBody: fontStack.optional(),
 		// "Smooth all fonts on screen" and its size; optional, off and 12.
 		smoothFonts: z.boolean().optional(),
 		smoothFontsSize: fontSize.optional(),

@@ -19,6 +19,7 @@ import {
 } from "react";
 import type {
 	ClassicyTheme,
+	ClassicyThemeMeasurements,
 	ClassicyThemeTypography,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
@@ -39,6 +40,7 @@ import {
 	parseClassicyThemeFile,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFile";
 import { useClassicyThemeLinkCopy } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeLinkCopy.internal";
+import { classicyThemeMeasurementDefaults } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetrics";
 import type {
 	ClassicyThemeMetricChange,
 	ClassicyThemeMetricFamilyChange,
@@ -623,6 +625,20 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		colorLabels: themePackage?.colorLabels,
 	});
 
+	// The guide's body size, the theme's own else its package's default, for
+	// the Fonts tab's Apple Guide row.
+	const appleGuideBodySize = useMemo(() => {
+		const theme = appearanceState.activeTheme;
+		const size = (measurements: ClassicyThemeMeasurements) => {
+			const value = measurements.appleGuide?.bodyFontSize;
+			return typeof value === "number" ? value : undefined;
+		};
+		return (
+			size(theme.measurements) ??
+			size(classicyThemeMeasurementDefaults(theme.package))
+		);
+	}, [appearanceState.activeTheme]);
+
 	const fontsTab = useFontsTab({
 		typography,
 		changeFont,
@@ -630,6 +646,7 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		fontFamilies: activePackage.fontFamilies,
 		changeFamilyFont,
 		changeFamilyFontSize,
+		appleGuideBodySize,
 	});
 
 	const metricsTab = useMetricsTab({

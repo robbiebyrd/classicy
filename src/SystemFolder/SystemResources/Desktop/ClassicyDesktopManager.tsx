@@ -944,6 +944,9 @@ export const classicyDesktopEventHandler = (
 					case "digital":
 					// The small UI text's family (optional; System 7's Geneva).
 					case "uiSmall":
+					// Apple Guide's body text family (optional; Platinum's
+					// Classicy Schoolbook 12).
+					case "appleGuideBody":
 						theme.typography[action.fontType] = action.font;
 						break;
 				}

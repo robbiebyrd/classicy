@@ -193,10 +193,11 @@ halftone, System 7's 1-bit menu titles, glyphs in `classicy.css`). Without
 it those draw as broken images, or with no mask.
 
 The fonts file holds the `@font-face` rules the runtime writes, generated at
-build time from the same face list and rule writer: the seventeen faces of
+build time from the same face list and rule writer: the twenty-one faces of
 Charcoal (with its 12-pixel strike, `"Charcoal 12"`, plain and bold),
 ChicagoFLF, Geneva (with its 10-pixel strike, `"Geneva 10"`, plain and bold),
-AppleGaramond, Monaco and VCR OSD Mono, with
+AppleGaramond, Monaco, VCR OSD Mono and Apple Guide's body face,
+`"Classicy Schoolbook 12"` (plain, bold, italic and bold italic), with
 the same weights, styles and `font-display: swap`. They are unlayered
 (`@font-face` ignores layers) and ASCII only. Each `url("assets/<file>.woff2")`
 resolves against the stylesheet, so serve the Platinum package's
@@ -964,7 +965,7 @@ Common built-in actions:
 | `ClassicyDesktopChangeColor` | `{ colorKey, index?, color }` or `{ family, key, color }` | Set one theme color, or one of the active package's own colors (forks a built-in into "Custom"; see §8, "Package color families") |
 | `ClassicyDesktopChangeMetric` | `{ metricKey, value }` or `{ family, key, value }` | Set one core layout metric, or one knob of the active package (forks a built-in into "Custom"; see §8) |
 | `ClassicyDesktopChangeAppearanceOption` | `{ path, value }` | Set one other theme value by allowlisted dotted path, e.g. `"sound.pack"` (forks a built-in into "Custom"; see §8) |
-| `ClassicyDesktopChangeFont` | `{ fontType, font }` or `{ family, font }` | Set a core typography family (`ui`, `body`, `header`, `mono`, `digital`, `uiSmall`), or the stack of a package font the active theme holds (`typography.families`; forks a built-in into "Custom"; see §8, "Package font families") |
+| `ClassicyDesktopChangeFont` | `{ fontType, font }` or `{ family, font }` | Set a core typography family (`ui`, `body`, `header`, `mono`, `digital`, `uiSmall`, `appleGuideBody`), or the stack of a package font the active theme holds (`typography.families`; forks a built-in into "Custom"; see §8, "Package font families") |
 | `ClassicyDesktopChangeFontSize` | `{ fontType, fontSize }` or `{ family, fontSize }` | Set a core typography size, or a package font's size, 8–72 px (refused with a warning otherwise) |
 | `ClassicyDesktopLoadThemes` | `{ availableThemes: ClassicyTheme[] }` | Replace the theme list. Each entry is validated against `ClassicyThemeSchema` like an import (`readClassicyLoadedThemes`; see §8 "Theme files"): missing metric groups are filled, a missing `package` becomes `"platinum"`, undeclared keys are stripped and a registered wallpaper is held by its filename. An invalid entry (a font size outside 8–72, a bad color, an unsafe `backgroundImage`, a non-object) is dropped with a `ClassicyDesktopManager` warning naming its id or index and its first issue; if no entry is valid, the list is left unchanged (one more warning). A theme for an unregistered package is kept |
 | `ClassicyDesktopImportTheme` | `{ theme: ClassicyTheme }` | Add a (schema-validated) theme to `customThemes` with a fresh id and activate it. A theme whose `package` is not registered (Platinum included: no package counts as installed until it registers) is refused with a `ClassicyAppearance` warning and `Desktop.errorDialog` `{ title: "Appearance", message }` (see §8 "Theme files") |
@@ -4581,7 +4582,7 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   `@font-face` rules into `<style id="classicy-fonts-<packageId>">` (placed
   after `classicy-styles`) and registers each face's primary source in the
   tree. A face with an unsafe family, descriptor or source is skipped with a
-  warning. Platinum's seventeen faces are `.woff2` files in `dist/assets/`.
+  warning. Platinum's twenty-one faces are `.woff2` files in `dist/assets/`.
   A face may name its `file` (any non-empty name for its bytes, such as the
   basename): faces of two packages with the same family, weight, style and
   `file` share one rule, in the element of the package whose first
@@ -6826,6 +6827,7 @@ type ClassicyTheme = {
              window: { border; borderOutset; borderInset; frame; title; document } }  // colors are ints
     typography: { ui; uiSize; header; headerSize; body; bodySize; mono; monoSize; digital; digitalSize;
                   uiSmall?;                // the small UI text's family (System 7's Geneva)
+                  appleGuideBody?;         // Apple Guide's body family (Platinum's Classicy Schoolbook 12)
                   families?: Record<string, { font; size?; weight? }> }  // a package's own fonts (below)
     measurements: { window; control; button; groupBox; layout;  // the 20 core metrics (below)
                     [family: string]: Record<string, number> }   // plus a package's own families
@@ -10510,7 +10512,23 @@ literals.
   draws them in Chicago; the name is reserved, so no package measurement can
   make it; the Appearance Manager's Fonts tab shows a "Small UI Font" row
   for a theme that has the field, and `ClassicyDesktopChangeFont` takes
-  `fontType: "uiSmall"`). Two more optional knobs are read by core code with
+  `fontType: "uiSmall"`). Apple Guide's body text has its own optional
+  family, `typography.appleGuideBody` (owner ruling of 2026-12-03), emitted
+  as `--apple-guide-body-font` only when set and reserved like
+  `--ui-font-small`; the guide's body reads
+  `var(--apple-guide-body-font, var(--body-font)), serif`. Mac OS 8's
+  Apple Guide sets its copy in New York 12; Platinum sets
+  `"Classicy Schoolbook 12", serif` in its defaults and every preset, a
+  12-pixel strike of X.Org's New Century Schoolbook bitmaps (Adobe/DEC's
+  permissive notice, `src/assets/fonts/ClassicySchoolbook12-LICENSE.txt`,
+  shipped by the package's `files`; built by `bin/bdf-strike.py`; New York
+  12's line, ascent 9, descent 3, line gap 2, and x-height, and Mac OS 8.1's
+  About Help lines within 3 px of their widths, `platinumPixelStrikes.test.ts`).
+  System 7 sets none (no System 7.5 Apple Guide capture shows its face). The
+  Fonts tab shows an "Apple Guide Font" row for a theme with the field, whose
+  menu also offers the strikes drawn at the guide's body size
+  (`appleGuide.bodyFontSize`); `ClassicyDesktopChangeFont` takes
+  `fontType: "appleGuideBody"`. Two more optional knobs are read by core code with
   Mac OS 8's values as the fallback: `fileDialog.width` and `fileDialog.height`
   (`--file-dialog-width`/`-height`, the Open box's size; System 7: 355 x
   195, the 7.5.5 Standard File box without QuickTime's Preview area) and

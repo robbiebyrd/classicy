@@ -75,6 +75,16 @@ const readBy = (file: string): string => {
 			? folder.reason
 			: "";
 
+	// A face's license and provenance note, beside its files: the notice
+	// the face's license asks to ship with it (package.json `files`).
+	const note = inAssets.match(/^fonts\/(.+)-LICENSE\.txt$/);
+	if (note)
+		return PLATINUM_FONT_FACES.some(({ file: face }) =>
+			face.startsWith(`${note[1]}-`),
+		) && source("package.json").includes("src/assets/fonts/*-LICENSE.txt")
+			? "a bundled face's license note, shipped by package.json files"
+			: "";
+
 	if (inAssets.startsWith("fonts/"))
 		return PLATINUM_FONT_FACES.some(
 			({ file: face }) => `${face}.woff2` === base,
@@ -134,11 +144,12 @@ describe("Platinum ships no unread asset", () => {
 		expect(tracked().filter((file) => file.includes("/photos/"))).toEqual([]);
 	});
 
-	it("covers the whole folder: 17 fonts, 47 wallpapers, 41 sprite sources", () => {
+	it("covers the whole folder: 21 fonts, 47 wallpapers, 41 sprite sources", () => {
 		const files = tracked();
 		const count = (re: RegExp) => files.filter((file) => re.test(file)).length;
-		// The pixel strikes Charcoal 12 and Geneva 10, each plain and bold, among them.
-		expect(count(/fonts\/.+\.woff2$/)).toBe(17);
+		// The pixel strikes Charcoal 12 and Geneva 10, each plain and bold, and
+		// Apple Guide's Classicy Schoolbook 12 in its four styles among them.
+		expect(count(/fonts\/.+\.woff2$/)).toBe(21);
 		expect(count(/wallpapers\/[^/]+$/)).toBe(47);
 		expect(count(SPRITE_SOURCE)).toBe(41);
 	});

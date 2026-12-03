@@ -48,6 +48,12 @@ interface FontsTabProps {
 	changeFamilyFont?: (name: string, font: string) => void;
 	/** Called with a package font's name and the size typed. */
 	changeFamilyFontSize?: (name: string, size: number) => void;
+	/**
+	 * The theme's Apple Guide body size (`appleGuide.bodyFontSize`): the
+	 * Apple Guide row also offers the pixel strikes drawn at it (Platinum's
+	 * Classicy Schoolbook 12).
+	 */
+	appleGuideBodySize?: number;
 }
 
 export const useFontsTab = ({
@@ -57,6 +63,7 @@ export const useFontsTab = ({
 	fontFamilies,
 	changeFamilyFont,
 	changeFamilyFontSize,
+	appleGuideBodySize,
 }: FontsTabProps): TabIndividual => {
 	const fonts = useClassicyAssetTree("fonts");
 	// The spinner shows a typed size clamped to its bounds but reports the raw
@@ -89,6 +96,25 @@ export const useFontsTab = ({
 					value: family,
 				})),
 		[fonts],
+	);
+	// Apple Guide's body family may be a strike made for the guide's own
+	// body size: its menu offers the strikes at that size too.
+	const guideFontOptions = useMemo(
+		() => [
+			...fontOptions,
+			...Object.keys(fonts)
+				.filter(
+					(family) =>
+						isPixelStrike(family) &&
+						appleGuideBodySize !== undefined &&
+						family.endsWith(` ${appleGuideBodySize}`),
+				)
+				.map((family) => ({
+					label: CLASSICY_FONT_LABELS[family] ?? family,
+					value: family,
+				})),
+		],
+		[fonts, fontOptions, appleGuideBodySize],
 	);
 	// Mac OS 8.5's "Smooth all fonts on screen" and its size, as its Fonts
 	// tab lays them out (the size dimmed while the box is clear), offered
@@ -268,6 +294,29 @@ export const useFontsTab = ({
 							/>
 						</div>
 					)}
+					{/* Apple Guide's body text family, for a theme that names one
+					    (`typography.appleGuideBody`, Platinum's Classicy
+					    Schoolbook 12): its size is the theme's `appleGuide`
+					    knobs' (`--apple-guide-body-font-size`), not edited here. */}
+					{typography.appleGuideBody !== undefined && (
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"Apple Guide Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"appleGuideBody"}
+								options={guideFontOptions}
+								selected={primaryFontFamily(typography.appleGuideBody)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) =>
+									changeFont("appleGuideBody", e.target.value)
+								}
+							/>
+						</div>
+					)}
 					{/* The active package's own fonts (`typography.families`):
 					    Windows 98's caption, menu, message box and icon fonts.
 					    An entry without a size (the icon font's is the Desktop
@@ -303,6 +352,7 @@ export const useFontsTab = ({
 			changeFont,
 			reportSize,
 			fontOptions,
+			guideFontOptions,
 			smoothFonts,
 			offersSmoothing,
 			smoothFontsSize,

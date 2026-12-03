@@ -140,6 +140,14 @@ export type ClassicyThemeTypography = {
 	 */
 	uiSmall?: string;
 	/**
+	 * Apple Guide's body text family (`--apple-guide-body-font`), optional:
+	 * the guide's body reads it with `--body-font` as the fallback, so a theme
+	 * without it sets its guide copy in the body family. Mac OS 8's guide set
+	 * its copy in New York 12; Platinum sets Classicy Schoolbook 12, its
+	 * openly licensed stand-in; System 7 sets none.
+	 */
+	appleGuideBody?: string;
+	/**
 	 * Mac OS 8.5's "Smooth all fonts on screen" (the Fonts tab), off when
 	 * absent: the chrome's text (window titles, menus) then draws its UI
 	 * family's one-pixel strike, as 8.5's Mac OS Default theme and 8.1 draw
@@ -360,6 +368,9 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 		"--ui-font-size": intToPx(theme.typography.uiSize),
 		...(theme.typography.uiSmall
 			? { "--ui-font-small": theme.typography.uiSmall }
+			: {}),
+		...(theme.typography.appleGuideBody
+			? { "--apple-guide-body-font": theme.typography.appleGuideBody }
 			: {}),
 		...classicyChromeFontVars(theme.typography),
 		// --- Package fonts: every entry under `typography.families` as
