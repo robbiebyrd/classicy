@@ -399,14 +399,18 @@ const seqFor = (key: ChangeKey): number => {
 	return seq;
 };
 
-/** The sha256 of a saved state without its clock (`DateAndTime.dateTime`). */
+/** The sha256 of a saved state without its clock (`DateAndTime.dateTime`,
+ * or under the "offset" clock persistence `DateAndTime.clockOffsetMs`): a
+ * clock edit is counted by `clockEdits`. */
 const contentHashOf = (sanitized: ClassicyStore): string => {
 	const clock = sanitized.System?.Manager?.DateAndTime;
 	return classicySha256Hex(
 		JSON.stringify(
 			sanitized,
 			function (this: unknown, key: string, value: unknown) {
-				return key === "dateTime" && this === clock ? undefined : value;
+				return (key === "dateTime" || key === "clockOffsetMs") && this === clock
+					? undefined
+					: value;
 			},
 		),
 	);

@@ -3,11 +3,15 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import { noteClassicyClockTick } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
+import {
+	classicyClockAnchorRealMs,
+	noteClassicyClockTick,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
 import {
 	classicyClockOffsetHours,
 	computeAnchoredTime,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import { readClassicyStoreRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 
 /**
  * The tick both of Classicy's clocks run (plan 0020-w98 §2, "The clock"):
@@ -93,15 +97,33 @@ export function useClassicyClockTime({
 	const maxDateTimeRef = useRef(maxDateTime);
 	const resolutionRef = useRef(resolution);
 	resolutionRef.current = resolution;
+	// The state rendered, for the store's running clock (`holds`): read at
+	// render, so a change of `dateTime` and `boundaryLocked` in one write
+	// (reaching the bound) reads both.
+	const clockStateRef = useRef({ dateTime, paused, boundaryLocked });
+	clockStateRef.current = { dateTime, paused, boundaryLocked };
 
 	// When the store changes (a new time or zone), reset both anchors and the
 	// second and minute refs, so the next tick updates from the new baseline,
 	// and show the new time at once: this must not wait for the tick, which
 	// does nothing while paused.
 	useEffect(() => {
-		const newVirtualMs = virtualMsOf(dateTime, timeZoneOffset);
+		// The store's running clock, read now: it has counted every pause and
+		// resume since this `dateTime` was written, which a clock mounting
+		// after them never saw. Without it (a store a test replaced), a tick
+		// (or the load's read of a saved offset) is the clock read at the real
+		// time it was noted: anchoring there, not at this later moment, loses
+		// nothing at each minute or at the load.
+		const runningMs = readClassicyStoreRunningClock(clockStateRef.current);
+		const newVirtualMs =
+			runningMs === undefined
+				? virtualMsOf(dateTime, timeZoneOffset)
+				: runningMs + classicyClockOffsetHours(timeZoneOffset) * 60 * 60 * 1000;
 		virtualAnchorMsRef.current = newVirtualMs;
-		realAnchorMsRef.current = Date.now();
+		realAnchorMsRef.current =
+			runningMs === undefined
+				? (classicyClockAnchorRealMs(Date.parse(dateTime)) ?? Date.now())
+				: Date.now();
 		const d = new Date(newVirtualMs);
 		prevSecondsRef.current = d.getUTCSeconds();
 		prevMinutesRef.current = d.getUTCMinutes();
@@ -124,7 +146,13 @@ export function useClassicyClockTime({
 	// Pause: snapshot both anchors at the current virtual moment, so the
 	// formula yields that frozen time on later ticks. Resume: reset only
 	// realAnchorMs, so the clock goes on from the paused instant.
+	// Only on a change: at mount the anchors are the store's running clock
+	// (or the store's time, read where it was read: a tick, or the load's
+	// read of a saved offset).
+	const anchoredPausedRef = useRef(paused);
 	useEffect(() => {
+		if (anchoredPausedRef.current === paused) return;
+		anchoredPausedRef.current = paused;
 		if (paused) {
 			const frozenMs =
 				virtualAnchorMsRef.current + (Date.now() - realAnchorMsRef.current);

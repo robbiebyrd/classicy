@@ -21,6 +21,11 @@ import {
 	withClassicyDefaultStateSeed,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { rememberClassicyDefaultStateSeed } from "@/SystemFolder/ControlPanels/AppManager/ClassicyDefaultStateSeed.internal";
+import type { ClassicyClockPersistence } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence";
+import {
+	publishClassicyClockPersistence,
+	withdrawClassicyClockPersistence,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
 import { ClassicySoundManagerProvider } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerProvider";
 import { ClassicyAnalyticsPrefixContext } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
 import { ClassicyDefaultAppsContext } from "@/SystemFolder/SystemResources/App/ClassicyDefaultAppsContext";
@@ -60,6 +65,16 @@ export type ClassicyAppManagerProviderProps = {
 	disableCalculator?: boolean;
 	/** Boot with sound off. First-mount default only; user can unmute at runtime. */
 	defaultMuted?: boolean;
+	/**
+	 * How the desktop state saves the virtual clock (default `"offset"`;
+	 * `ClassicyClockPersistence`). `"offset"` saves its lead over the host's
+	 * clock, so it keeps running while the page is closed and the minute
+	 * tick changes nothing saved; `"absolute"` saves the moment it last
+	 * showed, so a reload resumes from there. A developer's choice, never
+	 * saved; a project that runs the clock as a playback position, such as
+	 * 911realtime.org, sets `"absolute"`.
+	 */
+	clockPersistence?: ClassicyClockPersistence;
 };
 
 const getOrCreateUserId = (storageKey: string): string => {
@@ -96,6 +111,7 @@ export const ClassicyAppManagerProvider: FunctionalComponent<
 	disableWebViewer,
 	disableCalculator,
 	defaultMuted,
+	clockPersistence,
 }) => {
 	const seeded = useRef(false);
 	// Reset PRAM sends adapters a first session's state, this seed included.
@@ -142,6 +158,22 @@ export const ClassicyAppManagerProvider: FunctionalComponent<
 			fileSystemStorageKey,
 		);
 	}, [fileSystemStorageKey]);
+	// The clock persistence, for `sanitizeStateForPersistence`, which reads
+	// no context: published as the file system's key is, when the provider
+	// commits and before any child acts, and withdrawn on unmount.
+	const clockPersistenceToken = useRef<symbol>(
+		Symbol("ClassicyAppManagerProvider.clockPersistence"),
+	);
+	useInsertionEffect(() => {
+		const token = clockPersistenceToken.current;
+		return () => withdrawClassicyClockPersistence(token);
+	}, []);
+	useInsertionEffect(() => {
+		publishClassicyClockPersistence(
+			clockPersistenceToken.current,
+			clockPersistence,
+		);
+	}, [clockPersistence]);
 	const fsContextValue = useMemo(
 		() => ({
 			storageKey: fileSystemStorageKey,
