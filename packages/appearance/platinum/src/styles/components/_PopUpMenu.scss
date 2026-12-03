@@ -30,6 +30,19 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
     }
   }
 
+  // A pop-up menu (the default, medium size) is a push button's height,
+  // `control.height` (20) with its border, and titled in the UI font at the
+  // UI size, Charcoal 12, as Mac OS 8.5 draws every pop-up (Navigation
+  // Services' Location pop-up, 200 x 20; Date & Time's; the 8.5 audit's
+  // dialogs-time): the owner's ruling of 2026-11-25. The base's 0.75 em and
+  // `--popup-height` (the control size and an eighth, 25.5) were Classicy's
+  // 14-px UI type scaled down. The small, large and mini sizes keep theirs.
+  .classicyPopUpMenu.classicyPopUpMenuSizeMedium {
+    box-sizing: border-box;
+    height: var(--control-height);
+    font-size: var(--ui-font-size);
+  }
+
   // The keyboard focus ring (a pointer's focus draws none).
   .classicyPopUpMenuButton {
     &:focus {

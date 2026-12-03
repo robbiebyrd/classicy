@@ -102,16 +102,15 @@ describe("ClassicyWindow.scss arrangement", () => {
 			"border-top": "none",
 			"border-bottom": "var(--window-border-size) solid var(--color-black)",
 		});
-		expect(
-			rule(
-				"[data-classicy-grow-box*=left] .classicyWindow .classicyWindowResizerDimmed::before",
-			),
-		).toEqual({ "border-right-color": "var(--color-system-05)" });
-		expect(
-			rule(
-				"[data-classicy-grow-box*=top] .classicyWindow .classicyWindowResizerDimmed::before",
-			),
-		).toEqual({ "border-bottom-color": "var(--color-system-05)" });
+		// A dimmed grip's moved edges are each package's now (Platinum's
+		// sheet; the base draws no inactive look: the window-chrome track's
+		// third round, finding 6).
+		for (const edge of ["left", "top"])
+			expect(() =>
+				rule(
+					`[data-classicy-grow-box*=${edge}] .classicyWindow .classicyWindowResizerDimmed::before`,
+				),
+			).toThrow(/rule not found/);
 	});
 
 	it("stripe spans can be hidden by a package", () => {

@@ -15,7 +15,10 @@ import {
 // browser takes for a CSS cursor.
 import aliasBadge from "./art/alias.png";
 import appleMenu from "./art/apple.webp";
+import applicationsSmall from "./art/applications-small.webp";
+import controlStripSmall from "./art/control-strip-small.webp";
 import diskSmall from "./art/disk-small.webp";
+import extensionsSmall from "./art/extensions-small.webp";
 import folderSmall from "./art/folder-small.webp";
 import helpButton from "./art/help-button.webp";
 import { platinumArt as art, PLATINUM_SYSTEM_ART } from "./art/platinumArt";
@@ -104,6 +107,33 @@ registerClassicyAssets("icons", PLATINUM, {
 			directory: {
 				src: ClassicyIcons.system.folders.directory,
 				small: folderSmall,
+			},
+			// The special folders a stored custom icon names (the derived
+			// Applications, Extensions and Control Strip Modules folders), so
+			// a Finder window's proxy icon draws a 16-pixel small image, never
+			// the 32-pixel icon decimated by the browser (the window-chrome
+			// re-review's finding 10). Extensions: Mac OS 8.5's System file
+			// 'ics8'/'ics#' -3973 (kExtensionsFolderIconResource), from its
+			// install CD. Applications: 8.5's own small icon, cut from its
+			// list view (`platinum-85-icons-hd-small.png`, x 21-36, y
+			// 93-108), the white around it transparent and its light gray
+			// shadow taken back to black over white (its 'icns' 8-bit mask,
+			// which no capture holds). Control Strip Modules: 8.5's folder
+			// icon is written by the installer and no capture shows it small,
+			// so it is derived once from the 32-pixel icon, each 2 x 2 block's
+			// opaque pixels averaged, opaque where two or more are (a 1-bit
+			// mask, as an 'ics#').
+			applications: {
+				src: ClassicyIcons.system.folders.applications,
+				small: applicationsSmall,
+			},
+			extensions: {
+				src: ClassicyIcons.system.folders.extensions,
+				small: extensionsSmall,
+			},
+			controlStrip: {
+				src: ClassicyIcons.system.folders.controlStrip,
+				small: controlStripSmall,
 			},
 		},
 		// The hard disk's and the Trash's own small icons, Mac OS 8.5's

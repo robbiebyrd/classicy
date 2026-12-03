@@ -64,7 +64,6 @@ describe("ClassicyWindow.scss cascade", () => {
 			".classicyWindowBackgrounded",
 			".classicyWindowModalFront",
 			".classicyWindowNoScroll",
-			".classicyWindowContentsFramedDimmed",
 			".classicyWindow.classicyWindowMinimized",
 			".classicyWindow.classicyWindowMaximized",
 		])
@@ -113,9 +112,11 @@ describe("ClassicyWindow.scss cascade", () => {
 	it("the state rules keep their values", () => {
 		expect(rule(".classicyWindowBackgrounded")["z-index"]).toBe("20");
 		expect(rule(".classicyWindowNoScroll").overflow).toBe("hidden");
-		// An inactive window's look is its package's: the base dims nothing
+		// An inactive window's look is its package's: the base draws none
 		// (Platinum draws 8.1's flat inactive frame, System 7 its gray one;
-		// the placard bar's fade moved to both packages, re-review finding 13).
+		// the placard bar's fade moved to both packages, re-review finding
+		// 13; the grip's gray edges and the framed contents' gray frame in
+		// the third round, its finding 6).
 		expect(rule(":where(.classicyWindow).inactive")).not.toHaveProperty(
 			"filter",
 		);
@@ -124,6 +125,9 @@ describe("ClassicyWindow.scss cascade", () => {
 			".classicyWindowContentsDimmed",
 			".classicyWindowContentsNotDimmed",
 			".classicyWindowPlacardBarDimmed",
+			".classicyWindowContentsFramedDimmed",
+			".classicyWindow .classicyWindowResizerDimmed",
+			".classicyWindow .classicyWindowResizerDimmed::before",
 		])
 			expect(() => rule(dimmed), dimmed).toThrow(/no rule/);
 	});

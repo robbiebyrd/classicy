@@ -21,10 +21,19 @@ $push-bevel: (
 );
 
 @mixin button {
+  // A push button is Mac OS 8.x's 20 rows at the default metrics (the
+  // owner's ruling of 2026-11-25; 8.5's OK, Cancel and Formats… buttons):
+  // its label's line one UI size tall, whole, inside the base's padding
+  // and border, in every browser (Firefox laid a `<button>`'s `normal` line
+  // at 1.2 em, 14.4 px, and drew every Platinum alert and dialog three
+  // pixels taller than Chromium: the re-review's finding 11).
   .classicyButton {
     @include mixins.platinum-window-depressable;
 
     box-shadow: $push-bevel;
+    line-height: var(--ui-font-size);
+    // One line: a Mac OS push button's title never wraps (HIGOS8 p.20).
+    white-space: nowrap;
   }
 
   :where(.classicyButton).default {

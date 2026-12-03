@@ -323,6 +323,11 @@ describe("system7.scss (compiled)", () => {
 			);
 		});
 
+		it("grays an inactive window's framed contents, a rule of its own now (finding 6)", () =>
+			expect(rule(".classicyWindowContentsFramedDimmed")).toMatch(
+				/border-color: var\(--color-system-05\);/,
+			));
+
 		it("hides the proxy icon, which System 7 titles lack", () =>
 			expect(
 				rule(".classicyWindow .classicyWindowTitleBar .classicyWindowIcon"),

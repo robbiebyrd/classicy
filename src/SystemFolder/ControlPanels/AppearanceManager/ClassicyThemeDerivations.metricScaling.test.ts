@@ -596,7 +596,7 @@ describe("the screen band and the chrome text follow the Metrics and Fonts tabs 
 		expect(rows(12, 2)).toBe("28px");
 	});
 
-	it("derives the chrome text from the UI size: 12 at 14, following the Fonts tab", () => {
+	it("derives the chrome text from the UI size: the UI size itself, following the Fonts tab", () => {
 		const theme = getTheme("default");
 		const size = (uiSize: number) =>
 			(
@@ -605,12 +605,26 @@ describe("the screen band and the chrome text follow the Metrics and Fonts tabs 
 					typography: { ...theme.typography, uiSize },
 				}) as Record<string, string>
 			)["--chrome-text-font-size"];
-		expect(size(14)).toBe("12px");
-		expect(size(18)).toBe("15px");
-		expect(size(12)).toBe("10px");
-		expect(derivation("--chrome-text-small-font-size")?.formula).toBe(
-			"round(typography.uiSize * 5 / 7)",
+		// Charcoal 12 is the UI type (the owner's ruling of 2026-11-25).
+		expect(size(12)).toBe("12px");
+		expect(size(14)).toBe("14px");
+		expect(size(18)).toBe("18px");
+		expect(size(12.4)).toBe("12px");
+		expect(derivation("--chrome-text-font-size")?.formula).toBe(
+			"round(typography.uiSize)",
 		);
+		expect(derivation("--chrome-text-small-font-size")?.formula).toBe(
+			"round(typography.uiSize * 5 / 6)",
+		);
+		const small = (uiSize: number) =>
+			(
+				getThemeVars({
+					...theme,
+					typography: { ...theme.typography, uiSize },
+				}) as Record<string, string>
+			)["--chrome-text-small-font-size"];
+		expect(small(12)).toBe("10px");
+		expect(small(18)).toBe("15px");
 	});
 });
 
@@ -624,18 +638,28 @@ describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it
 		uiSize = 12,
 	): ClassicyTheme => {
 		const theme = getTheme("default");
-		const measurements: ClassicyTheme["measurements"] = {
-			...theme.measurements,
-		};
+		const { uiText: _platinums, ...rest } = theme.measurements;
+		const measurements = rest as ClassicyTheme["measurements"];
 		if (uiText) measurements.uiText = uiText;
+		// Platinum sets the knob now (Geneva 10, the third chrome round).
 		return {
 			...theme,
 			typography: { ...theme.typography, uiSize },
 			measurements,
 		};
 	};
-	const small = (theme: ClassicyTheme) =>
-		(getThemeVars(theme) as Record<string, string>)["--ui-font-size-small"];
+	// The derivation itself, over the theme's own measurements: getThemeVars
+	// would complete a theme without the knob from Platinum's, which sets it.
+	const small = (theme: ClassicyTheme) => {
+		const d = CLASSICY_THEME_DERIVATIONS.find(
+			(x) => x.cssVar === "--ui-font-size-small",
+		);
+		return `${d?.compute({
+			measurements: theme.measurements,
+			typography: theme.typography,
+			desktop: theme.desktop,
+		})}px`;
+	};
 
 	it("is the knob, whatever the UI size", () => {
 		expect(small(withUiText({ smallFontSize: 9 }, 12))).toBe("9px");

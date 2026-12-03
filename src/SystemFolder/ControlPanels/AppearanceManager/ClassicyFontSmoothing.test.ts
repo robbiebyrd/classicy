@@ -81,19 +81,19 @@ describe("font smoothing (Mac OS 8.5's Fonts tab)", () => {
 		expect(parsed.typography.smoothFontsSize).toBe(14);
 	});
 
-	it("follows the Fonts tab's UI size: 12 and 10 at 14, the strikes only at those sizes (H-R25)", () => {
+	it("follows the Fonts tab's UI size: 12 and 10 at 12, the strikes only at those sizes (H-R25)", () => {
 		const at = (uiSize: number) =>
 			getThemeVars({
 				...theme,
 				typography: { ...theme.typography, uiSize },
 			}) as Record<string, string>;
-		expect(at(14)["--chrome-text-font-size"]).toBe("12px");
-		expect(at(14)["--chrome-text-small-font-size"]).toBe("10px");
-		expect(at(18)["--chrome-text-font-size"]).toBe("15px");
-		expect(at(18)["--chrome-text-small-font-size"]).toBe("13px");
-		// No strike at 15: the UI family itself, at the derived size.
+		expect(at(12)["--chrome-text-font-size"]).toBe("12px");
+		expect(at(12)["--chrome-text-small-font-size"]).toBe("10px");
+		expect(at(18)["--chrome-text-font-size"]).toBe("18px");
+		expect(at(18)["--chrome-text-small-font-size"]).toBe("15px");
+		// No strike at 18: the UI family itself, at the derived size.
 		expect(at(18)["--ui-font-chrome"]).toBe(
-			`"Charcoal 15", ${theme.typography.ui}`,
+			`"Charcoal 18", ${theme.typography.ui}`,
 		);
 	});
 });

@@ -1792,10 +1792,19 @@ describe("platinum.scss (compiled)", () => {
 	// Plan 0018-dbd §3.5: the group box's title face left ClassicyControlGroup's
 	// inline default (`var(--color-system-03)`) for this partial, so another
 	// package can paint its own; a host's `backgroundColor` prop still wins.
-	it("paints the window face behind a group box's title", () =>
+	it("paints the window face behind a group box's title, in the system font at the UI size", () => {
 		expect(rule(`${P} .classicyControlGroupLegend`).props).toEqual({
 			"background-color": "var(--color-system-03)",
-		}));
+			"font-size": "var(--ui-font-size)",
+			"line-height": "var(--ui-font-size)",
+		});
+		// The frame keeps about half the title's line above it, whole.
+		expect(
+			rule(`${P} .classicyControlGroupFieldsetLabeled`).props["margin-top"],
+		).toBe(
+			"round(var(--control-group-legend-overhang), var(--window-border-size))",
+		);
+	});
 
 	// Story 0196-1i1: the pop-up menu's look left ClassicyPopUpMenu.scss (now
 	// pinned by ClassicyBaseHoldsNoControlLook) for this partial, value for

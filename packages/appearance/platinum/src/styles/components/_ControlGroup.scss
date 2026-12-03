@@ -18,6 +18,23 @@
 
   .classicyControlGroupLegend {
     background-color: var(--color-system-03);
+    // A group box's title is the system font, Charcoal 12, on a line one UI
+    // size tall, whole (Mac OS 8.5's Date & Time, "Current Date"; 8.1's
+    // General Controls; the owner's ruling of 2026-11-25): the base's
+    // caption size (three quarters of the UI size) was Classicy's 14-px UI
+    // type scaled down.
+    font-size: var(--ui-font-size);
+    line-height: var(--ui-font-size);
+  }
+
+  // The frame keeps about half the title's line above it: the base's
+  // reservation (`--control-group-legend-overhang`, half a caption-size line
+  // of 1.4, 6.3 at the UI size 12, so 6 here), on a whole pixel, so the
+  // etched frame's lines stay crisp. Unrounded first, for a browser without
+  // `round()` (Chrome 120-124).
+  .classicyControlGroupFieldsetLabeled {
+    margin-top: var(--control-group-legend-overhang);
+    margin-top: round(var(--control-group-legend-overhang), var(--window-border-size));
   }
 
   // In a modal dialog box the face behind the title is the dialog's

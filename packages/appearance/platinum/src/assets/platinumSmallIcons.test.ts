@@ -32,6 +32,61 @@ describe("Platinum's small icons", () => {
 		}
 	});
 
+	it("gives the special folders a stored icon names a 16-pixel image (finding 10)", async () => {
+		for (const file of [
+			"applications-small.webp",
+			"extensions-small.webp",
+			"control-strip-small.webp",
+		]) {
+			const icon = await rgba(file);
+			expect([icon.width, icon.height], file).toEqual([16, 16]);
+		}
+		// Extensions and Control Strip Modules: 1-bit masks, as 'ics#'.
+		for (const file of ["extensions-small.webp", "control-strip-small.webp"]) {
+			const icon = await rgba(file);
+			for (let i = 3; i < icon.data.length; i += 4)
+				expect([0, 255], file).toContain(icon.data[i]);
+		}
+		// Applications: drawn over white, it is 8.5's list view's icon.
+		const icon = await rgba("applications-small.webp");
+		const shot = PNG.sync.read(
+			readFileSync(
+				path.join(SHOTS, "mac-os-8.5/platinum-85-icons-hd-small.png"),
+			),
+		);
+		for (let y = 0; y < 16; y++)
+			for (let x = 0; x < 16; x++) {
+				const i = (y * 16 + x) * 4;
+				const a = icon.data[i + 3] / 255;
+				const over = [0, 1, 2].map((k) =>
+					Math.round(icon.data[i + k] * a + 255 * (1 - a)),
+				);
+				const j = ((93 + y) * shot.width + 21 + x) * 4;
+				const want = Array.from(shot.data.slice(j, j + 3));
+				for (let k = 0; k < 3; k++)
+					expect(Math.abs(over[k] - want[k]), `${x}, ${y}`).toBeLessThanOrEqual(
+						1,
+					);
+			}
+	});
+
+	it("registers them for the folders' keys, so the proxy reads them", async () => {
+		const source = readFileSync(
+			path.join(import.meta.dirname, "platinumAssets.ts"),
+			"utf8",
+		);
+		for (const [key, image] of [
+			["applications", "applicationsSmall"],
+			["extensions", "extensionsSmall"],
+			["controlStrip", "controlStripSmall"],
+		])
+			expect(source).toMatch(
+				new RegExp(
+					`${key}: \\{\\s*src: ClassicyIcons\\.system\\.folders\\.${key},\\s*small: ${image},`,
+				),
+			);
+	});
+
 	it("draws the disk's as 8.5 draws Macintosh HD's proxy icon, pixel for pixel", async () => {
 		const icon = await rgba("disk-small.webp");
 		const shot = PNG.sync.read(

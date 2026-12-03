@@ -103,6 +103,54 @@ describe("ClassicyWindowTitleBar's title layout", () => {
 		);
 	});
 
+	it("snaps to a whole CSS pixel at 2x, where a half pixel drew the proxy a device column apart (finding 10)", () => {
+		vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(2);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+			left: 216.5,
+			top: 64,
+			width: 116,
+			height: 18,
+			right: 332.5,
+			bottom: 82,
+			x: 216.5,
+			y: 64,
+			toJSON: () => ({}),
+		} as DOMRect);
+		const { container } = render(
+			<ClassicyWindowTitleBar title="Applications" icon="item.png" />,
+		);
+		const area = (
+			container.querySelector(".classicyWindowTitleText") as HTMLElement
+		).parentElement as HTMLElement;
+		// 216.5 rounds to 217 (half away from zero, as Math.round).
+		expect(area.style.getPropertyValue("--classicy-title-snap")).toBe("0.5px");
+	});
+
+	it("snaps to a whole device pixel at a fractional ratio", () => {
+		vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(1.5);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+			left: 216.5,
+			top: 64,
+			width: 116,
+			height: 18,
+			right: 332.5,
+			bottom: 82,
+			x: 216.5,
+			y: 64,
+			toJSON: () => ({}),
+		} as DOMRect);
+		const { container } = render(
+			<ClassicyWindowTitleBar title="Applications" icon="item.png" />,
+		);
+		const area = (
+			container.querySelector(".classicyWindowTitleText") as HTMLElement
+		).parentElement as HTMLElement;
+		// 216.5 CSS px is 324.75 device px: 325, 216.6667 CSS px.
+		expect(
+			Number.parseFloat(area.style.getPropertyValue("--classicy-title-snap")),
+		).toBeCloseTo(1 / 6, 6);
+	});
+
 	it("draws no proxy icon without an icon, and marks a volume's", () => {
 		const bare = render(<ClassicyWindowTitleBar title="untitled" />);
 		expect(bare.container.querySelector(".classicyWindowIcon")).toBeNull();

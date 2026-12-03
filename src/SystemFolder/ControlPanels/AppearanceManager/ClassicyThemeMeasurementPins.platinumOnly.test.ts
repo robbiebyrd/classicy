@@ -19,7 +19,8 @@ import {
 // Regenerated at the feature-review integration's merge of the finder track,
 // whose theme format 2 persists `themeFormat` and gives Platinum's presets
 // their accent's highlight (`color.highlight`): those two changes only, and
-// still no `measurementPins`.
+// still no `measurementPins`; and at Platinum's Mac OS 8.x metrics (the
+// owner's ruling of 2026-11-25), whose UI size is 12: that value only.
 const EXPECTED = path.join(
 	import.meta.dirname,
 	"__tests__",

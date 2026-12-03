@@ -2050,12 +2050,19 @@ compiled sheet on each reference's box and compares the pixels).
   `layout.window.centering` is `"wholePixel"` (as is the Storybook
   `mirrored` package's): a centered window lands on whole pixels, a
   content-sized one (an alert, a dialog, a palette) is rounded up to a
-  whole CSS pixel that is also a whole device pixel (at 2x Firefox drew a
-  half-CSS-pixel edge's ring a device row thin), its minimum dropped from
+  whole CSS pixel that is also a whole device pixel at a whole or
+  half-whole device pixel ratio (at 2x Firefox drew a half-CSS-pixel
+  edge's ring a device row thin), to the next whole CSS pixel alone at any
+  other (a 90% or 110% zoom, where no ring can be whole), its minimum dropped from
   an axis once the window takes a size of its own (a resize or a zoom), and
   every window is shifted onto the device grid under a
   container at a fractional page offset (`useClassicyWholePixelWindow`), so
-  its rings and shadow are crisp in Chromium and Firefox at 1x and 2x.
+  its rings and shadow are crisp in Chromium and Firefox at 1x and 2x
+  (`bin/check-dialog-rings.ts --port <n>`, on a served static Storybook,
+  checks the movable dialog box, the movable note, the input dialog and the
+  Application Switcher's palette in both browsers at both scales: whole
+  boxes, no CSS pixel of the frame drawn in two colors at 2x, 20-row push
+  buttons, the same size in both browsers).
 - **Document windows** (HIGOS8 p.104, Figure 5-6; the Finder windows). The
   window has no `padding-top`, and its title bar, border-box, fills
   `--window-title-bar-rows` from the border: twenty at the default metrics
@@ -2097,12 +2104,13 @@ compiled sheet on each reference's box and compares the pixels).
   side with fewer boxes takes the difference,
   `--classicy-title-bar-lead`/`-trail` from the title bar), as 8.1 centers
   it on the window, and drawn in Charcoal 12 (`--chrome-text-font-size`,
-  round(uiSize × 6/7): 12 at the default 14, following the Fonts tab): while
+  round(uiSize): Platinum's UI size is 12 since the owner's ruling of
+  2026-11-25, Mac OS 8.x's metrics, following the Fonts tab): while
   the theme does not smooth fonts (8.5's "Smooth all fonts on screen", off
   by default; the Fonts tab, `typography.smoothFonts` and
   `smoothFontsSize`, `ClassicyFontSmoothing.ts`), in Platinum's one-pixel
   strike `"Charcoal 12"` (`--ui-font-chrome`), 1-bit, its caps on bar rows
-  6 to 14, on whole device pixels (`--classicy-title-snap`), in a layer of
+  6 to 14, on whole CSS pixels at a whole device pixel ratio, whole device pixels at any other (`--classicy-title-snap`), in a layer of
   its own (`will-change: transform`: in the window's opaque layer Chromium
   draws text with subpixel fringes, in a transparent one grayscale). A title too
   long for the bar is drawn condensed, each advance a pixel tighter, and
@@ -2112,7 +2120,7 @@ compiled sheet on each reference's box and compares the pixels).
   alert's message, push buttons, labels), take the same face and size; an
   alert's informative text and a floating window's title take the small
   chrome face, 8.5's small system font, Geneva 10 (`--ui-font-chrome-small`
-  at `--chrome-text-small-font-size`, round(uiSize × 5/7); the title in
+  at `--chrome-text-small-font-size`, round(uiSize × 5/6); the title in
   bold). The strikes are Mac OS 8.5's own fonts from its install CD
   (Charcoal's sfnt hinted by FreeType's classic interpreter at its 'hdmx'
   advances, but for "w", from 8.1's captures; Geneva's NFNT 7227; bold as
@@ -2126,7 +2134,12 @@ compiled sheet on each reference's box and compares the pixels).
   panel or Calculator window): the item's own small image, never its
   32-pixel icon scaled (Platinum registers Mac OS 8.5's System file small
   icons for the disk and the Trash, `disk-small.webp`,
-  `trash-empty-small.webp`, `trash-full-small.webp`, and HIGOS8's folder),
+  `trash-empty-small.webp`, `trash-full-small.webp`, and HIGOS8's folder;
+  and for the special folders a stored icon names: the Extensions
+  folder's 'ics8' -3973, the Applications folder's cut from 8.5's list
+  view, the Control Strip Modules folder's derived once from its 32-pixel
+  icon, `applications-small.webp`, `extensions-small.webp`,
+  `control-strip-small.webp`),
   sixteen pixels square, on bar rows 3 to 18, four pixels after the left band's dark row
   and three before the title's box, centered with the title. Inactive, a
   folder's is drawn half way to white, each channel (c + 255) / 2; a disk's
@@ -2146,7 +2159,9 @@ compiled sheet on each reference's box and compares the pixels).
   borders transparent over background layers from its border box, so no
   border corner blends two colors), the grow box flat, the placard bar
   faded (the package's rule; the base sheet's moved there); the contents
-  are not dimmed. The base sheet dims nothing. `windowChrome.css.test.ts`
+  are not dimmed. The base sheet draws no inactive look: the grip's
+  #808080 edges and a `contentFrame`'s #808080 frame are each package's
+  too (Platinum's and System 7's sheets). `windowChrome.css.test.ts`
   lays these rules on 8.5's and 8.1's inactive Finder windows.
 - **Modal dialog boxes.** The title bar is `--window-title-bar-rows`, its
   parts three rows down. The face is #DDDDDD (`--color-system-02`). A
@@ -2187,18 +2202,24 @@ compiled sheet on each reference's box and compares the pixels).
   the band windows keep clear of (the control size and
   `menuBar.bandBorders` border widths, 20 at the default metrics), so the
   bar drawn, the drag's top bound and the opening and zoom floors are one.
-  Each title is a full-height box whose text's pen lies `menuBar.titleGap`
-  (13) after the last title's advance, so the strides are the titles'
-  Charcoal 12 widths and 13 (File 35, Edit 36, View 45, Special 59), the
-  caps on rows 5 to 13; the Apple menu's apple (`appleMenu`, 8.1's and
-  8.5's 12 × 15 pixels at their own size) on columns 17 to 28
-  (`menuBar.appleTitleStart`/`-End`), File's pen on column 43. An open
-  title is highlighted over rows 0 to 18, `menuBar.titleInset` (9) either
-  side of its text, wider than its box (#6666CC on row 0, #333399, #000088
-  on row 18: the theme's `--color-theme-04` to `-06`, as 8.1's capture
-  shows them through its display curve), its text white, and its
-  pull-down hangs from the bar's black row, the menu frame's top border,
-  its left side under the highlight's.
+  The titles' boxes abut from `menu.firstTitleLeft` (9), each a
+  full-height box with its pen `menuBar.titleInset` (6) in and the next
+  title's pen `menuBar.titleGap` (13) after its Charcoal 12 advance, so a
+  box is 6, the advance and 7, and the strides are the titles' widths and
+  13 (File 35, Edit 37, View 44, Special 59; pens 43, 78, 115, 159, 218,
+  Mac OS 8.5's: `platinum-85-finder-menu-bar.png`), the caps on rows 5 to
+  13; `_MenuBar.scss` is the one placement of the bar's titles. The Apple
+  title is a small icon's cell (`menu.imageSize`, 16) with 6 either side
+  (`menuBar.appleTitleStart`/`-End`), its box 9 to 36, the apple
+  (`appleMenu`, 8.1's and 8.5's 12 × 15 pixels at their own size) centered
+  across it and at its top, on columns 17 to 28 and rows 2 to 16, any
+  other image there (a notification's icon) scaled down into the cell, so
+  nothing after it moves; File's box 37 to 71. An open title's box is its highlight, over rows 0
+  to 18 (#6666CC on row 0, #333399, #000088 on row 18: the theme's
+  `--color-theme-04` to `-06`; `platinum-85-file-title-open.png`), its text
+  white, the Application menu's title too, and its pull-down hangs from the
+  bar's black row, the menu frame's top border, its left border under the
+  box's left column (flipped, its right border under the box's right).
 
 #### Zoom rectangles
 
@@ -4521,9 +4542,13 @@ const wallpapers = useClassicyAssetTree('wallpapers')
   wins (variant, then the active package, then the default package), within a
   tree the first key, with one `classicyLog` warning per such `src`.
   `ClassicyInputDialog` draws its icon at the regular 32 px, so it draws the
-  regular image. Platinum registers one small image of its own, the list
+  regular image. Platinum registers small images of its own: the list
   view's 16 px folder (`system.folders.directory`, `art/folder-small.webp`,
-  cut pixel for pixel from HIGOS8 Fig. 2-24), over the core's 32 px folder.
+  cut pixel for pixel from HIGOS8 Fig. 2-24), over the core's 32 px folder;
+  the hard disk's and the Trash's; and the Applications, Extensions and
+  Control Strip Modules folders' (`system.folders.applications`,
+  `.extensions`, `.controlStrip`), so a Finder window's proxy icon never
+  scales a 32 px icon.
 - **Selected icon images** (3.5, story 0197-s0z):
   `registerClassicySelectedIconImages(packageId, { [image]: selectedImage },
   { variant? })` gives, for an icon image's URL (full-size or small, as drawn),
@@ -10350,6 +10375,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `formControl.fileInputHiddenSize` | `--form-control-file-input-hidden-size` | 1 | — | yes | ClassicyFileInput.scss |
 | `controlPanel.listMaxHeight` | `--control-panel-list-max-height` | 180 | — | yes | DriveSetupList.scss |
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |
+| `controlPanel.dateTimeWidth` | `--control-panel-date-time-width` | 364 | — | no | _DateAndTime.scss (Platinum's: the Date & Time control panel's content area, Mac OS 8.5's 364 x 341, so its window is 8.5's 376 wide) |
+| `uiText.smallFontSize` | `--ui-text-small-font-size` | 10 | — | no | ClassicyThemeDerivations.ts (optional, `--ui-font-size-small`: Mac OS 8.5's small system font, Geneva 10, a whole size; without it the small size is the UI size × 0.8) |
 | `progressBar.stripeWidth` | `--progress-bar-stripe-width` | 10 | — | yes | ClassicyProgressBar.scss |
 | `progressBar.pixel` | `--progress-bar-pixel` | 1 | — | yes | _ProgressBar.scss (the grid of Platinum's determinate bar, Mac OS 8.5's, pixel for pixel) |
 | `progressBar.startupWidth` | `--progress-bar-startup-width` | 160 | — | yes | _StartupScreen.scss (the startup screen's progress bar, its frame, Mac OS 8.5's) |
@@ -10404,8 +10431,7 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `fileDialog.height` | `--file-dialog-height` | 285 | — | no | ClassicyFileDialog.tsx (8.5's Open: 287 rows across its frame) |
 | `fileDialog.saveWidth` | `--file-dialog-save-width` | 427 | — | no | ClassicyFileDialog.tsx (8.5's Save: 429 across its frame) |
 | `fileDialog.saveHeight` | `--file-dialog-save-height` | 291 | — | no | ClassicyFileDialog.tsx (8.5's Save with no Format pop-up: 293 rows) |
-| `menu.firstTitleLeft` | `--menu-first-title-left` | 9 | — | yes | _Menu.scss (Mac OS 8.5's menu bar: the Apple title's box from the bar's left) |
-| `menu.titlePadding` | `--menu-title-padding` | 6 | — | yes | _Menu.scss (8.5: clear on each side of a bar title's text; the title boxes abut) |
+| `menu.firstTitleLeft` | `--menu-first-title-left` | 9 | — | yes | _MenuBar.scss (Mac OS 8.5's menu bar: the Apple title's box from the bar's left) |
 | `menu.imageSize` | `--menu-image-size` | 16 | — | yes | _Menu.scss, _PopUpMenu.scss (a menu's small icons and the Apple title's) |
 | `menu.markInset` | `--menu-mark-inset` | 4 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: the mark column from a menu's left black border) |
 | `menu.textInset` | `--menu-text-inset` | 21 | — | yes | _Menu.scss, _PopUpMenu.scss (8.5: a title's pen from the left black border, its ink at 22) |
@@ -10448,10 +10474,10 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `selectionMarquee.tileSize` | `--selection-marquee-tile-size` | 2 | — | yes | _SelectionMarquee.scss |
 | `zoomRects.enabled` | `--zoom-rects-enabled` | 1 | — | no | ClassicyZoomRects.ts (optional, the package's opt-in; fallback 0) |
 | `menuBar.bandBorders` | `--menu-bar-band-borders` | 8 | — | no | ClassicyThemeDerivations.ts (optional, `--menu-bar-height`: the control size and this many border widths, the screen bar's rows, which Platinum's menu bar sheet draws that tall, Mac OS 8.1's and 8.5's twenty at Control Size 12; without it the band is the control size × 2.5) |
-| `menuBar.titleGap` | `--menu-bar-title-gap` | 13 | — | yes | _MenuBar.scss (a bar title's pen after the last title's advance, 8.1's and 8.5's strides; on the floor so a theme of another package drawn under Platinum keeps its bar) |
-| `menuBar.titleInset` | `--menu-bar-title-inset` | 9 | — | yes | _MenuBar.scss (an open title's highlight either side of its text, and its pull-down's left side) |
-| `menuBar.appleTitleStart` | `--menu-bar-apple-title-start` | 5 | — | yes | _MenuBar.scss (the apple's first column after the bar's padding, 8.5's column 17) |
-| `menuBar.appleTitleEnd` | `--menu-bar-apple-title-end` | 1 | — | yes | _MenuBar.scss (the Apple title's end before the first title's box, File's pen on 8.5's column 43) |
+| `menuBar.titleGap` | `--menu-bar-title-gap` | 13 | — | yes | _MenuBar.scss (a bar title's pen after the last title's advance, 8.1's and 8.5's strides, so a title's box is the inset, its advance and the rest of the gap, 7; on the floor so a theme of another package drawn under Platinum keeps its bar) |
+| `menuBar.titleInset` | `--menu-bar-title-inset` | 6 | — | yes | _MenuBar.scss (a bar title's pen in its box, which is its highlight and its pull-down's left side, Mac OS 8.5's: File's box 37-71, its pen 43) |
+| `menuBar.appleTitleStart` | `--menu-bar-apple-title-start` | 6 | — | yes | _MenuBar.scss (the Apple title's padding before its small icon's cell, 16 wide, the apple centered in it: 8.5's box 9-36, the apple on 17-28) |
+| `menuBar.appleTitleEnd` | `--menu-bar-apple-title-end` | 6 | — | yes | _MenuBar.scss (the Apple title's padding after the cell, to 8.5's column 36, so File's box from 37 and its pen on 43) |
 | `zoomRects.steps` | `--zoom-rects-steps` | 11 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.growthPercent` | `--zoom-rects-growth-percent` | 140 | — | yes | ClassicyZoomRects.ts |
 | `zoomRects.firstStep` | `--zoom-rects-first-step` | 5 | — | yes | ClassicyZoomRects.ts |
@@ -10719,11 +10745,11 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-frame-inset` | `paddingSize / 1.25` | 4.8 | ClassicyWindow.scss |
 | `--window-zoom-margin` | `borderSize × 3` | 3 | ClassicyWindow.tsx (the standard state's border, Inside Macintosh's three pixels) |
 | `--window-resize-inset` | `max(0, paddingSize - borderSize)` | 5 | ClassicyWindow.tsx |
-| `--window-header-font-size` | `uiSize × 0.865` | 12.11 (unrounded) | ClassicyWindow.scss |
+| `--window-header-font-size` | `uiSize × 0.865` | 10.379999999999999 (unrounded) | ClassicyWindow.scss |
 | `--window-title-stripe-height` | `controlSize × 1.25` | 15 | ClassicyWindowTitleBar.scss |
 | `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize + menuBar.bandBorders × borderSize` (when 0 or more), else `controlSize × 2.5` | 20 (Platinum's band; 30 without a knob) | ClassicyWindow.tsx, _MenuBar.scss |
-| `--chrome-text-font-size` | `round(uiSize × 6 / 7)` | 12 | _mixins.scss, _MenuBar.scss, _Window.scss, _Alert.scss, ClassicyFontSmoothing.ts |
-| `--chrome-text-small-font-size` | `round(uiSize × 5 / 7)` | 10 | _mixins.scss, _Alert.scss, ClassicyFontSmoothing.ts |
+| `--chrome-text-font-size` | `round(uiSize)` | 12 | _mixins.scss, _MenuBar.scss, _Window.scss, _Alert.scss, ClassicyFontSmoothing.ts |
+| `--chrome-text-small-font-size` | `round(uiSize × 5 / 6)` | 10 | _mixins.scss, _Alert.scss, ClassicyFontSmoothing.ts |
 | `--menu-min-width` | `controlSize × 15` | 180 | ClassicyMenu.scss |
 | `--menu-item-icon-size` | `controlSize × 1.25` | 15 | ClassicyMenu.scss |
 | `--menu-item-icon-gap` | `controlSize × 0.5` | 6 | ClassicyMenu.scss |
@@ -10738,11 +10764,11 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--control-padding-narrow` | `paddingSize / 3` | 2 | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
 | `--control-padding-loose` | `paddingSize / 1.5` | 4 | ClassicyButtonToolbar.scss, ClassicyListBox.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
 | `--control-padding-wide` | `paddingSize × 1.5` | 9 | ClassicyPopUpMenu.scss, ClassicyStartupScreen.scss, ClassicyTabs.scss |
-| `--ui-font-size-small` | `uiText.smallFontSize`, else `uiSize × 0.8` | 11.200000000000001 (unrounded) | ClassicyColorPicker.scss, ClassicyControlGroup.scss, ClassicyControlLabel.scss, ClassicyPopUpMenu.scss, ClassicySlider.scss, ClassicyTable.scss, ClassicyTextEditor.scss |
-| `--ui-font-size-caption` | `uiSize × 0.75` | 10.5 (unrounded) | _Checkbox.scss, ClassicyControlGroup.scss, ClassicyKbd.scss, ClassicyMenu.scss, ClassicyMeter.scss |
-| `--ui-font-size-compact` | `uiSize × 10 / 12` | 11.666666666666666 (unrounded) | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyTabs.scss |
-| `--ui-font-size-mini` | `uiSize / 1.5` | 9.333333333333334 (unrounded) | ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyPlacard.scss |
-| `--ui-font-size-large` | `uiSize × 1.5` | 21 (unrounded) | ClassicyTabs.scss |
+| `--ui-font-size-small` | `uiText.smallFontSize`, else `uiSize × 0.8` | 10 (unrounded) | ClassicyColorPicker.scss, ClassicyControlGroup.scss, ClassicyControlLabel.scss, ClassicyPopUpMenu.scss, ClassicySlider.scss, ClassicyTable.scss, ClassicyTextEditor.scss |
+| `--ui-font-size-caption` | `uiSize × 0.75` | 9 (unrounded) | _Checkbox.scss, ClassicyControlGroup.scss, ClassicyKbd.scss, ClassicyMenu.scss, ClassicyMeter.scss |
+| `--ui-font-size-compact` | `uiSize × 10 / 12` | 10 (unrounded) | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyTabs.scss |
+| `--ui-font-size-mini` | `uiSize / 1.5` | 8 (unrounded) | ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyPlacard.scss |
+| `--ui-font-size-large` | `uiSize × 1.5` | 18 (unrounded) | ClassicyTabs.scss |
 | `--tab-height` | `controlSize × 4 / 2.5` | 19.2 | ClassicyTabs.scss |
 | `--tab-min-width` | `controlSize × 4` | 48 | ClassicyTabs.scss |
 | `--tab-min-width-large` | `controlSize × 9` | 108 | ClassicyTabs.scss |
@@ -10766,22 +10792,22 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--window-placard-end-reserve` | `controlSize × 3.5` | 42 | ClassicyWindow.scss |
 | `--window-modal-title-reserve` | `controlSize × 5` | 60 | ClassicyWindow.scss |
 | `--window-menu-bar-height` | `controlSize × 1.75` | 21 | ClassicyWindowMenuBar.scss |
-| `--ui-font-size-xlarge` | `uiSize × 2` | 28 (unrounded) | ClassicyControlLabel.scss, ClassicyTextEditor.scss, ClassicyPopUpMenu.scss |
+| `--ui-font-size-xlarge` | `uiSize × 2` | 24 (unrounded) | ClassicyControlLabel.scss, ClassicyTextEditor.scss, ClassicyPopUpMenu.scss |
 | `--control-label-spacing` | `controlSize / 2` | 6 | ClassicyControlLabel.scss, ClassicyRadioInput.scss |
 | `--radio-mark-width` | `controlSize / 3` | 4 | ClassicyRadioInput.scss |
 | `--radio-mixed-mark-top` | `controlSize / 2.5` | 4.8 | ClassicyRadioInput.scss |
 | `--radio-mixed-mark-height` | `controlSize / 4` | 3 | ClassicyRadioInput.scss |
 | `--radio-mixed-mark-border` | `controlSize / 8` | 1.5 | ClassicyRadioInput.scss |
-| `--checkbox-x-mark-font-size` | `uiSize × 1.25` | 17.5 (unrounded) | none: deprecated, still emitted for a host stylesheet that reads it (Platinum draws Figure 2-8's X since story 0225-ci7) |
-| `--checkbox-x-mark-line-height` | `uiSize × 0.65` | 9.1 (unrounded) | none: deprecated, as above |
-| `--balloon-help-font-size` | `uiSize × 0.85` | 11.9 (unrounded) | ClassicyBalloonHelp.scss |
-| `--quick-time-time-font-size` | `uiSize × 0.85` | 11.9 (unrounded) | QuickTimeMovieEmbed.scss |
+| `--checkbox-x-mark-font-size` | `uiSize × 1.25` | 15 (unrounded) | none: deprecated, still emitted for a host stylesheet that reads it (Platinum draws Figure 2-8's X since story 0225-ci7) |
+| `--checkbox-x-mark-line-height` | `uiSize × 0.65` | 7.800000000000001 (unrounded) | none: deprecated, as above |
+| `--balloon-help-font-size` | `uiSize × 0.85` | 10.2 (unrounded) | ClassicyBalloonHelp.scss |
+| `--quick-time-time-font-size` | `uiSize × 0.85` | 10.2 (unrounded) | QuickTimeMovieEmbed.scss |
 | `--quick-time-control-icon-size` | `controlSize × 0.875` | 10.5 | QuickTimeMovieEmbed.scss |
 | `--quick-time-volume-track-inset` | `paddingSize × 0.75` | 4.5 | QuickTimeMovieEmbed.scss |
-| `--finder-about-font-size` | `uiSize × 0.8571` | 11.9994 (unrounded) | FinderAboutThisComputer.scss |
-| `--finder-about-title-font-size` | `uiSize × 1.8571` | 25.9994 (unrounded) | FinderAboutThisComputer.scss |
-| `--finder-about-heading-font-size` | `uiSize × 1.0714` | 14.9996 (unrounded) | FinderAboutThisComputer.scss |
-| `--finder-about-copyright-font-size` | `uiSize × 0.7857` | 10.9998 (unrounded) | FinderAboutThisComputer.scss |
+| `--finder-about-font-size` | `uiSize × 0.8571` | 10.2852 (unrounded) | FinderAboutThisComputer.scss |
+| `--finder-about-title-font-size` | `uiSize × 1.8571` | 22.2852 (unrounded) | FinderAboutThisComputer.scss |
+| `--finder-about-heading-font-size` | `uiSize × 1.0714` | 12.8568 (unrounded) | FinderAboutThisComputer.scss |
+| `--finder-about-copyright-font-size` | `uiSize × 0.7857` | 9.4284 (unrounded) | FinderAboutThisComputer.scss |
 | `--menu-item-padding-inline` | `paddingSize × 1.25` | 7.5 | ClassicyMenu.scss |
 | `--slider-thumb-corner-radius` | `borderSize × 1.5` | 1.5 | none since 3.5 (Platinum's knob is pixel art); kept for hosts |
 | `--tab-scroll-arrow-size` | `controlSize / 3` | 4 | ClassicyTabs.scss |
@@ -10819,7 +10845,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--tab-large-padding-inline` | `paddingSize × 4` | 24 | ClassicyTabs.scss |
 | `--text-editor-height-inset` | `borderSize × 4` | 4 | ClassicyTextEditor.scss |
 | `--text-editor-auto-min-height` | `controlSize × 3` | 36 | ClassicyTextEditor.scss |
-| `--time-picker-period-min-width` | `uiSize × 4` | 56 | ClassicyTimePicker.scss |
+| `--time-picker-period-min-width` | `uiSize × 4` | 48 | ClassicyTimePicker.scss |
 | `--window-title-cap-offset` | `paddingSize / 2` | 3 | ClassicyWindowTitleBar.scss |
 | `--window-utility-control-box-size` | `max(0, utilityTitleBarHeight - borderSize × 4)` | 6 | ClassicyWindow.scss |
 | `--window-title-bar-rows` | `max(titleBarHeight + borderSize, controlSize + borderSize × 8)` | 20 | _Window.scss, _WindowFrame.scss (Platinum: a document or movable modal window's bar rows, never clipping its boxes) |
@@ -10832,12 +10858,12 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--startup-screen-panel-padding-block` | `paddingSize × 6` | 36 | ClassicyStartupScreen.scss |
 | `--startup-screen-panel-padding-inline` | `paddingSize × 8` | 48 | ClassicyStartupScreen.scss |
 | `--startup-screen-extensions-inset` | `paddingSize × 2` | 12 | ClassicyStartupScreen.scss |
-| `--control-group-legend-overhang` | `uiSize × 0.75 × 1.4 / 2` | 7.35 | ClassicyControlGroup.scss |
+| `--control-group-legend-overhang` | `uiSize × 0.75 × 1.4 / 2` | 6.3 | ClassicyControlGroup.scss |
 | `--keyboard-equivalent-display-inset` | `layout.groupGap × 2` | 32 | ClassicyKeyboardEquivalent.scss |
 | `--slider-vertical-min-height` | `controlSize × 8` | 96 | ClassicySlider.scss |
 | `--slider-tick-length` | `paddingSize × 0.75` | 4.5 | ClassicySlider.scss |
-| `--slider-tick-labels-height` | `uiSize × 1.2` | 16.8 | ClassicySlider.scss |
-| `--table-sort-arrow-height` | `uiSize × 0.5` | 7 | ClassicyTable.scss |
+| `--slider-tick-labels-height` | `uiSize × 1.2` | 14.4 | ClassicySlider.scss |
+| `--table-sort-arrow-height` | `uiSize × 0.5` | 6 | ClassicyTable.scss |
 | `--window-frame-body-padding` | `paddingSize × 2` | 12 | ClassicyWindowFrame.scss |
 
 The table's types and one helper are public:

@@ -220,14 +220,23 @@
   // off every pixel of 8.5's Put Away alert equals 8.1's). Inside a modal
   // window's contents the UI face and size are the chrome's
   // (`--ui-font-chrome`, led by the one-pixel strike "Charcoal 12", at
-  // `--chrome-text-font-size`), so every control there (the message, push
-  // buttons, labels, edit text, pop-up titles) takes them, and the strike
-  // gives way to the smoothed family, its own metrics with it, while the
-  // theme smooths that size. The contents are a layer of their own, as a
-  // window's title is (`platinum-title-bar-bands`): in an opaque layer
-  // Chromium draws text with subpixel color fringes, even the strike's
-  // whole-pixel squares. Its pop-up lists and balloons are portaled out of
-  // it, so the layer contains no fixed-position surface.
+  // `--chrome-text-font-size`, the UI size since the owner's ruling of
+  // 2026-11-25), so every control there (the message, push buttons, labels,
+  // edit text, pop-up titles) takes them, and the strike gives way to the
+  // smoothed family, its own metrics with it, while the theme smooths that
+  // size. The contents are a layer of their own, as a window's title is
+  // (`platinum-title-bar-bands`): in an opaque layer Chromium draws text
+  // with subpixel color fringes, even the strike's whole-pixel squares. Its
+  // pop-up lists and balloons are portaled out of it, so the layer contains
+  // no fixed-position surface.
+  // A dialog's prompt (`ClassicyInputDialog`) on the system font's own
+  // line, Charcoal 12's 16 rows (8.5's alert labels), whole in every
+  // browser: the base's 1.2 em was 14.4 px at the UI size 12, which
+  // Chromium and Firefox rounded apart (the re-review's finding 11).
+  .classicyWindow .classicyInputDialogPrompt {
+    line-height: normal;
+  }
+
   .classicyWindow .classicyWindowContentsModal {
     --ui-font: var(--ui-font-chrome);
     --ui-font-size: var(--chrome-text-font-size);
@@ -485,7 +494,7 @@
   }
 
   // An inactive window's placard bar fades, as it did from the base sheet
-  // (which dims nothing now).
+  // (which draws no inactive look now).
   .classicyWindowPlacardBarDimmed {
     opacity: 0.6;
   }
@@ -498,5 +507,30 @@
   // Named under `.classicyWindow` to outrank the resizer's own grip.
   .classicyWindow .classicyWindowResizerDimmed {
     background-image: none;
+  }
+
+  // An inactive window's grip: its two edges #808080 (`--color-system-05`)
+  // and flat, the moved edges of a grip in another corner too (the base
+  // sheet drew this until the third chrome round; it draws no inactive look
+  // now). An inactive document window's own grow box (above) is 8.5's flat
+  // one, a rule more specific.
+  .classicyWindow .classicyWindowResizerDimmed::before {
+    border-top: var(--window-border-size) solid var(--color-system-05);
+    border-left: var(--window-border-size) solid var(--color-system-05);
+    box-shadow: none;
+  }
+
+  &[data-classicy-grow-box*="left"] .classicyWindow .classicyWindowResizerDimmed::before {
+    border-right-color: var(--color-system-05);
+  }
+
+  &[data-classicy-grow-box*="top"] .classicyWindow .classicyWindowResizerDimmed::before {
+    border-bottom-color: var(--color-system-05);
+  }
+
+  // An inactive window's framed contents (`contentFrame`), its frame
+  // #808080 (from the base sheet, likewise).
+  .classicyWindowContentsFramedDimmed {
+    border-color: var(--color-system-05);
   }
 }

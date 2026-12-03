@@ -47,36 +47,16 @@ $row-start: calc(var(--menu-frame-border-width) + var(--window-border-size));
 $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (0 6 5 1) (0 7 4 1) (0 8 3 1) (0 9 2 1) (0 10 1 1);
 
 @mixin menu {
-  // Mac OS 8.5's menu bar (Infinite Mac, the Finder at 640×480, smoothing
-  // off; `resources/screenshots/mac-os-8.5/`): the Apple title's box starts
-  // `menu.firstTitleLeft` (9) pixels in, and every title's box is its text
-  // with `menu.titlePadding` (6) whole pixels clear on each side, the boxes
-  // abutting (Apple 9-36, File 37-71, Edit 72-108, …): the highlight of an
-  // open title fills its box. The Apple title's icon is `menu.imageSize`
-  // (16) wide, its box 6 + 16 + 6. (8.1's boxes overlapped their
-  // neighbors by five columns; 8.5 tiles them.)
-  .classicyDesktopMenu {
-    padding-left: var(--menu-first-title-left);
-    // The bar's rows (a white top row, the face, a #999999 row and the black
-    // line under it, 20 rows, Mac OS 8.1's and 8.5's) and the screen's
-    // rounded corners are drawn by `_MenuBar.scss` (the window-chrome track).
-  }
+  // The bar's titles (their boxes, pens and highlight, the Apple title's
+  // art) are laid by `_MenuBar.scss`, the one placement; this sheet lays
+  // the menus' rows and the Application menu's title.
 
-  // The highlight, in 8.1 and 8.5 alike: the accent's #333399 with its
-  // #6666CC top row, and on a bar title its #000088 bottom row (the File
-  // title held open: rows 0, 1-17 and 18); an item's also covers the
-  // frame's bevel columns beside it, #6666CC on the left and #000088 on the
-  // right (the File menu's first item: rows 20 and 21-35, columns 38 and
-  // 189, `platinum-85-file-title-open.png`; 8.5's top right pixel is the
-  // face, here the right column's).
-  .classicyDesktopMenu > .classicyMenuItem.open,
-  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open {
-    background-color: var(--color-theme-05);
-    box-shadow:
-      inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
-      inset 0 calc(var(--window-border-size) * -1) 0 0 var(--color-theme-06);
-  }
-
+  // An item's highlight, in 8.1 and 8.5 alike: the accent's #333399 with
+  // its #6666CC top row, covering the frame's bevel columns beside it,
+  // #6666CC on the left and #000088 on the right (the File menu's first
+  // item: rows 20 and 21-35, columns 38 and 189,
+  // `platinum-85-file-title-open.png`; 8.5's top right pixel is the face,
+  // here the right column's). A bar title's is `_MenuBar.scss`'s.
   :is(#{$lists}) .classicyMenuItem:not(.disabled):hover,
   :is(#{$lists}) .classicyMenuItem:not(.disabled).open {
     background-color: var(--color-theme-05);
@@ -84,17 +64,6 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
       inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
       calc(var(--window-border-size) * -1) 0 0 0 var(--color-theme-04),
       var(--window-border-size) 0 0 0 var(--color-theme-06);
-  }
-
-  .classicyDesktopMenu > :is([data-classicy-part="apple"], [data-classicy-part="app"], [data-classicy-part="help"]),
-  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > :is([data-classicy-part="apple"], [data-classicy-part="app"], [data-classicy-part="help"]) {
-    padding: 0 var(--menu-title-padding);
-  }
-
-  .classicyDesktopMenuApple > p > img {
-    width: var(--menu-image-size);
-    height: var(--menu-image-size);
-    margin-right: 0;
   }
 
   // A dimmed title, item or command key (Mac OS 8.5: #777777, the HIGOS8

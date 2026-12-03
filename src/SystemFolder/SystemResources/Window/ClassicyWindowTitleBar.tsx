@@ -203,21 +203,25 @@ const useTitleCondensed = (title: string) => {
 			const overflows = text.scrollWidth > text.clientWidth + 0.5;
 			if (was) box.classList.add("classicyWindowTitleCondensed");
 			setCondensed(overflows);
-			// The title on whole device pixels: centered between its bands, its
-			// box can start half a pixel in, where a one-pixel strike would
-			// blend; shifted by the fraction (`--classicy-title-snap`, read as
-			// a relative offset), its letters stay 1-bit. Set on the title
-			// area, so the proxy icon before the title (a whole number of
-			// pixels from it) shifts with it: at half a pixel each browser
-			// rounded the image a different way.
+			// The title on whole pixels: centered between its bands, its box
+			// can start half a pixel in, where a one-pixel strike would blend;
+			// shifted by the fraction (`--classicy-title-snap`, read as a
+			// relative offset), its letters stay 1-bit. Set on the title area,
+			// so the proxy icon before the title (a whole number of pixels
+			// from it) shifts with it. On a whole CSS pixel at a whole device
+			// pixel ratio (1x, 2x, 3x): at 2x a half CSS pixel is a whole
+			// device pixel, but Chromium and Firefox rasterized the proxy's
+			// image there a device column apart (the re-review's finding
+			// 10); on a whole device pixel at any other ratio.
 			const area = box.parentElement ?? box;
 			const ratio = box.ownerDocument.defaultView?.devicePixelRatio || 1;
+			const step = Math.abs(ratio - Math.round(ratio)) < 0.001 ? 1 : 1 / ratio;
 			const shift =
 				Number.parseFloat(
 					area.style.getPropertyValue("--classicy-title-snap"),
 				) || 0;
 			const left = box.getBoundingClientRect().left - shift;
-			const snap = Math.round(left * ratio) / ratio - left;
+			const snap = Math.round(left / step) * step - left;
 			if (Math.abs(snap) < 0.0005)
 				area.style.removeProperty("--classicy-title-snap");
 			else area.style.setProperty("--classicy-title-snap", `${snap}px`);

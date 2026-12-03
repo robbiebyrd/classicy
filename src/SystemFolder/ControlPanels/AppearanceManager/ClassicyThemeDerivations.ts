@@ -62,22 +62,26 @@ const menuBarBand = (i: ClassicyThemeDerivationInputs): number | undefined => {
 	return borders === undefined ? undefined : control(i) + borders * border(i);
 };
 /**
- * The chrome text's size (window titles, menus, Platinum's dialog text): Mac
- * OS 8's system font, Charcoal 12, against Classicy's UI size, which draws
- * Charcoal at 14; so 12 at the default 14 and following the Fonts tab's
- * size, rounded to a whole pixel as a Mac font size is.
+ * The chrome text's size (window titles, menus, Platinum's dialog and control
+ * text): Mac OS 8's system font, Charcoal 12, is the UI type itself, so the
+ * theme's UI size (12 in Platinum's themes, as Mac OS 8.x draws it: the owner's
+ * ruling of 2026-11-25), rounded to a whole pixel as a Mac font size is, and
+ * following the Fonts tab's size.
  */
 export const classicyChromeTextFontSize = (uiSize: number): number =>
-	Math.max(1, Math.round((uiSize * 6) / 7));
+	Math.max(1, Math.round(uiSize));
 /**
- * The small chrome text's size (a floating window's title): Mac OS 8's small
- * system font, Geneva 10, against the same UI size: 10 at the default 14.
+ * The small chrome text's size (a floating window's title, an alert's
+ * informative text): Mac OS 8's small system font, Geneva 10, against the
+ * same UI size: 10 at the default 12.
  */
 export const classicyChromeTextSmallFontSize = (uiSize: number): number =>
-	Math.max(1, Math.round((uiSize * 5) / 7));
+	Math.max(1, Math.round((uiSize * 5) / 6));
 // The same kind of optional package knob: a package whose small UI text is
-// not uiSize × 0.8 (System 7: 9 px under a 12 px uiSize) sets
-// `uiText.smallFontSize`. Without it, or with a value that is not a positive
+// not uiSize × 0.8 (System 7: 9 px under a 12 px uiSize; Platinum: Mac OS
+// 8.5's small system font, Geneva 10, under its 12 px uiSize) sets
+// `uiText.smallFontSize` (emitted as `--ui-text-small-font-size`, read here
+// by its key). Without it, or with a value that is not a positive
 // finite number, the size follows uiSize, so Platinum's follows the Fonts tab.
 const uiTextSmall = (i: ClassicyThemeDerivationInputs): number | undefined => {
 	const size = i.measurements.uiText?.smallFontSize;
@@ -158,14 +162,14 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--chrome-text-font-size",
-		formula: "round(typography.uiSize * 6 / 7)",
-		doc: "Size of the chrome's text, Mac OS 8's system font: window titles, menus and Platinum's dialog text (packages/appearance/platinum/src/styles/_mixins.scss, _MenuBar.scss, _Window.scss). 12 at the default UI size 14, the size Platinum's one-pixel strike `\"Charcoal 12\"` is drawn at (ClassicyFontSmoothing.ts), and following the Fonts tab's UI size.",
+		formula: "round(typography.uiSize)",
+		doc: "Size of the chrome's text, Mac OS 8's system font: window titles, menus and Platinum's dialog and control text (packages/appearance/platinum/src/styles/_mixins.scss, _MenuBar.scss, _Window.scss). The UI size itself, whole: 12 at Platinum's default UI size, the size Platinum's one-pixel strike `\"Charcoal 12\"` is drawn at (ClassicyFontSmoothing.ts), and following the Fonts tab's UI size.",
 		compute: (i) => classicyChromeTextFontSize(ui(i)),
 	},
 	{
 		cssVar: "--chrome-text-small-font-size",
-		formula: "round(typography.uiSize * 5 / 7)",
-		doc: "Size of the chrome's small text, Mac OS 8's small system font: a floating window's title (packages/appearance/platinum/src/styles/_mixins.scss). 10 at the default UI size 14, the size Platinum's one-pixel strike `\"Geneva 10\"` is drawn at, and following the Fonts tab's UI size.",
+		formula: "round(typography.uiSize * 5 / 6)",
+		doc: "Size of the chrome's small text, Mac OS 8's small system font: a floating window's title (packages/appearance/platinum/src/styles/_mixins.scss). 10 at Platinum's default UI size 12, the size Platinum's one-pixel strike `\"Geneva 10\"` is drawn at, and following the Fonts tab's UI size.",
 		compute: (i) => classicyChromeTextSmallFontSize(ui(i)),
 	},
 	{

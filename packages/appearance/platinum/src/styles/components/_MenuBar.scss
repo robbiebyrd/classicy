@@ -104,25 +104,33 @@ $corner-colors: (
     }
   }
 
-  // The bar's titles, as Mac OS 8.1 and 8.5 lay and highlight them
-  // (`platinum-81-finder-document-window-9500.png`, `platinum-81-finder-view-
-  // menu.png`, `platinum-85-finder-document-window.png`): each title's pen
-  // `--menu-bar-title-gap` (13) after the last title's advance, so the
-  // titles' strides are their Charcoal 12 widths and 13 (File 35, Edit 36,
-  // View 45, Special 59); each title a full-height box, its line an em tall
-  // three rows down, the caps on rows 5 to 13; an open title highlighted
-  // over the bar's face rows, 0 to 18 (the bar's black row under it),
-  // `--menu-bar-title-inset` (9) either side of its text, wider than its
-  // box: the theme's #6666CC on row 0, #333399 on rows 1 to 17 and #000088
-  // on row 18 (8.1's capture through its display curve: #8787DA, #5454B3,
-  // #0000A5), its text white; and its pull-down hanging from the bar's
-  // black row, which is the menu frame's top border, its left side under
-  // the highlight's (its right side, flipped).
+  // The bar's titles, as Mac OS 8.5 lays and highlights them
+  // (`platinum-85-finder-menu-bar.png`, `-apple-menu.png`,
+  // `-file-title-open.png`, `-edit-title-open-under-alert.png`): the Apple
+  // title's box from `menu.firstTitleLeft` (9), then each title's box
+  // abutting the last, its pen `menuBar.titleInset` (6) in and the next
+  // title's pen `menuBar.titleGap` (13) after its Charcoal 12 advance, so a
+  // title's box is 6, its advance and 7 (Apple 9-36, File 37-71, Edit
+  // 72-108; pens 43, 78, 114, 159 and 218, strides 35, 36, 45 and 59); each
+  // title a full-height box, its line an em tall three rows down, the caps
+  // on rows 5 to 13. An open title's box is its highlight, over the bar's
+  // face rows 0 to 18 (the bar's black row under it): the theme's #6666CC
+  // on row 0, #333399 on rows 1 to 17 and #000088 on row 18, its text
+  // white; and its pull-down hangs from the bar's black row, which is the
+  // menu frame's top border, its left border under the box's left column
+  // (its right border under the box's right column, flipped). (8.1 overlapped
+  // its titles' highlights by five columns, nine pixels either side of the
+  // text, `platinum-81-finder-view-menu.png`; 8.5 tiles them.) The one
+  // placement of the bar's titles: `_Menu.scss` lays only the menus' rows
+  // and the Application menu's title.
+  .classicyDesktopMenu {
+    padding-left: var(--menu-first-title-left);
+  }
+
   .classicyDesktopMenu > .classicyMenuItem:not(.classicyDesktopMenuApple),
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem:not(.classicyDesktopMenuApple) {
     position: relative;
-    isolation: isolate;
-    padding: 0 0 0 var(--menu-bar-title-gap);
+    padding: 0 calc(var(--menu-bar-title-gap) - var(--menu-bar-title-inset)) 0 var(--menu-bar-title-inset);
 
     font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif;
     font-size: var(--chrome-text-font-size);
@@ -138,41 +146,40 @@ $corner-colors: (
       line-height: var(--chrome-text-font-size);
     }
 
-    &.open {
-      background: none;
-    }
-
-    &.open::before {
-      position: absolute;
-      z-index: -1;
-      top: 0;
-      bottom: 0;
-      left: calc(var(--menu-bar-title-gap) - var(--menu-bar-title-inset));
-      right: calc(var(--menu-bar-title-inset) * -1);
-      content: "";
-      background:
-        layout.classicy-px-rect(var(--color-theme-04), 0, 0, 100%, $b),
-        layout.classicy-px-rect(var(--color-theme-06), 0, 100%, 100%, $b),
-        var(--color-theme-05);
-    }
-
     > .classicyMenuWrapper > .classicySubMenu {
       margin-left: calc(var(--menu-bar-title-inset) * -1);
     }
 
     > .classicyMenuWrapper > .classicySubMenu.classicySubMenuFlipLeft {
       margin-left: 0;
-      margin-right: calc(var(--menu-bar-title-inset) * -1);
+      margin-right: calc((var(--menu-bar-title-gap) - var(--menu-bar-title-inset)) * -1);
     }
   }
 
-  // The Apple menu's title: Mac OS 8.1's and 8.5's apple (`appleMenu`, the
-  // 12 x 15 pixels of their captures, drawn at its own size, its top on row
-  // 2), `--menu-bar-apple-title-start` (5) after the bar's padding and
-  // `--menu-bar-apple-title-end` (1) before the first title's box, so the
-  // apple fills columns 17 to 28 and File's pen is on column 43, as Mac OS
-  // 8.5 draws them (`platinum-85-finder-document-window.png`; 8.1's File is
-  // a column left, on 42).
+  // The highlight of an open title, the Apple title's included: its whole
+  // box, three rows of the accent ramp. A dimmed title drawn open (pulled
+  // down under a modal) is highlighted the same way, its text white
+  // (`_Menu.scss`).
+  .classicyDesktopMenu > .classicyMenuItem.open,
+  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem.open {
+    background:
+      layout.classicy-px-rect(var(--color-theme-04), 0, 0, 100%, $b),
+      layout.classicy-px-rect(var(--color-theme-06), 0, 100%, 100%, $b),
+      var(--color-theme-05);
+    box-shadow: none;
+  }
+
+  // The Apple menu's title: Mac OS 8.5's, a small icon's cell,
+  // `menu.imageSize` (16) square, with `--menu-bar-apple-title-start` (6)
+  // and `--menu-bar-apple-title-end` (6) either side, so its box is 9-36 and
+  // File's pen is on column 43 (`platinum-85-apple-menu.png`,
+  // `platinum-85-finder-document-window.png`; 8.1's File is a column left,
+  // on 42). The apple (`appleMenu`, the 12 x 15 pixels of 8.1's and 8.5's
+  // captures) is drawn at its own size, centered across the cell and at its
+  // top, on row 2, so on columns 17 to 28; any other image there (a
+  // Notification Manager request's icon blinking over the title: the
+  // app's icon, 32 x 32 for most) fills the cell, scaled down, so the bar's
+  // rows and the titles after it never move (the re-review's finding 1).
   .classicyDesktopMenu > .classicyDesktopMenuApple,
   .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyDesktopMenuApple {
     padding: 0 var(--menu-bar-apple-title-end) 0 var(--menu-bar-apple-title-start);
@@ -180,9 +187,12 @@ $corner-colors: (
     // A pixel a pixel, and at 2x each a square of device pixels: Chromium
     // smoothed the apple's upscale.
     > p > img {
-      width: auto;
-      height: auto;
-      margin-right: 0;
+      align-self: flex-start;
+      width: var(--menu-image-size);
+      height: var(--menu-image-size);
+      margin: var(--control-frame-width) 0 0;
+      object-fit: scale-down;
+      object-position: center top;
       image-rendering: pixelated;
     }
   }

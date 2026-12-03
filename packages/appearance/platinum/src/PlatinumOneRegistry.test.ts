@@ -153,6 +153,11 @@ describe("the built bundle and the core's registries", () => {
 				"platinum.webp",
 				// The list view's 16 px folder (HIGOS8 Fig. 2-24, story 0214-c61).
 				"folder-small.webp",
+				// The special folders' small icons, for the proxy (the window
+				// chrome's third round, finding 10).
+				"applications-small.webp",
+				"extensions-small.webp",
+				"control-strip-small.webp",
 				// Mac OS 8.5's Navigation Services dialog: its bevel buttons' art,
 				// New's folder and the size box's grip (the shell track's 8.5
 				// round, D1-D14).
@@ -182,8 +187,9 @@ describe("the built bundle and the core's registries", () => {
 		// Charcoal 12 and Geneva 10 among the seventeen), the package's art
 		// (the small folder, disk and Trash icons; the control boxes' four
 		// faces among it; then the Navigation Services dialog's eight, its
-		// last), and the savers' 23 images.
-		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 8 + 23);
+		// last; then the special folders' three small icons), and the savers'
+		// 23 images.
+		expect(assets).toHaveLength(17 + 22 + 48 + 2 + 12 + 1 + 8 + 3 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),
