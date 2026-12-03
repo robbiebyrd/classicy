@@ -891,10 +891,34 @@ export function sanitizeStateForPersistence(
 	});
 }
 
-/** Start persisting state to localStorage. Returns an unsubscribe function. */
+// A page leaving (reload, close, navigation: `pagehide`) or going to the
+// background (`visibilitychange` to hidden, after which a mobile browser may
+// discard the tab with no `pagehide`) writes a pending debounced save at
+// once, so a change made in the half second before it is kept.
+const flushWhenHidden = () => {
+	if (document.visibilityState === "hidden") flushAppManagerPersistence();
+};
+
+function watchPageLeaving(): () => void {
+	if (typeof window === "undefined" || typeof document === "undefined")
+		return () => {};
+	window.addEventListener("pagehide", flushAppManagerPersistence);
+	document.addEventListener("visibilitychange", flushWhenHidden);
+	return () => {
+		window.removeEventListener("pagehide", flushAppManagerPersistence);
+		document.removeEventListener("visibilitychange", flushWhenHidden);
+	};
+}
+
+/**
+ * Start persisting state to localStorage: a write 500 ms after the last
+ * change, and at once when the page is left or hidden. Returns a function
+ * that stops both.
+ */
 export function startAppManagerPersistence(): () => void {
 	if (unsubscribeFn) return unsubscribeFn;
-	unsubscribeFn = useAppManager.subscribe((state) => {
+	const unwatchPage = watchPageLeaving();
+	const unsubscribeStore = useAppManager.subscribe((state) => {
 		if (debounceTimer !== null) clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
 			try {
@@ -913,13 +937,18 @@ export function startAppManagerPersistence(): () => void {
 			}
 		}, 500);
 	});
+	unsubscribeFn = () => {
+		unsubscribeStore();
+		unwatchPage();
+	};
 	return unsubscribeFn;
 }
 
 /**
  * Writes the state now when a debounced write is pending, so a reload that
  * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
- * 0020-w98 E2) loses nothing. With persistence stopped, or nothing pending,
+ * 0020-w98 E2; any page leaving or going hidden, `startAppManagerPersistence`)
+ * loses nothing. With persistence stopped, or nothing pending,
  * it writes nothing.
  */
 export function flushAppManagerPersistence(): void {

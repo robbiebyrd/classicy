@@ -79,7 +79,7 @@ Event routing by prefix (unchanged):
 - `ClassicyAppFinder*`, `ClassicyAppMoviePlayer*`, `ClassicyAppPictureViewer*` → App-specific handlers
 - `ClassicyManagerDateTime*` → Date/time manager operations
 
-State persists to localStorage (key: `classicyDesktopState`) via Zustand's `subscribe()` on every state change.
+State persists to localStorage (key: `classicyDesktopState`) via Zustand's `subscribe()` on every state change, 500 ms after the last one; `startAppManagerPersistence` also writes a pending save at once on `pagehide` and on `visibilitychange` to hidden (`flushAppManagerPersistence`, which the Windows shell's Restart, Shut Down and Log Off call too), and `stopAppManagerPersistence` removes those listeners.
 
 ### Directory Structure
 

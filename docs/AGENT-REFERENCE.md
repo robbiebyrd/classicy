@@ -439,7 +439,9 @@ All optional, and all accepted by `Classicy` too:
 | `defaultMuted` | `boolean` | `false` | Boot with sound off (first mount only; not persisted) |
 
 State persists automatically to `localStorage` under the key
-`classicyDesktopState` (debounced 500 ms). Because persisted state wins over
+`classicyDesktopState` (debounced 500 ms; a pending write is made at once on
+`pagehide` and when the page turns hidden, `flushAppManagerPersistence`).
+Because persisted state wins over
 `defaultState`, clearing that key resets the desktop.
 
 ---
