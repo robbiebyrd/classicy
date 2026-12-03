@@ -156,14 +156,18 @@ describe("windows98.scss (compiled)", () => {
 			expect(preview, declaration).toContain(declaration);
 	});
 
-	// The selector scan itself, so "every one scoped" cannot hold vacuously.
 	// Integration review G round 7: the base sheet lays a horizontal
 	// Application Switcher palette's bar down its left side (Mac OS 8.5's);
 	// under Windows 98's titled tool-window caption that bar was one cell
 	// wide, its title cut to a letter and its Close button below the
 	// window's bottom. A tool window's caption runs across its top (WIG Ch.8
-	// p.163), so every side-bar declaration the base sheet makes is set back
-	// here to the vertical palette's.
+	// p.163). This partial sets back the side-bar declarations that Windows
+	// 98's own caption rules leave standing: the root's display and
+	// align-items, the bar's flex-direction, width, min-width, left and
+	// row-gap, and the title's flex-direction and min-height. The rest (the
+	// bar's top, height, min-height, padding, column-gap and align-items, the
+	// title's align-self, the title center's margin) are already overridden
+	// by the caption rules in _Window.scss.
 	it("keeps a horizontal Application Switcher palette's caption across its top", () => {
 		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
 		const palette = `${scope} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal`;
@@ -190,8 +194,41 @@ describe("windows98.scss (compiled)", () => {
 		);
 		expect(title).toContain("flex-direction: row;");
 		expect(title).toContain("min-height: auto;");
+		// The rest, which this partial leaves to _Window.scss's caption
+		// rules: they must still set each one, or the side bar's comes back.
+		const caption = body(`${scope} .classicyWindow .classicyWindowTitleBar`);
+		for (const declaration of [
+			"top: 0;",
+			"height: var(--window-title-bar-height);",
+			"min-height: var(--window-title-bar-height);",
+			"padding: 0 var(--title-bar-end-inset) 0 var(--title-bar-icon-inset);",
+			"column-gap: 0;",
+			"align-items: center;",
+		])
+			expect(caption, declaration).toContain(declaration);
+		const utility = body(
+			`${scope} .classicyWindow.classicyWindowUtility .classicyWindowTitleBar`,
+		);
+		for (const declaration of [
+			"top: 0;",
+			"height: var(--window-utility-title-bar-height);",
+			"min-height: var(--window-utility-title-bar-height);",
+			"padding-right: 0;",
+		])
+			expect(utility, declaration).toContain(declaration);
+		expect(
+			body(
+				`${scope} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle`,
+			),
+		).toContain("align-self: stretch;");
+		expect(
+			body(
+				`${scope} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter`,
+			),
+		).toContain("margin: 0;");
 	});
 
+	// The selector scan itself, so "every one scoped" cannot hold vacuously.
 	it("the scan catches an unscoped rule in a multi-line list", () =>
 		expect(
 			selectorsOf(
