@@ -2310,7 +2310,7 @@ compiled sheet on each reference's box and compares the pixels).
   dialog text, `ClassicyOutput`). Find File is 8.1's 472 ×
   142 with no search source (`findFile.width`, `findFile.locationWidth`,
   8.1's raised content panel; with one, the tab strip adds its height). The
-  Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`);
+  Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`; Find File's and its widths are least ones, widened only by a raised UI size's unbreakable line);
   its contents are Classicy's (8.5's held a hot key and the strip's font
   instead), so its height is theirs. A window whose package sets such a
   width knob in its defaults is sized by its contents
