@@ -2,7 +2,9 @@
  * A Web Locks API (`navigator.locks`) for tests: exclusive locks shared by
  * every module instance on the page, so two fresh imports of the session
  * module (two "tabs", `vi.resetModules()`) contend for one lock as two tabs
- * of a site would. jsdom has none.
+ * of a site would. It grants on a later tick, as a browser does, and takes
+ * `ifAvailable`, `signal` (a waiting request aborted) and `steal` (the
+ * holder's request rejecting with an `AbortError`). jsdom has none.
  */
 
 type Grant = (lock: Lock | null) => unknown;
@@ -16,25 +18,46 @@ export interface FakeWebLocks {
 	uninstall(): void;
 }
 
+const abortError = (message: string) => new DOMException(message, "AbortError");
+
 export function installFakeWebLocks(): FakeWebLocks {
-	const held = new Set<string>();
+	// Who holds each lock: a request of this page (with a way to take it
+	// away), or another tab (`holdElsewhere`).
+	const holders = new Map<string, { takeAway(): void }>();
+	const elsewhere = new Set<string>();
 	const waiting = new Map<string, (() => void)[]>();
 
-	const releaseAndWake = (name: string) => {
-		held.delete(name);
-		const next = waiting.get(name)?.shift();
-		next?.();
+	const isHeld = (name: string) => holders.has(name) || elsewhere.has(name);
+
+	const wake = (name: string) => {
+		if (isHeld(name)) return;
+		waiting.get(name)?.shift()?.();
 	};
 
-	// Reserved at once, granted on a later tick, as a browser answers.
-	const grant = async (name: string, callback: Grant) => {
-		held.add(name);
-		await Promise.resolve();
-		try {
-			return await callback({ name, mode: "exclusive" } as Lock);
-		} finally {
-			releaseAndWake(name);
-		}
+	const grant = (
+		name: string,
+		callback: Grant,
+		resolve: (value: unknown) => void,
+		reject: (reason: unknown) => void,
+	) => {
+		let done = false;
+		const holder = {
+			takeAway: () => end(() => reject(abortError("The lock was stolen."))),
+		};
+		const end = (settle: () => void) => {
+			if (done) return;
+			done = true;
+			if (holders.get(name) === holder) holders.delete(name);
+			settle();
+			wake(name);
+		};
+		holders.set(name, holder);
+		Promise.resolve()
+			.then(() => callback({ name, mode: "exclusive" } as Lock))
+			.then(
+				(value) => end(() => resolve(value)),
+				(error) => end(() => reject(error)),
+			);
 	};
 
 	const request = (
@@ -49,15 +72,33 @@ export function installFakeWebLocks(): FakeWebLocks {
 				? optionsOrCallback
 				: maybeCallback
 		) as Grant;
-		if (!held.has(name)) return grant(name, callback);
-		if (options.ifAvailable)
-			return Promise.resolve().then(() => callback(null));
 		return new Promise((resolve, reject) => {
+			if (options.steal) {
+				elsewhere.delete(name);
+				holders.get(name)?.takeAway();
+				grant(name, callback, resolve, reject);
+				return;
+			}
+			if (!isHeld(name)) {
+				grant(name, callback, resolve, reject);
+				return;
+			}
+			if (options.ifAvailable) {
+				Promise.resolve()
+					.then(() => callback(null))
+					.then(resolve, reject);
+				return;
+			}
+			const start = () => grant(name, callback, resolve, reject);
 			const queue = waiting.get(name) ?? [];
-			queue.push(() => {
-				grant(name, callback).then(resolve, reject);
-			});
+			queue.push(start);
 			waiting.set(name, queue);
+			options.signal?.addEventListener("abort", () => {
+				const index = queue.indexOf(start);
+				if (index === -1) return;
+				queue.splice(index, 1);
+				reject(abortError("The request was aborted."));
+			});
 		});
 	};
 
@@ -68,10 +109,13 @@ export function installFakeWebLocks(): FakeWebLocks {
 
 	return {
 		holdElsewhere(name) {
-			held.add(name);
-			return () => releaseAndWake(name);
+			elsewhere.add(name);
+			return () => {
+				elsewhere.delete(name);
+				wake(name);
+			};
 		},
-		isHeld: (name) => held.has(name),
+		isHeld,
 		uninstall() {
 			Reflect.deleteProperty(navigator, "locks");
 		},

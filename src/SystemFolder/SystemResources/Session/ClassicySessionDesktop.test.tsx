@@ -21,6 +21,7 @@ import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyA
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import { ClassicySessionElsewhere } from "@/SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
 import {
+	ClassicySessionTakeoverError,
 	getClassicySessionStatus,
 	resetClassicySessionForTests,
 } from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
@@ -113,13 +114,37 @@ describe("ClassicyDesktop under the session lock", () => {
 
 describe("ClassicySessionElsewhere", () => {
 	it("runs Use Here once, then waits", () => {
-		const onUseHere = vi.fn();
+		const onUseHere = vi.fn(() => new Promise<void>(() => {}));
 		render(<ClassicySessionElsewhere onUseHere={onUseHere} />);
 		fireEvent.click(screen.getByRole("button", { name: "Use Here" }));
 		fireEvent.click(
 			screen.getByRole("button", { name: "Moving the desktop here…" }),
 		);
 		expect(onUseHere).toHaveBeenCalledTimes(1);
+	});
+
+	it("puts Use Here back, with the reason, when the other tab refuses", async () => {
+		const onUseHere = vi.fn(() =>
+			Promise.reject(new ClassicySessionTakeoverError("refused")),
+		);
+		render(<ClassicySessionElsewhere onUseHere={onUseHere} />);
+		fireEvent.click(screen.getByRole("button", { name: "Use Here" }));
+		expect(
+			await screen.findByText(/could not save its changes, so it kept/),
+		).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Use Here" })).toBeEnabled();
+	});
+
+	it("puts Use Here back when the desktop cannot be moved", async () => {
+		const onUseHere = vi.fn(() => Promise.reject(new Error("no lock")));
+		render(<ClassicySessionElsewhere onUseHere={onUseHere} />);
+		fireEvent.click(screen.getByRole("button", { name: "Use Here" }));
+		expect(
+			await screen.findByText(
+				"The desktop could not be moved to this tab. Try again.",
+			),
+		).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Use Here" })).toBeEnabled();
 	});
 
 	it("merges className and style onto its root", () => {

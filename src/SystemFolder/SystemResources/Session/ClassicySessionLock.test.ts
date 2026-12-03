@@ -5,6 +5,8 @@ import {
 	settleClassicySession,
 } from "@/__tests__/fakeWebLocks";
 
+const LOCK = "classicy-desktop-session";
+
 type SessionModule =
 	typeof import("@/SystemFolder/SystemResources/Session/ClassicySessionLock");
 
@@ -85,35 +87,129 @@ describe("ClassicySessionLock", () => {
 		const releasing = vi.fn(() => {
 			// Still allowed to write while it hands over.
 			expect(a.isClassicySessionWritable()).toBe(true);
+			return true;
 		});
 		a.onClassicySessionReleasing(releasing);
 		a.startClassicySessionLock();
-		await settleClassicySession();
+		await vi.waitFor(() => expect(a.getClassicySessionStatus()).toBe("owner"));
 
 		const b = await tab();
 		b.startClassicySessionLock();
-		await settleClassicySession();
+		await vi.waitFor(() =>
+			expect(b.getClassicySessionStatus()).toBe("elsewhere"),
+		);
 		const reload = vi.fn();
-		b.takeOverClassicySession(reload);
-		await settleClassicySession();
+		await b.takeOverClassicySession({ reload });
 
 		expect(releasing).toHaveBeenCalledTimes(1);
 		expect(a.getClassicySessionStatus()).toBe("elsewhere");
 		expect(a.isClassicySessionWritable()).toBe(false);
 		expect(reload).toHaveBeenCalledTimes(1);
-		expect(locks.isHeld("classicy-desktop-session")).toBe(true);
+		expect(locks.isHeld(LOCK)).toBe(true);
 	});
 
-	it("waits for the owner before reloading", async () => {
+	it("refuses the hand-off and keeps the desktop when a pending write fails", async () => {
 		locks = installFakeWebLocks();
-		const release = locks.holdElsewhere("classicy-desktop-session");
+		const a = await tab();
+		a.onClassicySessionReleasing(() => false);
+		a.startClassicySessionLock();
+		await vi.waitFor(() => expect(a.getClassicySessionStatus()).toBe("owner"));
+
 		const b = await tab();
 		const reload = vi.fn();
-		b.takeOverClassicySession(reload);
+		const takeover = b.takeOverClassicySession({ reload });
+		await expect(takeover).rejects.toMatchObject({
+			name: "ClassicySessionTakeoverError",
+			reason: "refused",
+		});
+		expect(a.getClassicySessionStatus()).toBe("owner");
+		expect(reload).not.toHaveBeenCalled();
+	});
+
+	it("stops writing at once but lets the lock go only after backend work settles", async () => {
+		locks = installFakeWebLocks();
+		const a = await tab();
+		let finishUpload: () => void = () => {};
+		a.onClassicySessionHandoff(
+			() =>
+				new Promise<void>((resolve) => {
+					finishUpload = resolve;
+				}),
+		);
+		a.startClassicySessionLock();
+		await vi.waitFor(() => expect(a.getClassicySessionStatus()).toBe("owner"));
+
+		const b = await tab();
+		const reload = vi.fn();
+		const takeover = b.takeOverClassicySession({ reload });
+		await vi.waitFor(() =>
+			expect(a.getClassicySessionStatus()).toBe("elsewhere"),
+		);
+		await settleClassicySession();
+		expect(reload).not.toHaveBeenCalled();
+		finishUpload();
+		await takeover;
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it("waits for a holder that answers nothing, until its answer time runs out", async () => {
+		locks = installFakeWebLocks();
+		const release = locks.holdElsewhere(LOCK);
+		const b = await tab();
+		const reload = vi.fn();
+		const takeover = b.takeOverClassicySession({
+			reload,
+			ackTimeoutMs: 60_000,
+		});
 		await settleClassicySession();
 		expect(reload).not.toHaveBeenCalled();
 		release();
-		await settleClassicySession();
+		await takeover;
 		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it("takes the lock from a holder that never answers (no channel, a stuck page)", async () => {
+		locks = installFakeWebLocks();
+		locks.holdElsewhere(LOCK);
+		const b = await tab();
+		const reload = vi.fn();
+		await b.takeOverClassicySession({ reload, ackTimeoutMs: 30 });
+		expect(reload).toHaveBeenCalledTimes(1);
+		expect(locks.isHeld(LOCK)).toBe(true);
+	});
+
+	it("stops writing when another tab takes its lock", async () => {
+		locks = installFakeWebLocks();
+		const a = await tab();
+		a.startClassicySessionLock();
+		await vi.waitFor(() => expect(a.getClassicySessionStatus()).toBe("owner"));
+		await navigator.locks.request(LOCK, { steal: true }, () => undefined);
+		await vi.waitFor(() =>
+			expect(a.getClassicySessionStatus()).toBe("elsewhere"),
+		);
+		expect(a.isClassicySessionWritable()).toBe(false);
+	});
+
+	it("writes what was held back when the browser refuses the lock", async () => {
+		Object.defineProperty(navigator, "locks", {
+			value: {
+				request: () =>
+					Promise.reject(new DOMException("opaque origin", "SecurityError")),
+			},
+			configurable: true,
+		});
+		try {
+			const a = await tab();
+			const owned = vi.fn();
+			a.onClassicySessionOwned(owned);
+			a.startClassicySessionLock();
+			expect(a.isClassicySessionWritable()).toBe(false);
+			await vi.waitFor(() =>
+				expect(a.getClassicySessionStatus()).toBe("unlocked"),
+			);
+			expect(owned).toHaveBeenCalledTimes(1);
+		} finally {
+			Reflect.deleteProperty(navigator, "locks");
+		}
 	});
 });

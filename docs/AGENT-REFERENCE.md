@@ -484,9 +484,22 @@ adapters (`isClassicySessionWritable()`); while the lock's answer is
 pending nothing mounts and writes wait, landing once it is granted
 (`onClassicySessionOwned`). Another tab draws `ClassicySessionElsewhere`
 ("This desktop is open in another tab", **Use Here**) and writes nothing;
-Use Here (`takeOverClassicySession`) asks the holder to write what it has
-pending (`onClassicySessionReleasing`), show that screen and let the lock
-go, then reloads holding it. Without the Web Locks API, or with
+journal entries made while the answer is pending reach the adapters
+(`onChange`) once it is granted, and the journal count is saved then.
+Use Here (`takeOverClassicySession()`, a promise) asks the holder over the
+channel; the holder answers (`ack`), writes what it has pending
+(`onClassicySessionReleasing`, each returning `false` when its write failed)
+and, if one failed, refuses (`refused`: it keeps the desktop and the promise
+rejects with `ClassicySessionTakeoverError`, `reason: "refused"`, which the
+screen reports); else it stops writing, waits up to
+`CLASSICY_SESSION_HANDOFF_WAIT_MS` (5 s) for adapter calls still running
+(`onClassicySessionHandoff`, `settleClassicyFileSystemAdapterHooks`) and
+lets the lock go, and the asking tab reloads holding it. A holder that does
+not answer within `CLASSICY_SESSION_ACK_TIMEOUT_MS` (2 s; no channel, a
+stuck page) has the lock taken (`steal`), and on seeing it taken stops
+writing. A tab still running a release from before 3.11 knows no lock and
+keeps writing until it is reloaded. Without the Web Locks API, a refused
+lock request (writes then go ahead, held ones first), or
 `sessionLock={false}` (Storybook passes it), nothing is locked and every tab
 writes, the last write winning, as before.
 Because persisted state wins over

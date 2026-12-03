@@ -5,16 +5,24 @@
  * The first tab to start takes the session lock (the Web Locks API) and is
  * the only one that saves; a later tab shows that the desktop is open
  * elsewhere and saves nothing, until the user chooses to use it there
- * (`takeOverClassicySession`): the owner writes what it has pending, stops
- * saving and lets the lock go, and the new tab reloads holding it, so it
- * starts from what the owner saved.
+ * (`takeOverClassicySession`).
+ *
+ * The hand-off, over a `BroadcastChannel`: the new tab asks; the holder
+ * answers at once (`ack`), writes what it has pending (the
+ * `onClassicySessionReleasing` callbacks) and, when a write fails, refuses
+ * (`refused`) and keeps the desktop, so nothing unsaved is lost; else it
+ * stops writing, waits (at most `CLASSICY_SESSION_HANDOFF_WAIT_MS`) for work
+ * still reaching a backend (`onClassicySessionHandoff`), and lets the lock
+ * go. The new tab then reloads holding it, starting from what was saved. A
+ * holder that never answers (no channel, a stuck page) is taken from after
+ * `CLASSICY_SESSION_ACK_TIMEOUT_MS` with the Web Locks API's `steal`; the
+ * holder sees its lock taken and stops writing.
  *
  * Store-free: the store's and the file system's writers ask
- * `isClassicySessionWritable()` before writing, and register what they write
- * when the session is gained or given up (`onClassicySessionOwned`,
- * `onClassicySessionReleasing`). Without the Web Locks API, or when the host
- * opts out (`ClassicyDesktop`'s `sessionLock={false}`), the lock is never
- * taken and every tab writes, as before.
+ * `isClassicySessionWritable()` before writing, and register what they do
+ * when the session is gained or given up. Without the Web Locks API, or
+ * when the host opts out (`ClassicyDesktop`'s `sessionLock={false}`), the
+ * lock is never taken and every tab writes, as before.
  */
 
 /** Where this tab stands: not started (or no Web Locks API), waiting for the
@@ -27,8 +35,32 @@ export type ClassicySessionStatus =
 
 export const CLASSICY_SESSION_LOCK_NAME = "classicy-desktop-session";
 export const CLASSICY_SESSION_CHANNEL_NAME = "classicy-desktop-session";
+/** How long a tab asking for the desktop waits for the holder's answer
+ * before taking the lock (`steal`). */
+export const CLASSICY_SESSION_ACK_TIMEOUT_MS = 2000;
+/** How long the holder waits for backend work before letting go anyway. */
+export const CLASSICY_SESSION_HANDOFF_WAIT_MS = 5000;
 
-type ClassicySessionMessage = { type: "takeover" };
+/** Why a hand-off did not happen. */
+export class ClassicySessionTakeoverError extends Error {
+	constructor(
+		readonly reason: "refused" | "failed",
+		options?: { cause?: unknown },
+	) {
+		super(
+			reason === "refused"
+				? "The other tab could not save its changes and kept the desktop."
+				: "The desktop could not be moved to this tab.",
+			options,
+		);
+		this.name = "ClassicySessionTakeoverError";
+	}
+}
+
+type ClassicySessionMessage =
+	| { type: "takeover"; id: string }
+	| { type: "ack"; id: string }
+	| { type: "refused"; id: string };
 
 let status: ClassicySessionStatus = "unlocked";
 let started = false;
@@ -36,12 +68,19 @@ let releaseLock: (() => void) | null = null;
 let channel: BroadcastChannel | null = null;
 const statusListeners = new Set<() => void>();
 const ownedCallbacks = new Set<() => void>();
-const releasingCallbacks = new Set<() => void>();
+const releasingCallbacks = new Set<() => boolean>();
+const handoffWaits = new Set<() => Promise<unknown>>();
+
+const writable = (s: ClassicySessionStatus) =>
+	s === "owner" || s === "unlocked";
 
 function setStatus(next: ClassicySessionStatus): void {
 	if (status === next) return;
+	const was = status;
 	status = next;
-	if (next === "owner") for (const callback of ownedCallbacks) callback();
+	// Writing became possible: what was held back lands now.
+	if (writable(next) && !writable(was))
+		for (const callback of ownedCallbacks) callback();
 	for (const listener of statusListeners) listener();
 }
 
@@ -56,22 +95,35 @@ export function getClassicySessionStatus(): ClassicySessionStatus {
  * (writes wait, `onClassicySessionOwned`) or another tab holds it.
  */
 export function isClassicySessionWritable(): boolean {
-	return status === "owner" || status === "unlocked";
+	return writable(status);
 }
 
-/** Runs `callback` each time this tab gains the session (writes held back
- * while the answer was pending land then). Returns an unsubscribe. */
+/** Runs `callback` each time this tab may write again after waiting (the
+ * session granted, or the lock unavailable): writes held back land then.
+ * Returns an unsubscribe. */
 export function onClassicySessionOwned(callback: () => void): () => void {
 	ownedCallbacks.add(callback);
 	return () => ownedCallbacks.delete(callback);
 }
 
-/** Runs `callback` when this tab is about to give the session up, while it
- * may still write: the place to write what is pending. Returns an
- * unsubscribe. */
-export function onClassicySessionReleasing(callback: () => void): () => void {
+/** Runs `callback` when another tab asks for the desktop, while this one may
+ * still write: the place to write what is pending. Returning `false` (a
+ * write failed) refuses the hand-off. Returns an unsubscribe. */
+export function onClassicySessionReleasing(
+	callback: () => boolean,
+): () => void {
 	releasingCallbacks.add(callback);
 	return () => releasingCallbacks.delete(callback);
+}
+
+/** Work the holder waits for (at most `CLASSICY_SESSION_HANDOFF_WAIT_MS`)
+ * after it stops writing and before it lets the lock go: calls still
+ * reaching a backend. Returns an unsubscribe. */
+export function onClassicySessionHandoff(
+	wait: () => Promise<unknown>,
+): () => void {
+	handoffWaits.add(wait);
+	return () => handoffWaits.delete(wait);
 }
 
 /** Subscribes to status changes (for `useSyncExternalStore`). */
@@ -84,19 +136,50 @@ function locks(): LockManager | undefined {
 	return typeof navigator !== "undefined" ? navigator.locks : undefined;
 }
 
+function post(message: ClassicySessionMessage): void {
+	channel?.postMessage(message);
+}
+
 function openChannel(): void {
 	if (channel || typeof BroadcastChannel === "undefined") return;
 	channel = new BroadcastChannel(CLASSICY_SESSION_CHANNEL_NAME);
-	channel.onmessage = (event: MessageEvent<ClassicySessionMessage>) => {
-		if (event.data?.type === "takeover" && status === "owner")
-			giveUpClassicySession();
-	};
+	channel.addEventListener(
+		"message",
+		(event: MessageEvent<ClassicySessionMessage>) => {
+			if (event.data?.type === "takeover" && status === "owner")
+				void handOver(event.data.id);
+		},
+	);
 }
 
-/** Writes what is pending, stops writing, and lets the lock go. */
-function giveUpClassicySession(): void {
-	for (const callback of releasingCallbacks) callback();
+const withinHandoffWait = (work: Promise<unknown>) =>
+	Promise.race([
+		work,
+		new Promise((resolve) =>
+			setTimeout(resolve, CLASSICY_SESSION_HANDOFF_WAIT_MS),
+		),
+	]);
+
+/** Writes what is pending, then stops writing and lets the lock go; or,
+ * when a write fails, refuses and keeps the desktop. */
+async function handOver(id: string): Promise<void> {
+	post({ type: "ack", id });
+	let written = true;
+	for (const callback of releasingCallbacks) {
+		try {
+			if (callback() === false) written = false;
+		} catch {
+			written = false;
+		}
+	}
+	if (!written) {
+		post({ type: "refused", id });
+		return;
+	}
 	setStatus("elsewhere");
+	await withinHandoffWait(
+		Promise.allSettled([...handoffWaits].map((wait) => wait())),
+	);
 	releaseLock?.();
 	releaseLock = null;
 }
@@ -125,28 +208,92 @@ export function startClassicySessionLock(): void {
 			});
 		})
 		.catch(() => {
-			// A lock the browser refuses (an opaque origin): write as before.
-			setStatus("unlocked");
+			releaseLock = null;
+			// Taken by another tab (`steal`): this one stops writing. Else the
+			// browser refused the lock (an opaque origin): write as before.
+			setStatus(status === "owner" ? "elsewhere" : "unlocked");
 		});
 }
+
+const newId = () =>
+	globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
 /**
  * Uses the desktop in this tab: asks the tab holding it to write what it has
  * and let go, then reloads holding the lock, so this tab starts from what
- * the other one saved. `reload` is for tests.
+ * the other one saved. Rejects with a `ClassicySessionTakeoverError` when the
+ * holder refuses (a write failed: it keeps the desktop) or the lock cannot be
+ * had. `options` are for tests: what reloads the page, and how long to wait
+ * for the holder's answer.
  */
 export function takeOverClassicySession(
-	reload: () => void = () => window.location.reload(),
-): void {
+	options: { reload?: () => void; ackTimeoutMs?: number } = {},
+): Promise<void> {
+	const {
+		reload = () => window.location.reload(),
+		ackTimeoutMs = CLASSICY_SESSION_ACK_TIMEOUT_MS,
+	} = options;
 	const manager = locks();
-	if (!manager) return;
+	if (!manager)
+		return Promise.reject(new ClassicySessionTakeoverError("failed"));
 	openChannel();
-	void manager.request(CLASSICY_SESSION_LOCK_NAME, () => {
-		reload();
-		// Held until the reload takes the page away.
-		return new Promise<void>(() => {});
+	const id = newId();
+	return new Promise<void>((resolve, reject) => {
+		let settled = false;
+		let stealing = false;
+		const waiting = new AbortController();
+		const finish = (error?: unknown) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(ackTimer);
+			channel?.removeEventListener("message", onMessage);
+			if (error === undefined) resolve();
+			else
+				reject(
+					error instanceof ClassicySessionTakeoverError
+						? error
+						: new ClassicySessionTakeoverError("failed", { cause: error }),
+				);
+		};
+		const holdAndReload = () => {
+			try {
+				reload();
+				finish();
+			} catch (error) {
+				finish(error);
+				return undefined;
+			}
+			// Held until the reload takes the page away.
+			return new Promise<void>(() => {});
+		};
+		const onMessage = (event: MessageEvent<ClassicySessionMessage>) => {
+			if (event.data?.id !== id) return;
+			if (event.data.type === "ack") clearTimeout(ackTimer);
+			if (event.data.type === "refused") {
+				waiting.abort();
+				finish(new ClassicySessionTakeoverError("refused"));
+			}
+		};
+		channel?.addEventListener("message", onMessage);
+		// No answer: the holder cannot be asked (no channel) or is stuck.
+		const ackTimer = setTimeout(() => {
+			stealing = true;
+			waiting.abort();
+			manager
+				.request(CLASSICY_SESSION_LOCK_NAME, { steal: true }, holdAndReload)
+				.catch(finish);
+		}, ackTimeoutMs);
+		manager
+			.request(
+				CLASSICY_SESSION_LOCK_NAME,
+				{ signal: waiting.signal },
+				holdAndReload,
+			)
+			.catch((error) => {
+				if (!stealing) finish(error);
+			});
+		post({ type: "takeover", id });
 	});
-	channel?.postMessage({ type: "takeover" } satisfies ClassicySessionMessage);
 }
 
 /** Tests only: back to a page that never asked. The writers' callbacks,

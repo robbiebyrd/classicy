@@ -142,13 +142,27 @@ export function invokeClassicyFileSystemAdapterHook(
 		return false;
 	};
 	try {
-		return Promise.resolve(fn.call(adapter, payload)).then(
-			() => true,
-			logFailure,
+		return trackAdapterHook(
+			Promise.resolve(fn.call(adapter, payload)).then(() => true, logFailure),
 		);
 	} catch (error) {
 		return Promise.resolve(logFailure(error));
 	}
+}
+
+// Adapter calls still running: a tab handing the desktop to another
+// (ClassicySessionLock) waits for them, so none lands after the new owner's.
+const adapterHooksInFlight = new Set<Promise<boolean>>();
+
+function trackAdapterHook(hook: Promise<boolean>): Promise<boolean> {
+	adapterHooksInFlight.add(hook);
+	void hook.finally(() => adapterHooksInFlight.delete(hook));
+	return hook;
+}
+
+/** Resolves once every adapter call running now has settled. */
+export function settleClassicyFileSystemAdapterHooks(): Promise<void> {
+	return Promise.allSettled([...adapterHooksInFlight]).then(() => undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -157,11 +171,11 @@ export function invokeClassicyFileSystemAdapterHook(
 // a single lazily-attached pagehide listener drains the set synchronously.
 // ---------------------------------------------------------------------------
 
-const pendingFlushes = new Map<() => void, string>();
+const pendingFlushes = new Map<() => boolean, string>();
 let pagehideListenerAttached = false;
 
 export function registerClassicyFileSystemPendingFlush(
-	flush: () => void,
+	flush: () => boolean,
 	storageKey: string,
 ): void {
 	pendingFlushes.set(flush, storageKey);
@@ -176,17 +190,19 @@ export function registerClassicyFileSystemPendingFlush(
 }
 
 export function unregisterClassicyFileSystemPendingFlush(
-	flush: () => void,
+	flush: () => boolean,
 ): void {
 	pendingFlushes.delete(flush);
 }
 
 /** Run every pending flush now (before this tab hands the desktop to another,
- * ClassicySessionLock). */
-export function flushAllClassicyFileSystemPending(): void {
+ * ClassicySessionLock); false when one could not write. */
+export function flushAllClassicyFileSystemPending(): boolean {
+	let written = true;
 	for (const pending of [...pendingFlushes.keys()]) {
-		pending();
+		if (pending() === false) written = false;
 	}
+	return written;
 }
 
 /**

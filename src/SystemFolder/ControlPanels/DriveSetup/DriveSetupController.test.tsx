@@ -225,7 +225,7 @@ describe("DriveSetupController", () => {
 		// through that instead.
 		const spy = vi
 			.spyOn(ClassicyFileSystem.prototype, "persist")
-			.mockImplementation(() => {});
+			.mockImplementation(() => true);
 		registerClassicyFileSystemAdapter({ id: "ctrl-test" });
 		render(<DriveSetupController />);
 		dispatch({

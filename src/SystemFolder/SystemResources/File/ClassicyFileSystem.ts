@@ -9,6 +9,7 @@ import {
 	getClassicyFileSystemSnapshotDebounceMs,
 	invokeClassicyFileSystemAdapterHook,
 	registerClassicyFileSystemPendingFlush,
+	settleClassicyFileSystemAdapterHooks,
 	unregisterClassicyFileSystemPendingFlush,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter";
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
@@ -27,7 +28,9 @@ import { isValidFileSystemEntry } from "@/SystemFolder/SystemResources/File/Clas
 import { DefaultFSContent } from "@/SystemFolder/SystemResources/File/DefaultClassicyFileSystem";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import {
+	getClassicySessionStatus,
 	isClassicySessionWritable,
+	onClassicySessionHandoff,
 	onClassicySessionOwned,
 	onClassicySessionReleasing,
 } from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
@@ -248,12 +251,18 @@ const treeListeners = new Map<string, Set<() => void>>();
 // holding it) waits here, the latest per key, and runs once this tab has
 // the session; pending flushes run before it hands the session over.
 const writesAwaitingSession = new Map<string, () => void>();
+// Journal entries made while the lock's answer is pending, delivered to the
+// adapters (`onChange`) once this tab has the session; a tab another holds
+// delivers none.
+const journalAwaitingSession: (() => void)[] = [];
 onClassicySessionOwned(() => {
+	for (const deliver of journalAwaitingSession.splice(0)) deliver();
 	const writes = [...writesAwaitingSession.values()];
 	writesAwaitingSession.clear();
 	for (const write of writes) write();
 });
 onClassicySessionReleasing(flushAllClassicyFileSystemPending);
+onClassicySessionHandoff(settleClassicyFileSystemAdapterHooks);
 
 /**
  * Be told whenever the tree stored under `storageKey` changes (every journaled
@@ -504,14 +513,15 @@ export class ClassicyFileSystem {
 	}
 
 	/** Centralized localStorage persistence — the only place the tree is written. */
-	persist() {
+	persist(): boolean {
 		if (!isClassicySessionWritable()) {
 			// Written (and handed to the adapters) once this tab has the session.
 			writesAwaitingSession.set(this.storageKey, () => this.flushNow());
-			return;
+			return false;
 		}
 		try {
 			localStorage.setItem(this.storageKey, this.snapshot());
+			return true;
 		} catch (error) {
 			classicyLog(
 				"error",
@@ -519,6 +529,7 @@ export class ClassicyFileSystem {
 				"Failed to persist filesystem to localStorage.",
 				error,
 			);
+			return false;
 		}
 	}
 
@@ -533,14 +544,24 @@ export class ClassicyFileSystem {
 			// non-browser environment — seq stays in-memory
 		}
 		this.seq = Math.max(this.seq, stored) + 1;
-		// Another tab holds the desktop: the count stays in memory.
-		if (!isClassicySessionWritable()) return this.seq;
+		this.writeSeq();
+		return this.seq;
+	}
+
+	private writeSeq(): void {
+		// Written once this tab has the session, so a reload never reuses a
+		// count the tree already carries.
+		if (!isClassicySessionWritable()) {
+			writesAwaitingSession.set(`${this.storageKey}:seq`, () =>
+				this.writeSeq(),
+			);
+			return;
+		}
 		try {
 			localStorage.setItem(`${this.storageKey}:seq`, String(this.seq));
 		} catch {
 			// non-browser environment — seq stays in-memory
 		}
-		return this.seq;
 	}
 
 	/**
@@ -562,13 +583,18 @@ export class ClassicyFileSystem {
 			timestamp: new Date().toISOString(),
 			...extra,
 		};
-		// Only the tab holding the desktop reports to the adapters.
-		if (isClassicySessionWritable())
+		const deliver = () => {
 			for (const adapter of getClassicyFileSystemAdapters()) {
 				// Journal delivery is fire-and-forget by design; the hook swallows its
 				// own failures, so there is never a rejection to handle here.
 				void invokeClassicyFileSystemAdapterHook(adapter, "onChange", entry);
 			}
+		};
+		// Only the tab holding the desktop reports to the adapters; while the
+		// lock's answer is pending the entry waits for it.
+		if (isClassicySessionWritable()) deliver();
+		else if (getClassicySessionStatus() === "pending")
+			journalAwaitingSession.push(deliver);
 		this.scheduleFlush();
 		// Every view of this tree re-reads it (useClassicyFileSystem subscribes).
 		this.shared.version += 1;
@@ -620,28 +646,32 @@ export class ClassicyFileSystem {
 	 * snapshot to hand to adapters. The synchronous half shared by flushNow and
 	 * flushNowAsync, so localStorage is written identically either way.
 	 */
-	private prepareFlush(): ClassicyFileSystemSnapshot {
+	private prepareFlush(): {
+		snapshot: ClassicyFileSystemSnapshot;
+		persisted: boolean;
+	} {
 		if (this.flushTimer !== null) {
 			clearTimeout(this.flushTimer);
 			this.flushTimer = null;
 		}
 		unregisterClassicyFileSystemPendingFlush(this.flushNow);
-		this.persist();
-		return this.buildSnapshot();
+		const persisted = this.persist();
+		return { snapshot: this.buildSnapshot(), persisted };
 	}
 
 	/**
 	 * Persist to localStorage and deliver onSnapshot immediately, canceling any
 	 * pending debounce. Adapter delivery is fire-and-forget — a slow or broken
 	 * backend must never stall the filesystem. Arrow property so pagehide can
-	 * call it detached.
+	 * call it detached. True when the tree reached localStorage.
 	 */
-	flushNow = () => {
-		const snapshot = this.prepareFlush();
-		if (!isClassicySessionWritable()) return;
+	flushNow = (): boolean => {
+		const { snapshot, persisted } = this.prepareFlush();
+		if (!isClassicySessionWritable()) return false;
 		for (const adapter of getClassicyFileSystemAdapters()) {
 			void invokeClassicyFileSystemAdapterHook(adapter, "onSnapshot", snapshot);
 		}
+		return persisted;
 	};
 
 	/**
@@ -652,7 +682,7 @@ export class ClassicyFileSystem {
 	 * pull the pre-erase tree back. Everything else should keep using flushNow.
 	 */
 	flushNowAsync = async (): Promise<boolean> => {
-		const snapshot = this.prepareFlush();
+		const { snapshot } = this.prepareFlush();
 		if (!isClassicySessionWritable()) return false;
 		const results = await Promise.all(
 			getClassicyFileSystemAdapters().map((adapter) =>

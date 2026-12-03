@@ -82,10 +82,11 @@ describe("writing under the session lock", () => {
 		expect(localStorage.getItem("classicyDesktopState")).toBeNull();
 		// Another tab's Use Here, through its own channel.
 		const other = new BroadcastChannel("classicy-desktop-session");
-		other.postMessage({ type: "takeover" });
-		await settleClassicySession();
+		other.postMessage({ type: "takeover", id: "other-tab" });
+		await vi.waitFor(() =>
+			expect(session.getClassicySessionStatus()).toBe("elsewhere"),
+		);
 		other.close();
-		expect(session.getClassicySessionStatus()).toBe("elsewhere");
 		expect(localStorage.getItem("classicyDesktopState")).not.toBeNull();
 		// And nothing after.
 		localStorage.clear();
@@ -134,5 +135,59 @@ describe("writing under the session lock", () => {
 		expect(localStorage.getItem("sessionPendingTree")).toContain(
 			"Made While Pending",
 		);
+	});
+
+	it("refuses the hand-off, and keeps writing, when the pending save fails", async () => {
+		session.startClassicySessionLock();
+		await settleClassicySession();
+		openSomething();
+		const setItem = vi
+			.spyOn(localStorage, "setItem")
+			.mockImplementationOnce(() => {
+				throw new DOMException("full", "QuotaExceededError");
+			});
+		const other = new BroadcastChannel("classicy-desktop-session");
+		const answers: string[] = [];
+		other.onmessage = (event) => answers.push(event.data.type);
+		try {
+			other.postMessage({ type: "takeover", id: "other-tab" });
+			await vi.waitFor(() => expect(answers).toEqual(["ack", "refused"]));
+			expect(session.getClassicySessionStatus()).toBe("owner");
+		} finally {
+			other.close();
+			setItem.mockRestore();
+		}
+		// The change is still pending, and still saved.
+		store.flushAppManagerPersistence();
+		expect(localStorage.getItem("classicyDesktopState")).not.toBeNull();
+	});
+
+	it("delivers the journal entries made while the answer was pending, and saves their count", async () => {
+		const {
+			registerClassicyFileSystemAdapter,
+			unregisterClassicyFileSystemAdapter,
+		} = await import(
+			"@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter"
+		);
+		const onChange = vi.fn();
+		registerClassicyFileSystemAdapter({ id: "journal-adapter", onChange });
+		try {
+			session.startClassicySessionLock();
+			const fs = new files.ClassicyFileSystem("sessionJournalTree");
+			fs.mkDir("Macintosh HD:Journaled While Pending");
+			expect(onChange).not.toHaveBeenCalled();
+			expect(localStorage.getItem("sessionJournalTree:seq")).toBeNull();
+			await settleClassicySession();
+			expect(onChange).toHaveBeenCalledWith(
+				expect.objectContaining({
+					op: "mkdir",
+					path: "Macintosh HD:Journaled While Pending",
+				}),
+			);
+			const seq = Number(localStorage.getItem("sessionJournalTree:seq"));
+			expect(seq).toBe(onChange.mock.calls.at(-1)?.[0].seq);
+		} finally {
+			unregisterClassicyFileSystemAdapter("journal-adapter");
+		}
 	});
 });
