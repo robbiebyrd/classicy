@@ -196,7 +196,7 @@
 			}
 		}
 	],
-	"themeFormat": 2,
+	"themeFormat": 3,
 	"alertVolume": 100,
 	"smartScrolling": true
 }

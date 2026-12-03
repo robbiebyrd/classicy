@@ -233,7 +233,8 @@
 				"fileInputHiddenSize": 1
 			},
 			"uiText": {
-				"smallFontSize": 10
+				"smallFontNumerator": 5,
+				"smallFontDenominator": 6
 			},
 			"controlPanel": {
 				"listMaxHeight": 180,

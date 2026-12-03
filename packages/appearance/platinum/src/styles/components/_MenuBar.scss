@@ -111,7 +111,7 @@ $corner-colors: (
   // abutting the last, its pen `menuBar.titleInset` (6) in and the next
   // title's pen `menuBar.titleGap` (13) after its Charcoal 12 advance, so a
   // title's box is 6, its advance and 7 (Apple 9-36, File 37-71, Edit
-  // 72-108; pens 43, 78, 114, 159 and 218, strides 35, 36, 45 and 59); each
+  // 72-108; pens 43, 78, 115, 159 and 218, strides 35, 37, 44 and 59); each
   // title a full-height box, its line an em tall three rows down, the caps
   // on rows 5 to 13. An open title's box is its highlight, over the bar's
   // face rows 0 to 18 (the bar's black row under it): the theme's #6666CC

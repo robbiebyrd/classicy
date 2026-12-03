@@ -378,27 +378,33 @@ export const ClassicyPackageThemeSchema = ClassicyThemeSchema.extend({
 export const CLASSICY_THEME_FILE_FORMAT = "classicy-theme";
 /**
  * Current theme file version, the theme format its theme is in
- * (`CLASSICY_THEME_FORMAT`): 2, every package draws the Highlight Color.
- * Version 1 files still load, their theme read in format 2
- * (`ClassicyThemeFormat.internal.ts`); a build before version 2 refuses a
- * version 2 file as made by a newer Classicy.
+ * (`CLASSICY_THEME_FORMAT`): 3, every package draws the Highlight Color (2)
+ * and Platinum's UI size is its chrome text's (3). Version 1 and 2 files
+ * still load, their theme read in format 3
+ * (`ClassicyThemeFormat.internal.ts`); a build before version 3 refuses a
+ * version 3 file as made by a newer Classicy.
  */
-export const CLASSICY_THEME_FILE_VERSION = 2;
+export const CLASSICY_THEME_FILE_VERSION = 3;
 
-/** The theme file versions a load reads: 1 and the current one. */
+/** The theme file versions a load reads: 1, 2 and the current one. */
 export const CLASSICY_THEME_FILE_VERSIONS = [
 	1,
+	2,
 	CLASSICY_THEME_FILE_VERSION,
 ] as const;
 
 /**
- * A saved theme file: `{ format: "classicy-theme", version: 2, theme }`
- * (version 1 read too). The envelope lets the format change later without
+ * A saved theme file: `{ format: "classicy-theme", version: 3, theme }`
+ * (versions 1 and 2 read too). The envelope lets the format change later without
  * guessing at old files.
  */
 export const ClassicyThemeFileSchema = z.object({
 	format: z.literal(CLASSICY_THEME_FILE_FORMAT),
-	version: z.union([z.literal(1), z.literal(CLASSICY_THEME_FILE_VERSION)]),
+	version: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(CLASSICY_THEME_FILE_VERSION),
+	]),
 	theme: ClassicyThemeSchema,
 });
 

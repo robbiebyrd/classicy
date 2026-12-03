@@ -5,6 +5,12 @@
 // (finder-fix2 findings 2 and 6). A format-1 Platinum theme with exactly that
 // Highlight reads as its accent's highlight, `color.theme[1]`; a format-2
 // theme keeps its Highlight, the Aluminum crayon's 0xAAAAAA included.
+//
+// Theme format 3: Platinum's UI size is its chrome text's (Charcoal 12 at
+// 12). Before it Platinum's default UI size was 14 and its chrome text took
+// 6/7 of it; a format-1 or format-2 Platinum theme's UI size reads as
+// round(uiSize × 6/7), so a Custom theme forked from an earlier preset (14)
+// keeps the Charcoal 12 strike (chrome-round4 finding 3).
 import "@classicy/appearance-platinum";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -21,7 +27,9 @@ import {
 import {
 	CLASSICY_FORMAT_1_PLATINUM_HIGHLIGHT,
 	CLASSICY_THEME_FORMAT,
+	withClassicyCurrentThemeFormat,
 	withClassicyFormat2Highlight,
+	withClassicyFormat3UiSize,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	CLASSICY_THEME_LINK_KEY,
@@ -35,8 +43,12 @@ import {
 
 const OLD = CLASSICY_FORMAT_1_PLATINUM_HIGHLIGHT;
 
+/** The UI size every Platinum preset held before format 3. */
+const OLD_UI_SIZE = 14;
+
 /** A Custom theme forked from Platinum's "default" preset by an earlier
- * build: the preset whole, its Highlight the undrawn 0xAAAAAA. */
+ * build: the preset whole, its Highlight the undrawn 0xAAAAAA, its UI size
+ * the old default 14. */
 const oldFork = (overrides: Partial<ClassicyTheme> = {}): ClassicyTheme => {
 	const preset = structuredClone(getTheme("default"));
 	return {
@@ -44,8 +56,14 @@ const oldFork = (overrides: Partial<ClassicyTheme> = {}): ClassicyTheme => {
 		id: CLASSICY_CUSTOM_THEME_ID,
 		name: "Custom",
 		color: { ...preset.color, highlight: OLD, black: 0x000001 },
+		typography: { ...preset.typography, uiSize: OLD_UI_SIZE },
 		...overrides,
 	};
+};
+
+const chrome = (theme: ClassicyTheme) => {
+	const vars = getThemeVars(theme) as Record<string, string>;
+	return [vars["--chrome-text-font-size"], vars["--ui-font-chrome"]];
 };
 
 const accent = () => getTheme("default").color.theme[1];
@@ -177,9 +195,9 @@ describe("a version 1 theme file or link", () => {
 		expect(read(v1(chosen)).color.highlight).toBe(0x000080);
 	});
 
-	it("is written as version 2, and a version 2 file keeps 0xAAAAAA", () => {
+	it("is written as version 3, and a version 3 file keeps 0xAAAAAA", () => {
 		const file = JSON.parse(exportClassicyTheme(oldFork()));
-		expect(file.version).toBe(2);
+		expect(file.version).toBe(3);
 		expect(read(exportClassicyTheme(oldFork())).color.highlight).toBe(OLD);
 		expect(read(compactClassicyThemeFile(oldFork())).color.highlight).toBe(OLD);
 	});
@@ -194,5 +212,126 @@ describe("a version 1 theme file or link", () => {
 		);
 		expect(result?.ok).toBe(true);
 		expect(result?.ok && result.theme.color.highlight).toBe(accent());
+	});
+});
+
+describe("withClassicyFormat3UiSize", () => {
+	it("reads an earlier Platinum theme's UI size 14 as 12, the Charcoal 12 strike it drew", () => {
+		// Read as is, the old default draws 14-px smoothed Charcoal.
+		expect(chrome(oldFork())[0]).toBe("14px");
+		const read = withClassicyFormat3UiSize(oldFork());
+		expect(read.typography.uiSize).toBe(12);
+		const [size, family] = chrome(read);
+		expect(size).toBe("12px");
+		expect(family.startsWith('"Charcoal 12"')).toBe(true);
+		// Nothing else changes.
+		expect(read.color.highlight).toBe(OLD);
+	});
+
+	it("keeps every other size's chrome text as it drew, within 8-72", () => {
+		const at = (uiSize: number) =>
+			withClassicyFormat3UiSize(
+				oldFork({
+					typography: { ...oldFork().typography, uiSize },
+				}),
+			).typography.uiSize;
+		expect(at(16)).toBe(14);
+		expect(at(18)).toBe(15);
+		expect(at(9)).toBe(8);
+		expect(at(8)).toBe(8);
+		expect(at(72)).toBe(62);
+	});
+
+	it("leaves another package's theme, and a theme with no UI size, as they are", () => {
+		const system7 = oldFork({ package: "system7" });
+		expect(withClassicyFormat3UiSize(system7)).toBe(system7);
+		const broken = oldFork();
+		(broken.typography as { uiSize: unknown }).uiSize = "14";
+		expect(withClassicyFormat3UiSize(broken)).toBe(broken);
+	});
+
+	it("reads each earlier format's steps, and none in the current format", () => {
+		const v1 = withClassicyCurrentThemeFormat(oldFork(), undefined);
+		expect([v1.color.highlight, v1.typography.uiSize]).toEqual([accent(), 12]);
+		const v2 = withClassicyCurrentThemeFormat(oldFork(), 2);
+		expect([v2.color.highlight, v2.typography.uiSize]).toEqual([OLD, 12]);
+		const current = oldFork();
+		expect(withClassicyCurrentThemeFormat(current, CLASSICY_THEME_FORMAT)).toBe(
+			current,
+		);
+	});
+});
+
+describe("a desktop state saved in format 2", () => {
+	beforeEach(() => {
+		vi.resetModules();
+		localStorage.clear();
+	});
+	afterEach(async () => {
+		const mod = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		mod.stopAppManagerPersistence();
+		localStorage.clear();
+	});
+
+	const boot = async (themeFormat: number, custom: ClassicyTheme) => {
+		const state = JSON.parse(
+			JSON.stringify(DefaultAppManagerState),
+		) as ClassicyStore;
+		const appearance = state.System.Manager.Appearance as unknown as Record<
+			string,
+			unknown
+		>;
+		appearance.themeFormat = themeFormat;
+		delete appearance.availableThemes;
+		appearance.customThemes = [custom];
+		appearance.activeTheme = structuredClone(custom);
+		localStorage.setItem("classicyDesktopState", JSON.stringify(state));
+		await import("@classicy/appearance-platinum");
+		return await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+	};
+
+	it("loads a Platinum Custom theme's old default UI size 14 at the Charcoal 12 strike", async () => {
+		const utils = await boot(2, oldFork());
+		const a = utils.useAppManager.getState().System.Manager.Appearance;
+		expect(a.activeTheme.typography.uiSize).toBe(12);
+		expect(a.customThemes?.[0].typography.uiSize).toBe(12);
+		const [size, family] = chrome(a.activeTheme);
+		expect(size).toBe("12px");
+		expect(family.startsWith('"Charcoal 12"')).toBe(true);
+		expect(a.themeFormat).toBe(CLASSICY_THEME_FORMAT);
+		// Its Highlight was read in format 2 already.
+		expect(a.activeTheme.color.highlight).toBe(OLD);
+	});
+
+	it("keeps a UI size 14 chosen in format 3", async () => {
+		const utils = await boot(CLASSICY_THEME_FORMAT, oldFork());
+		const a = utils.useAppManager.getState().System.Manager.Appearance;
+		expect(a.activeTheme.typography.uiSize).toBe(14);
+		expect(a.customThemes?.[0].typography.uiSize).toBe(14);
+	});
+});
+
+describe("a version 2 theme file or link", () => {
+	const v2 = (theme: ClassicyTheme) =>
+		JSON.stringify({ format: "classicy-theme", version: 2, theme });
+
+	it("loads a Platinum theme's UI size 14 as 12, and keeps its Highlight", () => {
+		for (const source of ["file", "link"] as const) {
+			const result = parseClassicyThemeFile(v2(oldFork()), source);
+			if (!result.ok) throw new Error(result.error);
+			expect(result.theme.typography.uiSize).toBe(12);
+			expect(result.theme.color.highlight).toBe(OLD);
+		}
+	});
+
+	it("keeps a version 3 file's UI size 14", () => {
+		const file = exportClassicyTheme(oldFork());
+		const result = parseClassicyThemeFile(file);
+		if (!result.ok) throw new Error(result.error);
+		expect(result.theme.typography.uiSize).toBe(14);
 	});
 });

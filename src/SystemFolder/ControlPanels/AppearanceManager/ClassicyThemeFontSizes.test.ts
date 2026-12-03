@@ -313,10 +313,10 @@ describe("Platinum's knob-family font sizes", () => {
 	);
 
 	// The chrome text's size is a derivation of the UI size now
-	// (`--chrome-text-font-size`, H-R25), no knob; the small text's is
-	// Platinum's knob (`uiText.smallFontSize`, Geneva 10, the third chrome
-	// round).
-	it("are the four Part H declares and the small text's", () => {
+	// (`--chrome-text-font-size`, H-R25), no knob; so is the small text's
+	// (Platinum's `uiText.smallFontNumerator` over `smallFontDenominator`, a
+	// fraction, no font size).
+	it("are the four Part H declares", () => {
 		expect(
 			fontSizeLeaves.map(({ family, key }) => `${family}.${key}`).sort(),
 		).toEqual([
@@ -324,7 +324,6 @@ describe("Platinum's knob-family font sizes", () => {
 			"appleGuide.headerFontSize",
 			"hyperCard.fontSize",
 			"pager.fontSize",
-			"uiText.smallFontSize",
 		]);
 	});
 

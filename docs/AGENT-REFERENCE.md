@@ -9689,22 +9689,29 @@ Windows 98's reads Windows `.theme` files (the Windows 98 section).
 File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json`:
 
 ```json
-{ "format": "classicy-theme", "version": 2, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
+{ "format": "classicy-theme", "version": 3, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
 ```
 
-- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 2:
-  every package draws the Highlight Color). A version 1 file still loads,
-  its theme read in format 2: a Platinum theme whose Highlight is exactly
-  0xAAAAAA, the value every Platinum preset held while Platinum drew no
-  Highlight, takes its accent's highlight, `color.theme[1]` (the value the
-  presets now hold), so its selection keeps the look it had. A version 2
-  file keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A
-  build before version 2 refuses a version 2 file as made by a newer
-  Classicy.
+- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 3:
+  every package draws the Highlight Color (2), and Platinum's UI size is
+  its chrome text's (3)). A version 1 file still loads, its theme read in
+  format 2: a Platinum theme whose Highlight is exactly 0xAAAAAA, the value
+  every Platinum preset held while Platinum drew no Highlight, takes its
+  accent's highlight, `color.theme[1]` (the value the presets now hold), so
+  its selection keeps the look it had. A version 2 or later file keeps its
+  Highlight, 0xAAAAAA (the Aluminum crayon) included. A version 1 or 2
+  file's Platinum theme reads its UI size as round(uiSize × 6/7), the size
+  its chrome text drew before the owner's ruling of 2026-11-25 (Platinum's
+  default UI size was 14 and its titles, menus and dialog text took 6/7 of
+  it, the Charcoal 12 strike; now the chrome text is the UI size itself, 12
+  by default), within 8-72 (`withClassicyFormat3UiSize`); a desktop state
+  saved in format 1 or 2 is read the same way once, its `themeFormat` then
+  3. A version 3 file keeps its UI size, 14 included. A build before
+  version 3 refuses a version 3 file as made by a newer Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
   copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;
   it carries no version and is read as the current format. A `format` other than `"classicy-theme"`, a
-  missing version, or a version other than `1` or `2` is rejected (a higher version
+  missing version, or a version other than `1`, `2` or `3` is rejected (a higher version
   reports "saved by a newer version of Classicy").
 - `theme.package` names the theme's Appearance Package (`"platinum"` when
   absent, so older files load as Platinum). Loading refuses a theme whose
@@ -10004,7 +10011,7 @@ Theme-driven variables (values change per theme):
 | Family | Variables |
 |---|---|
 | Core palette | `--color-black`, `--color-white`, `--color-alert`, `--color-error`, `--color-outline`, `--color-select`, `--color-highlight` |
-| Highlight text | `--color-highlight-text`, derived: `--color-white` on a black Highlight Color (pure black or the theme's own `black`: 8.1's Black & White, which inverts), else `--color-black`, a dark highlight such as navy included (the List Manager's hilite mode colors white with the highlight and keeps black text black; `classicyIsBlackHighlight`). Selected text (`*::selection`, the base sheet) and both packages' selected list rows and tree nodes are the Highlight Color with this text (Platinum draws Standard File's selected row across the whole list, as Mac OS 8.5 does, `resources/screenshots/mac-os-8.5/date-time/85-standard-file-highlight.png`), as Mac OS 8.1 draws a selection in the one color its Appearance control panel sets (HIGOS8 Figure 1-4). Platinum's presets set their accent's highlight (their `theme-02`, Lavender's #CCCCFF by default), System 7's black. A Platinum theme saved before Platinum drew the Highlight Color (theme format 1: a desktop state with no `Appearance.themeFormat`, a version 1 theme file or link) whose Highlight is exactly 0xAAAAAA, the value every Platinum preset held then, is read with its accent's highlight, `color.theme[1]`, on load (`ClassicyThemeFormat.internal.ts`): its customs and active theme, once, since the state saved after holds `themeFormat: 2`; a format 2 theme keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A host's own themes (`ClassicyDesktopLoadThemes`, a `defaultState` seed) and a bare theme object are read as written: a host theme copied from an older Platinum preset sets its Highlight to its `color.theme[1]` |
+| Highlight text | `--color-highlight-text`, derived: `--color-white` on a black Highlight Color (pure black or the theme's own `black`: 8.1's Black & White, which inverts), else `--color-black`, a dark highlight such as navy included (the List Manager's hilite mode colors white with the highlight and keeps black text black; `classicyIsBlackHighlight`). Selected text (`*::selection`, the base sheet) and both packages' selected list rows and tree nodes are the Highlight Color with this text (Platinum draws Standard File's selected row across the whole list, as Mac OS 8.5 does, `resources/screenshots/mac-os-8.5/date-time/85-standard-file-highlight.png`), as Mac OS 8.1 draws a selection in the one color its Appearance control panel sets (HIGOS8 Figure 1-4). Platinum's presets set their accent's highlight (their `theme-02`, Lavender's #CCCCFF by default), System 7's black. A Platinum theme saved before Platinum drew the Highlight Color (theme format 1: a desktop state with no `Appearance.themeFormat`, a version 1 theme file or link) whose Highlight is exactly 0xAAAAAA, the value every Platinum preset held then, is read with its accent's highlight, `color.theme[1]`, on load (`ClassicyThemeFormat.internal.ts`): its customs and active theme, once, since the state saved after holds the current `themeFormat`; a format 2 or later theme keeps its Highlight, 0xAAAAAA (the Aluminum crayon) included. A host's own themes (`ClassicyDesktopLoadThemes`, a `defaultState` seed) and a bare theme object are read as written: a host theme copied from an older Platinum preset sets its Highlight to its `color.theme[1]` |
 | System grays | `--color-system-01` … `--color-system-07` (light → dark; `03` is the standard control-surface gray) |
 | Theme accents | `--color-theme-01` … `--color-theme-07` (light → dark accent ramp) |
 | Window chrome | `--color-window-border`, `--color-window-border-outset`, `--color-window-border-inset`, `--color-window-frame`, `--color-window-title`, `--color-window-document` |
@@ -10278,10 +10285,14 @@ literals.
   package escape hatch from its formula: read the knob first, fall back to
   the formula, and give the knob no core default. A second one is
   `uiText.smallFontSize`: `--ui-font-size-small` is the knob when a theme
-  sets it to a positive finite number, else `typography.uiSize × 0.8`, so
-  Platinum's small text keeps following the Fonts tab while System 7's is
-  9 px, a whole size (`uiText.smallFontSize: 9`; `× 0.8` of its 12 px UI size
-  would be 9.6 px). It sets the size only; the family is the theme's
+  sets it to a positive finite number, else round(`typography.uiSize` ×
+  `uiText.smallFontNumerator` / `smallFontDenominator`) when a theme sets
+  both, else `typography.uiSize × 0.8`. System 7's is 9 px, a whole size
+  whatever the Fonts tab's size (`uiText.smallFontSize: 9`; `× 0.8` of its
+  12 px UI size would be 9.6 px); Platinum's follows the Fonts tab as Mac
+  OS 8.5's small system font, Geneva 10 under Charcoal 12, a whole size
+  (`smallFontNumerator: 5`, `smallFontDenominator: 6`: 10 px at 12, 15 at
+  18). It sets the size only; the family is the theme's
   optional `typography.uiSmall` (emitted as `--ui-font-small` only when set;
   small control labels and the slider's readout and tick labels read
   `var(--ui-font-small, var(--ui-font))`, so a theme without it, Platinum's,
@@ -10465,7 +10476,8 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `controlPanel.listMaxHeight` | `--control-panel-list-max-height` | 180 | — | yes | DriveSetupList.scss |
 | `controlPanel.colorsScrollMaxHeight` | `--control-panel-colors-scroll-max-height` | 210 | — | yes | ClassicyAppearanceManager.Colors.scss |
 | `controlPanel.dateTimeWidth` | `--control-panel-date-time-width` | 364 | — | no | _DateAndTime.scss (Platinum's: the Date & Time control panel's content area, Mac OS 8.5's 364 x 341, so its window is 8.5's 376 wide) |
-| `uiText.smallFontSize` | `--ui-text-small-font-size` | 10 | — | no | ClassicyThemeDerivations.ts (optional, `--ui-font-size-small`: Mac OS 8.5's small system font, Geneva 10, a whole size; without it the small size is the UI size × 0.8) |
+| `uiText.smallFontNumerator` | `--ui-text-small-font-numerator` | 5 | — | no | ClassicyThemeDerivations.ts (optional, with `smallFontDenominator`: `--ui-font-size-small` is round(UI size × 5/6), Mac OS 8.5's small system font, Geneva 10, at the default 12, a whole size following the Fonts tab; without them the small size is the UI size × 0.8) |
+| `uiText.smallFontDenominator` | `--ui-text-small-font-denominator` | 6 | — | no | ClassicyThemeDerivations.ts (the fraction's denominator, above) |
 | `progressBar.stripeWidth` | `--progress-bar-stripe-width` | 10 | — | yes | ClassicyProgressBar.scss |
 | `progressBar.pixel` | `--progress-bar-pixel` | 1 | — | yes | _ProgressBar.scss (the grid of Platinum's determinate bar, Mac OS 8.5's, pixel for pixel) |
 | `progressBar.startupWidth` | `--progress-bar-startup-width` | 160 | — | yes | _StartupScreen.scss (the startup screen's progress bar, its frame, Mac OS 8.5's) |
@@ -10853,7 +10865,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--control-padding-narrow` | `paddingSize / 3` | 2 | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
 | `--control-padding-loose` | `paddingSize / 1.5` | 4 | ClassicyButtonToolbar.scss, ClassicyListBox.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
 | `--control-padding-wide` | `paddingSize × 1.5` | 9 | ClassicyPopUpMenu.scss, ClassicyStartupScreen.scss, ClassicyTabs.scss |
-| `--ui-font-size-small` | `uiText.smallFontSize`, else `uiSize × 0.8` | 10 (unrounded) | ClassicyColorPicker.scss, ClassicyControlGroup.scss, ClassicyControlLabel.scss, ClassicyPopUpMenu.scss, ClassicySlider.scss, ClassicyTable.scss, ClassicyTextEditor.scss |
+| `--ui-font-size-small` | `uiText.smallFontSize`, else round(`uiSize × uiText.smallFontNumerator / smallFontDenominator`), else `uiSize × 0.8` | 10 (unrounded) | ClassicyColorPicker.scss, ClassicyControlGroup.scss, ClassicyControlLabel.scss, ClassicyPopUpMenu.scss, ClassicySlider.scss, ClassicyTable.scss, ClassicyTextEditor.scss |
 | `--ui-font-size-caption` | `uiSize × 0.75` | 9 (unrounded) | _Checkbox.scss, ClassicyControlGroup.scss, ClassicyKbd.scss, ClassicyMenu.scss, ClassicyMeter.scss |
 | `--ui-font-size-compact` | `uiSize × 10 / 12` | 10 (unrounded) | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyTabs.scss |
 | `--ui-font-size-mini` | `uiSize / 1.5` | 8 (unrounded) | ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyPlacard.scss |

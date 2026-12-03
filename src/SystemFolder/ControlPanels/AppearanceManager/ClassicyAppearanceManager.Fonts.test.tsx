@@ -191,7 +191,7 @@ describe("useFontsTab — font sizes", () => {
 
 // Review r0 Important 8: a theme that names its small UI text's family
 // (`typography.uiSmall`, System 7's Geneva) shows it in a last row, with no
-// size of its own (`uiText.smallFontSize` is a knob); a theme without it
+// size of its own (the `uiText` knobs set it); a theme without it
 // shows no such row.
 describe("useFontsTab — the small UI font", () => {
 	it("shows no row for a theme without typography.uiSmall", () => {

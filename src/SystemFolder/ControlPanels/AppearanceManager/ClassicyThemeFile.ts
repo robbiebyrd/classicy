@@ -18,7 +18,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeColorFamilies";
 import {
 	CLASSICY_THEME_FORMAT,
-	withClassicyFormat2Highlight,
+	withClassicyCurrentThemeFormat,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	type ClassicyThemeWithPartialMetrics,
@@ -39,12 +39,14 @@ import {
  *
  * File format (see `ClassicyThemeFileSchema`):
  *
- *     { "format": "classicy-theme", "version": 2, "theme": { …ClassicyTheme } }
+ *     { "format": "classicy-theme", "version": 3, "theme": { …ClassicyTheme } }
  *
  * The version is the theme format (`CLASSICY_THEME_FORMAT`). A version 1
  * file loads with its theme read in format 2: a Platinum theme whose
  * Highlight is 0xAAAAAA, which Platinum did not draw then, takes its
- * accent's highlight (`withClassicyFormat2Highlight`). A bare theme object
+ * accent's highlight (`withClassicyFormat2Highlight`); a version 1 or 2
+ * file's Platinum theme takes the UI size its chrome text drew then,
+ * round(uiSize × 6/7) (`withClassicyFormat3UiSize`). A bare theme object
  * carries no version and is read as the current format.
  *
  * A theme names its sound pack as `sound: { pack, disabled }`; the pack must be
@@ -383,8 +385,11 @@ export const parseClassicyThemeFile = (
 	}
 	const read = readClassicyTheme(data.theme);
 	if (!read.ok || data.version >= CLASSICY_THEME_FORMAT) return read;
-	// A version 1 file's theme read in format 2.
-	return { ok: true, theme: withClassicyFormat2Highlight(read.theme) };
+	// A version 1 or 2 file's theme read in the current format.
+	return {
+		ok: true,
+		theme: withClassicyCurrentThemeFormat(read.theme, data.version),
+	};
 };
 
 /**

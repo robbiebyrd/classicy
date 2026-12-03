@@ -103,7 +103,9 @@ import {
 // -end to 8.5's 6, 6 and 6px (the apple centered in a small icon's 16-pixel
 // cell), dropped --menu-title-padding, and added
 // --control-panel-date-time-width (364px) and --ui-text-small-font-size
-// (10px, so --ui-font-size-small is 10px).
+// (10px, so --ui-font-size-small is 10px); chrome round 4 made that knob
+// uiText.smallFontNumerator and smallFontDenominator (5 and 6, so
+// --ui-font-size-small follows the UI size, 10px at 12).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -152,8 +154,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // fileBrowserList knobs, the list columns and name cell, and the optional
 // appleMenuOptions family's two, made 34 families and 222 keys; the third
 // chrome round dropped menu.titlePadding and added controlPanel.dateTimeWidth
-// and the uiText family's smallFontSize: 35 families and 223 keys).
-const PLATINUM_KNOB_COUNT = 223;
+// and the uiText family's smallFontSize: 35 families and 223 keys; round 4
+// made that knob smallFontNumerator and smallFontDenominator: 224 keys).
+const PLATINUM_KNOB_COUNT = 224;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -524,9 +527,10 @@ describe("getThemeVars", () => {
 		// three-pixel border; round 3 of the window-core track).
 		expect(vars["--window-zoom-margin"]).toBe("3px");
 		expect(vars["--window-resize-inset"]).toBe("7px");
-		// Platinum's small text is its knob, Geneva 10 (`uiText.smallFontSize`;
-		// without one it is the UI size × 0.8, unrounded, as the calc() the
-		// readers replaced: ClassicyThemeDerivations.metricScaling.test.ts).
+		// Platinum's small text is Geneva 10, round(uiSize × 5/6) by its knobs
+		// `uiText.smallFontNumerator`/`smallFontDenominator` (without them it is the UI size × 0.8,
+		// unrounded, as the calc() the readers replaced:
+		// ClassicyThemeDerivations.metricScaling.test.ts).
 		expect(vars["--ui-font-size-small"]).toBe("10px");
 		expect(vars["--ui-font-size-compact"]).toBe("10px");
 		expect(vars["--desktop-icon-cell"]).toBe("64px");

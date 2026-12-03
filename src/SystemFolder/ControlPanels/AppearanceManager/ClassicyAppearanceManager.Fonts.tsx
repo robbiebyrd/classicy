@@ -249,7 +249,8 @@ export const useFontsTab = ({
 					)}
 					{/* The small UI text's family, for a theme that names one
 					    (`typography.uiSmall`, System 7's Geneva): its size is the
-					    theme's `uiText.smallFontSize` knob, not edited here. */}
+					    theme's `uiText` knobs' (`--ui-font-size-small`), not edited
+					    here. */}
 					{typography.uiSmall !== undefined && (
 						<div className={"classicyAppearanceManagerFontsRow"}>
 							<div className={"classicyAppearanceManagerFontsLabel"}>

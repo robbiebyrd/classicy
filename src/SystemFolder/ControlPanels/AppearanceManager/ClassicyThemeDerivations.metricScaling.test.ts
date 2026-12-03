@@ -630,8 +630,11 @@ describe("the screen band and the chrome text follow the Metrics and Fonts tabs 
 
 // Story 0210-aal: System 7's small UI text is 9 px, a whole size, not
 // uiSize × 0.8 (9.6 px at its 12 px uiSize). A package sets the optional knob
-// uiText.smallFontSize; without it the size still follows uiSize, so
-// Platinum's follows the Fonts tab.
+// uiText.smallFontSize; without it the size still follows uiSize. Platinum's
+// small text is Geneva 10 under its 12 px uiSize and follows the Fonts tab:
+// its knobs uiText.smallFontNumerator and smallFontDenominator, 5 and 6, make
+// it round(uiSize × 5/6)
+// (chrome-round4 finding 4).
 describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it", () => {
 	const withUiText = (
 		uiText: Record<string, number> | undefined,
@@ -641,7 +644,7 @@ describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it
 		const { uiText: _platinums, ...rest } = theme.measurements;
 		const measurements = rest as ClassicyTheme["measurements"];
 		if (uiText) measurements.uiText = uiText;
-		// Platinum sets the knob now (Geneva 10, the third chrome round).
+		// Platinum sets its own knobs (5/6); these cases replace them.
 		return {
 			...theme,
 			typography: { ...theme.typography, uiSize },
@@ -676,6 +679,37 @@ describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it
 		);
 		expect(small(withUiText({ smallFontSize: 0 }, 12))).toBe(`${12 * 0.8}px`);
 		expect(small(withUiText({ smallFontSize: -9 }, 12))).toBe(`${12 * 0.8}px`);
+	});
+
+	it("is round(uiSize × numerator / denominator) under the fraction knobs, the fixed size winning", () => {
+		const scale = { smallFontNumerator: 5, smallFontDenominator: 6 };
+		expect(small(withUiText(scale, 12))).toBe("10px");
+		expect(small(withUiText(scale, 14))).toBe("12px");
+		expect(small(withUiText(scale, 15))).toBe("13px");
+		expect(small(withUiText(scale, 18))).toBe("15px");
+		expect(small(withUiText({ ...scale, smallFontSize: 9 }, 18))).toBe("9px");
+		expect(small(withUiText({ smallFontNumerator: 5 }, 12))).toBe(
+			`${12 * 0.8}px`,
+		);
+		expect(small(withUiText({ ...scale, smallFontDenominator: 0 }, 12))).toBe(
+			`${12 * 0.8}px`,
+		);
+		expect(
+			small(withUiText({ ...scale, smallFontNumerator: Number.NaN }, 12)),
+		).toBe(`${12 * 0.8}px`);
+	});
+
+	it("follows the Fonts tab's UI size in Platinum's themes", () => {
+		const at = (uiSize: number) =>
+			(
+				getThemeVars({
+					...getTheme("default"),
+					typography: { ...getTheme("default").typography, uiSize },
+				}) as Record<string, string>
+			)["--ui-font-size-small"];
+		expect(at(12)).toBe("10px");
+		expect(at(14)).toBe("12px");
+		expect(at(18)).toBe("15px");
 	});
 
 	it("leaves the other UI text sizes on uiSize", () => {
