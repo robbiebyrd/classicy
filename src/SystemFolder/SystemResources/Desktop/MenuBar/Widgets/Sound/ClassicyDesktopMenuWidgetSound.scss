@@ -9,9 +9,3 @@
   }
 }
 
-// The widget never highlights. Nested under the menu bar: beats
-// `.classicyMenuItem:hover`.
-.classicyDesktopMenu .classicyDesktopMenuWidgetSound:hover {
-  color: var(--color-black);
-  background: transparent;
-}

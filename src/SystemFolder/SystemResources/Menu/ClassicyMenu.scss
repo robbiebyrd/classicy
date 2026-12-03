@@ -25,17 +25,6 @@
   margin: 0;
   padding: var(--window-border-size);
   list-style: none;
-
-  div {
-    ul {
-      li {
-        &:hover {
-          color: var(--color-white);
-          background-color: var(--color-theme-04);
-        }
-      }
-    }
-  }
 }
 
 // A pull-down (screen or window bar) and every submenu are as wide as their
@@ -139,10 +128,11 @@
     pointer-events: none;
   }
 
-  &:hover {
-    color: var(--color-white);
-    background-color: var(--color-theme-04);
-  }
+  // No hover highlight here: an item's highlight (its color, its extent
+  // over the frame's bevel, a bar title's or none) is the package's, drawn
+  // as it draws an item held open. A base fill across the item's inline
+  // padding showed as a second, differently colored highlight wherever a
+  // package drew none (Platinum's bar titles).
 
   img {
     width: var(--menu-item-icon-size);
@@ -220,31 +210,10 @@
 }
 
 :where(.classicyMenuItem).disabled {
-  &:hover {
-    color: var(--color-white);
-  }
-
   p,
   kbd {
     color: var(--color-system-05);
   }
-}
-
-// A disabled item never highlights. Two classes and a pseudo-class: beats
-// `.classicyMenu div ul li:hover` (0,2,3) as well as `.classicyMenuItem:hover`.
-.classicyMenuItem.disabled:hover {
-  background-color: transparent;
-}
-
-// While the keyboard moved a menu tree's tracking last (ClassicyMenu's
-// `focused` state on its root list, the one list straight inside a menu
-// wrapper that carries it, cleared when the pointer moves), the item the
-// keyboard made current is the one tracked, so an item under a resting
-// pointer drops its hover highlight. A class and three pseudo-classes,
-// (0,4,0) (the `:where()` counts nothing), beat the hover rules above.
-:where(.classicyMenuWrapper > .focused) .classicyMenuItem:hover:not(:focus-visible):not(.open) {
-  color: inherit;
-  background-color: transparent;
 }
 
 .classicyMenuItemChildMenuIndicator {

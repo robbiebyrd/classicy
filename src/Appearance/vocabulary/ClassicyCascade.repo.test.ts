@@ -112,32 +112,13 @@ describe("rules that replaced !important", () => {
 		).toBe("none");
 	});
 
-	it("menus: keyboard equivalents and disabled items beat the generic rules", () => {
+	it("menus: keyboard equivalents beat the generic rules", () => {
 		const css = compile("SystemResources/Menu/ClassicyMenu.scss");
 		expect(
 			rule(css, ".classicyMenuItem .classicyMenuItemKeyboardShortcut")[
 				"font-size"
 			],
 		).toBe("var(--ui-font-size-caption)");
-		expect(
-			rule(css, ".classicyMenuItem.disabled:hover")["background-color"],
-		).toBe("transparent");
-	});
-
-	it("menu bar widgets never highlight", () => {
-		for (const [file, part] of [
-			[
-				"SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime.scss",
-				"classicyDesktopMenuTime",
-			],
-			[
-				"SystemResources/Desktop/MenuBar/Widgets/Sound/ClassicyDesktopMenuWidgetSound.scss",
-				"classicyDesktopMenuWidgetSound",
-			],
-		])
-			expect(
-				rule(compile(file), `.classicyDesktopMenu .${part}:hover`).background,
-			).toBe("transparent");
 	});
 
 	it("the text editor's auto height follows its base height", () => {
