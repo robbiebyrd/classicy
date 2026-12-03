@@ -14,9 +14,13 @@
   // 8.1 draws the content as a raised panel: a white line along its top
   // and left, #AAAAAA along its bottom and right (the emulator's #A5A5A5),
   // on the face.
+  // At least 8.1's width; wider only when an unbreakable line is, as at a
+  // raised UI size (the Fonts tab), so nothing leaves the window
+  // (chrome-round5, finding 6's class).
   .classicyFindFile {
     box-sizing: border-box;
-    width: var(--find-file-width);
+    width: min-content;
+    min-width: var(--find-file-width);
     background-color: var(--color-system-02);
     box-shadow:
       inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white),
@@ -75,6 +79,7 @@
   // its height is its own.
   .classicyControlStripManager {
     box-sizing: border-box;
-    width: var(--control-panel-control-strip-width);
+    width: min-content;
+    min-width: var(--control-panel-control-strip-width);
   }
 }

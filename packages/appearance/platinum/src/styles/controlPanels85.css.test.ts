@@ -430,7 +430,12 @@ describe("the control panels at their 8.x captures (finding 2)", () => {
 		expect(ys).toEqual(expect.arrayContaining([107, 248]));
 		const content = platinum(".classicyFindFile");
 		expect(content["box-sizing"]).toBe("border-box");
-		expect(px(content.width, vars)).toBe(634 - 163 + 1 - 2 * CONTENT_INSET);
+		// At least 8.1's width, wider only for a raised UI size's
+		// unbreakable line.
+		expect(content.width).toBe("min-content");
+		expect(px(content["min-width"], vars)).toBe(
+			634 - 163 + 1 - 2 * CONTENT_INSET,
+		);
 		expect(
 			px(
 				platinum(
@@ -448,7 +453,9 @@ describe("the control panels at their 8.x captures (finding 2)", () => {
 			320,
 		);
 		expect(xs).toEqual(expect.arrayContaining([166, 472]));
-		expect(px(platinum(".classicyControlStripManager").width, vars)).toBe(
+		const panel = platinum(".classicyControlStripManager");
+		expect(panel.width).toBe("min-content");
+		expect(px(panel["min-width"], vars)).toBe(
 			472 - 166 + 1 - 2 * CONTENT_INSET,
 		);
 	});
