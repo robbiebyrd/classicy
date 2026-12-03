@@ -227,13 +227,17 @@ const hasVisibleChild = (folder: ClassicyFileSystemEntry): boolean =>
 		([key, value]) => isChild(key, value) && value._invisible !== true,
 	);
 
+// The comparisons `localeCompare` makes with these options, made once: a
+// search may sort tens of thousands of results.
+const compareNames = new Intl.Collator(undefined, { sensitivity: "base" })
+	.compare;
+const comparePaths = new Intl.Collator().compare;
+
 /** Find File's result order: by name, as the Finder sorts, then by path. */
 export const compareClassicyFindFileResults = (
 	a: ClassicyFindFileResult,
 	b: ClassicyFindFileResult,
-): number =>
-	a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
-	a.path.localeCompare(b.path);
+): number => compareNames(a.name, b.name) || comparePaths(a.path, b.path);
 
 const throwIfAborted = (signal: AbortSignal | undefined) => {
 	if (!signal?.aborted) return;

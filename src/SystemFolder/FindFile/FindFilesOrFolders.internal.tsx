@@ -149,6 +149,9 @@ type FindFilesRow = {
 /** A search source's result's row id, before its index. */
 const sourceRowPrefix = "\u0000source:";
 
+/** Names compared as the list sorts them (a collator: tens of thousands of rows). */
+const byName = new Intl.Collator(undefined, { sensitivity: "base" }).compare;
+
 /** Look in's value for every disk (Windows 98's "My Computer"). */
 const LOOK_IN_ALL: ClassicyFindLocation = "all";
 /** Look in's "Local hard drives (…)". */
@@ -458,10 +461,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					if (!quiet) setMonitored(true);
 					setResults(found);
 					setProgress(found.length);
-					if (quiet)
-						setSelected((prev) =>
-							prev.filter((p) => found.some((r) => r.path === p)),
-						);
+					const kept = new Set(found.map((r) => r.path));
+					if (quiet) setSelected((prev) => prev.filter((p) => kept.has(p)));
 				})
 				.catch((error: unknown) => {
 					if (shown !== undefined) window.clearTimeout(shown);
@@ -930,10 +931,10 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	);
 
 	const searched = results !== undefined || sourceFound !== undefined;
-	const selectedPaths = useMemo(
-		() => selected.filter((p) => rows.some((r) => r.path === p)),
-		[selected, rows],
-	);
+	const selectedPaths = useMemo(() => {
+		const shown = new Set(rows.map((r) => r.path));
+		return selected.filter((p) => shown.has(p));
+	}, [selected, rows]);
 	// The selection's files (a search source's results take Open alone).
 	const selectedFiles = useMemo(
 		() => selectedPaths.filter((p) => !p.startsWith(sourceRowPrefix)),
@@ -1000,10 +1001,10 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 						title: "Invert Selection",
 						...(ak("I") !== undefined ? { accessKey: ak("I") } : {}),
 						disabled: rows.length === 0,
-						onClickFunc: () =>
-							setSelected(
-								rows.map((r) => r.path).filter((p) => !selected.includes(p)),
-							),
+						onClickFunc: () => {
+							const was = new Set(selected);
+							setSelected(rows.map((r) => r.path).filter((p) => !was.has(p)));
+						},
 					},
 				],
 			},
@@ -1366,10 +1367,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	// The rows by name (the table sorts by the chosen column, keeping this
 	// order among equal values).
 	const sortedRows = useMemo(
-		() =>
-			[...rows].sort((a, b) =>
-				a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-			),
+		() => [...rows].sort((a, b) => byName(a.name, b.name)),
 		[rows],
 	);
 

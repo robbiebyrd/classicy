@@ -12485,7 +12485,9 @@ registerClassicyFindSource({
   each range's static text dims with its row
   (`bin/check-find-files-geometry.ts --url <example app> [--browser
   chromium|firefox]` checks in a browser that every page's controls lie in
-  the tab control, none on another). Opened by Start ▸ Find ▸ Files
+  the tab control, none on another, and that a search finding 400 files
+  keeps the list and the status bar in the window, scrolls the list and
+  draws only the rows in view). Opened by Start ▸ Find ▸ Files
   or Folders..., the Start button's Find... and F3
   (`useClassicyFindFilesKey(enabled)`, `classicyFindFilesKeyTarget`: the
   focused Finder window's folder; My Computer's window,
@@ -12517,7 +12519,11 @@ registerClassicyFindSource({
   "n file(s) found" and, once a search ends, "Monitoring New Items": the
   search runs again, quietly, whenever the tree changes. While a search
   runs its items are listed as they are found (`searchClassicyFileSystem`'s
-  `onResult`, shown at most every 250 ms; the table is `windowed`); Stop
+  `onResult`, shown at most every 250 ms; the table is `windowed`, and the
+  window is a column of flex boxes down to the list, which starts at the
+  package's least height (Windows 98: 127 px) and takes the room a resize or
+  Maximize gives, so the list scrolls inside the window and the status bar
+  stays in it however many items are found); Stop
   keeps them, shows their count and no "Monitoring New Items", and a later
   change to the tree runs nothing. The table sorts on a header click (its
   first sorts ascending, its second reverses), kept mounted across clicks;

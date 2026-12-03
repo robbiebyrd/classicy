@@ -3,8 +3,41 @@
 // (`layout.find.window` "filesOrFolders", Windows 98) places every control
 // at its dialog template's place and draws the animation.
 
+// The window sizes to its contents until the user sizes it (its height
+// auto, held by its max-height): a column of flex boxes from the window down
+// to the results list, never a percentage of an auto height, so the list
+// takes the room left (its least, the package's min-height, while the window
+// sizes itself), scrolls its rows and draws only those in view, and the status
+// bar after it stays in the window however many items are found.
+.classicyWindow.classicyFindFilesWindow {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex: none;
+  }
+
+  > .classicyScrollArea {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  > .classicyScrollArea > .classicyScrollAreaBody > .classicyScrollAreaViewport,
+  .classicyWindowContentsInner {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .classicyWindowContentsInner {
+    flex: 1 1 auto;
+    height: auto;
+  }
+}
+
 .classicyFindFiles {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
   height: 100%;
@@ -35,12 +68,14 @@
 
 .classicyFindFilesResults {
   display: flex;
-  flex: 1 1 auto;
+  // No basis: the list starts at its least height and grows with the window.
+  flex: 1 1 0;
   min-height: 0;
 
   > * {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
   }
 }
 

@@ -48,6 +48,8 @@ if (!url || args.length > 0) usage();
 if (browserName !== "chromium" && browserName !== "firefox") usage();
 
 const WINDOW = ".classicyFindFilesWindow";
+/** How many files the results' check finds. */
+const MANY = 400;
 
 /** What one page's measure returns: each control's box, from the page's. */
 type Measured = {
@@ -163,14 +165,27 @@ try {
 	await page.waitForSelector(".classicyDesktop[data-classicy-appearance]", {
 		timeout: 120_000,
 	});
-	await page.evaluate(() => {
+	// The desktop saves its state once it settles.
+	await page.waitForFunction(
+		() => localStorage.getItem("classicyDesktopState") !== null,
+		undefined,
+		{ timeout: 120_000 },
+	);
+	await page.evaluate((MANY) => {
 		const saved = localStorage.getItem("classicyDesktopState");
 		if (!saved) throw new Error("the page saved no desktop state");
 		const state = JSON.parse(saved);
 		state.System.Manager.Appearance.packageId = "windows98";
 		window.onbeforeunload = null;
 		localStorage.setItem("classicyDesktopState", JSON.stringify(state));
-	});
+		// A folder of many files, for the results' check.
+		const tree = JSON.parse(localStorage.getItem("classicyStorage") ?? "{}");
+		const many: Record<string, unknown> = { _type: "directory" };
+		for (let i = 0; i < MANY; i++)
+			many[`Found ${i}.txt`] = { _type: "text", _data: `found ${i}` };
+		if (tree["Macintosh HD"]) tree["Macintosh HD"]["Find Geometry"] = many;
+		localStorage.setItem("classicyStorage", JSON.stringify(tree));
+	}, MANY);
 	await page.reload();
 	await page.waitForSelector(
 		'.classicyDesktop[data-classicy-appearance="windows98"]',
@@ -192,6 +207,56 @@ try {
 			for (const c of measured.controls.filter((x) => x.disabledRow))
 				check(c.dimmed, `Date, All files: ${c.name} dimmed with its row`);
 	}
+	// The results: a search finding many items keeps the list, its scroll
+	// bar and the status bar inside the window, scrolls the list and draws
+	// only the rows in view.
+	await page
+		.locator(`${WINDOW} [role=tab]`, { hasText: "Name & Location" })
+		.click();
+	await page.locator(`${WINDOW} button`, { hasText: "New Search" }).click();
+	await page.locator(`#FindFile\\.app_named`).fill("Found *.txt");
+	await page.locator(`${WINDOW} button`, { hasText: "Find Now" }).click();
+	await page.waitForFunction(
+		(w) =>
+			!document.querySelector(`${w} .classicyFindFilesAnimationRunning`) &&
+			document.querySelector(`${w} .classicyFindFilesResults`),
+		WINDOW,
+		{ timeout: 120_000 },
+	);
+	await page.waitForTimeout(500);
+	const results = await page.evaluate((w) => {
+		const win = document.querySelector(w) as HTMLElement;
+		const box = (sel: string) =>
+			(win.querySelector(sel) as HTMLElement | null)?.getBoundingClientRect();
+		const viewport = win.querySelector<HTMLElement>(
+			".classicyFindFilesResults .classicyScrollAreaViewport",
+		);
+		return {
+			window: win.getBoundingClientRect().toJSON(),
+			list: box(".classicyFindFilesResults")?.toJSON(),
+			status: box(".classicyWindowHeaderStatus")?.toJSON(),
+			count: win.querySelector(".classicyWindowStatusPart")?.textContent,
+			drawn: win.querySelectorAll(
+				".classicyFindFilesResults tbody tr[data-row-id]",
+			).length,
+			scrolls: viewport ? viewport.scrollHeight > viewport.clientHeight : false,
+		};
+	}, WINDOW);
+	const inside = (b: { top: number; bottom: number } | undefined) =>
+		!!b &&
+		b.top >= results.window.top &&
+		b.bottom <= results.window.bottom + 0.5;
+	check(results.count === `${MANY} file(s) found`, `results: ${results.count}`);
+	check(inside(results.list), "results: the list lies inside the window");
+	check(
+		inside(results.status),
+		"results: the status bar lies inside the window",
+	);
+	check(results.scrolls, "results: the list scrolls");
+	check(
+		results.drawn > 0 && results.drawn < MANY,
+		`results: ${results.drawn} of ${MANY} rows drawn (those in view)`,
+	);
 } catch (e) {
 	process.stderr.write(`${String(e)}\n`);
 	await browser?.close();
