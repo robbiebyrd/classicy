@@ -269,6 +269,7 @@
 			"Tab",
 			"TabRight"
 		],
+		"ControlStripManager": [],
 		"CrashScreen": ["FatalException", "Line", "Message", "Prompt", "Title"],
 		"DateAndTimeDialog": [
 			"Buttons",

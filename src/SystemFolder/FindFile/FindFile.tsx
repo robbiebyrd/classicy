@@ -11,6 +11,7 @@ import {
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { useClassicyPackageLaysWidth } from "@/SystemFolder/ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -170,6 +171,7 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 		name: FIND_FILE_APP_NAME,
 		icon: appIcon,
 	});
+	const packageLaysWidth = useClassicyPackageLaysWidth("findFile", "width");
 	// The desktop's own file system (its `fileSystemStorageKey`), live.
 	const fs = useClassicyFileSystem();
 	const getFs = useClassicyFileSystemAccessor();
@@ -796,8 +798,11 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 				zoomable={false}
 				collapsable={true}
 				scrollable={false}
-				initialSize={[460, 0]}
-				minimumSize={[460, 0]}
+				// 460 wide, unless the package lays the contents out at a width
+				// of its own (Platinum's `findFile.width`, 8.1's content area,
+				// so its window is 8.1's 472): then as wide as its contents.
+				initialSize={[packageLaysWidth ? 0 : 460, 0]}
+				minimumSize={[packageLaysWidth ? 0 : 460, 0]}
 				initialPosition={[140, 70]}
 				appMenu={findMenu}
 				onCloseFunc={afterFindClosed}

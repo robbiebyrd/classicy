@@ -77,17 +77,30 @@ export const classicyChromeTextFontSize = (uiSize: number): number =>
  */
 export const classicyChromeTextSmallFontSize = (uiSize: number): number =>
 	Math.max(1, Math.round((uiSize * 5) / 6));
-// The same kind of optional package knob: a package whose small UI text is
-// not uiSize × 0.8 (System 7: 9 px under a 12 px uiSize; Platinum: Mac OS
-// 8.5's small system font, Geneva 10, under its 12 px uiSize) sets
-// `uiText.smallFontSize` (emitted as `--ui-text-small-font-size`, read here
-// by its key). Without it, or with a value that is not a positive
-// finite number, the size follows uiSize, so Platinum's follows the Fonts tab.
-const uiTextSmall = (i: ClassicyThemeDerivationInputs): number | undefined => {
-	const size = i.measurements.uiText?.smallFontSize;
-	return typeof size === "number" && Number.isFinite(size) && size > 0
-		? size
+// The same kind of optional package knobs, for a package whose small UI text
+// is not uiSize × 0.8 (read here by key, emitted as `--ui-text-small-font-size`,
+// `--ui-text-small-font-numerator` and `--ui-text-small-font-denominator`,
+// whole numbers as every measurement is): `uiText.smallFontSize`, a fixed
+// size (System 7: 9 px under its 12 px uiSize, whatever the Fonts tab's
+// size), and `uiText.smallFontNumerator` over `smallFontDenominator`, a
+// fraction of the UI size rounded to a whole pixel, round(uiSize × n / d), so
+// the small text follows the Fonts tab (Platinum: 5/6, Mac OS 8.5's small
+// system font, Geneva 10, under its 12 px uiSize; 15 under 18). The fixed
+// size wins when a theme sets both. Without either, or with a value that is
+// not a positive finite number, the size is uiSize × 0.8.
+const positiveFinite = (value: unknown): number | undefined =>
+	typeof value === "number" && Number.isFinite(value) && value > 0
+		? value
 		: undefined;
+const uiTextSmall = (i: ClassicyThemeDerivationInputs): number | undefined => {
+	const uiText = i.measurements.uiText;
+	const size = positiveFinite(uiText?.smallFontSize);
+	if (size !== undefined) return size;
+	const numerator = positiveFinite(uiText?.smallFontNumerator);
+	const denominator = positiveFinite(uiText?.smallFontDenominator);
+	return numerator === undefined || denominator === undefined
+		? undefined
+		: Math.max(1, Math.round((ui(i) * numerator) / denominator));
 };
 // A structural knob, not a core input: `getThemeVars` heals the theme from
 // the package floor before deriving, so the core floor's band is the fallback
@@ -258,8 +271,9 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--ui-font-size-small",
-		formula: "uiText.smallFontSize, else typography.uiSize * 0.8",
-		doc: "Small UI text, such as labels and table cells (ClassicyControlGroup.scss, ClassicyTable.scss, ClassicyPopUpMenu.scss). A package whose small text does not follow its UI size sets the knob `uiText.smallFontSize` (System 7: 9, under a 12 px UI size); Platinum sets none, so its small text scales with the Fonts tab's UI size.",
+		formula:
+			"uiText.smallFontSize, else round(typography.uiSize * uiText.smallFontNumerator / uiText.smallFontDenominator), else typography.uiSize * 0.8",
+		doc: "Small UI text, such as labels and table cells (ClassicyControlGroup.scss, ClassicyTable.scss, ClassicyPopUpMenu.scss). A package whose small text does not follow its UI size sets the knob `uiText.smallFontSize` (System 7: 9, under a 12 px UI size, whatever the Fonts tab's size); one whose small text is a whole-pixel fraction of it sets `uiText.smallFontNumerator` and `smallFontDenominator` (Platinum: 5 and 6, Geneva 10 under its 12 px UI size), so its small text follows the Fonts tab's UI size.",
 		compute: (i) => uiTextSmall(i) ?? ui(i) * 0.8,
 		unrounded: true,
 	},

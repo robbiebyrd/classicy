@@ -49,6 +49,7 @@ export const CLASSICY_COMPONENT = {
 	ControlGroup: "classicyControlGroup",
 	ControlLabel: "classicyControlLabel",
 	ControlStrip: "classicyControlStrip",
+	ControlStripManager: "classicyControlStripManager",
 	CrashScreen: "classicyCrashScreen",
 	DateAndTimeDialog: "classicyDateAndTimeDialog",
 	DateAndTimeManager: "classicyDateAndTimeManager",

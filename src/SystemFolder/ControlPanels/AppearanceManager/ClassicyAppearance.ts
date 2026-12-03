@@ -56,10 +56,12 @@ export interface ClassicyStoreSystemAppearanceManager
 	activeTheme: ClassicyTheme;
 	/**
 	 * The format of the themes this state holds (`CLASSICY_THEME_FORMAT`,
-	 * 2: every package draws the Highlight Color). Absent in state saved
-	 * before formats, format 1, whose saved themes are read in format 2 on
-	 * load (a Platinum theme's undrawn Highlight 0xAAAAAA becomes its
-	 * accent's highlight, `ClassicyThemeFormat.internal.ts`); the default
+	 * 3: every package draws the Highlight Color, and Platinum's UI size is
+	 * its chrome text's). Absent in state saved before formats, format 1;
+	 * an earlier format's saved themes are read in the current one on load
+	 * (a Platinum theme's undrawn Highlight 0xAAAAAA becomes its accent's
+	 * highlight, its UI size round(uiSize × 6/7),
+	 * `ClassicyThemeFormat.internal.ts`); the default
 	 * state holds the current format, so a load reads the save's own.
 	 */
 	themeFormat?: number;

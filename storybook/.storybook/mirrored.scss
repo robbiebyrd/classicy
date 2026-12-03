@@ -61,6 +61,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/NavigationDialog";
 @use "pkg:@classicy/appearance-platinum/scss/components/EasyOpen";
 @use "pkg:@classicy/appearance-platinum/scss/components/DateAndTime";
+@use "pkg:@classicy/appearance-platinum/scss/components/FindFile";
 @use "pkg:@classicy/appearance-platinum/scss/components/BalloonHelp";
 
 @include package.classicy-package("mirrored") {
@@ -108,6 +109,7 @@
   @include NavigationDialog.navigationDialog;
   @include EasyOpen.easyOpen;
   @include DateAndTime.dateAndTime;
+  @include FindFile.findFile;
   @include BalloonHelp.balloonHelp;
 
   // ── Flips ────────────────────────────────────────────────────────────────

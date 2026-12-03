@@ -111,4 +111,111 @@
       margin-bottom: 0;
     }
   }
+
+  // The Mac OS Easy Open control panel (ClassicyEasyOpen.tsx) laid out as
+  // Mac OS 8.1's dialog items are (resources/screenshots/easy-open/
+  // 81-easy-open-control-panel.png, the window 388 x 154 at (95, 39); its
+  // content 376 x 126 from (101, 61)), each item at its rectangle from the
+  // content's corner (the `easyOpen` knobs): the On button's circle 13 rows
+  // down (its line 5); the group's frame 16, 43, 177 x 66; the check boxes 27 in, from
+  // 54 down, 17 apart; "Translate 'TEXT' documents" at 206, 54; Delete
+  // Preferences… at 206, 89, 159 x 20 with its frame (`easyOpen.buttonWidth`); the version 17 in,
+  // 112 down (its caps at 114). 8.1 sets the labels in Geneva 9, which
+  // Platinum has no one-pixel strike of: they draw in its Geneva 10 strike
+  // (`--ui-font-chrome-small`, a pixel taller), 1-bit and on whole-pixel
+  // lines, so the panel is the same in every browser (chrome-round4
+  // finding 2). The group keeps Platinum's etched frame (8.1 draws Easy
+  // Open's in its gray pattern, a non-Appearance dialog's).
+  .classicyEasyOpen {
+    position: relative;
+    box-sizing: border-box;
+    display: block;
+    min-width: var(--easy-open-width);
+    min-height: var(--easy-open-height);
+    padding: 0;
+
+    .classicyEasyOpenLabel,
+    .classicyControlLabel,
+    .classicyControlGroupLegend,
+    .classicyEasyOpenVersion {
+      font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      line-height: var(--chrome-text-small-font-size);
+      white-space: nowrap;
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+    }
+  }
+
+  // The translation line: the label then On and Off, centered across the
+  // content, the line `easyOpen.translationTop` (5) down, so the buttons'
+  // circles center on 8.1's row 18.5 (its 12-pixel circles on rows 13-24).
+  .classicyEasyOpen .classicyEasyOpenTranslation {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--easy-open-translation-top);
+    gap: var(--control-padding);
+  }
+
+  .classicyEasyOpen .classicyEasyOpenColumns {
+    display: block;
+  }
+
+  .classicyEasyOpen .classicyEasyOpenChoices {
+    position: absolute;
+    box-sizing: border-box;
+    left: var(--easy-open-group-left);
+    top: var(--easy-open-group-top);
+    width: var(--easy-open-group-width);
+    height: var(--easy-open-group-height);
+    margin: 0;
+    padding: 0;
+  }
+
+  .classicyEasyOpen .classicyEasyOpenChoices > div {
+    position: absolute;
+    left: calc(var(--easy-open-checkbox-left) - var(--easy-open-group-left) - var(--control-frame-width) - var(--window-border-size));
+    top: calc(var(--easy-open-checkbox-top) - var(--easy-open-group-top) - var(--control-frame-width) - var(--window-border-size));
+  }
+
+  .classicyEasyOpen .classicyCheckboxHolder {
+    height: var(--easy-open-checkbox-pitch);
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  // A check box's label five pixels after its box, as 8.1's (the box's
+  // own margin and the label's).
+  .classicyEasyOpen .classicyCheckboxHolder .classicyControlLabel {
+    margin-left: calc(var(--control-label-gap) - var(--window-border-size));
+    line-height: calc(var(--window-control-size) + var(--window-border-size) + var(--window-border-size));
+  }
+
+  // The group's title eight pixels in from its frame's left edge, as 8.1's.
+  .classicyEasyOpen .classicyEasyOpenChoices > .classicyControlGroupLegend {
+    left: calc(var(--layout-focus-gap) - var(--group-box-title-pad));
+  }
+
+  .classicyEasyOpen .classicyEasyOpenRight {
+    position: absolute;
+    left: calc(var(--easy-open-right-left) - var(--window-border-size));
+    top: calc(var(--easy-open-checkbox-top) - var(--window-border-size));
+    display: block;
+    padding: 0;
+  }
+
+  .classicyEasyOpen .classicyEasyOpenRight .classicyButton {
+    position: absolute;
+    box-sizing: border-box;
+    width: var(--easy-open-button-width);
+    left: var(--window-border-size);
+    top: calc(var(--easy-open-button-top) - var(--easy-open-checkbox-top) + var(--window-border-size));
+    margin: 0;
+  }
+
+  .classicyEasyOpen .classicyEasyOpenVersion {
+    position: absolute;
+    left: calc(var(--easy-open-group-left) + var(--window-border-size));
+    top: var(--easy-open-version-top);
+  }
 }

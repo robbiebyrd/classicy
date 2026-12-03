@@ -28,6 +28,7 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	trashFull: true,
 	aliasBadge: true,
 	helpButton: true,
+	helpButtonPressed: true,
 	aboutLogo: true,
 	aboutBackground: false,
 	windowStripes: true,
@@ -108,8 +109,8 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 45 of the 60 keys", () => {
-		expect(REGISTERED).toHaveLength(45);
+	it("registers 46 of the 61 keys", () => {
+		expect(REGISTERED).toHaveLength(46);
 		expect(UNREGISTERED).toHaveLength(15);
 	});
 
@@ -124,6 +125,7 @@ describe("Platinum system art", () => {
 			["trashFull", "trash-full.webp"],
 			["aliasBadge", "alias.png"],
 			["helpButton", "help-button.webp"],
+			["helpButtonPressed", "help-button-pressed.webp"],
 			["sadMac", "sad-mac.webp"],
 		] as const) {
 			expect(fileOf(resolveClassicyAsset("systemArt", key)), key).toBe(

@@ -7,6 +7,20 @@
 @use "../mixins";
 
 @mixin appearanceManager {
+  // Whole-pixel lines, so the panel is the same size in every browser
+  // (chrome-round4 finding 2: Firefox laid the Themes tab's break, a line
+  // of the tab's inherited `normal` height, a pixel taller than Chromium,
+  // 264 rows against 263): the tab's own lines 18 rows, Chromium's, and the
+  // labels on the static text's 16-row line, as both browsers drew them;
+  // the tab titles one compact-size line.
+  .classicyAppearanceManagerContent .classicyTabActiveContent {
+    line-height: calc(var(--control-static-text-height) + var(--window-border-size) + var(--window-border-size));
+  }
+
+  .classicyAppearanceManagerContent .classicyControlLabel {
+    line-height: var(--control-static-text-height);
+  }
+
   .classicyAppearanceManagerDesktopPreview {
     box-sizing: border-box;
     @include mixins.platinum-window-inner-border;

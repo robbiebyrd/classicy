@@ -2,6 +2,7 @@ import "./ClassicyEasyOpen.scss";
 import { useState } from "react";
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -86,6 +87,8 @@ export function ClassicyEasyOpen() {
 	);
 	const editMenu = useClassicyEditMenu(APP_ID);
 	const windowClose = useClassicyWindowClose(APP_ID);
+	const systemMenuCaption =
+		useClassicyAppearanceLayout().window.systemMenu === true;
 
 	// The selector returns the stored object itself (never a new one), so
 	// a Finder record with no data cannot loop the store's snapshot (round
@@ -119,7 +122,10 @@ export function ClassicyEasyOpen() {
 				id={WINDOW_ID}
 				title={identity.name}
 				appId={APP_ID}
-				icon={identity.icon}
+				// No proxy icon: a control panel's window stands for no item, and
+				// 8.1's Easy Open draws none (81-easy-open-control-panel.png). A
+				// Windows caption (`window.systemMenu`) keeps the panel's icon.
+				icon={systemMenuCaption ? identity.icon : undefined}
 				closable={true}
 				resizable={false}
 				zoomable={false}

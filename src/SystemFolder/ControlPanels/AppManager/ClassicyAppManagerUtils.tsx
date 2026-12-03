@@ -35,7 +35,7 @@ import {
 	classicyThemeColorFamilyDefaults,
 	withoutDefaultThemeColorFamilies,
 } from "../AppearanceManager/ClassicyThemeColorFamilies";
-import { withClassicyFormat2Appearance } from "../AppearanceManager/ClassicyThemeFormat.internal";
+import { withClassicyCurrentFormatAppearance } from "../AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	classicyThemeMeasurementDefaults,
 	withoutDefaultThemeMeasurements,
@@ -566,9 +566,9 @@ function readPersistedClassicyState(
 	);
 	if (!hasClassicyStateShape(merged)) return undefined;
 	// The saved themes read in the current format: a Platinum theme saved
-	// before Platinum drew the Highlight Color keeps its look
-	// (ClassicyThemeFormat.internal.ts).
-	const appearance = withClassicyFormat2Appearance(
+	// before Platinum drew the Highlight Color, or before its UI size was
+	// the chrome's, keeps its look (ClassicyThemeFormat.internal.ts).
+	const appearance = withClassicyCurrentFormatAppearance(
 		merged.System.Manager.Appearance,
 		savedThemeFormat,
 	);
