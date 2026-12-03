@@ -264,7 +264,9 @@ describe("System 7's assets", () => {
 	describe("system art", () => {
 		// Every key but the Windows shell's Start menu banner, Taskbar
 		// Properties' preview and Find: All Files' animation, which only a
-		// package with the Windows shell draws.
+		// package with the Windows shell draws, and Platinum's pressed help
+		// glyph (Mac OS 8.5's darkened icon), which only Platinum's sheet
+		// reads.
 		it("registers every ClassicySystemArtKey", () => {
 			expect(ART_KEYS.length).toBeGreaterThan(40);
 			for (const variant of [BASE, BW])
@@ -275,6 +277,7 @@ describe("System 7's assets", () => {
 							key !== "taskbarPreview" &&
 							key !== "taskbarPreviewShadow" &&
 							key !== "findAnimation" &&
+							key !== "helpButtonPressed" &&
 							!resolveClassicyAsset("systemArt", key, SYSTEM7, variant),
 					),
 					String(variant),

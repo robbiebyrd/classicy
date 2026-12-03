@@ -78,7 +78,8 @@ export const classicyChromeTextFontSize = (uiSize: number): number =>
 export const classicyChromeTextSmallFontSize = (uiSize: number): number =>
 	Math.max(1, Math.round((uiSize * 5) / 6));
 // The same kind of optional package knobs, for a package whose small UI text
-// is not uiSize × 0.8 (read here by key, emitted as `--ui-text-small-font-*`,
+// is not uiSize × 0.8 (read here by key, emitted as `--ui-text-small-font-size`,
+// `--ui-text-small-font-numerator` and `--ui-text-small-font-denominator`,
 // whole numbers as every measurement is): `uiText.smallFontSize`, a fixed
 // size (System 7: 9 px under its 12 px uiSize, whatever the Fonts tab's
 // size), and `uiText.smallFontNumerator` over `smallFontDenominator`, a

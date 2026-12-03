@@ -55,6 +55,7 @@ describe("the Platinum package's assets folder", () => {
 			"trashFull",
 			"aliasBadge",
 			"helpButton",
+			"helpButtonPressed",
 		] as const;
 		for (const key of keys) {
 			const file = assetSourceFile(

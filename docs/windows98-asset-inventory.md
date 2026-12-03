@@ -351,6 +351,7 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `trashFull` | register | `shell32.dll` #33: the Recycle Bin, full (32 px, 8-bit) | `icons/shell32-33-32.webp` | its 16 px image through `windows98.recycleBinFull`, likewise |
 | `aliasBadge` | register | `shell32.dll` #30: the shortcut overlay (32 px, 4-bit) | `icons/shell32-30-32.webp` | an arrow box at the bottom left of a clear 32 x 32 image, which Windows drew over the whole icon: the package's stylesheet sizes the badge to the icon (`--alias-badge-size`) |
 | `helpButton` | default | — | — | the package's stylesheet hides the art and draws the "?" from tokens, as Windows drew it in the text color |
+| `helpButtonPressed` | default | — | — | only Platinum's stylesheet reads it; Windows 98's draws its pressed "?" from tokens |
 | `aboutLogo` | register | `shell32.dll` bitmap 130 | `art/shell32-bitmap-130.webp` | as `startupLogo`; the banner behind it is `classicy.bg` (Icons) |
 | `aboutBackground` | default | — | — | read by nothing |
 | `windowStripes` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |

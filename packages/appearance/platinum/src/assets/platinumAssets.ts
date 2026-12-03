@@ -21,6 +21,7 @@ import diskSmall from "./art/disk-small.webp";
 import extensionsSmall from "./art/extensions-small.webp";
 import folderSmall from "./art/folder-small.webp";
 import helpButton from "./art/help-button.webp";
+import helpButtonPressed from "./art/help-button-pressed.webp";
 import { platinumArt as art, PLATINUM_SYSTEM_ART } from "./art/platinumArt";
 import trashEmpty from "./art/trash-empty.webp";
 import trashEmptySmall from "./art/trash-empty-small.webp";
@@ -80,9 +81,15 @@ registerClassicySystemArt(PLATINUM, {
 	trashEmpty,
 	trashFull,
 	aliasBadge,
-	// The "standard help icon" a Help button wears (HIGOS8 Ch.3 p.86): the
-	// Apple Guide lightbulb "?", lifted pixel-for-pixel from Figure 3-36.
+	// The "standard help icon" a Help button wears (HIGOS8 Ch.3 p.86), as Mac
+	// OS 8.5 draws it, a question mark in a circle, 15 x 14, cut from 8.5's
+	// Date & Time (`resources/screenshots/mac-os-8.5/date-time/
+	// 85-date-time.png`, x 150-164, rows 374-387; the face #CCCCCC
+	// transparent), and pressed, as 8.5 darkens it over the #888888 face
+	// (`85-help-button-pressed.png`, the same pixels). Platinum's sheet draws
+	// the pressed one (`_BevelButton.scss`).
 	helpButton,
+	helpButtonPressed,
 	aboutLogo: ClassicyIcons.classicy.logo,
 	// The halftones (program ruling G16): Part E owns only this art. `halftone`
 	// (from PLATINUM_SYSTEM_ART, the open-icon dot pattern) and `halftoneLarge`

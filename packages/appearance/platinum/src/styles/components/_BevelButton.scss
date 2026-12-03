@@ -4,9 +4,97 @@
 // frame's background and shadow, and the item the keyboard walks to in a
 // pop-up menu.
 @use "sass:string";
+@use "pkg:@classicy/classicy/scss/color" as c;
+@use "pkg:@classicy/classicy/scss/layout";
 @use "../mixins";
 
+// One pixel, the frame's unit, and two, three and five of them (sums, not
+// multiples: the multiplier gate).
+$px: var(--window-border-size);
+$px2: calc(#{$px} + #{$px});
+$px3: calc(#{$px2} + #{$px});
+$px5: calc(#{$px3} + #{$px2});
+$gray-bb: c.classicy-tint("--color-black", 73.333%);
+$gray-99: c.classicy-tint("--color-black", 60%);
+$gray-88: c.classicy-tint("--color-black", 53.333%);
+$gray-77: c.classicy-tint("--color-black", 46.667%);
+$gray-66: c.classicy-tint("--color-black", 40%);
+$gray-55: c.classicy-tint("--color-black", 33.333%);
+$gray-44: c.classicy-tint("--color-black", 26.667%);
+$gray-33: c.classicy-tint("--color-black", 20%);
+$gray-22: c.classicy-tint("--color-black", 13.333%);
+$gray-11: c.classicy-tint("--color-black", 6.667%);
+
 @mixin bevelButton {
+  // The Help button as Mac OS 8.5 draws it (`resources/screenshots/
+  // mac-os-8.5/date-time/85-date-time.png`, x 147-167, rows 371-390): 21
+  // pixels wide and a push button's 20 tall (`control.height`), three rings
+  // around a #CCCCCC face (#666666 along the top and left and #333333 along
+  // the right and bottom, its two far corners #555555; inside it the face
+  // along the top and left and #777777 along the right and bottom, its far
+  // corners #AAAAAA; then white and #999999, its far corners the face), and
+  // 8.5's help icon, a question mark in a circle (`helpButton` art, 15 x 14,
+  // cut from the same capture), at its own size, three pixels in. The
+  // base's 20 x 21 box (HIGOS8 p.86) and black frame are Mac OS 8.0's.
+  .classicyBevelButton.classicyHelpButton {
+    width: calc(var(--control-height) + #{$px});
+    height: var(--control-height);
+    border: 0;
+    border-radius: 0;
+    background: layout.classicy-px-rect($gray-55, 100%, 0, $px, $px),
+      layout.classicy-px-rect($gray-55, 0, 100%, $px, $px),
+      layout.classicy-px-rect($gray-66, 0, 0, 100%, $px),
+      layout.classicy-px-rect($gray-66, 0, 0, $px, 100%),
+      layout.classicy-px-rect($gray-33, 100%, 0, $px, 100%),
+      layout.classicy-px-rect($gray-33, 0, 100%, 100%, $px),
+      layout.classicy-px-rect(var(--color-system-04), calc(100% - #{$px}), $px, $px, $px),
+      layout.classicy-px-rect(var(--color-system-04), $px, calc(100% - #{$px}), $px, $px),
+      layout.classicy-px-rect($gray-77, calc(100% - #{$px}), $px, $px, calc(100% - #{$px2})),
+      layout.classicy-px-rect($gray-77, $px, calc(100% - #{$px}), calc(100% - #{$px2}), $px),
+      layout.classicy-px-rect(var(--color-white), $px2, $px2, calc(100% - #{$px5}), $px),
+      layout.classicy-px-rect(var(--color-white), $px2, $px2, $px, calc(100% - #{$px5})),
+      layout.classicy-px-rect($gray-99, calc(100% - #{$px2}), $px3, $px, calc(100% - #{$px5})),
+      layout.classicy-px-rect($gray-99, $px3, calc(100% - #{$px2}), calc(100% - #{$px5}), $px),
+      var(--color-system-03);
+    box-shadow: none;
+
+    .classicyBevelButtonIcon {
+      width: auto;
+      height: auto;
+    }
+  }
+
+  // Held down (`85-help-button-pressed.png`, the same box): #111111 along
+  // the top and left and #444444 along the right and bottom, the far corners
+  // #222222; then #444444 and #BBBBBB, the far corners #777777; then
+  // #666666 and #999999, the far corners the face; the face #888888, and
+  // the icon darkened as 8.5 draws it (`helpButtonPressed` art, in place of
+  // the icon, which keeps its box).
+  .classicyBevelButton.classicyHelpButton.pressed {
+    background: layout.classicy-px-rect($gray-22, 100%, 0, $px, $px),
+      layout.classicy-px-rect($gray-22, 0, 100%, $px, $px),
+      layout.classicy-px-rect($gray-11, 0, 0, 100%, $px),
+      layout.classicy-px-rect($gray-11, 0, 0, $px, 100%),
+      layout.classicy-px-rect($gray-44, 100%, 0, $px, 100%),
+      layout.classicy-px-rect($gray-44, 0, 100%, 100%, $px),
+      layout.classicy-px-rect($gray-77, calc(100% - #{$px}), $px, $px, $px),
+      layout.classicy-px-rect($gray-77, $px, calc(100% - #{$px}), $px, $px),
+      layout.classicy-px-rect($gray-44, $px, $px, calc(100% - #{$px2}), $px),
+      layout.classicy-px-rect($gray-44, $px, $px, $px, calc(100% - #{$px2})),
+      layout.classicy-px-rect($gray-bb, calc(100% - #{$px}), $px, $px, calc(100% - #{$px2})),
+      layout.classicy-px-rect($gray-bb, $px, calc(100% - #{$px}), calc(100% - #{$px2}), $px),
+      layout.classicy-px-rect($gray-66, $px2, $px2, calc(100% - #{$px5}), $px),
+      layout.classicy-px-rect($gray-66, $px2, $px2, $px, calc(100% - #{$px5})),
+      layout.classicy-px-rect($gray-99, calc(100% - #{$px2}), $px3, $px, calc(100% - #{$px5})),
+      layout.classicy-px-rect($gray-99, $px3, calc(100% - #{$px2}), calc(100% - #{$px5}), $px),
+      var(--classicy-art-help-button-pressed, none) center / auto no-repeat,
+      $gray-88;
+
+    .classicyBevelButtonIcon {
+      visibility: hidden;
+    }
+  }
+
   // The pop-up arrow: a font glyph pointing where the surface opens (right
   // for horizontal, down for vertical), as an escape kept by `string.unquote`
   // so the Sass output stays ASCII (the build keeps dist ASCII; verify:dist

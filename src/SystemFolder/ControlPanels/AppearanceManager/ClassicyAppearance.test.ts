@@ -105,7 +105,8 @@ import {
 // --control-panel-date-time-width (364px) and --ui-text-small-font-size
 // (10px, so --ui-font-size-small is 10px); chrome round 4 made that knob
 // uiText.smallFontNumerator and smallFontDenominator (5 and 6, so
-// --ui-font-size-small follows the UI size, 10px at 12).
+// --ui-font-size-small follows the UI size, 10px at 12) and added
+// --control-panel-date-time-clock-indent (32px).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -155,8 +156,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // appleMenuOptions family's two, made 34 families and 222 keys; the third
 // chrome round dropped menu.titlePadding and added controlPanel.dateTimeWidth
 // and the uiText family's smallFontSize: 35 families and 223 keys; round 4
-// made that knob smallFontNumerator and smallFontDenominator: 224 keys).
-const PLATINUM_KNOB_COUNT = 224;
+// made that knob smallFontNumerator and smallFontDenominator, and added
+// controlPanel.dateTimeClockIndent: 225 keys).
+const PLATINUM_KNOB_COUNT = 225;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

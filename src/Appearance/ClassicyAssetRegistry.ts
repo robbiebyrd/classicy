@@ -126,6 +126,7 @@ export type ClassicySystemArtKey =
 	| "trashFull"
 	| "aliasBadge"
 	| "helpButton"
+	| "helpButtonPressed"
 	| "aboutLogo"
 	| "aboutBackground"
 	| "windowStripes"
@@ -1225,6 +1226,7 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	trashFull: "image",
 	aliasBadge: "image",
 	helpButton: "image",
+	helpButtonPressed: "image",
 	aboutLogo: "image",
 	aboutBackground: "image",
 	windowStripes: "image",

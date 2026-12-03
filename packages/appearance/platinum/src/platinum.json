@@ -239,7 +239,8 @@
 			"controlPanel": {
 				"listMaxHeight": 180,
 				"colorsScrollMaxHeight": 210,
-				"dateTimeWidth": 364
+				"dateTimeWidth": 364,
+				"dateTimeClockIndent": 32
 			},
 			"progressBar": {
 				"stripeWidth": 10,

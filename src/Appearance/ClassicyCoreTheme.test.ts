@@ -44,7 +44,9 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // optional knobs read with a fallback, so other packages keep their own.
 const LOOK_ONLY = [
 	"controlPanel.dateTimeWidth",
-	"uiText.smallFontSize",
+	"controlPanel.dateTimeClockIndent",
+	"uiText.smallFontNumerator",
+	"uiText.smallFontDenominator",
 	"fileDialog.width",
 	"fileDialog.height",
 	"fileDialog.saveWidth",
@@ -125,7 +127,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(223);
+		expect(documented.size).toBe(225);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
@@ -245,8 +247,9 @@ describe("themes with no package registered", () => {
 		// The band is derived from an optional knob (`menuBar.bandBorders`):
 		// Platinum's bar is 20 rows, the floor's band the control size × 2.5.
 		expect(today["--menu-bar-height"]).toBe("20px");
-		// So is the small text's size (`uiText.smallFontSize`): Platinum's
-		// Geneva 10, the floor's the UI size × 0.8.
+		// So is the small text's size (`uiText.smallFontNumerator` over
+		// `smallFontDenominator`): Platinum's Geneva 10, round(12 × 5/6), the
+		// floor's the UI size × 0.8.
 		expect(today["--ui-font-size-small"]).toBe("10px");
 		const expected = Object.fromEntries(
 			Object.entries(today).filter(

@@ -55,6 +55,15 @@
     padding-bottom: calc(var(--layout-dialog-edge) + var(--layout-dialog-edge) - var(--control-bevel-md));
   }
 
+  // The Menu Bar Clock's On and Off buttons start right of the Help button,
+  // as 8.5's do (the On button's circle at x 197, 66 pixels into the window
+  // and 30 past the Help button's right edge; Off at 246; Clock Options… at
+  // 359-477): `controlPanel.dateTimeClockIndent` (32) past the line's start,
+  // the heading's box.
+  .classicyDateAndTimeManagerClock .classicyRadioInputGroup {
+    margin-left: var(--control-panel-date-time-clock-indent);
+  }
+
   .classicyDateAndTimeManagerHelp {
     position: absolute;
     left: calc(var(--layout-dialog-edge) - var(--control-frame-width));
