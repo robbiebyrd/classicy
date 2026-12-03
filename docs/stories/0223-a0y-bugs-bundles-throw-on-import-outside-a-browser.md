@@ -7,7 +7,7 @@ status: in_progress
 priority: "2"
 effort: M
 created: "2026-11-24T05:12:03.872Z"
-updated: "2026-12-02T22:32:49.044Z"
+updated: "2026-12-03T16:29:40.295Z"
 started: "2026-11-24T05:21:58.127Z"
 tags:
   - ssr
@@ -107,3 +107,5 @@ Describe in `docs/AGENT-REFERENCE.md` §1 and the README what renders on the ser
 ### 2026-11-24T09:57:09.998Z - Implemented on feat/fr-ssr-state: 1ade93a67, 4c799411d, 7f712112e, 0479a7a0e; fix round 1 (Fable review: storage read on Node 25/26, gate, inlined loader; 7 minors): 96f1adf59, 1f3986f89, e2a0dca67, 4243908f2, 0c9f0e09a; fix round 2 (require() speed, file-URL sourceURL, browser require refused at build): 6a3683130, cabc84240, 3c70ec0d9, f262cea05; fix round 3 (Jest 29 jsdom setting documented and proven; Node floor 20.19/22.12 via process.features.require_module): aa5db993b, 2d454dcae. Controller ruling: classicy.umd.js kept, require -> .umd.cjs loader under the node condition only. CI five pass at f262cea05 (9250 tests); round 3 touched loader/docs only (build:source and touched tests pass). Controller re-ran criterion 1 on Node 24.19.0: ES import and require ok. Criterion 5 (manual) is the owner's: the implementer's built-Storybook check in Chromium 156 and Firefox 157 is supporting evidence. jsdom 'No codec support' sound error found here is assigned to 0225-ci7's track (sound manager owner).
 
 ### 2026-12-02T22:32:49.044Z - 2026-12-02 status sync (from the feature-review ledger and git). Since Nov 24: three fable review rounds on the track branch (I1-I3 storage guard/Node gate/Node-target bundle, then N1-N3 require() speed and esbuild CJS, then R1/R2 Jest 29 and Node floor), landed as 1ade93a67..aa5db993b/2d454dcae; CI five passed (9250). Merged into feat/feature-review as Integration A (8dfa26f40; Node import/require ok, Chromium 13/13), later carried through merges 9672e6533, bf379b765 (Windows 98 loads in Node/require, fixes ff6c4291e), eb2673170 and 44aa5afaf. Rulings kept: .umd.js name and main unchanged, require maps to a CommonJS loader only under the node condition (a 4.0 UMD rename stays an owner option). Criteria 1-4 and 6 done earlier; criterion 5 (rich text editor named character references in Chromium and Firefox) stays manual for the owner. In flight: nothing for this story. Draft PR #347.
+
+### 2026-12-03T16:29:40.294Z - 2026-12-03: After main's #357 one-tab lock merged into PR #347, this story's host-runtime check caught a regression: ClassicyDesktop starts the lock in a state initializer, which a server render runs, and Node 24 has navigator.locks and BroadcastChannel, so the packed packages server-rendered the desktop's shell but never exited. Fixed in f525a18a7: startClassicySessionLock does nothing without window and document. Full local check and the PR's CI and PR Preview runs pass.
