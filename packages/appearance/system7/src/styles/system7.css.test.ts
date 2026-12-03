@@ -589,9 +589,13 @@ describe("system7.scss (compiled)", () => {
 
 		it("sets items on the 16 px pitch, the title at the mark column's inset", () => {
 			const item = rule(`${MENUS} .classicyMenuItem`);
-			expect(item).toMatch(/height: calc\(var\(--menu-item-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/);
+			expect(item).toMatch(
+				/height: calc\(var\(--menu-item-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/padding: 0 0 0 var\(--menu-item-text-inset\);/);
-			expect(item).toMatch(/line-height: calc\(var\(--menu-item-line-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/);
+			expect(item).toMatch(
+				/line-height: calc\(var\(--menu-item-line-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/flex-wrap: nowrap;/);
 			expect(
 				rule(`${MENUS} .classicyMenuItem .classicyMenuItemKeyboardShortcut`),
@@ -1949,7 +1953,9 @@ describe("system7.scss (compiled)", () => {
 				/border: var\(--box-pixel\) solid var\(--color-black\);/,
 			);
 			expect(field).toMatch(/box-shadow: none;/);
-			expect(field).toMatch(/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/);
+			expect(field).toMatch(
+				/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(rule(".classicyInput:focus-visible")).toMatch(/box-shadow: none;/);
 			expect(rule(".classicyInput::selection")).toMatch(
 				/background-color: var\(--color-highlight\);/,
