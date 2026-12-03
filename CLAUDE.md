@@ -595,13 +595,19 @@ report holds the captures):
   window's desktop under its drawn menu bar less a three-pixel border
   (`--window-zoom-margin`) with its shadow counted, as 8.5's Note Pad
   zoomed (SimpleText's documents, `idealSize` `["100%", "100%"]`, fill it,
-  as 8.5's SimpleText did); the window's inline `max-height` and
-  `max-width` keep its frame and shadow that margin inside the desktop's
-  bottom and right (the height from its top, never less than the
-  stylesheet's `--window-max-height-reserve` cap), so a zoom is drawn at
-  the size it stores and a window opened at the band or left over-tall by a
-  desktop that shrank keeps its grow box on the desktop, and a resize stops
-  there too (`bin/check-window-caps.ts`). A stored position is drawn as stored wherever a drag could
+  as 8.5's SimpleText did); the window's inline `max-height` and `max-width` keep its frame and shadow
+  that margin (none under the Windows shell) inside the desktop's bottom
+  and right, counted from its place with no floor but its minimum size,
+  except that a move never squashes it (from a move's start they count from
+  the highest, leftmost place it has had, until the desktop shrinks along
+  that axis or it closes); its frame reach is measured again on a theme,
+  package, activation or kind change. A window opens where they draw it
+  whole (its measured frame fitted to the room and the place clamped with
+  its shadow and the margin, a numeric place too). So a zoom is drawn at
+  the size it stores, a window opened anywhere or left over-tall or
+  over-wide by a desktop that shrank keeps its frame and grow box on the
+  desktop, and a resize stops there too, never shrinking a window past it
+  under a pointer that grows it (`bin/check-window-caps.ts`). A stored position is drawn as stored wherever a drag could
   have left it (`holdClassicyWindowPosition`: some point of the frame within
   the bounds); only one out of the pointer's reach (the desktop shrank) is
   brought back by `clampWindowPositionToViewport` (#248), which also places

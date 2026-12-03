@@ -244,7 +244,7 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 		);
 		const root = document.querySelector(".classicyWindow") as HTMLElement;
 		expect(classicyWindowDomSnapshot(root)).toMatchInlineSnapshot(`
-			"root: <div id="TestApp_TestWindow" role="application" aria-label="Dialog" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: max(calc(100% - var(--window-max-height-reserve)), calc(100% - 110px - 0px - var(--window-zoom-margin))); max-width: max(calc(100% - 0px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - 110px - 0px - var(--window-zoom-margin)));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowModalFront classicyWindowScrollBarsHidden"></div>
+			"root: <div id="TestApp_TestWindow" role="application" aria-label="Dialog" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: calc(100% - 110px - 0px - var(--window-zoom-margin)); max-width: calc(100% - 110px - 0px - var(--window-zoom-margin));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowModalFront classicyWindowScrollBarsHidden"></div>
 			children:
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-top" role="presentation"></div>
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-right" role="presentation"></div>
@@ -280,7 +280,7 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 		);
 		const root = document.querySelector(".classicyWindow") as HTMLElement;
 		expect(classicyWindowDomSnapshot(root)).toMatchInlineSnapshot(`
-			"root: <div id="TestApp_TestWindow" role="application" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: max(calc(100% - var(--window-max-height-reserve)), calc(100% - 110px - 0px - var(--window-zoom-margin))); max-width: max(calc(100% - 0px - var(--window-zoom-margin) - var(--window-zoom-margin)), calc(100% - 110px - 0px - var(--window-zoom-margin)));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowRed classicyWindowModalFixed classicyWindowScrollBarsHidden"></div>
+			"root: <div id="TestApp_TestWindow" role="application" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: calc(100% - 110px - 0px - var(--window-zoom-margin)); max-width: calc(100% - 110px - 0px - var(--window-zoom-margin));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowRed classicyWindowModalFixed classicyWindowScrollBarsHidden"></div>
 			children:
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-top" role="presentation"></div>
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-right" role="presentation"></div>

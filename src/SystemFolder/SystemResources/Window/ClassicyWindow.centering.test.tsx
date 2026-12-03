@@ -244,8 +244,10 @@ describe("ClassicyWindow initial-paint clamp (#248)", () => {
 		};
 		// Uncapped, this would be [700, 700] -- off the bottom-right of an
 		// 800x600 viewport. Numeric coordinates aren't exempt from the clamp,
-		// only from the ResizeObserver re-center (see below).
-		expect(dispatched.window.position).toEqual([300, 100]);
+		// only from the ResizeObserver re-center (see below). The clamp keeps
+		// the cap margin (the zoom margin, 3 px) clear of the right and bottom
+		// edges, where the window's size caps draw it whole.
+		expect(dispatched.window.position).toEqual([297, 97]);
 	});
 });
 

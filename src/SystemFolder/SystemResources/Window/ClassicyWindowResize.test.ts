@@ -195,6 +195,42 @@ describe("computeClassicyWindowResize", () => {
 		).toEqual({ size: [5, 5], position: [100, 100] }));
 });
 
+// The limit (the desktop's right and bottom less the shadow and the cap
+// margin) stops a resize there, but never shrinks a window below the size it
+// had at the press: one whose frame already ends past the limit (a drag left
+// it there) keeps its size under a pointer that grows it.
+describe("computeClassicyWindowResize's limit", () => {
+	// The rect's content is 190 x 120 (200 x 150 less the chrome).
+	const limited = (pointer: [number, number], limit: [number, number]) =>
+		computeClassicyWindowResize(
+			"bottom-right",
+			rect,
+			pointer,
+			chrome,
+			CLASSICY_WINDOW_RESIZE_FUDGE,
+			[0, 0],
+			[0, 0],
+			[0, 0],
+			limit,
+		);
+
+	it("stops the size where the frame reaches the limit", () =>
+		expect(limited([400, 400], [350, 300]).size).toEqual([240, 170]));
+
+	it("keeps the press's size under a pointer growing a window past the limit", () => {
+		// The frame already ends at 300 x 250, past a 280 x 240 limit; the
+		// pointer moves 1, 2 and 4 px outward from the grow box.
+		for (const d of [1, 2, 4]) {
+			expect(limited([300 - 5 + d, 250 - 5 + d], [280, 240]).size).toEqual([
+				190, 120,
+			]);
+		}
+	});
+
+	it("still shrinks such a window under a pointer that shrinks it", () =>
+		expect(limited([250, 200], [280, 240]).size).toEqual([155, 105]));
+});
+
 // Plan 0020-w98 §2 "Sizing": the largest right/bottom a moving far edge may
 // reach, measured as the release clamp measures (left or top plus the
 // content size). ClassicyWindow passes the taskbar's top while one is
