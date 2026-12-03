@@ -7,7 +7,7 @@ status: in_progress
 priority: "4"
 effort: M
 created: "2026-11-24T05:14:40.788Z"
-updated: "2026-12-02T22:33:23.748Z"
+updated: "2026-12-03T00:46:58.274Z"
 started: "2026-11-24T15:49:55.467Z"
 tags:
   - menu-bar
@@ -93,3 +93,5 @@ Tests for the tear-off, switching from the palette, the keyboard chord, hidden a
 ## Work Log
 
 ### 2026-12-02T22:33:23.748Z - 2026-12-02 status sync (ledger and git). Since Nov 24: opus review C1 (palette click stole the keyboard) and I1 fixed in d40b10230..2d5e347fd (re-review: all 10 fixed, p1-p6 pass in both browsers), round 2 9353a3520, 4a7c3dff4, e50e841c7 (APPROVED), integration G 0c69a1c65 merge with 582e35808, a5b07ee4f, 90035ecab, then IG-C1 palette oscillation fixed in 4c38b83f1 (one size over 172-181 frames) and the 12-finding review workflow fixes; carried through 9672e6533 core, a7ad6c2a0 chrome, 6fa0e4fe1 shell, bf379b765 (Windows 98), eb2673170, 44aa5afaf. Rulings: alphabetical Application menu, palette below modals, no diamond in the palette, focusApp change OK. Later fixes on feat/feature-review: 6e85f5573 (Platinum horizontal palette keeps its height when collapsed), 497884644 (Windows 98 horizontal palette caption). Owner 2026-12-02: fix the App Switcher palette collapse; bin/check-app-switcher-palette failed at b2a985c66 (collapsed palette 14x14), fix in progress (int-g round 7 on the track branches); new criterion added. Criteria 1 and 4 checked (tests present, docs in AGENT-REFERENCE.md); criteria 2 (chord on real macOS/Windows browsers) and 3 are the owner's manual checks.
+
+### 2026-12-03T00:46:58.274Z - 2026-12-03 fix round (int-g round 7, already on feat/feature-review): 6e85f5573 (Platinum's palette sheet sets height: auto again; the chrome track's floating-window rule in the package layer had shrunk a collapsed horizontal palette to 14x14; a test fails without it) and 497884644 (Windows 98 horizontal palette keeps its caption across the top; vertical unchanged). Evidence: bin/check-app-switcher-palette 137/137 in Chromium and 137/137 in Firefox (Platinum and System 7) at 497884644, before the 12-03 track merges; Windows 98 checked by the reviewer's own scripts (caption across the top, Close hit) but the check does not cover Windows 98 and no collapsed Windows 98 size was shown, so the last criterion stays open. Findings standing against the track: 0 Important, 3 Minor (a new Windows 98 palette test sits under another test's comment, and its comment overclaims; new reference docs say the old core art was the 8.1 resource and that NO_85_CAPTURE compares, neither true); both lenses CHANGES_REQUIRED. Not verified: Safari.
