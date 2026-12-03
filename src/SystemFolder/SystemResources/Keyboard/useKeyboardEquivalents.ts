@@ -91,6 +91,14 @@ export const useKeyboardEquivalents = ({
 		const handler = (event: Event) => {
 			const e = event as KeyboardEvent;
 			if (e.defaultPrevented) return;
+			// A key typed on a pop-up whose list is open is the list's (Escape
+			// closes it, Return chooses), even before the control's own handler
+			// has run: this listener is the element's, React's the root's.
+			if (
+				e.target instanceof Element &&
+				e.target.closest('[aria-haspopup][aria-expanded="true"]')
+			)
+				return;
 			if (flushInput) {
 				// Held keys repeat; a key that went down before the dialog
 				// showed belongs to the command that raised it.

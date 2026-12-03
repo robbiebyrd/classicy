@@ -1670,8 +1670,7 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 				{menuItem.title &&
 					// With samples given, the title is always in its sizer, even
 					// when it is the only one: a stylesheet can then drop the text
-					// and keep the icon (the screen bar's Application menu on a
-					// narrow screen, `useClassicyMenuBarFit`).
+					// and keep the icon.
 					(menuItem.titleWidthSamples !== undefined ? (
 						<span className={"classicyMenuItemTitleSizer"}>
 							<span>

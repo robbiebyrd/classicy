@@ -250,8 +250,11 @@ $classicy-menu-bar-order: (
 // never wrap or shrink, so the bar stays one row; when they would pass its
 // right end, the bar's `data-classicy-menu-bar-fit` drops the Application
 // menu's name (`icon`, observed), then draws the titles condensed, a pixel
-// closer per glyph (`condensed`), then cuts the long ones short
-// (`truncated`, Technote 1142).
+// closer per glyph (`condensed`), then hides the clock (`clockless`), then
+// cuts the application's long titles short with an ellipsis (`truncated`,
+// Technote 1142): the hook gives each cut title its greatest width, never
+// less than its first character and the ellipsis, on
+// `--classicy-menu-bar-title-max-width`.
 .classicyDesktopMenuBar .classicyDesktopMenu {
   flex-wrap: nowrap;
 
@@ -261,37 +264,33 @@ $classicy-menu-bar-order: (
   }
 }
 
-.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="icon"], [data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="truncated"])
-  .classicyDesktopMenuAppSwitcher > p > .classicyMenuItemTitleSizer {
+.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="icon"], [data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="clockless"], [data-classicy-menu-bar-fit="truncated"])
+  .classicyDesktopMenuAppSwitcherName {
   display: none;
 }
 
-.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="truncated"])
+.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="condensed"], [data-classicy-menu-bar-fit="clockless"], [data-classicy-menu-bar-fit="truncated"])
   .classicyDesktopMenu
   :is([data-classicy-part="app"], [data-classicy-part="help"]) > p {
   letter-spacing: calc(var(--window-border-size) * -1);
 }
 
-.classicyDesktopMenuBar[data-classicy-menu-bar-fit="truncated"] .classicyDesktopMenu {
-  > [data-classicy-part="app"] {
-    flex-shrink: 1;
-    min-width: 0;
-  }
+.classicyDesktopMenuBar:is([data-classicy-menu-bar-fit="clockless"], [data-classicy-menu-bar-fit="truncated"])
+  .classicyDesktopMenu
+  > [data-classicy-part="clock"] {
+  display: none;
+}
 
-  // A balloon-wrapped title's anchor, as the order rules above key it: a
-  // rule of its own, so a browser without :has() keeps the plain one.
-  > :has(> [data-classicy-part="app"]) {
-    flex-shrink: 1;
-    min-width: 0;
-  }
+// A cut title: its box no wider than the hook's cap, its text a block (a
+// flex container draws no ellipsis), cut at the content box's end with
+// one, so the padding stays and the first character and the ellipsis show.
+.classicyDesktopMenuBar[data-classicy-menu-bar-fit="truncated"] .classicyDesktopMenu [data-classicy-part="app"] {
+  box-sizing: border-box;
+  max-width: var(--classicy-menu-bar-title-max-width, none);
 
-  [data-classicy-part="app"] {
-    min-width: 0;
-    max-width: 100%;
-
-    > p {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  > p {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

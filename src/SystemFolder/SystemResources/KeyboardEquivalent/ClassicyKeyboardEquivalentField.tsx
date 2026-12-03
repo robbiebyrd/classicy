@@ -1,4 +1,5 @@
 import "./ClassicyKeyboardEquivalent.scss";
+import classNames from "classnames";
 import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
@@ -36,7 +37,14 @@ export type ClassicyKeyboardEquivalentFieldProps = Omit<
 	buttonLabel?: string;
 	/** Disables the button so the equivalent cannot be changed. Defaults to `false`. */
 	disabled?: boolean;
-	/** Extra class names, merged onto the root control group (the recording dialog is a separate window) after the component's own. */
+	/**
+	 * `false` draws the display and the button with no group box around
+	 * them, `label` then only their accessible name, for a place that titles
+	 * them itself (an Apple Guide page, whose lines a group box would pass).
+	 * Defaults to `true`.
+	 */
+	groupBox?: boolean;
+	/** Extra class names, merged onto the root control group (or, with no group box, the field's row) (the recording dialog is a separate window) after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root control group (the recording dialog is a separate window) after the component's own. */
 	style?: CSSProperties;
@@ -70,6 +78,7 @@ export const ClassicyKeyboardEquivalentField: FunctionalComponent<
 	onChange,
 	buttonLabel = "Change keyboard equivalent…",
 	disabled = false,
+	groupBox = true,
 	className,
 	style,
 	...dialogProps
@@ -77,9 +86,15 @@ export const ClassicyKeyboardEquivalentField: FunctionalComponent<
 	const [editing, setEditing] = useState(false);
 	const layout = useClassicyAppearanceLayout();
 
-	return (
-		<ClassicyControlGroup label={label} className={className} style={style}>
-			<div className="classicyKeyboardEquivalentField">
+	const field = (
+		<>
+			<div
+				className={classNames(
+					"classicyKeyboardEquivalentField",
+					!groupBox && className,
+				)}
+				style={groupBox ? undefined : style}
+			>
 				<ClassicyOutput
 					id={`${id}-value`}
 					className="classicyKeyboardEquivalentDisplay"
@@ -108,6 +123,12 @@ export const ClassicyKeyboardEquivalentField: FunctionalComponent<
 					onCancel={() => setEditing(false)}
 				/>
 			)}
+		</>
+	);
+	if (!groupBox) return field;
+	return (
+		<ClassicyControlGroup label={label} className={className} style={style}>
+			{field}
 		</ClassicyControlGroup>
 	);
 };

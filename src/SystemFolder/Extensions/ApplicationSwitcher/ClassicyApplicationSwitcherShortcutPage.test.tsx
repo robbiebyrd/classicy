@@ -20,7 +20,7 @@ import {
 	APPLICATION_SWITCHER_APP_ID,
 	type ClassicyApplicationSwitcherData,
 } from "./ClassicyApplicationSwitcherContext";
-import { ClassicyApplicationSwitcherShortcutPage } from "./ClassicyApplicationSwitcherShortcutPage.internal";
+import { classicyApplicationSwitcherShortcutPages } from "./ClassicyApplicationSwitcherShortcutPage.internal";
 
 const app = (
 	id: string,
@@ -52,6 +52,14 @@ const press = (init: KeyboardEventInit & { key: string }) =>
 		fireEvent.keyDown(window, init);
 	});
 
+/** Every page on switching applications, the palette's included. */
+const renderPages = () =>
+	render(
+		<div>
+			{classicyApplicationSwitcherShortcutPages("AppleGuide.app", true)}
+		</div>,
+	).container;
+
 describe("the Keyboard Shortcuts topic's page on switching applications", () => {
 	beforeEach(() => {
 		useAppManager.setState(
@@ -76,17 +84,34 @@ describe("the Keyboard Shortcuts topic's page on switching applications", () => 
 		);
 	});
 
-	it("is the topic's last page", () => {
+	it("ends the topic: the chord, then turning it on or off, then changing it", () => {
 		const pages = getAppleGuideTopic(KEYBOARD_SHORTCUTS_TOPIC_ID)?.pages ?? [];
+		const { container, unmount } = render(<div>{pages[pages.length - 3]}</div>);
+		expect(container.textContent).toContain("Switching applications");
+		unmount();
+		render(<div>{pages[pages.length - 2]}</div>);
+		expect(
+			screen.getByRole("checkbox", {
+				name: "Use a keyboard shortcut to switch applications",
+			}),
+		).toBeInTheDocument();
 		render(<div>{pages[pages.length - 1]}</div>);
-		expect(screen.getByText("Switching applications")).toBeInTheDocument();
+		expect(
+			screen.getByLabelText("Switch to the next application"),
+		).toBeInTheDocument();
+	});
+
+	it("gives the palette its own page only where the menu tears off", () => {
+		expect(
+			classicyApplicationSwitcherShortcutPages("AppleGuide.app", true),
+		).toHaveLength(4);
+		expect(
+			classicyApplicationSwitcherShortcutPages("AppleGuide.app", false),
+		).toHaveLength(3);
 	});
 
 	it("names the chord and its Shift form, and how to tear the menu off", () => {
-		render(<ClassicyApplicationSwitcherShortcutPage appId="AppleGuide.app" />);
-		const page = document.querySelector(
-			".classicyApplicationSwitcherShortcutPage",
-		) as HTMLElement;
+		const page = renderPages();
 		expect(page.textContent).toContain("to switch to the next");
 		expect(page.textContent).toMatch(/Option-Shift-click/);
 		expect(
@@ -95,7 +120,7 @@ describe("the Keyboard Shortcuts topic's page on switching applications", () => 
 	});
 
 	it("turns keyboard switching off and on with its checkbox", () => {
-		render(<ClassicyApplicationSwitcherShortcutPage appId="AppleGuide.app" />);
+		renderPages();
 		const box = screen.getByRole("checkbox", {
 			name: "Use a keyboard shortcut to switch applications",
 		});
@@ -110,7 +135,7 @@ describe("the Keyboard Shortcuts topic's page on switching applications", () => 
 	});
 
 	it("records a new chord", async () => {
-		render(<ClassicyApplicationSwitcherShortcutPage appId="AppleGuide.app" />);
+		renderPages();
 		await openDialog();
 		press({ key: "j", code: "KeyJ", altKey: true });
 		press({ key: "Enter" });
@@ -121,7 +146,7 @@ describe("the Keyboard Shortcuts topic's page on switching applications", () => 
 	});
 
 	it("refuses a chord with Shift, one with no Control, Option or Command, and one another extension uses", async () => {
-		render(<ClassicyApplicationSwitcherShortcutPage appId="AppleGuide.app" />);
+		renderPages();
 		await openDialog();
 		press({ key: "J", code: "KeyJ", altKey: true, shiftKey: true });
 		expect(
@@ -208,7 +233,7 @@ describe("the Keyboard Shortcuts topic's page on switching applications", () => 
 				true,
 			);
 		});
-		render(<ClassicyApplicationSwitcherShortcutPage appId="AppleGuide.app" />);
+		renderPages();
 		await openDialog();
 		const refused = async (text: RegExp) => {
 			expect(await screen.findByText(text)).toBeInTheDocument();

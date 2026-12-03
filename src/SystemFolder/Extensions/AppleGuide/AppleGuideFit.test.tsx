@@ -53,6 +53,21 @@ const MEASURED_PROSE_ROWS: Record<string, number> = {
 	"So Classicy uses the Control key, ⌃, or the Option key, ⌥, where the Macintosh would use Command. For example, Move To Trash is ⌃⌫, and Show or Hide Balloons is ⌥H.": 4,
 	"The editing commands (Undo, Cut, Copy, Paste and Select All) are the one exception: they keep the browser’s own keys, Command on a Mac and Control elsewhere.": 4,
 	"The next pages list the ones in effect now.": 1,
+	// Keyboard Shortcuts' pages on switching applications (story 0231-8c6),
+	// with the default chord, ⌃`.
+	"Press ⌃` to switch to the next application, and ⌃⇧` to the one before, in the Application menu’s order. A hidden application shows again when you switch to it.": 3,
+	"To keep the open applications on the screen, drag past the bottom of the Application menu and let go: the Application Switcher appears. Click its zoom box to show or hide the names, Option-click it for large or small icons, and Option-Shift-click it to set the buttons across or down.": 6,
+};
+
+// The rows a control takes on a page (its border box over the line pitch,
+// rounded up), measured the same way: the most of Chromium and Firefox under
+// Platinum and System 7 at 640 × 480 on the example's production build.
+// Keyed by the control's text.
+const MEASURED_CONTROL_ROWS: Record<string, number> = {
+	// The checkbox and its label.
+	"Use a keyboard shortcut to switch applications": 2,
+	// The chord's display and the button that changes it, on one row.
+	"⌃ + `Change keyboard equivalent…": 2,
 };
 
 const theme = () =>
@@ -116,6 +131,15 @@ const rowsOf = (body: Element): number => {
 			});
 		} else if (block.tagName === "P") {
 			rows += linesOf(block);
+		} else if (block.tagName === "DIV") {
+			// A control on a page (Keyboard Shortcuts' pages on switching
+			// applications): its measured rows.
+			const text = block.textContent ?? "";
+			const controlRows = MEASURED_CONTROL_ROWS[text];
+			if (controlRows === undefined) {
+				unmeasured.push(text);
+				rows += Number.POSITIVE_INFINITY;
+			} else rows += controlRows;
 		} else {
 			throw new Error(`a page block the count does not know: ${block.tagName}`);
 		}
@@ -193,13 +217,6 @@ describe("every page of every registered Apple Guide topic fits its panel", () =
 			// Past the last page the window shows the last again.
 			if (page > 0 && text === previous) break;
 			previous = text;
-			// Keyboard Shortcuts' last page, on switching applications (story
-			// 0231-8c6, Mac OS 8.5's Mac OS Help page, not an Apple Guide
-			// panel), holds a checkbox and a keyboard-equivalent field: the
-			// window grows to it, as to every page, and it is not counted in
-			// six lines (the feature-review integration's ruling).
-			if (body?.querySelector(".classicyApplicationSwitcherShortcutPage"))
-				continue;
 			fits.push([page, rowsOf(body as Element)]);
 		}
 		expect(unmeasured).toEqual([]);

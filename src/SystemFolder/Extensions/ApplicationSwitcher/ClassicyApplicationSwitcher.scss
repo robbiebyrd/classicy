@@ -162,9 +162,27 @@
   border: var(--window-border-size) dotted var(--color-system-06);
 }
 
-// The Keyboard Shortcuts topic's page that changes the chord.
-.classicyApplicationSwitcherShortcutPage {
+// The Keyboard Shortcuts topic's pages that change the chord: each control
+// a block of the guide's page, a paragraph's gap under it as under the
+// page's paragraphs (AppleGuide.scss), so the page's lines count as the
+// guide's (`AppleGuideFit.test.tsx`).
+.classicyApplicationSwitcherShortcutPageControl {
+  margin: 0 0 var(--apple-guide-paragraph-gap);
+}
+
+// The chord's display and the button that changes it side by side, so the
+// page with "- End -" under it keeps to six lines (the field's own column,
+// Figure 6-8, is for a group box).
+.classicyKeyboardEquivalentField.classicyApplicationSwitcherShortcutPageControl {
   display: flex;
-  flex-direction: column;
-  gap: var(--control-padding);
+  flex-direction: row;
+  align-items: center;
+  column-gap: var(--layout-focus-gap);
+
+  // The button's own margin would pass the page's lines: the row is as
+  // tall as the button.
+  > .classicyButton {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
 }

@@ -143,3 +143,79 @@ describe("Platinum's movable alert title bar is Mac OS 8.5's (A1)", () => {
 		expect(bar.match(/linear-gradient\(/g)).toHaveLength(4);
 	});
 });
+
+/** A comma-separated list's top-level entries. */
+const layers = (value: string): string[] => {
+	const out: string[] = [];
+	let depth = 0;
+	let current = "";
+	for (const c of value) {
+		if (c === "(") depth++;
+		if (c === ")") depth--;
+		if (c === "," && depth === 0) {
+			out.push(current.trim());
+			current = "";
+		} else current += c;
+	}
+	out.push(current.trim());
+	return out;
+};
+
+describe("Platinum's movable alert title bar, pixel for pixel (review round 5, finding 8)", () => {
+	const BAND = `${BAR} .classicyWindowTitle .classicyWindowTitleCenter`;
+
+	it("draws each pair's #FF6666 row a column right of its white row", () => {
+		const band = declarations(BAND);
+		const [dark, white] = layers(band["background-image"]);
+		expect(dark).toContain(tint(40));
+		expect(white).toContain("var(--color-white)");
+		const [darkAt, whiteAt] = layers(band["background-position"]).map((at) =>
+			values(at).map(px),
+		);
+		expect(darkAt).toEqual([1, 0]);
+		expect(whiteAt).toEqual([0, 0]);
+	});
+
+	it("draws white along the bevel's top and left and #FF9999 along its bottom and right, over the #FFCCCC face", () => {
+		const bar = layers(declarations(BAR).background);
+		expect(bar).toHaveLength(5);
+		/** A layer's color, `x y`, and `width height`, in px or `100%`. */
+		const layer = (value: string) => {
+			const match = value.match(
+				/^linear-gradient\((.+), \1\) (\S+) (\S+)\/(.+) no-repeat$/,
+			);
+			expect(match, value).not.toBeNull();
+			const [, color, x, y, size] = match as RegExpMatchArray;
+			const length = (v: string) =>
+				v.includes("%") ? v.replace(/\s/g, "") : px(v);
+			const [w, h] = values(size);
+			return { color, at: [x, y].map(length), size: [w, h].map(length) };
+		};
+		const white = "var(--color-white)";
+		// Top: from the corner across, one row, its last column the face's.
+		expect(layer(bar[0])).toEqual({
+			color: white,
+			at: [0, 0],
+			size: ["calc(100%-var(--window-border-size))", 1],
+		});
+		// Left: one column down from the corner, its last row the face's.
+		expect(layer(bar[1])).toEqual({
+			color: white,
+			at: [0, 0],
+			size: [1, "calc(100%-var(--window-border-size))"],
+		});
+		// Bottom: the last row, from a column in.
+		expect(layer(bar[2])).toEqual({
+			color: tint(60),
+			at: [1, "100%"],
+			size: ["calc(100%-var(--window-border-size))", 1],
+		});
+		// Right: the last column, from a row down.
+		expect(layer(bar[3])).toEqual({
+			color: tint(60),
+			at: ["100%", 1],
+			size: [1, "calc(100%-var(--window-border-size))"],
+		});
+		expect(bar[4]).toBe(tint(80));
+	});
+});

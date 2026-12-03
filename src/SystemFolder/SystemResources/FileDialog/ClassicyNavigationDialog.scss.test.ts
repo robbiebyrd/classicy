@@ -40,3 +40,76 @@ describe("ClassicyNavigationDialog.scss: the Name row", () => {
 		expect(extension).toContain("text-overflow: ellipsis;");
 	});
 });
+
+/** The declarations of the rule whose selector is exactly `selector`. */
+const declarations = (selector: string): Record<string, string> => {
+	const sheet = `\n${css}`;
+	const at = sheet.indexOf(`\n${selector} {\n`);
+	if (at === -1) throw new Error(`no rule ${selector}`);
+	const body = sheet.slice(sheet.indexOf("{", at) + 1, sheet.indexOf("}", at));
+	return Object.fromEntries(
+		body
+			.split(";")
+			.map((line) => line.trim())
+			.filter(Boolean)
+			.map((line) => {
+				const colon = line.indexOf(":");
+				return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+			}),
+	);
+};
+
+// Mac OS 8.5's Save: Find (`platinum-85-nav-save.png`): each pop-up's frame
+// runs 20 rows, its black top row to its black bottom row (column x 250,
+// y 138-157), so the box, border and all, is `navDialog.locationHeight`.
+describe("ClassicyNavigationDialog.scss: the pop-ups", () => {
+	it("draws every pop-up's frame 20 rows, its border inside the height", () => {
+		expect(
+			declarations(
+				".classicyNavDialogWindow .classicyNavDialogBody :is(.classicyNavDialogLocation, .classicyNavDialogFormat, .classicyNavDialogShow) .classicyPopUpMenu",
+			),
+		).toEqual({
+			"box-sizing": "border-box",
+			height: "var(--nav-dialog-location-height)",
+		});
+	});
+});
+
+// Mac OS 8.5's New Folder dialog over Save: Find
+// (`platinum-85-nav-new-folder.png`): 251 × 124, framed as the dialog (its
+// 20-row bar), the field 220 × 22, the buttons Save's height.
+describe("ClassicyNavigationDialog.scss: the New Folder dialog", () => {
+	const NEW_FOLDER =
+		".classicyWindow.classicyNavDialogNewFolder .classicyInputDialog";
+
+	it("frames the New Folder window as the dialog, its bar 20 rows", () => {
+		const framed =
+			".classicyWindow.classicyWindow.classicyWindowModal:is(.classicyNavDialogWindow, .classicyNavDialogNewFolder)";
+		expect(declarations(framed)).toMatchObject({
+			display: "flex",
+			"flex-direction": "column",
+		});
+		expect(declarations(`${framed} > .classicyWindowTitleBar`)).toMatchObject({
+			height: "var(--nav-dialog-title-bar-height)",
+			"box-sizing": "border-box",
+		});
+	});
+
+	it("lets the window hold 251 across: the input dialog's own least width is lifted", () => {
+		expect(declarations(NEW_FOLDER)).toMatchObject({
+			"min-width": "0",
+			"max-width": "none",
+		});
+	});
+
+	it("draws the field 220 × 22 and the buttons Save's height", () => {
+		expect(declarations(`${NEW_FOLDER} input`)).toEqual({
+			width: "var(--nav-dialog-name-field-width)",
+			height: "var(--nav-dialog-name-field-height)",
+			"box-sizing": "border-box",
+		});
+		expect(
+			declarations(`${NEW_FOLDER} .classicyInputDialogButtons .classicyButton`),
+		).toMatchObject({ height: "var(--nav-dialog-button-height)" });
+	});
+});

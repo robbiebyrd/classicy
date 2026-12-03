@@ -1325,6 +1325,12 @@ export const ClassicyFileDialog: FunctionalComponent<
 		// in the dialog, Tab goes to the first item, Shift-Tab to the last.
 		if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) {
 			const body = dialogBodyRef.current;
+			// While one of the dialog's menus is down (Shortcuts, Favorites,
+			// Recent, or a pop-up's list) the Menu Manager has the keyboard:
+			// Tab moves nothing, so no menu is left open over another item.
+			// (A disclosed folder's row is expanded too, but opens no menu.)
+			if (body?.querySelector('[aria-haspopup][aria-expanded="true"]'))
+				return run(() => {});
 			const showButton = body?.querySelector<HTMLElement>(
 				".classicyNavDialogShow button:not([disabled])",
 			);
