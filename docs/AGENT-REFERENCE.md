@@ -1325,7 +1325,7 @@ component's root class, never folded into a longer class name and never in a
 | `ClassicyDesktopIcon` | `selected`, `open` (its app is open, or its folder is open in a Finder window), `dragging` |
 | `ClassicyControlStrip` | `collapsed`, `dragging` |
 | `ClassicyTaskbar` (none on its root) | its Start button (`classicyTaskbarStart`): `open` (the Start menu is open); each window button (`classicyTaskbarTask`): `active` (the active window's, or its app's front window under the app's dialog or palette), `collapsed` (its window is collapsed: minimized under a layout that minimizes), `pressed` (a press held on it), and the part class `classicyTaskbarTaskAttention` while its window asks for attention (`ClassicyAppRequestAttention`; never on the active button); each notification icon (`classicyTaskbarTrayIcon`): `open` (its module's surface is open) |
-| `ClassicyMenu` items | `disabled`, `open`, `default` (the item's `isDefault`: the command a double-click runs, which Windows 98 draws bold, such as the window pop-up menu's Close, §4.1; Platinum and System 7 read it not at all) |
+| `ClassicyMenu` items | `disabled`, `open`, `hover` (the row the menu tracks under the pointer: in a shown menu, a pull-down's, a submenu's, a contextual menu's, a pop-up bevel button's, the one item, enabled or dimmed, whose own row the pointer is over, never a menu bar's title; off when the pointer leaves it or the menus, when they close, and while the keyboard tracks (the root list's `focused`), "Menu keyboard and press tracking", §4.5; Platinum draws its highlight from it, never CSS `:hover`, and reads `:not(.disabled)` so a dimmed row stays plain; System 7 and Windows 98 read it not at all), `default` (the item's `isDefault`: the command a double-click runs, which Windows 98 draws bold, such as the window pop-up menu's Close, §4.1; Platinum and System 7 read it not at all) |
 | `ClassicyMenu`'s root list (a menu bar's, a contextual menu's, a pop-up bevel button's: the one `<ul>` straight inside its `.classicyMenuWrapper` that a root menu draws) | `focused` while the keyboard, not the pointer, last moved the tree's tracked item (an arrow key, Home, End, a typed letter, F10), until the pointer moves; only under the package's `layout.menu.keys` `"windows"` (Windows 98: Platinum's and System 7's menus take no keyboard navigation and never carry it); select it as `:where(.classicyMenuWrapper > .focused)`. Windows 98 draws the keyboard's item from `:focus-visible` (the Hilight band); under `focused` an item under a resting pointer drops its hover highlight (Windows 98's rule; the base sheet draws no hover highlight on a menu item), and Windows 98's rule that tracks the pointer's item alone stands down, so one item is tracked at a time. A menu used with the pointer alone never carries it |
 | `ClassicyTabs` tab buttons and their wrappers (`classicyTabButtonWrapper`); `ClassicyListBox` options, `ClassicyTree` nodes, `ClassicyTable` rows and sorted column header, Finder list rows, color picker crayons and modes | `selected` (plus `disabled` where an item can be disabled) |
 | `ClassicyTree` (`classicyTree`), `ClassicyTable` (`classicyTableContainer`, the Finder's list included), `ClassicyListBox` (`classicyListBox`) | `inactive` while the window it is drawn in is not the active one (`ClassicyWindowActiveContext`, as `ClassicyScrollArea` reads it; outside a window, never): the tree adds it to its root, a table with `scrollable={false}` to its container, and a scrolling table's or a list box's root is its `ClassicyScrollArea`'s, which carries it already. Windows 98 draws a tree's, a list view's and the Finder's selections in ButtonFace under WindowText there, its icons unblended and with no focus rectangle (comctl32's TVS_/LVS_SHOWSELALWAYS; WIG Ch.13 "Highlighting", p.318), and keeps a list box's Hilight (user32's LISTBOX); Platinum and System 7 read it on none of these roots |
@@ -1347,11 +1347,12 @@ Not every declared state has a component row above:
   `ClassicyWindowActiveContext`), unless its `inactive` prop says otherwise;
   `ClassicyTree`, an unscrolled `ClassicyTable` and `ClassicyIcon` set it on
   their roots from the same context (the table above).
-- `hover` is declared for appearance packages and hosts, but no Classicy
-  component sets it and no Classicy rule reads it: Classicy styles hover and
-  focus with the `:hover` and `:focus-visible` pseudo-classes, and an
-  expanded disclosure or menu is `open`. A package or host may add it itself
-  (through `className`), knowing Classicy never toggles it. `focused` is set
+- `hover` is set by `ClassicyMenu` on the row its menu tracks under the
+  pointer (the table above), and by no other component: elsewhere Classicy
+  styles hover and focus with the `:hover` and `:focus-visible`
+  pseudo-classes, and an expanded disclosure or menu is `open`. A package
+  or host may add it to another component itself (through `className`),
+  knowing Classicy never toggles it there; no base rule reads it. `focused` is set
   by `ClassicyTable` on its one focus row, and `expanded` by `ClassicyWindow`
   while it is zoomed (both above); no base rule reads either, Windows 98
   reads both.
@@ -3194,9 +3195,26 @@ Application key are left to the browser. Under `"windows"`:
   pointer moves (a `mousemove` with travel; the browser's re-dispatch over
   content that moved under a resting pointer keeps it), and the keyboard
   picks up from the item under the pointer when the pointer moved last.
+  Meanwhile no item carries `hover` (below), so the keyboard's row and the
+  pointer's are never both drawn.
 
 Every package, keyboard or not:
 
+- The tracked row: while a menu is shown, the item whose own row the
+  pointer is over (enabled or dimmed; not a divider, a list's padding, a
+  submenu's list between its rows, its scroll indicators, or a menu bar's
+  title, which Mac OS 8 highlights only while open) carries the `hover`
+  state (§4.0.1), and only it in the tree. The root list's delegated
+  `mouseover` publishes it (the same event that keeps the keyboard's
+  pick-up item) to a per-tree store (`ClassicyMenuTrackedItem.internal.ts`)
+  each item reads with `useSyncExternalStore`, so a move re-renders the
+  item it left and the item it reached, never the whole menu. It comes off
+  when the pointer leaves the item or the root list, when the menus close,
+  and while the keyboard tracks (`focused`, above). A package draws the
+  pointer's row from it instead of CSS `:hover` (Platinum's `_Menu.scss`
+  and its bevel pop-up's rules in `_BevelButton.scss`; a test,
+  `menuHover.css.test.ts`, fails on any `.classicyMenuItem` `:hover` in its
+  sheet); System 7's and Windows 98's sheets keep their `:hover` rules.
 - Press-drag-release (`useClassicyMenuPress.internal.ts`; Mac OS 8's
   menus open on the press and choose on the release, HIGOS8 "Sticky Menus"
   (p.92), as Windows' do, WIG Ch.7 (p.97)): a press on a

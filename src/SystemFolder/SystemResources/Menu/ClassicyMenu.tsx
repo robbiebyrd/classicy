@@ -53,6 +53,11 @@ import {
 	withdrawClassicyMenuStatusText,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuStatusText.internal";
 import {
+	classicyMenuPointerItemOf,
+	setClassicyMenuTrackedItem,
+	useClassicyMenuItemTracked,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuTrackedItem.internal";
+import {
 	type ClassicyMenuItemHandle,
 	type ClassicyMenuKeyboardEnv,
 	type ClassicyMenuListHandle,
@@ -604,12 +609,27 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	// not the pointer, last moved the tracked item; the root list carries the
 	// `focused` state meanwhile. `hoveredRef`: the item the pointer last moved
 	// onto, where the keyboard picks up from while the pointer moved last.
+	// `pointerItemRef`: the item whose own row the pointer is over now (none
+	// once it leaves the menus, and never a bar's title), the tree's tracked
+	// row (the item's `hover` state) while the pointer moved last.
 	const [keyboardDriven, setKeyboardDriven] = useState(false);
 	const keyboardDrivenRef = useRef(false);
-	const setDriven = useCallback((driven: boolean) => {
-		keyboardDrivenRef.current = driven;
-		setKeyboardDriven(driven);
-	}, []);
+	const pointerItemRef = useRef<HTMLElement | null>(null);
+	const publishTracked = useCallback(() => {
+		if (!isRoot || !tree) return;
+		setClassicyMenuTrackedItem(
+			tree,
+			keyboardDrivenRef.current ? null : pointerItemRef.current,
+		);
+	}, [isRoot, tree]);
+	const setDriven = useCallback(
+		(driven: boolean) => {
+			keyboardDrivenRef.current = driven;
+			setKeyboardDriven(driven);
+			publishTracked();
+		},
+		[publishTracked],
+	);
 	const hoveredRef = useRef<HTMLElement | null>(null);
 	const pointerAtRef = useRef<{ x: number; y: number } | null>(null);
 	// Where focus was before the keyboard (or a title's press) brought it
@@ -682,6 +702,8 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	useLayoutEffect(() => {
 		if (!isRoot || lastCloseSignalRef.current === closeSignal) return;
 		lastCloseSignalRef.current = closeSignal;
+		// No row stays tracked in menus that closed.
+		pointerItemRef.current = null;
 		setDriven(false);
 		if (keepFocusOnCloseRef.current) {
 			keepFocusOnCloseRef.current = false;
@@ -856,7 +878,18 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 			setDriven(false);
 	};
 	const onRootMouseOver = (e: MouseEvent<HTMLUListElement>) => {
-		if (tree) hoveredRef.current = classicyMenuItemOf(tree, e.target);
+		if (!tree) return;
+		hoveredRef.current = classicyMenuItemOf(tree, e.target);
+		pointerItemRef.current = classicyMenuPointerItemOf(
+			tree,
+			e.target,
+			horizontal,
+		);
+		publishTracked();
+	};
+	const onRootMouseLeave = () => {
+		pointerItemRef.current = null;
+		publishTracked();
 	};
 	const onRootFocus = (e: FocusEvent<HTMLUListElement>) => {
 		const from = e.relatedTarget;
@@ -1102,6 +1135,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 					onMouseDown={isRoot ? onPressStart : undefined}
 					onMouseMove={isRoot ? onRootMouseMove : undefined}
 					onMouseOver={isRoot ? onRootMouseOver : undefined}
+					onMouseLeave={isRoot ? onRootMouseLeave : undefined}
 					onFocus={isRoot ? onRootFocus : undefined}
 					onBlur={isRoot ? onRootBlur : undefined}
 					style={
@@ -1245,6 +1279,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	const tree = useContext(ClassicyMenuTreeContext);
 	const [isFlashing, setIsFlashing] = useState(false);
 	const itemRef = useRef<HTMLLIElement>(null);
+	// The row its menu tracks under the pointer (the root's delegated
+	// pointer events publish it; only this item and the one it replaces
+	// re-render).
+	const tracked = useClassicyMenuItemTracked(tree, itemRef);
 	// Where its open menu goes: flipped and pinned so it shows inside the
 	// desktop, and fixed beside the item while the item's list scrolls.
 	const submenuPlacement = useClassicySubmenuPlacement(itemRef, isOpen);
@@ -1259,6 +1297,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 			// Figure 7.5 "Default Item"); with `isDefault` absent nothing is
 			// emitted, and Platinum and System 7 read it not at all.
 			default: menuItem.isDefault === true,
+			// The row the pointer is over in its shown menu, while the pointer
+			// (not the keyboard) moved the tracking last: a package draws its
+			// highlight from it rather than CSS `:hover`. Never a bar's title.
+			hover: tracked,
 		},
 		itemRef,
 	);

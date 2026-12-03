@@ -1150,7 +1150,11 @@ window is active); with focus outside a shown root, Escape and Up/Down come
 from a document capture listener; while the keyboard moved the tracking
 last, the root list carries `focused` until the pointer moves, the
 package dropping its hover highlight under it (the base sheet draws none:
-every menu item's hover highlight is the package's). In every package a press on a
+every menu item's hover highlight is the package's). In every package the
+row a shown menu tracks under the pointer carries the `hover` state class
+(`Menu/ClassicyMenuTrackedItem.internal.ts`: one item per tree, never a bar
+title, off on leave, on close and while `focused`), which Platinum draws
+instead of CSS `:hover`. In every package a press on a
 bar title opens it at once (`useClassicyMenuPress.internal.ts`; HIGOS8
 p.92): released over an enabled leaf it chooses it, over the title or
 elsewhere in the menus it stays sticky (the ending click swallowed through
