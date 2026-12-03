@@ -636,6 +636,7 @@ Every `ClassicySystemArtKey` (`src/Appearance/ClassicyAssetRegistry.ts`; Platinu
 | — | `startMenuBanner` | The Windows shell's Start menu banner | core | None: System 7 has no taskbar or Start menu, and the default package registers none, so nothing draws it | — | — |
 | — | `taskbarPreview` | Taskbar Properties' Taskbar Options preview (the Windows shell's) | core | None: System 7 has no taskbar, and the default package registers none, so nothing draws it | — | — |
 | — | `taskbarPreviewShadow` | The same preview's ButtonShadow mask | core | None, as `taskbarPreview` | — | — |
+| — | `findAnimation` | Find: All Files' search animation (the Windows shell's `find.window` "filesOrFolders") | core | None: System 7 offers Find File, and the default package registers none, so nothing draws it | — | — |
 
 ## Cursors
 

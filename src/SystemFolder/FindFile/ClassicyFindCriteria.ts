@@ -434,6 +434,67 @@ const textMatches = (subject: string, operator: string, wanted: string) => {
 	}
 };
 
+/**
+ * The names a Windows 98 Find's Named field asks for (its "Find: Files
+ * named …"; finder round 5): the field's text split at semicolons and
+ * commas, each name trimmed, an empty one dropped. A name in double quotes
+ * keeps its separators.
+ */
+export const classicyFindNameSpecs = (text: string): string[] => {
+	const specs: string[] = [];
+	let current = "";
+	let quoted = false;
+	for (const char of text) {
+		if (char === '"') {
+			quoted = !quoted;
+			continue;
+		}
+		if (!quoted && (char === ";" || char === ",")) {
+			specs.push(current);
+			current = "";
+			continue;
+		}
+		current += char;
+	}
+	specs.push(current);
+	return specs.map((spec) => spec.trim()).filter((spec) => spec !== "");
+};
+
+/** A wildcard name (`*` any run, `?` one character) as a whole-name pattern. */
+const wildcardPattern = (spec: string): RegExp =>
+	new RegExp(
+		`^${Array.from(spec)
+			.map((char) =>
+				char === "*"
+					? ".*"
+					: char === "?"
+						? "."
+						: char.replace(/[.+^${}()|[\]\\]/g, "\\$&"),
+			)
+			.join("")}$`,
+		"isu",
+	);
+
+/**
+ * Whether `name` answers one of a Named field's names: a name with no
+ * wildcard is found within the item's name, as Windows 98's Find took
+ * "plan" to mean "*plan*"; one with `*` or `?` must match the whole name,
+ * case aside, and `*.*`, as in MS-DOS, matches every name, one with no
+ * period included.
+ */
+export const classicyFindNameSpecMatches = (
+	name: string,
+	text: string,
+): boolean => {
+	const specs = classicyFindNameSpecs(text);
+	if (specs.length === 0) return true;
+	return specs.some((spec) => {
+		if (spec === "*.*") return true;
+		if (!/[*?]/.test(spec)) return fold(name).includes(fold(spec));
+		return wildcardPattern(spec).test(name);
+	});
+};
+
 const DAY_MS = 86_400_000;
 
 /** The day number (days since 1970-01-01) of a `YYYY-MM-DD` value. */
@@ -484,7 +545,10 @@ const dateMatches = (
 	offsetMinutes: number,
 ): boolean => {
 	const date = asFinderDate(stored);
-	const wanted = dayOfValue(value);
+	// "between" holds both days, "YYYY-MM-DD..YYYY-MM-DD".
+	const [first = "", through = ""] =
+		operator === "between" ? value.split("..") : [value];
+	const wanted = dayOfValue(first);
 	if (!date || wanted === undefined) return false;
 	const day = dayOfDate(date, offsetMinutes);
 	switch (operator) {
@@ -496,6 +560,11 @@ const dateMatches = (
 			return day < wanted;
 		case "isAfter":
 			return day > wanted;
+		case "between": {
+			// Windows 98's "between <date> and <date>", both days included:
+			// `value` is the first day; `through` the last.
+			return day >= wanted && day <= (dayOfValue(through) ?? wanted);
+		}
 		default: {
 			const span = WITHIN[operator];
 			if (!span) return false;
@@ -527,16 +596,28 @@ export const classicyFindCriterionMatches = (
 	const { operator, value } = criterion;
 	switch (criterion.key) {
 		case "name":
-			return textMatches(item.name, operator, value);
+			return operator === "matchesSpec"
+				? classicyFindNameSpecMatches(item.name, value)
+				: textMatches(item.name, operator, value);
 		case "size": {
 			const limit = sizeLimit(value);
 			if (folder || limit === undefined || item.size === undefined) {
 				return false;
 			}
 			if (item.size < 0) return false;
-			return operator === "lessThan"
-				? item.size < limit
-				: operator === "greaterThan" && item.size > limit;
+			switch (operator) {
+				case "lessThan":
+					return item.size < limit;
+				case "greaterThan":
+					return item.size > limit;
+				// Windows 98's Size is "At least" and "At most" so many KB.
+				case "atLeast":
+					return item.size >= limit;
+				case "atMost":
+					return item.size <= limit;
+				default:
+					return false;
+			}
 		}
 		case "kind": {
 			const kind = classicyFindKindOf(entry);
@@ -597,6 +678,8 @@ export const classicyFindCriterionMatches = (
 			);
 		case "contents":
 			if (folder || item.text === undefined) return false;
+			// Windows 98's Options ▸ Case Sensitive.
+			if (operator === "containCase") return item.text.includes(value);
 			return textMatches(item.text, operator, value);
 		case "nameIconLock": {
 			const locked = entry._nameLocked === true;

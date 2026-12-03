@@ -428,8 +428,9 @@ describe("ClassicyDesktop layout", () => {
 			const taskbar = container.querySelectorAll(".classicyTaskbar");
 			expect(taskbar).toHaveLength(1);
 			expect(taskbar[0].parentElement).toBe(desktopRoot(container));
-			// The apps' bare containers aside: the Mac's own Find File and
-			// Apple Menu Options are not mounted under the Windows shell.
+			// The apps' bare containers aside: the Mac's own Find File (with no
+			// find.window "filesOrFolders") and Apple Menu Options are not
+			// mounted under the Windows shell.
 			const notApps = (list: string[]) => list.filter((c) => c !== "div.");
 			expect(notApps(children(container))).toEqual(
 				notApps(withStrip).map((c) =>

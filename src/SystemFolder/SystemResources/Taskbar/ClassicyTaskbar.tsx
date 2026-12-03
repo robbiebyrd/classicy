@@ -21,6 +21,7 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { listAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { useClassicyMountedApps } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { useClassicyBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import { CLASSICY_BEVEL_POPUP_MENU_ITEM_SELECTOR } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButtonPopupItems.internal";
 import type { ClassicyBevelPopupRect } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButtonPopupPlacement";
@@ -143,14 +144,16 @@ export function classicyStartPressRelease(
 export const CLASSICY_START_BUTTON_MENU_IDS = {
 	open: "taskbar-start-open",
 	explore: "taskbar-start-explore",
+	find: "taskbar-start-find",
 } as const;
 
 /**
  * The Start button's pop-up menu, button 2 on it (the shell addendum's B11;
  * WIG Ch.5 pp.36-38, App. A Table A.1): Windows 98 SE's explorer.exe menu
  * for its Start Menu folder, **Open** (the default, bold) and **Explore**,
- * with their access keys O and E. Windows 98's third item, Find..., is left
- * out: Classicy has no Find. Both open the folder Start ▸ Programs lists,
+ * with their access keys O and E, and, with `onFind` (Find: All Files
+ * mounted), **Find...** (shell32.dll's "&Find...", access key F), which
+ * opens Find looking in that folder. Open and Explore open the folder Start ▸ Programs lists,
  * the derived Applications folder, in a Finder window (`onOpen`,
  * `onExplore`): Classicy has no Start Menu folder, and its Finder no
  * Explorer pane, so Explore opens the same window as Open. Pure.
@@ -158,9 +161,11 @@ export const CLASSICY_START_BUTTON_MENU_IDS = {
 export function classicyStartButtonMenuItems({
 	onOpen,
 	onExplore,
+	onFind,
 }: {
 	onOpen: () => void;
 	onExplore: () => void;
+	onFind?: () => void;
 }): ClassicyMenuItem[] {
 	return [
 		{
@@ -176,6 +181,16 @@ export function classicyStartButtonMenuItems({
 			accessKey: "E",
 			onClickFunc: onExplore,
 		},
+		...(onFind
+			? [
+					{
+						id: CLASSICY_START_BUTTON_MENU_IDS.find,
+						title: "Find...",
+						accessKey: "F",
+						onClickFunc: onFind,
+					},
+				]
+			: []),
 	];
 }
 
@@ -561,12 +576,19 @@ export const ClassicyTaskbar: FunctionalComponent<ClassicyTaskbarProps> = ({
 	// release under a package that opens pop-up menus there.
 	const { showContextMenu } = useClassicyContextualMenu();
 	const getFileSystem = useClassicyFileSystemAccessor();
-	const openProgramsFolder = () => {
+	const programsFolder = () => {
 		const fs = getFileSystem();
 		const disk = classicyStartupDisk(fs);
-		if (disk)
-			openClassicyFolderWindow(`${disk}${fs.separator}Applications`, dispatch);
+		return disk ? `${disk}${fs.separator}Applications` : undefined;
 	};
+	const openProgramsFolder = () => {
+		const folder = programsFolder();
+		if (folder) openClassicyFolderWindow(folder, dispatch);
+	};
+	// Find... while Find: All Files is mounted (`layout.find.window`).
+	const mountedApps = useClassicyMountedApps();
+	const findFiles =
+		layout.find?.window === "filesOrFolders" && mountedApps.has("FindFile.app");
 	const onStartContextMenu = (e: MouseEvent<HTMLButtonElement>) => {
 		if (e.defaultPrevented) return;
 		e.preventDefault();
@@ -576,6 +598,17 @@ export const ClassicyTaskbar: FunctionalComponent<ClassicyTaskbarProps> = ({
 			classicyStartButtonMenuItems({
 				onOpen: openProgramsFolder,
 				onExplore: openProgramsFolder,
+				...(findFiles
+					? {
+							onFind: () => {
+								const lookIn = programsFolder();
+								dispatch({
+									type: "ClassicyAppFindFileShowFind",
+									...(lookIn ? { lookIn } : {}),
+								});
+							},
+						}
+					: {}),
 			}),
 			[e.clientX, e.clientY],
 			{ helpItem: false, keyboard: true },

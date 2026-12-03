@@ -138,6 +138,10 @@ const useClassicyStartMenuDocuments = (): ClassicyStartMenuDocument[] => {
 	}, [getFs, recent, version]);
 };
 
+/** Find File's app id (`FindFileContext.ts`'s, not imported: that module
+ * registers the app's manifest when it loads). */
+const FIND_FILE_APP_ID = "FindFile.app";
+
 /** The Start menu's items, from the store and the registries, read at render. */
 const useClassicyStartMenuItems = (userName: string | undefined) => {
 	const systemMenu = useAppManager((s) => s.System.Manager.Desktop.systemMenu);
@@ -150,8 +154,13 @@ const useClassicyStartMenuItems = (userName: string | undefined) => {
 	const overrides = useClassicyAppIdentityOverrides();
 	// Start ▸ Help opens the Help Topics browser under WinHelp's topic
 	// window (`help.topicWindow` "winhelp"), else the About Help topic.
-	const helpTopics =
-		useClassicyAppearanceLayout().help?.topicWindow === "winhelp";
+	const layout = useClassicyAppearanceLayout();
+	const helpTopics = layout.help?.topicWindow === "winhelp";
+	// Start ▸ Find ▸ Files or Folders… while Find: All Files is mounted.
+	const findFiles =
+		layout.find?.window === "filesOrFolders" &&
+		mountedApps.has(FIND_FILE_APP_ID);
+	const find = useClassicyAsset("icons", "system.sherlock.sherlock") ?? "";
 	const about = useClassicyAsset("icons", "system.macos") ?? "";
 	const programs =
 		useClassicyAsset("icons", "system.folders.applications") ?? "";
@@ -193,12 +202,14 @@ const useClassicyStartMenuItems = (userName: string | undefined) => {
 					run,
 					logOff,
 					shutDown,
+					find,
 				},
 				dispatch,
 				documents,
 				openDocument,
 				userName,
 				helpTopics,
+				findFiles,
 			}),
 		[
 			systemMenu,
@@ -221,6 +232,8 @@ const useClassicyStartMenuItems = (userName: string | undefined) => {
 			openDocument,
 			userName,
 			helpTopics,
+			findFiles,
+			find,
 		],
 	);
 };

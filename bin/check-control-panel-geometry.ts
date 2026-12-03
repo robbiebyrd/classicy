@@ -13,8 +13,9 @@
 //   wider than it shows (round 3's finding 1: under Platinum both were cut
 //   at the window's right edge);
 // - Desktop/Control Panels' DateAndTime: the panel and its five dialogs each
-//   no larger than the size pinned below (round 3's finding 7; 8.5's own
-//   sizes beside them), and Server Options' hours field on its "every"
+//   at the size pinned below, within 4 px either way (round 3's finding 7,
+//   round 5's findings 1, 4 and 8; 8.5's own sizes beside them), so a
+//   dialog's lost layout rule (round 5's finding 1) fails it, and Server Options' hours field on its "every"
 //   line (round 3's finding 6);
 // - Desktop/Control Panels' AppleMenuOptions: under Platinum the count
 //   fields are 38 x 22 on a 45-px pitch, as 8.5's (the 8.5 audit's F3).
@@ -54,50 +55,55 @@ const packages = only ? [only] : ["platinum", "system7"];
 const baseUrl = `http://127.0.0.1:${port}`;
 
 /**
- * Date & Time's boxes, each no larger than this under Platinum (window, frame
- * included, in px, Chromium, 4 px over the size measured in finder round 4),
- * with Mac OS 8.5's size for reference. They are larger than 8.5's: Platinum's
- * controls are (pop-ups 25.5 px tall and push buttons 27, against 8.5's 20,
- * and 14-px type against Charcoal 12), which are the window-chrome track's,
- * so a box that grows past its pin fails and one that shrinks passes.
+ * Date & Time's boxes under Platinum (window, frame included, in px,
+ * Chromium), measured in finder round 5 once the dialogs' groups were flex
+ * columns again (its finding 1), each held within `DATE_AND_TIME_TOLERANCE`
+ * either way, with Mac OS 8.5's size for reference. They are larger than
+ * 8.5's because Platinum's controls are (pop-ups 25.5 px tall and push
+ * buttons 27, against 8.5's 20, and 14-px type against Charcoal 12): the
+ * owner's ruling of 2026-11-25 (Platinum takes Mac OS 8.x's metrics) gives
+ * them to the window-chrome track, which re-measures these boxes against
+ * 8.5's and moves these pins with them.
  */
+const DATE_AND_TIME_TOLERANCE = 4;
+
 const DATE_AND_TIME_PINS: Record<
 	string,
-	{ selector: string; button?: string; max: [number, number]; mac: string }
+	{ selector: string; button?: string; size: [number, number]; mac: string }
 > = {
 	panel: {
 		selector: ".classicyDateAndTimeManagerContent",
-		max: [458, 492],
+		size: [452, 483],
 		mac: "376 x 369",
 	},
 	dateFormats: {
 		selector: ".classicyDateFormatsWindow",
 		button: "Date Formats…",
-		max: [563, 433],
+		size: [594, 400],
 		mac: "438 x 307",
 	},
 	timeFormats: {
 		selector: ".classicyTimeFormatsWindow",
 		button: "Time Formats…",
-		max: [398, 379],
+		size: [373, 342],
 		mac: "346 x 256",
 	},
 	setTimeZone: {
 		selector: ".classicySetTimeZoneWindow",
 		button: "Set Time Zone…",
-		max: [382, 319],
+		size: [381, 293],
 		mac: "381 x 250",
 	},
 	clockOptions: {
 		selector: ".classicyClockOptionsWindow",
 		button: "Clock Options…",
-		max: [600, 446],
+		size: [561, 414],
 		mac: "506 x 312",
 	},
 	serverOptions: {
 		selector: ".classicyServerOptionsWindow",
 		button: "Server Options…",
-		max: [325, 293],
+		size: [325, 254],
 		mac: "325 x 221",
 	},
 };
@@ -189,8 +195,10 @@ for (const pkg of packages) {
 				const box = await windowBox(page, pin.selector);
 				if (pkg === "platinum")
 					report(
-						!!box && box[0] <= pin.max[0] && box[1] <= pin.max[1],
-						`${pkg} ${story} ${name}: ${box?.join(" x ")} (pinned at most ${pin.max.join(" x ")}; 8.5: ${pin.mac})`,
+						!!box &&
+							Math.abs(box[0] - pin.size[0]) <= DATE_AND_TIME_TOLERANCE &&
+							Math.abs(box[1] - pin.size[1]) <= DATE_AND_TIME_TOLERANCE,
+						`${pkg} ${story} ${name}: ${box?.join(" x ")} (pinned at ${pin.size.join(" x ")} ± ${DATE_AND_TIME_TOLERANCE}; 8.5: ${pin.mac})`,
 					);
 				else
 					process.stdout.write(

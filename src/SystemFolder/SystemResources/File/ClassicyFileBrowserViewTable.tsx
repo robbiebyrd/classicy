@@ -1060,9 +1060,12 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					scrollable={false}
 					fillLastColumn={listOf85}
 					reorderColumns={listOf85}
-					columnWidths={columnLayout?.widths}
-					columnOrder={columnLayout?.order}
-					onColumnLayoutChange={onColumnLayoutChange}
+					// A kept layout is the 8.5 list's alone: a package without
+					// its knobs (System 7) draws its own columns, whatever
+					// another package stored (finder round 5, finding 7).
+					columnWidths={listOf85 ? columnLayout?.widths : undefined}
+					columnOrder={listOf85 ? columnLayout?.order : undefined}
+					onColumnLayoutChange={listOf85 ? onColumnLayoutChange : undefined}
 				/>
 			);
 		},

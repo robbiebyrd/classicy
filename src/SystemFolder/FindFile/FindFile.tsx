@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -64,6 +65,8 @@ import {
 	FindFileResults,
 	type FindFileSortKey,
 } from "@/SystemFolder/FindFile/FindFileResults.internal";
+import { FindFilesOrFolders } from "@/SystemFolder/FindFile/FindFilesOrFolders.internal";
+import { useClassicyFindFilesKey } from "@/SystemFolder/FindFile/useClassicyFindFilesKey.internal";
 import {
 	ClassicyAlert,
 	type ClassicyAlertType,
@@ -888,6 +891,13 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
  */
 export const FindFile: FunctionalComponent = () => {
 	const appIcon = useClassicyAsset("icons", "applications.findFile.app") ?? "";
+	// Windows 98's Find: All Files in its place, under a package that asks
+	// for it (finder round 5): Start ▸ Find ▸ Files or Folders… and F3 open
+	// it, so it is no Apple menu item, and Start ▸ Settings ▸ Control Panel
+	// (which lists the Apple menu's other entries) does not list it.
+	const windowsFind =
+		useClassicyAppearanceLayout().find?.window === "filesOrFolders";
+	useClassicyFindFilesKey(windowsFind);
 	return (
 		<ClassicyApp
 			id={FIND_FILE_APP_ID}
@@ -897,9 +907,13 @@ export const FindFile: FunctionalComponent = () => {
 			showDesktopIcon={false}
 			showInApplicationsFolder={false}
 			// In the Apple menu, as in Mac OS 8.1.
-			addSystemMenu={true}
+			addSystemMenu={!windowsFind}
 		>
-			<FindFileSession appIcon={appIcon} />
+			{windowsFind ? (
+				<FindFilesOrFolders appIcon={appIcon} />
+			) : (
+				<FindFileSession appIcon={appIcon} />
+			)}
 		</ClassicyApp>
 	);
 };

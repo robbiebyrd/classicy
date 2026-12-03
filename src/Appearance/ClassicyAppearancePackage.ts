@@ -609,6 +609,24 @@ export type ClassicyAppearanceLayout = {
 		commands?: "mac" | "windows";
 	};
 	/**
+	 * Which search the system offers. Optional, as is its key.
+	 */
+	find?: {
+		/**
+		 * `"findFile"` (the default): Mac OS 8.1's Find File, an Apple menu
+		 * item and the Finder's File ▸ Find… (⌥F), its Find window and Items
+		 * Found. `"filesOrFolders"`: Windows 98's Find: All Files (Windows 98
+		 * SE's shell32.dll, dialogs 1062 and 1066 to 1068), offered as Start ▸
+		 * Find ▸ Files or Folders… and by F3 on the desktop or in a folder
+		 * window: one window with the Name & Location, Date and Advanced tabs,
+		 * Find Now, Stop and New Search, the search animation, and the results
+		 * under the status bar's "n file(s) found". It searches with Find
+		 * File's engine and is no Apple menu item, so Start ▸ Settings ▸
+		 * Control Panel does not list it.
+		 */
+		window?: "findFile" | "filesOrFolders";
+	};
+	/**
 	 * How the file system's names are written (`isClassicyValidFileName`,
 	 * `classicyFirstFreeName`, `File/ClassicyFileNames.ts`). Optional, as is
 	 * each key.

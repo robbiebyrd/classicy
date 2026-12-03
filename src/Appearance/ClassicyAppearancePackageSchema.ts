@@ -168,6 +168,12 @@ export const ClassicyAppearanceLayoutSchema = z
 		finder: z
 			.object({ commands: z.enum(["mac", "windows"]).optional() })
 			.optional(),
+		// Which search the system offers: Mac OS 8.1's Find File (absent), or
+		// Windows 98's Find: All Files, opened from Start ▸ Find ▸ Files or
+		// Folders… and F3 (finder round 5).
+		find: z
+			.object({ window: z.enum(["findFile", "filesOrFolders"]).optional() })
+			.optional(),
 		files: z
 			.object({
 				names: z.enum(["mac", "windows"]).optional(),

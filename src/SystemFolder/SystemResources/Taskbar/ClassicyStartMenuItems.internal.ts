@@ -59,6 +59,8 @@ export type ClassicyStartMenuImages = {
 	logOff: string;
 	/** Shut Down…: `system.bigSwitchOff`. */
 	shutDown: string;
+	/** Find and its Files or Folders…: `system.sherlock.sherlock`. */
+	find?: string;
 };
 
 /** A document Start ▸ Documents lists, resolved by its caller. */
@@ -106,6 +108,12 @@ export type ClassicyStartMenuItemsInput = {
 	 * absent or false, Apple Guide's About Balloon Help topic.
 	 */
 	helpTopics?: boolean;
+	/**
+	 * Start ▸ Find ▸ Files or Folders… opens Find (`ClassicyAppFindFileShowFind`),
+	 * as the layout's `find.window` "filesOrFolders" asks while Find File is
+	 * mounted; absent or false, no Find.
+	 */
+	findFiles?: boolean;
 };
 
 const SPACER: ClassicyMenuItem = { id: "spacer" };
@@ -261,16 +269,17 @@ const shellDialogItem = (
  * 9. A divider, then **Log Off <name>...** (only with a `userName`) and
  *    **Shut Down...** (E2), Windows 98's last group.
  *
- * Windows 98 SE's Start menu (explorer.exe's menu 204) also has Favorites
- * and Find: Classicy keeps no favorites, and its Finder and file browser
- * have no search for Find ▸ Files or Folders… to open, so both are left
- * out. The shell's own items are spelled as Windows spells them, "Run...",
+ * 5a. **Find ▸ Files or Folders...** (`findFiles`): Find: All Files.
+ *
+ * Windows 98 SE's Start menu (explorer.exe's menu 204) also has Favorites:
+ * Classicy keeps no favorites, so it is left out. The shell's own items are spelled as Windows spells them, "Run...",
  * "Shut Down..." (three periods); Classicy's keep their "…".
  *
  * First-level items carry their icons through `image` and no keyboard
  * equivalent. The shell's own items carry Windows 98 SE's access keys
  * (explorer.exe's menu 204: "&Programs", "&Documents", "&Settings" with
- * "&Control Panel" and "&Taskbar && Start Menu...", "&Help", "&Run...",
+ * "&Control Panel" and "&Taskbar && Start Menu...", "&Find" with
+ * "&Files or Folders...", "&Help", "&Run...",
  * "&Log Off %s...", "Sh&ut Down..."), so the automatic pick never takes
  * them; Classicy's own (About This Computer, Empty Trash…, Reset PRAM…, the
  * balloon toggle) take the automatic picks. A package without
@@ -372,6 +381,26 @@ export const classicyStartMenuItems = (
 				: []),
 		],
 	});
+
+	// Windows 98 SE's Find (explorer.exe's menu 204, "&Find"), its Files or
+	// Folders… shell32.dll's menu 229 ("&Files or Folders..."); its
+	// Computer… is left out, Classicy having no network.
+	if (input.findFiles)
+		items.push({
+			id: `${CLASSICY_START_MENU_ITEM_PREFIX}find`,
+			title: "Find",
+			accessKey: "F",
+			...(images.find ? { image: images.find } : {}),
+			menuChildren: [
+				{
+					id: `${CLASSICY_START_MENU_ITEM_PREFIX}find_files`,
+					title: "Files or Folders...",
+					accessKey: "F",
+					...(images.find ? { image: images.find } : {}),
+					onClickFunc: () => dispatch({ type: "ClassicyAppFindFileShowFind" }),
+				},
+			],
+		});
 
 	items.push({
 		id: `${CLASSICY_START_MENU_ITEM_PREFIX}help`,

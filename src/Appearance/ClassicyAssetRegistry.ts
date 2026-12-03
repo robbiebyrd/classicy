@@ -177,7 +177,8 @@ export type ClassicySystemArtKey =
 	| "helpMenuTitle"
 	| "startMenuBanner"
 	| "taskbarPreview"
-	| "taskbarPreviewShadow";
+	| "taskbarPreviewShadow"
+	| "findAnimation";
 
 export type ClassicyFontFace = {
 	family: string;
@@ -1276,6 +1277,7 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	startMenuBanner: "image",
 	taskbarPreview: "image",
 	taskbarPreviewShadow: "image",
+	findAnimation: "image",
 };
 
 /**

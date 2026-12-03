@@ -7,6 +7,7 @@
  * and the results are the open session's, and go when Find File quits.
  */
 import { z } from "zod";
+import { getClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	focusApp,
 	focusWindow,
@@ -31,6 +32,18 @@ export const FIND_FILE_WINDOW_ID = "FindFile.app_find";
 export const FIND_FILE_RESULTS_WINDOW_ID = "FindFile.app_results";
 
 export const FindFileDataSchema = z.looseObject({
+	lookIn: z
+		.string()
+		.optional()
+		.describe(
+			"Windows 98's Find: All Files only: the folder the last Show Find asked it to look in (F3 in a folder window, the Start button's Find...), else none; with `lookInSeq`, which each such Show Find advances.",
+		),
+	lookInSeq: z
+		.number()
+		.optional()
+		.describe(
+			"Advanced by every Show Find, so Find: All Files takes `lookIn` (or its default) again.",
+		),
 	location: z
 		.string()
 		.optional()
@@ -49,6 +62,23 @@ export const classicyFindFileEventHandler = (
 	if (!app) return ds;
 	switch (action.type) {
 		case "ClassicyAppFindFileShowFind": {
+			// Where Windows 98's Find: All Files looks (F3 in a folder window,
+			// the Start button's Find...): a folder, else its default. Mac OS
+			// 8.1's Find File reads neither, and stores neither.
+			if (
+				getClassicyAppearanceLayout(ds.System.Manager.Appearance?.packageId)
+					.find?.window === "filesOrFolders"
+			)
+				app.data = {
+					...(app.data ?? {}),
+					lookIn:
+						typeof action.lookIn === "string" && action.lookIn !== ""
+							? action.lookIn
+							: undefined,
+					lookInSeq:
+						(typeof app.data?.lookInSeq === "number" ? app.data.lookInSeq : 0) +
+						1,
+				};
 			if (!app.open) {
 				// A launch: the Find window opens as Find File mounts it.
 				openApp(ds, FIND_FILE_APP_ID, app.name, app.icon);
@@ -103,6 +133,12 @@ registerApp({
 					.optional()
 					.describe(
 						"Bring the Find window itself to the front, reopened if it was closed (Find File's own File ▸ Find…).",
+					),
+				lookIn: z
+					.string()
+					.optional()
+					.describe(
+						"Windows 98's Find: All Files: the folder to look in (F3 in a folder window); absent, its default.",
 					),
 			}),
 		},

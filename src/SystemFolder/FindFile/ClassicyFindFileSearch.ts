@@ -46,7 +46,8 @@ export type ClassicyFindLocation =
 	| "local"
 	| "desktop"
 	| "selection"
-	| `disk:${string}`;
+	| `disk:${string}`
+	| `folder:${string}`;
 
 /** 8.1's default location. */
 export const CLASSICY_FIND_DEFAULT_LOCATION: ClassicyFindLocation = "local";
@@ -56,6 +57,25 @@ const DISK_PREFIX = "disk:";
 /** The location that searches the disk `name`. */
 export const classicyFindDiskLocation = (name: string): ClassicyFindLocation =>
 	`${DISK_PREFIX}${name}`;
+
+const FOLDER_PREFIX = "folder:";
+
+/**
+ * The location that searches the folder at `path` and, with `subfolders`,
+ * what is inside its folders (Windows 98's Look in, a folder Browse... or
+ * F3 chose).
+ */
+export const classicyFindFolderLocation = (
+	path: string,
+): ClassicyFindLocation => `${FOLDER_PREFIX}${path}`;
+
+/** The folder a `folder:` location names, else undefined. */
+export const classicyFindLocationFolder = (
+	location: string,
+): string | undefined =>
+	location.startsWith(FOLDER_PREFIX)
+		? location.slice(FOLDER_PREFIX.length)
+		: undefined;
 
 /** The disks of `fs`, in the tree's order. */
 export const classicyFindDisks = (fs: ClassicyFileSystem): string[] =>
@@ -175,6 +195,13 @@ export interface ClassicyFindFileSearchOptions {
 	onProgress?: (found: number) => void;
 	/** What the session remembers between reads (sizes that could not be had). */
 	memory?: ClassicyFindLookupMemory;
+	/**
+	 * Whether what is inside the location's folders is searched too
+	 * (Windows 98's Include subfolders). Defaults to `true`, as Find File
+	 * always searched at any depth; `false` searches the items directly in
+	 * each place searched.
+	 */
+	subfolders?: boolean;
 }
 
 /** How many items are checked between yields to the event loop. */
@@ -229,6 +256,7 @@ export async function searchClassicyFileSystem(
 		timeZoneOffsetMinutes = 0,
 		onProgress,
 		memory,
+		subfolders = true,
 	}: ClassicyFindFileSearchOptions,
 ): Promise<ClassicyFindFileResult[]> {
 	throwIfAborted(signal);
@@ -314,7 +342,7 @@ export async function searchClassicyFileSystem(
 			if (!isChild(name, value) || !keep(name, value)) continue;
 			const path = `${folderPath}${separator}${name}`;
 			await consider(path, name, value);
-			if (isClassicyFindFolder(value)) await walk(path, value);
+			if (subfolders && isClassicyFindFolder(value)) await walk(path, value);
 		}
 	};
 
@@ -364,6 +392,21 @@ export async function searchClassicyFileSystem(
 			const name = path.slice(path.lastIndexOf(separator) + 1);
 			await consider(path, name, entry);
 			await walk(path, entry);
+		}
+	} else if (classicyFindLocationFolder(location) !== undefined) {
+		// A folder: what is in it (Windows 98's Look in names the folder to
+		// search in, not an item to find); the Trash, what was trashed.
+		const path = classicyFindLocationFolder(location) ?? "";
+		const entry = fs.resolve(path);
+		if (path === CLASSICY_TRASH_PATH) {
+			if (entry && typeof entry === "object") await walk(path, entry);
+		} else if (
+			entry &&
+			typeof entry === "object" &&
+			isClassicyFindFolder(entry)
+		) {
+			await walk(path, entry);
+			if (disks.includes(path) && subfolders) await walkTrash(path);
 		}
 	} else if (location.startsWith(DISK_PREFIX)) {
 		const disk = location.slice(DISK_PREFIX.length);

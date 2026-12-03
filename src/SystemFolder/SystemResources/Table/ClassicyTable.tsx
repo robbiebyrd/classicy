@@ -297,10 +297,10 @@ type ClassicyTableProps<T> = {
 	onColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
 	/**
 	 * The last column takes the room left in the list, so narrowing another
-	 * column widens it, and widening one narrows it, down to its `minWidth`;
-	 * past that the list scrolls sideways (Mac OS 8.5's list views). Its own
-	 * width counts only where it stands elsewhere, and its edge has no
-	 * resize handle. Defaults to `false`.
+	 * column widens it, and widening one narrows it, down to its own width;
+	 * past that the list scrolls sideways, the last column at its own width
+	 * (Mac OS 8.5's list views). Its edge has no resize handle. Defaults to
+	 * `false`.
 	 */
 	fillLastColumn?: boolean;
 	/**
@@ -329,9 +329,6 @@ export type ClassicyTableColumnLayout = {
 	order: string[];
 	widths: Record<string, number>;
 };
-
-/** TanStack's own minimum column width, for a column that sets none. */
-const CLASSICY_TABLE_MIN_COLUMN_WIDTH = 20;
 
 /** How far a header press moves before it is a drag, in px. */
 const CLASSICY_TABLE_COLUMN_DRAG_THRESHOLD = 4;
@@ -1309,7 +1306,10 @@ export function ClassicyTable<T>({
 		/** Where it draws: the desktop, so its package's look applies. */
 		layer: Element;
 	} | null>(null);
-	// The click that ends a drag is no click: it never sorts.
+	// The click that ends a drag is no click: it never sorts. Only that
+	// press's click: a browser sends it to the press's and release's common
+	// ancestor, so after a drop away from the header it never reaches a
+	// header, and the next press on a header (its own click) clears it.
 	const suppressHeaderClickRef = useRef(false);
 	const visibleColumns = table.getVisibleLeafColumns();
 	const lastColumnId = visibleColumns[visibleColumns.length - 1]?.id;
@@ -1321,6 +1321,8 @@ export function ClassicyTable<T>({
 		e: ReactMouseEvent<HTMLTableCellElement>,
 		columnId: string,
 	) => {
+		// A new press: the last drag's click, if it never came, is gone.
+		suppressHeaderClickRef.current = false;
 		if (!reorderColumns || e.button !== 0 || !isReorderable(columnId)) return;
 		if ((e.target as Element).closest(".resizer")) return;
 		const th = e.currentTarget;
@@ -1560,18 +1562,14 @@ export function ClassicyTable<T>({
 				fillLastColumn && "classicyTableFillLast",
 			)}
 			// The last column takes the rest of the list: the table is the
-			// list's width, or the other columns' and the last one's minimum
-			// when they pass it (8.5 then scrolls sideways, the last column
-			// out of view).
+			// list's width, or every column's own width when they pass it
+			// (the last column keeps its own width and the list scrolls
+			// sideways, as 8.5's does; finder round 5, finding 6).
 			style={
 				fillLastColumn
 					? ({
 							"--classicy-table-columns-width": `${visibleColumns.reduce(
-								(sum, c) =>
-									sum +
-									(c.id === lastColumnId
-										? (c.columnDef.minSize ?? CLASSICY_TABLE_MIN_COLUMN_WIDTH)
-										: c.getSize()),
+								(sum, c) => sum + c.getSize(),
 								0,
 							)}px`,
 						} as CSSProperties)

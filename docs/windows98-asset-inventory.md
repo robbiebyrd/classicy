@@ -95,7 +95,7 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `applications.systemProfiler.app` | export | `msinfo32.exe` #128: System Information | `msinfo32-128-32.webp`, `msinfo32-128-16.webp` | System Information |
 | `applications.simpletext.app` | export | `notepad.exe` #2: Notepad (the program) | `notepad-2-32.webp`, `notepad-2-16.webp` | Notepad |
 | `applications.calculator.app` | export | `calc.exe` #SC: Calculator | `calc-SC-32.webp`, `calc-SC-16.webp` |  |
-| `applications.findFile.app` | core | — | — | Mac OS 8.1's Find File (merged from feature-review after 3.8.0); Windows 98's Find is a Start menu command, with no icon of its own exported yet |
+| `applications.findFile.app` | reuse | `system.sherlock.sherlock` | — | Find: All Files (Find File under Windows 98's `find.window` "filesOrFolders"): Start ▸ Find's icon, `shell32.dll` #23 |
 | `controlPanels.appearanceManager.app` | export | `deskcp16.dll` #40: Display (Control Panel) | `deskcp16-40-32.webp`, `deskcp16-40-16.webp` | Display |
 | `controlPanels.appearanceManager.backgroundCenter` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
 | `controlPanels.appearanceManager.backgroundFill` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
@@ -403,6 +403,7 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `startMenuBanner` | register | `explorer.exe` bitmap 157: the Start menu's "Windows98" banner (21 x 233, 4-bit) | `art/explorer-bitmap-157.webp` | the Start menu's banner, drawn upright at its foot with its first row (navy) stretched above it, as Explorer painted it (ReactOS `CMenuDeskBar::_OnPaint`); every pixel kept: Explorer drew it as loaded, under every scheme |
 | `taskbarPreview` | register | `explorer.exe` bitmaps 149 (the desktop picture), 150 (the large-icon Start menu), 151 (the taskbar), 152 (a window's edge) and 153 (the status area without the clock): Taskbar Properties' Taskbar Options preview (dialog 6, statics 1111-1115), stacked at y 0, 130, 229, 258 and 275 (274 x 297) | `art/taskbar-preview.webp` | loaded with LR_LOADMAP3DCOLORS, so the gray (192) is left clear for the scheme's ButtonFace drawn under it and the dark gray (128) is `taskbarPreviewShadow`'s; every other pixel as the bitmaps hold it |
 | `taskbarPreviewShadow` | register | the same five bitmaps' dark gray (128) pixels | `art/taskbar-preview-shadow.webp` | a mask the scheme's ButtonShadow fills (LR_LOADMAP3DCOLORS) |
+| `findAnimation` | register | `shell32.dll` AVI 151: Find: All Files' search animation (dialog 1062's SysAnimate32, `ACS_TRANSPARENT`; 23 frames of 48 x 50, MS RLE8, 7 frames a second) | `art/shell32-avi-151.webp` | the frames side by side (1104 x 50), decoded with ffmpeg 8.0.1; the magenta key (#FF00FF, the first frame's top-left pixel) clear; every other pixel as the AVI holds it |
 
 ## Cursors
 
@@ -549,6 +550,7 @@ The package's `apps` overrides (`ClassicyAppIdentityOverride`), display only: th
 | --- | --- | --- | --- | --- |
 | `Finder.app` | Windows Explorer | `explorer.exe` #101 (`explorer-101-32.webp`, its 16 px image the `windows98.explorer` leaf's) | Shows the files and folders on your computer, and opens them. | Start ▸ Programs ▸ Windows Explorer; the Finder's own icon key is the OS emblem's (`system.macos`, the Windows logo), so the override names its icon |
 | `SimpleText.app` | Notepad | — (`applications.simpletext.app`: `notepad.exe` #2) | Creates and edits text files. | |
+| `FindFile.app` | Find | — (`applications.findFile.app`: `shell32.dll` #23) | Finds files or folders by name, text, date, type or size. | Find: All Files, `layout.find.window` "filesOrFolders" (explorer.exe's "&Find", the window's "Find: " title); the tip is written verb first |
 | `Calculator.app` | — | — (`applications.calculator.app`: `calc.exe` #SC) | Performs mathematical calculations. | Windows 98's own (`Calc_TIP`) |
 | `AppearanceManager.app` | Display | — (`controlPanels.appearanceManager.app`: `deskcp16.dll` #40) | Changes the appearance of your desktop: its background, colors, fonts, sounds and theme. | Display Properties' job; Classicy's panel also switches themes and sounds, which Desktop Themes did |
 | `SoundManager.app` | Sounds | — (`controlPanels.soundManager.app`: `mmsys.cpl` #110) | Changes system and program sounds. | Windows 98's own (`mmsys.cpl` string 4870) |

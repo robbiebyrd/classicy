@@ -1459,6 +1459,39 @@ source's `timeoutMs` (30 s) aborts it; a failing source is logged
 (`classicyLog("error", "ClassicyFindFile", …)`) and the others still show;
 each tab dims only for its own search.
 Typed words stay out of analytics (`ClassicyInput`'s `analyticsPrivate`).
+Under a package whose layout says `find.window: "filesOrFolders"` (Windows
+98; finder round 5) Find File is Windows 98's **Find: All Files**
+(`FindFilesOrFolders.internal.tsx`, data in `ClassicyFindFilesOrFolders.ts`;
+Windows 98 SE's shell32.dll dialogs 1062 and 1066-1068, strings 9232-9250,
+menu 303), mounted under the taskbar (a shell without the key has no Find),
+no Apple menu item (so Start ▸ Settings ▸ Control Panel does not list it):
+Start ▸ Find ▸ Files or Folders..., the Start button's Find... (Look in the
+Applications folder) and F3 on the desktop or in a Finder window
+(`useClassicyFindFilesKey.internal.ts`: Look in that folder; the browser's
+find in page prevented) open it through `ClassicyAppFindFileShowFind`'s
+`lookIn` (`data.lookIn`/`lookInSeq`, written only under the key). One window
+titled "Find: All Files", "Find: Files named …", "… containing text …", "Files
+of type …" as the criteria change: Name & Location (Named: names `;` or `,`
+apart, a plain name found within, `*`/`?` whole-name wildcards,
+`classicyFindNameSpecMatches`; Containing text, Options ▸ Case Sensitive;
+Look in: Desktop, My Computer, each disk, "Local hard drives (…)", a folder
+from Browse... (`FindFilesBrowseForFolder.internal.tsx`, dialog 1079) or F3;
+Include subfolders, the engine's `subfolders`), Date (All files / Find all
+files Modified or Created between two days, or during the previous N months
+or days, a `between` row; Last accessed is dimmed: Classicy keeps no access
+date) and Advanced (Of type, every type by the package's name; Size is At
+least / At most N KB); Find Now, Stop, New Search (Windows' "This will clear
+your current search." first) and the search animation (`find-animation`
+part, the package's `findAnimation` art, shell32's AVI 151). The results
+(Name, In Folder, Size "n KB", Type, Modified "M/d/yy h:mm AM") lie under the
+status bar's "n file(s) found" and "Monitoring New Items": a finished search
+runs again as the tree changes. A double-click opens a result; its menu (and
+File's) is Explorer's: Open, the verbs, Open Containing Folder, Cut, Copy,
+Create Shortcut, Delete, Rename (in place), Properties. Registered search
+sources get a fourth page (their `labels.tab`), searched by Find Now, their
+results in the same list. Save Search and Save
+Results are left out (Classicy has no `.fnd` documents). Platinum and System
+7 keep Find File as above.
 Pop-up options take `dividerBefore` (each package draws its menu divider)
 and `disabled` (a dimmed item, never highlighted or chosen; each package
 draws it as its dimmed menu text).
@@ -1589,6 +1622,7 @@ before; Windows 98 declares them all (`windows98.json` `layout`):
 | `dialog.caption` | `"titled"` | `"plain"` | the same |
 | `dialog.modality` | `"application"`: no scrim; the modal's own app's other windows `inert`, a press there beeps and refocuses the dialog | `"desktop"`: every modal's desktop-wide scrim | Window Order & Focus Succession |
 | `document.titleAppName` | `true`: "<document> - <app>" window titles (WIG Ch.6 p.78) | the document's name alone | SimpleText, the taskbar buttons |
+| `find.window` | `"filesOrFolders"`: Find File is Windows 98's Find: All Files (Start ▸ Find, F3) | `"findFile"`: Mac OS 8.1's Find File | Find File and search sources |
 
 The window behaviors (minimize and `classicyVisibleSuccession`, maximize and
 `restoreRect`, the sizing border, keyboard Move and Size, the window
@@ -1623,15 +1657,17 @@ stretched above; the Start icon carries `classicyTaskbarStartFlag` while the
 package registers its own `appleMenu` art, never Platinum's) and Windows' menu loop
 as its `keyboard`: About This Computer, Programs ▸ (the Applications folder's
 mounted apps), Documents ▸, Settings ▸ (Control Panel ▸, the balloon
-toggle), Help, Run..., Empty Trash… and Reset PRAM…, Log Off <name>... and
-Shut Down... . The Start button toggles it, and so does CTRL+ESC anywhere on
+toggle), Find ▸ Files or Folders... (under `find.window: "filesOrFolders"`
+while Find File is mounted), Help, Run..., Empty Trash… and Reset PRAM…, Log
+Off <name>... and Shut Down... . The Start button toggles it, and so does CTRL+ESC anywhere on
 the page (`useClassicyTaskbarKeys.internal.ts`, WIG App. B Table B.2; not
 while a modal's scrim is open, so it works over an application modal; the
 WINDOWS key is Command and is not bound; the items carry explorer.exe's
-access keys, P, D, S, C, T, H, R, L, u). A press that opens it is followed to
+access keys, P, D, S, C, T, F, H, R, L, u). A press that opens it is followed to
 its release (`classicyStartPressRelease`): over an enabled leaf it chooses it,
 off the menu and the button it closes. The Start button's button 2 opens Open
-and Explore (`classicyStartButtonMenuItems`) on the Applications folder.
+and Explore (`classicyStartButtonMenuItems`) on the Applications folder, and
+Find... (F) looking in it under `find.window: "filesOrFolders"`.
 
 **The taskbar.** `ClassicyDesktop` mounts `ClassicyTaskbar` (`Taskbar/`) in
 the Control Strip's place, at the same point among its children, and no
@@ -1750,7 +1786,7 @@ documents, `File/ClassicyRecentDocuments.internal.ts`: Finder's
 only, most recent first, at most 15, `ClassicyAppFinderPathsMoved` renames
 them; store-free, never persisted), Run..., and, after Empty Trash… and
 Reset PRAM…, Log Off <name>... (only with `ClassicyDesktop`'s `userName`) and
-Shut Down...; no Favorites or Find (Classicy has no search). Those open the
+Shut Down...; Find ▸ Files or Folders... (below); no Favorites. Those open the
 shell's dialogs through `ClassicyDesktopShowSystemDialog` (`"shutDown"`,
 `"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box (titled
 "Taskbar", the stop icon, as explorer.exe's `ShellMessageBox(…, 711, 518,

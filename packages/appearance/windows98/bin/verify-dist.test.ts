@@ -349,7 +349,8 @@ describe("bin/verify-dist.mjs", () => {
 	});
 });
 
-// The art the package ships, exactly: the Start flag (Explorer's bitmap 143),
+// The art the package ships, exactly: Find's animation (shell32's AVI 151),
+// the Start flag (Explorer's bitmap 143),
 // the Start menu banner (Explorer's bitmap 157), the Windows logo (shell32's
 // bitmap 130), Taskbar Properties' preview (Explorer's bitmaps 149-153,
 // stacked, and its ButtonShadow mask) and the package's own SVG icon.
@@ -358,6 +359,7 @@ it("ships exactly the package's art", () => {
 	expect(readdirSync(art).sort()).toEqual([
 		"explorer-bitmap-143.webp",
 		"explorer-bitmap-157.webp",
+		"shell32-avi-151.webp",
 		"shell32-bitmap-130.webp",
 		"taskbar-preview-shadow.webp",
 		"taskbar-preview.webp",

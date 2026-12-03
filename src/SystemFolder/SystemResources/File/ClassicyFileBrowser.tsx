@@ -604,26 +604,6 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			}
 			return;
 		}
-		// Windows: F2 renames the one selected row (Explorer's Rename), as
-		// the icon view takes it itself.
-		if (
-			e.key === "F2" &&
-			display === "list" &&
-			layout.fileBrowser?.keys === "windows" &&
-			!e.defaultPrevented &&
-			!e.shiftKey &&
-			!e.altKey &&
-			!e.ctrlKey &&
-			!e.metaKey &&
-			!(e.target as HTMLElement).closest("input, textarea")
-		) {
-			const only = currentSelection();
-			if (only.length === 1 && onRenameItem) {
-				e.preventDefault();
-				viewCommandsRef.current?.rename(only[0]);
-			}
-			return;
-		}
 		if (!onDeleteItems) return;
 		if (e.key !== "Backspace" && e.key !== "Delete") return;
 		if (e.altKey || e.shiftKey) return;
