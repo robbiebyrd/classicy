@@ -17,10 +17,10 @@ import {
 import platinumJson from "../../../../packages/appearance/platinum/src/platinum.json";
 
 describe("CLASSICY_THEME_DERIVATIONS", () => {
-	it("has 125 unique cssVars, each starting with --", () => {
+	it("has 126 unique cssVars, each starting with --", () => {
 		const names = CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar);
-		expect(names).toHaveLength(125);
-		expect(new Set(names).size).toBe(125);
+		expect(names).toHaveLength(126);
+		expect(new Set(names).size).toBe(126);
 		for (const name of names) {
 			expect(name.startsWith("--"), name).toBe(true);
 		}

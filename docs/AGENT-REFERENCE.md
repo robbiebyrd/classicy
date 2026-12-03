@@ -2285,8 +2285,9 @@ compiled sheet on each reference's box and compares the pixels).
   bar's black row, the menu frame's top border, its left border under the
   box's left column (flipped, its right border under the box's right).
 
-- **Control panels at their 8.x captures** (chrome round 4). Date & Time
-  is 8.5's (`controlPanel.dateTimeWidth`; its Menu Bar Clock buttons
+- **Control panels at their 8.x captures** (chrome rounds 4 and 5). Date &
+  Time is 8.5's, at least (`controlPanel.dateTimeWidth`, wider only when a
+  raised UI size's unbreakable line is; its Menu Bar Clock buttons
   `controlPanel.dateTimeClockIndent` past the heading, right of the Help
   button, as 8.5's). The Help button is 8.5's: 21 × 20 (`control.height`
   tall), #666666 and #333333 outside, then the face and #777777, then white
@@ -2294,10 +2295,19 @@ compiled sheet on each reference's box and compares the pixels).
   art `helpButton`, 15 × 14); held down, #111111/#444444, #444444/#BBBBBB,
   #666666/#999999 on #888888 with `helpButtonPressed` (read as
   `--classicy-art-help-button-pressed`, Platinum only;
-  `85-help-button-pressed.png`). Mac OS Easy Open is 8.1's 388 × 154, its
-  items placed at 8.1's dialog-item rectangles from the content's corner
-  (the `easyOpen` knobs; its labels in the Geneva 10 strike on whole-pixel
-  lines, since Platinum has no Geneva 9 strike). Find File is 8.1's 472 ×
+  `85-help-button-pressed.png`). Mac OS Easy Open is laid from 8.1's 388 ×
+  154 (`easyOpen` knobs): its items flow on a grid whose tracks are 8.1's
+  distances at least and grow with their contents, so every item starts at
+  8.1's place and a raised UI size pushes the items after a grown one
+  along, the window taking them; the group keeps 8.1's insets (its rows as
+  far from its right frame as its boxes from its left) and the right column
+  8.1's 12 pixels from it. Its labels draw in the Geneva 10 strike on
+  whole-pixel lines (Platinum has no Geneva 9 strike), whose longest label
+  widens the group past 8.1's 177 to 191 and the window to 402 × 154.
+  Text lines that follow the UI size use `--ui-font-line-height`
+  (max(`control.staticTextHeight`, ceil(uiSize × 1.25)): 16 at 12, the
+  Appearance Manager's labels and its tabs' lines two more, Easy Open's
+  dialog text, `ClassicyOutput`). Find File is 8.1's 472 ×
   142 with no search source (`findFile.width`, `findFile.locationWidth`,
   8.1's raised content panel; with one, the tab strip adds its height). The
   Control Strip panel is 8.5's 307 wide (`controlPanel.controlStripWidth`);
@@ -2308,7 +2318,15 @@ compiled sheet on each reference's box and compares the pixels).
   `ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal.ts`),
   else it keeps its fixed width (System 7's Find File 460, Control Strip
   360). A radio button's label is centered on its circle (`_RadioInput.scss`).
-  `styles/controlPanels85.css.test.ts` holds each size against its capture.
+  `styles/controlPanels85.css.test.ts` lays the rules from the compiled
+  sheet against the captures: Easy Open's grid at UI sizes 12 to 24 (8.1's
+  places at 12, no overlap and nothing outside the content at every size),
+  Find File's 114-row content, Date & Time's width, clock rows and bottom
+  margin, the radio centering, the Appearance Manager's lines and the Help
+  button's rings, raster for raster against `85-date-time.png` and
+  `85-help-button-pressed.png`; `ClassicyControlStripManager.width.test.tsx`
+  holds the Control Strip window's width under Platinum (its contents') and
+  System 7 (360).
 
 #### Zoom rectangles
 
@@ -5174,7 +5192,7 @@ authors:
   (`readClassicyThemeVar("--menu-pop-up-max-height", undefined, el)`) or
   passes its own cap.
 - **Breaking for packages: two more reserved name spaces.** A measurement
-  whose variable is one of the 125 named derivations (35 before Part H), or
+  whose variable is one of the 126 named derivations (35 before Part H), or
   starts with `--color-` (H-R16), is skipped by the walker with a warning and
   refused as a knob. Rename such a family or key (§8, "Reserved names").
 - **Breaking for host CSS: more sizes are derivations.** Part H added 84
@@ -10934,6 +10952,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--menu-bar-height` | `menuBar.bandHeight` (when 0 or more), else `controlSize + menuBar.bandBorders × borderSize` (when 0 or more), else `controlSize × 2.5` | 20 (Platinum's band; 30 without a knob) | ClassicyWindow.tsx, _MenuBar.scss |
 | `--chrome-text-font-size` | `round(uiSize)` | 12 | _mixins.scss, _MenuBar.scss, _Window.scss, _Alert.scss, ClassicyFontSmoothing.ts |
 | `--chrome-text-small-font-size` | `round(uiSize × 5 / 6)` | 10 | _mixins.scss, _Alert.scss, ClassicyFontSmoothing.ts |
+| `--ui-font-line-height` | `max(control.staticTextHeight, ceil(uiSize × 1.25))` | 16 | ClassicyOutput.scss, _AppearanceManager.scss, _EasyOpen.scss |
 | `--menu-min-width` | `controlSize × 15` | 180 | ClassicyMenu.scss |
 | `--menu-item-icon-size` | `controlSize × 1.25` | 15 | ClassicyMenu.scss |
 | `--menu-item-icon-gap` | `controlSize × 0.5` | 6 | ClassicyMenu.scss |
@@ -11134,7 +11153,7 @@ sets itself could never take effect. Those variables are reserved
 
 - the palette, font and desktop variables (`CLASSICY_THEME_NON_MEASUREMENT_VARS`, 44 names);
 - the derived metrics above (`CLASSICY_THEME_DERIVED_VARS`, 15 names);
-- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 125 names);
+- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 126 names);
 - every `--classicy-*` name. That prefix is Classicy's own: the desktop root
   sets `--classicy-layout-*` after the theme's variables, and
   `--classicy-art-*` and `--classicy-cursor-*` are read with fallbacks a

@@ -10,15 +10,18 @@
   // Whole-pixel lines, so the panel is the same size in every browser
   // (chrome-round4 finding 2: Firefox laid the Themes tab's break, a line
   // of the tab's inherited `normal` height, a pixel taller than Chromium,
-  // 264 rows against 263): the tab's own lines 18 rows, Chromium's, and the
-  // labels on the static text's 16-row line, as both browsers drew them;
-  // the tab titles one compact-size line.
+  // 264 rows against 263): the labels on the UI size's whole-pixel line
+  // (`--ui-font-line-height`: the static text's 16 rows at the UI size 12,
+  // as both browsers drew them, and the text's own content area at a
+  // larger UI size, so a raised Fonts-tab size never draws a label past its
+  // line, chrome-round5 findings 5 and 6), and the tab's own lines two rows
+  // more (18 at 12, Chromium's).
   .classicyAppearanceManagerContent .classicyTabActiveContent {
-    line-height: calc(var(--control-static-text-height) + var(--window-border-size) + var(--window-border-size));
+    line-height: calc(var(--ui-font-line-height) + var(--window-border-size) + var(--window-border-size));
   }
 
   .classicyAppearanceManagerContent .classicyControlLabel {
-    line-height: var(--control-static-text-height);
+    line-height: var(--ui-font-line-height);
   }
 
   .classicyAppearanceManagerDesktopPreview {
