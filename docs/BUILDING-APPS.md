@@ -7,6 +7,13 @@ For a flat, machine-oriented dump of the whole public API, see
 [`AGENT-REFERENCE.md`](AGENT-REFERENCE.md). This document is the narrative
 version, aimed at a person writing an app for the first time.
 
+**Starting from nothing?** `npm create classicy@latest my-app` makes a Vite +
+React + TypeScript app with Classicy, the looks you choose and a starter app
+(`src/HelloApp/`) laid out as this guide describes; every option is in
+[create-classicy's README](../packages/create-classicy/README.md). To add
+Classicy to an app you already have, see the
+[README](../README.md#using-classicy-in-a-vite-app).
+
 **Contents**
 
 1. [What an app is](#1-what-an-app-is)

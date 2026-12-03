@@ -31,9 +31,34 @@ reference only names.
 
 ## 1. Installation & Setup
 
+**A new app**: `create-classicy` scaffolds one (Vite + React + TypeScript,
+Node `^20.19.0 || >=22.12.0`):
+
+```bash
+npm create classicy@latest my-app -- --appearance windows98,platinum --yes
+pnpm create classicy my-app --appearance all --yes   # pnpm, yarn, bun, npx: no `--`
+```
+
+`create-classicy [directory] [-t react-ts] [-a <ids>|all] [--overwrite] [-y]
+[-h] [-v]`. `directory` defaults to `classicy-app` (`.` = here) and must be
+empty or hold only `.git` (`--overwrite` empties it, keeping `.git`); the
+package name is the directory's, made valid. `-a` takes `platinum`,
+`system7`, `windows98`, comma separated, or `all` (default `platinum`): each is
+added to `package.json` at the tool's own version (`^<version>`, as
+`@classicy/classicy` is), imported in `src/main.tsx` in that order and added
+to `vite.config.ts`'s `optimizeDeps.exclude`; when the first is not
+`platinum`, `<Classicy>` gets `defaultState={{ System: { Manager: {
+Appearance: { packageId: "<first>" } } } }}`. Without `-y` and a terminal it
+asks the name and the looks; with neither it takes the defaults and fails
+(exit 1, `create-classicy: <message>`) on a directory that is not empty. The
+app's starter is `src/HelloApp/` (component, `registerApp` manifest, icon).
+Full reference: `packages/create-classicy/README.md`.
+
+**An existing app**:
+
 ```bash
 pnpm add @classicy/classicy @classicy/appearance-platinum
-pnpm add react react-dom # for a new app
+pnpm add react react-dom # if the app has no React yet
 ```
 
 The package was published as `classicy` through 2.x; every specifier is
