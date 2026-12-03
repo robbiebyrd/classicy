@@ -128,7 +128,10 @@ describe("the Windows 98 appearance package", () => {
 		for (const theme of pkg?.presets ?? []) {
 			expect(theme.package).toBe("windows98");
 			expect(theme.sound.pack).toBe("windows98");
-			expect(theme.assetVariant).toBeUndefined();
+			// Only Windows 95 names a variant: its boot screen.
+			expect(theme.assetVariant).toBe(
+				theme.id === "windows95" ? "windows95" : undefined,
+			);
 		}
 	});
 

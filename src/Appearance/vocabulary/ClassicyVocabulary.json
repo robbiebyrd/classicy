@@ -567,7 +567,14 @@
 			"BannerTitle",
 			"SmallIcons"
 		],
-		"StartupScreen": ["Extensions", "Logo", "Panel", "Progress", "Wordmark"],
+		"StartupScreen": [
+			"Extensions",
+			"Image",
+			"Logo",
+			"Panel",
+			"Progress",
+			"Wordmark"
+		],
 		"Storage": [],
 		"SubMenu": ["FlipLeft"],
 		"Table": [

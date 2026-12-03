@@ -652,6 +652,7 @@
 			"id": "windows95",
 			"name": "Windows 95",
 			"package": "windows98",
+			"assetVariant": "windows95",
 			"color": {
 				"outline": 0,
 				"select": 128,

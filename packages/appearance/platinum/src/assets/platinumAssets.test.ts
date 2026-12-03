@@ -24,6 +24,7 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	appleMenu: true,
 	sadMac: true,
 	startupLogo: true,
+	bootScreen: false,
 	trashEmpty: true,
 	trashFull: true,
 	aliasBadge: true,
@@ -95,9 +96,9 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 36 of the 48 keys", () => {
+	it("registers 36 of the 49 keys", () => {
 		expect(REGISTERED).toHaveLength(36);
-		expect(UNREGISTERED).toHaveLength(12);
+		expect(UNREGISTERED).toHaveLength(13);
 	});
 
 	it("draws the Apple menu, trash, alias badge, help button and Sad Mac from its own src/assets/art", () => {

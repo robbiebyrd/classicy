@@ -120,6 +120,7 @@ export type ClassicySystemArtKey =
 	| "appleMenu"
 	| "sadMac"
 	| "startupLogo"
+	| "bootScreen"
 	| "trashEmpty"
 	| "trashFull"
 	| "aliasBadge"
@@ -1142,6 +1143,7 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	appleMenu: "image",
 	sadMac: "image",
 	startupLogo: "image",
+	bootScreen: "image",
 	trashEmpty: "image",
 	trashFull: "image",
 	aliasBadge: "image",

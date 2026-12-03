@@ -113,18 +113,21 @@ afterEach(() => switchPackage(PLATINUM));
 
 describe("Windows 98's assets", () => {
 	describe("files", () => {
-		it("are WebP: no PNG, JPG, BMP, GIF or ICO is left in icons/ or art/", () => {
+		it("are WebP: no PNG, JPG, BMP, GIF or ICO is left in icons/ or art/, but the boot screens", () => {
 			// Lane 3's 148, the four document icons by type
 			// (windows98AssetAdditions.ts: kodakimg #129 and quartz #200) and
 			// the Start menu banner (Explorer's bitmap 157).
 			expect(webps.length).toBe(159);
 			for (const dir of ["icons", "art"])
 				expect(
-					readdirSync(path.join(assets, dir)).filter((file) =>
-						/\.(png|jpe?g|bmp|gif|ico)$/i.test(file),
-					),
+					readdirSync(path.join(assets, dir))
+						.filter((file) => /\.(png|jpe?g|bmp|gif|ico)$/i.test(file))
+						.sort(),
 					dir,
-				).toEqual([]);
+				).toEqual(
+					// The animated boot screens: no WebP encoder here writes one.
+					dir === "art" ? ["boot-windows95.gif", "boot-windows98.gif"] : [],
+				);
 		});
 
 		it("carry no color profile or metadata: a WebP is one lossless VP8L chunk", () => {
@@ -354,6 +357,7 @@ describe("Windows 98's assets", () => {
 					"aboutLogo",
 					"aliasBadge",
 					"appleMenu",
+					"bootScreen",
 					"fileDialogFolderIcon",
 					"openFolderIcon",
 					"startMenuBanner",
@@ -384,6 +388,9 @@ describe("Windows 98's assets", () => {
 			expect(WINDOWS98_SYSTEM_ART.startupLogo).toMatch(
 				/\/art\/shell32-bitmap-130\.webp$/,
 			);
+			expect(WINDOWS98_SYSTEM_ART.bootScreen).toMatch(
+				/\/art\/boot-windows98\.gif$/,
+			);
 			expect(WINDOWS98_SYSTEM_ART.startMenuBanner).toMatch(
 				/\/art\/explorer-bitmap-157\.webp$/,
 			);
@@ -409,6 +416,27 @@ describe("Windows 98's assets", () => {
 					WINDOWS98_SYSTEM_ART[key as keyof typeof WINDOWS98_SYSTEM_ART],
 				);
 		});
+	});
+
+	// The Windows 95 theme names the `windows95` variant, which holds its
+	// boot screen alone; every other key reads the base tree.
+	it("draws Windows 95's boot screen under its theme's variant", () => {
+		const windows95 = resolveClassicyAsset(
+			"systemArt",
+			"bootScreen",
+			WINDOWS98,
+			"windows95",
+		);
+		expect(windows95).toMatch(/\/art\/boot-windows95\.gif$/);
+		expect(resolveClassicyAsset("systemArt", "bootScreen", WINDOWS98)).toBe(
+			WINDOWS98_SYSTEM_ART.bootScreen,
+		);
+		expect(
+			resolveClassicyAsset("systemArt", "startupLogo", WINDOWS98, "windows95"),
+		).toBe(WINDOWS98_SYSTEM_ART.startupLogo);
+		expect(resolveClassicyAsset("systemArt", "bootScreen", PLATINUM)).toBe(
+			undefined,
+		);
 	});
 
 	// The store connects the active package: none of this reads `activeTheme`.

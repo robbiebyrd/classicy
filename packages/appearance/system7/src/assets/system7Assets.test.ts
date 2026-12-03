@@ -263,7 +263,8 @@ describe("System 7's assets", () => {
 
 	describe("system art", () => {
 		// Every key but the Windows shell's Start menu banner and Taskbar
-		// Properties' preview, which only a package with a taskbar draws.
+		// Properties' preview, which only a package with a taskbar draws, and
+		// the full-screen boot screen, which replaces System 7's own panel.
 		it("registers every ClassicySystemArtKey", () => {
 			expect(ART_KEYS.length).toBeGreaterThan(40);
 			for (const variant of [BASE, BW])
@@ -271,6 +272,7 @@ describe("System 7's assets", () => {
 					ART_KEYS.filter(
 						(key) =>
 							key !== "startMenuBanner" &&
+							key !== "bootScreen" &&
 							key !== "taskbarPreview" &&
 							key !== "taskbarPreviewShadow" &&
 							!resolveClassicyAsset("systemArt", key, SYSTEM7, variant),
