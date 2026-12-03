@@ -921,6 +921,9 @@ export function startAppManagerPersistence(): () => void {
 	const unsubscribeStore = useAppManager.subscribe((state) => {
 		if (debounceTimer !== null) clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
+			// The save is no longer pending: a later flush (the page left or
+			// hidden) must not write this state again over what came since.
+			debounceTimer = null;
 			try {
 				const stateToSave = sanitizeStateForPersistence(state);
 				localStorage.setItem(

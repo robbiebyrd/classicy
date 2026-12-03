@@ -16,6 +16,7 @@ import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
 import {
 	dispatch,
+	startAppManagerPersistence,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
@@ -379,6 +380,37 @@ describe("ClassicyDesktop startup screen", () => {
 		expect(sessionStorage.getItem("classicyStartupScreenShown")).toBeNull();
 		expect(reload).toHaveBeenCalled();
 		vi.unstubAllGlobals();
+	});
+
+	it("leaves nothing saved after Reset PRAM, a save pending and the reload's pagehide", () => {
+		vi.stubGlobal("location", { ...window.location, reload: vi.fn() });
+		try {
+			render(
+				<ClassicyAppManagerProvider>
+					<ClassicyDesktop />
+				</ClassicyAppManagerProvider>,
+			);
+			act(() => {
+				dispatch({
+					type: "ClassicyDesktopShowSystemDialog",
+					dialog: "resetPram",
+				});
+			});
+			fireEvent.click(screen.getByText("Reset"));
+			// A change after the reset (the alert closing) and the page
+			// leaving: neither writes the desktop back.
+			act(() => {
+				dispatch({
+					type: "ClassicyAppOpen",
+					app: { id: "Late.app", name: "Late", icon: "" },
+				});
+			});
+			window.dispatchEvent(new Event("pagehide"));
+			expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+		} finally {
+			vi.unstubAllGlobals();
+			startAppManagerPersistence();
+		}
 	});
 });
 

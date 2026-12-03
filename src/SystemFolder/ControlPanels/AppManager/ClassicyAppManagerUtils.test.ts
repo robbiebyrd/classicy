@@ -184,6 +184,19 @@ describe("persistence lifecycle", () => {
 		}
 	});
 
+	it("does not write again on leaving once the debounced save has run", () => {
+		dispatch({
+			type: "ClassicyAppOpen",
+			app: { id: "Test.app", name: "Test", icon: "" },
+		});
+		vi.advanceTimersByTime(500);
+		expect(localStorage.getItem("classicyDesktopState")).not.toBeNull();
+		// Another tab, or Reset PRAM, replaces what was saved.
+		localStorage.removeItem("classicyDesktopState");
+		window.dispatchEvent(new Event("pagehide"));
+		expect(localStorage.getItem("classicyDesktopState")).toBeNull();
+	});
+
 	it("writes nothing when the page is left with no save pending", () => {
 		const setItem = vi.spyOn(Storage.prototype, "setItem");
 		window.dispatchEvent(new Event("pagehide"));
