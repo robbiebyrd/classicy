@@ -189,7 +189,9 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 
 		// The host's value is the one it holds now, so a commit compares with
 		// it: a field that committed 8, then had 12 given back (another theme,
-		// a reset), reports a second 8.
+		// a reset), reports a second 8. A draft that reads as that value (the
+		// host echoing an "08" it was given as 8) is kept, so leaving the
+		// field still writes it as "8"; any other draft gives way.
 		// biome-ignore lint/correctness/useExhaustiveDependencies: clamp reads only refs, so it is current on every call; re-sync only when the prefill changes
 		useEffect(() => {
 			if (prefillValue !== undefined) {
@@ -197,7 +199,10 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 				valueRef.current = clamped;
 				reportedRef.current = clamped;
 				setValue(clamped);
-				setDraftText(null);
+				const text = draftRef.current;
+				const echoed =
+					text !== null && text.trim() !== "" && Number(text) === clamped;
+				if (!echoed) setDraftText(null);
 			}
 		}, [prefillValue]);
 

@@ -1,4 +1,5 @@
 import { act, fireEvent } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/__tests__/test-utils";
 import { activateTestWindowsKeysPackage } from "@/__tests__/testWindowsKeysPackage";
@@ -543,5 +544,51 @@ describe("ClassicySpinner — typing a value", () => {
 		fireEvent.blur(input());
 		expect(input().value).toBe("8");
 		expect(reported(onChange)).toEqual(["8"]);
+	});
+
+	// Final review round 3, finding 1: a host that stores the reported value
+	// and gives it back as prefillValue (the Fonts tab, through the store)
+	// cleared the "08" draft on the echo, so leaving the field skipped the
+	// write of "8" and the field kept "08".
+	it("shows a value typed with a leading zero as the number when the host echoes it back", () => {
+		const onChange = vi.fn();
+		const Host = () => {
+			const [size, setSize] = useState(12);
+			return (
+				<ClassicySpinner
+					id="test"
+					prefillValue={size}
+					minValue={8}
+					maxValue={72}
+					onChangeFunc={(e) => {
+						onChange(e);
+						setSize(Number(e.target.value));
+					}}
+				/>
+			);
+		};
+		render(<Host />);
+		type("08");
+		expect(input().value).toBe("08");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["8"]);
+	});
+
+	it("drops a typed draft when the host gives the field a different value", () => {
+		const spinner = (prefill: number) => (
+			<ClassicySpinner
+				id="test"
+				prefillValue={prefill}
+				minValue={8}
+				maxValue={72}
+			/>
+		);
+		const { rerender } = render(spinner(12));
+		type("09");
+		rerender(spinner(20));
+		expect(input().value).toBe("20");
+		fireEvent.blur(input());
+		expect(input().value).toBe("20");
 	});
 });
