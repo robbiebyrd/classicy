@@ -198,6 +198,14 @@ describe("options", () => {
 		expect(toValidPackageName("My Classic App!")).toBe("my-classic-app");
 		expect(toValidPackageName("_x")).toBe("x");
 		expect(toValidPackageName("!!!")).toBe("classicy-app");
+		expect(toValidPackageName("--a--b--")).toBe("a--b");
+	});
+
+	it("trims a long run of hyphens in linear time", () => {
+		const name = `a${"-".repeat(100_000)}!b`;
+		const started = performance.now();
+		expect(toValidPackageName(name)).toBe(`a${"-".repeat(100_001)}b`);
+		expect(performance.now() - started).toBeLessThan(1000);
 	});
 
 	it("tells the package manager from its user agent", () => {

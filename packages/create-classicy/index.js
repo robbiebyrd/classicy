@@ -73,15 +73,28 @@ export function templatesDir() {
 export const isValidPackageName = (name) =>
 	/^(?:@[a-z\d\-*~][a-z\d\-*._~]*\/)?[a-z\d\-~][a-z\d\-._~]*$/.test(name);
 
+/**
+ * `text` without its leading and trailing hyphens. A loop, not `/^-+|-+$/`:
+ * that regex retries `-+$` at every hyphen of a long run, quadratic time.
+ */
+const trimHyphens = (text) => {
+	let start = 0;
+	let end = text.length;
+	while (start < end && text[start] === "-") start++;
+	while (end > start && text[end - 1] === "-") end--;
+	return text.slice(start, end);
+};
+
 /** A valid npm package name made from a directory name. */
 export const toValidPackageName = (name) =>
-	name
-		.trim()
-		.toLowerCase()
-		.replace(/\s+/g, "-")
-		.replace(/^[._]/, "")
-		.replace(/[^a-z\d\-~]+/g, "-")
-		.replace(/^-+|-+$/g, "") || DEFAULT_DIRECTORY;
+	trimHyphens(
+		name
+			.trim()
+			.toLowerCase()
+			.replace(/\s+/g, "-")
+			.replace(/^[._]/, "")
+			.replace(/[^a-z\d\-~]+/g, "-"),
+	) || DEFAULT_DIRECTORY;
 
 /** Whether a directory is missing or holds nothing but a `.git` folder. */
 export function isEmptyDirectory(dir) {
