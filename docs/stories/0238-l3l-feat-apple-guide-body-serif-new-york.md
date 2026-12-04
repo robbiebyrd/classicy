@@ -3,10 +3,12 @@ id: 0238-l3l
 title: Apple Guide's body text in an open serif that looks like New York
 purpose: Apple Guide's copy should be set in a serif like Mac OS 8's New York 12, using an openly licensed look-alike.
 type: feat
-status: validated
+status: complete
 priority: "3"
 created: "2026-12-04T00:55:21.244Z"
-updated: "2026-12-04T00:55:57.242Z"
+updated: "2026-12-04T13:37:12.259Z"
+started: "2026-12-04T13:36:50.505Z"
+completed: "2026-12-04T13:36:54.082Z"
 tags:
   - feature-review
   - owner-rulings-2026-12-03
@@ -55,3 +57,5 @@ Add an Apple Guide Font row to the Appearance Manager's Fonts tab while the them
 ## Work Log
 
 ### 2026-12-04T00:55:44.509Z - Face: Classicy Schoolbook 12 — X.Org font-adobe-75dpi 1.0.4 New Century Schoolbook 12 bitmaps (regular, bold, italic, bold italic) under Adobe/DEC's permissive notice, renamed, one square per pixel, New York 12 line metrics; no openly licensed copy of New York exists (the FontStruct recreation is non-commercial only). Platinum ships 23 faces; license in ClassicySchoolbook12-LICENSE.txt (package.json files) and a row in src/assets/fonts/README.md. Rounds: d967c3e09 (1), e6f0505af/5b4be3cc4/25df80d60 (2: package-default fallback, Fonts row grid, Manager wiring tests), 6bb1a6274/a0206a9ea/c7f5d7a2f (3: comments, two tests). Verified in Chromium and Firefox under Platinum (built-in and old custom theme) and System 7. Merged into PR #347 at 8129c9da5; five CI checks pass (16,308 tests). For the final review: useFontsTab's appleGuideBody default reads the field only (the Manager passes the resolved value); no cross-package test with both packages registered; ClassicyDesktop's getThemeVars memo does not key on typography registration.
+
+### 2026-12-04T13:37:12.259Z - 2026-12-04: merged to PR #347 (8129c9da5, Platinum's fonts note lists Classicy Schoolbook 12); final review left nothing for it. Completed.

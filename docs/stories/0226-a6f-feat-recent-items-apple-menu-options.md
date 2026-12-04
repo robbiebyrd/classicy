@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: M
 created: "2026-11-24T05:14:25.679Z"
-updated: "2026-12-03T00:47:13.258Z"
+updated: "2026-12-04T13:37:16.914Z"
 started: "2026-11-24T05:22:05.955Z"
 tags:
   - apple-menu
@@ -101,3 +101,5 @@ Recent item names never appear in analytics payloads. Any derived mirror folders
 ### 2026-12-02T22:32:59.555Z - 2026-12-02 status sync (ledger and git). Since Nov 24: fable review rounds 1-3 (count typing, QuickTime doc, untrusted second open, relaunch after Quit, handlesOwnFiles reopen, modal/palette launches, PDF Viewer windowless, SimpleText save prompt via requestClassicyAppQuit/registerClassicyAppQuitGuard, B1 fail-open) through round 4 (4e279af19..495480dd8); rulings: movable alert red per HIGOS8 p.61 with a gray dialogBox option. Merged as Integration D (fa6eed0bb; RR2-4 test enabled a63480ab1, onReopen 7d0d52c90, PDF Viewer keeps running d3ad5403c; fix round f5db38772, 6a97df9e0, cb95cca97, re-review APPROVED), CI five 10291/0 skipped; all six tracks merged at 055807710, then through b2a985c66, bf379b765, dee9cffc0, eb2673170, 44aa5afaf. Criteria 1, 2, 4 done; criterion 3 (example app, both packages) is the owner's. Open note: Windows 98 declares no Recent Items behavior; owner chose Mac rules where no Windows key exists. Nothing in flight.
 
 ### 2026-12-03T00:47:13.258Z - Correction to the 2026-12-02 status sync, which said "Open note: Windows 98 declares no Recent Items behavior": that was an inference, not verified against Windows 98's own behavior. Whether Windows 95/98 has a Recent Items equivalent (for example Start ▸ Documents) was not checked here, so treat the Mac-rules choice for Windows 98 as open until it is.
+
+### 2026-12-04T13:37:16.914Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): Apple-menu submenus (Recent Applications, Recent Documents) open at their item instead of 24 px high and over the Apple menu (new structural knob menu.submenuOverlap); a dimmed hierarchical item's submenu never opens on hover; tests for Recent Items capping order. The manual criterion stays the owner's.
