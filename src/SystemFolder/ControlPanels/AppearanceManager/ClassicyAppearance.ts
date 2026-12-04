@@ -22,6 +22,7 @@ import {
 	type ClassicyThemeFontFamilies,
 	classicyFontFamilyVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFontFamilies";
+import { getClassicyPackageTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMeasurementSource.internal";
 import {
 	classicyDrawnThemeMeasurements,
 	classicyMeasurementVars,
@@ -139,6 +140,15 @@ export type ClassicyThemeTypography = {
 	 * 7.5.5 draws them; Platinum sets none.
 	 */
 	uiSmall?: string;
+	/**
+	 * Apple Guide's body text family (`--apple-guide-body-font`), optional:
+	 * a theme without it takes its own registered package's default
+	 * (`classicyThemeAppleGuideBody`), and the guide's body falls back to
+	 * `--body-font` only when neither names one. Mac OS 8's guide set its
+	 * copy in New York 12; Platinum sets Classicy Schoolbook 12, its openly
+	 * licensed stand-in; System 7 sets none.
+	 */
+	appleGuideBody?: string;
 	/**
 	 * Mac OS 8.5's "Smooth all fonts on screen" (the Fonts tab), off when
 	 * absent: the chrome's text (window titles, menus) then draws its UI
@@ -290,6 +300,28 @@ export type ClassicyTheme = {
 	assetVariant?: string;
 };
 
+/**
+ * The family Apple Guide sets `theme`'s body text in
+ * (`--apple-guide-body-font`): the theme's own `typography.appleGuideBody`,
+ * else its registered package's default one (Platinum's Classicy Schoolbook
+ * 12), so a theme saved before its package named a guide face (a custom
+ * theme, a host-loaded theme, an older theme file: saved whole, never
+ * refreshed) still gets it, as its measurements are completed from the
+ * package's (`classicyThemeMeasurementDefaults`). Only the theme's own
+ * package, never another's, as for its colors; `undefined` (the guide reads
+ * the body family) when neither names one or that package is not
+ * registered. Store-free.
+ */
+export function classicyThemeAppleGuideBody(
+	theme: Pick<ClassicyTheme, "package" | "typography">,
+): string | undefined {
+	if (theme.typography.appleGuideBody) return theme.typography.appleGuideBody;
+	const defaults = getClassicyPackageTypography(theme.package);
+	if (typeof defaults !== "object" || defaults === null) return undefined;
+	const family = (defaults as { appleGuideBody?: unknown }).appleGuideBody;
+	return typeof family === "string" && family !== "" ? family : undefined;
+}
+
 /** A resolved desktop picture as a CSS image: `url("…")`, or `none`. */
 const classicyDesktopPictureVar = (src: string): string =>
 	src ? `url("${src}")` : "none";
@@ -311,6 +343,7 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 	const m = classicyDrawnThemeMeasurements(theme, drawnPackageId);
 	const border = m.window.borderSize;
 	const colorFamilyDefaults = classicyThemeColorFamilyDefaults(theme.package);
+	const appleGuideBody = classicyThemeAppleGuideBody(theme);
 	return {
 		// --- Layout metrics: every theme input under `measurements.<family>`
 		// as `--<family>-<key>` (the core families' Platinum defaults are Mac
@@ -361,6 +394,7 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 		...(theme.typography.uiSmall
 			? { "--ui-font-small": theme.typography.uiSmall }
 			: {}),
+		...(appleGuideBody ? { "--apple-guide-body-font": appleGuideBody } : {}),
 		...classicyChromeFontVars(theme.typography),
 		// --- Package fonts: every entry under `typography.families` as
 		// `--package-font-<name>` (and `-size`, `-weight`). None without it.

@@ -53,11 +53,14 @@ describe("packages/appearance/platinum/package.json", () => {
 	it("depends on zod alone, at the core's range", () =>
 		expect(pkg.dependencies).toEqual({ zod: core.dependencies.zod }));
 
-	it("publishes dist, the SCSS, the fonts' license note, the README and the license", () =>
+	// And each bundled face's license note, which its license asks to ship
+	// with it (Apple Guide's Classicy Schoolbook 12).
+	it("publishes dist, the SCSS, the fonts' license notes, the README and the license", () =>
 		expect(pkg.files).toEqual([
 			"dist",
 			"src/styles",
 			"src/assets/fonts/README.md",
+			"src/assets/fonts/*-LICENSE.txt",
 			"README.md",
 			"LICENSE",
 		]));

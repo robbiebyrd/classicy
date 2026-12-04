@@ -26,19 +26,31 @@ type HostProps = {
 	typography?: ClassicyThemeTypography;
 	changeFont?: (fontType: string, font: string) => void;
 	changeFontSize?: (fontType: string, size: number) => void;
+	appleGuideBodySize?: number;
+	appleGuideBody?: string;
 };
 
 const Host = ({
 	typography = defaultTypography,
 	changeFont = vi.fn(),
 	changeFontSize = vi.fn(),
+	appleGuideBodySize,
+	appleGuideBody,
 }: HostProps) => {
-	const tab = useFontsTab({ typography, changeFont, changeFontSize });
+	const tab = useFontsTab({
+		typography,
+		changeFont,
+		changeFontSize,
+		appleGuideBodySize,
+		...(appleGuideBody === undefined ? {} : { appleGuideBody }),
+	});
 	return <div>{tab.children}</div>;
 };
 
 // Rows render in this order: System, Small System, Header, Monospaced, Digital.
 const ROWS = ["ui", "body", "header", "mono", "digital"] as const;
+// Platinum's themes name an Apple Guide body family too: one more row.
+const GUIDE_ROWS = 1;
 const menu = (key: (typeof ROWS)[number]) =>
 	screen.getAllByRole("combobox")[ROWS.indexOf(key)];
 
@@ -197,7 +209,9 @@ describe("useFontsTab — the small UI font", () => {
 	it("shows no row for a theme without typography.uiSmall", () => {
 		render(<Host />);
 		expect(screen.queryByText("Small UI Font")).toBeNull();
-		expect(screen.getAllByRole("combobox")).toHaveLength(ROWS.length);
+		expect(screen.getAllByRole("combobox")).toHaveLength(
+			ROWS.length + GUIDE_ROWS,
+		);
 	});
 
 	it("shows and changes typography.uiSmall when the theme has it", async () => {
@@ -210,8 +224,78 @@ describe("useFontsTab — the small UI font", () => {
 		);
 		expect(screen.getByText("Small UI Font")).toBeInTheDocument();
 		const menus = screen.getAllByRole("combobox");
-		expect(menus).toHaveLength(ROWS.length + 1);
+		expect(menus).toHaveLength(ROWS.length + 1 + GUIDE_ROWS);
 		expect(menus[ROWS.length]).toHaveTextContent("Geneva");
+	});
+});
+
+// Owner ruling 3 (2026-12-03): the Apple Guide body family is
+// `classicyThemeAppleGuideBody`'s: the theme's `typography.appleGuideBody`,
+// else its own registered package's default (Platinum's Classicy Schoolbook
+// 12). While that names a family the tab shows it in its own row, which also
+// offers the strikes drawn at the guide's body size; when neither names one
+// (System 7's themes) there is no such row. The hook's own default is the
+// theme's field; the Manager passes it the resolved family.
+describe("useFontsTab — the Apple Guide font", () => {
+	const withoutGuide = (): ClassicyThemeTypography => {
+		const typography = { ...defaultTypography };
+		delete typography.appleGuideBody;
+		return typography;
+	};
+
+	it("shows no row for a theme without typography.appleGuideBody", () => {
+		render(<Host typography={withoutGuide()} />);
+		expect(screen.queryByText("Apple Guide Font")).toBeNull();
+		expect(screen.getAllByRole("combobox")).toHaveLength(ROWS.length);
+	});
+
+	it("shows Platinum's Classicy Schoolbook 12, offered at the guide's size, and changes it", async () => {
+		const changeFont = vi.fn();
+		render(<Host changeFont={changeFont} appleGuideBodySize={12} />);
+		expect(screen.getByText("Apple Guide Font")).toBeInTheDocument();
+		const menus = screen.getAllByRole("combobox");
+		expect(menus).toHaveLength(ROWS.length + 1);
+		const guide = menus[ROWS.length];
+		expect(guide).toHaveTextContent("Classicy Schoolbook 12");
+		await userEvent.click(guide);
+		const offered = screen
+			.getAllByRole("option")
+			.map((option) => option.textContent);
+		expect(offered).toContain("Classicy Schoolbook 12");
+		expect(offered).toContain("Geneva");
+		// Only strikes drawn at the guide's size: Geneva 10 is not one.
+		expect(offered).not.toContain("Geneva 10");
+		await userEvent.click(screen.getByRole("option", { name: "Geneva" }));
+		expect(changeFont).toHaveBeenCalledWith("appleGuideBody", "Geneva");
+	});
+
+	// A custom theme forked before Platinum named its guide face has no
+	// field: the family it draws in (`appleGuideBody`, its package's default)
+	// is what the row shows and selects. The Manager's own wiring is pinned
+	// in ClassicyAppearanceManager.appleGuideFont.test.tsx.
+	it("shows the family passed for a theme without the field", async () => {
+		const changeFont = vi.fn();
+		render(
+			<Host
+				typography={withoutGuide()}
+				changeFont={changeFont}
+				appleGuideBodySize={12}
+				appleGuideBody={'"Classicy Schoolbook 12", serif'}
+			/>,
+		);
+		expect(screen.getByText("Apple Guide Font")).toBeInTheDocument();
+		const guide = screen.getAllByRole("combobox")[ROWS.length];
+		expect(guide).toHaveTextContent("Classicy Schoolbook 12");
+		await userEvent.click(guide);
+		await userEvent.click(screen.getByRole("option", { name: "Geneva" }));
+		expect(changeFont).toHaveBeenCalledWith("appleGuideBody", "Geneva");
+	});
+
+	it("offers no strike in the other rows", async () => {
+		render(<Host appleGuideBodySize={12} />);
+		await userEvent.click(menu("body"));
+		for (const option of screen.queryAllByRole("option"))
+			expect(option.textContent).not.toMatch(/\s\d+$/);
 	});
 });
 
@@ -302,7 +386,9 @@ describe("useFontsTab — the package's fonts", () => {
 	it("shows no package font row for a theme without families", () => {
 		render(<Host />);
 		expect(screen.queryByText("Active title bar")).toBeNull();
-		expect(screen.getAllByRole("combobox")).toHaveLength(ROWS.length);
+		expect(screen.getAllByRole("combobox")).toHaveLength(
+			ROWS.length + GUIDE_ROWS,
+		);
 	});
 
 	it("lists each family under its label and reports its family and size", () => {
@@ -323,8 +409,8 @@ describe("useFontsTab — the package's fonts", () => {
 		expect(screen.getByText("Active title bar")).toBeInTheDocument();
 		expect(screen.getByText("Icon")).toBeInTheDocument();
 		const menus = screen.getAllByRole("combobox");
-		expect(menus).toHaveLength(ROWS.length + 2);
-		expect(menus[ROWS.length + 1]).toHaveTextContent("Geneva");
+		expect(menus).toHaveLength(ROWS.length + GUIDE_ROWS + 2);
+		expect(menus[ROWS.length + GUIDE_ROWS + 1]).toHaveTextContent("Geneva");
 		// The caption has a size; the icon's is the Desktop tab's.
 		const captionSize = container.querySelector<HTMLInputElement>(
 			"#family-caption-size",

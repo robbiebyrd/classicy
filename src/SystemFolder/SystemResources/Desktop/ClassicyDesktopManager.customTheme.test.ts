@@ -1206,3 +1206,19 @@ describe("ClassicyDesktopChangeFont — uiSmall", () => {
 		);
 	});
 });
+
+// Owner ruling 3 (2026-12-03): ClassicyDesktopChangeFont edits Apple Guide's
+// body family (`typography.appleGuideBody`) like the other core families.
+describe("ClassicyDesktopChangeFont — appleGuideBody", () => {
+	it("sets typography.appleGuideBody on the active (forked) theme", () => {
+		const ds = makeStore();
+		run(ds, {
+			type: "ClassicyDesktopChangeFont",
+			fontType: "appleGuideBody",
+			font: '"Geneva", serif',
+		});
+		expect(appearance(ds).activeTheme.typography.appleGuideBody).toBe(
+			'"Geneva", serif',
+		);
+	});
+});

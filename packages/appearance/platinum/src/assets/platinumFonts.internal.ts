@@ -1,11 +1,13 @@
-// Platinum's nineteen bundled font faces: the one list that both the runtime
+// Platinum's twenty-three bundled font faces: the one list that both the runtime
 // registration (platinumAssets.ts, which writes
 // `<style id="classicy-fonts-platinum">`) and the static stylesheet for
 // strict-CSP hosts (dist/classicy-platinum.fonts.css, emitted by
 // injectCssPlugin in vite.config.ts and checked by verify:dist invariant 12)
 // are built from. `file` is the face's basename in ./fonts, without `.woff2`.
 // Order is the Fonts tab's order: Charcoal, ChicagoFLF, Geneva,
-// AppleGaramond, Monaco, then VCR OSD Mono ("Digital").
+// AppleGaramond, Monaco, then VCR OSD Mono ("Digital"), then Apple Guide's
+// body face, a pixel strike, offered only in the Apple Guide Font row (the
+// strikes drawn at the guide's body size), not in the general menus.
 //
 // Import-free, erasable TypeScript: bin/check-dist-imports.mjs loads it
 // through Node's type stripping.
@@ -52,4 +54,22 @@ export const PLATINUM_FONT_FACES: readonly PlatinumFontFace[] = [
 	face("AppleGaramond", "AppleGaramond-300-italic", "300", "italic"),
 	face("Monaco", "Monaco-normal-normal"),
 	face("VCR OSD Mono", "VCROSDMono-normal-normal"),
+	// Apple Guide's body text (`typography.appleGuideBody`): a 12-pixel
+	// strike of X.Org's New Century Schoolbook bitmaps standing in for New
+	// York 12 (bin/bdf-strike.py; license and provenance in
+	// fonts/ClassicySchoolbook12-LICENSE.txt).
+	face("Classicy Schoolbook 12", "ClassicySchoolbook12-normal-normal"),
+	face("Classicy Schoolbook 12", "ClassicySchoolbook12-bold-normal", "bold"),
+	face(
+		"Classicy Schoolbook 12",
+		"ClassicySchoolbook12-normal-italic",
+		"normal",
+		"italic",
+	),
+	face(
+		"Classicy Schoolbook 12",
+		"ClassicySchoolbook12-bold-italic",
+		"bold",
+		"italic",
+	),
 ];

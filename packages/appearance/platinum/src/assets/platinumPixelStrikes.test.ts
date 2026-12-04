@@ -3,6 +3,7 @@ import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
+import platinumJson from "../platinum.json";
 
 // Platinum's one-pixel strikes (bin/pixel-strike.py) against Mac OS 8.1's
 // and 8.5's own text: each glyph is squares of one pixel, so drawing a
@@ -445,5 +446,108 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 			);
 			expect(sorted(shifted(drawn.rows, 1)), text).toEqual(sorted(ink));
 		}
+	});
+});
+
+// Owner ruling 3 (2026-12-03): Apple Guide's body face, Classicy Schoolbook
+// 12 (bin/bdf-strike.py, from X.Org's New Century Schoolbook 12-pixel
+// bitmaps), the openly licensed stand-in for the New York 12 that Mac OS
+// 8.1's About Help sets its copy in. Not New York's own glyphs: its line,
+// x-height and widths are New York 12's, measured on that capture.
+describe("Apple Guide's Classicy Schoolbook 12 against Mac OS 8.1's About Help", () => {
+	const styles = [
+		"ClassicySchoolbook12-normal-normal.woff2",
+		"ClassicySchoolbook12-bold-normal.woff2",
+		"ClassicySchoolbook12-normal-italic.woff2",
+		"ClassicySchoolbook12-bold-italic.woff2",
+	].map(strike);
+	const [plain] = styles;
+	const shot = "mac-os-8.1/platinum-81-about-help-floating-window.png";
+	// The body's lines: its first baseline 17 rows under the header's rule
+	// (row 211, measured below), each 14 rows on.
+	const lines: [string, number][] = [
+		["The Help menu includes:", 228],
+		["• Balloons—to help you identify items on the screen.", 256],
+		["• Help—to guide you step-by-step through tasks.", 270],
+	];
+	const span = (rows: Map<number, Set<number>>) => {
+		const columns = [...rows.values()].flatMap((xs) => [...xs]);
+		return Math.max(...columns) - Math.min(...columns) + 1;
+	};
+
+	// The capture's first line's baseline, the lowest row of "menu" (x 184
+	// to 202, letters with no descender), and the header's rule, the first
+	// row above it that spans the body's whole width in one color other
+	// than the body's white.
+	const aboutHelpFirstLine = () => {
+		const png = PNG.sync.read(readFileSync(path.join(SHOTS, shot)));
+		const at = (x: number, y: number) => {
+			const i = (y * png.width + x) * 4;
+			return (png.data[i] << 16) | (png.data[i + 1] << 8) | png.data[i + 2];
+		};
+		const [x0, x1] = [122, 460];
+		const uniform = (y: number) => {
+			for (let x = x0 + 1; x < x1; x++)
+				if (at(x, y) !== at(x0, y)) return false;
+			return true;
+		};
+		let baseline = -1;
+		for (let y = 200; y < 250; y++)
+			for (let x = 184; x < 203; x++) if (at(x, y) === 0) baseline = y;
+		// Up from the baseline, past the text and the body's white rows.
+		let rule = baseline;
+		while (rule > 0 && !(uniform(rule) && at(x0, rule) !== 0xffffff)) rule--;
+		return { rule, baseline };
+	};
+
+	it("is drawn a pixel a square at 12 px, in four styles", () => {
+		for (const style of styles) expect(style.em).toBe(12);
+	});
+
+	it("lays New York 12's line: ascent 9, descent 3 and 2 of leading, the baseline 10 rows into the guide's 14-row line", () => {
+		for (const style of styles)
+			expect([style.ascent, style.descent, style.lineGap]).toEqual([9, 3, 2]);
+		// The guide's pitch (`appleGuide.bodyLineHeight`, 14) leaves a row
+		// above and below the 12-row content area: the baseline is 10 rows
+		// down. Under the header's rule it sits the body's top padding
+		// (`appleGuide.bodyPaddingTop`) and those rows down, as the capture's
+		// first line sits under its rule (rulings-serif-r2 finding 5: both
+		// measured, the knobs read from platinum.json).
+		const knobs = platinumJson.defaults.measurements.appleGuide;
+		const intoLine =
+			(knobs.bodyLineHeight - plain.ascent - plain.descent) / 2 + plain.ascent;
+		expect(intoLine).toBe(10);
+		const { rule, baseline } = aboutHelpFirstLine();
+		expect(baseline - rule).toBe(knobs.bodyPaddingTop + intoLine);
+		// The lines below are laid from that baseline.
+		expect(baseline).toBe(lines[0][1]);
+	});
+
+	it("has New York 12's x-height, 6 rows, as the capture's", () => {
+		expect(plain.glyph("x").rows.size).toBe(6);
+		expect(plain.glyph("n").rows.size).toBe(6);
+		// "menu" in the capture (x 184 to 202): x-height letters only, on
+		// rows 1 to 6 above the baseline.
+		const ink = inkOf(shot, [184, 214, 203, 232], 228);
+		expect([...ink.keys()].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6]);
+	});
+
+	it("sets each About Help line within three pixels of New York 12's width", () => {
+		for (const [text, baseline] of lines) {
+			const drawn = span(draw(plain, text).rows);
+			const ink = span(
+				inkOf(shot, [122, baseline - 12, 455, baseline + 4], baseline),
+			);
+			expect(
+				Math.abs(drawn - ink),
+				`${text}: ${drawn} vs ${ink}`,
+			).toBeLessThanOrEqual(3);
+		}
+	});
+
+	it("covers the guide's copy: every character of the bundled topics", () => {
+		for (const style of styles)
+			for (const char of "The Help menu includes:•—…’“”-End")
+				expect(style.glyph(char).advance).toBeGreaterThan(0);
 	});
 });

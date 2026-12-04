@@ -185,8 +185,13 @@ describe("CLASSICY_CORE_DEFAULT_THEME", () => {
 			color: { families?: unknown };
 			desktop: { backgroundImage: string };
 			measurements: Record<string, Record<string, number>>;
+			typography: { appleGuideBody?: string };
 		};
 		expected.desktop.backgroundImage = "";
+		// Apple Guide's body face is Platinum's own (Classicy Schoolbook 12,
+		// which Platinum ships): the core names no face it does not load, so
+		// its guide draws in the body family until Platinum registers.
+		delete expected.typography.appleGuideBody;
 		// Package colors (the gray ramp) are a package's look alone: no base
 		// stylesheet reads one, so the core holds none.
 		delete expected.color.families;
@@ -274,6 +279,8 @@ describe("themes with no package registered", () => {
 					!lookOnly.includes(name) &&
 					!name.startsWith("--package-color-") &&
 					name !== "--desktop-background-image" &&
+					// Platinum's own Apple Guide face, which the core does not ship.
+					name !== "--apple-guide-body-font" &&
 					name !== "--menu-bar-height" &&
 					name !== "--ui-font-size-small",
 			),

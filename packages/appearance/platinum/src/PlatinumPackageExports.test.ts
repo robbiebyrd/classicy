@@ -142,11 +142,19 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 		);
 	});
 
-	it("ships no test, no other source, no build script and nothing from resources/ or assets/ but the fonts' license note", ({
+	it("ships no test, no other source, no build script and nothing from resources/ or assets/ but the fonts' license notes", ({
 		skip,
 	}) => {
 		const shipped = files(skip);
 		expect(shipped.filter((file) => /\.test\./.test(file))).toEqual([]);
+		// A bundled face's license note, which its license asks to ship with
+		// it (Apple Guide's Classicy Schoolbook 12).
+		const notes = shipped.filter((file) =>
+			/^src\/assets\/fonts\/[^/]+-LICENSE\.txt$/.test(file),
+		);
+		expect(notes).toEqual([
+			"src/assets/fonts/ClassicySchoolbook12-LICENSE.txt",
+		]);
 		expect(
 			shipped.filter(
 				(file) =>
@@ -156,6 +164,7 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 						"LICENSE",
 						"src/assets/fonts/README.md",
 					].includes(file) &&
+					!notes.includes(file) &&
 					!file.startsWith("dist/") &&
 					!file.startsWith("src/styles/"),
 			),

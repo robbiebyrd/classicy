@@ -3,6 +3,7 @@ import {
 	setClassicyForeignPackageMeasurementsLookup,
 	setClassicyPackageColorFamiliesLookup,
 	setClassicyPackageMeasurementsLookup,
+	setClassicyPackageTypographyLookup,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMeasurementSource.internal";
 import {
 	classicyScreenSaverOfferedUnder,
@@ -293,6 +294,14 @@ setClassicyPackageColorFamiliesLookup(
 	(id) =>
 		registry.get(id ?? CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID)?.defaults.color
 			.families,
+);
+
+// Package typography (`classicyThemeAppleGuideBody`): the theme's own package
+// only, as for its colors; a missing id is the default package's.
+setClassicyPackageTypographyLookup(
+	(id) =>
+		registry.get(id ?? CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID)?.defaults
+			.typography,
 );
 
 /** Registered packages, in registration order. */

@@ -48,6 +48,21 @@ interface FontsTabProps {
 	changeFamilyFont?: (name: string, font: string) => void;
 	/** Called with a package font's name and the size typed. */
 	changeFamilyFontSize?: (name: string, size: number) => void;
+	/**
+	 * The theme's Apple Guide body size (`appleGuide.bodyFontSize`): the
+	 * Apple Guide row also offers the pixel strikes drawn at it (Platinum's
+	 * Classicy Schoolbook 12).
+	 */
+	appleGuideBodySize?: number;
+	/**
+	 * The family Apple Guide sets the theme's body text in
+	 * (`classicyThemeAppleGuideBody`: the theme's `typography.appleGuideBody`,
+	 * else its package's default, so a theme saved before its package named
+	 * one, a custom theme forked earlier, shows the face it draws). The
+	 * Apple Guide Font row shows while there is one; absent, the theme's own
+	 * field.
+	 */
+	appleGuideBody?: string;
 }
 
 export const useFontsTab = ({
@@ -57,6 +72,8 @@ export const useFontsTab = ({
 	fontFamilies,
 	changeFamilyFont,
 	changeFamilyFontSize,
+	appleGuideBodySize,
+	appleGuideBody = typography.appleGuideBody,
 }: FontsTabProps): TabIndividual => {
 	const fonts = useClassicyAssetTree("fonts");
 	// The spinner shows a typed size clamped to its bounds but reports the raw
@@ -90,6 +107,25 @@ export const useFontsTab = ({
 				})),
 		[fonts],
 	);
+	// Apple Guide's body family may be a strike made for the guide's own
+	// body size: its menu offers the strikes at that size too.
+	const guideFontOptions = useMemo(
+		() => [
+			...fontOptions,
+			...Object.keys(fonts)
+				.filter(
+					(family) =>
+						isPixelStrike(family) &&
+						appleGuideBodySize !== undefined &&
+						family.endsWith(` ${appleGuideBodySize}`),
+				)
+				.map((family) => ({
+					label: CLASSICY_FONT_LABELS[family] ?? family,
+					value: family,
+				})),
+		],
+		[fonts, fontOptions, appleGuideBodySize],
+	);
 	// Mac OS 8.5's "Smooth all fonts on screen" and its size, as its Fonts
 	// tab lays them out (the size dimmed while the box is clear), offered
 	// only while the drawing package's chrome text follows it (Platinum, not
@@ -110,106 +146,196 @@ export const useFontsTab = ({
 			title: "Fonts",
 			children: (
 				<div className={"classicyAppearanceManagerFontsColumn"}>
-					<div className={"classicyAppearanceManagerFontsRow"}>
-						<div className={"classicyAppearanceManagerFontsLabel"}>
-							<ClassicyControlLabel label={"System Font"} direction={"left"} />
-						</div>
-						<ClassicyPopUpMenu
-							id={"ui"}
-							options={fontOptions}
-							selected={primaryFontFamily(typography.ui)}
-							placeholder={"Custom"}
-							onChangeFunc={(e) => changeFont("ui", e.target.value)}
-						/>
-						<ClassicySpinner
-							id={"uiSize"}
-							prefillValue={typography.uiSize}
-							minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-							maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-							onChangeFunc={(e) => reportSize("uiSize", e.target.value)}
-						/>
-					</div>
-					<div className={"classicyAppearanceManagerFontsRow"}>
-						<div className={"classicyAppearanceManagerFontsLabel"}>
-							<ClassicyControlLabel
-								label={"Small System Font"}
-								direction={"left"}
+					{/* The font rows share three columns (label, pop-up, size) and one
+					    row height, so a row without a size field (Small UI Font, Apple
+					    Guide Font, a package font without a size) lines its pop-up up
+					    with the others'. */}
+					<div className={"classicyAppearanceManagerFontsGrid"}>
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"System Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"ui"}
+								options={fontOptions}
+								selected={primaryFontFamily(typography.ui)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) => changeFont("ui", e.target.value)}
+							/>
+							<ClassicySpinner
+								id={"uiSize"}
+								prefillValue={typography.uiSize}
+								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+								onChangeFunc={(e) => reportSize("uiSize", e.target.value)}
 							/>
 						</div>
-						<ClassicyPopUpMenu
-							id={"body"}
-							options={fontOptions}
-							selected={primaryFontFamily(typography.body)}
-							placeholder={"Custom"}
-							onChangeFunc={(e) => changeFont("body", e.target.value)}
-						/>
-						<ClassicySpinner
-							id={"bodySize"}
-							prefillValue={typography.bodySize}
-							minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-							maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-							onChangeFunc={(e) => reportSize("bodySize", e.target.value)}
-						/>
-					</div>
-					<div className={"classicyAppearanceManagerFontsRow"}>
-						<div className={"classicyAppearanceManagerFontsLabel"}>
-							<ClassicyControlLabel label={"Header Font"} direction={"left"} />
-						</div>
-						<ClassicyPopUpMenu
-							id={"header"}
-							options={fontOptions}
-							selected={primaryFontFamily(typography.header)}
-							placeholder={"Custom"}
-							onChangeFunc={(e) => changeFont("header", e.target.value)}
-						/>
-						<ClassicySpinner
-							id={"headerSize"}
-							prefillValue={typography.headerSize}
-							minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-							maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-							onChangeFunc={(e) => reportSize("headerSize", e.target.value)}
-						/>
-					</div>
-					<div className={"classicyAppearanceManagerFontsRow"}>
-						<div className={"classicyAppearanceManagerFontsLabel"}>
-							<ClassicyControlLabel
-								label={"Monospaced Font"}
-								direction={"left"}
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"Small System Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"body"}
+								options={fontOptions}
+								selected={primaryFontFamily(typography.body)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) => changeFont("body", e.target.value)}
+							/>
+							<ClassicySpinner
+								id={"bodySize"}
+								prefillValue={typography.bodySize}
+								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+								onChangeFunc={(e) => reportSize("bodySize", e.target.value)}
 							/>
 						</div>
-						<ClassicyPopUpMenu
-							id={"mono"}
-							options={fontOptions}
-							selected={primaryFontFamily(typography.mono)}
-							placeholder={"Custom"}
-							onChangeFunc={(e) => changeFont("mono", e.target.value)}
-						/>
-						<ClassicySpinner
-							id={"monoSize"}
-							prefillValue={typography.monoSize}
-							minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-							maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-							onChangeFunc={(e) => reportSize("monoSize", e.target.value)}
-						/>
-					</div>
-					<div className={"classicyAppearanceManagerFontsRow"}>
-						<div className={"classicyAppearanceManagerFontsLabel"}>
-							<ClassicyControlLabel label={"Digital Font"} direction={"left"} />
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"Header Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"header"}
+								options={fontOptions}
+								selected={primaryFontFamily(typography.header)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) => changeFont("header", e.target.value)}
+							/>
+							<ClassicySpinner
+								id={"headerSize"}
+								prefillValue={typography.headerSize}
+								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+								onChangeFunc={(e) => reportSize("headerSize", e.target.value)}
+							/>
 						</div>
-						<ClassicyPopUpMenu
-							id={"digital"}
-							options={fontOptions}
-							selected={primaryFontFamily(typography.digital)}
-							placeholder={"Custom"}
-							onChangeFunc={(e) => changeFont("digital", e.target.value)}
-						/>
-						<ClassicySpinner
-							id={"digitalSize"}
-							prefillValue={typography.digitalSize}
-							minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-							maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-							onChangeFunc={(e) => reportSize("digitalSize", e.target.value)}
-						/>
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"Monospaced Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"mono"}
+								options={fontOptions}
+								selected={primaryFontFamily(typography.mono)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) => changeFont("mono", e.target.value)}
+							/>
+							<ClassicySpinner
+								id={"monoSize"}
+								prefillValue={typography.monoSize}
+								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+								onChangeFunc={(e) => reportSize("monoSize", e.target.value)}
+							/>
+						</div>
+						<div className={"classicyAppearanceManagerFontsRow"}>
+							<div className={"classicyAppearanceManagerFontsLabel"}>
+								<ClassicyControlLabel
+									label={"Digital Font"}
+									direction={"left"}
+								/>
+							</div>
+							<ClassicyPopUpMenu
+								id={"digital"}
+								options={fontOptions}
+								selected={primaryFontFamily(typography.digital)}
+								placeholder={"Custom"}
+								onChangeFunc={(e) => changeFont("digital", e.target.value)}
+							/>
+							<ClassicySpinner
+								id={"digitalSize"}
+								prefillValue={typography.digitalSize}
+								minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+								maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+								onChangeFunc={(e) => reportSize("digitalSize", e.target.value)}
+							/>
+						</div>
+						{/* The small UI text's family, for a theme that names one
+						    (`typography.uiSmall`, System 7's Geneva): its size is the
+						    theme's `uiText` knobs' (`--ui-font-size-small`), not edited
+						    here. */}
+						{typography.uiSmall !== undefined && (
+							<div className={"classicyAppearanceManagerFontsRow"}>
+								<div className={"classicyAppearanceManagerFontsLabel"}>
+									<ClassicyControlLabel
+										label={"Small UI Font"}
+										direction={"left"}
+									/>
+								</div>
+								<ClassicyPopUpMenu
+									id={"uiSmall"}
+									options={fontOptions}
+									selected={primaryFontFamily(typography.uiSmall)}
+									placeholder={"Custom"}
+									onChangeFunc={(e) => changeFont("uiSmall", e.target.value)}
+								/>
+							</div>
+						)}
+						{/* Apple Guide's body text family, shown while
+						    `classicyThemeAppleGuideBody` resolves to one: the
+						    theme's `typography.appleGuideBody`, else its own
+						    registered package's default (Platinum's Classicy
+						    Schoolbook 12); neither, the guide reads the body family
+						    and the row is hidden. Its size is the theme's
+						    `appleGuide` knobs' (`--apple-guide-body-font-size`), not
+						    edited here. */}
+						{appleGuideBody !== undefined && (
+							<div className={"classicyAppearanceManagerFontsRow"}>
+								<div className={"classicyAppearanceManagerFontsLabel"}>
+									<ClassicyControlLabel
+										label={"Apple Guide Font"}
+										direction={"left"}
+									/>
+								</div>
+								<ClassicyPopUpMenu
+									id={"appleGuideBody"}
+									options={guideFontOptions}
+									selected={primaryFontFamily(appleGuideBody)}
+									placeholder={"Custom"}
+									onChangeFunc={(e) =>
+										changeFont("appleGuideBody", e.target.value)
+									}
+								/>
+							</div>
+						)}
+						{/* The active package's own fonts (`typography.families`):
+						    Windows 98's caption, menu, message box and icon fonts.
+						    An entry without a size (the icon font's is the Desktop
+						    tab's label size) shows the family alone. */}
+						{packageFonts.map(({ name, label, family }) => (
+							<div key={name} className={"classicyAppearanceManagerFontsRow"}>
+								<div className={"classicyAppearanceManagerFontsLabel"}>
+									<ClassicyControlLabel label={label} direction={"left"} />
+								</div>
+								<ClassicyPopUpMenu
+									id={`family-${name}`}
+									options={fontOptions}
+									selected={primaryFontFamily(family.font)}
+									placeholder={"Custom"}
+									onChangeFunc={(e) => changeFamilyFont?.(name, e.target.value)}
+								/>
+								{family.size !== undefined && (
+									<ClassicySpinner
+										id={`family-${name}-size`}
+										prefillValue={family.size}
+										minValue={CLASSICY_THEME_FONT_SIZE_MIN}
+										maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
+										onChangeFunc={(e) => reportFamilySize(name, e.target.value)}
+									/>
+								)}
+							</div>
+						))}
 					</div>
 					{offersSmoothing && (
 						<div className={"classicyAppearanceManagerFontsSmoothing"}>
@@ -247,54 +373,6 @@ export const useFontsTab = ({
 							</div>
 						</div>
 					)}
-					{/* The small UI text's family, for a theme that names one
-					    (`typography.uiSmall`, System 7's Geneva): its size is the
-					    theme's `uiText` knobs' (`--ui-font-size-small`), not edited
-					    here. */}
-					{typography.uiSmall !== undefined && (
-						<div className={"classicyAppearanceManagerFontsRow"}>
-							<div className={"classicyAppearanceManagerFontsLabel"}>
-								<ClassicyControlLabel
-									label={"Small UI Font"}
-									direction={"left"}
-								/>
-							</div>
-							<ClassicyPopUpMenu
-								id={"uiSmall"}
-								options={fontOptions}
-								selected={primaryFontFamily(typography.uiSmall)}
-								placeholder={"Custom"}
-								onChangeFunc={(e) => changeFont("uiSmall", e.target.value)}
-							/>
-						</div>
-					)}
-					{/* The active package's own fonts (`typography.families`):
-					    Windows 98's caption, menu, message box and icon fonts.
-					    An entry without a size (the icon font's is the Desktop
-					    tab's label size) shows the family alone. */}
-					{packageFonts.map(({ name, label, family }) => (
-						<div key={name} className={"classicyAppearanceManagerFontsRow"}>
-							<div className={"classicyAppearanceManagerFontsLabel"}>
-								<ClassicyControlLabel label={label} direction={"left"} />
-							</div>
-							<ClassicyPopUpMenu
-								id={`family-${name}`}
-								options={fontOptions}
-								selected={primaryFontFamily(family.font)}
-								placeholder={"Custom"}
-								onChangeFunc={(e) => changeFamilyFont?.(name, e.target.value)}
-							/>
-							{family.size !== undefined && (
-								<ClassicySpinner
-									id={`family-${name}-size`}
-									prefillValue={family.size}
-									minValue={CLASSICY_THEME_FONT_SIZE_MIN}
-									maxValue={CLASSICY_THEME_FONT_SIZE_MAX}
-									onChangeFunc={(e) => reportFamilySize(name, e.target.value)}
-								/>
-							)}
-						</div>
-					))}
 				</div>
 			),
 		}),
@@ -303,6 +381,8 @@ export const useFontsTab = ({
 			changeFont,
 			reportSize,
 			fontOptions,
+			guideFontOptions,
+			appleGuideBody,
 			smoothFonts,
 			offersSmoothing,
 			smoothFontsSize,

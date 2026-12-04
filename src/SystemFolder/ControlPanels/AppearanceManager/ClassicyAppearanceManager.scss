@@ -83,6 +83,29 @@
   width: 50%;
 }
 
+// The Fonts tab's font rows: one grid whose columns (label, pop-up, size)
+// every row takes as a subgrid, and whose rows are one height (`1fr` rows
+// in a grid of no set height are each the tallest row's), so a row without
+// a size field draws its label, and its pop-up at the same x, width and
+// height, as a row with one (rulings-serif-r2 finding 2). The label and
+// pop-up columns keep the 1 : 2 split the flex rows gave them.
+.classicyAppearanceManagerFontsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  grid-auto-rows: 1fr;
+  gap: 1em;
+
+  > .classicyAppearanceManagerFontsRow {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  > .classicyAppearanceManagerFontsRow > .classicyAppearanceManagerFontsLabel {
+    width: auto;
+  }
+}
+
 // "Smooth all fonts on screen", its caption and size under it, below the
 // font rows (Mac OS 8.5's Fonts tab).
 .classicyAppearanceManagerFontsSmoothing {

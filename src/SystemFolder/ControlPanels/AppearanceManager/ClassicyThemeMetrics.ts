@@ -566,6 +566,12 @@ const RESERVED_THEME_VARS: ReadonlySet<string> = new Set([
 	// Emitted only when a theme sets `typography.uiSmall`, read as a font
 	// family: a measurement `uiFont.small` must never make it a length.
 	"--ui-font-small",
+	// Emitted only when `classicyThemeAppleGuideBody` names a family (the
+	// theme's `typography.appleGuideBody`, else its own registered package's
+	// default; none, the guide reads the body family), read as a font family:
+	// a measurement `appleGuide.bodyFont` (the `appleGuide` knobs' namespace)
+	// must never make it a length.
+	"--apple-guide-body-font",
 	// The chrome text's face and smoothing (ClassicyFontSmoothing.ts).
 	"--ui-font-chrome",
 	"--ui-font-chrome-smoothing",
