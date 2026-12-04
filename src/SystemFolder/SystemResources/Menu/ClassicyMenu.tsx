@@ -1517,9 +1517,9 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	// Hovering an active menu opens a submenu, never a dimmed item's (a
 	// dimmed bar title's menu still pulls down). With the package's
 	// `submenuDelayMs` (Windows: WIG Ch.7 "Cascading Menus" (pp.104-105)) a
-	// cascading menu waits that long under the resting pointer, a pop-up
-	// menu's open on hover too and a dimmed item's never do; a bar's titles
-	// switch at once, as they always have.
+	// cascading menu waits that long under the resting pointer and a pop-up
+	// menu's open on hover too; a bar's titles switch at once, as they always
+	// have.
 	const handleMouseEnter = () => {
 		pokeActivity();
 		const delayed = submenuDelayMs !== undefined && !inBar;

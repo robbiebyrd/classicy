@@ -1167,7 +1167,9 @@ elsewhere in the menus it stays sticky (the ending click swallowed through
 the tree's `swallowClickWithin`), off every menu it closes; a press on an
 open title is still a click that closes it. `layout.menu.submenuDelayMs`
 (absent: hovered submenus open at once and stay) delays a cascade's open and
-its close under a resting pointer, and opens pop-up menus' submenus on hover.
+its close under a resting pointer, and opens pop-up menus' submenus on hover;
+under every package a dimmed item's submenu never opens (a dimmed bar title
+still pulls down).
 `layout.menuBar.idleTimeoutMs` (absent: 15 s; `0`: never) is every
 provider's default `idleTimeoutMs` (`useClassicyMenuIdleTimeout`), so the
 bars pass none. Shift+F10 and the Application key

@@ -1141,6 +1141,42 @@ describe("ClassicyMenu — submenu time-outs (layout.menu.submenuDelayMs; WIG Ch
 		});
 		expect(item("dim")).not.toHaveClass("open");
 	});
+
+	it("never opens a dimmed item's submenu from the keyboard, even where dimmed items are browsed (Windows 98)", () => {
+		activePackage.id = "windows-menus";
+		render(
+			<ClassicyMenuProvider startActive>
+				<ClassicyMenu
+					name="popup"
+					navClass="classicyContextMenu"
+					subNavClass="classicyContextSubMenu"
+					menuItems={[
+						{
+							id: "send",
+							title: "Send To",
+							menuChildren: [{ id: "floppy", title: "Floppy" }],
+						},
+						{
+							id: "dim",
+							title: "Dimmed",
+							disabled: true,
+							menuChildren: [{ id: "none", title: "None" }],
+						},
+					]}
+				/>
+			</ClassicyMenuProvider>,
+		);
+		item("dim").focus();
+		expect(item("dim")).toHaveFocus();
+		for (const k of ["ArrowRight", "Enter", " "]) {
+			key(k);
+			expect(item("dim")).not.toHaveClass("open");
+		}
+		// An enabled item's opens at once.
+		item("send").focus();
+		key("ArrowRight");
+		expect(item("send")).toHaveClass("open");
+	});
 });
 
 describe("ClassicyMenu — access keys (WIG Ch.7, pp.97, 106, 109; the audit's 7.1)", () => {
