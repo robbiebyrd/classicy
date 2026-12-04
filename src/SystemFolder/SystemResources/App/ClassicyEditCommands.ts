@@ -170,16 +170,29 @@ export const __resetUndoTrackingForTests = (): void => {
 const inActiveWindow = (el: Element): boolean =>
 	el.closest(".classicyWindow")?.classList.contains("active") === true;
 
+/** Whether `el` sits in a window that is not the active one. */
+const inInactiveWindow = (el: Element): boolean => {
+	const win = el.closest(".classicyWindow");
+	return win !== null && !win.classList.contains("active");
+};
+
 /**
- * The field to act on: the active element if editable, else the last one,
- * which under `edit.scope: "window"` counts only while its window is active.
+ * The field to act on: the active element if editable, else the last one.
+ * Under `edit.scope: "window"` the last one counts only while its window
+ * is active, and the active element not while it sits in a window that is
+ * not (one outside every window, a desktop icon's name field, still
+ * counts): a window that stops being active gives its focus up a moment
+ * later, and a command chosen in between (another window's Edit menu) must
+ * not act on the field it still holds.
  */
 const resolveTarget = (): EditableElement | null => {
 	if (typeof document === "undefined") return null;
+	const scoped = scopedToWindow();
 	const active = document.activeElement;
-	if (isEditable(active)) return active;
+	if (isEditable(active) && !(scoped && inInactiveWindow(active)))
+		return active;
 	if (lastEditable && document.contains(lastEditable)) {
-		if (scopedToWindow() && !inActiveWindow(lastEditable)) return null;
+		if (scoped && !inActiveWindow(lastEditable)) return null;
 		return lastEditable;
 	}
 	return null;

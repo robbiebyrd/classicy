@@ -29,6 +29,7 @@ import {
 	dispatch,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { classicyEditCommands } from "@/SystemFolder/SystemResources/App/ClassicyEditCommands";
 // Apple Guide's reducer, which Help Topics reaches.
 import "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { useClassicyEditMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
@@ -869,6 +870,33 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 		await waitFor(() =>
 			expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]),
 		);
+	});
+
+	// A window that stops being active gives its focus up a moment later,
+	// and the other window's Edit menu dims a command with no field of its
+	// own a render later; a command run in that gap (it ran under load, the
+	// item not yet dimmed) leaves the field the inactive window still holds.
+	it("leaves a field still focused in a window that is no longer active", () => {
+		const { rerender } = render(
+			<>
+				<Window windowId="a" active />
+				<Window windowId="b" active={false} />
+			</>,
+		);
+		const a = field("a");
+		rerender(
+			<>
+				<Window windowId="a" active={false} />
+				<Window windowId="b" active />
+			</>,
+		);
+		act(() => {
+			a.focus();
+			a.setSelectionRange(0, 0);
+		});
+		expect(document.activeElement).toBe(a);
+		act(() => classicyEditCommands.selectAll());
+		expect([a.selectionStart, a.selectionEnd]).toEqual([0, 0]);
 	});
 });
 
