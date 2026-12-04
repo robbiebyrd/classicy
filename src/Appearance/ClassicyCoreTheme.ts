@@ -280,6 +280,9 @@ export const CLASSICY_CORE_MEASUREMENT_DEFAULTS: Readonly<ClassicyThemeMeasureme
 			imageRowHeight: 18,
 			dividerHeight: 6,
 			dividerTop: 2,
+			// Mac OS 8.5's submenu over its parent menu's right black border
+			// (the Recent Applications and Control Panels submenus: 5 px).
+			submenuOverlap: 5,
 		},
 		table: { resizerWidth: 15 },
 		stripMenu: { overlap: 3 },

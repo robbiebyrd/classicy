@@ -1093,7 +1093,10 @@ at +4, a title 22 px in (40 after a 16 px icon at +19), the widest title's
 ink 13 and a command key's 16 from the right border, a menu as wide as its
 widest row, never wrapping; dimmed text #777777, white on a dimmed title
 held open; the submenu triangle (6 × 11) 7 from the right border and the
-scroll indicators (11 × 6) at +19, pixel art. On a narrow screen the bar
+scroll indicators (11 × 6) at +19, pixel art; a submenu (a pull-down's
+or a contextual menu's) beside its item, its frame's top border a row
+above the item's and its left border `menu.submenuOverlap` (5) inside the
+parent's right one, flipped likewise. On a narrow screen the bar
 stays one row: its titles never wrap, and the Application menu drops its
 name to its icon, then the titles condense, then the clock gives its
 room, then the longest titles truncate with an ellipsis, none below its
@@ -1129,7 +1132,8 @@ bounds on both axes, on whole pixels (`classicyMenuWholePixel`), at
 `.classicyContextSubMenu`: as wide as the widest item, which never wraps;
 the Application menu hangs left of its title's right side).
 `bin/check-menus-on-desktop.ts [--browser chromium|firefox] [--embed WxH+L+T]`
-checks it in a browser, and that no item runs onto a second line.
+checks it in a browser, that no item runs onto a second line, and that
+each submenu opens beside its item.
 
 ### Menu Keyboard and Press Tracking
 

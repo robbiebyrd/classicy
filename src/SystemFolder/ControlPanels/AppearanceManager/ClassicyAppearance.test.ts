@@ -107,7 +107,8 @@ import {
 // uiText.smallFontNumerator and smallFontDenominator (5 and 6, so
 // --ui-font-size-small follows the UI size, 10px at 12) and added
 // --control-panel-date-time-clock-indent (32px); chrome round 5 added
-// --ui-font-line-height (16px).
+// --ui-font-line-height (16px); the final review's submenu placement added
+// --menu-submenu-overlap (5px) after --menu-divider-top.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -160,8 +161,9 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // made that knob smallFontNumerator and smallFontDenominator, and added
 // controlPanel.dateTimeClockIndent: 225 keys; round 4's finding 2 added
 // controlPanel.controlStripWidth and the findFile (2) and easyOpen (14)
-// families: 37 families and 242 keys).
-const PLATINUM_KNOB_COUNT = 242;
+// families: 37 families and 242 keys; the final review's submenu placement
+// added menu.submenuOverlap, Mac OS 8.5's 5: 243 keys).
+const PLATINUM_KNOB_COUNT = 243;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

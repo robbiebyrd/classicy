@@ -10849,6 +10849,7 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `menu.imageRowHeight` | `--menu-image-row-height` | 18 | — | yes | _Menu.scss (8.5: a row with a small icon, the Apple menu's) |
 | `menu.dividerHeight` | `--menu-divider-height` | 6 | — | yes | _Menu.scss (8.1 and 8.5: a divider's slot) |
 | `menu.dividerTop` | `--menu-divider-top` | 2 | — | yes | _Menu.scss (8.1 and 8.5: the divider's line, rows into its slot) |
+| `menu.submenuOverlap` | `--menu-submenu-overlap` | 5 | — | yes | _Menu.scss (8.1 and 8.5: a submenu's left black border inside its parent menu's right one; its top border a row above its parent item) |
 | `table.resizerWidth` | `--table-resizer-width` | 15 | — | yes | ClassicyTable.scss |
 | `stripMenu.overlap` | `--strip-menu-overlap` | 3 | — | yes | ClassicyControlStrip.tsx |
 | `dither.tileSize` | `--dither-tile-size` | 0 | — | yes | _dither.scss |

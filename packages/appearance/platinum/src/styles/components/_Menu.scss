@@ -318,6 +318,36 @@ $submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (
     opacity: 0.46;
   }
 
+  // A submenu beside its parent item, as Mac OS 8.1 and 8.5 draw a
+  // hierarchical menu (HIG7 p.79; the Recent Applications and Control
+  // Panels submenus, audit-85 `sheet-recent.png`,
+  // `platinum-85-control-panels-submenu.png`): its frame's top border a row
+  // above the parent item's first (the item's top less the border), its
+  // left border `menu.submenuOverlap` (5) pixels inside the parent menu's
+  // right black border; flipped left, its right border as far inside the
+  // parent's left one. The parent's padding lies between the item's edge
+  // and that border. The wrapper spans the item, so the place is the
+  // item's, not the wrapper's (a flex child of the row).
+  :is(#{$lists}) .classicyMenuItem > .classicyMenuWrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+  }
+
+  :is(#{$lists}) .classicyMenuWrapper > :is(.classicySubMenu, .classicyContextSubMenu) {
+    top: 0;
+    left: 100%;
+    margin: calc(var(--menu-frame-border-width) * -1) 0 0 calc(var(--window-border-size) - var(--menu-submenu-overlap));
+
+    &.classicySubMenuFlipLeft {
+      left: auto;
+      right: 100%;
+      margin: calc(var(--menu-frame-border-width) * -1) calc(var(--window-border-size) - var(--menu-submenu-overlap)) 0 0;
+    }
+  }
+
   .classicyMenu {
     @include mixins.platinum-menu-frame;
   }
