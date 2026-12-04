@@ -1605,7 +1605,8 @@ State `apps["ApplicationSwitcher.app"].data` (`paletteOpen`, `paletteAt`,
 The chord (default **⌃`**, Shift for the previous app; Control-Tab and
 Alt-Tab never reach a page) switches through the menu's order with no
 overlay, read on the document in the capture phase (ahead of the menu bar's
-dispatcher), skipped while a modal is open or the screen saver shows,
+dispatcher), skipped while a modal is open (a hidden or quit application's
+not counting, as for the menu bar) or the screen saver shows,
 matched by key or physical `code` (a letter by the character typed only;
 ⌃⌘ needs both), and registered as two global shortcuts; a switch by it
 hands the keyboard to the app switched to, as a palette switch does (a

@@ -4401,7 +4401,11 @@ Platinum's seven are the theme's black mixed toward its white.
 in the Application menu's order, wrapping, and the same chord with Shift to
 the previous one; switching to a hidden application shows it; extensions
 are skipped; nothing happens while a modal window is open (8.5's
-Command-Tab does nothing under a dialog: `platinum-85-command-tab-modal.png`). It switches at once, with no
+Command-Tab does nothing under a dialog: `platinum-85-command-tab-modal.png`),
+by the menu bar's test (`classicyModalWindowOf`): a modal of an application
+that is hidden (Hide <app> under a movable modal) or not open does not count,
+for the chord, the palette's clicks or its dimmed buttons
+(`classicyModalWindowOpen`). It switches at once, with no
 overlay, as 8.5's Command-Tab did. The default is **Control-`**
 (`CLASSICY_APP_SWITCHER_DEFAULT_SHORTCUT`, `"⌃`"`): 8.5's Command-Tab
 belongs to the operating system in a browser (Command-Tab on macOS, and
