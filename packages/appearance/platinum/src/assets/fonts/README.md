@@ -20,6 +20,7 @@ in `dist/assets/` (the files named below), which holds no copy of it.
 | `Geneva-normal-italic.woff2` | Geneva Oblique | MicroLogic Software, Inc., 1994 | Its `cmap` repaired (below) |
 | `AppleGaramond-*.woff2` (six faces) | Apple Garamond | © 1991 Bitstream Inc. | The two italics' `OS/2` style bits (below); the others no |
 | `Monaco-normal-normal.woff2` | Monaco | Jamie Place, 2012 (FontStruct), Creative Commons Attribution-ShareAlike | No |
+| `ClassicySchoolbook12-*.woff2` (four faces) | Classicy Schoolbook 12 | Drawn from Adobe's New Century Schoolbook 12 bitmaps (X.Org font-adobe-75dpi 1.0.4), under Adobe's and DEC's permissive notice; see `ClassicySchoolbook12-LICENSE.txt` beside it | Made here: one square a pixel, New York 12's line metrics, renamed (Apple Guide's body face, owner ruling of 2026-12-03) |
 | `VCROSDMono-normal-normal.woff2` | VCR OSD Mono | MrManet (designer), version 1.001 of March 31, 2015; no license recorded | Its `gasp` version (below) |
 
 ## What was changed (2026-12-03, story 0234-exp)
