@@ -42,6 +42,12 @@ export type FindFilesRowContext = {
 	 * Absent, paths are shown as stored.
 	 */
 	startupDisk?: { key: string; name: string };
+	/**
+	 * A folder's path as In Folder shows it (`formatClassicyDisplayPath`:
+	 * Windows 98's `C:\Documents`). Absent, `startupDisk` names the startup
+	 * disk and the rest is shown as stored.
+	 */
+	displayPath?: (path: string) => string;
 };
 
 /** The parent folder of a path, as In Folder shows it. */
@@ -81,7 +87,9 @@ const rowOf = (
 			ctx.startupDisk !== undefined && result.path === ctx.startupDisk.key
 				? ctx.startupDisk.name
 				: result.name,
-		folder: shownPath(parentOf(result.path, ctx.fs.separator), ctx),
+		folder: (ctx.displayPath ?? ((path: string) => shownPath(path, ctx)))(
+			parentOf(result.path, ctx.fs.separator),
+		),
 		icon:
 			typeof entry._icon === "string" && entry._icon !== ""
 				? entry._icon
@@ -144,7 +152,8 @@ export const createClassicyFindFilesRows = () => {
 			prev.ctx.folderIcon === ctx.folderIcon &&
 			prev.ctx.fileIcon === ctx.fileIcon &&
 			prev.ctx.startupDisk?.key === ctx.startupDisk?.key &&
-			prev.ctx.startupDisk?.name === ctx.startupDisk?.name;
+			prev.ctx.startupDisk?.name === ctx.startupDisk?.name &&
+			prev.ctx.displayPath === ctx.displayPath;
 		let rows: FindFilesRow[];
 		if (prev && sameContext && startsWith(prev.results, results)) {
 			if (results.length === prev.results.length) return prev.rows;

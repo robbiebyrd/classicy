@@ -1,6 +1,7 @@
 import type {
 	ClassicyAppIdentityOverride,
 	ClassicyDesktopIconOverrides,
+	ClassicyPathDisplayDeclaration,
 	ClassicyStartupDiskNameDeclaration,
 } from "@classicy/classicy";
 import { windows98IconFile } from "./assets/windows98Assets";
@@ -143,4 +144,20 @@ export const WINDOWS98_STARTUP_DISK_NAME: Readonly<ClassicyStartupDiskNameDeclar
 	{
 		default: "(C:)",
 		labeled: "{name} (C:)",
+	};
+
+/**
+ * Paths as Windows 98 writes them where it shows one (a property sheet's
+ * Location, Find's In Folder and Look in, the Run box): parts apart by a
+ * backslash and the drive by its letter, the startup disk `C:` and every
+ * other drive the next letter, `C:\Documents\Report.txt` and a drive alone
+ * `C:\` (Microsoft, "Naming Files, Paths, and Namespaces": a path is a disk
+ * designator, a volume or drive letter followed by a colon, then the
+ * directory names apart by the backslash; KB Q51978, the order in which
+ * MS-DOS and Windows assign drive letters: the first hard disk is C:).
+ */
+export const WINDOWS98_PATH_DISPLAY: Readonly<ClassicyPathDisplayDeclaration> =
+	{
+		separator: "\\",
+		root: "driveLetter",
 	};

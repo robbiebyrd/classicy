@@ -28,6 +28,7 @@ import {
 	isClassicyShutDownChoice,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { SYSTEM_DIALOG_WINDOW_IDS } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
+import { formatClassicyDisplayPath } from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { desktopVolume } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogVolume";
@@ -501,7 +502,10 @@ const ClassicyRunDialog: FunctionalComponent<{
 				onOpenFunc={([selection]) => {
 					setBrowsing(false);
 					if (selection) {
-						const command = classicyRunBrowsedCommand(selection.entry.id);
+						// The path as the package shows one (`C:\Documents\…`).
+						const command = classicyRunBrowsedCommand(
+							formatClassicyDisplayPath(getFileSystem(), selection.entry.id),
+						);
 						setInitial(command);
 						setText(command);
 						setFieldKey((key) => key + 1);

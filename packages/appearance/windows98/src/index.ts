@@ -58,6 +58,7 @@ import windows98JsonSource from "./windows98.json";
 import {
 	WINDOWS98_APPS,
 	WINDOWS98_DESKTOP_ICONS,
+	WINDOWS98_PATH_DISPLAY,
 	WINDOWS98_STARTUP_DISK_NAME,
 } from "./windows98Apps";
 import { type DeepReadonly, deepFreeze } from "./windows98DeepFreeze.internal";
@@ -96,6 +97,7 @@ export {
 export {
 	WINDOWS98_APPS,
 	WINDOWS98_DESKTOP_ICONS,
+	WINDOWS98_PATH_DISPLAY,
 	WINDOWS98_STARTUP_DISK_NAME,
 } from "./windows98Apps";
 export { readWindows98ThemeFile } from "./windows98ThemeFile";
@@ -256,6 +258,7 @@ registerClassicyAppearancePackage({
 	apps: WINDOWS98_APPS,
 	desktopIcons: WINDOWS98_DESKTOP_ICONS,
 	startupDiskName: WINDOWS98_STARTUP_DISK_NAME,
+	pathDisplay: WINDOWS98_PATH_DISPLAY,
 	defaultScreenSaver: WINDOWS98_DEFAULT_SCREEN_SAVER,
 });
 

@@ -46,6 +46,7 @@ import { classicyFinderShowsMyComputer } from "@/SystemFolder/Finder/FinderShell
 import { MoviePlayerAppInfo } from "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayerUtils";
 import { isClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { classicyDesktopEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
+import { formatClassicyDisplayPath } from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
 import { CLASSICY_DESKTOP_ITEM_ICON_PREFIX } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
 import {
 	type ClassicyPropertiesTarget,
@@ -1084,9 +1085,19 @@ export const classicyFinderEventHandler = (
 				}
 				// Windows 98 SE's "Problem with Shortcut" (its search for the
 				// nearest match has no Classicy counterpart).
-				ds.System.Manager.Desktop.errorDialog = classicyShortcutProblem(
+				// The target named as the package writes a path
+				// (`C:\Documents\Report.txt` under Windows 98).
+				const missingPath =
 					target?.path ||
-						(typeof file._targetPath === "string" ? file._targetPath : ""),
+					(typeof file._targetPath === "string" ? file._targetPath : "");
+				ds.System.Manager.Desktop.errorDialog = classicyShortcutProblem(
+					fs
+						? formatClassicyDisplayPath(
+								fs,
+								missingPath,
+								ds.System.Manager.Appearance.packageId,
+							)
+						: missingPath,
 					ds.System.Manager.Appearance.packageId,
 				);
 				return ds;
