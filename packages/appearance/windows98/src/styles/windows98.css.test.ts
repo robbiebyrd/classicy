@@ -359,6 +359,35 @@ describe("windows98.scss (compiled)", () => {
 		expect(focused).toContain("overflow: visible");
 	});
 
+	// Review round 2, finding 5: the core fills an open icon's mask white
+	// under the package's dither (ClassicyIconOpenFill.css.test.ts). Windows
+	// shows an open icon as any other, its image unfiltered, so the package
+	// takes the fill back off, desktop icons and file-browser icons alike,
+	// or its open My Computer and app icons would draw a white square.
+	it.each([
+		[
+			"classicyDesktopIcon",
+			"] .classicyDesktopIcon.open .classicyDesktopIconMaskOuter .classicyDesktopIconMask",
+		],
+		[
+			"classicyIcon",
+			"] .classicyIcon.open .classicyIconMaskOuter .classicyIconMask",
+		],
+	])("keeps the core's white fill off an open %s's mask", (_root, tail) => {
+		const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+			.filter(([, list]) =>
+				splitSelectors(list.trim()).some((selector) => selector.endsWith(tail)),
+			)
+			.map(([, , body]) => body);
+		expect(blocks, tail).not.toHaveLength(0);
+		const fill = blocks
+			.join(";")
+			.match(/background-color:\s*([^;]+);/g)
+			?.at(-1);
+		expect(fill, tail).toBe("background-color: transparent;");
+		expect(blocks.join(";"), tail).toContain("backdrop-filter: none");
+	});
+
 	// The cursors and the font (L3-C): the size grip shows Windows' diagonal
 	// size cursor (`resizeNwse`, USER.EXE's IDC_SIZENWSE) at its hotspot, where
 	// the base reads the Mac grow box's `resizeLr` (Windows' horizontal one),

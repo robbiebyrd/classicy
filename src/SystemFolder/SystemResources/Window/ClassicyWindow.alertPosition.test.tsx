@@ -780,17 +780,53 @@ describe("a package whose alerts open centered (Windows 98)", () => {
 			expect(top("Pos.app", id), id).toBe(centered);
 	});
 
-	it("places a 124 px message box at (work height - h) / 2, as main and Windows 98 do", () => {
-		// The Storybook story's 740 px work area above the 28 px taskbar.
-		viewport(1024, 768);
-		expect(
-			resolvePosition(
-				["center", "center"],
-				[308, 124],
-				0,
-				"wholePixel",
-				[1024, 740],
-			)[1],
-		).toBe((740 - 124) / 2);
+	// Review round 2, finding 3: a box of a known size, so the place is
+	// measured, not only its being the centered window's. A 308 × 124
+	// message box, fixed or movable, at either top an alert takes, opens
+	// (work height - 124) / 2 down, as user32 centers it; at Mac OS's alert
+	// position it would open a fifth of the free height down.
+	it("opens a 308 × 124 message box at (work height - 124) / 2", () => {
+		render(
+			<App>
+				<ClassicyWindow
+					id="alertTop"
+					appId="Pos.app"
+					modal={true}
+					type="error"
+					initialSize={[308, 124]}
+					initialPosition={["center", "alert"]}
+				>
+					<p>alert</p>
+				</ClassicyWindow>
+				<ClassicyWindow
+					id="fixedCenter"
+					appId="Pos.app"
+					modal={true}
+					movable={false}
+					initialSize={[308, 124]}
+					initialPosition={["center", "center"]}
+				>
+					<p>fixed</p>
+				</ClassicyWindow>
+				<ClassicyWindow
+					id="movableAlert"
+					appId="Pos.app"
+					modal={true}
+					initialSize={[308, 124]}
+					initialPosition={["center", "alert"]}
+				>
+					<p>movable</p>
+				</ClassicyWindow>
+			</App>,
+		);
+		// Windows 98 draws no screen menu bar, and no taskbar is mounted
+		// here, so the work area is the whole 1024 × 768: the box at
+		// ((1024 - 308) / 2, (768 - 124) / 2), where the alert position
+		// would put its top at (768 - 124) / 5, 128.
+		for (const id of ["alertTop", "fixedCenter", "movableAlert"]) {
+			const el = document.getElementById(`Pos.app_${id}`) as HTMLElement;
+			expect(el.style.left, id).toBe(`${(1024 - 308) / 2}px`);
+			expect(el.style.top, id).toBe(`${(768 - 124) / 2}px`);
+		}
 	});
 });

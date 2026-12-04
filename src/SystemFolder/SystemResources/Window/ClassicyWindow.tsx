@@ -1127,7 +1127,10 @@ interface ClassicyWindowProps {
 	 * opens its own alerts) and `"standardFile"` (where the Standard File box
 	 * opens); or `{ bottom: n }`, the window's bottom edge `n` px above the
 	 * desktop's. All are measured against the desktop the window opens in
-	 * (see `resolvePosition`). A window at a symbolic position
+	 * (see `resolvePosition`). Under a package whose
+	 * `layout.window.alertPosition` is `"center"` (Windows 98, whose message
+	 * boxes open centered in the work area), an `"alert"` top is drawn as
+	 * `"center"` and a fixed modal keeps its `"center"`. A window at a symbolic position
 	 * is placed again as its content resizes after mount, until the user moves
 	 * or resizes it and never while it is collapsed; a numeric one never moves
 	 * on its own. Either is clamped to the desktop, and a persisted position
