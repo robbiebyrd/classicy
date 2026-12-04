@@ -2159,7 +2159,10 @@ compiled sheet on each reference's box and compares the pixels).
   whole CSS pixel that is also a whole device pixel at a whole or
   half-whole device pixel ratio (at 2x Firefox drew a half-CSS-pixel
   edge's ring a device row thin), to the next whole CSS pixel alone at any
-  other (a 90% or 110% zoom, where no ring can be whole), its minimum dropped from
+  other (a 90% or 110% zoom, where no ring can be whole), the fraction added
+  to its contents' bottom or right padding, never as a minimum, so the
+  window still shrinks and grows with its contents (the Appearance
+  Manager's height follows its tab), and dropped from
   an axis once the window takes a size of its own (a resize or a zoom), and
   every window is shifted onto the device grid under a
   container at a fractional page offset (`useClassicyWholePixelWindow`), so

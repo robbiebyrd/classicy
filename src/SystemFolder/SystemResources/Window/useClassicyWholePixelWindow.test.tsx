@@ -117,10 +117,13 @@ describe("useClassicyWholePixelWindow", () => {
 		const contents = container.querySelector(
 			".classicyWindowContentsModal",
 		) as HTMLElement;
-		const minHeight = Number.parseFloat(contents.style.minHeight);
-		expect(minHeight).toBe(151);
-		expect(152.53125 + (minHeight - 150.53125)).toBe(153);
-		expect(contents.style.minWidth).toBe("");
+		// More bottom padding, never a minimum (which held the window at its
+		// tallest contents): the window grows by the fraction alone.
+		const padding = Number.parseFloat(contents.style.paddingBottom);
+		expect(padding).toBe(0.46875);
+		expect(152.53125 + padding).toBe(153);
+		expect(contents.style.minHeight).toBe("");
+		expect(contents.style.paddingRight).toBe("");
 	});
 
 	it("leaves a window whose height is its own, or a package that does not ask, alone", () => {
@@ -131,7 +134,7 @@ describe("useClassicyWholePixelWindow", () => {
 				fixed.container.querySelector(
 					".classicyWindowContentsModal",
 				) as HTMLElement
-			).style.minHeight,
+			).style.paddingBottom,
 		).toBe("");
 		fixed.unmount();
 		const exact = render(<Window enabled={false} />);
@@ -140,7 +143,7 @@ describe("useClassicyWholePixelWindow", () => {
 				exact.container.querySelector(
 					".classicyWindowContentsModal",
 				) as HTMLElement
-			).style.minHeight,
+			).style.paddingBottom,
 		).toBe("");
 	});
 
@@ -154,15 +157,15 @@ describe("useClassicyWholePixelWindow", () => {
 		const view = render(<Resized sized={[false, true]} />);
 		const contents = () =>
 			view.container.querySelector(".classicyWindowContents") as HTMLElement;
-		expect(contents().style.minHeight).toBe("447px");
+		expect(contents().style.paddingBottom).toBe("0.5px");
 		view.rerender(<Resized sized={[false, false]} />);
-		expect(contents().style.minHeight).toBe("");
+		expect(contents().style.paddingBottom).toBe("");
 		// Likewise a width the window no longer takes from its contents.
 		measure(rect(202, 274, 130.5, 300), rect(203, 275, 128.5, 280));
 		view.rerender(<Resized sized={[true, false]} />);
-		expect(contents().style.minWidth).toBe("129px");
+		expect(contents().style.paddingRight).toBe("0.5px");
 		view.rerender(<Resized sized={[false, false]} />);
-		expect(contents().style.minWidth).toBe("");
+		expect(contents().style.paddingRight).toBe("");
 	});
 
 	it("shifts a window under a container at a half-pixel page offset onto whole pixels", () => {
@@ -188,5 +191,69 @@ describe("useClassicyWholePixelWindow", () => {
 			".classicyWindow",
 		) as HTMLElement;
 		expect(plain.style.getPropertyValue("--classicy-window-snap-x")).toBe("");
+	});
+	it("lets a content-sized window shrink and grow with its contents (the Appearance Manager's tabs)", () => {
+		// A small layout model: the contents are their natural height, at
+		// least any inline min-height, plus any inline bottom padding, and
+		// the window two pixels more; the window's ResizeObserver fires only
+		// when the window's own height changes, as a browser's does. A
+		// minimum held the window at its tallest tab, since a shorter tab
+		// left the window's box unchanged and nothing re-fitted it.
+		let natural = 393.1875;
+		const observers = new Set<() => void>();
+		class FakeResizeObserver {
+			cb: () => void;
+			constructor(cb: () => void) {
+				this.cb = cb;
+			}
+			observe() {
+				observers.add(this.cb);
+			}
+			disconnect() {
+				observers.delete(this.cb);
+			}
+		}
+		vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+		let contentsEl: HTMLElement | null = null;
+		const windowHeight = () => {
+			const style = contentsEl?.style;
+			const min = Number.parseFloat(style?.minHeight ?? "") || 0;
+			const pad = Number.parseFloat(style?.paddingBottom ?? "") || 0;
+			return Math.max(natural, min) + pad + 2;
+		};
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: HTMLElement) {
+				if (this.classList.contains("classicyWindow")) {
+					contentsEl = this.firstElementChild as HTMLElement;
+					return rect(300, 50, 480, windowHeight());
+				}
+				if (this.classList.contains("desktop")) return rect(0, 0, 1100, 760);
+				return rect(301, 51, 478, windowHeight() - 2);
+			},
+		);
+		const { container } = render(<Window modal={false} />);
+		const win = container.querySelector(".classicyWindow") as HTMLElement;
+		contentsEl = win.firstElementChild as HTMLElement;
+		// The browser re-lays out: the observers hear a window height change.
+		let drawn = windowHeight();
+		const relayout = () => {
+			for (let i = 0; i < 4; i++) {
+				const now = windowHeight();
+				if (now === drawn) return;
+				drawn = now;
+				for (const cb of [...observers]) cb();
+			}
+		};
+		relayout();
+		expect(windowHeight()).toBe(396);
+		// A shorter tab: the window shrinks to it, on a whole pixel.
+		natural = 121.1875;
+		relayout();
+		expect(windowHeight()).toBe(124);
+		// A taller one again: it grows.
+		natural = 328.25;
+		relayout();
+		expect(windowHeight()).toBe(331);
+		vi.unstubAllGlobals();
 	});
 });
