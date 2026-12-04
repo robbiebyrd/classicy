@@ -1908,7 +1908,7 @@ drive icons key on `drivesKey`).
 The startup disk keeps its key in every path (`CLASSICY_STARTUP_DISK_KEY`,
 `"Macintosh HD"`); its shown name is resolved at render, store-free
 (`File/ClassicyStartupDiskName.ts`: `classicyDriveDisplayName`,
-`classicyItemDisplayName`, `classicyDisplayPath`, `useClassicyVolumeNames(fs)`,
+`classicyItemDisplayName`, `useClassicyVolumeNames(fs)`,
 `useClassicyDriveDisplayName(drive)`): the user's name, the drive entry's
 `_volumeName`, else its key when that is not `"Macintosh HD"` (a host's seed or
 an older build's rename, so no migration), else the active package's
@@ -1919,11 +1919,26 @@ package's `labeled` (Windows 98 `"{name} (C:)"`). A rename of the startup disk
 name, or its property sheet's name field) sets `_volumeName` through
 `fs.setMetadata` and moves nothing; empty or the package's default clears it
 (`setMetadata` removes a key given `undefined`, journaled in `unsetMetadata`).
-Other drives keep their keys as names. Every surface that names a drive reads
+Other drives keep their keys as names (with their letter under a
+`driveLetter` package, below). Every surface that names a drive reads
 the resolver (desktop icon, Finder titles, My Computer, Properties, file
 dialogs via `ClassicyFileDialogEntry.label`/`ClassicyFileDialogVolume.displayName`,
 Find File and Find: All Files, move/copy alerts); analytics and stored paths
 keep the key. `docs/AGENT-REFERENCE.md` §8, "The startup disk's name".
+
+A path shown as text is written as the package's optional `pathDisplay`
+says (`{ separator?, root?: "name" | "driveLetter" }`; Windows 98
+`WINDOWS98_PATH_DISPLAY`, `\` and drive letters: `C:\Documents\Report.txt`,
+a drive alone `C:\`, other drives `D:`, `E:`… in tree order, which their
+shown names then carry, "Zip 100 (D:)"; absent, `:` and the drive's shown
+name): `formatClassicyDisplayPath(fs, path, packageId?)`,
+`useClassicyDisplayPath(fs)`, and `parseClassicyDisplayPath(fs, text,
+packageId?)` reading a typed path back (Run, Find: All Files' Look in)
+(`File/ClassicyDisplayPath.ts`, letters in `ClassicyDriveLetters.internal.ts`,
+store-free). Display only: code, storage, actions, window ids and analytics
+keep `Macintosh HD:…` with `fs.separator`. Shown by Properties' Location,
+Find's In Folder and Look in, Run's Browse… and the missing-shortcut
+message. `docs/AGENT-REFERENCE.md` §8, "Shown paths".
 
 ### Finder Icon View Selection
 

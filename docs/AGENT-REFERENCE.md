@@ -7178,6 +7178,7 @@ registerClassicyAppearancePackage({
 | `fileTypeNames` | `Partial<Record<ClassicyFileSystemEntryFileType, string>>`: the package's names for the file types (WIG Ch.10 "The Application Identifier Key", pp.197-198: title case, at most 40 characters; every word must begin with a character that is no lower-case letter, a display name's character rules apply, a key must be a type and none may be `__proto__`, `constructor` or `prototype`), shown in a list view's Kind column (`ClassicyFileBrowser`) and a property sheet's Type (`ClassicyFilePropertiesWindow`) in place of the core's ("Text file", "Directory", "Pdf"); a type it names not keeps the core's. Display only. Stored as a frozen copy, as `apps` is. Read with `fileTypeDisplayName(type, packageId?)` (`File/ClassicyFileBrowserUtils.ts`; the active package's without an id), `getClassicyFileTypeNames(packageId?)` (store-free, `src/Appearance/ClassicyFileTypeNames.ts`) or, live in components, `useClassicyFileTypeDisplayName()` / `useClassicyFileTypeNames()`. Windows 98 names directory "File Folder", drive "Local Disk", text_file "Text Document", video "Video Clip", app_shortcut "Application", shortcut "Internet Shortcut", file_shortcut "Shortcut", stack "HyperCard Stack" and pdf "PDF Document" (`windows98FileTypeNames.ts`); Platinum and System 7 declare none. The core's "Pdf" stays under the Mac packages: changing a core default would change their Kind column and needs its own HIGOS8 check (the audit's 10.2) |
 | `desktopIcons` | `{ trash?: { name?, description? }, startupDisk?: { name?, icon?, description? }, drive?: { description? } }` (`ClassicyDesktopIconOverrides`): display overrides for the desktop's own icons, the Trash (whose name every surface takes, 1.15), the startup disk and the other drives' balloon copy; read with `useClassicyDesktopIconIdentity` / `resolveClassicyDesktopIconIdentity`. See "Desktop icon overrides" below |
 | `startupDiskName` | `{ default: string, labeled?: string }` (`ClassicyStartupDiskNameDeclaration`): the startup disk's name while the user has given it none (Platinum and System 7 "Macintosh HD", Windows 98 "(C:)"), and how a name the user gave it is shown, `{name}` standing for it once (Windows 98 `"{name} (C:)"`; absent, the name as typed). Display only; absent, the core's "Macintosh HD". See "The startup disk's name" below |
+| `pathDisplay` | `{ separator?: string, root?: "name" \| "driveLetter" }` (`ClassicyPathDisplayDeclaration`, `ClassicyPathDisplaySchema`: a separator of 1-4 characters with no letter, digit or space): how a path is written where it is shown as text. Windows 98 `{ separator: "\\", root: "driveLetter" }` (`WINDOWS98_PATH_DISPLAY`): `C:\Documents\Report.txt`. Absent (Platinum, System 7), `:` and the drive's shown name. Display only. See "Shown paths" below |
 | `hooks` | `{ decorate?, on? }`: what the package adds to each component's root, and its handlers per component and event; components call them through `useClassicyAppearance` ("Package hooks", below) |
 
 **Registering.** `registerClassicyAppearancePackage(pkg)` runs at module
@@ -7846,18 +7847,19 @@ resolved at render, store-free (`File/ClassicyStartupDiskName.ts`):
 3. A user's name is shown through the package's `startupDiskName.labeled`
    (Windows 98: `"Work (C:)"`), else as typed.
 
-Other drives (a host's extra volumes) keep their keys as their names.
+Other drives (a host's extra volumes) keep their keys as their names, with
+their letter after them under a package whose `pathDisplay.root` is
+`"driveLetter"` (Windows 98's My Computer: "Zip 100 (D:)"; "Shown paths").
 
 ```ts
 classicyDriveDisplayName(fs, drive, packageId?): string       // a drive key → its shown name
 classicyItemDisplayName(fs, path, packageId?): string         // the last component, a drive's by its shown name
-classicyDisplayPath(fs, path, packageId?, separator?): string // "(C:):Documents"
 classicyStartupDiskOwnName(fs, disk?): string | undefined
 classicyStartupDiskEditName(fs, packageId?): string           // what a rename field starts from ("" unnamed under a labeled package)
 setClassicyStartupDiskName(fs, name, packageId?): boolean     // `_volumeName` through fs.setMetadata; "" or the default clears
 isClassicyStartupDiskPath(fs, path): boolean
 getClassicyStartupDiskNameDeclaration(packageId?)
-useClassicyVolumeNames(fs): { drive, item, path, startupDisk } // live: package and tree
+useClassicyVolumeNames(fs): { drive, item, startupDisk }       // live: package and tree
 useClassicyDriveDisplayName(drive?): string | undefined        // live, for a component with no subscribed fs (a desktop icon)
 ```
 
@@ -7887,6 +7889,55 @@ pop-up and Items Found's path pane; Windows 98's Find: All Files' Look in,
 letter), Browse for Folder and In Folder; and the move and copy refusal
 alerts. Analytics, window ids, paths, icon records and saved state keep the
 key.
+
+#### Shown paths
+
+A path drawn for a person is written as the active package's `pathDisplay`
+says; every path in code keeps the file system's form,
+`Macintosh HD:Documents:Report.txt` with `fs.separator` (storage, journals,
+adapters, actions, window ids, analytics, Recent Items, Find's stored
+location, the Run history as typed). Store-free
+(`File/ClassicyDisplayPath.ts`):
+
+```ts
+formatClassicyDisplayPath(fs, path, packageId?): string
+// Platinum, System 7: "Macintosh HD:Documents:Report.txt" ("Work:Documents:…" once renamed)
+// Windows 98:         "C:\Documents\Report.txt"; a drive alone "C:\"; another drive "D:\Backups"
+parseClassicyDisplayPath(fs, text, packageId?): string | undefined
+// a typed path back to the stored one: "c:\documents" → "Macintosh HD:documents",
+// "Work:Documents" → "Macintosh HD:Documents"; undefined when it names no root
+useClassicyDisplayPath(fs): (path: string) => string   // live: package, drives' shown names
+```
+
+- **Roots.** `root: "name"` (the default) starts a path with the drive's
+  shown name (`classicyDriveDisplayName`). `"driveLetter"` starts it with
+  the drive's letter: the startup disk (the first drive) `C:`, each other
+  drive the next letter in the order the tree lists them (`D:`, `E:`…;
+  `classicyDriveLetter`, `classicyDriveForLetter`), a drive past `Z:` by
+  its name, as MS-DOS and Windows give the first hard disk C: and the
+  next volumes the next letters; each other drive's shown name then carries
+  its letter, so My Computer tells which is which ("Zip 100 (D:)"), while
+  the startup disk keeps `startupDiskName`'s ("(C:)", "Work (C:)"). The
+  Trash's root is its shown name (`Recycle Bin\Old` under Windows 98).
+- **Parsing.** A typed path is read in the active package's form: under
+  `"driveLetter"` a letter and a colon in either case, then parts apart by
+  the separator or `/`; otherwise the root's shown name or its key, in any
+  case. Surrounding spaces and double quotes are dropped; a part holding
+  `fs.separator` is refused. It does not check existence (`fs.resolve`
+  finds any case).
+- **Where.** Properties' Location (`ClassicyFilePropertiesWindow`), Find:
+  All Files' In Folder (`FindFilesRows.internal.ts`'s `displayPath`) and a
+  Browse or F3 folder in Look in, a missing shortcut's target ("Problem
+  with Shortcut"), and the Run box's Browse… . Typed paths are read back in
+  Run (`classicyResolveRunCommand`, which still takes the stored form and
+  `\` splits) and Find: All Files' Look in. Surfaces that show a path's
+  parts as a hierarchy (the file dialogs' pop-ups, Find File's path pane,
+  Browse for Folder) name the drive with `classicyDriveDisplayName` and
+  draw no separator; a file dialog's File name box takes a name, not a
+  path.
+- Windows 98's name rules (`layout.files.names: "windows"`) already refuse
+  `:` and `\` in a name, so a shown Windows path splits back into the
+  parts it was made of.
 
 #### Icon dimming
 
