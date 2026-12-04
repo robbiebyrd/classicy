@@ -2170,7 +2170,8 @@ describe("the Windows 98 appearance package", () => {
 					"Opens PDF documents, and lets you zoom and scroll their pages.",
 			},
 			"HyperCard.app": {
-				description: "Opens, plays and edits HyperCard stacks.",
+				name: "ToolBook",
+				description: "Opens, plays and edits ToolBook books.",
 			},
 			"DriveSetup.app": {
 				description:

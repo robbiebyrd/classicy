@@ -397,6 +397,9 @@ desktop's and the front application's. AGENT-REFERENCE §11,
 - **Apple Guide's body text** is set in Classicy Schoolbook 12, an open
   serif that looks like New York, under Platinum (story 0238-l3l;
   AGENT-REFERENCE §8).
+- **Under Windows 98, HyperCard shows as ToolBook**, Asymetrix's authoring
+  tool for Windows (its `apps` display name; its id, actions and saved
+  stacks are unchanged).
 - **Windows 98's message boxes** open centered in the work area, as
   MessageBox does, through the new `layout.window.alertPosition: "center"`
   (AGENT-REFERENCE §8, "Layout declarations").

@@ -17,9 +17,11 @@ import { windows98IconFile } from "./assets/windows98Assets";
  * Date/Time, Screen Saver, Internet Explorer), else written in the same
  * voice. Every app's own icon key already draws Windows 98's image for it
  * (assets/windows98Icons.ts), so only the Finder, whose icon is the OS
- * emblem's key, names an icon: Windows Explorer's (explorer.exe #101). The
- * PDF viewer, HyperCard and Drive Setup had no Windows 98 counterpart and
- * keep their names, with verb-first descriptions of their own.
+ * emblem's key, names an icon: Windows Explorer's (explorer.exe #101).
+ * HyperCard is ToolBook, Asymetrix's authoring tool for Windows (owner's
+ * ruling, 2026-12-04). The PDF viewer and Drive Setup had no Windows 98
+ * counterpart and keep their names, with verb-first descriptions of their
+ * own.
  */
 export const WINDOWS98_APPS: Readonly<
 	Record<string, ClassicyAppIdentityOverride>
@@ -93,7 +95,8 @@ export const WINDOWS98_APPS: Readonly<
 			"Opens PDF documents, and lets you zoom and scroll their pages.",
 	},
 	"HyperCard.app": {
-		description: "Opens, plays and edits HyperCard stacks.",
+		name: "ToolBook",
+		description: "Opens, plays and edits ToolBook books.",
 	},
 	"DriveSetup.app": {
 		description: "Initializes the startup disk or syncs it with its backend.",

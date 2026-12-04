@@ -9260,9 +9260,10 @@ README lists what it ships and every asset's source.
   Explorer (with its icon), SimpleText as Notepad, the Appearance Manager as
   Display, the Sound Manager as Sounds, Date and Time as Date/Time, the
   Control Strip as Taskbar & Start Menu, Apple Guide as Windows Help, Movie
-  Player as Media Player, Picture Viewer as Imaging and Web Viewer as
-  Internet Explorer, with Windows 98's descriptions, and gives the PDF
-  viewer, HyperCard and Drive Setup verb-first descriptions of their own
+  Player as Media Player, Picture Viewer as Imaging, Web Viewer as
+  Internet Explorer and HyperCard as ToolBook (Asymetrix's authoring tool
+  for Windows), with Windows 98's descriptions, and gives the PDF viewer
+  and Drive Setup verb-first descriptions of their own
   (12.6); `desktopIcons` shows the Trash as the Recycle Bin (its name on
   every surface: the window, Empty Recycle Bin, Delete's question, the
   Empty alert; 1.15) and the startup disk as My Computer, with Windows 98's

@@ -649,8 +649,9 @@ and `nodenext` resolution).
   same job: Windows Explorer (the Finder, with Explorer's icon), Notepad,
   Display, Sounds, Date/Time, Taskbar & Start Menu, Windows Help, Media
   Player, Imaging and Internet Explorer, with Windows 98's descriptions in
-  their desktop ToolTips (the PDF viewer, HyperCard and Drive Setup keep
-  their names, with tips that start with a verb); the Trash shows as the
+  their desktop ToolTips; HyperCard shows as ToolBook, Asymetrix's
+  authoring tool for Windows (the PDF viewer and Drive Setup keep their
+  names, with tips that start with a verb); the Trash shows as the
   Recycle Bin and the startup disk as My Computer, each with Windows 98's
   own tip, and another disk's tip reads "Shows the files and folders on
   this disk." The Recycle Bin is named so everywhere: its window's title,
