@@ -432,7 +432,6 @@ describe("the contents criterion's bounds (fix round 2)", {
 			memory: createClassicyFindLookupMemory(),
 		});
 		ticking = false;
-		now.mockRestore();
 		expect(done).toEqual([]);
 		// Each lane yields before each file, and the test's timer, queued
 		// behind the lanes' yields, runs once every few files (one turn a
@@ -446,10 +445,17 @@ describe("the contents criterion's bounds (fix round 2)", {
 			signal: controller.signal,
 			memory: createClassicyFindLookupMemory(),
 		});
+		// Under the same clock the search yields before every file, so an
+		// abort queued for the next turn lands mid-search, on any machine (a
+		// real-time delay raced the whole search on a fast one).
 		setTimeout(
 			() => controller.abort(new DOMException("stopped", "AbortError")),
-			5,
+			0,
 		);
-		await expect(aborted).rejects.toThrow("stopped");
+		try {
+			await expect(aborted).rejects.toThrow("stopped");
+		} finally {
+			now.mockRestore();
+		}
 	});
 });
