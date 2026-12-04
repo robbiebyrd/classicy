@@ -53,6 +53,12 @@ import {
 	classicyPackageOfSpecifier,
 	findClassicyBareSpecifiers,
 } from "./classicyDeclarationSpecifiers.ts";
+import {
+	classicyUmdCommonJsFile,
+	findClassicyPackedUmdProblems,
+	findClassicyUmdCommonJsProblems,
+	findClassicyUmdManifestProblems,
+} from "./classicyUmdCommonJs.ts";
 
 /**
  * The compiler settings of each mode a host may type-check in: each
@@ -400,6 +406,63 @@ export const runClassicyHostRuntime = (
 		};
 	});
 
+/**
+ * The files `npm pack` would put in `packageDir`'s tarball, without lifecycle
+ * scripts (`prepare` runs husky); null when npm is not on the PATH.
+ */
+const npmPackedFiles = (packageDir: string): string[] | null => {
+	const result = spawnSync(
+		"npm",
+		["pack", "--dry-run", "--json", "--ignore-scripts"],
+		{ cwd: packageDir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+	);
+	if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT")
+		return null;
+	if (result.status !== 0)
+		throw new Error(`npm pack in ${packageDir} failed:\n${result.stderr}`);
+	return (
+		JSON.parse(result.stdout) as Array<{ files: Array<{ path: string }> }>
+	)[0].files.map((file) => file.path);
+};
+
+/**
+ * The problems with the UMD bundle `umdFile` in a packed package: npm's
+ * tarball (`npmFiles`, null when npm is missing) and pnpm's, extracted to
+ * `dir`, carry it under both names, byte for byte, its Node guard first, and
+ * the packed manifest names them (4.0.0, bin/classicyUmdCommonJs.ts).
+ */
+const findPackedUmdProblems = (
+	dir: string,
+	manifest: ClassicyHostManifest,
+	umdFile: string,
+	npmFiles: string[] | null,
+	// vite's parseAst, imported where the check runs: a static import of vite
+	// breaks this module's tests under jsdom (esbuild's TextEncoder check).
+	parse: (code: string) => { body: ReadonlyArray<object> },
+): string[] => {
+	const name = manifest.name ?? "(unnamed)";
+	const pnpmFiles = [umdFile, classicyUmdCommonJsFile(umdFile)]
+		.map((file) => `dist/${file}`)
+		.filter((file) => existsSync(join(dir, file)));
+	return [
+		...findClassicyPackedUmdProblems("pnpm", name, pnpmFiles, umdFile),
+		...(npmFiles === null
+			? []
+			: findClassicyPackedUmdProblems("npm", name, npmFiles, umdFile)),
+		...findClassicyUmdCommonJsProblems(
+			join(dir, "dist", umdFile),
+			name,
+			(file) => (existsSync(file) ? readFileSync(file) : null),
+			parse,
+		),
+		...findClassicyUmdManifestProblems(
+			`${name} (packed package.json)`,
+			manifest,
+			umdFile,
+		),
+	];
+};
+
 /** Packs the package in `packageDir` with pnpm into `out`; the tarball's path. */
 const pack = (packageDir: string, out: string): string => {
 	mkdirSync(out, { recursive: true });
@@ -479,6 +542,30 @@ if (
 					readFileSync(join(dir, "package.json"), "utf8"),
 				) as ClassicyHostManifest,
 		);
+		// Each tarball, npm's and pnpm's, carries the UMD bundle under both
+		// names, byte for byte (4.0.0).
+		const packageDirs = [root, platinum, system7, windows98];
+		const { parseAst } = await import("vite");
+		for (const [index, dir] of Object.values(packed).entries()) {
+			const manifest = manifests[index];
+			const umdFile = `${(manifest.name ?? "").replace(/^@classicy\//, "")}.umd.js`;
+			const npmFiles = npmPackedFiles(packageDirs[index]);
+			const problems = findPackedUmdProblems(
+				dir,
+				manifest,
+				umdFile,
+				npmFiles,
+				parseAst,
+			);
+			if (problems.length === 0) {
+				console.log(
+					`packed UMD (${manifest.name}): ${npmFiles === null ? "pnpm's tarball (npm is not on the PATH)" : "npm's and pnpm's tarballs"} carry dist/${umdFile} and dist/${classicyUmdCommonJsFile(umdFile)}, one file byte for byte, which main, unpkg, jsdelivr and require name`,
+				);
+				continue;
+			}
+			failed = true;
+			for (const problem of problems) console.error(`packed UMD: ${problem}`);
+		}
 		writeClassicyHost(
 			host,
 			classicyHostLinks(join(root, "node_modules"), ...manifests),

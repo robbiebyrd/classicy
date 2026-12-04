@@ -21,7 +21,9 @@
 		"access": "public"
 	},
 	"types": "./dist/types/index.d.ts",
-	"main": "./dist/appearance-platinum.umd.js",
+	"main": "./dist/appearance-platinum.umd.cjs",
+	"unpkg": "./dist/appearance-platinum.umd.js",
+	"jsdelivr": "./dist/appearance-platinum.umd.js",
 	"module": "./dist/appearance-platinum.es.js",
 	"exports": {
 		".": {
@@ -49,6 +51,7 @@
 	],
 	"sideEffects": [
 		"./dist/*.js",
+		"./dist/*.cjs",
 		"./src/index.ts",
 		"./src/assets/platinumAssets.ts",
 		"./src/assets/sounds/platinum.ts",

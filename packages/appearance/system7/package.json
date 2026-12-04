@@ -21,7 +21,9 @@
 		"access": "public"
 	},
 	"types": "./dist/types/index.d.ts",
-	"main": "./dist/appearance-system7.umd.js",
+	"main": "./dist/appearance-system7.umd.cjs",
+	"unpkg": "./dist/appearance-system7.umd.js",
+	"jsdelivr": "./dist/appearance-system7.umd.js",
 	"module": "./dist/appearance-system7.es.js",
 	"exports": {
 		".": {
@@ -48,6 +50,7 @@
 	],
 	"sideEffects": [
 		"./dist/*.js",
+		"./dist/*.cjs",
 		"./src/index.ts",
 		"./src/assets/system7Assets.ts",
 		"./src/assets/sounds/system7.ts",

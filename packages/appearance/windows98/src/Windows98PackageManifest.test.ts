@@ -84,6 +84,7 @@ describe("packages/appearance/windows98/package.json", () => {
 	it("marks the entry, the registering modules and the styles as side effects", () =>
 		expect(pkg.sideEffects).toEqual([
 			"./dist/*.js",
+			"./dist/*.cjs",
 			"./src/index.ts",
 			"./src/assets/windows98Assets.ts",
 			"./src/assets/windows98AssetAdditions.ts",

@@ -7,7 +7,7 @@ import { classicyDeclarationExtensionsWriter } from "../../../bin/classicyDeclar
 import { noInlineAppearanceAssetsPlugin } from "../../../bin/classicyNoInlineAssets";
 import { classicyPackageStylesheetsPlugin } from "../../../bin/classicyPackageStylesheets";
 import { classicySourceMapTextPlugin } from "../../../bin/classicySourceMapText";
-import { classicyUmdLoaderPlugin } from "../../../bin/classicyUmdLoader";
+import { classicyUmdCommonJsPlugin } from "../../../bin/classicyUmdCommonJs";
 import { classicyUmdNodeUrlPlugin } from "../../../bin/classicyUmdNodeUrl";
 import { system7AssetFileName } from "./bin/system7AssetNames";
 import { SYSTEM7_FONT_FACES } from "./src/assets/system7Fonts.internal";
@@ -102,9 +102,10 @@ const system7Config = (mode: string): UserConfig => ({
 						afterBuild: classicyCommonJsDeclarationsWriter(),
 					}),
 				]),
-		// dist/appearance-system7.umd.cjs, the exports map's `require` under `node`:
-		// it runs the UMD bundle as CommonJS (story 0223-a0y).
-		classicyUmdLoaderPlugin(
+		// The UMD bundle under both names, byte for byte: .umd.cjs for Node's
+		// `require()` (`main`, the exports map's `require` under `node`), .umd.js
+		// for <script> tags and CDNs (bin/classicyUmdCommonJs.ts, invariant 11).
+		classicyUmdCommonJsPlugin(
 			"appearance-system7.umd.js",
 			"@classicy/appearance-system7",
 		),

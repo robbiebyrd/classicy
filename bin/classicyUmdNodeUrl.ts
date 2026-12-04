@@ -10,12 +10,11 @@ import { classicyBundleSpecifiers } from "./classicyBundleSpecifiers.ts";
 // each into a call of a function declared inside the UMD factory, at its
 // end, which reaches Node's url module with `process.getBuiltinModule` (Node
 // 20.16 and 22.3 on; `require()` as a whole needs 20.19 or 22.12,
-// CLASSICY_UMD_LOADER_NODE_FLOOR), named so the call is exactly as long as
+// CLASSICY_UMD_NODE_FLOOR), named so the call is exactly as long as
 // what it replaces: every other character keeps its line and column, so the
 // source map stays right (only the factory's closing `}));` moves). Never at
-// the bundle's top level: a `<script>` page would get it as a global, and a
-// top-level declaration makes every global lookup in the bundle slow under
-// the CommonJS loader's eval (findClassicyUmdTopLevelDeclarations).
+// the bundle's top level: a `<script>` page would get it as a global
+// (findClassicyUmdTopLevelDeclarations).
 
 /** The function the UMD bundle calls for Node's url module. */
 export const CLASSICY_UMD_NODE_URL = "$classicyUrl";
@@ -95,10 +94,9 @@ export function findClassicyUmdNodeBuiltinProblems(
 /**
  * verify:dist's problems with what a UMD bundle declares at its top level
  * (`parse` is Rollup's, vite's `parseAst`): every function, class, variable
- * or import there. On a `<script>` page each is a global, and under the
- * CommonJS loader's eval one makes every global name the bundle reads a slow
- * lookup (story 0223-a0y): the bundle is its UMD wrapper and the style
- * injector, both expressions.
+ * or import there. On a `<script>` page each is a global (story 0223-a0y):
+ * the bundle is its Node guard (bin/classicyUmdCommonJs.ts), its UMD wrapper
+ * and the style injector, all expressions.
  */
 export function findClassicyUmdTopLevelDeclarations(
 	file: string,
@@ -120,6 +118,6 @@ export function findClassicyUmdTopLevelDeclarations(
 			const names = node.declarations
 				? node.declarations.map((d) => d.id?.name ?? "?").join(", ")
 				: (node.id?.name ?? "?");
-			return `${file}: declares ${names} at its top level (${node.type}) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).`;
+			return `${file}: declares ${names} at its top level (${node.type}) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).`;
 		});
 }

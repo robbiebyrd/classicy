@@ -21,7 +21,7 @@ import {
 	classicyStyleInjector,
 	prependLayerOrder,
 } from "./bin/classicyStyleInjector";
-import { classicyUmdLoaderPlugin } from "./bin/classicyUmdLoader";
+import { classicyUmdCommonJsPlugin } from "./bin/classicyUmdCommonJs";
 import { classicyUmdNodeUrlPlugin } from "./bin/classicyUmdNodeUrl";
 import { classicyUseClientPlugin } from "./bin/classicyUseClient";
 
@@ -255,10 +255,13 @@ const config = defineConfig({
 		// `?classicy-deflate` imports embed a file raw-deflated as base64 text
 		// (the pdf.js worker, plan 0019-fb7 Part 2; bin/classicyDeflateAsset.ts).
 		classicyDeflateAssetPlugin(),
-		// dist/classicy.umd.cjs, the exports map's `require` under `node`: it
-		// runs classicy.umd.js as CommonJS, which this "type": "module" package
-		// cannot `require()` as it is (bin/classicyUmdLoader.ts, invariant 19).
-		classicyUmdLoaderPlugin("classicy.umd.js", "@classicy/classicy"),
+		// The UMD bundle under both names, byte for byte: classicy.umd.cjs for
+		// Node's `require()` (`main`, the exports map's `require` under `node`),
+		// which this "type": "module" package reads as CommonJS only under
+		// .cjs, and classicy.umd.js for <script> tags and CDNs; its first
+		// statement names the Node `require()` needs (bin/classicyUmdCommonJs.ts,
+		// invariant 19).
+		classicyUmdCommonJsPlugin("classicy.umd.js", "@classicy/classicy"),
 		// The UMD bundle reaches Node's url module with process.getBuiltinModule,
 		// not a static require("url") a browser bundler cannot resolve
 		// (bin/classicyUmdNodeUrl.ts, invariant 19).

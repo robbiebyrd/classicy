@@ -19,7 +19,7 @@ import { classicyFontStylesheet } from "../../../../bin/classicyFontStylesheet";
 import { CLASSICY_NODE_IMPORT_FIXTURE } from "../../../../bin/classicyNodeImportFixture";
 import { escapeClassicyRegExp } from "../../../../bin/classicyRegExpEscape";
 import { CLASSICY_LAYER_ORDER } from "../../../../bin/classicyStyleInjector";
-import { classicyUmdLoader } from "../../../../bin/classicyUmdLoader";
+import { classicyUmdNodeGuard } from "../../../../bin/classicyUmdCommonJs";
 import { CLASSICY_USE_CLIENT } from "../../../../bin/classicyUseClient";
 import { SYSTEM7_FONT_FACES } from "../src/assets/system7Fonts.internal";
 import { system7AssetFileName } from "./system7AssetNames";
@@ -130,7 +130,7 @@ const urls = SHIPPED.map(
 		`new URL("assets/${system7AssetFileName(file)}",import.meta.url).href`,
 ).join(",");
 const ES = `import{registerClassicyAppearancePackage as r}from"@classicy/classicy";import{jsx as j}from"react/jsx-runtime";const d="${DITHER_URI}";${MASK_URIS}const u=[${urls}];const css=${PACKAGE_LITERAL};r({css});export{u};\n//# sourceMappingURL=appearance-system7.es.js.map\n`;
-const UMD = `(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy"),require("react/jsx-runtime")):f(g.classicyAppearanceSystem7={},g.classicy,g.React)})(this,function(e,c,j){const d="${DITHER_URI}";${MASK_URIS}const z=typeof document>"u"?$classicyUrl().pathToFileURL(__dirname+"/assets/zoom.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});function $classicyUrl(){return process.getBuiltinModule("node:url")}});\n`;
+const UMD = `${classicyUmdNodeGuard("@classicy/appearance-system7")}(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy"),require("react/jsx-runtime")):f(g.classicyAppearanceSystem7={},g.classicy,g.React)})(this,function(e,c,j){const d="${DITHER_URI}";${MASK_URIS}const z=typeof document>"u"?$classicyUrl().pathToFileURL(__dirname+"/assets/zoom.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});function $classicyUrl(){return process.getBuiltinModule("node:url")}});\n`;
 const FONTS = classicyFontStylesheet(
 	SYSTEM7_FONT_FACES,
 	(face) => `assets/${face.file}.woff2`,
@@ -149,10 +149,8 @@ const DIST: Record<string, string | Buffer> = {
 	"appearance-system7.es.js.map": MAP,
 	"appearance-system7.umd.js": UMD,
 	"appearance-system7.umd.js.map": MAP,
-	"appearance-system7.umd.cjs": classicyUmdLoader(
-		"appearance-system7.umd.js",
-		"@classicy/appearance-system7",
-	),
+	// The same file by its .cjs name, for Node's require() (4.0.0).
+	"appearance-system7.umd.cjs": UMD,
 	"classicy-system7.css": `${CLASSICY_LAYER_ORDER}\n${PACKAGE}`,
 	"classicy-system7.fonts.css": FONTS,
 	"types/index.d.ts": 'export * from "./hooks.js";\n',
@@ -165,6 +163,22 @@ const DIST: Record<string, string | Buffer> = {
 	),
 };
 
+// The package.json fields that name the bundles (invariant 11): the UMD
+// bundle's .cjs name for require() and main, its .js name for CDNs.
+const MANIFEST = {
+	name: "@classicy/appearance-system7",
+	type: "module",
+	main: "./dist/appearance-system7.umd.cjs",
+	unpkg: "./dist/appearance-system7.umd.js",
+	jsdelivr: "./dist/appearance-system7.umd.js",
+	exports: {
+		".": {
+			import: "./dist/appearance-system7.es.js",
+			require: { node: "./dist/appearance-system7.umd.cjs", default: null },
+		},
+	},
+};
+
 let run = 0;
 /**
  * Writes the fixture package (the sources, with `sources` over them and
@@ -175,6 +189,7 @@ const verify = (
 	changes: Record<string, string | Buffer | null> = {},
 	sources: Record<string, Buffer> = {},
 	omit: readonly string[] = [],
+	manifestChanges: Record<string, unknown> = {},
 ) => {
 	const dir = path.join(root, `case-${run++}`);
 	// What the bundles import, for the server-import invariant (11).
@@ -190,6 +205,12 @@ const verify = (
 	// Each declaration's .d.cts twin, as the build writes it (invariant 7),
 	// unless the case sets the twin itself.
 	const files: Record<string, string | Buffer | null> = { ...DIST, ...changes };
+	// The UMD bundle's .cjs name is the same file, unless the case sets it.
+	if (
+		"appearance-system7.umd.js" in changes &&
+		!("appearance-system7.umd.cjs" in changes)
+	)
+		files["appearance-system7.umd.cjs"] = changes["appearance-system7.umd.js"];
 	for (const [file, content] of Object.entries(files))
 		if (
 			file.endsWith(".d.ts") &&
@@ -204,6 +225,11 @@ const verify = (
 		mkdirSync(path.dirname(target), { recursive: true });
 		writeFileSync(target, content);
 	}
+	// The manifest's entry fields (invariant 11), unless the case sets them.
+	writeFileSync(
+		path.join(dir, "package.json"),
+		JSON.stringify({ ...MANIFEST, ...manifestChanges }),
+	);
 	const result = spawnSync(process.execPath, [SCRIPT], {
 		cwd: dir,
 		encoding: "utf8",
@@ -269,9 +295,8 @@ describe("bin/verify-dist.mjs", () => {
 				'dist/appearance-system7.umd.js: externalizes "url", which is not the core or React -> check `external` in vite.config.ts.',
 			));
 
-		// Inside the factory, never at the top level: a <script> page's global,
-		// and slow global lookups under the CommonJS loader's eval (invariant
-		// 11).
+		// Inside the factory, never at the top level: a <script> page's global
+		// (invariant 11).
 		it("fails a UMD bundle that declares anything at its top level", () =>
 			expect(
 				verify({
@@ -281,7 +306,7 @@ describe("bin/verify-dist.mjs", () => {
 					)}function $classicyUrl(){return process.getBuiltinModule("node:url")}\n`,
 				}).stderr,
 			).toBe(
-				"dist/appearance-system7.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
+				"dist/appearance-system7.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
 			));
 
 		it("fails a bundle that carries the core's registries", () =>
@@ -453,7 +478,7 @@ describe("bin/verify-dist.mjs", () => {
 			expect(verify({ "classicy.css": "" })).toEqual({
 				status: 1,
 				stderr:
-					"dist/classicy.css: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's CommonJS loader, classicy-system7.css, classicy-system7.fonts.css, assets/ and types/.",
+					"dist/classicy.css: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's .cjs name, classicy-system7.css, classicy-system7.fonts.css, assets/ and types/.",
 			}));
 	});
 
@@ -871,6 +896,52 @@ describe("bin/verify-dist.mjs", () => {
 				status: 1,
 				stderr: `dist/appearance-system7.umd.js.map: has no text for Classicy's own source ${SAVER} -> only third-party and asset text may be dropped; if it is an embedded asset, add its extension to CLASSICY_MAP_ASSET_EXTENSIONS.`,
 			}));
+	});
+
+	// Invariant 11's UMD half (4.0.0): one file under two names, no loader.
+	describe("11. the UMD bundle by both names", () => {
+		const GUARD =
+			"its first statement is not @classicy/appearance-system7's Node guard -> an older Node's require() would fail deep in a dependency instead of naming Node 20.19, 22.12 or later; check classicyUmdCommonJsPlugin in the package's vite.config.ts (bin/classicyUmdCommonJs.ts).";
+
+		it("fails a missing .cjs name", () =>
+			expect(
+				verify({ "appearance-system7.umd.cjs": null }).stderr.split("\n")[0],
+			).toBe(
+				"dist/appearance-system7.umd.cjs: missing -> the exports map's `require` (under `node`) and `main` name it; classicyUmdCommonJsPlugin copies the UMD bundle to it (bin/classicyUmdCommonJs.ts).",
+			));
+
+		// Story 0223-a0y's loader read the .js bundle and ran it with eval.
+		it("fails a .cjs name that is not the bundle byte for byte", () =>
+			expect(
+				verify({
+					"appearance-system7.umd.js": UMD,
+					"appearance-system7.umd.cjs":
+						'eval(require("node:fs").readFileSync(__dirname + "/appearance-system7.umd.js", "utf8"));\n',
+				}).stderr,
+			).toBe(
+				"dist/appearance-system7.umd.cjs: differs from dist/appearance-system7.umd.js -> the two names ship one file, byte for byte (no CommonJS loader): classicyUmdCommonJsPlugin copies it after the build writes it (bin/classicyUmdCommonJs.ts).",
+			));
+
+		it("fails a bundle that does not start with its Node guard", () => {
+			const { status, stderr } = verify({
+				"appearance-system7.umd.js": `void 0;${UMD}`,
+			});
+			expect(status).toBe(1);
+			expect(stderr).toBe(`dist/appearance-system7.umd.js: ${GUARD}`);
+		});
+
+		it("fails a manifest whose main is not the .cjs name, or with no CDN fields", () =>
+			expect(
+				verify({}, {}, [], {
+					main: "./dist/appearance-system7.umd.js",
+					unpkg: undefined,
+					jsdelivr: "./dist/appearance-system7.umd.cjs",
+				}).stderr.split("\n"),
+			).toEqual([
+				'package.json: main is "./dist/appearance-system7.umd.js", not "./dist/appearance-system7.umd.cjs" -> Node\'s require() loads the UMD bundle by its .cjs name (bin/classicyUmdCommonJs.ts).',
+				'package.json: unpkg is undefined, not "./dist/appearance-system7.umd.js" -> a <script> tag and a bare CDN URL load the UMD bundle by its .js name (bin/classicyUmdCommonJs.ts).',
+				'package.json: jsdelivr is "./dist/appearance-system7.umd.cjs", not "./dist/appearance-system7.umd.js" -> a <script> tag and a bare CDN URL load the UMD bundle by its .js name (bin/classicyUmdCommonJs.ts).',
+			]));
 	});
 
 	// Invariant 12 (story 0224-siu): the package is no client module, so a

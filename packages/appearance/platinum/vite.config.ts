@@ -7,7 +7,7 @@ import { classicyDeclarationExtensionsWriter } from "../../../bin/classicyDeclar
 import { noInlineAppearanceAssetsPlugin } from "../../../bin/classicyNoInlineAssets";
 import { classicyPackageStylesheetsPlugin } from "../../../bin/classicyPackageStylesheets";
 import { classicySourceMapTextPlugin } from "../../../bin/classicySourceMapText";
-import { classicyUmdLoaderPlugin } from "../../../bin/classicyUmdLoader";
+import { classicyUmdCommonJsPlugin } from "../../../bin/classicyUmdCommonJs";
 import { classicyUmdNodeUrlPlugin } from "../../../bin/classicyUmdNodeUrl";
 import { PLATINUM_FONT_FACES } from "./src/assets/platinumFonts.internal";
 
@@ -112,9 +112,10 @@ const platinumConfig = (mode: string): UserConfig => ({
 						afterBuild: classicyCommonJsDeclarationsWriter(),
 					}),
 				]),
-		// dist/appearance-platinum.umd.cjs, the exports map's `require` under `node`:
-		// it runs the UMD bundle as CommonJS (story 0223-a0y).
-		classicyUmdLoaderPlugin(
+		// The UMD bundle under both names, byte for byte: .umd.cjs for Node's
+		// `require()` (`main`, the exports map's `require` under `node`), .umd.js
+		// for <script> tags and CDNs (bin/classicyUmdCommonJs.ts, invariant 11).
+		classicyUmdCommonJsPlugin(
 			"appearance-platinum.umd.js",
 			"@classicy/appearance-platinum",
 		),

@@ -61,8 +61,7 @@ describe("classicyUmdNodeUrl", () => {
 			),
 		).toThrow(/does not end with its factory's "\}\)\);"/));
 
-	// Nothing at the top level: no global on a <script> page, and no slow
-	// global lookups under the CommonJS loader's eval.
+	// Nothing at the top level: no global on a <script> page.
 	it("declares nothing at the bundle's top level", () => {
 		expect(
 			findClassicyUmdTopLevelDeclarations(
@@ -161,9 +160,9 @@ describe("findClassicyUmdTopLevelDeclarations", () => {
 				parseAst,
 			),
 		).toEqual([
-			"dist/classicy.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
-			"dist/classicy.umd.js: declares a, b at its top level (VariableDeclaration) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
-			"dist/classicy.umd.js: declares C at its top level (ClassDeclaration) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
+			"dist/classicy.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
+			"dist/classicy.umd.js: declares a, b at its top level (VariableDeclaration) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
+			"dist/classicy.umd.js: declares C at its top level (ClassDeclaration) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
 		]));
 });
 

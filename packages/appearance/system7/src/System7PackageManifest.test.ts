@@ -75,6 +75,7 @@ describe("packages/appearance/system7/package.json", () => {
 	it("marks the entry, the registering modules and the styles as side effects", () =>
 		expect(pkg.sideEffects).toEqual([
 			"./dist/*.js",
+			"./dist/*.cjs",
 			"./src/index.ts",
 			"./src/assets/system7Assets.ts",
 			"./src/assets/sounds/system7.ts",

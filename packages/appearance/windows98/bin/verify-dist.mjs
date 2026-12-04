@@ -97,14 +97,17 @@
 //    `sessionStorage` failing on any read; each must load, registering the
 //    package into the core it imports, without throwing, without a
 //    load-time task throwing, without a process warning and without writing
-//    to the console. appearance-windows98.umd.cjs is the CommonJS loader
-//    bin/classicyUmdLoader.ts writes, which runs the UMD bundle beside it as
-//    CommonJS (in this "type": "module" package Node reads a .js file as an
-//    ES module), and the UMD bundle requires no Node built-in (its asset
-//    URLs reach Node's url module through process.getBuiltinModule,
+//    to the console. The UMD bundle ships under two names, byte for byte
+//    (4.0.0, bin/classicyUmdCommonJs.ts): appearance-windows98.umd.cjs, which
+//    Node runs as CommonJS (in this "type": "module" package Node reads a .js
+//    file as an ES module), for `require()`, and appearance-windows98.umd.js for
+//    `<script>` tags and CDNs; no CommonJS loader is left, `main`, `unpkg`,
+//    `jsdelivr` and the exports map's `require` name them, and the bundle's
+//    first statement is its Node guard, which names the Node `require()`
+//    needs. The UMD bundle requires no Node built-in (its asset URLs reach
+//    Node's url module through process.getBuiltinModule,
 //    bin/classicyUmdNodeUrl.ts; invariant 1 allows only the core and React)
-//    and declares nothing at its top level (no global on a `<script>` page,
-//    no slow global lookups under the loader's eval).
+//    and declares nothing at its top level (no global on a `<script>` page).
 //    The core must be built first: the bundles import it.
 //
 // 12. THE ES BUNDLE IS NO CLIENT MODULE (story 0224-siu): it does not start
@@ -152,9 +155,10 @@ import { findClassicyPackageCssProblems } from "../../../../bin/classicyPackageC
 import { findClassicySourceMapTextProblems } from "../../../../bin/classicySourceMapText.ts";
 import { CLASSICY_LAYER_ORDER } from "../../../../bin/classicyStyleInjector.ts";
 import {
-	classicyUmdLoaderFile,
-	findClassicyUmdLoaderProblems,
-} from "../../../../bin/classicyUmdLoader.ts";
+	classicyUmdCommonJsFile,
+	findClassicyUmdCommonJsProblems,
+	findClassicyUmdManifestProblems,
+} from "../../../../bin/classicyUmdCommonJs.ts";
 import { findClassicyUmdTopLevelDeclarations } from "../../../../bin/classicyUmdNodeUrl.ts";
 import { findClassicyNoUseClientProblems } from "../../../../bin/classicyUseClient.ts";
 import { WINDOWS98_FONT_FACES } from "../src/assets/windows98Fonts.internal.ts";
@@ -162,9 +166,9 @@ import { WINDOWS98_FONT_FACES } from "../src/assets/windows98Fonts.internal.ts";
 const DIST = "dist";
 const ES = join(DIST, "appearance-windows98.es.js");
 const UMD = join(DIST, "appearance-windows98.umd.js");
-const UMD_LOADER = join(
+const UMD_CJS = join(
 	DIST,
-	classicyUmdLoaderFile("appearance-windows98.umd.js"),
+	classicyUmdCommonJsFile("appearance-windows98.umd.js"),
 );
 const BUNDLES = [ES, UMD];
 const STYLESHEET = join(DIST, "classicy-windows98.css");
@@ -324,7 +328,7 @@ const shipped = await readdir(join(DIST, "assets")).catch(() => []);
 		"appearance-windows98.es.js.map",
 		"appearance-windows98.umd.js",
 		"appearance-windows98.umd.js.map",
-		basename(UMD_LOADER),
+		basename(UMD_CJS),
 		basename(STYLESHEET),
 		basename(FONT_STYLESHEET),
 		"assets",
@@ -333,7 +337,7 @@ const shipped = await readdir(join(DIST, "assets")).catch(() => []);
 	for (const name of (await readdir(DIST).catch(() => [])).sort())
 		if (!top.has(name))
 			problems.push(
-				`${join(DIST, name)}: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's CommonJS loader, ${basename(STYLESHEET)}, ${basename(FONT_STYLESHEET)}, assets/ and types/.`,
+				`${join(DIST, name)}: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's .cjs name, ${basename(STYLESHEET)}, ${basename(FONT_STYLESHEET)}, assets/ and types/.`,
 			);
 	report(
 		problems,
@@ -543,14 +547,19 @@ report(
 }
 
 // Invariant 11: both bundles load in Node with no browser globals, the UMD
-// bundle through its CommonJS loader.
+// bundle by its .cjs name, the same file as its .js name.
 {
 	const problems = [
-		...findClassicyUmdLoaderProblems(
-			UMD_LOADER,
-			basename(UMD),
+		...findClassicyUmdCommonJsProblems(
+			UMD,
 			"@classicy/appearance-windows98",
-			(file) => (existsSync(file) ? readFileSync(file, "utf8") : null),
+			(file) => (existsSync(file) ? readFileSync(file) : null),
+			parseAst,
+		),
+		...findClassicyUmdManifestProblems(
+			"package.json",
+			JSON.parse(readFileSync("package.json", "utf8")),
+			basename(UMD),
 		),
 		...findClassicyUmdTopLevelDeclarations(
 			UMD,
@@ -562,12 +571,12 @@ report(
 		problems.push(
 			...(await findClassicyNodeImportProblems([
 				{ file: ES, kind: "import" },
-				{ file: UMD_LOADER, kind: "require" },
+				{ file: UMD_CJS, kind: "require" },
 			])),
 		);
 	report(
 		problems,
-		`server import: ${ES} (import) and ${UMD_LOADER} (require) load in Node with no browser globals and with Node's own, silently; ${UMD_LOADER} is the CommonJS loader of ${basename(UMD)}, which declares nothing at its top level`,
+		`server import: ${ES} (import) and ${UMD_CJS} (require) load in Node with no browser globals and with Node's own, silently; ${UMD_CJS} is ${UMD} byte for byte, its first statement the Node guard, and it declares nothing at its top level`,
 	);
 }
 
