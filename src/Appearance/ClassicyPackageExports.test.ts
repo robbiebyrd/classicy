@@ -305,6 +305,51 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 			),
 		).toEqual([]));
 
+	// The docs a host or its coding agent reads in node_modules, and the
+	// relative links between them: a link to a file the tarball leaves out
+	// (an older release's notes, another package's README) is a dead end
+	// there, so a shipped doc names such a file by its GitHub URL.
+	it("ships the host docs, each linking only to shipped files", ({ skip }) => {
+		const shipped = new Set(files(skip));
+		const docs = [
+			"README.md",
+			"docs/AGENT-REFERENCE.md",
+			"docs/BUILDING-APPS.md",
+			"docs/HOSTING.md",
+			"docs/UPGRADING.md",
+			"docs/RELEASE-NOTES-4.0.md",
+		];
+		expect(docs.filter((doc) => !shipped.has(doc))).toEqual([]);
+		const dead = docs
+			.filter((doc) => doc !== "README.md")
+			.flatMap((doc) => {
+				let fenced = false;
+				return read(doc)
+					.split("\n")
+					.flatMap((line) => {
+						if (line.trimStart().startsWith("```")) fenced = !fenced;
+						if (fenced) return [];
+						return [
+							...line
+								.replace(/`[^`]*`/g, "")
+								.matchAll(/(?<!!)\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g),
+						]
+							.map((match) => match[1])
+							.filter((target) => !/^[a-z]+:/i.test(target))
+							.filter(
+								(target) =>
+									!shipped.has(
+										path.posix.normalize(
+											path.posix.join(path.posix.dirname(doc), target),
+										),
+									),
+							)
+							.map((target) => `${doc}: ${target}`);
+					});
+			});
+		expect(dead).toEqual([]);
+	});
+
 	it("ships every SCSS file the scss exports serve", ({ skip }) => {
 		expect(exportedScss).toEqual(
 			expect.arrayContaining(["src/Appearance/vocabulary/_layout.scss"]),
@@ -454,8 +499,9 @@ describe("the rename to @classicy/classicy", () => {
 	);
 	// Release history: 2.x subpaths this release removed, which exist under no
 	// other name, so the docs that tell a 2.1.x host what changed keep them.
+	// (The README held a copy of the 3.0 migration until 4.0; it now links
+	// the release notes, so it is scanned like any other file.)
 	const HISTORICAL_DOCS = [
-		"README.md",
 		"docs/AGENT-REFERENCE.md",
 		"docs/RELEASE-NOTES-APPEARANCE-PACKAGES.md",
 	];
@@ -483,11 +529,6 @@ describe("the rename to @classicy/classicy", () => {
 		`import("${OLD_NAME}")`,
 	];
 	const RENAME_SECTIONS = [
-		{
-			file: "README.md",
-			start: /^\*\*Breaking change: the package is renamed\.\*\*/,
-			end: /^$/,
-		},
 		{
 			file: "docs/AGENT-REFERENCE.md",
 			start: /^### Migrating to the scoped packages/,
