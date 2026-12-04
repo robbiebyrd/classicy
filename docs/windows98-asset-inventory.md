@@ -565,7 +565,7 @@ The package's `apps` overrides (`ClassicyAppIdentityOverride`), display only: th
 | `PictureViewer.app` | Imaging | — (`applications.pictureViewer.app`: `kodakimg.exe` #128) | Opens, views and prints pictures. | `IMAGEVUE_LINK` |
 | `WebViewer.app` | Internet Explorer | — (`applications.internetExplorer.globe`: `iexplore.exe` #32528) | Displays pages on the World Wide Web or your corporate intranet, or connects you to the Internet. | Windows 98's own (`Browser_Infotip`) |
 | `PDFViewer.app` | — | — (`system.files.document`: `shell32.dll` #2) | Opens PDF documents, and lets you zoom and scroll their pages. | Windows 98 had no PDF viewer; the tip is written verb first, as Windows' own (WIG Ch.12 p.275) |
-| `HyperCard.app` | — | — (`system.files.application`: `shell32.dll` #3) | Opens, plays and edits HyperCard stacks. | no Windows counterpart; the tip is written verb first |
+| `HyperCard.app` | ToolBook | — (`system.files.application`: `shell32.dll` #3) | Opens, plays and edits ToolBook books. | Asymetrix's authoring tool for Windows (owner's ruling, 2026-12-04); the tip is written verb first |
 | `DriveSetup.app` | — | — (`system.drives.disk`: `shell32.dll` #9) | Initializes the startup disk or syncs it with its backend. | Windows 98 set disks up with MS-DOS's FDISK and FORMAT; no windowed program did Drive Setup's job; the tip is written verb first |
 
 ## Desktop icons
