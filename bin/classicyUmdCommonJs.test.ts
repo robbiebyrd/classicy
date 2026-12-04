@@ -15,6 +15,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { classicyBundleSpecifiers } from "./classicyBundleSpecifiers";
 import {
 	CLASSICY_UMD_NODE_FLOOR,
+	classicySourceStringLiteral,
 	classicyUmdCommonJsFile,
 	classicyUmdCommonJsPlugin,
 	classicyUmdNodeGuard,
@@ -384,4 +385,26 @@ describe("findClassicyPackedUmdProblems", () => {
 			"@classicy/classicy (pnpm pack): carries no dist/classicy.umd.js -> the tarball ships the UMD bundle under both names; check `files` in its package.json and the build (bin/classicyUmdCommonJs.ts).",
 			"@classicy/classicy (pnpm pack): carries no dist/classicy.umd.cjs -> the tarball ships the UMD bundle under both names; check `files` in its package.json and the build (bin/classicyUmdCommonJs.ts).",
 		]));
+});
+
+describe("classicySourceStringLiteral", () => {
+	it("escapes what could end a script element or an inline script's line", () => {
+		const literal = classicySourceStringLiteral(
+			'</script><!-- a/b \u2028 \u2029 \\ "q"',
+		);
+		expect(literal).not.toMatch(/[<>/\u2028\u2029]/);
+		// Still the same string once evaluated.
+		expect(JSON.parse(literal.replace(/\\u002F/g, "/"))).toBe(
+			'</script><!-- a/b \u2028 \u2029 \\ "q"',
+		);
+		// biome-ignore lint/security/noGlobalEval: evaluating the literal is the test
+		expect(eval(literal)).toBe('</script><!-- a/b \u2028 \u2029 \\ "q"');
+	});
+
+	it("leaves the guard free of a raw '<', '>' or '/' in its strings", () => {
+		const guard = classicyUmdNodeGuard("@classicy/classicy");
+		const strings = guard.match(/"(?:[^"\\]|\\.)*"/g) ?? [];
+		expect(strings.some((s) => s.includes("@classicy"))).toBe(true);
+		for (const s of strings) expect(s).not.toMatch(/[<>/]/);
+	});
 });

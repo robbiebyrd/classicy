@@ -43,6 +43,33 @@ export const CLASSICY_UMD_NODE_FLOOR = "Node 20.19, 22.12 or later";
 export const classicyUmdNodeGuardMessage = (packageName: string): string =>
 	`${packageName}: require() needs ${CLASSICY_UMD_NODE_FLOOR}, whose require() can load an ES module (react-player, which @classicy/classicy requires, ships ES modules only); this is Node `;
 
+const CLASSICY_UNSAFE_SOURCE_CHARS: Record<string, string> = {
+	"<": "\\u003C",
+	">": "\\u003E",
+	"/": "\\u002F",
+	"\\": "\\\\",
+	"\b": "\\b",
+	"\f": "\\f",
+	"\n": "\\n",
+	"\r": "\\r",
+	"\t": "\\t",
+	"\0": "\\0",
+	"\u2028": "\\u2028",
+	"\u2029": "\\u2029",
+};
+
+/**
+ * `value` as a JavaScript string literal safe to place in generated source:
+ * `JSON.stringify`, then `<`, `>`, `/` and the line separators U+2028 and
+ * U+2029 escaped too, so the literal can never close a `<script>` element or
+ * break a line in an inline script (CodeQL js/bad-code-sanitization).
+ */
+export const classicySourceStringLiteral = (value: string): string =>
+	JSON.stringify(value).replace(
+		/[<>\b\f\n\r\t\0\u2028\u2029]|\//g,
+		(c) => CLASSICY_UNSAFE_SOURCE_CHARS[c] ?? c,
+	);
+
 /**
  * The UMD bundle's first statement, `packageName`'s Node guard: when the
  * bundle runs as CommonJS (`exports` and `module` are objects) under Node
@@ -62,7 +89,7 @@ export const classicyUmdNodeGuardMessage = (packageName: string): string =>
  * `require()` a browser bundler would try to resolve.
  */
 export const classicyUmdNodeGuard = (packageName: string): string =>
-	`(function(){if(typeof exports=="object"&&typeof module=="object"&&module!==null&&typeof process=="object"&&process!==null&&process.versions!=null&&typeof process.versions.node=="string"){var f=process.features;if(typeof process.getBuiltinModule!="function"||(module instanceof process.getBuiltinModule("node:module")&&!(f&&f.require_module)))throw new Error(${JSON.stringify(classicyUmdNodeGuardMessage(packageName))}+process.version+(f&&f.require_module===false?" with require() of ES modules off":"")+${JSON.stringify(`. Upgrade Node, or import ${packageName} (the ES build).`)})}})();`;
+	`(function(){if(typeof exports=="object"&&typeof module=="object"&&module!==null&&typeof process=="object"&&process!==null&&process.versions!=null&&typeof process.versions.node=="string"){var f=process.features;if(typeof process.getBuiltinModule!="function"||(module instanceof process.getBuiltinModule("node:module")&&!(f&&f.require_module)))throw new Error(${classicySourceStringLiteral(classicyUmdNodeGuardMessage(packageName))}+process.version+(f&&f.require_module===false?" with require() of ES modules off":"")+${classicySourceStringLiteral(`. Upgrade Node, or import ${packageName} (the ES build).`)})}})();`;
 
 /**
  * `packageName`'s UMD bundle `umdFile` (a bare file name) under both names:
@@ -121,17 +148,34 @@ export function findClassicyUmdCommonJsProblems(
 			`${cjsPath}: differs from ${umdPath} -> the two names ship one file, byte for byte (no CommonJS loader): classicyUmdCommonJsPlugin copies it after the build writes it (bin/classicyUmdCommonJs.ts).`,
 		);
 	const source = umd.toString("utf8");
-	const first = parse(source).body[0] as
-		| { start?: number; end?: number }
-		| undefined;
-	const statement =
-		first === undefined ? "" : source.slice(first.start ?? 0, first.end ?? 0);
-	if (!statement.includes(classicyUmdNodeGuardMessage(packageName)))
+	const first = parse(source).body[0];
+	// By the strings' values, not their spelling: the guard escapes its
+	// literals (classicySourceStringLiteral) and a minifier may print them
+	// again either way.
+	const message = classicyUmdNodeGuardMessage(packageName);
+	if (!classicyStringValues(first).some((value) => value === message))
 		problems.push(
 			`${umdPath}: its first statement is not ${packageName}'s Node guard -> an older Node's require() would fail deep in a dependency instead of naming ${CLASSICY_UMD_NODE_FLOOR}; check classicyUmdCommonJsPlugin in the package's vite.config.ts (bin/classicyUmdCommonJs.ts).`,
 		);
 	return problems;
 }
+
+/** Every string literal's value in an ESTree subtree. */
+const classicyStringValues = (node: unknown): string[] => {
+	if (node === null || typeof node !== "object") return [];
+	if (Array.isArray(node)) return node.flatMap(classicyStringValues);
+	const record = node as Record<string, unknown>;
+	const own =
+		record.type === "Literal" && typeof record.value === "string"
+			? [record.value]
+			: [];
+	return [
+		...own,
+		...Object.entries(record)
+			.filter(([key]) => key !== "type")
+			.flatMap(([, value]) => classicyStringValues(value)),
+	];
+};
 
 /** The fields of a package.json that name its entry files. */
 export type ClassicyUmdManifest = {
