@@ -1619,6 +1619,7 @@ describe("the Windows 98 appearance package", () => {
 				emptySubmenus: "placeholder",
 				itemHelp: "statusBar",
 				confirmEllipsis: false,
+				quitShortcut: "none",
 			},
 			desktop: { iconGridOrigin: "top-left" },
 			scrollBar: {

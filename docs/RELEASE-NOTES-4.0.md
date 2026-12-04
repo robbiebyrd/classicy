@@ -525,6 +525,17 @@ Properties' Location, Find's In Folder and Look in, Run and the shortcut
 message follow it, and a typed `C:\…` path is read back in Run and Look in;
 stored paths keep `Macintosh HD:` and `:`. AGENT-REFERENCE §8, "Shown paths".
 
+## New: every app's File menu ends with Quit
+
+`ClassicyApp` adds File ▸ Quit to an app's menus by itself: the last command
+of its File menu, after a divider (a File menu holding Quit when it has
+none), ⌥Q under Platinum and System 7, Exit with access key X and no
+shortcut under Windows 98 (`layout.menu.quitShortcut`). Menus with a Quit of
+their own keep it. It quits through the app's quit guard. Opt out with
+`quitMenuItem={false}`, or set its chord with `quitMenuItem={{
+keyboardShortcut }}`; extensions and the Finder get none. The bundled apps'
+menus are unchanged. BUILDING-APPS §9, "Quitting".
+
 ## For Appearance Package authors
 
 Everything a package may now declare, each optional (AGENT-REFERENCE §8,
@@ -536,7 +547,7 @@ Everything a package may now declare, each optional (AGENT-REFERENCE §8,
   `window.finderAlerts`, `window.alertPosition`, `window.centering`,
   `fileDialog.kind` (`"standardFile"` | `"navigation"`),
   `applicationSwitcher.palette` (`"tearOff"` | `"none"`), `find.window`
-  (`"findFile"` | `"filesOrFolders"`).
+  (`"findFile"` | `"filesOrFolders"`), `menu.quitShortcut` (`"none"`).
 - Theme data: `typography.appleGuideBody`, Apple Guide's body family (a
   Fonts tab row of its own).
 - Knobs: `zoomRects` (`enabled`, which is the package's own opt-in, and the
@@ -546,6 +557,12 @@ Everything a package may now declare, each optional (AGENT-REFERENCE §8,
   and the menus' `hover` state class.
 
 ## Fixes
+
+- **`quitMenuItemHelper`'s Quit runs the app's quit guard**: it calls
+  `requestClassicyAppQuit` (`onClickFunc`) instead of dispatching
+  `ClassicyAppClose`, which quit at once, so an app with a guard
+  (`registerClassicyAppQuitGuard`) that built its Quit with the helper no
+  longer loses unsaved work. The item carries no `event` or `eventData` now.
 
 - **A theme drawn under another Appearance Package** takes that package's
   layout knobs, so it draws that package's title bars, menus and dialogs,

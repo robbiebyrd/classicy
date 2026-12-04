@@ -179,6 +179,7 @@ interface ClassicyAppProps {
     handlesFileTypes?: ClassicyFileSystemEntryFileType[]
     handlesOwnFiles?: boolean
     contextMenu?: ClassicyMenuItem[]
+    quitMenuItem?: boolean | { keyboardShortcut?: string | false }
     children?: ReactNode
 }
 ```
@@ -201,6 +202,7 @@ interface ClassicyAppProps {
 | `handlesFileTypes` | — | File types Finder should route to this app. |
 | `handlesOwnFiles` | `false` | Suppress the automatic file windows and render your own. |
 | `contextMenu` | — | Right-click menu for every window of this app, unless a window overrides it. |
+| `quitMenuItem` | `true` | The automatic File ▸ Quit (§9, "Quitting"). `false` adds none; `{ keyboardShortcut }` sets its chord in every package (`false`: none). Extensions never get one. |
 
 Children render only when the app is open.
 
@@ -840,10 +842,9 @@ const appMenu = useMemo(() => [{
                   onClickFunc: () => setStatus("published") },
             ],
         },
-        { id: "spacer" },
-        quitMenuItemHelper(appId, appName, appIcon),
     ],
 }], [aboutMenuItem, dirty, status])
+// ClassicyApp ends this File menu with a divider and Quit (below).
 
 <ClassicyWindow appMenu={appMenu} /* … */ >
 ```
@@ -857,11 +858,75 @@ const appMenu = useMemo(() => [{
 > back to the window's stored `menuBar`. A window that should have no app menu
 > must pass an explicit empty structure, not nothing.
 
+### Quitting
+
+Every app gets a **File ▸ Quit** item without writing one. `ClassicyApp`
+adds it to each of its non-modal windows' `appMenu` and to its
+`windowlessMenu`: the last command of the menu titled File (found by an id
+ending `_file` or the title "File"), after a divider, or, when the menus
+have no File menu, a File menu holding Quit alone, placed first. Its id is
+`${appId}_quit`, so the shortcut registry, the Keyboard Shortcuts topic and
+the Keyboard control panel find it like a bundled app's.
+
+| Package | Title | Keyboard equivalent | Access key |
+|---|---|---|---|
+| Platinum, System 7 | Quit | ⌥Q (Classicy's stand-in for ⌘Q, which the browser keeps) | none |
+| Windows 98 | Exit (the window bar retitles it, at the end of File) | none (`layout.menu.quitShortcut: "none"`; Alt+F4 closes the window) | X |
+
+- **Opting out.** `quitMenuItem={false}` adds nothing; the Finder does, since
+  the Finder never quits. Extensions get none.
+- **Your own chord.** `quitMenuItem={{ keyboardShortcut: "⌃Q" }}` gives the
+  item that chord in every package; `{ keyboardShortcut: false }` gives it
+  none anywhere.
+- **Your own Quit item.** Menus that already hold a Quit item (an id ending
+  `_quit`, or an item titled "Quit", at any depth) are left alone, so an app
+  that places Quit elsewhere, or builds it with `quitMenuItemHelper`, keeps
+  its own and gets no second one.
+- **Modal windows' menus** are left as given, and so is an empty `appMenu`
+  (`[]`, a window with no menus) or `windowlessMenu`: give a window at least
+  `[{ id: `${appId}_file`, title: "File", menuChildren: [] }]` for a File menu
+  holding Quit alone.
+
+The item quits through `requestClassicyAppQuit(appId)` (`ClassicyAppQuit.ts`),
+never by dispatching `ClassicyAppClose` itself. An app with unsaved work
+registers a **quit guard** from an effect, and the guard asks the user:
+
+```tsx
+useEffect(
+    () =>
+        registerClassicyAppQuitGuard(appId, async () => {
+            if (!dirty) return true          // nothing to lose: quit
+            return await askToSave()         // false keeps the app running
+        }),
+    [dirty],
+)
+```
+
+- The guard resolves `true` to quit, `false` to keep running (the user chose
+  Cancel). One that throws or rejects is a refusal, logged. It must always
+  settle: one that never does holds its app's later quit requests until it
+  is replaced or unregistered. One guard per app; a later one replaces it,
+  and the returned function unregisters it.
+- `requestClassicyAppQuit(appId)` runs the guard, then dispatches
+  `ClassicyAppClose` only when it lets the app go, and resolves whether it
+  quit. Call it from anything of your own that quits (a Quit button, a host
+  asking the app to quit).
+- `dispatch({ type: "ClassicyAppClose", app: { id } })`, and
+  `quitAppHelper`'s action, quit **at once** and skip the guard: use them
+  only when nothing can be lost.
+- `quitMenuItemHelper(appId, appName, appIcon, accessKey?)` builds the same
+  item by hand (id `${appId}_quit`, title Quit, quitting through
+  `requestClassicyAppQuit`); add your own `keyboardShortcut`. Before 4.0 it
+  dispatched `ClassicyAppClose` and skipped the guard.
+
+SimpleText's guard asks to save each unsaved document, HyperCard's each
+unsaved stack.
+
 ### Menu helpers
 
 ```ts
-quitAppHelper(appId, appName, appIcon)                    // → ActionMessage
-quitMenuItemHelper(appId, appName, appIcon)               // → ClassicyMenuItem
+quitAppHelper(appId, appName, appIcon)                    // → ActionMessage (quits at once, no guard)
+quitMenuItemHelper(appId, appName, appIcon, accessKey?)   // → ClassicyMenuItem (quits through the guard)
 closeWindowMenuItemHelper(id, onClickFunc)
 closeAllWindowsMenuItemHelper(id, onClickFunc)
 ```

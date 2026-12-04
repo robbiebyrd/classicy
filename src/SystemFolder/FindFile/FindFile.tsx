@@ -80,7 +80,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import {
 	fileTypeDisplayName,
@@ -662,15 +661,6 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 						disabled: selected?.path === undefined,
 						onClickFunc: () => reveal(selected),
 					},
-					{ id: "spacer" },
-					{
-						...quitMenuItemHelper(
-							FIND_FILE_APP_ID,
-							FIND_FILE_APP_NAME,
-							appIcon,
-						),
-						keyboardShortcut: "⌥Q",
-					},
 				],
 			},
 			editMenu,
@@ -730,7 +720,6 @@ const FindFileSession: FunctionalComponent<{ appIcon: string }> = ({
 			selected,
 			openRow,
 			reveal,
-			appIcon,
 			editMenu,
 			hasFound,
 			sortKey,
@@ -913,6 +902,10 @@ export const FindFile: FunctionalComponent = () => {
 			showInApplicationsFolder={false}
 			// In the Apple menu, as in Mac OS 8.1.
 			addSystemMenu={!windowsFind}
+			// Mac OS 8.1's File menu ends with Quit ⌥Q, the automatic one, in
+			// every package; Windows 98's Find: All Files ends its File menu
+			// with Close and has no Exit (shell32.dll's menu 303).
+			quitMenuItem={windowsFind ? false : { keyboardShortcut: "⌥Q" }}
 		>
 			{windowsFind ? (
 				<FindFilesOrFolders appIcon={appIcon} />

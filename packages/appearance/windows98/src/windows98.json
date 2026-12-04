@@ -11423,7 +11423,8 @@
 			"shortcutSpelling": "names",
 			"emptySubmenus": "placeholder",
 			"itemHelp": "statusBar",
-			"confirmEllipsis": false
+			"confirmEllipsis": false,
+			"quitShortcut": "none"
 		},
 		"keyboard": {
 			"contextMenuKey": true,

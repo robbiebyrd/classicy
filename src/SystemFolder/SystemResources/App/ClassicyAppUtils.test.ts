@@ -1,10 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { produce } from "immer";
+import { describe, expect, it, vi } from "vitest";
+import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import {
+	dispatch,
+	useAppManager,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import {
 	closeAllWindowsMenuItemHelper,
 	closeWindowMenuItemHelper,
 	quitAppHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { runMenuItemAction } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 
 describe("quitAppHelper", () => {
 	it("returns the ClassicyAppClose event type", () => {
@@ -47,24 +55,52 @@ describe("quitMenuItemHelper", () => {
 		expect(result.title).toBe("Quit");
 	});
 
-	it("sets the event to 'ClassicyAppClose'", () => {
+	it("carries no ClassicyAppClose event, which would skip the quit guard", () => {
 		const result = quitMenuItemHelper("my-app", "My App", "icon.png");
-		expect(result.event).toBe("ClassicyAppClose");
+		expect(result.event).toBeUndefined();
+		expect(result.eventData).toBeUndefined();
+		expect(typeof result.onClickFunc).toBe("function");
 	});
 
-	it("includes the app id in eventData", () => {
-		const result = quitMenuItemHelper("my-app", "My App", "icon.png");
-		expect(result.eventData.app.id).toBe("my-app");
+	it("runs the app's quit guard: a refusal keeps the app open, a yes quits it", async () => {
+		useAppManager.setState(
+			produce(DefaultAppManagerState, (draft) => {
+				draft.System.Manager.Applications.apps["Guarded.app"] = {
+					id: "Guarded.app",
+					name: "Guarded",
+					icon: "",
+					windows: {},
+					open: true,
+					data: {},
+				};
+			}),
+			true,
+		);
+		const isOpen = () =>
+			useAppManager.getState().System.Manager.Applications.apps["Guarded.app"]
+				?.open;
+		let answer = false;
+		const guard = vi.fn(() => answer);
+		const off = registerClassicyAppQuitGuard("Guarded.app", guard);
+		try {
+			const item = quitMenuItemHelper("Guarded.app", "Guarded", "");
+			// As a menu click and a keyboard equivalent run it.
+			runMenuItemAction(item, dispatch);
+			await vi.waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+			await Promise.resolve();
+			expect(isOpen()).toBe(true);
+			answer = true;
+			item.onClickFunc?.();
+			await vi.waitFor(() => expect(isOpen()).toBe(false));
+			expect(guard).toHaveBeenCalledTimes(2);
+		} finally {
+			off();
+		}
 	});
 
-	it("includes the app title in eventData", () => {
-		const result = quitMenuItemHelper("my-app", "My App", "icon.png");
-		expect(result.eventData.app.title).toBe("My App");
-	});
-
-	it("includes the app icon in eventData", () => {
-		const result = quitMenuItemHelper("my-app", "My App", "icon.png");
-		expect(result.eventData.app.icon).toBe("icon.png");
+	it("keeps the access key it is given, and none when omitted", () => {
+		expect(quitMenuItemHelper("a", "A", "", "").accessKey).toBe("");
+		expect("accessKey" in quitMenuItemHelper("a", "A", "")).toBe(false);
 	});
 });
 

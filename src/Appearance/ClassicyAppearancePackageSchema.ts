@@ -95,6 +95,7 @@ export const ClassicyAppearanceLayoutSchema = z
 				emptySubmenus: z.enum(["leaf", "placeholder"]).optional(),
 				itemHelp: z.enum(["balloon", "statusBar"]).optional(),
 				confirmEllipsis: z.boolean().optional(),
+				quitShortcut: z.enum(["none"]).optional(),
 			})
 			.optional(),
 		desktop: z.object({

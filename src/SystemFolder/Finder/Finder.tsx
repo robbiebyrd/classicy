@@ -2098,6 +2098,9 @@ export const Finder = () => {
 			// The desktop is Finder's own surface: clicking it, or an icon on it,
 			// leaves Finder focused with no window active — don't raise one.
 			restoreWindowFocus={false}
+			// The Finder never quits on Mac OS (its File menu has no Quit),
+			// so it gets no automatic Quit item.
+			quitMenuItem={false}
 			defaultWindow={
 				finderData.openPaths?.length
 					? finderData.openPaths.at(0)
