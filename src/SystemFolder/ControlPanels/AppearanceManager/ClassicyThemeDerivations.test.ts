@@ -17,10 +17,10 @@ import {
 import platinumJson from "../../../../packages/appearance/platinum/src/platinum.json";
 
 describe("CLASSICY_THEME_DERIVATIONS", () => {
-	it("has 119 unique cssVars, each starting with --", () => {
+	it("has 124 unique cssVars, each starting with --", () => {
 		const names = CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar);
-		expect(names).toHaveLength(119);
-		expect(new Set(names).size).toBe(119);
+		expect(names).toHaveLength(124);
+		expect(new Set(names).size).toBe(124);
 		for (const name of names) {
 			expect(name.startsWith("--"), name).toBe(true);
 		}
@@ -129,8 +129,6 @@ describe("classicyThemeDerivations", () => {
 			"--ui-font-size-mini",
 			"--ui-font-size-large",
 			"--ui-font-size-xlarge",
-			"--checkbox-x-mark-font-size",
-			"--checkbox-x-mark-line-height",
 			"--balloon-help-font-size",
 			"--quick-time-time-font-size",
 			"--finder-about-font-size",

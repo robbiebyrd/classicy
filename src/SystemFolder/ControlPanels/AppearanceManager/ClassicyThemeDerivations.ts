@@ -41,25 +41,75 @@ const padding = (i: ClassicyThemeDerivationInputs): number =>
 const border = (i: ClassicyThemeDerivationInputs): number =>
 	i.measurements.window.borderSize;
 const ui = (i: ClassicyThemeDerivationInputs): number => i.typography.uiSize;
-// An optional package knob, not a structural one: the core floor has no
-// value, because Platinum's band must keep following `window.controlSize`
-// (an editable metric; H-R25). A theme without it, or with a value that is
-// not a finite number of zero or more, derives the band from the control size.
+/** `--ui-font-line-height`: the UI size's whole-pixel line. */
+const uiLine = (i: ClassicyThemeDerivationInputs): number =>
+	Math.max(i.measurements.control.staticTextHeight, Math.ceil(ui(i) * 1.25));
+// Optional package knobs, not structural ones: the core floor has no value.
+// A package whose screen bar is a fixed number of border widths taller than
+// its control boxes sets `menuBar.bandBorders` (emitted as
+// `--menu-bar-band-borders`, read here by its key; Platinum 8: 20 rows at
+// Control Size 12, as Mac OS 8.1 and 8.5 draw the bar; System 7 9: 20 at
+// 11), so its band still follows the Metrics tab's control size and border
+// (H-R25). `menuBar.bandHeight`, a fixed band (3.5's knob, which neither
+// shipped package now sets), wins when a theme sets it: a host's or user's
+// explicit band. A theme with neither, or values that are not finite
+// numbers of zero or more, derives the band from the control size alone.
+const finiteNonNegative = (value: unknown): number | undefined =>
+	typeof value === "number" && Number.isFinite(value) && value >= 0
+		? value
+		: undefined;
 const menuBarBand = (i: ClassicyThemeDerivationInputs): number | undefined => {
-	const band = i.measurements.menuBar?.bandHeight;
-	return typeof band === "number" && Number.isFinite(band) && band >= 0
-		? band
-		: undefined;
+	const fixed = finiteNonNegative(i.measurements.menuBar?.bandHeight);
+	if (fixed !== undefined) return fixed;
+	const borders = finiteNonNegative(i.measurements.menuBar?.bandBorders);
+	if (borders === undefined) return undefined;
+	// At least the titles' line and four border rows (the bar's 20 rows at
+	// the UI size 12: a white row and two of face above a 16-row line, the
+	// #999999 row and the black line under it), so a raised UI size (the
+	// Fonts tab) never draws its titles past the bar (chrome-round6
+	// finding 2's class); the control-size band at every shipped default.
+	return Math.max(control(i) + borders * border(i), uiLine(i) + 4 * border(i));
 };
-// The same kind of optional package knob: a package whose small UI text is
-// not uiSize × 0.8 (System 7: 9 px under a 12 px uiSize) sets
-// `uiText.smallFontSize`. Without it, or with a value that is not a positive
-// finite number, the size follows uiSize, so Platinum's follows the Fonts tab.
-const uiTextSmall = (i: ClassicyThemeDerivationInputs): number | undefined => {
-	const size = i.measurements.uiText?.smallFontSize;
-	return typeof size === "number" && Number.isFinite(size) && size > 0
-		? size
+/**
+ * The chrome text's size (window titles, menus, Platinum's dialog and control
+ * text): Mac OS 8's system font, Charcoal 12, is the UI type itself, so the
+ * theme's UI size (12 in Platinum's themes, as Mac OS 8.x draws it: the owner's
+ * ruling of 2026-11-25), rounded to a whole pixel as a Mac font size is, and
+ * following the Fonts tab's size.
+ */
+export const classicyChromeTextFontSize = (uiSize: number): number =>
+	Math.max(1, Math.round(uiSize));
+/**
+ * The small chrome text's size (a floating window's title, an alert's
+ * informative text): Mac OS 8's small system font, Geneva 10, against the
+ * same UI size: 10 at the default 12.
+ */
+export const classicyChromeTextSmallFontSize = (uiSize: number): number =>
+	Math.max(1, Math.round((uiSize * 5) / 6));
+// The same kind of optional package knobs, for a package whose small UI text
+// is not uiSize × 0.8 (read here by key, emitted as `--ui-text-small-font-size`,
+// `--ui-text-small-font-numerator` and `--ui-text-small-font-denominator`,
+// whole numbers as every measurement is): `uiText.smallFontSize`, a fixed
+// size (System 7: 9 px under its 12 px uiSize, whatever the Fonts tab's
+// size), and `uiText.smallFontNumerator` over `smallFontDenominator`, a
+// fraction of the UI size rounded to a whole pixel, round(uiSize × n / d), so
+// the small text follows the Fonts tab (Platinum: 5/6, Mac OS 8.5's small
+// system font, Geneva 10, under its 12 px uiSize; 15 under 18). The fixed
+// size wins when a theme sets both. Without either, or with a value that is
+// not a positive finite number, the size is uiSize × 0.8.
+const positiveFinite = (value: unknown): number | undefined =>
+	typeof value === "number" && Number.isFinite(value) && value > 0
+		? value
 		: undefined;
+const uiTextSmall = (i: ClassicyThemeDerivationInputs): number | undefined => {
+	const uiText = i.measurements.uiText;
+	const size = positiveFinite(uiText?.smallFontSize);
+	if (size !== undefined) return size;
+	const numerator = positiveFinite(uiText?.smallFontNumerator);
+	const denominator = positiveFinite(uiText?.smallFontDenominator);
+	return numerator === undefined || denominator === undefined
+		? undefined
+		: Math.max(1, Math.round((ui(i) * numerator) / denominator));
 };
 // A structural knob, not a core input: `getThemeVars` heals the theme from
 // the package floor before deriving, so the core floor's band is the fallback
@@ -102,9 +152,9 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--window-zoom-margin",
-		formula: "window.paddingSize + window.borderSize * 2",
-		doc: "Gap a zoomed window keeps from the desktop edges: the padding plus a frame (ClassicyWindow.tsx zoom).",
-		compute: (i) => padding(i) + border(i) * 2,
+		formula: "window.borderSize * 3",
+		doc: "Gap a zoomed window and its drop shadow keep from the desktop's edges and the menu bar's underside: the Window Manager's default standard state, the gray region less a three-pixel border on all sides (Inside Macintosh: Macintosh Toolbox Essentials; Mac OS 8.5's Note Pad zoomed three pixels from every edge), three one-pixel frame lines (ClassicyWindow.tsx zoom).",
+		compute: (i) => border(i) * 3,
 	},
 	{
 		cssVar: "--window-resize-inset",
@@ -128,9 +178,27 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--menu-bar-height",
 		formula:
-			"menuBar.bandHeight (when 0 or more), else window.controlSize * 2.5",
-		doc: "Height of the screen menu bar, which windows may not be dragged or zoomed under (ClassicyWindow.tsx). A package whose bar does not follow its control size sets the knob `menuBar.bandHeight` (System 7: 20, with 11 px window boxes); Platinum sets none, so its bar scales with the Metrics tab's control size.",
+			"menuBar.bandHeight (when 0 or more), else max(window.controlSize + menuBar.bandBorders * window.borderSize, --ui-font-line-height + window.borderSize * 4) (when bandBorders is 0 or more), else window.controlSize * 2.5",
+		doc: "Height of the screen menu bar's band, which a window opens and zooms clear of (ClassicyWindow.tsx); a drag's bounds start four pixels under the bar as drawn (ClassicyDesktopBox.internal.ts), and under this band only where none is drawn. A package sets the knob `menuBar.bandBorders` to the border widths its bar is taller than its control boxes, and draws the bar that tall (Platinum 8 and System 7 9: 20 rows at their default control sizes, as Mac OS 8.1 and System 7.5 draw it), so the band follows the control size and border, and is at least the titles' line (`--ui-font-line-height`) and four border rows, so a raised UI size never draws its titles past the bar (20 at both packages' defaults either way); `menuBar.bandHeight`, when a theme sets it, is a fixed band; a package that sets neither gets a band that scales with the control size.",
 		compute: (i) => menuBarBand(i) ?? control(i) * 2.5,
+	},
+	{
+		cssVar: "--chrome-text-font-size",
+		formula: "round(typography.uiSize)",
+		doc: "Size of the chrome's text, Mac OS 8's system font: window titles, menus and Platinum's dialog and control text (packages/appearance/platinum/src/styles/_mixins.scss, _MenuBar.scss, _Window.scss). The UI size itself, whole: 12 at Platinum's default UI size, the size Platinum's one-pixel strike `\"Charcoal 12\"` is drawn at (ClassicyFontSmoothing.ts), and following the Fonts tab's UI size.",
+		compute: (i) => classicyChromeTextFontSize(ui(i)),
+	},
+	{
+		cssVar: "--chrome-text-small-font-size",
+		formula: "round(typography.uiSize * 5 / 6)",
+		doc: "Size of the chrome's small text, Mac OS 8's small system font: a floating window's title (packages/appearance/platinum/src/styles/_mixins.scss). 10 at Platinum's default UI size 12, the size Platinum's one-pixel strike `\"Geneva 10\"` is drawn at, and following the Fonts tab's UI size.",
+		compute: (i) => classicyChromeTextSmallFontSize(ui(i)),
+	},
+	{
+		cssVar: "--ui-font-line-height",
+		formula: "max(control.staticTextHeight, ceil(typography.uiSize * 1.25))",
+		doc: "A whole-pixel line for text at the UI size: HIGOS8's static text height (`control.staticTextHeight`, 16 at the UI size 12), or, for a UI size whose text is taller, its content area on whole pixels, ceil(uiSize × 1.25) (Charcoal's ascent and descent, 1.25 em), so a raised UI size (the Fonts tab) never draws its text past its line and every browser lays the same whole-pixel lines (ClassicyOutput.scss; Platinum's Appearance Manager labels and tab lines, _AppearanceManager.scss; Easy Open's dialog text, _EasyOpen.scss; chrome-round5 findings 5 and 6).",
+		compute: (i) => uiLine(i),
 	},
 	{
 		cssVar: "--menu-min-width",
@@ -218,8 +286,9 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--ui-font-size-small",
-		formula: "uiText.smallFontSize, else typography.uiSize * 0.8",
-		doc: "Small UI text, such as labels and table cells (ClassicyControlGroup.scss, ClassicyTable.scss, ClassicyPopUpMenu.scss). A package whose small text does not follow its UI size sets the knob `uiText.smallFontSize` (System 7: 9, under a 12 px UI size); Platinum sets none, so its small text scales with the Fonts tab's UI size.",
+		formula:
+			"uiText.smallFontSize, else round(typography.uiSize * uiText.smallFontNumerator / uiText.smallFontDenominator), else typography.uiSize * 0.8",
+		doc: "Small UI text, such as labels and table cells (ClassicyControlGroup.scss, ClassicyTable.scss, ClassicyPopUpMenu.scss). A package whose small text does not follow its UI size sets the knob `uiText.smallFontSize` (System 7: 9, under a 12 px UI size, whatever the Fonts tab's size); one whose small text is a whole-pixel fraction of it sets `uiText.smallFontNumerator` and `smallFontDenominator` (Platinum: 5 and 6, Geneva 10 under its 12 px UI size), so its small text follows the Fonts tab's UI size.",
 		compute: (i) => uiTextSmall(i) ?? ui(i) * 0.8,
 		unrounded: true,
 	},
@@ -344,7 +413,7 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	{
 		cssVar: "--window-max-height-reserve",
 		formula: "window.controlSize * 4 + window.paddingSize",
-		doc: "Height a document window leaves free of its container: its max-height is 100% minus this (ClassicyWindow.scss).",
+		doc: "Height a document window leaves free of its container: the stylesheet caps its height at 100% minus this (ClassicyWindow.scss), and a window drawn at its size replaces that cap with its own inline caps (as far down and right as its frame and shadow fit from its place), so this is the cap of a window without them.",
 		compute: (i) => control(i) * 4 + padding(i),
 	},
 	{
@@ -361,9 +430,11 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 	},
 	{
 		cssVar: "--window-modal-contents-chrome-height",
-		formula: "window.controlSize * 2 + window.paddingSize",
-		doc: "The same, for a modal window's contents (ClassicyWindow.scss).",
-		compute: (i) => control(i) * 2 + padding(i),
+		formula:
+			"window.titleBarHeight + window.borderSize + window.paddingSize * 0.75",
+		doc: "The same, for a modal window's contents: its title bar (the bar's height and the border width under it), the line above the contents and their padding above and below, three of --control-padding-tight (ClassicyWindow.scss).",
+		compute: (i) =>
+			i.measurements.window.titleBarHeight + border(i) + padding(i) * 0.75,
 	},
 	{
 		cssVar: "--window-utility-contents-chrome-height",
@@ -425,20 +496,6 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		formula: "window.controlSize / 8",
 		doc: "Border width of a mixed radio button's dash (ClassicyRadioInput.scss).",
 		compute: (i) => control(i) / 8,
-	},
-	{
-		cssVar: "--checkbox-x-mark-font-size",
-		formula: "typography.uiSize * 1.25",
-		doc: "Size of the localized checkbox's X mark glyph (_Checkbox.scss).",
-		compute: (i) => ui(i) * 1.25,
-		unrounded: true,
-	},
-	{
-		cssVar: "--checkbox-x-mark-line-height",
-		formula: "typography.uiSize * 0.65",
-		doc: "Line height that seats the localized checkbox's X mark in the box (_Checkbox.scss).",
-		compute: (i) => ui(i) * 0.65,
-		unrounded: true,
 	},
 	{
 		cssVar: "--balloon-help-font-size",
@@ -734,6 +791,38 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		doc: "Side of a utility window's (windoid's) close and collapse boxes: its title bar less two borders above and two below (ClassicyWindow.scss). Never negative, as the width and height it replaced clamped a negative calc() to 0.",
 		compute: (i) =>
 			Math.max(0, i.measurements.window.utilityTitleBarHeight - border(i) * 4),
+	},
+	{
+		cssVar: "--window-title-bar-rows",
+		formula:
+			"max(window.titleBarHeight + window.borderSize, window.controlSize + window.borderSize * 8, --ui-font-line-height + window.borderSize * 4)",
+		doc: "Rows a Platinum document or movable modal window's title bar takes inside its border: the bar and the line under it, or, when the control boxes are taller, three rows above the boxes, the boxes' band, four rows of face and the groove's row, as Mac OS 8.1 lays them (packages/appearance/platinum/src/styles/components/_Window.scss, _WindowFrame.scss), or, when the title's line is taller (a raised UI size, the Fonts tab), that line (`--ui-font-line-height`) and four border rows (the twenty at the UI size 12: three rows above a 16-row line, the groove's under it). So a bar follows the Metrics tab's control size and the Fonts tab's UI size and never clips its boxes or its title.",
+		compute: (i) =>
+			Math.max(
+				i.measurements.window.titleBarHeight + border(i),
+				control(i) + border(i) * 8,
+				uiLine(i) + border(i) * 4,
+			),
+	},
+	{
+		cssVar: "--window-control-box-glyph-inset",
+		formula: "window.controlSize / 2 - window.borderSize",
+		doc: "Where a Platinum document window's zoom and collapse glyphs lie inside their box's frame (the zoom glyph's lines, the collapse glyph's lower bar): five pixels at Mac OS 8.1's 12-pixel control size (packages/appearance/platinum/src/styles/components/_Window.scss).",
+		compute: (i) => control(i) / 2 - border(i),
+	},
+	{
+		cssVar: "--window-utility-control-box-glyph-inset",
+		formula: "max(0, window.utilityTitleBarHeight - window.borderSize * 4) / 2",
+		doc: "The same for a floating window's (windoid's) six-pixel boxes: three pixels, as Mac OS 8.5's floating windows draw their glyphs (packages/appearance/platinum/src/styles/_mixins.scss).",
+		compute: (i) =>
+			Math.max(0, i.measurements.window.utilityTitleBarHeight - border(i) * 4) /
+			2,
+	},
+	{
+		cssVar: "--window-utility-dot-cell",
+		formula: "window.borderSize * 3",
+		doc: "Side of the cell each raised dot of a Platinum floating window's drag bar takes (a white pixel and its shade a pixel down and to the right, as Mac OS 8.1 draws them): three border widths, so the dots scale with the frame's border as the stripes do, whatever a theme file's utilityTitleBar texture knobs hold (packages/appearance/platinum/src/styles/_mixins.scss).",
+		compute: (i) => border(i) * 3,
 	},
 	{
 		cssVar: "--appearance-manager-swatch-label-gap",

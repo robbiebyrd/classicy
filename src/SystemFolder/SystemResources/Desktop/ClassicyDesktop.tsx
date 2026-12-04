@@ -4,15 +4,17 @@ import {
 	getThemeVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
-	startAppManagerPersistence,
-	stopAppManagerPersistence,
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
 import { ClassicyControlPanels } from "@/SystemFolder/ControlPanels/ClassicyControlPanels";
 import { AppleGuide } from "@/SystemFolder/Extensions/AppleGuide/AppleGuide";
+import { ClassicyApplicationSwitcher } from "@/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher";
 import { ClassicyScreenSaver } from "@/SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaver";
 import { Finder } from "@/SystemFolder/Finder/Finder";
+import { classicyFinderFindMenuItem } from "@/SystemFolder/FindFile/ClassicyFinderFindMenuItem.internal";
+import { FindFile } from "@/SystemFolder/FindFile/FindFile";
 import { HyperCard } from "@/SystemFolder/HyperCard/HyperCard";
 import { PDFViewer } from "@/SystemFolder/PDFViewer/PDFViewer";
 import { MoviePlayer } from "@/SystemFolder/QuickTime/MoviePlayer/MoviePlayer";
@@ -27,7 +29,17 @@ import {
 	ClassicyContextualMenuProvider,
 	useClassicyContextualMenu,
 } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
+import {
+	isClassicyControlPress,
+	openClassicyControlPressContextMenu,
+} from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
 import { ClassicyCrashScreen } from "@/SystemFolder/SystemResources/CrashScreen/ClassicyCrashScreen";
+import {
+	ClassicyFloatingLayer,
+	ClassicyFloatingLayerProvider,
+} from "@/SystemFolder/SystemResources/Window/ClassicyFloatingLayer";
+import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
+import type { ClassicyWindowDragFeedback } from "@/SystemFolder/SystemResources/Window/ClassicyWindowOutline";
 // Static, never lazy: WebViewer.tsx registers the "ClassicyAppWebViewer" plugin
 // handler as a module-graph side effect (it imports ./WebViewerContext), not a
 // mount side effect. A static import means the handler exists even when
@@ -76,6 +88,12 @@ import {
 } from "@/Appearance/useClassicyAppearanceLayout";
 import { isClassicyWindowShown } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import { listAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import {
+	resetClassicyPersistedState,
+	resolveClassicyStateChoice,
+	useClassicyStateMirrored,
+	useClassicyStateSyncGate,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { getClassicyDefaultParadeIcons } from "@/SystemFolder/SystemResources/Boot/ClassicyDefaultParadeIcons";
@@ -83,6 +101,11 @@ import {
 	ClassicyControlStrip,
 	type ClassicyControlStripProps,
 } from "@/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip";
+import { useClassicyCursor } from "@/SystemFolder/SystemResources/Cursor/useClassicyCursor";
+import {
+	holdClassicyDesktopOrigin,
+	useClassicyDesktopSizePublisher,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { useClassicyDesktopCommands } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopCommands.internal";
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 import { markClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
@@ -90,26 +113,28 @@ import {
 	type ArrowDirection,
 	classicyDesktopKeyCommand,
 	classicyDesktopListboxAttributes,
-	nearestIconInDirection,
+	iconForArrowKey,
+	iconForTabKey,
 	typeaheadMatch,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
-import {
-	type ClassicyDesktopSelectPress,
-	classicyDesktopBoxSelection,
-	classicyDesktopSelectPress,
-} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopSelectBox.internal";
+import { classicyDesktopSelectPress } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopSelectBox.internal";
 import {
 	classicyDisabledDefaultAppCleanup,
 	classicyDisabledDefaultAppIds,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDisabledDefaultApps";
+import { ClassicyEmptyTrashDialog } from "@/SystemFolder/SystemResources/Desktop/ClassicyEmptyTrashDialog.internal";
 import { ClassicyNoAppearancePackage } from "@/SystemFolder/SystemResources/Desktop/ClassicyNoAppearancePackage";
 import { ClassicyOpenUrlController } from "@/SystemFolder/SystemResources/Desktop/ClassicyOpenUrlController";
 import {
-	ClassicyEmptyTrashAlert,
 	classicySpecialMenuItems,
 	SYSTEM_DIALOG_WINDOW_IDS,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
+import { useClassicyThemeLinkImport } from "@/SystemFolder/SystemResources/Desktop/ClassicyThemeLinkImport.internal";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
+import { useClassicyClientRender } from "@/SystemFolder/SystemResources/Desktop/useClassicyClientRender.internal";
+import { useClassicyDesktopIconRoster } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconRoster.internal";
+import { useClassicyDesktopIconsInView } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconsInView.internal";
+import { useClassicyDesktopMarquee } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopMarquee.internal";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import {
 	CLASSICY_DROP_DESKTOP_ATTRIBUTE,
@@ -125,16 +150,18 @@ import {
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
-import { useClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import {
 	CLASSICY_TRASH_PATH,
 	emptyClassicyTrash,
-	listClassicyTrashItems,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
-import { useClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard/useClassicyEscapeCancel.internal";
+import { useClassicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/useClassicyDriveDisplayName";
+import { useClassicyTrashEmpty } from "@/SystemFolder/SystemResources/File/useClassicyTrashEmpty.internal";
+import { moveClassicyFocusOutOf } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTabbable.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
+import { ClassicyNotificationController } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationController.internal";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
 import { ClassicySessionElsewhere } from "@/SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
 import {
@@ -144,7 +171,10 @@ import {
 } from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import { ClassicyShellDialogs } from "@/SystemFolder/SystemResources/Taskbar/ClassicyShellDialogs.internal";
 import { ClassicyTaskbar } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbar";
+import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
 import { ClassicyWindowModalOwnerContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowModality.internal";
+import { classicyWindowRoom } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
+import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 import { useClassicyWindowShellKeys } from "@/SystemFolder/SystemResources/Window/useClassicyWindowShellKeys.internal";
 
 import "../../../index.css";
@@ -179,7 +209,12 @@ export interface ClassicyDesktopProps {
 	 * the built-in splash — it owns its own visuals, timing, and (if desired)
 	 * session-once gating via the exported
 	 * `hasShownStartupScreenThisSession`/`markStartupScreenShownThisSession`
-	 * helpers. Still subject to the `startupScreen` gate.
+	 * helpers. Still subject to the `startupScreen` gate. Call
+	 * `useClassicyBootScreenActive(visible)` from it, so the desktop holds
+	 * what must not open unseen behind it (a theme link's alerts, the
+	 * Notification Manager's sounds and alerts) until it ends. Pass its real
+	 * visibility: one that stays mounted, hidden, while passing `true` holds
+	 * them for the whole session.
 	 */
 	bootScreen?: ReactNode;
 	/**
@@ -193,6 +228,24 @@ export interface ClassicyDesktopProps {
 	 * status area.
 	 */
 	controlStrip?: boolean | ClassicyControlStripProps;
+	/**
+	 * Open the theme link in the page's address (`#classicy-theme=…`, which
+	 * the Appearance Manager's Copy Theme Link makes), and offer Copy Theme
+	 * Link. Off by default: the host decides whether its URLs import themes.
+	 * A link is validated as a theme file is, the theme is added only when the
+	 * user agrees in an alert (and in a second one before a remote desktop
+	 * picture is used), and the link is then removed from the address.
+	 */
+	themeLinks?: boolean;
+	/**
+	 * How every window's move and resize show themselves while the button is
+	 * down, whatever the package declares (`layout.window.dragFeedback`):
+	 * `"outline"`, an outline follows the pointer and the window moves or
+	 * takes its size at the release, as Mac OS does; `"live"`, the window
+	 * follows the pointer. Omitted, the active package's choice (Platinum's
+	 * and System 7's: `"outline"`; a package that declares none: `"live"`).
+	 */
+	windowDragFeedback?: ClassicyWindowDragFeedback;
 	/**
 	 * The signed-in user's name, for the Windows shell's Start ▸ Log Off
 	 * <name>… (plan 0020-w98 E2): under a package whose layout declares
@@ -231,24 +284,25 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	startupWordmark,
 	bootScreen,
 	controlStrip = true,
+	themeLinks = false,
 	userName,
 	onLogOff,
 	className,
 	style,
 }) => {
+	const themeLinkAlert = useClassicyThemeLinkImport(themeLinks);
 	const macosIcon = useClassicyAsset("icons", "system.macos") ?? "";
 	const [showAbout, setShowAbout] = useState(false);
 
-	const [selectBoxStart, setSelectBoxStart] = useState([0, 0]);
-	const [selectBoxSize, setSelectBoxSize] = useState([0, 0]);
-	const [selectBox, setSelectBox] = useState(false);
-
 	const { showContextMenu } = useClassicyContextualMenu();
-	const rafIdRef = useRef<number | null>(null);
 	const desktopRef = useRef<HTMLDivElement>(null);
+	// Its size, for the icon grid's reducer, which reads no DOM.
+	useClassicyDesktopSizePublisher(desktopRef, classicyWindowRoom);
+	// The selection rectangle a drag from the bare desktop draws.
 	// The elements a package lays a pattern in from a fixed origin
 	// (`layout.patternOrigin.elements`): those outside every window.
 	useClassicyPatternOriginElements(desktopRef);
+	useClassicyDesktopIconsInView(desktopRef);
 	const typePrefixRef = useRef<string>("");
 	const typePrefixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -266,7 +320,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const smartScrolling = useAppManager(
 		(s) => s.System.Manager.Appearance.smartScrolling,
 	);
-	const allDesktopIcons = useAppManager((s) => s.System.Manager.Desktop.icons);
+	// The icons but not where they are: an icon dragged across the desktop
+	// writes its place every frame, and the desktop (every application, the
+	// menu bar) need not draw again for that. Where they are is read from the
+	// store when a key moves among them (`placedDesktopIcons`).
+	const allDesktopIcons = useClassicyDesktopIconRoster();
 	// Hidden icons exist only to populate the derived Applications folder; they
 	// must never be drawn on, or navigable within, the desktop.
 	const desktopIcons = useMemo(
@@ -309,12 +367,26 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// shortcut shows the active package's display name for its app, and the
 	// Trash and the startup disk the package's names for them.
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopSystemIcon reads only startupDisk, listed
+	// And a drive the name it shows (`classicyDriveDisplayName`): the startup
+	// disk's, which a rename or a package switch changes, keys the list.
+	const startupDiskName = useClassicyDriveDisplayName(
+		useMemo(
+			() => (drivePaths ? classicyStartupDisk(getFileSystem()) : undefined),
+			[drivePaths, getFileSystem],
+		),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopSystemIcon reads only startupDisk, listed; startupDiskName keys the drives' names, read through the accessor
 	const typeaheadIcons = useMemo(
 		() =>
 			desktopIcons.map((i) => {
 				if (i.label) return i;
-				const fallback = { name: i.appName, icon: i.icon };
+				const fallback = {
+					name:
+						i.kind === "drive" && i.filePath !== undefined
+							? classicyDriveDisplayName(getFileSystem(), i.filePath)
+							: i.appName,
+					icon: i.icon,
+				};
 				if (i.kind === APP_SHORTCUT_ICON_KIND)
 					return {
 						...i,
@@ -325,7 +397,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 						).name,
 					};
 				const systemIcon = desktopSystemIcon(i);
-				if (systemIcon === undefined) return i;
+				if (systemIcon === undefined)
+					return fallback.name === i.appName
+						? i
+						: { ...i, label: fallback.name };
 				const { name } = classicyDesktopIconIdentityFrom(
 					desktopIconOverrides,
 					systemIcon,
@@ -333,7 +408,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				);
 				return name === i.appName ? i : { ...i, label: name };
 			}),
-		[desktopIcons, appIdentityOverrides, desktopIconOverrides, startupDisk],
+		[
+			desktopIcons,
+			appIdentityOverrides,
+			desktopIconOverrides,
+			startupDisk,
+			startupDiskName,
+		],
 	);
 	const selectedIcons = useAppManager(
 		(s) => s.System.Manager.Desktop.selectedIcons ?? [],
@@ -344,15 +425,16 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const systemDialog = useAppManager(
 		(s) => s.System.Manager.Desktop.systemDialog ?? null,
 	);
-	const focusedAppId = useAppManager(
-		(s) => s.System.Manager.Applications.focusedAppId,
-	);
+	const focusedAppId = useFrontAppId();
 	// The active package's arrangement (resolved from Appearance.packageId,
 	// never activeTheme.package), as root attributes and variables beside the
 	// theme's; getThemeVars only sees the theme. classicyLayoutThemeVars
 	// overrides the theme variables the layout changes (window placement's
 	// 0px `--menu-bar-height`), so it is spread after the theme's.
 	const layout = useClassicyAppearanceLayout();
+	const desktopMarquee = useClassicyDesktopMarquee(desktopRef, layout);
+	// A Finder alert or dialog over the desktop (Empty Trash, Reset PRAM)
+	// publishes no menus: the desktop's stay the bar's, dimmed under it.
 	// Under `window.collapse: "minimize"` (the Windows shell) a minimized
 	// Finder window (and a palette hidden with it) is off the screen, so it
 	// leaves the bar to the desktop; under every other package any open
@@ -360,8 +442,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const windowsMinimize = layout.window.collapse === "minimize";
 	const finderHasOpenWindow = useAppManager((s) => {
 		const finder = s.System.Manager.Applications.apps["Finder.app"];
-		return listAppWindows(finder).some((w) =>
-			windowsMinimize ? isClassicyWindowShown(finder, w) : !w.closed,
+		return listAppWindows(finder).some(
+			(w) =>
+				w.modal !== true &&
+				(windowsMinimize ? isClassicyWindowShown(finder, w) : !w.closed),
 		);
 	});
 	const desktopEventDispatch = useAppManagerDispatch();
@@ -401,27 +485,22 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			desktopEventDispatch(action);
 	}, [disabledAppsKey, desktopEventDispatch]);
 
-	// Special ▸ Reset PRAM: forget every saved setting and start over. Saving
+	// Special ▸ Reset PRAM: forget every saved setting and start over (a
+	// desktop state adapter's copy too: ClassicyStateSync.internal.ts). Saving
 	// stops first, so neither a pending save nor the reload's own flush
-	// (`pagehide`) writes the desktop back.
+	// (`pagehide`) writes the desktop back; when the saved state cannot be
+	// removed, nothing is reset: saving goes on and the page stays. The
+	// wristwatch shows while the adapters take the reset (HIG7 p.270).
+	const stateMirrored = useClassicyStateMirrored();
+	const setCursor = useClassicyCursor();
 	const resetPram = useCallback(() => {
-		stopAppManagerPersistence();
-		try {
-			localStorage.removeItem("classicyDesktopState");
-		} catch (error) {
-			// Nothing was reset: keep saving, and stay on this page.
-			startAppManagerPersistence();
-			classicyLog(
-				"error",
-				"ClassicyDesktop",
-				"Reset PRAM could not remove the saved desktop state.",
-				error,
-			);
-			return;
-		}
-		resetStartupScreenSession();
-		window.location.reload();
-	}, []);
+		setCursor("watch");
+		const resetting = resetClassicyPersistedState(() => {
+			resetStartupScreenSession();
+			window.location.reload();
+		});
+		if (!resetting) setCursor();
+	}, [setCursor]);
 
 	const closeSystemDialog = useCallback(() => {
 		desktopEventDispatch({
@@ -440,6 +519,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			});
 		}
 	}, [systemDialog, desktopEventDispatch]);
+
+	// Whether Special ▸ Empty Trash… is dimmed (it re-renders the desktop
+	// only when the Trash fills or empties).
+	const trashEmpty = useClassicyTrashEmpty();
 
 	// Special ▸ Empty Trash, once confirmed: remove the Trash's contents for
 	// good, and close any Finder window open on a folder inside it. Something
@@ -514,15 +597,6 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		}
 	}, [desktopEventDispatch, availableThemes, appearancePackages]);
 
-	// Cancel any pending RAF on unmount to prevent state updates after teardown
-	useEffect(() => {
-		return () => {
-			if (rafIdRef.current !== null) {
-				cancelAnimationFrame(rafIdRef.current);
-			}
-		};
-	}, []);
-
 	// Cancel any pending typeahead timer on unmount
 	useEffect(() => {
 		return () => {
@@ -540,6 +614,12 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			if (!isOnIcon && !isOnDesktop) return;
 
 			const arrowKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+			// The icons where they are now (`desktopIcons` may hold an old
+			// place: useClassicyDesktopIconRoster).
+			const placedDesktopIcons = () =>
+				useAppManager
+					.getState()
+					.System.Manager.Desktop.icons.filter((i) => !i.hidden);
 			// Selects `iconId` and, when that changes the selection, marks it
 			// so the icon reports the change as a keyboard `select`.
 			const selectIconFromKeyboard = (iconId: string) => {
@@ -559,7 +639,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			// and Space toggles it (`selection.keyboard` "windows"). Without
 			// the keys the command is "none" and today's branches below run.
 			const command = classicyDesktopKeyCommand(e, {
-				icons: desktopIcons,
+				icons: placedDesktopIcons(),
 				selectedIds: selectedIcons,
 				focusIconId: useAppManager.getState().System.Manager.Desktop.focusIcon,
 				layout,
@@ -592,18 +672,45 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				// Delete, or ⌃⌫ (handled here so the menu bar doesn't run it twice).
 				if (trashSelectedDesktopItems()) e.preventDefault();
 			} else if (arrowKeys.includes(e.key)) {
+				// Mac OS 8.1's rules, with nothing selected too
+				// (`iconForArrowKey`).
 				e.preventDefault();
-				const currentId = selectedIcons[0];
-				if (!currentId) return;
-				const nextId = nearestIconInDirection(
-					desktopIcons,
-					currentId,
+				const nextId = iconForArrowKey(
+					placedDesktopIcons(),
+					selectedIcons,
 					e.key as ArrowDirection,
 				);
 				if (nextId) {
 					selectIconFromKeyboard(nextId);
 					document.getElementById(`${nextId}.shortcut`)?.focus();
 				}
+			} else if (
+				e.key === "Tab" &&
+				!e.altKey &&
+				!e.ctrlKey &&
+				!e.metaKey &&
+				desktopIcons.length > 0
+			) {
+				// Tab and Shift-Tab select by name, as the 8.1 Finder's did
+				// (`iconForTabKey`); past the last (first) name the keyboard
+				// leaves the icons for the page's next (previous) stop, where
+				// 8.1 wrapped (no keyboard trap, WCAG 2.2 SC 2.1.2).
+				const nextId = iconForTabKey(typeaheadIcons, selectedIcons, e.shiftKey);
+				if (nextId) {
+					e.preventDefault();
+					selectIconFromKeyboard(nextId);
+					document.getElementById(`${nextId}.shortcut`)?.focus();
+				} else if (
+					moveClassicyFocusOutOf(
+						Array.from(
+							desktopRef.current?.querySelectorAll<HTMLElement>(
+								":scope > .classicyDesktopIcon",
+							) ?? [],
+						),
+						e.shiftKey,
+					)
+				)
+					e.preventDefault();
 			} else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
 				e.preventDefault();
 				if (typePrefixTimerRef.current !== null) {
@@ -631,14 +738,6 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		],
 	);
 
-	// The press that started the rectangle (`classicyDesktopSelectPress`),
-	// the selection it found (kept by a Shift or Control press, and put back
-	// by Escape) and, for a Control rectangle, whether the first icon it
-	// covered was selected (WIG App. A Table A.3's note 4, p.356).
-	const selectPressRef = useRef<ClassicyDesktopSelectPress | null>(null);
-	const selectBaseRef = useRef<string[]>([]);
-	const firstCoveredRef = useRef<boolean | undefined>(undefined);
-
 	// A press on the empty desktop, by its button and the layout: button 1
 	// (and, absent `layout.mouse`, the middle button) starts the rectangle;
 	// any other button shows the desktop's menu at the press, or leaves it
@@ -648,152 +747,45 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// before: buttons 0 and 1 select, any other opens the menu.
 	const startSelectBox = (e: MouseEvent<HTMLDivElement>) => {
 		if (!("id" in e.target) || e.target.id !== "classicyDesktop") return;
+		// The press's rules: the Mac's (a right-press or a Control-press is
+		// the contextual-menu click, HIGOS8 p.93, which deselects too; Shift
+		// keeps the selection for the rectangle to toggle against), or,
+		// each behind its layout key, Windows' (`classicyDesktopSelectPress`:
+		// button 2 selecting, Shift adding and Control toggling, the menu at
+		// the release).
+		const windowsMouse = layout.mouse === "windows";
 		const press = classicyDesktopSelectPress(e, layout);
 		if (press.action === "ignore") return;
 		if (press.action === "menu") {
+			if (!windowsMouse && e.button === 2) clearActives(e);
 			if (!press.deferMenu) toggleDesktopContextMenu(e);
 			return;
 		}
 		desktopRef.current?.focus();
-		selectPressRef.current = press;
-		firstCoveredRef.current = undefined;
-		if (press.keep === "none") {
-			selectBaseRef.current = [];
-			clearActives(e);
-		} else {
-			// Shift or Control on white space keeps the selection and adds to
-			// it or toggles in it (`selection.modifiers` "windows").
-			selectBaseRef.current = [
-				...(useAppManager.getState().System.Manager.Desktop.selectedIcons ??
-					[]),
-			];
-			desktopEventDispatch({
-				type: "ClassicyDesktopFocus",
-				e: e,
-				menuBar: defaultMenuItems,
-				keepIconSelection: true,
-			});
-		}
-		selectionIconElementsRef.current =
-			document.querySelectorAll<HTMLDivElement>(".classicyDesktopIcon");
-		setSelectBox(true);
-		setSelectBoxStart([e.clientX, e.clientY]);
-		setSelectBoxSize([0, 0]);
+		// A Control-press is the Mac's contextual-menu click (8.1): no
+		// rectangle, the menu.
+		const controlPress = !windowsMouse && isClassicyControlPress(e);
+		// The rectangle first, so Escape can restore the selection the press
+		// clears.
+		if (!controlPress) desktopMarquee.start(e);
+		// Shift keeps the selection on the Mac too (the rectangle toggles
+		// against it, `useClassicyMarqueeSelection`).
+		clearActives(e, press.keep !== "none" || (!windowsMouse && e.shiftKey));
+		if (controlPress) openClassicyControlPressContextMenu(e.nativeEvent);
 	};
 
-	const getNormalizedSelectRect = (
-		start: number[],
-		size: number[],
-	): DOMRect => {
-		const x = size[0] < 0 ? start[0] + size[0] : start[0];
-		const y = size[1] < 0 ? start[1] + size[1] : start[1];
-		const w = Math.abs(size[0]);
-		const h = Math.abs(size[1]);
-		return new DOMRect(x, y, w, h);
-	};
-
-	const rectsIntersect = (a: DOMRect, b: DOMRect): boolean => {
-		return (
-			a.left < b.right &&
-			a.right > b.left &&
-			a.top < b.bottom &&
-			a.bottom > b.top
-		);
-	};
-
-	// Cache icon NodeList for the duration of a selection drag
-	const selectionIconElementsRef = useRef<NodeListOf<HTMLDivElement> | null>(
-		null,
-	);
-
-	const getIconsInSelectBox = (
-		boxStart: number[],
-		boxSize: number[],
-	): string[] => {
-		const selectRect = getNormalizedSelectRect(boxStart, boxSize);
-		const selectedIds: string[] = [];
-		const iconElements =
-			selectionIconElementsRef.current ??
-			document.querySelectorAll<HTMLDivElement>(".classicyDesktopIcon");
-		iconElements.forEach((el) => {
-			const iconRect = el.getBoundingClientRect();
-			if (rectsIntersect(selectRect, iconRect)) {
-				const iconId = el.id.replace(/\.shortcut$/, "");
-				selectedIds.push(iconId);
-			}
-		});
-		return selectedIds;
-	};
-
-	const resizeSelectBox = (e: MouseEvent<HTMLDivElement>) => {
-		if (!selectBox) return;
-		const x = e.clientX;
-		const y = e.clientY;
-		if (rafIdRef.current !== null) {
-			cancelAnimationFrame(rafIdRef.current);
-		}
-		rafIdRef.current = requestAnimationFrame(() => {
-			const newSize = [x - selectBoxStart[0], y - selectBoxStart[1]];
-			setSelectBoxSize(newSize);
-
-			const boxed = getIconsInSelectBox(selectBoxStart, newSize);
-			const keep = selectPressRef.current?.keep ?? "none";
-			if (
-				keep === "toggle" &&
-				firstCoveredRef.current === undefined &&
-				boxed.length > 0
-			)
-				firstCoveredRef.current = selectBaseRef.current.includes(boxed[0]);
-			desktopEventDispatch({
-				type: "ClassicyDesktopIconSelectBox",
-				iconIds: classicyDesktopBoxSelection(
-					selectBaseRef.current,
-					boxed,
-					keep,
-					firstCoveredRef.current,
-				),
-			});
-
-			rafIdRef.current = null;
-		});
-	};
-
-	const clearSelectBox = () => {
-		selectionIconElementsRef.current = null;
-		selectPressRef.current = null;
-		setSelectBoxSize([0, 0]);
-		setSelectBoxStart([0, 0]);
-		setSelectBox(false);
-	};
-
-	// Escape takes the rectangle back (`input.escapeCancels`, WIG Ch.4
-	// "Shortcut Keys", p.27): the selection the press found comes back (none
-	// after a plain press, which cleared it) and the rectangle ends.
-	useClassicyEscapeCancel(selectBox, () => {
-		const base = selectBaseRef.current;
-		// A frame still pending would select what the rectangle covered.
-		if (rafIdRef.current !== null) {
-			cancelAnimationFrame(rafIdRef.current);
-			rafIdRef.current = null;
-		}
-		clearSelectBox();
-		desktopEventDispatch({
-			type: "ClassicyDesktopIconSelectBox",
-			iconIds: [...base],
-		});
-	});
-
-	// The pointer stream lost mid-selection (the window blurred, a
-	// pointercancel, the page hidden): the rectangle ends where it is, as a
-	// release would end it, keeping the icons it selected.
-	useClassicyPointerStreamLost(selectBox, clearSelectBox);
-
-	const clearActives = (e: MouseEvent<HTMLDivElement>) => {
-		clearSelectedIcons();
+	// `keep`: the press keeps the selection (Shift on the Mac; Shift or
+	// Control under Windows' modifiers, `keepIconSelection`).
+	const clearActives = (
+		e: MouseEvent<HTMLDivElement>,
+		keep: boolean = e.shiftKey,
+	) => {
+		if (!keep) clearSelectedIcons();
 		desktopEventDispatch({
 			type: "ClassicyDesktopFocus",
 			e: e,
 			menuBar: defaultMenuItems,
+			keepSelection: keep,
 		});
 	};
 
@@ -836,6 +828,8 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 								trashSelectedDesktopItems();
 							},
 						},
+						{ id: "spacer" },
+						classicyFinderFindMenuItem("finder", desktopEventDispatch),
 					],
 				},
 				{
@@ -882,12 +876,15 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			{
 				id: "finder_special",
 				title: "Special",
-				menuChildren: classicySpecialMenuItems(desktopEventDispatch, "finder"),
+				menuChildren: classicySpecialMenuItems(desktopEventDispatch, "finder", {
+					trashEmpty,
+				}),
 			},
 		],
 		[
 			desktopEventDispatch,
 			trashSelectedDesktopItems,
+			trashEmpty,
 			desktopCommands,
 			menuShortcut,
 		],
@@ -920,16 +917,18 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// registry: re-read when wallpapers register or the active package changes
 	// (the tree's identity changes with both).
 	const wallpapers = useClassicyAssetTree("wallpapers");
-	// biome-ignore lint/correctness/useExhaustiveDependencies: wallpapers is the registry's change signal for getThemeVars' wallpaper lookup
-	const currentTheme = useMemo(
-		() => getThemeVars(activeTheme),
-		[activeTheme, wallpapers],
-	);
-	const assetVars = useClassicyAssetVars();
 	// The resolved id, not the stored one: an id whose package is not (yet)
 	// registered renders as the default package, else the first registered
 	// one, so the CSS scope and the JS agree.
 	const appearancePackageId = useActiveClassicyAppearancePackage().id;
+	// Drawn by the active package: a theme of another package takes that
+	// package's knobs (story 0235-xgi).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: wallpapers is the registry's change signal for getThemeVars' wallpaper lookup
+	const currentTheme = useMemo(
+		() => getThemeVars(activeTheme, appearancePackageId),
+		[activeTheme, appearancePackageId, wallpapers],
+	);
+	const assetVars = useClassicyAssetVars();
 	const storedPackageId = useAppManager(
 		(s) => s.System.Manager.Appearance.packageId,
 	);
@@ -981,8 +980,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		[currentTheme, layoutVars, assetVars, style],
 	);
 
+	// The icon's zoom origin: a folder's window zooms out of it (the icon
+	// left the source), an application a file starts zooms to the desktop.
 	const openDesktopItem = useCallback(
-		(path: string) => {
+		(path: string, origin?: ClassicyZoomOrigin) => {
 			const entry = getFileSystem().resolve(path);
 			if (!entry) return;
 			if (
@@ -991,11 +992,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			) {
 				desktopEventDispatch({ type: "ClassicyAppFinderOpenFolder", path });
 			} else {
-				desktopEventDispatch({
-					type: "ClassicyAppFinderOpenFile",
-					file: entry,
-					path,
-				});
+				withClassicyLaunchZoom(origin, () =>
+					desktopEventDispatch({
+						type: "ClassicyAppFinderOpenFile",
+						file: entry,
+						path,
+					}),
+				);
 			}
 		},
 		[getFileSystem, desktopEventDispatch],
@@ -1044,39 +1047,28 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				{ classicyDesktopSplitArrows: smartScrolling === false },
 				className,
 			)}
-			onMouseMove={resizeSelectBox}
 			onContextMenu={toggleDesktopContextMenu}
-			onMouseUp={clearSelectBox}
 			onMouseDown={startSelectBox}
 			onKeyDown={handleKeyDown}
+			// The desktop never scrolls (ClassicyDesktop.scss).
+			onScroll={holdClassicyDesktopOrigin}
 			{...{ [CLASSICY_DROP_DESKTOP_ATTRIBUTE]: "" }}
 		>
-			{selectBox && (
-				<div
-					className={classNames(
-						"classicyDesktopSelect",
-						selectBoxSize[0] === 0 &&
-							selectBoxSize[1] === 0 &&
-							"classicyDesktopSelectEmpty",
-					)}
-					style={{
-						left: Math.min(
-							selectBoxStart[0],
-							selectBoxStart[0] + selectBoxSize[0],
-						),
-						top: Math.min(
-							selectBoxStart[1],
-							selectBoxStart[1] + selectBoxSize[1],
-						),
-						width: Math.abs(selectBoxSize[0]),
-						height: Math.abs(selectBoxSize[1]),
-					}}
-				/>
-			)}
+			{/* The one floating layer (extension windows float in it). */}
+			<ClassicyFloatingLayer />
+			{desktopMarquee.marquee}
 			<ClassicyDesktopMenuBar />
 			<Finder />
+			{/* Mac OS 8.1's Find File, an Apple menu item; under a package
+			    whose layout says find.window "filesOrFolders", Windows 98's
+			    Find: All Files, from Start ▸ Find and F3. A Windows shell
+			    without it has no Find (the Apple menu item would land in
+			    Start ▸ Settings ▸ Control Panel). */}
+			{(layout.taskbar === undefined ||
+				layout.find?.window === "filesOrFolders") && <FindFile />}
 			<AppleGuide />
 			<ClassicyScreenSaver />
+			<ClassicyApplicationSwitcher />
 			{!disableSimpleText && <SimpleText />}
 			{!disablePDFViewer && <PDFViewer />}
 			{!disableHyperCard && <HyperCard />}
@@ -1085,6 +1077,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			{!disableWebViewer && <WebViewer />}
 			{!disableCalculator && <Calculator />}
 			<ClassicyOpenUrlController />
+			<ClassicyNotificationController />
 			<ClassicyControlPanels />
 			{/* The Windows shell's taskbar takes the Control Strip's place, at
 			    the same point among the desktop's children, only under a
@@ -1136,13 +1129,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			))}
 			{systemDialog === "emptyTrash" ? (
 				<ClassicyWindowModalOwnerContext.Provider value="system">
-					<div className={"classicyDesktopDialogOverlay"}>
-						<ClassicyEmptyTrashAlert
-							itemCount={listClassicyTrashItems(getFileSystem()).length}
-							onEmpty={emptyTrash}
-							onClose={closeSystemDialog}
-						/>
-					</div>
+					<ClassicyEmptyTrashDialog
+						onEmpty={emptyTrash}
+						onClose={closeSystemDialog}
+					/>
 				</ClassicyWindowModalOwnerContext.Provider>
 			) : null}
 			{systemDialog === "resetPram" ? (
@@ -1151,10 +1141,14 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 						<ClassicyAlert
 							id={SYSTEM_DIALOG_WINDOW_IDS.resetPram}
 							appId={"Finder.app"}
+							// The Finder's own alerts open at its own place (8.1).
+							position={"finderAlert"}
 							alertType={"caution"}
 							label={"Are you sure you want to reset PRAM?"}
 							message={
-								"This clears all saved settings — windows, icons, appearance — and restarts Classicy. Files on your disks are kept. This action cannot be undone."
+								stateMirrored
+									? "This clears all saved settings — windows, icons, appearance — on this computer and on every other computer that shares them, and restarts Classicy. Files on your disks are kept. This action cannot be undone."
+									: "This clears all saved settings — windows, icons, appearance — and restarts Classicy. Files on your disks are kept. This action cannot be undone."
 							}
 							defaultButtonId={"cancel"}
 							buttons={[
@@ -1175,12 +1169,54 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			    screens Stand by and Shut down leave, from its Start menu: only
 			    under a layout that declares a taskbar. */}
 			{layout.taskbar ? <ClassicyShellDialogs onLogOff={onLogOff} /> : null}
+			{systemDialog === "syncChoice" ? (
+				// A desktop state adapter answered with the account's saved
+				// desktop while this computer holds work it never took (at boot,
+				// on a retry, after a late registration): the user chooses
+				// (ClassicyStateSync.internal.ts). Either answer loses something,
+				// so neither is the default and no button takes the focus
+				// (HIG7 p.206); copy per HIGOS8 p.61, HIG7 pp.206, 310-311.
+				<ClassicyWindowModalOwnerContext.Provider value="system">
+					<div className={"classicyDesktopDialogOverlay"}>
+						<ClassicyAlert
+							id={SYSTEM_DIALOG_WINDOW_IDS.syncChoice}
+							appId={"Finder.app"}
+							// The Finder's own alerts open at its own place (8.1).
+							position={"finderAlert"}
+							alertType={"caution"}
+							label={"Use your saved settings on this computer?"}
+							message={
+								"This computer has changes that were never added to your saved settings. Using the saved settings replaces this computer's, and those changes are lost. Keeping the current settings replaces the saved ones on every computer that shares them."
+							}
+							defaultButtonId={null}
+							buttons={[
+								{
+									id: "keepCurrent",
+									label: "Keep Current",
+									role: "normal",
+									onClick: () => resolveClassicyStateChoice("keep"),
+								},
+								{
+									id: "useSaved",
+									label: "Use Saved",
+									role: "normal",
+									onClick: () => resolveClassicyStateChoice("adopt"),
+								},
+							]}
+							onClose={closeSystemDialog}
+						/>
+					</div>
+				</ClassicyWindowModalOwnerContext.Provider>
+			) : null}
 			{errorDialog ? (
 				<ClassicyWindowModalOwnerContext.Provider value="system">
 					<div className={"classicyDesktopDialogOverlay"}>
 						<ClassicyAlert
 							id={"error_dialog"}
 							appId={"Finder.app"}
+							// The Finder's own alerts open at its own place (8.1);
+							// an application's or a host's, at the alert position.
+							position={errorDialog.finder ? "finderAlert" : "alert"}
 							alertType={"stop"}
 							title={errorDialog.title}
 							label={errorDialog.title ?? "Error"}
@@ -1195,6 +1231,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 					</div>
 				</ClassicyWindowModalOwnerContext.Provider>
 			) : null}
+			{themeLinkAlert}
 			{children}
 			<ClassicyBootSequence
 				startupScreen={startupScreen}
@@ -1230,6 +1267,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
  * which takes `className` and `style`) until a package registers, and mounts
  * none of its children.
  *
+ * A server render draws only an empty `classicyDesktop` shell with the
+ * `className` and `style`, and so does the client's hydration of it; the
+ * desktop draws right after (`docs/AGENT-REFERENCE.md` §1, "Server
+ * rendering").
+ *
  * ```tsx
  * <ClassicyAppManagerProvider>
  *   <ClassicyDesktop controlStrip={{ defaultCollapsed: true }}>
@@ -1247,6 +1289,8 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	startupWordmark,
 	bootScreen,
 	controlStrip,
+	themeLinks,
+	windowDragFeedback,
 	userName,
 	onLogOff,
 	sessionLock = true,
@@ -1265,6 +1309,17 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	);
 	// No package, no desktop: nothing below can draw without one.
 	const packages = useClassicyAppearancePackages();
+	// A server render (and the client's hydration of it) draws an empty shell,
+	// the desktop right after (useClassicyClientRender.internal.ts).
+	const clientRender = useClassicyClientRender();
+	// A desktop state adapter's boot reconcile draws the shell too, for at
+	// most its timeout; an adopted state remounts the desktop, as a restart
+	// (ClassicyStateSync.internal.ts).
+	const stateSync = useClassicyStateSyncGate();
+	if (!clientRender || !stateSync.ready)
+		return (
+			<div className={classNames("classicyDesktop", className)} style={style} />
+		);
 	if (packages.length === 0)
 		return <ClassicyNoAppearancePackage className={className} style={style} />;
 	// Another tab holds the desktop; or its answer is a moment away, while
@@ -1274,23 +1329,30 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	if (sessionStatus === "pending")
 		return <div className={className} style={style} />;
 	return (
-		<ClassicyCrashScreen>
+		<ClassicyCrashScreen key={stateSync.epoch}>
 			<ClassicyContextualMenuProvider>
-				<ClassicyDesktopInner
-					startupScreen={startupScreen}
-					startupDuration={startupDuration}
-					preBootScreen={preBootScreen}
-					startupLogo={startupLogo}
-					startupWordmark={startupWordmark}
-					bootScreen={bootScreen}
-					controlStrip={controlStrip}
-					userName={userName}
-					onLogOff={onLogOff}
-					className={className}
-					style={style}
-				>
-					{children}
-				</ClassicyDesktopInner>
+				<ClassicyFloatingLayerProvider>
+					<ClassicyWindowDragFeedbackContext.Provider
+						value={windowDragFeedback}
+					>
+						<ClassicyDesktopInner
+							startupScreen={startupScreen}
+							startupDuration={startupDuration}
+							preBootScreen={preBootScreen}
+							startupLogo={startupLogo}
+							startupWordmark={startupWordmark}
+							bootScreen={bootScreen}
+							controlStrip={controlStrip}
+							themeLinks={themeLinks}
+							userName={userName}
+							onLogOff={onLogOff}
+							className={className}
+							style={style}
+						>
+							{children}
+						</ClassicyDesktopInner>
+					</ClassicyWindowDragFeedbackContext.Provider>
+				</ClassicyFloatingLayerProvider>
 			</ClassicyContextualMenuProvider>
 		</ClassicyCrashScreen>
 	);

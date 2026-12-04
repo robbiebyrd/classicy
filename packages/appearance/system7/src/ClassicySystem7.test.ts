@@ -435,6 +435,19 @@ describe("the System 7 appearance package", () => {
 			});
 	});
 
+	// Owner ruling 3 (2026-12-03): Platinum sets Apple Guide's body in a New
+	// York stand-in; System 7 sets none (no System 7.5 Apple Guide capture
+	// shows its face), so its guide copy stays in its body family.
+	it("names no Apple Guide body family in either theme or the defaults", async () => {
+		await import("./index");
+		const pkg = getClassicyAppearancePackage("system7");
+		const themes = [pkg?.defaults, ...(pkg?.presets ?? [])] as ClassicyTheme[];
+		for (const theme of themes) {
+			expect(theme.typography).not.toHaveProperty("appleGuideBody");
+			expect(getThemeVars(theme)).not.toHaveProperty("--apple-guide-body-font");
+		}
+	});
+
 	// The dialogs', alerts' and push buttons' knobs (styles/components/
 	// _Dialog.scss, _Alert.scss, _Button.scss and the window header in
 	// _Window.scss), measured from the 7.5 captures. The modal frame differs
@@ -810,8 +823,14 @@ describe("the System 7 appearance package", () => {
 		await import("./index");
 		expect(getClassicyAppearancePackage("system7")?.layout).toEqual({
 			// A centered window (an alert, a dialog) on whole pixels, so its
-			// one-pixel frame and Chicago text are never resampled.
-			window: { growBoxCorner: "bottom-right", centering: "wholePixel" },
+			// one-pixel frame and Chicago text are never resampled; a move and a
+			// resize draw an outline and move or size the window at the
+			// release (HIG pp.155-157, Figures 5-24 and 5-26).
+			window: {
+				growBoxCorner: "bottom-right",
+				centering: "wholePixel",
+				dragFeedback: "outline",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// The scroll box stays put, an outline follows the pointer and the
@@ -846,6 +865,9 @@ describe("the System 7 appearance package", () => {
 			// scroll bar (`*-755-finder-list-row-selected.png`, story
 			// 0216-1im F9).
 			fileBrowser: { listColumnTitles: "aboveList" },
+			// System 7.5's Application menu does not tear off: the palette
+			// came with Mac OS 8.5 (story 0231-8c6).
+			applicationSwitcher: { palette: "none" },
 		});
 	});
 

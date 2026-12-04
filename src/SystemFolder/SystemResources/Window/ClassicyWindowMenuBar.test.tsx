@@ -29,6 +29,7 @@ import {
 	dispatch,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { classicyEditCommands } from "@/SystemFolder/SystemResources/App/ClassicyEditCommands";
 // Apple Guide's reducer, which Help Topics reaches.
 import "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { useClassicyEditMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
@@ -256,17 +257,24 @@ describe("ClassicyWindowMenuBar's Help menu", () => {
 			expect(rowTitle(`${APP}_quit`)).toBe("Quit");
 		});
 
-		it("draws the window's menus as given, its own Help included", () => {
+		// Without a taskbar the bar ends with the standard Help menu, as the
+		// screen bar does (`useClassicyStandardHelpMenu`): the window's own
+		// "Help" is folded into it, its balloon toggle (repeating the
+		// menu's own) dropped, its About kept.
+		it("folds the window's own Help into the standard Help menu", () => {
 			const { container } = renderBar();
 			expect(titles(container)).toEqual(["File", "Help"]);
-			expect(rows(finderHelpId)).toEqual([
-				`${APP}_${WINDOW}_help_balloon`,
-				`${APP}_about`,
-			]);
+			expect(document.getElementById(finderHelpId)).toBeNull();
 			expect(document.getElementById(shellHelpId)).toBeNull();
-			// Neither the system's items nor the registered ones are added.
-			expect(document.getElementById("help-toggle-balloons")).toBeNull();
-			expect(document.getElementById("host_finder_tips")).toBeNull();
+			const help = container.querySelector<HTMLElement>(
+				'[id$="_help-menu"]',
+			) as HTMLElement;
+			const ids = rows(help.id);
+			expect(ids).toContain(`${APP}_about`);
+			expect(ids).not.toContain(`${APP}_${WINDOW}_help_balloon`);
+			expect(
+				ids.filter((id) => id.endsWith("help-toggle-balloons")),
+			).toHaveLength(1);
 		});
 	});
 
@@ -679,7 +687,8 @@ describe("ClassicyWindowMenuBar's File and Special menus (B1)", () => {
 			]);
 			cleanup();
 			const { container } = renderBar("Finder.app", finderMenu);
-			expect(titles(container)).toEqual(["File", "Special"]);
+			// The standard Help menu closes the bar (no taskbar).
+			expect(titles(container)).toEqual(["File", "Special", "Help"]);
 			expect(rowTitles("Finder.app_HD_file")).toEqual([
 				"Close Window",
 				"Close All Windows",
@@ -861,6 +870,33 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 		await waitFor(() =>
 			expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]),
 		);
+	});
+
+	// A window that stops being active gives its focus up a moment later,
+	// and the other window's Edit menu dims a command with no field of its
+	// own a render later; a command run in that gap (it ran under load, the
+	// item not yet dimmed) leaves the field the inactive window still holds.
+	it("leaves a field still focused in a window that is no longer active", () => {
+		const { rerender } = render(
+			<>
+				<Window windowId="a" active />
+				<Window windowId="b" active={false} />
+			</>,
+		);
+		const a = field("a");
+		rerender(
+			<>
+				<Window windowId="a" active={false} />
+				<Window windowId="b" active />
+			</>,
+		);
+		act(() => {
+			a.focus();
+			a.setSelectionRange(0, 0);
+		});
+		expect(document.activeElement).toBe(a);
+		act(() => classicyEditCommands.selectAll());
+		expect([a.selectionStart, a.selectionEnd]).toEqual([0, 0]);
 	});
 });
 

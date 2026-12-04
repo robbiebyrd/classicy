@@ -22,6 +22,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/Button";
 @use "pkg:@classicy/appearance-platinum/scss/components/BevelButton";
 @use "pkg:@classicy/appearance-platinum/scss/components/Menu";
+@use "pkg:@classicy/appearance-platinum/scss/components/MenuBar";
 @use "pkg:@classicy/appearance-platinum/scss/components/Window";
 @use "pkg:@classicy/appearance-platinum/scss/components/Slider";
 @use "pkg:@classicy/appearance-platinum/scss/components/Checkbox";
@@ -35,6 +36,7 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/ControlGroup";
 @use "pkg:@classicy/appearance-platinum/scss/components/PopUpMenu";
 @use "pkg:@classicy/appearance-platinum/scss/components/Assistant";
+@use "pkg:@classicy/appearance-platinum/scss/components/AppleGuide";
 @use "pkg:@classicy/appearance-platinum/scss/components/ProgressBar";
 @use "pkg:@classicy/appearance-platinum/scss/components/Icon";
 @use "pkg:@classicy/appearance-platinum/scss/components/Table";
@@ -45,6 +47,8 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/Tabs";
 @use "pkg:@classicy/appearance-platinum/scss/components/ScrollArea";
 @use "pkg:@classicy/appearance-platinum/scss/components/DesktopIcon";
+@use "pkg:@classicy/appearance-platinum/scss/components/SelectionMarquee";
+@use "pkg:@classicy/appearance-platinum/scss/components/ZoomRects";
 @use "pkg:@classicy/appearance-platinum/scss/components/HyperCard";
 @use "pkg:@classicy/appearance-platinum/scss/components/FileInput";
 @use "pkg:@classicy/appearance-platinum/scss/components/Meter";
@@ -52,7 +56,12 @@
 @use "pkg:@classicy/appearance-platinum/scss/components/Placard";
 @use "pkg:@classicy/appearance-platinum/scss/components/SplitView";
 @use "pkg:@classicy/appearance-platinum/scss/components/WindowFrame";
+@use "pkg:@classicy/appearance-platinum/scss/components/ApplicationSwitcher";
 @use "pkg:@classicy/appearance-platinum/scss/components/AppearanceManager";
+@use "pkg:@classicy/appearance-platinum/scss/components/NavigationDialog";
+@use "pkg:@classicy/appearance-platinum/scss/components/EasyOpen";
+@use "pkg:@classicy/appearance-platinum/scss/components/DateAndTime";
+@use "pkg:@classicy/appearance-platinum/scss/components/FindFile";
 @use "pkg:@classicy/appearance-platinum/scss/components/BalloonHelp";
 
 @include package.classicy-package("mirrored") {
@@ -61,6 +70,7 @@
   @include Button.button;
   @include BevelButton.bevelButton;
   @include Menu.menu;
+  @include MenuBar.menuBar;
   @include Window.window;
   @include Slider.slider;
   @include Checkbox.checkbox;
@@ -74,6 +84,7 @@
   @include ControlGroup.controlGroup;
   @include PopUpMenu.popUpMenu;
   @include Assistant.assistant;
+  @include AppleGuide.appleGuide;
   @include ProgressBar.progressBar;
   @include Icon.icon;
   @include Table.table;
@@ -84,6 +95,8 @@
   @include Tabs.tabs;
   @include ScrollArea.scrollArea;
   @include DesktopIcon.desktopIcon;
+  @include SelectionMarquee.selectionMarquee;
+  @include ZoomRects.zoomRects;
   @include HyperCard.hyperCard;
   @include FileInput.fileInput;
   @include Meter.meter;
@@ -91,7 +104,12 @@
   @include Placard.placard;
   @include SplitView.splitView;
   @include WindowFrame.windowFrame;
+  @include ApplicationSwitcher.applicationSwitcher;
   @include AppearanceManager.appearanceManager;
+  @include NavigationDialog.navigationDialog;
+  @include EasyOpen.easyOpen;
+  @include DateAndTime.dateAndTime;
+  @include FindFile.findFile;
   @include BalloonHelp.balloonHelp;
 
   // ── Flips ────────────────────────────────────────────────────────────────
@@ -133,6 +151,11 @@
   .classicyDesktopMenu > [data-classicy-part="switcher"] {
     order: 1;
     margin-right: auto;
+  }
+
+  // Its grip still at its left edge, so at the bar's far left.
+  .classicyDesktopMenu > [data-classicy-part="switcher-grip"] {
+    order: 0;
   }
 
   .classicyDesktopMenu > [data-classicy-part="extensions"] {

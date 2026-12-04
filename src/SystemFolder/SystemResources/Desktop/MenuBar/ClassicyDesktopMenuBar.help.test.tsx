@@ -75,6 +75,16 @@ function completeMenuItemFlash(id: string) {
 	dispatchAnimationEnd(document.getElementById(id));
 }
 
+// The standard Help menu's own rows (Mac OS 8.1's: About Balloon Help…,
+// the balloon toggle, then Keyboard Shortcuts), before any app's items.
+const STANDARD_HELP_ROWS = [
+	"help-about-balloon",
+	"—",
+	"help-toggle-balloons",
+	"—",
+	"help-keyboard-shortcuts",
+];
+
 describe("Help menu — About Balloon Help", () => {
 	it("opens the built-in topic via ClassicyAppAppleGuideShowTopic", async () => {
 		render(<ClassicyDesktopMenuBar />);
@@ -85,6 +95,62 @@ describe("Help menu — About Balloon Help", () => {
 
 		await waitFor(() =>
 			expect(appleGuideData().openTopics).toContain("about-balloon-help"),
+		);
+	});
+});
+
+describe("Help menu — Keyboard Shortcuts", () => {
+	it("opens the Keyboard Shortcuts topic", async () => {
+		render(<ClassicyDesktopMenuBar />);
+
+		await userEvent.click(screen.getByText("Help"));
+		await userEvent.click(screen.getByText("Keyboard Shortcuts"));
+		completeMenuItemFlash("help-keyboard-shortcuts");
+
+		await waitFor(() =>
+			expect(appleGuideData().openTopics).toContain("keyboard-shortcuts"),
+		);
+	});
+});
+
+describe("Help menu — an app that publishes its own Help menu", () => {
+	it("shows one Help menu, with the app's items merged into it", async () => {
+		act(() => {
+			useAppManager.setState((s) => ({
+				...s,
+				System: {
+					...s.System,
+					Manager: {
+						...s.System.Manager,
+						Desktop: {
+							...s.System.Manager.Desktop,
+							appMenu: [
+								{
+									id: "f_file",
+									title: "File",
+									menuChildren: [{ id: "f_x", title: "Xx" }],
+								},
+								{
+									id: "f_help",
+									title: "Help",
+									menuChildren: [{ id: "f_h1", title: "Finder Help Item" }],
+								},
+							],
+						},
+					},
+				},
+			}));
+		});
+		render(<ClassicyDesktopMenuBar />);
+
+		expect(screen.getAllByText("Help")).toHaveLength(1);
+		await userEvent.click(screen.getByText("Help"));
+		expect(screen.getByText("About Balloon Help…")).toBeInTheDocument();
+		expect(screen.getByText("Keyboard Shortcuts")).toBeInTheDocument();
+		expect(screen.getByText("Finder Help Item")).toBeInTheDocument();
+		// The balloon toggle is the bar's alone, listed exactly once.
+		expect(screen.getAllByText(/^(Show|Hide) Balloons?( Help)?$/)).toHaveLength(
+			1,
 		);
 	});
 });
@@ -134,6 +200,8 @@ function seedAppWithHelp(
 						Applications: {
 							...s.System.Manager.Applications,
 							apps,
+							// The real focus reducers set both the flag and the id.
+							...(focused ? { focusedAppId: appId } : {}),
 						},
 						Desktop: {
 							...s.System.Manager.Desktop,
@@ -319,8 +387,7 @@ describe("Help menu — an app's own Help menu is merged", () => {
 		expect(helpTitles()).toHaveLength(1);
 		expect(document.getElementById("Weather.app_help")).toBeNull();
 		expect(helpRows()).toEqual([
-			"help-about-balloon",
-			"help-toggle-balloons",
+			...STANDARD_HELP_ROWS,
 			"—",
 			"Weather.app_registered",
 			"—",
@@ -374,7 +441,7 @@ describe("Help menu — an app's own Help menu is merged", () => {
 		render(<ClassicyDesktopMenuBar />);
 
 		expect(helpTitles()).toHaveLength(1);
-		expect(helpRows()).toEqual(["help-about-balloon", "help-toggle-balloons"]);
+		expect(helpRows()).toEqual(STANDARD_HELP_ROWS);
 		expect(document.getElementById("Weather.app_help_balloon")).toBeNull();
 	});
 
@@ -396,8 +463,7 @@ describe("Help menu — an app's own Help menu is merged", () => {
 		render(<ClassicyDesktopMenuBar />);
 
 		expect(helpRows()).toEqual([
-			"help-about-balloon",
-			"help-toggle-balloons",
+			...STANDARD_HELP_ROWS,
 			"—",
 			"Weather.app_balloons",
 		]);
@@ -415,7 +481,7 @@ describe("Help menu — an app's own Help menu is merged", () => {
 		render(<ClassicyDesktopMenuBar />);
 
 		expect(document.getElementById("Weather.app_view")).not.toBeNull();
-		expect(helpRows()).toEqual(["help-about-balloon", "help-toggle-balloons"]);
+		expect(helpRows()).toEqual(STANDARD_HELP_ROWS);
 	});
 });
 
@@ -459,7 +525,7 @@ describe("Help menu — a focused Finder window adds no second Help", () => {
 
 		// The desktop focused: the system's two items.
 		expect(helpTitles()).toHaveLength(1);
-		expect(helpRows()).toEqual(["help-about-balloon", "help-toggle-balloons"]);
+		expect(helpRows()).toEqual(STANDARD_HELP_ROWS);
 
 		act(() => {
 			dispatch({ type: "ClassicyAppFinderOpenFolder", path: "Macintosh HD" });
@@ -468,7 +534,7 @@ describe("Help menu — a focused Finder window adds no second Help", () => {
 
 		// A Finder window focused: still one Help, with the same two items.
 		expect(helpTitles()).toHaveLength(1);
-		expect(helpRows()).toEqual(["help-about-balloon", "help-toggle-balloons"]);
+		expect(helpRows()).toEqual(STANDARD_HELP_ROWS);
 		expect(screen.queryByText("Hide Balloon Help")).toBeNull();
 		// Finder's About is in the Apple menu, as before.
 		expect(document.getElementById("Finder.app_about_apple")).not.toBeNull();

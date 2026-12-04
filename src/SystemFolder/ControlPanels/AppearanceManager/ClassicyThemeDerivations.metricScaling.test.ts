@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import "@classicy/appearance-platinum";
 import {
 	type ClassicyTheme,
+	classicyThemeAppleGuideBody,
 	getTheme,
 	getThemeVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
@@ -38,6 +39,7 @@ type Inputs = {
 	control: number;
 	padding: number;
 	border: number;
+	titleBar: number;
 	utilityTitleBar: number;
 	itemGap: number;
 	groupGap: number;
@@ -64,10 +66,14 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 		["control", "padding"],
 		(i) => i.control * 3 + i.padding,
 	],
+	// The window-chrome pass: a modal window's title bar is the document
+	// bar (twenty rows in Mac OS 8.1: the bar's height and the border under
+	// it), over the line above the contents and their padding, three of
+	// --control-padding-tight (ClassicyWindow.scss).
 	[
 		"--window-modal-contents-chrome-height",
-		["control", "padding"],
-		(i) => i.control * 2 + i.padding,
+		["titleBar", "border", "padding"],
+		(i) => i.titleBar + i.border + i.padding * 0.75,
 	],
 	[
 		"--window-utility-contents-chrome-height",
@@ -83,8 +89,6 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 	["--radio-mixed-mark-top", ["control"], (i) => i.control / 2.5],
 	["--radio-mixed-mark-height", ["control"], (i) => i.control / 4],
 	["--radio-mixed-mark-border", ["control"], (i) => i.control / 8],
-	["--checkbox-x-mark-font-size", ["ui"], (i) => i.ui * 1.25],
-	["--checkbox-x-mark-line-height", ["ui"], (i) => i.ui * 0.65],
 	["--balloon-help-font-size", ["ui"], (i) => i.ui * 0.85],
 	["--quick-time-time-font-size", ["ui"], (i) => i.ui * 0.85],
 	["--quick-time-control-icon-size", ["control"], (i) => i.control * 0.875],
@@ -196,6 +200,14 @@ const EDITS: Record<Metric, { action: ActionMessage; value: number }> = {
 		},
 		value: 2,
 	},
+	titleBar: {
+		action: {
+			type: "ClassicyDesktopChangeMetric",
+			metricKey: "windowTitleBarHeight",
+			value: 24,
+		},
+		value: 24,
+	},
 	utilityTitleBar: {
 		action: {
 			type: "ClassicyDesktopChangeMetric",
@@ -250,6 +262,7 @@ const inputsOf = (t: ClassicyTheme): Inputs => ({
 	control: t.measurements.window.controlSize,
 	padding: t.measurements.window.paddingSize,
 	border: t.measurements.window.borderSize,
+	titleBar: t.measurements.window.titleBarHeight,
 	utilityTitleBar: t.measurements.window.utilityTitleBarHeight,
 	itemGap: t.measurements.layout.itemGap,
 	groupGap: t.measurements.layout.groupGap,
@@ -276,7 +289,7 @@ describe("H-R25: the named multipliers follow the metrics a user edits", () => {
 	it("lists every H 6.2 name and the H-R29d pair, each a named derivation", () => {
 		const derived = new Set(CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar));
 		for (const [cssVar] of ROWS) expect(derived.has(cssVar), cssVar).toBe(true);
-		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(79);
+		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(77);
 	});
 
 	it.each(
@@ -304,6 +317,7 @@ const METRIC_KEYS: Partial<Record<Metric, ClassicyThemeMetricKey>> = {
 	control: "windowControlSize",
 	padding: "windowPaddingSize",
 	border: "windowBorderSize",
+	titleBar: "windowTitleBarHeight",
 	utilityTitleBar: "windowUtilityTitleBarHeight",
 	itemGap: "layoutItemGap",
 	groupGap: "layoutGroupGap",
@@ -334,6 +348,7 @@ const withInput = (
 					controlSize: i.control,
 					paddingSize: i.padding,
 					borderSize: i.border,
+					titleBarHeight: i.titleBar,
 					utilityTitleBarHeight: i.utilityTitleBar,
 				},
 				layout: { ...m.layout, itemGap: i.itemGap, groupGap: i.groupGap },
@@ -439,10 +454,12 @@ describe("--progress-bar-stripe-period follows progressBar.stripeWidth", () => {
 	});
 });
 
-// Plan 0018-dbd §3.3: a package whose menu bar does not follow its control
-// size (System 7: 11 px window boxes under a 20 px bar) sets the optional knob
-// menuBar.bandHeight. Without it the band stays controlSize × 2.5, so
-// Platinum's still follows the Metrics tab.
+// Plan 0018-dbd §3.3: a theme may set a fixed band, the optional knob
+// menuBar.bandHeight (3.5's; the shipped packages now set
+// menuBar.bandBorders, below). Without either the band stays
+// controlSize × 2.5: a theme
+// of a package that sets none (here an unregistered one, completed from the
+// core floor).
 describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", () => {
 	const withMenuBar = (
 		menuBar: Record<string, number> | undefined,
@@ -454,10 +471,25 @@ describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", ()
 			window: { ...theme.measurements.window, controlSize },
 		};
 		if (menuBar) measurements.menuBar = menuBar;
+		else delete measurements.menuBar;
 		return { ...theme, measurements };
 	};
+	// The derivation over the theme's own measurements, as getThemeVars runs
+	// it once the theme is complete (a Platinum theme completes with its
+	// package's band, so the knob-less cases read the derivation directly).
+	const derivation = CLASSICY_THEME_DERIVATIONS.find(
+		(d) => d.cssVar === "--menu-bar-height",
+	);
 	const band = (theme: ClassicyTheme) =>
-		(getThemeVars(theme) as Record<string, string>)["--menu-bar-height"];
+		`${Number(
+			derivation
+				?.compute({
+					measurements: theme.measurements,
+					typography: theme.typography,
+					desktop: theme.desktop,
+				})
+				.toFixed(3),
+		)}px`;
 
 	it("is the knob, whatever the control size", () => {
 		expect(band(withMenuBar({ bandHeight: 20 }, 11))).toBe("20px");
@@ -482,28 +514,154 @@ describe("--menu-bar-height follows menuBar.bandHeight when a theme sets it", ()
 	});
 });
 
+// The window chrome's second fix round (re-review finding 3, H-R25): the
+// shipped packages' bands are their control size and a fixed number of
+// border widths (`menuBar.bandBorders`: Platinum 8, System 7 9), twenty rows
+// at their default metrics and following the Metrics tab's control size and
+// border; and the chrome text's size (titles, menus, Platinum's dialog text)
+// is the Fonts tab's UI size's derivation, 12 at 14.
+describe("the screen band and the chrome text follow the Metrics and Fonts tabs (H-R25)", () => {
+	const derivation = (name: string) =>
+		CLASSICY_THEME_DERIVATIONS.find((d) => d.cssVar === name);
+	const withMetrics = (
+		menuBar: Record<string, number> | undefined,
+		controlSize: number,
+		borderSize = 1,
+	) => {
+		const theme = getTheme("default");
+		return {
+			measurements: {
+				...theme.measurements,
+				window: { ...theme.measurements.window, controlSize, borderSize },
+				...(menuBar ? { menuBar } : {}),
+			},
+			typography: theme.typography,
+			desktop: theme.desktop,
+		} as Parameters<NonNullable<ReturnType<typeof derivation>>["compute"]>[0];
+	};
+
+	it("is the control size and menuBar.bandBorders border widths", () => {
+		const band = derivation("--menu-bar-height");
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 12))).toBe(20);
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 16))).toBe(24);
+		expect(band?.compute(withMetrics({ bandBorders: 8 }, 12, 2))).toBe(28);
+		expect(band?.compute(withMetrics({ bandBorders: 9 }, 11))).toBe(20);
+		// A fixed band a theme sets still wins; a negative knob is ignored.
+		expect(
+			band?.compute(withMetrics({ bandBorders: 8, bandHeight: 40 }, 12)),
+		).toBe(40);
+		expect(band?.compute(withMetrics({ bandBorders: -1 }, 12))).toBe(30);
+	});
+
+	it("draws Platinum's and System 7's bands twenty rows at their defaults, and more at a larger control size", () => {
+		const platinum = getTheme("default");
+		expect(
+			(getThemeVars(platinum) as Record<string, string>)["--menu-bar-height"],
+		).toBe("20px");
+		const bigger = {
+			...platinum,
+			measurements: {
+				...platinum.measurements,
+				window: { ...platinum.measurements.window, controlSize: 16 },
+			},
+		};
+		expect(
+			(getThemeVars(bigger) as Record<string, string>)["--menu-bar-height"],
+		).toBe("24px");
+	});
+
+	it("gives Platinum's title bars more rows as the control size grows, never clipping a box", () => {
+		// Re-review finding 14 (M02): `--window-title-bar-rows` is
+		// max(titleBarHeight + border, controlSize + 8 border widths): 8.1's
+		// twenty at Control Size 12, 24 at 16.
+		const theme = getTheme("default");
+		const rows = (controlSize: number, borderSize = 1) =>
+			(
+				getThemeVars({
+					...theme,
+					measurements: {
+						...theme.measurements,
+						window: {
+							...theme.measurements.window,
+							controlSize,
+							borderSize,
+						},
+					},
+				}) as Record<string, string>
+			)["--window-title-bar-rows"];
+		expect(rows(12)).toBe("20px");
+		expect(rows(16)).toBe("24px");
+		expect(rows(8)).toBe("20px");
+		expect(rows(12, 2)).toBe("28px");
+	});
+
+	it("derives the chrome text from the UI size: the UI size itself, following the Fonts tab", () => {
+		const theme = getTheme("default");
+		const size = (uiSize: number) =>
+			(
+				getThemeVars({
+					...theme,
+					typography: { ...theme.typography, uiSize },
+				}) as Record<string, string>
+			)["--chrome-text-font-size"];
+		// Charcoal 12 is the UI type (the owner's ruling of 2026-11-25).
+		expect(size(12)).toBe("12px");
+		expect(size(14)).toBe("14px");
+		expect(size(18)).toBe("18px");
+		expect(size(12.4)).toBe("12px");
+		expect(derivation("--chrome-text-font-size")?.formula).toBe(
+			"round(typography.uiSize)",
+		);
+		expect(derivation("--chrome-text-small-font-size")?.formula).toBe(
+			"round(typography.uiSize * 5 / 6)",
+		);
+		const small = (uiSize: number) =>
+			(
+				getThemeVars({
+					...theme,
+					typography: { ...theme.typography, uiSize },
+				}) as Record<string, string>
+			)["--chrome-text-small-font-size"];
+		expect(small(12)).toBe("10px");
+		expect(small(18)).toBe("15px");
+	});
+});
+
 // Story 0210-aal: System 7's small UI text is 9 px, a whole size, not
 // uiSize × 0.8 (9.6 px at its 12 px uiSize). A package sets the optional knob
-// uiText.smallFontSize; without it the size still follows uiSize, so
-// Platinum's follows the Fonts tab.
+// uiText.smallFontSize; without it the size still follows uiSize. Platinum's
+// small text is Geneva 10 under its 12 px uiSize and follows the Fonts tab:
+// its knobs uiText.smallFontNumerator and smallFontDenominator, 5 and 6, make
+// it round(uiSize × 5/6)
+// (chrome-round4 finding 4).
 describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it", () => {
 	const withUiText = (
 		uiText: Record<string, number> | undefined,
 		uiSize = 12,
 	): ClassicyTheme => {
 		const theme = getTheme("default");
-		const measurements: ClassicyTheme["measurements"] = {
-			...theme.measurements,
-		};
+		const { uiText: _platinums, ...rest } = theme.measurements;
+		const measurements = rest as ClassicyTheme["measurements"];
 		if (uiText) measurements.uiText = uiText;
+		// Platinum sets its own knobs (5/6); these cases replace them.
 		return {
 			...theme,
 			typography: { ...theme.typography, uiSize },
 			measurements,
 		};
 	};
-	const small = (theme: ClassicyTheme) =>
-		(getThemeVars(theme) as Record<string, string>)["--ui-font-size-small"];
+	// The derivation itself, over the theme's own measurements: getThemeVars
+	// would complete a theme without the knob from Platinum's, which sets it.
+	const small = (theme: ClassicyTheme) => {
+		const d = CLASSICY_THEME_DERIVATIONS.find(
+			(x) => x.cssVar === "--ui-font-size-small",
+		);
+		return `${d?.compute({
+			measurements: theme.measurements,
+			typography: theme.typography,
+			desktop: theme.desktop,
+		})}px`;
+	};
 
 	it("is the knob, whatever the UI size", () => {
 		expect(small(withUiText({ smallFontSize: 9 }, 12))).toBe("9px");
@@ -520,6 +678,37 @@ describe("--ui-font-size-small follows uiText.smallFontSize when a theme sets it
 		);
 		expect(small(withUiText({ smallFontSize: 0 }, 12))).toBe(`${12 * 0.8}px`);
 		expect(small(withUiText({ smallFontSize: -9 }, 12))).toBe(`${12 * 0.8}px`);
+	});
+
+	it("is round(uiSize × numerator / denominator) under the fraction knobs, the fixed size winning", () => {
+		const scale = { smallFontNumerator: 5, smallFontDenominator: 6 };
+		expect(small(withUiText(scale, 12))).toBe("10px");
+		expect(small(withUiText(scale, 14))).toBe("12px");
+		expect(small(withUiText(scale, 15))).toBe("13px");
+		expect(small(withUiText(scale, 18))).toBe("15px");
+		expect(small(withUiText({ ...scale, smallFontSize: 9 }, 18))).toBe("9px");
+		expect(small(withUiText({ smallFontNumerator: 5 }, 12))).toBe(
+			`${12 * 0.8}px`,
+		);
+		expect(small(withUiText({ ...scale, smallFontDenominator: 0 }, 12))).toBe(
+			`${12 * 0.8}px`,
+		);
+		expect(
+			small(withUiText({ ...scale, smallFontNumerator: Number.NaN }, 12)),
+		).toBe(`${12 * 0.8}px`);
+	});
+
+	it("follows the Fonts tab's UI size in Platinum's themes", () => {
+		const at = (uiSize: number) =>
+			(
+				getThemeVars({
+					...getTheme("default"),
+					typography: { ...getTheme("default").typography, uiSize },
+				}) as Record<string, string>
+			)["--ui-font-size-small"];
+		expect(at(12)).toBe("10px");
+		expect(at(14)).toBe("12px");
+		expect(at(18)).toBe("15px");
 	});
 
 	it("leaves the other UI text sizes on uiSize", () => {
@@ -580,5 +769,81 @@ describe("--ui-font-small is typography.uiSmall when a theme sets it", () => {
 describe("--ui-font-small is reserved against package measurements", () => {
 	it("is a reserved theme variable", () => {
 		expect(isReservedClassicyThemeVar("--ui-font-small")).toBe(true);
+	});
+});
+
+// Owner ruling 3 (2026-12-03): Apple Guide's body text family is the
+// optional `typography.appleGuideBody`, emitted as `--apple-guide-body-font`
+// (Platinum's Classicy Schoolbook 12), completed from the theme's own
+// package's defaults when the theme lacks it (rulings-serif-r2 finding 1: a
+// custom, host-loaded or file theme saved before Platinum named the face is
+// saved whole and never refreshed); the guide reads it with the body family
+// as the fallback, so a theme of a package naming none (System 7's) sets its
+// guide copy in the body family.
+describe("--apple-guide-body-font is typography.appleGuideBody, else its package's", () => {
+	const withGuide = (
+		appleGuideBody: string | undefined,
+		packageId = "platinum",
+	): ClassicyTheme => {
+		const theme = getTheme("default");
+		const typography: ClassicyTheme["typography"] = { ...theme.typography };
+		if (appleGuideBody === undefined) delete typography.appleGuideBody;
+		else typography.appleGuideBody = appleGuideBody;
+		return { ...theme, package: packageId, typography };
+	};
+	const vars = (theme: ClassicyTheme) =>
+		getThemeVars(theme) as Record<string, string>;
+
+	it("is emitted from the field", () => {
+		expect(
+			vars(withGuide('"Classicy Schoolbook 12", serif'))[
+				"--apple-guide-body-font"
+			],
+		).toBe('"Classicy Schoolbook 12", serif');
+	});
+
+	it("is the theme's own over its package's", () => {
+		expect(
+			vars(withGuide('"Geneva", sans-serif'))["--apple-guide-body-font"],
+		).toBe('"Geneva", sans-serif');
+	});
+
+	// A Platinum custom theme forked before the face existed.
+	it("is Platinum's default for a Platinum theme without the field, or with an empty one", () => {
+		for (const theme of [withGuide(undefined), withGuide("")]) {
+			expect(classicyThemeAppleGuideBody(theme)).toBe(
+				'"Classicy Schoolbook 12", serif',
+			);
+			expect(vars(theme)["--apple-guide-body-font"]).toBe(
+				'"Classicy Schoolbook 12", serif',
+			);
+		}
+	});
+
+	// A package that names none (System 7) is pinned in ClassicySystem7.test.ts.
+	it("is not emitted for a theme of a package that is not registered", () => {
+		const unregistered = withGuide(undefined, "nonesuch");
+		expect(classicyThemeAppleGuideBody(unregistered)).toBeUndefined();
+		expect(vars(unregistered)).not.toHaveProperty("--apple-guide-body-font");
+	});
+
+	it("is a theme file's optional field", () => {
+		expect(
+			ClassicyThemeSchema.parse(withGuide('"Classicy Schoolbook 12", serif'))
+				.typography.appleGuideBody,
+		).toBe('"Classicy Schoolbook 12", serif');
+		expect(
+			ClassicyThemeSchema.parse(withGuide(undefined)).typography,
+		).not.toHaveProperty("appleGuideBody");
+		expect(
+			ClassicyThemeSchema.safeParse(withGuide("x; } body { color: red"))
+				.success,
+		).toBe(false);
+	});
+
+	// A package measurement `appleGuide.bodyFont` (the `appleGuide` knobs'
+	// namespace) would make it a length where a font family is read.
+	it("is a reserved theme variable", () => {
+		expect(isReservedClassicyThemeVar("--apple-guide-body-font")).toBe(true);
 	});
 });

@@ -1,4 +1,7 @@
-import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import {
+	invokeClassicyAdapterHook,
+	settleClassicyAdapterHooks,
+} from "@/SystemFolder/SystemResources/Utils/ClassicySyncAdapterHook.internal";
 /**
  * ClassicyFileSystem sync adapter API — lets a host application mirror the
  * browser-local filesystem to a backend of its choosing. Capability-based:
@@ -41,7 +44,8 @@ export interface ClassicyFileSystemJournalEntry {
 	metadata?: Partial<ClassicyFileSystemEntryMetadata>;
 	/**
 	 * For op 'move': metadata keys the move removed from the entry (e.g. the
-	 * Trash markers on Restore); for op 'copy', those the copy left off (the
+	 * Trash markers on Restore); for op 'meta', those the patch removed
+	 * (given `undefined`: a startup disk's cleared `_volumeName`); for op 'copy', those the copy left off (the
 	 * Trash markers, a placeholder's mark). Listed by name, so the removal
 	 * survives JSON.
 	 */
@@ -128,41 +132,21 @@ export function invokeClassicyFileSystemAdapterHook(
 	hook: "onChange" | "onSnapshot",
 	payload: ClassicyFileSystemJournalEntry | ClassicyFileSystemSnapshot,
 ): Promise<boolean> {
-	const fn = adapter[hook] as
-		| ((payload: unknown) => void | Promise<void>)
-		| undefined;
-	if (!fn) return Promise.resolve(true);
-	const logFailure = (error: unknown) => {
-		classicyLog(
-			"error",
-			"ClassicyFileSystem",
-			`adapter "${adapter.id}" failed in ${hook}`,
-			error,
-		);
-		return false;
-	};
-	try {
-		return trackAdapterHook(
-			Promise.resolve(fn.call(adapter, payload)).then(() => true, logFailure),
-		);
-	} catch (error) {
-		return Promise.resolve(logFailure(error));
-	}
+	return invokeClassicyAdapterHook(
+		"ClassicyFileSystem",
+		adapter,
+		hook,
+		adapter[hook] as ((payload: unknown) => void | Promise<void>) | undefined,
+		payload,
+	);
 }
 
-// Adapter calls still running: a tab handing the desktop to another
-// (ClassicySessionLock) waits for them, so none lands after the new owner's.
-const adapterHooksInFlight = new Set<Promise<boolean>>();
-
-function trackAdapterHook(hook: Promise<boolean>): Promise<boolean> {
-	adapterHooksInFlight.add(hook);
-	void hook.finally(() => adapterHooksInFlight.delete(hook));
-	return hook;
-}
-
-/** Resolves once every adapter call running now has settled. */
+/** Resolves once every adapter call running now has settled, the file
+ * system's and the desktop state's (`settleClassicyAdapterHooks`): a tab
+ * handing the desktop to another (ClassicySessionLock) waits for them, so
+ * none lands after the new owner's. */
 export function settleClassicyFileSystemAdapterHooks(): Promise<void> {
-	return Promise.allSettled([...adapterHooksInFlight]).then(() => undefined);
+	return settleClassicyAdapterHooks();
 }
 
 // ---------------------------------------------------------------------------
@@ -181,11 +165,20 @@ export function registerClassicyFileSystemPendingFlush(
 	pendingFlushes.set(flush, storageKey);
 	if (!pagehideListenerAttached && typeof window !== "undefined") {
 		pagehideListenerAttached = true;
-		window.addEventListener("pagehide", () => {
-			for (const pending of [...pendingFlushes.keys()]) {
-				pending();
-			}
-		});
+		window.addEventListener("pagehide", flushClassicyFileSystemPending);
+	}
+}
+
+/**
+ * Run every pending flush, whatever its storage key: what `pagehide` does.
+ * A test harness runs it before it gives the next case a fresh
+ * `localStorage`, so one case's debounced write lands in its own storage
+ * and never seeds the next case's tree (the next case's first instance
+ * drains whatever is still pending into the storage it reads).
+ */
+export function flushClassicyFileSystemPending(): void {
+	for (const pending of [...pendingFlushes.keys()]) {
+		pending();
 	}
 }
 

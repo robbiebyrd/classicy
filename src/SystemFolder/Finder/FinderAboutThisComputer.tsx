@@ -94,7 +94,12 @@ export const FinderAboutThisComputer: FunctionalComponent<
 			closable={true}
 			resizable={false}
 			zoomable={false}
-			scrollable={false}
+			// Scrolls only on a desktop too small for it, where the window's
+			// size caps draw it smaller than its size: its contents keep the
+			// layout they have at its size and stay reachable by the window's
+			// scroll bars. At its size it is drawn as a window that does not
+			// scroll.
+			scrollable="whenCapped"
 			collapsable={false}
 			taskbarButton={false}
 			initialSize={[520, 290]}

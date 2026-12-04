@@ -2,19 +2,350 @@
 // Figure 6-15 on every menu, its dividers, the submenu triangle, the flash of
 // a chosen item, and the check and dash glyphs of checked and mixed items.
 @use "sass:string";
+@use "pkg:@classicy/classicy/scss/layout";
+@use "../marks";
 @use "../mixins";
 
+// A top-level title of the screen's menu bar: the plain one, and the one a
+// balloon-help anchor wraps.
+$bar: ".classicyDesktopMenuBar .classicyDesktopMenu";
+$titles: "#{$bar} > .classicyMenuItem, #{$bar} > .classicyMenuItemBalloonAnchor > .classicyMenuItem";
+
+// The Application menu title's grip, Mac OS 8.5's, pixel for pixel on the
+// menu marks' grid (`menu.markPixel`): six columns from the grip's left,
+// over the bar's rows below its first. At rest (Finder in front, the grip at
+// x 549-554 of a 640 x 480 screen: audit-85b `im85/a0-desktop.png`,
+// `sheets/s17-grip.png`): a white column, the face, a column of four
+// raised dots (#888888 #AAAAAA over #BBBBBB #FFFFFF, at rows 4, 7, 10 and
+// 13), the face, a #999999 column; the bar's top row runs over the first
+// five columns and is the face over the sixth. Pressed
+// (`im85/c6-grip-held-545.png`): a #555555 column and top row, an #888888
+// face, the dots #555555 #777777 over #777777 #AAAAAA, a #BBBBBB column.
+// The inks are Platinum's gray ramp, each with the core token nearest it.
+$grip-dots-top-left: (2 4) (2 7) (2 10) (2 13);
+$grip-dots-top-right: (3 4) (3 7) (3 10) (3 13);
+$grip-dots-bottom-left: (2 5) (2 8) (2 11) (2 14);
+$grip-dots-bottom-right: (3 5) (3 8) (3 11) (3 14);
+
+// `$w` columns from column `$x`, from the grip's second row to its bottom.
+@function grip-columns($ink, $x, $w: 1) {
+  @return layout.classicy-px-rect($ink, marks.px($x), marks.px(1), marks.px($w), calc(100% - #{marks.px(1)}));
+}
+
+@function grip-dots($top-left, $top-right, $bottom-left, $bottom-right) {
+  @return marks.pixel-art($top-left, $grip-dots-top-left), marks.pixel-art($top-right, $grip-dots-top-right),
+    marks.pixel-art($bottom-left, $grip-dots-bottom-left), marks.pixel-art($bottom-right, $grip-dots-bottom-right);
+}
+// The lists a pull-down, a submenu, a contextual menu and its submenus draw
+// their rows in (not the bar's titles, which are the bar's own children).
+$lists: ".classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu";
+// The list's border and the padding inside it: a row's box starts this far
+// inside the list's left black border, so every column below is counted
+// from that border, as Mac OS 8.5 measures it.
+$row-start: calc(var(--menu-frame-border-width) + var(--window-border-size));
+// Mac OS 8.5's submenu triangle, row by row (`m17-apple.png`).
+$submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (0 6 5 1) (0 7 4 1) (0 8 3 1) (0 9 2 1) (0 10 1 1);
+
 @mixin menu {
+  // The bar's titles (their boxes, pens and highlight, the Apple title's
+  // art) are laid by `_MenuBar.scss`, the one placement; this sheet lays
+  // the menus' rows and the Application menu's title.
+
+  // An item's highlight, in 8.1 and 8.5 alike: the accent's #333399 with
+  // its #6666CC top row, covering the frame's bevel columns beside it,
+  // #6666CC on the left and #000088 on the right (the File menu's first
+  // item: rows 20 and 21-35, columns 38 and 189,
+  // `platinum-85-file-title-open.png`; 8.5's top right pixel is the face,
+  // here the right column's). A bar title's is `_MenuBar.scss`'s. The row
+  // under the pointer is the one the menu tracks (the core's `hover`
+  // state, off while the keyboard tracks), never CSS `:hover`.
+  :is(#{$lists}) .classicyMenuItem:not(.disabled).hover,
+  :is(#{$lists}) .classicyMenuItem:not(.disabled).open {
+    background-color: var(--color-theme-05);
+    box-shadow:
+      inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
+      calc(var(--window-border-size) * -1) 0 0 0 var(--color-theme-04),
+      var(--window-border-size) 0 0 0 var(--color-theme-06);
+  }
+
+  // A dimmed title, item or command key (Mac OS 8.5: #777777, the HIGOS8
+  // gray ramp's step 7, solid; 8.1 drew #808080). A dimmed bar title drawn
+  // open (pulled down under a modal) draws its text white on the highlight,
+  // as an enabled one does; its image keeps its dimmed art.
+  .classicyMenuItem.disabled > p,
+  .classicyMenuItem.disabled > kbd {
+    color: var(--package-color-gray-ramp-step7, var(--color-system-05));
+  }
+
+  .classicyDesktopMenu > .classicyMenuItem.disabled.open > p,
+  .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem.disabled.open > p {
+    color: var(--color-white);
+  }
+
+  // Mac OS 8.5's rows (the Finder's File, Edit, View and Special menus,
+  // the Apple and Application menus and the Views Font pop-up, measured
+  // from each menu's left and right black borders): the mark at
+  // `menu.markInset` (4), a small icon at `menu.imageInset` (19) and
+  // `menu.imageSize` (16) wide, the title's pen at `menu.textInset` (21,
+  // its ink a pixel later, at 22) or, after an icon, `menu.imageTextInset`
+  // (39); the widest title's pen end `menu.textEnd` (12; its last ink a
+  // pixel further, 13) and a command key's last ink `menu.shortcutEnd`
+  // (16) from the right border; the submenu
+  // triangle's apex `menu.arrowEnd` (7) from it. A menu is as wide as its
+  // widest row, as the Menu Manager sizes it, and a title never wraps.
+  :is(#{$lists}) {
+    min-width: 0;
+    width: max-content;
+    // The rows start right under the frame's top line, over its bevel
+    // (8.x's first row, highlighted, covers it).
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  // Each text row `menu.rowHeight` (16) tall, as 8.1 and 8.5 draw Charcoal 12's
+  // rows (the Finder's File menu: rows from 20, 36, 52, …, under the frame's
+  // line at 19); each divider a `menu.dividerHeight` (6) slot, its line
+  // `menu.dividerTop` (2) rows into it (the line at 102 in the slot at
+  // 100-105). A raised UI size (the Fonts tab) whose text's line is taller
+  // takes that line, so its rows never run into one another
+  // (chrome-round6, finding 2's class); 16 at the UI size 12.
+  :is(#{$lists}) .classicyMenuItem {
+    height: max(var(--menu-row-height), var(--ui-font-line-height));
+    line-height: max(var(--menu-row-height), var(--ui-font-line-height));
+  }
+
+  // A row with a small icon is `menu.imageRowHeight` (18) tall: the icon and
+  // a row above and below it (8.5's Apple menu: icons 16 rows apart by 2).
+  :is(#{$lists}) .classicyMenuItem.classicyMenuItemHasImage {
+    height: max(var(--menu-image-row-height), var(--ui-font-line-height));
+    line-height: max(var(--menu-image-row-height), var(--ui-font-line-height));
+  }
+
+  :is(#{$lists}) > .classicySeparatorHorizontal {
+    margin-top: var(--menu-divider-top);
+    margin-bottom: calc(var(--menu-divider-height) - var(--menu-divider-top) - var(--control-frame-width));
+  }
+
+  :is(#{$lists}) .classicyMenuItem {
+    position: relative;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    padding: 0;
+    padding-left: calc(var(--menu-text-inset) - #{$row-start});
+
+    > p {
+      padding-right: calc(var(--menu-text-end) - #{$row-start});
+    }
+
+    > kbd {
+      margin-left: auto;
+    }
+
+    &.classicyMenuItemHasImage {
+      padding-left: calc(var(--menu-image-inset) - #{$row-start});
+    }
+
+    img {
+      width: var(--menu-image-size);
+      height: var(--menu-image-size);
+      margin-right: calc(var(--menu-image-text-inset) - var(--menu-image-inset) - var(--menu-image-size));
+    }
+  }
+
+  // The command key, its last ink `menu.shortcutEnd` from the right border
+  // (its glyph's side bearing included in the knob), in the title's font
+  // and ink.
+  :is(#{$lists}) .classicyMenuItem .classicyMenuItemKeyboardShortcut {
+    padding-right: calc(var(--menu-shortcut-end) - #{$row-start});
+  }
+
+  // A row with a submenu keeps the command-key column clear for its
+  // triangle.
+  :is(#{$lists}) .classicyMenuItemChildMenuIndicator {
+    padding-right: calc(var(--menu-shortcut-end) - #{$row-start});
+  }
+
+  // The mark column: the check (or diamond, or dash) hangs in the row's
+  // left margin at `menu.markInset`, taking no room, so every title starts
+  // at the same place whether or not it is marked; it stays on the title's
+  // line (the gutter is one line of the title's font, centered as the
+  // title is).
+  :is(#{$lists}) .classicyMenuItemCheck {
+    width: calc(var(--menu-text-inset) - var(--menu-mark-inset));
+    margin-left: calc(var(--menu-mark-inset) - var(--menu-text-inset));
+    margin-right: 0;
+    flex: none;
+  }
+
+  :is(#{$lists}) .classicyMenuItemHasImage .classicyMenuItemCheck {
+    width: calc(var(--menu-image-inset) - var(--menu-mark-inset));
+    margin-left: calc(var(--menu-mark-inset) - var(--menu-image-inset));
+  }
+
+  // The submenu triangle: 8.5's six columns by eleven rows, solid, in the
+  // row's ink (white on the highlight, dimmed with its item), its apex
+  // `menu.arrowEnd` (7) from the right border (Mac OS 8.5; 8.1's was 17),
+  // centered on the row. Pixel art, as the marks are: the art's right edge
+  // is a pixel past the apex.
+  :is(#{$lists}) .classicyMenuItemChildMenuIndicator::after {
+    top: 0;
+    bottom: 0;
+    right: calc(var(--menu-arrow-end) - #{$row-start});
+    width: marks.px(6);
+    height: marks.px(11);
+    margin: auto 0;
+    background: marks.pixel-art(currentColor, $submenu-triangle);
+  }
+
+  :is(#{$lists}) .classicyMenuItemChildMenuIndicator.disabled::after {
+    color: var(--package-color-gray-ramp-step7, var(--color-system-05));
+  }
+
   // A hidden application's icon in the Application menu. The core draws it
   // with Platinum's dimming rule (`iconDimming`, platinumIconDimming.ts), as
-  // Mac OS 8.1 does (Infinite Mac, the capture script's
-  // `platinum-81-appmenu-hidden-app.png`; HIGOS8 describes no dimmed icon:
+  // Mac OS 8.5 does at true color (Infinite Mac's 9500,
+  // `resources/screenshots/mac-os-8.5/platinum-85-appmenu-hidden-app.png`:
+  // halfway to white on 16-bit components; HIGOS8 describes no dimmed icon:
   // its glossary, p.129, says only that a disabled item "may appear
   // dimmed"). This opacity is the fallback for an icon a canvas cannot read
-  // (cross-origin, no CORS): it puts black at the rule's #777777 on the
-  // menu's #DDDDDD.
-  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+  // (cross-origin, no CORS): it puts black at the rule's #7F7F7F on the
+  // menu's #DDDDDD (0.42, measured in Chromium and Firefox: 0.43 draws
+  // #7D7D7D, 0.46 the old rule's #777777). The Application Switcher's
+  // palette, the menu torn off, dims a hidden application's icon the same
+  // way (`platinum-85-switcher-hidden-app.png`).
+  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+  .classicyApplicationSwitcherHidden .classicyApplicationSwitcherIcon:not(.classicyIconDimmedImage) {
+    opacity: 0.42;
+  }
+
+  // The Application menu's title as Mac OS 8.5 draws it (integration review
+  // G round 6, W14/B3; audit-85b `im85/a0-desktop.png`, `b1-asp.png`,
+  // `c5-finder-icononly.png`): the grip, then a box with
+  // `menuBar.switcherTitleStart` (6) before the front application's
+  // `menuBar.titleArtSize` (16) icon, `switcherTitleGap` (5) before its
+  // name and `switcherTitleEnd` (7) after it (the Finder's box 555-628, its
+  // icon 561-576, its name's ink 582-620); its icon alone, a box of 6, 16
+  // and 7 (600-628). Its right edge is `menuBar.endInset` (11) in from the
+  // bar's, and the clock's text ends `menuBar.clockEnd` (6) before the grip,
+  // so its last ink is seven pixels clear of it (541 against 549).
+  #{$bar} {
+    padding-right: var(--menu-bar-end-inset);
+  }
+
+  :is(#{$titles}).classicyDesktopMenuAppSwitcher {
+    padding: 0 var(--menu-bar-switcher-title-end) 0 var(--menu-bar-switcher-title-start);
+
+    > p > img {
+      width: var(--menu-bar-title-art-size);
+      height: var(--menu-bar-title-art-size);
+      margin: 0 var(--menu-bar-switcher-title-gap) 0 0;
+    }
+
+    &.collapsed > p > img {
+      margin-right: 0;
+    }
+
+    // Its menu hangs with the frame's right column under the title's last,
+    // as Mac OS 8.1 and 8.5 both draw it (x 633 in
+    // `mac-os-8.1/platinum-81-appmenu-order.png`; x 628 with Apple System
+    // Profiler in front in 8.5, audit-85b `im85/b2-asp-appmenu.png`): past
+    // the title's content box, where the base sheet hangs it, by the
+    // title's end padding.
+    > .classicyMenuWrapper > .classicySubMenu {
+      right: calc(var(--menu-bar-switcher-title-end) * -1);
+    }
+  }
+
+  #{$bar} > .classicyMenuItem.classicyDesktopMenuTime {
+    margin-right: 0;
+    padding-right: var(--menu-bar-clock-end);
+
+    // The clock's keyboard ring (its readout is the bar's one Tab stop), the
+    // grip's, inside the bar; a press moves no focus, so a click shows none.
+    // The readout's box is its text, so the ring is drawn beside it, two
+    // pixels from each side (Charcoal's W bleeds a pixel of anti-aliasing
+    // before its box, so a pixel of face is left), in the item's side
+    // paddings (7.5 and 6), and within the bar's height: the ink is never
+    // painted over and never moves.
+    > button:focus-visible {
+      position: relative;
+      outline: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 calc((var(--control-frame-width) + var(--control-frame-width)) * -1);
+        border: var(--control-frame-width) solid var(--color-outline);
+        pointer-events: none;
+      }
+    }
+  }
+
+  .classicyDesktopMenuAppSwitcherGrip {
+    width: marks.px(6);
+    background:
+      grip-dots(marks.ramp("8"), marks.ramp("-a"), marks.ramp("-b"), var(--color-white)),
+      grip-columns(var(--color-white), 0),
+      grip-columns(marks.ramp("9"), 5),
+      marks.pixel-art(var(--color-system-02), ((5 0),));
+
+    &.pressed {
+      background:
+        grip-dots(marks.ramp("5"), marks.ramp("7"), marks.ramp("7"), marks.ramp("-a")),
+        marks.pixel-art(marks.ramp("5"), ((0 0 6 1),)),
+        grip-columns(marks.ramp("5"), 0),
+        grip-columns(marks.ramp("-b"), 5),
+        grip-columns(marks.ramp("8"), 1, 4);
+    }
+
+    // The keyboard's ring (the grip is a focusable window splitter); a
+    // press moves no focus, so a click shows none.
+    &:focus-visible {
+      outline: var(--color-outline) solid var(--control-frame-width);
+      outline-offset: 0;
+    }
+  }
+
+  // A dimmed title's or item's image in a menu bar (the Apple and
+  // Application titles and their items under an alert: 8.1 draws them with
+  // the same rule, ClassicyModalMenus.ts) falls back the same way.
+  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage) {
     opacity: 0.46;
+  }
+
+  // A menu-bar extension's icon, dimmed under a fixed modal.
+  .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
+    opacity: 0.46;
+  }
+
+  // A submenu beside its parent item, as Mac OS 8.1 and 8.5 draw a
+  // hierarchical menu (HIG7 p.79; the Recent Applications and Control
+  // Panels submenus, audit-85 `sheet-recent.png`,
+  // `platinum-85-control-panels-submenu.png`): its frame's top border a row
+  // above the parent item's first (the item's top less the border), its
+  // left border `menu.submenuOverlap` (5) pixels inside the parent menu's
+  // right black border; flipped left, its right border as far inside the
+  // parent's left one. The parent's padding lies between the item's edge
+  // and that border. The wrapper spans the item, so the place is the
+  // item's, not the wrapper's (a flex child of the row).
+  :is(#{$lists}) .classicyMenuItem > .classicyMenuWrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+  }
+
+  :is(#{$lists}) .classicyMenuWrapper > :is(.classicySubMenu, .classicyContextSubMenu) {
+    top: 0;
+    left: 100%;
+    margin: calc(var(--menu-frame-border-width) * -1) 0 0 calc(var(--window-border-size) - var(--menu-submenu-overlap));
+
+    &.classicySubMenuFlipLeft {
+      left: auto;
+      right: 100%;
+      margin: calc(var(--menu-frame-border-width) * -1) calc(var(--window-border-size) - var(--menu-submenu-overlap)) 0 0;
+    }
   }
 
   .classicyMenu {
@@ -95,7 +426,7 @@
 
   @keyframes classicyMenuItemFlashKeyframes {
     0% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 
@@ -105,7 +436,7 @@
     }
 
     40% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 
@@ -115,7 +446,7 @@
     }
 
     80% {
-      background-color: var(--color-theme-04);
+      background-color: var(--color-theme-05);
       color: var(--color-white);
     }
 
@@ -125,16 +456,29 @@
     }
   }
 
-  // The check and mixed-state dash in an item's check gutter (HIGOS8 Ch. 4).
-  // Font glyphs, as escapes kept by `string.unquote`, so the Sass output
-  // stays ASCII (Sass decodes a quoted escape and prepends `@charset`; the
-  // build keeps dist ASCII, verify:dist invariant 9). The
-  // gutter is an inline-flex box, so each glyph is centered in it as the text
-  // was.
-  .classicyMenuItemCheck.checked::before {
-    content: string.unquote('"\\2713"'); // ✓
+  // The check gutter (HIGOS8 Ch. 4) holds one line of the title's font,
+  // as a block, so its marks sit on the title's baseline (the gutter and
+  // the title are centered alike in the row) and start at its left edge,
+  // as Mac OS 8.1 puts every mark in one column.
+  .classicyMenuItemCheck {
+    display: block;
   }
 
+  // The check, and the Notification Manager's diamond beside an application
+  // asking for attention (Inside Macintosh: Processes, p. 5-4, Figure 5-1):
+  // Charcoal 12's own bitmaps (_marks.scss).
+  .classicyMenuItemCheck.checked::before {
+    @include marks.check;
+  }
+
+  .classicyMenuItemCheck.classicyMenuItemDiamond::before {
+    @include marks.diamond;
+  }
+
+  // The mixed-state dash: the bundled Charcoal has the en dash, as an
+  // escape kept by `string.unquote`, so the Sass output stays ASCII (Sass
+  // decodes a quoted escape and prepends `@charset`; the build keeps dist
+  // ASCII, verify:dist invariant 9).
   .classicyMenuItemCheck.mixed::before {
     content: string.unquote('"\\2013"'); // –
   }

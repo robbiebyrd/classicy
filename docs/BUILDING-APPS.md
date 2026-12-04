@@ -10,9 +10,9 @@ version, aimed at a person writing an app for the first time.
 **Starting from nothing?** `npm create classicy@latest my-app` makes a Vite +
 React + TypeScript app with Classicy, the looks you choose and a starter app
 (`src/HelloApp/`) laid out as this guide describes; every option is in
-[create-classicy's README](../packages/create-classicy/README.md). To add
-Classicy to an app you already have, see the
-[README](../README.md#using-classicy-in-a-vite-app).
+[create-classicy's README](https://github.com/robbiebyrd/classicy/blob/main/packages/create-classicy/README.md).
+To add Classicy to an app you already have, see
+[Hosting Classicy](HOSTING.md).
 
 **Contents**
 
@@ -171,8 +171,6 @@ interface ClassicyAppProps {
     showDesktopIcon?: boolean
     showInApplicationsFolder?: boolean
     desktopIconBalloonHelp?: string | ClassicyIconBalloonHelp
-    noDesktopIcon?: boolean          // @deprecated → showDesktopIcon={false}
-    inApplicationsFolder?: boolean   // @deprecated → showInApplicationsFolder
     addSystemMenu?: boolean
     extension?: boolean
     globalShortcuts?: ClassicyGlobalShortcut[]
@@ -181,6 +179,7 @@ interface ClassicyAppProps {
     handlesFileTypes?: ClassicyFileSystemEntryFileType[]
     handlesOwnFiles?: boolean
     contextMenu?: ClassicyMenuItem[]
+    quitMenuItem?: boolean | { keyboardShortcut?: string | false }
     children?: ReactNode
 }
 ```
@@ -198,11 +197,12 @@ interface ClassicyAppProps {
 | `addSystemMenu` | — | Add an Apple-menu entry. Forced off for extensions. |
 | `extension` | `false` | Background app: always open, no icon, no focus, no Apple-menu entry. |
 | `globalShortcuts` | — | Honored **only** when `extension` is set. |
-| `bootIcon` | — | Show an icon in the startup parade. `true` uses the app icon; a string uses that icon. |
+| `bootIcon` | — | Show an icon in the startup parade. `true` uses the app icon; a string uses that icon. An `extension` parades already; `false` keeps it out. |
 | `debug` | `false` | Render a JSON-tree debugger window over the app's store entry. |
 | `handlesFileTypes` | — | File types Finder should route to this app. |
 | `handlesOwnFiles` | `false` | Suppress the automatic file windows and render your own. |
 | `contextMenu` | — | Right-click menu for every window of this app, unless a window overrides it. |
+| `quitMenuItem` | `true` | The automatic File ▸ Quit (§9, "Quitting"). `false` adds none; `{ keyboardShortcut }` sets its chord in every package (`false`: none). Extensions never get one. |
 
 Children render only when the app is open.
 
@@ -298,26 +298,28 @@ Your app has work to do only where it draws or builds from its own name:
 
 ## 5. `ClassicyWindow` reference
 
-Every prop, with its default:
+The props an app uses, with their defaults (AGENT-REFERENCE §4.1 lists every
+one, the Windows shell's included):
 
 | Prop | Type | Default | Purpose |
 |---|---|---|---|
 | `id` | `string` | — | Window id, unique **across the whole store**. |
 | `appId` | `string` | — | Owning app id. |
 | `title` | `string` | `""` | Title-bar text. Sent to analytics verbatim. |
-| `icon` | `string` | file icon | Title-bar icon. |
+| `icon` | `string` | none | Title-bar (proxy) icon: pass one only for a window that represents an item (a folder, disk or document), as Mac OS 8.5 draws them; an application's or control panel's window has none. |
 | `hideIcon` | `boolean` | `false` | Hide the title-bar icon. |
 | `hidden` | `boolean` | `false` | Render but do not show. |
 | `closable` | `boolean` | `true` | Draw the close box. |
 | `zoomable` | `boolean` | `true` | Draw the zoom box. |
 | `collapsable` | `boolean` | `true` | Draw the collapse (windowshade) box. |
 | `resizable` | `boolean` | `true` | Draw the grow box. |
-| `scrollable` | `boolean` | `true` | Give the content region scroll bars (always both, Mac OS 8 style). Pass `false` when the content scrolls itself — a full-window `<textarea>`, a `ClassicySplitView`, a pan surface — or it gets a second set of bars. |
+| `scrollable` | `boolean \| "whenCapped"` | `true` | Give the content region scroll bars (always both, Mac OS 8 style). Pass `false` when the content scrolls itself — a full-window `<textarea>`, a `ClassicySplitView`, a pan surface — or it gets a second set of bars. `"whenCapped"`: no scrolling at the window's size, scroll bars only while the desktop holds the window smaller (About This Computer). |
+| `fitsScrollBars` | `boolean` | the package's | Keep both bars drawn while the content fits (the package's `layout.scrollBar.fitsBars` for a resizable document window). Movie Player and Picture Viewer pass `false`. |
 | `growable` | `boolean` | — | Let content drive the window size. |
 | `modal` | `boolean` | `false` | Modal dialog. Destroyed on unmount, so each open takes focus. |
 | `defaultWindow` | `boolean` | `false` | Mark this as the app's default window. |
 | `initialSize` | `[dim, dim]` | `[350, 0]` | `number`, `"50%"`, or `0` for auto. |
-| `initialPosition` | `[x, y]` | `[110, 110]` | `number`, or `"left"`/`"center"`/`"right"` and `"top"`/`"center"`/`"bottom"`. |
+| `initialPosition` | `[x, y]` | `[110, 110]` | `number`, or `"left"`/`"center"`/`"right"` and `"top"`/`"center"`/`"bottom"`, measured against the desktop the window opens in. y also takes Mac OS's own places, `"alert"`, `"finderAlert"` and `"standardFile"`, and `{ bottom: n }` (AGENT-REFERENCE §4.1). |
 | `minimumSize` | `[dim, dim]` | `[300, 0]` | Resize floor. |
 | `header` | `ReactNode` | — | Fixed header strip above the content region. |
 | `headerVariant` | `"standard" \| "list"` | `"standard"` | `"list"` drops the header's bottom separator. |
@@ -329,9 +331,14 @@ Every prop, with its default:
 | `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` | Which axes the zoom box affects. |
 | `contentFrame` | `boolean` | `false` | 2px active/inactive frame — marks a modeless dialog. |
 | `backgroundColor` | `string` | theme | Any CSS color, including `var(--…)`. |
-| `dimContents` | `boolean` | `true` | Dim contents when the window is inactive. |
+| `dimContents` | `boolean` | `true` | Picks the class an inactive window's contents carry (`classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`) for a package to style; neither shipped package fades inactive contents. |
 | `analyticsPath` | `string` | derived | Override the generated pageview path. |
 | `analyticsExclude` | `boolean` | — | Emit no pageview at all. |
+| `clickThrough` | `string` (CSS selector) | — | Elements whose first click also acts while the window is inactive. Otherwise the first click in an inactive window only brings it forward, and its contents hear nothing (Finder passes its icons). |
+| `zoomIconPath` | `string` | — | A folder's or drive's path: closing the window zooms back to that icon (below, "Opening a window from an icon"). |
+| `taskbarButton` | `boolean` | `true` | Windows 98's taskbar only: `false` gives the window no taskbar button (a secondary window, such as a preferences window). |
+| `contextHelp` | `boolean` | `false` | Windows 98 only: draw the title bar's "?" (What's This?) box on a modeless window whose controls are described. |
+| `onCaptionClose` | `() => void` | — | Windows 98 only: what the Close box of a `modal` that is not `closable` runs (its Cancel); without it that box is drawn unavailable. |
 | `initialFocusRef` | `RefObject<HTMLElement \| null>` | — | Element focused when the window becomes the focused window (unless focus is already inside it), so its keyboard navigation works without a click. A modal's focus trap starts there instead. |
 | `onCloseFunc` | `(id) => void` | — | Runs after a close is allowed. |
 | `onBeforeClose` | `(id) => boolean \| Promise<boolean>` | — | Close veto. Return `false` to cancel. |
@@ -347,8 +354,11 @@ initialSize={[0, 0]}            // both from content (tool palettes)
 initialPosition={["center", "center"]}
 ```
 
-Persisted windows are re-clamped to the viewport on load, so a window saved off
-the edge of a large screen comes back on a small one.
+A window is drawn where it was left, past an edge of the desktop or under the
+menu bar included, as far as a drag could have put it (Mac OS 8.1 keeps a
+window where it is let go). One out of the pointer's reach, saved off the edge
+of a large screen say, is brought back into view on load and whenever the
+desktop resizes, so it comes back on a small one.
 
 ### Vetoing a close
 
@@ -397,6 +407,30 @@ closed window does nothing visible. Open, then focus:
 dispatch({ type: "ClassicyWindowOpen",  app: { id: appId }, window: { id: windowId } })
 dispatch({ type: "ClassicyWindowFocus", app: { id: appId }, window: { id: windowId } })
 ```
+
+### Opening a window from an icon
+
+Under Platinum and System 7 a window opened from an icon zooms out of it with
+Mac OS's zoom rectangles. An icon passes its rectangle on the open path, a
+`ClassicyZoomOrigin`: `ClassicyIcon`'s `onClickFunc(origin)` and
+`ClassicyFileBrowser`'s `dirOnClickFunc(path, origin)` and
+`fileOnClickFunc(path, origin)` (by mouse or keyboard; `origin` is absent
+when there is none). Record it for the window just before you open it;
+nothing goes in the store:
+
+```tsx
+<ClassicyIcon
+    appId="Notes.app" name="note-1" icon={noteIcon} label="Note 1"
+    onClickFunc={(origin) => {
+        if (origin) noteClassicyWindowZoomSource("Notes.app", "note-1", origin)
+        dispatch({ type: "ClassicyWindowOpen", app: { id: "Notes.app" }, window: { id: "note-1" } })
+    }}
+/>
+```
+
+`classicyZoomOriginOf(element)` makes an origin from any element of your own.
+A window with `zoomIconPath` (a folder's or drive's path) zooms back to that
+icon when it closes. AGENT-REFERENCE §4.1, "Zoom rectangles".
 
 ### Window ids must be unique per instance
 
@@ -690,8 +724,10 @@ registerApp({
 })
 ```
 
-`registerAppEventHandler` and `registerClassicyUntrustedActionAllowlist` still
-work but are deprecated. Use `registerApp`.
+`registerApp` is the only registration: 4.0 removed `registerAppEventHandler`
+(pass `prefix` and `handler` to `registerApp`) and
+`registerClassicyUntrustedActionAllowlist` (declare the action with
+`scriptable: true`). See `docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`.
 
 ---
 
@@ -806,10 +842,9 @@ const appMenu = useMemo(() => [{
                   onClickFunc: () => setStatus("published") },
             ],
         },
-        { id: "spacer" },
-        quitMenuItemHelper(appId, appName, appIcon),
     ],
 }], [aboutMenuItem, dirty, status])
+// ClassicyApp ends this File menu with a divider and Quit (below).
 
 <ClassicyWindow appMenu={appMenu} /* … */ >
 ```
@@ -823,11 +858,75 @@ const appMenu = useMemo(() => [{
 > back to the window's stored `menuBar`. A window that should have no app menu
 > must pass an explicit empty structure, not nothing.
 
+### Quitting
+
+Every app gets a **File ▸ Quit** item without writing one. `ClassicyApp`
+adds it to each of its non-modal windows' `appMenu` and to its
+`windowlessMenu`: the last command of the menu titled File (found by an id
+ending `_file` or the title "File"), after a divider, or, when the menus
+have no File menu, a File menu holding Quit alone, placed first. Its id is
+`${appId}_quit`, so the shortcut registry, the Keyboard Shortcuts topic and
+the Keyboard control panel find it like a bundled app's.
+
+| Package | Title | Keyboard equivalent | Access key |
+|---|---|---|---|
+| Platinum, System 7 | Quit | ⌥Q (Classicy's stand-in for ⌘Q, which the browser keeps) | none |
+| Windows 98 | Exit (the window bar retitles it, at the end of File) | none (`layout.menu.quitShortcut: "none"`; Alt+F4 closes the window) | X |
+
+- **Opting out.** `quitMenuItem={false}` adds nothing; the Finder does, since
+  the Finder never quits. Extensions get none.
+- **Your own chord.** `quitMenuItem={{ keyboardShortcut: "⌃Q" }}` gives the
+  item that chord in every package; `{ keyboardShortcut: false }` gives it
+  none anywhere.
+- **Your own Quit item.** Menus that already hold a Quit item (an id ending
+  `_quit`, or an item titled "Quit", at any depth) are left alone, so an app
+  that places Quit elsewhere, or builds it with `quitMenuItemHelper`, keeps
+  its own and gets no second one.
+- **Modal windows' menus** are left as given, and so is an empty `appMenu`
+  (`[]`, a window with no menus) or `windowlessMenu`: give a window at least
+  `[{ id: `${appId}_file`, title: "File", menuChildren: [] }]` for a File menu
+  holding Quit alone.
+
+The item quits through `requestClassicyAppQuit(appId)` (`ClassicyAppQuit.ts`),
+never by dispatching `ClassicyAppClose` itself. An app with unsaved work
+registers a **quit guard** from an effect, and the guard asks the user:
+
+```tsx
+useEffect(
+    () =>
+        registerClassicyAppQuitGuard(appId, async () => {
+            if (!dirty) return true          // nothing to lose: quit
+            return await askToSave()         // false keeps the app running
+        }),
+    [dirty],
+)
+```
+
+- The guard resolves `true` to quit, `false` to keep running (the user chose
+  Cancel). One that throws or rejects is a refusal, logged. It must always
+  settle: one that never does holds its app's later quit requests until it
+  is replaced or unregistered. One guard per app; a later one replaces it,
+  and the returned function unregisters it.
+- `requestClassicyAppQuit(appId)` runs the guard, then dispatches
+  `ClassicyAppClose` only when it lets the app go, and resolves whether it
+  quit. Call it from anything of your own that quits (a Quit button, a host
+  asking the app to quit).
+- `dispatch({ type: "ClassicyAppClose", app: { id } })`, and
+  `quitAppHelper`'s action, quit **at once** and skip the guard: use them
+  only when nothing can be lost.
+- `quitMenuItemHelper(appId, appName, appIcon, accessKey?)` builds the same
+  item by hand (id `${appId}_quit`, title Quit, quitting through
+  `requestClassicyAppQuit`); add your own `keyboardShortcut`. Before 4.0 it
+  dispatched `ClassicyAppClose` and skipped the guard.
+
+SimpleText's guard asks to save each unsaved document, HyperCard's each
+unsaved stack.
+
 ### Menu helpers
 
 ```ts
-quitAppHelper(appId, appName, appIcon)                    // → ActionMessage
-quitMenuItemHelper(appId, appName, appIcon)               // → ClassicyMenuItem
+quitAppHelper(appId, appName, appIcon)                    // → ActionMessage (quits at once, no guard)
+quitMenuItemHelper(appId, appName, appIcon, accessKey?)   // → ClassicyMenuItem (quits through the guard)
 closeWindowMenuItemHelper(id, onClickFunc)
 closeAllWindowsMenuItemHelper(id, onClickFunc)
 ```
@@ -840,6 +939,10 @@ useClassicyWindowClose(appId)                  // → (windowId, appCleanupActio
 useClassicyHelpMenu(appId, items)              // items MUST be memoized
 useClassicyEditMenu(idPrefix)                  // → a standard Edit menu item
 ```
+
+`useClassicyHelpMenu` is the way to add help items: they join the one standard Help menu (About, Show/Hide Balloons, Keyboard Shortcuts, then yours). A top-level "Help" menu in your `appMenu` is folded into that same menu, right after Keyboard Shortcuts, so the bar never draws two; prefer the hook.
+
+`ClassicyApp`'s optional `windowlessMenu` prop holds the menus shown while the app is the front application with no open window (File ▸ New, Open, Quit: the Mac keeps an application's menu bar with every window closed); it is not `ClassicyWindow`'s `appMenu`, and an open document window (About included) keeps it out, while a dialog, an alert or a palette does not, so these menus are the bar's under them (dimmed under a modal). Memoize it. Its `onReopen` prop is called when the app, running with no window open, is opened again (its icon, the Apple menu, Recent Applications), as Finder 8 sends a running application the reopen Apple event: show a window as on launch, as SimpleText opens an untitled one.
 
 `useClassicyAboutMenu` returns both a menu item and the window that renders it.
 Put the item in your File menu and render `aboutWindow` as a `ClassicyApp` child:
@@ -1008,6 +1111,19 @@ handler appends the path to `apps[id].data.openFiles` and opens the app. `name`
 here is always the internal name (the record's), never a package's display
 name, so the type does not change with the Appearance Package.
 
+Your app may also be handed a document of **any** type. When the user opens
+a document no application registered its type for, the Finder asks which
+application should open it, as Mac OS 8.1's Easy Open did (or opens it in
+the application chosen for that kind of document before, or in the one
+application offered; the Mac OS Easy Open control panel sets which), and lists every
+mounted app that declares its own `<prefix>OpenFile` or has a non-empty
+`handlesFileTypes` (`classicyFinderCanOpenWith`). The path chosen there
+reaches your app the same way, whatever the document holds, so your open
+must cope with a document it cannot read: say so in your own alert, with
+your app in front, and close any window it opened for it (Movie Player,
+Picture Viewer, PDF Viewer and HyperCard show "The document “…” could not
+be opened.").
+
 By default `ClassicyApp` then renders one plain window per queued path. To render
 your own windows instead, set `handlesOwnFiles` and read the queue:
 
@@ -1032,6 +1148,14 @@ your own windows instead, set `handlesOwnFiles` and read the queue:
 Keep the `` `${appId}_file_${filePath}` `` id convention. Window ids containing a
 filesystem separator (`:` or `/`) collapse to `/file` in analytics, which is what
 keeps user file names out of pageview paths.
+
+The convention also feeds the Apple menu's **Recent Documents**: every open
+through the Finder, the queue or an Open dialog records the document, and
+choosing it later reopens your app with only that document's window
+(`` `${appId}_file_${path}` ``) brought forward. So name each document window
+that way and dispatch your `CloseFile` when it closes, as above. An app that
+names its windows otherwise passes them to `openApp(ds, id, name, icon, {
+document, windows })` from its reducer (AGENT-REFERENCE §11, "Recent Items").
 
 ### The file system API
 
@@ -1120,6 +1244,100 @@ can follow an Appearance Package's display names: an entry never overwrites a
 static file of the same name, and takes "<own name> (<id>)" instead
 (AGENT-REFERENCE §8, "App display overrides").
 
+The desktop state (themes, windows, icons, settings) mirrors the same way, so
+a signed-in user's desktop follows them across devices:
+
+```ts
+registerClassicyStateAdapter({
+    id: 'my-backend',
+    onSnapshot: (snapshot) => {},   // debounced saved state + sha256 + seq
+    reconcile: async (local, { signal }) => ({ action: 'useLocal' }),   // or { action: 'replace', state }
+}, { snapshotDebounceMs: 500, reconcileTimeoutMs: 5000 })
+```
+
+The desktop draws nothing until the boot reconcile settles, for at most each
+adapter's `reconcileTimeoutMs`; errors, timeouts and invalid states keep the
+local state, and an adapter that reconciles takes no snapshot until a
+reconcile with it succeeds (it is retried), so a failed boot never pushes a
+device's defaults over the account's copy. The menu bar clock's minute tick
+sends nothing. `onSnapshot` must throw when it did not store the snapshot.
+Call `reconcileClassicyState()` again when the remote copy may have changed
+(a sign-in), and `flushClassicyState()` to save before signing out
+(AGENT-REFERENCE §7, "Mirroring the desktop state").
+
+### Making your content findable: search sources
+
+The Finder's File ▸ Find… (⌥F) opens **Find File**, which searches the file
+system by name, kind, dates, size, label and more. To let users find your
+own content there too (an archive, a catalog, a remote API), register a
+**search source**. Find File then shows a Search Internet tab, after Mac OS
+8.5's Sherlock: the words typed, your source as a channel with an On box,
+and Search.
+
+```ts
+// At module scope (or in an effect, keeping the returned unregister).
+import { dispatch, registerClassicyFindSource } from '@classicy/classicy'
+
+registerClassicyFindSource({
+    id: 'tv-archive',
+    name: 'TV Archive',
+    search: async (words, { signal }) => {
+        // Pass `signal` on: a new search, Stop or Quit aborts this one.
+        const res = await fetch(`/api/search?q=${encodeURIComponent(words)}`, { signal })
+        const hits: { title: string; url: string }[] = await res.json()
+        return hits.map((hit) => ({
+            name: hit.title,
+            kind: 'broadcast',          // the results' Kind column
+            open: () => dispatch({
+                type: 'ClassicyDesktopOpenUrl',
+                url: hit.url,
+                disposition: 'browser-new',
+            }),
+        }))
+    },
+})
+```
+
+- `search` must return a promise. Each source switched on is asked at once,
+  and the results window lists each source's results under its name (the
+  Site column) as they arrive.
+- A source that throws or rejects only loses its own results: the error goes
+  to `classicyLog` (`"ClassicyFindFile"`, level `error`), and the other
+  sources' results still show. Results without a `name`, a `kind` and an
+  `open` function are dropped with a warning.
+- Once the search's `signal` aborts, whatever your source returns is
+  ignored; stop the work you started (a `fetch` given the signal does). A
+  source that has not answered within 30 seconds is given up (its signal
+  aborts, a warning is logged); set `timeoutMs` on the source for another
+  bound.
+- Not on the Internet? Name the tab, the list and the results' column in
+  your own words when you register: `registerClassicyFindSource(source, {
+  labels: { tab: 'Search Archive', sites: 'Collections', site: 'Collection' } })`.
+  Without labels they keep Sherlock's "Search Internet", "Search Sites" and
+  "Site"; with several sources, the first registered with labels names them.
+  Registering a source again replaces its labels too.
+- `open()` runs when the user opens a result: open a window of your app,
+  a URL (`ClassicyDesktopOpenUrl`, trusted from your code), or a file
+  (`openClassicyFileSystemPath(fs, path, dispatch)`, the Finder's way, which
+  also records a Recent Document). It may return a promise; one that
+  rejects is logged like a throw.
+- Re-registering the same `id` replaces the source; the call returns the
+  unregister. `useClassicyFindSources()` lists the sources in a component.
+- With no source registered, Find File is Mac OS 8.1's window, with no tabs.
+  Both Appearance Packages show the tab once one is.
+- Your own files are found by Find File without a source: it searches the
+  desktop's file system (`fileSystemStorageKey`). A file whose bytes live
+  behind a `_url` is found without a request; its size is read (a HEAD
+  request) only when Items Found draws its row or a size row asks, a few at
+  a time. Record `_size` on such files to spare the requests. Its contents
+  are never fetched for the contents criterion (Option), which reads
+  `_data` only, and at most its first 5 MiB (the localStorage quota the
+  tree lives in).
+
+The example app registers one (`example/src/Applications/FindSources/`).
+Full reference: [AGENT-REFERENCE §11, "Find File and search
+sources"](AGENT-REFERENCE.md#find-file-and-search-sources).
+
 ---
 
 ## 12. Dialogs and alerts
@@ -1149,10 +1367,52 @@ or a control is a window, not an alert.
 
 Button roles: `default` (Return triggers it, gets the ring), `cancel`
 (Escape / Command-period), `help` (far left), `normal`. Omit `buttons` and a
-sensible set is generated from `alertType`.
+sensible set is generated from `alertType`. `defaultButtonId={null}` makes
+no button the default (no ring, Return does nothing, the alert rather than a
+button takes the focus), for a choice where every answer can lose data
+(HIG7 p.206).
 
 > **`onClose` fires after *every* button**, in addition to that button's own
 > `onClick`. A handler pair that undoes itself is a real failure mode here.
+
+### Notifications: asking for attention from the background
+
+An alert is for the app in front. When your app (or the host behind it)
+needs the user while they are elsewhere, a finished download, a new
+message, the end of a long job, post a **notification** instead, as a Mac OS
+application did through the Notification Manager (Inside Macintosh:
+Processes, ch. 5). It works from anywhere, outside React included:
+
+```ts
+import { classicyNotify, removeClassicyNotification } from '@classicy/classicy'
+
+const id = classicyNotify({
+    appId,                                   // your ClassicyApp id
+    message: "The download is complete.",    // optional: a note alert with OK
+    sound: true,                             // optional: the user's alert sound
+    onResponse: () => markSeen(),            // optional: after the user clicks OK
+})
+```
+
+By default the request puts a ◆ beside your app's name in the Application
+menu (while your app is in the background; in front it keeps its ✓) and
+blinks your app's icon over the Application menu's own, once a second
+(steady for users who prefer reduced motion). That is the reference's
+suggested default: no sound and no alert unless you ask. `mark: false`
+blinks the icon over the Apple menu instead, `icon: "/other.png"` or
+`icon: false` changes or drops it, and `sound: "ClassicyAlertQuack"` names a
+sprite. The sound plays once at the alert volume (silent when muted); the
+alert shows once, one request's at a time.
+
+The mark and the icon **stay until the request is removed**. Classicy
+removes it for you when your app comes to the front, or when the user
+answers its alert while your own app hosts it (pass `removeOnActivate:
+false` to keep it, then call `removeClassicyNotification(id)` yourself),
+and when your app quits. Post one
+request per occurrence: each is presented separately. Requests are session
+state, never persisted; `useClassicyNotifications()` lists them.
+HyperCard stacks cannot post them. Full reference:
+[`docs/AGENT-REFERENCE.md`](AGENT-REFERENCE.md) §4.11.
 
 ### File dialogs
 
@@ -1238,7 +1498,9 @@ player({ type: ClassicySoundActionTypes.ClassicySoundPlay, sound: "ClassicyBeep"
 key from the active sound pack.
 
 For the user's chosen alert sound, use `useClassicyAlertSound()`, which returns a
-zero-argument function.
+zero-argument function. A `ClassicyAlert` plays it by itself: the user's chosen
+alert sound, else the sound pack's for its `alertType` when the pack maps
+them (`alertTypeSounds`: Windows 98's Chord), else the pack's default.
 
 ---
 

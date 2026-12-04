@@ -194,6 +194,13 @@ export const ClassicyThemeSchema = z.object({
 		uiSize: fontSize,
 		// The small UI text's family; optional, the UI family without it.
 		uiSmall: fontStack.optional(),
+		// Apple Guide's body text family; optional: without it, the theme's
+		// own registered package's default (`classicyThemeAppleGuideBody`),
+		// and the body family only when neither names one.
+		appleGuideBody: fontStack.optional(),
+		// "Smooth all fonts on screen" and its size; optional, off and 12.
+		smoothFonts: z.boolean().optional(),
+		smoothFontsSize: fontSize.optional(),
 		header: fontStack,
 		headerSize: fontSize,
 		body: fontStack,
@@ -292,6 +299,21 @@ export const ClassicyThemeSchema = z.object({
 				}
 			}
 		}),
+	// The explicit-edit record (story 0235-xgi): family → measurement keys
+	// whose value is the theme's own even though it equals its package's
+	// default. Names as the measurements' own; each key at most once.
+	measurementPins: z
+		.record(
+			z.string().regex(CLASSICY_MEASUREMENT_NAME, NAME_ERROR),
+			z
+				.array(z.string().regex(CLASSICY_MEASUREMENT_NAME, NAME_ERROR))
+				.min(1)
+				.max(256)
+				.refine((keys) => new Set(keys).size === keys.length, {
+					error: "must name each key once",
+				}),
+		)
+		.optional(),
 	desktop: z.object({
 		iconSize: size(512),
 		iconFontSize: fontSize,
@@ -358,16 +380,37 @@ export const ClassicyPackageThemeSchema = ClassicyThemeSchema.extend({
 
 /** `format` tag of a theme file. */
 export const CLASSICY_THEME_FILE_FORMAT = "classicy-theme";
-/** Current (and only) theme file version. */
-export const CLASSICY_THEME_FILE_VERSION = 1;
+/**
+ * Current theme file version, the theme format its theme is in
+ * (`CLASSICY_THEME_FORMAT`): 3, every package draws the Highlight Color (2)
+ * and Platinum's default UI size is 12, Mac OS 8's Charcoal 12, where it was
+ * 14 (3). Version 1 and 2 files still load, their theme read in format 3
+ * (`ClassicyThemeFormat.internal.ts`): a Platinum theme at the old default,
+ * 14, which every preset held, reads as 12, and any other UI size, the
+ * user's choice, which every release drew whole, is kept; a build before
+ * version 3 refuses a version 3 file as made by a newer Classicy.
+ */
+export const CLASSICY_THEME_FILE_VERSION = 3;
+
+/** The theme file versions a load reads: 1, 2 and the current one. */
+export const CLASSICY_THEME_FILE_VERSIONS = [
+	1,
+	2,
+	CLASSICY_THEME_FILE_VERSION,
+] as const;
 
 /**
- * A saved theme file: `{ format: "classicy-theme", version: 1, theme }`.
- * The envelope lets the format change later without guessing at old files.
+ * A saved theme file: `{ format: "classicy-theme", version: 3, theme }`
+ * (versions 1 and 2 read too). The envelope lets the format change later without
+ * guessing at old files.
  */
 export const ClassicyThemeFileSchema = z.object({
 	format: z.literal(CLASSICY_THEME_FILE_FORMAT),
-	version: z.literal(CLASSICY_THEME_FILE_VERSION),
+	version: z.union([
+		z.literal(1),
+		z.literal(2),
+		z.literal(CLASSICY_THEME_FILE_VERSION),
+	]),
 	theme: ClassicyThemeSchema,
 });
 

@@ -5,11 +5,23 @@
   justify-content: stretch;
   padding: var(--control-bevel-lg);
 
-  div {
+  // An item and its button's and label's holders; an item's trailing
+  // controls lay themselves out.
+  > div,
+  > div > div {
     display: flex;
     align-items: stretch;
     flex-direction: row;
   }
+}
+
+// Controls on an item's line, after its label.
+.classicyRadioInputTrailing {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--control-padding);
+  margin-left: var(--control-padding);
 }
 
 // align="columns": after the group rule, which it overrides at the same

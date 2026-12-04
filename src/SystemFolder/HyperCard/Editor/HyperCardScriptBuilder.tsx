@@ -335,7 +335,7 @@ const ActionList: FunctionalComponent<{
  * Sound-kind field: the only field kind that needs `useSound()`. Kept in its
  * own component (rather than a branch inside `ActionField`, called after an
  * unconditional `useSound()`) so the hook only subscribes rows that actually
- * render a sound picker to sound-state churn. `ClassicySoundStateEventReducer`
+ * render a sound picker to sound-state churn. `classicySoundStateReducer`
  * returns a fresh object for every dispatch — including plays the player
  * refuses (e.g. `playerCanPlay` denying a busy `ClassicySoundPlay`) — so any
  * sound anywhere re-renders every `useSound()` consumer. Text/number/choices

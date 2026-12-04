@@ -168,6 +168,9 @@ export const ClassicyIcons = {
 		calculator: {
 			app: icon("applications/calculator/app.png"),
 		},
+		findFile: {
+			app: icon("applications/find-file/app.png"),
+		},
 	},
 	controlPanels: {
 		appearanceManager: {
@@ -187,6 +190,9 @@ export const ClassicyIcons = {
 			file: icon("control-panels/appearance-manager/file.png"),
 			preferences: icon("control-panels/appearance-manager/preferences.png"),
 		},
+		appleMenuOptions: {
+			app: icon("control-panels/apple-menu-options/app.png"),
+		},
 		controlStripManager: {
 			app: icon("control-panels/control-strip/app.png"),
 		},
@@ -194,6 +200,11 @@ export const ClassicyIcons = {
 			dateTimeManager: icon(
 				"control-panels/date-time-manager/date-time-manager.png",
 			),
+		},
+		// Mac OS Easy Open's control panel icon, as Mac OS 8.1 ships it
+		// (Infinite Mac's disk, resources/app-icons/control-panels/).
+		easyOpen: {
+			app: icon("control-panels/easy-open/app.png"),
 		},
 		keyboard: {
 			app: icon("control-panels/keyboard/app.png"),

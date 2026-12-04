@@ -6,12 +6,14 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useId,
 	useMemo,
 	useRef,
 } from "react";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
 import { withClassicyAppearanceInput } from "@/Appearance/useClassicyAppearanceInput.internal";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
@@ -21,7 +23,11 @@ import {
 	useFocusTrap,
 	useKeyboardEquivalents,
 } from "@/SystemFolder/SystemResources/Keyboard/useKeyboardEquivalents";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowAlertTypeContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowAlertType.internal";
 import { ClassicyWindowSelfPadding } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSelfPadding";
 
@@ -41,7 +47,8 @@ export type ClassicyAlertButton = {
 	/** Button text — HIG asks for a specific verb (e.g. "Delete", not "OK"). */
 	label: string;
 	/**
-	 * default → Return/Enter triggers it and it gets the default ring.
+	 * default → Return/Enter triggers it and it gets the default ring (unless
+	 *           the alert's `defaultButtonId` is `null`).
 	 * cancel  → Escape / Command-period triggers it; laid out left of default.
 	 * help    → a ClassicyHelpButton pushed to the far left; `label` becomes
 	 *           its accessible name ("Help" when it is empty or "?").
@@ -76,9 +83,11 @@ export type ClassicyAlertProps = {
 	 * app's display name when this is empty). Defaults to `""`.
 	 */
 	title?: string;
-	/** Bold system-font heading (tier 1); also the dialog's accessible name. */
+	/** Bold system-font heading (tier 1); also the dialog's accessible name
+	 * (`aria-labelledby`). */
 	label: string;
-	/** Plain small-system-font narrative (tier 2). Omitted when empty. */
+	/** Plain small-system-font narrative (tier 2), the dialog's accessible
+	 * description (`aria-describedby`). Omitted when empty. */
 	message?: ReactNode;
 	/**
 	 * Up to four buttons (extras are dropped), laid out left to right in array
@@ -92,13 +101,54 @@ export type ClassicyAlertProps = {
 	 * the safe choice (Cancel) should be the default — set this to the Cancel id.
 	 * Without it, the button with role `default` wins, else the last button
 	 * that is neither `cancel` nor `help`.
+	 *
+	 * `null`: no default button at all, for a choice whose likely answers
+	 * may each lose the user's data (HIG7 p.206: "When there is no default
+	 * button, pressing Return or Enter has no effect; the user must explicitly
+	 * click a button"). No ring is drawn, Return and Enter do nothing, and the
+	 * alert itself takes the keyboard focus on open, never a button, so a
+	 * keystroke meant for the field the user was typing in answers nothing.
 	 */
-	defaultButtonId?: string;
+	defaultButtonId?: string | null;
 	/**
 	 * Movable alert (draggable, red title-bar highlight) when true; otherwise a
 	 * non-movable alert with a red content-region border. Defaults to `false`.
 	 */
 	movable?: boolean;
+	/**
+	 * With `movable`: draw the alert in a movable modal dialog box's frame
+	 * (HIGOS8 p.59, Figure 3-2: the plain title bar) instead of a movable alert
+	 * box's (p.61, Figure 3-4: red highlights on the title bar), for an alert
+	 * the Mac put in a dialog box, such as Mac OS 8.1's SimpleText "Save
+	 * changes…" box. Its content, buttons and keys are an alert's. Defaults to
+	 * `false`; ignored without `movable`.
+	 */
+	dialogBox?: boolean;
+	/**
+	 * Where the alert opens, centered across on a whole pixel either way.
+	 * `"alert"` (the default) is the alert position: a fifth of the height
+	 * left under the menu bar above it (HIGOS7 p. 150), where Mac OS 8.1's
+	 * Dialog Manager opens an application's alerts. `"finderAlert"` marks
+	 * one of the Finder's own alerts (Empty Trash, "the name is already
+	 * taken"), which open where the active Appearance Package's Finder
+	 * opens them (`layout.window.finderAlerts`): under Platinum as the
+	 * Mac OS 8.5 Finder does, a movable alert box with no title text
+	 * (`movable` and `title` are then ignored), its content where the 8.1
+	 * Finder put its fixed box, a quarter of the height the content leaves,
+	 * less 28 px, and its title bar above that; under a package that says
+	 * nothing (System 7, whose 7.5.3 Finder alert sits at the alert
+	 * position), at the alert position, as `movable` says. Under a package
+	 * whose `layout.window.alertPosition` is `"center"` (Windows 98, whose
+	 * message boxes open centered in the work area), either opens centered,
+	 * where a centered window opens. See `resolvePosition`.
+	 */
+	position?: Extract<ClassicyWindowPositionY, "alert" | "finderAlert">;
+	/**
+	 * Play the system alert sound when the alert opens. Defaults to `true`;
+	 * `false` opens it silently, for an alert whose sound, if any, is played
+	 * elsewhere (a notification's: Inside Macintosh: Processes, p. 5-5).
+	 */
+	playSound?: boolean;
 	/**
 	 * Called after any enabled button is activated (in addition to that
 	 * button's `onClick`). The alert does not unmount itself — stop rendering
@@ -192,7 +242,8 @@ const defaultButtonsForType = (
  *   triangle, Cancel + Continue) or `stop` (stop icon, OK).
  * - **Variants**: the default non-movable alert has a red border around its
  *   content; `movable` gives a draggable window with a red title bar
- *   (HIGOS8 p.57). Either way it plays the system alert sound on open.
+ *   (HIGOS8 p.57). Either way it plays the system alert sound on open,
+ *   unless `playSound` is `false`.
  * - **Keyboard**: the default button is focused on open and Tab is trapped
  *   inside; Return/Enter fires the default button and Escape or Command-period
  *   fires the `cancel`-role button (if any).
@@ -221,21 +272,53 @@ const defaultButtonsForType = (
  * )}
  * ```
  */
+// Module-level, so the window's position memos keep one identity.
+const ALERT_POSITIONS: Record<
+	NonNullable<ClassicyAlertProps["position"]>,
+	[ClassicyWindowPositionX, ClassicyWindowPositionY]
+> = {
+	alert: ["center", "alert"],
+	finderAlert: ["center", "finderAlert"],
+};
+
 export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	id = "alert",
 	appId = "ClassicyAlert",
 	alertType = "note",
-	title = "",
+	title: titleProp = "",
 	label,
 	message,
 	buttons,
 	defaultButtonId,
-	movable = false,
+	movable: movableProp = false,
+	dialogBox = false,
+	position = "alert",
+	playSound = true,
 	onClose,
 	className,
 	style,
 }) => {
 	const player = useSoundDispatch();
+	// The Finder's own alerts open at the Finder's place only under a
+	// package whose Finder has one of its own (Platinum: Mac OS 8.1's
+	// place, and 8.5's movable alert box there).
+	const finderAlerts = useClassicyAppearanceLayout().window.finderAlerts;
+	const finderMovable =
+		position === "finderAlert" && finderAlerts === "finderMovable";
+	const place =
+		position === "finderAlert" &&
+		finderAlerts !== "finderPosition" &&
+		!finderMovable
+			? "alert"
+			: position;
+	// Mac OS 8.5's Finder alerts (Put Away of the startup disk, Empty
+	// Trash, Page Setup's "no printer") are movable alert boxes whose red
+	// title bar holds no title.
+	const movable = movableProp || finderMovable;
+	const title = finderMovable ? "" : titleProp;
+	const labelId = useId();
+	const messageId = useId();
+	const hasMessage = message != null && message !== "";
 	// A message box's buttons' access keys, under a package that has them.
 	const ak = useClassicyBundledAccessKeys();
 	const contentRef = useRef<HTMLDivElement | null>(null);
@@ -261,6 +344,7 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 
 	// Resolve which button is the default (Return/Enter target).
 	const defaultButton = useMemo(() => {
+		if (defaultButtonId === null) return undefined;
 		if (defaultButtonId) {
 			const forced = resolvedButtons.find((b) => b.id === defaultButtonId);
 			if (forced) return forced;
@@ -330,7 +414,7 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	// Return → default button, Escape / Command-period → Cancel, scoped to the
 	// alert so stacked dialogs don't cross-fire.
 	useKeyboardEquivalents({
-		onDefault,
+		onDefault: defaultButton ? onDefault : undefined,
 		onCancel: cancelButton ? onCancel : undefined,
 		targetRef: contentRef,
 	});
@@ -338,11 +422,13 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	// Keep Tab focus inside the alert and focus the DEFAULT button on open (HIG
 	// Ch.3 "Keyboard Navigation and Focus"): focus must coincide with the default
 	// ring, otherwise Return activates whichever button happens to be first in the
-	// DOM (e.g. Cancel in a caution alert) rather than the default.
+	// DOM (e.g. Cancel in a caution alert) rather than the default. With no
+	// default, the alert itself: a focused button would take the Return or
+	// Space the user meant for their field.
 	useFocusTrap({
 		ref: contentRef,
 		autoFocus: true,
-		initialFocusRef: defaultButtonRef,
+		initialFocusRef: defaultButton ? defaultButtonRef : contentRef,
 	});
 
 	// The non-movable variant is an error-typed window, so ClassicyWindow already
@@ -354,20 +440,26 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 	const alertTypeRef = useRef(alertType);
 	alertTypeRef.current = alertType;
 	useEffect(() => {
-		if (movable) {
+		if (movable && playSound) {
 			player({
 				type: "ClassicySoundPlayError",
 				alertType: alertTypeRef.current,
 			});
 		}
-	}, [movable, player]);
+	}, [movable, player, playSound]);
 
 	const alertWindow = (
 		<ClassicyWindow
 			id={id}
-			// The movable alert's red title bar is keyed on its window's class
-			// (no `:has(.classicyAlertMovable)`, which Firefox 113-120 lacks).
-			className={classNames(movable && "classicyAlertMovableWindow", className)}
+			// The movable alert box's look (Platinum's red title bar) is keyed on
+			// its window's class (no `:has(.classicyAlertMovable)`, which
+			// Firefox 113-120 lacks); one drawn as a dialog box has none.
+			className={classNames(
+				movable &&
+					(finderMovable || !dialogBox) &&
+					"classicyAlertMovableWindow",
+				className,
+			)}
 			style={style}
 			appId={appId}
 			title={title}
@@ -382,8 +474,13 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 			// Non-movable → type="error" gives the red border AND blocks dragging.
 			// Movable → default type keeps dragging; red title bar comes from SCSS.
 			type={movable ? "default" : "error"}
+			playAlertSound={playSound}
 			initialSize={[0, 0]}
-			initialPosition={["center", "center"]}
+			// The alert position, movable or not: centered across, a fifth of
+			// the free height above it (HIGOS7 p. 150), where Mac OS 8.1 opens
+			// its alerts, near the top of the screen, never in its middle; or
+			// the Finder's own place for its alerts (`position`).
+			initialPosition={ALERT_POSITIONS[place]}
 			analyticsExclude
 		>
 			{/* Pads its own root, so its window is marked self-padded. */}
@@ -399,16 +496,27 @@ export const ClassicyAlert: FunctionalComponent<ClassicyAlertProps> = ({
 					style={appearance.style}
 					role="alertdialog"
 					aria-modal="true"
-					aria-label={label}
+					// Named by the label and described by the narrative, so a
+					// screen reader reads the whole question with the dialog
+					// (WAI-ARIA 1.2, alertdialog).
+					aria-labelledby={labelId}
+					aria-describedby={hasMessage ? messageId : undefined}
+					// Focusable by script only, so it holds the focus when no button
+					// is the default; never a Tab stop.
+					tabIndex={defaultButton ? undefined : -1}
 				>
 					<div className={"classicyAlertTop"}>
 						<div className={"classicyAlertIcon"}>
 							<AlertIcon alertType={alertType} />
 						</div>
 						<div className={"classicyAlertBody"}>
-							<p className={"classicyAlertLabel"}>{label}</p>
-							{message != null && message !== "" && (
-								<div className={"classicyAlertMessage"}>{message}</div>
+							<p className={"classicyAlertLabel"} id={labelId}>
+								{label}
+							</p>
+							{hasMessage && (
+								<div className={"classicyAlertMessage"} id={messageId}>
+									{message}
+								</div>
 							)}
 						</div>
 					</div>

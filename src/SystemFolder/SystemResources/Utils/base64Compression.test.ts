@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	compressToBase64,
 	decompressFromBase64,
@@ -54,5 +54,64 @@ describe("base64Compression", () => {
 			.replace(/\//g, "_")
 			.replace(/=+$/, "");
 		await expect(decompressFromBase64(notGzipped)).rejects.toThrow();
+	});
+
+	// Firefox reports an error in a stream a Response consumes to the console,
+	// caught or not ("Failed to read data from the ReadableStream: TypeError:
+	// The input data is corrupted: incorrect header check"): fs.size tries
+	// every text file's _data, and most words are valid base64.
+	describe("never feeding a browser stream it would report", () => {
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		const countDecompressionStreams = () => {
+			const Real = globalThis.DecompressionStream;
+			const made = { count: 0 };
+			vi.stubGlobal(
+				"DecompressionStream",
+				class extends Real {
+					constructor(format: CompressionFormat) {
+						super(format);
+						made.count += 1;
+					}
+				},
+			);
+			return made;
+		};
+
+		it("rejects valid base64 that is not gzip without making a DecompressionStream", async () => {
+			const made = countDecompressionStreams();
+			// "late" decodes to 95 ab 5e: valid base64, no gzip header.
+			await expect(decompressFromBase64("late")).rejects.toThrow(TypeError);
+			await expect(decompressFromBase64("test")).rejects.toThrow(TypeError);
+			expect(made.count).toBe(0);
+		});
+
+		it("decompresses gzip through a stream reader, never a Response", async () => {
+			const original = new TextEncoder().encode("A file the Finder sizes.");
+			const encoded = await compressToBase64(original);
+			const made = countDecompressionStreams();
+			vi.stubGlobal(
+				"Response",
+				class {
+					constructor() {
+						throw new Error("a Response consumed the stream");
+					}
+				},
+			);
+			expect(await decompressFromBase64(encoded)).toEqual(original);
+			expect(made.count).toBe(1);
+		});
+
+		it("still rejects a gzip header over a corrupt body", async () => {
+			const corrupt = btoa(
+				String.fromCharCode(0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3, 0xff, 0xff),
+			)
+				.replace(/\+/g, "-")
+				.replace(/\//g, "_")
+				.replace(/=+$/, "");
+			await expect(decompressFromBase64(corrupt)).rejects.toThrow();
+		});
 	});
 });

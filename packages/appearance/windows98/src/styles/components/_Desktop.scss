@@ -317,6 +317,7 @@ $label-line: calc(var(--desktop-icon-font-size) + #{px(2)});
     .classicyDesktopIconMask {
       filter: none;
       backdrop-filter: none;
+      background-color: transparent;
       background-blend-mode: normal;
 
       * {

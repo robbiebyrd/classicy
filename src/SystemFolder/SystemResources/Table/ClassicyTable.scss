@@ -21,6 +21,20 @@
   border-collapse: collapse;
 }
 
+// `fillLastColumn`: the list's width, or every column's own width when
+// they pass it, so the last column (drawn with no width) takes what is left
+// and never less than its own width.
+table.classicyTable.classicyTableFillLast {
+  width: max(100%, var(--classicy-table-columns-width));
+}
+
+// Its columns' widths are their whole boxes, padding included, as 8.5's
+// are measured from divider to divider.
+.classicyTableFillLast .classicyTableColumnHeader,
+.classicyTableFillLast .classicyTableCell {
+  box-sizing: border-box;
+}
+
 .classicyTableHeaderSticky {
   position: sticky;
   top: 0;
@@ -119,6 +133,13 @@
   text-overflow: ellipsis;
 }
 
+// Over a column's edge, the package's resize cursor, Mac OS 8.5's two-headed
+// arrow with a bar (the 8.5 audit's F6). ClassicyDesktop defines
+// `--classicy-cursor-resize-lr` on its root; outside a desktop the variable is
+// undefined, which would void the declaration, so its fallback is an image
+// that never loads and the browser moves on to the keyword.
+$cursor-missing: url('data:,');
+
 .resizer {
   position: absolute;
   z-index: 500;
@@ -126,5 +147,36 @@
   right: 0;
   width: var(--table-resizer-width);
   height: 100%;
-  cursor: col-resize;
+  cursor:
+    var(--classicy-cursor-resize-lr, #{$cursor-missing}) var(--classicy-cursor-resize-lr-hotspot, 8 8),
+    col-resize;
+}
+
+// A header dragged to another place (`reorderColumns`, Mac OS 8.5's list
+// views, the 8.5 audit's F8): the column's outline, fixed over the page and
+// never under the pointer, its header following the pointer at the top. Its
+// look, the dotted lines at its sides, is the package's.
+.classicyTableColumnDragOutline {
+  position: fixed;
+  z-index: 5000;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.classicyTableColumnDragGhost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+// The closed hand while a header is dragged (8.5's cursor; no package
+// registers its art, so the browser's own).
+.classicyTableColumnDragging,
+.classicyTableColumnDragging * {
+  cursor: grabbing;
 }

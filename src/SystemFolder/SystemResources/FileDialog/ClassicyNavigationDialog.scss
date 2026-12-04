@@ -1,0 +1,418 @@
+// Mac OS 8.5's Navigation Services dialogs (ClassicyFileDialog under a
+// package whose `layout.fileDialog.kind` is "navigation": Platinum). Every
+// part sits where 8.5 puts it, by the `navDialog` knobs, counted from the
+// window's content box (inside its frame line and under its title bar):
+// the left parts `inset` from its left, the list and the bevel buttons
+// `listRightInset` and the buttons `buttonRightInset` from its right, the
+// top row from its top and every row under the list from its bottom, so a
+// larger dialog grows the list and moves nothing else (8.5 observed: Sherlock's
+// Save: Find and Open: Find and Appearance's Choose a File; NavSvcs.5-7).
+// The look (the list's header, shading and lines, the divider, the bold
+// labels) is the package's.
+
+// The share of the list's width each column takes, as 8.5's list draws them
+// at the dialog's default width (Name 297 px, Date Modified 83, beside the
+// scroll bar), both growing with the list.
+$name-share: 297;
+$date-share: 83;
+
+// Its window, framed as 8.5 frames a movable modal dialog: the title bar
+// `navDialog.titleBarHeight` (20) rows and a line under it, the content box
+// inside the frame's line on the other three sides (the frame's bevel is the
+// package's, drawn inside it), so the window is 429 × 293 for Save, as 8.5's.
+// Five classes, over the window's own content rules (four at most),
+// whatever the import order. Its New Folder dialog is framed the same way
+// (8.5's, over Save: Find).
+.classicyWindow.classicyWindow.classicyWindowModal:is(.classicyNavDialogWindow, .classicyNavDialogNewFolder) {
+	display: flex;
+	flex-direction: column;
+
+	> .classicyWindowTitleBar {
+		flex: none;
+		height: var(--nav-dialog-title-bar-height);
+		padding-top: 0;
+		padding-bottom: 0;
+		box-sizing: border-box;
+	}
+
+	> .classicyWindowContentsModal {
+		flex: 1 1 auto;
+		width: auto;
+		height: auto;
+		min-height: 0;
+		padding: 0;
+		border-top-width: var(--window-border-size);
+		box-sizing: border-box;
+
+		> .classicyWindowContentsModalInner {
+			padding: 0;
+			height: 100%;
+			box-sizing: border-box;
+		}
+	}
+}
+
+// Every part under its window's class, so these rules outrank the
+// components' own (a bevel button's, a pop-up's size, a label's) by their
+// specificity, never by the order the sheets load in.
+.classicyNavDialogWindow .classicyNavDialogBody {
+	& {
+		position: relative;
+		display: block;
+		height: 100%;
+		padding: 0;
+		box-sizing: border-box;
+
+		> * {
+			position: absolute;
+			margin: 0;
+			box-sizing: border-box;
+		}
+	}
+
+	// The Location pop-up: unlabeled (its label is its accessible name only).
+	.classicyNavDialogLocation {
+		left: var(--nav-dialog-inset);
+		top: var(--nav-dialog-location-top);
+		width: var(--nav-dialog-location-width);
+		height: var(--nav-dialog-location-height);
+
+		.classicyPopUpMenuWrapper,
+		.classicyPopUpMenu,
+		.classicyPopUpMenuButton {
+			width: 100%;
+		}
+	}
+
+	// Shortcuts, Favorites and Recent: abutting bevel buttons over the list's
+	// right end.
+	.classicyNavDialogShortcuts {
+		right: var(--nav-dialog-list-right-inset);
+		top: var(--nav-dialog-bevel-top);
+		display: flex;
+
+		.classicyBevelButton {
+			width: var(--nav-dialog-bevel-width);
+			height: var(--nav-dialog-bevel-height);
+			min-width: 0;
+		}
+	}
+
+	.classicyNavDialogList {
+		left: var(--nav-dialog-inset);
+		right: var(--nav-dialog-list-right-inset);
+		top: var(--nav-dialog-list-top);
+		bottom: var(--nav-dialog-list-bottom);
+	}
+
+	&.classicyNavDialogSave .classicyNavDialogList {
+		bottom: var(--nav-dialog-save-list-bottom);
+	}
+
+	// A Save with formats (NavSvcs.d, Figure 16): the Format pop-up under the
+	// name row, the list a row shorter.
+	&.classicyNavDialogSave.classicyNavDialogHasFormat {
+		.classicyNavDialogList {
+			bottom: calc(var(--nav-dialog-save-list-bottom) + var(--nav-dialog-format-row-height));
+		}
+
+		.classicyNavDialogNameRow {
+			bottom: calc(var(--nav-dialog-name-bottom) + var(--nav-dialog-format-row-height));
+		}
+
+		.classicyNavDialogNew {
+			bottom: calc(var(--nav-dialog-new-bottom) + var(--nav-dialog-format-row-height));
+		}
+	}
+
+	// The row ends a gap short of New, so the format's extension after the
+	// field (Classicy's, not 8.5's) is cut short there, never drawn under it.
+	.classicyNavDialogNameRow {
+		left: var(--nav-dialog-inset);
+		right: calc(var(--nav-dialog-button-right-inset) + var(--nav-dialog-button-width) + var(--control-padding));
+		bottom: var(--nav-dialog-name-bottom);
+		height: var(--nav-dialog-name-field-height);
+		display: flex;
+		align-items: center;
+		gap: 0;
+
+		// The label's column is the field's left less the row's inset; the
+		// label and field abut. The holder is as wide as they are, not the
+		// row (its base width is 100%), so the extension follows the field.
+		.classicyInputHolder {
+			flex: none;
+			gap: 0;
+			width: auto;
+		}
+
+		.classicyFileDialogExtension {
+			min-width: 0;
+			margin-left: var(--control-padding);
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.classicyControlLabel {
+			width: calc(var(--nav-dialog-name-field-left) - var(--nav-dialog-inset));
+			margin: 0;
+			flex: none;
+		}
+
+		input {
+			width: var(--nav-dialog-name-field-width);
+			height: var(--nav-dialog-name-field-height);
+			box-sizing: border-box;
+		}
+	}
+
+	// "New" and its folder glyph, centered as one.
+	.classicyButton.classicyNavDialogNew {
+		right: var(--nav-dialog-button-right-inset);
+		bottom: var(--nav-dialog-new-bottom);
+		width: var(--nav-dialog-button-width);
+		height: var(--nav-dialog-button-height);
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--layout-item-gap);
+	}
+
+	.classicyNavDialogNewGlyph {
+		width: var(--menu-image-size);
+		height: var(--menu-image-size);
+	}
+
+	.classicyNavDialogFormat,
+	.classicyNavDialogShow {
+		left: var(--nav-dialog-inset);
+
+		.classicyPopUpMenu {
+			width: var(--nav-dialog-show-width);
+		}
+	}
+
+	// Every pop-up in the dialog is 8.5's 20 rows (`locationHeight`; the
+	// Location, Show and Format pop-ups of Save: Find, Open: Find and Choose
+	// a File), not the control's own `--popup-height`: the frame's rows
+	// included, its border too (border box).
+	:is(.classicyNavDialogLocation, .classicyNavDialogFormat, .classicyNavDialogShow) .classicyPopUpMenu {
+		box-sizing: border-box;
+		height: var(--nav-dialog-location-height);
+	}
+
+	// Show's pop-up starts where 8.5's does; Format's after its longer label.
+	.classicyNavDialogShow .classicyPopUpMenuWrapper {
+		gap: 0;
+	}
+
+	.classicyNavDialogShow .classicyControlLabel {
+		width: var(--nav-dialog-show-label-width);
+		margin: 0;
+		flex: none;
+	}
+
+	.classicyNavDialogFormat .classicyControlLabel {
+		margin: 0;
+	}
+
+	.classicyNavDialogFormat {
+		bottom: var(--nav-dialog-name-bottom);
+	}
+
+	.classicyNavDialogShow {
+		bottom: var(--nav-dialog-show-bottom);
+	}
+
+	.classicyNavDialogMessage {
+		left: var(--nav-dialog-inset);
+		right: var(--nav-dialog-list-right-inset);
+		bottom: var(--nav-dialog-message-bottom);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	&.classicyNavDialogSave .classicyNavDialogMessage {
+		bottom: var(--nav-dialog-save-message-bottom);
+	}
+
+	// The divider across the whole dialog, over the buttons.
+	.classicyNavDialogDivider {
+		left: 0;
+		right: 0;
+		bottom: var(--nav-dialog-divider-bottom);
+		width: auto;
+	}
+
+	.classicyNavDialogHelp {
+		left: var(--nav-dialog-inset);
+		bottom: var(--nav-dialog-button-bottom);
+	}
+
+	.classicyButton.classicyNavDialogCancel,
+	.classicyButton.classicyNavDialogDefault {
+		bottom: var(--nav-dialog-button-bottom);
+		width: var(--nav-dialog-button-width);
+		height: var(--nav-dialog-button-height);
+		min-width: 0;
+	}
+
+	.classicyButton.classicyNavDialogCancel {
+		right: var(--nav-dialog-cancel-right);
+	}
+
+	.classicyButton.classicyNavDialogDefault {
+		right: var(--nav-dialog-button-right-inset);
+	}
+
+	// The browser list: a header of the two columns and the sort-order button,
+	// over rows in a scroll area whose vertical bar is always drawn.
+	.classicyNavBrowser {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.classicyNavBrowserHeader {
+		display: flex;
+		flex: none;
+		height: var(--nav-dialog-header-height);
+
+		> button {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			background: none;
+			font: inherit;
+			color: inherit;
+			cursor: default;
+		}
+	}
+
+	.classicyNavBrowserColumnName {
+		flex: $name-share 1 0;
+		min-width: 0;
+	}
+
+	.classicyNavBrowserColumnDate {
+		flex: $date-share 1 0;
+		min-width: 0;
+	}
+
+	.classicyNavBrowserOrder {
+		flex: none;
+		width: var(--window-scrollbar-size);
+	}
+
+	.classicyNavBrowserWell {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.classicyNavBrowserRows {
+		outline: none;
+	}
+
+	.classicyNavBrowserRow {
+		display: flex;
+		height: var(--nav-dialog-row-height);
+		align-items: center;
+		white-space: nowrap;
+		user-select: none;
+	}
+
+	.classicyNavBrowserNameCell {
+		display: flex;
+		align-items: center;
+		flex: $name-share 1 0;
+		min-width: 0;
+		height: 100%;
+		padding-left: calc(var(--classicy-nav-depth, 0) * var(--nav-dialog-row-indent));
+		box-sizing: border-box;
+	}
+
+	.classicyNavBrowserDisclosure {
+		flex: none;
+		width: var(--nav-dialog-icon-left);
+		padding-left: var(--nav-dialog-triangle-left);
+		box-sizing: border-box;
+	}
+
+	.classicyNavBrowserIcon {
+		flex: none;
+		width: var(--menu-image-size);
+		height: var(--menu-image-size);
+	}
+
+	.classicyNavBrowserName {
+		margin-left: calc(var(--nav-dialog-name-left) - var(--nav-dialog-icon-left) - var(--menu-image-size));
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.classicyNavBrowserDateCell {
+		flex: $date-share 1 0;
+		min-width: 0;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+	}
+
+	// The row that measures the Date Modified column: the rows' widths, no
+	// height.
+	.classicyNavBrowserMeasure {
+		height: 0;
+		overflow: hidden;
+		visibility: hidden;
+	}
+}
+
+.classicyFileDialogRemoveFavorite {
+	display: flex;
+	flex-direction: column;
+	gap: var(--layout-dialog-edge);
+	padding: var(--layout-dialog-edge);
+}
+
+.classicyFileDialogRemoveFavoriteButtons {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--button-gap);
+}
+
+// Mac OS 8.5's New Folder dialog over a Navigation Services dialog (Save:
+// Find's, `platinum-85-nav-new-folder.png`): its window holds
+// `navDialog.newFolderWidth` by `newFolderHeight` (251 × 124,
+// `newFolderPlacement`), its prompt at the content's top padding, the field
+// (`nameFieldWidth` by `nameFieldHeight`, 220 × 22) right under it,
+// `inset` from the left, and the buttons (`buttonHeight`) `buttonBottom`
+// and `buttonRightInset` from the bottom and right, as Save's are.
+.classicyWindow.classicyNavDialogNewFolder .classicyInputDialog {
+	min-width: 0;
+	max-width: none;
+	height: 100%;
+	box-sizing: border-box;
+	padding-left: var(--nav-dialog-inset);
+	padding-right: var(--nav-dialog-button-right-inset);
+	padding-bottom: var(--nav-dialog-button-bottom);
+	gap: 0;
+	justify-content: space-between;
+
+	.classicyInputDialogBody {
+		gap: 0;
+	}
+
+	input {
+		width: var(--nav-dialog-name-field-width);
+		height: var(--nav-dialog-name-field-height);
+		box-sizing: border-box;
+	}
+
+	.classicyInputDialogButtons .classicyButton {
+		height: var(--nav-dialog-button-height);
+		margin-top: 0;
+		margin-bottom: 0;
+	}
+}

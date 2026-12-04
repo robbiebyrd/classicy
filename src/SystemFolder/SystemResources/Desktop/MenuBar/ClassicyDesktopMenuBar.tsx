@@ -9,6 +9,10 @@ import {
 	type ClassicyMenuItem,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { ClassicyMenuContext } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuContext";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyMenuProvider } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuProvider";
 import { useClassicyMenuCloseOnOutsideMouseDown } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuCloseOnOutsideMouseDown";
 import "@/SystemFolder/SystemResources/Menu/ClassicyMenu.scss";
@@ -20,6 +24,7 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import type { ClassicyAppearanceLayout } from "@/Appearance/ClassicyAppearancePackage";
 import {
@@ -28,20 +33,57 @@ import {
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
-import { CLASSICY_PART_ATTRIBUTE } from "@/Appearance/vocabulary/ClassicyVocabulary";
+import {
+	CLASSICY_PART_ATTRIBUTE,
+	classicyStateClasses,
+} from "@/Appearance/vocabulary/ClassicyVocabulary";
+import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
+import { useClassicyAppMenuTitleGrip } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppMenuTitleGrip.internal";
+import { ClassicyAppSwitcherTearOff } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherTearOff.internal";
 import {
 	appSwitcherAppsFrom,
+	appSwitcherEntryDescription,
+	appSwitcherEntryMark,
 	withClassicyAppIdentityMenuItems,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
 	classicyHelpMenuChildren,
 	classicySystemHelpItems,
 	findClassicyAppAboutItem,
-	splitClassicyAppHelpMenus,
 	stripClassicyAboutItem,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyHelpMenu.internal";
+import {
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
+	classicyAppleMenuUnderModal,
+	classicyAppMenusUnderModal,
+	classicyAppSwitcherMenuUnderModal,
+	classicyHelpMenuUnderModal,
+	useClassicyModalMenuState,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { useClassicyShortcutDispatcher } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
+import { useClassicyStandardHelpMenu } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
+import { useClassicyMenuBarFit } from "@/SystemFolder/SystemResources/Desktop/MenuBar/useClassicyMenuBarFit.internal";
 import { collectMenuChords } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
+import { useClassicyNotificationBlink } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationBlink.internal";
+import {
+	type ClassicyNotificationMenuBarIcons,
+	classicyNotificationMenuBarDescriptions,
+	classicyNotificationMenuBarIcons,
+	useClassicyNotifications,
+	useClassicyNotifiedAppIds,
+} from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationManager";
+import {
+	useClassicyRecentItemsMenuItems,
+	withClassicyRecentItemsMenuItems,
+} from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItemsMenu";
+
+const NO_NOTIFICATION_ICONS: ClassicyNotificationMenuBarIcons = {
+	apple: [],
+	application: [],
+};
 
 export type ClassicyDesktopMenuBarProps = {
 	/** Extra class names, merged onto the `<nav>` after the component's own. */
@@ -71,9 +113,11 @@ const isAboutThisComputerItem = (item: ClassicyMenuItem): boolean =>
  *
  * From left to right it shows the Apple menu (the system menu, led by "About
  * <focused app>" when that app publishes an About item — the item is moved
- * out of the app's own menus), the focused window's `appMenu` less its Help
- * menus, the one standard Help menu (always the rightmost: About Balloon
- * Help…, Show/Hide Balloons ⌥H, then, each after a divider, the focused app's
+ * out of the app's own menus — then its items in alphabetical order, Recent
+ * Applications and Recent Documents among them), the focused window's
+ * `appMenu` less its Help menus, the one standard Help menu
+ * (`useClassicyStandardHelpMenu`, always the rightmost: About Balloon Help…,
+ * Show/Hide Balloons ⌥H, then Keyboard Shortcuts…, the focused app's
  * `useClassicyHelpMenu` items and the items of the app's own top-level Help
  * menus, merged in rather than drawn as a second "Help" title, an app item
  * repeating the balloon toggle dropped), then, at the far right, menu bar
@@ -111,22 +155,31 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 > = ({ className, style, placement }) => {
 	const layout = useClassicyAppearanceLayout();
 	const resolvedPlacement = placement ?? layout.menuBar.placement;
-	const appleMenuIcon = useClassicyAsset("systemArt", "appleMenu") ?? "";
-	// System 7 titles its Help menu with an icon, the balloon with a "?" (HIG
-	// p.52): a package that registers the art gets it in place of the word.
-	const helpMenuTitleArt = useClassicyAsset("systemArt", "helpMenuTitle");
+	const appleMenuArt = useClassicyAsset("systemArt", "appleMenu") ?? "";
+	// The Help menu's title art (System 7's balloon) is read by
+	// `useClassicyStandardHelpMenu`, which builds the Help menu below.
 	const apps = useAppManager((s) => s.System.Manager.Applications.apps);
+	const frontAppId = useFrontAppId();
 	const systemMenu = useAppManager((s) => s.System.Manager.Desktop.systemMenu);
 	const appMenu = useAppManager((s) => s.System.Manager.Desktop.appMenu);
+	// The system's own Help items' toggle and the focused app's registered
+	// Help items, whose chords the system scope claims (below).
 	const disableBalloonHelp = useAppManager(
 		(s) => s.System.Manager.Desktop.disableBalloonHelp,
 	);
-	// Optional per-app Help entries, keyed by appId. Read defensively so the bar
-	// works whether or not a consumer has populated the slot.
 	const helpMenus = useAppManager((s) => s.System.Manager.Desktop?.helpMenu);
+	const recentMenuItems = useClassicyRecentItemsMenuItems();
 	const desktopEventDispatch = useAppManagerDispatch();
 	const navRef = useRef<HTMLElement>(null);
 	useClassicyMenuCloseOnOutsideMouseDown(navRef);
+	// The Application menu title's grip (Mac OS 8.5): dragged, it shows the
+	// front application's name or its icon alone, for every application.
+	const {
+		grip: appMenuTitleGrip,
+		resizing: appMenuTitleResizing,
+		showsName: appMenuShowsName,
+	} = useClassicyAppMenuTitleGrip(navRef);
+	const appMenuTitleCollapsed = !appMenuShowsName && !appMenuTitleResizing;
 	// Window placement unmounts the bar but keeps its provider, so a menu
 	// open at the switch (a keyboard equivalent or host code changed the
 	// package, with no mouse-down to close it) would leave the provider
@@ -145,10 +198,60 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		icon: "",
 	}).name;
 
+	// Notification Manager requests (Inside Macintosh: Processes, p. 5-4):
+	// a ◆ beside each app a request marks, and each request's icon blinking
+	// over the Application menu's title (a marked app it lists) or the Apple
+	// menu's (any other), described for assistive technology. While a menu
+	// is open the blink stops where it is, and an open title shows its own
+	// icon, as Mac OS 8.1 draws them (observed for the Application title; the
+	// Apple title's is inferred, as stock 8.1 blinks nothing there); nothing
+	// blinks where this bar is not drawn (window placement). On a request's
+	// frame the Application title is that request's icon alone, centered in
+	// the title's unchanged width, as Mac OS 8.5 draws it (the 8.5 audit's
+	// F1: its name gone, the icon at x 584-599 of the Finder's 555-628
+	// title; the grip and the clock unmoved).
+	const notifiedAppIds = useClassicyNotifiedAppIds();
+	const notifications = useClassicyNotifications();
+	const [openTitle, setOpenTitle] = useState<string | null>(null);
+	// A menu never has the keyboard: when the pointer's menus close, the
+	// active window has its keyboard focus back.
+	useClassicyMenuKeyboardReturn(openTitle !== null, navRef);
 	const appSwitcherData = useMemo(
-		() => appSwitcherAppsFrom(apps, overrides),
-		[apps, overrides],
+		() => appSwitcherAppsFrom(apps, overrides, { frontAppId, notifiedAppIds }),
+		[apps, overrides, frontAppId, notifiedAppIds],
 	);
+	const { notificationIcons, notificationDescriptions } = useMemo(() => {
+		const listed = new Set(appSwitcherData.map((a) => a.id));
+		const identity = (appId: string) =>
+			classicyAppIdentityFrom(
+				overrides,
+				appId,
+				apps[appId] ?? { name: appId, icon: "" },
+			);
+		return {
+			notificationIcons: classicyNotificationMenuBarIcons(
+				notifications,
+				listed,
+				(appId) => identity(appId).icon,
+			),
+			notificationDescriptions: classicyNotificationMenuBarDescriptions(
+				notifications,
+				listed,
+				(appId) => identity(appId).name,
+			),
+		};
+	}, [notifications, appSwitcherData, overrides, apps]);
+	const blinkingIcons = useClassicyNotificationBlink(
+		resolvedPlacement === "window" ? NO_NOTIFICATION_ICONS : notificationIcons,
+		openTitle !== null,
+	);
+	const appleMenuDescription = notificationDescriptions.apple;
+	const appleMenuIcon =
+		openTitle === "apple-menu"
+			? appleMenuArt
+			: (blinkingIcons.apple ?? appleMenuArt);
+	const switcherTitleIcon =
+		openTitle === "app-switcher" ? undefined : blinkingIcons.application;
 
 	const setActiveApp = (appId: string) => {
 		desktopEventDispatch({
@@ -162,11 +265,16 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		const openApps = appSwitcherData.filter((a) => a.open);
 		// The Application menu's commands (HIG7 p.127): each dimmed when it
 		// would do nothing, as 7.5.5 draws them (`*-755-appmenu-open.png`).
-		// The front application: none while an extension holds focus, when
-		// Hide and Hide Others have no app to act on.
+		// The front application (`frontAppIdOf`: a floating extension window
+		// never replaces it); none only when no app is focused, when Hide and
+		// Hide Others have no app to act on.
 		const frontId = focusedApp?.id;
+		// Hide and Hide Others have nothing to hide for an extension in front
+		// (HIG7 p.127: a command dims when it would do nothing; an extension is
+		// not a hideable application, as `hideApp` has it).
 		const othersShown =
 			frontId !== undefined &&
+			focusedApp?.extension !== true &&
 			openApps.some((a) => a.id !== frontId && !a.hidden);
 		const anyHidden = openApps.some((a) => a.hidden);
 		const commands: ClassicyMenuItem[] = [
@@ -195,28 +303,51 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		];
 		return {
 			id: "app-switcher",
-			image: focusedApp?.icon || "",
+			image: switcherTitleIcon ?? (focusedApp?.icon || ""),
+			...(notificationDescriptions.application
+				? { description: notificationDescriptions.application }
+				: {}),
 			title: focusedApp?.name || finderName,
-			className: "classicyDesktopMenuAppSwitcher",
+			// The name in a span of its own, which the grip's drag cuts with an
+			// ellipsis; collapsed, the title is the icon alone (its accessible
+			// name the icon's alternative text, the application's name).
+			titleClassName: "classicyDesktopMenuAppSwitcherName",
+			className: classNames(
+				"classicyDesktopMenuAppSwitcher",
+				// A request's frame of the blink: its icon alone, centered in
+				// the title's width, the name hidden but keeping its width, as
+				// Mac OS 8.5 draws it (ClassicyDesktopMenuBar.scss).
+				switcherTitleIcon !== undefined &&
+					"classicyDesktopMenuAppSwitcherRequest",
+				classicyStateClasses({ collapsed: appMenuTitleCollapsed }),
+			),
 			part: "switcher",
-			// The switcher's title follows the focused app, and it sits at the
-			// right end of the bar — so a name-length change would otherwise resize
-			// it and shove the clock and extensions sideways. Reserve the widest open
-			// app's width up front and the bar stays put.
-			titleWidthSamples: openApps.map((app) => app.name),
+			// As wide as the front application's own name, as Mac OS 8.5 draws
+			// it: an application opening behind it changes nothing, and a
+			// switch to one with a longer or shorter name moves the clock and
+			// the bar items left of the title (8.5's Finder, Note Pad and
+			// Apple System Profiler titles; no width is reserved for the
+			// widest open application's name, as an earlier build did).
 			menuChildren: [
 				...commands,
 				...openApps.map((app) => ({
 					id: app.id,
 					icon: app.icon,
 					title: app.name,
-					// The front application is checked, beside its icon; a hidden
-					// one's icon is dimmed: by the package's rule on a canvas
-					// (`imageDimmed`), else by its stylesheet
-					// (`classicyDesktopMenuAppHidden`).
-					checked: app.id === focusedApp?.id,
+					// The front application is checked, beside its icon, and one a
+					// notification marks has a ◆; a hidden one's icon is dimmed:
+					// by the package's rule on a canvas (`imageDimmed`), else by
+					// its stylesheet (`classicyDesktopMenuAppHidden`).
+					...appSwitcherEntryMark(app, app.id === focusedApp?.id),
 					...(app.hidden
-						? { className: "classicyDesktopMenuAppHidden", imageDimmed: true }
+						? {
+								className: "classicyDesktopMenuAppHidden",
+								imageDimmed: true,
+								// Screen readers hear what the dimmed icon shows.
+								description: appSwitcherEntryDescription(app, {
+									marked: app.id !== focusedApp?.id,
+								}),
+							}
 						: {}),
 					onClickFunc: () => {
 						setActiveApp(app.id);
@@ -224,23 +355,27 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				})),
 			],
 		};
+	}, [
+		appSwitcherData,
+		finderName,
 		// biome-ignore lint/correctness/useExhaustiveDependencies: setActiveApp is defined inline and recreated each render; including it would cause infinite loops
-	}, [appSwitcherData, finderName, setActiveApp]);
+		setActiveApp,
+		switcherTitleIcon,
+		notificationDescriptions.application,
+		appMenuTitleCollapsed,
+	]);
 
-	// The app whose menus the bar is showing. Extensions (e.g. Apple Guide) can
-	// take window focus but must never be treated as "the focused app" here —
-	// mirrors appSwitcherAppsFrom, which excludes them for the same reason.
-	// Consumed by both the Apple menu (About <app>) and the Help menu (per-app
-	// items). Distinct from the `focusedAppId` memo further down, which feeds
-	// shortcut-scope registration and intentionally does not exclude extensions.
+	// The app whose menus the bar is showing: the front application
+	// (`frontAppIdOf`), which an extension's window (Apple Guide) never
+	// replaces. Consumed by the Apple menu (About <app>) and the Help menu.
 	const focusedMenuApp = useMemo(() => {
 		const appList = Object.values(apps);
 		return (
-			appList.find((a) => a.focused === true && !a.extension) ??
+			(frontAppId ? apps[frontAppId] : undefined) ??
 			apps["Finder.app"] ??
 			appList[0]
 		);
-	}, [apps]);
+	}, [apps, frontAppId]);
 
 	// HIG #209: the first Apple-menu item is "About <the focused app>". Resolve
 	// the focused app (fallback Finder), *move* its About entry out of the app's
@@ -256,10 +391,16 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		const aboutItem = findClassicyAppAboutItem(appMenu, focusedAppId);
 
 		let menuChildren: ClassicyMenuItem[];
+		// The system menu's items in alphabetical order (HIG7 p.98), Recent
+		// Applications and Recent Documents (Apple Menu Options) among them.
+		const systemItems = withClassicyRecentItemsMenuItems(
+			withClassicyAppIdentityMenuItems(systemMenu, overrides) ?? [],
+			recentMenuItems,
+		);
 		if (aboutItem) {
 			// Drop the system menu's leading "About This Computer" (and a spacer
 			// immediately after it) so our injected spacer isn't doubled.
-			let rest = withClassicyAppIdentityMenuItems(systemMenu, overrides) ?? [];
+			let rest = systemItems;
 			if (rest[0] && isAboutThisComputerItem(rest[0])) {
 				rest = rest.slice(1);
 				if (rest[0]?.id === "spacer") rest = rest.slice(1);
@@ -274,10 +415,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				...rest,
 			];
 		} else {
-			// No app About available — leave the system menu as it is, apart
-			// from showing its app entries by their display names.
-			menuChildren =
-				withClassicyAppIdentityMenuItems(systemMenu, overrides) ?? [];
+			// No app About available: the system menu as sorted above, its app
+			// entries shown by their display names.
+			menuChildren = systemItems;
 		}
 
 		return {
@@ -286,6 +426,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 				image: appleMenuIcon,
 				// The art is the title: its accessible name.
 				imageAlt: "Apple",
+				description: appleMenuDescription,
 				menuChildren,
 				className: "classicyDesktopMenuApple",
 				part: "apple",
@@ -301,21 +442,11 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		appMenu,
 		systemMenu,
 		appleMenuIcon,
+		appleMenuDescription,
 		overrides,
 		finderName,
+		recentMenuItems,
 	]);
-
-	// The app's own top-level Help menus are merged into the standard Help
-	// menu below, never drawn as a second "Help" title (HIGOS8 Ch.4 "Help
-	// menus", pp.91–92, Figure 4-2; HIG7 "The Help Menu", p.125). About was
-	// hoisted into the Apple menu first, so a Help menu that held only About
-	// is already gone.
-	const { appMenus, appHelpMenus } = useMemo(() => {
-		const { menus, helpMenus: ownHelpMenus } = splitClassicyAppHelpMenus(
-			strippedAppMenu ?? [],
-		);
-		return { appMenus: menus, appHelpMenus: ownHelpMenus };
-	}, [strippedAppMenu]);
 
 	// The system's own Help items (About Balloon Help…, Show/Hide Balloons ⌥H)
 	// and the focused app's registered ones (`useClassicyHelpMenu`): the Help
@@ -338,46 +469,55 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		? helpMenus?.[focusedMenuApp.id]
 		: undefined;
 
-	// Standard Help menu (HIG Ch. 4 "Menu Bar"): rightmost of the standard
-	// menus. The system's items, then the focused app's registered items, then
-	// the items of its own Help menus, an app item repeating the balloon
-	// toggle dropped (`classicyHelpMenuChildren`).
-	const helpMenuItem: ClassicyMenuItem = useMemo(
-		() => ({
-			id: "help-menu",
-			// The art replaces the word, which stays its accessible name.
-			...(helpMenuTitleArt
-				? { image: helpMenuTitleArt, imageAlt: "Help" }
-				: { title: "Help" }),
-			className: "classicyDesktopMenuHelp",
-			part: "help",
-			menuChildren: classicyHelpMenuChildren(
-				systemHelpItems,
-				registeredHelpItems,
-				appHelpMenus,
-			),
-		}),
-		[systemHelpItems, registeredHelpItems, appHelpMenus, helpMenuTitleArt],
-	);
+	// The standard Help menu, built from the app's menus with the About item
+	// already hoisted into the Apple menu; it absorbs a top-level "Help" the
+	// app publishes (Finder's), so the bar draws one.
+	const { helpItem: helpMenuItem, appMenu: appMenuWithoutHelp } =
+		useClassicyStandardHelpMenu({
+			appMenu: strippedAppMenu,
+			appId: focusedMenuApp?.id,
+			omitBalloonToggle: shellHelp,
+		});
 
+	// While a modal is up every title stays, the front app's menus dimmed
+	// (ClassicyModalMenus.ts); the dispatcher below skips dimmed items. The
+	// bar never takes the keyboard from the modal, and a menu that is down
+	// holds the keys the modal would take, as Mac OS 8.1's do
+	// (ClassicyModalMenuFocus.internal.ts).
+	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(navRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const defaultMenuItems: ClassicyMenuItem[] = useMemo(() => {
-		const items = [appleMenuItem] as ClassicyMenuItem[];
-		items.push(...appMenus.map((item) => ({ ...item, part: "app" })));
+		const appMenus = (appMenuWithoutHelp ?? []).map(
+			(item): ClassicyMenuItem => ({ ...item, part: "app" }),
+		);
 		// Help is the rightmost standard menu; the App Switcher sits at the far
 		// right of the bar (8.5+ construct) and is kept last in the data. Where
 		// each one lands is set by its `part` (order via data-classicy-part; see
 		// ClassicyDesktopMenuBar.scss), not by its place in this list.
-		items.push(helpMenuItem);
-		items.push(appSwitcherMenuMenuItem);
-		return items;
-	}, [appleMenuItem, appMenus, helpMenuItem, appSwitcherMenuMenuItem]);
+		return modalMenus
+			? [
+					classicyAppleMenuUnderModal(appleMenuItem, modalMenus),
+					...classicyAppMenusUnderModal(appMenus, modalMenus),
+					classicyHelpMenuUnderModal(helpMenuItem, modalMenus),
+					classicyAppSwitcherMenuUnderModal(
+						appSwitcherMenuMenuItem,
+						modalMenus,
+					),
+				]
+			: [appleMenuItem, ...appMenus, helpMenuItem, appSwitcherMenuMenuItem];
+	}, [
+		appleMenuItem,
+		appMenuWithoutHelp,
+		helpMenuItem,
+		appSwitcherMenuMenuItem,
+		modalMenus,
+	]);
 
 	useClassicyShortcutDispatcher(defaultMenuItems);
 
-	const focusedAppId = useMemo(() => {
-		const focused = Object.values(apps).find((a) => a.focused === true);
-		return focused?.id ?? "Finder.app";
-	}, [apps]);
+	// The front app owns the app keyboard scope (an extension never does).
+	const focusedAppId = frontAppId ?? "Finder.app";
 
 	// App scope: the focused app's menu chords, keyed by appId. Re-runs when the
 	// focused app or its published menu changes.
@@ -423,6 +563,11 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	// action whether or not a menu is dropped down. No separate listener is
 	// needed here.
 
+	// A narrow screen: the Application menu's name, then condensed titles,
+	// then the clock's room, then truncated ones, as Mac OS 8.5 fits its bar
+	// (W19); attached again to the <nav> a placement change draws.
+	useClassicyMenuBarFit(navRef, resolvedPlacement);
+
 	// Headless in window placement: every hook above has run, so chords still
 	// register and dispatch; only the bar itself is not drawn.
 	if (resolvedPlacement === "window") return null;
@@ -430,17 +575,30 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 	return (
 		<nav
 			ref={navRef}
-			className={classNames("classicyDesktopMenuBar", className)}
+			className={classNames(
+				"classicyDesktopMenuBar",
+				// Over every modal band while one is up, so its dimmed titles
+				// still pull down over an alert, as Mac OS draws them.
+				modalMenus && "classicyDesktopMenuBarOverModal",
+				className,
+			)}
 			style={style}
+			// The clock, the empty stretch, an extension's button: no keyboard.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			<ClassicyMenu
 				name={"desktopMenuBar"}
 				menuItems={defaultMenuItems}
 				navClass={"classicyDesktopMenu"}
 				subNavClass={"classicySubMenu"}
+				onOpenItemChange={setOpenTitle}
+				menuBar
 			>
 				{/* Sound lives on the Control Strip (ClassicyDesktop mounts it). */}
 				<ClassicyDesktopMenuWidgetTime />
+				{/* The Application menu title's grip, placed beside the title by
+				    its data-classicy-part (ClassicyDesktopMenuBar.scss). */}
+				{appMenuTitleGrip}
 				{/* Portal target for app Menu Bar Extensions. Order via
 				    data-classicy-part; see ClassicyDesktopMenuBar.scss: it lands
 				    left of the clock and pushes the right cluster to the end. */}
@@ -450,6 +608,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 					{...{ [CLASSICY_PART_ATTRIBUTE.part]: "extensions" }}
 				/>
 			</ClassicyMenu>
+			{/* Dragging past the Application menu's bottom tears it off into
+			    the Application Switcher's palette (Mac OS 8.5). */}
+			<ClassicyAppSwitcherTearOff navRef={navRef} />
 		</nav>
 	);
 };

@@ -14,10 +14,8 @@ import {
 	useClassicyEditMenu,
 	useClassicyWindowClose,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
-import {
-	quitAppHelper,
-	quitMenuItemHelper,
-} from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { useClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import type {
@@ -34,7 +32,10 @@ import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Men
 import { ClassicyRichTextEditor } from "@/SystemFolder/SystemResources/RichTextEditor/ClassicyRichTextEditor";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 import { ClassicyTextEditor } from "@/SystemFolder/SystemResources/TextEditor/ClassicyTextEditor";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowSizeDimension,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { useClassicyWindowViewState } from "@/SystemFolder/SystemResources/Window/ClassicyWindowViewState.internal";
 
 const appName = "SimpleText";
@@ -43,6 +44,12 @@ const appId = SIMPLE_TEXT_APP_ID;
 // OpenFile/CloseFile handler. Literals, never built from the app's name.
 const OPEN_FILE = "ClassicyAppSimpleTextOpenFile";
 const CLOSE_FILE = "ClassicyAppSimpleTextCloseFile";
+// A document window's standard state: the whole desktop (ClassicyWindow's
+// `idealSize`), as Mac OS 8.5's SimpleText zooms.
+const SIMPLE_TEXT_ZOOM_SIZE: [
+	ClassicyWindowSizeDimension,
+	ClassicyWindowSizeDimension,
+] = ["100%", "100%"];
 // SimpleText edits plain text and styled (Markdown) text; the two map to the
 // same underlying string, distinguished only by which editor renders it.
 type SimpleTextFileType =
@@ -55,6 +62,8 @@ type UntitledDoc = {
 	id: string;
 	content: string;
 	type: SimpleTextFileType;
+	/** Typed in: closing or quitting asks to save it first. */
+	unsaved?: boolean;
 };
 
 // Identifies the document a Save / Save As… dialog is acting on.
@@ -83,18 +92,6 @@ const sameTarget = (a: SaveTarget, b: SaveTarget): boolean =>
 		: a.kind === "path" && b.kind === "path"
 			? a.path === b.path
 			: false;
-
-/** A file entry's text, as SimpleText reads it: `""` when it holds none. */
-const storedText = (entry: { _data?: unknown } | undefined | null): string =>
-	typeof entry?._data === "string" ? entry._data : "";
-
-// The unsaved-changes prompt (`layout.document.confirmUnsavedClose`):
-// the document asked about, and how its answer resolves the close or quit
-// waiting on it (`true` to go on, `false` to keep the document open).
-type UnsavedPrompt = {
-	doc: OpenDoc;
-	resolve: (proceed: boolean) => void;
-};
 
 /**
  * A document window's editor, with the window's view state put back under
@@ -142,7 +139,6 @@ const SimpleTextDocumentEditor = ({
 		/>
 	);
 };
-
 export const SimpleText = () => {
 	const appIcon =
 		useClassicyAsset("icons", "applications.simpletext.app") ?? "";
@@ -152,26 +148,6 @@ export const SimpleText = () => {
 	);
 
 	const fs = useClassicyFileSystem();
-	// Notepad's ways under a package that declares them: a changed document
-	// asks before it closes (`document.confirmUnsavedClose`; WIG Ch.1
-	// "Forgiveness", pp.2-3, Ch.5 "View Operations", p.46, "Transactions",
-	// p.49), and File ▸ Open… and Save carry CTRL+O and CTRL+S
-	// (`menu.standardShortcuts`; WIG Appendix B Table B.2, p.358).
-	const layout = useClassicyAppearanceLayout();
-	const confirmsUnsaved = layout.document?.confirmUnsavedClose === true;
-	// "Untitled - Notepad" (`document.titleAppName`; WIG Figure 6.6).
-	const titleAppName = layout.document?.titleAppName === true;
-	const standardShortcuts = layout.menu?.standardShortcuts === "windows";
-	// The name the message box is titled with: the app as the package shows
-	// it (Notepad's MessageBox caption is the application's name).
-	const shownName = useClassicyAppIdentity(appId, {
-		name: appName,
-		icon: appIcon,
-	}).name;
-	// The Classicy virtual clock, used to stamp Date Modified on a save.
-	const dateTime = useAppManager(
-		(state) => state.System.Manager.DateAndTime.dateTime,
-	);
 
 	const rawOpenFiles = appState?.data?.openFiles;
 	const openFiles: string[] = Array.isArray(rawOpenFiles) ? rawOpenFiles : [];
@@ -180,10 +156,6 @@ export const SimpleText = () => {
 	// Working copy of each path-backed document's text, seeded from disk and
 	// updated on every keystroke so Save has something to write back.
 	const [pathContent, setPathContent] = useState<Record<string, string>>({});
-	// The working copies as last rendered, for a save or a dirty check made
-	// from a later render than the one that started it (the Quit cascade).
-	const pathContentRef = useRef(pathContent);
-	pathContentRef.current = pathContent;
 	// Live plain/styled view overrides keyed by path (the choice is also
 	// persisted onto the entry via setMetadata so it survives a reload).
 	const [pathTypeOverrides, setPathTypeOverrides] = useState<
@@ -191,6 +163,10 @@ export const SimpleText = () => {
 	>({});
 	// Untitled (never-saved) documents.
 	const [untitledDocs, setUntitledDocs] = useState<UntitledDoc[]>([]);
+
+	// Files edited since they were opened or last saved: closing or quitting
+	// asks to save them first, as an untitled document typed in does.
+	const [unsavedPaths, setUnsavedPaths] = useState<Record<string, true>>({});
 
 	const [showOpenDialog, setShowOpenDialog] = useState(false);
 	const keepsFitsBars = useClassicyFitsScrollBars();
@@ -207,16 +183,30 @@ export const SimpleText = () => {
 		};
 	}, []);
 
-	// Whenever SimpleText is open with nothing to show, open a fresh Untitled
-	// window. This is the classic new-application behavior, and it also keeps the
-	// app from stranding the user with no window — and therefore no menu bar to
-	// make one — after the last document window is closed. Launching via a file
-	// leaves openFiles non-empty, so no stray window opens in that case.
+	// A newly launched SimpleText with nothing to show opens a fresh Untitled
+	// window, as the Mac's does. Only on launch: closing the last window leaves
+	// the app open with none, its menus kept in the bar by `noWindowMenu`.
+	// Launching via a file leaves openFiles non-empty, so no stray window opens.
+	const launchedRef = useRef(false);
 	useEffect(() => {
-		if (appState?.open && openFiles.length === 0 && untitledDocs.length === 0) {
+		if (!appState?.open) {
+			launchedRef.current = false;
+			return;
+		}
+		if (launchedRef.current) return;
+		launchedRef.current = true;
+		if (openFiles.length === 0 && untitledDocs.length === 0) {
 			setUntitledDocs([makeUntitled()]);
 		}
 	}, [appState?.open, openFiles.length, untitledDocs.length, makeUntitled]);
+
+	// Quitting discards the untitled documents, as quitting SimpleText did: a
+	// later launch by a document shows that document alone, and a plain one
+	// a fresh Untitled window (found during story 0226-a6f).
+	const quit = appState !== undefined && !appState.open;
+	useEffect(() => {
+		if (quit) setUntitledDocs([]);
+	}, [quit]);
 
 	// Keep a working-content entry for every open path, seeding new ones from the
 	// file system and pruning ones that were closed. Existing entries are left
@@ -240,24 +230,44 @@ export const SimpleText = () => {
 		});
 	}, [openFilesKey, fs]);
 
+	// A closed file's edits go with it: reopened, it is read from disk.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: openFilesKey is the stable invalidation key for the openFiles array
+	useEffect(() => {
+		setUnsavedPaths((prev) => {
+			const kept = Object.keys(prev).filter((path) => openFiles.includes(path));
+			return kept.length === Object.keys(prev).length
+				? prev
+				: Object.fromEntries(kept.map((path) => [path, true as const]));
+		});
+	}, [openFilesKey]);
+
 	const setUntitledContent = useCallback((id: string, content: string) => {
 		setUntitledDocs((prev) =>
-			prev.map((d) => (d.id === id ? { ...d, content } : d)),
+			prev.map((d) => (d.id === id ? { ...d, content, unsaved: true } : d)),
 		);
 	}, []);
 
 	const setPathDocContent = useCallback((path: string, content: string) => {
 		setPathContent((prev) => ({ ...prev, [path]: content }));
+		setUnsavedPaths((prev) => (prev[path] ? prev : { ...prev, [path]: true }));
 	}, []);
 
-	// The Markdown editor's own rewrite of a file's text as it loaded it
-	// (MDXEditor's normalization), by path: the document is unchanged while
-	// its working copy is that text.
-	const normalizedTextRef = useRef<Record<string, string>>({});
+	// An editor's text. `normalized`: the rich-text editor rewrote the text
+	// it was given in its own form (on load), which is no edit, so the
+	// document stays saved.
 	const setDocText = useCallback(
 		(doc: OpenDoc, text: string, normalized?: boolean) => {
-			if (normalized && doc.target.kind === "path") {
-				normalizedTextRef.current[doc.target.path] = text;
+			if (normalized) {
+				if (doc.target.kind === "untitled") {
+					const { id } = doc.target;
+					setUntitledDocs((prev) =>
+						prev.map((d) => (d.id === id ? { ...d, content: text } : d)),
+					);
+				} else {
+					const { path } = doc.target;
+					setPathContent((prev) => ({ ...prev, [path]: text }));
+				}
+				return;
 			}
 			if (doc.target.kind === "untitled") {
 				setUntitledContent(doc.target.id, text);
@@ -268,15 +278,30 @@ export const SimpleText = () => {
 		[setUntitledContent, setPathDocContent],
 	);
 
+	// Notepad's ways under a package that declares them: a changed document
+	// asks in Notepad's message box (`document.confirmUnsavedClose`; WIG Ch.1
+	// "Forgiveness", pp.2-3, Ch.5 "View Operations", p.46, "Transactions",
+	// p.49), in place of Mac OS 8.1's "Save changes…" alert, and File ▸
+	// Open… and Save carry CTRL+O and CTRL+S (`menu.standardShortcuts`; WIG
+	// Appendix B Table B.2, p.358).
+	const layout = useClassicyAppearanceLayout();
+	const confirmsUnsaved = layout.document?.confirmUnsavedClose === true;
+	// "Untitled - Notepad" (`document.titleAppName`; WIG Figure 6.6).
+	const titleAppName = layout.document?.titleAppName === true;
+	// Windows' document rules (any `layout.document` key: Windows 98's).
+	const windowsDocument = confirmsUnsaved || titleAppName;
+	const standardShortcuts = layout.menu?.standardShortcuts === "windows";
+	// The name the message box is titled with: the app as the package shows
+	// it (Notepad's MessageBox caption is the application's name).
+	const shownName = useClassicyAppIdentity(appId, {
+		name: appName,
+		icon: appIcon,
+	}).name;
+	const ak = useClassicyBundledAccessKeys();
+	const shortcut = useClassicyMenuItemShortcuts();
+
 	const closeWindow = useClassicyWindowClose(appId);
 	const editMenu = useClassicyEditMenu(appId);
-	// The menus' access keys under a package that has them: Notepad's and
-	// WordPad's (notepad.exe "&File", "&New", "&Open...", "&Save", "Save
-	// &As..."; wordpad.exe "F&ormat"; WIG Appendix B Table B.5: Close C,
-	// Help H); Quit is unmarked.
-	const ak = useClassicyBundledAccessKeys();
-	// The user's own Open and Save keys (`keyboard.editableShortcuts`).
-	const shortcut = useClassicyMenuItemShortcuts();
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -309,8 +334,8 @@ export const SimpleText = () => {
 	// Write a path-backed document's current text straight back to its entry,
 	// preserving the entry's other metadata (unlike a full writeFile) and
 	// stamping Date Modified. Refuses locked documents and reports a write that
-	// the file system rejects (e.g. the path no longer resolves). Returns
-	// whether the text was written.
+	// the file system rejects (e.g. the path no longer resolves). True when
+	// the text is on disk.
 	const saveExisting = useCallback(
 		(path: string): boolean => {
 			const entry = fs.resolve(path);
@@ -322,8 +347,9 @@ export const SimpleText = () => {
 				return false;
 			}
 			const wrote = fs.setMetadata(path, {
-				_data: pathContentRef.current[path] ?? "",
-				_modifiedOn: new Date(dateTime),
+				_data: pathContent[path] ?? "",
+				// Classicy's running clock, as Date Created is stamped.
+				_modifiedOn: classicyFileSystemNow(),
 			});
 			if (!wrote) {
 				desktopEventDispatch({
@@ -331,10 +357,16 @@ export const SimpleText = () => {
 					message:
 						"This document could not be saved. It may have been moved or deleted.",
 				});
+				return false;
 			}
-			return wrote;
+			setUnsavedPaths((prev) => {
+				if (!prev[path]) return prev;
+				const { [path]: _saved, ...rest } = prev;
+				return rest;
+			});
+			return true;
 		},
-		[fs, dateTime, desktopEventDispatch],
+		[fs, pathContent, desktopEventDispatch],
 	);
 
 	// Save writes straight to disk for a titled document; an untitled one has no
@@ -350,20 +382,96 @@ export const SimpleText = () => {
 		[saveExisting],
 	);
 
-	// A close or quit waiting on the Save As… dialog an unsaved prompt's Yes
-	// opened for an untitled document: saved, the close goes on; cancelled, it
-	// stops and the document stays open.
-	const closeAfterSaveRef = useRef<{
+	// --- Save changes before closing (Mac OS 8.1's SimpleText) --------------
+	// Closing a window, or quitting, with unsaved text asks first:
+	// "Save changes to the document “…” before closing?" with Don’t Save,
+	// Cancel and Save (the default), the wording and order of SimpleText's
+	// alert on Mac OS 8.1, for a close and for a Quit alike. Cancel keeps the
+	// document open, and stops a Quit. Save on an untitled document goes
+	// through the Save dialog; cancelling that cancels the close too.
+	const [saveAlert, setSaveAlert] = useState<{
 		target: SaveTarget;
-		resolve: (proceed: boolean) => void;
+		title: string;
 	} | null>(null);
+	const saveAlertResolveRef = useRef<((proceed: boolean) => void) | null>(null);
+	// The document whose Save dialog the alert's Save opened: only that save
+	// answers the alert (a Save As… chosen from the menu meanwhile does not).
+	const alertSaveTargetRef = useRef<SaveTarget | null>(null);
+	// The document the alert is asking about.
+	const saveAlertTargetRef = useRef<SaveTarget | null>(null);
+
+	const settleSaveAlert = useCallback((proceed: boolean) => {
+		const resolve = saveAlertResolveRef.current;
+		saveAlertResolveRef.current = null;
+		alertSaveTargetRef.current = null;
+		saveAlertTargetRef.current = null;
+		setSaveAlert(null);
+		resolve?.(proceed);
+	}, []);
+
+	// Quit from code (a direct ClassicyAppClose) while the alert is up: the
+	// documents it asks about are gone, so it is answered Cancel and removed
+	// (a quit request waiting on it resolves false), and a Save dialog it
+	// opened closes. Left up, it came back with the next launch, and
+	// answering it quit that fresh SimpleText.
+	useEffect(() => {
+		if (!quit) return;
+		if (saveAlertResolveRef.current) settleSaveAlert(false);
+		setSaveTarget(null);
+	}, [quit, settleSaveAlert]);
+
+	const isUnsaved = useCallback(
+		(target: SaveTarget): boolean =>
+			target.kind === "untitled"
+				? untitledDocs.some((d) => d.id === target.id && d.unsaved === true)
+				: unsavedPaths[target.path] === true,
+		[untitledDocs, unsavedPaths],
+	);
+
+	/** True (now, or once answered) when `doc` may close: saved, or the user said so. */
+	const confirmClose = useCallback(
+		(doc: {
+			target: SaveTarget;
+			title: string;
+		}): boolean | Promise<boolean> => {
+			if (!isUnsaved(doc.target)) return true;
+			// One alert at a time: a second close while one is up waits on none.
+			if (saveAlertResolveRef.current) return false;
+			return new Promise<boolean>((resolve) => {
+				saveAlertResolveRef.current = resolve;
+				saveAlertTargetRef.current = doc.target;
+				setSaveAlert({ target: doc.target, title: doc.title });
+			});
+		},
+		[isUnsaved],
+	);
 
 	// Called by the save dialog after it has already written the file through
-	// the volume. Make the new file visible everywhere and open it as a document.
+	// the volume. Make the new file visible everywhere and open it as a document
+	// (unless the save answered "Save changes…?": the window then closes, or
+	// the Quit goes on).
 	const handleSaved = useCallback(
 		(saved: ClassicyFileSaveResult) => {
 			const target = saveTarget;
 			setSaveTarget(null);
+			const answersAlert =
+				saveAlertResolveRef.current !== null &&
+				target !== null &&
+				alertSaveTargetRef.current !== null &&
+				sameTarget(alertSaveTargetRef.current, target);
+			if (answersAlert) {
+				fs.flushNow();
+				desktopEventDispatch({ type: "ClassicyDesktopFileSystemVersionBump" });
+				if (target?.kind === "untitled") {
+					setUntitledDocs((prev) =>
+						prev.map((d) =>
+							d.id === target.id ? { ...d, unsaved: false } : d,
+						),
+					);
+				}
+				settleSaveAlert(true);
+				return;
+			}
 
 			const fullPath = [...saved.path, saved.fileName].join(fs.separator);
 
@@ -374,15 +482,6 @@ export const SimpleText = () => {
 			fs.flushNow();
 			desktopEventDispatch({ type: "ClassicyDesktopFileSystemVersionBump" });
 
-			// Saved on the way to closing it: the document closes, as Notepad's
-			// does, rather than reopening under its new name.
-			const closing = closeAfterSaveRef.current;
-			if (closing && target && sameTarget(closing.target, target)) {
-				closeAfterSaveRef.current = null;
-				closing.resolve(true);
-				return;
-			}
-
 			desktopEventDispatch({
 				type: OPEN_FILE,
 				app: { id: appId },
@@ -392,16 +491,19 @@ export const SimpleText = () => {
 			if (target?.kind === "untitled") {
 				setUntitledDocs((prev) => prev.filter((d) => d.id !== target.id));
 			}
+			// A Save As… of the document the alert asks about, chosen from the
+			// menu while it was up: the document is saved, and reopened as its
+			// file as Save As does, which answers the alert as Save.
+			if (
+				saveAlertResolveRef.current &&
+				target &&
+				saveAlertTargetRef.current &&
+				sameTarget(saveAlertTargetRef.current, target)
+			)
+				settleSaveAlert(true);
 		},
-		[saveTarget, fs, desktopEventDispatch],
+		[saveTarget, fs, desktopEventDispatch, settleSaveAlert],
 	);
-
-	const cancelSave = useCallback(() => {
-		setSaveTarget(null);
-		const closing = closeAfterSaveRef.current;
-		closeAfterSaveRef.current = null;
-		closing?.resolve(false);
-	}, []);
 
 	const closeUntitled = useCallback((id: string) => {
 		setUntitledDocs((prev) => prev.filter((d) => d.id !== id));
@@ -473,7 +575,9 @@ export const SimpleText = () => {
 			(doc): OpenDoc => ({
 				key: `untitled:${doc.id}`,
 				windowId: doc.id,
-				title: "Untitled",
+				// Mac OS 8.1's SimpleText names a new document "untitled";
+				// Notepad "Untitled" (under Windows' document rules).
+				title: windowsDocument ? "Untitled" : "untitled",
 				content: doc.content,
 				type: doc.type,
 				target: { kind: "untitled", id: doc.id },
@@ -481,143 +585,97 @@ export const SimpleText = () => {
 		),
 	];
 
-	// The documents as last rendered, for the Quit cascade, which looks for
-	// the next changed one after an earlier answer re-rendered.
-	const docsRef = useRef(docs);
-	docsRef.current = docs;
-
-	// --- Unsaved changes ---------------------------------------------------
-
-	// Close a document's window now: an untitled one just goes; a file's
-	// window closes and its working copy is dropped (CloseFile).
+	// Close a document now (its window, then its file or untitled state).
 	const closeDocNow = useCallback(
 		(doc: OpenDoc) => {
 			if (doc.target.kind === "untitled") {
-				const { id } = doc.target;
 				// An untitled doc has no file to clean up — just close its window.
 				desktopEventDispatch({
 					type: "ClassicyWindowClose",
 					app: { id: appId },
 					window: { id: doc.windowId },
 				});
-				closeUntitled(id);
+				closeUntitled(doc.target.id);
 			} else {
-				const { path } = doc.target;
 				closeWindow(doc.windowId, {
 					type: CLOSE_FILE,
 					app: { id: appId },
-					path,
+					path: doc.target.path,
 				});
 			}
 		},
 		[desktopEventDispatch, closeUntitled, closeWindow],
 	);
 
-	// Changed since it was opened or saved: a file's working copy differs from
-	// the file's text, or an untitled document holds any text.
-	const isDirty = useCallback(
-		(doc: OpenDoc): boolean => {
-			if (doc.target.kind === "untitled") return doc.content !== "";
-			const working = pathContentRef.current[doc.target.path];
-			return (
-				working !== undefined &&
-				working !== storedText(fs.resolve(doc.target.path)) &&
-				working !== normalizedTextRef.current[doc.target.path]
-			);
-		},
-		[fs],
-	);
-
-	// The message box asking about one document; one at a time.
-	const [unsavedPrompt, setUnsavedPrompt] = useState<UnsavedPrompt | null>(
-		null,
-	);
-	const askToSave = useCallback(
-		(doc: OpenDoc) =>
-			new Promise<boolean>((resolve) => {
-				setUnsavedPrompt({ doc, resolve });
-			}),
+	// Quit (SimpleText's quit guard, run by requestClassicyAppQuit): ask
+	// about each unsaved document, front window first (in opening order
+	// under Windows' document rules), each coming to the
+	// front as it is asked about and closing once answered (Save or Don’t
+	// Save), as the Mac closed each window in turn; Cancel on any stops the
+	// Quit and leaves the documents not yet answered open.
+	const docsRef = useRef(docs);
+	docsRef.current = docs;
+	const quitGuardRef = useRef<() => Promise<boolean>>(async () => true);
+	quitGuardRef.current = async () => {
+		const windows =
+			useAppManager.getState().System.Manager.Applications.apps[appId]?.windows;
+		const changed = docsRef.current.filter((doc) => isUnsaved(doc.target));
+		// Under Windows' document rules each document is asked about in the
+		// order it was opened, as Notepad's windows would each ask in turn.
+		const unsaved = windowsDocument
+			? changed
+			: changed.sort(
+					(a, b) =>
+						(windows?.[b.windowId]?.zOrder ?? 0) -
+						(windows?.[a.windowId]?.zOrder ?? 0),
+				);
+		for (const doc of unsaved) {
+			desktopEventDispatch({
+				type: "ClassicyWindowFocus",
+				app: { id: appId },
+				window: { id: doc.windowId },
+			});
+			if (!(await confirmClose(doc))) return false;
+			closeDocNow(doc);
+		}
+		return true;
+	};
+	useEffect(
+		() => registerClassicyAppQuitGuard(appId, () => quitGuardRef.current()),
 		[],
 	);
 
-	// The close guard every close of a document goes through (its close box,
-	// File ▸ Close): `true` at once for an unchanged document, or under a
-	// package that does not ask; else the answer to Notepad's message box.
-	const confirmClose = useCallback(
-		(doc: OpenDoc): boolean | Promise<boolean> => {
-			if (!confirmsUnsaved) return true;
-			const fresh = docsRef.current.find((d) => d.key === doc.key) ?? doc;
-			return isDirty(fresh) ? askToSave(fresh) : true;
-		},
-		[confirmsUnsaved, isDirty, askToSave],
-	);
-
-	// The message box's answer. Yes saves (an untitled document through Save
-	// As…, the close waiting for it) and goes on once saved; No goes on, the
-	// close discarding the working copy; Cancel keeps the document open.
-	const answerUnsavedPrompt = useCallback(
-		(answer: "yes" | "no" | "cancel") => {
-			const prompt = unsavedPrompt;
-			if (!prompt) return;
-			setUnsavedPrompt(null);
-			const { doc, resolve } = prompt;
-			if (answer === "cancel") {
-				resolve(false);
-			} else if (answer === "no") {
-				resolve(true);
-			} else if (doc.target.kind === "path") {
-				resolve(saveExisting(doc.target.path));
-			} else {
-				closeAfterSaveRef.current = { target: doc.target, resolve };
-				setSaveTarget(doc.target);
-			}
-		},
-		[unsavedPrompt, saveExisting],
-	);
-
-	// Quit, under `document.confirmUnsavedClose`: each changed document in
-	// turn comes forward and asks, as HyperCard's Quit walks its stacks; each
-	// answered Yes or No closes, and a Cancel stops the Quit with the rest
-	// open. Then the app quits.
-	const handleQuit = useCallback(() => {
-		const run = async (): Promise<void> => {
-			const asked = new Set<string>();
-			for (;;) {
-				const next = docsRef.current.find(
-					(d) => !asked.has(d.key) && isDirty(d),
-				);
-				if (!next) break;
-				asked.add(next.key);
-				desktopEventDispatch({
-					type: "ClassicyWindowFocus",
-					app: { id: appId },
-					window: { id: next.windowId },
-				});
-				const proceed = await askToSave(next);
-				if (!proceed) return;
-				closeDocNow(next);
-			}
-			desktopEventDispatch(quitAppHelper(appId, appName, appIcon));
+	// A reload or closing the browser tab would lose unsaved text with no
+	// alert of SimpleText's to ask: the browser's own confirmation asks
+	// instead, while any document is unsaved.
+	const anyUnsaved =
+		untitledDocs.some((d) => d.unsaved === true) ||
+		Object.keys(unsavedPaths).length > 0;
+	useEffect(() => {
+		if (!anyUnsaved) return;
+		const ask = (event: BeforeUnloadEvent) => {
+			event.preventDefault();
+			// Older browsers show the confirmation only when this is set.
+			event.returnValue = "";
 		};
-		void run();
-	}, [isDirty, askToSave, closeDocNow, desktopEventDispatch, appIcon]);
+		window.addEventListener("beforeunload", ask);
+		return () => window.removeEventListener("beforeunload", ask);
+	}, [anyUnsaved]);
 
 	// --- Menus -------------------------------------------------------------
 
 	const buildAppMenu = useCallback(
 		(doc: OpenDoc): ClassicyMenuItem[] => {
 			const isMarkdown = doc.type === ClassicyFileSystemEntryFileType.Markdown;
-			// File ▸ Close goes through the same guard as the close box.
+			const closeNow = () => closeDocNow(doc);
 			const closeThis = () => {
 				const proceed = confirmClose(doc);
-				if (proceed === true) closeDocNow(doc);
-				else if (proceed !== false) {
+				if (proceed === true) closeNow();
+				else if (proceed !== false)
 					void proceed.then((ok) => {
-						if (ok) closeDocNow(doc);
+						if (ok) closeNow();
 					});
-				}
 			};
-			const quitItem = quitMenuItemHelper(appId, appName, appIcon, ak(""));
 
 			return [
 				{
@@ -662,10 +720,9 @@ export const SimpleText = () => {
 							accessKey: ak("A"),
 							onClickFunc: () => setSaveTarget(doc.target),
 						},
-						{ id: "spacer" },
-						confirmsUnsaved
-							? { ...quitItem, onClickFunc: handleQuit }
-							: quitItem,
+						// The automatic Quit follows, after a divider
+						// (`ClassicyApp`'s `quitMenuItem`); it asks about each
+						// unsaved document first (the quit guard above).
 					],
 				},
 				editMenu,
@@ -690,20 +747,57 @@ export const SimpleText = () => {
 			];
 		},
 		[
-			ak,
 			newFile,
 			saveDoc,
 			toggleType,
-			confirmClose,
 			closeDocNow,
-			confirmsUnsaved,
-			standardShortcuts,
-			shortcut,
-			handleQuit,
+			confirmClose,
 			editMenu,
 			aboutMenuItem,
-			appIcon,
+			ak,
+			standardShortcuts,
+			shortcut,
 		],
+	);
+
+	// The menus SimpleText keeps in the bar with no window open: File (New,
+	// Open…, Quit), Edit and Help; Close, Save and Format need a document.
+	const noWindowMenu = useMemo<ClassicyMenuItem[]>(
+		() => [
+			{
+				id: `${appId}_file`,
+				title: "File",
+				accessKey: ak("f"),
+				menuChildren: [
+					{
+						id: `${appId}_new`,
+						title: "New",
+						accessKey: ak("n"),
+						onClickFunc: newFile,
+					},
+					{
+						id: `${appId}_open`,
+						title: "Open…",
+						accessKey: ak("o"),
+						...(standardShortcuts
+							? { keyboardShortcut: shortcut(`${appId}_file_open`, "⌃O") }
+							: {}),
+						onClickFunc: () => setShowOpenDialog(true),
+					},
+					// The automatic Quit follows, as in a document window's
+					// File menu: the same quit request, which asks about
+					// unsaved documents.
+				],
+			},
+			editMenu,
+			{
+				id: `${appId}_help`,
+				title: "Help",
+				accessKey: ak("h"),
+				menuChildren: [aboutMenuItem],
+			},
+		],
+		[newFile, editMenu, aboutMenuItem, ak, standardShortcuts, shortcut],
 	);
 
 	// --- Dialog inputs -----------------------------------------------------
@@ -756,6 +850,13 @@ export const SimpleText = () => {
 				ClassicyFileSystemEntryFileType.Markdown,
 			]}
 			handlesOwnFiles={true}
+			windowlessMenu={noWindowMenu}
+			// File ends with the automatic Quit; SimpleText's carries no
+			// keyboard equivalent in any package, as before.
+			quitMenuItem={{ keyboardShortcut: false }}
+			// Opened again with no window (Finder 8's reopen event, TN1102;
+			// Mac OS 8.1's SimpleText, observed): a new untitled window.
+			onReopen={newFile}
 		>
 			{docs.map((doc, idx) => (
 				<ClassicyWindow
@@ -764,11 +865,13 @@ export const SimpleText = () => {
 					title={titleAppName ? `${doc.title} - ${shownName}` : doc.title}
 					appId={appId}
 					initialSize={[400, 350]}
+					// Its zoom fills the screen, as Mac OS 8.5's SimpleText's does: a
+					// text editor fills the window, so a content fit would keep it at
+					// its size.
+					idealSize={SIMPLE_TEXT_ZOOM_SIZE}
 					initialPosition={[200 + idx * 30, 100 + idx * 30]}
 					appMenu={buildAppMenu(doc)}
-					// Under `document.confirmUnsavedClose`, the close box asks
-					// first; without it the window has no veto, as before.
-					onBeforeClose={confirmsUnsaved ? () => confirmClose(doc) : undefined}
+					onBeforeClose={() => confirmClose(doc)}
 					onCloseFunc={() => {
 						if (doc.target.kind === "untitled") {
 							closeUntitled(doc.target.id);
@@ -793,7 +896,6 @@ export const SimpleText = () => {
 				id={`${appId}_open_dialog`}
 				appId={appId}
 				open={showOpenDialog}
-				title={"Open"}
 				volumes={volumes}
 				selectionMode={"single"}
 				// Only SimpleText's own types are selectable: opening some other
@@ -815,49 +917,114 @@ export const SimpleText = () => {
 				id={`${appId}_save_dialog`}
 				appId={appId}
 				open={saveTarget !== null}
-				title={"Save"}
 				volumes={volumes}
 				defaultFileName={saveDefaultName}
 				formats={saveFormats}
 				onSaveFunc={handleSaved}
-				onCancelFunc={cancelSave}
+				onCancelFunc={() => {
+					const target = saveTarget;
+					setSaveTarget(null);
+					// Cancelling the Save dialog a "Save changes…?" Save opened
+					// cancels the close (or the Quit).
+					if (
+						saveAlertResolveRef.current &&
+						target &&
+						alertSaveTargetRef.current &&
+						sameTarget(alertSaveTargetRef.current, target)
+					)
+						settleSaveAlert(false);
+				}}
 			/>
-			{unsavedPrompt && (
-				// Notepad's message box (notepad.exe's strings, read from the
-				// Windows 98 SE CD: "The text in the %% file has changed.", a
-				// blank line, "Do you want to save the changes?"; "Untitled"),
-				// with the exclamation icon and Yes, No and Cancel, Yes the
-				// default.
-				<ClassicyAlert
-					id={`${appId}_unsaved_changes`}
-					appId={appId}
-					alertType={"caution"}
-					movable={true}
-					title={shownName}
-					label={`The text in the ${unsavedPrompt.doc.title} file has changed.`}
-					message={"Do you want to save the changes?"}
-					defaultButtonId={"yes"}
-					buttons={[
-						{
-							id: "yes",
-							label: "Yes",
-							role: "default",
-							onClick: () => answerUnsavedPrompt("yes"),
-						},
-						{
-							id: "no",
-							label: "No",
-							onClick: () => answerUnsavedPrompt("no"),
-						},
-						{
-							id: "cancel",
-							label: "Cancel",
-							role: "cancel",
-							onClick: () => answerUnsavedPrompt("cancel"),
-						},
-					]}
-				/>
-			)}
+			{saveAlert ? (
+				confirmsUnsaved ? (
+					// Notepad's message box (Windows 98 SE's notepad.exe
+					// strings): its caption the application's name, Yes, No
+					// and Cancel.
+					<ClassicyAlert
+						id={`${appId}_unsaved_changes`}
+						appId={appId}
+						alertType={"caution"}
+						movable={true}
+						title={shownName}
+						label={`The text in the ${saveAlert.title} file has changed.`}
+						message={"Do you want to save the changes?"}
+						defaultButtonId={"yes"}
+						buttons={[
+							{
+								id: "yes",
+								label: "Yes",
+								role: "default",
+								onClick: () => {
+									const { target } = saveAlert;
+									if (target.kind === "path") {
+										settleSaveAlert(saveExisting(target.path));
+										return;
+									}
+									// An untitled document has nowhere to go yet: the Save
+									// dialog answers (handleSaved, or its Cancel).
+									alertSaveTargetRef.current = target;
+									setSaveAlert(null);
+									setSaveTarget(target);
+								},
+							},
+							{
+								id: "no",
+								label: "No",
+								onClick: () => settleSaveAlert(true),
+							},
+							{
+								id: "cancel",
+								label: "Cancel",
+								role: "cancel",
+								onClick: () => settleSaveAlert(false),
+							},
+						]}
+					/>
+				) : (
+					<ClassicyAlert
+						id={`${appId}_save_changes`}
+						appId={appId}
+						alertType={"caution"}
+						movable={true}
+						// Mac OS 8.1's SimpleText asks in a movable modal dialog box
+						// (gray title bar), not a movable alert box (red highlights).
+						dialogBox={true}
+						label={`Save changes to the document “${saveAlert.title}” before closing?`}
+						defaultButtonId={"save"}
+						buttons={[
+							{
+								id: "dont-save",
+								label: "Don’t Save",
+								role: "normal",
+								onClick: () => settleSaveAlert(true),
+							},
+							{
+								id: "cancel",
+								label: "Cancel",
+								role: "cancel",
+								onClick: () => settleSaveAlert(false),
+							},
+							{
+								id: "save",
+								label: "Save",
+								role: "default",
+								onClick: () => {
+									const { target } = saveAlert;
+									if (target.kind === "path") {
+										settleSaveAlert(saveExisting(target.path));
+										return;
+									}
+									// An untitled document has nowhere to go yet: the Save
+									// dialog answers (handleSaved, or its Cancel).
+									alertSaveTargetRef.current = target;
+									setSaveAlert(null);
+									setSaveTarget(target);
+								},
+							},
+						]}
+					/>
+				)
+			) : null}
 			{aboutWindow}
 		</ClassicyApp>
 	);

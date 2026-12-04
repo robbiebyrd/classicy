@@ -19,6 +19,7 @@ import {
 	startAppManagerPersistence,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { resetClassicyStateSyncForTests } from "@/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import {
 	CLASSICY_DEFAULT_APP_IDS,
@@ -297,11 +298,14 @@ describe("ClassicyDesktop shortcut icon noLaunch wiring", () => {
 		).toBeUndefined();
 		// The double-click was still handled — its wired event/eventData fired,
 		// reaching ClassicyOpenUrlController and actually navigating — which
-		// rules out the icon simply not being reachable by the click.
-		expect(windowOpen).toHaveBeenCalledWith(
-			"https://example.com/",
-			"_blank",
-			"noopener,noreferrer",
+		// rules out the icon simply not being reachable by the click. The
+		// controller opens the tab a task after React's commit (story 0227-815).
+		await waitFor(() =>
+			expect(windowOpen).toHaveBeenCalledWith(
+				"https://example.com/",
+				"_blank",
+				"noopener,noreferrer",
+			),
 		);
 
 		windowOpen.mockRestore();
@@ -313,6 +317,9 @@ describe("ClassicyDesktop startup screen", () => {
 		localStorage.clear();
 		sessionStorage.clear();
 		useAppManager.setState(DefaultAppManagerState, true);
+		// A Reset PRAM in an earlier case leaves the page resetting (it
+		// reloads): each case is a new page.
+		resetClassicyStateSyncForTests();
 	});
 
 	it("renders the startup splash by default on a fresh session", () => {

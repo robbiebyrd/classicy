@@ -11,6 +11,7 @@
 @use "components/Button";
 @use "components/BevelButton";
 @use "components/Menu";
+@use "components/MenuBar";
 @use "components/Window";
 @use "components/Slider";
 @use "components/Checkbox";
@@ -24,6 +25,7 @@
 @use "components/ControlGroup";
 @use "components/PopUpMenu";
 @use "components/Assistant";
+@use "components/AppleGuide";
 @use "components/ProgressBar";
 @use "components/Icon";
 @use "components/Table";
@@ -34,6 +36,8 @@
 @use "components/Tabs";
 @use "components/ScrollArea";
 @use "components/DesktopIcon";
+@use "components/SelectionMarquee";
+@use "components/ZoomRects";
 @use "components/HyperCard";
 @use "components/FileInput";
 @use "components/Meter";
@@ -41,7 +45,12 @@
 @use "components/Placard";
 @use "components/SplitView";
 @use "components/WindowFrame";
+@use "components/ApplicationSwitcher";
 @use "components/AppearanceManager";
+@use "components/NavigationDialog";
+@use "components/EasyOpen";
+@use "components/DateAndTime";
+@use "components/FindFile";
 @use "components/BalloonHelp";
 @use "screenSavers";
 
@@ -52,6 +61,7 @@
   @include Button.button;
   @include BevelButton.bevelButton;
   @include Menu.menu;
+  @include MenuBar.menuBar;
   @include Window.window;
   @include Slider.slider;
   @include Checkbox.checkbox;
@@ -65,6 +75,7 @@
   @include ControlGroup.controlGroup;
   @include PopUpMenu.popUpMenu;
   @include Assistant.assistant;
+  @include AppleGuide.appleGuide;
   @include ProgressBar.progressBar;
   @include Icon.icon;
   @include Table.table;
@@ -79,6 +90,10 @@
   // viewport re-asserts its hidden native bar over the desktop's fallback.
   @include ScrollArea.scrollArea;
   @include DesktopIcon.desktopIcon;
+  // The selection rectangle, over the icons.
+  @include SelectionMarquee.selectionMarquee;
+  // The zoom rectangles, over the windows.
+  @include ZoomRects.zoomRects;
   @include HyperCard.hyperCard;
   @include FileInput.fileInput;
   @include Meter.meter;
@@ -86,7 +101,15 @@
   @include Placard.placard;
   @include SplitView.splitView;
   @include WindowFrame.windowFrame;
+  // After the window and the bevel button: the palette's own frame and
+  // buttons over theirs.
+  @include ApplicationSwitcher.applicationSwitcher;
   @include AppearanceManager.appearanceManager;
+  // Mac OS 8.5's Navigation Services file dialogs.
+  @include NavigationDialog.navigationDialog;
+  @include EasyOpen.easyOpen;
+  @include DateAndTime.dateAndTime;
+  @include FindFile.findFile;
   // Out of bundle order, last: the help balloon of surfaces the core's
   // balloon does not draw (the rich text editor's toolbar tips), matched by
   // no other partial's rule.

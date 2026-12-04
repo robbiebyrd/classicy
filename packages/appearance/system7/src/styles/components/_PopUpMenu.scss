@@ -14,6 +14,7 @@
 @use "pkg:@classicy/classicy/scss/layout";
 @use "../pixel" as *;
 @use "Menu";
+@use "../uiSize" as *;
 
 // The pop-up triangle (11 x 6, HIG p.87): rows of 11, 9, 7, 5, 3 and 1
 // pixels, pointing down.
@@ -36,9 +37,19 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
   }
 
   .classicyPopUpMenu {
-    height: var(--pop-up-menu-height);
+    // Grown with the text's line at a raised UI size (_uiSize.scss).
+    height: grown(var(--pop-up-menu-height));
     font-size: var(--ui-font-size);
-    line-height: var(--menu-item-line-height);
+    line-height: grown(var(--menu-item-line-height));
+  }
+
+  // The value's ink whole at a raised UI size, its box inside the frame
+  // (_uiSize.scss): the interior's height, its line centered, and room
+  // past its ends inside the button.
+  .classicyPopUpMenuValue {
+    padding-inline: $pop-up-value-side-room;
+    margin-inline: calc(#{$pop-up-value-side-room} * -1);
+    line-height: pop-up-value-line(var(--pop-up-menu-height), var(--menu-item-line-height), Menu.$b);
   }
 
   // The frame is the button's, so the rect the open menu is placed by is
@@ -61,11 +72,14 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
     }
   }
 
+  // `popUpMenu.arrowTop` (5) above and below it, centered in the box: at
+  // the captured 16 rows inside the frame that is 5 rows down, and a box a
+  // raised UI size grows keeps it on the title's middle (_uiSize.scss).
   .classicyPopUpMenuIndicator {
-    align-self: flex-start;
+    align-self: center;
     width: px(11);
     height: px(6);
-    margin: var(--pop-up-menu-arrow-top) var(--pop-up-menu-arrow-inset) 0 0;
+    margin: var(--pop-up-menu-arrow-top) var(--pop-up-menu-arrow-inset) var(--pop-up-menu-arrow-top) 0;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -88,7 +102,7 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
     position: relative;
     align-items: flex-start;
     box-sizing: border-box;
-    height: var(--menu-item-height);
+    height: grown(var(--menu-item-height));
     padding: 0 var(--menu-item-text-end) 0 var(--menu-item-text-inset);
     color: var(--color-black);
   }
@@ -118,7 +132,7 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
       $b $b 0 0 var(--color-black);
     clip-path: polygon($before $before, 100% $before, 100% $in, $out $in, $out $out, $in $out, $in 100%, $before 100%);
     font-size: var(--ui-font-size);
-    line-height: var(--menu-item-line-height);
+    line-height: grown(var(--menu-item-line-height));
 
     > * {
       margin: 0 var(--window-border-size);
@@ -133,6 +147,18 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
     }
   }
 
+  // A divider between groups of items (Find File's location and date
+  // pop-ups): a menu's divider (_Menu.scss), a whole item slot with its
+  // dimmed line at the middle row, inside the list's frame like the items.
+  .classicyPopUpMenuList > .classicySeparatorHorizontal {
+    width: auto;
+    height: var(--window-border-size);
+    margin: var(--menu-item-divider-top) var(--window-border-size) calc(var(--menu-item-height) - var(--menu-item-divider-top) - var(--window-border-size));
+    border: 0;
+    background-image: none;
+    @include d.classicy-dither-line("--color-theme-06", $rule-x, $rule-y);
+  }
+
   .classicyPopUpMenuListItemGrouped {
     padding-left: var(--menu-item-text-inset);
   }
@@ -144,6 +170,12 @@ $popup-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
 
   // A group's title is drawn as a dimmed item.
   .classicyPopUpMenuGroupHeader {
+    @include d.classicy-dither-text("--color-theme-06", $dim-x, $dim-y);
+  }
+
+  // A dimmed item (Find File's "in the Finder selection" with nothing to
+  // search): the menus' dimmed ink, dithered from its own origin.
+  .classicyPopUpMenuListItem.disabled {
     @include d.classicy-dither-text("--color-theme-06", $dim-x, $dim-y);
   }
 

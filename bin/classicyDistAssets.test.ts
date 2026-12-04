@@ -130,8 +130,6 @@ describe("findClassicyCorePackageFiles", () => {
 			"classicy.es.js",
 			"classicy.umd.js",
 			"classicy.css",
-			"fonts.js",
-			"fonts.d.ts",
 			"assets",
 			"types",
 		],

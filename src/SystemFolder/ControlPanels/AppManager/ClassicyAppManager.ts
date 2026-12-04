@@ -3,6 +3,7 @@ import "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_THEME_FORMAT } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	hasApp,
 	hasAppAndFileType,
@@ -16,7 +17,11 @@ import {
 	classicyActionTrustOf,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
 import {
-	activateApp,
+	findClassicyAppEventHandler,
+	getClassicyAppEventHandler,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppEventHandlers.internal";
+import {
+	classicyDocumentWindowId,
 	closeApp,
 	deFocusApps,
 	focusApp,
@@ -28,17 +33,29 @@ import {
 	openApp,
 	pickSuccessorApp,
 	requestClassicyAppAttention,
+	settleAppLaunch,
 	showAllApps,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { focusClassicyReopenedWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyDocumentReopen";
 import { migrateClassicyState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyStateMigrations";
 import { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
+import {
+	CLASSICY_DEFAULT_DATE_FORMAT,
+	CLASSICY_DEFAULT_TIME_FORMAT,
+	type ClassicyDateFormat,
+	type ClassicyTimeFormat,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateTimeFormats";
 import type { ClassicyStoreSystemSoundManager } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import {
 	type ClassicyStoreSystemBootManager,
 	classicyBootEventHandler,
 } from "@/SystemFolder/SystemResources/Boot/ClassicyBootManager";
 import { classicyDesktopIconEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconContext";
+import {
+	classicyDrawnDesktopIconGrid,
+	followClassicyDesktopIconGrid,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridFollow.internal";
 import {
 	type ClassicyStoreSystemDesktopManager,
 	classicyDesktopEventHandler,
@@ -47,6 +64,11 @@ import { classicyWindowEventHandler } from "@/SystemFolder/SystemResources/Deskt
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import {
+	classicyRecentItemsEventHandler,
+	defaultClassicyRecentItemsState,
+	recordClassicyRecentDocument,
+} from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 import type { DeepPartial } from "@/SystemFolder/SystemResources/Utils/deepMerge";
 import { deepMergeReplacingArrays } from "@/SystemFolder/SystemResources/Utils/deepMerge";
 
@@ -72,13 +94,42 @@ export interface ClassicyStoreSystemApp {
 	open: boolean;
 	data?: Record<string, unknown>;
 	focused?: boolean;
-	// Wall-clock (Date.now) of the app's most recent focus. The only cross-app
-	// recency signal in the store — window zOrder is per-app. Used to pick the
-	// successor that inherits the menu bar when the front app quits.
+	// Wall-clock (Date.now) of the app's most recent focus: the app-level
+	// recency signal. Used to pick the successor that inherits the menu bar when
+	// the front app quits, and the front app while an extension holds the focus
+	// flag. (A window's `zOrder` is strictly increasing across apps too, but it
+	// ranks windows, not apps.)
 	lastFocusedAt?: number;
 	lastAccessedWindowId?: string;
 	noDesktopIcon?: boolean;
 	extension?: boolean;
+	/**
+	 * Session state (stripped on save): `openApp` launched the app (it was
+	 * not open) and its windows have not all mounted yet. `ClassicyApp`
+	 * ends it (`ClassicyAppLaunchSettled`, `settleAppLaunch`), as a quit does.
+	 */
+	launching?: boolean;
+	/**
+	 * Session state (stripped on save): the launch was a document open
+	 * (`openApp` with `document` or `windows`), so a window that mounts with
+	 * the launch opens only when it shows the document
+	 * (`mayClassicyWindowReopen`, read by `ClassicyWindowOpen`). A plain open,
+	 * the launch's end or a quit ends it.
+	 */
+	launchedFor?: { documents: string[]; windows: string[] };
+	/**
+	 * Session state (stripped on save): how many times the running app was
+	 * opened again with no window open (a plain `openApp` of an open app),
+	 * as Finder 8 sends a running application the reopen application Apple
+	 * event (TN1102). `ClassicyApp` calls its `onReopen` on each change, for
+	 * the app to show a window as on launch. A quit clears it.
+	 */
+	reopened?: number;
+	/**
+	 * An extension kept out of the startup parade (`ClassicyApp`'s
+	 * `bootIcon={false}`): code-derived, refreshed on every load.
+	 */
+	noBootParade?: boolean;
 	/**
 	 * Hidden by the Application menu's Hide commands (HIG7 p.127): the app
 	 * stays open, its windows out of sight, until Show All or until it takes
@@ -145,6 +196,11 @@ export interface ClassicyStoreSystemAppWindow {
 	dragging?: boolean;
 	moving?: boolean;
 	modal?: boolean;
+	// Mirrors a modal window's kind: an alert or a dialog the user cannot
+	// move (`type="error"` or `movable={false}`). Sent with
+	// `ClassicyWindowOpen`, so the menu bars dim for the right kind from the
+	// commit the modal opens in (`ClassicyModalMenus.ts`).
+	fixedModal?: boolean;
 	menuBar?: ClassicyMenuItem[];
 	// The window's view state (`ClassicyWindowSetScroll`), written only under
 	// a package's `layout.window.restoreViewState`: its scroll area's
@@ -214,7 +270,15 @@ export interface ClassicyStoreSystemKeyboardManager
 	/** Extension globals: canonical chord → dispatched action. Unique; first-wins. */
 	global: Record<
 		string,
-		{ appId: string; event: string; eventData?: Record<string, unknown> }
+		{
+			appId: string;
+			event: string;
+			eventData?: Record<string, unknown>;
+			/** The chord as the extension spelled it, for display. */
+			shortcut?: string;
+			/** What the chord does, for the Keyboard Shortcuts topic. */
+			title?: string;
+		}
 	>;
 }
 
@@ -241,13 +305,68 @@ export interface ClassicyStoreSystemDateAndTimeManager
 	 *  preserves the displayed calendar date. Set by the host app, e.g. for a
 	 *  desktop pinned to a fictional date that still wants a real clock. */
 	syncTimeOnly: boolean;
+	/**
+	 * The city chosen in Date & Time's Set Time Zone ("City, Country", one of
+	 * `CLASSICY_TIME_ZONE_CITIES`), or null: "The time zone has not been
+	 * specified." With a city, `timeZoneOffset` is its zone's (Mac OS 8.5).
+	 */
+	timeZoneCity?: string | null;
+	/**
+	 * Set Daylight-Saving Time Automatically (Mac OS 8.5; default true): with
+	 * a city, its zone's rules set `timeZoneOffset` and
+	 * `daylightSavingInEffect` as the clock runs.
+	 */
+	autoDaylightSaving?: boolean;
+	/**
+	 * Daylight-Saving Time is in effect: set by hand while automatic
+	 * daylight-saving time is off (it moves the clock's zone an hour), read
+	 * from the city's rules while it is on.
+	 */
+	daylightSavingInEffect?: boolean;
+	/** Use a Network Time Server and its Server Options (Mac OS 8.5). */
+	networkTime?: ClassicyNetworkTime;
+	/** Date Formats (Mac OS 8.5): the short and long date. */
+	dateFormat?: ClassicyDateFormat;
+	/** Time Formats (Mac OS 8.5); the 24-hour clock is `militaryTime`. */
+	timeFormat?: ClassicyTimeFormat;
+	/**
+	 * Saved state only, never the live store: a running clock saved under
+	 * the `"offset"` clock persistence (`ClassicyClockPersistence`) is its
+	 * lead over the host's clock in ms, in place of `dateTime`. The load
+	 * turns it back into `dateTime` (the host's time now plus it) and drops
+	 * it (`migrateClassicyState`).
+	 */
+	clockOffsetMs?: number;
 }
+
+/** Date & Time's network time server (Mac OS 8.5, the audit's D19). */
+export interface ClassicyNetworkTime {
+	/** Use a Network Time Server. */
+	enabled: boolean;
+	/** The Network Time Server pop-up's choice. */
+	server: string;
+	/** Update the time: automatically (when the clock differs), every N hours, or manually. */
+	update: "automatic" | "every" | "manual";
+	/** The N of "every N hours". */
+	everyHours: number;
+	/** When the clock was last synchronized (an ISO instant), or null. */
+	lastSync: string | null;
+}
+
+/** The network time settings Date & Time starts with: off, Apple Americas. */
+export const CLASSICY_DEFAULT_NETWORK_TIME: Readonly<ClassicyNetworkTime> =
+	Object.freeze({
+		enabled: false,
+		server: "time.apple.com",
+		update: "automatic",
+		everyHours: 24,
+		lastSync: null,
+	});
 
 // biome-ignore lint/complexity/noBannedTypes: Intentional empty base type extended by manager interfaces
 export type ClassicyStoreSystemManager = {};
 
 export {
-	activateApp,
 	closeApp,
 	deFocusApps,
 	focusApp,
@@ -282,34 +401,6 @@ export type AppEventHandler = (
 	trust: ClassicyActionTrust,
 ) => ClassicyStore;
 
-const pluginEventHandlers: Array<{
-	prefix: string;
-	handler: AppEventHandler;
-}> = [];
-
-/**
- * @deprecated Prefer `registerApp` (ClassicyAppManifest.ts), which registers
- * the handler AND the app's manifest (action/state schemas, commentary,
- * scriptable exposure) in one call. This remains the underlying primitive
- * `registerApp` delegates to; direct use keeps working but records no
- * manifest, so balloon help, HyperCard discovery, and dev-mode state
- * validation see nothing for the app.
- *
- * Register an event handler for a given action type prefix.
- * Call this at module load time from your app's context file.
- * Handlers are checked before the generic ClassicyApp* handler.
- * Registering the same prefix a second time is a no-op.
- */
-export function registerAppEventHandler(
-	prefix: string,
-	handler: AppEventHandler,
-): void {
-	if (pluginEventHandlers.some((entry) => entry.prefix === prefix)) {
-		return;
-	}
-	pluginEventHandlers.push({ prefix, handler });
-}
-
 /**
  * The registered plugin prefix the kernel routes `actionType` to — the first
  * registration it starts with, the same lookup `classicyDesktopStateEventReducer`
@@ -321,13 +412,7 @@ export function findAppEventHandlerPrefix(
 	actionType: string,
 ): string | undefined {
 	if (findBuiltInRoute(actionType)) return undefined;
-	return findPluginEventHandler(actionType)?.prefix;
-}
-
-function findPluginEventHandler(actionType: string) {
-	return pluginEventHandlers.find(({ prefix }) =>
-		actionType.startsWith(prefix),
-	);
+	return findClassicyAppEventHandler(actionType)?.prefix;
 }
 
 /**
@@ -339,7 +424,7 @@ export function dispatchToPlugin(
 	prefix: string,
 	action: ActionMessage,
 ): ClassicyStore {
-	const plugin = pluginEventHandlers.find((entry) => entry.prefix === prefix);
+	const plugin = getClassicyAppEventHandler(prefix);
 	if (plugin) {
 		return plugin.handler(ds, action, "trusted");
 	}
@@ -375,6 +460,7 @@ export const classicyAppEventHandler = (
 						? (action.contextMenu as ClassicyMenuItem[])
 						: undefined,
 					action.extension === true,
+					action.bootParade === false,
 				);
 			}
 			break;
@@ -402,6 +488,13 @@ export const classicyAppEventHandler = (
 				deFocusApps(ds);
 			}
 
+			break;
+		}
+		// ClassicyApp: the windows that mount with a launch have registered.
+		case "ClassicyAppLaunchSettled": {
+			if (hasApp(action)) {
+				settleAppLaunch(ds, action.app.id);
+			}
 			break;
 		}
 		case "ClassicyAppFocus": {
@@ -444,7 +537,7 @@ export const classicyAppEventHandler = (
 		}
 		case "ClassicyAppActivate": {
 			if (hasApp(action)) {
-				activateApp(ds, action.app.id);
+				focusApp(ds, action.app.id);
 			}
 			break;
 		}
@@ -552,21 +645,38 @@ export const classicyAppEventHandler = (
 				if (app) {
 					if (!app.data) app.data = {};
 					const openFiles = app.data.openFiles;
-					const wasOpen =
+					const alreadyQueued =
 						Array.isArray(openFiles) && openFiles.includes(action.path);
 					if (!Array.isArray(openFiles)) {
 						app.data.openFiles = [action.path];
 					} else if (!openFiles.includes(action.path)) {
 						app.data.openFiles = [...openFiles, action.path];
 					}
-					openApp(ds, app.id, app.name, app.icon);
+					// A document open: only the document's window
+					// (`${id}_file_${path}`, the id ClassicyApp gives it) reopens,
+					// and Recent Documents remembers the path when it names a file.
+					// An app that draws its own windows for the queue under ids of
+					// its own, and kept this path queued when its window closed
+					// (it dispatches no CloseFile), has a window for it that the
+					// kernel cannot name: every window it closed reopens, as a plain
+					// open, so that one does (story 0226-a6f).
+					const ownWindow =
+						alreadyQueued &&
+						app.open &&
+						!getAppWindow(app, classicyDocumentWindowId(app.id, action.path));
+					if (ownWindow) {
+						openApp(ds, app.id, app.name, app.icon, { forOwnWindow: true });
+						recordClassicyRecentDocument(ds, action.path);
+					} else {
+						openApp(ds, app.id, app.name, app.icon, { document: action.path });
+					}
 					// Under `document.reopenActivates`, an open document's own
 					// window (ClassicyApp's file-window id) comes forward.
 					focusClassicyReopenedWindow(
 						ds,
 						app.id,
-						`${app.id}_file_${action.path}`,
-						wasOpen,
+						classicyDocumentWindowId(app.id, action.path),
+						alreadyQueued,
 					);
 				}
 			} else if (action.type.endsWith("CloseFile") && hasAppAndPath(action)) {
@@ -620,6 +730,12 @@ export const classicyShortcutEventHandler = (
 						appId: String(action.appId ?? ""),
 						event: action.event,
 						eventData: action.eventData as Record<string, unknown> | undefined,
+						...(typeof action.shortcut === "string"
+							? { shortcut: action.shortcut }
+							: {}),
+						...(typeof action.title === "string"
+							? { title: action.title }
+							: {}),
 					};
 				}
 			}
@@ -656,6 +772,7 @@ const BUILT_IN_ROUTES: ReadonlyArray<
 > = [
 	["ClassicyWindow", classicyWindowEventHandler],
 	["ClassicyDesktopIcon", classicyDesktopIconEventHandler],
+	["ClassicyDesktopRecentItems", classicyRecentItemsEventHandler],
 	["ClassicyDesktop", classicyDesktopEventHandler],
 	["ClassicyBootParadeIcon", classicyBootEventHandler],
 	["ClassicyManagerDateTime", classicyDateTimeManagerEventHandler],
@@ -665,6 +782,13 @@ const BUILT_IN_ROUTES: ReadonlyArray<
 function findBuiltInRoute(actionType: string) {
 	return BUILT_IN_ROUTES.find(([prefix]) => actionType.startsWith(prefix));
 }
+
+// The actions that can change the drawn package or the active theme, and
+// so the desktop's icon grid.
+const classicyAppearanceChangeAction = (type: string): boolean =>
+	type.startsWith("ClassicyDesktopChange") ||
+	type === "ClassicyDesktopImportTheme" ||
+	type === "ClassicyDesktopLoadThemes";
 
 export const classicyDesktopStateEventReducer = (
 	ds: ClassicyStore,
@@ -687,8 +811,15 @@ export const classicyDesktopStateEventReducer = (
 		// other than "trusted" or "untrusted" reaches no handler as itself.
 		const level = classicyActionTrustOf(trust);
 		if (checkClassicyActionTrust(level, action.type)) {
+			// The grid the icons are drawn in before an appearance change:
+			// what they are carried from when the desktop records none.
+			const gridBefore = classicyAppearanceChangeAction(action.type)
+				? classicyDrawnDesktopIconGrid(ds.System.Manager.Appearance)
+				: undefined;
 			const builtIn = findBuiltInRoute(action.type);
-			const plugin = builtIn ? undefined : findPluginEventHandler(action.type);
+			const plugin = builtIn
+				? undefined
+				: findClassicyAppEventHandler(action.type);
 			if (builtIn) {
 				ds = builtIn[1](ds, action);
 			} else if (plugin) {
@@ -703,6 +834,9 @@ export const classicyDesktopStateEventReducer = (
 					{ type: action.type },
 				);
 			}
+			// A package, theme or measurement change may draw another icon
+			// grid: the icons follow it in this same update.
+			if (gridBefore) followClassicyDesktopIconGrid(ds, gridBefore);
 		}
 	}
 
@@ -739,17 +873,29 @@ export const DefaultAppManagerState: ClassicyStore = {
 				dateTime: new Date().toISOString(),
 				timeZoneOffset: (new Date().getTimezoneOffset() / -60).toString(),
 				militaryTime: false,
-				displaySeconds: true,
+				// Clock Options' defaults on Mac OS 8.1 and 8.5 (the audit's
+				// D23): no seconds, AM/PM, no day of the week, no flashing.
+				displaySeconds: false,
 				displayPeriod: true,
-				displayDay: true,
+				displayDay: false,
 				displayLongDay: false,
-				flashSeparators: true,
+				flashSeparators: false,
 				paused: false,
 				minDateTime: null,
 				maxDateTime: null,
 				boundaryLocked: false,
 				dateTimeLocked: false,
 				syncTimeOnly: false,
+				timeZoneCity: null,
+				autoDaylightSaving: true,
+				daylightSavingInEffect: false,
+				networkTime: { ...CLASSICY_DEFAULT_NETWORK_TIME },
+				dateFormat: {
+					...CLASSICY_DEFAULT_DATE_FORMAT,
+					longOrder: [...CLASSICY_DEFAULT_DATE_FORMAT.longOrder],
+					longSeparators: [...CLASSICY_DEFAULT_DATE_FORMAT.longSeparators],
+				},
+				timeFormat: { ...CLASSICY_DEFAULT_TIME_FORMAT },
 			},
 			Sound: {
 				volume: 100,
@@ -785,6 +931,7 @@ export const DefaultAppManagerState: ClassicyStore = {
 				doubleClickTitleToCollapse: true,
 				errorDialog: null,
 				fsVersion: 0,
+				recentItems: defaultClassicyRecentItemsState(),
 			},
 			Applications: {
 				focusedAppId: "Finder.app",
@@ -821,6 +968,8 @@ export const DefaultAppManagerState: ClassicyStore = {
 				// package's registration replaces it with its own "default".
 				activeTheme: CLASSICY_CORE_DEFAULT_THEME,
 				customThemes: [],
+				// The themes' format; a save made before formats has none.
+				themeFormat: CLASSICY_THEME_FORMAT,
 				// Alerts play at the full system volume until the user lowers it.
 				alertVolume: 100,
 				// Mac OS 8.0 shipped with Smart Scrolling on (arrows grouped at

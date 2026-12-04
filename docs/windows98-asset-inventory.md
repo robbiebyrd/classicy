@@ -95,6 +95,7 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `applications.systemProfiler.app` | export | `msinfo32.exe` #128: System Information | `msinfo32-128-32.webp`, `msinfo32-128-16.webp` | System Information |
 | `applications.simpletext.app` | export | `notepad.exe` #2: Notepad (the program) | `notepad-2-32.webp`, `notepad-2-16.webp` | Notepad |
 | `applications.calculator.app` | export | `calc.exe` #SC: Calculator | `calc-SC-32.webp`, `calc-SC-16.webp` |  |
+| `applications.findFile.app` | reuse | `system.sherlock.sherlock` | — | Find: All Files (Find File under Windows 98's `find.window` "filesOrFolders"): Start ▸ Find's icon, `shell32.dll` #23 |
 | `controlPanels.appearanceManager.app` | export | `deskcp16.dll` #40: Display (Control Panel) | `deskcp16-40-32.webp`, `deskcp16-40-16.webp` | Display |
 | `controlPanels.appearanceManager.backgroundCenter` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
 | `controlPanels.appearanceManager.backgroundFill` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
@@ -102,8 +103,10 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `controlPanels.appearanceManager.backgroundTile` | core | — | — | Appearance Manager UI glyph (Windows' Display panel shows a monitor preview, no such glyphs) |
 | `controlPanels.appearanceManager.file` | export | `themes.cpl` #101: Desktop Themes (Control Panel); .theme files | `themes-101-32.webp`, `themes-101-16.webp` | a .theme file showed Desktop Themes' icon |
 | `controlPanels.appearanceManager.preferences` | reuse | `system.files.preferences` | — |  |
+| `controlPanels.appleMenuOptions.app` | core | — | — | Mac OS 8.1's Apple Menu Options control panel (merged from feature-review after 3.8.0): no Windows 98 counterpart |
 | `controlPanels.controlStripManager.app` | export | `shell32.dll` #40: Taskbar (Taskbar & Start Menu properties) | `shell32-40-32.webp`, `shell32-40-16.webp` | Taskbar & Start Menu |
 | `controlPanels.dateTimeManager.dateTimeManager` | export | `timedate.cpl` #200: Date/Time (Control Panel) | `timedate-200-32.webp`, `timedate-200-16.webp` |  |
+| `controlPanels.easyOpen.app` | core | — | — | Mac OS Easy Open's control panel (merged from feature-review after 3.8.0): no Windows 98 counterpart (Explorer's Open With needs none) |
 | `controlPanels.keyboard.app` | export | `main.cpl` #200: Keyboard (Control Panel) | `main-200-32.webp`, `main-200-16.webp` |  |
 | `controlPanels.location.app` | export | `intl.cpl` #101: Regional Settings (Control Panel) | `intl-101-32.webp`, `intl-101-16.webp` | Regional Settings |
 | `controlPanels.location.map` | core | — | — | a world-map picture (timedate.cpl's time-zone map is a bitmap of its own, not an icon) |
@@ -349,6 +352,7 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `trashFull` | register | `shell32.dll` #33: the Recycle Bin, full (32 px, 8-bit) | `icons/shell32-33-32.webp` | its 16 px image through `windows98.recycleBinFull`, likewise |
 | `aliasBadge` | register | `shell32.dll` #30: the shortcut overlay (32 px, 4-bit) | `icons/shell32-30-32.webp` | an arrow box at the bottom left of a clear 32 x 32 image, which Windows drew over the whole icon: the package's stylesheet sizes the badge to the icon (`--alias-badge-size`) |
 | `helpButton` | default | — | — | the package's stylesheet hides the art and draws the "?" from tokens, as Windows drew it in the text color |
+| `helpButtonPressed` | default | — | — | only Platinum's stylesheet reads it; Windows 98's draws its pressed "?" from tokens |
 | `aboutLogo` | register | `shell32.dll` bitmap 130 | `art/shell32-bitmap-130.webp` | as `startupLogo`; the banner behind it is `classicy.bg` (Icons) |
 | `aboutBackground` | default | — | — | read by nothing |
 | `windowStripes` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
@@ -356,6 +360,9 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `windowUtilityTexture` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `windowGrip` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `windowDither` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
+| `windowControlBoxPressed` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
+| `windowUtilityControlBox` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
+| `windowUtilityControlBoxPressed` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and Platinum's art is read by no Windows 98 rule (merged from feature-review after 3.8.0) |
 | `zoomGlyph` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `collapseGlyph` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
 | `submenuArrow` | default | — | — | Windows drew it with Marlett or DrawFrameControl in the scheme's colors: the package's stylesheet draws it from tokens and reads no art |
@@ -373,6 +380,14 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `newFolderGlyph` | default | — | — | the base sheet hides the glyph: the button stays in words, as the Open and Save boxes' New Folder button had none |
 | `openFolderIcon` | register | `shell32.dll` #5: open folder (16 px, 8-bit) | `icons/shell32-5-16.webp` | the open folder the Look in list shows |
 | `fileDialogFolderIcon` | register | `shell32.dll` #4: folder (16 px, 8-bit) | `icons/shell32-4-16.webp` | the folder in the Open and Save lists |
+| `navShortcuts` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navFavorites` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navRecent` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navRecentDimmed` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navNetwork` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navConnectServer` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navNewFolder` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
+| `navGrip` | default | — | — | Mac OS 8.5's Navigation Services dialog (merged from feature-review after 3.8.0): Windows 98 declares no `fileDialog.kind` (absent, `"standardFile"`), so nothing draws it |
 | `controlStripCollapse` | default | — | — | pixel art the package draws from tokens |
 | `controlStripScrollLeft` | default | — | — | pixel art the package draws from tokens |
 | `controlStripScrollLeftDisabled` | default | — | — | pixel art the package draws from tokens |
@@ -390,6 +405,7 @@ Each `ClassicySystemArtKey`. "register" keys draw Windows 98's file; "default" k
 | `startMenuBanner` | register | `explorer.exe` bitmap 157: the Start menu's "Windows98" banner (21 x 233, 4-bit) | `art/explorer-bitmap-157.webp` | the Start menu's banner, drawn upright at its foot with its first row (navy) stretched above it, as Explorer painted it (ReactOS `CMenuDeskBar::_OnPaint`); every pixel kept: Explorer drew it as loaded, under every scheme |
 | `taskbarPreview` | register | `explorer.exe` bitmaps 149 (the desktop picture), 150 (the large-icon Start menu), 151 (the taskbar), 152 (a window's edge) and 153 (the status area without the clock): Taskbar Properties' Taskbar Options preview (dialog 6, statics 1111-1115), stacked at y 0, 130, 229, 258 and 275 (274 x 297) | `art/taskbar-preview.webp` | loaded with LR_LOADMAP3DCOLORS, so the gray (192) is left clear for the scheme's ButtonFace drawn under it and the dark gray (128) is `taskbarPreviewShadow`'s; every other pixel as the bitmaps hold it |
 | `taskbarPreviewShadow` | register | the same five bitmaps' dark gray (128) pixels | `art/taskbar-preview-shadow.webp` | a mask the scheme's ButtonShadow fills (LR_LOADMAP3DCOLORS) |
+| `findAnimation` | register | `shell32.dll` AVI 151: Find: All Files' search animation (dialog 1062's SysAnimate32, `ACS_TRANSPARENT`; 23 frames of 48 x 50, MS RLE8, 7 frames a second) | `art/shell32-avi-151.webp` | the frames side by side (1104 x 50), decoded with ffmpeg 8.0.1; the magenta key (#FF00FF, the first frame's top-left pixel) clear; every other pixel as the AVI holds it |
 
 ## Cursors
 
@@ -536,6 +552,7 @@ The package's `apps` overrides (`ClassicyAppIdentityOverride`), display only: th
 | --- | --- | --- | --- | --- |
 | `Finder.app` | Windows Explorer | `explorer.exe` #101 (`explorer-101-32.webp`, its 16 px image the `windows98.explorer` leaf's) | Shows the files and folders on your computer, and opens them. | Start ▸ Programs ▸ Windows Explorer; the Finder's own icon key is the OS emblem's (`system.macos`, the Windows logo), so the override names its icon |
 | `SimpleText.app` | Notepad | — (`applications.simpletext.app`: `notepad.exe` #2) | Creates and edits text files. | |
+| `FindFile.app` | Find | — (`applications.findFile.app`: `shell32.dll` #23) | Finds files or folders by name, text, date, type or size. | Find: All Files, `layout.find.window` "filesOrFolders" (explorer.exe's "&Find", the window's "Find: " title); the tip is written verb first |
 | `Calculator.app` | — | — (`applications.calculator.app`: `calc.exe` #SC) | Performs mathematical calculations. | Windows 98's own (`Calc_TIP`) |
 | `AppearanceManager.app` | Display | — (`controlPanels.appearanceManager.app`: `deskcp16.dll` #40) | Changes the appearance of your desktop: its background, colors, fonts, sounds and theme. | Display Properties' job; Classicy's panel also switches themes and sounds, which Desktop Themes did |
 | `SoundManager.app` | Sounds | — (`controlPanels.soundManager.app`: `mmsys.cpl` #110) | Changes system and program sounds. | Windows 98's own (`mmsys.cpl` string 4870) |
@@ -548,7 +565,7 @@ The package's `apps` overrides (`ClassicyAppIdentityOverride`), display only: th
 | `PictureViewer.app` | Imaging | — (`applications.pictureViewer.app`: `kodakimg.exe` #128) | Opens, views and prints pictures. | `IMAGEVUE_LINK` |
 | `WebViewer.app` | Internet Explorer | — (`applications.internetExplorer.globe`: `iexplore.exe` #32528) | Displays pages on the World Wide Web or your corporate intranet, or connects you to the Internet. | Windows 98's own (`Browser_Infotip`) |
 | `PDFViewer.app` | — | — (`system.files.document`: `shell32.dll` #2) | Opens PDF documents, and lets you zoom and scroll their pages. | Windows 98 had no PDF viewer; the tip is written verb first, as Windows' own (WIG Ch.12 p.275) |
-| `HyperCard.app` | — | — (`system.files.application`: `shell32.dll` #3) | Opens, plays and edits HyperCard stacks. | no Windows counterpart; the tip is written verb first |
+| `HyperCard.app` | ToolBook | — (`system.files.application`: `shell32.dll` #3) | Opens, plays and edits ToolBook books. | Asymetrix's authoring tool for Windows (owner's ruling, 2026-12-04); the tip is written verb first |
 | `DriveSetup.app` | — | — (`system.drives.disk`: `shell32.dll` #9) | Initializes the startup disk or syncs it with its backend. | Windows 98 set disks up with MS-DOS's FDISK and FORMAT; no windowed program did Drive Setup's job; the tip is written verb first |
 
 ## Desktop icons

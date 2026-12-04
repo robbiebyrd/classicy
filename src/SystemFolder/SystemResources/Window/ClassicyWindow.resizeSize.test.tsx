@@ -50,12 +50,12 @@ vi.mock(
 							apps: {
 								TestApp: {
 									id: "TestApp",
-									focused: false,
+									focused: true,
 									windows: windowsRecord({
 										id: "TestWindow",
 										appId: "TestApp",
 										collapsed: false,
-										focused: false,
+										focused: true,
 										dragging: false,
 										moving: false,
 										resizing: mockWindow.resizing,
@@ -269,7 +269,7 @@ describe("ClassicyWindow stored size (#291)", () => {
 	// clamp; with no band it passes none and the numbers are today's.
 	describe("with a taskbar's band", () => {
 		const ceilings = () =>
-			vi.mocked(computeClassicyWindowResize).mock.calls.map((call) => call[7]);
+			vi.mocked(computeClassicyWindowResize).mock.calls.map((call) => call[9]);
 
 		it("passes no ceiling with no band", () => {
 			const { container } = renderWindow();
@@ -281,8 +281,12 @@ describe("ClassicyWindow stored size (#291)", () => {
 			fireEvent.mouseUp(document.body, { clientX: 605, clientY: 900 });
 
 			expect(ceilings()).toEqual([undefined]);
-			// |110 − 900| + 5: past the bottom of the viewport, as before.
-			expect(resizeDispatches().at(-1)?.size).toEqual([500, 795]);
+			// Past the bottom of the viewport the window's size caps stop it
+			// (`limit`, the frame, shadow and grow box kept on the desktop),
+			// not a ceiling.
+			const [, height] = resizeDispatches().at(-1)?.size ?? [];
+			expect(resizeDispatches().at(-1)?.size?.[0]).toBe(500);
+			expect(height).toBeLessThan(795);
 		});
 
 		it("stops a grow-box drag into the taskbar at its top", () => {
@@ -297,12 +301,17 @@ describe("ClassicyWindow stored size (#291)", () => {
 
 			// jsdom's 768 px viewport less the 28 px band.
 			expect(ceilings()).toEqual([[Number.POSITIVE_INFINITY, 740]]);
-			// The top (110) plus the height reaches 740 and no further, which
-			// the release clamp leaves where it is.
-			expect(resizeDispatches().at(-1)?.size).toEqual([500, 630]);
-			expect(root.style.height).toBe("630px");
+			// The size caps count to the taskbar's top too, so the resize
+			// stops where they draw the window (`limit`): its frame (top 110,
+			// the content, the chrome) ends the zoom margin (3) above 740, and
+			// the size stored is the size drawn. The release clamp leaves it
+			// where it is.
+			const height = 740 - 3 - 110 - CHROME;
+			expect(resizeDispatches().at(-1)?.size?.[0]).toBe(500);
+			expect(resizeDispatches().at(-1)?.size?.[1]).toBeCloseTo(height);
+			expect(Number.parseFloat(root.style.height)).toBeCloseTo(height);
 			expect(
-				clampWindowPositionToViewport([110, 110], [500, 630], 0, 28),
+				clampWindowPositionToViewport([110, 110], [500, height], 0, 28),
 			).toEqual([110, 110]);
 		});
 	});
@@ -345,9 +354,10 @@ describe("ClassicyWindow stored size (#291)", () => {
 	// size rather than the rect.
 	describe("zoom target", () => {
 		// No #classicyDesktop is mounted, so the window falls back to the
-		// viewport: 8 px margins all round, below a 30 px menu bar.
-		const roomW = () => window.innerWidth - 16 - CHROME;
-		const roomH = () => window.innerHeight - 30 - 16 - CHROME;
+		// viewport: 3 px margins all round (the Window Manager's three-pixel
+		// border), below a 30 px menu bar; jsdom draws no shadow.
+		const roomW = () => window.innerWidth - 6 - CHROME;
+		const roomH = () => window.innerHeight - 30 - 6 - CHROME;
 		const zoom = (container: HTMLElement) =>
 			fireEvent.click(
 				container.querySelector(".classicyWindowZoomBox") as HTMLElement,
@@ -443,19 +453,41 @@ describe("ClassicyWindow resize with a mirrored grow box", () => {
 		platinum = getClassicyAppearancePackage("platinum");
 		registerTestMirrorPackage();
 		activePackage.id = TEST_MIRROR_PACKAGE_ID;
+		// Every element at the window's rect, but for the title bar, its boxes
+		// and the grow box, which are not laid out: a title bar and a grow
+		// box each the whole window would leave it no room to shrink
+		// (`classicyWindowSmallestSize`).
+		const windowRect = {
+			left: 100,
+			top: 100,
+			right: 300,
+			bottom: 250,
+			width: 200,
+			height: 150,
+			x: 100,
+			y: 100,
+			toJSON: () => {},
+		} as DOMRect;
+		const notLaidOut = {
+			...windowRect,
+			left: 0,
+			top: 0,
+			right: 0,
+			bottom: 0,
+			width: 0,
+			height: 0,
+			x: 0,
+			y: 0,
+		} as DOMRect;
 		rectSpy = vi
 			.spyOn(Element.prototype, "getBoundingClientRect")
-			.mockReturnValue({
-				left: 100,
-				top: 100,
-				right: 300,
-				bottom: 250,
-				width: 200,
-				height: 150,
-				x: 100,
-				y: 100,
-				toJSON: () => {},
-			} as DOMRect);
+			.mockImplementation(function (this: Element) {
+				return this.matches(
+					".classicyWindowTitleBar, .classicyWindowResizer, [data-classicy-control]",
+				)
+					? notLaidOut
+					: windowRect;
+			});
 	});
 
 	afterEach(() => {

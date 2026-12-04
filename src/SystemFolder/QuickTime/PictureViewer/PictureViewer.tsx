@@ -18,6 +18,7 @@ import {
 	isPictureViewerData,
 	PictureViewerAppInfo,
 	type PictureViewerOpenFile,
+	pictureViewerWindowId,
 } from "@/SystemFolder/QuickTime/PictureViewer/PictureViewerUtils";
 import { classicyWindowPagePath } from "@/SystemFolder/SystemResources/Analytics/ClassicyAnalyticsPath";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
@@ -30,8 +31,10 @@ import {
 	closeWindowMenuItemHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
-import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
+import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { resolveFileSystemEntrySource } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContentResolver";
+import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { useResolvedMediaSource } from "@/SystemFolder/SystemResources/File/useResolvedMediaSource";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
@@ -81,8 +84,10 @@ const PictureViewerImage: FunctionalComponent<{
 	data?: string;
 	mimeType?: string;
 	alt: string;
-}> = ({ url, data, mimeType, alt }) => {
-	const src = useResolvedMediaSource(url, data, mimeType);
+	/** The document's contents could not be read. */
+	onFailed?: () => void;
+}> = ({ url, data, mimeType, alt, onFailed }) => {
+	const src = useResolvedMediaSource(url, data, mimeType, onFailed);
 	if (!src) {
 		return null;
 	}
@@ -103,8 +108,16 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 	const appOpen = useAppManager(
 		(s) => s.System.Manager.Applications.apps[appId]?.open,
 	);
+	// Set from a launch (open after not open) until its windows have
+	// registered: a Quit and a relaunch in one tick never render the app
+	// closed, so the launch itself starts the sample check again.
+	const launching = useAppManager(
+		(s) => s.System.Manager.Applications.apps[appId]?.launching === true,
+	);
 
-	const fs = useMemo(() => new ClassicyFileSystem(), []);
+	// The desktop's file system (its storage key: fileSystemStorageKey).
+	const getFileSystem = useClassicyFileSystemAccessor();
+	const fs = useMemo(() => getFileSystem(), [getFileSystem]);
 
 	const rawAppData = appData ?? {};
 	const pictureData = isPictureViewerData(rawAppData) ? rawAppData : null;
@@ -120,7 +133,14 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 	// reload the demo.
 	const hasCheckedInitialLoadRef = useRef(false);
 	useEffect(() => {
-		if (!appOpen || hasCheckedInitialLoadRef.current) return;
+		// A quit ends the check: a later launch is a launch, and loads the
+		// demo again when it opens no document (story 0226-a6f).
+		if (!appOpen) {
+			hasCheckedInitialLoadRef.current = false;
+			return;
+		}
+		if (launching) hasCheckedInitialLoadRef.current = false;
+		if (hasCheckedInitialLoadRef.current) return;
 		hasCheckedInitialLoadRef.current = true;
 		if (!pictureData?.openFiles || pictureData.openFiles.length === 0) {
 			const defaultDocs = [
@@ -137,6 +157,7 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 		}
 	}, [
 		appOpen,
+		launching,
 		pictureData?.openFiles,
 		desktopEventDispatch,
 		defaultDocumentIcon,
@@ -157,12 +178,16 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 		() =>
 			openDocuments.map((doc) => ({
 				doc,
-				windowId: `${appId}_PictureViewer_${doc.key}`,
+				windowId: pictureViewerWindowId(doc.key),
 			})),
 		[openDocuments],
 	);
 
 	const closeWindow = useClassicyWindowClose(appId);
+	// A document whose contents cannot be read (any document reaches Picture
+	// Viewer through the Finder's Easy Open dialog): its window closes and
+	// Picture Viewer says so in its own alert, in front (findings 8, 27, C6).
+	const openFailure = useClassicyDocumentOpenFailureAlert(appId);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -267,9 +292,14 @@ export const QuickTimePictureViewer: FunctionalComponent = () => {
 						data={doc.data}
 						mimeType={doc.mimeType}
 						alt={doc.title}
+						onFailed={() => {
+							openFailure.report(doc.title);
+							closeWindow(windowId, closeDocAction(doc));
+						}}
 					/>
 				</ClassicyWindow>
 			))}
+			{openFailure.alert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

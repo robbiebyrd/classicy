@@ -190,6 +190,16 @@ const SYSTEM7_ART: Readonly<
 	trashFull: art("color/trash-full.webp"),
 	// System 7 has no alias badge (an alias shows only its italic name).
 	aliasBadge: art("alias-badge.svg"),
+	// Nor Mac OS 8.5's Navigation Services (its file dialog is Standard
+	// File): its buttons' art and grip are transparent.
+	navShortcuts: art("navigation-services.svg"),
+	navFavorites: art("navigation-services.svg"),
+	navRecent: art("navigation-services.svg"),
+	navRecentDimmed: art("navigation-services.svg"),
+	navNetwork: art("navigation-services.svg"),
+	navConnectServer: art("navigation-services.svg"),
+	navNewFolder: art("navigation-services.svg"),
+	navGrip: art("navigation-services.svg"),
 	// The Help menu's title, the balloon (HIG p.52, fig 4-2), is System 7's
 	// nearest help glyph.
 	helpButton: art("color/help-button.webp"),
@@ -202,6 +212,11 @@ const SYSTEM7_ART: Readonly<
 	windowUtilityTexture,
 	windowGrip: art("color/window-grip.webp"),
 	windowDither: art("window-dither.svg"),
+	// Platinum's control box faces; System 7 draws its own boxes and reads
+	// none of them.
+	windowControlBoxPressed: art("window-dither.svg"),
+	windowUtilityControlBox: art("window-dither.svg"),
+	windowUtilityControlBoxPressed: art("window-dither.svg"),
 	zoomGlyph: art("color/zoom-glyph.webp"),
 	collapseGlyph: art("collapse-glyph.svg"),
 	submenuArrow: art("color/submenu-arrow.webp"),

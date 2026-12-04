@@ -1,10 +1,66 @@
 // The Platinum window-frame look (from ClassicyWindowFrame.scss): the frame
-// draws the window's title bar (ClassicyWindowTitleBar), always focused, so
-// its bands carry the focused window's stripes.
+// draws a document window's chrome as Mac OS 8.1 does (HIGOS8 p.104, Figure
+// 5-6; resources/screenshots/mac-os-8.1/platinum-81-finder-document-window.png)
+// around its body, and the window's title bar (ClassicyWindowTitleBar), always
+// focused, so its bands carry the focused window's stripes.
 @use "../mixins";
 
 @mixin windowFrame {
   .classicyWindowFrame {
-    @include mixins.platinum-title-bar-stripes($side-size: auto 100%);
+    position: relative;
+
+    // The window's frame: the bevel (white along the top and left, #999999
+    // along the bottom and right, its two far corners the face) and the
+    // drop shadow from two border widths in, not the base's square offset.
+    @include mixins.platinum-window-box-shadow;
+
+    &::before,
+    &::after {
+      position: absolute;
+      width: var(--window-border-size);
+      height: var(--window-border-size);
+      content: "";
+      background-color: var(--color-window-frame);
+      pointer-events: none;
+    }
+
+    &::before {
+      top: 0;
+      right: 0;
+    }
+
+    &::after {
+      bottom: 0;
+      left: 0;
+    }
+
+    @include mixins.platinum-title-bar-stripes;
+
+    .classicyWindowTitleBar .classicyWindowTitle {
+      @include mixins.platinum-title-bar-bands;
+    }
+
+    // The title bar's rows are a document window's: the bevel's row and two
+    // of face above the stripes (rows 4 to 15), four of face under them and
+    // the groove's row last (row 20), drawn by the body's groove; the body's
+    // black line is row 21. No line of the bar's own.
+    > .classicyWindowTitleBar {
+      box-sizing: border-box;
+      height: var(--window-title-bar-rows);
+      padding-top: var(--control-bevel-md);
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+  }
+
+  // The body is a document window's contents: a black line in the frame
+  // ring's groove (#999999 along the top and left, white along the right and
+  // bottom, the two far corners the face), four pixels from the border
+  // along the sides and the bottom (the bevel, two of face, the groove).
+  .classicyWindowFrame > .classicyWindowFrameBody {
+    margin: 0 var(--window-frame-inset-whole) var(--window-frame-inset-whole);
+    border: var(--window-border-size) solid var(--color-window-border);
+
+    @include mixins.platinum-contents-groove(var(--color-window-border-outset));
   }
 }

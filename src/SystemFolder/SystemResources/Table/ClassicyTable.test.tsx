@@ -2064,3 +2064,46 @@ describe("ClassicyTable — the keyboard under the Windows layout", () => {
 		expect(screen.queryByText("q1.pdf")).toBeNull();
 	});
 });
+
+// Keyboard navigation brings the cursor row into view in the list's own
+// scrollers only. `scrollIntoView` also scrolled the host's page: with a
+// window left past the bottom of a desktop embedded in a taller page, each
+// ArrowDown scrolled it to rows the desktop clips (the window-core review).
+describe("ClassicyTable keeps its cursor row in view without scrolling the page", () => {
+	afterEach(() => {
+		delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+		document.getElementById("classicyDesktop")?.remove();
+		vi.restoreAllMocks();
+	});
+
+	it("leaves the page's and the desktop's scroll offsets at 0", async () => {
+		// What a browser's scrollIntoView does here: the page scrolls.
+		const pageScroll = vi.fn(() => {
+			document.documentElement.scrollTop += 48;
+		});
+		Element.prototype.scrollIntoView = pageScroll;
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+			cb(0);
+			return 0;
+		});
+		const desktop = document.createElement("div");
+		desktop.id = "classicyDesktop";
+		desktop.className = "classicyDesktop";
+		document.body.append(desktop);
+		const { container } = render(
+			<ClassicyTable columns={columns} rows={albums} getRowId={(a) => a.id} />,
+			{ container: desktop },
+		);
+		const box = container.querySelector(
+			".classicyTableContainer",
+		) as HTMLElement;
+
+		for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "End"])
+			fireEvent.keyDown(box, { key });
+
+		expect(pageScroll).not.toHaveBeenCalled();
+		expect(document.documentElement.scrollTop).toBe(0);
+		expect(window.scrollY).toBe(0);
+		expect(desktop.scrollTop).toBe(0);
+	});
+});

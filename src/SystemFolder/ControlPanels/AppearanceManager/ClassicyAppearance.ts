@@ -3,7 +3,11 @@ import type { ClassicyAppearancePackage } from "@/Appearance/ClassicyAppearanceP
 import { listClassicyAppearancePackages } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
-import { intToHex } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
+import {
+	classicyIsBlackHighlight,
+	intToHex,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
+import { classicyChromeFontVars } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import {
 	intToPct,
 	intToPx,
@@ -18,10 +22,10 @@ import {
 	type ClassicyThemeFontFamilies,
 	classicyFontFamilyVars,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFontFamilies";
+import { getClassicyPackageTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMeasurementSource.internal";
 import {
+	classicyDrawnThemeMeasurements,
 	classicyMeasurementVars,
-	classicyThemeMeasurementDefaults,
-	withDefaultThemeMetrics,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetrics";
 import type { ClassicyStoreSystemManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import type { ClassicyThemeSound } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
@@ -51,6 +55,18 @@ export interface ClassicyStoreSystemAppearanceManager
 	customThemes?: ClassicyTheme[];
 	/** The theme in effect: a copy of a built-in or of a custom theme. */
 	activeTheme: ClassicyTheme;
+	/**
+	 * The format of the themes this state holds (`CLASSICY_THEME_FORMAT`,
+	 * 3: every package draws the Highlight Color, and Platinum's default UI
+	 * size is 12). Absent in state saved before formats, format 1;
+	 * an earlier format's saved themes are read in the current one on load
+	 * (a Platinum theme's undrawn Highlight 0xAAAAAA becomes its accent's
+	 * highlight, and its old default UI size 14 the new default 12, any
+	 * other UI size kept,
+	 * `ClassicyThemeFormat.internal.ts`); the default
+	 * state holds the current format, so a load reads the save's own.
+	 */
+	themeFormat?: number;
 	/** Sprite key of the user's default alert sound (a `ClassicyAlert*` sound). */
 	alertSound?: string;
 	/**
@@ -124,6 +140,24 @@ export type ClassicyThemeTypography = {
 	 * 7.5.5 draws them; Platinum sets none.
 	 */
 	uiSmall?: string;
+	/**
+	 * Apple Guide's body text family (`--apple-guide-body-font`), optional:
+	 * a theme without it takes its own registered package's default
+	 * (`classicyThemeAppleGuideBody`), and the guide's body falls back to
+	 * `--body-font` only when neither names one. Mac OS 8's guide set its
+	 * copy in New York 12; Platinum sets Classicy Schoolbook 12, its openly
+	 * licensed stand-in; System 7 sets none.
+	 */
+	appleGuideBody?: string;
+	/**
+	 * Mac OS 8.5's "Smooth all fonts on screen" (the Fonts tab), off when
+	 * absent: the chrome's text (window titles, menus) then draws its UI
+	 * family's one-pixel strike, as 8.5's Mac OS Default theme and 8.1 draw
+	 * Charcoal 12 (`ClassicyFontSmoothing.ts`).
+	 */
+	smoothFonts?: boolean;
+	/** The smallest size smoothed when `smoothFonts` is on; 12 when absent. */
+	smoothFontsSize?: number;
 	header: string;
 	headerSize: number;
 	body: string;
@@ -234,6 +268,20 @@ export type ClassicyTheme = {
 	color: ClassicyThemeColors;
 	typography: ClassicyThemeTypography;
 	measurements: ClassicyThemeMeasurements;
+	/**
+	 * The explicit-edit record (story 0235-xgi): family → keys whose value
+	 * the user set while another package drew the theme, to the value the
+	 * theme's own package defaults to. Such a value is otherwise no edit (it
+	 * follows the drawing package's), so the record keeps it the theme's own
+	 * for drawing and persistence (`classicyDrawnThemeMeasurements`,
+	 * `withoutDefaultThemeMeasurements`). Written only by
+	 * `ClassicyDesktopChangeMetric` under another package
+	 * (`updateClassicyMeasurementPin`), so never written by a host that draws
+	 * only its own package's themes. A theme file exported where another
+	 * package drew the theme may carry one, and importing it keeps it; it
+	 * changes nothing drawn while the theme's own package draws.
+	 */
+	measurementPins?: Record<string, string[]>;
 	desktop: ClassicyThemeDesktop;
 	sound: ClassicyThemeSound;
 	/**
@@ -241,28 +289,61 @@ export type ClassicyTheme = {
 	 * (`registerClassicyAssets(kind, package, tree, { variant })`): icons,
 	 * system art, cursors and wallpapers by name resolve the variant's tree,
 	 * then the package's base tree, then the default package's. Absent, the
-	 * base tree; a variant the package never registered draws the base tree
-	 * too, with one warning.
+	 * base tree. While another package draws the theme, that package's art of
+	 * the variant is drawn when one of its built-in themes names the variant
+	 * and it registered trees for it. A variant that draws no art (one the
+	 * drawing package never registered, or does not take from another
+	 * package's theme) draws the drawing package's base tree, with one
+	 * warning per page; a variant whose art is drawn logs nothing
+	 * (AGENT-REFERENCE §5, "Per-theme variants").
 	 */
 	assetVariant?: string;
 };
+
+/**
+ * The family Apple Guide sets `theme`'s body text in
+ * (`--apple-guide-body-font`): the theme's own `typography.appleGuideBody`,
+ * else its registered package's default one (Platinum's Classicy Schoolbook
+ * 12), so a theme saved before its package named a guide face (a custom
+ * theme, a host-loaded theme, an older theme file: saved whole, never
+ * refreshed) still gets it, as its measurements are completed from the
+ * package's (`classicyThemeMeasurementDefaults`). Only the theme's own
+ * package, never another's, as for its colors; `undefined` (the guide reads
+ * the body family) when neither names one or that package is not
+ * registered. Store-free.
+ */
+export function classicyThemeAppleGuideBody(
+	theme: Pick<ClassicyTheme, "package" | "typography">,
+): string | undefined {
+	if (theme.typography.appleGuideBody) return theme.typography.appleGuideBody;
+	const defaults = getClassicyPackageTypography(theme.package);
+	if (typeof defaults !== "object" || defaults === null) return undefined;
+	const family = (defaults as { appleGuideBody?: unknown }).appleGuideBody;
+	return typeof family === "string" && family !== "" ? family : undefined;
+}
 
 /** A resolved desktop picture as a CSS image: `url("…")`, or `none`. */
 const classicyDesktopPictureVar = (src: string): string =>
 	src ? `url("${src}")` : "none";
 
-export const getThemeVars = (theme: ClassicyTheme) => {
-	// Completed first, key by key, from the theme's package defaults over
-	// Platinum's (H-R2): themes reach here unmigrated (previews, stories,
-	// tests, a theme saved before a family existed), and a missing knob
-	// would leave a base stylesheet reading an unset variable. Copy-on-write,
-	// so a complete theme costs no allocation.
-	const m = withDefaultThemeMetrics(
-		theme,
-		classicyThemeMeasurementDefaults(theme.package),
-	).measurements;
+/**
+ * The CSS variables `theme` draws with. `drawnPackageId` is the package
+ * drawing it (the store's `Appearance.packageId`; `ClassicyDesktop` passes
+ * the resolved id): a theme of another package is completed from that
+ * package's knobs (`classicyDrawnThemeMeasurements`, story 0235-xgi). Left
+ * out, the theme's own package draws it.
+ */
+export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
+	// Completed first, key by key, from the core floor and the drawing
+	// package's defaults (the theme's own package's unless another draws it;
+	// H-R2): themes reach here unmigrated (previews, stories, tests, a theme
+	// saved before a family existed), and a missing knob would leave a
+	// stylesheet reading an unset variable. Copy-on-write, so a complete
+	// theme under its own package costs no allocation.
+	const m = classicyDrawnThemeMeasurements(theme, drawnPackageId);
 	const border = m.window.borderSize;
 	const colorFamilyDefaults = classicyThemeColorFamilyDefaults(theme.package);
+	const appleGuideBody = classicyThemeAppleGuideBody(theme);
 	return {
 		// --- Layout metrics: every theme input under `measurements.<family>`
 		// as `--<family>-<key>` (the core families' Platinum defaults are Mac
@@ -313,6 +394,8 @@ export const getThemeVars = (theme: ClassicyTheme) => {
 		...(theme.typography.uiSmall
 			? { "--ui-font-small": theme.typography.uiSmall }
 			: {}),
+		...(appleGuideBody ? { "--apple-guide-body-font": appleGuideBody } : {}),
+		...classicyChromeFontVars(theme.typography),
 		// --- Package fonts: every entry under `typography.families` as
 		// `--package-font-<name>` (and `-size`, `-weight`). None without it.
 		...classicyFontFamilyVars(theme.typography.families),
@@ -329,6 +412,16 @@ export const getThemeVars = (theme: ClassicyTheme) => {
 		"--color-outline": intToHex(theme.color.outline),
 		"--color-select": intToHex(theme.color.select),
 		"--color-highlight": intToHex(theme.color.highlight),
+		// The text on the Highlight Color: black, as the List Manager's hilite
+		// mode colors white with the highlight and keeps black text black
+		// (8.1's Yellow highlight; the finder fix round's finding 10), a dark
+		// one (navy, a dark gray) included; white only on a black highlight,
+		// 8.1's Black & White, which inverts (finder-fix2 finding 7).
+		"--color-highlight-text": intToHex(
+			classicyIsBlackHighlight(theme.color.highlight, theme.color.black)
+				? theme.color.white
+				: theme.color.black,
+		),
 		// Themes hold a registered wallpaper by filename; resolved here, at
 		// render, through the asset registry (the theme's own package first).
 		// No picture is `none`: `url("")` resolves to the page's own URL.

@@ -36,7 +36,9 @@
 // pixel grid: one-pixel rectangles (`classicy-px-rect` layers) placed in
 // multiples of `--box-pixel` (`px()` and `pixel-art()`, ../_pixel.scss).
 @use "pkg:@classicy/classicy/scss/layout";
+@use "../checkerFrame";
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 $b: var(--window-border-size);
 
@@ -112,7 +114,9 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     z-index: -1;
     inset: 0 $inset;
     background-color: var(--color-system-06);
-    mask: var(--classicy-art-window-stripes) left $px / auto repeat-x;
+    // Centered on the bar, as its boxes are: one row down at its captured
+    // 17 rows inside, lower as a raised UI size grows the bar (_uiSize.scss).
+    mask: var(--classicy-art-window-stripes) left center / auto repeat-x;
     image-rendering: pixelated;
     pointer-events: none;
   }
@@ -120,7 +124,8 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
 
 // The title bar's title area: no proxy icon (System 7 titles carry none;
 // it is Mac OS 8.5's), and the title, Chicago 12 on the stripes, its line
-// `titleBar.titleTop` below the bar's top, in a gap of face
+// `titleBar.titleTop` below the bar's top (lower at a large UI size, so an
+// accented capital stays in the bar, _uiSize.scss), in a gap of face
 // `titleBar.titleGap` wide on each side (with the face's one-pixel side
 // bearing, the seven pixels System 7 leaves between the stripes and the ink).
 @mixin title-area {
@@ -142,7 +147,14 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
       align-self: stretch;
       align-items: flex-start;
       height: auto;
-      padding: var(--title-bar-title-top) var(--title-bar-title-gap) 0;
+      padding: $title-line-top var(--title-bar-title-gap) 0;
+
+      // The title's ink whole at every UI size, 12 included (_uiSize.scss,
+      // the owner's ruling of 2026-12-03): its box's clip lies past its
+      // descenders, its accented capitals and its ends.
+      > p {
+        @include title-holds-its-ink;
+      }
     }
 
     // Where the room left beside the title is odd, its extra pixel goes on
@@ -195,11 +207,11 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   $header: calc(var(--header-strip-height) + var(--header-strip-rule));
 
   #{$root} .classicyWindowContents {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - #{$bar});
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - #{$bar});
   }
 
   #{$root} .classicyWindowContents.classicyWindowContentsWithHeader {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - #{$header} - #{$bar});
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - #{$header} - #{$bar});
   }
 
   #{$root}.classicyWindowUtility .classicyWindowContents {
@@ -255,7 +267,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     // Title bar, 19 px with the frame line above it and the line below it
     // (HIG p.138): 17 rows inside, then the line.
     .classicyWindowTitleBar {
-      height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+      height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
       padding: 0;
       column-gap: 0;
       align-items: center;
@@ -326,7 +338,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     // The contents fill the window under the title bar, flush with the
     // frame.
     .classicyWindowContents {
-      height: calc(100% - var(--window-title-bar-height) + #{$b});
+      height: calc(100% - grown(var(--window-title-bar-height)) + #{$b});
 
       // A scroll bar is 16 px with both its outlines, and each outline it
       // shares (HIG p.158; the captures): the outer ones lie on the frame,
@@ -398,8 +410,10 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
 
   // Inactive (HIG p.140): no stripes, boxes or size-box glyph; a white bar;
   // the frame, the line under the bar and the title gray in color (black in
-  // 1-bit); the drop shadow and the scroll bars' lines stay black. The base
-  // sheet's whole-window dimming filter is not System 7's.
+  // 1-bit); the drop shadow and the scroll bars' lines stay black. No
+  // dimming filter (the base sheet draws no inactive look since the
+  // window-chrome rounds; kept explicit, as System 7's own statement of the
+  // look).
   .classicyWindow.inactive {
     border-color: var(--color-system-07);
     filter: none;
@@ -414,8 +428,21 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     background: var(--color-window-document);
   }
 
-  // Inactive contents are drawn as they are: the base sheet's contrast
-  // filters, which undo or deepen its window filter, go with it.
+  // An inactive window's framed contents (`contentFrame`), their frame
+  // `--color-system-05` (the base sheet drew this until the third Platinum
+  // chrome round; it draws no inactive look now).
+  .classicyWindowContentsFramedDimmed {
+    border-color: var(--color-system-05);
+  }
+
+  // An inactive window's placard bar fades, as it did from the base sheet
+  // (which draws no inactive look now).
+  .classicyWindowPlacardBarDimmed {
+    opacity: 0.6;
+  }
+
+  // Inactive contents are drawn as they are, with no contrast filter or
+  // fade (none in the base sheet either; kept explicit, like the rule above).
   .classicyWindowContentsDimmed,
   .classicyWindowContentsNotDimmed {
     opacity: 1;
@@ -431,7 +458,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
 
   // WindowShade: the title bar alone; its line lands on the bottom frame.
   .classicyWindow.collapsed {
-    height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+    height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
   }
 
   // The utility window (floating window, HIG p.137; Apple Guide's in the
@@ -549,7 +576,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   }
 
   .classicyWindow .classicyWindowHeaderAboveHead + .classicyWindowContents.classicyWindowContentsWithHeader {
-    height: calc(100% - var(--window-title-bar-height) + #{$b} - var(--header-strip-height));
+    height: calc(100% - grown(var(--window-title-bar-height)) + #{$b} - var(--header-strip-height));
   }
 
   .classicyWindow.classicyWindowUtility
@@ -563,7 +590,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
   // layer).
   .classicyWindow .classicyWindowContents.classicyWindowContentsWithHeader {
     height: calc(
-      100% - var(--window-title-bar-height) + #{$b} - var(--header-strip-height) - var(--header-strip-rule)
+      100% - grown(var(--window-title-bar-height)) + #{$b} - var(--header-strip-height) - var(--header-strip-rule)
     );
   }
 
@@ -596,7 +623,75 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     height: var(--window-utility-title-bar-height);
   }
 
-  // The move and resize outline: a dotted one-pixel rectangle (HIG p.154).
+  // The drag outline and the grow image (the core's ClassicyWindowOutline.ts,
+  // under the layout's `window.dragFeedback: "outline"`), as System 7.5 drew
+  // them: the 50% gray in XOR, one pixel wide (`dragOutline.width`
+  // and `growOutline.width`), laid from the desktop's corner. DragWindow's outline is
+  // the frame and its shadow (HIG pp.155, Figure 5-24); GrowWindow's grow
+  // image is the new frame with its shadow, the line under the title bar,
+  // and the scroll bars' lines across the content, crossing at the grow
+  // box's corner (HIG pp.156-157, Figure 5-26).
+  [data-classicy-part="drag-outline"] {
+    @include checkerFrame.xor-checker-frame(var(--drag-outline-width), var(--drag-outline-tile-size));
+  }
+
+  // The group its parts are drawn in, laid over the desktop in XOR: a pixel
+  // two of them light is black in the group, which changes nothing.
+  [data-classicy-part="grow-outline"] {
+    mix-blend-mode: difference;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      @include checkerFrame.xor-checker-frame(var(--grow-outline-width), var(--grow-outline-tile-size));
+    }
+  }
+
+  // The line under the title bar: the content region's top edge.
+  [data-classicy-part="grow-outline-content"] {
+    @include checkerFrame.xor-checker-top(var(--grow-outline-width), var(--grow-outline-tile-size));
+  }
+
+  // The scroll bars' lines, along the grow box's left and top sides, from
+  // the line under the title bar to the bottom frame and from the left frame
+  // to the right one.
+  [data-classicy-part="grow-outline-grow-box"] {
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+    }
+
+    &::before {
+      bottom: 0;
+      left: 0;
+      width: var(--grow-outline-width);
+      height: var(--classicy-grow-outline-content-height);
+      @include checkerFrame.xor-checker-fill(
+        var(--grow-outline-tile-size),
+        var(--classicy-pattern-origin-x),
+        calc(var(--classicy-pattern-origin-y) + var(--classicy-grow-outline-content-height) - var(--classicy-grow-outline-box-height))
+      );
+    }
+
+    &::after {
+      top: 0;
+      right: 0;
+      width: var(--classicy-grow-outline-content-width);
+      height: var(--grow-outline-width);
+      @include checkerFrame.xor-checker-fill(
+        var(--grow-outline-tile-size),
+        calc(var(--classicy-pattern-origin-x) + var(--classicy-grow-outline-content-width) - var(--classicy-grow-outline-box-width)),
+        var(--classicy-pattern-origin-y)
+      );
+    }
+  }
+
+  // The live feedback's look (`window.dragFeedback: "live"`, a host's
+  // `windowDragFeedback`), the move and resize outline being the window: a
+  // dotted one-pixel rectangle (HIG p.154).
   .classicyWindow.dragging,
   .classicyWindow.classicyWindowResizing {
     border: $b dotted var(--color-black);
@@ -611,7 +706,7 @@ $windoid-cross: (2 2) (3 3) (6 2) (5 3) (2 6) (3 5) (6 6) (5 5);
     box-shadow: $b $b 0 0 var(--color-black);
 
     > .classicyWindowTitleBar {
-      height: calc(var(--window-title-bar-height) - #{$b} - #{$b});
+      height: calc(grown(var(--window-title-bar-height)) - #{$b} - #{$b});
       padding: 0;
       column-gap: 0;
       align-items: center;

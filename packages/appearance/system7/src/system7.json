@@ -118,7 +118,7 @@
 				"textureHeight": 3
 			},
 			"menuBar": {
-				"bandHeight": 20,
+				"bandBorders": 9,
 				"inset": 9,
 				"endInset": 6,
 				"titlePadding": 10,
@@ -212,7 +212,8 @@
 			},
 			"textField": {
 				"inset": 3,
-				"lift": 2
+				"lift": 2,
+				"pickerFontSize": 13.333333333333334
 			},
 			"listBox": {
 				"rowHeight": 16,
@@ -319,6 +320,25 @@
 				"saveDividerWidth": 84,
 				"saveCancelTop": 133,
 				"saveOpenTop": 164
+			},
+			"selectionMarquee": {
+				"width": 1,
+				"tileSize": 2
+			},
+			"zoomRects": {
+				"enabled": 1,
+				"firstStep": 0,
+				"trail": 4,
+				"width": 1,
+				"tileSize": 2
+			},
+			"dragOutline": {
+				"width": 1,
+				"tileSize": 2
+			},
+			"growOutline": {
+				"width": 1,
+				"tileSize": 2
 			}
 		},
 		"desktop": {
@@ -449,7 +469,7 @@
 					"textureHeight": 3
 				},
 				"menuBar": {
-					"bandHeight": 20,
+					"bandBorders": 9,
 					"inset": 9,
 					"endInset": 6,
 					"titlePadding": 10,
@@ -543,7 +563,8 @@
 				},
 				"textField": {
 					"inset": 3,
-					"lift": 2
+					"lift": 2,
+					"pickerFontSize": 13.333333333333334
 				},
 				"listBox": {
 					"rowHeight": 16,
@@ -782,7 +803,7 @@
 					"textureHeight": 3
 				},
 				"menuBar": {
-					"bandHeight": 20,
+					"bandBorders": 9,
 					"inset": 9,
 					"endInset": 6,
 					"titlePadding": 10,
@@ -876,7 +897,8 @@
 				},
 				"textField": {
 					"inset": 3,
-					"lift": 2
+					"lift": 2,
+					"pickerFontSize": 13.333333333333334
 				},
 				"listBox": {
 					"rowHeight": 16,
@@ -999,7 +1021,8 @@
 	"layout": {
 		"window": {
 			"growBoxCorner": "bottom-right",
-			"centering": "wholePixel"
+			"centering": "wholePixel",
+			"dragFeedback": "outline"
 		},
 		"menuBar": {
 			"placement": "screen"
@@ -1024,7 +1047,19 @@
 					"selector": ".classicyDesktopMenuAppHidden > p > img",
 					"origin": "window"
 				},
+				{
+					"selector": ".classicyDesktopMenu .classicyMenuItem.disabled > p > img",
+					"origin": "window"
+				},
+				{
+					"selector": ".classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img",
+					"origin": "window"
+				},
 				{ "selector": ".classicyPopUpMenuGroupHeader", "origin": "window" },
+				{
+					"selector": ".classicyPopUpMenuListItem.disabled",
+					"origin": "window"
+				},
 				{
 					"selector": ".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",
 					"origin": "window"
@@ -1082,6 +1117,9 @@
 		},
 		"fileBrowser": {
 			"listColumnTitles": "aboveList"
+		},
+		"applicationSwitcher": {
+			"palette": "none"
 		}
 	},
 	"knobs": {},

@@ -4,29 +4,77 @@
 // --button-default-ring, a disabled default button's flat face, square and
 // small radii) follow what they override, as in the base file, so they still
 // win from the package layer.
+@use "sass:list";
 @use "../mixins";
 
+// A push button's bevel inside its black border, as Mac OS 8.1 draws its
+// buttons (the Finder's Put Away alert's OK button, Standard File's
+// buttons; resources/screenshots/mac-os-8.1/): along the top and left the
+// face, then white; along the bottom and right #AAAAAA, then #777777 beside
+// the border. Not the shared depressable bevel's rows, which the pop-up menu
+// and the QuickTime controller keep.
+$push-bevel: (
+  inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("7"),
+  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-04),
+  inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-02),
+  inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-white)
+);
+
 @mixin button {
+  // A push button is Mac OS 8.x's 20 rows at the default metrics (the
+  // owner's ruling of 2026-11-25; 8.5's OK, Cancel and Formats… buttons):
+  // its label's line one UI size tall, whole, inside the base's padding
+  // and border, in every browser (Firefox laid a `<button>`'s `normal` line
+  // at 1.2 em, 14.4 px, and drew every Platinum alert and dialog three
+  // pixels taller than Chromium: the re-review's finding 11).
   .classicyButton {
     @include mixins.platinum-window-depressable;
+
+    box-shadow: $push-bevel;
+    line-height: var(--ui-font-size);
+    // One line: a Mac OS push button's title never wraps (HIGOS8 p.20).
+    white-space: nowrap;
   }
 
   :where(.classicyButton).default {
     @include mixins.platinum-depressable-default;
 
-    // Anchor the platinum default-button ring outset to the HIG token (3px).
-    // Same three-layer platinum ring as the mixin, one border wide per
-    // layer (border, frame, ring), its outer reach --button-default-ring.
-    box-shadow:
-      0 0 0 var(--window-border-size) var(--color-system-04),
-      0 0 0 var(--control-frame-width) var(--color-system-02),
-      0 0 0 var(--button-default-ring) var(--color-black),
-      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05),
-      inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+    // The default button's ring (8.1's OK button): a black line outside, its
+    // reach --button-default-ring (3 px, the HIG token), and inside it two
+    // rows, #DDDDDD then #AAAAAA along the top and left, #777777 then
+    // #AAAAAA along the bottom and right (the #777777 layer is the ring's
+    // outer row shifted a border width down and right, under the #AAAAAA
+    // one); the button's own bevel inside the border, as a push button's.
+    box-shadow: list.join(
+      (
+        0 0 0 var(--window-border-size) var(--color-system-04),
+        var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) mixins.platinum-gray("7"),
+        0 0 0 var(--control-frame-width) var(--color-system-02),
+        0 0 0 var(--button-default-ring) var(--color-black)
+      ),
+      $push-bevel
+    );
 
     &:active:disabled {
       box-shadow: none;
     }
+  }
+
+  // A dimmed default button keeps its ring, in the dimmed grays, over the
+  // light face (HIGOS8 1997 p.23, Figure 2-3, the default ring "is
+  // coordinated with the state of the button"; Mac OS 8.1's dimmed Open in
+  // Easy Open, resources/screenshots/easy-open/81-easy-open-dialog.png:
+  // outward from the face, the #888888 outline, two pixels of #BBBBBB, the
+  // #888888 ring, which the emulator shows as #A5A5A5 and #CDCDCD). The
+  // depressable mixin's `:disabled` dropped the ring (the finder fix round's
+  // finding 14, C9 (3)). Two classes and a state, after it, so it wins.
+  .classicyButton.default:disabled {
+    background-color: var(--color-system-02);
+    border-color: color-mix(in srgb, var(--color-system-04) 19%, var(--color-system-05));
+    box-shadow:
+      0 0 0 var(--window-border-size) color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+      0 0 0 var(--control-frame-width) color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+      0 0 0 var(--button-default-ring) color-mix(in srgb, var(--color-system-04) 19%, var(--color-system-05));
   }
 
   :where(.classicyButton).pressed {

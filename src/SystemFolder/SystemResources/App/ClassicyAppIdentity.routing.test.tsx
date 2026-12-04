@@ -208,7 +208,11 @@ describe("app identity under a renaming package", () => {
 		expect(apps()["TV.app"].open).toBe(true);
 	});
 
-	it("routes Finder's own fallback OpenFile through Finder's record name", () => {
+	// The Finder no longer opens such a file itself: it asks which
+	// application should (Mac OS 8.1's Easy Open dialog, fix round 3 of the
+	// feature-review integration, R2-2), so no OpenFile type is built from
+	// either name.
+	it("asks about a file whose handler is gone, building no type from Finder's names", () => {
 		// A variant of `test-rename` that also renames Finder, registered only
 		// here; `afterEach` resets the registry.
 		const fixture = getClassicyAppearancePackage(
@@ -218,8 +222,8 @@ describe("app identity under a renaming package", () => {
 			...fixture,
 			apps: { ...fixture.apps, "Finder.app": { name: "Explorer" } },
 		});
-		// The type's handler has no record (an app that is gone): Finder falls
-		// back to opening the file itself, since its record lists every type.
+		// The type's handler has no record (an app that is gone): no
+		// application opens the file.
 		act(() => {
 			useAppManager.setState((state) =>
 				produce(state, (draft) => {
@@ -240,12 +244,16 @@ describe("app identity under a renaming package", () => {
 			}),
 		);
 
-		// `ClassicyAppFinderOpenFile` from the record's "Finder", never the
-		// package's "Explorer"; and the file reached Finder's queue.
+		// Neither the record's "Finder" nor the package's "Explorer" builds a
+		// generic OpenFile, and nothing is queued: the Finder asks.
 		expect(appHandlerTypes.filter((type) => type.endsWith("OpenFile"))).toEqual(
-			["ClassicyAppFinderOpenFile"],
+			[],
 		);
-		expect(apps()["Finder.app"].data?.openFiles).toEqual([path]);
+		expect(apps()["Finder.app"].data?.openFiles).toBeUndefined();
+		expect(apps()["Finder.app"].data?.openWith).toEqual({
+			path,
+			kind: `${ClassicyFileSystemEntryFileType.TextFile}|`,
+		});
 		expect(useAppManager.getState().System.Manager.Desktop.errorDialog).toBe(
 			null,
 		);

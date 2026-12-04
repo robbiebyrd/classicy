@@ -158,6 +158,10 @@ describe("ClassicyWindow analytics fire only on the thing they name", () => {
 		});
 
 		it("fires exactly once when a real resize ends", () => {
+			// The active window's grow box: an inactive window's first press
+			// only brings it forward (the size box is the active window's,
+			// Inside Macintosh's FindWindow `inGrow`).
+			windowState.focused = true;
 			const { container } = renderWindow({ resizable: true });
 			const resizer = container.querySelector(
 				".classicyWindowResizer",

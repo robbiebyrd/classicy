@@ -2,10 +2,13 @@ import path from "node:path";
 import { NodePackageImporter } from "sass";
 import { defineConfig, type UserConfig } from "vite";
 import dts from "vite-plugin-dts";
+import { classicyCommonJsDeclarationsWriter } from "../../../bin/classicyCommonJsDeclarations";
 import { classicyDeclarationExtensionsWriter } from "../../../bin/classicyDeclarationSpecifiers";
 import { noInlineAppearanceAssetsPlugin } from "../../../bin/classicyNoInlineAssets";
 import { classicyPackageStylesheetsPlugin } from "../../../bin/classicyPackageStylesheets";
 import { classicySourceMapTextPlugin } from "../../../bin/classicySourceMapText";
+import { classicyUmdCommonJsPlugin } from "../../../bin/classicyUmdCommonJs";
+import { classicyUmdNodeUrlPlugin } from "../../../bin/classicyUmdNodeUrl";
 import { WINDOWS98_FONT_FACES } from "./src/assets/windows98Fonts.internal";
 
 // @classicy/appearance-windows98's library build: ES and UMD bundles of the
@@ -98,8 +101,21 @@ const windows98Config = (mode: string): UserConfig => ({
 							root: import.meta.dirname,
 							entryRoot: "src",
 						}),
+						// And again as `.d.cts` twins, the exports map's `require` types
+						// (bin/classicyCommonJsDeclarations.ts, story 0223-a0y).
+						afterBuild: classicyCommonJsDeclarationsWriter(),
 					}),
 				]),
+		// The UMD bundle under both names, byte for byte: .umd.cjs for Node's
+		// `require()` (`main`, the exports map's `require` under `node`), .umd.js
+		// for <script> tags and CDNs (bin/classicyUmdCommonJs.ts, invariant 11).
+		classicyUmdCommonJsPlugin(
+			"appearance-windows98.umd.js",
+			"@classicy/appearance-windows98",
+		),
+		// Node's url module through process.getBuiltinModule, not a static
+		// require("url") (bin/classicyUmdNodeUrl.ts, invariant 11).
+		classicyUmdNodeUrlPlugin(),
 		// Last: the published maps keep Classicy's own text and drop zod's
 		// and any embedded asset's (verify-dist invariant 10).
 		classicySourceMapTextPlugin(),

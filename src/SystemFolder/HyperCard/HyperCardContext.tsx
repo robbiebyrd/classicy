@@ -12,6 +12,7 @@ import type {
 	ClassicyStore,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
+import { registerClassicyAppQuitHandler } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppQuitHandlers.internal";
 import { updateAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	consumeEffects,
@@ -41,6 +42,9 @@ import {
 } from "@/SystemFolder/HyperCard/HyperCardUtils";
 
 const { id: APP_ID } = HyperCardAppInfo;
+
+/** HyperCard's one window, where every stack shows (HyperCard.tsx). */
+const HYPERCARD_MAIN_WINDOW_ID = "hypercard_main";
 
 function getData(ds: ClassicyStore): HyperCardData | undefined {
 	const app = ds.System.Manager.Applications.apps[APP_ID];
@@ -99,7 +103,15 @@ export const classicyHyperCardEventHandler = (
 				stack?.name;
 			if (!stack || !stackId) break;
 
-			openApp(ds, APP_ID, HyperCardAppInfo.name, HyperCardAppInfo.icon);
+			// A document open: the stack shows in HyperCard's one window, so
+			// that window (and no other the user closed) reopens; a stack
+			// opened from a file is remembered under Recent Documents.
+			openApp(ds, APP_ID, HyperCardAppInfo.name, HyperCardAppInfo.icon, {
+				windows: [HYPERCARD_MAIN_WINDOW_ID],
+				...(typeof action.stackSource === "string"
+					? { document: action.stackSource }
+					: {}),
+			});
 			data.activeStackId = stackId;
 
 			// Fit the (possibly already-mounted) window to this stack's card
@@ -108,7 +120,7 @@ export const classicyHyperCardEventHandler = (
 			// initialSize used when a stack is preloaded at mount.
 			updateAppWindow(
 				ds.System.Manager.Applications.apps[APP_ID],
-				"hypercard_main",
+				HYPERCARD_MAIN_WINDOW_ID,
 				{ size: [(stack.size?.[0] ?? 420) + 4, 0] },
 			);
 
@@ -232,7 +244,8 @@ export const classicyHyperCardEventHandler = (
 			// dispatch behave alike: queue the path in data.openFiles and open
 			// the app, or focus the stack already open from that path.
 			// Fetching/parsing is async, so the HyperCard component consumes the
-			// queue and dispatches OpenStack/OpenFileConsumed/OpenFileFailed.
+			// queue: OpenStack for a stack it read, then OpenFileConsumed, a
+			// stack it could not read said in its own alert.
 			const path = action.path as string | undefined;
 			if (!path) break;
 			if (data.openStacks[path]) {
@@ -242,7 +255,11 @@ export const classicyHyperCardEventHandler = (
 				const files = data.openFiles ?? [];
 				if (!files.includes(path)) data.openFiles = [...files, path];
 			}
-			openApp(ds, APP_ID, HyperCardAppInfo.name, HyperCardAppInfo.icon);
+			// The stack is read asynchronously (HyperCard.tsx), and opens with
+			// OpenStack; until then only HyperCard's window comes forward.
+			openApp(ds, APP_ID, HyperCardAppInfo.name, HyperCardAppInfo.icon, {
+				windows: [HYPERCARD_MAIN_WINDOW_ID],
+			});
 			break;
 		}
 
@@ -253,6 +270,9 @@ export const classicyHyperCardEventHandler = (
 			break;
 		}
 
+		// HyperCard itself no longer dispatches this: it says a stack it
+		// cannot open or save in its own alert. Kept for a host that
+		// dispatches it with a queued path.
 		case "ClassicyAppHyperCardOpenFileFailed": {
 			const path = action.path as string | undefined;
 			if (!path) break;
@@ -289,9 +309,22 @@ export const classicyHyperCardEventHandler = (
 // manifest additively — this registration owns the (shared) state schema.
 // The interpreter-lifecycle actions (Event, CommitField, DialogResponse,
 // WaitComplete, TransitionComplete, ConsumeEffects, ResolveCommand,
-// SetVariable, OpenFileConsumed, OpenFileFailed) are internal plumbing
-// between the component and the reducer; only the user-meaningful actions
-// are documented here — a deliberate scoping, not an omission.
+// SetVariable, OpenFileConsumed) are internal plumbing between the component
+// and the reducer; only the user-meaningful actions are documented here — a
+// deliberate scoping, not an omission. OpenFileFailed is no longer plumbing
+// (HyperCard itself never dispatches it); it is kept for a host and
+// described below, so a host finds it through `describeAppAction`.
+// Quit closes the stacks, as it closes an app's data.openFiles documents: a
+// later launch shows HyperCard's empty window, never a stack it had open
+// (story 0226-a6f). An edit session stays, as a stack's unsaved draft: the
+// Quit asked about it first (HyperCard.tsx), and reopening the stack resumes it.
+registerClassicyAppQuitHandler(HyperCardAppInfo.id, (app) => {
+	if (!isHyperCardData(app.data ?? {})) return;
+	const data = app.data as unknown as HyperCardData;
+	data.openStacks = {};
+	delete data.activeStackId;
+});
+
 registerApp({
 	id: HyperCardAppInfo.id,
 	description: "HyperCard stack player: opens and runs .stack documents.",
@@ -311,6 +344,23 @@ registerApp({
 			description: "Queue a .stack file path for loading.",
 			params: z.object({
 				path: z.string().describe("Path of the .stack file to open."),
+			}),
+		},
+		ClassicyAppHyperCardOpenFileFailed: {
+			description:
+				"For a host that reads a queued stack itself: drop the path from the open queue (`data.openFiles`) and say the stack could not be opened in the desktop's alert. HyperCard itself says a stack it cannot read or save in its own alert and never dispatches this.",
+			params: z.object({
+				path: z
+					.string()
+					.describe(
+						"The queued path that failed; an action without one does nothing.",
+					),
+				message: z
+					.string()
+					.optional()
+					.describe(
+						'The alert\'s text; "The stack could not be opened." when absent or empty.',
+					),
 			}),
 		},
 	},

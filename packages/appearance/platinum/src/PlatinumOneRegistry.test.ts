@@ -149,10 +149,28 @@ describe("the built bundle and the core's registries", () => {
 				"trash-empty.webp",
 				"trash-full.webp",
 				"help-button.webp",
+				// Mac OS 8.5's pressed Help button icon (chrome round 4).
+				"help-button-pressed.webp",
 				"sad-mac.webp",
 				"platinum.webp",
 				// The list view's 16 px folder (HIGOS8 Fig. 2-24, story 0214-c61).
 				"folder-small.webp",
+				// The special folders' small icons, for the proxy (the window
+				// chrome's third round, finding 10).
+				"applications-small.webp",
+				"extensions-small.webp",
+				"control-strip-small.webp",
+				// Mac OS 8.5's Navigation Services dialog: its bevel buttons' art,
+				// New's folder and the size box's grip (the shell track's 8.5
+				// round, D1-D14).
+				"nav-shortcuts.webp",
+				"nav-favorites.webp",
+				"nav-recent.webp",
+				"nav-recent-dimmed.webp",
+				"nav-network.webp",
+				"nav-connect-server.webp",
+				"nav-new-folder.webp",
+				"nav-grip.webp",
 				"cursor-watch.png",
 				...["lr", "ud", "u", "d", "l", "r"].map(
 					(dir) => `cursor-resize-${dir}.png`,
@@ -167,9 +185,14 @@ describe("the built bundle and the core's registries", () => {
 				"stars4.webp",
 			]),
 		);
-		// Nothing else is in dist/assets: the fonts, the package's art (the
-		// small folder its last), and the savers' 23 images.
-		expect(assets).toHaveLength(13 + 19 + 47 + 2 + 12 + 1 + 23);
+		// Nothing else is in dist/assets: the fonts (the pixel strikes
+		// Charcoal 12, Geneva 10 and Geneva 9, and Apple Guide's Classicy
+		// Schoolbook 12, among the twenty-three), the package's art
+		// (the small folder, disk and Trash icons; the control boxes' four
+		// faces among it; then the Navigation Services dialog's eight, its
+		// last; then the special folders' three small icons; then the pressed
+		// Help button's icon), and the savers' 23 images.
+		expect(assets).toHaveLength(23 + 22 + 48 + 2 + 12 + 1 + 8 + 3 + 1 + 23);
 		// The only PNGs left are the cursors and the alias badge; no JPG.
 		expect(
 			assets.filter((name) => /\.(?:png|jpe?g)$/.test(name)).sort(),

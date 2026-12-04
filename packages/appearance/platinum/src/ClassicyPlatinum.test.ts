@@ -104,10 +104,25 @@ describe("the Platinum appearance package", () => {
 		// The defaults are the `default` preset itself.
 		expect(pkg?.defaults).toBe(getTheme("default"));
 		expect(pkg?.defaults).toBe(pkg?.presets?.[0]);
-		// The core's arrangement, and Platinum's ghost drag on release.
+		// The core's arrangement, Platinum's ghost drag on release, its
+		// window outline while a move or a resize lasts, centered windows on
+		// whole pixels, as Mac OS 8.1 puts them, the Finder's alerts as Mac
+		// OS 8.5's Finder draws them: movable alert boxes, their content at
+		// the 8.1 Finder's own place, and its lists' bars kept while their
+		// rows fit (Mac OS 8.1's List Manager lists; the finder fix round's
+		// finding 11).
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
+			window: {
+				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
+				dragFeedback: "outline",
+				centering: "wholePixel",
+				finderAlerts: "finderMovable",
+			},
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs.
+			fileDialog: { kind: "navigation" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 	});
 
@@ -117,7 +132,7 @@ describe("the Platinum appearance package", () => {
 		const m = platinumJson.defaults.measurements;
 		for (const theme of pkg?.presets ?? []) {
 			expect(theme.package).toBe("platinum");
-			// The look-only knobs too: they are Platinum's, not the core floor's.
+			// Its own values, the families the core floor also holds included.
 			expect(theme.measurements.menuFrame).toEqual(m.menuFrame);
 			expect(theme.measurements.controlStrip).toEqual(m.controlStrip);
 			expect(Object.keys(theme.measurements)).toEqual(Object.keys(m));
@@ -238,9 +253,19 @@ describe("the Platinum appearance package", () => {
 			expect(vars["--file-browser-list-small-icon-size"]).toBeUndefined();
 			expect(vars["--file-browser-list-large-icon-size"]).toBeUndefined();
 		}
+		// Finder round 4 added Mac OS 8.5's list columns and name cell.
 		expect(platinumJson.defaults.measurements.fileBrowserList).toEqual({
 			mediumIconSize: 16,
 			rowPadding: 1,
+			disclosureInset: 3,
+			iconInset: 22,
+			nameInset: 42,
+			nameColumnWidth: 215,
+			dateColumnWidth: 178,
+			sizeColumnWidth: 66,
+			kindColumnWidth: 170,
+			dateColumnMinWidth: 83,
+			dateFitPadding: 11,
 		});
 	});
 
@@ -252,12 +277,32 @@ describe("the Platinum appearance package", () => {
 
 	it("layout declares today's Platinum values", () =>
 		expect(platinumJson.layout).toEqual({
-			window: { growBoxCorner: "bottom-right" },
+			// Mac OS 8.5 (and 8.1) drag an outline and move the window at the
+			// release; GrowWindow likewise (the window-core report, round 3).
+			// Mac OS 8.1 centers a box on whole pixels (Stickies' 374-wide
+			// alert at x 133 on 640×480, the Finder's at 229 on 832×624); a
+			// half pixel also blurs the frame in Firefox at 2x. The 8.1 Finder
+			// opens its own alerts at its own place (its 104 px box at y 87,
+			// 123 and 159 on 640×480, 832×624 and 1024×768), not at the alert
+			// position, where System 7.5.3's Finder opens them; Mac OS 8.5's
+			// Finder draws them as movable alert boxes, their content there.
+			window: {
+				growBoxCorner: "bottom-right",
+				dragFeedback: "outline",
+				centering: "wholePixel",
+				finderAlerts: "finderMovable",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			// HIGOS8 p.34, Figure 2-17: a slider's indicator stays put while its
 			// ghost follows the pointer, and the value changes on release.
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services file dialogs (owner,
+			// 2026-11-25: Platinum's file dialog follows 8.5).
+			fileDialog: { kind: "navigation" },
+			// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows
+			// fit; its document windows draw none (finder fix round, finding 11).
+			scrollBar: { listFitsBars: "shown" },
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;
@@ -356,4 +401,43 @@ describe("the Platinum appearance package", () => {
 		expect(api).not.toHaveProperty("platinumSoundPack");
 		expect(api).not.toHaveProperty("PLATINUM_APPEARANCE_PACKAGE_ID");
 	}, 60_000);
+});
+
+// Owner ruling 3 (2026-12-03): Mac OS 8's Apple Guide sets its copy in New
+// York 12. Platinum names its openly licensed stand-in, Classicy Schoolbook
+// 12, as every theme's Apple Guide body family (`typography.appleGuideBody`,
+// emitted as `--apple-guide-body-font`), and registers its four styles.
+describe("Platinum's Apple Guide body face", () => {
+	const GUIDE_FONT = '"Classicy Schoolbook 12", serif';
+
+	it("is set in the defaults and in every preset, and emitted", async () => {
+		await import("./index");
+		expect(platinumJson.defaults.typography.appleGuideBody).toBe(GUIDE_FONT);
+		const pkg = getClassicyAppearancePackage("platinum");
+		const themes = [pkg?.defaults, ...(pkg?.presets ?? [])];
+		expect(themes).toHaveLength(PRESET_IDS.length + 1);
+		for (const theme of themes) {
+			expect(theme?.typography.appleGuideBody, theme?.id).toBe(GUIDE_FONT);
+			if (theme)
+				expect(getThemeVars(theme)).toMatchObject({
+					"--apple-guide-body-font": GUIDE_FONT,
+				});
+		}
+	});
+
+	it("registers the face's four styles, each its own file", async () => {
+		await import("./index");
+		const css =
+			document.getElementById("classicy-fonts-platinum")?.textContent ?? "";
+		for (const file of [
+			"ClassicySchoolbook12-normal-normal",
+			"ClassicySchoolbook12-bold-normal",
+			"ClassicySchoolbook12-normal-italic",
+			"ClassicySchoolbook12-bold-italic",
+		])
+			expect(css, file).toContain(`${file}.woff2`);
+		expect(css.match(/font-family: ?"Classicy Schoolbook 12"/g)).toHaveLength(
+			4,
+		);
+	});
 });

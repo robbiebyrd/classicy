@@ -21,13 +21,21 @@
 		"access": "public"
 	},
 	"types": "./dist/types/index.d.ts",
-	"main": "./dist/appearance-platinum.umd.js",
+	"main": "./dist/appearance-platinum.umd.cjs",
+	"unpkg": "./dist/appearance-platinum.umd.js",
+	"jsdelivr": "./dist/appearance-platinum.umd.js",
 	"module": "./dist/appearance-platinum.es.js",
 	"exports": {
 		".": {
-			"types": "./dist/types/index.d.ts",
-			"import": "./dist/appearance-platinum.es.js",
-			"require": "./dist/appearance-platinum.umd.js"
+			"import": {
+				"types": "./dist/types/index.d.ts",
+				"default": "./dist/appearance-platinum.es.js"
+			},
+			"require": {
+				"types": "./dist/types/index.d.cts",
+				"node": "./dist/appearance-platinum.umd.cjs",
+				"default": null
+			}
 		},
 		"./scss/*": "./src/styles/*",
 		"./classicy-platinum.css": "./dist/classicy-platinum.css",
@@ -36,11 +44,14 @@
 	"files": [
 		"dist",
 		"src/styles",
+		"src/assets/fonts/README.md",
+		"src/assets/fonts/*-LICENSE.txt",
 		"README.md",
 		"LICENSE"
 	],
 	"sideEffects": [
 		"./dist/*.js",
+		"./dist/*.cjs",
 		"./src/index.ts",
 		"./src/assets/platinumAssets.ts",
 		"./src/assets/sounds/platinum.ts",

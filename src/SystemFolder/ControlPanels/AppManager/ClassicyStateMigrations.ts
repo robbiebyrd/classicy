@@ -9,6 +9,7 @@ import {
 	withClassicyThemeFontSizesClamped,
 	withClassicyThemeFontSizesClampedList,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFontSizes";
+import { withValidClassicyMeasurementPins } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMeasurementPins";
 import {
 	withDefaultThemeMetrics,
 	withDefaultThemeMetricsList,
@@ -18,7 +19,10 @@ import type {
 	ClassicyStoreSystemApp,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { normalizeClassicyAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { noteClassicyClockReading } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
+import { normalizeClassicyFileDialogs } from "@/SystemFolder/SystemResources/FileDialog/ClassicyFileDialogMemory.internal";
 import { validClassicyShortcutOverrides } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuShortcutOverrides";
+import { normalizeClassicyRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 
 /**
  * Bring a desktop state of any earlier shape up to the current one.
@@ -67,6 +71,16 @@ import { validClassicyShortcutOverrides } from "@/SystemFolder/SystemResources/M
  *   A value no registered wallpaper matches is left alone and still renders
  *   (`resolveClassicyWallpaper` passes `data:` and remote URLs through); it is
  *   only matched once its package has registered.
+ * - Recent Items (story 0226-a6f): a malformed stored `Desktop.recentItems`
+ *   is normalized (`migrateRecentItems`).
+ * - A theme's explicit-edit record (`measurementPins`, story 0235-xgi) is
+ *   kept in the shape the theme schema accepts: camelCase families, each an
+ *   array of camelCase keys named once; an empty or malformed record is
+ *   dropped (`withValidClassicyMeasurementPins`), on the active, built-in
+ *   and custom themes.
+ * - Navigation Services: a malformed stored `Desktop.fileDialogs` (places,
+ *   Favorites or Recent of the wrong shape) is normalized
+ *   (`migrateFileDialogs`), dropping what is not a place or a location.
  * - `Desktop.shortcutOverrides` (the user's keyboard shortcuts, written
  *   under `layout.keyboard.editableShortcuts`) keeps only usable ids
  *   holding a usable chord, in canonical form, and is dropped when none
@@ -76,23 +90,208 @@ import { validClassicyShortcutOverrides } from "@/SystemFolder/SystemResources/M
  *   progress, which a load ends; `sanitizeStateForPersistence` drops them on
  *   save, and this pass drops them from state saved before it did, so a
  *   stale `dragging` never makes a window follow the pointer.
+ * - Apple Guide: a topic window's record saved at the size every topic took
+ *   before Mac OS 8.1's (700 × 322, centered) is forgotten
+ *   (`forgetOldAppleGuideWindows`), so the topic opens as 8.1 opens one,
+ *   small in the lower-left corner (`appleGuideWindowPlacement`); a record
+ *   of the new size, wherever the user left it, is kept, as 8.1 reopens a
+ *   guide where it was left.
+ * - The clock (story 0237-k6w): a `DateAndTime.clockOffsetMs`, saved under
+ *   the `"offset"` clock persistence, becomes `dateTime`, the host's time
+ *   now plus it (`migrateClockOffset`). A `dateTime` saved alone, by a build
+ *   before the option or under `"absolute"`, is kept as it is.
  */
 export function migrateClassicyState(state: ClassicyStore): ClassicyStore {
-	return migrateShortcutOverrides(migrateThemeWallpapersAll(state));
+	return migrateClockOffset(migrateLayoutAndThemes(state));
 }
 
-function migrateThemeWallpapersAll(state: ClassicyStore): ClassicyStore {
-	return migrateThemeWallpapers(
-		migrateThemeFontSizes(
-			migrateAppearancePackage(
-				migrateThemeSoundPack(
-					migrateThemeMetrics(
-						stripWindowGestureFlags(migrateAppWindows(state)),
+/** Every step but the clock's, in their order. */
+function migrateLayoutAndThemes(state: ClassicyStore): ClassicyStore {
+	return migrateShortcutOverrides(
+		migrateFileDialogs(
+			migrateRecentItems(
+				migrateThemeMeasurementPins(
+					migrateThemeWallpapers(
+						migrateThemeFontSizes(
+							migrateAppearancePackage(
+								migrateThemeSoundPack(
+									migrateThemeMetrics(
+										forgetOldAppleGuideWindows(
+											stripWindowGestureFlags(migrateAppWindows(state)),
+										),
+									),
+								),
+							),
+						),
 					),
 				),
 			),
 		),
 	);
+}
+
+/**
+ * The clock saved under the `"offset"` clock persistence (story 0237-k6w):
+ * `DateAndTime.clockOffsetMs`, the clock's lead over the host's clock, in
+ * place of `dateTime`. It becomes the live store's shape: `dateTime` the
+ * host's time now plus the offset, kept within `[minDateTime, maxDateTime]`
+ * as the reducer keeps a set time (at the upper bound the clock is held
+ * there, `boundaryLocked`), and `clockOffsetMs` dropped. A save that holds
+ * `dateTime` alone (every build before the option, and the `"absolute"`
+ * persistence) is already that shape and is left as it is, so it shows the
+ * moment it was saved at under either persistence. Copy-on-write and
+ * idempotent: its result holds no `clockOffsetMs`. An offset that is not a
+ * finite number is dropped and `dateTime` kept.
+ */
+function migrateClockOffset(state: ClassicyStore): ClassicyStore {
+	const dt = state?.System?.Manager?.DateAndTime;
+	if (!dt || typeof dt !== "object" || !Object.hasOwn(dt, "clockOffsetMs"))
+		return state;
+	const { clockOffsetMs, ...rest } = dt;
+	let next: typeof rest = rest;
+	if (typeof clockOffsetMs === "number" && Number.isFinite(clockOffsetMs)) {
+		const realMs = Date.now();
+		const ms = realMs + clockOffsetMs;
+		const maxMs =
+			typeof dt.maxDateTime === "string"
+				? Date.parse(dt.maxDateTime)
+				: Number.NaN;
+		const minMs =
+			typeof dt.minDateTime === "string"
+				? Date.parse(dt.minDateTime)
+				: Number.NaN;
+		if (ms >= maxMs)
+			next = {
+				...rest,
+				dateTime: new Date(maxMs).toISOString(),
+				boundaryLocked: true,
+			};
+		else if (ms < minMs)
+			next = {
+				...rest,
+				dateTime: new Date(minMs).toISOString(),
+				boundaryLocked: false,
+			};
+		else
+			next = {
+				...rest,
+				dateTime: new Date(ms).toISOString(),
+				boundaryLocked: false,
+			};
+		// The clocks anchor this read at its real time, not when they first
+		// see it, so a save and reload keeps the offset to the millisecond.
+		noteClassicyClockReading(Date.parse(next.dateTime), realMs);
+	}
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: { ...System.Manager, DateAndTime: next },
+		},
+	};
+}
+
+/** Apple Guide's app id (`APPLE_GUIDE_APP_ID`, not imported: its module
+ * registers the extension's reducer). */
+const CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID = "AppleGuide.app";
+
+/** The size every Apple Guide topic window took before it opened as Mac OS
+ * 8.1's (its `initialSize`). */
+const OLD_APPLE_GUIDE_WINDOW_SIZE = [700, 322] as const;
+
+/** Copy-on-write removal of Apple Guide's topic window records saved at the
+ * old size; runs after `migrateAppWindows`, so `windows` is a record.
+ * Idempotent: a record it keeps is never of the old size. */
+function forgetOldAppleGuideWindows(state: ClassicyStore): ClassicyStore {
+	const apps = state?.System?.Manager?.Applications?.apps;
+	const app = apps?.[CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID];
+	const windows = app?.windows;
+	if (!app || !windows || typeof windows !== "object") return state;
+	const old = Object.entries(windows).filter(
+		([, w]) =>
+			Array.isArray(w?.size) &&
+			w.size[0] === OLD_APPLE_GUIDE_WINDOW_SIZE[0] &&
+			w.size[1] === OLD_APPLE_GUIDE_WINDOW_SIZE[1],
+	);
+	if (old.length === 0) return state;
+	const forgotten = new Set(old.map(([id]) => id));
+	const nextWindows = Object.fromEntries(
+		Object.entries(windows).filter(([id]) => !forgotten.has(id)),
+	);
+	const nextApp = {
+		...app,
+		windows: nextWindows,
+		...(app.lastAccessedWindowId !== undefined &&
+		forgotten.has(app.lastAccessedWindowId)
+			? { lastAccessedWindowId: undefined }
+			: {}),
+	};
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Applications: {
+					...System.Manager.Applications,
+					apps: { ...apps, [CLASSICY_MIGRATION_APPLE_GUIDE_APP_ID]: nextApp },
+				},
+			},
+		},
+	};
+}
+
+/**
+ * A stored `Desktop.recentItems` that is not a valid Recent Items state (a
+ * count out of 0–99, an item that is not one, more items than the counts,
+ * items kept while tracking is off) as `normalizeClassicyRecentItems` reads
+ * it. Copy-on-write; a valid value, or none (the load merge supplies the
+ * defaults), is left as it is, so the step is idempotent.
+ */
+function migrateRecentItems(state: ClassicyStore): ClassicyStore {
+	const desktop = state?.System?.Manager?.Desktop;
+	if (!desktop || typeof desktop !== "object" || !("recentItems" in desktop))
+		return state;
+	const normalized = normalizeClassicyRecentItems(desktop.recentItems);
+	if (JSON.stringify(normalized) === JSON.stringify(desktop.recentItems))
+		return state;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Desktop: { ...desktop, recentItems: normalized },
+			},
+		},
+	};
+}
+
+/**
+ * A stored `Desktop.fileDialogs` as `normalizeClassicyFileDialogs` reads it.
+ * Copy-on-write; a valid value, or none, is left as it is (idempotent).
+ */
+function migrateFileDialogs(state: ClassicyStore): ClassicyStore {
+	const desktop = state?.System?.Manager?.Desktop;
+	if (!desktop || typeof desktop !== "object" || !("fileDialogs" in desktop))
+		return state;
+	const normalized = normalizeClassicyFileDialogs(desktop.fileDialogs);
+	if (JSON.stringify(normalized) === JSON.stringify(desktop.fileDialogs))
+		return state;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Desktop: { ...desktop, fileDialogs: normalized },
+			},
+		},
+	};
 }
 
 /**
@@ -427,6 +626,61 @@ function migrateThemeWallpapers(state: ClassicyStore): ClassicyStore {
 	const customThemes = migrateThemeList(
 		appearance.customThemes,
 		withPortableClassicyWallpaperList,
+	);
+	if (
+		activeTheme === appearance.activeTheme &&
+		availableThemes === appearance.availableThemes &&
+		customThemes === appearance.customThemes
+	) {
+		return state;
+	}
+
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Appearance: {
+					...appearance,
+					activeTheme,
+					availableThemes,
+					customThemes,
+				},
+			},
+		},
+	};
+}
+
+function withValidClassicyMeasurementPinsList(
+	themes: ClassicyTheme[],
+): ClassicyTheme[] {
+	let next: ClassicyTheme[] | undefined;
+	themes.forEach((theme, i) => {
+		const valid = withValidClassicyMeasurementPins(theme);
+		if (valid === theme) return;
+		next ??= [...themes];
+		next[i] = valid;
+	});
+	return next ?? themes;
+}
+
+function migrateThemeMeasurementPins(state: ClassicyStore): ClassicyStore {
+	const appearance = state?.System?.Manager?.Appearance;
+	if (!appearance || typeof appearance !== "object") return state;
+
+	const activeTheme =
+		appearance.activeTheme && typeof appearance.activeTheme === "object"
+			? withValidClassicyMeasurementPins(appearance.activeTheme)
+			: appearance.activeTheme;
+	const availableThemes = migrateThemeList(
+		appearance.availableThemes,
+		withValidClassicyMeasurementPinsList,
+	);
+	const customThemes = migrateThemeList(
+		appearance.customThemes,
+		withValidClassicyMeasurementPinsList,
 	);
 	if (
 		activeTheme === appearance.activeTheme &&

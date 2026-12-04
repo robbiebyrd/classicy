@@ -44,8 +44,8 @@ const EMPTY_PATH: readonly string[] = [];
  * clamps its display to, so an out-of-range entry reports the bound the field
  * shows. An `.int()` field reports the rounded value, though the spinner
  * keeps showing the fraction typed (6.6 shows 6.6 and reports 7). An empty or
- * non-numeric entry reports nothing, though the spinner shows its minimum
- * until the next edit or a new value re-syncs it.
+ * non-numeric entry reports nothing, and the spinner takes back its value
+ * when the field is left.
  *
  * It renders rows for a `ClassicyControlGroup layout="form"` grid, and no root
  * of its own: labeled controls carry their label on the left so label and
@@ -126,8 +126,8 @@ export const ClassicySchemaForm: FunctionalComponent<
 								// spinner does not round (J-R14 leaves it alone), so an
 								// `.int()` field reports the rounded value while the
 								// field still shows the fraction typed. An empty or
-								// non-numeric entry parses to NaN and reports nothing,
-								// while the spinner shows its minimum.
+								// non-numeric entry parses to NaN and reports nothing
+								// (the spinner commits none: it takes back its value).
 								const parsed = Number.parseFloat(e.target.value);
 								if (!Number.isFinite(parsed)) return;
 								const whole = numberField.isInt ? Math.round(parsed) : parsed;

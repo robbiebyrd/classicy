@@ -16,6 +16,8 @@ import type {
 	ClassicyAppearanceThemeFileImporter,
 	ClassicyAppIdentityOverride,
 	ClassicyDesktopIconOverrides,
+	ClassicyPathDisplayDeclaration,
+	ClassicyStartupDiskNameDeclaration,
 } from "./ClassicyAppearancePackage";
 
 // A component's pattern origin (`patternOrigin`), every component's key
@@ -46,7 +48,8 @@ const layoutText = z
  * `text`, `edit`, `textField`,
  * `assistant`,
  * `help`,
- * `selection`, `contextMenu`, `input`, `dialog`, `icon`, `taskbar`), each key
+ * `selection`, `contextMenu`, `input`, `dialog`, `icon`, `taskbar`,
+ * `applicationSwitcher`), each key
  * of which is optional too, as are `menuBar.idleTimeoutMs`, `mouse` and the
  * `window` group's behavior keys. Two rules tie the shell's keys together: a
  * `taskbar` needs `menuBar.placement: "window"`, and
@@ -63,6 +66,11 @@ export const ClassicyAppearanceLayoutSchema = z
 				"top-left",
 			]),
 			centering: z.enum(["exact", "wholePixel"]).optional(),
+			dragFeedback: z.enum(["outline", "live"]).optional(),
+			finderAlerts: z
+				.enum(["alertPosition", "finderPosition", "finderMovable"])
+				.optional(),
+			alertPosition: z.enum(["macAlert", "center"]).optional(),
 			collapse: z.enum(["shade", "minimize"]).optional(),
 			zoom: z.enum(["standard", "maximize"]).optional(),
 			titleDoubleClick: z.enum(["collapse", "zoom"]).optional(),
@@ -87,6 +95,7 @@ export const ClassicyAppearanceLayoutSchema = z
 				emptySubmenus: z.enum(["leaf", "placeholder"]).optional(),
 				itemHelp: z.enum(["balloon", "statusBar"]).optional(),
 				confirmEllipsis: z.boolean().optional(),
+				quitShortcut: z.enum(["none"]).optional(),
 			})
 			.optional(),
 		desktop: z.object({
@@ -101,6 +110,7 @@ export const ClassicyAppearanceLayoutSchema = z
 			.object({
 				thumbDrag: z.enum(["live", "onRelease"]).optional(),
 				fitsBars: z.enum(["hidden", "shown"]).optional(),
+				listFitsBars: z.enum(["hidden", "shown"]).optional(),
 				patternOrigin: z.enum(["element", "window"]).optional(),
 				liveSnapBack: z.boolean().optional(),
 				// Multiples of the bar's thickness; 64 bars is farther than any
@@ -141,6 +151,7 @@ export const ClassicyAppearanceLayoutSchema = z
 				navigation: z.enum(["tree", "flat"]).optional(),
 				saveName: z.enum(["plain", "selected"]).optional(),
 				listFlow: z.enum(["single", "columns"]).optional(),
+				kind: z.enum(["standardFile", "navigation"]).optional(),
 			})
 			.optional(),
 		fileBrowser: z
@@ -160,6 +171,12 @@ export const ClassicyAppearanceLayoutSchema = z
 			.optional(),
 		finder: z
 			.object({ commands: z.enum(["mac", "windows"]).optional() })
+			.optional(),
+		// Which search the system offers: Mac OS 8.1's Find File (absent), or
+		// Windows 98's Find: All Files, opened from Start ▸ Find ▸ Files or
+		// Folders… and F3 (finder round 5).
+		find: z
+			.object({ window: z.enum(["findFile", "filesOrFolders"]).optional() })
 			.optional(),
 		files: z
 			.object({
@@ -254,6 +271,9 @@ export const ClassicyAppearanceLayoutSchema = z
 			.object({ aliasBadge: z.enum(["desktop", "everywhere"]).optional() })
 			.optional(),
 		crashScreen: z.enum(["sadMac", "fatalException"]).optional(),
+		applicationSwitcher: z
+			.object({ palette: z.enum(["tearOff", "none"]).optional() })
+			.optional(),
 	})
 	.check((ctx) => {
 		const { taskbar, menuBar, window: windows } = ctx.value;
@@ -537,6 +557,75 @@ export const ClassicyDesktopIconOverridesSchema = z
 		"A package's display overrides for the desktop's own icons. Display only: the icons' records, paths, analytics and saved state never change.",
 	) satisfies z.ZodType<ClassicyDesktopIconOverrides>;
 
+// A startup disk's shown name: a display name's rules, except that `:` is
+// allowed (Windows 98's "(C:)"): it is never a key or a path component.
+const startupDiskShownName = z
+	.string()
+	.min(1)
+	.max(64)
+	.refine(
+		(name) =>
+			name === name.trim() &&
+			!name.startsWith("_") &&
+			!hasUnsafeCharacter(name) &&
+			!FORBIDDEN_KEYS.has(name),
+		{ error: "must be 1-64 characters, trimmed, not starting with _" },
+	);
+
+/**
+ * A package's `startupDiskName`: the startup disk's name while the user
+ * has given it none, and how a name the user gave it is shown (`{name}`
+ * once). Unknown keys are refused.
+ */
+export const ClassicyStartupDiskNameSchema = z
+	.strictObject({
+		default: startupDiskShownName.describe(
+			"The startup disk's name while the user has given it none.",
+		),
+		labeled: startupDiskShownName
+			.refine((text) => text.split("{name}").length === 2, {
+				error: "must hold {name} exactly once",
+			})
+			.optional()
+			.describe(
+				"How a name the user gave the startup disk is shown, {name} standing for it; absent, the name as typed.",
+			),
+	})
+	.describe(
+		"How the package names the startup disk. Display only: the disk's key and every path keep its stored name.",
+	) satisfies z.ZodType<ClassicyStartupDiskNameDeclaration>;
+
+/**
+ * A package's `pathDisplay`: the separator a shown path is written with
+ * (one to four characters, none a letter, a digit, a space or an unsafe
+ * character, so a shown path still splits back into its parts) and how it
+ * starts. Unknown keys are refused.
+ */
+export const ClassicyPathDisplaySchema = z
+	.strictObject({
+		separator: z
+			.string()
+			.min(1)
+			.max(4)
+			.refine(
+				(text) => !/[\p{L}\p{N}\s]/u.test(text) && !hasUnsafeCharacter(text),
+				{ error: "must be punctuation, with no letter, digit or space" },
+			)
+			.optional()
+			.describe(
+				"What separates a shown path's parts (Windows 98's backslash); absent, the file system's own colon.",
+			),
+		root: z
+			.enum(["name", "driveLetter"])
+			.optional()
+			.describe(
+				'How a shown path starts: "name" (the default), the drive\'s shown name; "driveLetter", the drive\'s letter and a colon (the startup disk C:, the others D:, E:… in tree order).',
+			),
+	})
+	.describe(
+		"How the package writes a path where one is shown as text. Display only: stored paths keep the file system's form.",
+	) satisfies z.ZodType<ClassicyPathDisplayDeclaration>;
+
 const appsRecord = z.record(appIdKey, ClassicyAppIdentityOverrideSchema);
 
 // zod's record skips an own `__proto__` key without an issue (it is never
@@ -609,6 +698,7 @@ const iconDimmingRule = z
 		blend: z.object({
 			color: dimmingColor,
 			amount: z.number().min(0).max(1),
+			depth: z.union([z.literal(8), z.literal(16)]).optional(),
 		}),
 		bits: z.number().int().min(1).max(8).optional(),
 		palette: z.array(dimmingColor).min(1).max(256).optional(),
@@ -673,6 +763,13 @@ export const ClassicyAppearancePackageSchema = z
 			),
 		defaults: ClassicyPackageThemeSchema,
 		presets: z.array(ClassicyPackageThemeSchema).max(256).optional(),
+		foreignThemeDefaults: z
+			.string()
+			.min(1)
+			.optional()
+			.describe(
+				"The id of the built-in theme (defaults or a preset) whose measurements complete another package's theme while this package draws it; absent, the defaults.",
+			),
 		knobs: z.record(z.string(), z.record(z.string(), knob)).optional(),
 		colorFamilies: colorFamilies
 			.optional()
@@ -697,6 +794,13 @@ export const ClassicyAppearancePackageSchema = z
 		layout: ClassicyAppearanceLayoutSchema,
 		assets: z.partialRecord(z.enum(ASSET_KINDS), assetTree).optional(),
 		sounds: z.array(ClassicySoundPackSchema).optional(),
+		helpMenu: z
+			.object({ aboutTitle: z.string().min(1).optional() })
+			.strict()
+			.optional()
+			.describe(
+				'The standard Help menu\'s wording: aboutTitle is its first item (Mac OS 8: "About Help", HIGOS8 Figure 4-2; System 7: "About Balloon Help…", HIGOS7 Figure 4-88).',
+			),
 		defaultScreenSaver: z
 			.string()
 			.min(1)
@@ -717,10 +821,12 @@ export const ClassicyAppearancePackageSchema = z
 				'Names for file types, keyed by type ("text_file"), shown in a list view\'s Kind column and a property sheet\'s Type in place of the core\'s ("Text file"): title case, at most 40 characters. Display only.',
 			),
 		desktopIcons: ClassicyDesktopIconOverridesSchema.optional(),
+		startupDiskName: ClassicyStartupDiskNameSchema.optional(),
+		pathDisplay: ClassicyPathDisplaySchema.optional(),
 		iconDimming: iconDimming
 			.optional()
 			.describe(
-				"How the package dims an icon per pixel (a hidden application's icon, a row's that cannot be chosen, a disabled control's image): blend each channel toward a color, keep the top bits of each, then take the nearest palette entry; or, for a disabled control, emboss it in two theme colors. Per asset variant, null declares none.",
+				"How the package dims an icon per pixel (a hidden application's icon, a row's that cannot be chosen, a disabled control's image): blend each channel toward a color (on 8- or 16-bit components), keep the top bits of each, then take the nearest palette entry; or, for a disabled control, emboss it in two theme colors. Per asset variant, null declares none.",
 			),
 	})
 	// The defaults are the theme a switch to this package activates; one that
@@ -762,6 +868,23 @@ export const ClassicyAppearancePackageSchema = z
 					message: `has no value in defaults.typography.families`,
 				});
 			}
+		}
+	})
+	// The theme that completes a foreign theme must be one of the package's
+	// own built-ins (story 0235-xgi).
+	.check((ctx) => {
+		const { defaults, presets, foreignThemeDefaults } = ctx.value;
+		if (
+			foreignThemeDefaults !== undefined &&
+			defaults.id !== foreignThemeDefaults &&
+			!(presets ?? []).some((theme) => theme.id === foreignThemeDefaults)
+		) {
+			ctx.issues.push({
+				code: "custom",
+				input: foreignThemeDefaults,
+				path: ["foreignThemeDefaults"],
+				message: `must be the id of the defaults or of a preset, not "${foreignThemeDefaults}"`,
+			});
 		}
 	})
 	.check((ctx) => {

@@ -9,18 +9,30 @@ import {
 	ClassicyDisclosure,
 	ClassicyIcons,
 	ClassicyInput,
+	type ClassicyMenuItem,
 	ClassicyPopUpMenu,
 	ClassicyProgressBar,
 	ClassicyRadioInput,
 	ClassicySlider,
 	ClassicyTabs,
 	ClassicyWindow,
+	classicyNotify,
 	quitAppHelper,
-	quitMenuItemHelper,
+	useAppManager,
 	useAppManagerDispatch,
 } from "@classicy/classicy";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppIcons } from "../../app";
+
+// Demo's File menu holds nothing of its own: ClassicyApp ends it with Quit
+// (⌥Q; Exit under Windows 98), which runs any quit guard first.
+const DEMO_MENUS: ClassicyMenuItem[] = [
+	{ id: "Demo.app_file", title: "File", menuChildren: [] },
+];
+
+// How long a Notification Manager demo waits before posting, so there is
+// time to bring another application (the Finder) to the front first.
+const NOTIFY_DELAY_MS = 5000;
 
 const RADIO_INPUTS = [
 	{
@@ -58,6 +70,37 @@ export const Demo = () => {
 	const desktopEventDispatch = useAppManagerDispatch();
 	const [pickedColor, setPickedColor] = useState(0x2060c0);
 
+	// The Notification Manager (Inside Macintosh: Processes, ch. 5): post a
+	// request a few seconds from now, as a background task finishing would.
+	// The task ends with Demo: quitting it (or unmounting it) cancels the
+	// request that has not been posted yet.
+	const [notifyPending, setNotifyPending] = useState(false);
+	const notifyTimer = useRef<number | undefined>(undefined);
+	const cancelNotify = useCallback(() => {
+		window.clearTimeout(notifyTimer.current);
+		notifyTimer.current = undefined;
+		setNotifyPending(false);
+	}, []);
+	const notifyLater = useCallback(
+		(request: Omit<Parameters<typeof classicyNotify>[0], "appId">) => {
+			window.clearTimeout(notifyTimer.current);
+			setNotifyPending(true);
+			notifyTimer.current = window.setTimeout(() => {
+				notifyTimer.current = undefined;
+				classicyNotify({ ...request, appId });
+				setNotifyPending(false);
+			}, NOTIFY_DELAY_MS);
+		},
+		[],
+	);
+	const demoOpen = useAppManager(
+		(s) => s.System.Manager.Applications.apps[appId]?.open === true,
+	);
+	useEffect(() => {
+		if (!demoOpen) cancelNotify();
+	}, [demoOpen, cancelNotify]);
+	useEffect(() => () => window.clearTimeout(notifyTimer.current), []);
+
 	const quitApp = useCallback(() => {
 		desktopEventDispatch(quitAppHelper(appId, appName, appIcon));
 	}, [desktopEventDispatch, appIcon]);
@@ -85,27 +128,6 @@ export const Demo = () => {
 			},
 		});
 	}, [desktopEventDispatch]);
-
-	const appMenu = useMemo(
-		() => [
-			{
-				id: "file",
-				title: "File",
-				menuChildren: [
-					{
-						...quitMenuItemHelper(appId, appName, appIcon),
-						balloon: {
-							title: "Quit Demo",
-							content:
-								"Closes the Demo application and returns to the desktop.",
-							position: "bottom-left" as const,
-						},
-					},
-				],
-			},
-		],
-		[appIcon],
-	);
 
 	const tabs = [
 		{
@@ -224,6 +246,41 @@ export const Demo = () => {
 			),
 		},
 		{
+			title: "Notify",
+			children: (
+				<ClassicyControlGroup label={"Notification Manager"}>
+					<ClassicyControlLabel
+						label={
+							"Each button posts a notification from Demo five seconds later. Bring the Finder to the front meanwhile: Demo's name gets a diamond in the Application menu and its icon blinks in the menu bar until Demo comes back to the front."
+						}
+					/>
+					<ClassicyButton
+						disabled={notifyPending}
+						onClickFunc={() =>
+							notifyLater({
+								message: "Demo has finished its background task.",
+								sound: true,
+							})
+						}
+					>
+						Alert, Sound, Mark and Icon
+					</ClassicyButton>
+					<ClassicyButton
+						disabled={notifyPending}
+						onClickFunc={() => notifyLater({})}
+					>
+						Mark and Icon
+					</ClassicyButton>
+					<ClassicyButton
+						disabled={notifyPending}
+						onClickFunc={() => notifyLater({ mark: false })}
+					>
+						Icon over the Apple Menu
+					</ClassicyButton>
+				</ClassicyControlGroup>
+			),
+		},
+		{
 			title: "Buttons",
 			children: (
 				<>
@@ -277,7 +334,7 @@ export const Demo = () => {
 				initialSize={[0, 0]}
 				initialPosition={[300, 300]}
 				modal={true}
-				appMenu={appMenu}
+				appMenu={DEMO_MENUS}
 				hidden={false}
 				type={"error"}
 			>
@@ -307,7 +364,7 @@ export const Demo = () => {
 				collapsable={false}
 				initialSize={["40%", 500]}
 				initialPosition={[300, 50]}
-				appMenu={appMenu}
+				appMenu={DEMO_MENUS}
 				backgroundColor="var(--color-system-03)"
 			>
 				<ClassicyTabs tabs={tabs} />

@@ -16,8 +16,22 @@ export type HelpTopic = {
 	id: string;
 	/** Bold header text shown in the window's header band. */
 	title: string;
-	/** One entry per page. A one-page topic renders both arrows disabled. */
+	/**
+	 * One entry per page. A one-page topic renders both arrows disabled.
+	 * Write each page to fit the topic's body without scrolling, as Mac OS
+	 * 8.1's guide panels are written (six lines of text under 8.1's
+	 * `appleGuide` knobs); a page that would run longer is split in two.
+	 */
 	pages: ReactNode[];
+	/**
+	 * For a topic whose pages follow live state (the Keyboard Shortcuts
+	 * topic lists the equivalents in effect): a hook returning the pages,
+	 * called while the topic's window renders, in place of `pages`. Split a
+	 * list with `appleGuideListPanels` and size it by `appleGuidePanelLines`
+	 * (`AppleGuidePanels.tsx`). A topic re-registered under its id while its
+	 * window is open takes the window's pages over from the next render.
+	 */
+	usePages?: () => ReactNode[];
 	/**
 	 * The Appearance Package ids this variant of the topic is offered under,
 	 * as `registerClassicyScreenSaver`'s `packages`. Absent or empty, every
@@ -78,7 +92,7 @@ export function registerAppleGuideTopic(topic: HelpTopic): void {
 	}
 	topics.set(topic.id, variants);
 	version += 1;
-	for (const listener of listeners) listener();
+	for (const listener of [...listeners]) listener();
 }
 
 /** The id a stored `packageId` resolves to, as the desktop draws it. */

@@ -127,7 +127,8 @@ describe("Properties from the keyboard and the mouse (onPropertiesItems)", () =>
 		expect(fileOnClickFunc).not.toHaveBeenCalled();
 		// Without Alt, a double-click opens it as before.
 		fireEvent.doubleClick(icon);
-		expect(fileOnClickFunc).toHaveBeenCalledWith("Documents:data.bin");
+		// The open passes the icon's zoom origin after the path.
+		expect(fileOnClickFunc.mock.calls.at(-1)?.[0]).toBe("Documents:data.bin");
 	});
 
 	it("shows a list row's on an Alt double-click anywhere along it", async () => {
@@ -169,7 +170,8 @@ describe("Properties from the keyboard and the mouse (onPropertiesItems)", () =>
 			return el as HTMLElement;
 		});
 		fireEvent.doubleClick(icon, { altKey: true });
-		expect(fileOnClickFunc).toHaveBeenCalledWith("Documents:data.bin");
+		// The open passes the icon's zoom origin after the path.
+		expect(fileOnClickFunc.mock.calls.at(-1)?.[0]).toBe("Documents:data.bin");
 	});
 });
 

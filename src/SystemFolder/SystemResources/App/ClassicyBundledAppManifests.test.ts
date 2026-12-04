@@ -13,10 +13,13 @@ import "@/SystemFolder/ClassicyBundledApps.internal";
 const BUNDLED_APP_IDS = [
 	"AppleGuide.app",
 	"AppearanceManager.app",
+	"AppleMenuOptions.app",
+	"ApplicationSwitcher.app",
 	"Calculator.app",
 	"ControlStripManager.app",
 	"DateAndTimeManager.app",
 	"DriveSetup.app",
+	"EasyOpen.app",
 	"Finder.app",
 	"HyperCard.app",
 	"KeyboardManager.app",

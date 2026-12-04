@@ -189,7 +189,16 @@ async function handOver(id: string): Promise<void> {
  * Locks API (every write then goes ahead, as before).
  */
 export function startClassicySessionLock(): void {
-	if (started) return;
+	// Only a browser page holds the desktop. Node 24 has `navigator.locks` and
+	// `BroadcastChannel` too, and a server render runs the desktop's state
+	// initializer: an open channel and a lock never let go would keep the
+	// process alive (story 0223-a0y's host-runtime check).
+	if (
+		started ||
+		typeof window === "undefined" ||
+		typeof document === "undefined"
+	)
+		return;
 	const manager = locks();
 	if (!manager) return;
 	started = true;

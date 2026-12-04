@@ -3,6 +3,22 @@
 // disabled and default colors, in their original order. The sizes and the
 // checked mark's visibility stay in the base sheet.
 @mixin radioInput {
+  // A radio button's label is centered on its circle, as Mac OS 8.1 and 8.5
+  // draw them (8.5's Date & Time, `85-date-time.png`: the On button's
+  // circle on rows 360-371, its caps on 361-369; 8.1's Easy Open,
+  // `81-easy-open-control-panel.png`): the circle and the label each
+  // centered on the item's line, where the base drops the circle
+  // `--radio-offset-top` from the line's top under a label set at its top
+  // (chrome-round4, found laying Date & Time and Easy Open).
+  .classicyRadioInputGroup > div,
+  .classicyRadioInputGroup > div > div {
+    align-items: center;
+  }
+
+  .classicyRadioInputWrapper {
+    margin-top: 0;
+  }
+
   .classicyRadioInputWrapper {
     border-style: solid;
     border-color: var(--color-system-07);

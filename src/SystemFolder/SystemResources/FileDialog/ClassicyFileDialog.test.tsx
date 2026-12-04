@@ -252,6 +252,68 @@ describe("ClassicyFileDialog's Standard File parts", () => {
 		open();
 		expect(document.querySelector(".classicyWindowModalFixed")).not.toBeNull();
 	});
+
+	// Re-review 2 of the shell items: Mac OS 8.1's Standard File box (223 px
+	// tall) opens at y 71 on a 640×480 screen and 129 on 1024×768, System
+	// 7.5.3's (227 px, 360 wide) at (140, 71): centered across, the menu bar's
+	// height and a fifth of the whole screen's height beside the box above
+	// it, rounded (`resolvePosition`'s `"standardFile"`). The movable dialog
+	// opened at (180, 120) and the fixed one at the alert position.
+	it("opens at the Standard File position, in either frame", () => {
+		const savedSize = [window.innerWidth, window.innerHeight];
+		const viewport = (width: number, height: number) => {
+			Object.defineProperty(window, "innerWidth", {
+				configurable: true,
+				value: width,
+			});
+			Object.defineProperty(window, "innerHeight", {
+				configurable: true,
+				value: height,
+			});
+		};
+		const place = () => {
+			const el = document.querySelector(".classicyWindowModal") as HTMLElement;
+			return [el.style.left, el.style.top, el.style.width, el.style.height];
+		};
+		try {
+			viewport(640, 480);
+			const { unmount } = open();
+			const [left, top, width, height] = place();
+			const w = Number.parseFloat(width);
+			const h = Number.parseFloat(height);
+			expect(w).toBeGreaterThan(0);
+			expect(h).toBeGreaterThan(0);
+			// jsdom draws no screen bar, so the bar is the theme's band (30).
+			expect([left, top]).toEqual([
+				`${Math.round((640 - w) / 2)}px`,
+				`${30 + Math.round((480 - h) / 5)}px`,
+			]);
+			expect([left, top]).not.toEqual(["180px", "120px"]);
+			unmount();
+			registerClassicyAppearancePackage({
+				id: "test-fixed-file-dialog",
+				name: "Fixed",
+				css: "",
+				defaults: {
+					...CLASSICY_CORE_DEFAULT_THEME,
+					id: "test-fixed-file-dialog-default",
+					package: "test-fixed-file-dialog",
+				},
+				layout: {
+					...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+					fileDialog: { frame: "fixed" },
+				},
+			});
+			open();
+			const fixed = place();
+			const fh = Number.parseFloat(fixed[3]);
+			expect(fixed[1]).toBe(`${30 + Math.round((480 - fh) / 5)}px`);
+			// Not the alert position, a few pixels higher.
+			expect(fixed[1]).not.toBe(`${30 + Math.floor((480 - 30 - fh) / 5)}px`);
+		} finally {
+			viewport(savedSize[0], savedSize[1]);
+		}
+	});
 });
 
 // Ruling R4: a package's `layout.fileDialog.navigation: "flat"` browses as
@@ -959,7 +1021,8 @@ describe("ClassicyFileDialog's names under files.names windows", () => {
 		);
 		act(() => buttonNamed("New Folder")?.click());
 		const field = await promptField();
-		expect(field.value).toBe("");
+		// Mac OS 8.1's and 8.5's New Folder fills in "untitled folder".
+		expect(field.value).toBe("untitled folder");
 		act(() => {
 			fireEvent.change(field, { target: { value: "a?b" } });
 		});

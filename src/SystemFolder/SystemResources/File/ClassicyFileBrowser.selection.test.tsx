@@ -141,6 +141,7 @@ describe("ClassicyFileBrowser selection handle", () => {
 		await waitFor(() =>
 			expect(container.querySelectorAll(".classicyIcon")).toHaveLength(3),
 		);
+		expect(apiRef.current).not.toBeNull();
 		expect(container.querySelectorAll(".classicyIcon.selected")).toHaveLength(
 			0,
 		);
@@ -148,6 +149,12 @@ describe("ClassicyFileBrowser selection handle", () => {
 		expect(container.querySelectorAll(".classicyIcon.selected")).toHaveLength(
 			3,
 		);
+		act(() => apiRef.current?.select?.(["Documents:mango.pdf"]));
+		expect(
+			Array.from(container.querySelectorAll(".classicyIcon.selected"), (el) =>
+				el.getAttribute("data-classicy-file-path"),
+			),
+		).toEqual(["Documents:mango.pdf"]);
 	});
 });
 
@@ -316,15 +323,18 @@ describe("ClassicyFileBrowser — button 2 in the list view (layout.selection.se
 		expect(itemContextMenu).toHaveBeenCalledWith("Documents:mango.pdf", all);
 	});
 
-	it("leaves the selection as it is without the key", () => {
+	// Without the key a right-press is the Mac's contextual-menu click
+	// (HIGOS8 p.93, as Mac OS 8.1 does it): an unselected row is selected
+	// alone, and the menu acts on it.
+	it("selects the row alone as the contextual-menu click without the key", () => {
 		const { item, selected, rightClick, itemContextMenu } = renderList(
 			"test-browser-button2-mac",
 		);
 		fireEvent.click(item("apple.pdf"));
 		rightClick("mango.pdf");
-		expect(selected()).toEqual(["Documents:apple.pdf"]);
+		expect(selected()).toEqual(["Documents:mango.pdf"]);
 		expect(itemContextMenu).toHaveBeenCalledWith("Documents:mango.pdf", [
-			"Documents:apple.pdf",
+			"Documents:mango.pdf",
 		]);
 	});
 });

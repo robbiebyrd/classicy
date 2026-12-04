@@ -244,7 +244,7 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 		);
 		const root = document.querySelector(".classicyWindow") as HTMLElement;
 		expect(classicyWindowDomSnapshot(root)).toMatchInlineSnapshot(`
-			"root: <div id="TestApp_TestWindow" role="application" aria-label="Dialog" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px;" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowModalFront classicyWindowScrollBarsHidden"></div>
+			"root: <div id="TestApp_TestWindow" role="application" aria-label="Dialog" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: calc(100% - 110px - 0px - var(--window-zoom-margin)); max-width: calc(100% - 110px - 0px - var(--window-zoom-margin));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowModalFront classicyWindowScrollBarsHidden"></div>
 			children:
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-top" role="presentation"></div>
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-right" role="presentation"></div>
@@ -255,10 +255,8 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 			  <div class="classicyWindowResizer classicyWindowResizerDimmed" role="presentation"></div>
 			titleBar:
 			<div class="classicyWindowTitleBar classicyWindowTitleBarModal">
-			<div class="classicyWindowTitle" role="presentation">
+			<div class="classicyWindowTitle" style="--classicy-title-bar-lead: 0; --classicy-title-bar-trail: 0;" role="presentation">
 			<div class="classicyWindowTitleLeft"></div>
-			<div class="classicyWindowIcon">
-			<img alt="Dialog" src="/assets/img/icons/system/files/file.png"></div>
 			<div class="classicyWindowTitleText">
 			<p>Dialog</p></div>
 			<div class="classicyWindowTitleRight"></div></div></div>"
@@ -282,7 +280,7 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 		);
 		const root = document.querySelector(".classicyWindow") as HTMLElement;
 		expect(classicyWindowDomSnapshot(root)).toMatchInlineSnapshot(`
-			"root: <div id="TestApp_TestWindow" role="application" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px;" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowRed classicyWindowModalFixed classicyWindowScrollBarsHidden"></div>
+			"root: <div id="TestApp_TestWindow" role="application" style="width: 350px; height: 200px; left: 110px; top: 110px; min-width: 300px; min-height: 0px; max-height: calc(100% - 110px - 0px - var(--window-zoom-margin)); max-width: calc(100% - 110px - 0px - var(--window-zoom-margin));" class="classicyWindow classicyWindowDocument active classicyWindowModal classicyWindowRed classicyWindowModalFixed classicyWindowScrollBarsHidden"></div>
 			children:
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-top" role="presentation"></div>
 			  <div class="classicyWindowFrameEdge classicyWindowFrameEdge-right" role="presentation"></div>
@@ -293,7 +291,7 @@ describe("ClassicyWindow modal DOM under Platinum's layout", () => {
 			  <div class="classicyWindowResizer classicyWindowResizerDimmed" role="presentation"></div>
 			titleBar:
 			<div class="classicyWindowTitleBar classicyWindowTitleBarModal">
-			<div class="classicyWindowTitle" role="presentation">
+			<div class="classicyWindowTitle" style="--classicy-title-bar-lead: 0; --classicy-title-bar-trail: 0;" role="presentation">
 			<div class="classicyWindowTitleCenter"></div></div></div>"
 		`);
 	});

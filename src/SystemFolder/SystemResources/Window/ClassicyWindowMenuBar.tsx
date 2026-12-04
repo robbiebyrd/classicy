@@ -2,8 +2,10 @@ import classNames from "classnames";
 import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
+	useId,
 	useMemo,
 	useRef,
+	useState,
 } from "react";
 import {
 	classicyAppIdentityFrom,
@@ -23,11 +25,22 @@ import {
 	stripClassicyAboutItem,
 	trimClassicyMenuSpacers,
 } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyHelpMenu.internal";
+import {
+	useClassicyMenuHoldsKeysOverModal,
+	useClassicyPressKeepsModalFocus,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenuFocus.internal";
+import {
+	classicyAppMenusUnderModal,
+	classicyHelpMenuUnderModal,
+	useClassicyModalMenuState,
+} from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
+import { useClassicyStandardHelpMenu } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import {
 	ClassicyMenu,
 	type ClassicyMenuItem,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { useClassicyMenuKeyboardReturn } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyMenuProvider } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuProvider";
 import { useClassicyMenuCloseOnOutsideMouseDown } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuCloseOnOutsideMouseDown";
 import "./ClassicyWindowMenuBar.scss";
@@ -239,10 +252,12 @@ export const withClassicyWindowsFileMenu = (
  * bar's flex and `order` rules come from the screen bar's stylesheet, which
  * loads with `ClassicyDesktopMenuBar` (the desktop always mounts it).
  *
- * Without a taskbar, only the app's menus have a home here: the Apple, Help
- * and App Switcher menus, the clock and menu bar extensions
- * (`ClassicyMenuBarExtension`, which portals into the screen bar's extensions
- * list) are not shown in window placement. Under a taskbar
+ * Without a taskbar the bar ends with the standard Help menu
+ * (`useClassicyStandardHelpMenu`), the same one the screen bar draws, and
+ * the Apple and App Switcher menus, the clock and menu bar extensions
+ * (`ClassicyMenuBarExtension`, which portals into the screen bar's
+ * extensions list) are not shown in window placement; while a modal is up
+ * its menus stay, dimmed, as the screen bar's do. Under a taskbar
  * (`layout.taskbar`, the Windows 95/98 shell, plan 0020-w98 §4), where no
  * screen bar is drawn, the bar ends with the Help menu (WIG Ch.7 "The Menu
  * Bar and Drop-down Menus", p.97; "The Help Menu", p.99): the app's menus,
@@ -278,6 +293,11 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 > = ({ appId, windowId, menuItems, className, style }) => {
 	const rootRef = useRef<HTMLDivElement>(null);
 	useClassicyMenuCloseOnOutsideMouseDown(rootRef);
+	// A menu never has the keyboard: when the menus a press opened on this
+	// bar close, its window takes its focus back from the title the press
+	// focused (a focus on the window's own menu bar is not the window's).
+	const [openTitle, setOpenTitle] = useState<string | null>(null);
+	useClassicyMenuKeyboardReturn(openTitle !== null, rootRef);
 	// The app's About item is stored under the app's own name (K-R8), read
 	// from its record; when that title is "About <own name>" it is titled
 	// with the active package's display name here, where it is drawn. Any
@@ -286,6 +306,34 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 		(state) => state.System.Manager.Applications.apps[appId]?.name,
 	);
 	const overrides = useClassicyAppIdentityOverrides();
+	// The standard Help menu closes the bar here as it does the screen bar's:
+	// About, Show/Hide Balloons, Keyboard Shortcuts and the app's own help
+	// items, with a "Help" the app publishes folded into it. The app's About
+	// stays in its own menus (no Apple menu to hoist it into).
+	// The About item is retitled first, so one inside the app's own "Help"
+	// menu (Finder's) keeps the display name when the menu is folded in.
+	const titled = useMemo(
+		() =>
+			withClassicyAppIdentityAboutItem(menuItems, appId, appName, overrides) ??
+			[],
+		[menuItems, appId, appName, overrides],
+	);
+	// Ids are DOM ids: scope the standard Help items to this bar, since
+	// several windows each draw one.
+	const barId = useId();
+	const { helpItem, appMenu } = useClassicyStandardHelpMenu({
+		appMenu: titled,
+		appId,
+		idPrefix: `bar${barId.replace(/[^a-zA-Z0-9_-]/g, "")}_`,
+	});
+	// While a modal is up the window's menus stay, dimmed, as the screen
+	// bar's do (ClassicyModalMenus.ts). A window's bar then sits under the
+	// modal's scrim (a modal draws none), but one a host draws elsewhere
+	// never takes the keyboard from the modal either
+	// (ClassicyModalMenuFocus.internal.ts).
+	const modalMenus = useClassicyModalMenuState();
+	useClassicyPressKeepsModalFocus(rootRef, modalMenus !== undefined);
+	useClassicyMenuHoldsKeysOverModal(modalMenus !== undefined);
 	const layout = useClassicyAppearanceLayout();
 	// Under a taskbar no screen bar is drawn, so the window's bar carries Help.
 	const helpInBar = layout.taskbar !== undefined;
@@ -303,14 +351,12 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 	);
 	const items = useMemo(() => {
 		if (!helpInBar) {
-			return (
-				withClassicyAppIdentityAboutItem(
-					menuItems,
-					appId,
-					appName,
-					overrides,
-				) ?? []
-			);
+			return modalMenus
+				? [
+						...classicyAppMenusUnderModal(appMenu ?? [], modalMenus),
+						classicyHelpMenuUnderModal(helpItem, modalMenus),
+					]
+				: [...(appMenu ?? []), helpItem];
 		}
 		// About leaves the app's menus for the end of Help, and the app's own
 		// Help menus are merged into the one Help menu, as the screen bar does.
@@ -370,6 +416,9 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 		];
 	}, [
 		helpInBar,
+		appMenu,
+		helpItem,
+		modalMenus,
 		menuItems,
 		appId,
 		windowId,
@@ -392,6 +441,8 @@ const ClassicyWindowMenuBarContent: FunctionalComponent<
 				menuItems={items}
 				navClass="classicyDesktopMenu classicyWindowMenu"
 				subNavClass="classicySubMenu"
+				onOpenItemChange={setOpenTitle}
+				menuBar
 			/>
 		</div>
 	);

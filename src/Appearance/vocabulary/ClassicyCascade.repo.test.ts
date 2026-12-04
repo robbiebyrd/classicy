@@ -112,32 +112,13 @@ describe("rules that replaced !important", () => {
 		).toBe("none");
 	});
 
-	it("menus: keyboard equivalents and disabled items beat the generic rules", () => {
+	it("menus: keyboard equivalents beat the generic rules", () => {
 		const css = compile("SystemResources/Menu/ClassicyMenu.scss");
 		expect(
 			rule(css, ".classicyMenuItem .classicyMenuItemKeyboardShortcut")[
 				"font-size"
 			],
 		).toBe("var(--ui-font-size-caption)");
-		expect(
-			rule(css, ".classicyMenuItem.disabled:hover")["background-color"],
-		).toBe("transparent");
-	});
-
-	it("menu bar widgets never highlight", () => {
-		for (const [file, part] of [
-			[
-				"SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime.scss",
-				"classicyDesktopMenuTime",
-			],
-			[
-				"SystemResources/Desktop/MenuBar/Widgets/Sound/ClassicyDesktopMenuWidgetSound.scss",
-				"classicyDesktopMenuWidgetSound",
-			],
-		])
-			expect(
-				rule(compile(file), `.classicyDesktopMenu .${part}:hover`).background,
-			).toBe("transparent");
 	});
 
 	it("the text editor's auto height follows its base height", () => {
@@ -443,7 +424,49 @@ describe("cross-file overrides do not depend on import order", () => {
 		"a help button in a small or medium toolbar is icon-only, so square, and the toolbar's three-class square rule sets its width and padding over both";
 	const HELP_SQUARE =
 		"a help button is square only in a toolbar (it never passes `square`, so isSquare needs the toolbar context), and every toolbar size's three-class square rule sets its width over both";
+	const PALETTE_BUTTONS =
+		"the Application Switcher palette's buttons are drawn only by ClassicyApplicationSwitcherPalette, inside its own button group, never in a ClassicyButtonToolbar or the Control Strip";
+	const PALETTE_WINDOW =
+		"the Application Switcher's palette is a utility window: it never draws a window menu bar (ClassicyWindow's showsMenuBar excludes utility windows) and passes no header";
+	const PALETTE =
+		".classicyApplicationSwitcherButtons .classicyBevelButton.classicyApplicationSwitcherButton";
+	const HORIZONTAL =
+		".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal > .classicyWindowContents";
 	const TIES_THAT_NEVER_MEET: Record<string, string> = {
+		// Find File's tab panels share one cell (FindFile.scss); Help Topics'
+		// tabs lay out their own: two windows, never one inside the other.
+		[tieKey(
+			".classicyFindFile .classicyTabsHolder",
+			".classicyHelpTopics .classicyTabsHolder",
+		)]: "Find File's window and Help Topics' window never nest.",
+		[tieKey(
+			PALETTE,
+			".classicyButtonToolbarSizeMedium .classicyBevelButton.classicyBevelButtonSquare",
+		)]: PALETTE_BUTTONS,
+		[tieKey(
+			PALETTE,
+			".classicyButtonToolbarSizeSmall .classicyBevelButton.classicyBevelButtonSquare",
+		)]: PALETTE_BUTTONS,
+		[tieKey(
+			PALETTE,
+			".classicyControlStrip .classicyBevelButton.classicyControlStripModule",
+		)]: PALETTE_BUTTONS,
+		[tieKey(
+			".classicyWindow.classicyWindow.classicyWindowWithMenuBar .classicyWindowContentsWithHeader",
+			HORIZONTAL,
+		)]: PALETTE_WINDOW,
+		[tieKey(
+			".classicyWindow.classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContentsWithHeader",
+			HORIZONTAL,
+		)]: PALETTE_WINDOW,
+		[tieKey(
+			HORIZONTAL,
+			".classicyWindow.classicyWindowWithMenuBar .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
+		)]: PALETTE_WINDOW,
+		[tieKey(
+			HORIZONTAL,
+			".classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
+		)]: PALETTE_WINDOW,
 		[tieKey(
 			".classicyWindow .classicyWindowTitleBar .classicyWindowControlBox",
 			".classicyWindowFrame .classicyWindowTitleBar .classicyWindowControlBox",
@@ -553,13 +576,6 @@ describe("cross-file overrides do not depend on import order", () => {
 	// The known cross-file overrides, each winning by specificity:
 	// [override, its sheet, overridden rule, its sheet, property].
 	const KNOWN_OVERRIDES: [string, string, string, string, string][] = [
-		[
-			".classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar",
-			`${W}Alert/ClassicyAlert.scss`,
-			".classicyWindowRed .classicyWindowTitleBar",
-			`${W}Window/ClassicyWindow.scss`,
-			"background-color",
-		],
 		[
 			".classicyControlStrip .classicyBevelButton.classicyControlStripModule",
 			`${W}ControlStrip/ClassicyControlStrip.scss`,

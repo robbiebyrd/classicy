@@ -98,6 +98,8 @@ const sizeOf = (file: string): [number, number] => {
 	if (name === "explorer-bitmap-157") return [21, 233];
 	if (name === "shell32-bitmap-130") return [64, 64];
 	if (name.startsWith("taskbar-preview")) return [274, 297];
+	// Find's animation: shell32.dll's AVI 151, 23 frames of 48 x 50.
+	if (name === "shell32-avi-151") return [1104, 50];
 	if (name.startsWith("browseui-bitmap-")) return [20, 20];
 	const size = Number(/-(\d+)$/.exec(name)?.[1]);
 	return [size, size];
@@ -115,9 +117,10 @@ describe("Windows 98's assets", () => {
 	describe("files", () => {
 		it("are WebP: no PNG, JPG, BMP, GIF or ICO is left in icons/ or art/, but the boot screens", () => {
 			// Lane 3's 148, the four document icons by type
-			// (windows98AssetAdditions.ts: kodakimg #129 and quartz #200) and
-			// the Start menu banner (Explorer's bitmap 157).
-			expect(webps.length).toBe(159);
+			// (windows98AssetAdditions.ts: kodakimg #129 and quartz #200),
+			// the Start menu banner (Explorer's bitmap 157) and Find's
+			// animation (shell32's AVI 151).
+			expect(webps.length).toBe(160);
 			for (const dir of ["icons", "art"])
 				expect(
 					readdirSync(path.join(assets, dir))
@@ -239,7 +242,7 @@ describe("Windows 98's assets", () => {
 			const core = ICON_KEYS.filter(
 				(key) => !withFiles.includes(key) && !reused.includes(key),
 			);
-			expect(core.length).toBe(100);
+			expect(core.length).toBe(102);
 			for (const key of core)
 				expect(resolveClassicyAsset("icons", key, WINDOWS98), key).toBe(
 					coreIcon(key),
@@ -359,6 +362,7 @@ describe("Windows 98's assets", () => {
 					"appleMenu",
 					"bootScreen",
 					"fileDialogFolderIcon",
+					"findAnimation",
 					"openFolderIcon",
 					"startMenuBanner",
 					"startupLogo",
@@ -403,7 +407,8 @@ describe("Windows 98's assets", () => {
 		// Windows 98's stylesheet hides or replaces where it would show.
 		it("leaves every other key to the default package", () => {
 			const others = ART_KEYS.filter((key) => !(key in WINDOWS98_SYSTEM_ART));
-			expect(others.length).toBe(37);
+			// 49 since chrome round 4 added Platinum's `helpButtonPressed`.
+			expect(others.length).toBe(49);
 			for (const key of others)
 				expect(resolveClassicyAsset("systemArt", key, WINDOWS98), key).toBe(
 					resolveClassicyAsset("systemArt", key, PLATINUM),

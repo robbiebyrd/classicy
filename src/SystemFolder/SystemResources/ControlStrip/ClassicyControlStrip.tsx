@@ -5,6 +5,7 @@ import {
 	type FC as FunctionalComponent,
 	type KeyboardEvent,
 	type MouseEvent,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -44,6 +45,10 @@ import {
 import type { ClassicyControlStripEdge } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { onClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard/useClassicyEscapeCancel.internal";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { ClassicyPixelArt } from "@/SystemFolder/SystemResources/PixelArt/ClassicyPixelArt";
 
 export type ClassicyControlStripProps = {
@@ -169,7 +174,8 @@ export const computeClassicyControlStripPosition = ({
  */
 const ClassicyControlStripModuleButton: FunctionalComponent<{
 	module: ClassicyControlStripModuleDefinition;
-}> = ({ module }) => {
+	stripRef: RefObject<HTMLDivElement | null>;
+}> = ({ module, stripRef }) => {
 	const overrides = useClassicyAppIdentityOverrides();
 	// Function forms are hooks; a definition never switches form without a new
 	// revision, which remounts this component (see the key below).
@@ -181,6 +187,12 @@ const ClassicyControlStripModuleButton: FunctionalComponent<{
 	const Content = module.content;
 	// K-D7: a module an app owns shows the app's display name.
 	const label = classicyControlStripModuleLabel(module, overrides);
+	// The strip never has the keyboard (Mac OS 8.1: Note Pad kept its
+	// insertion point after its Sound module was held and let go): when a
+	// pop-up the pointer opened closes, the active window takes its focus back
+	// from the module (which a chosen item's press hands it) or the page.
+	const [popupOpen, setPopupOpen] = useState(false);
+	useClassicyMenuKeyboardReturn(popupOpen, stripRef);
 	return (
 		<ClassicyBevelButton
 			mode="popup"
@@ -196,6 +208,7 @@ const ClassicyControlStripModuleButton: FunctionalComponent<{
 			popupAnchorInset={modulePopupInset}
 			menuItems={menuItems}
 			popupContent={!menuItems && Content ? <Content /> : undefined}
+			onPopupOpenChange={setPopupOpen}
 		>
 			<ClassicyPixelArt art="controlStripModuleArrow" />
 		</ClassicyBevelButton>
@@ -722,6 +735,10 @@ export const ClassicyControlStrip: FunctionalComponent<
 			role="toolbar"
 			aria-label="Control Strip"
 			onContextMenu={onContextMenu}
+			// Its modules, tab, arrows and collapse box take no focus from the
+			// pointer (they stay keyboard stops), so the active window keeps
+			// the keyboard; their clicks are unchanged.
+			onMouseDown={keepClassicyKeyboardOnPress}
 			className={classNames(
 				"classicyControlStrip",
 				appearance.className,
@@ -786,6 +803,7 @@ export const ClassicyControlStrip: FunctionalComponent<
 							<ClassicyControlStripModuleButton
 								key={`${definition.id}:${revision}`}
 								module={definition}
+								stripRef={stripRef}
 							/>
 						))}
 					</div>

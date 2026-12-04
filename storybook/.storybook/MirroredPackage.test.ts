@@ -49,7 +49,13 @@ describe("the Storybook mirrored appearance package", () => {
 		expect(pkg?.name).toBe("Mirrored (Storybook test)");
 		expect(pkg?.defaults.package).toBe("mirrored");
 		expect(pkg?.layout).toEqual({
-			window: { growBoxCorner: "bottom-left" },
+			// Platinum's drag feedback, which its rescoped sheet draws, and its
+			// whole-pixel centering.
+			window: {
+				growBoxCorner: "bottom-left",
+				dragFeedback: "outline",
+				centering: "wholePixel",
+			},
 			menuBar: { placement: "window" },
 			desktop: { iconGridOrigin: "top-left" },
 		});

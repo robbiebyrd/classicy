@@ -30,7 +30,10 @@
     margin-top: var(--desktop-icon-label-pad);
     padding: var(--desktop-icon-label-pad);
     color: var(--color-black);
-    background: c.classicy-alpha("--color-white", 50%);
+    // Mac OS 8.5's label: white at 175/255 over whatever lies under it
+    // (the 8.5 audit's F9: #DFDFEF on the #9999CC desktop, alpha 0.686
+    // over a pattern); Mac OS 8.1's was opaque white.
+    background: c.classicy-alpha("--color-white", 68.6%);
   }
 }
 
@@ -114,8 +117,12 @@
 
 :where(.classicyIcon).open {
   .classicyIconMaskOuter {
+    // The shape's inside, white under the package's dither, inside the
+    // black outline the outer box draws. Not a \`backdrop-filter\` inverting
+    // that black: Firefox gives a masked element's backdrop no content, so
+    // it drew the open icon a black silhouette (final review, finding 9).
     .classicyIconMask {
-      backdrop-filter: grayscale(1) invert(1) brightness(1);
+      background-color: var(--color-white);
       background-blend-mode: overlay;
 
       * {
@@ -134,7 +141,8 @@
 
   p {
     color: var(--color-white);
-    background: c.classicy-alpha("--color-black", 50%);
+    // Selected, solid black with white text, as 8.1 and 8.5 draw it (F9).
+    background: var(--color-black);
   }
 }
 
@@ -147,7 +155,7 @@
 
     .classicyIconMask {
       filter: brightness(50%);
-      backdrop-filter: grayscale(1) invert(1) brightness(1);
+      background-color: var(--color-white);
       // The open rule's overlay blend and the selected rule's dimmed artwork
       // never showed in this combined state; keep them off.
       background-blend-mode: normal;
@@ -164,6 +172,7 @@
 
   p {
     color: var(--color-white);
-    background: c.classicy-alpha("--color-black", 50%);
+    // Selected, solid black with white text, as 8.1 and 8.5 draw it (F9).
+    background: var(--color-black);
   }
 }

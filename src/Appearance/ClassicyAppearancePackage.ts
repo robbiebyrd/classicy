@@ -71,13 +71,65 @@ export type ClassicyAppearanceLayout = {
 		restoreViewState?: boolean;
 		growBoxCorner: "bottom-right" | "bottom-left" | "top-right" | "top-left";
 		/**
-		 * Where a window opened at a symbolic `"center"` position lands.
-		 * Optional. `"exact"` (the default, Mac OS 8): at exactly half the free
-		 * space, on a half pixel when that space is odd. `"wholePixel"`
-		 * (System 7): rounded to a whole pixel, so a centered alert or dialog
-		 * draws its one-pixel lines and text crisp in every engine.
+		 * Where a window opened at a symbolic `"center"` position lands, and
+		 * whether windows keep to whole device pixels. Optional.
+		 * `"wholePixel"` (Platinum's and System 7's): rounded to a whole pixel
+		 * (`Math.round`), a content-sized window's height and width rounded up
+		 * to whole device pixels and every window shifted onto the device grid
+		 * under a container at a fractional page offset
+		 * (`useClassicyWholePixelWindow`), so one-pixel lines and bitmap text
+		 * stay crisp in every engine. `"exact"` (the default): at exactly half
+		 * the free space, on a half pixel when that space is odd.
 		 */
 		centering?: "exact" | "wholePixel";
+		/**
+		 * How a window move and resize show themselves while the button is
+		 * down. Optional. `"outline"` (Platinum and System 7, as Mac OS 8.5,
+		 * 8.1 and System 7.5 draw them): the window stays drawn where it is
+		 * while an outline follows the pointer, and it moves or takes its new
+		 * size at the release. A move draws `DragWindow`'s outline of the
+		 * frame and its shadow (`data-classicy-part` `drag-outline`), gone
+		 * while the pointer is outside the drag's bounds; a resize draws
+		 * `GrowWindow`'s grow image (`grow-outline`, with
+		 * `grow-outline-content` and `grow-outline-grow-box` inside it). Each
+		 * is drawn by the package, in a layer the core appends to the desktop
+		 * (`ClassicyWindowOutline.ts`). `"live"` (the default, so a package
+		 * that declares nothing keeps it): the window itself follows the
+		 * pointer, drawn by the package's `.dragging` and
+		 * `.classicyWindowResizing` rules. A host may choose either for every
+		 * package with `ClassicyDesktop`'s `windowDragFeedback`.
+		 */
+		dragFeedback?: "outline" | "live";
+		/**
+		 * Where the Finder's own alerts open (`ClassicyAlert`'s
+		 * `position="finderAlert"`: Empty Trash, Reset PRAM, its refusal
+		 * alerts). Optional. `"alertPosition"` (the default; System 7.5.3's
+		 * Finder, whose 114 px alert sits at y 89 on a 640×480 screen): where
+		 * every alert opens. `"finderPosition"` (Platinum; the Mac OS 8.1
+		 * Finder, whose 104 px alert sits at y 87, 123 and 159 on 640×480,
+		 * 832×624 and 1024×768 screens): a quarter of the height the alert
+		 * leaves, less 28 px (`ClassicyWindow`'s `"finderAlert"` top).
+		 * `"finderMovable"` (Platinum; the Mac OS 8.5 Finder): there, as a
+		 * movable alert box with no title text (a red title bar the user
+		 * can drag), its content where 8.1's fixed box was and its title
+		 * bar above it (y 66, 102 and 138 for 8.5's 374 × 125 window on
+		 * those screens); an application's or a host's alerts are as they
+		 * were.
+		 */
+		finderAlerts?: "alertPosition" | "finderPosition" | "finderMovable";
+		/**
+		 * Where alerts and fixed modal dialog boxes open (`ClassicyAlert`,
+		 * the Notification Manager's alert, a modal of type `"error"` or
+		 * `movable={false}`, and any window opened at the `"alert"` top).
+		 * Optional. `"macAlert"` (the default; Platinum and System 7): the
+		 * alert position, centered across with a fifth of the free height
+		 * under the menu bar above it (HIGOS7 p. 150), a fixed modal's
+		 * `"center"` top taken there too. `"center"` (Windows 98: user32's
+		 * MessageBox centers its box in the work area, as Wine's
+		 * `MSGBOX_OnInit` does): centered, an `"alert"` top drawn as
+		 * `"center"`.
+		 */
+		alertPosition?: "macAlert" | "center";
 		/**
 		 * What the collapse box does (and Option-click collapse-all, and a
 		 * `ClassicyWindowCollapse` dispatch). Optional. `"shade"` (the default,
@@ -234,10 +286,11 @@ export type ClassicyAppearanceLayout = {
 		 * a hovered submenu opens at once and stays open until another opens
 		 * or the menus close, and a pop-up menu (a contextual menu, a pop-up
 		 * bevel button's) opens its submenus on a click alone. Set, even to
-		 * `0`, a pop-up menu's submenus open on hover too, after the delay,
-		 * and a dimmed item's submenu never opens on hover. Menu bar titles
-		 * switch at once either way; a click, Return or the arrow keys open a
-		 * submenu at once.
+		 * `0`, a pop-up menu's submenus open on hover too, after the delay.
+		 * Either way a dimmed item's submenu never opens, on hover, a click
+		 * or a key (a dimmed menu bar title still pulls down its menu). Menu
+		 * bar titles switch at once either way; a click, Return or the arrow
+		 * keys open an enabled item's submenu at once.
 		 */
 		submenuDelayMs?: number;
 		/**
@@ -307,6 +360,18 @@ export type ClassicyAppearanceLayout = {
 		 * the title as given.
 		 */
 		confirmEllipsis?: boolean;
+		/**
+		 * The keyboard equivalent of the Quit item `ClassicyApp` adds to an
+		 * app's File menu (`quitMenuItem`). Absent (Mac OS 8 and System 7):
+		 * ⌥Q, Classicy's stand-in for ⌘Q (the browser keeps ⌘), resolved
+		 * through the editable shortcut registry under `${appId}_quit`.
+		 * `"none"` (Windows: WIG Ch.7 "The File Menu", p.98, puts Exit at the
+		 * bottom of File after a separator, and Appendix B Table B.2, p.358,
+		 * the common shortcut keys, gives it none, ALT+F4 closing the active
+		 * window): no chord. An app that names its own chord
+		 * (`quitMenuItem={{ keyboardShortcut }}`) keeps it under any package.
+		 */
+		quitShortcut?: "none";
 	};
 	desktop: {
 		iconGridOrigin: "top-right" | "top-left" | "bottom-right" | "bottom-left";
@@ -330,15 +395,25 @@ export type ClassicyAppearanceLayout = {
 		 */
 		thumbDrag?: "live" | "onRelease";
 		/**
-		 * `"hidden"` (the default, Mac OS 8): a document window draws its bars
-		 * only while its content overflows, and a list box its bar only while
-		 * its rows do. `"shown"` (System 7, HIG p.160): a document window keeps
-		 * both bars (the default of `ClassicyWindow`'s `fitsScrollBars` for a
-		 * resizable, non-utility window) and a list (`ClassicyListBox`,
-		 * Standard File's) its vertical bar while the content fits, drawn in
-		 * the `fits` state (no thumb).
+		 * `"hidden"` (the default; Mac OS 8's document windows): a document
+		 * window draws its bars only while its content overflows. `"shown"`
+		 * (System 7, HIG p.160): a document window keeps both bars (the
+		 * default of `ClassicyWindow`'s `fitsScrollBars` for a resizable,
+		 * non-utility window) while the content fits, drawn in the `fits`
+		 * state (no thumb). A list (`ClassicyListBox`, Standard File's)
+		 * follows `listFitsBars`, and this only where that is not set:
+		 * Platinum sets it `"shown"`, as Mac OS 8.1's lists keep their bar.
 		 */
 		fitsBars?: "hidden" | "shown";
+		/**
+		 * The same for a list alone (`ClassicyListBox`, Standard File's list):
+		 * `"shown"` keeps its vertical bar, in the `fits` state, while its rows
+		 * fit, whatever the windows do. Defaults to `fitsBars`. Platinum sets
+		 * `"shown"`: Mac OS 8.1's List Manager lists (Easy Open's, Standard
+		 * File's, the Chooser's, Find File's path pane) keep a dimmed bar while
+		 * its document windows draw none (the finder fix round's finding 11).
+		 */
+		listFitsBars?: "hidden" | "shown";
 		/**
 		 * `"element"` (the default): nothing is published, and a track's
 		 * pattern lies where the package's stylesheet anchors it. `"window"`
@@ -446,6 +521,19 @@ export type ClassicyAppearanceLayout = {
 		 */
 		saveName?: "plain" | "selected";
 		/**
+		 * Which dialog it is. `"standardFile"` (the default): the Standard
+		 * File box `frame`, `navigation` and `saveName` describe.
+		 * `"navigation"` (Platinum: Mac OS 8.5's Navigation Services 1.1
+		 * dialogs, NavSvcs; `frame`, `navigation` and `saveName` are then
+		 * ignored): a movable, resizable window titled "Open: <app>" or
+		 * "Save: <app>", centered under the menu bar or where the
+		 * application last left it, with a Location pop-up and Shortcuts,
+		 * Favorites and Recent buttons over a list of Name and Date Modified
+		 * (Open's a tree, Save's one folder), a Show or Name row, a message
+		 * line and Help, Cancel and the default button under a divider.
+		 */
+		kind?: "standardFile" | "navigation";
+		/**
 		 * How a flat list (`navigation: "flat"`) lays out its rows.
 		 * `"single"` (the default): one column, scrolling down. `"columns"`
 		 * (Windows' common dialogs, WIG Ch.8 "Open Dialog Box", Figure 8.6:
@@ -545,6 +633,24 @@ export type ClassicyAppearanceLayout = {
 		 * `"mac"` and absent keep Mac OS 8's menus byte for byte.
 		 */
 		commands?: "mac" | "windows";
+	};
+	/**
+	 * Which search the system offers. Optional, as is its key.
+	 */
+	find?: {
+		/**
+		 * `"findFile"` (the default): Mac OS 8.1's Find File, an Apple menu
+		 * item and the Finder's File ▸ Find… (⌥F), its Find window and Items
+		 * Found. `"filesOrFolders"`: Windows 98's Find: All Files (Windows 98
+		 * SE's shell32.dll, dialogs 1062 and 1066 to 1068), offered as Start ▸
+		 * Find ▸ Files or Folders… and by F3 on the desktop or in a folder
+		 * window: one window with the Name & Location, Date and Advanced tabs,
+		 * Find Now, Stop and New Search, the search animation, and the results
+		 * under the status bar's "n file(s) found". It searches with Find
+		 * File's engine and is no Apple menu item, so Start ▸ Settings ▸
+		 * Control Panel does not list it.
+		 */
+		window?: "findFile" | "filesOrFolders";
 	};
 	/**
 	 * How the file system's names are written (`isClassicyValidFileName`,
@@ -738,6 +844,21 @@ export type ClassicyAppearanceLayout = {
 		 * rectangle, and the icon view's never scrolls the window.
 		 */
 		regionSelect?: boolean;
+	};
+	/**
+	 * The Application Switcher (`ApplicationSwitcher.app`). Optional, as is
+	 * each key.
+	 */
+	applicationSwitcher?: {
+		/**
+		 * `"tearOff"` (the default, Mac OS 8.5): dragging past the bottom of
+		 * the Application menu tears it off into the floating palette of the
+		 * open applications. `"none"` (System 7.5, which had no palette): the
+		 * menu does not tear off and the palette is not drawn, though its
+		 * state is kept for a package that draws it. The keyboard chord is
+		 * behavior every package shares.
+		 */
+		palette?: "tearOff" | "none";
 	};
 	/**
 	 * How lists of files order their items (`ClassicyFileBrowser`'s views,
@@ -984,14 +1105,16 @@ export type ClassicyAppearanceLayout = {
 	help?: {
 		/**
 		 * Absent (the default, Mac OS 8's Apple Guide): a topic's window
-		 * (`AppleGuideWindow`) is fixed at 700 × 322 and pages with the
-		 * assistant's navigation alone, and no window lists the topics
+		 * (`AppleGuideWindow`) opens as Mac OS 8.1's windoid, sized by its
+		 * content (About Help is 349 × 164 with its frame), in the desktop's
+		 * lower-left corner, and pages with the assistant's navigation alone, and no window lists the topics
 		 * (`APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT` shows the built-in
 		 * `ABOUT_BALLOON_HELP_TOPIC_ID` topic). `"winhelp"` (Windows Help;
 		 * WIG Ch.12 "Task Topic Windows", pp.279-280, Figure 12.10, and "The
 		 * Help Topics Browser", pp.284-288, Figure 12.13; winhlp32.exe on
-		 * the Windows 98 SE CD): a topic's window is a primary window the
-		 * user can size (at least 320 × 200), with a row of command buttons
+		 * the Windows 98 SE CD): a topic's window is a primary window,
+		 * 700 × 322 with its frame and centered, that the user can size (at
+		 * least 320 × 200), with a row of command buttons
 		 * above the topic (`appleGuideButtonBar`): "Help Topics" (access key
 		 * T), "Back" (the previous page, dimmed on the first) and "Options"
 		 * (O), a menu of "Copy" (o), which puts the page's text on the
@@ -1612,6 +1735,52 @@ export type ClassicyDesktopIconOverrides = {
 };
 
 /**
+ * How a package names the startup disk (`startupDiskName`): wherever the
+ * disk's name is shown (the desktop icon's label, Finder windows' titles,
+ * paths, file dialogs, Find, property sheets), never its key in paths.
+ */
+export type ClassicyStartupDiskNameDeclaration = {
+	/**
+	 * The disk's name while the user has given it none (Platinum's and
+	 * System 7's "Macintosh HD"; Windows 98's "(C:)", as its My Computer
+	 * lists an unlabeled fixed disk).
+	 */
+	default: string;
+	/**
+	 * How a name the user gave it is shown, `{name}` standing for it
+	 * (Windows 98's `"{name} (C:)"`). Absent, the name as typed.
+	 */
+	labeled?: string;
+};
+
+/**
+ * How a package writes a path where one is shown as text (`pathDisplay`):
+ * Get Info's Where, a property sheet's Location, Find's In Folder and Look
+ * in, the Run box, a shortcut's message. Display only: every stored path,
+ * action, window id and journal entry keeps the file system's own form,
+ * `Macintosh HD:Documents:Report.txt` (`fs.separator`), and a path typed in
+ * the shown form is read back to it (`parseClassicyDisplayPath`).
+ */
+export type ClassicyPathDisplayDeclaration = {
+	/**
+	 * What separates a path's parts (Windows 98's `"\\"`). Absent, the file
+	 * system's own, `:`.
+	 */
+	separator?: string;
+	/**
+	 * How a path starts. `"name"` (the default, Mac OS): the drive's shown
+	 * name (`classicyDriveDisplayName`), `Macintosh HD:Documents`.
+	 * `"driveLetter"` (Windows 98, as `C:\Documents\Report.txt`): the
+	 * drive's letter and a colon, the startup disk `C:` and each other drive
+	 * the next letter in the order the tree lists them (`D:`, `E:`…, to
+	 * `Z:`), a drive past `Z:` by its name; a drive alone is written with
+	 * the separator after it (`C:\`), and each other drive's shown name
+	 * carries its letter as the startup disk's does ("Zip 100 (D:)").
+	 */
+	root?: "name" | "driveLetter";
+};
+
+/**
  * An Appearance Package: a complete look (CSS, default theme, presets,
  * arrangement, assets, sounds, behavior hooks) that the desktop can switch
  * to as a unit. Register one with `registerClassicyAppearancePackage`.
@@ -1634,6 +1803,19 @@ export type ClassicyAppearancePackage = {
 	defaults: ClassicyTheme;
 	/** Built-in themes offered with the package (Platinum's 21). */
 	presets?: ClassicyTheme[];
+	/**
+	 * The id of the built-in theme (`defaults` or one of `presets`) whose
+	 * measurements complete a theme of another package while this package
+	 * draws it (`classicyDrawnThemeMeasurements`, story 0235-xgi): its knobs
+	 * fill every key the foreign theme carries no edit of. Absent, the
+	 * package's `defaults`. System 7 names its color preset, so a color theme
+	 * of another package draws System 7's color look, not its 1-bit one.
+	 * A foreign theme naming an `assetVariant` that one of this package's
+	 * built-ins names completes from that built-in instead (its defaults
+	 * first, then its presets in order) and draws this package's art of that
+	 * variant, so a theme naming `bw` draws System 7's 1-bit look.
+	 */
+	foreignThemeDefaults?: string;
 	/** UI metadata per measurements family/key. */
 	knobs?: ClassicyAppearanceKnobs;
 	/** UI metadata per color family/key (`defaults.color.families`). */
@@ -1680,6 +1862,21 @@ export type ClassicyAppearancePackage = {
 	 */
 	desktopIcons?: Readonly<ClassicyDesktopIconOverrides>;
 	/**
+	 * The startup disk's name under this package while the user has given it
+	 * none, and how a name the user gave it is shown; read with
+	 * `classicyDriveDisplayName` / `useClassicyVolumeNames`. Absent, the
+	 * core's "Macintosh HD" and the user's name as typed. Display only: the
+	 * disk's key, and every path, keep its stored name.
+	 */
+	startupDiskName?: Readonly<ClassicyStartupDiskNameDeclaration>;
+	/**
+	 * How a path is written where it is shown as text (`\` and drive
+	 * letters under Windows 98); read with `formatClassicyDisplayPath` /
+	 * `useClassicyDisplayPath`. Absent, `:` and the drive's shown name, as
+	 * Mac OS writes one. Display only.
+	 */
+	pathDisplay?: Readonly<ClassicyPathDisplayDeclaration>;
+	/**
 	 * The id of the screen saver this package prefers: in effect when the
 	 * user's stored choice is not offered under the package. A registered saver
 	 * that names this package (or none); an unknown id is warned about once and
@@ -1687,12 +1884,28 @@ export type ClassicyAppearancePackage = {
 	 */
 	defaultScreenSaver?: string;
 	/**
+	 * The standard Help menu's wording. `aboutTitle` is its first item, the
+	 * one that opens the Apple Guide "About Help" topic: HIGOS8 Figure 4-2
+	 * (Mac OS 8) reads "About Help", HIGOS7 Figure 4-88 (System 7)
+	 * "About Balloon Help…". Absent, the item reads "About Balloon Help…".
+	 */
+	helpMenu?: { aboutTitle?: string };
+	/**
 	 * How the package dims an icon per pixel (a hidden application's icon in
 	 * the Application menu), drawn on a canvas by the core
 	 * (`ClassicyIconDimming.ts`); without a rule, or for an icon a canvas
 	 * cannot read, the package's stylesheet dims it.
 	 */
 	iconDimming?: ClassicyIconDimming;
+	/**
+	 * The package draws its chrome text through `--ui-font-chrome`,
+	 * `--ui-font-chrome-small` and their `-smoothing` variables
+	 * (`ClassicyFontSmoothing.ts`), so Mac OS 8.5's "Smooth all fonts on
+	 * screen" changes what it draws: the Appearance Manager's Fonts tab offers
+	 * the option (and its size) only while such a package draws. Platinum sets
+	 * it; System 7, whose 7.5 had no such option, does not.
+	 */
+	fontSmoothing?: boolean;
 	hooks?: ClassicyAppearanceHooks;
 };
 

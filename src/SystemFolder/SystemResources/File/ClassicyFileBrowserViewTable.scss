@@ -27,11 +27,16 @@
   }
 }
 
-// Keyboard selection scrolls the row into view with `block: "nearest"`; the
-// sticky header covers the top of the scrollport, so reserve its height or Up
-// Arrow would stop with the selected row hidden underneath it. (One line of
-// header text plus its padding — erring slightly tall is harmless.)
-.classicyFileBrowserViewTableRow {
+// Keyboard selection scrolls the row into view by the least that shows it,
+// its scroll margin included; the sticky header covers the top of the
+// scrollport, so reserve its height or Up Arrow would stop with the selected
+// row hidden underneath it. (One line of header text plus its padding —
+// erring slightly tall is harmless.) Only while the header is drawn in the
+// list (`layout.fileBrowser.listColumnTitles` "inList", the container's
+// classicyFileBrowserViewTableHeaderInList): drawn above the list (System
+// 7's "aboveList") it is outside the scroller, and a margin would scroll a
+// row the list already shows whole.
+.classicyFileBrowserViewTableHeaderInList .classicyFileBrowserViewTableRow {
   scroll-margin-top: calc(var(--ui-font-size) + var(--window-padding-size) + var(--window-padding-size));
 }
 
@@ -85,7 +90,10 @@
 // marks it `classicyIconSelectedImage`).
 :where(.classicyFileBrowserViewTableRow).selected
   .classicyFileBrowserViewTableRowIcon:not(.classicyIconSelectedImage) {
-  filter: contrast(0.75) brightness(0.5);
+  // Mac OS 8.5's Icon Services halves every channel of every opaque pixel
+  // (#CCCCFF to #66667F; the 8.5 audit's F5), as the icon view and the
+  // desktop do.
+  filter: brightness(50%);
 }
 
 .classicyFileBrowserViewTableRowContainer {
@@ -142,14 +150,17 @@
   width: 100%;
 }
 
-// The icon view's selection rectangle, while a press on its empty space is
-// dragged: the desktop's dotted outline (`.classicyDesktopSelect`), over the
-// icons and never in the pointer's way. Mac OS 8's Finder drew the same
-// rectangle in a window as on the desktop.
-.classicyFileBrowserSelect {
-  position: absolute;
-  z-index: 600;
-  pointer-events: none;
-  border: var(--window-border-size) dotted var(--color-black);
-  outline: var(--window-border-size) dotted var(--color-black);
+// The list view's root is at least its window's width, so a table whose
+// last column fills the list (Mac OS 8.5's, `fillLastColumn`) has the
+// window's width to fill; a wider table still widens it.
+.classicyFileBrowserFillList {
+  min-width: 100%;
+}
+
+// The icon view's holder takes focus only from code (a press on its empty
+// space, so Select All and Delete reach the icons; story 0228-e9l), never by
+// Tab: no focus ring around the window's contents. The icons and the list
+// draw their own.
+.classicyFileBrowserFill:focus {
+  outline: none;
 }

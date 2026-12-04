@@ -8,6 +8,8 @@ import type {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { parseClassicyDisplayPath } from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
+import { getClassicyPathDisplayDeclaration } from "@/SystemFolder/SystemResources/File/ClassicyDriveLetters.internal";
 import { classicyStartupDisk } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -115,8 +117,19 @@ const resolveSegments = (
 	};
 };
 
-/** The path `text` names, split on the file system's separator or Windows' `\`. */
+/**
+ * The item `text` names: a path in the form the active package shows one
+ * (`parseClassicyDisplayPath`: Windows 98's `C:\Documents\Report.txt`),
+ * else the file system's own form split on its separator or Windows' `\`
+ * (`Macintosh HD:Documents`, `Macintosh HD\Documents`).
+ */
 const resolvePath = (fs: ClassicyFileSystem, text: string) => {
+	const shown = parseClassicyDisplayPath(fs, text);
+	const found =
+		shown === undefined
+			? undefined
+			: resolveSegments(fs, shown.split(fs.separator));
+	if (found) return found;
 	const segments = text
 		.split(fs.separator)
 		.flatMap((part) => part.split("\\"))
@@ -168,7 +181,11 @@ export const classicyResolveRunCommand = (
 	if (text === "") return { kind: "missing", name: text };
 	if (isHttpUrl(text)) return { kind: "url", url: text };
 	const { fs } = context;
-	const hasSeparator = text.includes(fs.separator) || text.includes("\\");
+	const shownSeparator = getClassicyPathDisplayDeclaration().separator;
+	const hasSeparator =
+		text.includes(fs.separator) ||
+		text.includes("\\") ||
+		(shownSeparator !== undefined && text.includes(shownSeparator));
 	const asPath = () => {
 		const entry = resolvePath(fs, text);
 		if (!entry) return undefined;

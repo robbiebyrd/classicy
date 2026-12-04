@@ -33,7 +33,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
@@ -127,6 +126,9 @@ export function ClassicyScreenSaverManager() {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={WINDOW_ID}
@@ -138,7 +140,6 @@ export function ClassicyScreenSaverManager() {
 				id={WINDOW_ID}
 				title={identity.name}
 				appId={APP_ID}
-				icon={identity.icon}
 				closable={true}
 				resizable={false}
 				zoomable={false}
@@ -164,12 +165,6 @@ export function ClassicyScreenSaverManager() {
 								),
 								accessKey: ak("c"),
 								keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
-							},
-							{ id: "spacer" },
-							{
-								...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-								accessKey: ak(""),
-								keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
 							},
 						],
 					},

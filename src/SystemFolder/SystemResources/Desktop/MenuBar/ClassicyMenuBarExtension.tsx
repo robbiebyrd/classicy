@@ -11,12 +11,18 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { ClassicyIcons } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { useClassicyBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import { ClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenu";
 import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
+import { useClassicyModalMenuState } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import {
+	keepClassicyKeyboardOnPress,
+	useClassicyMenuKeyboardReturn,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuKeyboardReturn.internal";
 import { CLASSICY_TASKBAR_TOOLTIP_DELAY_MS } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarTasks.internal";
 
 export interface ClassicyMenuBarExtensionProps {
@@ -143,7 +149,12 @@ const ClassicyTaskbarExtensionTrigger: FunctionalComponent<{
  * click outside. The menu hangs from the item's left side, or, where that
  * would pass the desktop's right edge, with its right side under the item's
  * right side, as a menu bar title's pull-down does; one still too wide is
- * pinned inside the desktop. In the taskbar's status area it hangs from the
+ * pinned inside the desktop. Under a fixed modal (an alert, or a dialog the
+ * user cannot move) the item is dimmed and does nothing, as the Apple and
+ * Application menus are (Mac OS 8.1; HIGOS7 1995 p. 191); under a movable
+ * one it stays, as the system's Keyboard menu does (p. 187).
+ *
+ * In the taskbar's status area it hangs from the
  * item's bottom too, and so, kept to the menu bounds, which end at the
  * taskbar's band, it is pinned upward above the taskbar; there it takes the
  * arrow keys and never times out, and the item is a status indicator (WIG
@@ -174,12 +185,21 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 	const [regionNode, setRegionNode] = useState<HTMLElement | null>(null);
 	const itemRef = useRef<HTMLLIElement>(null);
 	const [open, setOpen] = useState(false);
+	// A menu never has the keyboard: when the pull-down closes, the active
+	// window takes its focus back from the page or the item.
+	useClassicyMenuKeyboardReturn(open, itemRef);
 	// The item's box when it opened its menu: the menu hangs from its left
 	// side, or with its right side under the item's right side where that
 	// would pass the desktop's edge, as a menu bar title's pull-down does.
 	const [anchor, setAnchor] = useState({ left: 0, bottom: 0, right: 0 });
 
 	const hasMenu = !!menuItems && menuItems.length > 0;
+
+	// Dimmed while a fixed modal is up (an open menu goes with it).
+	const dimmed = useClassicyModalMenuState()?.fixed === true;
+	useEffect(() => {
+		if (dimmed) setOpen(false);
+	}, [dimmed]);
 
 	// The region is the screen bar's, or, under the Windows shell, the
 	// taskbar's status area's: a package with menus in each window removes
@@ -196,6 +216,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 	}, [placement, hasTaskbar]);
 
 	const activate = () => {
+		if (dimmed) return;
 		if (hasMenu) {
 			const rect = itemRef.current?.getBoundingClientRect();
 			if (rect)
@@ -225,7 +246,9 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 		/>
 	) : (
 		(children ??
-		(icon ? <ClassicyIconImage src={icon} alt={title ?? ""} /> : null))
+		(icon ? (
+			<ClassicyIconImage src={icon} alt={title ?? ""} dimmed={dimmed} />
+		) : null))
 	);
 
 	const item = (
@@ -234,9 +257,15 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 			className={classNames(
 				"classicyMenuItem",
 				"classicyDesktopMenuExtension",
+				classicyStateClasses({ disabled: dimmed }),
 				className,
 			)}
 			style={{ order, ...style }}
+			// Portaled into the bar from outside its React tree, so the bar's
+			// own handler never hears this press: a press on the button moves
+			// no focus either (the menu bar never has the keyboard). Its
+			// keyboard path, Tab then Return or Space, is unchanged.
+			onMouseDown={keepClassicyKeyboardOnPress}
 		>
 			{/* A real <button> gives native Enter/Space activation and a clean
 			    accessible name without an interactive role on the <li>. */}
@@ -254,6 +283,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 					type="button"
 					className={"classicyDesktopMenuExtensionTrigger"}
 					aria-label={title}
+					disabled={dimmed}
 					onClick={activate}
 				>
 					{content}
@@ -269,6 +299,7 @@ export const ClassicyMenuBarExtension: FunctionalComponent<
 			{createPortal(item, regionNode)}
 			{open &&
 				hasMenu &&
+				!dimmed &&
 				createPortal(
 					<ClassicyContextualMenu
 						name={`menubar-ext-${id}`}

@@ -1,8 +1,10 @@
 // The System 7 menu bar (plan 0018-dbd §3.3), included by system7.scss
 // inside the package wrapper. Measured from the System 7.5 captures
 // (`*-menu-pulldown-*.png`, `*-desktop-menubar-icons.png`) and the HIG
-// (printed pp.52-55): a white bar `menuBar.bandHeight` (20) pixels tall, its
-// last row a black line, under the screen's black rounded corners (runs of
+// (printed pp.52-55): a white bar 20 pixels tall at Control Size 11 (the
+// control size and `menuBar.bandBorders` (9) border widths, the
+// `--menu-bar-height` derivation, so it follows the Metrics tab), its last
+// row a black line, under the screen's black rounded corners (runs of
 // 5, 3, 2, 1 and 1 pixels, MWD 11); Chicago 12 titles from
 // `menuBar.inset` (9) pixels in from the left and `menuBar.endInset` (6)
 // from the right, each title `menuBar.titlePadding` (10)
@@ -11,8 +13,8 @@
 // the bar's rows but its first (`menuBar.highlightTop`); the pull-down
 // hanging from the bar's line, its left side under the title's, or its
 // right side under the title's where it would pass the screen. The bar's
-// height is also the band windows keep clear of (`--menu-bar-height`, from
-// the same knob). The Help menu sits at the right, between the clock and
+// height is also the band windows keep clear of (`--menu-bar-height`, the
+// same derivation). The Help menu sits at the right, between the clock and
 // the Application menu (HIG p.52).
 //
 // The Apple menu's glyph and the Help menu's balloon are art, the owner's
@@ -20,6 +22,7 @@
 // default package's apple and the word "Help".
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 $b: var(--window-border-size);
 
@@ -52,7 +55,9 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
     padding: 0 var(--menu-bar-title-padding);
     // A line box `menuBar.lineHeight` (16) under the highlight's top row
     // puts the baseline on the bar's 14th row, as the bitmap Chicago's.
-    line-height: var(--menu-bar-line-height);
+    // Grown with the text's line at a raised UI size (_uiSize.scss), as the
+    // bar is (the `--menu-bar-height` derivation).
+    line-height: grown(var(--menu-bar-line-height));
     border-top: var(--menu-bar-highlight-top) solid transparent;
     color: var(--color-black);
     background-clip: padding-box;
@@ -200,6 +205,25 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   .classicyDesktopMenu > .classicyMenuItem.classicyDesktopMenuTime {
     margin-right: 0;
     padding-right: var(--menu-bar-clock-end);
+
+    // The clock's keyboard ring (its readout is the bar's one Tab stop), the
+    // flat controls' two black pixels, inside the bar; a press moves no
+    // focus, so a click shows none. The readout's box is its text, so the
+    // ring is drawn beside it, one pixel of face from each side (past the
+    // end, over the Help title's leading face), and within the bar's height:
+    // the ink is never painted over and never moves.
+    > button:focus-visible {
+      position: relative;
+      outline: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 px(-3);
+        border: px(2) solid var(--color-black);
+        pointer-events: none;
+      }
+    }
   }
 
   // A hidden application's icon in the Application menu is dimmed, as
@@ -209,21 +233,28 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   // marked `classicyIconDimmedImage`, and these rules stand down. For an
   // icon a canvas cannot read (cross-origin, no CORS) the fallback blends it
   // toward the menu's white, `menuItem.hiddenIconOpacity` of
-  // `hiddenIconOpacityScale` (53 of 100; 100 in 1-bit).
-  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+  // `hiddenIconOpacityScale` (53 of 100; 100 in 1-bit). A dimmed title's
+  // or item's image in a menu bar (the Apple and Application titles and
+  // their items under an alert, ClassicyModalMenus.ts) is dimmed the same
+  // way.
+  .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+  .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
     @include d.classicy-dither-mask($dim-x, $dim-y);
   }
 
   @supports #{"(filter: invert(tan(atan2(1em, 1em))))"} {
-    .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage) {
+    .classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage),
+    .classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage),
+    .classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage) {
       opacity: tan(atan2(var(--menu-item-hidden-icon-opacity), var(--menu-item-hidden-icon-opacity-scale)));
     }
   }
 
-  // The Application menu has no divider before it (Platinum's is a raised
-  // bar).
-  .classicyDesktopMenuAppSwitcher::before {
-    content: none;
+  // The Application menu has no grip before it (Platinum's is Mac OS 8.5's):
+  // its title is its icon alone, never resized.
+  .classicyDesktopMenuAppSwitcherGrip {
+    display: none;
   }
 
   // Its title is the front application's small icon alone, at its own size,

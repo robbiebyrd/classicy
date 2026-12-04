@@ -1,12 +1,160 @@
-// The Platinum movable-alert look (from ClassicyAlert.scss): the red title-bar
-// stripes `.classicyWindowRed` draws, for an alert that is not error-typed.
+// Platinum's alert boxes (HIGOS8 pp.61-64). A movable alert box (Figures
+// 3-4, 3-6, 3-7 and 3-8) "has red highlights on its title bar, which
+// distinguish it from a movable modal dialog box" (p.61), for every alert
+// type (the highlight marks the window as an alert box, the icon gives its
+// type): Mac OS 8.5's bar, drawn here (below), not `.classicyWindowRed`'s
+// stripe art. A fixed one (Figure 3-5, and Mac
+// OS 8.1's Finder alerts) has no title bar (`_Window.scss` drops every fixed
+// modal's) and "a red border around the placard which forms the content
+// region" (p.62). Both draw the same red frame around their contents. An
+// alert drawn as a dialog box (`dialogBox`, Mac OS 8.1's SimpleText "Save
+// changes" box) carries no `classicyAlertMovableWindow` and keeps the gray
+// movable modal title bar and frame.
+//
+// Its title bar is Mac OS 8.5's (the Finder's Empty Trash and Put Away
+// alerts, `resources/screenshots/mac-os-8.5/`, rows 67-86 under the frame's
+// row 66, the content's line at 87): `window.titleBarHeight` rows and the
+// border under them (20), the face #FFCCCC in a one-pixel bevel, white along
+// the top and left, #FF9999 along the bottom and right, each corner where
+// they meet the face; three rows down, six stripe pairs, a white row from
+// four columns in and an #FF6666 row a column further right, ending four
+// columns short of the right edge; crisp, never scaled.
+@use "pkg:@classicy/classicy/scss/color" as c;
+@use "pkg:@classicy/classicy/scss/layout";
 @use "../mixins";
 
+// The frame's colors, from the theme (story 0236-2f8): Figures 3-6 and 3-8,
+// which the PDF prints in the screen's own palette, and Mac OS 8.1's fixed
+// alert (resources/screenshots/mac-os-8.1/platinum-81-finder-startup-disk-
+// alert.png) draw a light red #FF9999 and a dark red #FF6666, the error red
+// mixed with white 60% and 40%; the inner ring's shadow #999999,
+// `--color-system-04` (#AAAAAA) mixed with black 10%; and the movable box's
+// title bar #FFCCCC, the error red mixed with white 80% (story 0226-a6f).
+// Figures 3-4, 3-5 and 3-7 print the same pixels in a lifted palette
+// (#FDABA9, #FC7D78, #A9A9A9, #FED6D5).
+$frame-light: c.classicy-tint("--color-error", 60%);
+$frame-dark: c.classicy-tint("--color-error", 40%);
+$frame-shadow: c.classicy-shade("--color-system-04", 10%);
+$title-face: c.classicy-tint("--color-error", 80%);
+
+$b: var(--window-border-size);
+
 @mixin alert {
-  // The shorthand alone on the side bands resets the focused bands' 99.8%.
   // Keyed on the class ClassicyAlert puts on a movable alert's window (no
-  // `:has()`, which Firefox 113-120 lacks).
-  .classicyWindow.classicyAlertMovableWindow {
-    @include mixins.platinum-title-bar-stripes("-red", $center-size: auto 100%);
+  // `:has()`, which Firefox 113-120 lacks). Child combinators, so a window
+  // nested in the alert keeps its own bar.
+  .classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar {
+    box-sizing: content-box;
+    height: calc(var(--window-title-bar-height) - #{$b} - #{$b} - #{$b});
+    padding: calc(#{$b} + #{$b} + #{$b}) calc(#{$b} + #{$b} + #{$b} + #{$b})
+      #{$b};
+    column-gap: 0;
+    background:
+      layout.classicy-px-rect(var(--color-white), 0, 0, calc(100% - #{$b}), $b),
+      layout.classicy-px-rect(var(--color-white), 0, 0, $b, calc(100% - #{$b})),
+      layout.classicy-px-rect($frame-light, $b, 100%, calc(100% - #{$b}), $b),
+      layout.classicy-px-rect($frame-light, 100%, $b, $b, calc(100% - #{$b})),
+      $title-face;
+    // The background above draws the whole bevel, so the movable modal
+    // dialog box's gray one (`_Window.scss`: a white and #999999 inset
+    // shadow, painted over these layers, and its two far corners in the
+    // gray face) gives way: Figures 3-4, 3-6 and 3-8 draw the bar's bottom
+    // row and right column #FF9999 and its far corners #FFCCCC.
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      background-color: $title-face;
+    }
+
+    .classicyWindowTitle {
+      width: auto;
+      height: var(--window-control-size);
+      flex-grow: 1;
+      align-items: flex-start;
+    }
+
+    .classicyWindowTitle .classicyWindowTitleCenter,
+    .classicyWindowTitle .classicyWindowTitleLeft,
+    .classicyWindowTitle .classicyWindowTitleRight {
+      height: var(--window-control-size);
+      margin: 0;
+      // The pairs: white rows from the band's left, #FF6666 rows a column
+      // right of them, each a two-row tile repeated down the band (not a
+      // repeating gradient: Firefox fills a repeating gradient whose stop
+      // is a color-mix() solid).
+      background-color: transparent;
+      background-image:
+        linear-gradient(transparent 0 #{$b}, #{$frame-dark} #{$b} calc(#{$b} + #{$b})),
+        linear-gradient(var(--color-white) 0 #{$b}, transparent #{$b} calc(#{$b} + #{$b}));
+      background-position: $b 0, 0 0;
+      background-size: calc(100% - #{$b}) calc(#{$b} + #{$b});
+      background-repeat: repeat-y;
+    }
+
+    .classicyWindowTitleText {
+      height: var(--window-control-size);
+      line-height: var(--window-control-size);
+    }
+  }
+
+  // Two rings around the contents, below the black line under the movable
+  // box's title bar (the contents' top border), or right inside the fixed
+  // box's black border (a red window: `type="error"` on a modal, the fixed
+  // alert): the outer one the red bevel, light red along the top and left
+  // (both of its far corners included, the first shadow on top), dark red
+  // along the right and bottom; the inner one white along the top and left,
+  // the shadow gray along the right and bottom, its two far corners light
+  // red (the pseudo-elements). They replace the gray ring the contents draw
+  // elsewhere.
+  .classicyWindow.classicyAlertMovableWindow > .classicyWindowContentsModal,
+  .classicyWindow.classicyWindowRed > .classicyWindowContentsModal {
+    position: relative;
+    box-shadow: inset var(--window-border-size) var(--window-border-size) 0 0 $frame-light,
+      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 $frame-dark,
+      inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-white),
+      inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 $frame-shadow;
+
+    &::before,
+    &::after {
+      position: absolute;
+      width: var(--window-border-size);
+      height: var(--window-border-size);
+      content: "";
+      background-color: $frame-light;
+    }
+
+    &::before {
+      top: var(--window-border-size);
+      right: var(--window-border-size);
+    }
+
+    &::after {
+      bottom: var(--window-border-size);
+      left: var(--window-border-size);
+    }
+  }
+
+  // An alert's text as Mac OS 8.5's standard alert draws it: the message in
+  // the system font, emphasized (the dialog's Charcoal 12 and its bold
+  // strike, `_Window.scss`), and the informative text in the small system
+  // font, Geneva 10 (`--ui-font-chrome-small`, led by its one-pixel strike,
+  // at `--chrome-text-small-font-size`), 1-bit while that size is not
+  // smoothed. Each line is a whole number of pixels, the font's ascent,
+  // descent and leading: 16 for Charcoal 12 (the 8.5 Put Away alert's line
+  // pitch), 13 for Geneva 10 (its strike's 10, 2 and 1).
+  .classicyWindow .classicyAlert {
+    font-size: var(--chrome-text-font-size);
+
+    .classicyAlertLabel {
+      line-height: calc(var(--chrome-text-font-size) + var(--control-bevel-sm) + var(--control-bevel-sm));
+    }
+
+    .classicyAlertMessage {
+      font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      line-height: calc(var(--chrome-text-small-font-size) + var(--control-bevel-sm) + var(--window-border-size));
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+    }
   }
 }

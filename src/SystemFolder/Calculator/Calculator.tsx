@@ -1,3 +1,4 @@
+import { isActivationKeyAimedAtOtherWindowControl } from "@/SystemFolder/SystemResources/Window/ClassicyActivationKeyAimedAtOtherWindow";
 import "./Calculator.scss";
 import {
 	type FC as FunctionalComponent,
@@ -27,7 +28,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
@@ -154,6 +154,10 @@ export const Calculator: FunctionalComponent = () => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 			if (isTextEntryTarget(e.target)) return;
+			// Enter or Space on a control of another window (a floating guide) is
+			// that control's; typing stays with the front app.
+			if (isActivationKeyAimedAtOtherWindowControl(e, `${APP_ID}_${WINDOW_ID}`))
+				return;
 			// A key reached with Tab presses itself on Enter or Space.
 			if (
 				(e.key === "Enter" || e.key === " ") &&
@@ -194,12 +198,6 @@ export const Calculator: FunctionalComponent = () => {
 					accessKey: ak("c"),
 					keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
 				},
-				{ id: "spacer" },
-				{
-					...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-					accessKey: ak(""),
-					keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
-				},
 			],
 		},
 	];
@@ -207,6 +205,9 @@ export const Calculator: FunctionalComponent = () => {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={WINDOW_ID}
@@ -218,7 +219,6 @@ export const Calculator: FunctionalComponent = () => {
 				id={WINDOW_ID}
 				title={identity.name}
 				appId={APP_ID}
-				icon={identity.icon}
 				closable={true}
 				resizable={false}
 				zoomable={false}

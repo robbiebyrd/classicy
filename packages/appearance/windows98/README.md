@@ -649,8 +649,9 @@ and `nodenext` resolution).
   same job: Windows Explorer (the Finder, with Explorer's icon), Notepad,
   Display, Sounds, Date/Time, Taskbar & Start Menu, Windows Help, Media
   Player, Imaging and Internet Explorer, with Windows 98's descriptions in
-  their desktop ToolTips (the PDF viewer, HyperCard and Drive Setup keep
-  their names, with tips that start with a verb); the Trash shows as the
+  their desktop ToolTips; HyperCard shows as ToolBook, Asymetrix's
+  authoring tool for Windows (the PDF viewer and Drive Setup keep their
+  names, with tips that start with a verb); the Trash shows as the
   Recycle Bin and the startup disk as My Computer, each with Windows 98's
   own tip, and another disk's tip reads "Shows the files and folders on
   this disk." The Recycle Bin is named so everywhere: its window's title,
@@ -662,6 +663,14 @@ and `nodenext` resolution).
   panels the host has mounted), each opening its panel, with Explorer's
   status bar (a panel's description when it is selected). Its menu is
   Open and Properties (About This Computer, Classicy's System Properties).
+  Inside My Computer, and wherever else a disk is named (Explorer's
+  titles, Properties, the file dialogs, Find), the startup disk is named
+  as Windows 98 names a fixed disk: "(C:)" until the user names it, then
+  "Name (C:)" (the package's `startupDiskName`, exported as
+  `WINDOWS98_STARTUP_DISK_NAME`). The user renames it in the name field
+  of its Properties (its desktop icon is My Computer); the name is kept on the
+  drive, moves no path and survives a package switch, and a host's
+  `defaultFileSystem` that names its disk otherwise keeps that name.
   Windows 98 SE drew these windows as Web pages by default; they show the
   classic style's Large Icons here, and leave out Printers, Dial-Up
   Networking and Scheduled Tasks. Emptying it asks
@@ -711,7 +720,12 @@ and `nodenext` resolution).
 
 ## Exports
 
-- `.`: the package entry (ES and UMD bundles, with types). Importing it
+- `.`: the package entry, with types: the ES bundle for `import`, and the
+  UMD bundle under two names, `dist/appearance-windows98.umd.cjs` for Node's
+  `require()` (and `main`) and `dist/appearance-windows98.umd.js` for a
+  `<script>` tag or a CDN (`unpkg`, `jsdelivr`). It registers itself when
+  it runs, so under Next.js's App Router import it from a client module
+  ([Hosting](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#nextjs-app-router)). Importing it
   registers Windows 98, its icons, system art, cursors, wallpapers, desktop
   patterns and fonts, its sound pack (Windows 98's sounds) and its screen
   savers. It also exports

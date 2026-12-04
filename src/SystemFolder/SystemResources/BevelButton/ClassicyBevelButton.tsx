@@ -198,6 +198,12 @@ type ClassicyBevelButtonProps = PropsWithChildren<{
 	 * Defaults to `500` (Mac OS 8's middle Double-Click Speed, 32 ticks).
 	 */
 	popupHoldDelayMs?: number;
+	/**
+	 * Called with `true` when the pop-up surface opens and `false` when it
+	 * closes, however it was opened or dismissed (after the commit that
+	 * shows or removes it).
+	 */
+	onPopupOpenChange?: (open: boolean) => void;
 }> &
 	Omit<
 		ButtonHTMLAttributes<HTMLButtonElement>,
@@ -335,6 +341,7 @@ export const ClassicyBevelButton: FunctionalComponent<
 	popupContent,
 	popupTrigger,
 	popupHoldDelayMs = DEFAULT_HOLD_DELAY_MS,
+	onPopupOpenChange,
 	children,
 	className,
 	// The disclosure ARIA is Classicy's to describe only while the button owns
@@ -420,10 +427,13 @@ export const ClassicyBevelButton: FunctionalComponent<
 	// `close` follows the surface going away, whichever path dismissed it.
 	const wasPopupOpenRef = useRef(popupOpen);
 	const emitAppearance = appearance.emit;
+	const onPopupOpenChangeRef = useRef(onPopupOpenChange);
+	onPopupOpenChangeRef.current = onPopupOpenChange;
 	useEffect(() => {
 		if (wasPopupOpenRef.current === popupOpen) return;
 		wasPopupOpenRef.current = popupOpen;
 		if (!popupOpen) emitAppearance("close", withClassicyAppearanceInput());
+		onPopupOpenChangeRef.current?.(popupOpen);
 	}, [popupOpen, emitAppearance]);
 
 	const clearHoldTimer = useCallback(() => {

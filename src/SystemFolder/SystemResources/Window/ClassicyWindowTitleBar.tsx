@@ -4,7 +4,9 @@ import {
 	type FC as FunctionalComponent,
 	type KeyboardEvent,
 	type MouseEvent,
+	useLayoutEffect,
 	useRef,
+	useState,
 } from "react";
 import {
 	CLASSICY_PART_ATTRIBUTE,
@@ -17,16 +19,32 @@ import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyI
 export type ClassicyWindowTitleBarProps = {
 	/** The title text. Empty, the bar draws one title-less center band. */
 	title: string;
-	/** The proxy icon drawn before the title (document variant only). */
+	/**
+	 * The proxy icon drawn before the title (document variant only), for a
+	 * window that represents an item, as Mac OS 8.5 draws one (a folder,
+	 * disk or document window); without it the title stands alone.
+	 */
 	icon?: string;
 	/** Leaves the proxy icon out. */
 	hideIcon?: boolean;
 	/**
+	 * The proxy icon stands for a volume (a disk), which Mac OS 8.5 does not
+	 * draw while its window is inactive (the title keeps its place): adds
+	 * `classicyWindowIconVolume` to the icon, for the package to hide.
+	 */
+	iconVolume?: boolean;
+	/**
 	 * `"document"` (the default) draws the side bands around the title;
 	 * `"utility"` (a windoid) draws one center band and no title text,
-	 * unless `utilityTitle`.
+	 * unless `utilityTitle` asks for it.
 	 */
 	variant?: "document" | "utility";
+	/**
+	 * A utility bar draws its `title` between two bands of its texture, with
+	 * no proxy icon, as Mac OS 8.5's Application Switcher palette does
+	 * (HIGOS8 p.103 lets a utility window carry a title). Defaults to `false`.
+	 */
+	utilityTitle?: boolean;
 	/** A modal dialog's bar: adds `classicyWindowTitleBarModal`, never a zoom box. */
 	modal?: boolean;
 	/** Draws the close box and is called, with no arguments, by its click, Enter or Space. */
@@ -49,6 +67,13 @@ export type ClassicyWindowTitleBarProps = {
 	 * arguments, by its click, Enter or Space.
 	 */
 	onZoom?: () => void;
+	/**
+	 * Draws the zoom box (not on a modal bar) like `onZoom`, and is called
+	 * instead of it with the Option and Shift keys held at the press, for a
+	 * window whose zoom box does more than zoom (the Application Switcher's
+	 * palette: Option-click and Option-Shift-click, Mac OS 8.5).
+	 */
+	onZoomKeys?: (keys: ClassicyZoomBoxKeys) => void;
 	/**
 	 * Draws the zoom box unavailable (not on a modal bar), `onZoom` given or
 	 * not, as `closeDisabled` draws the close box: the `disabled` state,
@@ -130,18 +155,86 @@ export type ClassicyWindowTitleBarProps = {
 	 */
 	buttonTooltips?: boolean;
 	/**
-	 * A `"utility"` bar draws its title too: the title text (no icon, no side
-	 * bands) before the center band, as a Windows tool window's small caption
-	 * carries its title (Wine's `draw_nc_caption` for WS_EX_TOOLWINDOW).
-	 * `ClassicyWindow` passes it under a layout whose `window.utilityTitle` is
-	 * `true` (Windows 98). Without it, or with an empty `title`, a utility bar
-	 * renders as before, one title-less band; a document bar ignores it.
+	 * How a `"utility"` bar with `utilityTitle` lays its title out.
+	 * `"bands"` (the default): between two bands of its texture (Mac OS
+	 * 8.5's Application Switcher palette). `"leading"`: the title text (no
+	 * icon, no side bands) before the center band, as a Windows tool
+	 * window's small caption carries its title (Wine's `draw_nc_caption`
+	 * for WS_EX_TOOLWINDOW); `ClassicyWindow` passes it, and `utilityTitle`,
+	 * under a layout whose `window.utilityTitle` is `true` (Windows 98).
+	 * With an empty `title` a utility bar renders one title-less band either
+	 * way; a document bar ignores it.
 	 */
-	utilityTitle?: boolean;
+	utilityTitleLayout?: "bands" | "leading";
 	/** Extra class names, after the bar's own. */
 	className?: string;
 	/** Inline style for the bar's root element. */
 	style?: CSSProperties;
+};
+
+/** The modifier keys held when the zoom box was pressed (`onZoomKeys`). */
+export type ClassicyZoomBoxKeys = { option: boolean; shift: boolean };
+
+const zoomBoxKeys = (e: {
+	altKey: boolean;
+	shiftKey: boolean;
+}): ClassicyZoomBoxKeys => ({ option: e.altKey, shift: e.shiftKey });
+
+/**
+ * Whether a title is wider than its box: Mac OS 8.5 then draws it condensed
+ * and truncated (TN1142, "Window titles are now drawn using condensed and
+ * truncated text if the window's title is too large to be displayed in the
+ * title bar"; `resources/screenshots/mac-os-8.5/platinum-85-finder-long-title.png`).
+ * Measured uncondensed, again whenever the box or the title changes; the
+ * title text box gets `classicyWindowTitleCondensed` for the package to
+ * draw (Platinum: each advance a pixel tighter, then the ellipsis).
+ */
+const useTitleCondensed = (title: string) => {
+	const ref = useRef<HTMLDivElement | null>(null);
+	const [condensed, setCondensed] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the title isn't read in the effect; a new title is a new width to measure, which the box's size need not change
+	useLayoutEffect(() => {
+		const box = ref.current;
+		const text = box?.firstElementChild as HTMLElement | null;
+		if (!box || !text) return;
+		const measure = () => {
+			const was = box.classList.contains("classicyWindowTitleCondensed");
+			if (was) box.classList.remove("classicyWindowTitleCondensed");
+			const overflows = text.scrollWidth > text.clientWidth + 0.5;
+			if (was) box.classList.add("classicyWindowTitleCondensed");
+			setCondensed(overflows);
+			// The title on whole pixels: centered between its bands, its box
+			// can start half a pixel in, where a one-pixel strike would blend;
+			// shifted by the fraction (`--classicy-title-snap`, read as a
+			// relative offset), its letters stay 1-bit. Set on the title area,
+			// so the proxy icon before the title (a whole number of pixels
+			// from it) shifts with it. On a whole CSS pixel at a whole device
+			// pixel ratio (1x, 2x, 3x): at 2x a half CSS pixel is a whole
+			// device pixel, but Chromium and Firefox rasterized the proxy's
+			// image there a device column apart (the re-review's finding
+			// 10); on a whole device pixel at any other ratio.
+			const area = box.parentElement ?? box;
+			const ratio = box.ownerDocument.defaultView?.devicePixelRatio || 1;
+			const step = Math.abs(ratio - Math.round(ratio)) < 0.001 ? 1 : 1 / ratio;
+			const shift =
+				Number.parseFloat(
+					area.style.getPropertyValue("--classicy-title-snap"),
+				) || 0;
+			const left = box.getBoundingClientRect().left - shift;
+			const snap = Math.round(left / step) * step - left;
+			if (Math.abs(snap) < 0.0005)
+				area.style.removeProperty("--classicy-title-snap");
+			else area.style.setProperty("--classicy-title-snap", `${snap}px`);
+		};
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(box);
+		// The title area moves the box when the bar resizes, its size unchanged.
+		if (box.parentElement) observer.observe(box.parentElement);
+		return () => observer.disconnect();
+	}, [title]);
+	return [ref, condensed] as const;
 };
 
 /** The control boxes' accessible names (`ClassicyWindowTitleBar`'s `labels`). */
@@ -187,6 +280,7 @@ const ClassicyWindowTitleBarBox: FunctionalComponent<
 		aria-label={label}
 		aria-disabled={disabled ? "true" : undefined}
 		tabIndex={disabled ? -1 : 0}
+		onMouseDown={keepKeyboardFocus}
 		onClick={onClick}
 		onKeyDown={onKeyDown}
 	></div>
@@ -227,7 +321,10 @@ const ClassicyWindowTitleBarTooltipBox: FunctionalComponent<
 				// A press hides the tooltip (and stops its timer) until the
 				// pointer leaves and comes back, as Windows' tooltip control
 				// hides on a relayed button press.
-				onMouseDown={handlers.onMouseLeave}
+				onMouseDown={(e) => {
+					keepKeyboardFocus(e);
+					handlers.onMouseLeave();
+				}}
 			></div>
 			{balloon}
 		</>
@@ -243,6 +340,19 @@ const ClassicyWindowTitleBarControlBox: FunctionalComponent<
 	) : (
 		<ClassicyWindowTitleBarBox {...box} />
 	);
+
+/**
+ * A press on a control box leaves the keyboard where it is, as the title
+ * area, the frame and the grow box do: on Mac OS 8.1 a click on Note Pad's
+ * zoom box left the insertion point in its text, and the next key typed went
+ * there (Infinite Mac; the window-core report). A box takes the DOM focus
+ * from the keyboard only (Tab); a held box still draws pressed, since
+ * `:active` applies with the press's default prevented (Chromium and
+ * Firefox), and its click still comes.
+ */
+const keepKeyboardFocus = (e: MouseEvent<HTMLDivElement>) => {
+	e.preventDefault();
+};
 
 /**
  * The Mac OS 8 title bar, shared by `ClassicyWindow` and
@@ -274,11 +384,14 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 	title,
 	icon,
 	hideIcon,
+	iconVolume = false,
 	variant = "document",
+	utilityTitle = false,
 	modal = false,
 	onClose,
 	closeDisabled = false,
 	onZoom,
+	onZoomKeys,
 	zoomDisabled = false,
 	onCollapse,
 	collapseDisabled = false,
@@ -290,140 +403,192 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 	onIconDoubleClick,
 	labels,
 	buttonTooltips = false,
-	utilityTitle = false,
+	utilityTitleLayout = "bands",
 	className,
 	style,
-}) => (
-	<div
-		className={classNames(
-			"classicyWindowTitleBar",
-			modal === true ? "classicyWindowTitleBarModal" : "",
-			className,
-		)}
-		style={style}
-	>
-		{(onClose || closeDisabled) && (
-			<div
-				className={"classicyWindowControlBox"}
-				{...{ [CLASSICY_PART_ATTRIBUTE.control]: "close" }}
-			>
-				<ClassicyWindowTitleBarControlBox
-					tooltip={buttonTooltips}
-					className={"classicyWindowCloseBox"}
-					label={labels?.close ?? "Close"}
-					disabled={closeDisabled}
-					onClick={!closeDisabled && onClose ? () => onClose() : undefined}
-					onKeyDown={
-						!closeDisabled && onClose
-							? (e: KeyboardEvent<HTMLDivElement>) => {
-									if (isPressKey(e)) onClose();
-								}
-							: undefined
-					}
-				/>
-			</div>
-		)}
-		{/* biome-ignore lint/a11y/noStaticElementInteractions: title bar is a mouse-only drag handle */}
+}) => {
+	const [titleRef, condensed] = useTitleCondensed(title);
+	// The boxes either side of the title, so a package can center the title
+	// on the bar, not between its boxes, as Mac OS 8.1 does (a close box on
+	// the left, a zoom and a collapse box on the right): the band on the
+	// side with fewer boxes takes the difference as a basis
+	// (`--classicy-title-bar-lead`, `-trail`, in boxes).
+	const closeBox = Boolean(onClose || closeDisabled);
+	const zoomBox = Boolean(onZoom || onZoomKeys || zoomDisabled) && !modal;
+	const collapseBox = Boolean(onCollapse || collapseDisabled);
+	const balance =
+		(zoomBox ? 1 : 0) +
+		(collapseBox ? 1 : 0) +
+		(onHelp ? 1 : 0) -
+		(closeBox ? 1 : 0);
+	const titleStyle = {
+		"--classicy-title-bar-lead": Math.max(0, balance),
+		"--classicy-title-bar-trail": Math.max(0, -balance),
+	} as CSSProperties;
+	const titleText = (
 		<div
-			className={"classicyWindowTitle"}
-			role="presentation"
-			onMouseDown={onTitleMouseDown}
-			// The window binds its drag's mouseup once, on its root element;
-			// mouseup here bubbles to it.
-			onDoubleClick={onTitleDoubleClick}
+			ref={titleRef}
+			className={classNames(
+				"classicyWindowTitleText",
+				condensed ? "classicyWindowTitleCondensed" : "",
+			)}
 		>
-			{title !== "" && variant !== "utility" ? (
-				<>
-					<div className={"classicyWindowTitleLeft"}></div>
-					{!hideIcon && (
-						// biome-ignore lint/a11y/noStaticElementInteractions: the proxy icon is a mouse-only target (the window pop-up menu's, when given handlers); ALT+SPACE is its keyboard path
-						<div
-							className={"classicyWindowIcon"}
-							onMouseDown={onIconMouseDown}
-							onDoubleClick={onIconDoubleClick}
-						>
-							<ClassicyIconImage src={icon} alt={title} />
-						</div>
-					)}
-					<div className={"classicyWindowTitleText"}>
-						<p>{title}</p>
-					</div>
-					<div className={"classicyWindowTitleRight"}></div>
-				</>
-			) : title !== "" && utilityTitle ? (
-				<>
-					<div className={"classicyWindowTitleText"}>
-						<p>{title}</p>
-					</div>
+			<p>{title}</p>
+		</div>
+	);
+	const zoomClick =
+		zoomDisabled || !(onZoom || onZoomKeys)
+			? undefined
+			: (e: MouseEvent<HTMLDivElement>) =>
+					onZoomKeys ? onZoomKeys(zoomBoxKeys(e)) : onZoom?.();
+	return (
+		<div
+			className={classNames(
+				"classicyWindowTitleBar",
+				modal === true ? "classicyWindowTitleBarModal" : "",
+				// The banded palette title (Mac OS 8.5's Application Switcher):
+				// its title band's own sizing (ClassicyWindow.scss).
+				variant === "utility" &&
+					utilityTitle &&
+					utilityTitleLayout === "bands" &&
+					title !== ""
+					? "classicyWindowTitleBarUtilityTitle"
+					: "",
+				className,
+			)}
+			style={style}
+		>
+			{closeBox && (
+				<div
+					className={"classicyWindowControlBox"}
+					{...{ [CLASSICY_PART_ATTRIBUTE.control]: "close" }}
+				>
+					<ClassicyWindowTitleBarControlBox
+						tooltip={buttonTooltips}
+						className={"classicyWindowCloseBox"}
+						label={labels?.close ?? "Close"}
+						disabled={closeDisabled}
+						onClick={!closeDisabled && onClose ? () => onClose() : undefined}
+						onKeyDown={
+							!closeDisabled && onClose
+								? (e: KeyboardEvent<HTMLDivElement>) => {
+										if (isPressKey(e)) onClose();
+									}
+								: undefined
+						}
+					/>
+				</div>
+			)}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: title bar is a mouse-only drag handle */}
+			<div
+				className={"classicyWindowTitle"}
+				style={titleStyle}
+				role="presentation"
+				onMouseDown={onTitleMouseDown}
+				// The window binds its drag's mouseup once, on its root element;
+				// mouseup here bubbles to it.
+				onDoubleClick={onTitleDoubleClick}
+			>
+				{title !== "" && variant !== "utility" ? (
+					<>
+						<div className={"classicyWindowTitleLeft"}></div>
+						{!hideIcon && icon && (
+							// biome-ignore lint/a11y/noStaticElementInteractions: the proxy icon is a mouse-only target (the window pop-up menu's, when given handlers); ALT+SPACE is its keyboard path
+							<div
+								className={classNames(
+									"classicyWindowIcon",
+									iconVolume ? "classicyWindowIconVolume" : "",
+								)}
+								onMouseDown={onIconMouseDown}
+								onDoubleClick={onIconDoubleClick}
+							>
+								<ClassicyIconImage src={icon} alt={title} />
+							</div>
+						)}
+						{titleText}
+						<div className={"classicyWindowTitleRight"}></div>
+					</>
+				) : title !== "" && utilityTitle && utilityTitleLayout === "leading" ? (
+					<>
+						{titleText}
+						<div className={"classicyWindowTitleCenter"}></div>
+					</>
+				) : title !== "" && utilityTitle ? (
+					<>
+						<div className={"classicyWindowTitleLeft"}></div>
+						{titleText}
+						<div className={"classicyWindowTitleRight"}></div>
+					</>
+				) : (
 					<div className={"classicyWindowTitleCenter"}></div>
-				</>
-			) : (
-				<div className={"classicyWindowTitleCenter"}></div>
+				)}
+			</div>
+			{zoomBox && (
+				<div
+					className={"classicyWindowControlBox"}
+					{...{ [CLASSICY_PART_ATTRIBUTE.control]: "zoom" }}
+				>
+					<ClassicyWindowTitleBarControlBox
+						tooltip={buttonTooltips}
+						className={"classicyWindowZoomBox"}
+						label={labels?.zoom ?? "Zoom"}
+						disabled={zoomDisabled}
+						onClick={zoomClick}
+						onKeyDown={
+							zoomClick
+								? (e: KeyboardEvent<HTMLDivElement>) => {
+										if (!isPressKey(e)) return;
+										if (onZoomKeys) onZoomKeys(zoomBoxKeys(e));
+										else onZoom?.();
+									}
+								: undefined
+						}
+					/>
+				</div>
+			)}
+			{collapseBox && (
+				<div
+					className={"classicyWindowControlBox"}
+					{...{ [CLASSICY_PART_ATTRIBUTE.control]: "collapse" }}
+				>
+					<ClassicyWindowTitleBarControlBox
+						tooltip={buttonTooltips}
+						className={"classicyWindowCollapseBox"}
+						label={labels?.collapse ?? "Collapse"}
+						disabled={collapseDisabled}
+						onClick={collapseDisabled ? undefined : onCollapse}
+						onKeyDown={
+							collapseDisabled
+								? undefined
+								: (e: KeyboardEvent<HTMLDivElement>) => {
+										if (!isPressKey(e)) return;
+										if (onCollapseKey) onCollapseKey();
+										else e.currentTarget.click();
+									}
+						}
+					/>
+				</div>
+			)}
+			{onHelp && (
+				<div
+					className={"classicyWindowControlBox"}
+					{...{ [CLASSICY_PART_ATTRIBUTE.control]: "help" }}
+					// The What's This? command (`CLASSICY_WHATS_THIS_COMMAND_ATTRIBUTE`):
+					// while the mode is on, a press here goes through, so the
+					// box's second click ends the mode.
+					{...{ [CLASSICY_WHATS_THIS_COMMAND_ATTRIBUTE]: "" }}
+				>
+					<ClassicyWindowTitleBarControlBox
+						tooltip={buttonTooltips}
+						className={"classicyWindowHelpBox"}
+						label={labels?.help ?? "Help"}
+						onClick={() => onHelp()}
+						onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+							if (isPressKey(e)) onHelp();
+						}}
+					/>
+				</div>
 			)}
 		</div>
-		{(onZoom || zoomDisabled) && !modal && (
-			<div
-				className={"classicyWindowControlBox"}
-				{...{ [CLASSICY_PART_ATTRIBUTE.control]: "zoom" }}
-			>
-				<ClassicyWindowTitleBarControlBox
-					tooltip={buttonTooltips}
-					className={"classicyWindowZoomBox"}
-					label={labels?.zoom ?? "Zoom"}
-					disabled={zoomDisabled}
-					onClick={!zoomDisabled && onZoom ? () => onZoom() : undefined}
-					onKeyDown={
-						!zoomDisabled && onZoom
-							? (e: KeyboardEvent<HTMLDivElement>) => {
-									if (isPressKey(e)) onZoom();
-								}
-							: undefined
-					}
-				/>
-			</div>
-		)}
-		{(onCollapse || collapseDisabled) && (
-			<div
-				className={"classicyWindowControlBox"}
-				{...{ [CLASSICY_PART_ATTRIBUTE.control]: "collapse" }}
-			>
-				<ClassicyWindowTitleBarControlBox
-					tooltip={buttonTooltips}
-					className={"classicyWindowCollapseBox"}
-					label={labels?.collapse ?? "Collapse"}
-					disabled={collapseDisabled}
-					onClick={collapseDisabled ? undefined : onCollapse}
-					onKeyDown={
-						collapseDisabled
-							? undefined
-							: (e: KeyboardEvent<HTMLDivElement>) => {
-									if (!isPressKey(e)) return;
-									if (onCollapseKey) onCollapseKey();
-									else e.currentTarget.click();
-								}
-					}
-				/>
-			</div>
-		)}
-		{onHelp && (
-			<div
-				className={"classicyWindowControlBox"}
-				{...{ [CLASSICY_PART_ATTRIBUTE.control]: "help" }}
-				// The What's This? command (`CLASSICY_WHATS_THIS_COMMAND_ATTRIBUTE`):
-				// while the mode is on, a press here goes through, so the
-				// box's second click ends the mode.
-				{...{ [CLASSICY_WHATS_THIS_COMMAND_ATTRIBUTE]: "" }}
-			>
-				<ClassicyWindowTitleBarControlBox
-					tooltip={buttonTooltips}
-					className={"classicyWindowHelpBox"}
-					label={labels?.help ?? "Help"}
-					onClick={() => onHelp()}
-					onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-						if (isPressKey(e)) onHelp();
-					}}
-				/>
-			</div>
-		)}
-	</div>
-);
+	);
+};

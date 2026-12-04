@@ -88,7 +88,12 @@ resolution).
 
 ## Exports
 
-- `.`: the package entry (ES and UMD bundles, with types). Importing it
+- `.`: the package entry, with types: the ES bundle for `import`, and the
+  UMD bundle under two names, `dist/appearance-system7.umd.cjs` for Node's
+  `require()` (and `main`) and `dist/appearance-system7.umd.js` for a
+  `<script>` tag or a CDN (`unpkg`, `jsdelivr`). It registers itself when
+  it runs, so under Next.js's App Router import it from a client module
+  ([Hosting](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#nextjs-app-router)). Importing it
   registers System 7, its fonts, its assets, its sound pack and the screen
   savers. It also exports `SYSTEM7_APPEARANCE_PACKAGE_ID`, `system7Json`
   (the themes, layout and knobs, deep-frozen and typed with the core's types,
@@ -105,7 +110,9 @@ resolution).
   inline `<style>` (below).
 
 The fonts, the art, the wallpapers, the saver art and the sound sheet are
-files in `dist/assets/`, loaded as `new URL("assets/…", import.meta.url)`. A
+files in `dist/assets/` (the fonts' origins, rights and changes are in the
+package's `src/assets/fonts/README.md`), loaded as
+`new URL("assets/…", import.meta.url)`. A
 Vite host keeps the packages out of the dev server's dependency pre-bundle,
 which would break those URLs:
 

@@ -1,0 +1,121 @@
+// Platinum's Date & Time control panel (from ClassicyDateAndTimeManager.scss),
+// at Mac OS 8.5's size (`resources/screenshots/mac-os-8.5/date-time/
+// 85-date-time.png`: the window 376 x 369, its content area 364 x 341 with
+// 12-pixel margins; the 8.5 audit's D16): the content area
+// `controlPanel.dateTimeWidth` (364) wide, the window's frame around it,
+// and the notes under the Time Zone and network time checkboxes (the
+// city, the server, the last synchronization) in 8.5's small system font,
+// Geneva 10, 1-bit while fonts are not smoothed, as 8.5 draws them (their
+// caps eight rows tall, `85-date-time.png` rows 220 to 227).
+@mixin dateAndTime {
+  // At least that wide: as wide as its widest unbreakable line when that is
+  // wider, as the time picker and the Menu Bar Clock's line are at a raised
+  // UI size (the Fonts tab), so they never leave the window
+  // (chrome-round5, finding 6's class).
+  .classicyDateAndTimeManagerContent {
+    width: min-content;
+    min-width: var(--control-panel-date-time-width);
+  }
+
+  // Current Date and Current Time side by side in the content's width,
+  // each as wide as its fields and button need and alike in what is left
+  // (8.5's two boxes are 165 pixels each; Classicy's time picker, three
+  // fields and an AM/PM pop-up, needs more than 8.5's one field).
+  .classicyDateAndTimeManagerRow {
+    grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr);
+  }
+
+  .classicyDateAndTimeManagerNote,
+  .classicyDateAndTimeManagerServer {
+    font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+    font-size: var(--chrome-text-small-font-size);
+    -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+  }
+
+  // 8.5's boxes hold their field and button with no more room than the
+  // box's own margins: the field 7 rows above its Formats… button (the
+  // Current Date box: field rows 91 to 115, button 123 to 142), no padding
+  // around a picker and no margin around a button.
+  .classicyDateAndTimeManagerPicker > * {
+    padding: 0;
+  }
+
+  .classicyDateAndTimeManagerContent .classicyButton {
+    margin: 0;
+  }
+
+  .classicyDateAndTimeManagerButtons {
+    margin-top: calc(var(--layout-focus-gap) + var(--window-border-size));
+  }
+
+  // Fifteen rows from one box's frame to the next (8.5: 156 to 171, 253 to
+  // 269), the Clock Options… button's bottom 25 rows above the content's
+  // (375 against 400; the On and Off line it is centered in, its labels
+  // centered on their circles, reaches two rows below it, so 23 below that
+  // line), and the Help button in the content's lower-left
+  // corner, 10 pixels in (x 147, rows 371 to 390), beside the clock's
+  // radio buttons rather than in a row of its own.
+  .classicyDateAndTimeManagerContent {
+    position: relative;
+    gap: calc(var(--layout-focus-gap) + var(--control-bevel-md));
+    padding-bottom: calc(var(--layout-dialog-edge) + var(--layout-dialog-edge) - var(--window-border-size));
+  }
+
+  // The Menu Bar Clock's line 15 rows under its heading's caps (8.5: caps
+  // from row 341, Clock Options… from 356), its button's bottom 31 rows above
+  // the window's (375 against 406), the radio buttons centered on it.
+  .classicyDateAndTimeManagerClock {
+    gap: 0;
+  }
+
+  // The Menu Bar Clock's On and Off buttons start right of the Help button,
+  // as 8.5's do (the On button's circle at x 197, 66 pixels into the window
+  // and 30 past the Help button's right edge; Off at 246; Clock Options… at
+  // 359-477): `controlPanel.dateTimeClockIndent` (32) past the line's start,
+  // the heading's box.
+  .classicyDateAndTimeManagerClock .classicyRadioInputGroup {
+    margin-left: var(--control-panel-date-time-clock-indent);
+  }
+
+  .classicyDateAndTimeManagerHelp {
+    position: absolute;
+    left: calc(var(--layout-dialog-edge) - var(--control-frame-width));
+    bottom: calc(var(--layout-dialog-edge) - var(--control-frame-width));
+  }
+
+  // The Time Zone and network time boxes start their first line seven rows
+  // inside the frame (8.5: the frame on rows 171 and 172, the first check
+  // box's line from 180; the server line from 278 under the frame on 269
+  // and 270), and the check boxes' lines are 18 rows apart (182 and 200).
+  // Or lower, under a title taller than 8.5's: the title's line (one UI
+  // size, centered on the frame) reaches as far below the frame's top as
+  // above it, `--control-group-legend-overhang` on a whole pixel, and the
+  // first line starts a border width under it, as it does at the UI size
+  // 12 (6 + 1 = 7), so a raised UI size (the Fonts tab) never draws the
+  // title over it (chrome-round6 finding 2: "Use a Network Time Server"
+  // over the server line, "Time Zone" over its first check box). First,
+  // for a browser without `round()` (Chrome 120-124), 8.5's seven or the
+  // title's half line unrounded, `--control-group-legend-overhang`, without
+  // the border row: 7 at 12 as the rounded line gives (the overhang and a
+  // border would be 7.3, chrome-round7 finding 2), and never over the title.
+  .classicyDateAndTimeManagerContent > .classicyControlGroupFieldset {
+    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), var(--control-group-legend-overhang));
+    padding-top: max(calc(var(--layout-focus-gap) + var(--window-border-size)), calc(round(var(--control-group-legend-overhang), var(--window-border-size)) + var(--window-border-size)));
+  }
+
+  .classicyDateAndTimeManagerZone {
+    gap: var(--control-frame-width);
+  }
+
+  // The time server's line, Geneva 10's 12 rows at the UI size 12 (the
+  // line `normal` gives the strike in Chromium and Firefox), is 1.2 of its
+  // size on a whole pixel, so a raised UI size keeps its tall glyphs' ink,
+  // "(", ")", "A" and "/", inside it (chrome-round7 finding 1: `normal`
+  // gave a 12-px font a 12-px line, the ink a row above it, in Chromium at
+  // 14 and 16 and Firefox at 18). Unrounded first, for a browser without
+  // `round()` (Chrome 120-124): the same 12 at 12, and the ink inside.
+  .classicyDateAndTimeManagerServer {
+    line-height: 1.2;
+    line-height: round(1.2em, var(--window-border-size));
+  }
+}

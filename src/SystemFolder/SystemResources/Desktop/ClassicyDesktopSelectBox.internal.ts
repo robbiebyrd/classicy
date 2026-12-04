@@ -109,8 +109,8 @@ export function classicyDesktopSelectPress(
 	};
 }
 
-/** How a rectangle's press modifiers keep the selection (`keep`). */
-const classicyDesktopBoxKeep = (
+/** How a rectangle's press modifiers keep the selection (`keep`), exported for the desktop's rectangle. */
+export const classicyDesktopBoxKeep = (
 	e: ClassicyDesktopSelectPressEvent,
 	layout: Pick<ClassicyAppearanceLayout, "selection">,
 ): ClassicyDesktopSelectPress["keep"] => {

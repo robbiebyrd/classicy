@@ -3,18 +3,28 @@
 // package's (packages/appearance/platinum/src/styles/components/_ListBox.scss).
 .classicyListBox {
   --classicy-listbox-row-height: calc(var(--control-row-height) + var(--window-border-size));
+  // The height the visible rows take, the box's frame included: a package
+  // whose frame lies outside the rows adds it (Platinum), so they show
+  // whole. A list of a fixed size reads it too (Easy Open's).
+  --classicy-listbox-rows-height: calc(
+    var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height)
+  );
 
   box-sizing: border-box;
-  max-height: calc(var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height));
+  max-height: var(--classicy-listbox-rows-height);
 }
 
 .classicyListBoxOption {
+  // An indented row (`depth`) moves in by one icon's width a level.
+  --classicy-listbox-indent-step: 1.25em;
+
   display: flex;
   align-items: center;
   box-sizing: border-box;
   gap: var(--control-padding);
   height: var(--classicy-listbox-row-height);
   padding: 0 var(--control-padding-loose);
+  padding-left: calc(var(--control-padding-loose) + var(--classicy-listbox-depth, 0) * var(--classicy-listbox-indent-step));
   font-family: var(--ui-font);
   font-size: var(--ui-font-size);
   white-space: nowrap;

@@ -53,8 +53,17 @@ describe("packages/appearance/platinum/package.json", () => {
 	it("depends on zod alone, at the core's range", () =>
 		expect(pkg.dependencies).toEqual({ zod: core.dependencies.zod }));
 
-	it("publishes dist, the SCSS, the README and the license", () =>
-		expect(pkg.files).toEqual(["dist", "src/styles", "README.md", "LICENSE"]));
+	// And each bundled face's license note, which its license asks to ship
+	// with it (Apple Guide's Classicy Schoolbook 12).
+	it("publishes dist, the SCSS, the fonts' license notes, the README and the license", () =>
+		expect(pkg.files).toEqual([
+			"dist",
+			"src/styles",
+			"src/assets/fonts/README.md",
+			"src/assets/fonts/*-LICENSE.txt",
+			"README.md",
+			"LICENSE",
+		]));
 
 	// Importing the entry registers Platinum. Its source modules that register
 	// at load (the assets, the sound pack, the screen savers and the Logo
@@ -64,6 +73,7 @@ describe("packages/appearance/platinum/package.json", () => {
 	it("marks the entry, the registering modules and the styles as side effects", () =>
 		expect(pkg.sideEffects).toEqual([
 			"./dist/*.js",
+			"./dist/*.cjs",
 			"./src/index.ts",
 			"./src/assets/platinumAssets.ts",
 			"./src/assets/sounds/platinum.ts",

@@ -251,12 +251,14 @@ describe("useOptionsTab", () => {
 		render(<Host changeMetric={changeMetric} />);
 		const tabWidth = field("controlStrip", "tabWidth");
 		fireEvent.change(tabWidth, { target: { value: "99" } });
+		fireEvent.blur(tabWidth);
 		expect(tabWidth).toHaveValue(40);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "tabWidth" },
 			40,
 		);
 		fireEvent.change(tabWidth, { target: { value: "1" } });
+		fireEvent.blur(tabWidth);
 		expect(tabWidth).toHaveValue(4);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "tabWidth" },
@@ -279,11 +281,15 @@ describe("useOptionsTab", () => {
 		);
 		const cellHeight = field("controlStrip", "cellHeight");
 		fireEvent.change(cellHeight, { target: { value: "9999" } });
+		// Out of range: clamped when the field is left (final review, finding 8).
+		fireEvent.blur(cellHeight);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "cellHeight" },
 			512,
 		);
 		fireEvent.change(cellHeight, { target: { value: "-5" } });
+		// Out of range: clamped when the field is left (final review, finding 8).
+		fireEvent.blur(cellHeight);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "cellHeight" },
 			0,
@@ -306,12 +312,14 @@ describe("useOptionsTab", () => {
 		);
 		const fontSize = field("hyperCard", "fontSize");
 		fireEvent.change(fontSize, { target: { value: "400" } });
+		fireEvent.blur(fontSize);
 		expect(fontSize).toHaveValue(72);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "hyperCard", key: "fontSize" },
 			72,
 		);
 		fireEvent.change(fontSize, { target: { value: "0" } });
+		fireEvent.blur(fontSize);
 		expect(fontSize).toHaveValue(8);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "hyperCard", key: "fontSize" },
@@ -329,11 +337,15 @@ describe("useOptionsTab", () => {
 			13,
 		);
 		fireEvent.change(tabWidth, { target: { value: "40.4" } });
+		// Out of range: clamped when the field is left (final review, finding 8).
+		fireEvent.blur(tabWidth);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "tabWidth" },
 			40,
 		);
 		fireEvent.change(tabWidth, { target: { value: "3.4" } });
+		// Out of range: clamped when the field is left (final review, finding 8).
+		fireEvent.blur(tabWidth);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "tabWidth" },
 			4,
@@ -395,12 +407,14 @@ describe("useOptionsTab", () => {
 		expect(field("controlStrip", "tabWidth")).toBeNull();
 		expect(field("menuBar", "barHeight")).toBeNull();
 		fireEvent.change(after, { target: { value: "999" } });
+		fireEvent.blur(after);
 		expect(after).toHaveValue(100);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "cellHeight" },
 			100,
 		);
 		fireEvent.change(after, { target: { value: "10" } });
+		fireEvent.blur(after);
 		expect(after).toHaveValue(50);
 		expect(changeMetric).toHaveBeenLastCalledWith(
 			{ family: "controlStrip", key: "cellHeight" },
@@ -741,9 +755,8 @@ describe("Appearance Manager — Packages and Options tabs", {
 		});
 		fireEvent.change(cellHeight, { target: { value: "30" } });
 		// Test Pack declares two strip keys; the switch fills the other
-		// structural strip keys from the core floor (H-R2; Platinum's
-		// look-only bevelWidth is not one), and the edit changes only
-		// cellHeight.
+		// strip keys from the core floor (H-R2; the bevel width Platinum's
+		// sheet reads among them), and the edit changes only cellHeight.
 		await waitFor(() => {
 			expect(appearance().activeTheme.measurements.controlStrip).toEqual({
 				...CLASSICY_CORE_MEASUREMENT_DEFAULTS.controlStrip,

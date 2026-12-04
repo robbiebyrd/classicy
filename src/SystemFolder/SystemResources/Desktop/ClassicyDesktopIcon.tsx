@@ -26,6 +26,16 @@ import {
 	useClassicyBalloonHelp,
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
+import {
+	isClassicyContextualPress,
+	isClassicyControlPress,
+	openClassicyControlPressContextMenu,
+} from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
+import {
+	classicyContainingBlockOrigin,
+	holdClassicyDesktopIconLocation,
+	useClassicyDesktopResizeEpoch,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { defaultBalloonForKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconBalloons";
 import { takeClassicyDesktopIconKeyboardSelection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKeyboardSelection.internal";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
@@ -40,6 +50,11 @@ import {
 	classicyDesktopSpaceSelection,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
 import { classicyDesktopIconSelectMode } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopSelectBox.internal";
+import {
+	type ClassicyFrameThrottle,
+	createClassicyFrameThrottle,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyFrameThrottle.internal";
+import { CLASSICY_FILE_BROWSER_RENAME_DELAY_MS } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
 import { useClassicyFileCut } from "@/SystemFolder/SystemResources/File/ClassicyFileClipboard";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import {
@@ -69,7 +84,12 @@ import {
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { useClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
+import {
+	classicyStartupDiskEditName,
+	isClassicyStartupDiskPath,
+} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { useClassicyDisplayFileName } from "@/SystemFolder/SystemResources/File/useClassicyDisplayFileName";
+import { useClassicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/useClassicyDriveDisplayName";
 import { ClassicyRenameField } from "@/SystemFolder/SystemResources/Icon/ClassicyRenameField.internal";
 import {
 	classicyIconsRoveFocus,
@@ -79,7 +99,6 @@ import { useClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import {
 	classicyIconDragThreshold,
-	classicySecondaryButtonSelects,
 	classicyTraveledPast,
 	isClassicyGestureButton,
 } from "@/SystemFolder/SystemResources/Utils/ClassicyMousePolicy";
@@ -93,11 +112,19 @@ import {
 	type MouseEvent,
 	memo,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
+import { isClassicyPressReleaseMissed } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal";
+import {
+	type ClassicyZoomOrigin,
+	classicyZoomOriginOf,
+	noteClassicyWindowZoomSource,
+} from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 interface ClassicyDesktopIconProps {
 	/**
@@ -206,9 +233,11 @@ interface ClassicyDesktopIconProps {
 	/**
 	 * Open a file-backed icon's item (a folder in Finder, a file in its app).
 	 * Called with `filePath` when a non-drive file-backed icon is opened, in
-	 * addition to `onClickFunc`/`event`. `ClassicyDesktop` supplies it.
+	 * addition to `onClickFunc`/`event`, and the icon's zoom origin (its
+	 * image's box and desktop, `classicyZoomOriginOf`). `ClassicyDesktop`
+	 * supplies it.
 	 */
-	onOpenFilePath?: (path: string) => void;
+	onOpenFilePath?: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/**
@@ -329,6 +358,29 @@ const ClassicyDesktopIconRenameField: FunctionalComponent<{
 	const desktopEventDispatch = useAppManagerDispatch();
 	const shownNames = useClassicyDisplayFileName();
 	const fs = getFileSystem();
+	// The startup disk is named, never moved (`renameClassicyFileSystemItem`):
+	// the field starts from its own name (`classicyStartupDiskEditName`) and
+	// its icon keeps its id.
+	if (isClassicyStartupDiskPath(fs, filePath)) {
+		const own = classicyStartupDiskEditName(fs);
+		return (
+			<ClassicyRenameField
+				className={"classicyDesktopIconRename"}
+				name={own}
+				onCommit={(typed) => {
+					stopClassicyDesktopIconRename(iconId);
+					if (typed === own) return;
+					renameClassicyFileSystemItem(
+						getFileSystem(),
+						filePath,
+						typed,
+						desktopEventDispatch,
+					);
+				}}
+				onCancel={() => stopClassicyDesktopIconRename(iconId)}
+			/>
+		);
+	}
 	const name = filePath.split(fs.separator).pop() ?? filePath;
 	// A hidden extension (`layout.files.extensions`) is left off the field
 	// and kept on the new name.
@@ -396,10 +448,17 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// for its app: drives share Finder.app's id, and other kinds name
 			// their own target.
 			const isAppShortcut = kind === APP_SHORTCUT_ICON_KIND;
+			// A drive is named as the active package shows it: the startup disk
+			// by the user's name for it, else the package's default
+			// (`classicyDriveDisplayName`); its record keeps its key.
+			const driveName = useClassicyDriveDisplayName(
+				kind === "drive" ? filePath : undefined,
+			);
+			const getDiskFileSystem = useClassicyFileSystemAccessor();
 			const appIdentity = useClassicyAppIdentity(
 				isAppShortcut ? appId : undefined,
 				{
-					name: appName,
+					name: driveName ?? appName,
 					icon,
 					description: isAppShortcut
 						? getAppManifest(appId)?.description
@@ -427,21 +486,35 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				useClassicyDesktopIconOverrides().startupDisk !== undefined;
 			const opensMyComputer =
 				startupDisk && kind === "drive" && showsMyComputer;
-			const [clickPosition, setClickPosition] = useState<[number, number]>([
-				0, 0,
-			]);
 			const [dragging, setDragging] = useState<boolean>(false);
+			// The drag of the icon itself, as the document hears it: set at
+			// the press, before `dragging` is rendered, so the moves that
+			// follow at once are taken.
+			const draggingRef = useRef(false);
 			const didDragRef = useRef(false);
 			// The press discipline (`layout.mouse`, button 2's selection,
 			// Escape's cancel): the active package's layout.
 			const layout = useClassicyAppearanceLayout();
 			// The press of a drag of the icon itself (a non-file icon): where
 			// the pointer went down, to wait for the drag threshold, and the
-			// icon's location then, for Escape to put it back.
+			// icon's location then, for Escape to put it back, and the pressed
+			// point's place in the icon plus the corner the icon's location
+			// counts from (`grab`), so the pointer less it is the location.
 			const pressRef = useRef<{
 				point: [number, number];
 				location: [number, number] | null;
-			}>({ point: [0, 0], location: null });
+				grab: [number, number];
+			}>({ point: [0, 0], location: null, grab: [0, 0] });
+			// The drag follows the pointer wherever it goes: its moves and its
+			// release are heard on the document (capture phase) from the press
+			// to the release, Escape or a lost pointer stream, not on the icon,
+			// which a pointer that outran it (a slow frame) no longer covers.
+			// `stopFollowRef` stops listening; `moveThrottleRef` stores at most
+			// one place a frame, the latest.
+			const stopFollowRef = useRef<(() => void) | null>(null);
+			const moveThrottleRef = useRef<ClassicyFrameThrottle<
+				[number, number]
+			> | null>(null);
 			// Set when Escape took the drag back: the release ending its press
 			// reports no halt (`stopChangeIcon`), and its click selects nothing.
 			const canceledRef = useRef(false);
@@ -471,7 +544,33 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			const isDesktopItem =
 				filePath !== undefined &&
 				appId.startsWith(CLASSICY_DESKTOP_ITEM_ICON_PREFIX);
-			const renaming = useClassicyDesktopIconRenaming(appId) && isDesktopItem;
+			// And the startup disk's, shown by its name (not as My Computer):
+			// a slow second click on its name edits it, as Mac OS 8's Finder
+			// renamed a disk (HIG7 p.288), naming it (`_volumeName`).
+			const namesDisk =
+				kind === "drive" &&
+				filePath !== undefined &&
+				!opensMyComputer &&
+				driveName !== undefined &&
+				isClassicyStartupDiskPath(getDiskFileSystem(), filePath);
+			const renaming =
+				useClassicyDesktopIconRenaming(appId) && (isDesktopItem || namesDisk);
+			const diskRenameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+				null,
+			);
+			const cancelDiskRename = () => {
+				if (diskRenameTimerRef.current !== null) {
+					clearTimeout(diskRenameTimerRef.current);
+					diskRenameTimerRef.current = null;
+				}
+			};
+			useEffect(
+				() => () => {
+					if (diskRenameTimerRef.current !== null)
+						clearTimeout(diskRenameTimerRef.current);
+				},
+				[],
+			);
 
 			const isSelected = useAppManager(
 				(s) => s.System.Manager.Desktop.selectedIcons?.includes(appId) ?? false,
@@ -590,9 +689,19 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				e.stopPropagation();
 				const press = pressModeRef.current;
 				pressModeRef.current = undefined;
-				if (didDragRef.current || outlineDraggedRef.current) {
+				// The click ending a drag (of the icon, its outline or a Finder
+				// drag) is no click, so a selection dragged together stays
+				// selected (Mac OS 8.1); a keyboard's or a script's (`detail`
+				// 0) never is a drag's.
+				if (
+					(didDragRef.current ||
+						outlineDraggedRef.current ||
+						fileDraggedRef.current) &&
+					e.detail > 0
+				) {
 					didDragRef.current = false;
 					outlineDraggedRef.current = false;
+					fileDraggedRef.current = false;
 					selectedOnPressRef.current = false;
 					return;
 				}
@@ -632,6 +741,29 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					iconRef.current?.focus({ preventScroll: true });
 					return;
 				}
+				// The startup disk's name, clicked again once the icon was the
+				// selection, is edited after the pause that tells it from a
+				// double-click (`CLASSICY_FILE_BROWSER_RENAME_DELAY_MS`).
+				cancelDiskRename();
+				if (
+					namesDisk &&
+					e.type === "click" &&
+					e.detail === 1 &&
+					isSelected &&
+					!isMultipleSelection &&
+					!selectedOnPressRef.current &&
+					!e.shiftKey &&
+					!e.metaKey &&
+					!e.ctrlKey &&
+					!e.altKey &&
+					e.target instanceof Element &&
+					e.target.closest("p") !== null
+				) {
+					diskRenameTimerRef.current = setTimeout(() => {
+						diskRenameTimerRef.current = null;
+						startClassicyDesktopIconRename(appId);
+					}, CLASSICY_FILE_BROWSER_RENAME_DELAY_MS);
+				}
 				// "select" reports a change of selection: this icon becoming
 				// selected, or a multiple selection collapsing to it -- never a
 				// click on the icon that already is the selection.
@@ -650,33 +782,40 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				iconRef.current?.focus({ preventScroll: true });
 			};
 
-			const changeIcon = (e: MouseEvent<HTMLDivElement>) => {
-				if (dragging) {
-					// Under `layout.mouse` "windows" the icon stays put until the
-					// pointer is 4 px from the press (Windows' drag rectangle),
-					// so a click that jitters is still a click.
-					if (
-						!didDragRef.current &&
-						!classicyTraveledPast(
-							pressRef.current.point,
-							[e.clientX, e.clientY],
-							classicyIconDragThreshold(layout),
-						)
-					) {
-						return;
-					}
+			const changeIcon = (e: globalThis.MouseEvent) => {
+				if (!draggingRef.current) return;
+				// Under `layout.mouse` "windows" the icon stays put until the
+				// pointer is 4 px from the press (Windows' drag rectangle),
+				// so a click that jitters is still a click.
+				if (
+					didDragRef.current ||
+					classicyTraveledPast(
+						pressRef.current.point,
+						[e.clientX, e.clientY],
+						classicyIconDragThreshold(layout),
+					)
+				) {
 					didDragRef.current = true;
-					desktopEventDispatch({
-						type: "ClassicyDesktopIconMove",
-						app: {
-							id: appId,
-						},
-						location: [
-							e.clientX - clickPosition[0],
-							e.clientY - clickPosition[1],
-						],
-					});
+					const [grabX, grabY] = pressRef.current.grab;
+					moveThrottleRef.current?.push([e.clientX - grabX, e.clientY - grabY]);
 				}
+				// A real move with no button down: the release was never heard
+				// (let go over the browser's frame, or Firefox's pointer past
+				// the viewport). It ends the drag here, as a release would.
+				if (isClassicyPressReleaseMissed(e)) stopChangeIcon(false);
+			};
+
+			// Stops hearing the pointer for the drag; `keep` applies the place
+			// still waiting for its frame (a release, a lost stream), else it
+			// is dropped (Escape puts the icon back).
+			const stopFollowing = (keep: boolean) => {
+				draggingRef.current = false;
+				stopFollowRef.current?.();
+				stopFollowRef.current = null;
+				const throttle = moveThrottleRef.current;
+				moveThrottleRef.current = null;
+				if (keep) throttle?.flush();
+				else throttle?.cancel();
 			};
 
 			// Explorer's Properties from the icon (`layout.finder.commands`
@@ -705,11 +844,18 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			const launchIcon = () => {
 				// A double-click or Enter/Space.
 				appearance.emit("open", withClassicyAppearanceInput());
+				// Zoom rectangles (ClassicyZoomRects.ts): a Finder folder's
+				// window not open yet zooms out of this icon when it opens.
+				const origin = classicyZoomOriginOf(iconRef.current);
+				if (typeof finderFolderPath === "string" && !finderPathWindowOpen) {
+					noteClassicyWindowZoomSource("Finder.app", finderFolderPath, origin);
+				}
 				if (onClickFunc) {
 					onClickFunc();
 				}
 				if (filePath !== undefined && draggedAsFile(kind, filePath)) {
-					onOpenFilePath?.(filePath);
+					if (origin) onOpenFilePath?.(filePath, origin);
+					else onOpenFilePath?.(filePath);
 				}
 				if (opensMyComputer) {
 					desktopEventDispatch({
@@ -724,22 +870,46 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				}
 				track("open", { type: "ClassicyDesktopIcon", ...analyticsArgs });
 				if (!noLaunch) {
-					desktopEventDispatch({
-						type: "ClassicyDesktopIconOpen",
-						iconId: id,
-						app: {
-							id: appId,
-							name: appName,
-							icon: icon,
-						},
-					});
+					// An application this starts zooms out of its icon.
+					withClassicyLaunchZoom(origin, () =>
+						desktopEventDispatch({
+							type: "ClassicyDesktopIconOpen",
+							iconId: id,
+							app: {
+								id: appId,
+								name: appName,
+								icon: icon,
+							},
+						}),
+					);
 				}
 			};
 
+			// Drawn where it is stored while any of it shows on the desktop; an
+			// icon the desktop shrank away from is drawn back inside it
+			// (`holdClassicyDesktopIconLocation`), measured once it is laid out
+			// and again when the desktop resizes, never once a drag has moved
+			// it. A press alone is no move: the icon stays drawn where it is
+			// held, under the pointer, until the first move puts it at the
+			// place the pointer takes it to (the press is measured from the
+			// held box, so that place is under the pointer too).
+			const desktopEpoch = useClassicyDesktopResizeEpoch(iconRef);
+			const [laidOut, setLaidOut] = useState(false);
+			useLayoutEffect(() => setLaidOut(true), []);
+			// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and laidOut are triggers: the desktop's box and the icon's are read when either changes
 			const thisLocation = useMemo(() => {
 				if (!iconLocation) return [0, 0];
-				return [iconLocation[1], iconLocation[0]];
-			}, [iconLocation]);
+				if (dragging && didDragRef.current)
+					return [iconLocation[1], iconLocation[0]];
+				// A stored place may lie between pixels (an off-grid icon
+				// carried to another package's grid keeps its fraction,
+				// ClassicyDesktopIconGridFollow.internal.ts): drawn at the nearest one.
+				const [x, y] = holdClassicyDesktopIconLocation(
+					[Math.round(iconLocation[0]), Math.round(iconLocation[1])],
+					iconRef.current,
+				);
+				return [y, x];
+			}, [iconLocation, dragging, desktopEpoch, laidOut]);
 
 			const isLaunched = () => {
 				// Check if a Finder window is open
@@ -788,7 +958,10 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 
 			// `lost`: ended by the pointer stream being lost, not by a release.
 			const stopChangeIcon = (lost: boolean) => {
-				// Bound to onMouseUp, so this runs on every release on the icon.
+				// The release of the press that started the drag, wherever it
+				// is (heard on the document), or the pointer stream lost: the
+				// icon stays where the drag last put it.
+				stopFollowing(true);
 				// Report only a drag that actually happened. didDragRef -- not
 				// the `dragging` state -- is the signal: setDragging(true) runs
 				// in startDrag on mousedown, so `dragging` is already true for a
@@ -798,7 +971,6 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					track("halt", { type: "ClassicyDesktopIcon", ...analyticsArgs });
 				}
 				setDragging(false);
-				setClickPosition([0, 0]);
 				if (dragEmittedRef.current) {
 					dragEmittedRef.current = false;
 					appearance.emit("dragEnd", { lost });
@@ -811,6 +983,7 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// selection it carried with it, ClassicyDesktopIconMove moving
 			// them by the same distance), and the drag ends there.
 			const cancelChangeIcon = () => {
+				stopFollowing(false);
 				const from = pressRef.current.location;
 				if (didDragRef.current && from) {
 					desktopEventDispatch({
@@ -823,7 +996,6 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				// The click ending the press must not select as a click would.
 				didDragRef.current = true;
 				setDragging(false);
-				setClickPosition([0, 0]);
 				if (dragEmittedRef.current) {
 					dragEmittedRef.current = false;
 					appearance.emit("dragEnd", { lost: false, canceled: true });
@@ -836,6 +1008,21 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// dragged, as if released there, instead of following the pointer
 			// back with no button held.
 			useClassicyPointerStreamLost(dragging, () => stopChangeIcon(true));
+
+			// The document's listeners call the latest render's handlers.
+			const followRef = useRef({ move: changeIcon, release: stopChangeIcon });
+			followRef.current = { move: changeIcon, release: stopChangeIcon };
+			// No listener or frame outlives the icon.
+			useEffect(
+				() => () => {
+					stopFollowRef.current?.();
+					stopFollowRef.current = null;
+					moveThrottleRef.current?.cancel();
+					moveThrottleRef.current = null;
+					draggingRef.current = false;
+				},
+				[],
+			);
 
 			const startDrag = (e: MouseEvent<HTMLDivElement>) => {
 				if (iconRef.current == null) {
@@ -878,6 +1065,17 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					});
 				}
 
+				// The contextual-menu click (a Control-press or a right-press,
+				// HIGOS8 p.93): selected as above, never dragged, and the menu
+				// (`ClassicyContextualPress.internal.ts`; Mac OS 8.1). Not under
+				// `layout.mouse` "windows", where Control is the copy and toggle
+				// key and button 2 drags (`layout.transfer`).
+				if (layout.mouse !== "windows" && isClassicyContextualPress(e)) {
+					if (isClassicyControlPress(e))
+						openClassicyControlPressContextMenu(e.nativeEvent);
+					return;
+				}
+
 				if (draggedAsFile(kind, filePath)) {
 					if (dropMenu.startsDrag(e)) startFileDrag(e);
 					return;
@@ -891,13 +1089,44 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					return;
 				}
 
+				// The pressed point's place in the icon, plus the corner the
+				// icon's location counts from (the desktop's, which is the
+				// viewport's for a full-page desktop only), so the pointer less
+				// this is the icon's location.
 				const rect = iconRef.current.getBoundingClientRect();
-				setClickPosition([e.clientX - rect.left, e.clientY - rect.top]);
+				const [originX, originY] = classicyContainingBlockOrigin(
+					iconRef.current,
+				);
 				pressRef.current = {
 					point: [e.clientX, e.clientY],
 					location: iconLocation,
+					grab: [
+						e.clientX - rect.left + originX,
+						e.clientY - rect.top + originY,
+					],
 				};
 
+				// A press while an earlier drag is still followed (its release
+				// never heard) ends that one first.
+				stopFollowing(true);
+				const id = appId;
+				moveThrottleRef.current = createClassicyFrameThrottle(
+					(location: [number, number]) =>
+						desktopEventDispatch({
+							type: "ClassicyDesktopIconMove",
+							app: { id },
+							location,
+						}),
+				);
+				const move = (ev: globalThis.MouseEvent) => followRef.current.move(ev);
+				const release = () => followRef.current.release(false);
+				document.addEventListener("mousemove", move, true);
+				document.addEventListener("mouseup", release, true);
+				stopFollowRef.current = () => {
+					document.removeEventListener("mousemove", move, true);
+					document.removeEventListener("mouseup", release, true);
+				};
+				draggingRef.current = true;
 				setDragging(true);
 				dragEmittedRef.current = true;
 				appearance.emit("dragStart");
@@ -1104,9 +1333,8 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					ref={iconRef}
 					id={`${id}`}
 					onMouseDown={startDrag}
-					onMouseMove={changeIcon}
-					onMouseUp={() => stopChangeIcon(false)}
 					onDoubleClick={(e: MouseEvent<HTMLDivElement>) => {
+						cancelDiskRename();
 						if (propertiesFromIcon && e.altKey) {
 							e.preventDefault();
 							showProperties();
@@ -1192,12 +1420,13 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 						pressModeRef.current = undefined;
 						if (e.defaultPrevented) return;
 						e.preventDefault();
-						// Under `selection.secondaryButton` "select" (Windows; WIG
-						// Ch.5 "Selection with the Mouse", pp.37-38) a selected
-						// icon keeps the whole selection, which its menu acts on;
-						// the press (a discrete event, rendered before this one)
-						// already selected an unselected one.
-						if (classicySecondaryButtonSelects(layout) && isSelected) {
+						// A selected icon keeps the whole selection, which its menu
+						// acts on, as Mac OS 8.1's contextual click keeps it and as
+						// Windows' button 2 does (`selection.secondaryButton`
+						// "select"; WIG Ch.5 "Selection with the Mouse",
+						// pp.37-38); an unselected one is selected alone (under
+						// Windows, already by its press).
+						if (isSelected) {
 							e.stopPropagation();
 							iconRef.current?.focus({ preventScroll: true });
 						} else {
@@ -1240,7 +1469,9 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 							}
 						>
 							<div className={"classicyDesktopIconMask"}>
-								<img src={iconImage} alt={identity.name} />
+								{/* Not natively draggable: Firefox would start an HTML
+								    drag of the image and stop the icon's mousemoves. */}
+								<img src={iconImage} alt={identity.name} draggable={false} />
 							</div>
 						</div>
 						{isAlias && (
@@ -1255,7 +1486,12 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 								}
 							>
 								<div className={"classicyDesktopIconMask"}>
-									<img src={aliasBadge} alt="" aria-hidden="true" />
+									<img
+										src={aliasBadge}
+										alt=""
+										aria-hidden="true"
+										draggable={false}
+									/>
 								</div>
 							</div>
 						)}

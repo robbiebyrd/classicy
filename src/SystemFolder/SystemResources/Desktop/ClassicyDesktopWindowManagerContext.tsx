@@ -15,6 +15,7 @@ import {
 	focusApp,
 	focusWindow,
 	isClassicyPrimaryWindow,
+	mayClassicyWindowReopen,
 	requestClassicyAppAttention,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
 import type {
@@ -31,6 +32,7 @@ import {
 	setAppWindow,
 	updateAppWindow,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { frontAppIdOf } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { classicyWindowViewStatePatch } from "@/SystemFolder/SystemResources/Window/ClassicyWindowViewStatePatch.internal";
 
@@ -46,7 +48,13 @@ const initialWindowState = {
 
 export type ClassicyWindowAction =
 	// Open the Window's Context Menu
-	| { type: "ClassicyWindowMenu"; menuBar: ClassicyMenuItem[] }
+	// The menus the bar shows, `app` the app they belong to (the front app
+	// when it is not given).
+	| {
+			type: "ClassicyWindowMenu";
+			menuBar: ClassicyMenuItem[];
+			app?: { id: string };
+	  }
 	// Open a Window
 	| {
 			type: "ClassicyWindowOpen";
@@ -197,6 +205,7 @@ export const classicyWindowEventHandler = (
 				windowType?: "document" | "utility";
 				collapsable?: unknown;
 				modal?: unknown;
+				fixedModal?: unknown;
 				background?: unknown;
 			};
 			// Under the Windows shell, a modal dialog an inactive app opens
@@ -219,6 +228,17 @@ export const classicyWindowEventHandler = (
 			if (typeof win.collapsable === "boolean")
 				flags.collapsable = win.collapsable;
 			if (typeof win.modal === "boolean") flags.modal = win.modal;
+			if (typeof win.fixedModal === "boolean")
+				flags.fixedModal = win.fixedModal;
+			// An app launched for a document opens only that document's
+			// windows (and its dialogs and palettes): another of its windows
+			// mounting with the launch (a main window, one the user closed
+			// before the quit) registers closed, until the launch's end opens
+			// it should nothing else have opened (story 0226-a6f).
+			const mayOpen = mayClassicyWindowReopen(app, win.id, {
+				modal: win.modal,
+				windowType: win.windowType ?? getAppWindow(app, win.id)?.windowType,
+			});
 			if (!getAppWindow(app, win.id)) {
 				// G18: only a window that supplied no position is cascaded, by the
 				// number already registered. The signal is explicit: [0, 0] is a
@@ -237,7 +257,7 @@ export const classicyWindowEventHandler = (
 					minimumSize: win.minimumSize,
 					size: win.size,
 					position: paddedPosition,
-					closed: false,
+					closed: !mayOpen,
 					hidden: false,
 					menuBar: win.menuBar,
 					windowType: win.windowType,
@@ -245,7 +265,8 @@ export const classicyWindowEventHandler = (
 				} as ClassicyStoreSystemAppWindow);
 				// A genuinely new window opens focused (Mac behavior); re-registered
 				// persisted windows must not steal focus.
-				if (!opensInBackground()) ds = focusWindow(ds, action.app.id, win.id);
+				if (mayOpen && !opensInBackground())
+					ds = focusWindow(ds, action.app.id, win.id);
 			} else {
 				const existing = getAppWindow(app, win.id);
 				// A window closed earlier this session and now registering again
@@ -254,6 +275,12 @@ export const classicyWindowEventHandler = (
 				// Anything else is a persisted window re-registering after a
 				// reload or remount, which must not steal focus.
 				const reopening = !!existing?.closed && !!existing?.closedThisSession;
+				// Read before the update below: the record is a live draft.
+				const wasClosed = existing?.closed === true;
+				if (wasClosed && !mayOpen) {
+					ds = updateWindow(action.app.id, win.id, { ...flags });
+					break;
+				}
 				// A persisted record may predate #278 (no flags) or the props may
 				// have changed since; the mounting component's props win.
 				ds = updateWindow(action.app.id, win.id, {
@@ -261,7 +288,19 @@ export const classicyWindowEventHandler = (
 					closedThisSession: false,
 					...flags,
 				});
-				if (reopening && !opensInBackground()) {
+				// A window reopening as it mounts in the front app, which has no
+				// window in front (relaunched after a quit, a document's window
+				// mounting again), takes focus: nothing is taken from another
+				// window. A launch leaves that to its end, which fronts the window
+				// the app last had in front (settleAppLaunch).
+				const frontless =
+					wasClosed &&
+					app.focused === true &&
+					app.launching !== true &&
+					!listAppWindows(app).some(
+						(w) => w.id !== win.id && w.focused && !w.closed,
+					);
+				if ((reopening || frontless) && !opensInBackground()) {
 					ds = focusWindow(ds, action.app.id, win.id);
 				}
 			}
@@ -297,9 +336,25 @@ export const classicyWindowEventHandler = (
 				action.window.id,
 			);
 			if (closedRecord?.attention) delete closedRecord.attention;
-			// Promote a sibling only when this app holds focus — closing a
-			// background app's window must not steal global focus.
-			if (ds.System.Manager.Applications.focusedAppId !== action.app.id) {
+			// An extension that held focus through a window with menus and has
+			// no open window with menus left hands focus on to the front application.
+			if (
+				ds.System.Manager.Applications.focusedAppId === action.app.id &&
+				ds.System.Manager.Applications.apps[action.app.id]?.extension ===
+					true &&
+				!listAppWindows(
+					ds.System.Manager.Applications.apps[action.app.id],
+				).some((w) => !w.closed && (w.menuBar?.length ?? 0) > 0)
+			) {
+				const next = frontAppIdOf(ds.System.Manager.Applications);
+				if (next && next !== action.app.id) focusApp(ds, next);
+				break;
+			}
+			// Promote a sibling only when this app holds the bar — closing a
+			// background app's window must not steal global focus. The front
+			// application, not the raw focus flag, so a floating extension
+			// window holding the flag changes nothing.
+			if (frontAppIdOf(ds.System.Manager.Applications) !== action.app.id) {
 				break;
 			}
 			// Under `window.collapse: "minimize"` focus passes on as it does
@@ -371,10 +426,26 @@ export const classicyWindowEventHandler = (
 			// "minimize"`, the minimize succession instead, which never picks
 			// (and so never restores) a minimized window.
 			if (heldFocus) {
-				if (classicyWindowsMinimize(ds)) {
+				// An extension hands focus back to the dialog still open under the
+				// closed window (its most recent open modal), else to its own menu
+				// window (it stays the front application), else to the front
+				// application.
+				const owner = ds.System.Manager.Applications.apps[action.app.id];
+				const open = owner?.extension
+					? listAppWindows(owner).filter((w) => !w.closed)
+					: [];
+				const successor =
+					mostRecentAppWindow(open.filter((w) => w.modal)) ??
+					mostRecentAppWindow(open.filter((w) => (w.menuBar?.length ?? 0) > 0));
+				if (successor) {
+					ds = focusWindow(ds, action.app.id, successor.id);
+				} else if (classicyWindowsMinimize(ds)) {
 					ds = classicyVisibleSuccession(ds, action.app.id, action.window.id);
 				} else {
-					focusApp(ds, action.app.id);
+					const target = owner?.extension
+						? (frontAppIdOf(ds.System.Manager.Applications) ?? action.app.id)
+						: action.app.id;
+					focusApp(ds, target);
 				}
 			}
 			break;
@@ -382,6 +453,9 @@ export const classicyWindowEventHandler = (
 		case "ClassicyWindowMenu": {
 			if (hasMenuBar(action)) {
 				ds.System.Manager.Desktop.appMenu = action.menuBar;
+				ds.System.Manager.Desktop.appMenuAppId = hasApp(action)
+					? action.app.id
+					: frontAppIdOf(ds.System.Manager.Applications);
 			}
 			break;
 		}

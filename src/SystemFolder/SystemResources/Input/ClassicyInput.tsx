@@ -105,10 +105,11 @@ interface ClassicyInputProps {
 	/** Dims the label independently of the field. Defaults to `disabled`. */
 	labelDisabled?: boolean;
 	/**
-	 * @deprecated Has no effect: Mac OS 8 text fields have no default state. Still adds the `classicyInputDefault` class
-	 * for any host styling that targets it; removed in the next major version.
+	 * Keep the field's text out of analytics: its `selected` event still
+	 * fires, without the value typed or the prefill (Find File's fields hold
+	 * the user's search words). Defaults to `false`.
 	 */
-	isDefault?: boolean;
+	analyticsPrivate?: boolean;
 	/** Field fill color (any CSS color). Defaults to the theme's white. */
 	backgroundColor?: string;
 	/** Forwarded to the native `<input>`. */
@@ -153,7 +154,7 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 			type = "text",
 			disabled = false,
 			labelDisabled,
-			isDefault,
+			analyticsPrivate = false,
 			backgroundColor,
 			onChangeFunc,
 			onEnterFunc,
@@ -168,9 +169,8 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 			id,
 			labelTitle,
 			placeholder,
-			prefillValue,
+			...(analyticsPrivate ? {} : { prefillValue }),
 			disabled,
-			isDefault,
 		};
 
 		// Controlled with internal state so the input owns its text while typing
@@ -194,7 +194,6 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 		// whether it starts at the text's first character as
 		// `data-classicy-selection` ("all", else "tail"): a tail scrolled to
 		// the left edge starts at 0px, as the whole text does.
-		// `isDefault` keeps its deprecated modifier class below.
 		const [selection, setSelection] = useState<{
 			start: number;
 			fromTextStart: boolean;
@@ -254,12 +253,15 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 				read();
 				readNextFrame();
 			};
+			// Not `input`: read while the browser is still inserting, a state
+			// set there renders the field with the value it had before (React
+			// has yet to hear the change), and the text typed over a selection
+			// is lost. The value is read once committed (below) instead.
 			const events = [
 				"select",
 				"selectionchange",
 				"keyup",
 				"click",
-				"input",
 				"scroll",
 				"focus",
 				"blur",
@@ -301,7 +303,12 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 		const handleOnChangeFunc: ChangeEventHandler<HTMLInputElement> = (e) => {
 			setValue(e.target.value);
 			appearance.emit("change", { value: e.target.value });
-			track("selected", { ...analyticsArgs, selected: e.target.value });
+			track(
+				"selected",
+				analyticsPrivate
+					? analyticsArgs
+					: { ...analyticsArgs, selected: e.target.value },
+			);
 			if (onChangeFunc) onChangeFunc(e);
 		};
 
@@ -354,11 +361,7 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 					data-classicy-selection={
 						selection ? (selection.fromTextStart ? "all" : "tail") : undefined
 					}
-					className={classNames(
-						"classicyInput",
-						appearance.className,
-						isDefault ? "classicyInputDefault" : "",
-					)}
+					className={classNames("classicyInput", appearance.className)}
 					style={
 						backgroundColor || appearance.style || selection
 							? ({

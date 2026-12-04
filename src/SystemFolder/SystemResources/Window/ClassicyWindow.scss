@@ -437,7 +437,7 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 }
 
 .classicyWindowModalScrimError {
-  z-index: 99998; // just below the red error modal (z-index 99999)
+  z-index: 99996; // just below the red error modal (z-index 99997)
 }
 
 // #205: utility (tool-palette) window — a crosshatch/pinstripe top drag region
@@ -486,7 +486,10 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
         height: var(--window-utility-control-box-size);
       }
 
-      & .classicyWindowCollapseBox {
+      // The zoom box too (the Application Switcher's palette draws one,
+      // as Mac OS 8.5's does).
+      & .classicyWindowCollapseBox,
+      & .classicyWindowZoomBox {
         width: var(--window-utility-control-box-size);
         height: var(--window-utility-control-box-size);
 
@@ -512,25 +515,60 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
+// A windoid with a title (`utilityTitle`, the Application Switcher's
+// palette): the title in the bar's height, between two bands a package
+// textures like the center band of an untitled one.
+.classicyWindow.classicyWindowUtility .classicyWindowTitleBarUtilityTitle .classicyWindowTitle {
+  align-items: center;
+
+  .classicyWindowTitleLeft,
+  .classicyWindowTitleRight {
+    min-width: var(--window-control-size);
+    height: var(--window-utility-title-bar-height);
+    margin: 0 var(--window-border-size);
+  }
+
+  .classicyWindowTitleText {
+    height: var(--window-utility-title-bar-height);
+    font-size: var(--ui-font-size-mini);
+    line-height: var(--window-utility-title-bar-height);
+    align-items: center;
+  }
+}
+
 .classicyWindowModal {
   margin: 0;
   padding: 0;
 }
 
-// Named under `.classicyWindow` to outrank the document and utility title
-// bars' padding-bottom.
+// A window shifted onto the device-pixel grid when its container lies at a
+// fractional page offset (a host centering the desktop by `margin: auto`):
+// `useClassicyWholePixelWindow` sets the shift under a package whose
+// `layout.window.centering` is `"wholePixel"`. Two classes, over the modal's
+// margin.
+.classicyWindow.classicyWindow {
+  margin-left: var(--classicy-window-snap-x, 0);
+  margin-top: var(--classicy-window-snap-y, 0);
+}
+
+// A modal window has no frame ring (its padding is 0), so its title bar
+// keeps the ring's width at its sides; above and below it is the document
+// title bar, the same rows between the frame and the contents (Mac OS 8.1's
+// dialog boxes: twenty). Named under `.classicyWindow` to outrank the
+// utility title bar's padding.
 .classicyWindow .classicyWindowTitleBarModal {
-  padding: var(--window-frame-inset)
-    var(--window-frame-inset);
+  padding: 0 var(--window-frame-inset) var(--window-border-size);
 
   & .classicyWindowTitle {
     width: calc(100% - var(--window-modal-title-reserve));
   }
 }
 
+// An inactive window's look (Platinum's flat frame, System 7's gray one) is
+// its package's; the base draws none (the dimmed classes below are each
+// package's too).
 :where(.classicyWindow).inactive {
   user-select: none;
-  filter: contrast(0.6) brightness(1.25);
 }
 
 :where(.classicyWindow).active {
@@ -557,32 +595,54 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 
 // Non-error modal dialogs (File Open/Save and friends) sit in a band ABOVE the
 // utility/tool-palette floating band (350) so a palette can never cover an open
-// dialog, yet BELOW the red error/alert band (99999) so system alerts still win.
+// dialog, yet BELOW the red error/alert band (99997) so system alerts still win.
 // The paired non-error modal scrim (below) sits just under this so it blocks and
 // separates every window beneath the dialog. Error modals keep classicyWindowRed.
 .classicyWindowModalFront {
   z-index: 370;
 }
 
+// The alert band. While a modal is up Apple Guide's floating layer (99998)
+// and the menu bar (99999) sit above it: Mac OS 8.1 draws a guide's window
+// and the menus over an alert (observed on Infinite Mac).
 .classicyWindowRed {
-  z-index: 99999;
+  z-index: 99997;
 
   .classicyWindowTitleBar {
     background-color: c.classicy-tint("--color-error", 80%);
   }
 }
 
+// A window that does not scroll (scrollable={false}) clips its contents. It
+// comes before the collapsed state, which ties with it at one class and must
+// win on a collapsed one (below).
+.classicyWindowNoScroll {
+  overflow: hidden;
+}
+
 :where(.classicyWindow).collapsed {
   height: var(--window-collapsed-height);
+  // Its contents stay mounted below the title bar (below): clipped here, by
+  // `clip` and never `hidden`, scrollable or not. A `hidden` box is a scroll
+  // container, and a field below the clip that keeps the focus while the
+  // window is collapsed scrolls it to its caret as keys are typed, sliding
+  // the title bar up inside the frame. So this rule follows
+  // .classicyWindowNoScroll's `hidden` (above).
+  overflow: clip;
 }
 
 .classicyWindowUtility.collapsed {
   height: var(--window-utility-collapsed-height);
 }
 
-// A collapsed window keeps its contents mounted but out of sight.
+// A collapsed window keeps its contents mounted but out of sight: clipped
+// by the window's own box (its title bar's height) and unpainted, never
+// `visibility: hidden`, which takes the DOM focus from a field in them, so
+// the keys typed while collapsed reach it, as Mac OS 8.1's collapsed Note Pad
+// took them. Nothing in them takes the pointer.
 :where(.classicyWindowContents, .classicyWindowContentsModal).collapsed {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 // Minimized (`layout.window.collapse: "minimize"`, the Windows shell): the
@@ -602,17 +662,6 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 // window ever matches.
 .classicyWindow.classicyWindowMaximized {
   max-height: none;
-}
-
-// The header and contents dim before the drag and resize rules: dragging or
-// resizing hides every child (opacity 0), dimmed or not.
-.classicyWindowHeaderDimmed {
-  opacity: 0.5;
-}
-
-.classicyWindowContentsDimmed {
-  opacity: 0.8;
-  filter: contrast(0.9);
 }
 
 :where(.classicyWindow).dragging {
@@ -638,43 +687,18 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
-.classicyWindowNoScroll {
-  overflow: hidden;
-}
+// An inactive window's grow box (`classicyWindowResizerDimmed`), placard
+// bar (`classicyWindowPlacardBarDimmed`) and framed contents
+// (`classicyWindowContentsFramedDimmed`) are drawn by its package
+// (Platinum's and System 7's sheets), as the rest of an inactive window's
+// look is: the base sheet draws no inactive look of its own.
 
-.classicyWindowContentsNotDimmed {
-  filter: contrast(1.667) brightness(0.8);
-}
-
-// The dimmed contents' and resizer's look (no bevel, no grip art) is in the
-// Platinum package.
-.classicyWindow .classicyWindowResizerDimmed {
-  // The grip's two edges live on ::before (see .classicyWindowResizer).
-  &::before {
-    border-top: var(--window-border-size) solid var(--color-system-05);
-    border-left: var(--window-border-size) solid var(--color-system-05);
-    // Flat. The old outer shadow painted frame gray up and to the left to mask
-    // the gap the misaligned grip left behind; there is no gap to mask now,
-    // and an outer shadow would cover the inactive scroll bars' edges.
-    box-shadow: none;
-
-    // A moved grip's moved edges (see .classicyWindowResizer::before) dim too.
-    [data-classicy-grow-box*="left"] & {
-      border-right-color: var(--color-system-05);
-    }
-
-    [data-classicy-grow-box*="top"] & {
-      border-bottom-color: var(--color-system-05);
-    }
-  }
-}
-
-// After the drag and resize rules, unlike the dimmed header and contents: a
-// dimmed placard bar keeps its own opacity while its window is dragged.
-.classicyWindowPlacardBarDimmed {
-  opacity: 0.6;
-}
-
-.classicyWindowContentsFramedDimmed {
-  border-color: var(--color-system-05);
+// While a window zooms open out of an icon (ClassicyZoomRects.ts) it is laid
+// out but not drawn until the last rectangle is erased, as the Finder drew
+// the window after its rectangles. It still takes the pointer and the
+// keyboard focus its opening gives it: a click made during the zoom lands on
+// the new window, never on what lies under it, as the Mac queued it for the
+// window drawn next.
+.classicyWindowZoomHidden {
+  opacity: 0;
 }

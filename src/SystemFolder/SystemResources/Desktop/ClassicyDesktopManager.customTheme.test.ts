@@ -83,9 +83,13 @@ describe("ClassicyDesktopChangeColor — every color target", () => {
 	it("covers exactly the 28 color variables getThemeVars emits", () => {
 		const vars = Object.keys(getThemeVars(getTheme("default")));
 		// No measurement may emit a --color- name (H-R16), so the prefix
-		// alone finds the palette.
+		// finds the palette, but for the one color derived from it, the
+		// Highlight Color's text (white or black, never edited; the finder
+		// fix round's finding 10).
 		const colorVars = vars.filter(
-			(v) => v.startsWith("--color-") || v === "--desktop-background-color",
+			(v) =>
+				(v.startsWith("--color-") && v !== "--color-highlight-text") ||
+				v === "--desktop-background-color",
 		);
 		expect(colorVars).toHaveLength(28);
 		expect(CLASSICY_THEME_COLOR_TARGETS.map((t) => t.cssVar).sort()).toEqual(
@@ -1199,6 +1203,22 @@ describe("ClassicyDesktopChangeFont — uiSmall", () => {
 		});
 		expect(appearance(ds).activeTheme.typography.uiSmall).toBe(
 			'"Geneva", sans-serif',
+		);
+	});
+});
+
+// Owner ruling 3 (2026-12-03): ClassicyDesktopChangeFont edits Apple Guide's
+// body family (`typography.appleGuideBody`) like the other core families.
+describe("ClassicyDesktopChangeFont — appleGuideBody", () => {
+	it("sets typography.appleGuideBody on the active (forked) theme", () => {
+		const ds = makeStore();
+		run(ds, {
+			type: "ClassicyDesktopChangeFont",
+			fontType: "appleGuideBody",
+			font: '"Geneva", serif',
+		});
+		expect(appearance(ds).activeTheme.typography.appleGuideBody).toBe(
+			'"Geneva", serif',
 		);
 	});
 });

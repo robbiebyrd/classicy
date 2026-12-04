@@ -4,7 +4,21 @@
 // (ComboBox shares the indicator and the menu). The disabled fill follows the
 // undepressable face it overrides.
 @use "sass:string";
+@use "../marks";
 @use "../mixins";
+
+// The list's border and the padding inside it: a row's box starts this far
+// inside the list's left black border.
+$row-start: calc(var(--window-border-size) + var(--window-border-size));
+// A pull-down's: its frame's border and the padding inside it, across.
+$frame-row-start: calc(var(--menu-frame-border-width) + var(--window-border-size));
+// Down, a pull-down's list has no padding (Mac OS 8.5's first row starts
+// right under the frame's top line, `_Menu.scss`): its rows start at the
+// frame's border alone.
+$frame-row-top: var(--menu-frame-border-width);
+// Mac OS 8.5's menu scroll indicators, row by row (11 x 6, solid).
+$scroll-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);
+$scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1);
 
 @mixin popUpMenu {
   .classicyPopUpMenu {
@@ -14,6 +28,28 @@
       background-color: var(--color-system-01);
       background-image: linear-gradient(to top, var(--color-system-02), var(--color-system-01) 33%);
     }
+  }
+
+  // A pop-up menu (the default, medium size) is a push button's height,
+  // `control.height` (20) with its border, and titled in the UI font at the
+  // UI size, Charcoal 12, as Mac OS 8.5 draws every pop-up (Navigation
+  // Services' Location pop-up, 200 x 20; Date & Time's; the 8.5 audit's
+  // dialogs-time): the owner's ruling of 2026-11-25. The base's 0.75 em and
+  // `--popup-height` (the control size and an eighth, 25.5) were Classicy's
+  // 14-px UI type scaled down. The small, large and mini sizes keep theirs.
+  // Its title's line is one UI size, as a push button's label is, and the
+  // box grows with it as a push button does past `control.height` (the line,
+  // the button's vertical padding and border each side: 26 at an 18-px UI
+  // size, beside 26-pixel push buttons), so a raised Fonts-tab size never
+  // spills the title out of the box (chrome-round4 finding 6).
+  .classicyPopUpMenu.classicyPopUpMenuSizeMedium {
+    box-sizing: border-box;
+    height: max(
+      var(--control-height),
+      calc(var(--ui-font-size) + var(--control-padding) + var(--control-padding) + var(--window-border-size) + var(--window-border-size))
+    );
+    font-size: var(--ui-font-size);
+    line-height: var(--ui-font-size);
   }
 
   // The keyboard focus ring (a pointer's focus draws none).
@@ -71,6 +107,32 @@
     color: var(--color-black);
   }
 
+  // Mac OS 8.5's rows, as its pull-downs draw them (_Menu.scss; the Views
+  // Font pop-up measured from its left and right black borders): the check
+  // hangs in the margin at `menu.markInset` (4), the title's pen at
+  // `menu.textInset` (21, its ink at 22), an icon at `menu.imageInset` (19)
+  // with the title at `menu.imageTextInset` (39) after it, and the widest
+  // title's pen end `menu.textEnd` (12) from the right border. The list's
+  // border and the padding inside it are `$row-start`.
+  .classicyPopUpMenuListItem {
+    position: relative;
+    gap: 0;
+    padding-left: calc(var(--menu-text-inset) - #{$row-start});
+    padding-right: calc(var(--menu-text-end) - #{$row-start});
+  }
+
+  .classicyPopUpMenuCheck {
+    width: calc(var(--menu-text-inset) - var(--menu-mark-inset));
+    margin-left: calc(var(--menu-mark-inset) - var(--menu-text-inset));
+  }
+
+  .classicyPopUpMenuListItemIcon {
+    width: var(--menu-image-size);
+    height: var(--menu-image-size);
+    margin-left: calc(var(--menu-image-inset) - var(--menu-text-inset));
+    margin-right: calc(var(--menu-image-text-inset) - var(--menu-image-inset) - var(--menu-image-size));
+  }
+
   // An open menu's labels are the size of the current item's in the closed
   // control (`.classicyPopUpMenu`, .75em). The list is a portal into the
   // desktop, so it would otherwise take the desktop's larger size. ComboBox
@@ -84,29 +146,77 @@
     background-color: var(--color-theme-04);
   }
 
-  // A group's title is grayed like a disabled item.
+  // A divider between groups of items (Find File's location and date
+  // pop-ups): the menus' etched divider (_Menu.scss, Figure 6-15).
+  .classicyPopUpMenuList > .classicySeparatorHorizontal {
+    @include mixins.platinum-menu-divider;
+  }
+
+  // A group's title is grayed like a disabled item: Mac OS 8.5's dimmed
+  // text, #777777, as `_Menu.scss` dims an item.
   .classicyPopUpMenuGroupHeader {
+    color: var(--package-color-gray-ramp-step7, var(--color-system-05));
+  }
+
+  // A dimmed item (Find File's "in the Finder selection" with nothing to
+  // search), grayed as a disabled menu item's text is.
+  .classicyPopUpMenuListItem.disabled {
     color: var(--color-system-05);
   }
 
+  // Mac OS 8.5's indicator, in every menu kind alike (the Control Panels
+  // submenu and the Views Font pop-up): a solid triangle eleven columns wide
+  // and six rows tall, its base from `menu.scrollArrowInset` (19) to ten
+  // columns past it (apex at 24) from the list's left black border, ▲ on
+  // the rows `menu.scrollArrowEdge` (6) to 11 below its top border, ▼ as
+  // far above its bottom one. Pixel art, on the face.
   .classicyPopUpMenuScrollArrow {
     color: var(--color-black);
     background-color: var(--color-system-02);
-    font-size: var(--ui-font-size-small);
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--menu-scroll-arrow-inset) - #{$row-start});
+      width: marks.px(11);
+      height: marks.px(6);
+    }
   }
 
   .classicyPopUpMenuScrollArrowUp::before {
-    content: string.unquote('"\\25B2"'); // ▲
+    top: calc(var(--menu-scroll-arrow-edge) - #{$row-start});
+    background: marks.pixel-art(currentColor, $scroll-arrow-up);
   }
 
   .classicyPopUpMenuScrollArrowDown::before {
-    content: string.unquote('"\\25BC"'); // ▼
+    bottom: calc(var(--menu-scroll-arrow-edge) - #{$row-start});
+    background: marks.pixel-art(currentColor, $scroll-arrow-down);
   }
 
-  // The HIG checkmark against the current selection, a font glyph in the
-  // fixed check gutter (an escape kept by `string.unquote`, so the Sass output
-  // stays ASCII; the build keeps dist ASCII, verify:dist invariant 9).
+  // Over a pull-down's list, whose border is the menu frame's.
+  :is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) ~ .classicyPopUpMenuScrollArrow::before {
+    left: calc(var(--menu-scroll-arrow-inset) - #{$frame-row-start});
+  }
+
+  :is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) ~ .classicyPopUpMenuScrollArrowUp::before {
+    top: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-top});
+  }
+
+  :is(.classicyMenu, .classicySubMenu, .classicyContextMenu, .classicyContextSubMenu) ~ .classicyPopUpMenuScrollArrowDown::before {
+    bottom: calc(var(--menu-scroll-arrow-edge) - #{$frame-row-top});
+  }
+
+  // The HIG checkmark against the current selection: Charcoal 12's check
+  // (_marks.scss), on the title's baseline at the gutter's left edge, as
+  // Mac OS 8.1's pop-up menus draw it (`platinum-81-popup-font.png` in
+  // resources/screenshots/mac-os-8.1/). The gutter takes the label's font,
+  // so its line, centered like the label's, has the label's baseline.
+  .classicyPopUpMenuCheck {
+    font-family: var(--ui-font);
+    text-align: left;
+  }
+
   .classicyPopUpMenuCheck.checked::before {
-    content: string.unquote('"\\2713"'); // ✓
+    @include marks.check;
   }
 }

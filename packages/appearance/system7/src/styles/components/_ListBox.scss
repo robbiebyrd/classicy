@@ -11,10 +11,20 @@
 // list's scroll bar is the scroll bars' (§3.6).
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "../pixel" as *;
+@use "../uiSize" as *;
 
 @mixin list-box {
   .classicyListBox {
-    --classicy-listbox-row-height: var(--list-box-row-height);
+    // Grown with the text's line at a raised UI size (_uiSize.scss), so
+    // rows never overlap.
+    --classicy-listbox-row-height: #{grown(var(--list-box-row-height))};
+    // The List Manager's frame lies outside its rows, as Platinum's does:
+    // the visible rows show whole, six of 16 px in 98 px with the frame,
+    // and a list with as many rows as show has nothing to scroll (finder
+    // round 3: the browser check found the sixth row cut by the frame).
+    --classicy-listbox-rows-height: calc(
+      var(--classicy-listbox-visible-rows, 8) * var(--classicy-listbox-row-height) + #{$px} + #{$px}
+    );
 
     border: $px solid var(--color-black);
     background: var(--color-white);
@@ -57,7 +67,7 @@
   }
 
   :where(.classicyListBoxOption).selected {
-    color: var(--color-white);
+    color: var(--color-highlight-text);
     background-color: var(--color-highlight);
   }
 
@@ -77,7 +87,7 @@
     background: var(--color-highlight);
 
     .classicyTreeNodeLabel {
-      color: var(--color-white);
+      color: var(--color-highlight-text);
     }
   }
 

@@ -1,0 +1,85 @@
+// Find File (FindFile.tsx) as Mac OS 8.1 lays it out
+// (resources/screenshots/find-file/80-find-file-window.png at 800 x 600:
+// the window 472 x 142 at (163, 107), its content 460 x 113): from the
+// content's corner, "Find items" 20 in and its location pop-up 220 wide
+// (`findFile.locationWidth`) nine rows down; the criteria's group box 7 in
+// and across the content less 7 each side, 38 down and 35 tall, its row of
+// pop-ups and field 6 inside it; More Choices and Find 11 under it, and nine
+// rows of face under them. Platinum's pop-ups and buttons are 8.5's, 20 rows
+// (8.1's pop-ups were 18 with a shadow row), so each row is that tall. With a
+// search source the form is the Find File tab's, and the tab strip and
+// panel add their own height (chrome-round4 finding 2).
+@mixin findFile {
+  // The content, its padding (`--window-padding-size`, 6) included.
+  // 8.1 draws the content as a raised panel: a white line along its top
+  // and left, #AAAAAA along its bottom and right (the emulator's #A5A5A5),
+  // on the face.
+  // At least 8.1's width; wider only when an unbreakable line is, as at a
+  // raised UI size (the Fonts tab), so nothing leaves the window
+  // (chrome-round5, finding 6's class).
+  .classicyFindFile {
+    box-sizing: border-box;
+    width: min-content;
+    min-width: var(--find-file-width);
+    background-color: var(--color-system-02);
+    box-shadow:
+      inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-white),
+      inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-04);
+  }
+
+  // Without tabs the form is the content's: nine rows of face above it, ten
+  // under it (the last the panel's bottom line) and seven pixels each side,
+  // the content's padding included: 114 rows in all, 8.1's.
+  .classicyFindFile > .classicyFindFileForm {
+    padding: var(--control-padding) var(--window-border-size)
+      calc(var(--control-padding) + var(--window-border-size));
+  }
+
+  .classicyFindFile .classicyFindFileForm {
+    gap: 0;
+  }
+
+  // "Find items" 20 in, its pop-up nine pixels after it (x 92), and "whose"
+  // nine after the pop-up, as 8.1's.
+  .classicyFindFile .classicyFindFileLocation {
+    padding-left: calc(var(--layout-dialog-edge) + var(--window-border-size));
+    gap: calc(var(--layout-focus-gap) + var(--control-padding));
+  }
+
+  .classicyFindFile .classicyFindFileLocation .classicyPopUpMenuWrapper {
+    flex: none;
+    width: var(--find-file-location-width);
+  }
+
+  .classicyFindFile .classicyFindFileForm > .classicyControlGroupFieldset {
+    margin: calc(var(--layout-focus-gap) + var(--control-padding)) 0 0;
+    padding: var(--layout-focus-gap) var(--layout-focus-gap)
+      calc(var(--layout-focus-gap) - var(--window-border-size));
+  }
+
+  .classicyFindFile .classicyFindFileCriterion {
+    gap: calc(var(--layout-dialog-edge) - var(--control-frame-width));
+  }
+
+  .classicyFindFile .classicyFindFileButtons {
+    margin-top: calc(var(--layout-dialog-edge) - var(--window-border-size));
+    padding: 0 var(--layout-focus-gap) 0 calc(var(--layout-focus-gap) + var(--control-padding));
+  }
+
+  .classicyFindFile .classicyFindFileButtons .classicyButton {
+    margin: 0;
+  }
+
+  // The Control Strip control panel (ClassicyControlStripManager.tsx) at
+  // Mac OS 8.5's width (resources/screenshots/mac-os-8.5/
+  // platinum-85-control-strip-panel.png: the window 307 wide, its content
+  // 295): `controlPanel.controlStripWidth`. 8.5's panel holds other
+  // settings (its Show/Hide radio buttons, a hot key and the strip's font);
+  // Classicy's holds the strip's own (its modules' order and visibility), so
+  // its height is its own.
+  .classicyControlStripManager {
+    box-sizing: border-box;
+    width: min-content;
+    min-width: var(--control-panel-control-strip-width);
+  }
+}

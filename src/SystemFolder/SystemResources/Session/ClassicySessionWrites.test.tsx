@@ -190,4 +190,53 @@ describe("writing under the session lock", () => {
 			unregisterClassicyFileSystemAdapter("journal-adapter");
 		}
 	});
+	it("sends no desktop state snapshot while another tab holds the desktop", async () => {
+		locks.holdElsewhere(LOCK);
+		session.startClassicySessionLock();
+		await settleClassicySession();
+		const sync = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal"
+		);
+		const onSnapshot = vi.fn();
+		sync.registerClassicyStateAdapter(
+			{ id: "state-adapter", onSnapshot },
+			{ snapshotDebounceMs: 10 },
+		);
+		try {
+			openSomething();
+			await wait(50);
+			window.dispatchEvent(new Event("pagehide"));
+			expect(onSnapshot).not.toHaveBeenCalled();
+		} finally {
+			sync.resetClassicyStateSyncForTests();
+		}
+	});
+
+	it("sends a desktop state snapshot held back while the answer was pending once the desktop is this tab's", async () => {
+		const sync = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal"
+		);
+		const onSnapshot = vi.fn();
+		sync.registerClassicyStateAdapter(
+			{ id: "state-adapter", onSnapshot },
+			{ snapshotDebounceMs: 10 },
+		);
+		try {
+			session.startClassicySessionLock();
+			openSomething();
+			// Sent now, were this tab writing: the page hides while the
+			// lock's answer is pending.
+			document.dispatchEvent(new Event("visibilitychange"));
+			window.dispatchEvent(new Event("pagehide"));
+			expect(onSnapshot).not.toHaveBeenCalled();
+			await settleClassicySession();
+			await vi.waitFor(() => expect(onSnapshot).toHaveBeenCalled());
+			const snapshot = onSnapshot.mock.calls.at(-1)?.[0];
+			expect(
+				snapshot.state.System.Manager.Applications.apps["Test.app"],
+			).toBeDefined();
+		} finally {
+			sync.resetClassicyStateSyncForTests();
+		}
+	});
 });

@@ -15,12 +15,13 @@ import {
 	DefaultAppManagerState,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { sanitizeStateForPersistence } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { parseAppData } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { listAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	classicyFinderEventHandler,
 	classicyFinderOpensWithDialog,
 	FINDER_ABOUT_THIS_COMPUTER_WINDOW_ID,
-	isFinderData,
+	type FinderData,
 } from "@/SystemFolder/Finder/FinderContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 // Side-effect import: registers the "ClassicyAppWebViewer" plugin handler so
@@ -106,7 +107,7 @@ function makeStore(
 // Helper to get Finder's openPaths from a store
 function openPaths(ds: ClassicyStore): string[] {
 	const data = ds.System.Manager.Applications.apps["Finder.app"]?.data ?? {};
-	return isFinderData(data) ? (data.openPaths ?? []) : [];
+	return parseAppData<FinderData>("Finder.app", data)?.openPaths ?? [];
 }
 
 describe("classicyFinderEventHandler — guard", () => {
@@ -182,6 +183,58 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFolder", () => {
 
 		expect(openPaths(ds)).toEqual(["/Users/test"]);
 		expect(openPaths(ds)).toHaveLength(1);
+	});
+
+	// Mac OS 8.1 (Infinite Mac): opening a folder whose window is open brings
+	// that window to the front, expanded. Found during the feature-review
+	// integration.
+	it("brings the folder's open window to the front, expanded", () => {
+		const ds = makeStore();
+		const finder = ds.System.Manager.Applications.apps["Finder.app"];
+		finder.data = { openPaths: ["HD", "HD:Docs"] };
+		finder.windows = windowsRecord(
+			{ id: "HD", closed: false, focused: false, collapsed: true, zOrder: 1 },
+			{ id: "HD:Docs", closed: false, focused: true, zOrder: 2 },
+		) as never;
+
+		classicyFinderEventHandler(
+			ds,
+			{ type: "ClassicyAppFinderOpenFolder", path: "HD" },
+			"trusted",
+		);
+
+		const windows = Object.fromEntries(
+			listAppWindows(finder).map((w) => [w.id, w]),
+		);
+		expect(windows.HD.focused).toBe(true);
+		expect(windows.HD.collapsed).toBe(false);
+		expect(windows.HD.zOrder ?? 0).toBeGreaterThan(
+			windows["HD:Docs"].zOrder ?? 0,
+		);
+		expect(windows["HD:Docs"].focused).toBe(false);
+		expect(finder.lastAccessedWindowId).toBe("HD");
+	});
+
+	it("leaves a closed window to reopen as it mounts", () => {
+		const ds = makeStore();
+		const finder = ds.System.Manager.Applications.apps["Finder.app"];
+		finder.windows = windowsRecord(
+			{ id: "HD", closed: true, focused: false, zOrder: 1 },
+			{ id: "HD:Docs", closed: false, focused: true, zOrder: 2 },
+		) as never;
+
+		classicyFinderEventHandler(
+			ds,
+			{ type: "ClassicyAppFinderOpenFolder", path: "HD" },
+			"trusted",
+		);
+
+		const windows = Object.fromEntries(
+			listAppWindows(finder).map((w) => [w.id, w]),
+		);
+		expect(openPaths(ds)).toContain("HD");
+		expect(windows.HD.closed).toBe(true);
+		expect(windows["HD:Docs"].focused).toBe(true);
 	});
 });
 
@@ -426,8 +479,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderAboutThisComputerOpen"
 
 		const data = ds.System.Manager.Applications.apps["Finder.app"].data;
 		expect(
-			isFinderData(data ?? {}) &&
-				(data as { showAboutThisComputer?: boolean }).showAboutThisComputer,
+			parseAppData<FinderData>("Finder.app", data)?.showAboutThisComputer,
 		).toBe(true);
 		expect(openPaths(ds)).toEqual(["/Users/a"]);
 	});
@@ -493,6 +545,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "This file is used by the system software. It cannot be opened.",
+			finder: true,
 		});
 		expect(
 			ds.System.Manager.Applications.apps["SimpleText.app"].data?.openFiles,
@@ -519,13 +572,14 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "This file is used by the system software. It cannot be opened.",
+			finder: true,
 		});
 		expect(
 			ds.System.Manager.Applications.apps["Finder.app"].data?.openFiles,
 		).toBeUndefined();
 	});
 
-	it("does not affect non-system files with no registered handler for their type", () => {
+	it("asks which application should open a non-system file with no registered handler for its type", () => {
 		const ds = makeStore();
 		// fileTypeHandlers is a typed Record; widen it to allow deletion in tests
 		delete (
@@ -544,9 +598,19 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with a system
 			"trusted",
 		);
 
-		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
-			message: "Finder cannot open the file type you requested.",
-		});
+		// Mac OS 8.1's Easy Open dialog, not an error (fix round 3, R2-2).
+		expect(ds.System.Manager.Desktop.errorDialog ?? null).toBeNull();
+		expect(ds.System.Manager.Applications.apps["Finder.app"].data).toEqual(
+			expect.objectContaining({
+				openWith: {
+					path: "Macintosh HD:Utilities:Terminal.app",
+					kind: `${ClassicyFileSystemEntryFileType.File}|`,
+				},
+			}),
+		);
+		expect(
+			ds.System.Manager.Applications.apps["Finder.app"].data?.openFiles,
+		).toBeUndefined();
 	});
 });
 
@@ -596,7 +660,12 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with an app s
 		const app = ds.System.Manager.Applications.apps["TV.app"];
 		expect(app.open).toBe(true);
 		expect(app.focused).toBe(true);
-		expect(listAppWindows(app)[0].closed).toBe(false);
+		// Its window reopens as its ClassicyWindow mounts with the app, not
+		// before: a record never reads open with nothing on screen (story
+		// 0226-a6f, R1). No ClassicyApp is mounted here, so no launch is
+		// tracked (nothing would end it).
+		expect(listAppWindows(app)[0].closed).toBe(true);
+		expect(app.launching).toBeUndefined();
 		expect(ds.System.Manager.Desktop.errorDialog).toBeUndefined();
 	});
 
@@ -619,6 +688,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with an app s
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "The application that created this item could not be found.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["TV.app"].open).toBe(false);
 	});
@@ -630,6 +700,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile with an app s
 
 		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
 			message: "The application that created this item could not be found.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["Ghost.app"]).toBeUndefined();
 	});
@@ -656,6 +727,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderOpenFile (Extension)",
 			title: "Library",
 			message:
 				"This file adds functionality to your computer. It cannot be opened.",
+			finder: true,
 		});
 		expect(ds.System.Manager.Applications.apps["ClockExt.app"]).toBeUndefined();
 	});
@@ -733,9 +805,12 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		// The Finder's own alert, at the Finder's place (review of fix round
+		// 4, finding 15).
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 
 	// Distinct from "no target" above: _url is present but empty, not missing.
@@ -752,9 +827,10 @@ describe("opening a shortcut entry", () => {
 			},
 			"trusted",
 		);
-		expect(ds.System.Manager.Desktop.errorDialog?.message).toMatch(
-			/could not be found/i,
-		);
+		expect(ds.System.Manager.Desktop.errorDialog).toEqual({
+			message: "The original item for this shortcut could not be found.",
+			finder: true,
+		});
 	});
 });
 
@@ -1365,11 +1441,13 @@ describe("classicyFinderEventHandler — Open With", () => {
 		}
 	});
 
-	it("keeps today's open without the key", () => {
+	// Without the key the Mac's own fallback answers: Easy Open's
+	// translation choice (Mac OS 8.1), not Windows' Open With.
+	it("asks through Easy Open without the key", () => {
 		const ds = makeStore();
 		openFile(ds);
-		expect(data(ds).openWith).toBeUndefined();
-		expect(data(ds).openFiles).toEqual(["Macintosh HD:data.bin"]);
+		expect(data(ds).openWith).toMatchObject({ path: "Macintosh HD:data.bin" });
+		expect(data(ds).openWith).not.toHaveProperty("trust");
 	});
 
 	it("is never persisted", () => {

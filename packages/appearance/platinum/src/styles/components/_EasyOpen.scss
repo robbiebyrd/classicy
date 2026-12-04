@@ -1,0 +1,267 @@
+// Mac OS Easy Open's dialog (FinderOpenWith.internal.tsx, the window class
+// `finderOpenWithWindow`) as Mac OS 8.1 draws it
+// (resources/screenshots/easy-open/81-easy-open-dialog.png, Infinite Mac):
+// 437 px wide with its frame (`dialog.openWithWidth`), white inside, framed
+// in black with a one-pixel light bevel at the top and left and a two-pixel
+// dark one at the right and bottom, and a one-pixel black shadow at the
+// right and bottom that starts two pixels in (the finder fix round's
+// findings 13 and 30, C9 (1)). The emulator shows #BBBBBB as #CDCDCD,
+// #999999 as #B3B3B3 and #555555 as #777777 (resources/README.md); each is
+// mixed from the system grays. The base sheet lays the dialog out; its place
+// is the shared alert and dialog placement's. Easy Open's stop alert (no
+// application to offer, the window class `finderOpenWithAlertWindow`) is
+// the same white box, 380 px wide with its frame
+// (`dialog.openWithAlertWidth`; 81-easy-open-no-application-alert.png, 380
+// x 170; finder round 3, finder 3).
+@mixin easyOpen {
+  .classicyWindow.finderOpenWithWindow,
+  .classicyWindow.finderOpenWithAlertWindow {
+    background-color: var(--color-white);
+    box-shadow: none;
+    // The shadow lies outside the window's box.
+    overflow: visible;
+
+    // The shadow: a black box under the window, from two pixels in to a
+    // pixel past its right and bottom edges, where alone it shows.
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: var(--window-border-size);
+      left: var(--window-border-size);
+      right: calc(var(--control-frame-width) * -1);
+      bottom: calc(var(--control-frame-width) * -1);
+      background-color: var(--color-black);
+      pointer-events: none;
+    }
+
+    // The bevel is the contents', which fill the frame: the dialog's own
+    // padding holds its items off it.
+    > .classicyWindowContentsModal {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      background-color: var(--color-white);
+      box-shadow:
+        inset var(--window-border-size) var(--window-border-size) 0 0
+          color-mix(in srgb, var(--color-system-03), var(--color-system-04)),
+        inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0
+          color-mix(in srgb, var(--color-system-05) 40%, var(--color-system-06)),
+        inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0
+          color-mix(in srgb, var(--color-system-04) 60%, var(--color-system-05));
+
+      // The light bevel's mitred ends: a pixel into the dark one at the top
+      // right and at the bottom left, as 8.1 draws the corners.
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        width: var(--window-border-size);
+        height: var(--window-border-size);
+        background-color: color-mix(in srgb, var(--color-system-03), var(--color-system-04));
+        pointer-events: none;
+      }
+
+      &::before {
+        top: var(--window-border-size);
+        right: var(--window-border-size);
+      }
+
+      &::after {
+        left: var(--window-border-size);
+        bottom: var(--window-border-size);
+      }
+    }
+
+    .classicyWindowContentsModalInner {
+      padding: 0;
+    }
+
+    .finderOpenWith {
+      box-sizing: border-box;
+      width: calc(var(--dialog-open-with-width) - var(--control-frame-width));
+    }
+
+    .finderOpenWith.finderOpenWithAlert {
+      width: calc(var(--dialog-open-with-alert-width) - var(--control-frame-width));
+    }
+
+    // 8.1's vertical rhythm, so the box keeps 8.1's 278 px: text on the
+    // system font's 16-px pitch (`control.staticTextHeight`, HIGOS8's static
+    // text height), the paragraphs 12 px apart (8.1: 11), the list 8 px
+    // under the text (the column's gap and two pixels) and six of the List
+    // Manager's 18-px rows tall in its frame, 110 px (Platinum's list box).
+    .finderOpenWithText {
+      gap: var(--layout-dialog-edge);
+
+      // The UI size's whole-pixel line: 16 at 12, taller with a raised
+      // UI size's text (chrome-round5 finding 6).
+      p {
+        line-height: var(--ui-font-line-height);
+      }
+    }
+
+    .finderOpenWithTop {
+      margin-bottom: var(--control-frame-width);
+    }
+
+    // Cancel and Open sit the column's gap under the checkbox and the
+    // dialog's edge above the bottom, as 8.1's do: no margin above or below.
+    .finderOpenWithButtons .classicyButton {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+  }
+
+  // The Mac OS Easy Open control panel (ClassicyEasyOpen.tsx) laid out as
+  // Mac OS 8.1's dialog items are (resources/screenshots/easy-open/
+  // 81-easy-open-control-panel.png, the window 388 x 154 at (95, 39); its
+  // content 376 x 126 from (101, 61)), from the content's corner (the
+  // `easyOpen` knobs): the On button's circle 13 rows down (its line 5);
+  // the group's frame 16, 43, 177 x 66; the check boxes 27 in, from 54
+  // down, 17 apart; "Translate 'TEXT' documents" at 206, 54; Delete
+  // Preferences… at 206, 89, 159 x 20 with its frame (`easyOpen.buttonWidth`);
+  // the version 17 in, 112 down (its caps at 114). 8.1 sets the labels in
+  // its Geneva 9; Platinum's Geneva 9 strike is 8.5's revision (its "y",
+  // "i" and "l" are not 8.1's), and Easy Open is 8.1's alone (8.5 replaced
+  // it with File Exchange), so they draw in its
+  // Geneva 10 strike (`--ui-font-chrome-small`, a pixel taller), 1-bit and
+  // on whole-pixel lines, so the panel is the same in every browser
+  // (chrome-round4 finding 2). The group keeps Platinum's etched frame (8.1
+  // draws Easy Open's in its gray pattern, a non-Appearance dialog's).
+  //
+  // The rectangles are the items' least places and sizes, not fixed ones
+  // (chrome-round5 findings 1, 4 and 6): the items flow on a grid whose
+  // tracks are at least 8.1's distances and grow with their contents, so a
+  // raised UI size (the Fonts tab) pushes the items after a grown one along,
+  // and the window, sized by its contents, takes them. The group keeps 8.1's
+  // insets: its rows as far in from its right frame as its check boxes are
+  // from its left (nine pixels inside the frame), so its longest label,
+  // "Include applications on servers", stays inside the frame, which the
+  // wider Geneva 10 strike widens past 8.1's 177 (finding 4); the right
+  // column keeps 8.1's 12 pixels from the group's frame and 11 from the
+  // content's right edge.
+  .classicyEasyOpen {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns:
+      var(--easy-open-group-left)
+      minmax(calc(var(--easy-open-right-left) - var(--window-border-size) - var(--easy-open-group-left)), max-content)
+      max-content;
+    grid-template-rows:
+      minmax(calc(var(--easy-open-group-top) - var(--easy-open-translation-top)), max-content)
+      max-content
+      max-content;
+    align-items: start;
+    justify-items: start;
+    gap: 0;
+    width: max-content;
+    min-width: var(--easy-open-width);
+    min-height: var(--easy-open-height);
+    padding: var(--easy-open-translation-top) 0 0;
+
+    .classicyEasyOpenLabel,
+    .classicyControlLabel,
+    .classicyControlGroupLegend,
+    .classicyEasyOpenVersion {
+      font-family: var(--ui-font-chrome-small, var(--ui-font)), sans-serif;
+      font-size: var(--chrome-text-small-font-size);
+      line-height: var(--chrome-text-small-font-size);
+      white-space: nowrap;
+      -webkit-font-smoothing: var(--ui-font-chrome-small-smoothing, antialiased);
+    }
+  }
+
+  // The translation line: the label then On and Off, centered across the
+  // content, the line `easyOpen.translationTop` (5) down, so the buttons'
+  // circles center on 8.1's row 18.5 (its 12-pixel circles on rows 13-24).
+  // Its row is at least the distance to the group's frame (38).
+  .classicyEasyOpen .classicyEasyOpenTranslation {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: stretch;
+    gap: var(--control-padding);
+  }
+
+  // The group and the right column are the grid's own items.
+  .classicyEasyOpen .classicyEasyOpenColumns {
+    display: contents;
+  }
+
+  // The frame at 16, 43, at least 177 x 66; its check boxes nine pixels in
+  // from its frame (eight and the box's own margin), its rows nine from its
+  // right frame, and three rows under the last. The first row starts a
+  // title's line under the frame's top edge (8.1's 54 - 43 - 1 = 10, the
+  // Geneva 10 line), so a taller title never reaches it.
+  .classicyEasyOpen .classicyEasyOpenChoices {
+    grid-column: 2;
+    grid-row: 2;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: var(--easy-open-group-width);
+    min-height: var(--easy-open-group-height);
+    margin: 0 calc(var(--easy-open-right-left) - var(--window-border-size) - var(--easy-open-group-left) - var(--easy-open-group-width)) 0 0;
+    padding:
+      max(calc(var(--easy-open-checkbox-top) - var(--easy-open-group-top) - var(--control-frame-width) - var(--window-border-size)), calc(var(--chrome-text-small-font-size) - var(--control-frame-width)))
+      calc(var(--easy-open-checkbox-left) - var(--easy-open-group-left) - var(--control-frame-width))
+      calc(var(--control-frame-width) + var(--window-border-size))
+      calc(var(--easy-open-checkbox-left) - var(--easy-open-group-left) - var(--control-frame-width) - var(--window-border-size));
+  }
+
+  // The check boxes 17 rows apart, or a label's line apart when that is
+  // taller.
+  .classicyEasyOpen .classicyCheckboxHolder {
+    min-height: var(--easy-open-checkbox-pitch);
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  // A check box's label five pixels after its box, as 8.1's (the box's
+  // own margin and the label's), on the box's line, or its own when its
+  // text is taller.
+  .classicyEasyOpen .classicyCheckboxHolder .classicyControlLabel {
+    margin-left: calc(var(--control-label-gap) - var(--window-border-size));
+    line-height: max(calc(var(--window-control-size) + var(--window-border-size) + var(--window-border-size)), var(--chrome-text-small-font-size));
+  }
+
+  // The group's title eight pixels in from its frame's left edge, as 8.1's.
+  .classicyEasyOpen .classicyEasyOpenChoices > .classicyControlGroupLegend {
+    left: calc(var(--layout-focus-gap) - var(--group-box-title-pad));
+  }
+
+  // The right column's check box on 8.1's row 54 and Delete Preferences…
+  // under it on row 89 (35 rows down, or more when the check box's row
+  // grows), 12 pixels from the group's frame and 11 from the content's right
+  // edge: at 8.1's 206 with 8.1's 177-wide group, at 220 with the Geneva 10
+  // strike's 191 (the owner's ruling of 2026-12-03); x from the corner the
+  // tests model 8.1's capture from, its content area's, one pixel left of
+  // `.classicyWindowContents`' frame.
+  .classicyEasyOpen .classicyEasyOpenRight {
+    grid-column: 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin: calc(var(--easy-open-checkbox-top) - var(--easy-open-group-top) - var(--window-border-size)) calc(var(--easy-open-width) - var(--easy-open-right-left) - var(--easy-open-button-width)) 0 0;
+    padding: 0;
+  }
+
+  // At least 8.1's 159 wide; wider when its title is.
+  .classicyEasyOpen .classicyEasyOpenRight .classicyButton {
+    box-sizing: border-box;
+    align-self: flex-start;
+    width: auto;
+    min-width: var(--easy-open-button-width);
+    margin: calc(var(--easy-open-button-top) - var(--easy-open-checkbox-top) - var(--easy-open-checkbox-pitch) + var(--window-border-size)) 0 0 var(--window-border-size);
+  }
+
+  // The version three rows under the group's frame (8.1's 112), 17 in.
+  .classicyEasyOpen .classicyEasyOpenVersion {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: calc(var(--easy-open-version-top) - var(--easy-open-group-top) - var(--easy-open-group-height)) 0 0 calc(var(--easy-open-group-left) + var(--window-border-size));
+  }
+}

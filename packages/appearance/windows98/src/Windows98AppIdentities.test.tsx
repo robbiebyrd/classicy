@@ -88,11 +88,11 @@ describe("Windows 98's names", () => {
 		expect(shown("MoviePlayer.app", "Movie Player")).toBe("Media Player");
 		expect(shown("PictureViewer.app", "Picture Viewer")).toBe("Imaging");
 		expect(shown("WebViewer.app", "Web Viewer")).toBe("Internet Explorer");
+		expect(shown("HyperCard.app", "HyperCard")).toBe("ToolBook");
 		// No Windows 98 counterpart: their own names.
 		for (const [appId, name] of [
 			["Calculator.app", "Calculator"],
 			["PDFViewer.app", "PDF Viewer"],
-			["HyperCard.app", "HyperCard"],
 			["DriveSetup.app", "Drive Setup"],
 		])
 			expect(shown(appId, name), appId).toBe(name);

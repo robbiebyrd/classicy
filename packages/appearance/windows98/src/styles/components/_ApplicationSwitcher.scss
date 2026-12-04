@@ -1,0 +1,30 @@
+// The Application Switcher's palette under Windows 98, included by
+// windows98.scss inside the package wrapper. A palette here is a tool window
+// (WS_EX_TOOLWINDOW, `_Window.scss`), whose caption always runs across its
+// top: Windows has no caption down a window's side (WIG Ch.8 "Palette
+// Windows", p.163, Figure 8.15). The base sheet lays a horizontal palette's
+// bar down its left side, as Mac OS 8.5 draws it; under Windows 98's titled
+// caption that bar was one 17-pixel cell wide, its title cut to a letter and
+// its Close button pushed below the window's bottom (integration review G
+// round 7). So the horizontal palette keeps the vertical one's caption: the
+// window lays its caption and contents out as blocks again, the caption a
+// row, as wide as the window.
+@mixin application-switcher {
+  .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal {
+    display: block;
+    align-items: normal;
+
+    > .classicyWindowTitleBar {
+      flex-direction: row;
+      width: auto;
+      min-width: 0;
+      left: 0;
+      row-gap: normal;
+
+      .classicyWindowTitle {
+        flex-direction: row;
+        min-height: auto;
+      }
+    }
+  }
+}

@@ -388,9 +388,11 @@ describe("other small surfaces", () => {
 		expect(screen.getByAltText("T").getAttribute("src")).toBe("/folder-16.png");
 	});
 
-	it("a title bar with no icon draws an image with no src", () => {
-		render(<ClassicyWindowTitleBar title="T" />);
-		expect(screen.getByAltText("T").hasAttribute("src")).toBe(false);
+	it("a title bar with no icon draws no proxy icon", () => {
+		// Mac OS 8.5 draws a proxy only for a window that represents an item.
+		const { container } = render(<ClassicyWindowTitleBar title="T" />);
+		expect(screen.queryByAltText("T")).toBeNull();
+		expect(container.querySelector(".classicyWindowIcon")).toBeNull();
 	});
 
 	it("menu bar extension icons draw small", () => {

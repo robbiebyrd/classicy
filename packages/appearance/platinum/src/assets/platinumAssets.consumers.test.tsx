@@ -24,6 +24,8 @@ import {
 	trashClassicyFileSystemItems,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 import { ClassicyHelpButton } from "@/SystemFolder/SystemResources/HelpButton/ClassicyHelpButton";
+import trashEmptySmall from "./art/trash-empty-small.webp";
+import trashFullSmall from "./art/trash-full-small.webp";
 
 // Every consumer of system art reads the registry at render or call time, so a
 // host's registerClassicySystemArt must show — including one made after mount.
@@ -157,7 +159,10 @@ describe("system art consumers read the registry", () => {
 			container
 				.querySelector('.classicyWindowIcon img[alt="Trash"]')
 				?.getAttribute("src");
-		await waitFor(() => expect(titleIcon()).toBe(platinumArt.trashEmpty));
+		// Platinum's art draws its own small image at the proxy's 16 pixels
+		// (Mac OS 8.5's 'ics8' -3993; re-review finding 7); a host's art with
+		// no small image is drawn as registered.
+		await waitFor(() => expect(titleIcon()).toBe(trashEmptySmall));
 		act(() => {
 			registerClassicySystemArt(PLATINUM, { trashEmpty: "trash-later.png" });
 		});
@@ -174,7 +179,7 @@ describe("system art consumers read the registry", () => {
 			fs.writeFile("Macintosh HD:Documents:Old Note.txt", "");
 			trashClassicyFileSystemItems(fs, ["Macintosh HD:Documents:Old Note.txt"]);
 		});
-		await waitFor(() => expect(titleIcon()).toBe(platinumArt.trashFull));
+		await waitFor(() => expect(titleIcon()).toBe(trashFullSmall));
 	});
 
 	it("a desktop saved with another package's trash art draws the active package's after Finder mounts", async () => {
@@ -224,7 +229,7 @@ describe("system art consumers read the registry", () => {
 				container
 					.querySelector('.classicyWindowIcon img[alt="Trash"]')
 					?.getAttribute("src"),
-			).toBe(platinumArt.trashEmpty),
+			).toBe(trashEmptySmall),
 		);
 	});
 

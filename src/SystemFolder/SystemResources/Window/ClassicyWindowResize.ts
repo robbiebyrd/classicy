@@ -32,28 +32,49 @@ export type ClassicyWindowResizeResult = {
  *
  * On an axis whose grow box moves the window's left or top edge, two limits
  * keep the anchor fixed through the release:
- * - `floor` is the lowest left/top the window may take (the floor
- *   `clampWindowPositionToViewport` re-applies after the gesture); past it the
- *   size shrinks so the edge stops there.
+ * - `floor` is the lowest left/top a moved edge may take (the desktop's left
+ *   edge and the menu bar's band, where a window opens; not where a drag
+ *   stops, which may leave a window past it); past it the size shrinks so
+ *   the edge stops there.
  * - `minimum` is the window's minimum content size, which CSS draws however
  *   small the size; the position comes from the drawn size, so the edge stops
  *   at the minimum. The returned size stays raw. The minimum wins when both
- *   bind. No real press reaches that state: both bind only when
- *   `anchor − (minimum + chrome) < floor`, so a window drawn at least its
- *   minimum would have to start the gesture with its edge already past the
- *   floor, and the release clamp forbids such a press rect. If it is ever
- *   reached, the release clamp still moves the window onto the floor.
+ *   bind, which happens when `anchor − (minimum + chrome) < floor`: a window
+ *   a drag left with its edge past the floor (or under the band) and then
+ *   resized from that corner. Its edge then stays where the minimum puts it,
+ *   past the floor, as the window already was.
  * Bottom-right moves no edge, so it ignores both.
  *
- * On an axis whose grow box moves the window's right or bottom edge (the far
- * edge: `bottom-right` on both axes), `ceiling` is the largest right/bottom
- * that edge may reach, measured as the release clamp measures it: the left or
+ * On an axis whose grow box moves the window's right or bottom edge,
+ * `limit` is the farthest right/bottom (viewport pixels) that edge's frame
+ * may reach: `ClassicyWindow` passes the desktop's edge less a taskbar's
+ * band on that edge, the window's drop shadow and the cap margin (the zoom margin, where a zoom's standard
+ * state ends; none under the Windows shell). Past it the size stops, so a
+ * resize stores no more than the window's size caps draw (windowStyle):
+ * the window is drawn at the size it stores, its frame and grow box on the
+ * desktop. A window whose frame already ends past the limit at the press
+ * (`rect`) keeps that size on the axis as long as the pointer would grow
+ * it: the limit never shrinks a window below where the gesture started.
+ * Past the anchored corner the size on that axis is `smallest` (the fudge
+ * alone with none given), never the distance the other way.
+ *
+ * `smallest` is the least size the window can still be used at
+ * (`classicyWindowSmallestSize`: its title bar whole above its grow box, its
+ * boxes clear of one another), and every corner's size is at least it, on
+ * both axes, as 8.1's GrowWindow keeps the outline at its sizeRect minimum.
+ * Unlike `minimum`, it is the returned size itself, so a window resized past
+ * its anchor is stored usable. It beats `floor` as `minimum` does: a moved
+ * edge then stops where the smallest size puts it.
+ *
+ * `ceiling` (the Windows shell's taskbar) is the largest right/bottom the
+ * far edge may reach, measured as the release clamp measures it: the left or
  * top plus the content size. Past it the size shrinks so the edge stops
  * there. The default, `[Infinity, Infinity]`, sets no limit, so a caller that
  * passes none gets today's numbers; `ClassicyWindow` passes the taskbar's top
  * (`[Infinity, innerHeight − band]`) only while a taskbar's band is
  * published, so a grow-box drag into the taskbar stops at its top instead of
- * being moved back up by the release clamp.
+ * being moved back up by the release clamp. Unlike `limit` it may take the
+ * size below `smallest`; the smallest size still wins.
  */
 export const computeClassicyWindowResize = (
 	corner: ClassicyAppearanceLayout["window"]["growBoxCorner"],
@@ -63,6 +84,11 @@ export const computeClassicyWindowResize = (
 	fudge = CLASSICY_WINDOW_RESIZE_FUDGE,
 	minimum: [number, number] = [0, 0],
 	floor: [number, number] = [0, 0],
+	smallest: [number, number] = [0, 0],
+	limit: [number, number] = [
+		Number.POSITIVE_INFINITY,
+		Number.POSITIVE_INFINITY,
+	],
 	ceiling: [number, number] = [Infinity, Infinity],
 ): ClassicyWindowResizeResult => {
 	const flipped = [
@@ -75,18 +101,33 @@ export const computeClassicyWindowResize = (
 	const position: [number, number] = [rect.left, rect.top];
 	for (const i of [0, 1]) {
 		const anchor = flipped[i] ? far[i] : near[i];
-		size[i] = Math.abs(anchor - pointer[i]) + fudge;
+		// Past the anchor the size is the smallest, never the distance the
+		// other way: 8.1's GrowWindow stops the outline at the window's
+		// smallest size however far past it the pointer goes.
+		size[i] =
+			Math.max(0, flipped[i] ? anchor - pointer[i] : pointer[i] - anchor) +
+			fudge;
+		if (flipped[i] && anchor - (size[i] + chrome[i]) < floor[i]) {
+			size[i] = anchor - chrome[i] - floor[i];
+		}
 		if (!flipped[i]) {
+			// Never past the limit, but never below the size the window had
+			// at the press on account of it: a window whose frame already
+			// ends past the limit (a drag left it there) keeps its size under
+			// a pointer that grows it, and shrinks only under one that
+			// shrinks it.
+			size[i] = Math.min(
+				size[i],
+				Math.max(limit[i] - anchor - chrome[i], far[i] - near[i] - chrome[i]),
+			);
 			// The far edge moves; the anchor is the left or top. Never below
-			// 0, even for a press whose left or top is already past the limit.
+			// 0, even for a press whose left or top is already past it.
 			if (anchor + size[i] > ceiling[i]) {
 				size[i] = Math.max(0, ceiling[i] - anchor);
 			}
-			continue;
 		}
-		if (anchor - (size[i] + chrome[i]) < floor[i]) {
-			size[i] = anchor - chrome[i] - floor[i];
-		}
+		size[i] = Math.max(size[i], smallest[i]);
+		if (!flipped[i]) continue;
 		position[i] = anchor - (Math.max(size[i], minimum[i]) + chrome[i]);
 	}
 	return { size, position };
@@ -127,8 +168,11 @@ export type ClassicyWindowSizingEdges =
  *   the content size;
  * - any moving edge where the content would pass `minimum` or `maximum`
  *   (the content size CSS draws at least and at most: `ClassicyWindow`
- *   passes its `minimumSize` and its height reserve's cap, so the size it
- *   stores is the size it draws, and a fixed edge never moves).
+ *   passes its `minimumSize` and the room its size caps give it, less its
+ *   frame, shadow and cap margin, counted from its place on an axis whose
+ *   right or bottom edge moves and from the floor on one whose left or top
+ *   edge moves, the caps lifted while it sizes; so the size it stores is
+ *   the size it draws, and a fixed edge never moves).
  *
  * The returned size is never below 0. The minimum wins over every other
  * limit, as CSS's `min-height` beats `max-height`; it conflicts with the

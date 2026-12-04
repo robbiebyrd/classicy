@@ -7,11 +7,26 @@
 }
 
 // Save Theme… / Load Theme… sit side by side under the theme pop-up.
+// The theme file buttons wrap to a second line rather than shrink under
+// their titles, which never wrap (chrome-round6 finding 2: at a raised UI
+// size Save Theme…, Load Theme… and Copy Theme Link ran past their buttons
+// and over one another).
 .classicyAppearanceManagerThemeFileRow {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--button-gap);
   margin: var(--layout-focus-gap) 0;
+
+  > .classicyButton {
+    flex-shrink: 0;
+  }
+}
+
+// Copy Theme Link's status line: apart from the checkboxes below it, and
+// taking no room while it says nothing.
+.classicyAppearanceManagerThemeLinkStatus:not(:empty) {
+  margin-block-end: var(--layout-item-gap);
 }
 
 .classicyAppearanceManagerDesktopRow {
@@ -66,6 +81,42 @@
 
 .classicyAppearanceManagerFontsLabel {
   width: 50%;
+}
+
+// The Fonts tab's font rows: one grid whose columns (label, pop-up, size)
+// every row takes as a subgrid, and whose rows are one height (`1fr` rows
+// in a grid of no set height are each the tallest row's), so a row without
+// a size field draws its label, and its pop-up at the same x, width and
+// height, as a row with one (rulings-serif-r2 finding 2). The label and
+// pop-up columns keep the 1 : 2 split the flex rows gave them. At a raised
+// UI size a label may wrap and make every row taller: each control keeps
+// its own height, centered in the row, rather than stretching to it, and
+// the label column is never narrower than its longest word, so no label
+// runs under its pop-up (final review, finding 7).
+.classicyAppearanceManagerFontsGrid {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr) auto;
+  grid-auto-rows: 1fr;
+  gap: 1em;
+
+  > .classicyAppearanceManagerFontsRow {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  > .classicyAppearanceManagerFontsRow > .classicyAppearanceManagerFontsLabel {
+    width: auto;
+  }
+}
+
+// "Smooth all fonts on screen", its caption and size under it, below the
+// font rows (Mac OS 8.5's Fonts tab).
+.classicyAppearanceManagerFontsSmoothing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
 }
 
 // The Sound tab's rows share one label column, so the Alert Sound pop-up and

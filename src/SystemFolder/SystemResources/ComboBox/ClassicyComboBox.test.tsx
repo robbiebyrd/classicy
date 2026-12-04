@@ -158,6 +158,37 @@ describe("ClassicyComboBox", () => {
 		).toHaveLength(4);
 	});
 
+	// The list keeps its highlighted row in view with the element's own
+	// scroll into view, the one call besides the pop-up menu's that the core
+	// keeps (`ClassicyScrollIntoView.internal.ts`): the list is a
+	// fixed-position portal inside the desktop's bounds and the viewport.
+	// Round 3, round 2's finding 5: nothing pinned this call.
+	it("keeps the highlighted suggestion scrolled into view, nearest", async () => {
+		const user = userEvent.setup();
+		const scrollIntoView = vi.fn();
+		// jsdom has no scrollIntoView: define it rather than spy.
+		Object.defineProperty(Element.prototype, "scrollIntoView", {
+			value: scrollIntoView,
+			configurable: true,
+			writable: true,
+		});
+		try {
+			render(<ClassicyComboBox id="fruit" options={options} />);
+			await user.click(screen.getByRole("button", { name: "Show options" }));
+			scrollIntoView.mockClear();
+			await user.keyboard("{ArrowDown}{ArrowDown}");
+			const active = screen
+				.getByRole("combobox")
+				.getAttribute("aria-activedescendant");
+			const highlighted = active ? document.getElementById(active) : null;
+			expect(highlighted).not.toBeNull();
+			expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+			expect(scrollIntoView.mock.contexts.at(-1)).toBe(highlighted);
+		} finally {
+			delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+		}
+	});
+
 	it("freeText (default) keeps arbitrary text on dismiss", async () => {
 		const user = userEvent.setup();
 		render(<ClassicyComboBox id="fruit" options={options} />);

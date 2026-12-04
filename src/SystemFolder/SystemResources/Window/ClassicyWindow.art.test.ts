@@ -12,14 +12,18 @@ import {
 
 /**
  * The Platinum title-bar art (Part E 2.1, rebuilt in E 6.1 under owner ruling
- * E20): the pinstripes, the red stripes and the utility windoid's texture are
- * registered package art (`--classicy-art-window-stripes[-red]`,
- * `--classicy-art-window-utility-texture`), not images baked into the
- * stylesheet. Each band draws its art as its own background image, with the
- * `background` shorthand and sizes the bands had before Part E: masks, in any
- * number of layers, blend the anti-aliased row boundaries of a band drawn at a
- * fractional scale or position differently from the one image (up to 21
- * levels in Chromium, 25 in Firefox), and E20 accepts no drift.
+ * E20): the pinstripes and the red stripes are registered package art
+ * (`--classicy-art-window-stripes[-red]`), not images baked into the
+ * stylesheet, drawn in the art's own colors as each band's background image
+ * (a mask over theme colors is not accepted). Since the window-chrome pass
+ * the art is one ridge (a white row over a dark one), laid as a tile two
+ * border widths square, so a row is a pixel at any band height, under two
+ * one-pixel columns of the bar's face that end the rows as Mac OS 8.1 does
+ * (a white row ends a pixel left of the dark row under it). The rows are
+ * compared with 8.1's pixels in the package's `windowChrome.css.test.ts`.
+ * The floating window's dots are the registered
+ * `--classicy-art-window-utility-texture` (the white pixel alone) over the
+ * theme's shade.
  *
  * The look lives in the Platinum package (ruling E4), so this compiles
  * `platinum.scss`, whose rules sit indented inside `@layer classicy.package`
@@ -49,7 +53,7 @@ const ACTIVE =
 	":where(.classicyWindow).active .classicyWindowTitleBar .classicyWindowTitle";
 const RED = ".classicyWindowRed .classicyWindowTitleBar .classicyWindowTitle";
 const ALERT =
-	".classicyWindow.classicyAlertMovableWindow .classicyWindowTitleBar .classicyWindowTitle";
+	".classicyWindow.classicyAlertMovableWindow > .classicyWindowTitleBar .classicyWindowTitle";
 const FRAME =
 	".classicyWindowFrame .classicyWindowTitleBar .classicyWindowTitle";
 const UTILITY =
@@ -62,79 +66,103 @@ const BANDS = [
 	".classicyWindowTitleRight",
 ];
 
+const PX = "var(--window-border-size)";
+const RIDGE = `calc(${PX} + ${PX})`;
+/**
+ * A band's `background`: the art's tile under a column of `face` over the
+ * dark rows at the band's first column and one over the white rows at its
+ * last.
+ */
+const stripes = (art: string, face: string) =>
+	[
+		`linear-gradient(to bottom, transparent 50%, ${face} 50%) left top/${PX} ${RIDGE} repeat-y`,
+		`linear-gradient(to bottom, ${face} 50%, transparent 50%) right top/${PX} ${RIDGE} repeat-y`,
+		`var(${art}) left top/${RIDGE} ${RIDGE} repeat`,
+	].join(", ");
+const FACE = "var(--color-window-frame)";
+
 describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	it("draws the active stripes as each band's image", () => {
-		const center = rule(`${ACTIVE} .classicyWindowTitleCenter`);
-		expect(center.background).toBe("var(--classicy-art-window-stripes)");
-		// The shorthand's own size (auto), as before Part E.
-		expect(center["background-size"]).toBeUndefined();
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		]) {
-			const side = rule(`${ACTIVE} ${band}`);
-			expect(side.background, band).toBe("var(--classicy-art-window-stripes)");
-			expect(side["background-size"], band).toBe("auto 100%");
+		for (const band of BANDS) {
+			const el = rule(`${ACTIVE} ${band}`);
+			expect(el.background, band).toBe(
+				stripes("--classicy-art-window-stripes", FACE),
+			);
+			// The tile's size is the shorthand's: nothing stretches the art.
+			expect(el["background-size"], band).toBeUndefined();
+			expect(el["background-color"], band).toBeUndefined();
 		}
 	});
 
-	it("red windows and movable alerts draw the red stripes", () => {
-		for (const chain of [RED, ALERT]) {
-			const center = rule(`${chain} .classicyWindowTitleCenter`);
-			expect(center.background, chain).toBe(
-				"var(--classicy-art-window-stripes-red)",
+	// A movable alert box draws Mac OS 8.5's bar instead (task A1;
+	// alert85.css.test.ts): crisp one-row stripes, no art.
+	it("movable alerts draw Mac OS 8.5's stripes as gradients, not the red art", () => {
+		for (const band of BANDS) {
+			const el = rule(`${ALERT} ${band}`);
+			expect(el.background, band).toBeUndefined();
+			expect(el["background-image"], band).toMatch(
+				/^linear-gradient\(.*linear-gradient\(/,
 			);
-			expect(center["background-size"], chain).toBe("auto 100%");
-			// The shorthand resets the active side bands' 99.8% to auto.
-			for (const band of [
-				".classicyWindowTitleLeft",
-				".classicyWindowTitleRight",
-			]) {
-				const side = rule(`${chain} ${band}`);
-				expect(side.background, `${chain} ${band}`).toBe(
-					"var(--classicy-art-window-stripes-red)",
-				);
-				expect(side["background-size"], `${chain} ${band}`).toBeUndefined();
-			}
+			expect(el["background-image"], band).not.toContain("--classicy-art");
 		}
+	});
+
+	// Story 0236-2f8: the fixed alert (a red window) has no title bar under
+	// Platinum, so no stripes.
+	it("red windows draw no stripes", () => {
+		for (const band of BANDS)
+			expect(() => rule(`${RED} ${band}`), band).toThrow(/no rule/);
 	});
 
 	it("the window frame's title bar draws the focused window's stripes", () => {
-		expect(rule(`${FRAME} .classicyWindowTitleCenter`).background).toBe(
-			"var(--classicy-art-window-stripes)",
-		);
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		])
-			expect(rule(`${FRAME} ${band}`)["background-size"], band).toBe(
-				"auto 100%",
+		for (const band of BANDS)
+			expect(rule(`${FRAME} ${band}`).background, band).toBe(
+				stripes("--classicy-art-window-stripes", FACE),
 			);
 	});
 
-	// H 6.1: the tile size is the utilityTitleBar texture knobs, 4px 3px under
-	// Platinum (measurements.utilityTitleBar, platinum.json; H-R11).
-	it("the utility texture is the center band's image, tiled by the utility title-bar texture knobs", () => {
-		const center = rule(`${UTILITY} .classicyWindowTitleCenter`);
-		expect(center["background-image"]).toBe(
-			"var(--classicy-art-window-utility-texture)",
+	// The floating window's bands draw its raised dots, one per cell of the
+	// utilityTitleBar texture knobs (3 by 3 under Platinum, HIGOS8 Figure
+	// 5-4), over the active stripes: the registered art's white pixel and,
+	// under it, the theme's #555555 shade (a column a pixel into each cell,
+	// the cell's first and last rows covered by the face), under a column of
+	// the face that hides a white pixel whose shade would fall past the
+	// band's end. Tiles and whole-pixel lines only: a conic gradient's
+	// quadrant blends in Firefox at 2x.
+	it("the windoid's bands draw the raised dots, a cell three border widths square", () => {
+		// `--window-utility-dot-cell`, not the theme's texture knobs, which a
+		// 3.5 theme file carries at 4.
+		const cell =
+			"var(--window-utility-dot-cell) var(--window-utility-dot-cell)";
+		const windoid = UTILITY.replace(
+			" .classicyWindowTitleBar",
+			" > .classicyWindowTitleBar",
 		);
-		expect(center["background-repeat"]).toBe("repeat");
-		expect(center["background-size"]).toBe(
-			"var(--utility-title-bar-texture-width) var(--utility-title-bar-texture-height)",
-		);
-		// T3: the windoid's side bands draw nothing, over the active stripes.
-		for (const band of [
-			".classicyWindowTitleLeft",
-			".classicyWindowTitleRight",
-		])
-			expect(rule(`${UTILITY} ${band}`).background, band).toBe("none");
+		for (const band of BANDS) {
+			const el = rule(`${windoid} ${band}`);
+			expect(el["background-image"], band).toBe(
+				[
+					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX})`,
+					"var(--classicy-art-window-utility-texture)",
+					`linear-gradient(to bottom, var(--color-system-03) ${PX}, transparent ${PX}, transparent ${RIDGE}, var(--color-system-03) ${RIDGE})`,
+					`linear-gradient(to right, transparent ${PX}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${PX}, var(--package-color-gray-ramp-step7, var(--color-system-05)) ${RIDGE}, transparent ${RIDGE})`,
+				].join(", "),
+			);
+			expect(el["background-position"], band).toBe("right top, 0 0, 0 0, 0 0");
+			expect(el["background-size"], band).toBe(
+				`${PX} var(--window-utility-dot-cell), ${cell}, ${cell}, ${cell}`,
+			);
+			expect(el["background-repeat"], band).toBe(
+				"repeat-y, repeat, repeat, repeat",
+			);
+		}
 	});
 
-	// No band draws a layer of its own: no mask, no position, no stripe
-	// color, and the title-less center band and the windoid's bands have no
+	// No band draws a mask or a stripe color of its own (the movable
+	// alert's ground under its art's clear rows is the band's own background
+	// color), and the title-less center band and the windoid's bands have no
 	// pseudo-element at all.
-	it("the bands carry no stripe layers, masks or stripe colors", () => {
+	it("the bands carry no masks or stripe colors", () => {
 		for (const chain of [ACTIVE, RED, ALERT, FRAME, UTILITY])
 			for (const band of BANDS) {
 				let el: Record<string, string> = {};
@@ -162,8 +190,9 @@ describe("ClassicyWindow title-bar art (Platinum package)", () => {
 	// nothing, but it is part of the raster: without it Chromium blends the
 	// control boxes' luminosity dither one level differently, so deleting the
 	// "useless" gradient breaks pixel parity (ruling E25).
+	// A movable alert has no control boxes, and draws its own bands (above).
 	it("keeps the empty end-box layer Chromium needs to blend the control-box dither exactly (E25)", () => {
-		for (const chain of [ACTIVE, RED, ALERT, FRAME])
+		for (const chain of [ACTIVE, FRAME])
 			for (const band of [
 				".classicyWindowTitleLeft",
 				".classicyWindowTitleRight",
@@ -248,40 +277,38 @@ const RESIZER = ".classicyWindow .classicyWindowResizer";
  * dither one level off. The glyph art's `currentColor` draws black.
  */
 describe("ClassicyWindow control-box and grow-box art (Platinum package)", () => {
-	it("zoom and collapse glyphs are their boxes' images", () => {
-		const z = rule(`${ZOOM}:after`);
-		expect(z["background-image"]).toBe("var(--classicy-art-zoom-glyph)");
-		expect(z["background-position"]).toBe("top left");
-		expect(baseRule(`${ZOOM}:after`).opacity).toBe("0.65");
-		expect(rule(`${COLLAPSE}:after`)["background-image"]).toBe(
-			"var(--classicy-art-collapse-glyph)",
+	// The boxes are Mac OS 8.1's (windowChrome.css.test.ts lays them on the
+	// captures): each its registered face over its padding box, the zoom
+	// and collapse glyphs the frame's #222222 lines over it, and no layer
+	// of the base's two pseudo-elements drawn.
+	it("each box draws its registered face, the glyphs as lines over it", () => {
+		for (const box of [ZOOM, COLLAPSE, CLOSE]) {
+			const own = rule(box);
+			expect(own.background, box).toMatch(
+				/var\(--classicy-art-window-dither\) 0 0 \/ 100% 100% no-repeat$/,
+			);
+			expect(own.background, box).not.toMatch(/mask|data:image|url\(/);
+			expect(rule(`${box}:active`)["background-image"], box).toMatch(
+				/var\(--classicy-art-window-control-box-pressed\)$/,
+			);
+		}
+		const lines = (box: string) =>
+			(rule(box).background.match(/linear-gradient\(/g) ?? []).length;
+		expect(lines(CLOSE)).toBe(0);
+		expect(lines(ZOOM)).toBe(2);
+		expect(lines(COLLAPSE)).toBe(2);
+		expect(rule(ZOOM).background).toContain(
+			"var(--window-control-box-glyph-inset)",
 		);
 	});
 
-	// T6: the depressable box's centered, contained, unrepeated glyph geometry;
-	// the component rule moves it top left. No mask and no fill color.
-	it("the glyph images keep the old repeat, size and position", () => {
-		for (const box of [ZOOM, COLLAPSE]) {
-			const after = rule(`${box}:after`);
-			expect(after["background-repeat"], box).toBe("no-repeat");
-			expect(after["background-size"], box).toBe("contain");
-			expect(after["background-position"], box).toBe("top left");
-			for (const prop of Object.keys(after))
-				expect(prop, box).not.toMatch(/^mask/);
-			expect(after["background-color"], box).toBeUndefined();
-		}
-		expect(baseRule(`${COLLAPSE}:after`).opacity).toBe("0.65");
+	it("the base's pseudo-element layers are left undrawn", () => {
+		for (const box of [ZOOM, COLLAPSE, CLOSE])
+			for (const pseudo of ["::before", "::after"])
+				expect(rule(`${box}${pseudo}`).content, `${box}${pseudo}`).toBe("none");
 	});
 
-	// The close box shares the depressable :after but draws no glyph.
-	it("the close box's glyph layer stays empty", () => {
-		const after = rule(`${CLOSE}:after`);
-		expect(after["background-color"]).toBeUndefined();
-		expect(after["background-image"]).toBeUndefined();
-		expect(after["mask-image"]).toBeUndefined();
-	});
-
-	it("grip and dither are package images with unchanged geometry", () => {
+	it("grip is a package image with unchanged geometry", () => {
 		const g = rule(RESIZER);
 		expect(g["background-image"]).toBe("var(--classicy-art-window-grip)");
 		expect(baseRule(RESIZER)["background-size"]).toBe(
@@ -289,16 +316,6 @@ describe("ClassicyWindow control-box and grow-box art (Platinum package)", () =>
 		);
 		expect(baseRule(RESIZER)["background-repeat"]).toBe("no-repeat");
 		expect(baseRule(RESIZER)["background-position"]).toBe("center");
-		for (const box of [ZOOM, COLLAPSE, CLOSE]) {
-			const d = rule(`${box}:before`);
-			expect(d["background-image"], box).toBe(
-				"var(--classicy-art-window-dither)",
-			);
-			expect(d["background-repeat"], box).toBe("no-repeat");
-			expect(d["background-size"], box).toBe("cover");
-			expect(d["mix-blend-mode"], box).toBe("luminosity");
-			expect(d.opacity, box).toBe("0.25");
-		}
 	});
 
 	// P5: an inactive window's grow box drops the grip over the image.

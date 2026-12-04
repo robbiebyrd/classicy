@@ -5,6 +5,7 @@ import {
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { useClassicyPackageLaysWidth } from "@/SystemFolder/ControlPanels/AppearanceManager/useClassicyPackageLaysWidth.internal";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -21,7 +22,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { useClassicyMountedApps } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
@@ -51,6 +51,12 @@ const TASKBAR_WINDOW_ID = "ControlStripManager_taskbar";
 
 /** Taskbar Properties' title, Windows 98's. */
 export const CLASSICY_TASKBAR_PROPERTIES_TITLE = "Taskbar Properties";
+/**
+ * The face the window's contents draw on (`.classicyWindowContents`'
+ * background), so the group titles mask their frames on the face they sit on.
+ */
+const CONTENTS_FACE =
+	"var(--classicy-window-contents-bg, var(--color-window-document))";
 
 /**
  * The Control Strip control panel: show or hide the strip, and choose which
@@ -119,6 +125,10 @@ export function ClassicyControlStripManager() {
 
 	const [selectedId, setSelectedId] = useState<string | undefined>();
 	const taskbar = useClassicyAppearanceLayout().taskbar !== undefined;
+	const packageLaysWidth = useClassicyPackageLaysWidth(
+		"controlPanel",
+		"controlStripWidth",
+	);
 	const selected = modules.find((m) => m.id === selectedId) ?? modules[0];
 	const index = selected ? ids.indexOf(selected.id) : -1;
 	const selectedHidden = selected ? hiddenModules.includes(selected.id) : false;
@@ -140,6 +150,9 @@ export function ClassicyControlStripManager() {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={taskbar ? TASKBAR_WINDOW_ID : WINDOW_ID}
@@ -180,16 +193,23 @@ export function ClassicyControlStripManager() {
 					id={WINDOW_ID}
 					title={identity.name}
 					appId={APP_ID}
-					icon={identity.icon}
 					closable={true}
 					resizable={false}
 					zoomable={false}
 					scrollable={false}
 					collapsable={false}
-					initialSize={[360, 0]}
+					// 360 wide, unless the package lays the contents out at a
+					// width of its own (Platinum's `controlPanel.controlStripWidth`,
+					// Mac OS 8.5's panel, 307 wide): then as wide as its contents.
+					initialSize={[packageLaysWidth ? 0 : 360, 0]}
+					minimumSize={[packageLaysWidth ? 0 : 360, 0]}
 					initialPosition={[340, 100]}
 					modal={false}
-					backgroundColor="var(--color-system-03)"
+					// Its contents on the window's document face (white under
+					// Platinum and System 7), as Mac OS 8.5's Control Strip 2.0
+					// draws them (the 8.5 audit's F13: #FFFFFF, where 8.1's control
+					// panel was #EEEEEE). The group titles mask their frames on that
+					// same face (CONTENTS_FACE), not the package's gray window face.
 					appMenu={[
 						{
 							id: `${APP_ID}_file`,
@@ -207,18 +227,18 @@ export function ClassicyControlStripManager() {
 									accessKey: ak("c"),
 									keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
 								},
-								{ id: "spacer" },
-								{
-									...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-									accessKey: ak(""),
-									keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
-								},
 							],
 						},
 					]}
 				>
-					<div style={{ padding: "var(--window-padding-size)" }}>
-						<ClassicyControlGroup label="Control Strip">
+					<div
+						className="classicyControlStripManager"
+						style={{ padding: "var(--window-padding-size)" }}
+					>
+						<ClassicyControlGroup
+							label="Control Strip"
+							backgroundColor={CONTENTS_FACE}
+						>
 							<ClassicyCheckbox
 								id="ControlStripManager_visible"
 								label="Show Control Strip"
@@ -231,7 +251,10 @@ export function ClassicyControlStripManager() {
 								}
 							/>
 						</ClassicyControlGroup>
-						<ClassicyControlGroup label="Modules">
+						<ClassicyControlGroup
+							label="Modules"
+							backgroundColor={CONTENTS_FACE}
+						>
 							{modules.length === 0 ? (
 								<span>No Control Strip modules are installed.</span>
 							) : (

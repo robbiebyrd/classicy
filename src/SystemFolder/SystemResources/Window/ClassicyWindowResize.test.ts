@@ -34,6 +34,72 @@ describe("computeClassicyWindowResize", () => {
 		expect(
 			computeClassicyWindowResize("top-left", rect, [110, 110], chrome),
 		).toEqual({ size: [195, 145], position: [95, 75] }));
+	// Mac OS 8.1's GrowWindow: the outline stops at the window's smallest
+	// size however far past its anchored corner the pointer goes. The size
+	// was the distance either way, so the window grew again past it; then
+	// the fudge alone (5 x 5), which left a System 7 window 7 px high, its
+	// title bar a sliver and its grow box above its top (fix round 2,
+	// finding 3). Past the anchor it is the smallest size the window can be
+	// used at (`classicyWindowSmallestSize`; here 60 x 38).
+	const smallest: [number, number] = [60, 38];
+	it.each([
+		["bottom-right", [40, 30], [100, 100]],
+		["bottom-left", [380, 30], [300 - 60 - 10, 100]],
+		["top-right", [40, 320], [100, 250 - 38 - 30]],
+		["top-left", [380, 320], [300 - 60 - 10, 250 - 38 - 30]],
+	] as const)("%s: a pointer past the anchored corner gives the smallest usable size, not a mirrored one", (corner, pointer, position) =>
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				rect,
+				pointer as unknown as [number, number],
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 0],
+				smallest,
+			),
+		).toEqual({ size: smallest, position }));
+	it.each([
+		"bottom-right",
+		"bottom-left",
+		"top-right",
+		"top-left",
+	] as const)("%s: the smallest size changes nothing above it", (corner) => {
+		const pointer: [number, number] = [
+			corner.endsWith("left") ? 110 : 310,
+			corner.startsWith("top") ? 110 : 260,
+		];
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				rect,
+				pointer,
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 0],
+				smallest,
+			),
+		).toEqual(computeClassicyWindowResize(corner, rect, pointer, chrome));
+	});
+	// A top grow box taken up past the floor stops the edge at the floor,
+	// unless the window would be smaller than it can be used at: the
+	// smallest size wins, as the minimum does, and the edge stays past. (A
+	// window a drag left with its top under the band, 40 high in content.)
+	it("the smallest size beats the floor", () =>
+		expect(
+			computeClassicyWindowResize(
+				"top-right",
+				{ left: 100, top: 10, right: 300, bottom: 80 },
+				[310, 0],
+				chrome,
+				CLASSICY_WINDOW_RESIZE_FUDGE,
+				[0, 0],
+				[0, 30],
+				smallest,
+			),
+		).toEqual({ size: [215, 38], position: [100, 80 - 38 - 30] }));
 	it("the fudge is 5 until Part G measures it", () =>
 		expect(CLASSICY_WINDOW_RESIZE_FUDGE).toBe(5));
 	// The fudge is internal: the library barrel exports the function and its
@@ -123,7 +189,46 @@ describe("computeClassicyWindowResize", () => {
 				[300, 0],
 				[0, 30],
 			),
-		).toEqual({ size: [55, 85], position: [100, 100] }));
+			// The pointer is past the anchored top-left corner on both axes:
+			// the fudge alone with no smallest size given (it was the mirrored
+			// distance, 55 x 85, before; the window passes its smallest).
+		).toEqual({ size: [5, 5], position: [100, 100] }));
+});
+
+// The limit (the desktop's right and bottom less the shadow and the cap
+// margin) stops a resize there, but never shrinks a window below the size it
+// had at the press: one whose frame already ends past the limit (a drag left
+// it there) keeps its size under a pointer that grows it.
+describe("computeClassicyWindowResize's limit", () => {
+	// The rect's content is 190 x 120 (200 x 150 less the chrome).
+	const limited = (pointer: [number, number], limit: [number, number]) =>
+		computeClassicyWindowResize(
+			"bottom-right",
+			rect,
+			pointer,
+			chrome,
+			CLASSICY_WINDOW_RESIZE_FUDGE,
+			[0, 0],
+			[0, 0],
+			[0, 0],
+			limit,
+		);
+
+	it("stops the size where the frame reaches the limit", () =>
+		expect(limited([400, 400], [350, 300]).size).toEqual([240, 170]));
+
+	it("keeps the press's size under a pointer growing a window past the limit", () => {
+		// The frame already ends at 300 x 250, past a 280 x 240 limit; the
+		// pointer moves 1, 2 and 4 px outward from the grow box.
+		for (const d of [1, 2, 4]) {
+			expect(limited([300 - 5 + d, 250 - 5 + d], [280, 240]).size).toEqual([
+				190, 120,
+			]);
+		}
+	});
+
+	it("still shrinks such a window under a pointer that shrinks it", () =>
+		expect(limited([250, 200], [280, 240]).size).toEqual([155, 105]));
 });
 
 // Plan 0020-w98 §2 "Sizing": the largest right/bottom a moving far edge may
@@ -156,6 +261,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 					CLASSICY_WINDOW_RESIZE_FUDGE,
 					[0, 0],
 					[0, 30],
+					[0, 0],
+					[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 					[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				),
 			).toEqual(
@@ -184,6 +291,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				CLASSICY_WINDOW_RESIZE_FUDGE,
 				[0, 0],
 				[0, 0],
+				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				[Number.POSITIVE_INFINITY, 740],
 			),
 		).toEqual({ size: [215, 640], position: [100, 100] }));
@@ -198,6 +307,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				CLASSICY_WINDOW_RESIZE_FUDGE,
 				[0, 0],
 				[0, 0],
+				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				[600, Number.POSITIVE_INFINITY],
 			),
 		).toEqual({ size: [500, 165], position: [100, 100] }));
@@ -212,6 +323,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				CLASSICY_WINDOW_RESIZE_FUDGE,
 				[0, 0],
 				[0, 0],
+				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				[Number.POSITIVE_INFINITY, 740],
 			),
 		).toEqual({ size: [215, 165], position: [100, 100] }));
@@ -228,6 +341,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				CLASSICY_WINDOW_RESIZE_FUDGE,
 				[0, 0],
 				[0, 0],
+				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				[200, 740],
 			),
 		).toEqual({ size: [195, 640], position: [95, 100] }));
@@ -243,6 +358,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				[0, 0],
 				[0, 0],
 				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
+				[0, 0],
 			),
 		).toEqual({ size: [195, 145], position: [95, 75] }));
 
@@ -256,6 +373,8 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				CLASSICY_WINDOW_RESIZE_FUDGE,
 				[0, 0],
 				[0, 0],
+				[0, 0],
+				[Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY],
 				[Number.POSITIVE_INFINITY, 80],
 			),
 		).toEqual({ size: [215, 0], position: [100, 100] }));

@@ -28,32 +28,61 @@ import {
 
 const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 
-// The knobs only Platinum's own partials read, and its optional ones
-// (AGENT-REFERENCE §8, "Structural: no"): Platinum's look, never the core's.
+// The knobs off the floor (AGENT-REFERENCE §8, "Structural: no"): only the
+// optional ones, read with a fallback: the file browser's list view's (HIGOS8
+// Figure 2-24), since a floor value would size every package's list, and the
+// zoom rectangles' opt-in, a package's own (ClassicyZoomRects.ts reads it
+// with a fallback of 0, so a package that draws no rectangles has no zoom;
+// story 0230-n6c). Every knob Platinum's own partials read without a
+// fallback is on the floor too, since story 0225-ci7: `ChangeTheme` may draw
+// any package's theme under Platinum, the selection and zoom rectangles'
+// pens and checkers included. Since story 0235-xgi a theme drawn under
+// another package is also completed from that package's own defaults
+// (ClassicyPackageKnobReads.test.ts); the floor keeps them all the same.
+// Finder round 4 added Platinum's Mac OS 8.5 list columns and name cell
+// (`fileBrowserList`) and Apple Menu Options' fields (`appleMenuOptions`),
+// optional knobs read with a fallback, so other packages keep their own.
 const LOOK_ONLY = [
-	"controlStrip.bevelWidth",
-	"menuFrame.borderWidth",
-	"menuFrame.bevelWidth",
-	"menuFrame.shadowWidth",
-	"menuFrame.shadowStart",
-	"menuFrame.shadowGap",
-	"scrollbar.thumbGripWidth",
-	"scrollbar.thumbGripHeight",
-	"utilityTitleBar.textureWidth",
-	"utilityTitleBar.textureHeight",
-	"quickTime.captionShadowBlur",
-	// Platinum's slider, drawn from HIGOS8 Figure 2-17 (_Slider.scss).
-	"slider.pixel",
-	"slider.channel",
-	"slider.thumbAlong",
-	"slider.thumbAcross",
-	"slider.thumbRise",
-	"slider.tickWidth",
-	"slider.tickHeight",
-	// Optional knobs the file browser's list view reads with a fallback
-	// (HIGOS8 Figure 2-24): a floor value would size every package's list.
+	"controlPanel.dateTimeWidth",
+	"controlPanel.dateTimeClockIndent",
+	"controlPanel.controlStripWidth",
+	"findFile.width",
+	"findFile.locationWidth",
+	"easyOpen.width",
+	"easyOpen.height",
+	"easyOpen.translationTop",
+	"easyOpen.groupLeft",
+	"easyOpen.groupTop",
+	"easyOpen.groupWidth",
+	"easyOpen.groupHeight",
+	"easyOpen.checkboxLeft",
+	"easyOpen.checkboxTop",
+	"easyOpen.checkboxPitch",
+	"easyOpen.rightLeft",
+	"easyOpen.buttonTop",
+	"easyOpen.buttonWidth",
+	"easyOpen.versionTop",
+	"uiText.smallFontNumerator",
+	"uiText.smallFontDenominator",
+	"fileDialog.width",
+	"fileDialog.height",
+	"fileDialog.saveWidth",
+	"fileDialog.saveHeight",
 	"fileBrowserList.mediumIconSize",
 	"fileBrowserList.rowPadding",
+	"fileBrowserList.disclosureInset",
+	"fileBrowserList.iconInset",
+	"fileBrowserList.nameInset",
+	"fileBrowserList.nameColumnWidth",
+	"fileBrowserList.dateColumnWidth",
+	"fileBrowserList.sizeColumnWidth",
+	"fileBrowserList.kindColumnWidth",
+	"fileBrowserList.dateColumnMinWidth",
+	"fileBrowserList.dateFitPadding",
+	"appleMenuOptions.countFieldWidth",
+	"appleMenuOptions.rowPitch",
+	"zoomRects.enabled",
+	"menuBar.bandBorders",
 ];
 
 const platinumMeasurements = platinumJson.defaults.measurements as Record<
@@ -115,12 +144,12 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(105);
+		expect(documented.size).toBe(243);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
 			.sort();
-		expect(structural).toHaveLength(85);
+		expect(structural).toHaveLength(203);
 		const knobs = leaves(CLASSICY_CORE_MEASUREMENT_DEFAULTS)
 			.filter((path) => !CORE_FIVE.includes(path.split(".")[0]))
 			.sort();
@@ -133,7 +162,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 		).toEqual([...documented.keys()].sort());
 	});
 
-	it("leaves out every look-only knob", () => {
+	it("leaves out only the optional knobs", () => {
 		const documented = documentedKnobs();
 		expect([...documented].filter(([, s]) => !s).map(([path]) => path)).toEqual(
 			LOOK_ONLY,
@@ -151,13 +180,18 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 });
 
 describe("CLASSICY_CORE_DEFAULT_THEME", () => {
-	it("is Platinum's defaults without the wallpaper, the look-only knobs and Platinum's own colors", () => {
+	it("is Platinum's defaults without the wallpaper, the optional knobs and Platinum's own colors", () => {
 		const expected = structuredClone(platinumJson.defaults) as unknown as {
 			color: { families?: unknown };
 			desktop: { backgroundImage: string };
 			measurements: Record<string, Record<string, number>>;
+			typography: { appleGuideBody?: string };
 		};
 		expected.desktop.backgroundImage = "";
+		// Apple Guide's body face is Platinum's own (Classicy Schoolbook 12,
+		// which Platinum ships): the core names no face it does not load, so
+		// its guide draws in the body family until Platinum registers.
+		delete expected.typography.appleGuideBody;
 		// Package colors (the gray ramp) are a package's look alone: no base
 		// stylesheet reads one, so the core holds none.
 		delete expected.color.families;
@@ -232,16 +266,34 @@ describe("themes with no package registered", () => {
 			return classicyMeasurementVarName(family, key);
 		});
 		for (const name of lookOnly) expect(today).toHaveProperty(name);
+		// The band is derived from an optional knob (`menuBar.bandBorders`):
+		// Platinum's bar is 20 rows, the floor's band the control size × 2.5.
+		expect(today["--menu-bar-height"]).toBe("20px");
+		// So is the small text's size (`uiText.smallFontNumerator` over
+		// `smallFontDenominator`): Platinum's Geneva 10, round(12 × 5/6), the
+		// floor's the UI size × 0.8.
+		expect(today["--ui-font-size-small"]).toBe("10px");
 		const expected = Object.fromEntries(
 			Object.entries(today).filter(
 				([name]) =>
 					!lookOnly.includes(name) &&
 					!name.startsWith("--package-color-") &&
-					name !== "--desktop-background-image",
+					name !== "--desktop-background-image" &&
+					// Platinum's own Apple Guide face, which the core does not ship.
+					name !== "--apple-guide-body-font" &&
+					name !== "--menu-bar-height" &&
+					name !== "--ui-font-size-small",
 			),
 		);
 		expect(today).toHaveProperty("--package-color-gray-ramp-step2");
-		const { "--desktop-background-image": _wallpaper, ...rest } = floor;
+		const {
+			"--desktop-background-image": _wallpaper,
+			"--menu-bar-height": floorBand,
+			"--ui-font-size-small": floorSmall,
+			...rest
+		} = floor;
+		expect(floorBand).toBe("30px");
+		expect(Number.parseFloat(floorSmall)).toBeCloseTo(12 * 0.8, 6);
 		expect(rest).toEqual(expected);
 		for (const name of lookOnly) expect(floor).not.toHaveProperty(name);
 	});

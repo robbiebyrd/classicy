@@ -55,6 +55,7 @@ describe("the Platinum package's assets folder", () => {
 			"trashFull",
 			"aliasBadge",
 			"helpButton",
+			"helpButtonPressed",
 		] as const;
 		for (const key of keys) {
 			const file = assetSourceFile(
@@ -107,9 +108,17 @@ describe("the Platinum package's assets folder", () => {
 		expect(
 			tracked("src/assets/wallpapers").filter((file) => file.endsWith(".webp")),
 		).toHaveLength(PLATINUM_WALLPAPERS.length);
+		// Seven, then the Navigation Services dialog's eight (the shell track's
+		// Mac OS 8.5 rounds: its bevel buttons' art, Recent's clock in color
+		// and dimmed, the Shortcuts menu's Network and Connect to Server
+		// icons, New's folder, the grip).
 		expect(
 			tracked("src/assets/art").filter((file) => file.endsWith(".webp")),
-		).toHaveLength(7);
+			// The seven, the hard disk's and the Trash's small icons, the
+			// Applications, Extensions and Control Strip Modules folders' (the
+			// window chrome's third round), the Navigation Services dialog's
+			// eight, and the pressed Help button's icon (chrome round 4).
+		).toHaveLength(7 + 3 + 3 + 8 + 1);
 		expect(
 			tracked("src/assets/cursors").every((file) => file.endsWith(".png")),
 		).toBe(true);

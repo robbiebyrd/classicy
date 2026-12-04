@@ -4,7 +4,7 @@
  * display and logic without Classicy depending on that app.
  *
  * Four decoupled registries, mirroring the library's existing extension pattern
- * (`registerClassicyIcons`, `registerAppEventHandler`): register at app entry,
+ * (`registerClassicyIcons`, `registerApp`): register at app entry,
  * before rendering. Stacks reference plugins by name in their JSON.
  *
  *   - registerHyperCardPart(type, Component)          custom display parts

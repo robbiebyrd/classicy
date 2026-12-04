@@ -19,14 +19,27 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import type { ClassicyCreatableFileType } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
+import {
+	type ClassicyCreatableFileType,
+	parseAppData,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
-import { toLocalDate } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import {
+	classicyClockOffsetHours,
+	toLocalDate,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import {
 	buildDriveContextMenu,
 	isDriveSyncConnected,
 } from "@/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupUtils";
 import { ClassicyFilePropertiesWindow } from "@/SystemFolder/Finder/ClassicyFilePropertiesWindow";
+import {
+	clearClassicyFinderWindowSelection,
+	setClassicyFinderDesktopSelection,
+	setClassicyFinderWindowSelection,
+	touchClassicyFinderDesktopSelection,
+	touchClassicyFinderWindowSelection,
+} from "@/SystemFolder/Finder/ClassicyFinderSelection.internal";
 import { ClassicyOpenWithDialog } from "@/SystemFolder/Finder/ClassicyOpenWithDialog";
 import { FinderAboutThisComputer } from "@/SystemFolder/Finder/FinderAboutThisComputer";
 import {
@@ -34,9 +47,9 @@ import {
 	type FinderData,
 	type FinderIconViewOptions,
 	type FinderListViewOptions,
-	isFinderData,
 	resolveStandardViews,
 } from "@/SystemFolder/Finder/FinderContext";
+import { FinderOpenWith } from "@/SystemFolder/Finder/FinderOpenWith.internal";
 import { FinderPreferences } from "@/SystemFolder/Finder/FinderPreferences";
 import {
 	CLASSICY_CONTROL_PANEL_FOLDER_NAME,
@@ -56,6 +69,7 @@ import {
 	useClassicyExplorerStatusSize,
 } from "@/SystemFolder/Finder/FinderStatusBar";
 import { useFinderFolderSize } from "@/SystemFolder/Finder/useFinderFolderSize";
+import { classicyFinderFindMenuItem } from "@/SystemFolder/FindFile/ClassicyFinderFindMenuItem.internal";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import {
@@ -73,6 +87,7 @@ import { classicySpecialMenuItems } from "@/SystemFolder/SystemResources/Desktop
 import {
 	ClassicyFileBrowser,
 	type ClassicyFileBrowserCommands,
+	type ClassicyFileBrowserReveal,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowser";
 import { iconImageByType } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserUtils";
 import type {
@@ -111,6 +126,7 @@ import {
 	useClassicyCreatableFileTypes,
 	useClassicyFileVerbs,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
+import { CLASSICY_FILE_PATH_ATTRIBUTE } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import {
 	activateClassicyDropWindow,
 	CLASSICY_DESKTOP_ITEM_ICON_PREFIX,
@@ -138,6 +154,7 @@ import {
 	ClassicyFileSystemEntryFileType,
 	type ClassicyFileSystemEntryMetadata,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { useClassicyVolumeNames } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import {
 	CLASSICY_TRASH_PATH,
 	ensureClassicyTrash,
@@ -153,12 +170,22 @@ import { useClassicyTrashName } from "@/SystemFolder/SystemResources/File/Classi
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import {
 	CLASSICY_START_MENU_CONTROL_PANEL_PREFIX,
 	classicyControlPanelMenuItems,
 } from "@/SystemFolder/SystemResources/Taskbar/ClassicyStartMenuItems.internal";
+import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	type ClassicyZoomOrigin,
+	classicyZoomOriginForPath,
+	noteClassicyWindowZoomSource,
+} from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
+import { skipClassicyWindowCloseZoom } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 type FinderWindowProps = {
 	appId: string;
@@ -166,16 +193,15 @@ type FinderWindowProps = {
 	dir: ClassicyFileSystemEntry;
 	idx: number;
 	closeFolder: (path: string) => void;
-	closeAllFolders: () => void;
+	closeAllFolders: (from?: string) => void;
 	closeWindow: (windowId: string, appCleanupAction: ActionMessage) => void;
 	setFolderView: (path: string, viewType: "icons" | "list") => void;
-	openFolder: (path: string) => void;
-	openFile: (path: string) => void;
+	openFolder: (path: string, origin?: ClassicyZoomOrigin) => void;
+	openFile: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/** Opens every item given, as a double-click on each does. */
 	openItems: (paths: string[]) => void;
 	getHeaderString: (dir: ClassicyFileSystemEntryMetadata) => string;
 	fs: ClassicyFileSystem;
-	disableBalloonHelp: boolean;
 	aboutMenuItem: ClassicyMenuItem;
 	openPreferences: () => void;
 	viewType: "icons" | "list";
@@ -251,7 +277,13 @@ type FinderWindowProps = {
 		commands: ClassicyFileBrowserCommands | null,
 		at?: [number, number],
 	) => void;
+	/** The item to select, when the Finder revealed one in this folder. */
+	reveal?: ClassicyFileBrowserReveal;
 };
+
+// The icons of a Finder window's icon view (`ClassicyIcon` with its file's
+// path), which select on the first click in an inactive window.
+const FINDER_CLICK_THROUGH = `.classicyIcon[${CLASSICY_FILE_PATH_ATTRIBUTE}]`;
 
 const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	appId,
@@ -267,7 +299,6 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	openItems,
 	getHeaderString,
 	fs,
-	disableBalloonHelp,
 	aboutMenuItem,
 	openPreferences,
 	viewType,
@@ -289,8 +320,41 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	copyItems,
 	pasteItems,
 	pasteShortcuts,
+	reveal,
 }) => {
 	const desktopEventDispatch = useAppManagerDispatch();
+	// The list's columns as the user left them in this window (Mac OS 8.5;
+	// the 8.5 audit's F6 and F8), kept in the Finder's data by folder.
+	const folderColumns = useAppManager(
+		(state) =>
+			(
+				state.System.Manager.Applications.apps[appId]?.data as
+					| FinderData
+					| undefined
+			)?.folderColumns?.[op],
+	);
+	const keepFolderColumns = useCallback(
+		(layout: ClassicyTableColumnLayout) =>
+			desktopEventDispatch({
+				type: "ClassicyAppFinderSetFolderColumns",
+				path: op,
+				order: layout.order,
+				widths: layout.widths,
+			}),
+		[desktopEventDispatch, op],
+	);
+	// View ▸ Reset Column Positions asks first, as 8.5 does.
+	const [confirmingColumnReset, setConfirmingColumnReset] = useState(false);
+	// Once the browser has selected a revealed item (its effect, a child's,
+	// runs first), the reveal is spent: this window never applies it again.
+	const revealKey = reveal?.key;
+	useEffect(() => {
+		if (typeof revealKey !== "number") return;
+		desktopEventDispatch({
+			type: "ClassicyAppFinderRevealDone",
+			seq: revealKey,
+		});
+	}, [revealKey, desktopEventDispatch]);
 	// The bundled menus' access keys under a package that has them (WIG
 	// Appendix B Table B.5: File F, Close C, Edit E, Select All A, View V,
 	// Help H; Special S, its first letter).
@@ -301,13 +365,37 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// The Trash as the package names it (Windows 98's Recycle Bin, 1.15):
 	// its window's title and the Special menu's Empty.
 	const trashName = useClassicyTrashName();
+	// And a drive by the name the package shows (the startup disk's own name,
+	// else the package's default; `classicyDriveDisplayName`): its title.
+	const volumeNames = useClassicyVolumeNames(fs);
+	const windowName =
+		op === CLASSICY_TRASH_PATH ? trashName : volumeNames.item(op);
 	// The browser's selection, for File ▸ Move To Trash and Restore.
 	const commandsRef = useRef<ClassicyFileBrowserCommands | null>(null);
 	const inTrash = isInClassicyTrash(fs, op);
+	// Special ▸ Empty Trash… is dimmed while the Trash holds nothing.
+	const trashEmpty = listClassicyTrashItems(fs).length === 0;
 	// Explorer's status bar in place of the header (`finder.commands`
 	// "windows"): the objects, their size and the zone, following the
 	// browser's selection.
 	const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
+	// And for Find File's "in the Finder selection": published as it changes,
+	// withdrawn when the window goes (session only); Explorer's status bar
+	// follows it too.
+	const publishSelection = useCallback(
+		(paths: string[]) => {
+			setClassicyFinderWindowSelection(op, paths);
+			if (windowsCommands) setSelectedPaths(paths);
+		},
+		[op, windowsCommands],
+	);
+	// A click on the item already selected is an act in this window too
+	// (8.1 had one selection: the place acted in last is the one searched).
+	const touchSelection = useCallback(
+		() => touchClassicyFinderWindowSelection(op),
+		[op],
+	);
+	useEffect(() => () => clearClassicyFinderWindowSelection(op), [op]);
 	const statusBytes = useClassicyExplorerStatusSize(
 		fs,
 		op,
@@ -337,14 +425,20 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// window's Select All drive whichever table mounted last.
 	const selectionApiRef = useRef<ClassicyTableSelectionApi | null>(null);
 	// #270: likewise one keyboard target per window — the list view's list
-	// box (null in icon view). The window focuses it whenever it becomes the
-	// focused window, so arrows/Return work without clicking the list first.
+	// box, or the icon view's icons' holder (story 0228-e9l). The window
+	// focuses it whenever it becomes the focused window, so the arrow keys,
+	// Tab, Return and Select All work without a click first.
 	const focusTargetRef = useRef<HTMLDivElement | null>(null);
 	const windowFocused = useAppManager(
 		(state) =>
 			!!getAppWindow(state.System.Manager.Applications.apps[appId], op)
 				?.focused,
 	);
+	// The window made the active one (a click in it, its title bar, a
+	// reveal): its selection, if any, is the Finder selection again.
+	useEffect(() => {
+		if (windowFocused) touchClassicyFinderWindowSelection(op);
+	}, [windowFocused, op]);
 
 	// Switching View as Icons/List swaps the browser's content but is no
 	// window-focus transition, so ClassicyWindow won't refocus on its own.
@@ -592,7 +686,8 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 							),
 							closeAllWindowsMenuItemHelper(
 								`${appId}_${op}_file_closews`,
-								closeAllFolders,
+								// From this window: it alone zooms back to its icon.
+								() => closeAllFolders(op),
 							),
 							{ id: "spacer" },
 							{
@@ -615,6 +710,11 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 										},
 									]
 								: []),
+							{ id: "spacer" },
+							classicyFinderFindMenuItem(
+								`${appId}_${op}`,
+								desktopEventDispatch,
+							),
 						],
 			},
 			// Built inline rather than from useClassicyEditMenu: that hook's Select
@@ -652,6 +752,11 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 						title: "Select All",
 						accessKey: ak("a"),
 						keyboardShortcut: shortcut("finder_edit_select_all", "⌘A"),
+						// The browser's own key, as every editing command keeps
+						// (`useClassicyEditMenu`): the app-wide dispatcher leaves
+						// it alone, so a text field selects its text, and the
+						// file browser with focus takes it for its icons or rows.
+						nativeShortcut: true,
 						// Either view: the icon view keeps one selection too.
 						onClickFunc: () => selectionApiRef.current?.selectAll(),
 					},
@@ -694,6 +799,15 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 								mark: "bullet" as const,
 								onClickFunc: () => setFolderView(op, "list"),
 							},
+							{ id: "spacer" },
+							// Mac OS 8.5's: always in the menu, dimmed in icon view
+							// (the 8.5 audit's F8).
+							{
+								id: `${appId}_${op}_view_reset_columns`,
+								title: "Reset Column Positions",
+								disabled: viewType !== "list",
+								onClickFunc: () => setConfirmingColumnReset(true),
+							},
 						],
 			},
 			{
@@ -703,26 +817,17 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				menuChildren: classicySpecialMenuItems(
 					desktopEventDispatch,
 					`${appId}_${op}`,
-					trashName,
+					{ trashEmpty, trashName },
 				),
 			},
 			{
 				id: `${appId}_${op}_help`,
 				title: "Help",
 				accessKey: ak("h"),
-				menuChildren: [
-					// An event item, not a callback, so the screen bar's Help merge
-					// knows it for the system's Show/Hide Balloons and drops it.
-					{
-						id: `${appId}_${op}_help_balloon`,
-						title: disableBalloonHelp
-							? "Show Balloon Help"
-							: "Hide Balloon Help",
-						event: "ClassicyDesktopSetBalloonHelp",
-						eventData: { disableBalloonHelp: !disableBalloonHelp },
-					},
-					aboutMenuItem,
-				],
+				// No balloon toggle: the bar's standard Help menu owns Show/Hide
+				// Balloons (Mac OS 8.1's Help menu), and the Windows shell has
+				// none. About stays, which the Apple menu hoists.
+				menuChildren: [aboutMenuItem],
 			},
 		],
 		[
@@ -731,7 +836,6 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			closeWindow,
 			closeAllFolders,
 			setFolderView,
-			disableBalloonHelp,
 			aboutMenuItem,
 			openPreferences,
 			viewType,
@@ -755,82 +859,128 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			pasteMenuItems,
 			shortcut,
 			trashName,
+			trashEmpty,
 		],
 	);
 
 	return (
-		<ClassicyWindow
-			id={op}
-			// The Trash's window is titled with its name as the package shows
-			// it; its folder keeps its stored name.
-			title={op === CLASSICY_TRASH_PATH ? trashName : dir._name}
-			// The Trash draws the active package's art at render, as its desktop
-			// icon does, not the `_icon` stored with the folder; with no Trash
-			// art registered, that `_icon`, else the directory icon.
-			icon={
-				op === CLASSICY_TRASH_PATH
-					? trashIcon || dir._icon || iconImageByType(dir._type)
-					: dir._icon
-			}
-			appId={appId}
-			defaultWindow={false}
-			hidden={false}
-			initialSize={[425, 300]}
-			initialPosition={[50 + idx * 50, 50 + idx * 50]}
-			header={header}
-			headerVariant={windowsCommands ? "status" : undefined}
-			onCloseFunc={closeFolder}
-			appMenu={appMenu}
-			initialFocusRef={focusTargetRef}
-		>
-			<ClassicyFileBrowser
+		<>
+			<ClassicyWindow
+				id={op}
+				// The Trash's window is titled with its name as the package shows
+				// it; its folder keeps its stored name.
+				title={windowName}
+				// The Trash draws the active package's art at render, as its desktop
+				// icon does, not the `_icon` stored with the folder; with no Trash
+				// art registered, that `_icon`, else the directory icon.
+				// The proxy icon (Mac OS 8.5's: every Finder window represents its
+				// folder, disk or Trash). The Trash draws the active package's art at
+				// render, as its desktop icon does, not the `_icon` stored with the
+				// folder; with no Trash art registered, that `_icon`, else the
+				// directory icon, as for any folder or disk without one.
+				icon={
+					op === CLASSICY_TRASH_PATH
+						? trashIcon || dir._icon || iconImageByType(dir._type)
+						: dir._icon || iconImageByType(dir._type)
+				}
+				// 8.5 draws no proxy for an inactive disk window.
+				iconVolume={dir._type === "drive"}
 				appId={appId}
-				fs={fs}
-				path={op}
-				dirOnClickFunc={openFolder}
-				fileOnClickFunc={openFile}
-				// A double-click opens every selected item under Windows'
-				// modifiers (WIG App. A Tables A.2 and A.3).
-				openItemsFunc={openItems}
-				display={viewType}
-				iconViewOptions={iconViewOptions}
-				listViewOptions={listViewOptions}
-				now={now}
-				selectionApiRef={selectionApiRef}
-				focusTargetRef={focusTargetRef}
-				onSelectionChange={windowsCommands ? setSelectedPaths : undefined}
-				onMoveItems={onMoveItems}
-				// Invisible items (the Desktop Folder) stay out of Finder windows,
-				// as in Mac OS 8; the header counts them as hidden.
-				showInvisible={false}
-				onDeleteItems={inTrash ? undefined : trashItems}
-				itemContextMenu={windowsItemContextMenu}
-				commandsRef={commandsRef}
-				onRenameItem={renameItem}
-				backgroundContextMenu={
-					windowsCommands ? backgroundContextMenu : undefined
-				}
-				// Explorer's Alt+Enter and Alt double-click: the selection's
-				// sheet, else the folder's.
-				onPropertiesItems={
-					windowsCommands
-						? (paths) => showProperties(paths.length > 0 ? paths : [op])
-						: undefined
-				}
-				// Explorer's Ctrl+X, Ctrl+C and Ctrl+V (5.28): the selection
-				// cut or copied, the clipboard pasted into the window's folder.
-				onClipboardCommand={
-					windowsCommands
-						? (command, paths) => {
-								if (command === "cut") cutItems(paths);
-								else if (command === "copy") {
-									if (!inTrash) copyItems(paths);
-								} else pasteItems(op, commandsRef.current);
-							}
-						: undefined
-				}
-			/>
-		</ClassicyWindow>
+				defaultWindow={false}
+				hidden={false}
+				initialSize={[425, 300]}
+				initialPosition={[50 + idx * 50, 50 + idx * 50]}
+				header={header}
+				headerVariant={windowsCommands ? "status" : undefined}
+				// Closing zooms back to the folder's icon.
+				zoomIconPath={op}
+				onCloseFunc={closeFolder}
+				appMenu={appMenu}
+				initialFocusRef={focusTargetRef}
+				// The first click on an icon in an inactive Finder window selects
+				// it as it brings the window forward (Mac OS 8.1 and 8.5); any
+				// other first click only brings it forward.
+				clickThrough={FINDER_CLICK_THROUGH}
+			>
+				<ClassicyFileBrowser
+					appId={appId}
+					fs={fs}
+					path={op}
+					dirOnClickFunc={openFolder}
+					fileOnClickFunc={openFile}
+					// A double-click opens every selected item under Windows'
+					// modifiers (WIG App. A Tables A.2 and A.3).
+					openItemsFunc={openItems}
+					display={viewType}
+					iconViewOptions={iconViewOptions}
+					listViewOptions={listViewOptions}
+					now={now}
+					selectionApiRef={selectionApiRef}
+					focusTargetRef={focusTargetRef}
+					onSelectionChange={publishSelection}
+					onSelectionTouch={touchSelection}
+					reveal={reveal}
+					listColumnLayout={folderColumns}
+					onListColumnLayoutChange={keepFolderColumns}
+					onMoveItems={onMoveItems}
+					// Invisible items (the Desktop Folder) stay out of Finder windows,
+					// as in Mac OS 8; the header counts them as hidden.
+					showInvisible={false}
+					onDeleteItems={inTrash ? undefined : trashItems}
+					itemContextMenu={windowsItemContextMenu}
+					commandsRef={commandsRef}
+					onRenameItem={renameItem}
+					backgroundContextMenu={
+						windowsCommands ? backgroundContextMenu : undefined
+					}
+					// Explorer's Alt+Enter and Alt double-click: the selection's
+					// sheet, else the folder's.
+					onPropertiesItems={
+						windowsCommands
+							? (paths) => showProperties(paths.length > 0 ? paths : [op])
+							: undefined
+					}
+					// Explorer's Ctrl+X, Ctrl+C and Ctrl+V (5.28): the selection
+					// cut or copied, the clipboard pasted into the window's folder.
+					onClipboardCommand={
+						windowsCommands
+							? (command, paths) => {
+									if (command === "cut") cutItems(paths);
+									else if (command === "copy") {
+										if (!inTrash) copyItems(paths);
+									} else pasteItems(op, commandsRef.current);
+								}
+							: undefined
+					}
+				/>
+			</ClassicyWindow>
+			{confirmingColumnReset && (
+				// 8.5's movable caution alert, Reset the default (the 8.5
+				// audit's F8, 13-reset-cols.png).
+				<ClassicyAlert
+					id={`${op}_reset_columns`}
+					appId={appId}
+					alertType="caution"
+					movable={true}
+					label={`Are you sure you want to reset the column order and width settings of the window “${windowName}” to the original layout?`}
+					buttons={[
+						{ id: "cancel", label: "Cancel", role: "cancel" },
+						{
+							id: "reset",
+							label: "Reset",
+							role: "normal",
+							onClick: () =>
+								desktopEventDispatch({
+									type: "ClassicyAppFinderResetFolderColumns",
+									path: op,
+								}),
+						},
+					]}
+					defaultButtonId="reset"
+					onClose={() => setConfirmingColumnReset(false)}
+				/>
+			)}
+		</>
 	);
 };
 
@@ -979,13 +1129,12 @@ export const Finder = () => {
 	const appState = useAppManager(
 		(state) => state.System.Manager.Applications.apps[appId],
 	);
-	const finderData: FinderData = isFinderData(appState?.data ?? {})
-		? (appState?.data as FinderData)
-		: {};
-	const disableBalloonHelp = useAppManager(
-		(state) => state.System.Manager.Desktop.disableBalloonHelp,
-	);
-
+	// Valid data is used as stored (its identity kept for memoized reads);
+	// `parseAppData` only checks it against Finder's schema.
+	const finderData: FinderData =
+		parseAppData<FinderData>(appId, appState?.data ?? {}) !== undefined
+			? (appState?.data as FinderData)
+			: {};
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	// Memoized on the primitive fields, not the DateAndTime object's identity —
 	// a fresh Date or a new object every render would invalidate the memos the
@@ -994,13 +1143,53 @@ export const Finder = () => {
 		() =>
 			toLocalDate(
 				dateAndTime.dateTime,
-				parseInt(dateAndTime.timeZoneOffset, 10),
+				classicyClockOffsetHours(dateAndTime.timeZoneOffset),
 			),
 		[dateAndTime.dateTime, dateAndTime.timeZoneOffset],
 	);
 
 	const fs = useClassicyFileSystem();
 	const closeWindow = useClassicyWindowClose(appId);
+	// The desktop's selected icons' paths (disks, the Trash, Desktop Folder
+	// items; an app shortcut is no item), for Find File's "in the Finder
+	// selection", as one string so the selector's value is stable.
+	const desktopSelectionKey = useAppManager((s) => {
+		const { icons, selectedIcons } = s.System.Manager.Desktop;
+		return (selectedIcons ?? [])
+			.map((id) => icons.find((icon) => icon.appId === id)?.filePath)
+			.filter((path): path is string => typeof path === "string")
+			.join("\n");
+	});
+	useEffect(() => {
+		setClassicyFinderDesktopSelection(
+			desktopSelectionKey ? desktopSelectionKey.split("\n") : [],
+		);
+	}, [desktopSelectionKey]);
+	// A click on the desktop itself or on one of its icons (the icon already
+	// selected too, and the contextual click) is an act on the desktop: its
+	// selection, if any, is the Finder selection again. Read from the click,
+	// not inferred from the store, where "the Finder in front with no window
+	// focused" is also a passing state (Find File opening a folder whose
+	// window has not mounted yet). In the capture phase, before the icon's
+	// own handlers: a click that changes the selection publishes it after.
+	useEffect(() => {
+		if (typeof document === "undefined") return;
+		const onDesktopClick = (e: Event) => {
+			const target = e.target instanceof Element ? e.target : null;
+			if (!target) return;
+			const onDesktop =
+				target.id === "classicyDesktop" ||
+				(target.closest(".classicyDesktopIcon") !== null &&
+					target.closest(".classicyWindow") === null);
+			if (onDesktop) touchClassicyFinderDesktopSelection();
+		};
+		document.addEventListener("click", onDesktopClick, true);
+		document.addEventListener("contextmenu", onDesktopClick, true);
+		return () => {
+			document.removeEventListener("click", onDesktopClick, true);
+			document.removeEventListener("contextmenu", onDesktopClick, true);
+		};
+	}, []);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -1010,7 +1199,10 @@ export const Finder = () => {
 	const prevOpenPathsRef = useRef<string[] | null>(null);
 	useEffect(() => {
 		const raw = appState.data ?? {};
-		const appData: FinderData = isFinderData(raw) ? raw : {};
+		const appData: FinderData =
+			parseAppData<FinderData>(appId, raw) !== undefined
+				? (raw as FinderData)
+				: {};
 		if (!appData.openPaths) {
 			return;
 		}
@@ -1045,13 +1237,16 @@ export const Finder = () => {
 	// callback (passed to every folder window) is stable across data changes.
 	const finderWindows = appState.windows;
 	const openFolder = useCallback(
-		(path: string) => {
+		(path: string, origin?: ClassicyZoomOrigin) => {
+			const ws = getAppWindow({ windows: finderWindows }, path);
+			// Opened from an icon, a window that is not open yet zooms out of
+			// it; an open one only comes to the front (7.5 drew no zoom).
+			if (!ws || ws.closed) noteClassicyWindowZoomSource(appId, path, origin);
 			desktopEventDispatch({
 				type: "ClassicyAppFinderOpenFolder",
 				path,
 			});
 
-			const ws = getAppWindow({ windows: finderWindows }, path);
 			if (ws) {
 				desktopEventDispatch({
 					type: "ClassicyWindowOpen",
@@ -1073,13 +1268,16 @@ export const Finder = () => {
 	);
 
 	const openFile = useCallback(
-		(path: string) => {
+		(path: string, origin?: ClassicyZoomOrigin) => {
 			const file = fs.resolve(path);
-			desktopEventDispatch({
-				type: "ClassicyAppFinderOpenFile",
-				file,
-				path,
-			});
+			// An application this open starts zooms out of the item's icon.
+			withClassicyLaunchZoom(origin, () =>
+				desktopEventDispatch({
+					type: "ClassicyAppFinderOpenFile",
+					file,
+					path,
+				}),
+			);
 		},
 		[fs, desktopEventDispatch],
 	);
@@ -1094,12 +1292,25 @@ export const Finder = () => {
 		[desktopEventDispatch],
 	);
 
-	const closeAllFolders = useCallback(() => {
-		const paths: string[] = finderData.openPaths ?? [];
-		paths.forEach((path) => {
-			closeWindow(path, { type: "ClassicyAppFinderCloseFolder", path });
-		});
-	}, [closeWindow, finderData.openPaths]);
+	// Close All: every folder window goes at once and only the one it was
+	// chosen from (else the focused one) zooms back to its icon, as Mac OS
+	// 8.1's Option-click on a close box erased every window and zoomed the
+	// clicked one alone (Infinite Mac, story 0230-n6c).
+	const closeAllFolders = useCallback(
+		(from?: string) => {
+			const paths: string[] = finderData.openPaths ?? [];
+			const zooming =
+				from ??
+				paths.find(
+					(path) => getAppWindow({ windows: finderWindows }, path)?.focused,
+				);
+			paths.forEach((path) => {
+				if (path !== zooming) skipClassicyWindowCloseZoom(appId, path);
+				closeWindow(path, { type: "ClassicyAppFinderCloseFolder", path });
+			});
+		},
+		[closeWindow, finderData.openPaths, finderWindows],
+	);
 
 	const openPreferences = useCallback(() => {
 		desktopEventDispatch({ type: "ClassicyAppFinderPreferencesOpen" });
@@ -1114,9 +1325,27 @@ export const Finder = () => {
 		]),
 	);
 
+	// The drive icons this Finder added (not ones a saved desktop already
+	// held): taken away when their drive goes, and when the Finder unmounts.
+	// A run of the effect below for the same drives (the commands changed: a
+	// package switch) refreshes each icon in place, its place and order kept,
+	// rather than taking it away and adding it again, which laid the whole
+	// desktop out afresh, over the places a package switch carried the icons
+	// to (ClassicyDesktopIconGridFollow.internal.ts).
+	const addedDriveNames = useRef(new Set<string>());
+
 	useEffect(() => {
 		const drives = JSON.parse(drivesKey) as [string, string | undefined][];
-		const addedDriveNames: string[] = [];
+		const added = addedDriveNames.current;
+		const present = new Set(drives.map(([path]) => path));
+		for (const name of [...added]) {
+			if (present.has(name)) continue;
+			added.delete(name);
+			desktopEventDispatch({
+				type: "ClassicyDesktopIconRemove",
+				app: { id: appId, name },
+			});
+		}
 
 		drives.forEach(([path, driveIcon]) => {
 			const alreadyExists = useAppManager
@@ -1125,7 +1354,7 @@ export const Finder = () => {
 					(i) => i.appId === appId && i.appName === path,
 				);
 			if (!alreadyExists) {
-				addedDriveNames.push(path);
+				added.add(path);
 			}
 			desktopEventDispatch({
 				type: "ClassicyDesktopIconAdd",
@@ -1152,16 +1381,20 @@ export const Finder = () => {
 				}),
 			});
 		});
+	}, [drivesKey, desktopEventDispatch, windowsCommands, ak]);
 
+	useEffect(() => {
+		const added = addedDriveNames.current;
 		return () => {
-			addedDriveNames.forEach((name) => {
+			for (const name of added) {
 				desktopEventDispatch({
 					type: "ClassicyDesktopIconRemove",
 					app: { id: appId, name },
 				});
-			});
+			}
+			added.clear();
 		};
-	}, [drivesKey, desktopEventDispatch, windowsCommands, ak]);
+	}, [desktopEventDispatch]);
 
 	// My Computer and its Control Panel (Windows 98 SE's shell folders,
 	// `FinderShellFolders.ts`): only while the active package shows the
@@ -1183,7 +1416,10 @@ export const Finder = () => {
 	);
 	const mountedApps = useClassicyMountedApps();
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: drivesKey stands for the drives the items list; the tree is read through the accessor
+	// The startup disk's shown name keys My Computer's items too: a rename or
+	// a package switch renames it there.
+	const startupDiskName = useClassicyVolumeNames(fs).startupDisk;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: drivesKey and startupDiskName stand for the drives the items list; the tree is read through the accessor
 	const myComputerItems = useMemo(
 		() =>
 			shellFolders.includes("myComputer")
@@ -1193,7 +1429,7 @@ export const Finder = () => {
 						iconImageByType,
 					)
 				: [],
-		[drivesKey, shellFolders.includes("myComputer")],
+		[drivesKey, startupDiskName, shellFolders.includes("myComputer")],
 	);
 	const controlPanelItems = useMemo(
 		() =>
@@ -1246,16 +1482,8 @@ export const Finder = () => {
 		[windowsCommands, ak, openShellFolderItem],
 	);
 	const shellFolderHelpItems = useMemo<ClassicyMenuItem[]>(
-		() => [
-			{
-				id: `${appId}_shell_help_balloon`,
-				title: disableBalloonHelp ? "Show Balloon Help" : "Hide Balloon Help",
-				event: "ClassicyDesktopSetBalloonHelp",
-				eventData: { disableBalloonHelp: !disableBalloonHelp },
-			},
-			aboutMenuItem,
-		],
-		[disableBalloonHelp, aboutMenuItem],
+		() => [aboutMenuItem],
+		[aboutMenuItem],
 	);
 
 	// Finder drags: move dragged items into a folder, a drive or the desktop
@@ -1287,7 +1515,8 @@ export const Finder = () => {
 	// The Trash: a folder at the root of the tree, opened by the desktop's
 	// Trash icon — which shows full while anything is in it. The desktop icon
 	// and the Trash window draw the active package's art at render.
-	const trashIcon = useClassicyTrashIcon(listClassicyTrashItems(fs).length > 0);
+	const trashFull = listClassicyTrashItems(fs).length > 0;
+	const trashIcon = useClassicyTrashIcon(trashFull);
 	const trashName = useClassicyTrashName();
 	// The folder stores the default package's art, never the active one's, so
 	// a package switch writes nothing. Runs on every tree change (`fs` is
@@ -1321,11 +1550,27 @@ export const Finder = () => {
 					// default item, which Windows draws bold (WIG Ch.7 "Types of
 					// Menu Items" (pp.108–109), Figure 7.5 "Default Item").
 					isDefault: true,
-					onClickFunc: () =>
+					// Opened from its icon, like a double-click: 8.1's contextual
+					// Open zoomed from the icon (Infinite Mac, story 0230-n6c).
+					onClickFunc: () => {
+						const trash = getAppWindow(
+							useAppManager.getState().System.Manager.Applications.apps[appId],
+							CLASSICY_TRASH_PATH,
+						);
+						if (!trash || trash.closed) {
+							noteClassicyWindowZoomSource(
+								appId,
+								CLASSICY_TRASH_PATH,
+								typeof document === "undefined"
+									? undefined
+									: classicyZoomOriginForPath(document, CLASSICY_TRASH_PATH),
+							);
+						}
 						desktopEventDispatch({
 							type: "ClassicyAppFinderOpenFolder",
 							path: CLASSICY_TRASH_PATH,
-						}),
+						});
+					},
 				},
 				{
 					id: "finder_trash_empty",
@@ -1337,6 +1582,8 @@ export const Finder = () => {
 						? { accessKey: ak("b") }
 						: {}),
 					confirms: true,
+					// Dimmed while the Trash holds nothing, as Special's is.
+					disabled: !trashFull,
 					onClickFunc: () =>
 						desktopEventDispatch({
 							type: "ClassicyDesktopShowSystemDialog",
@@ -1372,7 +1619,14 @@ export const Finder = () => {
 					: []),
 			],
 		});
-	}, [trashIcon, desktopEventDispatch, ak, windowsCommands, trashName]);
+	}, [
+		trashIcon,
+		trashFull,
+		desktopEventDispatch,
+		ak,
+		windowsCommands,
+		trashName,
+	]);
 
 	const trashItems = useCallback(
 		(paths: string[]) => {
@@ -1819,6 +2073,21 @@ export const Finder = () => {
 		[finderData],
 	);
 
+	// The item the Finder last revealed (Find File's Open Enclosing Folder),
+	// for the window of the folder that holds it.
+	const revealPath = finderData.reveal?.path;
+	const revealSeq = finderData.reveal?.seq;
+	const reveal = useMemo(
+		() =>
+			revealPath === undefined || revealSeq === undefined
+				? undefined
+				: {
+						folder: revealPath.slice(0, revealPath.lastIndexOf(":")),
+						value: { paths: [revealPath], key: revealSeq },
+					},
+		[revealPath, revealSeq],
+	);
+
 	return (
 		<ClassicyApp
 			id={appId}
@@ -1829,6 +2098,9 @@ export const Finder = () => {
 			// The desktop is Finder's own surface: clicking it, or an icon on it,
 			// leaves Finder focused with no window active — don't raise one.
 			restoreWindowFocus={false}
+			// The Finder never quits on Mac OS (its File menu has no Quit),
+			// so it gets no automatic Quit item.
+			quitMenuItem={false}
 			defaultWindow={
 				finderData.openPaths?.length
 					? finderData.openPaths.at(0)
@@ -1851,7 +2123,6 @@ export const Finder = () => {
 							openItems={openItems}
 							getHeaderString={getHeaderString}
 							fs={fs}
-							disableBalloonHelp={disableBalloonHelp}
 							aboutMenuItem={aboutMenuItem}
 							openPreferences={openPreferences}
 							// A path absent from folderViews follows the standard views'
@@ -1878,6 +2149,7 @@ export const Finder = () => {
 							copyItems={copyItems}
 							pasteItems={pasteItems}
 							pasteShortcuts={pasteShortcuts}
+							reveal={reveal?.folder === p ? reveal.value : undefined}
 						/>
 					))
 				: null}
@@ -1945,12 +2217,24 @@ export const Finder = () => {
 					trashIcon={trashIcon}
 				/>
 			))}
+			{/* A document no application opens: Windows' Open With
+			    (`layout.files.unregisteredOpen` "openWith"), else Easy Open's
+			    question (Mac OS 8.1). */}
 			{finderData.openWith ? (
-				<ClassicyOpenWithDialog
-					appId={appId}
-					fs={fs}
-					path={finderData.openWith.path}
-				/>
+				finderData.openWith.trust !== undefined ? (
+					<ClassicyOpenWithDialog
+						appId={appId}
+						fs={fs}
+						path={finderData.openWith.path}
+					/>
+				) : (
+					<FinderOpenWith
+						key={finderData.openWith.path}
+						path={finderData.openWith.path}
+						selected={finderData.openWith.selected}
+						finderAlert={finderData.openWith.finderAlert === true}
+					/>
+				)
 			) : null}
 			{aboutWindow}
 			{appState.data?.showAboutThisComputer ? (

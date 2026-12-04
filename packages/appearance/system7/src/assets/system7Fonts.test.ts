@@ -24,8 +24,12 @@ describe("System 7's fonts", () => {
 			"Geneva",
 			"Monaco",
 		]);
+		// Beside them, the license note (README.md) and nothing else.
 		expect(readdirSync(FONTS).sort()).toEqual(
-			SYSTEM7_FONT_FACES.map(({ file }) => `${file}.woff2`).sort(),
+			[
+				"README.md",
+				...SYSTEM7_FONT_FACES.map(({ file }) => `${file}.woff2`),
+			].sort(),
 		);
 	});
 

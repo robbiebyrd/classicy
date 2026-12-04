@@ -26,12 +26,8 @@ import {
 } from "@/SystemFolder/Finder/FinderViewOptions";
 import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
 import {
-	classicyFileBrowserRegionSelect,
-	classicyIconMarqueeSelection,
-} from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
-import {
-	type ClassicyFileBrowserMarqueeBox,
-	startClassicyFileBrowserMarquee,
+	ClassicyFileBrowserListMarqueeContext,
+	useClassicyFileBrowserListMarquee,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserMarquee.internal";
 import {
 	type ClassicyFileBrowserArrangeKey,
@@ -39,7 +35,11 @@ import {
 	type ClassicyFileBrowserViewCommands,
 	ClassicyFileBrowserViewIcons,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
-import { ClassicyFileBrowserViewTable } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
+import {
+	type ClassicyFileBrowserListColumnLayout,
+	type ClassicyFileBrowserListColumnMetrics,
+	ClassicyFileBrowserViewTable,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
 import {
 	type ClassicyFileClipboardCommand,
 	classicyFileClipboardKey,
@@ -50,9 +50,22 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
-import { classicySameSelection } from "@/SystemFolder/SystemResources/Utils/ClassicyListPressSelection.internal";
+import { scrollClassicyIntoViewWithin } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollIntoView.internal";
+import type {
+	ClassicyTableColumnLayout,
+	ClassicyTableSelectionApi,
+} from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import { classicySecondaryButtonSelects } from "@/SystemFolder/SystemResources/Utils/ClassicyMousePolicy";
+import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
+
+/**
+ * Items to select, in the view shown, whenever `key` changes: the Finder's
+ * reveal (Find File's Open Enclosing Folder). The first is scrolled into view.
+ */
+export type ClassicyFileBrowserReveal = {
+	paths: readonly string[];
+	key: string | number;
+};
 
 /** Commands a host (e.g. a window's menu) can run on a file browser. */
 export type ClassicyFileBrowserCommands = {
@@ -97,21 +110,18 @@ type ClassicyFileBrowserProps = {
 	appId: string;
 	/** `"icons"` (free-form icon view) or `"list"` (sortable list view). Defaults to `"icons"`. */
 	display?: "icons" | "list";
-	/** Called with a folder's full path when it is opened (double-click; Return in the list view). */
-	dirOnClickFunc?: (path: string) => void;
-	/** Called with a file's full path when it is opened (double-click; Return in the list view). */
-	fileOnClickFunc?: (path: string) => void;
 	/**
-	 * Called with every selected item's path when a double-click opens the
-	 * whole selection: under a package whose layout says
-	 * `selection.modifiers: "windows"` (Windows 98; WIG App. A Tables A.2,
-	 * pp.352-353, and A.3, p.356), the selection as the double-click's own
-	 * clicks left it, in either view (Return on a selected icon too, as
-	 * Explorer opens its selection). Finder opens each. Omitted, or under
-	 * any other layout, a double-click opens its own item through
-	 * `dirOnClickFunc` / `fileOnClickFunc`.
+	 * Called with a folder's full path when it is opened (double-click; Return
+	 * in the list view), and the zoom origin of the item it was opened from
+	 * (its icon's box and desktop), for a window it opens to zoom out of it
+	 * (`noteClassicyWindowZoomSource`).
 	 */
-	openItemsFunc?: (paths: string[]) => void;
+	dirOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
+	/**
+	 * Called with a file's full path when it is opened (double-click; Return
+	 * in the list view), and the item's zoom origin, as `dirOnClickFunc`.
+	 */
+	fileOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/**
 	 * When set, files whose `_createdOn` is after this moment are hidden from
 	 * the listing. Pass the current Classicy date/time to hide "future" files.
@@ -139,21 +149,40 @@ type ClassicyFileBrowserProps = {
 	/** The in-world "now" for relative dates, already converted to the
 	 *  virtual clock's local frame. Omitted means real time. List view only. */
 	now?: Date;
-	/** Receives the view's `{ selectAll }` handle (e.g. for Edit ▸ Select All), in either view. */
+	/**
+	 * Receives the browser's `{ selectAll, select }` handle on the selection
+	 * of the view it shows (the list's rows or the icon view's icons), e.g.
+	 * for Edit → Select All.
+	 */
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
 	/**
 	 * Controlled selection by row path. Omit for uncontrolled. List view
-	 * only. Under `layout.fileBrowser.regionSelect` the list view's
-	 * selection rectangle selects through it (and `onSelectionChange`).
+	 * only: while the list shows it, it is the browser's selection
+	 * (`commandsRef`'s `selectedPaths()`), and a switch to the icon view
+	 * carries it.
 	 */
 	selectedPaths?: string[];
-	/** Called with the selected row paths whenever the selection changes. List view only. */
+	/**
+	 * Called with the selected items' paths (rows or icons) whenever the
+	 * selection changes, in either view, an item that left the folder (moved,
+	 * trashed, renamed) dropped from it included. Switching `display` keeps
+	 * the selection (Mac OS 8.1's View menu kept it): the view shown next
+	 * selects the same items.
+	 */
 	onSelectionChange?: (paths: string[]) => void;
 	/**
+	 * Called with the selection when the user acts on it without changing it:
+	 * a click on the item already selected alone, in either view
+	 * (`onSelectionChange` reports a change). The Finder uses it so the
+	 * window clicked in last holds Find File's "Finder selection".
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
+	/**
 	 * Receives the element keyboard navigation acts on — the list view's
-	 * focusable list box — so a hosting window can focus it (pass the same ref
-	 * as ClassicyWindow's `initialFocusRef`). The icon view has no single
-	 * keyboard target, so the ref stays `null` there.
+	 * focusable list box, or the icon view's icons' holder (focusable from
+	 * code only) — so a hosting window can focus it (pass the same ref as
+	 * ClassicyWindow's `initialFocusRef`): Select All, Delete and the arrow
+	 * keys then act on the browser without a click first.
 	 */
 	focusTargetRef?: RefObject<HTMLDivElement | null>;
 	/**
@@ -181,6 +210,35 @@ type ClassicyFileBrowserProps = {
 	) => ClassicyMenuItem[] | undefined;
 	/** Receives `{ selectedPaths() }`, for menu commands that act on the selection. */
 	commandsRef?: RefObject<ClassicyFileBrowserCommands | null>;
+	/**
+	 * Select these items, alone, whenever `reveal.key` changes, in the view
+	 * shown (its own selection, as a selection rectangle sets it), and
+	 * scroll the first into view (the Finder's reveal). Clicks and keys then
+	 * change the selection by the view's usual rules.
+	 */
+	reveal?: ClassicyFileBrowserReveal;
+	/**
+	 * The list view's column order and widths to show (a Finder window's,
+	 * Mac OS 8.5's per-window layout); a column absent from `widths` takes
+	 * the package's width. Re-applied when it changes.
+	 */
+	listColumnLayout?: ClassicyFileBrowserListColumnLayout;
+	/**
+	 * Told the list view's column order and widths when the user resizes or
+	 * moves a column, to keep them.
+	 */
+	onListColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
+	/**
+	 * Called with every selected item's path when a double-click opens the
+	 * whole selection: under a package whose layout says
+	 * `selection.modifiers: "windows"` (Windows 98; WIG App. A Tables A.2,
+	 * pp.352-353, and A.3, p.356), the selection as the double-click's own
+	 * clicks left it, in either view (Return on a selected icon too, as
+	 * Explorer opens its selection). Finder opens each. Omitted, or under
+	 * any other layout, a double-click opens its own item through
+	 * `dirOnClickFunc` / `fileOnClickFunc`.
+	 */
+	openItemsFunc?: (paths: string[]) => void;
 	/**
 	 * Rename an item: called with its path and the name typed when the user
 	 * commits a rename, begun in the icon view by a click on a selected
@@ -248,25 +306,10 @@ const defaultFileOnClick = () => {};
  *
  * - `display="icons"`: draggable `ClassicyIcon`s laid out on the theme's icon
  *   grid; `iconViewOptions` can snap them to the grid or keep them arranged
- *   (and locked) by name, modified/created date, size, kind or label. One
- *   selection, as the Finder keeps it: a click selects an icon, Shift-, ⌘-
- *   or Control-click adds or removes one, a drag across empty space selects
- *   the icons the rectangle touches, an arrow key the nearest icon its way,
- *   typing the icon whose name starts with the keys typed (within a
- *   second); a click on a selected icon's name, unless a second click
- *   follows, renames it (`onRenameItem`). Under a package whose
- *   `layout.fileBrowser.keys` is `"windows"`, Shift-click and Shift-arrows
- *   select from the anchor, Control-click toggles, Home, End, Page Up and
- *   Page Down select, and a letter typed again steps to the next icon
- *   starting with it. Windows 98's layout (`selection` and `fileBrowser`
- *   keys) also selects at the press, lets button 2 select, drags the whole
- *   selection, takes Space as the Select key, keeps one Tab stop and opens
- *   the whole selection at a double-click (`openItemsFunc`).
+ *   (and locked) by name, modified/created date, size, kind or label.
  * - `display="list"`: a `ClassicyTable` list view with sortable columns,
  *   disclosure triangles that expand folders in place, multi-selection
- *   (Shift / Command-click) and full keyboard navigation; under
- *   `layout.fileBrowser.regionSelect` a drag from below its rows draws the
- *   icon view's selection rectangle over the rows' names.
+ *   (Shift / Command-click) and full keyboard navigation.
  *
  * Items drag like the Mac OS 8 Finder's: a dotted outline follows the pointer,
  * and letting go over another folder or the desktop calls `onMoveItems`
@@ -298,7 +341,6 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	appId,
 	dirOnClickFunc,
 	fileOnClickFunc,
-	openItemsFunc,
 	hideFilesCreatedAfter = null,
 	showInvisible = true,
 	listViewOptions,
@@ -307,11 +349,16 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	selectionApiRef,
 	selectedPaths,
 	onSelectionChange,
+	onSelectionTouch,
 	focusTargetRef,
 	onMoveItems,
 	onDeleteItems,
 	itemContextMenu,
 	commandsRef,
+	reveal,
+	listColumnLayout,
+	onListColumnLayoutChange,
+	openItemsFunc,
 	onRenameItem,
 	backgroundContextMenu,
 	onPropertiesItems,
@@ -320,42 +367,33 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	style,
 }) => {
 	const holderRef = useRef<HTMLDivElement>(null);
-	// The shown view's commands (select, rename, place, arrange, line up).
-	const viewCommandsRef = useRef<ClassicyFileBrowserViewCommands | null>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const { showContextMenu } = useClassicyContextualMenu();
+	// The shown view's commands (select, rename, place, arrange, line up).
+	const viewCommandsRef = useRef<ClassicyFileBrowserViewCommands | null>(null);
 	const layout = useClassicyAppearanceLayout();
-	// The list view's selection rectangle (Windows Explorer's), and button 2
-	// starting it (`selection.secondaryButton` "select").
-	const listRegionSelect = classicyFileBrowserRegionSelect(layout);
+	// Windows' keys: the list's selection rectangle takes Windows' modifiers,
+	// and button 2 starts it (`selection.secondaryButton` "select").
+	const windowsKeys = layout.fileBrowser?.keys === "windows";
 	const secondarySelects = classicySecondaryButtonSelects(layout);
 
-	// Each view reports its selection: the list view's table, and the icon
-	// view, which keeps one selection for its icons (in the commit that draws
-	// it, so a menu or key the next event brings reads what is drawn).
-	const listSelectionRef = useRef<string[]>(selectedPaths ?? []);
-	// The list's selection, kept here when the caller does not hold it:
-	// while the list view takes a selection rectangle, which selects through
-	// the table's controlled `selected`, the table draws it.
-	const [ownListSelection, setOwnListSelection] = useState<string[]>([]);
-	const holdsListSelection = listRegionSelect && selectedPaths === undefined;
-	const callerHoldsList = selectedPaths !== undefined;
-	const trackListSelection = useCallback(
-		(paths: string[]) => {
-			listSelectionRef.current = paths;
-			if (!callerHoldsList) setOwnListSelection(paths);
-			onSelectionChange?.(paths);
-		},
-		[onSelectionChange, callerHoldsList],
-	);
-	const iconSelectionRef = useRef<string[]>([]);
-	const trackIconSelection = useCallback((paths: string[]) => {
-		iconSelectionRef.current = paths;
+	// Both views report their selection here, so the browser always knows
+	// it, whichever view is shown.
+	const selectionRef = useRef<string[]>(selectedPaths ?? []);
+	const onSelectionChangeRef = useRef(onSelectionChange);
+	onSelectionChangeRef.current = onSelectionChange;
+	const trackSelection = useCallback((paths: string[]) => {
+		selectionRef.current = paths;
+		onSelectionChangeRef.current?.(paths);
+	}, []);
+	const onSelectionTouchRef = useRef(onSelectionTouch);
+	onSelectionTouchRef.current = onSelectionTouch;
+	const trackTouch = useCallback((paths: string[]) => {
+		onSelectionTouchRef.current?.(paths);
 	}, []);
 	const currentSelection = useCallback(
-		(): string[] =>
-			display === "list" ? listSelectionRef.current : iconSelectionRef.current,
-		[display],
+		(): string[] => selectionRef.current,
+		[],
 	);
 	useImperativeHandle(
 		commandsRef,
@@ -370,6 +408,108 @@ export const ClassicyFileBrowser: FunctionalComponent<
 		}),
 		[currentSelection, display],
 	);
+	// Switching views keeps the selection, as Mac OS 8.1's View ▸ as List and
+	// as Icons did (Infinite Mac: Fonts and Scrapbook File stayed selected
+	// both ways). The selection as of the switch is taken while rendering
+	// the new view, before it mounts, and handed to it once it has lent its
+	// handle (a passive effect runs after its child's).
+	const shownDisplayRef = useRef(display);
+	const carriedRef = useRef<string[] | undefined>(undefined);
+	// A host's controlled selection is the list's, so it is the browser's
+	// while the list shows it, and a switch out of the list carries it, one
+	// given with the switch included. Read as it changes, before the carry.
+	const givenSelectedPathsRef = useRef(selectedPaths);
+	if (givenSelectedPathsRef.current !== selectedPaths) {
+		givenSelectedPathsRef.current = selectedPaths;
+		if (
+			selectedPaths &&
+			(display === "list" || shownDisplayRef.current === "list")
+		)
+			selectionRef.current = selectedPaths;
+	}
+	if (shownDisplayRef.current !== display) {
+		shownDisplayRef.current = display;
+		carriedRef.current = selectionRef.current;
+	}
+
+	// The views' own handles on their selections (the list's table, the
+	// icon view's), lent to the host's `selectionApiRef`: Select All and the
+	// list's selection rectangle select through them.
+	const tableApiRef = useRef<ClassicyTableSelectionApi | null>(null);
+	const iconsApiRef = useRef<ClassicyTableSelectionApi | null>(null);
+	useEffect(() => {
+		if (!selectionApiRef) return;
+		const view = display === "list" ? tableApiRef : iconsApiRef;
+		selectionApiRef.current = {
+			selectAll: () => view.current?.selectAll(),
+			select: (ids) => view.current?.select?.(ids),
+		};
+		return () => {
+			selectionApiRef.current = null;
+		};
+	}, [selectionApiRef, display]);
+	// The carried selection, applied when the display changes.
+	useEffect(() => {
+		const carried = carriedRef.current;
+		carriedRef.current = undefined;
+		if (!carried || carried.length === 0) return;
+		(display === "list" ? tableApiRef : iconsApiRef).current?.select?.(carried);
+	}, [display]);
+	// A reveal (the Finder's: Find File's Open Enclosing Folder) selects its
+	// items through the shown view's own selection, as a selection rectangle
+	// does, then brings the first into view once it has drawn. A passive
+	// effect, so the view (a child) has lent its handle, and an icon view
+	// mounting with the reveal has run its own effects first. The view may
+	// draw the item a commit later (the icon view lays its icons out in a
+	// layout effect), so the scroll waits for this browser's next render,
+	// which the reveal asks for.
+	const revealKey = reveal?.key;
+	const revealPathsRef = useRef(reveal?.paths);
+	revealPathsRef.current = reveal?.paths;
+	const pendingScrollRef = useRef<string | undefined>(undefined);
+	const [, setRevealCount] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a reveal applies when its key changes, not when the parent hands over a new paths array or the display changes
+	useEffect(() => {
+		const paths = revealPathsRef.current;
+		if (revealKey === undefined || !paths) return;
+		const next = [...paths];
+		(display === "list" ? tableApiRef : iconsApiRef).current?.select?.(next);
+		pendingScrollRef.current = next[0];
+		setRevealCount((n) => n + 1);
+	}, [revealKey]);
+	useLayoutEffect(() => {
+		const first = pendingScrollRef.current;
+		if (first === undefined) return;
+		const target = Array.from(
+			rootRef.current?.querySelectorAll(`[${CLASSICY_FILE_PATH_ATTRIBUTE}]`) ??
+				[],
+		).find((el) => el.getAttribute(CLASSICY_FILE_PATH_ATTRIBUTE) === first);
+		if (!target) return;
+		pendingScrollRef.current = undefined;
+		// Its own scrollers only, never the desktop or the host's page. In the
+		// list view the item's element is its name cell's contents; its row
+		// carries the scroll margin that keeps it clear of the sticky column
+		// header (ClassicyFileBrowserViewTable.scss), so the row is revealed.
+		scrollClassicyIntoViewWithin(target.closest(".classicyTableRow") ?? target);
+	});
+	// The icon view's keyboard target is its icons' holder (the list's is
+	// its list box, which the table hands the ref itself).
+	useLayoutEffect(() => {
+		if (!focusTargetRef || display !== "icons") return;
+		const holder = holderRef.current;
+		focusTargetRef.current = holder;
+		return () => {
+			if (focusTargetRef.current === holder) focusTargetRef.current = null;
+		};
+	}, [focusTargetRef, display]);
+	const listMarquee = useClassicyFileBrowserListMarquee({
+		rootRef,
+		enabled: display === "list",
+		getSelection: () => selectionRef.current,
+		select: (paths) => tableApiRef.current?.select?.(paths),
+		windowsKeys,
+		secondarySelects,
+	});
 
 	// Alt+Enter, ahead of the views (whose Enter opens the item): the
 	// selection's Properties.
@@ -408,6 +548,26 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	};
 
 	const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (e.defaultPrevented) return;
+		// Select All on the browser's own key (⌘A, or Ctrl-A where that is the
+		// browser's): every icon or row, as the Edit menu's Select All, which
+		// is marked native and so leaves the key to the view with focus. In a
+		// text field the browser selects the field's text instead. (The list
+		// view's table takes the key itself when it has focus.)
+		if (
+			(e.metaKey || e.ctrlKey) &&
+			!e.altKey &&
+			!e.shiftKey &&
+			e.key.toLowerCase() === "a"
+		) {
+			const field = (e.target as HTMLElement).closest(
+				"input, textarea, [contenteditable='true']",
+			);
+			if (field) return;
+			e.preventDefault();
+			(display === "list" ? tableApiRef : iconsApiRef).current?.selectAll();
+			return;
+		}
 		// Explorer's Ctrl+X, Ctrl+C and Ctrl+V on the selection, outside a
 		// text field (a name being edited keeps the browser's own).
 		if (
@@ -444,7 +604,7 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			}
 			return;
 		}
-		if (!onDeleteItems || e.defaultPrevented) return;
+		if (!onDeleteItems) return;
 		if (e.key !== "Backspace" && e.key !== "Delete") return;
 		if (e.altKey || e.shiftKey) return;
 		const target = e.target as HTMLElement;
@@ -454,67 +614,6 @@ export const ClassicyFileBrowser: FunctionalComponent<
 		// Handled here, so the menu bar's ⌃⌫ doesn't act a second time.
 		e.preventDefault();
 		onDeleteItems(paths);
-	};
-
-	// The list view's selection rectangle, under `layout.fileBrowser.regionSelect`
-	// (Windows Explorer's details view; WIG Ch.5 "Region Selection", p.42;
-	// Ch.7 "List View Controls", p.123): a press on the list's empty space
-	// (below its last row; never a row or the column titles) clears the
-	// selection unless Shift, Control or ⌘ is held (comctl32's
-	// LISTVIEW_LButtonDown; button 2, under `selection.secondaryButton`
-	// "select", always, as LISTVIEW_RButtonDown) and, dragged, draws the
-	// rectangle the icon view draws, selecting the rows whose names it
-	// touches as it goes, with the icon view's modifiers
-	// (`classicyIconMarqueeSelection`), the window scrolling toward an edge
-	// the pointer is near or past.
-	const [listMarquee, setListMarquee] =
-		useState<ClassicyFileBrowserMarqueeBox | null>(null);
-	const listMarqueeEndRef = useRef<(() => void) | null>(null);
-	useEffect(() => () => listMarqueeEndRef.current?.(), []);
-	const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
-		if (display !== "list" || !listRegionSelect) return;
-		const root = rootRef.current;
-		const target = e.target as Element;
-		if (!root?.contains(target)) return;
-		const secondary = e.button === 2 && secondarySelects;
-		if (e.button !== 0 && !secondary) return;
-		if (
-			target.closest(
-				`tr[data-row-id], thead, .classicyScrollAreaHead, [${CLASSICY_FILE_PATH_ATTRIBUTE}], input, textarea, button`,
-			)
-		) {
-			return;
-		}
-		const mods = secondary
-			? { shiftKey: false, metaKey: false, ctrlKey: false }
-			: { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey };
-		const extend = mods.shiftKey || mods.metaKey || mods.ctrlKey;
-		const before = listSelectionRef.current;
-		const base = extend ? before : [];
-		if (!extend && before.length > 0) trackListSelection([]);
-		const keys = layout.fileBrowser?.keys ?? "mac";
-		listMarqueeEndRef.current?.();
-		listMarqueeEndRef.current = startClassicyFileBrowserMarquee({
-			holder: root,
-			start: e,
-			items: () =>
-				root.querySelectorAll(
-					`.classicyFileBrowserViewTableRowContainer[${CLASSICY_FILE_PATH_ATTRIBUTE}]`,
-				),
-			onBox: setListMarquee,
-			onTouched: (touched) => {
-				const next = classicyIconMarqueeSelection(keys, base, touched, mods);
-				if (!classicySameSelection(next, listSelectionRef.current)) {
-					trackListSelection(next);
-				}
-			},
-			autoScroll: true,
-			// Escape (`input.escapeCancels`): the selection the press found.
-			onCancel: () => trackListSelection(before),
-			onEnd: () => {
-				listMarqueeEndRef.current = null;
-			},
-		});
 	};
 
 	const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
@@ -565,12 +664,38 @@ export const ClassicyFileBrowser: FunctionalComponent<
 	const [packageListIconSize, setPackageListIconSize] = useState(
 		readPackageListIconSize,
 	);
+	// The package's list columns (Mac OS 8.5's widths, a date column's
+	// minimum and the room a date form needs), read with the icon sizes:
+	// optional knobs, none when the theme gives none.
+	const [listColumnMetrics, setListColumnMetrics] = useState<
+		ClassicyFileBrowserListColumnMetrics | undefined
+	>(undefined);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: activeTheme is the trigger (its variables are read from the desktop, not from it); the reader closes over listIconStep only
 	useLayoutEffect(() => {
 		setDesktopIconSize(
 			readClassicyThemeVar("--desktop-icon-size", themeIconSize),
 		);
 		setPackageListIconSize(readPackageListIconSize());
+		const knob = (name: string) => {
+			const value = readClassicyThemeVar(name, 0);
+			return value > 0 ? value : undefined;
+		};
+		const next: ClassicyFileBrowserListColumnMetrics = {
+			nameColumnWidth: knob("--file-browser-list-name-column-width"),
+			dateColumnWidth: knob("--file-browser-list-date-column-width"),
+			sizeColumnWidth: knob("--file-browser-list-size-column-width"),
+			kindColumnWidth: knob("--file-browser-list-kind-column-width"),
+			dateColumnMinWidth: knob("--file-browser-list-date-column-min-width"),
+			dateFitPadding: knob("--file-browser-list-date-fit-padding"),
+		};
+		setListColumnMetrics((prev) =>
+			prev &&
+			(Object.keys(next) as (keyof typeof next)[]).every(
+				(k) => prev[k] === next[k],
+			)
+				? prev
+				: next,
+		);
 	}, [themeIconSize, activeTheme, listIconStep]);
 
 	return (
@@ -590,45 +715,48 @@ export const ClassicyFileBrowser: FunctionalComponent<
 			onKeyDownCapture={onKeyDownCapture}
 			onDoubleClickCapture={onDoubleClickCapture}
 			onContextMenu={onContextMenu}
-			onMouseDown={onMouseDown}
 		>
 			{display === "list" ? (
-				<ClassicyFileBrowserViewTable
-					onMoveItems={onMoveItems}
-					fileOnClickFunc={fileOnClickFunc ?? defaultFileOnClick}
-					dirOnClickFunc={dirOnClickFunc ?? defaultDirOnClick}
-					openItemsFunc={openItemsFunc}
-					fs={fs}
-					path={path}
-					appId={appId}
-					// The literal `18` fallback is deliberate: with no options passed
-					// the component renders as it always has (whatever the theme's
-					// base), unless the look gives the medium step its own size.
-					iconSize={
-						listViewOptions
-							? listViewIconSize(
-									desktopIconSize,
-									listViewOptions.iconSize,
-									packageListIconSize,
-								)
-							: packageListIconSize > 0
-								? packageListIconSize
-								: 18
-					}
-					holderRef={holderRef}
-					hideFilesCreatedAfter={hideFilesCreatedAfter}
-					showInvisible={showInvisible}
-					listViewOptions={listViewOptions}
-					now={now}
-					selectionApiRef={selectionApiRef}
-					selectedPaths={
-						selectedPaths ?? (holdsListSelection ? ownListSelection : undefined)
-					}
-					onSelectionChange={trackListSelection}
-					focusTargetRef={focusTargetRef}
-					onRenameItem={onRenameItem}
-					viewCommandsRef={viewCommandsRef}
-				/>
+				<ClassicyFileBrowserListMarqueeContext.Provider value={true}>
+					<ClassicyFileBrowserViewTable
+						onMoveItems={onMoveItems}
+						fileOnClickFunc={fileOnClickFunc ?? defaultFileOnClick}
+						dirOnClickFunc={dirOnClickFunc ?? defaultDirOnClick}
+						openItemsFunc={openItemsFunc}
+						fs={fs}
+						path={path}
+						appId={appId}
+						// The literal `18` fallback is deliberate: with no options passed
+						// the component renders as it always has (whatever the theme's
+						// base), unless the look gives the medium step its own size.
+						iconSize={
+							listViewOptions
+								? listViewIconSize(
+										desktopIconSize,
+										listViewOptions.iconSize,
+										packageListIconSize,
+									)
+								: packageListIconSize > 0
+									? packageListIconSize
+									: 18
+						}
+						holderRef={holderRef}
+						hideFilesCreatedAfter={hideFilesCreatedAfter}
+						showInvisible={showInvisible}
+						listViewOptions={listViewOptions}
+						now={now}
+						selectionApiRef={tableApiRef}
+						selectedPaths={selectedPaths}
+						onSelectionChange={trackSelection}
+						onSelectionTouch={trackTouch}
+						focusTargetRef={focusTargetRef}
+						columnMetrics={listColumnMetrics}
+						columnLayout={listColumnLayout}
+						onColumnLayoutChange={onListColumnLayoutChange}
+						onRenameItem={onRenameItem}
+						viewCommandsRef={viewCommandsRef}
+					/>
+				</ClassicyFileBrowserListMarqueeContext.Provider>
 			) : (
 				<ClassicyFileBrowserViewIcons
 					onMoveItems={onMoveItems}
@@ -641,25 +769,15 @@ export const ClassicyFileBrowser: FunctionalComponent<
 					hideFilesCreatedAfter={hideFilesCreatedAfter}
 					showInvisible={showInvisible}
 					iconViewOptions={iconViewOptions}
-					selectionApiRef={selectionApiRef}
+					selectionApiRef={iconsApiRef}
+					onSelectionChange={trackSelection}
+					onSelectionTouch={trackTouch}
 					onRenameItem={onRenameItem}
 					openItemsFunc={openItemsFunc}
-					onSelectionChange={trackIconSelection}
 					viewCommandsRef={viewCommandsRef}
 				/>
 			)}
-			{listMarquee && (
-				<div
-					className={"classicyFileBrowserSelect"}
-					aria-hidden={true}
-					style={{
-						left: listMarquee.left,
-						top: listMarquee.top,
-						width: listMarquee.width,
-						height: listMarquee.height,
-					}}
-				/>
-			)}
+			{listMarquee}
 		</div>
 	);
 };

@@ -1592,13 +1592,14 @@ describe("the Windows 98 appearance package", () => {
 	// Actions", pp.24-25); and Escape takes a drag back
 	// (`input.escapeCancels`, 1.18 / 4.16; WIG Ch.1 "Forgiveness",
 	// pp.2-3; Ch.4 "Shortcut Keys", p.27).
-	it("lays the desktop out as Windows did: icons from the top left, a menu bar in each window and a taskbar along the bottom with Start, windows minimized to their taskbar buttons, maximized from the Maximize button and the caption's double-click, sized from their frame's edges and corners, given the window pop-up menu and caption-button tooltips, every dialog titled, closable from its caption and movable, menus on Windows' keys, kept open and cascades on a time-out, the context-menu keys, Command equivalents on Control alone, Explorer's Open first, access keys on every title, item and label, shortcuts spelled by name, scroll bars kept where the content fits and their thumbs snapping back past Windows' rectangle, one folder at a time in the file dialogs, flowing in columns, Explorer's selection keys, folders before files, dialogs centered on whole pixels, trees on the bare arrows, ToolTips at the pointer, button 2 selecting and its menus at the release, lists selecting at the press and across a drag, Control with Shift adding a range and a double-click opening the selection, the page keys moving a list's row, Space, Control and Add mode building a selection, a drag carrying the icon view's selection, the list view's selection rectangle, one Tab stop for the icons, Windows' press discipline, Escape taking a drag back", async () => {
+	it("lays the desktop out as Windows did: icons from the top left, a menu bar in each window and a taskbar along the bottom with Start, windows minimized to their taskbar buttons, maximized from the Maximize button and the caption's double-click, sized from their frame's edges and corners, given the window pop-up menu and caption-button tooltips, every dialog titled, closable from its caption and movable, menus on Windows' keys, kept open and cascades on a time-out, the context-menu keys, Command equivalents on Control alone, Explorer's Open first, access keys on every title, item and label, shortcuts spelled by name, scroll bars kept where the content fits and their thumbs snapping back past Windows' rectangle, one folder at a time in the file dialogs, flowing in columns, Explorer's selection keys, folders before files, dialogs centered on whole pixels, trees on the bare arrows, ToolTips at the pointer, button 2 selecting and its menus at the release, lists selecting at the press and across a drag, Control with Shift adding a range and a double-click opening the selection, the page keys moving a list's row, Space, Control and Add mode building a selection, a drag carrying the icon view's selection, the list view's selection rectangle, one Tab stop for the icons, Windows' press discipline, Escape taking a drag back, Find: All Files for Find File, message boxes centered in the work area", async () => {
 		await import("./index");
 		expect(getClassicyAppearancePackage("windows98")?.layout).toEqual({
 			window: {
 				restoreViewState: true,
 				growBoxCorner: "bottom-right",
 				centering: "wholePixel",
+				alertPosition: "center",
 				collapse: "minimize",
 				zoom: "maximize",
 				titleDoubleClick: "zoom",
@@ -1618,6 +1619,7 @@ describe("the Windows 98 appearance package", () => {
 				emptySubmenus: "placeholder",
 				itemHelp: "statusBar",
 				confirmEllipsis: false,
+				quitShortcut: "none",
 			},
 			desktop: { iconGridOrigin: "top-left" },
 			scrollBar: {
@@ -1642,6 +1644,7 @@ describe("the Windows 98 appearance package", () => {
 				unregisteredOpen: "openWith",
 				extensions: "hideRegistered",
 			},
+			find: { window: "filesOrFolders" },
 			transfer: {
 				activateDropWindow: true,
 				secondaryButton: "menu",
@@ -1829,11 +1832,27 @@ describe("the Windows 98 appearance package", () => {
 
 	// The Help topic window (Apple Guide's) sets its title and its topic in
 	// the system font at MS Sans Serif 8's 11 px, where the core floor's
-	// (Platinum's) `appleGuide` sizes are 13 and 14 (12.17; WIG Ch.12 "Task
-	// Topic Windows", p.280); the family's other keys stay the floor's.
+	// (Platinum's) `appleGuide` sizes are 12, Mac OS 8.1's (12.17; WIG Ch.12
+	// "Task Topic Windows", p.280). Its bands and padding are the package's
+	// own, the sizes it drew while the floor held them (the floor now holds
+	// 8.1's windoid's), declared in its defaults, which complete the presets.
 	it("sets the Help topic window's title and text at 11 px in every theme", async () => {
 		await import("./index");
-		for (const theme of [windows98Json.defaults, ...windows98Json.presets])
+		expect(windows98Json.defaults.measurements.appleGuide).toEqual({
+			headerFontSize: 11,
+			bodyFontSize: 11,
+			headerHeight: 42,
+			headerPaddingX: 12,
+			bodyPaddingTop: 12,
+			bodyPaddingBottom: 12,
+			bodyPaddingX: 20,
+			paragraphGap: 12,
+			listIndent: 18,
+			listItemGap: 2,
+			footerHeight: 48,
+			footerPaddingX: 10,
+		});
+		for (const theme of windows98Json.presets)
 			expect(theme.measurements.appleGuide, theme.id).toEqual({
 				headerFontSize: 11,
 				bodyFontSize: 11,
@@ -1905,18 +1924,30 @@ describe("the Windows 98 appearance package", () => {
 
 	// The menu frame is `b.window-frame` from `--window-border-size`, so the
 	// `menuFrame` family (Platinum's menu border, bevel and shadow knobs) is
-	// read by nothing in this package: no theme declares it, the Options tab
-	// does not offer it, and no `--menu-frame-*` variable is emitted for a
-	// Windows 98 theme (the family is not in the core floor).
-	it("declares no menuFrame family and emits no --menu-frame-* variable", async () => {
+	// read by nothing in this package: no theme declares it and the Options
+	// tab does not offer it. Its theme still emits the core floor's values
+	// (the family is structural: Platinum's partials read it, and a Windows
+	// 98 theme may be drawn under Platinum), so a Windows 98 theme there
+	// draws Platinum's menu frame.
+	it("declares no menuFrame family and emits the floor's --menu-frame-* variables", async () => {
 		await import("./index");
 		for (const theme of [windows98Json.defaults, ...windows98Json.presets])
 			expect(theme.measurements, theme.id).not.toHaveProperty("menuFrame");
 		expect(windows98Json.knobs).not.toHaveProperty("menuFrame");
 		const vars = getThemeVars(getTheme("windows98") as ClassicyTheme);
 		expect(
-			Object.keys(vars).filter((name) => name.startsWith("--menu-frame-")),
-		).toEqual([]);
+			Object.fromEntries(
+				Object.entries(vars).filter(([name]) =>
+					name.startsWith("--menu-frame-"),
+				),
+			),
+		).toEqual({
+			"--menu-frame-border-width": "1px",
+			"--menu-frame-bevel-width": "1px",
+			"--menu-frame-shadow-width": "1px",
+			"--menu-frame-shadow-start": "1px",
+			"--menu-frame-shadow-gap": "0px",
+		});
 	});
 
 	// The pack: Windows 98 SE's own sounds, mapped as its default scheme
@@ -2140,7 +2171,8 @@ describe("the Windows 98 appearance package", () => {
 					"Opens PDF documents, and lets you zoom and scroll their pages.",
 			},
 			"HyperCard.app": {
-				description: "Opens, plays and edits HyperCard stacks.",
+				name: "ToolBook",
+				description: "Opens, plays and edits ToolBook books.",
 			},
 			"DriveSetup.app": {
 				description:

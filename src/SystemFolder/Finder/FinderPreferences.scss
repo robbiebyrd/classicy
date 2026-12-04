@@ -12,6 +12,19 @@
   gap: var(--layout-item-gap);
 }
 
+// The list pane's two columns, as 8.5 sets them side by side.
+.finderPreferencesListPane {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--layout-group-gap);
+}
+
+.finderPreferencesColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-item-gap);
+}
+
 .finderPreferencesGroupHeading {
   margin: var(--layout-item-gap) 0 0;
   font-weight: bold;
@@ -21,12 +34,6 @@
   display: flex;
   align-items: center;
   gap: var(--finder-padding);
-}
-
-.finderPreferencesHelpIcon {
-  flex: none;
-  width: var(--icon-small-size);
-  height: var(--icon-small-size);
 }
 
 .finderPreferencesNote {

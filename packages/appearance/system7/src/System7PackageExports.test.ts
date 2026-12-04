@@ -25,6 +25,8 @@ const pkg = JSON.parse(
 	version: string;
 	types?: string;
 	main?: string;
+	unpkg?: string;
+	jsdelivr?: string;
 	module?: string;
 	files: string[];
 	exports: Record<string, unknown>;
@@ -35,9 +37,19 @@ describe("the exports", () => {
 	it("are the bundles with their types, the SCSS and the two strict-CSP stylesheets", () =>
 		expect(pkg.exports).toEqual({
 			".": {
-				types: "./dist/types/index.d.ts",
-				import: "./dist/appearance-system7.es.js",
-				require: "./dist/appearance-system7.umd.js",
+				import: {
+					types: "./dist/types/index.d.ts",
+					default: "./dist/appearance-system7.es.js",
+				},
+				// Node's require() takes the UMD bundle by its .cjs name (the
+				// same file as its .js name, 4.0.0), any other resolver null (a
+				// browser bundle fails at its build, not when it runs); a
+				// CommonJS TypeScript host the .d.cts twins (story 0223-a0y).
+				require: {
+					types: "./dist/types/index.d.cts",
+					node: "./dist/appearance-system7.umd.cjs",
+					default: null,
+				},
 			},
 			"./scss/*": "./src/styles/*",
 			"./classicy-system7.css": "./dist/classicy-system7.css",
@@ -46,7 +58,11 @@ describe("the exports", () => {
 
 	it("name the types and the bundles at the top level too", () => {
 		expect(pkg.types).toBe("./dist/types/index.d.ts");
-		expect(pkg.main).toBe("./dist/appearance-system7.umd.js");
+		expect(pkg.main).toBe("./dist/appearance-system7.umd.cjs");
+		// The same UMD bundle by its .js name, for <script> tags and CDNs
+		// (4.0.0: jsDelivr serves a .cjs file as application/node, nosniff).
+		expect(pkg.unpkg).toBe("./dist/appearance-system7.umd.js");
+		expect(pkg.jsdelivr).toBe("./dist/appearance-system7.umd.js");
 		expect(pkg.module).toBe("./dist/appearance-system7.es.js");
 	});
 
@@ -169,6 +185,9 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 				"package.json",
 				"README.md",
 				"LICENSE",
+				// The bundled fonts' license note, beside the fonts' source
+				// (they ship in dist/assets).
+				"src/assets/fonts/README.md",
 				...styleSheets,
 			]),
 		);
@@ -177,7 +196,7 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 		).toEqual([]);
 	});
 
-	it("ships no test, no other source, no build script and nothing from resources/ or assets/", ({
+	it("ships no test, no other source, no build script and nothing from resources/ or assets/ but the fonts' license note", ({
 		skip,
 	}) => {
 		const shipped = files(skip);
@@ -185,7 +204,12 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 		expect(
 			shipped.filter(
 				(file) =>
-					!["package.json", "README.md", "LICENSE"].includes(file) &&
+					![
+						"package.json",
+						"README.md",
+						"LICENSE",
+						"src/assets/fonts/README.md",
+					].includes(file) &&
 					!file.startsWith("dist/") &&
 					!file.startsWith("src/styles/"),
 			),

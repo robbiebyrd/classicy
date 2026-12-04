@@ -1,0 +1,84 @@
+// System 7 at a raised UI size (the Fonts tab; chrome-round7 Part B, the
+// owner's ruling of 2026-12-03: under System 7 a raised UI size clips and
+// overlaps nothing, and the default size is pixel-identical). The rows grow
+// with the text's line (`grown()`), and the clipped runs of text, a
+// window's title and a pop-up's value, are set in boxes that hold
+// ChicagoFLF's ink and never pass the part they sit in (chrome-round9): a
+// title's box takes `$title-ink-room` past its line at every size, the
+// default included (the owner's ruling of 2026-12-03, "Let the title box
+// grow": the one part of System 7 the UI size 12 changes, and only by
+// drawing the rows it cut, the bar and every window keeping their size),
+// and a pop-up's value fills its frame's interior at a raised size
+// (`pop-up-value-line()`), 0 past its line at 12.
+//
+// System 7.5 had no system font size, so each of its text-bearing rows is a
+// knob measured at Chicago 12 (the title bar's 19 rows, the menu bar's
+// 16-row title line, a menu item's 16 rows and 14-row line, the pop-up's 18,
+// the push button's 20 and 16-row line, the edit field's 22, a list row's
+// 16, the small tab's height). Each grows by as much as the text's line
+// does: `--ui-font-line-height` (max(`control.staticTextHeight`,
+// ceil(uiSize x 1.25)), the core's whole-pixel line, the floor round 6 gave
+// Platinum's rows) past `control.staticTextHeight` (16, System 7's line at
+// Chicago 12). At the UI size 12 that is 0, so every knob draws as
+// captured; at 24 it is 14, so a row keeps the room above and below its
+// text that it has at 12.
+
+$ui-grow: calc(var(--ui-font-line-height) - var(--control-static-text-height));
+
+// A knob's length, grown with the text's line.
+@function grown($knob) {
+  @return calc(#{$knob} + #{$ui-grow});
+}
+
+// ChicagoFLF's ink passes the box its line sets (measured from the font,
+// chrome-round8): its descenders (0.204 em under the baseline) end 0.1 em
+// under a one-em line, its accented capitals (1 em tall over a 0.988 em
+// ascent) start 0.106 em over it, and a glyph passes its advance by 0.032
+// em at either end; a rasterizer moves the baseline by half a pixel at the
+// most. `$title-ink-room`, 0.2 em on every side, holds all of it from 8 px
+// up (0.106 em and half a pixel is 0.2 em at 5.3 px): 2.4 px at the UI
+// size 12, 4.8 at 24. It is padding given back as a negative margin, so the
+// title is laid out, placed and cut short with its ellipsis as before, its
+// box's clip, the padding edge, past its ink; that box lies inside the
+// title area, which clips at the bar (`$title-line-top` above the title,
+// the bar's bottom below it), so neither the bar, a window's size nor the
+// pointer's targets change.
+$title-ink-room: 0.2em;
+
+// The title's line's top in its title area: `titleBar.titleTop` (2) as
+// captured, lower once ChicagoFLF's accented capitals, 0.106 em and half a
+// pixel over a one-em line, would pass the area's top, which clips (the
+// window's top border row at 24, the desktop above the window from 36):
+// 0.15 em, under the knob through 13 (1.8 at 12, so the default is as
+// captured), 3.6 px at 24, 10.8 at 72, where the drawn ink passes the line
+// by 3 and 8 rows (Chromium). The bar's growth leaves room under it for the
+// descenders (the line ends 1.15 em down a bar 1 + ceil(1.25 em) tall).
+$title-line-top: max(var(--title-bar-title-top), 0.15em);
+
+// A window title's text box, whose clip holds its ink at every UI size.
+@mixin title-holds-its-ink {
+  padding: $title-ink-room;
+  margin: calc(#{$title-ink-room} * -1);
+}
+
+// A pop-up's value's line (its box's height, the line centered in it), for
+// the pop-up's `$height` and its items' `$line` knobs and its frame's width
+// `$frame`: the items' line, grown, at the UI size 12 (14 of the frame's 16
+// interior rows, the value at the interior's top, as captured), and the
+// whole interior at a raised size, the line's growth and the two rows the
+// line leaves, so the value's box holds the ink above and below its line
+// (centered in the interior, ChicagoFLF's ink, 1.204 em, has the 1.25 em
+// line's rest, a pixel at 24, its baseline rounded to a whole pixel inside
+// it from 13 to 72) and never passes the frame: the button's height, the
+// triangle's place and the value's start are unchanged, its text a row
+// lower than its line put it. `min()` takes the two rows once the line has
+// grown by one (2 px at 13), none at 12.
+@function pop-up-value-line($height, $line, $frame) {
+  @return calc(#{grown($line)} + min(#{$ui-grow} + #{$ui-grow}, #{$height} - #{$frame} - #{$frame} - #{$line}));
+}
+
+// The room a pop-up's value takes past its ends for its ink at a raised
+// size (its ink passes them by 0.032 em; 0.05 em, within the frame's text
+// inset at its start and the gap before the triangle at its end, so inside
+// the button), 0 at 12.
+$pop-up-value-side-room: min(#{$ui-grow}, 0.05em);

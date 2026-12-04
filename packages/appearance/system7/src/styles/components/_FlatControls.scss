@@ -108,6 +108,21 @@
     background-color: var(--color-white);
   }
 
+  // The menu's tracked row (the core's `hover` state, one row at a time,
+  // the row the pointer or the keyboard reached last), in the highlight
+  // the base sheet drew it in; a dimmed row never highlights, and the
+  // focused row draws no focus ring.
+  .classicyPlacardMenuItem {
+    &:focus {
+      outline: none;
+    }
+
+    &:not(:disabled).hover {
+      color: var(--color-white);
+      background-color: var(--color-system-05);
+    }
+  }
+
   .classicyImageWell {
     @include face;
   }

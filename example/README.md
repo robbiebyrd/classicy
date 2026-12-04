@@ -15,12 +15,12 @@ pnpm install
 pnpm preview
 ```
 
-This builds the library and starts the example dev server. Then open http://localhost:5173 in your browser.
+This starts the example's dev server, which reads the library's and the Appearance Packages' source directly (no build needed; edits show at once). Then open http://localhost:5173 in your browser. The example's production build (`pnpm --filter classicy-example build`) uses the built packages: run `pnpm build:source` first.
 
-For iterative development, run `pnpm build:watch` in the root (rebuilds on file changes), then in this directory:
+The same dev server can be started from this directory:
 
 ```sh
-pnpm dev   # start the Vite dev server (already resolving the local workspace build)
+pnpm dev   # start the Vite dev server (on the workspace's source)
 ```
 
 ### Using the published package
@@ -77,6 +77,18 @@ A background extension with no window: it appears in the startup parade and in `
 The app loads all three Appearance Packages (Platinum, System 7 and Windows 98); switch between them in the Appearance control panel's Packages tab. Under Windows 98 the desktop becomes the Windows 98 shell: a taskbar with the Start menu (CTRL+ESC), Quick Launch (where Demo, marked `showInQuickLaunch`, has a button), a button per window, and the status area holding the Control Strip's modules, the Demo Extension's indicator and the clock; windows minimize to the taskbar, maximize to the work area and carry their own menu bars. The app passes `userName="Guest"`, so the Start menu offers Log Off Guest....
 
 ---
+
+## Desktop state sync (mock backend)
+
+Open the example with `?stateSync=<account>` (for example
+http://localhost:5173/?stateSync=demo) to register its desktop state adapter
+(`src/stateSync/mockStateAdapter.ts`). It mirrors the desktop state (theme,
+windows, icons, settings) to a mock backend the dev and preview servers run
+(`mockStateServer.ts`, kept in the server's memory), and at boot restores the
+account's copy. Open the same URL in a second browser profile (or a private
+window) and the theme and window layout changed in the first are there after
+a reload, as a signed-in user's desktop follows them across devices. Without
+the parameter nothing is synced. Restarting the server forgets every account.
 
 ## TimeMachine Proxy Setup
 

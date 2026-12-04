@@ -16,9 +16,12 @@ import {
 	resetClassicyAppearancePackagesForTests,
 	unregisterClassicyAppearancePackage,
 } from "@/Appearance/ClassicyAppearancePackage";
-import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
-// The Windows-layout package below needs a sound pack registered.
+// Registers Platinum's sound pack, which the default theme names (a test
+// package's defaults must name a registered pack; the Windows-layout package
+// below needs one too).
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
+import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	ClassicyAlert,
 	type ClassicyAlertButton,
@@ -251,6 +254,27 @@ describe("ClassicyAlert", () => {
 		expect(onHelp).toHaveBeenCalledTimes(1);
 	});
 
+	// The fixed alert beeps through its error window, the movable one itself;
+	// `playSound={false}` silences both (a notification's alert, story
+	// 0225-ci7: its sound is the request's own).
+	it("plays the alert sound on open unless playSound is false", () => {
+		const beeps = () =>
+			mockPlayer.mock.calls.filter(
+				([action]) => action?.type === "ClassicySoundPlayError",
+			).length;
+		const { unmount } = render(<ClassicyAlert id="a" label="Fixed" />);
+		expect(beeps()).toBe(1);
+		unmount();
+		const movable = render(<ClassicyAlert id="b" label="Moves" movable />);
+		expect(beeps()).toBe(2);
+		movable.unmount();
+		render(<ClassicyAlert id="c" label="Quiet" playSound={false} />);
+		render(
+			<ClassicyAlert id="d" label="Quiet too" movable playSound={false} />,
+		);
+		expect(beeps()).toBe(2);
+	});
+
 	// ClassicyAlert is always modal={true} — ClassicyWindow's cleanup effect
 	// must dispatch ClassicyWindowDestroy for it on unmount (#222/#223). A real
 	// in-repo caller passes a real app id (not the "ClassicyAlert" default), so
@@ -430,12 +454,218 @@ describe("ClassicyAlert", () => {
 				.filter((action) => action.type === "ClassicyWindowMove");
 			expect(moves).toHaveLength(1);
 
-			const expected = clampWindowPositionToViewport(
-				resolvePosition(["center", "center"], [500, 400]),
-				[500, 400],
+			// At the alert position, the box's real size measured: centered
+			// across (250 of the 1000), a fifth of the free height above it
+			// (HIGOS7 p. 150): the menu bar's 30, then floor((800 - 30 - 400) / 5).
+			// Pinned as numbers: the middle of the screen, where the alert
+			// re-centered before it took the alert position, is (250, 200).
+			expect(moves[0]?.position).toEqual([250, 104]);
+			expect(moves[0]?.position).toEqual(
+				clampWindowPositionToViewport(
+					resolvePosition(["center", "alert"], [500, 400]),
+					[500, 400],
+				),
 			);
-			expect(moves[0]?.position).toEqual(expected);
 		});
+
+		it("a Finder alert is put back at the Finder's place, not the alert position, under a package whose Finder has one", () => {
+			registerClassicyAppearancePackage({
+				id: "test-finder-alerts",
+				name: "Finder alerts",
+				css: "",
+				defaults: {
+					...CLASSICY_CORE_DEFAULT_THEME,
+					id: "test-finder-alerts-default",
+					package: "test-finder-alerts",
+				},
+				layout: {
+					...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+					window: {
+						...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window,
+						finderAlerts: "finderPosition",
+					},
+				},
+			});
+			// Unregistered however the test ends (finding 21: a failure left it
+			// registered for the rest of the file).
+			try {
+				render(
+					<ClassicyAlert
+						id="finder-alert"
+						appId="Finder.app"
+						alertType="note"
+						label="The Trash is empty."
+						position="finderAlert"
+					/>,
+				);
+				const windowEl = document.getElementById(
+					"Finder.app_finder-alert",
+				) as HTMLElement;
+				vi.spyOn(windowEl, "getBoundingClientRect").mockReturnValue({
+					width: 374,
+					height: 104,
+					top: 0,
+					left: 0,
+					right: 374,
+					bottom: 104,
+					x: 0,
+					y: 0,
+					toJSON: () => ({}),
+				} as DOMRect);
+				mockDispatch.mockClear();
+				MockResizeObserver.instances[0].callback();
+				const moves = mockDispatch.mock.calls
+					.map((call) => call[0] as { type: string; position?: number[] })
+					.filter((action) => action.type === "ClassicyWindowMove");
+				// floor((800 - 104 - 28) / 4), centered across on a whole pixel.
+				expect(moves[0]?.position).toEqual([313, 167]);
+			} finally {
+				resetClassicyAppearancePackagesForTests();
+			}
+		});
+	});
+});
+
+// HIG7 (1995) p.206: "Don't use a default button if the most likely action
+// is dangerous ... When there is no default button, pressing Return or Enter
+// has no effect; the user must explicitly click a button."
+describe("ClassicyAlert with no default button (defaultButtonId={null})", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	const renderNoDefault = (onKeep = vi.fn(), onUse = vi.fn()) => {
+		render(
+			<>
+				<textarea data-testid="field" />
+				<ClassicyAlert
+					alertType="caution"
+					label="Choose"
+					defaultButtonId={null}
+					buttons={[
+						{ id: "keep", label: "Keep", role: "normal", onClick: onKeep },
+						{ id: "use", label: "Use", role: "default", onClick: onUse },
+					]}
+				/>
+			</>,
+		);
+		return { onKeep, onUse };
+	};
+
+	it("draws no default ring, even on a button whose role is default", () => {
+		renderNoDefault();
+		for (const name of ["Keep", "Use"]) {
+			const button = screen.getByRole("button", { name });
+			expect(button).not.toHaveClass("default");
+			expect(button).toHaveAttribute("data-classicy-role", "other");
+		}
+	});
+
+	it("puts the keyboard focus on the alert itself, never on a button", () => {
+		// As laid out in a browser: the buttons are focusable candidates.
+		vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockReturnValue(
+			document.body,
+		);
+		renderNoDefault();
+		expect(document.activeElement).toBe(screen.getByRole("alertdialog"));
+	});
+
+	it("does nothing on Return, Enter or Space, or on typing", async () => {
+		const { onKeep, onUse } = renderNoDefault();
+		const user = userEvent.setup();
+		await user.keyboard("{Enter} x{Enter}");
+		fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Enter" });
+		expect(onKeep).not.toHaveBeenCalled();
+		expect(onUse).not.toHaveBeenCalled();
+		expect((screen.getByTestId("field") as HTMLTextAreaElement).value).toBe("");
+	});
+
+	it("keeps Tab inside the alert, both ways", async () => {
+		// jsdom lays nothing out: every element would count as hidden.
+		vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockReturnValue(
+			document.body,
+		);
+		renderNoDefault();
+		const user = userEvent.setup();
+		await user.tab();
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Keep" }),
+		);
+		screen.getByRole("alertdialog").focus();
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Use" }),
+		);
+	});
+
+	it("still answers a click", async () => {
+		const { onUse } = renderNoDefault();
+		await userEvent.setup().click(screen.getByRole("button", { name: "Use" }));
+		expect(onUse).toHaveBeenCalledTimes(1);
+	});
+});
+
+// WAI-ARIA 1.2, alertdialog: "Authors SHOULD use aria-describedby on an
+// alertdialog to reference the alert message element in the dialog."
+describe("ClassicyAlert's accessible name and description", () => {
+	it("is named by its label and described by its message", () => {
+		render(
+			<ClassicyAlert
+				alertType="caution"
+				label="Empty the Trash?"
+				message="It holds 3 items. This cannot be undone."
+			/>,
+		);
+		const dialog = screen.getByRole("alertdialog");
+		expect(dialog).toHaveAccessibleName("Empty the Trash?");
+		expect(dialog).toHaveAccessibleDescription(
+			"It holds 3 items. This cannot be undone.",
+		);
+		const labelId = dialog.getAttribute("aria-labelledby") ?? "";
+		const messageId = dialog.getAttribute("aria-describedby") ?? "";
+		expect(document.getElementById(labelId)).toHaveClass("classicyAlertLabel");
+		expect(document.getElementById(messageId)).toHaveClass(
+			"classicyAlertMessage",
+		);
+		expect(dialog).not.toHaveAttribute("aria-label");
+	});
+
+	it("is described by a message that is markup too", () => {
+		render(
+			<ClassicyAlert
+				label="Replace “Notes”?"
+				message={
+					<>
+						An item named <b>Notes</b> already exists.
+					</>
+				}
+			/>,
+		);
+		expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+			"An item named Notes already exists.",
+		);
+	});
+
+	it("has no description without a message", () => {
+		render(<ClassicyAlert label="Done." />);
+		const dialog = screen.getByRole("alertdialog");
+		expect(dialog).toHaveAccessibleName("Done.");
+		expect(dialog).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("gives two alerts their own ids", () => {
+		render(
+			<>
+				<ClassicyAlert id="one" label="One?" message="First." />
+				<ClassicyAlert id="two" label="Two?" message="Second." />
+			</>,
+		);
+		const [one, two] = screen.getAllByRole("alertdialog");
+		expect(one).toHaveAccessibleDescription("First.");
+		expect(two).toHaveAccessibleDescription("Second.");
+		expect(one.getAttribute("aria-describedby")).not.toBe(
+			two.getAttribute("aria-describedby"),
+		);
 	});
 });
 

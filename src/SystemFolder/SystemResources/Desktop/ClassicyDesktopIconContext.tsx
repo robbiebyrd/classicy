@@ -2,13 +2,16 @@ import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/ClassicyAppeara
 import type { ClassicyAppearanceLayout } from "@/Appearance/ClassicyAppearancePackage";
 import { resolveClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { getClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
-import type { ClassicyTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
-import { CLASSICY_THEME_DERIVATIONS } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations";
-import { px3 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations.internal";
+import type {
+	ClassicyTheme,
+	ClassicyThemeMeasurements,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
-	classicyThemeMeasurementDefaults,
-	withDefaultThemeMetrics,
-} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetrics";
+	CLASSICY_THEME_DERIVATIONS,
+	type ClassicyThemeDerivationInputs,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations";
+import { px3 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations.internal";
+import { classicyDrawnThemeMeasurements } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetrics";
 import {
 	hasApp,
 	hasDesktopAppRef,
@@ -31,6 +34,16 @@ import type {
 	ClassicyIconBalloonHelp,
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
 import {
+	classicyPublishedDesktopRoom,
+	classicyPublishedDesktopSize,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import {
+	type ClassicyDesktopIconGrid,
+	type ClassicyDesktopIconGridSpace,
+	classicyDesktopIconGridCell,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridMap";
+import { classicyDesktopIconsBroughtIntoView } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconReach.internal";
+import {
 	type ClassicyDesktopIconSelectMode,
 	classicyDesktopIconSelection,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
@@ -40,6 +53,7 @@ import { classicyIconsRoveFocus } from "@/SystemFolder/SystemResources/Keyboard/
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import {
+	type ClassicyTaskbarInsets,
 	classicyTaskbarHasBand,
 	getClassicyTaskbarInsets,
 } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarBand.internal";
@@ -78,19 +92,19 @@ export type ClassicyDesktopIconMetrics = {
 
 // An optional package knob of the `desktopIconGrid` family, not a structural
 // one: the core floor has none, so Platinum's grid keeps following its
-// formula. Read from the theme completed by its package's defaults, as
-// getThemeVars reads it: persistence stores a theme without the knob values
-// equal to those defaults (H-R17) and the load path refills only the core
-// five families, so a saved Custom theme of the package has no family of its
-// own. A value that is not a finite number of zero or more is ignored.
+// formula. Read from the measurements the theme draws with under the
+// drawing package (`classicyDrawnThemeMeasurements`), as getThemeVars reads
+// them: persistence stores a theme without the knob values equal to its
+// package's defaults (H-R17) and the load path refills only the core five
+// families, so a saved Custom theme of the package has no family of its
+// own, and a theme of another package takes the drawing package's grid
+// (story 0235-xgi). A value that is not a finite number of zero or more is
+// ignored.
 const desktopIconGridKnob = (
-	theme: ClassicyTheme,
+	measurements: ClassicyThemeMeasurements,
 	key: "rowGap" | "columnGap" | "top",
 ): number | undefined => {
-	const value = withDefaultThemeMetrics(
-		theme,
-		classicyThemeMeasurementDefaults(theme.package),
-	).measurements?.desktopIconGrid?.[key];
+	const value = measurements.desktopIconGrid?.[key];
 	return typeof value === "number" && Number.isFinite(value) && value >= 0
 		? value
 		: undefined;
@@ -111,31 +125,12 @@ const columnStep = ({
 const firstRowTop = ({ padding, top }: ClassicyDesktopIconMetrics) =>
 	top ?? padding * 4;
 
-/**
- * The height the grid lays rows in: the viewport's, less the taskbar's band
- * along its bottom or top (`getClassicyTaskbarInsets`, none with no taskbar,
- * so every package without one lays out exactly as before). Read from the
- * module, as `window.innerHeight` is, so the reducer path never touches the
- * store. `gridWidth` is the width, less a band at either side, and
- * `gridOffset` the work area's top-left corner, which a docked taskbar
- * (plan 0020-w98 E4) moves past a left or top band: the icons follow it.
- */
-const gridHeight = () => {
-	const band = getClassicyTaskbarInsets();
-	return window.innerHeight - band.top - band.bottom;
-};
-const gridWidth = () => {
-	const band = getClassicyTaskbarInsets();
-	return window.innerWidth - band.left - band.right;
-};
-const gridOffset = (): [number, number] => {
-	const band = getClassicyTaskbarInsets();
-	return [band.left, band.top];
-};
-
 // One named derivation's value in px, rounded exactly as getThemeVars emits
 // it (px3), so the reducer's number equals the stylesheet's.
-const derivedPx = (theme: ClassicyTheme, cssVar: string): number => {
+const derivedPx = (
+	inputs: ClassicyThemeDerivationInputs,
+	cssVar: string,
+): number => {
 	const derivation = CLASSICY_THEME_DERIVATIONS.find(
 		(d) => d.cssVar === cssVar,
 	);
@@ -144,7 +139,7 @@ const derivedPx = (theme: ClassicyTheme, cssVar: string): number => {
 		classicyLog("error", "Theme", message);
 		throw new Error(message);
 	}
-	return Number.parseFloat(px3(derivation.compute(theme)));
+	return Number.parseFloat(px3(derivation.compute(inputs)));
 };
 
 /**
@@ -161,20 +156,65 @@ const derivedPx = (theme: ClassicyTheme, cssVar: string): number => {
  */
 export const classicyDesktopIconMetrics = (
 	theme: ClassicyTheme,
+	drawnPackageId?: string,
 ): ClassicyDesktopIconMetrics => {
+	// The measurements the drawing package draws the theme with (its own
+	// package's when `drawnPackageId` is left out), as getThemeVars has them.
+	const inputs: ClassicyThemeDerivationInputs = {
+		measurements: classicyDrawnThemeMeasurements(theme, drawnPackageId),
+		typography: theme.typography,
+		desktop: theme.desktop,
+	};
 	const metrics: ClassicyDesktopIconMetrics = {
 		size: theme.desktop.iconSize,
-		padding: derivedPx(theme, "--desktop-icon-padding"),
-		cell: derivedPx(theme, "--desktop-icon-cell"),
+		padding: derivedPx(inputs, "--desktop-icon-padding"),
+		cell: derivedPx(inputs, "--desktop-icon-cell"),
 	};
 	// Each only when the package sets it, so Platinum's metrics are as before.
-	const rowGap = desktopIconGridKnob(theme, "rowGap");
+	const rowGap = desktopIconGridKnob(inputs.measurements, "rowGap");
 	if (rowGap !== undefined) metrics.rowPitch = metrics.size + rowGap;
-	const columnGap = desktopIconGridKnob(theme, "columnGap");
+	const columnGap = desktopIconGridKnob(inputs.measurements, "columnGap");
 	if (columnGap !== undefined) metrics.columnPitch = metrics.size + columnGap;
-	const top = desktopIconGridKnob(theme, "top");
+	const top = desktopIconGridKnob(inputs.measurements, "top");
 	if (top !== undefined) metrics.top = top;
 	return metrics;
+};
+
+/**
+ * The room desktop icons are laid out and kept in: the room windows open
+ * in (`classicyWindowRoom`: the desktop's box, cut only where the user can
+ * never scroll it into view), so it never depends on where the page is
+ * scrolled. Read as the desktop published it (`classicyPublishedDesktopRoom`):
+ * this runs inside the store's set(), which never reads the DOM. Never
+ * smaller than one cell of the grid: a room that could not hold one icon
+ * (an ancestor that clips the desktop to nothing, say) is no place to lay
+ * icons out in, and the desktop's own published size stands in.
+ */
+const iconRoom = (metrics: ClassicyDesktopIconMetrics): [number, number] =>
+	iconRoomFor(
+		metrics.cell + metrics.padding,
+		firstRowTop(metrics) + rowStep(metrics),
+	);
+
+const iconRoomFor = (minWidth: number, minHeight: number): [number, number] => {
+	const [width, height] = classicyPublishedDesktopRoom();
+	if (width >= minWidth && height >= minHeight) return [width, height];
+	const desktop = classicyPublishedDesktopSize();
+	return [desktop.width, desktop.height];
+};
+
+/**
+ * The room the grid lays icons out in: `iconRoom` less the taskbar's bands
+ * (none with no taskbar), as windows keep to the work area (WIG Ch.6, p.84:
+ * "excluding the space used by the taskbar").
+ */
+const gridRoom = (metrics: ClassicyDesktopIconMetrics): [number, number] => {
+	const [width, height] = iconRoom(metrics);
+	const band = getClassicyTaskbarInsets();
+	return [
+		Math.max(0, width - band.left - band.right),
+		Math.max(0, height - band.top - band.bottom),
+	];
 };
 
 /**
@@ -191,7 +231,7 @@ export const classicyDesktopIconMetrics = (
  * `classicyDesktopIconGridPosition` clamps a bottom origin's y to at least
  * the first-row top, keeping that row on screen.
  *
- * Rows are counted in the height above the taskbar's band (`gridHeight`).
+ * Rows are counted in the height above the taskbar's band (`gridRoom`).
  * While a band is published, a top origin counts only the rows whose cell
  * ends above it, as Windows' icon view starts a new column unless the next
  * icon fits whole (comctl32 `LISTVIEW_NextIconPosLeft`): `floor(h / pitch)`
@@ -206,7 +246,13 @@ const createGrid = (
 ) => {
 	const { padding, cell } = metrics;
 	const pitch = rowStep(metrics);
-	const height = gridHeight();
+	// The room windows open in (`gridRoom`): the viewport's for a full-page
+	// desktop, smaller for one embedded in its page, whose icons belong
+	// inside it, and for one larger than a browser window that cannot
+	// scroll to the rest the part the browser window shows, less a
+	// taskbar's band. Published by the desktop: this runs inside the
+	// store's set(), which never reads the DOM.
+	const [width, height] = gridRoom(metrics);
 	const topRows = classicyTaskbarHasBand(getClassicyTaskbarInsets())
 		? Math.max(
 				1,
@@ -214,7 +260,7 @@ const createGrid = (
 			)
 		: Math.floor(height / pitch);
 	return [
-		Math.floor(gridWidth() / columnStep(metrics)),
+		Math.floor(width / columnStep(metrics)),
 		origin.startsWith("bottom")
 			? Math.max(
 					1,
@@ -234,7 +280,7 @@ const createGrid = (
  * it declares `desktopIconGrid.top`). `top-right` (Platinum) is the original
  * formula: columns step in from the right edge, rows down from the top. A
  * bottom origin's rows are measured up from the taskbar's top (the bottom of
- * `gridHeight`, the viewport's while no taskbar is mounted).
+ * `gridRoom`, the room's while no taskbar is mounted).
  */
 export const classicyDesktopIconGridPosition = (
 	metrics: ClassicyDesktopIconMetrics,
@@ -243,34 +289,69 @@ export const classicyDesktopIconGridPosition = (
 	origin: ClassicyAppearanceLayout["desktop"]["iconGridOrigin"] = CLASSICY_DEFAULT_APPEARANCE_LAYOUT
 		.desktop.iconGridOrigin,
 ): [number, number] => {
-	const { padding } = metrics;
-	const step = columnStep(metrics);
-	const pitch = rowStep(metrics);
-	const top = firstRowTop(metrics);
-	const [offsetX, offsetY] = gridOffset();
-	return [
-		offsetX +
-			(origin.endsWith("right")
-				? Math.floor(gridWidth() - step * col)
-				: Math.floor(step * (col - 1) + padding)),
-		offsetY +
-			(origin.startsWith("top")
-				? Math.floor(pitch * row) + top
-				: // Never above the top origins' first row, so a row forced into a
-					// viewport too short for it stays on screen.
-					Math.max(
-						top,
-						Math.floor(gridHeight() - pitch * (row + 1)) - padding * 4,
-					)),
-	];
+	// Counted from the edges of the room (`createGrid`), as the desktop
+	// published it, less a taskbar's band, from the work area's corner: a
+	// docked taskbar (plan 0020-w98 E4) moves it past a left or top band
+	// (`getClassicyTaskbarInsets`, none with no taskbar). Read from the
+	// module, so the reducer path never touches the store.
+	const grid = classicyDesktopIconGridOf(metrics, origin);
+	return classicyDesktopIconGridCell(
+		grid,
+		classicyDesktopIconGridSpace(grid, getClassicyTaskbarInsets()),
+		col,
+		row,
+	);
+};
+
+/**
+ * The package-neutral description of the grid `metrics` and `origin` lay
+ * icons out in (`ClassicyDesktopIconGridMap.ts`); `taskbar` when the
+ * grid's package draws a taskbar.
+ */
+export const classicyDesktopIconGridOf = (
+	metrics: ClassicyDesktopIconMetrics,
+	origin: ClassicyAppearanceLayout["desktop"]["iconGridOrigin"],
+	taskbar = false,
+): ClassicyDesktopIconGrid => ({
+	origin,
+	columnStep: columnStep(metrics),
+	rowStep: rowStep(metrics),
+	padding: metrics.padding,
+	top: firstRowTop(metrics),
+	cell: metrics.cell,
+	...(taskbar ? { taskbar: true as const } : {}),
+});
+
+/**
+ * The work area `grid` lays icons out in: the room the desktop published
+ * (`iconRoom`; the viewport's with no desktop mounted), less the taskbar
+ * bands `insets`, from the work area's corner.
+ */
+export const classicyDesktopIconGridSpace = (
+	grid: ClassicyDesktopIconGrid,
+	insets: ClassicyTaskbarInsets,
+): ClassicyDesktopIconGridSpace => {
+	const [width, height] = iconRoomFor(
+		grid.cell + grid.padding,
+		grid.top + grid.rowStep,
+	);
+	return {
+		left: insets.left,
+		top: insets.top,
+		width: Math.max(0, width - insets.left - insets.right),
+		height: Math.max(0, height - insets.top - insets.bottom),
+	};
 };
 
 /**
  * `[iconSize, iconPadding]` for `theme`, from `classicyDesktopIconMetrics`:
  * pure, never the DOM (it is reached from the reducer).
  */
-export const getIconSize = (theme: ClassicyTheme): [number, number] => {
-	const { size, padding } = classicyDesktopIconMetrics(theme);
+export const getIconSize = (
+	theme: ClassicyTheme,
+	drawnPackageId?: string,
+): [number, number] => {
+	const { size, padding } = classicyDesktopIconMetrics(theme, drawnPackageId);
 	return [size, padding];
 };
 
@@ -328,13 +409,14 @@ const cleanupDesktopIcons = (
 	icons: ClassicyStoreSystemDesktopManagerIcon[],
 	origin: ClassicyAppearanceLayout["desktop"]["iconGridOrigin"] = CLASSICY_DEFAULT_APPEARANCE_LAYOUT
 		.desktop.iconGridOrigin,
+	drawnPackageId?: string,
 ) => {
 	const newDesktopIcons: ClassicyStoreSystemDesktopManagerIcon[] = [];
 	let startX: number = 1;
 	let startY: number = 0;
 	// Runs inside the store's `set`: the metrics come from the theme in
-	// state, never from the DOM.
-	const metrics = classicyDesktopIconMetrics(theme);
+	// state, as the drawing package draws it, never from the DOM.
+	const metrics = classicyDesktopIconMetrics(theme, drawnPackageId);
 
 	const grid = createGrid(metrics, origin);
 
@@ -509,11 +591,44 @@ export const classicyDesktopIconEventHandler = (
 	action: ActionMessage,
 ) => {
 	switch (action.type) {
+		// The desktop got smaller, or less of it shows (or a session saved on
+		// a larger one was restored): icons out of reach in the room that
+		// shows go to the nearest free cell of its grid
+		// (ClassicyDesktopIconReach.internal.ts). Dispatched by the desktop
+		// when it mounts, whenever its box resizes and whenever the browser
+		// window does.
+		case "ClassicyDesktopIconBringIntoView": {
+			const metrics = classicyDesktopIconMetrics(
+				ds.System.Manager.Appearance.activeTheme,
+			);
+			const origin = iconGridOrigin(ds);
+			const [cols, rows] = createGrid(metrics, origin);
+			const cells: [number, number][] = [];
+			for (let col = 1; col <= Math.max(1, cols); col++) {
+				for (let row = 0; row < Math.max(1, rows); row++) {
+					cells.push(
+						classicyDesktopIconGridPosition(metrics, col, row, origin),
+					);
+				}
+			}
+			// The work area: a taskbar's band is no place for an icon.
+			const [width, height] = gridRoom(metrics);
+			const icons = ds.System.Manager.Desktop.icons;
+			const moved = classicyDesktopIconsBroughtIntoView(
+				icons.map((icon) => (icon.hidden ? undefined : icon.location)),
+				[metrics.cell, rowStep(metrics) - metrics.padding],
+				[width, height],
+				cells,
+			);
+			for (const [index, location] of moved) icons[index].location = location;
+			break;
+		}
 		case "ClassicyDesktopIconCleanup": {
 			ds.System.Manager.Desktop.icons = cleanupDesktopIcons(
 				ds.System.Manager.Appearance.activeTheme,
 				ds.System.Manager.Desktop.icons,
 				iconGridOrigin(ds),
+				ds.System.Manager.Appearance.packageId,
 			);
 			break;
 		}
@@ -542,6 +657,7 @@ export const classicyDesktopIconEventHandler = (
 					ds.System.Manager.Appearance.packageId,
 				),
 				iconGridOrigin(ds),
+				ds.System.Manager.Appearance.packageId,
 			);
 			break;
 		}
@@ -653,6 +769,7 @@ export const classicyDesktopIconEventHandler = (
 							ds.System.Manager.Appearance.packageId,
 						),
 						iconGridOrigin(ds),
+						ds.System.Manager.Appearance.packageId,
 					);
 				}
 			} else {
@@ -723,6 +840,7 @@ export const classicyDesktopIconEventHandler = (
 							ds.System.Manager.Appearance.activeTheme,
 							ds.System.Manager.Desktop.icons,
 							iconGridOrigin(ds),
+							ds.System.Manager.Appearance.packageId,
 						);
 					}
 				}

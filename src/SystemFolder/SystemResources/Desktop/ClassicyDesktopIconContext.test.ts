@@ -33,6 +33,7 @@ import {
 	sanitizeStateForPersistence,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { publishClassicyDesktopSize } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import {
 	type ClassicyDesktopIconMetrics,
 	classicyDesktopFreeIconLocation,
@@ -109,6 +110,145 @@ describe("classicyDesktopIconGridPosition", () => {
 		expect(
 			classicyDesktopIconGridPosition(metrics64, 1, 0, "bottom-left"),
 		).toEqual([16, 560]));
+
+	// A desktop embedded in its page is its own box, smaller than the
+	// viewport: its icons count from its edges, so they land inside it (it
+	// clips what is placed past them).
+	describe("on a desktop embedded in its page", () => {
+		beforeEach(() => {
+			const desktop = document.createElement("div");
+			desktop.id = "classicyDesktop";
+			desktop.className = "classicyDesktop";
+			Object.defineProperty(desktop, "clientWidth", {
+				configurable: true,
+				get: () => 800,
+			});
+			Object.defineProperty(desktop, "clientHeight", { get: () => 500 });
+			document.body.append(desktop);
+			// As its ClassicyDesktop does when it mounts: the reducer reads the
+			// size the desktop published, never the DOM.
+			publishClassicyDesktopSize(desktop);
+		});
+		afterEach(() => {
+			publishClassicyDesktopSize(null);
+			document.getElementById("classicyDesktop")?.remove();
+		});
+
+		it("steps in from the desktop's right edge, not the viewport's", () =>
+			expect(classicyDesktopIconGridPosition(metrics64, 1, 0)).toEqual([
+				800 - 144,
+				64,
+			]));
+		it("fills from the desktop's bottom edge", () =>
+			expect(
+				classicyDesktopIconGridPosition(metrics64, 1, 0, "bottom-right"),
+			).toEqual([800 - 144, 500 - 144 - 64]));
+		it("lays a Clean Up out in the columns and rows the desktop holds", () => {
+			const ds = {
+				System: {
+					Manager: {
+						Appearance: { activeTheme: getTheme("default") },
+						Desktop: {
+							icons: ["A", "B", "C", "D", "E", "F"].map((n) => ({
+								appId: `${n}.app`,
+								appName: n,
+								icon: "",
+								kind: "app_shortcut",
+							})),
+							selectedIcons: [],
+						},
+					},
+				},
+			} as unknown as ClassicyStore;
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconCleanup",
+			});
+			const locations = ds.System.Manager.Desktop.icons.map(
+				(i) => i.location as [number, number],
+			);
+			// Step 108 (48 * 2 + 12): 500 / 108 gives four rows a column.
+			for (const [x, y] of locations) {
+				expect(x).toBeLessThanOrEqual(800 - 108);
+				expect(x).toBeGreaterThanOrEqual(0);
+				expect(y).toBeLessThan(500);
+			}
+			expect(locations.slice(0, 5)).toEqual([
+				[692, 48],
+				[692, 156],
+				[692, 264],
+				[692, 372],
+				[584, 48],
+			]);
+		});
+		it("counts its columns from the desktop's width too, so a full desktop starts over in its first column", () => {
+			// 324 wide: three steps of 108, of which Clean Up fills two columns
+			// of four rows; the ninth icon starts over at the first place.
+			const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+			Object.defineProperty(desktop, "clientWidth", {
+				configurable: true,
+				get: () => 324,
+			});
+			publishClassicyDesktopSize(desktop);
+			const ds = {
+				System: {
+					Manager: {
+						Appearance: { activeTheme: getTheme("default") },
+						Desktop: {
+							icons: Array.from({ length: 9 }, (_, i) => ({
+								appId: `${i}.app`,
+								appName: `${i}`,
+								icon: "",
+								kind: "app_shortcut",
+							})),
+							selectedIcons: [],
+						},
+					},
+				},
+			} as unknown as ClassicyStore;
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconCleanup",
+			});
+			const locations = ds.System.Manager.Desktop.icons.map(
+				(i) => i.location as [number, number],
+			);
+			expect(locations[4]).toEqual([108, 48]);
+			expect(locations[8]).toEqual(locations[0]);
+			expect(locations[0]).toEqual([216, 48]);
+		});
+		it("reads the size the desktop published, never the desktop's box, from the reducer", () => {
+			const desktop = document.getElementById("classicyDesktop") as HTMLElement;
+			const reads = vi.spyOn(desktop, "getBoundingClientRect");
+			const ds = {
+				System: {
+					Manager: {
+						Appearance: { activeTheme: getTheme("default") },
+						Desktop: {
+							icons: [
+								{
+									appId: "A.app",
+									appName: "A",
+									icon: "",
+									kind: "app_shortcut",
+								},
+							],
+							selectedIcons: [],
+						},
+					},
+				},
+			} as unknown as ClassicyStore;
+			// The desktop resized since it published: the reducer keeps to
+			// what it was told, so it reads no layout inside the store's set().
+			Object.defineProperty(desktop, "clientWidth", {
+				configurable: true,
+				get: () => 4000,
+			});
+			classicyDesktopIconEventHandler(ds, {
+				type: "ClassicyDesktopIconCleanup",
+			});
+			expect(ds.System.Manager.Desktop.icons[0].location).toEqual([692, 48]);
+			expect(reads).not.toHaveBeenCalled();
+		});
+	});
 
 	// F 7.1 review: a viewport shorter than 8 × padding + one cell (272 px
 	// here) still gets one row, and that row stays below the menu bar's band
@@ -612,6 +752,18 @@ describe("iconGridLattice (render-side)", () => {
 });
 
 describe("desktop Clean Up (reducer path)", () => {
+	// The theme variables read from the DOM (`getPropertyValue("--…")`): the
+	// reducer path reads none, its sizes coming from the theme in hand. (The
+	// room it lays icons out in is the desktop's box and the page's overflow,
+	// `classicyWindowRoom`, read from the DOM by design.)
+	const themeVarReads = () => {
+		const spy = vi.spyOn(CSSStyleDeclaration.prototype, "getPropertyValue");
+		return () =>
+			spy.mock.calls
+				.map(([name]) => name)
+				.filter((name) => name.startsWith("--"));
+	};
+
 	const icons = (): ClassicyStoreSystemDesktopManagerIcon[] => [
 		{ appId: "A.app", appName: "A", icon: "a.png", kind: "app_shortcut" },
 		{ appId: "B.app", appName: "B", icon: "b.png", kind: "app_shortcut" },
@@ -635,7 +787,7 @@ describe("desktop Clean Up (reducer path)", () => {
 		// jsdom's window is 1024 × 768.
 		expect([window.innerWidth, window.innerHeight]).toEqual([1024, 768]);
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		// Column 1 from the right: 1024 - (48 * 2 + 12) = 916; rows step by
 		// 108 from a top margin of 12 * 4 = 48.
 		expect(cleanUp(getTheme("default"))).toEqual([
@@ -643,12 +795,12 @@ describe("desktop Clean Up (reducer path)", () => {
 			[916, 156],
 			[916, 264],
 		]);
-		expect(styleRead).not.toHaveBeenCalled();
+		expect(varRead()).toEqual([]);
 	});
 
 	it("lays out a theme with a different desktop.iconSize from that theme", () => {
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		// iconSize 32, padding 8: 1024 - (32 * 2 + 8) = 952; rows step by 72
 		// from a top margin of 8 * 4 = 32.
 		expect(cleanUp(getTheme("default", { desktop: { iconSize: 32 } }))).toEqual(
@@ -658,14 +810,14 @@ describe("desktop Clean Up (reducer path)", () => {
 				[952, 176],
 			],
 		);
-		expect(styleRead).not.toHaveBeenCalled();
+		expect(varRead()).toEqual([]);
 	});
 
 	it("the spy does see a render-side read (sanity check for the tests above)", () => {
 		mountDisagreeingDesktop();
-		const styleRead = vi.spyOn(window, "getComputedStyle");
+		const varRead = themeVarReads();
 		readClassicyDesktopIconMetrics(getTheme("default"));
-		expect(styleRead).toHaveBeenCalled();
+		expect(varRead()).toContain("--desktop-icon-size");
 	});
 });
 

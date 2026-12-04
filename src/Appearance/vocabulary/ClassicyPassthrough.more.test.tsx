@@ -36,7 +36,6 @@ import { ClassicyCrashScreen } from "@/SystemFolder/SystemResources/CrashScreen/
 import { ClassicyNoAppearancePackage } from "@/SystemFolder/SystemResources/Desktop/ClassicyNoAppearancePackage";
 import { ClassicyEmptyTrashAlert } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 import { ClassicyMenuBarExtension } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyMenuBarExtension";
-import { ClassicyDesktopMenuWidgetSound } from "@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Sound/ClassicyDesktopMenuWidgetSound";
 import { ClassicyDesktopMenuWidgetTime } from "@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime";
 import { ClassicyFileBrowserViewIcons } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewIcons";
 import { ClassicyFileBrowserViewTable } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserViewTable";
@@ -170,6 +169,7 @@ const cases: Row[] = [
 		() => (
 			<ClassicyEmptyTrashAlert
 				itemCount={2}
+				size={0}
 				onEmpty={noop}
 				onClose={noop}
 				className={HOST}
@@ -584,17 +584,6 @@ describe("className and style passthrough (remaining exported components)", () =
 		);
 		expect((root as HTMLElement).style.getPropertyValue("--color-black")).toBe(
 			"#000000",
-		);
-	});
-
-	it("ClassicyDesktopMenuWidgetSound merges className and style onto its item", () => {
-		// The deprecated widget announces itself once through classicyLog.
-		vi.spyOn(console, "warn").mockImplementation(noop);
-		const { container } = render(
-			<ClassicyDesktopMenuWidgetSound className={HOST} style={STYLE} />,
-		);
-		expectPassthrough(
-			container.querySelector(".classicyDesktopMenuWidgetSound"),
 		);
 	});
 });

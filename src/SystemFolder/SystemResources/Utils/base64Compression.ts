@@ -1,3 +1,5 @@
+import { isClassicyGzip } from "@/SystemFolder/SystemResources/Utils/ClassicyGzip.internal";
+
 async function gzipCompress(bytes: Uint8Array): Promise<Uint8Array> {
 	const stream = new Blob([new Uint8Array(bytes)])
 		.stream()
@@ -5,11 +7,31 @@ async function gzipCompress(bytes: Uint8Array): Promise<Uint8Array> {
 	return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+// Only gzip data reaches a stream (see `isClassicyGzip`), read through a
+// reader, not `new Response(stream).arrayBuffer()`: Firefox reports to the
+// console a stream error a Response consumes, caught or not (a corrupt body
+// after a gzip header), and a reader passes the stream's own error on.
 async function gzipDecompress(bytes: Uint8Array): Promise<Uint8Array> {
-	const stream = new Blob([new Uint8Array(bytes)])
+	if (!isClassicyGzip(bytes)) throw new TypeError("Not gzip data");
+	const reader = new Blob([new Uint8Array(bytes)])
 		.stream()
-		.pipeThrough(new DecompressionStream("gzip"));
-	return new Uint8Array(await new Response(stream).arrayBuffer());
+		.pipeThrough(new DecompressionStream("gzip"))
+		.getReader();
+	const chunks: Uint8Array[] = [];
+	let length = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		length += value.byteLength;
+	}
+	const out = new Uint8Array(length);
+	let offset = 0;
+	for (const chunk of chunks) {
+		out.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return out;
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -44,7 +66,9 @@ export async function compressToBase64(
 
 /**
  * Reverses `compressToBase64`: decodes a URL-safe base64 string and
- * gzip-decompresses it back to the original bytes.
+ * gzip-decompresses it back to the original bytes. Rejects with a
+ * `TypeError` for a string that is not base64 of gzip data (one without
+ * gzip's header is never fed to a decompression stream).
  */
 export async function decompressFromBase64(
 	base64url: string,

@@ -1,0 +1,29 @@
+// A list column's header dragged to another place (ClassicyTable's
+// `reorderColumns`, a Mac OS 8.5 list-view behavior the core gives every
+// package): its sides are one-pixel dotted lines that invert what lies under
+// them, the list's full height, as 8.5 draws them (the 8.5 audit's F8), in
+// System 7's one-pixel pen.
+@mixin column-drag {
+  .classicyTableColumnDragOutline::before,
+  .classicyTableColumnDragOutline::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--window-border-size);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--color-white) 0 var(--window-border-size),
+      transparent var(--window-border-size) var(--control-frame-width)
+    );
+    mix-blend-mode: difference;
+  }
+
+  .classicyTableColumnDragOutline::before {
+    left: 0;
+  }
+
+  .classicyTableColumnDragOutline::after {
+    right: 0;
+  }
+}

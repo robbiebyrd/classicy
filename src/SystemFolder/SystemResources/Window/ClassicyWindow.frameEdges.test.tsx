@@ -21,6 +21,7 @@ import {
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { setClassicyTaskbarBand } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarBand.internal";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { runClassicyWindowCommand } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal";
 import type { ClassicyWindowSizingEdges } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize";
 
 // Plan 0020-w98 §5 "Frame-edge sizing" (`layout.window.frameEdges`; WIG Ch.6
@@ -387,6 +388,76 @@ describe("ClassicyWindow under window.frameEdges", () => {
 			});
 		});
 
+		// The caps count from the window's place: a right or bottom edge
+		// sized to the screen stores the content they draw, not the frame
+		// (8 px) more.
+		const layOut = (width: number, height: number) => {
+			const block = root().parentElement as HTMLElement;
+			Object.defineProperty(block, "clientWidth", { value: width });
+			Object.defineProperty(block, "clientHeight", { value: height });
+			Object.defineProperty(root(), "offsetParent", { value: block });
+		};
+		it("stores what its caps draw when a right or bottom edge is sized to the screen", () => {
+			render(sizingWindow());
+			layOut(...VIEWPORT);
+			drag(edgeOf("right"), [RIGHT - 1, 300], [5000, 300]);
+			drag(edgeOf("bottom"), [200, BOTTOM - 1], [200, 5000]);
+			const drawn: [number, number] = [
+				VIEWPORT[0] - LEFT - CHROME,
+				VIEWPORT[1] - TOP - CHROME,
+			];
+			expect(record()).toMatchObject({
+				position: [LEFT, TOP],
+				size: drawn,
+			});
+			// jsdom sums the calc()'s lengths: the place and the frame.
+			expect(root().style.maxWidth).toBe(`calc(100% - ${LEFT + CHROME}px)`);
+			expect(root().style.maxHeight).toBe(`calc(100% - ${TOP + CHROME}px)`);
+			expect(root().style.width).toBe(`${drawn[0]}px`);
+			expect(root().style.height).toBe(`${drawn[1]}px`);
+		});
+
+		it("stores what its caps draw when a bottom edge is sized to the taskbar", () => {
+			act(() => setClassicyTaskbarBand(28));
+			render(sizingWindow());
+			layOut(...VIEWPORT);
+			drag(edgeOf("bottom"), [200, BOTTOM - 1], [200, 5000]);
+			expect(record()?.size).toEqual([WIDTH, VIEWPORT[1] - 28 - TOP - CHROME]);
+			// The caps count to the taskbar's top, as the placement does.
+			expect(root().style.maxHeight).toBe(
+				`calc(100% - ${28 + TOP + CHROME}px)`,
+			);
+		});
+
+		it("stores what its caps draw when the grow box is taken past the taskbar", () => {
+			act(() => setClassicyTaskbarBand(28));
+			render(sizingWindow());
+			layOut(...VIEWPORT);
+			drag(
+				part(".classicyWindowResizer"),
+				[RIGHT - 2, BOTTOM - 2],
+				[5000, 5000],
+			);
+			expect(record()?.size).toEqual([
+				VIEWPORT[0] - LEFT - CHROME,
+				VIEWPORT[1] - 28 - TOP - CHROME,
+			]);
+		});
+
+		it("stores what its caps draw when the keyboard's Size takes a right edge to the screen", () => {
+			render(sizingWindow());
+			layOut(...VIEWPORT);
+			act(() => {
+				expect(runClassicyWindowCommand(APP, "main", { type: "size" })).toBe(
+					true,
+				);
+			});
+			for (let i = 0; i < 80; i++)
+				fireEvent.keyDown(document.body, { key: "ArrowRight" });
+			fireEvent.keyDown(document.body, { key: "Enter" });
+			expect(record()?.size).toEqual([VIEWPORT[0] - LEFT - CHROME, HEIGHT]);
+		});
+
 		it("stops a bottom edge at the taskbar's top", () => {
 			act(() => setClassicyTaskbarBand(28));
 			render(sizingWindow());
@@ -400,12 +471,12 @@ describe("ClassicyWindow under window.frameEdges", () => {
 		// The height CSS draws a window at most (`max-height: calc(100% -
 		// var(--window-max-height-reserve))`, of its containing block): a top
 		// drag stops there, so the bottom edge stays where it was.
-		it("stops at the height reserve's cap, the opposite edge kept", () => {
+		it("stops at the room its caps draw below the band, the opposite edge kept", () => {
 			render(
 				sizingWindow({
 					style: {
 						...FRAME_STYLE,
-						["--window-max-height-reserve" as string]: "53px",
+						["--window-zoom-margin" as string]: "3px",
 					},
 				}),
 			);
@@ -413,10 +484,14 @@ describe("ClassicyWindow under window.frameEdges", () => {
 			Object.defineProperty(block, "clientHeight", { value: 453 });
 			Object.defineProperty(root(), "offsetParent", { value: block });
 			drag(edgeOf("top"), [200, TOP + 1], [200, TOP - 150]);
-			// 453 − 53: the content stops at 400 tall, its bottom at 508.
+			// The size caps lifted while it sizes, the content stops at the
+			// room below the band less the frame (no shadow here); this
+			// layout maximizes, so no zoom margin is kept (the 3 px set on
+			// the window is not read): 453 − band − 8. Its bottom stays at 508.
+			const cap = 453 - menuBarHeight() - CHROME;
 			expect(record()).toMatchObject({
-				position: [LEFT, BOTTOM - CHROME - 400],
-				size: [WIDTH, 400],
+				position: [LEFT, BOTTOM - CHROME - cap],
+				size: [WIDTH, cap],
 			});
 		});
 

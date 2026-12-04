@@ -12,6 +12,11 @@ import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppe
 import { getTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import { ClassicyAppearanceManager } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager";
 import { APPEARANCE_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManagerManifest";
+import { ClassicyAppleMenuOptions } from "@/SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOptions";
+import {
+	APPLE_MENU_OPTIONS_APP_ID,
+	APPLE_MENU_OPTIONS_APP_NAME,
+} from "@/SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOptionsManifest";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	dispatch,
@@ -93,6 +98,12 @@ const PANELS: [string, string, FC, string][] = [
 		ClassicyScreenSaverManager,
 		"ScreenSaverManager_1",
 	],
+	[
+		APPLE_MENU_OPTIONS_APP_ID,
+		APPLE_MENU_OPTIONS_APP_NAME,
+		ClassicyAppleMenuOptions,
+		"AppleMenuOptions_1",
+	],
 ];
 
 // The panels plus HyperCard: every bundled app whose About item the menu
@@ -142,9 +153,15 @@ const persisted = () =>
 const aboutTitle = (appId: string, windowId: string) =>
 	fileMenuItem(appId, windowId, "about")?.title;
 
-/** The app the File menu's Quit closes: internal identity only. */
-const quitApp = (appId: string, windowId: string) =>
-	(fileMenuItem(appId, windowId, "quit")?.eventData as { app?: unknown })?.app;
+/**
+ * The File menu's Quit, as stored: the app's own id and the title "Quit",
+ * quitting through `requestClassicyAppQuit(appId)`, so it holds no name or
+ * icon at all (no `eventData`).
+ */
+const quitItem = (appId: string, windowId: string) => {
+	const item = fileMenuItem(appId, windowId, "quit");
+	return item && { id: item.id, title: item.title, eventData: item.eventData };
+};
 
 const OVERRIDES: Record<string, ClassicyAppIdentityOverride> =
 	Object.fromEntries(
@@ -191,7 +208,7 @@ afterEach(() => {
 describe("bundled control panels follow the package's app identity", () => {
 	it.each(
 		PANELS,
-	)("%s titles its window and proxy icon with the display identity and stores none of it", (appId, appName, Panel, windowId) => {
+	)("%s titles its window with the display identity, draws no proxy icon and stores none of it", (appId, appName, Panel, windowId) => {
 		act(() =>
 			dispatch({
 				type: "ClassicyAppOpen",
@@ -200,9 +217,12 @@ describe("bundled control panels follow the package's app identity", () => {
 		);
 		const { container } = render(<Panel />);
 
+		// A control panel's window represents no item, so it draws no proxy
+		// icon (Mac OS 8.5's Appearance window: the title alone), under any
+		// package (re-review finding 10).
 		expect(titleBar(container)).toEqual({
 			title: displayName(appId),
-			icon: displayIcon(appId),
+			icon: undefined,
 		});
 		// Internal identity: the stored menu (K-R8), the record and Quit keep
 		// the app's own name and icon (the record's icon is the one the panel
@@ -211,10 +231,10 @@ describe("bundled control panels follow the package's app identity", () => {
 		expect(persisted()).not.toContain(displayName(appId));
 		expect(persisted()).not.toContain(displayIcon(appId));
 		expect(apps()[appId].name).toBe(appName);
-		expect(quitApp(appId, windowId)).toEqual({
-			id: appId,
-			title: appName,
-			icon: apps()[appId].icon,
+		expect(quitItem(appId, windowId)).toEqual({
+			id: `${appId}_quit`,
+			title: "Quit",
+			eventData: undefined,
 		});
 
 		switchTo(PLATINUM_APPEARANCE_PACKAGE_ID);
@@ -222,7 +242,7 @@ describe("bundled control panels follow the package's app identity", () => {
 		const ownIcon = apps()[appId].icon;
 		expect(ownIcon).not.toBe("");
 		expect(ownIcon).not.toBe(displayIcon(appId));
-		expect(titleBar(container)).toEqual({ title: appName, icon: ownIcon });
+		expect(titleBar(container)).toEqual({ title: appName, icon: undefined });
 		expect(aboutTitle(appId, windowId)).toBe(`About ${appName}`);
 	});
 });
@@ -248,10 +268,10 @@ describe("HyperCard follows the package's app identity", () => {
 		expect(persisted()).not.toContain(displayName(HyperCardAppInfo.id));
 		expect(persisted()).not.toContain(displayIcon(HyperCardAppInfo.id));
 		expect(apps()[HyperCardAppInfo.id].name).toBe(HyperCardAppInfo.name);
-		expect(quitApp(HyperCardAppInfo.id, "hypercard_main")).toEqual({
-			id: HyperCardAppInfo.id,
-			title: HyperCardAppInfo.name,
-			icon: apps()[HyperCardAppInfo.id].icon,
+		expect(quitItem(HyperCardAppInfo.id, "hypercard_main")).toEqual({
+			id: `${HyperCardAppInfo.id}_quit`,
+			title: "Quit",
+			eventData: undefined,
 		});
 
 		switchTo(PLATINUM_APPEARANCE_PACKAGE_ID);

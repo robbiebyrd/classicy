@@ -156,6 +156,78 @@ describe("windows98.scss (compiled)", () => {
 			expect(preview, declaration).toContain(declaration);
 	});
 
+	// Integration review G round 7: the base sheet lays a horizontal
+	// Application Switcher palette's bar down its left side (Mac OS 8.5's);
+	// under Windows 98's titled tool-window caption that bar was one cell
+	// wide, its title cut to a letter and its Close button below the
+	// window's bottom. A tool window's caption runs across its top (WIG Ch.8
+	// p.163). This partial sets back the side-bar declarations that Windows
+	// 98's own caption rules leave standing: the root's display and
+	// align-items, the bar's flex-direction, width, min-width, left and
+	// row-gap, and the title's flex-direction and min-height. The rest (the
+	// bar's top, height, min-height, padding, column-gap and align-items, the
+	// title's align-self, the title center's margin) are already overridden
+	// by the caption rules in _Window.scss.
+	it("keeps a horizontal Application Switcher palette's caption across its top", () => {
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const palette = `${scope} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal`;
+		const body = (selector: string) => {
+			const head = `${selector} {\n`;
+			const at = css.indexOf(head);
+			expect(at, selector).toBeGreaterThan(-1);
+			return css.slice(at + head.length, css.indexOf("}", at));
+		};
+		const root = body(palette);
+		expect(root).toContain("display: block;");
+		expect(root).toContain("align-items: normal;");
+		const bar = body(`${palette} > .classicyWindowTitleBar`);
+		for (const declaration of [
+			"flex-direction: row;",
+			"width: auto;",
+			"min-width: 0;",
+			"left: 0;",
+			"row-gap: normal;",
+		])
+			expect(bar).toContain(declaration);
+		const title = body(
+			`${palette} > .classicyWindowTitleBar .classicyWindowTitle`,
+		);
+		expect(title).toContain("flex-direction: row;");
+		expect(title).toContain("min-height: auto;");
+		// The rest, which this partial leaves to _Window.scss's caption
+		// rules: they must still set each one, or the side bar's comes back.
+		const caption = body(`${scope} .classicyWindow .classicyWindowTitleBar`);
+		for (const declaration of [
+			"top: 0;",
+			"height: var(--window-title-bar-height);",
+			"min-height: var(--window-title-bar-height);",
+			"padding: 0 var(--title-bar-end-inset) 0 var(--title-bar-icon-inset);",
+			"column-gap: 0;",
+			"align-items: center;",
+		])
+			expect(caption, declaration).toContain(declaration);
+		const utility = body(
+			`${scope} .classicyWindow.classicyWindowUtility .classicyWindowTitleBar`,
+		);
+		for (const declaration of [
+			"top: 0;",
+			"height: var(--window-utility-title-bar-height);",
+			"min-height: var(--window-utility-title-bar-height);",
+			"padding-right: 0;",
+		])
+			expect(utility, declaration).toContain(declaration);
+		expect(
+			body(
+				`${scope} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle`,
+			),
+		).toContain("align-self: stretch;");
+		expect(
+			body(
+				`${scope} .classicyWindow .classicyWindowTitleBar .classicyWindowTitle .classicyWindowTitleCenter`,
+			),
+		).toContain("margin: 0;");
+	});
+
 	// The selector scan itself, so "every one scoped" cannot hold vacuously.
 	it("the scan catches an unscoped rule in a multi-line list", () =>
 		expect(
@@ -285,6 +357,35 @@ describe("windows98.scss (compiled)", () => {
 		const focused = block("] .classicyDesktopIcon:focus p");
 		expect(focused).toContain("-webkit-line-clamp: unset");
 		expect(focused).toContain("overflow: visible");
+	});
+
+	// Review round 2, finding 5: the core fills an open icon's mask white
+	// under the package's dither (ClassicyIconOpenFill.css.test.ts). Windows
+	// shows an open icon as any other, its image unfiltered, so the package
+	// takes the fill back off, desktop icons and file-browser icons alike,
+	// or its open My Computer and app icons would draw a white square.
+	it.each([
+		[
+			"classicyDesktopIcon",
+			"] .classicyDesktopIcon.open .classicyDesktopIconMaskOuter .classicyDesktopIconMask",
+		],
+		[
+			"classicyIcon",
+			"] .classicyIcon.open .classicyIconMaskOuter .classicyIconMask",
+		],
+	])("keeps the core's white fill off an open %s's mask", (_root, tail) => {
+		const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+			.filter(([, list]) =>
+				splitSelectors(list.trim()).some((selector) => selector.endsWith(tail)),
+			)
+			.map(([, , body]) => body);
+		expect(blocks, tail).not.toHaveLength(0);
+		const fill = blocks
+			.join(";")
+			.match(/background-color:\s*([^;]+);/g)
+			?.at(-1);
+		expect(fill, tail).toBe("background-color: transparent;");
+		expect(blocks.join(";"), tail).toContain("backdrop-filter: none");
 	});
 
 	// The cursors and the font (L3-C): the size grip shows Windows' diagonal

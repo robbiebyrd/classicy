@@ -127,10 +127,19 @@ describe("ClassicyDesktop layout", () => {
 
 	it("publishes the layout on the desktop root", () => {
 		expect(platinum.layout).toEqual({
-			window: { growBoxCorner: "bottom-right" },
+			window: {
+				growBoxCorner: "bottom-right",
+				dragFeedback: "outline",
+				centering: "wholePixel",
+				finderAlerts: "finderMovable",
+			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
 			slider: { thumbDrag: "onRelease" },
+			// Mac OS 8.5's Navigation Services dialog (the shell track's 8.5
+			// round, D1-D14).
+			fileDialog: { kind: "navigation" },
+			scrollBar: { listFitsBars: "shown" },
 		});
 		expect(getClassicyAppearancePackage(PLATINUM_APPEARANCE_PACKAGE_ID)).toBe(
 			platinum,
@@ -230,18 +239,19 @@ describe("ClassicyDesktop layout", () => {
 		});
 
 		// G17: the screen bar is headless under window placement, so its band
-		// is 0 on the root; the layout's override follows the theme's 30px,
-		// and a host style still beats both.
+		// is 0 on the root; the layout's override follows the theme's 20px
+		// (Platinum's bar, `menuBar.bandHeight`), and a host style still beats
+		// both.
 		it("zeroes --menu-bar-height on the root under window placement", () => {
 			registerTestMirrorPackage();
 			const { container } = renderDesktop();
 			const height = () =>
 				desktopRoot(container)?.style.getPropertyValue("--menu-bar-height");
-			expect(height()).toBe("30px");
+			expect(height()).toBe("20px");
 			activate(TEST_MIRROR_PACKAGE_ID);
 			expect(height()).toBe("0px");
 			activate(PLATINUM_APPEARANCE_PACKAGE_ID);
-			expect(height()).toBe("30px");
+			expect(height()).toBe("20px");
 		});
 
 		it("lets the host's style override --menu-bar-height under window placement", () => {
@@ -376,15 +386,17 @@ describe("ClassicyDesktop layout", () => {
 				container.querySelector("[data-classicy-drop-activate]"),
 			).toBeNull();
 			const list = children(container);
-			// The menu bar, then the apps' containers, then the strip, then
-			// the desktop icons.
-			expect(list[0]).toBe("nav.classicyDesktopMenuBar");
+			// The floating layer (Mac OS 8.5's palettes and Apple Guide), the
+			// menu bar, then the apps' containers, then the strip, then the
+			// desktop icons.
+			expect(list[0]).toBe("div.#classicy-floating-layer");
+			expect(list[1]).toBe("nav.classicyDesktopMenuBar");
 			const strip = list.indexOf("div.classicyControlStrip");
 			const firstIcon = list.findIndex((c) =>
 				c.startsWith("div.classicyDesktopIcon"),
 			);
 			expect(strip).toBe(firstIcon - 1);
-			expect(list.slice(1, strip).every((c) => c === "div.")).toBe(true);
+			expect(list.slice(2, strip).every((c) => c === "div.")).toBe(true);
 			expect(list.slice(firstIcon)).toEqual([
 				"div.classicyDesktopIcon#Finder.app.shortcut",
 				"div.classicyDesktopIcon#Trash.shortcut",
@@ -416,8 +428,12 @@ describe("ClassicyDesktop layout", () => {
 			const taskbar = container.querySelectorAll(".classicyTaskbar");
 			expect(taskbar).toHaveLength(1);
 			expect(taskbar[0].parentElement).toBe(desktopRoot(container));
-			expect(children(container)).toEqual(
-				withStrip.map((c) =>
+			// The apps' bare containers aside: the Mac's own Find File (with no
+			// find.window "filesOrFolders") and Apple Menu Options are not
+			// mounted under the Windows shell.
+			const notApps = (list: string[]) => list.filter((c) => c !== "div.");
+			expect(notApps(children(container))).toEqual(
+				notApps(withStrip).map((c) =>
 					c === "div.classicyControlStrip" ? "nav.classicyTaskbar" : c,
 				),
 			);
@@ -746,6 +762,8 @@ describe("ClassicyDesktop layout", () => {
 			expect(root.getAttribute("role")).toBe("listbox");
 			expect(root.getAttribute("aria-multiselectable")).toBe("true");
 			fireEvent.mouseDown(root, { button: 2, clientX: 300, clientY: 300 });
+			// Drawn once the pointer travels from the press.
+			fireEvent.mouseMove(root, { clientX: 320, clientY: 320 });
 			expect(root.querySelector(".classicyDesktopSelect")).not.toBeNull();
 			expect(document.querySelector(".classicyContextMenuWrapper")).toBeNull();
 			fireEvent.mouseUp(root, { button: 2, clientX: 300, clientY: 300 });

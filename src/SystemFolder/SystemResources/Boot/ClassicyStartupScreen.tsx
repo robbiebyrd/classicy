@@ -17,6 +17,7 @@ import {
 } from "@/Appearance/ClassicyAssetRegistry";
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
+import { useClassicyBootScreenActive } from "@/SystemFolder/SystemResources/Boot/ClassicyBootScreenActive";
 import {
 	hasShownStartupScreenThisSession,
 	markStartupScreenShownThisSession,
@@ -50,7 +51,8 @@ interface ClassicyStartupScreenProps {
  *
  * Along the bottom, an extension parade reveals one icon at a time: icons
  * added with `ClassicyBootParadeIconAdd` (e.g. by `ClassicyApp`'s `bootIcon`)
- * first, then every `extension` app, each in registration order — the last
+ * first, then every `extension` app but one its `bootIcon={false}` keeps out,
+ * each in registration order — the last
  * lands before the bar completes.
  *
  * An Appearance Package that registers its own `bootScreen` system art (an
@@ -78,6 +80,9 @@ export const ClassicyStartupScreen: FunctionalComponent<
 	);
 	const [progress, setProgress] = useState(0);
 	const player = useSoundDispatch();
+	// Covering the desktop: what waits for the boot (a theme link's alerts,
+	// notifications) waits while it shows.
+	useClassicyBootScreenActive(visible);
 
 	// Both parade sources register during mount, before the splash covers the
 	// desktop: extension apps dispatch ClassicyAppLoad and hosts/apps dispatch
@@ -109,7 +114,8 @@ export const ClassicyStartupScreen: FunctionalComponent<
 				};
 			}),
 			...Object.values(apps)
-				.filter((app) => app.extension)
+				// An extension kept out (`bootIcon={false}`) shows none.
+				.filter((app) => app.extension && app.noBootParade !== true)
 				.map((app) => {
 					const identity = classicyAppIdentityFrom(overrides, app.id, app);
 					return {

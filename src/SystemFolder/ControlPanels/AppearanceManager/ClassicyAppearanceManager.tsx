@@ -17,9 +17,11 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import type {
-	ClassicyTheme,
-	ClassicyThemeTypography,
+import {
+	type ClassicyTheme,
+	type ClassicyThemeMeasurements,
+	type ClassicyThemeTypography,
+	classicyThemeAppleGuideBody,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
 	APPEARANCE_MANAGER_APP_ID,
@@ -38,6 +40,8 @@ import {
 	parseClassicyForeignThemeFile,
 	parseClassicyThemeFile,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFile";
+import { useClassicyThemeLinkCopy } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeLinkCopy.internal";
+import { classicyThemeMeasurementDefaults } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetrics";
 import type {
 	ClassicyThemeMetricChange,
 	ClassicyThemeMetricFamilyChange,
@@ -66,7 +70,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
@@ -199,6 +202,21 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 			});
 		}
 	}, []);
+
+	// Copy Theme Link (only while a desktop opens theme links): the active
+	// theme as a link, on the clipboard; a failure shows the same alert.
+	const reportThemeLinkError = useCallback(
+		(label: string, message: string) => setThemeFileError({ label, message }),
+		[],
+	);
+	const panelOpen = useAppManager(
+		(s) => !!s.System.Manager.Applications.apps[APP_ID]?.open,
+	);
+	const themeLinkCopy = useClassicyThemeLinkCopy(
+		appearanceState.activeTheme,
+		reportThemeLinkError,
+		panelOpen,
+	);
 
 	const loadThemeFile = useCallback(
 		async (file: File) => {
@@ -531,12 +549,6 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 					accessKey: ak("c"),
 					keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
 				},
-				{ id: "spacer" },
-				{
-					...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-					accessKey: ak(""),
-					keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
-				},
 			],
 		},
 		// Edit menu — the Themes tab exposes a background-image URL text field.
@@ -558,6 +570,8 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		toggleDoubleClickTitleToCollapse,
 		saveTheme,
 		loadThemeFile,
+		copyThemeLink: themeLinkCopy?.copy,
+		copiedThemeName: themeLinkCopy?.copiedThemeName ?? null,
 		themeFileAccept: classicyThemeFileAccept(activePackage.themeFileImporter),
 	});
 
@@ -605,6 +619,20 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		colorLabels: themePackage?.colorLabels,
 	});
 
+	// The guide's body size, the theme's own else its package's default, for
+	// the Fonts tab's Apple Guide row.
+	const appleGuideBodySize = useMemo(() => {
+		const theme = appearanceState.activeTheme;
+		const size = (measurements: ClassicyThemeMeasurements) => {
+			const value = measurements.appleGuide?.bodyFontSize;
+			return typeof value === "number" ? value : undefined;
+		};
+		return (
+			size(theme.measurements) ??
+			size(classicyThemeMeasurementDefaults(theme.package))
+		);
+	}, [appearanceState.activeTheme]);
+
 	const fontsTab = useFontsTab({
 		typography,
 		changeFont,
@@ -612,10 +640,15 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		fontFamilies: activePackage.fontFamilies,
 		changeFamilyFont,
 		changeFamilyFontSize,
+		appleGuideBodySize,
+		// The face the guide draws in: the theme's, else its package's
+		// default (a custom theme forked before Platinum named its face).
+		appleGuideBody: classicyThemeAppleGuideBody(appearanceState.activeTheme),
 	});
 
 	const metricsTab = useMetricsTab({
 		theme: appearanceState.activeTheme,
+		packageId: activePackage.id,
 		editingCustomTheme: isCustomThemeActive(appearanceState),
 		changeMetric,
 	});
@@ -680,6 +713,9 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={"AppearanceManager_1"}
@@ -691,7 +727,6 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 				id={WINDOW_ID}
 				title={identity.name}
 				appId={APP_ID}
-				icon={identity.icon}
 				closable={true}
 				resizable={false}
 				zoomable={false}

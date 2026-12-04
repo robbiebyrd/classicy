@@ -749,6 +749,13 @@ describe("ClassicyFileBrowserViewTable's column titles", () => {
 	it("keeps them in the list by default", () => {
 		const { container } = inScrollArea(fsWithDocument("test-titles-in-list"));
 		expect(container.querySelector(".classicyScrollAreaHead")).toBeNull();
+		// Its rows keep clear of the sticky header there (the stylesheet's
+		// scroll margin, keyed on this class).
+		expect(
+			container.querySelector(
+				".classicyFileBrowserViewTableContainer.classicyFileBrowserViewTableHeaderInList",
+			),
+		).not.toBeNull();
 	});
 
 	it("puts them above the list under a package that says so", () => {
@@ -773,6 +780,14 @@ describe("ClassicyFileBrowserViewTable's column titles", () => {
 				...(head?.querySelectorAll(".classicyTableDetachedHeader th") ?? []),
 			].map((th) => th.textContent),
 		).toEqual(["Filename", "Size", "Kind"]);
+		// No header in the list's scroller: its rows carry no scroll margin
+		// (round 3, round 2's finding 1).
+		expect(
+			container.querySelector(".classicyFileBrowserViewTableContainer"),
+		).not.toBeNull();
+		expect(
+			container.querySelector(".classicyFileBrowserViewTableHeaderInList"),
+		).toBeNull();
 	});
 });
 

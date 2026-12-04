@@ -16,11 +16,8 @@ describe("ClassicyDesktopMenuBar — extensions region", () => {
 		).toBeTruthy();
 	});
 
-	it("renders the clock but no sound widget (sound lives on the Control Strip)", () => {
+	it("renders the clock", () => {
 		const { container } = render(<ClassicyDesktopMenuBar />);
 		expect(container.querySelector(".classicyDesktopMenuTime")).toBeTruthy();
-		expect(
-			container.querySelector(".classicyDesktopMenuWidgetSound"),
-		).toBeNull();
 	});
 });

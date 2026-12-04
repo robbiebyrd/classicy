@@ -724,6 +724,15 @@ describe("a drop into an inactive Finder window", () => {
 					},
 				}),
 			);
+		// Archive in front, whatever an earlier test left open (Mac OS 8.1's
+		// Finder brings an open folder's window forward when it opens again).
+		act(() =>
+			dispatch({
+				type: "ClassicyWindowFocus",
+				app: { id: "Finder.app" },
+				window: { id: ARCHIVE },
+			}),
+		);
 		// Documents' window as the DOM holds it: inactive, its browser's
 		// root marked with its folder.
 		windowRoot = document.createElement("div");
@@ -759,6 +768,7 @@ describe("a drop into an inactive Finder window", () => {
 
 	it("leaves it inactive without the key, as Mac OS 8's Finder does", async () => {
 		const { fs, fill } = await setUp();
+		expect(finderWindow(DOCUMENTS)?.focused).toBe(false);
 		act(() =>
 			moveHandlers[DOCUMENTS](
 				[`${ARCHIVE}:Dropped.txt`],

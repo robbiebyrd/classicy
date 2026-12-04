@@ -29,6 +29,7 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	trashFull: true,
 	aliasBadge: true,
 	helpButton: true,
+	helpButtonPressed: true,
 	aboutLogo: true,
 	aboutBackground: false,
 	windowStripes: true,
@@ -36,8 +37,12 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	windowUtilityTexture: true,
 	windowGrip: true,
 	windowDither: true,
-	zoomGlyph: true,
-	collapseGlyph: true,
+	windowControlBoxPressed: true,
+	windowUtilityControlBox: true,
+	windowUtilityControlBoxPressed: true,
+	// The glyphs are the sheet's lines in the theme's #222222, not art.
+	zoomGlyph: false,
+	collapseGlyph: false,
 	submenuArrow: true,
 	popupArrows: true,
 	sliderThumb: true,
@@ -56,6 +61,14 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	newFolderGlyph: false,
 	openFolderIcon: false,
 	fileDialogFolderIcon: false,
+	navShortcuts: true,
+	navFavorites: true,
+	navRecent: true,
+	navRecentDimmed: true,
+	navNetwork: true,
+	navConnectServer: true,
+	navNewFolder: true,
+	navGrip: true,
 	controlStripCollapse: true,
 	controlStripScrollLeft: true,
 	controlStripScrollLeftDisabled: true,
@@ -76,6 +89,7 @@ const PLATINUM_REGISTERS: Record<ClassicySystemArtKey, boolean> = {
 	startMenuBanner: false,
 	taskbarPreview: false,
 	taskbarPreviewShadow: false,
+	findAnimation: false,
 };
 
 const entries = Object.entries(PLATINUM_REGISTERS) as [
@@ -96,9 +110,9 @@ describe("Platinum system art", () => {
 		expect(resolveClassicyAsset("systemArt", key)).toBeUndefined();
 	});
 
-	it("registers 36 of the 49 keys", () => {
-		expect(REGISTERED).toHaveLength(36);
-		expect(UNREGISTERED).toHaveLength(13);
+	it("registers 46 of the 62 keys", () => {
+		expect(REGISTERED).toHaveLength(46);
+		expect(UNREGISTERED).toHaveLength(16);
 	});
 
 	it("draws the Apple menu, trash, alias badge, help button and Sad Mac from its own src/assets/art", () => {
@@ -112,6 +126,7 @@ describe("Platinum system art", () => {
 			["trashFull", "trash-full.webp"],
 			["aliasBadge", "alias.png"],
 			["helpButton", "help-button.webp"],
+			["helpButtonPressed", "help-button-pressed.webp"],
 			["sadMac", "sad-mac.webp"],
 		] as const) {
 			expect(fileOf(resolveClassicyAsset("systemArt", key)), key).toBe(

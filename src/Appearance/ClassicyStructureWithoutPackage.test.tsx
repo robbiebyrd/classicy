@@ -305,6 +305,30 @@ const expectStructure = (
 	});
 };
 
+/**
+ * Asserts `bare` for `el` (or its pseudo-element) under a package with empty
+ * CSS and `platinum` under Platinum, for a part Platinum lays out itself:
+ * its control boxes are Mac OS 8.1's (an eleven-pixel frame a control size
+ * less a border, or the floating window's eight; windowChrome.css.test.ts),
+ * and draw no pseudo-element.
+ */
+const expectStructureEach = (
+	setPackage: (id: string) => void,
+	el: Element,
+	pseudo: "before" | "after" | null,
+	bare: Record<string, string>,
+	platinum: Record<string, string>,
+) => {
+	const props = Object.keys(bare);
+	setPackage("storybook-probe");
+	const noPackage = resolved(el, pseudo, props, NO_PACKAGE);
+	setPackage("platinum");
+	expect({
+		noPackage,
+		platinum: resolved(el, pseudo, props, WITH_PLATINUM),
+	}).toEqual({ noPackage: bare, platinum });
+};
+
 const BOX_GEOMETRY = (size: string) => ({
 	width: `var(${size})`,
 	height: `var(${size})`,
@@ -367,14 +391,28 @@ describe("structure without an appearance package (story 0088-sz9)", () => {
 			const el = container.querySelector(`.${box}`);
 			expect(el, box).not.toBeNull();
 			if (!el) continue;
-			expectStructure(
+			expectStructureEach(
 				setPackage,
 				el,
 				null,
 				BOX_GEOMETRY("--window-control-size"),
+				{
+					width: "calc(var(--window-control-size) - var(--window-border-size))",
+					height:
+						"calc(var(--window-control-size) - var(--window-border-size))",
+				},
 			);
-			expectStructure(setPackage, el, "before", DITHER_BOX);
-			expectStructure(setPackage, el, "after", GLYPH_BOX(DOCUMENT_GLYPH_TOP));
+			expectStructureEach(setPackage, el, "before", DITHER_BOX, {
+				...DITHER_BOX,
+				content: "none",
+			});
+			expectStructureEach(
+				setPackage,
+				el,
+				"after",
+				GLYPH_BOX(DOCUMENT_GLYPH_TOP),
+				{ ...GLYPH_BOX(DOCUMENT_GLYPH_TOP), content: "none" },
+			);
 		}
 		expect(unmatchable).toEqual([]);
 	});
@@ -397,22 +435,30 @@ describe("structure without an appearance package (story 0088-sz9)", () => {
 		expect(close).not.toBeNull();
 		expect(collapse).not.toBeNull();
 		if (!close || !collapse) return;
+		const windoidBox =
+			"calc(var(--window-utility-title-bar-height) - var(--window-border-size) - var(--window-border-size))";
 		for (const el of [close, collapse])
-			expectStructure(
+			expectStructureEach(
 				setPackage,
 				el,
 				null,
 				BOX_GEOMETRY("--window-utility-control-box-size"),
+				{ width: windoidBox, height: windoidBox },
 			);
-		expectStructure(setPackage, close, "after", GLYPH_BOX(DOCUMENT_GLYPH_TOP));
-		expectStructure(
+		expectStructureEach(
 			setPackage,
-			collapse,
+			close,
 			"after",
-			GLYPH_BOX(
-				"calc(var(--window-padding-size) * -1 - var(--window-border-size))",
-			),
+			GLYPH_BOX(DOCUMENT_GLYPH_TOP),
+			{ ...GLYPH_BOX(DOCUMENT_GLYPH_TOP), content: "none" },
 		);
+		const collapseGlyph = GLYPH_BOX(
+			"calc(var(--window-padding-size) * -1 - var(--window-border-size))",
+		);
+		expectStructureEach(setPackage, collapse, "after", collapseGlyph, {
+			...collapseGlyph,
+			content: "none",
+		});
 		expect(unmatchable).toEqual([]);
 	});
 
@@ -440,10 +486,24 @@ describe("structure without an appearance package (story 0088-sz9)", () => {
 			"align-self": "stretch",
 			width: "auto",
 			height: "var(--control-frame-width)",
-			"margin-top": "var(--control-padding)",
-			"margin-bottom": "var(--control-padding)",
 			"margin-left": "calc(var(--window-border-size) * -1)",
 			"margin-right": "calc(var(--window-border-size) * -1)",
+		});
+		// The slot it sits in is the base's control padding above and below,
+		// which Platinum sets to Mac OS 8.1's and 8.5's 6 px slot, its line two
+		// rows in (the shell track's 8.5 round, `menu.dividerHeight` and
+		// `menu.dividerTop`).
+		const vertical = ["margin-top", "margin-bottom"];
+		setPackage("storybook-probe");
+		expect(resolved(divider, null, vertical, NO_PACKAGE)).toEqual({
+			"margin-top": "var(--control-padding)",
+			"margin-bottom": "var(--control-padding)",
+		});
+		setPackage("platinum");
+		expect(resolved(divider, null, vertical, WITH_PLATINUM)).toEqual({
+			"margin-top": "var(--menu-divider-top)",
+			"margin-bottom":
+				"calc(var(--menu-divider-height) - var(--menu-divider-top) - var(--control-frame-width))",
 		});
 		expect(unmatchable).toEqual([]);
 	});

@@ -15,11 +15,18 @@ import {
 // browser takes for a CSS cursor.
 import aliasBadge from "./art/alias.png";
 import appleMenu from "./art/apple.webp";
+import applicationsSmall from "./art/applications-small.webp";
+import controlStripSmall from "./art/control-strip-small.webp";
+import diskSmall from "./art/disk-small.webp";
+import extensionsSmall from "./art/extensions-small.webp";
 import folderSmall from "./art/folder-small.webp";
 import helpButton from "./art/help-button.webp";
+import helpButtonPressed from "./art/help-button-pressed.webp";
 import { platinumArt as art, PLATINUM_SYSTEM_ART } from "./art/platinumArt";
 import trashEmpty from "./art/trash-empty.webp";
+import trashEmptySmall from "./art/trash-empty-small.webp";
 import trashFull from "./art/trash-full.webp";
+import trashFullSmall from "./art/trash-full-small.webp";
 import resizeD from "./cursors/cursor-resize-d.png";
 import resizeL from "./cursors/cursor-resize-l.png";
 import resizeLr from "./cursors/cursor-resize-lr.png";
@@ -74,9 +81,15 @@ registerClassicySystemArt(PLATINUM, {
 	trashEmpty,
 	trashFull,
 	aliasBadge,
-	// The "standard help icon" a Help button wears (HIGOS8 Ch.3 p.86): the
-	// Apple Guide lightbulb "?", lifted pixel-for-pixel from Figure 3-36.
+	// The "standard help icon" a Help button wears (HIGOS8 Ch.3 p.86), as Mac
+	// OS 8.5 draws it, a question mark in a circle, 15 x 14, cut from 8.5's
+	// Date & Time (`resources/screenshots/mac-os-8.5/date-time/
+	// 85-date-time.png`, x 150-164, rows 374-387; the face #CCCCCC
+	// transparent), and pressed, as 8.5 darkens it over the #888888 face
+	// (`85-help-button-pressed.png`, the same pixels). Platinum's sheet draws
+	// the pressed one (`_BevelButton.scss`).
 	helpButton,
+	helpButtonPressed,
 	aboutLogo: ClassicyIcons.classicy.logo,
 	// The halftones (program ruling G16): Part E owns only this art. `halftone`
 	// (from PLATINUM_SYSTEM_ART, the open-icon dot pattern) and `halftoneLarge`
@@ -102,6 +115,50 @@ registerClassicyAssets("icons", PLATINUM, {
 				src: ClassicyIcons.system.folders.directory,
 				small: folderSmall,
 			},
+			// The special folders a stored custom icon names (the derived
+			// Applications, Extensions and Control Strip Modules folders), so
+			// a Finder window's proxy icon draws a 16-pixel small image, never
+			// the 32-pixel icon decimated by the browser (the window-chrome
+			// re-review's finding 10). Extensions: Mac OS 8.5's System file
+			// 'ics8'/'ics#' -3973 (kExtensionsFolderIconResource), from its
+			// install CD. Applications: 8.5's own small icon, cut from its
+			// list view (`platinum-85-icons-hd-small.png`, x 21-36, y
+			// 93-108), the white around it transparent and its light gray
+			// shadow taken back to black over white (its 'icns' 8-bit mask,
+			// which no capture holds). Control Strip Modules: 8.5's folder
+			// icon is written by the installer and no capture shows it small,
+			// so it is derived once from the 32-pixel icon, each 2 x 2 block's
+			// opaque pixels averaged, opaque where two or more are (a 1-bit
+			// mask, as an 'ics#').
+			applications: {
+				src: ClassicyIcons.system.folders.applications,
+				small: applicationsSmall,
+			},
+			extensions: {
+				src: ClassicyIcons.system.folders.extensions,
+				small: extensionsSmall,
+			},
+			controlStrip: {
+				src: ClassicyIcons.system.folders.controlStrip,
+				small: controlStripSmall,
+			},
+		},
+		// The hard disk's and the Trash's own small icons, Mac OS 8.5's
+		// System file 'ics8'/'ics#' -3995, -3993 and -3984 (kGenericHardDisk-,
+		// kTrash- and kFullTrashIconResource) with their masks, from 8.5's
+		// install CD (the 8.1 CD's disk is the same; its Trash is older):
+		// drawn at 16 px and under where the 32 px icon would be scaled, as a
+		// Finder window's proxy icon (the disk's equals 8.5's Macintosh HD
+		// proxy, `platinum-85-finder-document-window.png`, pixel for pixel).
+		// The Trash's leaves carry Platinum's `trashEmpty` and `trashFull`
+		// art as their images, so a surface drawing that art small draws
+		// these.
+		drives: {
+			disk: { src: ClassicyIcons.system.drives.disk, small: diskSmall },
+		},
+		trash: {
+			empty: { src: trashEmpty, small: trashEmptySmall },
+			full: { src: trashFull, small: trashFullSmall },
 		},
 	},
 } as ClassicyAssetTree);
@@ -148,7 +205,7 @@ const fontModules = import.meta.glob("./fonts/*.woff2", {
 }) as Record<string, string>;
 
 /**
- * Platinum's thirteen bundled faces, woff2 only (baseline in every supported
+ * Platinum's twenty-three bundled faces, woff2 only (baseline in every supported
  * browser), from the list dist/classicy-platinum.fonts.css is built from.
  * Each names its `file`, so another package shipping the same file (System
  * 7's five faces) shares its rule rather than writing it again.

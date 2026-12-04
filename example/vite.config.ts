@@ -6,6 +6,7 @@ import VitePluginImageTools from "vite-plugin-image-tools";
 import richSvg from "vite-plugin-react-rich-svg";
 import { classicyCssLayerPlugin } from "../bin/classicyCssLayerPlugin";
 import { classicyDeflateAssetPlugin } from "../bin/classicyDeflateAsset";
+import { mockStateServer } from "./mockStateServer";
 
 // Repo root (this config lives in example/).
 const root = path.resolve(__dirname, "..");
@@ -66,10 +67,20 @@ const liveSourceAliases = [
 // https://vite.dev/config/
 export default defineConfig(({ command }) => {
 	const useLiveSource = command === "serve";
+	// A production build is one whatever the shell exports, as the library's
+	// own build has it (../vite.config.ts): Vite only defaults NODE_ENV when
+	// it is unset, so a shell with NODE_ENV=development bundled React's
+	// development build into the example's production build, and every
+	// element it drew captured an owner stack (finder round 7: half the
+	// main thread of a 30,000-item Find).
+	if (command === "build") process.env.NODE_ENV = "production";
 
 	return {
 		plugins: [
 			react(),
+			// The mock backend the `?stateSync=<account>` desktop state adapter
+			// talks to (src/stateSync/mockStateAdapter.ts).
+			mockStateServer(),
 			// Mirror the library's asset handling so live source imports (rich SVG
 			// components, ?inline/?no-inline images, webp) resolve identically.
 			...(useLiveSource

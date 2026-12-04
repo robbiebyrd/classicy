@@ -168,7 +168,7 @@ describe("classicyDesktopStateEventReducer routes ClassicyAppPDFViewer* events",
 	// that catch-all only mutates an app that already exists in the store
 	// (`if (app) { ... }`); it never auto-loads a missing app. Only the
 	// dedicated classicyPDFViewerEventHandler (registered via
-	// registerAppEventHandler("ClassicyAppPDFViewer", ...) in
+	// registerApp({ prefix: "ClassicyAppPDFViewer", ... }) in
 	// PDFViewerContext.tsx) auto-loads PDFViewer.app via loadApp(...) when
 	// it's missing. So if routing fell through to the generic catch-all
 	// instead of the dedicated reducer, this test would fail: there'd be no

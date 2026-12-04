@@ -128,6 +128,7 @@ describe("moveClassicyFileSystemItems", () => {
 			type: "ClassicyDesktopShowErrorDialog",
 			message:
 				"An item named “Notes.txt” already exists in “Archive”. It was not moved.",
+			finder: true,
 		});
 	});
 
@@ -157,6 +158,7 @@ describe("moveClassicyFileSystemItems", () => {
 		expect(dispatch).toHaveBeenCalledWith({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: "“Documents” can’t be moved into itself.",
+			finder: true,
 		});
 	});
 });

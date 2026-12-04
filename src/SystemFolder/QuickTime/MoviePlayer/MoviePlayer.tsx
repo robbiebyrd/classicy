@@ -22,8 +22,10 @@ import {
 	closeWindowMenuItemHelper,
 	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
-import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
+import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { resolveFileSystemEntrySource } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContentResolver";
+import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { useResolvedMediaSource } from "@/SystemFolder/SystemResources/File/useResolvedMediaSource";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
@@ -33,6 +35,7 @@ import {
 	isMoviePlayerData,
 	MoviePlayerAppInfo,
 	type MoviePlayerOpenFile,
+	moviePlayerWindowId,
 } from "./MoviePlayerUtils";
 
 /** Handled by the Movie Player reducer (`MoviePlayerContext.tsx`). A literal,
@@ -95,6 +98,8 @@ const MoviePlayerVideo: FunctionalComponent<{
 	type: "audio" | "video";
 	options?: object;
 	subtitlesUrl?: string;
+	/** The document's contents could not be read. */
+	onFailed?: () => void;
 }> = ({
 	appId,
 	windowId,
@@ -105,8 +110,9 @@ const MoviePlayerVideo: FunctionalComponent<{
 	type,
 	options,
 	subtitlesUrl,
+	onFailed,
 }) => {
-	const src = useResolvedMediaSource(url, data, mimeType);
+	const src = useResolvedMediaSource(url, data, mimeType, onFailed);
 	if (!src) {
 		return null;
 	}
@@ -140,8 +146,16 @@ export const MoviePlayer: FunctionalComponent = () => {
 	const appOpen = useAppManager(
 		(s) => s.System.Manager.Applications.apps[appId]?.open,
 	);
+	// Set from a launch (open after not open) until its windows have
+	// registered: a Quit and a relaunch in one tick never render the app
+	// closed, so the launch itself starts the sample check again.
+	const launching = useAppManager(
+		(s) => s.System.Manager.Applications.apps[appId]?.launching === true,
+	);
 
-	const fs = useMemo(() => new ClassicyFileSystem(), []);
+	// The desktop's file system (its storage key: fileSystemStorageKey).
+	const getFileSystem = useClassicyFileSystemAccessor();
+	const fs = useMemo(() => getFileSystem(), [getFileSystem]);
 
 	const rawAppData = appData ?? {};
 	const movieData = isMoviePlayerData(rawAppData) ? rawAppData : null;
@@ -157,7 +171,14 @@ export const MoviePlayer: FunctionalComponent = () => {
 	// reload the demo.
 	const hasCheckedInitialLoadRef = useRef(false);
 	useEffect(() => {
-		if (!appOpen || hasCheckedInitialLoadRef.current) return;
+		// A quit ends the check: a later launch is a launch, and loads the
+		// demo again when it opens no document (story 0226-a6f).
+		if (!appOpen) {
+			hasCheckedInitialLoadRef.current = false;
+			return;
+		}
+		if (launching) hasCheckedInitialLoadRef.current = false;
+		if (hasCheckedInitialLoadRef.current) return;
 		hasCheckedInitialLoadRef.current = true;
 		if (!movieData?.openFiles || movieData.openFiles.length === 0) {
 			desktopEventDispatch({
@@ -175,6 +196,7 @@ export const MoviePlayer: FunctionalComponent = () => {
 		}
 	}, [
 		appOpen,
+		launching,
 		movieData?.openFiles,
 		desktopEventDispatch,
 		defaultDocumentIcon,
@@ -195,12 +217,16 @@ export const MoviePlayer: FunctionalComponent = () => {
 		() =>
 			openDocuments.map((doc) => ({
 				doc,
-				windowId: `${appId}_MoviePlayer_${doc.key}`,
+				windowId: moviePlayerWindowId(doc.key),
 			})),
 		[openDocuments],
 	);
 
 	const closeWindow = useClassicyWindowClose(appId);
+	// A document whose contents cannot be read (any document reaches Movie
+	// Player through the Finder's Easy Open dialog): its window closes and
+	// Movie Player says so in its own alert, in front (findings 8, 27, C6).
+	const openFailure = useClassicyDocumentOpenFailureAlert(appId);
 	const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(
 		appId,
 		appName,
@@ -313,9 +339,14 @@ export const MoviePlayer: FunctionalComponent = () => {
 						type={doc.type}
 						options={doc.options}
 						subtitlesUrl={doc.subtitlesUrl}
+						onFailed={() => {
+							openFailure.report(doc.title);
+							closeWindow(windowId, closeDocAction(doc));
+						}}
 					/>
 				</ClassicyWindow>
 			))}
+			{openFailure.alert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

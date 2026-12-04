@@ -30,12 +30,12 @@ vi.mock(
 							apps: {
 								TestApp: {
 									id: "TestApp",
-									focused: false,
+									focused: true,
 									windows: windowsRecord({
 										id: "TestWindow",
 										appId: "TestApp",
 										collapsed: false,
-										focused: false,
+										focused: true,
 										dragging: false,
 										moving: false,
 										resizing: false,

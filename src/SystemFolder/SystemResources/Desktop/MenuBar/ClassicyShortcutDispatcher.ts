@@ -3,6 +3,8 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
+import { isClassicyTextEditingKeyEvent } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTextEditingKey.internal";
 import {
 	canonicalChordsFromEvent,
 	findMenuItemByShortcut,
@@ -22,9 +24,9 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 export const useClassicyShortcutDispatcher = (
 	combinedMenu: ClassicyMenuItem[],
 ): void => {
-	const focusedAppId = useAppManager(
-		(s) => s.System.Manager.Applications.focusedAppId,
-	);
+	// The front app, not the focused one: an extension's window (Apple Guide)
+	// never takes the app keyboard scope.
+	const focusedAppId = useFrontAppId();
 	const keyboard = useAppManager((s) => s.System.Manager.Keyboard);
 	const dispatch = useAppManagerDispatch();
 
@@ -54,11 +56,21 @@ export const useClassicyShortcutDispatcher = (
 
 			// Tier 1 + 2: focused app, then system — action resolved from the live
 			// combined menu (handles onClickFunc closures + nativeShortcut skip).
+			// A claimed chord is consumed even when its item is dimmed (a modal
+			// is up, or the app dims it): Mac OS does nothing for a dimmed
+			// item's equivalent (8.1's ⌘N under an alert), so the browser's own
+			// binding for the keys must not run either, but for text editing:
+			// a dimmed item's chord typed in a text field that acts on it
+			// (Ctrl+Backspace deleting a word) is the field's. Claims never
+			// hold a `nativeShortcut` item's chord, and Option chords typed in
+			// a field returned above.
 			if (claimsChord(appClaims) || claimsChord(keyboard.system)) {
 				const match = findMenuItemByShortcut(combinedMenu, event);
 				if (match) {
 					event.preventDefault();
 					runMenuItemAction(match, dispatch);
+				} else if (!isClassicyTextEditingKeyEvent(event)) {
+					event.preventDefault();
 				}
 				return;
 			}

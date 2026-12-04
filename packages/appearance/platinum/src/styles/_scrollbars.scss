@@ -1,4 +1,6 @@
 @use 'pkg:@classicy/classicy/scss/color' as c;
+@use 'pkg:@classicy/classicy/scss/layout';
+@use 'mixins';
 
 // The scrollbar arrow glyphs are drawn as stacked gradient stripes sized in
 // multiples of --window-scrollbar-arrow-size (scrollbar size / 4, from theme).
@@ -443,6 +445,66 @@ $sb-arrow-2x: calc(var(--window-scrollbar-arrow-size) * 2);
 
   .classicyScrollAreaCorner {
     @include platinum-scroll-corner;
+  }
+
+  // An inactive window's bars (Mac OS 8.1's and 8.5's Finder windows behind
+  // the front one, `platinum-81-finder-inactive-window-9500.png`,
+  // `platinum-85-finder-inactive-window.png`): an empty #EEEEEE track the
+  // bar's whole length between unbroken #555555 lines, no arrows and no
+  // thumb; the corner the frame's flat #DDDDDD. The parts keep their
+  // borders' widths (the bar's geometry) but draw them transparent, over
+  // background layers from the border box: two colors meeting on a border
+  // corner would be split diagonally and blended (#A1A1A1), where 8.1's
+  // lines run straight through. Three classes, over the arrows' and
+  // track's own rules.
+  .classicyScrollBar.inactive {
+    .classicyScrollBarArrow,
+    .classicyScrollBarArrowStart,
+    .classicyScrollBarArrowEnd,
+    .classicyScrollBarTrack {
+      border-color: transparent;
+      box-shadow: none;
+      background-origin: border-box;
+      background-clip: border-box;
+    }
+
+    .classicyScrollBarThumb {
+      visibility: hidden;
+    }
+  }
+
+  .classicyScrollBarVertical.inactive {
+    .classicyScrollBarArrow,
+    .classicyScrollBarArrowStart,
+    .classicyScrollBarArrowEnd,
+    .classicyScrollBarTrack {
+      background:
+        layout.classicy-px-rect(mixins.platinum-gray("5"), 0, 0, var(--window-border-size), 100%),
+        layout.classicy-px-rect(mixins.platinum-gray("5"), 100%, 0, var(--window-border-size), 100%),
+        var(--color-system-01);
+      background-origin: border-box;
+      background-clip: border-box;
+    }
+  }
+
+  .classicyScrollBarHorizontal.inactive {
+    .classicyScrollBarArrow,
+    .classicyScrollBarArrowStart,
+    .classicyScrollBarArrowEnd,
+    .classicyScrollBarTrack {
+      background:
+        layout.classicy-px-rect(mixins.platinum-gray("5"), 0, 0, 100%, var(--window-border-size)),
+        layout.classicy-px-rect(mixins.platinum-gray("5"), 0, 100%, 100%, var(--window-border-size)),
+        var(--color-system-01);
+      background-origin: border-box;
+      background-clip: border-box;
+    }
+  }
+
+  .classicyScrollAreaCorner.inactive {
+    border-color: mixins.platinum-gray("5");
+    box-shadow: none;
+    background: var(--color-system-02);
   }
 }
 

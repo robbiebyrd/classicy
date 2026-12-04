@@ -15,6 +15,7 @@
 @use "pkg:@classicy/classicy/scss/dither" as d;
 @use "../pixel" as *;
 @use "PopUpMenu";
+@use "../uiSize" as *;
 
 $fields: ".classicyInput, .classicySpinner";
 
@@ -37,7 +38,8 @@ $fields: ".classicyInput, .classicySpinner";
 @mixin text-field {
   #{$fields} {
     @include field-frame;
-    height: var(--edit-field-height);
+    // Grown with the text's line at a raised UI size (_uiSize.scss).
+    height: grown(var(--edit-field-height));
     // The text's line box sits a pixel above the field's middle, so its
     // baseline falls 14 rows below the frame's top, as captured.
     padding: 0 var(--text-field-inset) var(--text-field-lift);
@@ -103,7 +105,14 @@ $fields: ".classicyInput, .classicySpinner";
     box-shadow: none;
     background-color: var(--color-white);
 
+    // The fields' digits: the size a browser gives a field, 13.333 px
+    // (`textField.pickerFontSize`, what System 7's Date & Time has drawn at
+    // the UI size 12), or the UI size when that is larger, so a raised UI
+    // size (the Fonts tab) grows them with the separators and labels beside
+    // them (chrome-round7 Part B: they stayed 13.333 px in 30-pixel fields
+    // at 24).
     input {
+      font-size: max(var(--text-field-picker-font-size), var(--ui-font-size));
       border: none;
       box-shadow: none;
       outline: none;

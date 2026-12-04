@@ -31,6 +31,7 @@ import {
 	type ClassicyScrollAreaHeadSlot,
 } from "./ClassicyScrollAreaHead.internal";
 import {
+	CLASSICY_SCROLL_LINE_STEP,
 	type ClassicyScrollAxisEnds,
 	type ClassicyScrollAxisMetrics,
 	type ClassicyScrollBarPolicy,
@@ -46,7 +47,7 @@ import { useClassicyScrollPatternOrigin } from "./ClassicyScrollPatternOrigin.in
 import { registerClassicyScrollViewport } from "./ClassicyScrollViewportRegistry.internal";
 
 /** The distance one press of a scroll arrow scrolls, when not given. */
-const DEFAULT_LINE_STEP = 16;
+const DEFAULT_LINE_STEP = CLASSICY_SCROLL_LINE_STEP;
 
 export type ClassicyScrollBarOrientation = "vertical" | "horizontal";
 

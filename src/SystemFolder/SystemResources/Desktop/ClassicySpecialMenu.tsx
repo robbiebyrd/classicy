@@ -1,4 +1,9 @@
-import type { CSSProperties, FC as FunctionalComponent } from "react";
+import {
+	type CSSProperties,
+	type FC as FunctionalComponent,
+	useEffect,
+	useRef,
+} from "react";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
@@ -10,16 +15,18 @@ import {
 	classicyTrashDisplayName,
 	useClassicyTrashName,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrashName";
+import { classicyFinderDiskSpace } from "@/SystemFolder/SystemResources/File/ClassicyTrashSize.internal";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 /** Window ids of the system dialogs (they focus like windows): the Special
- * menu's alerts and the Windows shell's dialogs. */
+ * menu's alerts, a state adapter's choice and the Windows shell's dialogs. */
 export const SYSTEM_DIALOG_WINDOW_IDS: Record<
 	ClassicyDesktopSystemDialog,
 	string
 > = {
 	emptyTrash: "empty_trash",
 	resetPram: "reset_pram",
+	syncChoice: "sync_choice",
 	shutDown: "shut_down",
 	run: "run",
 	logOff: "log_off",
@@ -33,6 +40,9 @@ export const SYSTEM_DIALOG_WINDOW_IDS: Record<
  * leaves out: `layout.menu.confirmEllipsis`). Shared by the
  * desktop's menu bar and every Finder window's, so the commands are there
  * whichever has focus. `idPrefix` keeps the item ids unique per menu bar.
+ * Empty Trash… is dimmed while the Trash holds nothing (`trashEmpty`), as
+ * Mac OS 8.1 dims it; called with its first two arguments only (as 3.7
+ * and earlier call it), it is live.
  * `trashName` is the Trash's name as the package shows it ("Empty Recycle
  * Bin" under Windows 98, 1.15); omitted, it is read store-free from the
  * active package (`classicyTrashDisplayName`).
@@ -40,44 +50,60 @@ export const SYSTEM_DIALOG_WINDOW_IDS: Record<
 export const classicySpecialMenuItems = (
 	dispatch: (action: ActionMessage) => void,
 	idPrefix: string,
-	trashName: string = classicyTrashDisplayName(),
-): ClassicyMenuItem[] => [
-	{
-		id: `${idPrefix}_special_empty_trash`,
-		title: `Empty ${trashName}`,
-		confirms: true,
-		onClickFunc: () => {
-			dispatch({
-				type: "ClassicyDesktopShowSystemDialog",
-				dialog: "emptyTrash",
-			});
+	options: { trashEmpty?: boolean; trashName?: string } | string = {},
+): ClassicyMenuItem[] => {
+	const { trashEmpty = false, trashName = classicyTrashDisplayName() } =
+		typeof options === "string" ? { trashName: options } : options;
+	return [
+		{
+			id: `${idPrefix}_special_empty_trash`,
+			title: `Empty ${trashName}`,
+			confirms: true,
+			disabled: trashEmpty,
+			onClickFunc: () => {
+				dispatch({
+					type: "ClassicyDesktopShowSystemDialog",
+					dialog: "emptyTrash",
+				});
+			},
 		},
-	},
-	{ id: "spacer" },
-	{
-		id: `${idPrefix}_special_reset_pram`,
-		title: "Reset PRAM",
-		confirms: true,
-		onClickFunc: () => {
-			dispatch({
-				type: "ClassicyDesktopShowSystemDialog",
-				dialog: "resetPram",
-			});
+		{ id: "spacer" },
+		{
+			id: `${idPrefix}_special_reset_pram`,
+			title: "Reset PRAM",
+			confirms: true,
+			onClickFunc: () => {
+				dispatch({
+					type: "ClassicyDesktopShowSystemDialog",
+					dialog: "resetPram",
+				});
+			},
 		},
-	},
-];
+	];
+};
 
-type ClassicyEmptyTrashAlertProps = {
-	/** Items directly in the Trash. */
-	itemCount: number;
-	/** Remove them for good (called after the user confirms). */
-	onEmpty: () => void;
-	/** Close the alert (after either button). */
-	onClose: () => void;
-	/** Extra class names, forwarded to the alert's window root. */
-	className?: string;
-	/** Inline style, forwarded to the alert's window root. */
-	style?: CSSProperties;
+/**
+ * The Empty Trash alert's text, Mac OS 8.1's: how many items the Trash
+ * holds, the disk space they use (`size` bytes, in the Finder's K format:
+ * `classicyFinderDiskSpace`), and the question, with no second line. With
+ * no `size` (a caller that does not know it) the disk space is left out
+ * rather than guessed: "The Trash contains 2 items. Are you sure you want
+ * to remove these items permanently?"
+ */
+export const classicyEmptyTrashAlertText = (
+	itemCount: number,
+	size?: number,
+	trashName = "Trash",
+): string => {
+	if (size === undefined) {
+		return itemCount === 1
+			? `The ${trashName} contains 1 item. Are you sure you want to remove it permanently?`
+			: `The ${trashName} contains ${itemCount} items. Are you sure you want to remove these items permanently?`;
+	}
+	const space = classicyFinderDiskSpace(size);
+	return itemCount === 1
+		? `The ${trashName} contains 1 item. It uses ${space} of disk space. Are you sure you want to remove it permanently?`
+		: `The ${trashName} contains ${itemCount} items, which use ${space} of disk space. Are you sure you want to remove these items permanently?`;
 };
 
 /**
@@ -110,39 +136,62 @@ export const classicyEmptyTrashConfirmation = (
 	};
 };
 
+type ClassicyEmptyTrashAlertProps = {
+	/**
+	 * Items in the Trash (`classicyTrashItemCount`: those in its folders
+	 * too, as 8.1 counts them). With none, nothing is drawn and `onClose` is
+	 * called at once.
+	 */
+	itemCount: number;
+	/**
+	 * The bytes they hold (`classicyTrashSize`). Without it the text names no
+	 * disk space (`classicyEmptyTrashAlertText`).
+	 */
+	size?: number;
+	/** Remove them for good (called after the user confirms). */
+	onEmpty: () => void;
+	/** Close the alert (after either button). */
+	onClose: () => void;
+	/** Extra class names, forwarded to the alert's window root. */
+	className?: string;
+	/** Inline style, forwarded to the alert's window root. */
+	style?: CSSProperties;
+};
+
 /**
- * The warning before the Trash is emptied. Worded as in Mac OS 8: how much
- * is in the Trash, and that removing it is permanent; an empty Trash gets a
- * plain note instead. Under Explorer's commands (`layout.finder.commands`
- * "windows", Windows 98) it is Windows 98 SE's own confirmation
- * (`classicyEmptyTrashConfirmation`), Yes and No, the one item's name read
- * through the file system accessor. The Trash is named as the package shows
- * it (`useClassicyTrashName`: "Recycle Bin" under Windows 98).
+/**
+ * The caution alert before the Trash is emptied, worded as in Mac OS 8.1
+ * (`classicyEmptyTrashAlertText`), with Cancel and OK. It opens where the
+ * Mac OS 8.1 Finder opens its alerts (`ClassicyAlert`'s
+ * `position="finderAlert"`). Under Explorer's commands
+ * (`layout.finder.commands` "windows", Windows 98) it is Windows 98 SE's own
+ * confirmation (`classicyEmptyTrashConfirmation`), Yes and No, counting the
+ * items at the Recycle Bin's top, the one item's name read through the file
+ * system accessor. An empty Trash has no such alert (8.1 dims the command,
+ * as Windows 98 dims Empty Recycle Bin), so with no items it draws nothing
+ * and closes at once (`onClose`), leaving no caller waiting on an alert
+ * that is not there.
  */
 export const ClassicyEmptyTrashAlert: FunctionalComponent<
 	ClassicyEmptyTrashAlertProps
-> = ({ itemCount, onEmpty, onClose, className, style }) => {
-	const trashName = useClassicyTrashName();
+> = ({ itemCount, size, onEmpty, onClose, className, style }) => {
 	const windowsCommands =
 		useClassicyAppearanceLayout().finder?.commands === "windows";
 	const getFileSystem = useClassicyFileSystemAccessor();
-	if (itemCount === 0) {
-		return (
-			<ClassicyAlert
-				id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
-				appId={"Finder.app"}
-				alertType={"note"}
-				label={`The ${trashName} is empty.`}
-				buttons={[{ id: "ok", label: "OK", role: "default" }]}
-				onClose={onClose}
-				className={className}
-				style={style}
-			/>
-		);
-	}
+	// The Trash as the package names it (Windows 98's "Recycle Bin").
+	const trashName = useClassicyTrashName();
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	const nothingToEmpty = itemCount === 0;
+	useEffect(() => {
+		if (nothingToEmpty) onCloseRef.current();
+	}, [nothingToEmpty]);
+	if (nothingToEmpty) return null;
 	if (windowsCommands) {
-		const fs = itemCount === 1 ? getFileSystem() : undefined;
-		const path = fs ? listClassicyTrashItems(fs)[0] : undefined;
+		const fs = getFileSystem();
+		const top = fs ? listClassicyTrashItems(fs) : [];
+		const count = top.length > 0 ? top.length : itemCount;
+		const path = count === 1 ? top[0] : undefined;
 		const entry = path !== undefined ? fs?.resolve(path) : undefined;
 		const only =
 			fs && path !== undefined && entry
@@ -151,7 +200,7 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 						folder: entry._type === ClassicyFileSystemEntryFileType.Directory,
 					}
 				: undefined;
-		const { title, message } = classicyEmptyTrashConfirmation(itemCount, only);
+		const { title, message } = classicyEmptyTrashConfirmation(count, only);
 		return (
 			<ClassicyAlert
 				id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
@@ -171,14 +220,13 @@ export const ClassicyEmptyTrashAlert: FunctionalComponent<
 			/>
 		);
 	}
-	const items = itemCount === 1 ? "1 item" : `${itemCount} items`;
 	return (
 		<ClassicyAlert
 			id={SYSTEM_DIALOG_WINDOW_IDS.emptyTrash}
 			appId={"Finder.app"}
+			position={"finderAlert"}
 			alertType={"caution"}
-			label={`The ${trashName} contains ${items}. Are you sure you want to permanently remove ${itemCount === 1 ? "it" : "these items"}?`}
-			message={"You can’t undo this action."}
+			label={classicyEmptyTrashAlertText(itemCount, size, trashName)}
 			defaultButtonId={"ok"}
 			buttons={[
 				{ id: "cancel", label: "Cancel", role: "cancel" },

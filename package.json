@@ -1,5 +1,7 @@
 {
-	"main": "./dist/classicy.umd.js",
+	"main": "./dist/classicy.umd.cjs",
+	"unpkg": "./dist/classicy.umd.js",
+	"jsdelivr": "./dist/classicy.umd.js",
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
@@ -60,12 +62,14 @@
 		"dist",
 		"docs/AGENT-REFERENCE.md",
 		"docs/BUILDING-APPS.md",
+		"docs/HOSTING.md",
+		"docs/RELEASE-NOTES-4.0.md",
+		"docs/UPGRADING.md",
 		"src/Appearance"
 	],
 	"sideEffects": [
 		"**/*.css",
 		"**/*.scss",
-		"./dist/fonts.js",
 		"./src/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons.ts",
 		"./src/SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaverControlStripModule.ts",
 		"./src/SystemFolder/ControlPanels/SoundManager/ClassicySoundControlStripModule.tsx",
@@ -73,14 +77,18 @@
 		"./src/SystemFolder/ControlPanels/ControlStripManager/ClassicyControlStripManagerManifest.ts",
 		"./src/SystemFolder/ClassicyBundledApps.internal.ts",
 		"./src/SystemFolder/Calculator/CalculatorManifest.ts",
+		"./src/SystemFolder/ControlPanels/AppleMenuOptions/ClassicyAppleMenuOptionsManifest.ts",
 		"./src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManagerManifest.ts",
 		"./src/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerManifest.ts",
 		"./src/SystemFolder/ControlPanels/DriveSetup/ClassicyDriveSetupManifest.ts",
+		"./src/SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpenManifest.ts",
 		"./src/SystemFolder/ControlPanels/KeyboardManager/ClassicyKeyboardManagerManifest.ts",
 		"./src/SystemFolder/ControlPanels/ScreenSaverManager/ClassicyScreenSaverManagerManifest.ts",
 		"./src/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerManifest.ts",
 		"./src/SystemFolder/Extensions/AppleGuide/AppleGuideContext.tsx",
+		"./src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcherContext.ts",
 		"./src/SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaverContext.tsx",
+		"./src/SystemFolder/FindFile/FindFileContext.ts",
 		"./src/SystemFolder/Finder/FinderContext.tsx",
 		"./src/SystemFolder/HyperCard/HyperCardContext.tsx",
 		"./src/SystemFolder/HyperCard/Editor/HyperCardEditorContext.ts",
@@ -93,15 +101,17 @@
 	"style": "./dist/classicy.css",
 	"exports": {
 		".": {
-			"types": "./dist/types/src/index.d.ts",
-			"import": "./dist/classicy.es.js",
-			"require": "./dist/classicy.umd.js"
+			"import": {
+				"types": "./dist/types/src/index.d.ts",
+				"default": "./dist/classicy.es.js"
+			},
+			"require": {
+				"types": "./dist/types/src/index.d.cts",
+				"node": "./dist/classicy.umd.cjs",
+				"default": null
+			}
 		},
 		"./dist/classicy.css": "./dist/classicy.css",
-		"./fonts": {
-			"types": "./dist/fonts.d.ts",
-			"default": "./dist/fonts.js"
-		},
 		"./dist/*": "./dist/*",
 		"./scss/*": "./src/Appearance/vocabulary/*"
 	},

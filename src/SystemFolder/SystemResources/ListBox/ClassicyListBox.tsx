@@ -55,6 +55,11 @@ export type ClassicyListBoxOption = {
 	icon?: string;
 	/** Dimmed and unselectable; skipped by Shift-range selection. */
 	disabled?: boolean;
+	/**
+	 * How many levels the row is indented, one icon's width each (Find
+	 * File's path pane: a disk, its folders, the item). Defaults to 0.
+	 */
+	depth?: number;
 };
 
 /** `single` keeps at most one value selected; `multi` follows the Mac conventions. */
@@ -151,7 +156,8 @@ const NO_MODIFIERS: SelectionModifiers = {
  * ⌘/Ctrl-click toggles, Shift-click (or Shift-arrows) extends a range from
  * the last plain selection. Keyboard navigation is the shared
  * `useListNavigation` roving tabindex (arrows, Home/End, type-selection), and
- * selection follows the keyboard as Platinum lists do.
+ * selection follows the keyboard as Platinum lists do; with nothing selected,
+ * Down Arrow selects the first row and Up Arrow nothing (Mac OS 8.1).
  *
  * Enter or a double-click calls `onActivateFunc` (Space selects). Pass
  * `selected` to control the selection, or leave it out and read changes from
@@ -459,6 +465,29 @@ export const ClassicyListBox: FunctionalComponent<ClassicyListBoxProps> = ({
 			addModeRef.current = !addModeRef.current;
 			return;
 		}
+		// A Mac list has no keyboard position apart from its selection: with
+		// nothing selected, Down Arrow selects the first row and Up Arrow
+		// nothing, wherever the focus rests (Mac OS 8.1's Easy Open list,
+		// observed on Infinite Mac; finding 9, C11). The row the focus is on
+		// with nothing chosen is no starting point. Windows' lists keep a keyboard
+		// row apart from the selection, so their keys keep their own path.
+		if (
+			!windowsKeys &&
+			effectiveSelected.length === 0 &&
+			(e.key === "ArrowDown" || e.key === "ArrowUp")
+		) {
+			e.preventDefault();
+			if (e.key === "ArrowUp") return;
+			const first = options.findIndex((o) => !o.disabled);
+			if (first < 0) return;
+			selectRow(options[first].value);
+			applySelection(first, {
+				shiftKey: false,
+				metaKey: false,
+				ctrlKey: false,
+			});
+			return;
+		}
 		const navId = handleNavKey(e);
 		if (navId !== null) {
 			// A check list's keys move the keyboard row alone (Space toggles).
@@ -600,6 +629,11 @@ export const ClassicyListBox: FunctionalComponent<ClassicyListBoxProps> = ({
 							onActivateFunc?.(o.value);
 						}}
 						onFocus={() => setActiveId(o.value)}
+						style={
+							o.depth
+								? ({ "--classicy-listbox-depth": o.depth } as CSSProperties)
+								: undefined
+						}
 					>
 						{checkList && (
 							<span data-classicy-part="list-check" aria-hidden="true" />

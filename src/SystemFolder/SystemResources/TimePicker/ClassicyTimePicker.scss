@@ -25,7 +25,9 @@
     margin-right: var(--window-padding-size);
     text-align: right;
 
-    height: var(--control-row-height);
+    // The control row, or the text's own line at a raised UI size, so the
+    // digits are never cut (chrome-round6 finding 2); 18 at the UI size 12.
+    height: max(var(--control-row-height), var(--ui-font-line-height));
   }
 }
 
@@ -36,8 +38,11 @@
   user-select: none;
 }
 
+// Each field is two digits wide, as Mac OS's are ("03", "54"): a share of an
+// auto-width box left a two-digit minute showing its first digit only.
 .classicyTimePickerInput {
-  width: 50%;
+  flex: none;
+  width: 2ch;
 }
 
 .classicyTimePickerPeriod {

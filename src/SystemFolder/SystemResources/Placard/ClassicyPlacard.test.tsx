@@ -100,6 +100,66 @@ describe("ClassicyPlacard", () => {
 	});
 });
 
+// A placard's menu tracks one row, as every menu does: the row the pointer
+// reached or the keyboard focused last carries the `hover` state (each
+// package draws it), never a pointer row and a keyboard row at once (the
+// final review's placard finding: CSS :hover and :focus lit both).
+describe("ClassicyPlacard — the menu's tracked row", () => {
+	const renderMenu = () => {
+		render(
+			<ClassicyPlacard
+				menuItems={[
+					{ id: "50", title: "50%" },
+					{ id: "100", title: "100%" },
+					{ id: "dim", title: "Dimmed", disabled: true },
+					{ id: "200", title: "200%" },
+				]}
+			>
+				100%
+			</ClassicyPlacard>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: /100%/ }));
+	};
+	const row = (name: string) => screen.getByRole("menuitem", { name });
+	const tracked = () =>
+		Array.from(document.querySelectorAll(".classicyPlacardMenuItem.hover")).map(
+			(el) => el.textContent,
+		);
+
+	it("lights one row: the pointer's, then the keyboard's, then the pointer's", () => {
+		renderMenu();
+		expect(tracked()).toEqual([]);
+		fireEvent.mouseEnter(row("50%").parentElement as HTMLElement);
+		expect(tracked()).toEqual(["50%"]);
+		// The keyboard moves on while the pointer rests on 50%.
+		act(() => row("100%").focus());
+		expect(tracked()).toEqual(["100%"]);
+		fireEvent.mouseLeave(row("50%").parentElement as HTMLElement);
+		fireEvent.mouseEnter(row("200%").parentElement as HTMLElement);
+		expect(tracked()).toEqual(["200%"]);
+		// Off the rows: back to the row holding the focus.
+		fireEvent.mouseLeave(row("200%").parentElement as HTMLElement);
+		expect(tracked()).toEqual(["100%"]);
+	});
+
+	it("tracks a dimmed row under the pointer (a package may browse it) and none once the focus is gone", () => {
+		renderMenu();
+		fireEvent.mouseEnter(row("Dimmed").parentElement as HTMLElement);
+		expect(tracked()).toEqual(["Dimmed"]);
+		fireEvent.mouseLeave(row("Dimmed").parentElement as HTMLElement);
+		expect(tracked()).toEqual([]);
+	});
+
+	it("starts with no row each time the menu opens", () => {
+		renderMenu();
+		fireEvent.mouseEnter(row("50%").parentElement as HTMLElement);
+		const trigger = screen.getByRole("button", { name: /100%/ });
+		fireEvent.click(trigger);
+		fireEvent.click(trigger);
+		expect(tracked()).toEqual([]);
+	});
+});
+
 // The remaining chapters' audit's 12.13 (WIG Ch.12 "Status Bar Messages",
 // pp.276-277, Figure 12.7): a placard given `menuStatus` is its window's
 // status bar for the menus' help, showing the highlighted item's help in

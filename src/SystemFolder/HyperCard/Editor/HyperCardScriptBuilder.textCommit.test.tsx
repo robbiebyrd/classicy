@@ -2,7 +2,7 @@
  * Regression test for a silent-data-loss bug: `ActionField` used to call
  * `useSound()` unconditionally (for every field kind, not just `sound`
  * fields), which subscribed text/number/choices fields to sound-state
- * churn. `ClassicySoundStateEventReducer` returns a fresh object for every
+ * churn. The sound reducer returns a fresh object for every
  * dispatch — including a play the player refuses — so ANY sound dispatch
  * anywhere re-rendered every `useSound()` consumer.
  *
@@ -34,11 +34,14 @@ import { ClassicySoundManagerProvider } from "@/SystemFolder/ControlPanels/Sound
 import { HyperCardScriptBuilder } from "@/SystemFolder/HyperCard/Editor/HyperCardScriptBuilder";
 import type { HCEventHandlers } from "@/SystemFolder/HyperCard/HyperCardModel";
 
+// Howler's API as the provider uses it: it unloads its players when it
+// unmounts (a tick later, past StrictMode's rehearsal unmount).
 vi.mock("howler", () => ({
 	Howl: class {
 		play = vi.fn();
 		stop = vi.fn();
 		volume = vi.fn();
+		unload = vi.fn();
 		playing = vi.fn().mockReturnValue(false);
 	},
 }));

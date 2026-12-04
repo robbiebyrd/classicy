@@ -141,14 +141,27 @@ classify_trust() {
 
 DEPRECATION_FOR() { echo "Placeholder with no code; install $1@$(first_release_for "$1") or later."; }
 
-# The package name in the manifest file at path $1.
-manifest_name() { node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).name' "$1"; }
+# Each manifest's package name, NAMES[i] for MANIFESTS[i], read by one node
+# for them all: each node start costs about 70 ms.
+NAMES_TEXT="$(node -e '
+	const fs = require("fs");
+	for (const file of process.argv.slice(1)) {
+		const name = JSON.parse(fs.readFileSync(file, "utf8")).name;
+		if (typeof name !== "string" || name === "" || /\s/.test(name)) {
+			console.error(`${file} names no package.`);
+			process.exit(1);
+		}
+		console.log(name);
+	}
+' "${MANIFESTS[@]}")"
+NAMES=()
+while IFS= read -r NAME; do NAMES+=("$NAME"); done <<<"$NAMES_TEXT"
 
 # The distinct first releases of the packages given, oldest first, for the
 # closing notes ("3.0.0", "3.0.0 and 3.5.0" or "3.0.0, 3.5.0 and 3.8.0").
 RELEASES=""
-for MANIFEST in "${MANIFESTS[@]}"; do
-	RELEASES="$RELEASES$(first_release_for "$(manifest_name "$MANIFEST")")"$'\n'
+for NAME in "${NAMES[@]}"; do
+	RELEASES="$RELEASES$(first_release_for "$NAME")"$'\n'
 done
 RELEASES="$(sort -uV <<<"$RELEASES" | sed '/^$/d' | paste -sd, - | sed 's/,/, /g; s/\(.*\), /\1 and /')"
 case "$RELEASES" in
@@ -161,8 +174,9 @@ VIEW_ERR="$(mktemp "${TMPDIR:-/tmp}/classicy-bootstrap-view.XXXXXX")"
 
 # Each step checks what is already on the registry, so a run that stopped
 # partway (a mistyped one-time password, a dropped connection) can be re-run.
-for MANIFEST in "${MANIFESTS[@]}"; do
-	NAME="$(manifest_name "$MANIFEST")"
+for INDEX in "${!MANIFESTS[@]}"; do
+	MANIFEST="${MANIFESTS[$INDEX]}"
+	NAME="${NAMES[$INDEX]}"
 	DEPRECATION="$(DEPRECATION_FOR "$NAME")"
 	echo
 	echo "== $NAME"
@@ -297,8 +311,8 @@ echo "cannot be removed once set, so leave it: a package's first release takes \
 echo "either way, and until then the deprecation is the guard (installs warn, naming"
 echo "$RELEASES). Otherwise \`latest\` stays unset until then."
 echo "A few minutes after --publish, check each package with \`npm dist-tag ls <name>\`:"
-for MANIFEST in "${MANIFESTS[@]}"; do
-	echo "  npm dist-tag ls $(manifest_name "$MANIFEST")"
+for NAME in "${NAMES[@]}"; do
+	echo "  npm dist-tag ls $NAME"
 done
 echo "If the script stopped partway, re-running it is safe: it skips what is done."
 echo

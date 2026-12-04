@@ -25,6 +25,7 @@
 @use "components/Dialog";
 @use "components/Alert";
 @use "components/ShellDialog";
+@use "components/FindFiles";
 @use "components/Button";
 @use "components/Checkbox";
 @use "components/RadioInput";
@@ -48,6 +49,7 @@
 @use "components/ControlStrip";
 @use "components/HyperCard";
 @use "components/PDFViewer";
+@use "components/ApplicationSwitcher";
 @use "components/ForcedColors";
 @use "screenSavers";
 
@@ -62,6 +64,7 @@
   @include Dialog.dialog;
   @include Alert.alert;
   @include ShellDialog.shell-dialog;
+  @include FindFiles.find-files;
   @include Button.button;
   @include Checkbox.checkbox;
   @include RadioInput.radio-input;
@@ -85,6 +88,7 @@
   @include ControlStrip.control-strip;
   @include HyperCard.hyper-card;
   @include PDFViewer.pdf-viewer;
+  @include ApplicationSwitcher.application-switcher;
 
   // Text that sets no color of its own is WindowText, as a window's client
   // area draws it (white in High Contrast Black; the browser's black, the

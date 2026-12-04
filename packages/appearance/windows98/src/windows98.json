@@ -300,7 +300,17 @@
 			},
 			"appleGuide": {
 				"headerFontSize": 11,
-				"bodyFontSize": 11
+				"bodyFontSize": 11,
+				"headerHeight": 42,
+				"headerPaddingX": 12,
+				"bodyPaddingTop": 12,
+				"bodyPaddingBottom": 12,
+				"bodyPaddingX": 20,
+				"paragraphGap": 12,
+				"listIndent": 18,
+				"listItemGap": 2,
+				"footerHeight": 48,
+				"footerPaddingX": 10
 			},
 			"sizingBorder": {
 				"width": 1,
@@ -11361,6 +11371,7 @@
 		"window": {
 			"growBoxCorner": "bottom-right",
 			"centering": "wholePixel",
+			"alertPosition": "center",
 			"collapse": "minimize",
 			"zoom": "maximize",
 			"titleDoubleClick": "zoom",
@@ -11412,7 +11423,8 @@
 			"shortcutSpelling": "names",
 			"emptySubmenus": "placeholder",
 			"itemHelp": "statusBar",
-			"confirmEllipsis": false
+			"confirmEllipsis": false,
+			"quitShortcut": "none"
 		},
 		"keyboard": {
 			"contextMenuKey": true,
@@ -11421,6 +11433,9 @@
 		},
 		"finder": {
 			"commands": "windows"
+		},
+		"find": {
+			"window": "filesOrFolders"
 		},
 		"files": {
 			"names": "windows",

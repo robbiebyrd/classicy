@@ -43,6 +43,7 @@ import {
 	downloadClassicyTheme,
 	parseClassicyThemeFile,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFile";
+import { useClassicyThemeLinkCopy } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeLinkCopy.internal";
 import type {
 	ClassicyThemeMetricChange,
 	ClassicyThemeMetricFamilyTarget,
@@ -52,11 +53,14 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import {
-	CLASSICY_ALERT_SOUNDS,
-	DEFAULT_ALERT_SOUND,
+	classicyPackAlerts,
+	resolveClassicyAlertSound,
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicyAlertSounds";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
-import { useClassicySoundPacks } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
+import {
+	playingClassicySoundPack,
+	useClassicySoundPacks,
+} from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import type { TabIndividual } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
@@ -186,6 +190,17 @@ const ThemesTabStory = () => {
 		},
 		[dispatch, activePackage.id],
 	);
+	// Copy Theme Link as the panel has it: offered because the decorator's
+	// desktop opens theme links (`themeLinks`).
+	const reportThemeLinkError = useCallback(
+		(label: string, message: string) => setThemeFileError({ label, message }),
+		[],
+	);
+	const themeLinkCopy = useClassicyThemeLinkCopy(
+		appearance.activeTheme,
+		reportThemeLinkError,
+		true,
+	);
 	const tab = useThemesTab({
 		packageIcon: activePackage.icon,
 		packageName: activePackage.name,
@@ -207,6 +222,8 @@ const ThemesTabStory = () => {
 			}),
 		saveTheme,
 		loadThemeFile,
+		copyThemeLink: themeLinkCopy?.copy,
+		copiedThemeName: themeLinkCopy?.copiedThemeName ?? null,
 	});
 	return (
 		<AppearanceTabWindow id="themes" tab={tab}>
@@ -381,6 +398,8 @@ const SoundTabStory = () => {
 	const activePackageId = useActiveClassicyAppearancePackage().id;
 	const registeredSoundPacks = useClassicySoundPacks();
 	const soundPack = appearance.activeTheme.sound.pack;
+	// The pack the Sound tab offers alerts from, as the control panel reads it.
+	const playingPack = playingClassicySoundPack(registeredSoundPacks, soundPack);
 	const soundPacks = useMemo(
 		() =>
 			registeredSoundPacks
@@ -402,8 +421,11 @@ const SoundTabStory = () => {
 				path: "sound.pack",
 				value: e.target.value,
 			}),
-		alerts: CLASSICY_ALERT_SOUNDS,
-		alertSound: appearance.alertSound ?? DEFAULT_ALERT_SOUND,
+		alerts: [...classicyPackAlerts(playingPack)],
+		alertSound:
+			(playingPack
+				? resolveClassicyAlertSound(playingPack, appearance.alertSound)
+				: appearance.alertSound) ?? "",
 		changeAlertSound: (e) => {
 			dispatch({
 				type: "ClassicyDesktopChangeAlertSound",
@@ -455,7 +477,9 @@ export const Panel: Story = {
 
 /**
  * Themes: the active Appearance Package's presets and custom themes, the
- * scrolling options, and Save Theme… / Load Theme…. Load Theme… with a file
+ * scrolling options, Save Theme… / Load Theme…, and Copy Theme Link (the
+ * story's desktop opens theme links: open the copied link, this story's
+ * iframe address, to be asked to add the theme). Load Theme… with a file
  * for a package that is not installed, or one that does not parse, is
  * refused before anything is dispatched, with the reason in a stop alert; a
  * file for another installed package (Test Pack, say) switches to that

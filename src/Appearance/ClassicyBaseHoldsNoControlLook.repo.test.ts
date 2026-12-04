@@ -99,6 +99,11 @@ const KEPT_BY_FILE: Record<string, ReadonlySet<string>> = {
 		// Behavior: a menu scrolls by its indicators, never by a scroll bar.
 		"scrollbar-width:none",
 	]),
+	"Extensions/AppleGuide/AppleGuide.scss": new Set([
+		// The list's bullets take the text's ink, undoing the desktop-wide
+		// lavender marker (ClassicyDesktop.scss): inheritance, not a look.
+		"color:currentColor",
+	]),
 	"SystemResources/Slider/ClassicySlider.scss": new Set([
 		// The native range input's chrome taken away (it draws nothing): its
 		// face, its focus outline, and Firefox's thumb border and 0.5em corner
@@ -129,6 +134,9 @@ const FILES = [
 	"SystemResources/ControlGroup/ClassicyControlGroup.scss",
 	"SystemResources/PopUpMenu/ClassicyPopUpMenu.scss",
 	"SystemResources/Slider/ClassicySlider.scss",
+	// Review of round 3 (shell), finding 20: the guide's footer rule, its
+	// highlight and fills, and the bullet were in the base sheet.
+	"Extensions/AppleGuide/AppleGuide.scss",
 ];
 
 /**

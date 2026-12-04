@@ -340,6 +340,9 @@ export const WINDOWS98_ICON_REUSE: Readonly<Record<string, string>> = {
 	"applications.internetExplorer.favoritesOn":
 		"applications.internetExplorer.favorites",
 	"applications.internetExplorer.find": "system.sherlock.sherlock",
+	// Find: All Files (Find File under `find.window` "filesOrFolders"):
+	// Start ▸ Find's icon.
+	"applications.findFile.app": "system.sherlock.sherlock",
 	// Web Viewer's app icon reads this key: IE's icon.
 	"applications.internetExplorer.globe": "applications.internetExplorer.app",
 	"applications.internetExplorer.logo": "applications.internetExplorer.app",

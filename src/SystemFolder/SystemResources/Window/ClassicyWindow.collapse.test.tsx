@@ -67,12 +67,12 @@ vi.mock(
 						apps: {
 							TestApp: {
 								id: "TestApp",
-								focused: false,
+								focused: true,
 								windows: windowsRecord({
 									id: "TestWindow",
 									appId: "TestApp",
 									collapsed: mockWindowState.collapsed,
-									focused: false,
+									focused: true,
 									dragging: false,
 									moving: false,
 									resizing: false,

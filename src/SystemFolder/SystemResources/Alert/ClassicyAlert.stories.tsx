@@ -5,7 +5,10 @@ import {
 import { desktopParameters, StoryApp } from "@sb/helpers";
 import { mirroredParameters } from "@sb/mirrored";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
+import type { ClassicyMenuItem } from "../Menu/ClassicyMenu";
+import { ClassicyWindow } from "../Window/ClassicyWindow";
 import { ClassicyAlert } from "./ClassicyAlert";
 
 const meta = {
@@ -141,8 +144,10 @@ export const WithHelpButton: Story = {
 
 /**
  * The movable variant (`movable`): a draggable window whose title bar carries
- * the red highlight and shows `title`, instead of the fixed alert's red
- * content border (HIGOS8 p.57). It plays the alert sound itself on open.
+ * the red highlight and shows `title`, where the fixed alert has no title bar
+ * (HIGOS8 p.57). Both draw the red frame of HIGOS8 pp.61-64, Figures 3-4 to
+ * 3-8, around their contents (under Platinum). It plays the alert sound
+ * itself on open.
  */
 export const Movable: Story = {
 	render: () => (
@@ -158,6 +163,68 @@ export const Movable: Story = {
 				buttons={[
 					{ id: "cancel", label: "Cancel", role: "cancel", onClick: fn() },
 					{ id: "replace", label: "Replace", role: "default", onClick: fn() },
+				]}
+				onClose={fn()}
+			/>
+		</StoryApp>
+	),
+};
+
+/**
+ * A movable `note` alert: the same red title-bar highlight as every movable
+ * alert box (HIGOS8 p.61); only the icon tells the types apart.
+ */
+export const MovableNote: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyAlert
+				id="alert-movable-note"
+				appId="storybook.app"
+				alertType="note"
+				movable={true}
+				label="The document has been printed."
+				buttons={[{ id: "ok", label: "OK", role: "default", onClick: fn() }]}
+				onClose={fn()}
+			/>
+		</StoryApp>
+	),
+};
+
+/** A movable `stop` alert: the same frame, with the stop icon. */
+export const MovableStop: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyAlert
+				id="alert-movable-stop"
+				appId="storybook.app"
+				alertType="stop"
+				movable={true}
+				label="The file could not be saved, because the disk is full."
+				buttons={[{ id: "ok", label: "OK", role: "default", onClick: fn() }]}
+				onClose={fn()}
+			/>
+		</StoryApp>
+	),
+};
+
+/**
+ * `dialogBox`: an alert in a movable modal dialog box's frame, the plain
+ * title bar (HIGOS8 p.59), as Mac OS 8.1's SimpleText asks "Save changes…".
+ */
+export const MovableDialogBox: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyAlert
+				id="alert-movable-dialog-box"
+				appId="storybook.app"
+				alertType="caution"
+				movable={true}
+				dialogBox={true}
+				label="Save changes to the document “untitled” before closing?"
+				buttons={[
+					{ id: "dont-save", label: "Don’t Save", onClick: fn() },
+					{ id: "cancel", label: "Cancel", role: "cancel", onClick: fn() },
+					{ id: "save", label: "Save", role: "default", onClick: fn() },
 				]}
 				onClose={fn()}
 			/>
@@ -209,5 +276,61 @@ export const AppearanceHooks: StoryObj<Record<string, never>> = {
  */
 export const Mirrored: Story = {
 	...Caution,
+	parameters: mirroredParameters,
+};
+
+const WINDOW_BAR_MENU: ClassicyMenuItem[] = [
+	{
+		id: "alert_story_file",
+		title: "File",
+		menuChildren: [
+			{ id: "alert_story_new", title: "New", keyboardShortcut: "⌥N" },
+			{ id: "alert_story_close", title: "Close", keyboardShortcut: "⌥W" },
+		],
+	},
+	{
+		id: "alert_story_edit",
+		title: "Edit",
+		menuChildren: [{ id: "alert_story_clear", title: "Clear" }],
+	},
+];
+
+/** The `MirroredOverWindowMenuBar` story: a window with menus, under an alert. */
+function AlertOverWindowMenuBarStory() {
+	const [open, setOpen] = useState(true);
+	return (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="alert-story-window"
+				appId="storybook.app"
+				title="Untitled"
+				appMenu={WINDOW_BAR_MENU}
+				initialSize={[320, 140]}
+				initialPosition={[40, 320]}
+			>
+				<p>Its menu bar is dimmed while the alert is up.</p>
+			</ClassicyWindow>
+			{open && (
+				<ClassicyAlert
+					id="alert-over-window-bar"
+					appId="storybook.app"
+					alertType="note"
+					label="The document has been saved."
+					onClose={() => setOpen(false)}
+				/>
+			)}
+		</StoryApp>
+	);
+}
+
+/**
+ * An alert over a window that draws its own menu bar: the `mirrored`
+ * package's `menuBar.placement` is `"window"`. While the alert is up the
+ * window's titles are dimmed and the bar never takes the keyboard from the
+ * alert, as Mac OS 8.1's menus never do: Return still answers it, and OK
+ * closes it here, which undims the bar.
+ */
+export const MirroredOverWindowMenuBar: Story = {
+	render: () => <AlertOverWindowMenuBarStory />,
 	parameters: mirroredParameters,
 };

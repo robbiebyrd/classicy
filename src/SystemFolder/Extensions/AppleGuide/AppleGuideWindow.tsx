@@ -4,7 +4,10 @@ import {
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	type MouseEvent as ReactMouseEvent,
+	type ReactNode,
+	useMemo,
 	useRef,
+	useState,
 } from "react";
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
@@ -13,6 +16,7 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	APPLE_GUIDE_APP_ID,
 	APPLE_GUIDE_APP_NAME,
@@ -21,8 +25,10 @@ import {
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import {
 	appleGuideWindowId,
+	type HelpTopic,
 	useAppleGuideTopic,
 } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
+import { appleGuideWindowPlacement } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideWindowPlacement.internal";
 import {
 	ClassicyAssistant,
 	type ClassicyAssistantPage,
@@ -32,7 +38,85 @@ import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/Contex
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
-import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	ClassicyWindow,
+	type ClassicyWindowPositionX,
+	type ClassicyWindowPositionY,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+
+// Module-level, so the window's size memos keep one identity.
+const CONTENT_SIZED: [number, number] = [0, 0];
+const WINHELP_SIZE: [number, number] = [700, 322];
+const WINHELP_MINIMUM_SIZE: [number, number] = [320, 200];
+const WINHELP_POSITION: [ClassicyWindowPositionX, ClassicyWindowPositionY] = [
+	"center",
+	"center",
+];
+
+// A topic's pages, live ones (`usePages`) read through the hook each render.
+const useNoLivePages = (): ReactNode[] | undefined => undefined;
+
+// A key per registered topic object: a topic re-registered under its id is a
+// new object, so its pages (and the hooks a live topic's `usePages` runs)
+// mount afresh rather than run another topic's hooks in the same component.
+const topicKeys = new WeakMap<HelpTopic, number>();
+let lastTopicKey = 0;
+const topicKey = (topic: HelpTopic): number => {
+	let key = topicKeys.get(topic);
+	if (key === undefined) {
+		lastTopicKey += 1;
+		key = lastTopicKey;
+		topicKeys.set(topic, key);
+	}
+	return key;
+};
+
+type AppleGuideTopicPagesProps = {
+	topic: HelpTopic;
+	/** The stored page, clamped to the pages there are. */
+	page: number;
+	onPageChange: (page: number) => void;
+};
+
+/**
+ * One topic's pages in the assistant. Keyed by the topic object
+ * (`topicKey`), so one mount runs one topic's hooks: its `usePages`, read
+ * once as it mounts, is the hook called on every render of this mount.
+ */
+const AppleGuideTopicPages: FunctionalComponent<AppleGuideTopicPagesProps> = ({
+	topic,
+	page: storedPage,
+	onPageChange,
+}) => {
+	const [usePages] = useState(() => topic.usePages ?? useNoLivePages);
+	const livePages = usePages();
+	const topicPages: HelpTopic["pages"] = livePages ?? topic.pages;
+	const lastIndex = topicPages.length - 1;
+	// A live topic can lose pages while it is open (its list got shorter):
+	// the stored page is then its last.
+	const page = Math.max(0, Math.min(storedPage, lastIndex));
+	// Apple Guide names the whole TOPIC, not each page: the header band reads
+	// the same all the way through, unlike an assistant's per-step titles.
+	// The end marker only closes out the final page.
+	const assistantPages: ClassicyAssistantPage[] = topicPages.map(
+		(body, index) => ({
+			title: topic.title,
+			content: (
+				<>
+					{body}
+					{index === lastIndex && <p className="appleGuideEnd">- End -</p>}
+				</>
+			),
+		}),
+	);
+	return (
+		<ClassicyAssistant
+			pages={assistantPages}
+			page={page}
+			onPageChange={onPageChange}
+		/>
+	);
+};
 
 /**
  * The text of the page an Apple Guide window shows, as WinHelp's Options ▸
@@ -102,7 +186,10 @@ type AppleGuideWindowProps = {
  * (`APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT`), "Back" shows the previous page
  * (dimmed on the first), and "Options" (O) drops a menu of "Copy" (o), which
  * puts the page's text on the clipboard (`classicyAppleGuidePageText`).
- * Without the key it is fixed at 700 × 322 with no button row, as before.
+ * 700 × 322 is that window's outer size, its frame included (centered).
+ * Without the key (Platinum, System 7) the topic opens as Mac OS 8.1's
+ * windoid, sized by its content (About Help is 349 × 164 with its frame),
+ * in the desktop's lower-left corner, with no button row.
  */
 export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 	topicId,
@@ -132,13 +219,40 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 	const accessKey = useClassicyBundledAccessKeys();
 	const { showContextMenu } = useClassicyContextualMenu();
 	const rootRef = useRef<HTMLDivElement>(null);
+	// Small, in the lower-left corner of the desktop it opens in, as 8.1
+	// opens a guide (`appleGuideWindowPlacement`): placed by its bottom edge,
+	// since the window is sized by its content (AppleGuide.scss) inside
+	// whatever windoid the package draws.
+	const theme = useAppManager((s) => s.System.Manager.Appearance?.activeTheme);
+	// A topic's window reopens where it was left, as 8.1's does: its record
+	// (kept while the topic is closed) holds the place, and the window is
+	// then given that place as plain numbers, so it is never put back in the
+	// corner. Read once, as the window mounts.
+	const [leftAt] = useState(() =>
+		// A store-mocking test has no `getState`: the topic is then new.
+		typeof useAppManager.getState === "function"
+			? getAppWindow(
+					useAppManager.getState().System.Manager.Applications.apps[
+						APPLE_GUIDE_APP_ID
+					],
+					appleGuideWindowId(topicId),
+				)?.position
+			: undefined,
+	);
+	const position = useMemo<
+		[ClassicyWindowPositionX, ClassicyWindowPositionY]
+	>(() => {
+		if (leftAt) return [leftAt[0], leftAt[1]];
+		const { left, bottom } = appleGuideWindowPlacement(theme);
+		return [left, { bottom }];
+	}, [theme, leftAt]);
 
 	const normalizedData = rawData ?? {};
 	const data = isAppleGuideData(normalizedData) ? normalizedData : {};
-	const page = data.pages?.[topicId] ?? 0;
 
 	if (!topic) return null;
 
+	const page = data.pages?.[topicId] ?? 0;
 	const setPage = (next: number) =>
 		dispatch({
 			type: "ClassicyAppAppleGuideSetPage",
@@ -191,30 +305,25 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 		});
 	};
 
-	const lastIndex = topic.pages.length - 1;
-	// Apple Guide names the whole TOPIC, not each page: the header band reads
-	// the same all the way through, unlike an assistant's per-step titles.
-	// The end marker only closes out the final page.
-	const assistantPages: ClassicyAssistantPage[] = topic.pages.map(
-		(body, index) => ({
-			title: topic.title,
-			content: (
-				<>
-					{body}
-					{index === lastIndex && <p className="appleGuideEnd">- End -</p>}
-				</>
-			),
-		}),
-	);
-
 	return (
 		<ClassicyWindow
 			id={appleGuideWindowId(topicId)}
 			appId={APPLE_GUIDE_APP_ID}
-			// AppleGuide.scss sizes this window border-box by its own class
-			// (no `:has(.appleGuideWindow)`, which Firefox 113-120 lacks).
-			className={classNames("appleGuideWindowFrame", className)}
+			className={classNames(
+				"appleGuideWindowFrame",
+				// The outer size below is the frame's, so this window alone is
+				// border-box (AppleGuide.scss).
+				winhelp && "appleGuideWindowFrameWinHelp",
+				className,
+			)}
 			style={style}
+			// Mac OS 8: a windoid, as 8.1 draws a guide: the thin drag bar with
+			// no title, its close box at the left, its zoom and collapse boxes at
+			// the right. It floats over every app's windows (the floating
+			// layer). WinHelp's task topic window: a document window titled
+			// with the help application's name, its icon beside it.
+			windowType={winhelp ? undefined : "utility"}
+			alwaysOnTop={!winhelp}
 			title={winhelp ? guideName : undefined}
 			icon={winhelp ? guideIcon : undefined}
 			hideIcon={!winhelp}
@@ -223,11 +332,14 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 			collapsable={true}
 			resizable={winhelp}
 			scrollable={false}
-			initialSize={[700, 322]}
-			// Small enough to size, large enough to keep the button row and the
-			// assistant's footer usable.
-			minimumSize={winhelp ? [320, 200] : undefined}
-			initialPosition={["center", "center"]}
+			// Mac OS 8: sized by its content (the topic's content area is the
+			// theme's 341 × 146, AppleGuide.scss; the windoid around it the
+			// package's), in the lower-left corner. WinHelp: 700 × 322,
+			// centered, small enough to size, large enough to keep the button
+			// row and the assistant's footer usable.
+			initialSize={winhelp ? WINHELP_SIZE : CONTENT_SIZED}
+			minimumSize={winhelp ? WINHELP_MINIMUM_SIZE : undefined}
+			initialPosition={winhelp ? WINHELP_POSITION : position}
 			onCloseFunc={() =>
 				dispatch({
 					type: "ClassicyAppAppleGuideCloseTopic",
@@ -276,8 +388,9 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 						</ClassicyButton>
 					</div>
 				)}
-				<ClassicyAssistant
-					pages={assistantPages}
+				<AppleGuideTopicPages
+					key={topicKey(topic)}
+					topic={topic}
 					page={page}
 					onPageChange={setPage}
 				/>

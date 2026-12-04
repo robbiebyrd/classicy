@@ -51,8 +51,65 @@ import {
 // 0194-5bs added Platinum's slider family's seven knobs (--slider-pixel to
 // --slider-tick-height) before it; plan 0018-dbd Batch F-b added Platinum's
 // gray ramp, its first package color family, as the 14
-// --package-color-gray-ramp-step* variables after --color-theme-07 (every
-// other key and value unchanged each time).
+// --package-color-gray-ramp-step* variables after --color-theme-07; story
+// 0225-ci7 added menu.markPixel (--menu-mark-pixel, 1px), the grid of
+// Platinum's menu marks, after --menu-pop-up-max-height, and checkbox.pixel
+// (--checkbox-pixel, 1px), the grid of its checkbox's marks; story 0228-e9l
+// added the selectionMarquee family's two knobs (--selection-marquee-width,
+// --selection-marquee-tile-size, 2px each) after --dither-tile-size; story
+// 0230-n6c added the zoomRects family's eight knobs (--zoom-rects-enabled
+// to --zoom-rects-tile-size) after those; integration review G round 6
+// added the menuBar family's six (--menu-bar-end-inset to
+// --menu-bar-clock-end, the Application menu title's geometry, Mac OS 8.5's)
+// after --application-switcher-named-button-width; the 8.5 audit's F12
+// added --progress-bar-pixel (the bar's art grid) and
+// --progress-bar-startup-width and --progress-bar-startup-height (the
+// startup bar's 160 x 12 frame) after --progress-bar-stripe-width; the
+// window-core track added the dragOutline and growOutline families' four
+// (--drag-outline-width to --grow-outline-tile-size) after
+// --menu-bar-clock-end and made --window-zoom-margin three frame lines
+// (every other key and value unchanged each time); the window-chrome pass
+// (Mac OS 8.1's windows) changed two values in every theme and no key: the
+// floating window's dot grid, --utility-title-bar-texture-width, from 4px to
+// 3px (HIGOS8 Figure 5-4), and --window-modal-contents-chrome-height from
+// 30px to 24.5px (a modal window's title bar is the document bar, twenty
+// rows); the window chrome's second fix round, in every theme, replaced
+// --menu-bar-band-height with --menu-bar-band-borders (8px), added the bar
+// titles' four knobs (--menu-bar-title-gap 13px, --menu-bar-title-inset 9px,
+// --menu-bar-apple-title-start 5px, --menu-bar-apple-title-end 1px), the
+// derivation --chrome-text-small-font-size (10px) beside
+// --chrome-text-font-size (12px, now a derivation), and the small chrome
+// face, --ui-font-chrome-small and its -smoothing; the feature-review
+// integration's shell items added appleGuide's four topic-window knobs
+// (--apple-guide-window-width, -height, -left, -bottom: 349, 164, 6, 21px)
+// before --apple-guide-header-height; the shell track's Mac OS 8.5 round
+// added sixteen menu knobs (--menu-first-title-left to --menu-divider-top)
+// after --menu-mark-pixel, then the navDialog family's 39 knobs and
+// fileDialog's four before --menu-pop-up-max-height; the finder fix round
+// added dialog.openWithWidth (--dialog-open-with-width, 437px) after
+// --dialog-file-dialog-min-height and the derived --color-highlight-text
+// after --color-highlight, and gave Platinum's presets their accent's
+// highlight (theme-02) as --color-highlight; finder round 3 added
+// dialog.openWithAlertWidth (--dialog-open-with-alert-width, 380px) after
+// --dialog-open-with-width; finder round 4 added nine fileBrowserList knobs
+// (--file-browser-list-disclosure-inset to --file-browser-list-date-fit-padding)
+// after --file-browser-list-row-padding and the appleMenuOptions family's two
+// (--apple-menu-options-count-field-width, --apple-menu-options-row-pitch)
+// after them (every other key and value unchanged each time); the window
+// chrome's third round (the owner's ruling of 2026-11-25: Platinum at Mac OS
+// 8.x's metrics) made --ui-font-size 12px in every theme, and with it every
+// derivation of the UI size (--chrome-text-font-size stays 12px, now the UI
+// size itself), set --menu-bar-title-inset, --menu-bar-apple-title-start and
+// -end to 8.5's 6, 6 and 6px (the apple centered in a small icon's 16-pixel
+// cell), dropped --menu-title-padding, and added
+// --control-panel-date-time-width (364px) and --ui-text-small-font-size
+// (10px, so --ui-font-size-small is 10px); chrome round 4 made that knob
+// uiText.smallFontNumerator and smallFontDenominator (5 and 6, so
+// --ui-font-size-small follows the UI size, 10px at 12) and added
+// --control-panel-date-time-clock-indent (32px); chrome round 5 added
+// --ui-font-line-height (16px); the final review's submenu placement added
+// --menu-submenu-overlap (5px) after --menu-divider-top; 4.0 removed the
+// deprecated --checkbox-x-mark-font-size and --checkbox-x-mark-line-height.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -76,8 +133,38 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // families and 96 keys; story 0194-5bs's slider family, Platinum's slider
 // drawn from HIGOS8 Figure 2-17, made 23 families and 103 keys; the list
 // view's HIGOS8 Figure 2-24 icon size and row padding, the optional
-// fileBrowserList family, made 24 families and 105 keys).
-const PLATINUM_KNOB_COUNT = 105;
+// fileBrowserList family, made 24 families and 105 keys; story 0225-ci7's
+// menu.markPixel, the grid of Charcoal's menu marks, made 106, and its
+// checkbox.pixel, the grid of the checkbox's Figure 2-8 art, made 25
+// families and 107 keys; story 0228-e9l's selection rectangle, the
+// selectionMarquee family's pen and checker, made 26 families and 109 keys;
+// story 0230-n6c's zoom rectangles, the zoomRects family's six path and
+// pace knobs and its pen and checker, made 27 families and 117 keys; the
+// Application Switcher palette's named buttons' least width, Mac OS 8.5's
+// 150, made 28 families and 118 keys, integration review G round 3, F5;
+// the Application menu title's geometry, Mac OS 8.5's, the menuBar family's
+// six knobs, made 29 families and 124 keys, integration review G round 6;
+// Platinum's determinate progress bar's art grid and the startup bar's
+// frame, Mac OS 8.5's 160 x 12, three progressBar knobs, made 127, the 8.5
+// audit's F12; the window-core track's round 3, the dragOutline and
+// growOutline families' pens and checkers, made 31 families and 131 keys;
+// the window-chrome track's second round, the bar titles' four menuBar
+// knobs and menuBar.bandBorders, the band as border widths, made 136; the
+// shell track's Apple Guide window and interior, fourteen appleGuide keys,
+// its Mac OS 8.5 round's sixteen menu keys, and its Navigation Services
+// dialog's navDialog family's 39 places and fileDialog's four sizes, made
+// 33 families and 209 keys; the finder track's dialog.openWithWidth and
+// openWithAlertWidth, Mac OS Easy Open's boxes, nine more optional
+// fileBrowserList knobs, the list columns and name cell, and the optional
+// appleMenuOptions family's two, made 34 families and 222 keys; the third
+// chrome round dropped menu.titlePadding and added controlPanel.dateTimeWidth
+// and the uiText family's smallFontSize: 35 families and 223 keys; round 4
+// made that knob smallFontNumerator and smallFontDenominator, and added
+// controlPanel.dateTimeClockIndent: 225 keys; round 4's finding 2 added
+// controlPanel.controlStripWidth and the findFile (2) and easyOpen (14)
+// families: 37 families and 242 keys; the final review's submenu placement
+// added menu.submenuOverlap, Mac OS 8.5's 5: 243 keys).
+const PLATINUM_KNOB_COUNT = 243;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -242,7 +329,8 @@ describe("getThemeVars", () => {
 		expect(vars["--dialog-file-input-hidden-size"]).toBeUndefined();
 		// H-B1 and H-R11.
 		expect(vars["--pager-font-size"]).toBe("12px");
-		expect(vars["--utility-title-bar-texture-width"]).toBe("4px");
+		// The floating window's dots lie on a 3 x 3 grid (HIGOS8 Figure 5-4).
+		expect(vars["--utility-title-bar-texture-width"]).toBe("3px");
 		expect(vars["--utility-title-bar-texture-height"]).toBe("3px");
 	});
 
@@ -280,11 +368,11 @@ describe("getThemeVars", () => {
 			"--window-collapsed-height": "15px",
 			"--window-utility-collapsed-height": "6px",
 			"--window-frame-inset": "4.8px",
-			"--window-zoom-margin": "8px",
+			"--window-zoom-margin": "3px",
 			"--window-resize-inset": "5px",
-			"--window-header-font-size": "12.11px",
+			"--window-header-font-size": "10.379999999999999px",
 			"--window-title-stripe-height": "15px",
-			"--menu-bar-height": "30px",
+			"--menu-bar-height": "20px",
 			"--menu-min-width": "180px",
 			"--menu-item-icon-size": "15px",
 			"--menu-item-icon-gap": "6px",
@@ -299,11 +387,11 @@ describe("getThemeVars", () => {
 			"--control-padding-narrow": "2px",
 			"--control-padding-loose": "4px",
 			"--control-padding-wide": "9px",
-			"--ui-font-size-small": "11.200000000000001px",
-			"--ui-font-size-caption": "10.5px",
-			"--ui-font-size-compact": "11.666666666666666px",
-			"--ui-font-size-mini": "9.333333333333334px",
-			"--ui-font-size-large": "21px",
+			"--ui-font-size-small": "10px",
+			"--ui-font-size-caption": "9px",
+			"--ui-font-size-compact": "10px",
+			"--ui-font-size-mini": "8px",
+			"--ui-font-size-large": "18px",
 			"--tab-height": "19.2px",
 			"--tab-min-width": "48px",
 			"--tab-min-width-large": "108px",
@@ -323,27 +411,25 @@ describe("getThemeVars", () => {
 			"--window-max-height-reserve": "54px",
 			"--window-contents-chrome-height": "21px",
 			"--window-contents-header-chrome-height": "42px",
-			"--window-modal-contents-chrome-height": "30px",
+			"--window-modal-contents-chrome-height": "24.5px",
 			"--window-utility-contents-chrome-height": "12px",
 			"--window-placard-end-reserve": "42px",
 			"--window-modal-title-reserve": "60px",
 			"--window-menu-bar-height": "21px",
-			"--ui-font-size-xlarge": "28px",
+			"--ui-font-size-xlarge": "24px",
 			"--control-label-spacing": "6px",
 			"--radio-mark-width": "4px",
 			"--radio-mixed-mark-top": "4.8px",
 			"--radio-mixed-mark-height": "3px",
 			"--radio-mixed-mark-border": "1.5px",
-			"--checkbox-x-mark-font-size": "17.5px",
-			"--checkbox-x-mark-line-height": `${14 * 0.65}px`,
-			"--balloon-help-font-size": `${14 * 0.85}px`,
-			"--quick-time-time-font-size": `${14 * 0.85}px`,
+			"--balloon-help-font-size": `${12 * 0.85}px`,
+			"--quick-time-time-font-size": `${12 * 0.85}px`,
 			"--quick-time-control-icon-size": "10.5px",
 			"--quick-time-volume-track-inset": "4.5px",
-			"--finder-about-font-size": `${14 * 0.8571}px`,
-			"--finder-about-title-font-size": `${14 * 1.8571}px`,
-			"--finder-about-heading-font-size": `${14 * 1.0714}px`,
-			"--finder-about-copyright-font-size": `${14 * 0.7857}px`,
+			"--finder-about-font-size": `${12 * 0.8571}px`,
+			"--finder-about-title-font-size": `${12 * 1.8571}px`,
+			"--finder-about-heading-font-size": `${12 * 1.0714}px`,
+			"--finder-about-copyright-font-size": `${12 * 0.7857}px`,
 			"--menu-item-padding-inline": "7.5px",
 			"--slider-thumb-corner-radius": "1.5px",
 			"--tab-scroll-arrow-size": "4px",
@@ -382,7 +468,7 @@ describe("getThemeVars", () => {
 			"--tab-large-padding-inline": "24px",
 			"--text-editor-height-inset": "4px",
 			"--text-editor-auto-min-height": "36px",
-			"--time-picker-period-min-width": "56px",
+			"--time-picker-period-min-width": "48px",
 			// H-R28b: the title-bar cap offset, its own role.
 			"--window-title-cap-offset": "3px",
 			// H 6.2b: the multipliers in H 6.1's files.
@@ -393,16 +479,21 @@ describe("getThemeVars", () => {
 			"--startup-screen-panel-padding-block": "36px",
 			"--startup-screen-panel-padding-inline": "48px",
 			"--startup-screen-extensions-inset": "12px",
-			"--control-group-legend-overhang": "7.35px",
+			"--control-group-legend-overhang": "6.3px",
 			"--keyboard-equivalent-display-inset": "32px",
 			"--slider-vertical-min-height": "96px",
 			"--slider-tick-length": "4.5px",
-			"--slider-tick-labels-height": "16.8px",
-			"--table-sort-arrow-height": "7px",
+			"--slider-tick-labels-height": "14.4px",
+			"--table-sort-arrow-height": "6px",
 			"--window-frame-body-padding": "12px",
+			"--window-title-bar-rows": "20px",
+			"--window-control-box-glyph-inset": "5px",
+			"--window-utility-control-box-glyph-inset": "3px",
+			"--window-utility-dot-cell": "3px",
+			"--ui-font-line-height": "16px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(119);
+		expect(Object.keys(expected)).toHaveLength(122);
 	});
 
 	it("derives from the inputs, not constants", () => {
@@ -421,14 +512,33 @@ describe("getThemeVars", () => {
 		});
 		const vars = getThemeVars(theme) as Record<string, string>;
 		expect(vars["--window-collapsed-height"]).toBe("20px");
-		expect(vars["--menu-bar-height"]).toBe("40px");
+		// Platinum's band is the control size and eight border widths
+		// (`menuBar.bandBorders`): 24 at Control Size 16, 20 at 12, so it
+		// follows the Metrics tab (H-R25); a theme without the knob derives
+		// it from the control size alone.
+		expect(vars["--menu-bar-height"]).toBe("24px");
+		const { menuBar: _band, ...noBand } = theme.measurements;
+		const band = CLASSICY_THEME_DERIVATIONS.find(
+			(d) => d.cssVar === "--menu-bar-height",
+		);
+		expect(
+			band?.compute({
+				measurements: noBand as typeof theme.measurements,
+				typography: theme.typography,
+				desktop: theme.desktop,
+			}),
+		).toBe(40);
 		expect(vars["--popup-height"]).toBe("34px");
 		expect(vars["--window-frame-inset"]).toBe("6.4px");
-		expect(vars["--window-zoom-margin"]).toBe("10px");
+		// Three frame lines, whatever the padding (Inside Macintosh's
+		// three-pixel border; round 3 of the window-core track).
+		expect(vars["--window-zoom-margin"]).toBe("3px");
 		expect(vars["--window-resize-inset"]).toBe("7px");
-		// Font sizes are emitted unrounded (`unrounded`): 12 * 0.8 is
-		// 9.600000000000001 in JS, as in the calc() the readers replaced.
-		expect(vars["--ui-font-size-small"]).toBe(`${12 * 0.8}px`);
+		// Platinum's small text is Geneva 10, round(uiSize × 5/6) by its knobs
+		// `uiText.smallFontNumerator`/`smallFontDenominator` (without them it is the UI size × 0.8,
+		// unrounded, as the calc() the readers replaced:
+		// ClassicyThemeDerivations.metricScaling.test.ts).
+		expect(vars["--ui-font-size-small"]).toBe("10px");
 		expect(vars["--ui-font-size-compact"]).toBe("10px");
 		expect(vars["--desktop-icon-cell"]).toBe("64px");
 		expect(vars["--desktop-icon-padding"]).toBe("8px");

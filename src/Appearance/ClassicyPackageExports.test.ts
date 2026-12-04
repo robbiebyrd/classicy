@@ -23,8 +23,13 @@ const OLD_NAME = "classicy";
 const read = (file: string) => readFileSync(path.resolve(root, file), "utf8");
 const pkg = JSON.parse(read("package.json")) as {
 	name: string;
+	main: string;
+	unpkg: string;
+	jsdelivr: string;
+	module: string;
+	types: string;
 	publishConfig?: { access?: string };
-	exports: Record<string, string | Record<string, string>>;
+	exports: Record<string, string | Record<string, unknown>>;
 	files: string[];
 	sideEffects: string[];
 	scripts: Record<string, string>;
@@ -46,7 +51,6 @@ describe("package.json: the npm name", () => {
 		expect(Object.keys(pkg.exports)).toEqual([
 			".",
 			"./dist/classicy.css",
-			"./fonts",
 			"./dist/*",
 			"./scss/*",
 		]));
@@ -57,6 +61,48 @@ describe("package.json: the npm name", () => {
 		expect(viteConfig).toMatch(
 			/fileName: \(format\) => `classicy\.\$\{format\}\.js`,/,
 		);
+	});
+
+	// The UMD bundle ships under two names, byte for byte (4.0.0):
+	// dist/classicy.umd.cjs, which Node runs as CommonJS (in this
+	// "type": "module" package a .js file is an ES module to Node), for
+	// `require()` in Node and for `main`, which only a resolver that reads no
+	// exports map reads; dist/classicy.umd.js for <script> tags, unpkg and
+	// jsDelivr (which serves a .cjs file as application/node, nosniff). Every
+	// other `require` resolver, a browser bundler's, gets null, so its build
+	// fails at the require() instead of bundling the UMD bundle as an ES
+	// module that crashes when it runs (story 0223-a0y).
+	it("requires the UMD bundle by its .cjs name in Node only, and serves its .js name to CDNs", () => {
+		expect(pkg.main).toBe("./dist/classicy.umd.cjs");
+		expect(pkg.unpkg).toBe("./dist/classicy.umd.js");
+		expect(pkg.jsdelivr).toBe("./dist/classicy.umd.js");
+		expect(pkg.module).toBe("./dist/classicy.es.js");
+		// Each with its own declarations: TypeScript reads the `.d.ts` as ES
+		// modules, which a CommonJS host on node16 cannot require (TS1479).
+		expect(pkg.exports["."]).toEqual({
+			import: {
+				types: "./dist/types/src/index.d.ts",
+				default: "./dist/classicy.es.js",
+			},
+			require: {
+				types: "./dist/types/src/index.d.cts",
+				node: "./dist/classicy.umd.cjs",
+				default: null,
+			},
+		});
+		expect(pkg.types).toBe("./dist/types/src/index.d.ts");
+		expect(read("vite.config.ts")).toMatch(
+			/classicyUmdCommonJsPlugin\("classicy\.umd\.js", "@classicy\/classicy"\)/,
+		);
+	});
+
+	// 4.0 has no CommonJS loader (story 0223-a0y's loader never shipped): the
+	// .cjs name is the bundle itself.
+	it("ships no CommonJS loader", () => {
+		expect(existsSync(path.resolve(root, "bin/classicyUmdLoader.ts"))).toBe(
+			false,
+		);
+		expect(read("vite.config.ts")).not.toMatch(/classicyUmdLoader/);
 	});
 });
 
@@ -259,6 +305,51 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 			),
 		).toEqual([]));
 
+	// The docs a host or its coding agent reads in node_modules, and the
+	// relative links between them: a link to a file the tarball leaves out
+	// (an older release's notes, another package's README) is a dead end
+	// there, so a shipped doc names such a file by its GitHub URL.
+	it("ships the host docs, each linking only to shipped files", ({ skip }) => {
+		const shipped = new Set(files(skip));
+		const docs = [
+			"README.md",
+			"docs/AGENT-REFERENCE.md",
+			"docs/BUILDING-APPS.md",
+			"docs/HOSTING.md",
+			"docs/UPGRADING.md",
+			"docs/RELEASE-NOTES-4.0.md",
+		];
+		expect(docs.filter((doc) => !shipped.has(doc))).toEqual([]);
+		const dead = docs
+			.filter((doc) => doc !== "README.md")
+			.flatMap((doc) => {
+				let fenced = false;
+				return read(doc)
+					.split("\n")
+					.flatMap((line) => {
+						if (line.trimStart().startsWith("```")) fenced = !fenced;
+						if (fenced) return [];
+						return [
+							...line
+								.replace(/`[^`]*`/g, "")
+								.matchAll(/(?<!!)\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g),
+						]
+							.map((match) => match[1])
+							.filter((target) => !/^[a-z]+:/i.test(target))
+							.filter(
+								(target) =>
+									!shipped.has(
+										path.posix.normalize(
+											path.posix.join(path.posix.dirname(doc), target),
+										),
+									),
+							)
+							.map((target) => `${doc}: ${target}`);
+					});
+			});
+		expect(dead).toEqual([]);
+	});
+
 	it("ships every SCSS file the scss exports serve", ({ skip }) => {
 		expect(exportedScss).toEqual(
 			expect.arrayContaining(["src/Appearance/vocabulary/_layout.scss"]),
@@ -408,8 +499,9 @@ describe("the rename to @classicy/classicy", () => {
 	);
 	// Release history: 2.x subpaths this release removed, which exist under no
 	// other name, so the docs that tell a 2.1.x host what changed keep them.
+	// (The README held a copy of the 3.0 migration until 4.0; it now links
+	// the release notes, so it is scanned like any other file.)
 	const HISTORICAL_DOCS = [
-		"README.md",
 		"docs/AGENT-REFERENCE.md",
 		"docs/RELEASE-NOTES-APPEARANCE-PACKAGES.md",
 	];
@@ -437,11 +529,6 @@ describe("the rename to @classicy/classicy", () => {
 		`import("${OLD_NAME}")`,
 	];
 	const RENAME_SECTIONS = [
-		{
-			file: "README.md",
-			start: /^\*\*Breaking change: the package is renamed\.\*\*/,
-			end: /^$/,
-		},
 		{
 			file: "docs/AGENT-REFERENCE.md",
 			start: /^### Migrating to the scoped packages/,

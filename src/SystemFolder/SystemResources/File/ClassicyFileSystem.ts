@@ -1,5 +1,3 @@
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
 import {
 	type ClassicyFileSystemJournalEntry,
 	type ClassicyFileSystemSnapshot,
@@ -12,6 +10,7 @@ import {
 	settleClassicyFileSystemAdapterHooks,
 	unregisterClassicyFileSystemPendingFlush,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter";
+import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import {
 	type ClassicyFileSystemEntry,
@@ -35,6 +34,7 @@ import {
 	onClassicySessionReleasing,
 } from "@/SystemFolder/SystemResources/Session/ClassicySessionLock";
 import { decompressFromBase64 } from "@/SystemFolder/SystemResources/Utils/base64Compression";
+import { classicySha256Hex } from "@/SystemFolder/SystemResources/Utils/ClassicySyncAdapterHook.internal";
 import { deepMergeReplacingArrays } from "@/SystemFolder/SystemResources/Utils/deepMerge";
 
 // filterByType's default allow-list: every ClassicyFileSystemEntryFileType
@@ -288,6 +288,35 @@ export function subscribeClassicyFileSystem(
 /** The number of mutations the tree under `storageKey` has seen (0 if none yet). */
 export function getClassicyFileSystemVersion(storageKey: string): number {
 	return sharedTrees.get(storageKey)?.version ?? 0;
+}
+
+/**
+ * The entry at `path` in the live tree for `storageKey`, read without
+ * building a `ClassicyFileSystem` (so without touching localStorage): for
+ * reducers, which may ask whether a path names something but hold no file
+ * system. Undefined when nothing is there, when no file system for that key
+ * exists yet, or for a path with a forbidden segment (as `resolve`).
+ */
+export function peekClassicyFileSystemEntry(
+	path: string,
+	storageKey: string = "classicyStorage",
+	separator: string = ":",
+): ClassicyFileSystemEntry | undefined {
+	const shared = sharedTrees.get(storageKey);
+	if (!shared || typeof path !== "string") return undefined;
+	const segments = path.split(separator).filter((v) => v !== "");
+	if (
+		segments.length === 0 ||
+		segments.some((segment) => FORBIDDEN_PATH_SEGMENTS.has(segment))
+	) {
+		return undefined;
+	}
+	let entry: ClassicyFileSystemEntry | undefined = shared.tree;
+	for (const segment of segments) {
+		if (!entry || !Object.hasOwn(entry, segment)) return undefined;
+		entry = entry[segment] as ClassicyFileSystemEntry | undefined;
+	}
+	return entry && typeof entry === "object" ? entry : undefined;
 }
 
 /**
@@ -604,8 +633,11 @@ export class ClassicyFileSystem {
 	}
 
 	/**
-	 * Patch an entry's metadata through the journaled mutation path. Returns
-	 * false (journaling nothing) when the path does not resolve.
+	 * Patch an entry's metadata through the journaled mutation path. A key
+	 * given `undefined` is removed from the entry and journaled by name in
+	 * `unsetMetadata` (an `undefined` patch value would vanish when an
+	 * adapter JSON-serializes the entry), as `move` journals its removals.
+	 * Returns false (journaling nothing) when the path does not resolve.
 	 */
 	setMetadata(
 		path: string,
@@ -613,9 +645,20 @@ export class ClassicyFileSystem {
 	): boolean {
 		const entry = this.resolve(path);
 		if (!entry) return false;
-		Object.assign(entry, patch);
+		const metadata: Partial<ClassicyFileSystemEntryMetadata> = {};
+		const unsetMetadata: string[] = [];
+		for (const [key, value] of Object.entries(patch)) {
+			if (value === undefined) {
+				delete entry[key];
+				unsetMetadata.push(key);
+			} else {
+				entry[key] = value;
+				(metadata as Record<string, unknown>)[key] = value;
+			}
+		}
 		this.notifyMutation("meta", this.storedPath(path) ?? path, {
-			metadata: patch,
+			metadata,
+			...(unsetMetadata.length > 0 ? { unsetMetadata } : {}),
 		});
 		return true;
 	}
@@ -697,7 +740,7 @@ export class ClassicyFileSystem {
 		const serialized = this.snapshot();
 		return {
 			tree: JSON.parse(serialized) as ClassicyFileSystemEntry,
-			hash: bytesToHex(sha256(new TextEncoder().encode(serialized))),
+			hash: classicySha256Hex(serialized),
 			seq: this.seq,
 			storageKey: this.storageKey,
 			timestamp: new Date().toISOString(),
@@ -931,17 +974,30 @@ export class ClassicyFileSystem {
 		return item;
 	}
 
-	async size(path: ClassicyPathOrFileSystemEntry): Promise<number> {
+	/**
+	 * The item's size in bytes, or -1 when it cannot be known: its decoded
+	 * `_data`, its recorded `_size`, a HEAD request for its `_url` (8 s at
+	 * most; cached onto the entry when it answers, never when it fails), a
+	 * folder's total. `signal` ends a HEAD request early (a search
+	 * superseded, a window closed): the size is then -1, and nothing is cached.
+	 */
+	async size(
+		path: ClassicyPathOrFileSystemEntry,
+		options?: { signal?: AbortSignal },
+	): Promise<number> {
 		const entry = typeof path === "string" ? this.resolve(path) : path;
 
 		if (!entry) return -1;
 
 		if ("_data" in entry) {
+			// Gzip data is measured inflated; anything else (plain text, the
+			// usual case, so no log) is its text's UTF-8 bytes (one Blob part:
+			// a part per character split an emoji's surrogate pair in two).
 			try {
 				const bytes = await decompressFromBase64(String(entry._data));
 				return bytes.byteLength;
 			} catch {
-				return new Blob(String(entry._data).split("")).size;
+				return new Blob([String(entry._data)]).size;
 			}
 		}
 
@@ -966,11 +1022,34 @@ export class ClassicyFileSystem {
 		}
 
 		if (typeof entry._url === "string") {
+			const caller = options?.signal;
+			if (caller?.aborted) return -1;
+			const timeout = AbortSignal.timeout(8000);
+			// The caller's signal and the timeout, whichever ends first
+			// (`AbortSignal.any` is too new for the oldest browsers supported).
+			let both: AbortController | undefined;
+			let release = () => {};
+			if (caller) {
+				const combined = new AbortController();
+				both = combined;
+				const end = (reason: unknown) => {
+					if (!combined.signal.aborted) combined.abort(reason);
+				};
+				const onCaller = () => end(caller.reason);
+				const onTimeout = () => end(timeout.reason);
+				caller.addEventListener("abort", onCaller, { once: true });
+				timeout.addEventListener("abort", onTimeout, { once: true });
+				release = () => {
+					caller.removeEventListener("abort", onCaller);
+					timeout.removeEventListener("abort", onTimeout);
+				};
+			}
 			try {
 				const response = await fetch(entry._url, {
 					method: "HEAD",
-					signal: AbortSignal.timeout(8000),
+					signal: both?.signal ?? timeout,
 				});
+				if (caller?.aborted) return -1;
 				const contentLength = response.headers.get("Content-Length");
 				if (response.ok && contentLength !== null) {
 					const resolvedSize = Number(contentLength);
@@ -980,7 +1059,10 @@ export class ClassicyFileSystem {
 					}
 				}
 			} catch {
-				// network error, CORS block, or timeout — fall through to -1, uncached
+				// network error, CORS block, timeout or the caller's abort — fall
+				// through to -1, uncached
+			} finally {
+				release();
 			}
 			return -1;
 		}
@@ -998,11 +1080,11 @@ export class ClassicyFileSystem {
 			if (contents === undefined) {
 				return;
 			}
-			return bytesToHex(sha256(new TextEncoder().encode(contents)));
+			return classicySha256Hex(contents);
 		}
 
 		if ("_data" in path) {
-			return bytesToHex(sha256(new TextEncoder().encode(String(path._data))));
+			return classicySha256Hex(String(path._data));
 		}
 		return;
 	}
@@ -1056,10 +1138,12 @@ export class ClassicyFileSystem {
 		const name = classicyFileSystemEntryKey(parent, typedName) ?? typedName;
 
 		// A file is a full entry object, not a raw string: type and icon metadata
-		// ride along with the data so listings and readFile() both work.
+		// ride along with the data so listings and readFile() both work. Date
+		// Created is on Classicy's clock (`classicyFileSystemNow`), as a save's
+		// Date Modified is, unless the writer gives one.
 		parent[name] = {
 			_type: ClassicyFileSystemEntryFileType.TextFile,
-			_createdOn: new Date().toISOString(),
+			_createdOn: classicyFileSystemNow().toISOString(),
 			...metaData,
 			_data: data,
 		} as ClassicyFileSystemEntry;

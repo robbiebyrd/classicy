@@ -2509,8 +2509,8 @@ describe("ClassicyTaskbar on a desktop, with real windows", () => {
 		const box = document.querySelector(
 			".classicyAlert[role='alertdialog']",
 		) as HTMLElement;
-		expect(box).toHaveAttribute(
-			"aria-label",
+		// Named by its label (`aria-labelledby`).
+		expect(box).toHaveAccessibleName(
 			"You cannot drag an item onto a button on the taskbar.",
 		);
 		expect(box).toHaveTextContent(
@@ -2759,7 +2759,7 @@ describe("ClassicyTaskbar on a desktop, with real windows", () => {
 				expect(
 					taskbarMenuItem(CLASSICY_START_BUTTON_MENU_IDS.explore),
 				).toHaveTextContent("Explore");
-				// No Find... (Classicy has no Find), and no Help item.
+				// No Find... (this layout has no `find.window`), and no Help item.
 				expect(
 					Array.from(
 						(menu() as Element).querySelectorAll(".classicyMenuItem"),

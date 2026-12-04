@@ -1,6 +1,7 @@
 import "./ClassicyFileBrowserViewTable.scss";
 import classNames from "classnames";
 import {
+	type ComponentProps,
 	type CSSProperties,
 	type FC as FunctionalComponent,
 	type KeyboardEvent,
@@ -26,16 +27,25 @@ import {
 	finderEntryComparator,
 	iconViewIconSize,
 } from "@/SystemFolder/Finder/FinderViewOptions";
+import {
+	isClassicyContextualPress,
+	isClassicyControlPress,
+	openClassicyControlPressContextMenu,
+} from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
 import type { ClassicyDesktopIconMetrics } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconContext";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
-import type { ArrowDirection } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
+import {
+	type ArrowDirection,
+	iconForArrowKey,
+	iconForTabKey,
+	type KeyNavIcon,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
 import {
 	CLASSICY_FILE_BROWSER_RENAME_DELAY_MS,
 	CLASSICY_FILE_BROWSER_TYPEAHEAD_MS,
 	type ClassicyFileBrowserIconBox,
 	type ClassicyFileBrowserIconPlace,
 	type ClassicyFileBrowserIconSelection,
-	classicyFileBrowserRegionSelect,
 	classicyIconClickSelection,
 	classicyIconInDirection,
 	classicyIconMarqueeSelection,
@@ -45,8 +55,8 @@ import {
 	classicyIconViewDragsSelection,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
 import {
-	type ClassicyFileBrowserMarqueeBox,
-	startClassicyFileBrowserMarquee,
+	classicyFileBrowserScroller,
+	isClassicyFileBrowserBackground,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserMarquee.internal";
 import {
 	classicyFreeIconCell,
@@ -74,24 +84,59 @@ import {
 	useClassicyTrashIcon,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrashIcon.internal";
 import { useClassicyDisplayFileName } from "@/SystemFolder/SystemResources/File/useClassicyDisplayFileName";
+import {
+	type ClassicyMarqueeItem,
+	useClassicyMarqueeSelection,
+} from "@/SystemFolder/SystemResources/File/useClassicyMarqueeSelection.internal";
 import { ClassicyIcon } from "@/SystemFolder/SystemResources/Icon/ClassicyIcon";
 import {
 	classicyIconsRoveFocus,
 	classicyWindowsSelectionKeys,
 } from "@/SystemFolder/SystemResources/Keyboard/ClassicyListKeys.internal";
+import { moveClassicyFocusOutOf } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTabbable.internal";
 import type { ClassicyTableSelectionApi } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import {
 	classicySecondaryButtonSelects,
 	classicySelectsOnPress,
 	classicyWindowsSelectionModifiers,
 } from "@/SystemFolder/SystemResources/Utils/ClassicyMousePolicy";
+import type { ClassicyZoomOrigin } from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
+
+// Each icon memoized, its handlers stable per path (`iconHandlersFor`), so a
+// selection change redraws the icons it changes, not every icon in the
+// folder (story 0228-e9l, review M8).
+const ClassicyFileBrowserIcon = memo(ClassicyIcon);
+
+type ClassicyFileBrowserIconHandlers = {
+	/** The icon's listing entry as last drawn (what an open acts on). */
+	item: Pick<iconType, "filePath" | "onClickFunc">;
+	onClickFunc: NonNullable<ComponentProps<typeof ClassicyIcon>["onClickFunc"]>;
+	onFileDrag: NonNullable<ComponentProps<typeof ClassicyIcon>["onFileDrag"]>;
+	fileDropEffects: NonNullable<
+		ComponentProps<typeof ClassicyIcon>["fileDropEffects"]
+	>;
+	fileDragParts: NonNullable<
+		ComponentProps<typeof ClassicyIcon>["fileDragParts"]
+	>;
+	onSelectPress: NonNullable<
+		ComponentProps<typeof ClassicyIcon>["onSelectPress"]
+	>;
+	onSelectClick: NonNullable<
+		ComponentProps<typeof ClassicyIcon>["onSelectClick"]
+	>;
+	onRenameCommit: NonNullable<
+		ComponentProps<typeof ClassicyIcon>["onRenameCommit"]
+	>;
+};
 
 export type ClassicyFileBrowserViewIconsProps = {
 	fs: ClassicyFileSystem;
 	path: string;
 	appId: string;
-	dirOnClickFunc?: (path: string) => void;
-	fileOnClickFunc?: (path: string) => void;
+	/** Opens a folder; `origin` is its icon's, for a window to zoom out of. */
+	dirOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
+	/** Opens a file; `origin` is its icon's, for a window to zoom out of. */
+	fileOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/**
 	 * Opens every selected item at once: under `layout.selection.modifiers`
 	 * "windows", a double-click (or Return) on a selected icon hands it the
@@ -106,6 +151,11 @@ export type ClassicyFileBrowserViewIconsProps = {
 	 * (`ClassicyFileBrowser`) reads its icon selection from it.
 	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when a click on the icon already selected
+	 * alone leaves it as it was (`onSelectionChange` reports a change).
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	holderRef?: RefObject<HTMLDivElement | null>;
 	hideFilesCreatedAfter?: Date | string | number | null;
 	/** List entries marked `_invisible` (drawn dimmed). Defaults to true. */
@@ -200,7 +250,7 @@ type iconType = {
 	name: string;
 	invisible: boolean;
 	icon: string;
-	onClickFunc: () => void;
+	onClickFunc: (origin?: ClassicyZoomOrigin) => void;
 	holder: RefObject<HTMLDivElement | null>;
 	initialPosition: [number, number];
 	size?: number;
@@ -240,6 +290,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			fileOnClickFunc,
 			openItemsFunc,
 			onSelectionChange,
+			onSelectionTouch,
 			holderRef,
 			hideFilesCreatedAfter = null,
 			showInvisible = true,
@@ -258,6 +309,11 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			const activeTheme = useAppManager(
 				(s) => s.System.Manager.Appearance.activeTheme,
 			);
+			// The package drawing it: the metrics' fallback before the desktop
+			// mounts follows its knobs (story 0235-xgi).
+			const drawnPackageId = useAppManager(
+				(s) => s.System.Manager.Appearance.packageId,
+			);
 			const layout = useClassicyAppearanceLayout();
 			// Windows' selection keys, or the Mac's (the default).
 			const keys = layout.fileBrowser?.keys ?? "mac";
@@ -267,10 +323,19 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			// rectangle scrolls the window; Space selects, the view a list
 			// box of options; one Tab stop; a double-click opens the
 			// selection.
-			const selectsOnPress = classicySelectsOnPress(layout);
+			// Under the Mac's keys the icon view follows the Mac OS 8.1 Finder
+			// (Infinite Mac; story 0228-e9l) whatever `selection.selectOn` says
+			// for lists: a press on an unselected icon selects it alone at once,
+			// a press on a selected one leaves the selection to the click, and a
+			// drag of a selected icon carries the whole selection, unless the
+			// package asks for `fileBrowser.iconSelection` "perIcon".
+			const macFinder = keys === "mac";
+			const selectsOnPress = macFinder || classicySelectsOnPress(layout);
 			const secondarySelects = classicySecondaryButtonSelects(layout);
-			const dragsSelection = classicyIconViewDragsSelection(layout);
-			const regionScrolls = classicyFileBrowserRegionSelect(layout);
+			const dragsSelection =
+				macFinder && layout.fileBrowser?.iconSelection === undefined
+					? true
+					: classicyIconViewDragsSelection(layout);
 			const selectKeys = classicyWindowsSelectionKeys(layout);
 			const roveFocus = classicyIconsRoveFocus(layout);
 			const windowsModifiers = classicyWindowsSelectionModifiers(layout);
@@ -322,6 +387,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			// variables to #classicyDesktop.
 			const iconMetricsRef = useRef<{
 				theme: ClassicyTheme;
+				packageId: string | undefined;
 				metrics: ClassicyDesktopIconMetrics;
 			} | null>(null);
 
@@ -340,20 +406,18 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 					return;
 				}
 
+				// The icon passes its zoom origin, for a window it opens.
 				const openFileOrFolder = (
 					properties: ClassicyFileSystemEntryMetadata,
 					path: string,
 					filename: string,
+					origin?: ClassicyZoomOrigin,
 				) => {
-					if (properties._type === "directory") {
-						if (dirOnClickFunc) {
-							return dirOnClickFunc(`${path}:${filename}`);
-						}
-						return;
-					}
-					if (fileOnClickFunc) {
-						return fileOnClickFunc(`${path}:${filename}`);
-					}
+					const open =
+						properties._type === "directory" ? dirOnClickFunc : fileOnClickFunc;
+					if (!open) return;
+					const itemPath = `${path}:${filename}`;
+					return origin ? open(itemPath, origin) : open(itemPath);
 				};
 
 				const containerMeasure: [number, number] = [
@@ -409,10 +473,18 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 						]
 					: sorted;
 
-				if (iconMetricsRef.current?.theme !== activeTheme) {
+				if (
+					iconMetricsRef.current?.theme !== activeTheme ||
+					iconMetricsRef.current.packageId !== drawnPackageId
+				) {
 					iconMetricsRef.current = {
 						theme: activeTheme,
-						metrics: readClassicyDesktopIconMetrics(activeTheme),
+						packageId: drawnPackageId,
+						metrics: readClassicyDesktopIconMetrics(
+							activeTheme,
+							undefined,
+							drawnPackageId,
+						),
 					};
 				}
 				const iconMetrics = iconMetricsRef.current.metrics;
@@ -510,7 +582,8 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 							(isClassicyTrashFolder(fs, path, filename) && trashIcon) ||
 							properties._icon ||
 							iconImageByType(properties._type),
-						onClickFunc: () => openFileOrFolder(properties, path, filename),
+						onClickFunc: (origin?: ClassicyZoomOrigin) =>
+							openFileOrFolder(properties, path, filename, origin),
 						holder: resolvedHolderRef,
 						// A renamed icon stays where it was (its old name's place).
 						initialPosition:
@@ -530,6 +603,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				dirOnClickFunc,
 				fileOnClickFunc,
 				activeTheme,
+				drawnPackageId,
 				resolvedHolderRef.current,
 				resolvedHolderRef,
 				hideFilesCreatedAfter,
@@ -562,8 +636,6 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				if (roveFocus) setFocusPath(itemPath);
 			};
 			const [renaming, setRenaming] = useState<string | null>(null);
-			const [marquee, setMarquee] =
-				useState<ClassicyFileBrowserMarqueeBox | null>(null);
 			// The other icons a drag of the selection let go in this folder
 			// moves, as far as the pointer went (`fileBrowser.iconSelection`
 			// "view"); each drop a new id.
@@ -617,11 +689,26 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 			// key the next event brings reads the selection as drawn.
 			const onSelectionChangeRef = useRef(onSelectionChange);
 			onSelectionChangeRef.current = onSelectionChange;
+			const onSelectionTouchRef = useRef(onSelectionTouch);
+			onSelectionTouchRef.current = onSelectionTouch;
+			// Only a change is reported (the paths or their order), never the
+			// empty selection a view starts with, so a listing redrawn or a
+			// view switched with nothing selected reports nothing.
+			const reportedRef = useRef<string[]>([]);
 			// biome-ignore lint/correctness/useExhaustiveDependencies: the selection and the listing are the triggers; the order is read from the refs they set
 			useLayoutEffect(() => {
-				onSelectionChangeRef.current?.(orderedSelection());
+				const next = orderedSelection();
+				const last = reportedRef.current;
+				if (
+					next.length === last.length &&
+					next.every((path, i) => path === last[i])
+				)
+					return;
+				reportedRef.current = next;
+				onSelectionChangeRef.current?.(next);
 			}, [selection, items]);
 
+			// biome-ignore lint/correctness/useExhaustiveDependencies: applyPendingCommands reads only refs, so the handle never goes stale
 			useImperativeHandle(
 				selectionApiRef,
 				() => ({
@@ -630,6 +717,12 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 							selected: itemsRef.current.map((item) => item.filePath),
 							anchor: itemsRef.current[0]?.filePath,
 						}),
+					// A selection made at once (a view switch carrying it, a
+					// reveal), waiting for a listing that shows its items.
+					select: (paths: string[]) => {
+						pendingCommandsRef.current.select = [...paths];
+						applyPendingCommands();
+					},
 				}),
 				[],
 			);
@@ -828,6 +921,17 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				e: MouseEvent<HTMLElement>,
 			) => {
 				iconPressRef.current = null;
+				// Under the Mac's keys the contextual-menu click (a
+				// Control-press or a right-press, HIGOS8 p.93) selects the icon
+				// as the Mac OS 8.1 Finder does: alone, unless it is selected
+				// already, never toggling it (ClassicyIcon opens the menu).
+				if (keys === "mac" && isClassicyContextualPress(e)) {
+					cancelRenameTimer();
+					setCursor(itemPath);
+					if (!selectionRef.current.selected.includes(itemPath))
+						setSelection({ selected: [itemPath], anchor: itemPath });
+					return;
+				}
 				if (e.button === 2) {
 					if (!secondarySelects) return;
 					cancelRenameTimer();
@@ -864,9 +968,11 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				cancelRenameTimer();
 				const press = iconPressRef.current;
 				iconPressRef.current = null;
+				// The click ending this icon's drag is no click; a keyboard's or
+				// a script's (`detail` 0) never is a drag's.
 				if (draggedRef.current === itemPath) {
 					draggedRef.current = null;
-					return;
+					if (e.detail > 0) return;
 				}
 				let before = selectionRef.current;
 				if (press?.path === itemPath) {
@@ -879,6 +985,15 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 					return;
 				}
 				const next = clickSelection(itemPath, e);
+				// A click on the icon already selected alone changes nothing,
+				// but is an act on this selection.
+				if (
+					before.selected.length === 1 &&
+					before.selected[0] === itemPath &&
+					next.selected.length === 1 &&
+					next.selected[0] === itemPath
+				)
+					onSelectionTouchRef.current?.([itemPath]);
 				setSelection(next);
 				setCursor(itemPath);
 				const click = pressRef.current;
@@ -977,7 +1092,10 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 
 			// Opens an icon (a double-click, or Return): under Windows'
 			// modifiers with `openItemsFunc`, the whole selection it is in.
-			const openIcon = (item: Pick<iconType, "filePath" | "onClickFunc">) => {
+			const openIcon = (
+				item: Pick<iconType, "filePath" | "onClickFunc">,
+				origin?: ClassicyZoomOrigin,
+			) => {
 				if (opensSelection) {
 					const selected = orderedSelection();
 					if (selected.includes(item.filePath)) {
@@ -985,7 +1103,7 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 						return;
 					}
 				}
-				item.onClickFunc();
+				item.onClickFunc(origin);
 			};
 
 			const commitRename = (itemPath: string, typed: string) => {
@@ -1045,6 +1163,52 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 						? cursorRef.current
 						: selectionRef.current.selected.find((p) => order.includes(p));
 				const modified = e.metaKey || e.ctrlKey || e.altKey;
+
+				// Under the Mac's keys the arrow keys and Tab change the
+				// selection (HIG7 p.282: "the Finder uses arrow keys to change
+				// the selection") by the rules of the Mac OS 8.1 Finder, the
+				// same as on the desktop (`iconForArrowKey`, `iconForTabKey`;
+				// story 0228-e9l): an arrow selects the nearest icon that way
+				// from the icon selected last (Right, Down) or first (Left,
+				// Up), Tab and Shift-Tab the next or previous by name, and with
+				// nothing selected the first or last; past the last (first)
+				// name Tab (Shift-Tab) leaves the icons.
+				if (
+					keys === "mac" &&
+					!modified &&
+					(e.key === "Tab" || ARROWS.has(e.key))
+				) {
+					const tab = e.key === "Tab";
+					const holder = resolvedHolderRef.current;
+					if (!holder) return;
+					const nav = places().map(
+						(place): KeyNavIcon => ({
+							appId: place.path,
+							appName:
+								iconElement(place.path)?.querySelector("p")?.textContent ??
+								place.name,
+							location: place.location,
+						}),
+					);
+					const selected = selectionRef.current.selected;
+					const next = tab
+						? iconForTabKey(nav, selected, e.shiftKey)
+						: iconForArrowKey(nav, selected, e.key as ArrowDirection);
+					if (tab && !next) {
+						const icons = Array.from(
+							holder.querySelectorAll<HTMLElement>(
+								":scope > .classicyIcon[data-classicy-file-path]",
+							),
+						);
+						if (moveClassicyFocusOutOf(icons, e.shiftKey, holder))
+							e.preventDefault();
+						return;
+					}
+					e.preventDefault();
+					if (!next) return;
+					moveTo(next, false);
+					return;
+				}
 
 				if (ARROWS.has(e.key) && !modified) {
 					e.preventDefault();
@@ -1133,61 +1297,180 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 				}
 			};
 
-			// A press on empty space: deselects (unless a modifier is held)
-			// and, dragged, draws the selection rectangle, selecting the icons
-			// it touches (`classicyIconMarqueeSelection`: added to the
-			// selection with a modifier, or under Windows' keys added with
-			// Shift and toggled with Control). Button 2 does the same under
-			// `selection.secondaryButton` "select", clearing whatever is held
-			// (comctl32's LISTVIEW_RButtonDown). Under `fileBrowser.regionSelect`
-			// the window scrolls toward an edge the pointer is near or past.
-			const marqueeEndRef = useRef<(() => void) | null>(null);
-			useEffect(() => () => marqueeEndRef.current?.(), []);
-			const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
-				pressRef.current = [e.clientX, e.clientY];
+			// A press on empty space: the icons' holder, or the window
+			// contents around it (below the holder once they scroll). It
+			// deselects (unless the rectangle keeps the selection) and,
+			// dragged, draws the selection rectangle (`useClassicyMarqueeSelection`,
+			// the desktop's), selecting the icons it touches by their opaque
+			// pixels and labels and scrolling the window past its edges (HIG7
+			// p.167). Under the Mac's keys Shift toggles them against the
+			// selection the press found (the Mac OS 8.1 Finder); under Windows'
+			// Shift adds them and Control toggles them
+			// (`classicyIconMarqueeSelection`). The contextual-menu click there
+			// (a Control-press or a right-press) deselects, and a Control-press
+			// opens the menu, as in 8.1, and draws no rectangle; under
+			// `selection.secondaryButton` "select" button 2 clears the
+			// selection and draws one (comctl32's LISTVIEW_RButtonDown).
+			const { start: startMarquee, marquee } = useClassicyMarqueeSelection({
+				surfaceRef: resolvedHolderRef,
+				getItems: () =>
+					Array.from(
+						resolvedHolderRef.current?.querySelectorAll<HTMLElement>(
+							":scope > .classicyIcon[data-classicy-file-path]",
+						) ?? [],
+						(el): ClassicyMarqueeItem => ({
+							id: el.getAttribute("data-classicy-file-path") ?? "",
+							image: el.querySelector<HTMLImageElement>(
+								".classicyIconMask img",
+							),
+							label: el.querySelector("p"),
+						}),
+					),
+				getSelection: () => selectionRef.current.selected,
+				onSelect: (paths) => {
+					const next = { ...selectionRef.current, selected: paths };
+					if (next.anchor === undefined) next.anchor = paths[0];
+					selectionRef.current = next;
+					setSelection(next);
+					if (paths[0] !== undefined) setCursor(paths[0]);
+				},
+				getScroller: () =>
+					classicyFileBrowserScroller(resolvedHolderRef.current),
+				// The file browser's rectangle, which a package may draw apart from
+				// the desktop's (Windows 98's DrawFocusRect dots).
+				className: "classicyFileBrowserSelect",
+				...(keys === "windows"
+					? {
+							keepsSelection: (press) =>
+								press.shiftKey ||
+								press.ctrlKey === true ||
+								press.metaKey === true,
+							combine: (base, hits, press) =>
+								classicyIconMarqueeSelection("windows", base, hits, {
+									shiftKey: press.shiftKey,
+									ctrlKey: press.ctrlKey === true,
+									metaKey: press.metaKey === true,
+								}),
+						}
+					: {}),
+			});
+			const onMouseDown = () => {
 				// A new press: a drag's last release is long gone.
 				draggedRef.current = null;
+			};
+			// biome-ignore lint/correctness/useExhaustiveDependencies: the handlers read the latest selection and layout through refs and state setters
+			useEffect(() => {
 				const holder = resolvedHolderRef.current;
-				if (!holder || e.target !== holder) return;
-				const secondary = e.button === 2 && secondarySelects;
-				if (e.button !== 0 && !secondary) return;
-				cancelRenameTimer();
-				// The keys go on from here: an arrow then selects the first icon.
-				holder.focus({ preventScroll: true });
-				const mods = secondary
-					? NO_MODIFIERS
-					: { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey };
-				const extend = mods.shiftKey || mods.metaKey || mods.ctrlKey;
-				const before = selectionRef.current;
-				const base = extend ? before.selected : [];
-				if (!extend) setSelection({ selected: [] });
-				marqueeEndRef.current?.();
-				marqueeEndRef.current = startClassicyFileBrowserMarquee({
-					holder,
-					start: e,
-					items: () =>
-						holder.querySelectorAll(".classicyIcon[data-classicy-file-path]"),
-					onBox: setMarquee,
-					onTouched: (touched) => {
-						const selected = classicyIconMarqueeSelection(
-							keys,
-							base,
-							touched,
-							mods,
-						);
-						setSelection((prev) => ({
-							selected,
-							anchor: prev.anchor ?? touched[0],
-						}));
-						if (touched[0] !== undefined) setCursor(touched[0]);
-					},
-					autoScroll: regionScrolls,
-					// Escape (`input.escapeCancels`): the selection the press found.
-					onCancel: () => setSelection(before),
-					onEnd: () => {
-						marqueeEndRef.current = null;
-					},
-				});
+				if (!holder) return;
+				const area = classicyFileBrowserScroller(holder) ?? holder;
+				const onDown = (e: globalThis.MouseEvent) => {
+					pressRef.current = [e.clientX, e.clientY];
+					if (e.defaultPrevented) return;
+					// A Control-press is the Mac's contextual-menu click; under
+					// Windows' keys it is Control's, which the rectangle toggles by.
+					const contextual = keys === "mac" && isClassicyContextualPress(e);
+					const secondary = e.button === 2 && secondarySelects;
+					if (e.button !== 0 && !contextual && !secondary) return;
+					const target = e.target;
+					if (
+						!(target instanceof Element) ||
+						!isClassicyFileBrowserBackground(target, holder, area)
+					)
+						return;
+					cancelRenameTimer();
+					// The keyboard to the icons, as the desktop takes it on a
+					// press on itself: Select All, Delete and the arrow keys act
+					// here. The browser's own focus would follow this handler
+					// and land on the nearest focusable ancestor, the desktop,
+					// so it is prevented (a press here selects no text either).
+					e.preventDefault();
+					holder.focus({ preventScroll: true });
+					// Button 2 under `selection.secondaryButton` "select" clears the
+					// selection, whatever the keys, and starts the rectangle as
+					// button 1 does (comctl32's LISTVIEW_RButtonDown); the menu
+					// is left to the `contextmenu` event.
+					if (secondary) {
+						startMarquee({
+							clientX: e.clientX,
+							clientY: e.clientY,
+							shiftKey: false,
+						});
+						return;
+					}
+					if (contextual) {
+						if (selectionRef.current.selected.length > 0)
+							setSelection({ selected: [] });
+						if (isClassicyControlPress(e))
+							openClassicyControlPressContextMenu(e);
+						return;
+					}
+					startMarquee(e);
+				};
+				area.addEventListener("mousedown", onDown);
+				return () => area.removeEventListener("mousedown", onDown);
+			}, [resolvedHolderRef, startMarquee, secondarySelects, keys]);
+
+			// The icons' handlers, one set per path for the view's life, each
+			// calling through to this render's (`latestRef`): a memoized icon
+			// keeps its props while only the selection changes.
+			const latestRef = useRef({
+				openIcon,
+				dropIcon,
+				draggedPaths,
+				dragParts,
+				selectFromPress,
+				selectFromClick,
+				commitRename,
+				fs,
+			});
+			latestRef.current = {
+				openIcon,
+				dropIcon,
+				draggedPaths,
+				dragParts,
+				selectFromPress,
+				selectFromClick,
+				commitRename,
+				fs,
+			};
+			const handlersRef = useRef(
+				new Map<string, ClassicyFileBrowserIconHandlers>(),
+			);
+			const cancelRename = useCallback(() => setRenaming(null), []);
+			const iconHandlersFor = (
+				item: Pick<iconType, "filePath" | "onClickFunc">,
+			): ClassicyFileBrowserIconHandlers => {
+				const known = handlersRef.current.get(item.filePath);
+				if (known) {
+					known.item = item;
+					return known;
+				}
+				const path = item.filePath;
+				const handlers: ClassicyFileBrowserIconHandlers = {
+					item,
+					onClickFunc: (origin) =>
+						latestRef.current.openIcon(handlers.item, origin),
+					onFileDrag: (target, _point, outlineTopLeft, moved, effect) =>
+						latestRef.current.dropIcon(
+							path,
+							target,
+							outlineTopLeft,
+							moved,
+							effect,
+						),
+					fileDropEffects: (target) =>
+						classicyFileDropEffects(
+							latestRef.current.fs,
+							latestRef.current.draggedPaths(path),
+							target.destination,
+						),
+					fileDragParts: () => latestRef.current.dragParts(path),
+					onSelectPress: (e) => latestRef.current.selectFromPress(path, e),
+					onSelectClick: (e) => latestRef.current.selectFromClick(path, e),
+					onRenameCommit: (name) => latestRef.current.commitRename(path, name),
+				};
+				handlersRef.current.set(path, handlers);
+				return handlers;
 			};
 
 			const selectedSet = new Set(selection.selected);
@@ -1219,26 +1502,19 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 						// The name as the package shows it (a registered type's
 						// extension hidden under `layout.files.extensions`).
 						const shown = shownNames.display(item.name, { _type: fileType });
+						const handlers = iconHandlersFor(item);
 						return (
-							<ClassicyIcon
+							<ClassicyFileBrowserIcon
 								{...item}
 								{...(shown !== item.name
 									? { label: shown, renameText: shown }
 									: {})}
 								key={mountKey}
-								onClickFunc={() => openIcon(item)}
-								onFileDrag={(target, _point, outlineTopLeft, moved, effect) =>
-									dropIcon(item.filePath, target, outlineTopLeft, moved, effect)
-								}
-								fileDropEffects={(target) =>
-									classicyFileDropEffects(
-										fs,
-										draggedPaths(item.filePath),
-										target.destination,
-									)
-								}
+								onClickFunc={handlers.onClickFunc}
+								onFileDrag={handlers.onFileDrag}
+								fileDropEffects={handlers.fileDropEffects}
 								fileDragParts={
-									dragsSelection ? () => dragParts(item.filePath) : undefined
+									dragsSelection ? handlers.fileDragParts : undefined
 								}
 								moveBy={
 									groupMove?.paths.has(item.filePath)
@@ -1247,28 +1523,17 @@ export const ClassicyFileBrowserViewIcons: FunctionalComponent<ClassicyFileBrows
 								}
 								selected={selectedSet.has(item.filePath)}
 								cut={cutPaths.has(item.filePath)}
-								onSelectPress={(e) => selectFromPress(item.filePath, e)}
-								onSelectClick={(e) => selectFromClick(item.filePath, e)}
+								onSelectPress={handlers.onSelectPress}
+								onSelectClick={handlers.onSelectClick}
 								listOption={selectKeys}
 								tabStop={!roveFocus || item.filePath === tabStopPath}
 								renaming={renaming === item.filePath}
-								onRenameCommit={(name) => commitRename(item.filePath, name)}
-								onRenameCancel={() => setRenaming(null)}
+								onRenameCommit={handlers.onRenameCommit}
+								onRenameCancel={cancelRename}
 							/>
 						);
 					})}
-					{marquee && (
-						<div
-							className={"classicyFileBrowserSelect"}
-							aria-hidden={true}
-							style={{
-								left: marquee.left,
-								top: marquee.top,
-								width: marquee.width,
-								height: marquee.height,
-							}}
-						/>
-					)}
+					{marquee}
 				</div>
 			);
 		},

@@ -1,0 +1,57 @@
+Classicy Schoolbook 12 (ClassicySchoolbook12-normal-normal.woff2,
+ClassicySchoolbook12-bold-normal.woff2, ClassicySchoolbook12-normal-italic.woff2,
+ClassicySchoolbook12-bold-italic.woff2)
+================================================================================
+
+What it is: Platinum's Apple Guide body face (the theme's
+`typography.appleGuideBody`, emitted as `--apple-guide-body-font`). Mac OS 8's
+Apple Guide sets its copy in New York 12; this is an openly licensed stand-in
+that looks like it at that size.
+
+Source: Adobe's New Century Schoolbook bitmap fonts at 12 pixels, from X.Org's
+font-adobe-75dpi, version 1.0.4 (git commit
+6189f2a653b7daa9566f9331bfed41813cbd8cb1, 2023-02-27):
+  https://gitlab.freedesktop.org/xorg/font/adobe-75dpi
+  ncenR12.bdf   sha256 9be167a5544e69070e8e7185a34c89bef9854aad2711ef769f72bb91b614b08e
+  ncenB12.bdf   sha256 e093899459c7ec91854f0474c1d6734fe48b1f292abf0ca52501af718be9156f
+  ncenI12.bdf   sha256 c8f10d57040d49dfdaebde47dfc48e716a4a6c0abc13289e161428d87c565d53
+  ncenBI12.bdf  sha256 5cbd39ead0c4cfc4b2fcacbd6ba27aaa92feb99ab311487d469b14b983da7531
+
+Modifications: each lit pixel of each glyph is written as a square of 100
+units in a 1200-unit em, so the face draws the bitmap pixel for pixel at 12
+CSS pixels; advances are the bitmaps' own. The line metrics are New York 12's
+(ascent 9, descent 3, line gap 2). The family is renamed, since the notice
+below allows Adobe's trademarks only in association with the original images.
+Built by packages/appearance/platinum/bin/bdf-strike.py.
+
+Why this face: among the openly licensed serifs compared against Mac OS 8.1's
+About Help and Mac OS 8.5's Apple Video Player Guide captures
+(packages/appearance/platinum/resources/screenshots/), it is a 1-bit bitmap
+with one-pixel strokes and New York 12's x-height (6 rows), and it sets the
+About Help lines within 3 pixels of New York 12's widths (143, 295 and 272
+pixels against 141, 294 and 269). Rejected: Old Wake (CC0; two-pixel strokes),
+Bitstream Charter 12 and Adobe Times 12 (narrower), Adobe Utopia and B&H
+Lucida Bright bitmaps (their notices allow no modification), and FontStruct
+New York recreations (non-commercial license).
+
+License (font-adobe-75dpi's COPYING, reproduced as it requires):
+--------------------------------------------------------------------------------
+Copyright 1984-1989, 1994 Adobe Systems Incorporated.
+Copyright 1988, 1994 Digital Equipment Corporation.
+
+Adobe is a trademark of Adobe Systems Incorporated which may be
+registered in certain jurisdictions.
+Permission to use these trademarks is hereby granted only in
+association with the images described in this file.
+
+Permission to use, copy, modify, distribute and sell this software
+and its documentation for any purpose and without fee is hereby
+granted, provided that the above copyright notices appear in all
+copies and that both those copyright notices and this permission
+notice appear in supporting documentation, and that the names of
+Adobe Systems and Digital Equipment Corporation not be used in
+advertising or publicity pertaining to distribution of the software
+without specific, written prior permission.  Adobe Systems and
+Digital Equipment Corporation make no representations about the
+suitability of this software for any purpose.  It is provided "as
+is" without express or implied warranty.

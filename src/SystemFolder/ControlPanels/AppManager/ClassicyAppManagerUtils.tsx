@@ -9,8 +9,23 @@ import {
 } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { withPortableClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import type { ClassicyClockPersistence } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence";
+import {
+	classicyClockPersistence,
+	classicyPersistedClock,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
+import {
+	createClassicyRunningClock,
+	setClassicyStoreRunningClock,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
+import {
+	classicyDesktopIconGridChanged,
+	classicyDesktopIconGridToSave,
+	followClassicyDesktopIconGrid,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridFollow.internal";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
+import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import {
 	isClassicySessionWritable,
@@ -38,6 +53,7 @@ import {
 	classicyThemeColorFamilyDefaults,
 	withoutDefaultThemeColorFamilies,
 } from "../AppearanceManager/ClassicyThemeColorFamilies";
+import { withClassicyCurrentFormatAppearance } from "../AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	classicyThemeMeasurementDefaults,
 	withoutDefaultThemeMeasurements,
@@ -126,8 +142,8 @@ function withDrawnPackageDefaults(state: ClassicyStore): ClassicyStore {
 		appearance,
 		pendingReferenceFor(appearance.activeTheme),
 	);
-	if (!activeTheme) return state;
-	return {
+	if (!activeTheme) return withFollowedDesktopIconGrid(state);
+	return withFollowedDesktopIconGrid({
 		...state,
 		System: {
 			...state.System,
@@ -136,7 +152,25 @@ function withDrawnPackageDefaults(state: ClassicyStore): ClassicyStore {
 				Appearance: { ...appearance, activeTheme },
 			},
 		},
-	};
+	});
+}
+
+/**
+ * `state` with its desktop icons carried to the grid it draws, when that
+ * is not the grid they were laid out in (`followClassicyDesktopIconGrid`):
+ * a desktop saved under one package and loaded under another.
+ */
+function withFollowedDesktopIconGrid(state: ClassicyStore): ClassicyStore {
+	if (
+		!classicyDesktopIconGridChanged(
+			state.System.Manager.Desktop,
+			state.System.Manager.Appearance,
+		)
+	)
+		return state;
+	return produce(state, (draft) => {
+		followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
+	});
 }
 
 /** True when `theme`'s own package defaults can be read now: its package
@@ -332,11 +366,13 @@ export const withClassicyDefaultStateSeed = (
 ): ClassicyStore => {
 	markClassicyDefaultStateSeedApplied();
 	seededThemeFork = null;
-	return withForkedSeedTheme(
-		withoutDefaultActiveThemeMeasurements(
-			withSeededPackageDefaults(state, seed),
+	return withFollowedDesktopIconGrid(
+		withForkedSeedTheme(
+			withoutDefaultActiveThemeMeasurements(
+				withSeededPackageDefaults(state, seed),
+			),
+			seed,
 		),
-		seed,
 	);
 };
 
@@ -412,21 +448,198 @@ const defaultInitialState = (): ClassicyStore =>
 const getInitialState = (): ClassicyStore =>
 	withDrawnPackageDefaults(loadInitialState());
 
+/**
+ * The state a first session starts from now, with nothing saved: the store's
+ * first state after Reset PRAM, with a provider's `defaultState` `seed`
+ * applied as the provider applies it (`withClassicyDefaultStateSeed`), but
+ * without noting it applied or keeping its fork: nothing of the live session
+ * changes. Its clock reads the host's time now, as a page loaded now would
+ * (the defaults' `dateTime` was read when this module loaded, which may be
+ * hours ago), unless the seed sets one.
+ * @internal
+ */
+export const classicyFirstSessionState = (
+	seed?: DeepPartial<ClassicyStore>,
+): ClassicyStore => {
+	const state = withDrawnPackageDefaults(
+		produce(defaultInitialState(), (draft) => {
+			draft.System.Manager.DateAndTime.dateTime = new Date().toISOString();
+		}),
+	);
+	if (!seed) return state;
+	const fork = seededThemeFork;
+	try {
+		return withForkedSeedTheme(
+			withoutDefaultActiveThemeMeasurements(
+				withSeededPackageDefaults(state, seed),
+			),
+			seed,
+		);
+	} finally {
+		seededThemeFork = fork;
+	}
+};
+
+/** The `localStorage` key the desktop state is saved under. */
+export const CLASSICY_DESKTOP_STATE_STORAGE_KEY = "classicyDesktopState";
+
+/**
+ * `text`, saved desktop state, parsed with every `__proto__` key dropped: the
+ * merge over the defaults assigns each key it reads, and an own `__proto__`
+ * would set the prototype of the object it lands on.
+ */
+const parsePersistedClassicyJson = (text: string): unknown =>
+	JSON.parse(text, (key, value) => (key === "__proto__" ? undefined : value));
+
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * True when every container the default state holds (an object or an array)
+ * is a container of the same kind in `value`, where `value` has that key:
+ * the kernel indexes them without checking, so a saved state with, say,
+ * `Desktop: 1` or `apps: "x"` would break it after the merge.
+ */
+const matchesDefaultContainers = (
+	value: unknown,
+	defaults: unknown,
+): boolean => {
+	if (Array.isArray(defaults)) return Array.isArray(value);
+	if (!isPlainRecord(defaults)) return true;
+	if (!isPlainRecord(value)) return false;
+	return Object.keys(defaults).every(
+		(key) =>
+			!Object.hasOwn(value, key) ||
+			matchesDefaultContainers(value[key], defaults[key]),
+	);
+};
+
+/** True when `list` is absent or an array of objects. */
+const isRecordList = (list: unknown): boolean =>
+	list === undefined || (Array.isArray(list) && list.every(isPlainRecord));
+
+/**
+ * True when `state`, merged and migrated, can be handed to the kernel: the
+ * default state's containers are containers of the same kind (review M4),
+ * and the records the kernel walks are objects: every app record and each of
+ * its windows, every desktop icon and every custom theme (review N6). A
+ * window that is no record never gets here: the migration drops it, as it
+ * drops a `windows` value that is no record (`normalizeClassicyAppWindows`).
+ */
+const hasClassicyStateShape = (state: ClassicyStore): boolean => {
+	if (!matchesDefaultContainers(state, DefaultAppManagerState)) return false;
+	const { Applications, Desktop, Appearance } = state.System.Manager;
+	return (
+		Object.values(Applications.apps).every(
+			(app) =>
+				isPlainRecord(app) &&
+				(app.windows === undefined ||
+					(isPlainRecord(app.windows) &&
+						Object.values(app.windows).every(isPlainRecord))),
+		) &&
+		isRecordList(Desktop.icons) &&
+		isRecordList(Appearance.customThemes)
+	);
+};
+
+/**
+ * Saved desktop state (`parsed`, as `localStorage["classicyDesktopState"]`
+ * holds it) as the store's state: merged over the defaults and migrated, with
+ * the reference a built-in active theme was saved as, which
+ * `withRefreshedActiveTheme` resolves. `undefined` when `parsed` does not have
+ * the saved shape, before or after the merge (`hasClassicyStateShape`). The one load path: a load from `localStorage` and a state
+ * a storage adapter's `reconcile` hands back (`adoptPersistedClassicyState`)
+ * both go through it. Edits `parsed` (the saved theme list and a reference's
+ * flag are dropped); touches no module state.
+ */
+function readPersistedClassicyState(
+	parsed: unknown,
+): { state: ClassicyStore; reference?: ClassicyThemeReference } | undefined {
+	const saved = parsed as DeepPartial<ClassicyStore> | null;
+	// Schema validation — fall back on shape mismatch
+	if (
+		!saved ||
+		typeof saved !== "object" ||
+		!("System" in saved) ||
+		!saved.System?.Manager?.Applications?.apps ||
+		!saved.System?.Manager?.Desktop ||
+		!saved.System?.Manager?.Appearance?.activeTheme
+	) {
+		return undefined;
+	}
+	// Built-ins come from the code, never from saved state: drop the list a
+	// build before this rule stored (the defaults' current list applies), and
+	// note a built-in active theme saved as a reference, so it is resolved
+	// against the code (withRefreshedActiveTheme).
+	const savedAppearance = saved.System.Manager.Appearance as Record<
+		string,
+		unknown
+	>;
+	delete savedAppearance.availableThemes;
+	const savedTheme = savedAppearance.activeTheme as Record<string, unknown>;
+	const reference: ClassicyThemeReference | undefined =
+		isClassicyThemeReference(savedTheme)
+			? {
+					id: savedTheme.id as string,
+					package:
+						typeof savedTheme.package === "string"
+							? savedTheme.package
+							: CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
+					...(savedTheme.defaults === true ? { defaults: true } : {}),
+				}
+			: undefined;
+	// The flag is the reference's, never theme data (0147-qyy).
+	if (reference) delete savedTheme.defaults;
+	// Read before the merge, which fills in the defaults' current format:
+	// a save made before formats holds none.
+	const savedThemeFormat = savedAppearance.themeFormat;
+	// Merge persisted state on top of current defaults so any new fields
+	// added since the state was saved get their default values instead of
+	// being undefined (e.g. new typography.monoSize / digitalSize keys).
+	// Migrate AFTER the merge: arrays replace defaults wholesale, so a
+	// 0.x `windows` array survives the merge and is converted here.
+	// (mergeClassicyState already migrates its result; the explicit,
+	// idempotent pass keeps this load path correct on its own.)
+	// (The migration also stores a registered wallpaper by its
+	// filename; getThemeVars resolves it at render.)
+	const merged = migrateClassicyState(
+		mergeClassicyState(
+			withoutDefaultActiveThemeMeasurements(DefaultAppManagerState),
+			saved,
+		),
+	);
+	if (!hasClassicyStateShape(merged)) return undefined;
+	// The saved themes read in the current format: a Platinum theme saved
+	// before Platinum drew the Highlight Color, or before its UI size was
+	// the chrome's, keeps its look (ClassicyThemeFormat.internal.ts).
+	const appearance = withClassicyCurrentFormatAppearance(
+		merged.System.Manager.Appearance,
+		savedThemeFormat,
+	);
+	const state =
+		appearance === merged.System.Manager.Appearance
+			? merged
+			: {
+					...merged,
+					System: {
+						...merged.System,
+						Manager: { ...merged.System.Manager, Appearance: appearance },
+					},
+				};
+	return { state, reference };
+}
+
 function loadInitialState(): ClassicyStore {
 	if (typeof window !== "undefined") {
 		try {
-			const storedState = localStorage.getItem("classicyDesktopState");
+			const storedState = localStorage.getItem(
+				CLASSICY_DESKTOP_STATE_STORAGE_KEY,
+			);
 			if (storedState) {
-				const parsed = JSON.parse(storedState);
-				// Schema validation — fall back on shape mismatch
-				if (
-					!parsed ||
-					typeof parsed !== "object" ||
-					!("System" in parsed) ||
-					!parsed.System?.Manager?.Applications?.apps ||
-					!parsed.System?.Manager?.Desktop ||
-					!parsed.System?.Manager?.Appearance?.activeTheme
-				) {
+				const loaded = readPersistedClassicyState(
+					parsePersistedClassicyJson(storedState),
+				);
+				if (!loaded) {
 					classicyLog(
 						"warn",
 						"ClassicyAppManager",
@@ -435,44 +648,7 @@ function loadInitialState(): ClassicyStore {
 					return defaultInitialState();
 				}
 				hydratedFromStorage = true;
-				// Built-ins come from the code, never from saved state: drop
-				// the list a build before this rule stored (the defaults'
-				// current list applies), and note a built-in active theme saved
-				// as a reference, so it is resolved against the code below.
-				const savedAppearance = parsed.System.Manager.Appearance;
-				delete savedAppearance.availableThemes;
-				const saved = savedAppearance.activeTheme;
-				const reference: ClassicyThemeReference | undefined =
-					isClassicyThemeReference(saved)
-						? {
-								id: saved.id,
-								package:
-									typeof saved.package === "string"
-										? saved.package
-										: CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
-								...(saved.defaults === true ? { defaults: true } : {}),
-							}
-						: undefined;
-				// The flag is the reference's, never theme data (0147-qyy).
-				if (reference) delete saved.defaults;
-				// Merge persisted state on top of current defaults so any new fields
-				// added since the state was saved get their default values instead of
-				// being undefined (e.g. new typography.monoSize / digitalSize keys).
-				// Migrate AFTER the merge: arrays replace defaults wholesale, so a
-				// 0.x `windows` array survives the merge and is converted here.
-				// (mergeClassicyState already migrates its result; the explicit,
-				// idempotent pass keeps this load path correct on its own.)
-				// (The migration also stores a registered wallpaper by its
-				// filename; getThemeVars resolves it at render.)
-				return withRefreshedActiveTheme(
-					migrateClassicyState(
-						mergeClassicyState(
-							withoutDefaultActiveThemeMeasurements(DefaultAppManagerState),
-							parsed as DeepPartial<ClassicyStore>,
-						),
-					),
-					reference,
-				);
+				return withRefreshedActiveTheme(loaded.state, loaded.reference);
 			}
 		} catch (error) {
 			classicyLog(
@@ -490,6 +666,21 @@ export const useAppManager: UseBoundStore<StoreApi<ClassicyStore>> =
 	create<ClassicyStore>()(() => ({
 		...getInitialState(),
 	}));
+
+// A file created or saved while Classicy's clock runs is dated on it (Date
+// Created by `writeFile`, Date Modified by SimpleText's save): the running
+// clock, the stored time plus the real time since it was written, as the menu
+// bar's clock runs it, so a host with file dialogs and no desktop (no clock
+// writing the minute) dates files on it too.
+const runningClassicyClock = createClassicyRunningClock();
+runningClassicyClock.note(useAppManager.getState().System.Manager.DateAndTime);
+useAppManager.subscribe((state) =>
+	runningClassicyClock.note(state.System.Manager.DateAndTime),
+);
+setClassicyFileSystemClock(() => runningClassicyClock.nowMs());
+// The clocks that mount later (the menu bar's, useClassicyDateTime) anchor
+// on it, so they count the pauses they never saw.
+setClassicyStoreRunningClock(runningClassicyClock);
 
 /**
  * Each registered package as the store last saw it, so a registry change
@@ -607,10 +798,17 @@ const refreshThemesOnRegistration = (): void => {
 		seeded ? seeded.customThemes : appearance.customThemes,
 		registered,
 	);
+	// The registration may draw another icon grid (the package the icons
+	// were laid out under registering, or another one drawn in its place).
+	const iconGridChanged = classicyDesktopIconGridChanged(
+		state.System.Manager.Desktop,
+		{ packageId: appearance.packageId, activeTheme },
+	);
 	if (
 		activeTheme === appearance.activeTheme &&
 		availableThemes === appearance.availableThemes &&
-		customThemes === appearance.customThemes
+		customThemes === appearance.customThemes &&
+		!iconGridChanged
 	) {
 		return;
 	}
@@ -626,6 +824,7 @@ const refreshThemesOnRegistration = (): void => {
 			if (customThemes !== appearance.customThemes) {
 				draftAppearance.customThemes = castDraft(customThemes);
 			}
+			followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 		}),
 	);
 };
@@ -652,6 +851,7 @@ const followDrawnPackage = (state: ClassicyStore): void => {
 				const draftAppearance = draft.System.Manager.Appearance;
 				draftAppearance.activeTheme = castDraft(seeded.activeTheme);
 				draftAppearance.customThemes = castDraft(seeded.customThemes);
+				followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 			}),
 		);
 		return;
@@ -660,10 +860,18 @@ const followDrawnPackage = (state: ClassicyStore): void => {
 		appearance,
 		pendingReferenceFor(appearance.activeTheme),
 	);
-	if (!activeTheme) return;
+	// The icons follow the grid the package now drawn draws, in the same
+	// write as its theme (`followClassicyDesktopIconGrid`).
+	if (
+		!activeTheme &&
+		!classicyDesktopIconGridChanged(state.System.Manager.Desktop, appearance)
+	)
+		return;
 	useAppManager.setState((currentState) =>
 		produce(currentState, (draft) => {
-			draft.System.Manager.Appearance.activeTheme = castDraft(activeTheme);
+			if (activeTheme)
+				draft.System.Manager.Appearance.activeTheme = castDraft(activeTheme);
+			followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 		}),
 	);
 };
@@ -731,27 +939,12 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 // due or failed, never one already written (over what replaced it since).
 let savePending = false;
 
-/** Writes the state now; false when the write failed (or may not happen). */
+/** Writes the live state now; false when the write failed (or may not
+ * happen). Only a write that succeeds clears the pending save. */
 function writeDesktopState(): boolean {
-	// Another tab holds the desktop, or its answer is pending: the change
-	// stays pending (written when this tab gains the session, else never).
-	if (!isClassicySessionWritable()) return false;
-	try {
-		localStorage.setItem(
-			"classicyDesktopState",
-			JSON.stringify(sanitizeStateForPersistence(useAppManager.getState())),
-		);
-		savePending = false;
-		return true;
-	} catch (error) {
-		classicyLog(
-			"error",
-			"ClassicyAppManager",
-			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
-			error,
-		);
-		return false;
-	}
+	const written = writePersistedClassicyState(useAppManager.getState());
+	if (written) savePending = false;
+	return written;
 }
 
 /**
@@ -760,6 +953,7 @@ function writeDesktopState(): boolean {
  */
 export function sanitizeStateForPersistence(
 	state: ClassicyStore,
+	clockPersistence: ClassicyClockPersistence = classicyClockPersistence(),
 ): ClassicyStore {
 	// Built-in themes are not persisted: they come from the code on load
 	// (ClassicyBuiltInThemes.internal.ts), so `availableThemes` is dropped and
@@ -783,7 +977,36 @@ export function sanitizeStateForPersistence(
 		next: ClassicyTheme[] | undefined,
 		prev: ClassicyTheme[] | undefined,
 	) => next?.some((t, i) => t !== prev?.[i]) ?? false;
+	// The clock as the host's `clockPersistence` saves it (story 0237-k6w):
+	// under "offset" a running clock is its lead over the host's clock, so
+	// the minute tick changes nothing saved.
+	const dateAndTime = state.System?.Manager?.DateAndTime;
+	const clock = dateAndTime
+		? classicyPersistedClock(
+				dateAndTime,
+				clockPersistence,
+				runningClassicyClock,
+			)
+		: undefined;
+	const iconGrid = classicyDesktopIconGridToSave(state);
 	return produce(state, (draft) => {
+		// The grid the icons were laid out in, so a save loaded under another
+		// package carries them over (ClassicyDesktopIconGridFollow.internal.ts).
+		if (iconGrid) draft.System.Manager.Desktop.iconGrid = iconGrid;
+		const draftDateAndTime = draft.System?.Manager?.DateAndTime as
+			| (Omit<ClassicyStore["System"]["Manager"]["DateAndTime"], "dateTime"> & {
+					dateTime?: string;
+			  })
+			| undefined;
+		if (draftDateAndTime && clock) {
+			if (clock.clockOffsetMs !== undefined) {
+				delete draftDateAndTime.dateTime;
+				draftDateAndTime.clockOffsetMs = clock.clockOffsetMs;
+			} else {
+				draftDateAndTime.dateTime = clock.dateTime;
+				delete draftDateAndTime.clockOffsetMs;
+			}
+		}
 		const draftAppearance = draft.System?.Manager?.Appearance;
 		if (draftAppearance && appearance) {
 			if (activeTheme && activeTheme !== appearance.activeTheme) {
@@ -840,9 +1063,20 @@ export function sanitizeStateForPersistence(
 		if (screenSaverApp?.data && "active" in screenSaverApp.data) {
 			delete (screenSaverApp.data as Record<string, unknown>).active;
 		}
+		// The item the Finder last revealed (Find File's Open Enclosing
+		// Folder) is selected once, in this session: a reload must not select
+		// it again, and the path is the user's.
+		const finderApp = draft.System.Manager.Applications.apps["Finder.app"];
+		if (finderApp?.data && "reveal" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).reveal;
+		}
+		// The Finder's Easy Open dialog (a document no application opens) is
+		// just as transient: a reload must not greet the user with it.
+		if (finderApp?.data && "openWith" in finderApp.data) {
+			delete (finderApp.data as Record<string, unknown>).openWith;
+		}
 		// A Delete waiting for its confirmation (Explorer's commands) belongs to
 		// the session that asked: a reload must not greet the user with it.
-		const finderApp = draft.System.Manager.Applications.apps["Finder.app"];
 		if (finderApp?.data && "confirmDelete" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).confirmDelete;
 		}
@@ -850,14 +1084,11 @@ export function sanitizeStateForPersistence(
 		if (finderApp?.data && "desktopShortcutOffer" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).desktopShortcutOffer;
 		}
-		// And the property sheets and the Open With dialog (Explorer's
-		// Properties and Open With): Windows reopens none after a restart,
-		// and a sheet's window keeps no place.
+		// And the property sheets (Explorer's Properties; Open With is the
+		// openWith above): Windows reopens none after a restart, and a
+		// sheet's window keeps no place.
 		if (finderApp?.data && "properties" in finderApp.data) {
 			delete (finderApp.data as Record<string, unknown>).properties;
-		}
-		if (finderApp?.data && "openWith" in finderApp.data) {
-			delete (finderApp.data as Record<string, unknown>).openWith;
 		}
 		// And My Computer's and Control Panel's windows (Windows 98 SE's
 		// shell folders): Windows reopens no folder window after a restart.
@@ -881,6 +1112,9 @@ export function sanitizeStateForPersistence(
 		if (draft.System.Manager.Desktop) {
 			draft.System.Manager.Desktop.systemDialog = null;
 			draft.System.Manager.Desktop.errorDialog = null;
+			// Whose menus the bar holds is this session's: the next session's
+			// first focus writes it again.
+			delete draft.System.Manager.Desktop.appMenuAppId;
 			// The selection's anchor and the focus icon (Windows' layout keys
 			// `selection.modifiers` and `selection.iconNavigation`) belong to
 			// the session that set them, as a list's anchor and focus item do.
@@ -905,11 +1139,27 @@ export function sanitizeStateForPersistence(
 			// Hidden by the Application menu's Hide commands: session state, as
 			// Mac OS restores no hidden app (story 0214-c61, ruling R2).
 			delete app.hidden;
+			// Launched for a document: the launch's rule for windows that
+			// mount with it ends with the session (story 0226-a6f).
+			delete app.launching;
+			delete app.launchedFor;
+			// A reopen request (TN1102) is answered at once, by the mounted app.
+			delete app.reopened;
 			// The file dialog's last folder and the tab strips' last tabs are
 			// the session's (WIG Ch.8 p.146: shown as last accessed); a reload
 			// opens them afresh.
 			delete app.session;
-			for (const w of Object.values(app.windows ?? {})) {
+			for (const [id, w] of Object.entries(app.windows ?? {})) {
+				// A modal window's record lives only while it is mounted (it is
+				// destroyed on unmount, which a reload never runs): an alert open
+				// at a reload, a notification's among them, must not come back
+				// as a known window that reopens unfocused.
+				if (w.modal === true) {
+					delete app.windows[id];
+					if (app.lastAccessedWindowId === id)
+						app.lastAccessedWindowId = undefined;
+					continue;
+				}
 				delete w.closedThisSession;
 				// A taskbar button's call for attention (the Windows shell's
 				// `ClassicyAppRequestAttention`) belongs to the session that
@@ -923,10 +1173,36 @@ export function sanitizeStateForPersistence(
 	});
 }
 
+/** Write `state`, sanitized, to localStorage now; false when it was not
+ * written. No window, no write: never `typeof localStorage` (see
+ * `startAppManagerPersistence`). Nor while another tab holds the desktop, or
+ * its answer is pending (ClassicySessionLock): the change stays pending,
+ * written when this tab gains the session, else never. */
+function writePersistedClassicyState(state: ClassicyStore): boolean {
+	if (typeof window === "undefined") return false;
+	if (!isClassicySessionWritable()) return false;
+	try {
+		localStorage.setItem(
+			CLASSICY_DESKTOP_STATE_STORAGE_KEY,
+			JSON.stringify(sanitizeStateForPersistence(state)),
+		);
+		return true;
+	} catch (error) {
+		classicyLog(
+			"error",
+			"ClassicyAppManager",
+			"Failed to persist desktop state to localStorage. Storage quota may be exceeded.",
+			error,
+		);
+		return false;
+	}
+}
+
 // A page leaving (reload, close, navigation: `pagehide`) or going to the
 // background (`visibilitychange` to hidden, after which a mobile browser may
 // discard the tab with no `pagehide`) writes a pending debounced save at
-// once, so a change made in the half second before it is kept.
+// once, so a change made in the half second before it is kept. (A storage
+// adapter's snapshot is sent then too, ClassicyStateSync.internal.ts.)
 const flushWhenHidden = () => {
 	if (document.visibilityState === "hidden") flushAppManagerPersistence();
 };
@@ -951,6 +1227,12 @@ export function startAppManagerPersistence(): () => void {
 	if (unsubscribeFn) return unsubscribeFn;
 	const unwatchPage = watchPageLeaving();
 	const unsubscribeStore = useAppManager.subscribe(() => {
+		// No window, nothing to write: a server, where an Appearance Package
+		// registering at import changes the store (story 0223-a0y). Never
+		// `typeof localStorage`: from Node 25 that is a read of Node's own
+		// accessor, which throws (25.2), hands back an object without
+		// setItem (25.5) or warns (26) when no --localstorage-file is given.
+		if (typeof window === "undefined") return;
 		savePending = true;
 		if (debounceTimer !== null) clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
@@ -966,13 +1248,32 @@ export function startAppManagerPersistence(): () => void {
 }
 
 /**
+ * Write the desktop state to localStorage now, canceling the pending
+ * debounced write (`flushClassicyState`, ClassicyStateAdapter.ts). Nothing
+ * while persistence is stopped, or without a window. False when the write
+ * was not made.
+ * @internal
+ */
+export function persistAppManagerStateNow(): boolean {
+	if (!unsubscribeFn) return true;
+	if (debounceTimer !== null) {
+		clearTimeout(debounceTimer);
+		debounceTimer = null;
+	}
+	return writeDesktopState();
+}
+
+/**
  * Writes the state now when a change is not yet saved (its debounced write
- * due, or failed), so a reload that
- * follows at once (the Windows shell's Restart, Shut down and Log Off, plan
- * 0020-w98 E2; any page leaving or going hidden, `startAppManagerPersistence`)
- * loses nothing. With persistence stopped, or nothing pending,
- * it writes nothing. Returns false only when a write was due and failed (a
- * hand-off to another tab is then refused, `ClassicySessionLock`).
+ * due, or failed), so a reload that follows at once (the Windows shell's
+ * Restart, Shut down and Log Off, plan 0020-w98 E2; any page leaving or going
+ * hidden, `startAppManagerPersistence`) loses nothing, and the state a storage
+ * adapter's snapshot sends then is the one this browser keeps
+ * (`persistPendingAppManagerState`, review M8). With persistence stopped, or
+ * nothing pending, it writes nothing, so a host that cleared the saved state
+ * before reloading keeps it cleared. Returns false only when a write was due
+ * and failed (a hand-off to another tab is then refused,
+ * `ClassicySessionLock`).
  */
 export function flushAppManagerPersistence(): boolean {
 	if (!unsubscribeFn || !savePending) return true;
@@ -981,6 +1282,90 @@ export function flushAppManagerPersistence(): boolean {
 		debounceTimer = null;
 	}
 	return writeDesktopState();
+}
+
+/**
+ * Write the pending save now, if there is one: the page is going away
+ * (`pagehide`, ClassicyStateSync.internal.ts), and the state a snapshot sends
+ * then must be the one this browser keeps (review M8). The same as
+ * `flushAppManagerPersistence`.
+ * @internal
+ */
+export function persistPendingAppManagerState(): boolean {
+	return flushAppManagerPersistence();
+}
+
+/** `state` read as `adoptPersistedClassicyState` reads it, or undefined
+ * when it is not saved desktop state. Touches no module state. */
+const readAdoptableState = (
+	state: unknown,
+): ReturnType<typeof readPersistedClassicyState> => {
+	try {
+		const json = JSON.stringify(state);
+		if (typeof json !== "string") return undefined;
+		return readPersistedClassicyState(parsePersistedClassicyJson(json));
+	} catch (error) {
+		classicyLog(
+			"warn",
+			"ClassicyAppManager",
+			"Could not read the desktop state to adopt; keeping the local state.",
+			error,
+		);
+		return undefined;
+	}
+};
+
+/**
+ * True when `adoptPersistedClassicyState(state)` would adopt `state`: it is
+ * saved desktop state as the load path reads it. Changes nothing.
+ * @internal
+ */
+export const isAdoptablePersistedClassicyState = (state: unknown): boolean =>
+	readAdoptableState(state) !== undefined;
+
+/**
+ * Adopt `state`, desktop state a storage adapter's `reconcile` handed back
+ * (ClassicyStateAdapter.ts), exactly as the store loads saved state: as JSON
+ * (so it holds plain data and nothing of the adapter's objects), through
+ * `readPersistedClassicyState` (merged over the defaults, migrated), with its
+ * active theme refreshed from the code and the drawn package's defaults in
+ * place of another package's, as the store starts. Then it is saved and
+ * applied, replacing the live state; a provider's `defaultState` seed no
+ * longer applies (`wasHydratedFromStorage`).
+ *
+ * Two things are kept from the live state: `availableThemes`, the session's
+ * built-in and host-loaded themes, which come from the code and the host,
+ * never from saved state; and `Desktop.fsVersion`, this browser's file-system
+ * reload epoch, which another browser's value would only make re-read
+ * localStorage. Returns false, changing nothing, when `state` is not saved
+ * desktop state.
+ * @internal
+ */
+export function adoptPersistedClassicyState(state: unknown): boolean {
+	const loaded = readAdoptableState(state);
+	if (!loaded) return false;
+	const live = useAppManager.getState().System.Manager;
+	const availableThemes = live.Appearance.availableThemes;
+	const fsVersion = live.Desktop.fsVersion;
+	pendingActiveThemeReference = null;
+	seededThemeFork = null;
+	const next = produce(
+		withDrawnPackageDefaults(
+			withRefreshedActiveTheme(loaded.state, loaded.reference),
+		),
+		(draft) => {
+			draft.System.Manager.Appearance.availableThemes =
+				castDraft(availableThemes);
+			if (fsVersion === undefined)
+				delete draft.System.Manager.Desktop.fsVersion;
+			else draft.System.Manager.Desktop.fsVersion = fsVersion;
+		},
+	);
+	hydratedFromStorage = true;
+	drawnPackageId = drawnPackageIdOf(next.System.Manager.Appearance);
+	if (unsubscribeFn) writePersistedClassicyState(next);
+	useAppManager.setState(next, true);
+	return true;
 }
 
 /** Call this during app cleanup or test teardown to stop localStorage sync. */

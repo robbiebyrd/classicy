@@ -175,3 +175,36 @@ describe("refused font sizes never reach persisted state", () => {
 		).toEqual([16]);
 	});
 });
+
+// Mac OS 8.5's "Smooth all fonts on screen" and its size (the Fonts tab's
+// checkbox and spinner): a theme value, so it forks a built-in like any edit.
+describe("ClassicyDesktopChangeFontSmoothing", () => {
+	const smoothing = (change: Record<string, unknown>) => ({
+		type: "ClassicyDesktopChangeFontSmoothing",
+		...change,
+	});
+
+	it("turns smoothing on and sets its size on the active theme's fork", () => {
+		const on = run(makeStore(), smoothing({ smoothFonts: true }));
+		const appearance = on.System.Manager.Appearance;
+		expect(appearance.activeTheme.typography.smoothFonts).toBe(true);
+		expect(appearance.activeTheme.id).toBe("custom");
+		const sized = run(on, smoothing({ smoothFontsSize: 14 }));
+		expect(
+			sized.System.Manager.Appearance.activeTheme.typography,
+		).toMatchObject({ smoothFonts: true, smoothFontsSize: 14 });
+	});
+
+	it.each([
+		["no field", {}],
+		["a string flag", { smoothFonts: "yes" }],
+		["a size below 8", { smoothFontsSize: 7 }],
+		["a fractional size", { smoothFontsSize: 12.5 }],
+	])("changes nothing for %s", (_label, change) => {
+		const before = makeStore();
+		const after = run(before, smoothing(change));
+		expect(after.System.Manager.Appearance).toEqual(
+			before.System.Manager.Appearance,
+		);
+	});
+});

@@ -53,6 +53,11 @@ import {
 	withdrawClassicyMenuStatusText,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuStatusText.internal";
 import {
+	classicyMenuPointerItemOf,
+	setClassicyMenuTrackedItem,
+	useClassicyMenuItemTracked,
+} from "@/SystemFolder/SystemResources/Menu/ClassicyMenuTrackedItem.internal";
+import {
 	type ClassicyMenuItemHandle,
 	type ClassicyMenuKeyboardEnv,
 	type ClassicyMenuListHandle,
@@ -119,8 +124,18 @@ export interface ClassicyMenuItem {
 	 * of Menu Items" (p.108), Figure 7.5 "Option Button"), while Platinum
 	 * and System 7, keyed on `.classicyMenuItemCheck.checked` alone, draw
 	 * their check mark for either kind, as Mac OS 8 checks the chosen view.
+	 * `"diamond"` (◆), drawn when the item is not checked, is the Notification
+	 * Manager's mark beside an application asking for attention (Inside
+	 * Macintosh: Processes, p. 5-4), drawn by the package; the item's
+	 * `aria-description` then defaults to "Requests your attention". A check
+	 * (`checked: true`) or dash wins over it.
 	 */
-	mark?: "check" | "bullet";
+	mark?: "check" | "bullet" | "diamond";
+	/**
+	 * The item's accessible description (`aria-description`), for state its
+	 * look alone shows (a title blinking with a notification's icon).
+	 */
+	description?: string;
 	/**
 	 * The menu's default item: the command a double-click on the selection
 	 * runs (an icon's Open). Emitted as the `default` state class on the
@@ -178,11 +193,20 @@ export interface ClassicyMenuItem {
 	/**
 	 * Labels this item's title may take over its lifetime. The item reserves the
 	 * width of the widest of them (rendered as hidden, non-measured siblings of
-	 * the title), so a title that changes at runtime — the menu bar's App
-	 * Switcher tracking the focused app — never resizes the item and shifts the
-	 * layout around it. Slack sits to the right of the title.
+	 * the title), so a title that changes at runtime never resizes the item and
+	 * shifts the layout around it. Slack sits to the right of the title. (Not
+	 * the Application menu's title, which follows its front application's own
+	 * name, as Mac OS 8.5 draws it.)
 	 */
 	titleWidthSamples?: string[];
+	/**
+	 * A class for a `<span>` the title's text is drawn in, so a stylesheet can
+	 * size or cut the text apart from the item's image (the Application
+	 * menu's title, its name cut with an ellipsis while its grip is dragged).
+	 * Without it the text is the title's bare text. Not with
+	 * `titleWidthSamples`, whose sizer wraps the text instead.
+	 */
+	titleClassName?: string;
 	/**
 	 * Analytics only: reported with the item's analytics event. Choosing the
 	 * item does not navigate — use `onClickFunc` or `event:
@@ -223,6 +247,13 @@ export interface ClassicyMenuItem {
 	 * It is never rendered as a DOM `part` (shadow-parts) attribute.
 	 */
 	part?: string;
+	/**
+	 * The item stands for user data (a recent document, say): its analytics
+	 * events carry its `id`, `disabled`, `event` and `childrenCount` only,
+	 * never its `title`, `image`, `icon`, `link` or `eventData`. Give such an
+	 * item an `id` that holds none of that data either.
+	 */
+	analyticsPrivate?: boolean;
 	/**
 	 * Help for the item: a balloon shown while balloons are on, or, under a
 	 * package whose `layout.menu.itemHelp` is `"statusBar"` (Windows 98), no
@@ -279,11 +310,6 @@ interface ClassicyMenuProps {
 	/** Extra nodes appended inside the root `<ul>`, after the items (the menu bar's clock). */
 	children?: ReactNode;
 	/**
-	 * @deprecated Ignored — never read. Nested menus are styled through
-	 * `subNavClass`. Kept so existing callers still type-check.
-	 */
-	isSubmenu?: boolean;
-	/**
 	 * Extra class names for the outermost element, the `.classicyMenuWrapper`
 	 * around the list (the passthrough rule: `className` lands on the root),
 	 * after the component's own. The list `<ul>` takes `navClass` instead.
@@ -298,6 +324,19 @@ interface ClassicyMenuProps {
 	 * scrolls (below).
 	 */
 	open?: boolean;
+	/**
+	 * Called with the id of the item whose menu opens, and `null` when it
+	 * closes (this list's own items only, not a submenu's). The menu bar
+	 * uses it to draw an open title's own icon over a blinking one.
+	 */
+	onOpenItemChange?: (itemId: string | null) => void;
+	/**
+	 * The list is a menu bar: its items are menu titles, and a dimmed
+	 * (`disabled`) title still pulls down its menu, so the user can see its
+	 * dimmed items, as Mac OS draws a dimmed menu (HIGOS7 1995 p. 54). A
+	 * dimmed item of any other list ignores clicks. Both menu bars pass it.
+	 */
+	menuBar?: boolean;
 	/**
 	 * How a root menu's items are laid out, for the keyboard and the
 	 * pointer: `"horizontal"`, a menu bar's titles (Left and Right move
@@ -397,6 +436,8 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	className,
 	style,
 	open,
+	onOpenItemChange,
+	menuBar = false,
 	orientation,
 }) => {
 	const { closeSignal, closeAll, popup, pokeActivity } =
@@ -406,6 +447,11 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	// edge provides another (the Windows shell's Start menu and tray pop-ups).
 	const scrollMargin = useContext(ClassicyMenuScrollMarginContext);
 	const [openChildId, setOpenChildId] = useState<string | null>(null);
+	const onOpenItemChangeRef = useRef(onOpenItemChange);
+	onOpenItemChangeRef.current = onOpenItemChange;
+	useEffect(() => {
+		onOpenItemChangeRef.current?.(openChildId);
+	}, [openChildId]);
 	const layout = useClassicyAppearanceLayout();
 	// A confirming item's title as this package writes it: with an ellipsis
 	// (Mac OS) or without (`layout.menu.confirmEllipsis` false, Windows).
@@ -474,7 +520,8 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	const tree = isRoot ? ownTreeRef.current : outerTree;
 	const horizontal =
 		isRoot &&
-		(orientation ?? (popup ? "vertical" : "horizontal")) === "horizontal";
+		(orientation ?? (menuBar || !popup ? "horizontal" : "vertical")) ===
+			"horizontal";
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: closeSignal is intentionally used as a trigger; the effect resets menu state when the signal changes
 	useEffect(() => {
@@ -557,12 +604,27 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	// not the pointer, last moved the tracked item; the root list carries the
 	// `focused` state meanwhile. `hoveredRef`: the item the pointer last moved
 	// onto, where the keyboard picks up from while the pointer moved last.
+	// `pointerItemRef`: the item whose own row the pointer is over now (none
+	// once it leaves the menus, and never a bar's title), the tree's tracked
+	// row (the item's `hover` state) while the pointer moved last.
 	const [keyboardDriven, setKeyboardDriven] = useState(false);
 	const keyboardDrivenRef = useRef(false);
-	const setDriven = useCallback((driven: boolean) => {
-		keyboardDrivenRef.current = driven;
-		setKeyboardDriven(driven);
-	}, []);
+	const pointerItemRef = useRef<HTMLElement | null>(null);
+	const publishTracked = useCallback(() => {
+		if (!isRoot || !tree) return;
+		setClassicyMenuTrackedItem(
+			tree,
+			keyboardDrivenRef.current ? null : pointerItemRef.current,
+		);
+	}, [isRoot, tree]);
+	const setDriven = useCallback(
+		(driven: boolean) => {
+			keyboardDrivenRef.current = driven;
+			setKeyboardDriven(driven);
+			publishTracked();
+		},
+		[publishTracked],
+	);
 	const hoveredRef = useRef<HTMLElement | null>(null);
 	const pointerAtRef = useRef<{ x: number; y: number } | null>(null);
 	// Where focus was before the keyboard (or a title's press) brought it
@@ -635,6 +697,8 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 	useLayoutEffect(() => {
 		if (!isRoot || lastCloseSignalRef.current === closeSignal) return;
 		lastCloseSignalRef.current = closeSignal;
+		// No row stays tracked in menus that closed.
+		pointerItemRef.current = null;
 		setDriven(false);
 		if (keepFocusOnCloseRef.current) {
 			keepFocusOnCloseRef.current = false;
@@ -809,7 +873,18 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 			setDriven(false);
 	};
 	const onRootMouseOver = (e: MouseEvent<HTMLUListElement>) => {
-		if (tree) hoveredRef.current = classicyMenuItemOf(tree, e.target);
+		if (!tree) return;
+		hoveredRef.current = classicyMenuItemOf(tree, e.target);
+		pointerItemRef.current = classicyMenuPointerItemOf(
+			tree,
+			e.target,
+			horizontal,
+		);
+		publishTracked();
+	};
+	const onRootMouseLeave = () => {
+		pointerItemRef.current = null;
+		publishTracked();
 	};
 	const onRootFocus = (e: FocusEvent<HTMLUListElement>) => {
 		const from = e.relatedTarget;
@@ -1055,6 +1130,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 					onMouseDown={isRoot ? onPressStart : undefined}
 					onMouseMove={isRoot ? onRootMouseMove : undefined}
 					onMouseOver={isRoot ? onRootMouseOver : undefined}
+					onMouseLeave={isRoot ? onRootMouseLeave : undefined}
 					onFocus={isRoot ? onRootFocus : undefined}
 					onBlur={isRoot ? onRootBlur : undefined}
 					style={
@@ -1093,6 +1169,7 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 								onOpen={handleOpen}
 								onClose={handleClose}
 								inBar={horizontal}
+								barTitle={isRoot && menuBar}
 								submenuDelayMs={submenuDelayMs}
 								onPointerEnter={handleItemPointerEnter}
 								accessKeyChar={accessKeys[index]?.key ?? null}
@@ -1149,6 +1226,11 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	onClose: () => void;
 	/** It is a menu bar's title (its list is a horizontal root's). */
 	inBar: boolean;
+	/**
+	 * It is a title of a list drawn as a menu bar (`menuBar`), whose dimmed
+	 * titles still pull down their menus.
+	 */
+	barTitle: boolean;
 	/** The package's `layout.menu.submenuDelayMs`. */
 	submenuDelayMs: number | undefined;
 	/** Its list's pointer time-outs: the pointer entered this item. */
@@ -1171,6 +1253,7 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		onOpen,
 		onClose: _onClose,
 		inBar,
+		barTitle,
 		submenuDelayMs,
 		onPointerEnter,
 		accessKeyChar,
@@ -1191,6 +1274,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	const tree = useContext(ClassicyMenuTreeContext);
 	const [isFlashing, setIsFlashing] = useState(false);
 	const itemRef = useRef<HTMLLIElement>(null);
+	// The row its menu tracks under the pointer (the root's delegated
+	// pointer events publish it; only this item and the one it replaces
+	// re-render).
+	const tracked = useClassicyMenuItemTracked(tree, itemRef);
 	// Where its open menu goes: flipped and pinned so it shows inside the
 	// desktop, and fixed beside the item while the item's list scrolls.
 	const submenuPlacement = useClassicySubmenuPlacement(itemRef, isOpen);
@@ -1205,25 +1292,37 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 			// Figure 7.5 "Default Item"); with `isDefault` absent nothing is
 			// emitted, and Platinum and System 7 read it not at all.
 			default: menuItem.isDefault === true,
+			// The row the pointer is over in its shown menu, while the pointer
+			// (not the keyboard) moved the tracking last: a package draws its
+			// highlight from it rather than CSS `:hover`. Never a bar's title.
+			hover: tracked,
 		},
 		itemRef,
 	);
 
 	const { track } = useClassicyAnalytics();
 	const analyticsArgs = useMemo(
-		() => ({
-			id: menuItem.id,
-			// An image-only title (the Apple menu, System 7's Help balloon) is
-			// tracked by its accessible name.
-			title: menuItem.title ?? menuItem.imageAlt,
-			image: menuItem.image,
-			disabled: menuItem.disabled,
-			icon: menuItem.icon,
-			link: menuItem.link,
-			event: menuItem.event,
-			eventData: menuItem.eventData,
-			childrenCount: menuItem.menuChildren?.length,
-		}),
+		() =>
+			menuItem.analyticsPrivate
+				? {
+						id: menuItem.id,
+						disabled: menuItem.disabled,
+						event: menuItem.event,
+						childrenCount: menuItem.menuChildren?.length,
+					}
+				: {
+						id: menuItem.id,
+						// An image-only title (the Apple menu, System 7's Help balloon)
+						// is tracked by its accessible name.
+						title: menuItem.title ?? menuItem.imageAlt,
+						image: menuItem.image,
+						disabled: menuItem.disabled,
+						icon: menuItem.icon,
+						link: menuItem.link,
+						event: menuItem.event,
+						eventData: menuItem.eventData,
+						childrenCount: menuItem.menuChildren?.length,
+					},
 		[menuItem],
 	);
 
@@ -1353,7 +1452,9 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 
 	// What a click, Return or Space does.
 	const activate = () => {
-		if (menuItem.disabled) return;
+		// A dimmed title still pulls down its menu (its items dimmed), as Mac
+		// OS draws a dimmed menu (HIGOS7 1995 p. 54).
+		if (menuItem.disabled && !(barTitle && hasChildren)) return;
 
 		if (hasChildren) {
 			if (isOpen) {
@@ -1408,11 +1509,12 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		};
 	});
 
-	// Hovering an active menu opens a submenu. With the package's
+	// Hovering an active menu opens a submenu, never a dimmed item's (a
+	// dimmed bar title's menu still pulls down). With the package's
 	// `submenuDelayMs` (Windows: WIG Ch.7 "Cascading Menus" (pp.104-105)) a
-	// cascading menu waits that long under the resting pointer, a pop-up
-	// menu's open on hover too and a dimmed item's never do; a bar's titles
-	// switch at once, as they always have.
+	// cascading menu waits that long under the resting pointer and a pop-up
+	// menu's open on hover too; a bar's titles switch at once, as they always
+	// have.
 	const handleMouseEnter = () => {
 		pokeActivity();
 		const delayed = submenuDelayMs !== undefined && !inBar;
@@ -1421,7 +1523,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		onPointerEnter(menuItem.id, opensOnHover);
 		if (!hasChildren) return;
 		if (!delayed) {
-			if (menuBarActive) onOpen(menuItem.id, "pointer");
+			// A dimmed item's submenu never opens, as a click on it does not
+			// (`activate`); a dimmed bar title still pulls down.
+			if (menuBarActive && (menuItem.disabled !== true || barTitle))
+				onOpen(menuItem.id, "pointer");
 			return;
 		}
 		if (!opensOnHover || !(menuBarActive || popup) || isOpen) return;
@@ -1478,6 +1583,8 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 	// Button") is a menuitemradio, checked or not: ARIA 1.2 allows "mixed"
 	// on menuitemcheckbox, not on menuitemradio.
 	const checkable = menuItem.checked !== undefined;
+	// The ◆ is package CSS in the same aria-hidden gutter: say what it means.
+	const diamond = menuItem.mark === "diamond" && !menuItem.checked;
 	const bullet = checkable && menuItem.mark === "bullet";
 	const role = !checkable
 		? "menuitem"
@@ -1506,6 +1613,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 				accessKey
 					? `${inBar ? "Alt+" : ""}${accessKey.key.toUpperCase()}`
 					: undefined
+			}
+			aria-description={
+				menuItem.description ??
+				(diamond ? "Requests your attention" : undefined)
 			}
 			tabIndex={-1}
 			ref={itemRef}
@@ -1563,7 +1674,7 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 			style={appearance.style}
 		>
 			<p>
-				{menuItem.checked !== undefined && (
+				{(menuItem.checked !== undefined || menuItem.mark) && (
 					<span
 						className={classNames(
 							"classicyMenuItemCheck",
@@ -1577,27 +1688,36 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 								checked: menuItem.checked === true,
 								mixed: menuItem.checked === "mixed",
 							}),
+							diamond && "classicyMenuItemDiamond",
 						)}
 						aria-hidden={"true"}
 					/>
 				)}
 				{/* A mark and an image both draw: the Application menu's front
 				    application is checked beside its icon (HIG7 p.127). */}
+				{/* Never a native image drag: a press on an image title (the Apple
+				    menu's) dragged across the menus is the menus' press-drag-
+				    release, which Firefox's image drag otherwise swallows. */}
 				{menuItem.image ? (
 					<ClassicyIconImage
 						src={menuItem.image}
 						alt={menuItem.imageAlt ?? menuItem.title}
 						dimmed={menuItem.imageDimmed}
+						draggable={false}
 					/>
 				) : menuItem.icon ? (
 					<ClassicyIconImage
 						src={menuItem.icon}
 						alt={menuItem.title}
 						dimmed={menuItem.imageDimmed}
+						draggable={false}
 					/>
 				) : null}
 				{menuItem.title &&
-					(widthSamples.length > 0 ? (
+					// With samples given, the title is always in its sizer, even
+					// when it is the only one: a stylesheet can then drop the text
+					// and keep the icon.
+					(menuItem.titleWidthSamples !== undefined ? (
 						<span className={"classicyMenuItemTitleSizer"}>
 							<span>
 								{renderClassicyAccessKeyText(
@@ -1614,6 +1734,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 									{he.decode(sample)}
 								</span>
 							))}
+						</span>
+					) : menuItem.titleClassName ? (
+						<span className={menuItem.titleClassName}>
+							{he.decode(menuItem.title)}
 						</span>
 					) : (
 						renderClassicyAccessKeyText(he.decode(menuItem.title), accessKey)

@@ -1,4 +1,5 @@
 import { act, fireEvent } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/__tests__/test-utils";
 import { activateTestWindowsKeysPackage } from "@/__tests__/testWindowsKeysPackage";
@@ -296,6 +297,7 @@ describe("ClassicySpinner — the arrow keys and wrap", () => {
 			/>,
 		);
 		fireEvent.change(input(), { target: { value: "40" } });
+		fireEvent.blur(input());
 		expect(input().value).toBe("12");
 		unmount();
 		render(<ClassicySpinner id="test" prefillValue={0} wrap />);
@@ -377,5 +379,216 @@ describe("ClassicySpinner's field under textField.contextMenu", () => {
 			true,
 		);
 		expect(document.getElementById("classicy-text-field-cut")).toBeNull();
+	});
+});
+
+// Final review, finding 8: every keystroke was clamped, so a size could not
+// be typed. Clearing a 12 in a field of 8 to 72 gave 8 at each Backspace,
+// then "82" and "824", each clamped to 72, and each reported, so the Fonts
+// tab redrew the desktop at 8 px and then 72 px. The typed text now stays
+// the field's until it is a value in range or is committed.
+describe("ClassicySpinner — typing a value", () => {
+	const type = (text: string) =>
+		fireEvent.change(input(), { target: { value: text } });
+	const reported = (onChange: ReturnType<typeof vi.fn>) =>
+		onChange.mock.calls.map(([e]) => String(e.target.value));
+
+	it("takes 24 typed into a cleared field with a minimum of 8, reporting only 24", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		input().focus();
+		type("1");
+		expect(input().value).toBe("1");
+		type("");
+		expect(input().value).toBe("");
+		type("2");
+		expect(input().value).toBe("2");
+		type("24");
+		expect(input().value).toBe("24");
+		fireEvent.blur(input());
+		expect(input().value).toBe("24");
+		expect(reported(onChange)).toEqual(["24"]);
+	});
+
+	it("takes 24 typed over a selected 12, never reporting 8 or 72", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("2");
+		type("24");
+		fireEvent.keyDown(input(), { key: "Enter" });
+		expect(input().value).toBe("24");
+		expect(reported(onChange)).toEqual(["24"]);
+	});
+
+	it("clamps text out of range when committed, by Enter or by leaving the field, and reports it", () => {
+		const onChange = vi.fn();
+		const onEnter = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+				onEnterFunc={onEnter}
+			/>,
+		);
+		type("824");
+		expect(input().value).toBe("824");
+		expect(onChange).not.toHaveBeenCalled();
+		fireEvent.keyDown(input(), { key: "Enter" });
+		expect(input().value).toBe("72");
+		expect(onEnter).toHaveBeenCalledTimes(1);
+		type("3");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["72", "8"]);
+	});
+
+	it("takes back its value when left empty, reporting nothing", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("");
+		fireEvent.blur(input());
+		expect(input().value).toBe("12");
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("steps from the typed text, clamped, as an arrow is pressed", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("2");
+		fireEvent.keyDown(input(), { key: "ArrowUp" });
+		expect(input().value).toBe("9");
+		expect(reported(onChange)).toEqual(["9"]);
+	});
+
+	// Final review round 2, findings 1 and 2: a commit was reported only when
+	// it differed from the last value the field had reported, which the
+	// host's own changes never updated. A field that committed 8 (or 72),
+	// then had 12 given back by the host (another theme picked), dropped a
+	// second 8 (or 72): it showed the bound while the host kept 12.
+	it.each([
+		["5", "8"],
+		["99", "72"],
+	])("reports %s committed as %s again after the host gave the field another value", (text, bound) => {
+		const onChange = vi.fn();
+		const spinner = (prefill: number) => (
+			<ClassicySpinner
+				id="test"
+				prefillValue={prefill}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>
+		);
+		const { rerender } = render(spinner(12));
+		type(text);
+		fireEvent.blur(input());
+		expect(input().value).toBe(bound);
+		// The host takes the value, then gives 12 back.
+		rerender(spinner(Number(bound)));
+		rerender(spinner(12));
+		expect(input().value).toBe("12");
+		type(text);
+		fireEvent.blur(input());
+		expect(input().value).toBe(bound);
+		expect(reported(onChange)).toEqual([bound, bound]);
+	});
+
+	it("reports a value typed with a leading zero once, as it is typed, not again when committed", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("08");
+		expect(input().value).toBe("08");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["8"]);
+	});
+
+	// Final review round 3, finding 1: a host that stores the reported value
+	// and gives it back as prefillValue (the Fonts tab, through the store)
+	// cleared the "08" draft on the echo, so leaving the field skipped the
+	// write of "8" and the field kept "08".
+	it("shows a value typed with a leading zero as the number when the host echoes it back", () => {
+		const onChange = vi.fn();
+		const Host = () => {
+			const [size, setSize] = useState(12);
+			return (
+				<ClassicySpinner
+					id="test"
+					prefillValue={size}
+					minValue={8}
+					maxValue={72}
+					onChangeFunc={(e) => {
+						onChange(e);
+						setSize(Number(e.target.value));
+					}}
+				/>
+			);
+		};
+		render(<Host />);
+		type("08");
+		expect(input().value).toBe("08");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["8"]);
+	});
+
+	it("drops a typed draft when the host gives the field a different value", () => {
+		const spinner = (prefill: number) => (
+			<ClassicySpinner
+				id="test"
+				prefillValue={prefill}
+				minValue={8}
+				maxValue={72}
+			/>
+		);
+		const { rerender } = render(spinner(12));
+		type("09");
+		rerender(spinner(20));
+		expect(input().value).toBe("20");
+		fireEvent.blur(input());
+		expect(input().value).toBe("20");
 	});
 });

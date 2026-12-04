@@ -1179,7 +1179,7 @@ describe("a menu bar extension", () => {
 	});
 
 	describe("under the screen bar", () => {
-		it("is the plain button it was: no tooltip, no button-2 menu, the press's focus kept", () => {
+		it("is the plain button it was: no tooltip, no button-2 menu, the press taking no focus", () => {
 			vi.useFakeTimers();
 			balloonsOff();
 			renderIn("screen");
@@ -1201,7 +1201,9 @@ describe("a menu bar extension", () => {
 				button: 0,
 			});
 			button.dispatchEvent(press);
-			expect(press.defaultPrevented).toBe(false);
+			// The screen bar keeps the keyboard focus where it was, as Mac OS
+			// 8.1's menu bar takes none (`ClassicyDesktopMenuBar`).
+			expect(press.defaultPrevented).toBe(true);
 			fireEvent.contextMenu(button, { clientX: 600, clientY: 10 });
 			expect(contextMenu()).toBeNull();
 		});

@@ -19,11 +19,17 @@ import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceL
 import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { useClassicyAnalytics } from "@/SystemFolder/SystemResources/Analytics/useClassicyAnalytics";
 import {
+	isClassicyContextualPress,
+	isClassicyControlPress,
+	openClassicyControlPressContextMenu,
+} from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualPress.internal";
+import {
 	type ClassicyLabelPosition,
 	labelPositionClass,
 } from "@/SystemFolder/SystemResources/ControlLabel/ClassicyControlLabel";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
+	CLASSICY_FILE_DRAG_THRESHOLD,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
 	type ClassicyFileDropEffect,
 	type ClassicyFileDropTarget,
@@ -48,6 +54,10 @@ import {
 } from "@/SystemFolder/SystemResources/Utils/ClassicyMousePolicy";
 import { withoutZIndex } from "@/SystemFolder/SystemResources/Utils/withoutZIndex.internal";
 import { ClassicyWindowActiveContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowActiveContext";
+import {
+	type ClassicyZoomOrigin,
+	classicyZoomOriginOf,
+} from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 interface ClassicyIconProps {
 	/** Owning app id; prefixes the element's DOM id (`<appId>.shortcut-…`). */
@@ -70,9 +80,12 @@ interface ClassicyIconProps {
 	/**
 	 * "Open" action: called on double-click, or Enter/Space while focused
 	 * (Enter alone under `layout.selection.keyboard` "windows", where Space
-	 * selects). A single click only selects.
+	 * selects). A single click only selects. It is passed the icon's zoom
+	 * origin (its image's box and its desktop, `classicyZoomOriginOf`), for a
+	 * window that opens from it to zoom out of the icon
+	 * (`noteClassicyWindowZoomSource`).
 	 */
-	onClickFunc?: () => void;
+	onClickFunc?: (origin?: ClassicyZoomOrigin) => void;
 	/**
 	 * Draws the icon and caption faded (45% opacity) — the file browser sets it
 	 * for entries marked `_invisible` when invisible files are shown. Defaults
@@ -338,6 +351,11 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 	// A ref, not state: it must be readable inside the same mouseup that clears
 	// it, and it never affects what is rendered.
 	const movedWhileDragging = useRef<boolean>(false);
+	// Whether the current press became a drag (of the icon, or a Finder
+	// drag). The click that ends it, when it is let go over the icon, is no
+	// click (Mac OS 8.1 keeps a selection it dragged): set when the drag
+	// starts, cleared at each press.
+	const pressDraggedRef = useRef<boolean>(false);
 	// The press discipline (`layout.mouse`, Escape's cancel): the active
 	// package's layout.
 	const layout = useClassicyAppearanceLayout();
@@ -390,6 +408,13 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 		appearance.emit("select", { selected: active });
 	}, [active, controlled]);
 	const onClick = (e: MouseEvent<HTMLDivElement>) => {
+		// The click ending a drag: the press was a drag, not a click. Only a
+		// click with a press behind it (`detail` above 0): a keyboard's or a
+		// script's click (`detail` 0) is never a drag's.
+		if (pressDraggedRef.current && e.detail > 0) {
+			pressDraggedRef.current = false;
+			return;
+		}
 		if (!controlled) {
 			toggleFocus();
 			return;
@@ -414,7 +439,11 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 			appearance.emit("open", withClassicyAppearanceInput());
 			// Controlled, the selection is the caller's to keep.
 			if (!controlled) clearFocus();
-			onClickFunc();
+			// The origin only when there is one, so a call without it is
+			// the call it always was.
+			const origin = classicyZoomOriginOf(iconRef.current);
+			if (origin) onClickFunc(origin);
+			else onClickFunc();
 		}
 	};
 
@@ -422,6 +451,8 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 	const stopChangeIcon = (lost: boolean) => {
 		// Gated on a real drag: mouseup also ends a bare click, and Mac OS 8 never
 		// moved an icon you only clicked to select it.
+		// The icon itself was dragged: the click that may follow is no click.
+		if (movedWhileDragging.current) pressDraggedRef.current = true;
 		if (snapTo && movedWhileDragging.current) {
 			setPosition((p) => snapToGrid(p, snapTo, snapOrigin));
 		}
@@ -453,6 +484,23 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 
 	const startDrag = (e: MouseEvent<HTMLDivElement>) => {
 		if (renaming) return;
+		pressDraggedRef.current = false;
+		// The contextual-menu click (a Control-press or a right-press, HIGOS8
+		// p.93), as the Mac OS 8.1 Finder takes it on an icon: it selects the
+		// icon as a press does (alone, unless it is already selected), never
+		// drags it, and opens the menu (`ClassicyContextualPress.internal.ts`).
+		// Not under `layout.mouse` "windows", where Control is the copy and
+		// toggle key and button 2 drags (`layout.transfer`).
+		if (layout.mouse !== "windows" && isClassicyContextualPress(e)) {
+			if (controlled) onSelectPress?.(e);
+			else if (!active) {
+				appearance.emit("select", { selected: true });
+				setFocus(true);
+			}
+			if (isClassicyControlPress(e))
+				openClassicyControlPressContextMenu(e.nativeEvent);
+			return;
+		}
 		// The caller's press-time selection first, so a drag that follows
 		// carries what it selected.
 		if (controlled) onSelectPress?.(e);
@@ -499,9 +547,15 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 					setFocus(true);
 				};
 			};
-			const appearanceCallbacks = classicyFileDragAppearanceCallbacks(
-				appearance.emit,
-			);
+			const ownCallbacks = classicyFileDragAppearanceCallbacks(appearance.emit);
+			// The drag has begun: the click ending it is no click.
+			const appearanceCallbacks = {
+				...ownCallbacks,
+				onStart: () => {
+					pressDraggedRef.current = true;
+					ownCallbacks.onStart();
+				},
+			};
 			const abandon = startClassicyFileDrag({
 				start: {
 					clientX: e.clientX,
@@ -546,7 +600,10 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 			// pointer is 4 px from the press (Windows' drag rectangle), and
 			// keeps where it was grabbed; else it centers under the pointer
 			// from the first move.
-			const threshold = classicyIconDragThreshold(layout);
+			// Elsewhere it waits for the Finder drag's threshold too, so an
+			// unsteady click is a click.
+			const windowsThreshold = classicyIconDragThreshold(layout);
+			const threshold = windowsThreshold || CLASSICY_FILE_DRAG_THRESHOLD;
 			const press = pressRef.current;
 			if (
 				!movedWhileDragging.current &&
@@ -556,7 +613,7 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 			}
 			movedWhileDragging.current = true;
 			setFocus(true);
-			if (threshold > 0) {
+			if (windowsThreshold > 0) {
 				setPosition([
 					press.position[0] + e.clientX - press.point[0],
 					press.position[1] + e.clientY - press.point[1],
@@ -617,7 +674,9 @@ export const ClassicyIcon: FunctionalComponent<ClassicyIconProps> = ({
 			style={{ "--classicy-icon-mask": `url("${iconUrl}")` } as CSSProperties}
 		>
 			<div className={"classicyIconMask"}>
-				<img src={image} alt={name} />
+				{/* Not natively draggable: Firefox would start an HTML drag
+				    of the image and stop the mousemoves the icon drags by. */}
+				<img src={image} alt={name} draggable={false} />
 			</div>
 		</div>
 	);

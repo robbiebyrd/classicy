@@ -12,20 +12,35 @@ import {
 	memo,
 	type RefObject,
 	useCallback,
+	useContext,
 	useEffect,
 	useImperativeHandle,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
+import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import {
+	classicyClockDay,
+	classicyClockOffsetHours,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
 import type { FinderListViewOptions } from "@/SystemFolder/Finder/FinderContext";
 import {
 	asFinderDate,
-	formatFinderDate,
+	classicyClockDate,
+	FINDER_DATE_FORMS,
+	type FinderDateForm,
+	formatFinderClockDateForm,
+	pickFinderDateForm,
 } from "@/SystemFolder/Finder/FinderViewOptions";
 import { isAliasKind } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconKinds";
+import {
+	ClassicyFileBrowserListMarqueeContext,
+	isClassicyFileBrowserListBlank,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserMarquee.internal";
 import type {
 	ClassicyFileBrowserArrangeKey,
 	ClassicyFileBrowserMoveItems,
@@ -63,9 +78,14 @@ import {
 	ClassicyTable,
 	type ClassicyTableCellContext,
 	type ClassicyTableColumn,
+	type ClassicyTableColumnLayout,
 	type ClassicyTableSelectionApi,
 } from "@/SystemFolder/SystemResources/Table/ClassicyTable";
 import { ClassicyTriangle } from "@/SystemFolder/SystemResources/Triangle/ClassicyTriangle";
+import {
+	type ClassicyZoomOrigin,
+	classicyZoomOriginForPath,
+} from "@/SystemFolder/SystemResources/Window/ClassicyZoomRects";
 
 /**
  * A directory-list row. Mirrors the file-system metadata but adds `subRows`,
@@ -120,8 +140,8 @@ type ClassicyFileBrowserViewTableProps = {
 	path: string;
 	appId: string;
 	iconSize?: number;
-	dirOnClickFunc?: (path: string) => void;
-	fileOnClickFunc?: (path: string) => void;
+	dirOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
+	fileOnClickFunc?: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/**
 	 * Opens every selected item at once, when a double-click opens the
 	 * selection (ClassicyTable's `onActivateSelection`, under
@@ -135,12 +155,24 @@ type ClassicyFileBrowserViewTableProps = {
 	showInvisible?: boolean;
 	listViewOptions?: FinderListViewOptions;
 	/** The in-world "now" for relative dates, already converted to the
-	 *  virtual clock's local frame. Omitted means real time. */
+	 *  virtual clock's local frame (`toLocalDate`: its UTC fields read the
+	 *  clock's wall time). Omitted means Classicy's clock. Dates show in
+	 *  Classicy's clock zone, as the menu bar's clock reads. */
 	now?: Date;
 	selectionApiRef?: RefObject<ClassicyTableSelectionApi | null>;
 	/** Controlled selection by row path. Omit for uncontrolled. */
 	selectedPaths?: string[];
+	/**
+	 * Called with the selected rows' paths whenever the selection changes,
+	 * a row whose item left the folder dropped from it included.
+	 */
 	onSelectionChange?: (paths: string[]) => void;
+	/**
+	 * Called with the selection when a selection gesture leaves it as it was
+	 * (a click on the row already selected alone), instead of
+	 * `onSelectionChange`.
+	 */
+	onSelectionTouch?: (paths: string[]) => void;
 	/** Receives the list's focusable keyboard target (see ClassicyTable's
 	 *  `containerRef`), e.g. for a window's `initialFocusRef`. */
 	focusTargetRef?: RefObject<HTMLDivElement | null>;
@@ -163,7 +195,125 @@ type ClassicyFileBrowserViewTableProps = {
 	className?: string;
 	/** Inline style for the table's root. */
 	style?: CSSProperties;
+	/** The package's column metrics (`ClassicyFileBrowser` reads them). */
+	columnMetrics?: ClassicyFileBrowserListColumnMetrics;
+	/** The columns' order and widths kept for this list (a Finder window's). */
+	columnLayout?: ClassicyFileBrowserListColumnLayout;
+	/** Told the columns' order and widths when a resize or a move ends. */
+	onColumnLayoutChange?: (layout: ClassicyTableColumnLayout) => void;
 };
+
+/**
+ * A list view's column metrics, from the active package's optional
+ * `fileBrowserList` knobs (Platinum: Mac OS 8.5's; the 8.5 audit's F4, F6
+ * and F7). With `nameColumnWidth` set, the list is 8.5's: the columns take
+ * these widths, the last one fills the list, the headers but Name move,
+ * and the dates pick their form by their column's width. Without, the
+ * columns keep the table's own widths and the dates one form.
+ */
+export type ClassicyFileBrowserListColumnMetrics = {
+	/** Name's width, px (8.5: 215). */
+	nameColumnWidth?: number;
+	/** Date Modified's and Date Created's width, px (8.5: 178). */
+	dateColumnWidth?: number;
+	/** Size's width, px (8.5: 66). */
+	sizeColumnWidth?: number;
+	/** Kind's own width, px, wherever it stands (8.5: about 170). */
+	kindColumnWidth?: number;
+	/** The narrowest a date column resizes to, px (8.5: 83). */
+	dateColumnMinWidth?: number;
+	/** The room a date form needs past its text, px (8.5: 21-25 past its ink; Platinum: 11, for Classicy's wider type). */
+	dateFitPadding?: number;
+};
+
+/** A list's column order and widths, as a Finder window keeps them. */
+export type ClassicyFileBrowserListColumnLayout = {
+	order?: readonly string[];
+	widths?: Readonly<Record<string, number>>;
+};
+
+/** A canvas context for measuring text, made on first use (none in jsdom). */
+let measureContext: CanvasRenderingContext2D | null | undefined;
+const measureText = (font: string, text: string): number | undefined => {
+	if (measureContext === undefined) {
+		try {
+			measureContext =
+				typeof document === "undefined" ||
+				typeof navigator === "undefined" ||
+				navigator.userAgent.includes("jsdom")
+					? null
+					: document.createElement("canvas").getContext("2d");
+		} catch {
+			measureContext = null;
+		}
+	}
+	if (!measureContext) return undefined;
+	measureContext.font = font;
+	return measureContext.measureText(text).width;
+};
+
+/**
+ * A list view's date, in the longest of Mac OS 8.5's forms that fits its
+ * column (`width`, the column as drawn; the 8.5 audit's F7), else the
+ * abbreviated form: with no width or padding known, or no way to measure.
+ *
+ * Its props are primitives (`value` and `now` in epoch ms, already on
+ * Classicy's clock) and it is memoized, so a row re-rendered for a selection
+ * change (a click, an arrow key, each move of the selection rectangle)
+ * renders no date cell and measures no text: the forms are measured again
+ * only when the date, the clock's minute, the column width or the padding
+ * changes.
+ */
+const FinderListDate = memo(
+	({
+		value,
+		now,
+		relative,
+		width,
+		padding,
+	}: {
+		value: number | undefined;
+		now: number;
+		relative: boolean;
+		width: number | undefined;
+		padding: number | undefined;
+	}) => {
+		const ref = useRef<HTMLSpanElement | null>(null);
+		const texts = useMemo(() => {
+			const date = value === undefined ? undefined : new Date(value);
+			const today = new Date(now);
+			return Object.fromEntries(
+				FINDER_DATE_FORMS.map((form) => [
+					form,
+					formatFinderClockDateForm(date, today, relative, form),
+				]),
+			) as Record<FinderDateForm, string>;
+		}, [value, now, relative]);
+		const [form, setForm] = useState<FinderDateForm>("abbreviated");
+		useLayoutEffect(() => {
+			const span = ref.current;
+			const font = span ? getComputedStyle(span).font : "";
+			if (
+				!span ||
+				!width ||
+				padding === undefined ||
+				measureText(font, texts.long) === undefined
+			) {
+				setForm("abbreviated");
+				return;
+			}
+			setForm(
+				pickFinderDateForm(
+					texts,
+					width,
+					padding,
+					(text) => measureText(font, text) ?? 0,
+				),
+			);
+		}, [texts, width, padding]);
+		return <span ref={ref}>{texts[form]}</span>;
+	},
+);
 
 // Marks a row's name cell with its path, so a drag can find every dragged
 // row's icon and name to outline them.
@@ -185,12 +335,16 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			selectionApiRef,
 			selectedPaths,
 			onSelectionChange,
+			onSelectionTouch,
 			focusTargetRef,
 			onMoveItems,
 			onRenameItem,
 			viewCommandsRef,
 			className,
 			style,
+			columnMetrics,
+			columnLayout,
+			onColumnLayoutChange,
 		}) => {
 			// The latest selection, so a drag that starts on a selected row
 			// carries every selected row (Mac OS 8 list views did).
@@ -198,13 +352,50 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			useEffect(() => {
 				if (selectedPaths) selectionRef.current = selectedPaths;
 			}, [selectedPaths]);
+			// The table commits on every selection gesture: one that leaves
+			// the selection as it was is a touch, not a change.
 			const trackSelection = useCallback(
 				(paths: string[]) => {
+					const before = selectionRef.current;
+					if (
+						paths.length === before.length &&
+						paths.every((p, i) => p === before[i])
+					) {
+						onSelectionTouch?.(paths);
+						return;
+					}
 					selectionRef.current = paths;
 					onSelectionChange?.(paths);
 				},
-				[onSelectionChange],
+				[onSelectionChange, onSelectionTouch],
 			);
+			// The table's own selection and sort handle, forwarded to the
+			// caller's `selectionApiRef` (Explorer's commands below use it too).
+			const tableApiRef = useRef<ClassicyTableSelectionApi | null>(null);
+			useImperativeHandle(
+				selectionApiRef,
+				() => ({
+					selectAll: () => tableApiRef.current?.selectAll(),
+					select: (ids) => tableApiRef.current?.select?.(ids),
+					sortBy: (columnId, desc) =>
+						tableApiRef.current?.sortBy?.(columnId, desc),
+				}),
+				[],
+			);
+			// A row whose item left this folder (moved, trashed, renamed,
+			// removed) leaves the selection, as an icon leaves the icon view's,
+			// through the table, so the change is reported. Keyed on `fs`,
+			// whose identity changes with every mutation: idempotent.
+			useEffect(() => {
+				const selection = selectionRef.current;
+				if (selection.length === 0) return;
+				const prefix = `${path}:`;
+				const kept = selection.filter(
+					(p) => p.startsWith(prefix) && !!fs.resolve(p),
+				);
+				if (kept.length !== selection.length)
+					tableApiRef.current?.select?.(kept);
+			}, [fs, path]);
 
 			// A row drag in progress ends (canceled) before the list unmounts.
 			const endFileDragOnUnmount = useClassicyFileDragEndOnUnmount();
@@ -318,6 +509,9 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			// Folders before files, whatever the sort (Windows Explorer), under
 			// a package that says so; else sorted together (the Finder).
 			const foldersFirst = layout.fileList?.foldersFirst === true;
+			// Under Windows' mouse a Control-press drags a copy; on the Mac it is
+			// the contextual-menu click.
+			const windowsMouse = layout.mouse === "windows";
 			// A shortcut's row icon takes the badge where the package draws one
 			// in windows too (`layout.icon.aliasBadge` "everywhere"; WIG Ch.11
 			// "Displaying Objects", p.230): the same art at the row's size.
@@ -326,13 +520,29 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			const columnFlags = listViewOptions?.columns ?? DEFAULT_LIST_COLUMN_FLAGS;
 			const computeFolderSizes = listViewOptions?.calculateFolderSizes ?? true;
 			const relativeDates = listViewOptions?.useRelativeDate ?? true;
-			// A fresh `Date` on every render (when `now` is omitted) would
-			// invalidate the columns useMemo constantly — see 99fc5dd2. Guard it
-			// to a stable Date keyed only on the caller-supplied instant.
+			// Dates show in Classicy's clock, as the menu bar's clock and Find
+			// File's Items Found read it, never the browser's zone. With no
+			// `now`, "now" is the clock's day, selected as a day, so the clock's
+			// minute ticks redraw nothing until it changes.
+			const clockOffsetHours = useAppManager((s) =>
+				classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
+			);
+			const clockDay = useAppManager((s) =>
+				classicyClockDay(
+					s.System.Manager.DateAndTime.dateTime,
+					classicyClockOffsetHours(s.System.Manager.DateAndTime.timeZoneOffset),
+				),
+			);
+			// A fresh `Date` on every render would invalidate the columns
+			// useMemo constantly — see 99fc5dd2. Guard it to a stable Date keyed
+			// only on the caller-supplied instant, or the clock's day.
 			const nowMs = now?.getTime();
 			const effectiveNow = useMemo(
-				() => (nowMs === undefined ? new Date() : new Date(nowMs)),
-				[nowMs],
+				() =>
+					nowMs === undefined
+						? new Date(`${clockDay}T12:00:00.000Z`)
+						: new Date(nowMs),
+				[nowMs, clockDay],
 			);
 
 			// Which directories are disclosed, keyed by full path. Controlled here
@@ -347,14 +557,23 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			// Takes the row's own full path rather than rebuilding one from the
 			// table's `path` prop: disclosed rows can sit several levels below it,
 			// and rebuilding would drop the intervening directories.
+			//
+			// The row's icon is its zoom origin, for a window it opens: the
+			// row the table activated, found by its path in this list (in the
+			// document, for a table given no container ref).
 			const openFileOrFolder = (
 				properties: ClassicyFileSystemEntryMetadata,
 				entryPath: string,
 			) => {
-				if (properties._type === "directory") {
-					return dirOnClickFunc(entryPath);
-				}
-				return fileOnClickFunc(entryPath);
+				const scope =
+					focusTargetRef?.current ??
+					(typeof document === "undefined" ? null : document);
+				const origin = scope
+					? classicyZoomOriginForPath(scope, entryPath)
+					: undefined;
+				const open =
+					properties._type === "directory" ? dirOnClickFunc : fileOnClickFunc;
+				return origin ? open(entryPath, origin) : open(entryPath);
 			};
 
 			// Folder sizes resolve asynchronously; cache them by path so a rebuild of
@@ -457,22 +676,16 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				};
 			}, [data, fs, sizes, computeFolderSizes]);
 
+			// Inside a ClassicyFileBrowser, which starts its selection
+			// rectangle from a press beside a row's icon and name.
+			const marqueeBesideNames = useContext(
+				ClassicyFileBrowserListMarqueeContext,
+			);
 			// Explorer's commands (`viewCommandsRef`): the table's own selection
 			// and sort, through a handle forwarded to the caller's
 			// `selectionApiRef`; a selection or a rename asked for a row not
 			// listed yet (New makes the item, then asks) waits for the listing
 			// that shows it.
-			const tableApiRef = useRef<ClassicyTableSelectionApi | null>(null);
-			useImperativeHandle(
-				selectionApiRef,
-				() => ({
-					selectAll: () => tableApiRef.current?.selectAll(),
-					select: (ids) => tableApiRef.current?.select?.(ids),
-					sortBy: (columnId, desc) =>
-						tableApiRef.current?.sortBy?.(columnId, desc),
-				}),
-				[],
-			);
 			const [renaming, setRenaming] = useState<string | null>(null);
 			const pendingCommandsRef = useRef<{
 				select?: string[];
@@ -549,10 +762,28 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 			);
 
 			const columns = useMemo<ClassicyTableColumn<FileRow>[]>(() => {
+				// A file's date, an instant, as Classicy's clock reads it.
+				// In epoch ms, so an unchanged date compares equal across
+				// renders (FinderListDate is memoized).
+				const inClock = (date: Date | undefined) =>
+					date && classicyClockDate(date, clockOffsetHours).getTime();
+				const todayMs = effectiveNow.getTime();
+				// Mac OS 8.5's widths, when the package gives them (F4, F6).
+				const m = columnMetrics ?? {};
+				const width = (w: number | undefined) =>
+					w !== undefined && w > 0 ? { width: w } : {};
+				const dateColumn = {
+					...width(m.dateColumnWidth),
+					...(m.dateColumnMinWidth ? { minWidth: m.dateColumnMinWidth } : {}),
+				};
+				const fitPadding = m.nameColumnWidth ? m.dateFitPadding : undefined;
 				const cols: ClassicyTableColumn<FileRow>[] = [
 					{
 						id: "_name",
 						title: "Filename",
+						...width(m.nameColumnWidth),
+						// Name stays first (8.5).
+						reorderable: false,
 						accessor: (row) => row._name ?? "",
 						render: (row, expansion) => {
 							const iconSrc = row._icon || iconImageByType(row._type);
@@ -570,9 +801,27 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 										ClassicyFileSystemEntryFileType.Directory && row._path
 										? { [CLASSICY_DROP_FOLDER_ATTRIBUTE]: row._path }
 										: {})}
-									onMouseDown={(e) =>
-										row._path && startRowDrag(e, row._path, expansion.emitDrag)
-									}
+									onMouseDown={(e) => {
+										// A press beside the icon and name starts the
+										// browser's selection rectangle, not a drag (alone,
+										// with no browser around it, it drags), and a
+										// Control-press is the Mac's contextual-menu click,
+										// never a drag (under Windows' mouse Control drags a
+										// copy).
+										if (
+											marqueeBesideNames &&
+											((e.ctrlKey && !windowsMouse) ||
+												(e.target instanceof Element &&
+													isClassicyFileBrowserListBlank(
+														e.target,
+														e.clientX,
+														e.clientY,
+													)))
+										)
+											return;
+										if (row._path)
+											startRowDrag(e, row._path, expansion.emitDrag);
+									}}
 									style={
 										{
 											paddingLeft: `calc(var(--window-control-size) * ${expansion.depth})`,
@@ -616,6 +865,9 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 												width={iconSize}
 												alt={row._path}
 												className={"classicyFileBrowserViewTableRowIcon"}
+												// Firefox would start an HTML drag of the image
+												// and stop the row drag's mousemoves.
+												draggable={false}
 												selectable
 												selected={expansion.selected === true}
 											/>
@@ -660,14 +912,15 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						// asFinderDate on BOTH paths: the tree round-trips through JSON,
 						// so this field is an ISO string at runtime, not a Date.
 						accessor: (row) => asFinderDate(row._modifiedOn)?.getTime() ?? 0,
-						render: (row) => (
-							<span>
-								{formatFinderDate(
-									asFinderDate(row._modifiedOn),
-									effectiveNow,
-									relativeDates,
-								)}
-							</span>
+						...dateColumn,
+						render: (row, cell) => (
+							<FinderListDate
+								value={inClock(asFinderDate(row._modifiedOn))}
+								now={todayMs}
+								relative={relativeDates}
+								width={cell.width}
+								padding={fitPadding}
+							/>
 						),
 					});
 				}
@@ -676,14 +929,15 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						id: "_createdOn",
 						title: "Date Created",
 						accessor: (row) => asFinderDate(row._createdOn)?.getTime() ?? 0,
-						render: (row) => (
-							<span>
-								{formatFinderDate(
-									asFinderDate(row._createdOn),
-									effectiveNow,
-									relativeDates,
-								)}
-							</span>
+						...dateColumn,
+						render: (row, cell) => (
+							<FinderListDate
+								value={inClock(asFinderDate(row._createdOn))}
+								now={todayMs}
+								relative={relativeDates}
+								width={cell.width}
+								padding={fitPadding}
+							/>
 						),
 					});
 				}
@@ -691,6 +945,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					cols.push({
 						id: "_size",
 						title: "Size",
+						...width(m.sizeColumnWidth),
 						accessor: (row) => row._size,
 						render: (row) => (
 							<span>
@@ -709,6 +964,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					cols.push({
 						id: "_type",
 						title: "Kind",
+						...width(m.kindColumnWidth),
 						accessor: (row) => row._type,
 						render: (row) => <span>{typeName(row._type)}</span>,
 					});
@@ -743,9 +999,13 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				iconSize,
 				columnFlags,
 				effectiveNow,
+				clockOffsetHours,
 				relativeDates,
 				computeFolderSizes,
 				startRowDrag,
+				marqueeBesideNames,
+				windowsMouse,
+				columnMetrics,
 				renaming,
 				commitRename,
 				typeName,
@@ -754,12 +1014,21 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 				badgeAliases,
 				aliasBadge,
 			]);
+			// 8.5's list (the package gives Name's width): the last column
+			// fills, the headers move, the kept layout applies.
+			const listOf85 = !!columnMetrics?.nameColumnWidth;
 
 			return (
 				<ClassicyTable<FileRow>
 					key={`${appId}_filebrowser_${path}`}
 					className={classNames(
 						"classicyFileBrowserViewTableContainer",
+						// The rows keep clear of the sticky column header only
+						// where it is drawn in the list's own scroller (its
+						// stylesheet); above the list there is none to clear.
+						headerPlacement === "inList"
+							? "classicyFileBrowserViewTableHeaderInList"
+							: "",
 						className,
 					)}
 					// The rows' icon size, for a package that places the name
@@ -801,6 +1070,14 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 					// The window is the list's only scroller (#271; see the
 					// stylesheet).
 					scrollable={false}
+					fillLastColumn={listOf85}
+					reorderColumns={listOf85}
+					// A kept layout is the 8.5 list's alone: a package without
+					// its knobs (System 7) draws its own columns, whatever
+					// another package stored (finder round 5, finding 7).
+					columnWidths={listOf85 ? columnLayout?.widths : undefined}
+					columnOrder={listOf85 ? columnLayout?.order : undefined}
+					onColumnLayoutChange={listOf85 ? onColumnLayoutChange : undefined}
 				/>
 			);
 		},

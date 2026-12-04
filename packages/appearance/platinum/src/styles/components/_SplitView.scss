@@ -4,7 +4,7 @@
 
 @mixin splitView {
   .classicySplitViewDivider {
-    @include mixins.platinum-window-border;
+    @include mixins.platinum-raised-border;
   }
 
   // A closed split's split box (a `splittable` view's, at the end of the

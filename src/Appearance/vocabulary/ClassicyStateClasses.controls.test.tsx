@@ -23,9 +23,18 @@ vi.mock(
 	"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils",
 	() => ({
 		useAppManagerDispatch: () => vi.fn(),
-		// An empty store: the list view reads how names are shown
-		// (`useClassicyDisplayFileName`) from it.
-		useAppManager: (selector: (state: unknown) => unknown) => selector({}),
+		// The file browser's list view reads Classicy's clock for its dates.
+		useAppManager: (select: (state: unknown) => unknown) =>
+			select({
+				System: {
+					Manager: {
+						DateAndTime: {
+							dateTime: "2026-11-24T12:00:00.000Z",
+							timeZoneOffset: "0",
+						},
+					},
+				},
+			}),
 	}),
 );
 vi.mock(

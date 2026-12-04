@@ -2,6 +2,17 @@
 @use '../../../Appearance/vocabulary/layout';
 
 .classicyDesktop {
+  // The desktop is the containing block of everything placed on it (windows,
+  // icons, the Control Strip, the floating layer), so its box clips them: a
+  // window left past an edge, or below a desktop that shrank, extends neither
+  // the desktop's scrollable area nor the page's, in a full-page desktop and
+  // in an embedded one alike. `hidden`, not `clip`: a `hidden` box is a
+  // scroll container, so the browser's scroll into view of something cut off
+  // inside it (a focus, a Tab, `scrollIntoView`, a find) stops here instead
+  // of scrolling the host's page, and ClassicyDesktop puts the box back at
+  // its origin at once (`holdClassicyDesktopOrigin`, its root's `onScroll`).
+  // A `clip` box is none, so those scrolls went on to the page.
+  position: relative;
   overflow: hidden;
   width: 100%;
   height: 100%;
@@ -41,8 +52,13 @@
     }
   }
 
+  // Selected text is the Highlight Color, as a selected row is: Mac OS
+  // 8.1 draws both in the one color its Appearance control panel sets
+  // (HIGOS8 Figure 1-4; the finder fix round's finding 10), white text on
+  // a dark one (Black & White), else black.
   *::selection {
-    background: var(--color-theme-02);
+    color: var(--color-highlight-text);
+    background: var(--color-highlight);
   }
 
   // Mac OS 8 "Smart Scrolling" OFF (Appearance control panel) adds
@@ -50,17 +66,18 @@
   // arrows, drawn by the Platinum package.
 }
 
-.classicyDesktopSelect {
-  position: absolute;
-  border: var(--window-border-size) dotted var(--color-black);
-  outline: var(--window-border-size) dotted var(--color-black);
-}
+// The desktop's selection rectangle is a `classicySelectionMarquee`
+// (ClassicySelectionMarquee.scss), drawn by the Appearance Package.
 
 // Full-screen overlay that centers a modal dialog (Empty Trash, error dialogs).
 .classicyDesktopDialogOverlay {
   position: fixed;
   inset: 0;
   z-index: 99999;
+  // Its alerts portal out of it, leaving it empty: it must not take the
+  // clicks the menu bar above an alert receives (the alert's own scrim
+  // catches the rest).
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;

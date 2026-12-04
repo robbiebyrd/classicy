@@ -306,7 +306,19 @@ const ClassicyTreeNodeItem: FunctionalComponent<ClassicyTreeNodeItemProps> = ({
 	return (
 		<li className={"classicyTreeNode"}>
 			<div
-				className={"classicyTreeNodeRow"}
+				// The row carries its item's selection too, so a package can draw
+				// it across the list (Platinum's Standard File, as Mac OS 8.5
+				// does) without `:has()`, which Firefox 113-120 lacks.
+				className={classNames(
+					"classicyTreeNodeRow",
+					classicyStateClasses({
+						// As its label holder is: a leaf by its selection, a
+						// branch only where branches can be chosen.
+						selected: hasChildren
+							? canSelectBranch && isBranchSelected
+							: isSelected,
+					}),
+				)}
 				style={{
 					paddingLeft: `calc(var(--window-control-size) * ${depth})`,
 				}}

@@ -4,7 +4,38 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 
+import { classicyClockAnchorRealMs } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
+import { readClassicyStoreRunningClock } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
+
 export { classicyDateTimeManagerEventHandler } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeEventHandler";
+
+/**
+ * Classicy's clock zone, in hours east of UTC, fractional zones included
+ * (5.5 in India, 5.75 in Nepal, -3.5 in Newfoundland: what a Sync stores),
+ * from the store's `DateAndTime.timeZoneOffset`. Every reader of the clock
+ * goes through it (the menu bar's clock, Date & Time, `useClassicyDateTime`,
+ * the Finder's and Find File's dates), so a time shown anywhere reads as
+ * the clock does. 0 for a value that is not a number.
+ */
+export function classicyClockOffsetHours(timeZoneOffset: unknown): number {
+	const hours = Number.parseFloat(String(timeZoneOffset));
+	return Number.isFinite(hours) ? hours : 0;
+}
+
+/**
+ * The day Classicy's clock reads (`YYYY-MM-DD`) at `dateTime` (the store's
+ * UTC ISO string) in the zone `offsetHours` east of UTC: a value that only
+ * changes at the clock's midnight, for a selector. "1970-01-01" for a
+ * `dateTime` that is not a date.
+ */
+export function classicyClockDay(
+	dateTime: string,
+	offsetHours: number,
+): string {
+	const shifted = toLocalDate(dateTime, offsetHours);
+	if (Number.isNaN(shifted.getTime())) return "1970-01-01";
+	return shifted.toISOString().slice(0, 10);
+}
 
 /** Returns a new Date shifted by tzOffsetHours hours from the UTC ISO string. */
 export function toLocalDate(isoString: string, tzOffsetHours: number): Date {
@@ -41,7 +72,7 @@ export function computeAnchoredTime(
 export interface ClassicyDateTimeValue {
 	/** UTC ISO string from the store (updates on minute boundaries when tick is active). */
 	dateTime: string;
-	/** Parsed integer hours offset from the store. */
+	/** The clock's zone, hours east of UTC (`classicyClockOffsetHours`). */
 	tzOffset: number;
 	/**
 	 * TZ-adjusted Date. When tick is true, advances every second; otherwise
@@ -75,23 +106,43 @@ export function useClassicyDateTime(options?: {
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	const dispatch = useAppManagerDispatch();
 
-	const tzOffset = parseInt(dateAndTime.timeZoneOffset, 10);
+	const tzOffset = classicyClockOffsetHours(dateAndTime.timeZoneOffset);
 	const paused = dateAndTime.paused;
 
-	const [localDate, setLocalDate] = useState<Date>(() =>
-		toLocalDate(dateAndTime.dateTime, tzOffset),
+	// The first paint, ticking, is the store's running clock when it holds
+	// this state (the mount effect anchors there too), so a reader mounting
+	// after a Pause and Resume or after the load shows the time now from its
+	// first frame, never the stored `dateTime` for one (final review 5).
+	const [mountAnchor] = useState(() => {
+		const runningMs = tick
+			? readClassicyStoreRunningClock({
+					dateTime: dateAndTime.dateTime,
+					paused: dateAndTime.paused,
+					boundaryLocked: dateAndTime.boundaryLocked,
+				})
+			: undefined;
+		return {
+			virtualMs:
+				runningMs === undefined
+					? toLocalDate(dateAndTime.dateTime, tzOffset).getTime()
+					: runningMs + tzOffset * 3_600_000,
+			realMs: Date.now(),
+		};
+	});
+	const [localDate, setLocalDate] = useState<Date>(
+		() => new Date(mountAnchor.virtualMs),
 	);
 
 	// Wall-clock anchors: virtualAnchorMsRef holds the virtual epoch-ms when the
 	// anchor was last set; realAnchorMsRef holds Date.now() at that moment.
 	// computeAnchoredTime() produces drift-free virtual time from these two refs.
-	const virtualAnchorMsRef = useRef<number>(
-		toLocalDate(dateAndTime.dateTime, tzOffset).getTime(),
-	);
-	const realAnchorMsRef = useRef<number>(Date.now());
+	const virtualAnchorMsRef = useRef<number>(mountAnchor.virtualMs);
+	const realAnchorMsRef = useRef<number>(mountAnchor.realMs);
 
 	const tzOffsetRef = useRef(tzOffset);
 	tzOffsetRef.current = tzOffset;
+	const tickRef = useRef(tick);
+	tickRef.current = tick;
 	const pausedRef = useRef(paused);
 	pausedRef.current = paused;
 
@@ -109,17 +160,46 @@ export function useClassicyDateTime(options?: {
 	// When the store's dateTime changes (user sets a new time, or minute dispatch
 	// from the MenuBar widget), reset both anchors to the new virtual moment.
 	useEffect(() => {
-		const newVirtualMs = toLocalDate(dateAndTime.dateTime, tzOffset).getTime();
+		// The store's running clock, read now: it has counted every pause and
+		// resume since this `dateTime` was written, which a reader mounting
+		// after them never saw. Without it (a store a test replaced), a tick
+		// (or the load's read of a saved offset) is the clock read at the real
+		// time it was noted: anchoring there, not at this later moment, loses
+		// nothing at each minute or at the load.
+		const runningMs = readClassicyStoreRunningClock({
+			dateTime: dateAndTime.dateTime,
+			paused: pausedRef.current,
+			boundaryLocked: boundaryLockedRef.current,
+		});
+		const newVirtualMs =
+			runningMs === undefined
+				? toLocalDate(dateAndTime.dateTime, tzOffset).getTime()
+				: runningMs + tzOffset * 3_600_000;
 		virtualAnchorMsRef.current = newVirtualMs;
-		realAnchorMsRef.current = Date.now();
-		setLocalDate(new Date(newVirtualMs));
+		realAnchorMsRef.current =
+			runningMs === undefined
+				? (classicyClockAnchorRealMs(Date.parse(dateAndTime.dateTime)) ??
+					Date.now())
+				: Date.now();
+		// Without `tick` it reads the stored time, as it always did.
+		setLocalDate(
+			tickRef.current
+				? new Date(newVirtualMs)
+				: toLocalDate(dateAndTime.dateTime, tzOffset),
+		);
 	}, [dateAndTime.dateTime, tzOffset]);
 
 	// Pause: snapshot both anchors at the current virtual moment so the formula
 	// yields that frozen time on all subsequent ticks.
 	// Resume: keep virtualAnchorMs at the frozen moment, reset realAnchorMs to
 	// now so elapsed real time counts from the exact resume instant.
+	// Only on a change: at mount the anchors are the store's running clock
+	// (or the store's time, read where it was read: a tick, or the load's
+	// read of a saved offset).
+	const anchoredPausedRef = useRef(paused);
 	useEffect(() => {
+		if (anchoredPausedRef.current === paused) return;
+		anchoredPausedRef.current = paused;
 		if (paused) {
 			const frozenMs =
 				virtualAnchorMsRef.current + (Date.now() - realAnchorMsRef.current);

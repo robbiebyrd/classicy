@@ -54,9 +54,10 @@
 // The divider wears the window frame edge's clothes: the frame-gray fill and
 // the Platinum bevel border (the Platinum package's), sized to the frame ring
 // so it reads as a movable piece of window chrome rather than a plain rule.
+// It has no margin: the panes meet it edge to edge (a margin left a band of
+// the view's background above and below it, Find File's Items Found split).
 .classicySplitViewDivider {
   flex: 0 0 auto;
-  margin: var(--window-padding-size) 0;
 
   background-color: var(--color-window-frame);
   @include layout.classicy-no-select;

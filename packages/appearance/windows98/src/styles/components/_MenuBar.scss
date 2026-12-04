@@ -271,12 +271,4 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
       height: var(--icon-small-size);
     }
   }
-
-  // The Sound widget, a title when a host mounts it on a forced screen bar
-  // (the taskbar's status area holds the sound control): its icon small.
-  .classicyDesktopMenuBar .classicyDesktopMenuWidgetSound img {
-    width: var(--icon-small-size);
-    height: var(--icon-small-size);
-    margin: 0;
-  }
 }

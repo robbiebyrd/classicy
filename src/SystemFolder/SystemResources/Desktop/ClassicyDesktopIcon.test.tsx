@@ -409,14 +409,14 @@ describe("ClassicyDesktopIcon — the mouse under the Windows layout", () => {
 		return event;
 	};
 
-	it("collapses a multiple selection to the icon a right-click lands on, without the key", () => {
+	// Mac OS 8.1's contextual-menu click keeps a selection the icon is in
+	// (HIGOS8 p.93; the menu then acts on the whole selection).
+	it("keeps a multiple selection a right-click lands in, without the key", () => {
 		mockSelection.icons = ["TestApp", "OtherApp"];
 		const { icon } = renderIcon();
 		fireEvent.mouseDown(icon, { button: 2 });
 		fireEvent.contextMenu(icon, { button: 2 });
-		expect(dispatched("ClassicyDesktopIconFocus")).toEqual([
-			[{ type: "ClassicyDesktopIconFocus", iconId: "TestApp" }],
-		]);
+		expect(dispatched("ClassicyDesktopIconFocus")).toEqual([]);
 	});
 
 	it("keeps a multiple selection for the menu of a selected icon under the Windows layout", () => {
@@ -466,13 +466,14 @@ describe("ClassicyDesktopIcon — the mouse under the Windows layout", () => {
 		fireEvent.mouseMove(icon, { clientX: 14, clientY: 10 });
 		// The pointer less where it grabbed the icon (its box at 0,0 here).
 		expect(moves()).toEqual([[4, 0]]);
-		// Past it once, every move follows.
+		// Past it once, every move follows (this one, in the same frame,
+		// is stored with the release that follows it).
 		fireEvent.mouseMove(icon, { clientX: 11, clientY: 10 });
+		fireEvent.mouseUp(icon);
 		expect(moves()).toEqual([
 			[4, 0],
 			[1, 0],
 		]);
-		fireEvent.mouseUp(icon);
 	});
 
 	it("drags a non-file icon on button 1 alone under the Windows layout", () => {
@@ -515,7 +516,8 @@ describe("ClassicyDesktopIcon — the mouse under the Windows layout", () => {
 		// release's click selects nothing.
 		fireEvent.mouseMove(icon, { clientX: 90, clientY: 90 });
 		fireEvent.mouseUp(icon);
-		fireEvent.click(icon);
+		// The pointer's click (`detail` 1): a keyboard's always counts.
+		fireEvent.click(icon, { detail: 1 });
 		expect(moves()).toHaveLength(2);
 		expect(dispatched("ClassicyDesktopIconFocus")).toHaveLength(1);
 	});
@@ -636,7 +638,7 @@ describe("ClassicyDesktopIcon — selection under the Windows layout", () => {
 		});
 		fireEvent.mouseMove(icon, { clientX: 40, clientY: 40 });
 		fireEvent.mouseUp(icon, { button: 0, ctrlKey: true });
-		fireEvent.click(icon, { button: 0, ctrlKey: true });
+		fireEvent.click(icon, { button: 0, ctrlKey: true, detail: 1 });
 		// The icon moved (the reducer moves the selection with it), and no
 		// toggle took it out of the selection it carried.
 		expect(types()).toContain("ClassicyDesktopIconMove");

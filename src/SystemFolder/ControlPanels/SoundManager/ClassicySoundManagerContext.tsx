@@ -19,7 +19,6 @@ export {
 	ClassicySoundActionTypes,
 	ClassicySoundDispatchContext,
 	ClassicySoundManagerContext,
-	ClassicySoundStateEventReducer,
 	createSoundPlayer,
 	initialPlayer,
 } from "./ClassicySoundManagerUtils";

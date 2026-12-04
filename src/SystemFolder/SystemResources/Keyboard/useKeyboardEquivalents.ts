@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import { classicyProgrammaticFocusOptions } from "@/Appearance/useClassicyAppearanceInput.internal";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { classicyCommandKeyHeld } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 
@@ -90,6 +91,14 @@ export const useKeyboardEquivalents = ({
 		const handler = (event: Event) => {
 			const e = event as KeyboardEvent;
 			if (e.defaultPrevented) return;
+			// A key typed on a pop-up whose list is open is the list's (Escape
+			// closes it, Return chooses), even before the control's own handler
+			// has run: this listener is the element's, React's the root's.
+			if (
+				e.target instanceof Element &&
+				e.target.closest('[aria-haspopup][aria-expanded="true"]')
+			)
+				return;
 			if (flushInput) {
 				// Held keys repeat; a key that went down before the dialog
 				// showed belongs to the command that raised it.
@@ -153,8 +162,12 @@ export type UseFocusTrapOptions = {
 	initialFocusRef?: RefObject<HTMLElement | null>;
 };
 
+// A dimmed control is never in the trap, however it is marked: a disabled
+// `ClassicyButton` or `ClassicyCheckbox` keeps its `tabindex`, and a trap
+// ending on one let Tab past it out of the dialog and sent Shift-Tab to a
+// control that takes no focus (findings 5 and 25, C4).
 const FOCUSABLE =
-	'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+	'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]):not([disabled]):not([aria-disabled="true"])';
 
 export const useFocusTrap = ({
 	ref,
@@ -174,7 +187,9 @@ export const useFocusTrap = ({
 
 		if (autoFocus) {
 			const preferred = initialFocusRef?.current;
-			(preferred ?? focusable()[0] ?? container).focus?.();
+			(preferred ?? focusable()[0] ?? container).focus?.(
+				classicyProgrammaticFocusOptions(),
+			);
 		}
 
 		const handler = (e: KeyboardEvent) => {
@@ -184,13 +199,26 @@ export const useFocusTrap = ({
 			const first = items[0];
 			const last = items[items.length - 1];
 			const active = document.activeElement as HTMLElement | null;
-			if (e.shiftKey && (active === first || !container.contains(active))) {
-				e.preventDefault();
-				last.focus();
-			} else if (!e.shiftKey && active === last) {
-				e.preventDefault();
-				first.focus();
-			}
+			// The container itself holds the focus (an alert with no default
+			// button): Shift-Tab wraps to the last item, not out of it.
+			const target =
+				e.shiftKey &&
+				(active === first ||
+					active === container ||
+					!container.contains(active))
+					? last
+					: !e.shiftKey && active === last
+						? first
+						: null;
+			if (!target) return;
+			e.preventDefault();
+			// A wrap onto the item that already holds the focus (a one-button
+			// alert opened by the mouse, which drew no ring) moves nothing, so
+			// the browser keeps `:focus-visible` off: given up and taken
+			// again as the keyboard's, the item shows the keyboard's ring
+			// (WCAG 2.4.7; Chromium and Firefox both need the blur).
+			if (target === active) active.blur();
+			target.focus({ focusVisible: true } as FocusOptions);
 		};
 
 		container.addEventListener("keydown", handler);

@@ -229,6 +229,7 @@ $selection-dither: repeating-conic-gradient(b.$highlight 0 25%, transparent 0 50
     .classicyIconMask {
       filter: none;
       backdrop-filter: none;
+      background-color: transparent;
       background-blend-mode: normal;
 
       * {

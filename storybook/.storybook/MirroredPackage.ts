@@ -2,11 +2,12 @@
 // proof that every arrangement slot works, and the template for a package
 // that rearranges Classicy:
 //   - `layout` flips all three declarations from Platinum's (grow box
-//     bottom-left, menus in each window, desktop icons from the top left);
+//     bottom-left, menus in each window, desktop icons from the top left)
+//     and keeps its whole-pixel window centering;
 //   - mirrored.scss is Platinum's look, rescoped, plus CSS `order` and flex
 //     flips on the part attributes (data-classicy-control, -role, -part).
-// Only ./mirrored.ts imports this module, and only the six `Mirrored` story
-// files import that, so the package registers only in a story iframe that
+// Only ./mirrored.ts imports this module, and only the six story files that
+// hold the seven `Mirrored` stories import that, so the package registers only in a story iframe that
 // has loaded one of them (ruling F-R6), never in every iframe. Stories with
 // `parameters.classicy.appearancePackage: "mirrored"` (`mirroredParameters`)
 // switch to it; the decorator resets the store when such a story leaves, so
@@ -29,8 +30,17 @@ registerClassicyAppearancePackage({
 		package: MIRRORED_APPEARANCE_PACKAGE_ID,
 	},
 	layout: {
-		window: { growBoxCorner: "bottom-left" },
+		// Platinum's drag feedback: an outline, drawn by its rescoped sheet.
+		// Platinum's look lies on whole pixels only where windows open on
+		// them, so the mirrored package centers them as Platinum does.
+		window: {
+			growBoxCorner: "bottom-left",
+			dragFeedback: "outline",
+			centering: "wholePixel",
+		},
 		menuBar: { placement: "window" },
 		desktop: { iconGridOrigin: "top-left" },
 	},
+	// Platinum's mixins, so its titles read the chrome faces too.
+	fontSmoothing: true,
 });

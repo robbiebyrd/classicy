@@ -1,5 +1,7 @@
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
+import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
@@ -61,10 +63,7 @@ import {
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import { useClassicyAboutMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
-import {
-	quitAppHelper,
-	quitMenuItemHelper,
-} from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { quitMenuItemHelper } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyControlLabel } from "@/SystemFolder/SystemResources/ControlLabel/ClassicyControlLabel";
 import { useClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -133,6 +132,21 @@ export const HyperCard: FunctionalComponent = () => {
 		appName,
 		appIcon,
 	);
+	// A stack document HyperCard cannot open, and a stack it cannot save,
+	// are said in its own stop alert, HyperCard in front (the finder fix
+	// round's finding 8). A failed save went to OpenFileFailed with no path,
+	// which the reducer drops, so it said nothing (finder-fix2, finding 13's
+	// note).
+	const { report: reportOpenFailure, alert: openFailureAlert } =
+		useClassicyDocumentOpenFailureAlert(appId);
+	const reportSaveFailure = useCallback(
+		(stackId: string, error: string) =>
+			reportOpenFailure(
+				`save:${stackId}`,
+				`The stack can’t be saved: ${error}`,
+			),
+		[reportOpenFailure],
+	);
 	// The menus' access keys under a package that has them (WIG Appendix B
 	// Table B.5: File F, About A, New N, Open O, Save S, Edit E, Undo U, Copy
 	// C, Paste P, Delete D, View V, Next N, Back B; Quit unmarked).
@@ -180,7 +194,7 @@ export const HyperCard: FunctionalComponent = () => {
 
 	// #236: unsaved-changes guard. A single alert (Save/Discard/Cancel) is
 	// shared by the single-window close path (onBeforeClose below) and the
-	// Quit cascade (handleQuit below) — both just await confirmDirtyStack for
+	// Quit cascade (the quit guard below) — both just await confirmDirtyStack for
 	// whichever stack needs confirming and never show more than one alert at
 	// once. `closeGuardResolveRef` carries the in-flight promise's resolver
 	// across renders since a click on one of the alert's buttons happens in a
@@ -217,9 +231,9 @@ export const HyperCard: FunctionalComponent = () => {
 	// for a stack that isn't the active one, and because this same closure is
 	// reused across every iteration of that cascade's loop. Mirrors the
 	// provider.save flow the File menu's "Save a Copy…"/"Save to X" items use
-	// (see the File menu below) so a failed save behaves identically: an
-	// OpenFileFailed dispatch and the close/quit is aborted rather than
-	// silently discarding the user's edits.
+	// (see the File menu below) so a failed save behaves identically:
+	// HyperCard's own alert says so and the close/quit is aborted rather
+	// than silently discarding the user's edits.
 	const saveDirtyStack = useCallback(
 		(stackId: string) => {
 			const freshEdit = (
@@ -249,11 +263,7 @@ export const HyperCard: FunctionalComponent = () => {
 				.save(freshEdit.draft, { stackId })
 				.then((result) => {
 					if ("error" in result) {
-						dispatch({
-							type: "ClassicyAppHyperCardOpenFileFailed",
-							path: "",
-							message: `The stack can’t be saved: ${result.error}`,
-						});
+						reportSaveFailure(stackId, result.error);
 						resolveCloseGuard(false);
 						return;
 					}
@@ -271,15 +281,14 @@ export const HyperCard: FunctionalComponent = () => {
 					resolveCloseGuard(true);
 				})
 				.catch((err: unknown) => {
-					dispatch({
-						type: "ClassicyAppHyperCardOpenFileFailed",
-						path: "",
-						message: `The stack can’t be saved: ${err instanceof Error ? err.message : String(err)}`,
-					});
+					reportSaveFailure(
+						stackId,
+						err instanceof Error ? err.message : String(err),
+					);
 					resolveCloseGuard(false);
 				});
 		},
-		[dispatch, resolveCloseGuard],
+		[dispatch, resolveCloseGuard, reportSaveFailure],
 	);
 
 	// Single-window close: the main window's own close box/Escape funnel
@@ -296,23 +305,25 @@ export const HyperCard: FunctionalComponent = () => {
 	// stacks were opened/entered edit mode in is the closest analog). Cancel
 	// on any one alert aborts the whole quit immediately; Save/Discard
 	// resolves that stack and the loop re-reads the freshest state to find
-	// the next remaining dirty stack, repeating until none are left.
-	const handleQuit = useCallback(() => {
-		const runCascade = async (): Promise<void> => {
-			for (;;) {
-				const freshData = useAppManager.getState().System.Manager.Applications
-					.apps[appId]?.data as HyperCardEditorData | undefined;
-				const dirtyStackId = Object.keys(freshData?.edits ?? {}).find(
-					(id) => freshData?.edits?.[id]?.dirty,
-				);
-				if (!dirtyStackId) break;
-				const proceed = await confirmDirtyStack(dirtyStackId);
-				if (!proceed) return;
-			}
-			dispatch(quitAppHelper(appId, appName, appIcon));
-		};
-		void runCascade();
-	}, [confirmDirtyStack, dispatch, appIcon]);
+	// the next remaining dirty stack, repeating until none are left. It is
+	// HyperCard's quit guard, so requestClassicyAppQuit (File > Quit, or a
+	// host asking HyperCard to quit) asks the same way.
+	useEffect(
+		() =>
+			registerClassicyAppQuitGuard(appId, async () => {
+				for (;;) {
+					const freshData = useAppManager.getState().System.Manager.Applications
+						.apps[appId]?.data as HyperCardEditorData | undefined;
+					const dirtyStackId = Object.keys(freshData?.edits ?? {}).find(
+						(id) => freshData?.edits?.[id]?.dirty,
+					);
+					if (!dirtyStackId) return true;
+					const proceed = await confirmDirtyStack(dirtyStackId);
+					if (!proceed) return false;
+				}
+			}),
+		[confirmDirtyStack],
+	);
 
 	// Browse-preview: entering the browse tool pushes the draft into the player.
 	const editTool = edit?.tool;
@@ -517,19 +528,21 @@ export const HyperCard: FunctionalComponent = () => {
 			}
 			loadingRef.current.add(path);
 			const fileName = path.split(":").pop() ?? path;
-			const fail = (message: string) => {
+			// A document HyperCard cannot open (any document reaches it
+			// through the Finder's Easy Open dialog): HyperCard says so in its
+			// own alert, in front, never with the browser's exception text
+			// (findings 8 and 27, C6), and the document leaves the queue.
+			const fail = (label?: string) => {
 				loadingRef.current.delete(path);
-				dispatch({
-					type: "ClassicyAppHyperCardOpenFileFailed",
-					path,
-					message,
-				});
+				reportOpenFailure(fileName, label);
+				dispatch({ type: "ClassicyAppHyperCardOpenFileConsumed", path });
 			};
 			let entry: Parameters<typeof readHyperCardStackFileText>[0];
 			try {
 				entry = fs.resolve(path);
 			} catch {
-				entry = undefined; // reported as "the file has no content"
+				// Read as no content: logged, and said as "could not be opened".
+				entry = undefined;
 			}
 			readHyperCardStackFileText(entry)
 				.then((text) => {
@@ -550,12 +563,16 @@ export const HyperCard: FunctionalComponent = () => {
 					dispatch({ type: "ClassicyAppHyperCardOpenFileConsumed", path });
 				})
 				.catch((err: unknown) => {
-					fail(
-						`“${fileName}” could not be opened: ${err instanceof Error ? err.message : String(err)}.`,
+					classicyLog(
+						"warn",
+						"HyperCard",
+						`“${fileName}” could not be opened.`,
+						err,
 					);
+					fail();
 				});
 		}
-	}, [rawOpenFiles, openStacksById, fs, dispatch]);
+	}, [rawOpenFiles, openStacksById, fs, dispatch, reportOpenFailure]);
 
 	const openStack = useCallback(
 		(id: string, stack: HCStack) => {
@@ -693,11 +710,7 @@ export const HyperCard: FunctionalComponent = () => {
 											.save(edit.draft, { stackId: activeStackId })
 											.then((result) => {
 												if ("error" in result) {
-													dispatch({
-														type: "ClassicyAppHyperCardOpenFileFailed",
-														path: "",
-														message: `The stack can’t be saved: ${result.error}`,
-													});
+													reportSaveFailure(activeStackId, result.error);
 												} else {
 													dispatch({
 														type: "ClassicyAppHCEditMarkSaved",
@@ -716,11 +729,10 @@ export const HyperCard: FunctionalComponent = () => {
 												}
 											})
 											.catch((err) => {
-												dispatch({
-													type: "ClassicyAppHyperCardOpenFileFailed",
-													path: "",
-													message: `The stack can’t be saved: ${err instanceof Error ? err.message : String(err)}`,
-												});
+												reportSaveFailure(
+													activeStackId,
+													err instanceof Error ? err.message : String(err),
+												);
 											});
 									},
 								}))
@@ -774,11 +786,11 @@ export const HyperCard: FunctionalComponent = () => {
 						: []),
 					...(activeStackId ? [{ id: "spacer" }] : []),
 					// #236: Quit walks every dirty stack (Save/Discard/Cancel) before
-					// actually dispatching ClassicyAppClose — see handleQuit above.
-					{
-						...quitMenuItemHelper(appId, appName, appIcon, ak("")),
-						onClickFunc: handleQuit,
-					},
+					// the app closes: the helper's item runs the quit request, and
+					// so HyperCard's quit guard above. Kept by hand (not
+					// `ClassicyApp`'s automatic Quit): with no stack open it
+					// follows the items above with no divider.
+					quitMenuItemHelper(appId, appName, appIcon, ak("")),
 				],
 			},
 			...(activeStackId && edit
@@ -985,8 +997,8 @@ export const HyperCard: FunctionalComponent = () => {
 		infoClosed,
 		dispatch,
 		aboutMenuItem,
-		handleQuit,
 		appIcon,
+		reportSaveFailure,
 		ak,
 		menuShortcut,
 	]);
@@ -1004,7 +1016,11 @@ export const HyperCard: FunctionalComponent = () => {
 	const desktopMenu = useAppManager((s) => s.System.Manager.Desktop.appMenu);
 	useEffect(() => {
 		if (isFocusedApp && desktopMenu !== appMenu) {
-			dispatch({ type: "ClassicyWindowMenu", menuBar: appMenu });
+			dispatch({
+				type: "ClassicyWindowMenu",
+				menuBar: appMenu,
+				app: { id: appId },
+			});
 		}
 	}, [isFocusedApp, desktopMenu, appMenu, dispatch]);
 
@@ -1230,6 +1246,7 @@ export const HyperCard: FunctionalComponent = () => {
 					})()
 				: null}
 
+			{openFailureAlert}
 			{aboutWindow}
 		</ClassicyApp>
 	);

@@ -7,7 +7,8 @@
 
 // Wrapper rendered in a portal. Coordinates are measured from the anchor
 // element at display time and applied via inline style; z-index sits above
-// everything including modal windows (99999).
+// everything including alerts (99997), Apple Guide's floating layer over a
+// modal (99998) and the menu bar above them (99999).
 .classicyBalloonHelpContainer {
   position: fixed;
   z-index: 100000;

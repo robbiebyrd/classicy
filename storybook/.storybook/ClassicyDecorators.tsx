@@ -28,8 +28,15 @@ import {
 	STORYBOOK_DEFAULT_PACKAGE_ID,
 	STORYBOOK_PACKAGE_GLOBAL,
 } from "./StorybookPackages";
+import {
+	claimClassicyStorybookLoadedState,
+	classicyStorybookSavedStateOwner,
+	keepClassicyStorybookDesktopSaved,
+} from "./StorybookSavedDesktop";
 
-// Stories must not write desktop state into the user's localStorage.
+// Stories must not write desktop state into the user's localStorage, except
+// one that keeps it across a reload (`parameters.classicy.persistence`,
+// ./StorybookSavedDesktop), while it is shown.
 stopAppManagerPersistence();
 
 const resetClassicyStore = (themeId: string) => {
@@ -45,23 +52,34 @@ const ClassicyDesktopFrame = ({
 	themeId,
 	controlStrip,
 	appearancePackage,
+	persistence,
 	userName,
 	children,
 }: {
 	themeId: string;
 	controlStrip: boolean;
 	appearancePackage?: string;
+	/** With `parameters.classicy.persistence`, whom the desktop state is kept
+	 * for across a reload, as a host's page keeps it (the story, package and
+	 * theme: `classicyStorybookSavedStateOwner`). */
+	persistence?: string;
+	/** A Windows shell story's signed-in user (Start ▸ Log Off <name>…). */
 	userName?: string;
 	children: ReactNode;
 }) => {
 	const [ready, setReady] = useState(false);
 
 	useLayoutEffect(() => {
-		resetClassicyStore(themeId);
+		// A story that keeps its desktop state draws the state this page
+		// loaded for it, as a host's page draws it; otherwise the defaults.
+		const restored =
+			persistence !== undefined &&
+			claimClassicyStorybookLoadedState(persistence);
+		if (!restored) resetClassicyStore(themeId);
 		// After the reset, which would otherwise wipe it: the switch sets
 		// Appearance.packageId and activates the package's defaults (so
 		// activeTheme.package follows).
-		if (appearancePackage) {
+		if (appearancePackage && !restored) {
 			dispatch({
 				type: "ClassicyDesktopChangeAppearancePackage",
 				packageId: appearancePackage,
@@ -73,20 +91,30 @@ const ClassicyDesktopFrame = ({
 			if (theme !== currentThemeId())
 				dispatch({ type: "ClassicyDesktopChangeTheme", activeTheme: theme });
 		}
+		const stopSaving =
+			persistence !== undefined
+				? keepClassicyStorybookDesktopSaved(persistence)
+				: undefined;
 		setReady(true);
 		// The store outlives the story: put the default package back when a
 		// story that switched leaves, so the next non-desktop story (whose
-		// frame reads the store's package) never inherits it.
+		// frame reads the store's package) never inherits it, and the
+		// defaults when one that kept its state leaves.
 		return () => {
-			if (appearancePackage) resetClassicyStore(themeId);
+			stopSaving?.();
+			if (appearancePackage || persistence !== undefined)
+				resetClassicyStore(themeId);
 		};
-	}, [themeId, appearancePackage]);
+	}, [themeId, appearancePackage, persistence]);
 
 	if (!ready) return null;
 	return (
+		// themeLinks: a story's address (its iframe's) opens a theme link
+		// Copy Theme Link made, after asking.
 		<Classicy
 			startupScreen={false}
 			controlStrip={controlStrip}
+			themeLinks
 			userName={userName}
 			// Every Storybook tab draws its stories: none waits for another.
 			sessionLock={false}
@@ -314,6 +342,11 @@ const ClassicyStory = ({
 					// Stories that mount their own strip set `controlStrip: false`.
 					controlStrip={context.parameters.classicy?.controlStrip ?? true}
 					appearancePackage={appearancePackage}
+					persistence={
+						context.parameters.classicy?.persistence === true
+							? classicyStorybookSavedStateOwner(context.id, packageId, themeId)
+							: undefined
+					}
 					// The signed-in user's name, for a Windows shell story's Start
 					// ▸ Log Off <name>…; absent, none (the desktop's default).
 					userName={
@@ -333,10 +366,23 @@ const ClassicyStory = ({
 	// (its package swapped in) and leaves the store alone; a switched package
 	// also takes the store (StoryPackageScope), so its hooks follow.
 	const theme = getTheme(storyPackage ? toolbarThemeId : themeId);
+	// Drawn by the frame's package, as the desktop frame draws (story
+	// 0235-xgi): a theme of another package takes its knobs.
 	const vars = getThemeVars(
 		storyPackage ? { ...theme, package: storyPackage } : theme,
+		packageId,
 	) as CSSProperties;
 	const isCanvas = context.viewMode === "story";
+	// The frame (a `.classicyDesktop`, the containing block of what a story
+	// places absolutely, such as QuickTime's docked controller) ends at the
+	// viewport's bottom: Storybook's padded and centered layouts put 1rem
+	// around the story (the body's padding, the root's), its fullscreen one
+	// none. A frame 100vh tall inside that padding hung 2rem past the
+	// viewport, and the docked controller with it.
+	const canvasMinHeight =
+		(context.parameters.layout ?? "padded") === "fullscreen"
+			? "100vh"
+			: "calc(100vh - 2rem)";
 	const typography: CSSProperties = {
 		fontFamily: "var(--ui-font)",
 		fontSize: "var(--ui-font-size)",
@@ -354,7 +400,7 @@ const ClassicyStory = ({
 					...typography,
 					backgroundColor: "var(--color-system-03)",
 					padding: "calc(var(--window-padding-size) * 4)",
-					minHeight: isCanvas ? "100vh" : undefined,
+					minHeight: isCanvas ? canvasMinHeight : undefined,
 					boxSizing: "border-box",
 				}}
 			>
@@ -379,6 +425,14 @@ const ClassicyStory = ({
 };
 
 export const withClassicy: Decorator = (Story, context) => {
+	// The desktop state this page loaded is drawn only by a story that keeps
+	// it (its frame claims it); any other first story starts from the
+	// defaults, before anything of it draws.
+	if (
+		context.parameters.classicy?.persistence !== true &&
+		claimClassicyStorybookLoadedState()
+	)
+		resetClassicyStore("default");
 	// `parameters.classicy.appearancePackage`: render the story under that
 	// registered Appearance Package (e.g. "mirrored", via mirroredParameters).
 	const storyPackage = context.parameters.classicy?.appearancePackage as

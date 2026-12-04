@@ -156,7 +156,7 @@ describe("system7.scss (compiled)", () => {
 	// gradient's edges blend at 125% and 150%, a nearest-neighbor mask's
 	// do not, and the ink stays the theme's.
 	const STRIPES =
-		/mask: var\(--classicy-art-window-stripes\) left var\(--box-pixel\) ?\/ ?auto repeat-x;/;
+		/mask: var\(--classicy-art-window-stripes\) left center ?\/ ?auto repeat-x;/;
 	const stripesOf = (bar: string) => {
 		const layer = rule(`${bar}::before`);
 		expect(layer, bar).toMatch(STRIPES);
@@ -166,6 +166,77 @@ describe("system7.scss (compiled)", () => {
 		expect(rule(bar), bar).toMatch(/isolation: isolate;/);
 		return layer;
 	};
+
+	// Story 0228-e9l: the System 7.5 Finder's selection rectangle, a one-
+	// pixel frame of the 50% checker drawn in XOR (Mac OS 8's is two), its
+	// white cells (inverted to black over white) at the screen's odd x + y.
+	it("draws the selection rectangle as a one-pixel XOR checker frame", () => {
+		const marquee = rule("[data-classicy-part=selection-marquee]");
+		expect(marquee).toMatch(/padding: var\(--selection-marquee-width\);/);
+		expect(marquee).toMatch(
+			/background: conic-gradient\(var\(--color-white\) 0 25%, transparent 0 50%, var\(--color-white\) 0 75%, transparent 0\);\s*background-position: var\(--classicy-pattern-origin-x\) var\(--classicy-pattern-origin-y\);\s*background-size: var\(--selection-marquee-tile-size\) var\(--selection-marquee-tile-size\);/,
+		);
+		expect(marquee).toMatch(/mask-composite: exclude;/);
+		expect(marquee).toMatch(/mix-blend-mode: difference;/);
+		expect(system7JsonSource.defaults.measurements.selectionMarquee).toEqual({
+			width: 1,
+			tileSize: 2,
+		});
+	});
+
+	// Story 0230-n6c: the System 7.5 Finder's zoom rectangles, a one-pixel
+	// XOR checker frame (Mac OS 8's is two); 7.5 drew every step of the
+	// path from the icon and kept four at a time, so System 7 overrides the
+	// core floor's (Mac OS 8.1's) first step and trail, and opts in.
+	it("draws the zoom rectangles as a one-pixel XOR checker frame, every step, four kept", () => {
+		const zoom = rule("[data-classicy-part=zoom-rect]");
+		expect(zoom).toMatch(/padding: var\(--zoom-rects-width\);/);
+		expect(zoom).toMatch(
+			/background: conic-gradient\(var\(--color-white\) 0 25%, transparent 0 50%, var\(--color-white\) 0 75%, transparent 0\);\s*background-position: var\(--classicy-pattern-origin-x\) var\(--classicy-pattern-origin-y\);\s*background-size: var\(--zoom-rects-tile-size\) var\(--zoom-rects-tile-size\);/,
+		);
+		expect(zoom).toMatch(/mask-composite: exclude;/);
+		expect(zoom).toMatch(/mix-blend-mode: difference;/);
+		// The zoom is opt-in: System 7 sets `enabled` itself (no floor value).
+		expect(system7JsonSource.defaults.measurements.zoomRects).toEqual({
+			enabled: 1,
+			firstStep: 0,
+			trail: 4,
+			width: 1,
+			tileSize: 2,
+		});
+	});
+
+	// The window-core track's round 3: System 7.5's DragWindow outline and
+	// GrowWindow grow image, the 50% gray in XOR one pixel wide (HIG
+	// pp.155-157, Figures 5-24 and 5-26): the frame and its shadow; the new
+	// frame, the line under the title bar and the scroll bars' lines across
+	// the content to the grow box.
+	it("draws the drag outline and the grow image in one pixel of XOR checker", () => {
+		const drag = rule("[data-classicy-part=drag-outline]");
+		expect(drag).toMatch(/padding: var\(--drag-outline-width\);/);
+		expect(drag).toMatch(/mix-blend-mode: difference;/);
+		expect(rule("[data-classicy-part=grow-outline]::before")).toMatch(
+			/padding: var\(--grow-outline-width\);/,
+		);
+		const content = rule("[data-classicy-part=grow-outline-content]");
+		expect(content).toMatch(
+			/mask: linear-gradient\(var\(--color-black\), var\(--color-black\)\) top left\/100% var\(--grow-outline-width\) no-repeat;/,
+		);
+		expect(rule("[data-classicy-part=grow-outline-grow-box]::before")).toMatch(
+			/height: var\(--classicy-grow-outline-content-height\);/,
+		);
+		expect(rule("[data-classicy-part=grow-outline-grow-box]::after")).toMatch(
+			/width: var\(--classicy-grow-outline-content-width\);/,
+		);
+		expect(system7JsonSource.defaults.measurements.dragOutline).toEqual({
+			width: 1,
+			tileSize: 2,
+		});
+		expect(system7JsonSource.defaults.measurements.growOutline).toEqual({
+			width: 1,
+			tileSize: 2,
+		});
+	});
 
 	// Plan 0018-dbd §3.2: the window chrome, from the 7.5 captures.
 	describe("windows", () => {
@@ -251,6 +322,11 @@ describe("system7.scss (compiled)", () => {
 				/background: var\(--color-window-document\);/,
 			);
 		});
+
+		it("grays an inactive window's framed contents, a rule of its own now (finding 6)", () =>
+			expect(rule(".classicyWindowContentsFramedDimmed")).toMatch(
+				/border-color: var\(--color-system-05\);/,
+			));
 
 		it("hides the proxy icon, which System 7 titles lack", () =>
 			expect(
@@ -348,7 +424,7 @@ describe("system7.scss (compiled)", () => {
 					".classicyWindow .classicyWindowContents.classicyWindowContentsWithHeader",
 				),
 			).toMatch(
-				/height: calc\(100% - var\(--window-title-bar-height\) \+ var\(--window-border-size\) - var\(--header-strip-height\) - var\(--header-strip-rule\)\);/,
+				/height: calc\(100% - \(var\(--window-title-bar-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\) \+ var\(--window-border-size\) - var\(--header-strip-height\) - var\(--header-strip-rule\)\);/,
 			);
 		});
 
@@ -490,6 +566,20 @@ describe("system7.scss (compiled)", () => {
 			);
 		});
 
+		// Story 0227-815: a divider between a pop-up's groups (Find File's
+		// location and date pop-ups) is a menu's, inside the list's frame.
+		it("draws a pop-up's divider as a menu's, inside the list's frame", () => {
+			const divider = rule(
+				".classicyPopUpMenuList > .classicySeparatorHorizontal",
+			);
+			expect(divider).toMatch(/background-color: var\(--color-theme-06\);/);
+			expect(divider).toMatch(/background-image: none;/);
+			expect(divider).toMatch(/height: var\(--window-border-size\);/);
+			expect(divider).toMatch(
+				/margin: var\(--menu-item-divider-top\) var\(--window-border-size\)/,
+			);
+		});
+
 		// The vocabulary's mixins mask with the `ditherChecker` art, which System
 		// 7 draws in CSS: a 2 x 2 checker, sized by the theme's dither knob.
 		it("draws the dither's checker tile itself", () =>
@@ -499,9 +589,13 @@ describe("system7.scss (compiled)", () => {
 
 		it("sets items on the 16 px pitch, the title at the mark column's inset", () => {
 			const item = rule(`${MENUS} .classicyMenuItem`);
-			expect(item).toMatch(/height: var\(--menu-item-height\);/);
+			expect(item).toMatch(
+				/height: calc\(var\(--menu-item-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/padding: 0 0 0 var\(--menu-item-text-inset\);/);
-			expect(item).toMatch(/line-height: var\(--menu-item-line-height\);/);
+			expect(item).toMatch(
+				/line-height: calc\(var\(--menu-item-line-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(item).toMatch(/flex-wrap: nowrap;/);
 			expect(
 				rule(`${MENUS} .classicyMenuItem .classicyMenuItemKeyboardShortcut`),
@@ -521,6 +615,14 @@ describe("system7.scss (compiled)", () => {
 					"currentColor",
 				),
 			).toBe(10);
+			// The Notification Manager's ◆, Chicago 12's from Inside
+			// Macintosh: Processes, Figure 5-1: 7 runs, its top on the check's
+			// (story 0225-ci7).
+			const diamond = rule(
+				".classicyMenuItemCheck.classicyMenuItemDiamond::before",
+			);
+			expect(layersOf(diamond, "currentColor")).toBe(7);
+			expect(diamond).toMatch(/top: var\(--menu-item-mark-top\);/);
 			expect(
 				layersOf(
 					rule(`${MENUS} .classicyMenuItemChildMenuIndicator::after`),
@@ -542,7 +644,7 @@ describe("system7.scss (compiled)", () => {
 		it("puts a small icon at its item's top and the mark on the title's baseline", () => {
 			const imageRow = `${MENUS} .classicyMenuItem.classicyMenuItemHasImage`;
 			expect(rule(imageRow)).toMatch(
-				/height: calc\(var\(--menu-item-image-size\) \+ var\(--menu-item-image-pad\) \+ var\(--menu-item-image-pad\)\);/,
+				/height: calc\(calc\(var\(--menu-item-image-size\) \+ var\(--menu-item-image-pad\) \+ var\(--menu-item-image-pad\)\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(rule(`${imageRow} > p > img`)).toMatch(
 				/margin-top: calc\(var\(--menu-item-image-pad\) \* -1\);/,
@@ -656,6 +758,16 @@ describe("system7.scss (compiled)", () => {
 			).toMatch(/margin: var\(--window-border-size\) 0 0;/);
 		});
 
+		// 7.5.5's Application menu title has no grip before it (Mac OS 8.5's
+		// is Platinum's; `*-755-appmenu-closed.png`): the core draws the grip
+		// part for every package, so System 7 hides it. Integration review G
+		// round 6, finding 4.
+		it("draws no grip before the Application menu's title", () => {
+			expect(rule(".classicyDesktopMenuAppSwitcherGrip")).toMatch(
+				/display: none;/,
+			);
+		});
+
 		// 7.5.5's Application menu title is the front application's small
 		// icon alone, in a title 34 px wide (`*-755-appmenu-closed.png`,
 		// story 0214-c61): the name is kept for screen readers, at no size.
@@ -730,6 +842,24 @@ describe("system7.scss (compiled)", () => {
 			);
 			expect(clock).toMatch(/margin-right: 0;/);
 			expect(clock).toMatch(/padding-right: var\(--menu-bar-clock-end\);/);
+			// Its readout is the bar's one Tab stop: the flat controls' ring,
+			// inside the bar (integration review G round 6).
+			// The readout's box is its text, so the ring is drawn beside it,
+			// three pixels out on each side (one of face), never over the ink
+			// (round 5, finding 2).
+			const focused =
+				".classicyDesktopMenu > .classicyMenuItem.classicyDesktopMenuTime > button:focus-visible";
+			expect(rule(focused)).toMatch(/position: relative;/);
+			expect(rule(focused)).toMatch(/outline: none;/);
+			expect(rule(focused)).not.toMatch(/outline-offset/);
+			const ring = rule(`${focused}::after`);
+			expect(ring).toMatch(/content: "";/);
+			expect(ring).toMatch(/position: absolute;/);
+			expect(ring).toMatch(/inset: 0 calc\(var\(--box-pixel\) \* -3\);/);
+			expect(ring).toMatch(
+				/border: calc\(var\(--box-pixel\) \* 2\) solid var\(--color-black\);/,
+			);
+			expect(ring).toMatch(/pointer-events: none;/);
 		});
 
 		// The Apple and Help titles are their art, 16 px, in the highlight
@@ -1171,9 +1301,12 @@ describe("system7.scss (compiled)", () => {
 			expect(rule("*::marker")).toMatch(/color: currentColor;/);
 		});
 
-		it("inverts selected text in both themes, over the base sheet's theme-02", () => {
+		// White on System 7's black highlight, the text the highlight takes
+		// (`--color-highlight-text`, so a light highlight keeps black text;
+		// the finder fix round's finding 10).
+		it("inverts selected text in both themes, in the highlight's text color", () => {
 			const selection = rule("*::selection");
-			expect(selection).toMatch(/color: var\(--color-white\);/);
+			expect(selection).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selection).toMatch(/background: var\(--color-highlight\);/);
 		});
 
@@ -1814,13 +1947,15 @@ describe("system7.scss (compiled)", () => {
 		it("frames a text field in one black pixel, with no bevel or focus ring, its selection inverted", () => {
 			const field = rule(".classicyInput");
 			expect(rule(".classicySpinner")).toMatch(
-				/height: var\(--edit-field-height\);/,
+				/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(field).toMatch(
 				/border: var\(--box-pixel\) solid var\(--color-black\);/,
 			);
 			expect(field).toMatch(/box-shadow: none;/);
-			expect(field).toMatch(/height: var\(--edit-field-height\);/);
+			expect(field).toMatch(
+				/height: calc\(var\(--edit-field-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
+			);
 			expect(rule(".classicyInput:focus-visible")).toMatch(/box-shadow: none;/);
 			expect(rule(".classicyInput::selection")).toMatch(
 				/background-color: var\(--color-highlight\);/,
@@ -1892,14 +2027,14 @@ describe("system7.scss (compiled)", () => {
 		it("frames a list in one black pixel and inverts its selected row", () => {
 			const list = rule(".classicyListBox");
 			expect(list).toMatch(
-				/--classicy-listbox-row-height: var\(--list-box-row-height\);/,
+				/--classicy-listbox-row-height: calc\(var\(--list-box-row-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\);/,
 			);
 			expect(list).toMatch(
 				/border: var\(--box-pixel\) solid var\(--color-black\);/,
 			);
 			expect(rule(".classicyListBoxViewport")).toMatch(/box-shadow: none;/);
 			const selected = rule(":where(.classicyListBoxOption).selected");
-			expect(selected).toMatch(/color: var\(--color-white\);/);
+			expect(selected).toMatch(/color: var\(--color-highlight-text\);/);
 			expect(selected).toMatch(/background-color: var\(--color-highlight\);/);
 		});
 
@@ -2624,8 +2759,9 @@ describe("system7.scss (compiled)", () => {
 
 		// Story 0197-s0z: a Finder list view's selected small icon is an
 		// `<img>`, so the same knob drives its filter: tan(atan2(knob, 1 px))
-		// is 1 in 1-bit (inverted, no darkening) and 0 in color (the base
-		// sheet's contrast(0.75) brightness(0.5), unchanged).
+		// is 1 in 1-bit (inverted, no darkening) and 0 in color (System
+		// 7.5's Icon Utilities darkening, contrast(0.75) brightness(0.5); the
+		// base sheet draws Mac OS 8.5's brightness(50%)).
 		it("inverts a selected list-view icon in 1-bit by the same knob, and never one drawing its selected image", () => {
 			const N = "tan(atan2(var(--icon-selection-invert), var(--box-pixel)))";
 			expect(
@@ -2822,7 +2958,7 @@ describe("system7.scss (compiled)", () => {
 					".classicyWindow .classicyWindowHeaderAboveHead + .classicyWindowContents.classicyWindowContentsWithHeader",
 				),
 			).toMatch(
-				/height: calc\(100% - var\(--window-title-bar-height\) \+ var\(--window-border-size\) - var\(--header-strip-height\)\);/,
+				/height: calc\(100% - \(var\(--window-title-bar-height\) \+ calc\(var\(--ui-font-line-height\) - var\(--control-static-text-height\)\)\) \+ var\(--window-border-size\) - var\(--header-strip-height\)\);/,
 			);
 			// The titles look the same above the list and, where nothing
 			// above the list scrolls to hold them (a modal's contents), in
@@ -3263,13 +3399,33 @@ describe("system7.scss (compiled)", () => {
 			"dim",
 		],
 		[`${MENUS} .classicySeparatorHorizontal`]: ["Separator", "rule"],
+		// A pop-up's divider (story 0227-815) is the same separator.
+		".classicyPopUpMenuList > .classicySeparatorHorizontal": [
+			"Separator",
+			"rule",
+		],
 		":is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem).disabled > p":
 			[".classicyMenuItem.disabled > p", "dim"],
 		".classicyDesktopMenuAppHidden > p > img:not(.classicyIconDimmedImage)": [
 			".classicyDesktopMenuAppHidden > p > img",
 			"dim",
 		],
+		// A dimmed menu-bar item's image (the Apple and Application titles
+		// under an alert, ClassicyModalMenus.ts).
+		".classicyDesktopMenu .classicyMenuItem.disabled > p > img:not(.classicyIconDimmedImage)":
+			[".classicyDesktopMenu .classicyMenuItem.disabled > p > img", "dim"],
+		// A menu-bar extension's icon, dimmed under a fixed modal.
+		".classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img:not(.classicyIconDimmedImage)":
+			[
+				".classicyDesktopMenuExtension.disabled > .classicyDesktopMenuExtensionTrigger > img",
+				"dim",
+			],
 		".classicyPopUpMenuGroupHeader": [".classicyPopUpMenuGroupHeader", "dim"],
+		// A dimmed pop-up item (Find File's "in the Finder selection").
+		".classicyPopUpMenuListItem.disabled": [
+			".classicyPopUpMenuListItem.disabled",
+			"dim",
+		],
 		":where(.classicyPopUpMenuButton).disabled": ["PopUpMenu", "own"],
 		":where(.classicyPopUpMenuButton).disabled .classicyPopUpMenuValue": [
 			".classicyPopUpMenuButton.disabled .classicyPopUpMenuValue",
@@ -3367,6 +3523,20 @@ describe("system7.scss (compiled)", () => {
 				),
 			);
 
+	// Parts the core publishes the origin on itself, whatever the layout
+	// declares: the selection rectangle, each zoom rectangle and the window
+	// outlines' parts carry the desktop's corner (useClassicyMarqueeSelection,
+	// story 0228-e9l; ClassicyZoomRects.ts, story 0230-n6c;
+	// ClassicyWindowOutline.ts, the window-core track's round 3).
+	const CORE_PUBLISHED = new Set([
+		"[data-classicy-part=selection-marquee]",
+		"[data-classicy-part=zoom-rect]",
+		"[data-classicy-part=drag-outline]",
+		"[data-classicy-part=grow-outline]",
+		"[data-classicy-part=grow-outline-content]",
+		"[data-classicy-part=grow-outline-grow-box]",
+	]);
+
 	it("reads the origin only where the package has it published", () => {
 		const declared = system7JsonSource.layout.patternOrigin as Record<
 			string,
@@ -3376,7 +3546,9 @@ describe("system7.scss (compiled)", () => {
 		expect(declared.elements.every((entry) => entry.origin === "window")).toBe(
 			true,
 		);
-		const found = [...new Set(readers().map(([host]) => host))].sort();
+		const hosts = new Set(readers().map(([host]) => host));
+		for (const host of CORE_PUBLISHED) expect(hosts, host).toContain(host);
+		const found = [...hosts].filter((host) => !CORE_PUBLISHED.has(host)).sort();
 		expect(found).toEqual(Object.keys(READERS).sort());
 		for (const [host, [by]] of Object.entries(READERS)) {
 			if (/^[A-Z]/.test(by)) expect(declared[by], host).toBe("window");

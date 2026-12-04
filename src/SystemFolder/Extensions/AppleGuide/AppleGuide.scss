@@ -1,23 +1,49 @@
 // Apple Guide topic window. The window body is a ClassicyAssistant, so this
-// sheet only restyles that shared surface to the Mac OS 8 "About Help"
-// reference capture: a 42px header band (lighter than the standard assistant
-// header), a white serif body, and a full-width 48px footer.
-//
-// Colors are theme tokens, not the literals measured off the capture, so help
-// windows recolor with the appearance theme. The default theme's ramp is the
-// closest match to the reference: system-01 #eeeeee for the header band
-// (capture #f3f3f3) and system-02 #dddddd for the footer (capture #e7e7e7),
-// preserving the capture's "header lighter than footer, both lighter than the
-// window frame" relationship.
+// sheet only restyles that shared surface's structure to Mac OS 8.1's About
+// Help window (Infinite Mac, 640×480; the measurements are the `appleGuide`
+// knobs): in a 341 px wide content area, a 23 px header band, a body of 12
+// px text on a 14 px line pitch, a 1 px rule and a 25 px footer holding the
+// pager (58 × 19 by the knobs; Platinum draws 8.1's 57 × 19). Its height
+// is each page's, as Mac OS 8.5's guide sizes it (Apple Video Player Guide:
+// 245, 114 and 240 rows for pages 1-3, the window's bottom-left corner
+// fixed): the header, the body fitted to the page's lines and the footer,
+// so a page never scrolls and turning one grows or shrinks the window
+// upward. 8.1's About Help page, six lines, is 146 rows.
+// Every line, bevel, fill and mark is the
+// package's (Platinum's and System 7's `components/_AppleGuide.scss`).
 
-.appleGuideWindow {
-  height: 100%;
+.appleGuideWindow:not(.appleGuideWindowWithButtonBar) {
+  // The topic's content area, 341 px wide and as tall as its page. The
+  // window has no size of its own (AppleGuideWindow): it is the package's
+  // windoid around this box (8.1's frame makes About Help 349 × 164).
+  width: var(--apple-guide-content-width);
+  height: auto;
+
+  // The guide's pager is smaller than the pager's own knobs draw (those are
+  // every other pager's): its sizes are the guide's own.
+  --pager-cell-height: var(--apple-guide-pager-cell-height);
+  --pager-arrow-width: var(--apple-guide-pager-arrow-width);
+  --pager-page-min-width: var(--apple-guide-pager-page-width);
+  --pager-glyph-half-height: var(--apple-guide-pager-glyph-half-height);
+  --pager-glyph-depth: var(--apple-guide-pager-glyph-depth);
+  --pager-punch-half-height: var(--apple-guide-pager-punch-half-height);
+  --pager-punch-depth: var(--apple-guide-pager-punch-depth);
+}
+
+// WinHelp's window is given its outer size (`AppleGuideWindow`'s 700 × 322,
+// at least 320 × 200), the frame inside it: `.classicyWindow` is content-box,
+// so its padding and border would otherwise land outside that size (708 ×
+// 330). Scoped by the class AppleGuideWindow puts on WinHelp's window alone:
+// Mac OS 8's windoid has no size of its own, its frame around its content.
+.classicyWindow.appleGuideWindowFrameWinHelp {
+  box-sizing: border-box;
 }
 
 // WinHelp's task topic window (the package's `help.topicWindow` "winhelp"):
 // the row of command buttons above the topic, the assistant taking the rest
 // of the window's height. The row's look is the package's.
 .appleGuideWindowWithButtonBar {
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -36,26 +62,33 @@
 }
 
 .appleGuideWindow .classicyAssistantHeader {
-  // box-sizing: border-box so the 1px top and bottom borders of the
-  // platinum-window-header-border mixin (packages/appearance/platinum/src/styles/_mixins.scss)
-  // sit inside the measured 42px band instead of adding to it. The mixin's own
-  // bottom edge (system-05) stands in for the capture's #969696 rule under the
-  // title.
+  // box-sizing: border-box so whatever lines the package draws on the band
+  // sit inside the measured 23px band instead of adding to it: 8.1's white
+  // line, 21 px of face and the rule under the title, which Platinum's
+  // `components/_AppleGuide.scss` draws (a white inset line along the top,
+  // its #777777 rule a bottom border, over the assistant's own header
+  // lines); System 7's draws the band's face alone.
   box-sizing: border-box;
   height: var(--apple-guide-header-height);
+  // The band keeps its height: a page is written to fit the body below it.
+  flex: 0 0 auto;
   padding: 0 var(--apple-guide-header-padding-x);
   // The reference sets the header in the same bold serif as the body copy,
   // not the UI face.
   font-family: var(--body-font), serif;
   font-size: var(--apple-guide-header-font-size);
-  background: var(--color-system-01);
 }
 
 .appleGuideWindow .classicyAssistantBody {
-  // The reference sets help copy in a serif face, unlike the UI chrome.
-  font-family: var(--body-font), serif;
+  // The reference sets help copy in a serif face, unlike the UI chrome: New
+  // York 12, whose stand-in is the Apple Guide body family
+  // (`--apple-guide-body-font`, from `classicyThemeAppleGuideBody`: the
+  // theme's `typography.appleGuideBody`, else its own registered package's
+  // default, Platinum's Classicy Schoolbook 12), and the body family only
+  // when neither names one.
+  font-family: var(--apple-guide-body-font, var(--body-font)), serif;
   font-size: var(--apple-guide-body-font-size);
-  line-height: 1.45;
+  line-height: var(--apple-guide-body-line-height);
 
   p {
     margin: 0 0 var(--apple-guide-paragraph-gap);
@@ -64,6 +97,7 @@
   ul {
     margin: 0 0 var(--apple-guide-paragraph-gap);
     padding-left: var(--apple-guide-list-indent);
+    // The bullet's mark is the package's (8.1's hangs at the text's margin).
     list-style: disc;
   }
 
@@ -79,36 +113,79 @@
     margin-bottom: var(--apple-guide-list-item-gap);
   }
 
+  // A panel is written to fit its lines (AppleGuidePanels.tsx): a
+  // line of a list, or a list's lead, stays one line, cut with an ellipsis
+  // when it is longer than the body is wide.
+  .appleGuideLine {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // Text in another face (a keycap's UI font, the bold name) keeps the 14 px
+  // line pitch: its own metrics would make its line 15 px, and six such
+  // lines would not fit the body.
+  .classicyKbd,
+  strong {
+    line-height: 0;
+  }
+
   // `.appleGuideEnd` (the "- End -" marker) carries no rule of its own: the
   // separation the reference shows above it already comes from the preceding
-  // block's 12px bottom margin. The class stays as a hook for consumers
-  // styling or locating the marker.
+  // block's bottom margin (one blank line). The class stays as a hook for
+  // consumers styling or locating the marker.
 }
 
-// The body scrolls in a ClassicyScrollArea: the padding is its viewport's.
+// The body is a ClassicyScrollArea, sized by its page: the padding is its
+// viewport's. Top and bottom differ: the top puts the first line's baseline
+// where 8.1's is (16 px under the body's top), the bottom is 8.1's and
+// 8.5's under the last line (About Help: six lines of 14 px fill its 97 px
+// body exactly).
 .appleGuideWindow .classicyAssistantBodyViewport {
-  padding: var(--apple-guide-body-padding-y) var(--apple-guide-body-padding-x);
+  padding: var(--apple-guide-body-padding-top) var(--apple-guide-body-padding-x)
+    var(--apple-guide-body-padding-bottom);
+
+  // The last block's gap would add a blank line under the page: 8.1's About
+  // Help page (five lines and two blank ones) fills its body exactly.
+  > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 .appleGuideWindow .classicyAssistantFooter {
+  // 8.1's footer: a 1 px rule, then a 25 px band (its lines and fill are the
+  // package's). Border-box, so the rule and the band's bottom line are
+  // counted in the height whether a package draws them as borders or not.
   box-sizing: border-box;
-  height: var(--apple-guide-footer-height);
-  padding: 0 var(--apple-guide-footer-padding-x);
-  background: var(--color-system-02);
-  // Tell the pager which band it sits on, so the disabled arrows' punch-out is
-  // painted in the footer color and reads as a hole rather than a light blob.
-  --classicy-pager-band: var(--color-system-02);
+  flex: 0 0 auto;
+  height: calc(var(--apple-guide-footer-height) + var(--window-border-size));
+  // The pager sits 3 px under the band's top (and so 2 px over its shade
+  // line), its right edge 3 px in from the content's.
+  align-items: flex-start;
+  padding: var(--apple-guide-footer-padding-top) var(--apple-guide-footer-padding-x) 0;
 }
 
-// `initialSize` is applied as an inline width/height on `.classicyWindow`,
-// which is content-box by default — so the theme's frame padding and border
-// (9.6px + 2px at the default theme) were landing OUTSIDE the requested size,
-// rendering 712x334 for an initialSize of 700x322. Switching this one window to
-// border-box makes initialSize mean the OUTER frame, matching the reference
-// capture exactly and staying correct if a theme changes its frame metrics.
-// Scoped by the class AppleGuideWindow puts on its window, so no other
-// window's sizing semantics change (not `:has(.appleGuideWindow)`, which
-// Firefox 113-120 lacks).
-.classicyWindow.appleGuideWindowFrame {
-  box-sizing: border-box;
+// WinHelp's window is resizable (Windows 98): the topic fills it and
+// scrolls, as 3.8's layout drew it, so the 8.1 windoid's fixed width,
+// page-fitted height, one-line rows and pager band stand down. Windows 98's
+// own `appleGuide` knobs size its bands (windows98.json); the window's
+// height is set with the button bar's column above.
+.appleGuideWindowWithButtonBar .classicyAssistantBody {
+  line-height: 1.45;
+
+  .appleGuideLine {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+.appleGuideWindowWithButtonBar .classicyAssistantBodyViewport > :last-child {
+  margin-bottom: var(--apple-guide-paragraph-gap);
+}
+
+.appleGuideWindowWithButtonBar .classicyAssistantFooter {
+  height: var(--apple-guide-footer-height);
+  align-items: normal;
+  padding: 0 var(--apple-guide-footer-padding-x);
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@/__tests__/test-utils";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
 import {
+	classicyProgrammaticFocusOptions,
 	resetClassicyAppearanceInputForTests,
 	uninstallClassicyAppearanceInputForTests,
 	withClassicyAppearanceInput,
@@ -108,5 +109,21 @@ describe("useClassicyAppearanceInput", () => {
 			["mouseup", { capture: true, passive: true }],
 			["keydown", { capture: true, passive: true }],
 		]);
+	});
+
+	// Re-review finding 14 (M22): a focus the code moves for the user (a
+	// dialog's default button as it opens) shows the ring only when the
+	// gesture behind it was the keyboard's.
+	it("asks for a visible focus after a key press only", () => {
+		const { getByRole } = render(<Control />);
+		fireEvent.mouseDown(getByRole("button"));
+		expect(classicyProgrammaticFocusOptions({ preventScroll: true })).toEqual({
+			preventScroll: true,
+			focusVisible: false,
+		});
+		fireEvent.keyDown(getByRole("button"), { key: "Enter" });
+		expect(classicyProgrammaticFocusOptions()).toEqual({ focusVisible: true });
+		fireEvent.pointerDown(getByRole("button"));
+		expect(classicyProgrammaticFocusOptions()).toEqual({ focusVisible: false });
 	});
 });
