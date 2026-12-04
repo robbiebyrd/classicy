@@ -153,9 +153,15 @@ const persisted = () =>
 const aboutTitle = (appId: string, windowId: string) =>
 	fileMenuItem(appId, windowId, "about")?.title;
 
-/** The app the File menu's Quit closes: internal identity only. */
-const quitApp = (appId: string, windowId: string) =>
-	(fileMenuItem(appId, windowId, "quit")?.eventData as { app?: unknown })?.app;
+/**
+ * The File menu's Quit, as stored: the app's own id and the title "Quit",
+ * quitting through `requestClassicyAppQuit(appId)`, so it holds no name or
+ * icon at all (no `eventData`).
+ */
+const quitItem = (appId: string, windowId: string) => {
+	const item = fileMenuItem(appId, windowId, "quit");
+	return item && { id: item.id, title: item.title, eventData: item.eventData };
+};
 
 const OVERRIDES: Record<string, ClassicyAppIdentityOverride> =
 	Object.fromEntries(
@@ -225,10 +231,10 @@ describe("bundled control panels follow the package's app identity", () => {
 		expect(persisted()).not.toContain(displayName(appId));
 		expect(persisted()).not.toContain(displayIcon(appId));
 		expect(apps()[appId].name).toBe(appName);
-		expect(quitApp(appId, windowId)).toEqual({
-			id: appId,
-			title: appName,
-			icon: apps()[appId].icon,
+		expect(quitItem(appId, windowId)).toEqual({
+			id: `${appId}_quit`,
+			title: "Quit",
+			eventData: undefined,
 		});
 
 		switchTo(PLATINUM_APPEARANCE_PACKAGE_ID);
@@ -262,10 +268,10 @@ describe("HyperCard follows the package's app identity", () => {
 		expect(persisted()).not.toContain(displayName(HyperCardAppInfo.id));
 		expect(persisted()).not.toContain(displayIcon(HyperCardAppInfo.id));
 		expect(apps()[HyperCardAppInfo.id].name).toBe(HyperCardAppInfo.name);
-		expect(quitApp(HyperCardAppInfo.id, "hypercard_main")).toEqual({
-			id: HyperCardAppInfo.id,
-			title: HyperCardAppInfo.name,
-			icon: apps()[HyperCardAppInfo.id].icon,
+		expect(quitItem(HyperCardAppInfo.id, "hypercard_main")).toEqual({
+			id: `${HyperCardAppInfo.id}_quit`,
+			title: "Quit",
+			eventData: undefined,
 		});
 
 		switchTo(PLATINUM_APPEARANCE_PACKAGE_ID);

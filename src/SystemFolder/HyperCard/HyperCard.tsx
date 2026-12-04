@@ -1,9 +1,6 @@
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
-import {
-	registerClassicyAppQuitGuard,
-	requestClassicyAppQuit,
-} from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import { useClassicyDocumentOpenFailureAlert } from "@/SystemFolder/SystemResources/File/ClassicyDocumentOpenFailure.internal";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -197,7 +194,7 @@ export const HyperCard: FunctionalComponent = () => {
 
 	// #236: unsaved-changes guard. A single alert (Save/Discard/Cancel) is
 	// shared by the single-window close path (onBeforeClose below) and the
-	// Quit cascade (handleQuit below) — both just await confirmDirtyStack for
+	// Quit cascade (the quit guard below) — both just await confirmDirtyStack for
 	// whichever stack needs confirming and never show more than one alert at
 	// once. `closeGuardResolveRef` carries the in-flight promise's resolver
 	// across renders since a click on one of the alert's buttons happens in a
@@ -327,9 +324,6 @@ export const HyperCard: FunctionalComponent = () => {
 			}),
 		[confirmDirtyStack],
 	);
-	const handleQuit = useCallback(() => {
-		void requestClassicyAppQuit(appId);
-	}, []);
 
 	// Browse-preview: entering the browse tool pushes the draft into the player.
 	const editTool = edit?.tool;
@@ -792,11 +786,11 @@ export const HyperCard: FunctionalComponent = () => {
 						: []),
 					...(activeStackId ? [{ id: "spacer" }] : []),
 					// #236: Quit walks every dirty stack (Save/Discard/Cancel) before
-					// actually dispatching ClassicyAppClose — see handleQuit above.
-					{
-						...quitMenuItemHelper(appId, appName, appIcon, ak("")),
-						onClickFunc: handleQuit,
-					},
+					// the app closes: the helper's item runs the quit request, and
+					// so HyperCard's quit guard above. Kept by hand (not
+					// `ClassicyApp`'s automatic Quit): with no stack open it
+					// follows the items above with no divider.
+					quitMenuItemHelper(appId, appName, appIcon, ak("")),
 				],
 			},
 			...(activeStackId && edit
@@ -1003,7 +997,6 @@ export const HyperCard: FunctionalComponent = () => {
 		infoClosed,
 		dispatch,
 		aboutMenuItem,
-		handleQuit,
 		appIcon,
 		reportSaveFailure,
 		ak,
