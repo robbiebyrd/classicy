@@ -501,13 +501,13 @@ describe("ClassicyWindow whole-pixel centering (a package's layout)", () => {
 		);
 		const contents = () =>
 			view.container.querySelector(".classicyWindowContents") as HTMLElement;
-		expect(contents().style.minHeight).toBe("447px");
+		expect(contents().style.paddingBottom).toBe("0.5px");
 		// The grow box's press seeds the gesture with the drawn size.
 		fireEvent.mouseDown(
 			view.container.querySelector(".classicyWindowResizer") as HTMLElement,
 			{ clientX: 540, clientY: 571 },
 		);
-		expect(contents().style.minHeight).toBe("");
+		expect(contents().style.paddingBottom).toBe("");
 	});
 
 	it("rounds a window frame's content-sized height up to a whole pixel too", () => {
@@ -529,7 +529,7 @@ describe("ClassicyWindow whole-pixel centering (a package's layout)", () => {
 		const body = container.querySelector(
 			".classicyWindowFrameBody",
 		) as HTMLElement;
-		expect(body.style.minHeight).toBe("81px");
+		expect(body.style.paddingBottom).toBe("0.75px");
 	});
 
 	it("draws no proxy icon for a window given none (a window that represents no item)", () => {

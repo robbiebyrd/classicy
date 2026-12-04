@@ -61,6 +61,12 @@ const contentsOf = (el: HTMLElement): HTMLElement | null =>
 		":scope > .classicyWindowContents, :scope > .classicyWindowContentsModal, :scope > .classicyWindowFrameBody",
 	);
 
+/** Drops the fraction a fit gave the contents, back to their own padding. */
+const clearFit = (contents: HTMLElement): void => {
+	contents.style.removeProperty("padding-bottom");
+	contents.style.removeProperty("padding-right");
+};
+
 const ratioOf = (el: HTMLElement): number =>
 	el.ownerDocument.defaultView?.devicePixelRatio || 1;
 
@@ -70,13 +76,18 @@ const ratioOf = (el: HTMLElement): number =>
  *
  * - A window whose height or width is set by its contents (`contentSized`,
  *   an alert or dialog sized `[0, 0]`, a palette sized to its buttons) is
- *   given the shortfall to the next whole CSS and device pixel as its contents'
- *   `min-height` / `min-width`, so its border, rings and drop shadow end on
- *   whole device rows in every browser (Firefox drew a fractional bottom
- *   ring a device row thin at 2x on any fractional CSS edge, and blended the
- *   shadow at 1x). The contents grow by the fraction, never the frame;
- *   re-measured whenever the window's box changes, and dropped from an axis
- *   the moment it stops being content sized (a resize or a zoom).
+ *   given the shortfall to the next whole CSS and device pixel as more of
+ *   its contents' bottom / right padding, so its border, rings and drop
+ *   shadow end on whole device rows in every browser (Firefox drew a
+ *   fractional bottom ring a device row thin at 2x on any fractional CSS
+ *   edge, and blended the shadow at 1x). The contents grow by the fraction,
+ *   never the frame; re-measured whenever the window's box changes, and
+ *   dropped from an axis the moment it stops being content sized (a resize
+ *   or a zoom). Padding, not a minimum: the fraction is added to the
+ *   contents' own size, so contents that shrink (a tab with less in it)
+ *   shrink the window, whose box change re-fits it; a `min-height` held the
+ *   window at its tallest contents, since the window's box, the one thing
+ *   observed, could not shrink under it.
  * - Every window is shifted by its container's page offset's distance from
  *   the device grid (`--classicy-window-snap-x` / `-y`, read as margins by
  *   the base sheet), so a desktop a host places at a half-pixel offset still
@@ -100,10 +111,7 @@ export function useClassicyWholePixelWindow(
 		if (!el) return;
 		const contents = contentsOf(el);
 		const clear = () => {
-			if (contents) {
-				contents.style.removeProperty("min-height");
-				contents.style.removeProperty("min-width");
-			}
+			if (contents) clearFit(contents);
 			el.style.removeProperty("--classicy-window-snap-x");
 			el.style.removeProperty("--classicy-window-snap-y");
 		};
@@ -114,59 +122,30 @@ export function useClassicyWholePixelWindow(
 
 		const fitWindow = () => {
 			const ratio = ratioOf(el);
-			// The natural size first, without the last fit's minimum, and an
+			// The natural size first, without the last fit's padding, and an
 			// axis that is no longer content sized (a resize or zoom gave it a
-			// size of its own) loses its minimum for good, so its contents
+			// size of its own) loses its fraction for good, so its contents
 			// shrink with the window.
-			if (contents) {
-				contents.style.removeProperty("min-height");
-				contents.style.removeProperty("min-width");
-			}
+			if (contents) clearFit(contents);
 			if (contents && (sizedX || sizedY)) {
 				const box = el.getBoundingClientRect();
 				const view = el.ownerDocument.defaultView;
 				const style = view?.getComputedStyle(contents);
 				const dy = sizedY ? classicyWholePixelShortfall(box.height, ratio) : 0;
 				const dx = sizedX ? classicyWholePixelShortfall(box.width, ratio) : 0;
-				// The contents' box as laid out (a rect, not the computed style,
-				// whose serialized length is rounded), less its border and
-				// padding unless `min-*` sizes its border box.
-				const inner = contents.getBoundingClientRect();
-				const edges = (a: string, b: string, c: string, d: string) =>
-					style?.boxSizing === "border-box"
-						? 0
-						: [a, b, c, d].reduce(
-								(sum, side) =>
-									sum +
-									(Number.parseFloat(style?.getPropertyValue(side) ?? "") || 0),
-								0,
-							);
-				const height =
-					inner.height -
-					edges(
-						"padding-top",
-						"padding-bottom",
-						"border-top-width",
-						"border-bottom-width",
-					);
-				const width =
-					inner.width -
-					edges(
-						"padding-left",
-						"padding-right",
-						"border-left-width",
-						"border-right-width",
-					);
-				if (dy > 0 && Number.isFinite(height))
+				// The contents' own padding on that side, as laid out, plus the
+				// fraction the window lacks.
+				const pad = (side: string, fraction: number) => {
+					if (!(fraction > 0)) return;
+					const own =
+						Number.parseFloat(style?.getPropertyValue(side) ?? "") || 0;
 					contents.style.setProperty(
-						"min-height",
-						`${classicyLayoutUnit(height + dy)}px`,
+						side,
+						`${classicyLayoutUnit(own + fraction)}px`,
 					);
-				if (dx > 0 && Number.isFinite(width))
-					contents.style.setProperty(
-						"min-width",
-						`${classicyLayoutUnit(width + dx)}px`,
-					);
+				};
+				pad("padding-bottom", dy);
+				pad("padding-right", dx);
 			}
 			if (!snap) return;
 			const container = (el.offsetParent as HTMLElement | null) ?? null;
@@ -213,7 +192,6 @@ export function useClassicyWholePixelWindow(
 	useLayoutEffect(() => {
 		if (!el || enabled) return;
 		const contents = contentsOf(el);
-		contents?.style.removeProperty("min-height");
-		contents?.style.removeProperty("min-width");
+		if (contents) clearFit(contents);
 	}, [el, enabled]);
 }
