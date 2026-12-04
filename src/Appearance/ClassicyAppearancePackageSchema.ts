@@ -68,6 +68,7 @@ export const ClassicyAppearanceLayoutSchema = z
 			finderAlerts: z
 				.enum(["alertPosition", "finderPosition", "finderMovable"])
 				.optional(),
+			alertPosition: z.enum(["macAlert", "center"]).optional(),
 			collapse: z.enum(["shade", "minimize"]).optional(),
 			zoom: z.enum(["standard", "maximize"]).optional(),
 			titleDoubleClick: z.enum(["collapse", "zoom"]).optional(),

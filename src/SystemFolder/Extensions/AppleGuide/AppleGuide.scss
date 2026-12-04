@@ -30,6 +30,15 @@
   --pager-punch-depth: var(--apple-guide-pager-punch-depth);
 }
 
+// WinHelp's window is given its outer size (`AppleGuideWindow`'s 700 × 322,
+// at least 320 × 200), the frame inside it: `.classicyWindow` is content-box,
+// so its padding and border would otherwise land outside that size (708 ×
+// 330). Scoped by the class AppleGuideWindow puts on WinHelp's window alone:
+// Mac OS 8's windoid has no size of its own, its frame around its content.
+.classicyWindow.appleGuideWindowFrameWinHelp {
+  box-sizing: border-box;
+}
+
 // WinHelp's task topic window (the package's `help.topicWindow` "winhelp"):
 // the row of command buttons above the topic, the assistant taking the rest
 // of the window's height. The row's look is the package's.

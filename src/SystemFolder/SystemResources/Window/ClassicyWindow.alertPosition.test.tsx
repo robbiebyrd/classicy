@@ -27,6 +27,7 @@ import {
 	resolvePosition,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { classicyWindowRoom } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal";
+import windows98 from "../../../../packages/appearance/windows98/src/windows98.json";
 
 // Found by re-review 1 of the feature-review integration's shell items:
 // Classicy centered its alerts in the middle of the screen, where Mac OS puts
@@ -698,5 +699,134 @@ describe("alerts and fixed dialogs open at the alert position", () => {
 		expect(top("Pos.app", "fixedDialog")).toBe(ALERT_TOP);
 		expect(top("Pos.app", "alertWindow")).toBe(ALERT_TOP);
 		expect(top("Pos.app", "movableDialog")).toBe("384px");
+	});
+});
+
+// Final review, finding 2: Windows 98's message boxes open centered in the
+// work area, as user32's MessageBox centers its box (Wine's
+// `MSGBOX_OnInit`), not at Mac OS's alert position. Its layout says so
+// (`layout.window.alertPosition: "center"`), and every alert, a Finder's
+// included, and every fixed modal then opens where a centered window does.
+describe("a package whose alerts open centered (Windows 98)", () => {
+	beforeEach(() => {
+		useAppManager.setState(DefaultAppManagerState, true);
+		viewport(1024, 768);
+		registerClassicyAppearancePackage({
+			id: "test-windows98-alerts",
+			name: "Windows 98 alerts",
+			css: "",
+			defaults: {
+				...CLASSICY_CORE_DEFAULT_THEME,
+				id: "test-windows98-alerts-default",
+				package: "test-windows98-alerts",
+			},
+			layout: windows98.layout as never,
+		});
+		act(() => {
+			dispatch({
+				type: "ClassicyAppOpen",
+				app: { id: "Pos.app", name: "Pos", icon: "" },
+			});
+		});
+	});
+	afterEach(() => resetClassicyAppearancePackagesForTests());
+
+	it("declares it in Windows 98's layout", () => {
+		expect(windows98.layout.window.alertPosition).toBe("center");
+	});
+
+	it("opens a message box, a Finder alert and a fixed modal where a centered window opens", () => {
+		render(
+			<App>
+				<ClassicyAlert id="fixed" appId="Pos.app" label="Finished." />
+				<ClassicyAlert
+					id="movable"
+					appId="Pos.app"
+					label="Careful."
+					movable={true}
+				/>
+				<ClassicyAlert
+					id="finder"
+					appId="Pos.app"
+					label="The Recycle Bin is empty."
+					position="finderAlert"
+				/>
+				<ClassicyWindow
+					id="fixedDialog"
+					appId="Pos.app"
+					modal={true}
+					movable={false}
+					initialSize={[0, 0]}
+					initialPosition={["center", "center"]}
+				>
+					<p>fixed</p>
+				</ClassicyWindow>
+				<ClassicyWindow
+					id="centered"
+					appId="Pos.app"
+					initialSize={[0, 0]}
+					initialPosition={["center", "center"]}
+				>
+					<p>centered</p>
+				</ClassicyWindow>
+			</App>,
+		);
+		const centered = top("Pos.app", "centered");
+		// jsdom lays nothing out, so each is placed as 0 × 0: the middle of
+		// the work area, (height - taskbar - 0) / 2, never a fifth of it.
+		const middle = Number.parseFloat(centered);
+		expect(middle).toBeGreaterThan((768 - 30) / 5 + 30);
+		for (const id of ["fixed", "movable", "finder", "fixedDialog"])
+			expect(top("Pos.app", id), id).toBe(centered);
+	});
+
+	// Review round 2, finding 3: a box of a known size, so the place is
+	// measured, not only its being the centered window's. A 308 × 124
+	// message box, fixed or movable, at either top an alert takes, opens
+	// (work height - 124) / 2 down, as user32 centers it; at Mac OS's alert
+	// position it would open a fifth of the free height down.
+	it("opens a 308 × 124 message box at (work height - 124) / 2", () => {
+		render(
+			<App>
+				<ClassicyWindow
+					id="alertTop"
+					appId="Pos.app"
+					modal={true}
+					type="error"
+					initialSize={[308, 124]}
+					initialPosition={["center", "alert"]}
+				>
+					<p>alert</p>
+				</ClassicyWindow>
+				<ClassicyWindow
+					id="fixedCenter"
+					appId="Pos.app"
+					modal={true}
+					movable={false}
+					initialSize={[308, 124]}
+					initialPosition={["center", "center"]}
+				>
+					<p>fixed</p>
+				</ClassicyWindow>
+				<ClassicyWindow
+					id="movableAlert"
+					appId="Pos.app"
+					modal={true}
+					initialSize={[308, 124]}
+					initialPosition={["center", "alert"]}
+				>
+					<p>movable</p>
+				</ClassicyWindow>
+			</App>,
+		);
+		// Windows 98 draws no screen menu bar, and no taskbar is mounted
+		// here, so the work area is the whole 1024 × 768: the box at
+		// ((1024 - 308) / 2, (768 - 124) / 2), where the alert position
+		// would put its top at (768 - 124) / 5, 128.
+		for (const id of ["alertTop", "fixedCenter", "movableAlert"]) {
+			const el = document.getElementById(`Pos.app_${id}`) as HTMLElement;
+			expect(el.style.left, id).toBe(`${(1024 - 308) / 2}px`);
+			expect(el.style.top, id).toBe(`${(768 - 124) / 2}px`);
+		}
 	});
 });

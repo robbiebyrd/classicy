@@ -137,8 +137,10 @@ export type ClassicyAlertProps = {
 	 * Finder put its fixed box, a quarter of the height the content leaves,
 	 * less 28 px, and its title bar above that; under a package that says
 	 * nothing (System 7, whose 7.5.3 Finder alert sits at the alert
-	 * position), at the alert position, as `movable` says. See
-	 * `resolvePosition`.
+	 * position), at the alert position, as `movable` says. Under a package
+	 * whose `layout.window.alertPosition` is `"center"` (Windows 98, whose
+	 * message boxes open centered in the work area), either opens centered,
+	 * where a centered window opens. See `resolvePosition`.
 	 */
 	position?: Extract<ClassicyWindowPositionY, "alert" | "finderAlert">;
 	/**

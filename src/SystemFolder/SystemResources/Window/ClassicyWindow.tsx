@@ -1127,7 +1127,10 @@ interface ClassicyWindowProps {
 	 * opens its own alerts) and `"standardFile"` (where the Standard File box
 	 * opens); or `{ bottom: n }`, the window's bottom edge `n` px above the
 	 * desktop's. All are measured against the desktop the window opens in
-	 * (see `resolvePosition`). A window at a symbolic position
+	 * (see `resolvePosition`). Under a package whose
+	 * `layout.window.alertPosition` is `"center"` (Windows 98, whose message
+	 * boxes open centered in the work area), an `"alert"` top is drawn as
+	 * `"center"` and a fixed modal keeps its `"center"`. A window at a symbolic position
 	 * is placed again as its content resizes after mount, until the user moves
 	 * or resizes it and never while it is collapsed; a numeric one never moves
 	 * on its own. Either is clamped to the desktop, and a persisted position
@@ -1678,16 +1681,24 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const [positionX, positionY] = initialPositionProp;
 	const positionYKey =
 		typeof positionY === "object" ? `bottom:${positionY.bottom}` : positionY;
+	// Under a package whose alerts open centered (`layout.window.
+	// alertPosition: "center"`, Windows 98: user32's MessageBox centers its
+	// box in the work area, as Wine's `MSGBOX_OnInit` does), the alert
+	// position is the center: an `"alert"` top becomes `"center"`, and a
+	// fixed modal keeps its `"center"`.
+	const alertsCentered = layout.window.alertPosition === "center";
 	// biome-ignore lint/correctness/useExhaustiveDependencies: positionYKey stands for positionY, by value
 	const initialPosition = useMemo<
 		[ClassicyWindowPositionX, ClassicyWindowPositionY]
-	>(
-		() =>
-			fixedModal && positionY === "center"
-				? [positionX, "alert"]
-				: [positionX, positionY],
-		[fixedModal, positionX, positionYKey],
-	);
+	>(() => {
+		if (alertsCentered)
+			return positionY === "alert"
+				? [positionX, "center"]
+				: [positionX, positionY];
+		return fixedModal && positionY === "center"
+			? [positionX, "alert"]
+			: [positionX, positionY];
+	}, [alertsCentered, fixedModal, positionX, positionYKey]);
 
 	// An application-modal dialog (`layout.dialog.modality` "application",
 	// Windows: WIG Ch.10 p.212, Ch.8 p.147) draws no desktop-wide scrim; an

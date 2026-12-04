@@ -315,6 +315,7 @@ describe("ClassicyScreenSaverConfigForm", () => {
 			"ScreenSaver_fake-warp_layers",
 		) as HTMLInputElement;
 		fireEvent.change(layers, { target: { value: "99" } });
+		fireEvent.blur(layers);
 		expect(layers).toHaveValue(9);
 		expect(onChange).toHaveBeenLastCalledWith({ layers: 9 });
 		// The patch the panel would dispatch is accepted and stored as shown.

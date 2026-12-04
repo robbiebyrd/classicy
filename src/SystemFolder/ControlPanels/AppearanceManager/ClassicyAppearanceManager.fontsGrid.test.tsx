@@ -79,7 +79,7 @@ describe("the Fonts tab's rows share one grid", () => {
 		const grid = rule(".classicyAppearanceManagerFontsGrid");
 		expect(grid).toContain("display: grid;");
 		expect(grid).toContain(
-			"grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;",
+			"grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr) auto;",
 		);
 		expect(grid).toContain("grid-auto-rows: 1fr;");
 		const row = rule(
@@ -87,6 +87,24 @@ describe("the Fonts tab's rows share one grid", () => {
 		);
 		expect(row).toContain("grid-column: 1/-1;");
 		expect(row).toContain("grid-template-columns: subgrid;");
+	});
+
+	// Final review, finding 7: at a raised UI size (24) a wrapped label made
+	// every row 90 px tall, every pop-up was stretched to 88 px, and the label
+	// column, `minmax(0, 1fr)`, was narrower than "Monospaced", which ran 21
+	// px under its pop-up. Each control keeps its own height, centered in the
+	// row, and the label column is never narrower than its longest word.
+	// (Measured in Chromium and Firefox at UI 12 and 24 in the track's
+	// report.)
+	it("keeps each control its own height in a taller row, and every label word clear of its pop-up", () => {
+		const row = rule(
+			".classicyAppearanceManagerFontsGrid > .classicyAppearanceManagerFontsRow",
+		);
+		expect(row).toContain("align-items: center;");
+		expect(row).not.toMatch(/align-items: (stretch|normal)/);
+		const grid = rule(".classicyAppearanceManagerFontsGrid");
+		expect(grid).toMatch(/grid-template-columns: minmax\(min-content, 1fr\)/);
+		expect(grid).not.toContain("minmax(0, 1fr) minmax(0, 2fr)");
 	});
 
 	it("lets a grid row's label fill its column, not the flex rows' half", () => {

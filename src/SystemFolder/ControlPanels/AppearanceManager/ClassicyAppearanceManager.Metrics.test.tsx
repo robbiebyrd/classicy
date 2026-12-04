@@ -83,12 +83,14 @@ describe("useMetricsTab", () => {
 		render(<Host changeMetric={changeMetric} />);
 		const s = spinner("appearance_metric_windowControlSize");
 		fireEvent.change(s, { target: { value: "0" } });
+		fireEvent.blur(s);
 		expect(s).toHaveValue(1);
 		expect(changeMetric).toHaveBeenLastCalledWith({
 			metricKey: "windowControlSize",
 			value: 1,
 		});
 		fireEvent.change(s, { target: { value: "9999" } });
+		fireEvent.blur(s);
 		expect(s).toHaveValue(512);
 		expect(changeMetric).toHaveBeenLastCalledWith({
 			metricKey: "windowControlSize",
@@ -112,12 +114,14 @@ describe("useMetricsTab", () => {
 		const changeMetric = vi.fn();
 		render(<Host changeMetric={changeMetric} />);
 		const s = spinner("appearance_metric_windowControlSize");
+		const before = (s as HTMLInputElement).value;
 		fireEvent.change(s, { target: { value: "" } });
 		expect(changeMetric).not.toHaveBeenCalled();
-		// Known trade-off: ClassicySpinner shows an empty entry as its minimum
-		// while the store keeps the old value, until the next edit or a theme
-		// change re-syncs the field.
-		expect(s).toHaveValue(1);
+		// The field keeps the emptied text while it has the focus, and takes
+		// back the value the store keeps when it is left.
+		fireEvent.blur(s);
+		expect(changeMetric).not.toHaveBeenCalled();
+		expect((s as HTMLInputElement).value).toBe(before);
 	});
 
 	it("rounds a fractional entry to whole pixels before clamping", () => {
@@ -133,6 +137,7 @@ describe("useMetricsTab", () => {
 		fireEvent.change(spinner("appearance_metric_windowControlSize"), {
 			target: { value: "0.4" },
 		});
+		fireEvent.blur(spinner("appearance_metric_windowControlSize"));
 		expect(changeMetric).toHaveBeenLastCalledWith({
 			metricKey: "windowControlSize",
 			value: 1,

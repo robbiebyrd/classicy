@@ -11371,6 +11371,7 @@
 		"window": {
 			"growBoxCorner": "bottom-right",
 			"centering": "wholePixel",
+			"alertPosition": "center",
 			"collapse": "minimize",
 			"zoom": "maximize",
 			"titleDoubleClick": "zoom",

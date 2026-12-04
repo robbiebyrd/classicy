@@ -146,8 +146,10 @@ describe("schema form with a schema from another zod copy", () => {
 		expect(input).not.toBeNull();
 		// The spinner clamps to the schema's bounds (read from the foreign number).
 		fireEvent.change(input, { target: { value: "99" } });
+		fireEvent.blur(input);
 		expect(onChange).toHaveBeenCalledWith(["group", "n"], 4);
 		fireEvent.change(input, { target: { value: "0" } });
+		fireEvent.blur(input);
 		expect(onChange).toHaveBeenCalledWith(["group", "n"], 2);
 	});
 });

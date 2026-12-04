@@ -35,6 +35,7 @@ vi.mock("@/SystemFolder/SystemResources/Window/ClassicyWindow", () => ({
 		onCloseFunc,
 		resizable,
 		minimumSize,
+		initialSize,
 		title,
 		hideIcon,
 	}: {
@@ -43,6 +44,7 @@ vi.mock("@/SystemFolder/SystemResources/Window/ClassicyWindow", () => ({
 		onCloseFunc?: (id: string) => void;
 		resizable?: boolean;
 		minimumSize?: number[];
+		initialSize?: number[];
 		title?: string;
 		hideIcon?: boolean;
 	}) => (
@@ -51,6 +53,7 @@ vi.mock("@/SystemFolder/SystemResources/Window/ClassicyWindow", () => ({
 			className={className}
 			data-resizable={String(resizable)}
 			data-minimum={minimumSize ? minimumSize.join("x") : ""}
+			data-size={initialSize ? initialSize.join("x") : ""}
 			data-title={title ?? ""}
 			data-hide-icon={String(hideIcon)}
 		>
@@ -284,6 +287,24 @@ describe("AppleGuideWindow — WinHelp's topic window (layout.help.topicWindow)"
 		expect(
 			win.querySelector(".appleGuideWindow.appleGuideWindowWithButtonBar"),
 		).not.toBeNull();
+	});
+
+	// Final review, finding 3: the window's 700 × 322 is its outer size, so
+	// it carries the class AppleGuide.scss makes border-box (the frame inside
+	// it, not 708 × 330); Mac OS 8's content-sized windoid does not.
+	it("is 700 × 322 with its frame, the window border-box, where Mac OS 8's windoid is not", () => {
+		const { unmount } = renderWindow("one-page");
+		const win = screen.getByTestId("window");
+		expect(win).toHaveAttribute("data-size", "700x322");
+		expect(win).toHaveClass("appleGuideWindowFrame");
+		expect(win).toHaveClass("appleGuideWindowFrameWinHelp");
+		unmount();
+		active.id = "platinum";
+		renderWindow("one-page");
+		const windoid = screen.getByTestId("window");
+		expect(windoid).toHaveAttribute("data-size", "0x0");
+		expect(windoid).toHaveClass("appleGuideWindowFrame");
+		expect(windoid).not.toHaveClass("appleGuideWindowFrameWinHelp");
 	});
 
 	it("puts Help Topics, Back and Options above the topic, with winhlp32's keys", () => {

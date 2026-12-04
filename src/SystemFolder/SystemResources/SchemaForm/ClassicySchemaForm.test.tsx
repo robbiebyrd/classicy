@@ -89,6 +89,7 @@ describe("ClassicySchemaForm", () => {
 		const speed = document.getElementById("T_speed") as HTMLInputElement;
 		expect(speed).toHaveValue(1);
 		fireEvent.change(speed, { target: { value: "99" } });
+		fireEvent.blur(speed);
 		expect(speed).toHaveValue(9);
 	});
 
@@ -103,10 +104,13 @@ describe("ClassicySchemaForm", () => {
 			/>,
 		);
 		const speed = document.getElementById("T_speed") as HTMLInputElement;
+		// Out of range, a typed number is clamped when the field is left.
 		fireEvent.change(speed, { target: { value: "99" } });
+		fireEvent.blur(speed);
 		expect(speed).toHaveValue(9);
 		expect(onChange).toHaveBeenLastCalledWith(["speed"], 9);
 		fireEvent.change(speed, { target: { value: "-4" } });
+		fireEvent.blur(speed);
 		expect(speed).toHaveValue(1);
 		expect(onChange).toHaveBeenLastCalledWith(["speed"], 1);
 		// A field without .int() keeps its fraction.
@@ -128,8 +132,10 @@ describe("ClassicySchemaForm", () => {
 		fireEvent.change(count, { target: { value: "6.6" } });
 		expect(onChange).toHaveBeenLastCalledWith(["count"], 7);
 		fireEvent.change(count, { target: { value: "10.4" } });
+		fireEvent.blur(count);
 		expect(onChange).toHaveBeenLastCalledWith(["count"], 10);
 		fireEvent.change(count, { target: { value: "1.4" } });
+		fireEvent.blur(count);
 		expect(onChange).toHaveBeenLastCalledWith(["count"], 2);
 	});
 

@@ -29,9 +29,14 @@ interface ClassicySpinnerProps {
 	/** Id (and `name`) of the native number `<input>`; links the label to it. */
 	id: string;
 	/**
-	 * Called on every change — typing or a little-arrow step. Arrow steps send
-	 * a minimal `{ target: { value } }` event carrying the clamped value as a
-	 * string; typed changes pass the native event (before clamping).
+	 * Called on every change of the value: a little-arrow or arrow-key step,
+	 * a typed value within `minValue`…`maxValue` as it is typed, and a typed
+	 * value committed (the field losing focus, or Enter). Steps and commits
+	 * send a minimal `{ target: { value } }` event carrying the value as a
+	 * string; a typed value in range passes the native event. Text that is
+	 * not yet a value in range (`"2"` on the way to `"24"` with a minimum of
+	 * 8, or an emptied field) is not reported: it is clamped when committed,
+	 * and an emptied or non-numeric field takes back its last value.
 	 */
 	onChangeFunc?: ChangeEventHandler<HTMLInputElement>;
 	/** Called when Enter is pressed in the field. */
@@ -86,8 +91,10 @@ interface ClassicySpinnerProps {
 /**
  * The `<input type="number">` equivalent: an edit text field paired with
  * Platinum little arrows (HIGOS8 Ch.2 "Little Arrows", p.35). Every value —
- * typed or stepped — is clamped to `minValue`…`maxValue`, and the field is
- * sized to fit the longer bound.
+ * typed or stepped — is clamped to `minValue`…`maxValue`, a typed one when it
+ * is committed (the field losing focus, Enter, or a step), so the user can
+ * clear the field and type a new value; the field is sized to fit the longer
+ * bound.
  *
  * Clicking an arrow steps by 1; holding it auto-repeats, and the step grows
  * tenfold for every 3 seconds the arrow stays held (1, 10, 100…) so large
@@ -164,13 +171,38 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 		const initialValue = clamp(prefillValue ?? minValue);
 		const [value, setValue] = useState<number>(initialValue);
 		const valueRef = useRef<number>(initialValue);
+		// The text being typed, while it is not the value: a field the user is
+		// emptying or retyping keeps their keystrokes (a minimum of 8 would
+		// otherwise turn "1", "" and "2" each into 8, and "24" into "824",
+		// clamped to the maximum), and is clamped when it is committed.
+		const [draft, setDraft] = useState<string | null>(null);
+		const draftRef = useRef<string | null>(null);
+		const setDraftText = (text: string | null) => {
+			draftRef.current = text;
+			setDraft(text);
+		};
 
+		// The value last reported to the host, or given by it: a committed
+		// draft is reported when it differs from this (a typed value in range
+		// was reported as it was typed).
+		const reportedRef = useRef<number>(initialValue);
+
+		// The host's value is the one it holds now, so a commit compares with
+		// it: a field that committed 8, then had 12 given back (another theme,
+		// a reset), reports a second 8. A draft that reads as that value (the
+		// host echoing an "08" it was given as 8) is kept, so leaving the
+		// field still writes it as "8"; any other draft gives way.
 		// biome-ignore lint/correctness/useExhaustiveDependencies: clamp reads only refs, so it is current on every call; re-sync only when the prefill changes
 		useEffect(() => {
 			if (prefillValue !== undefined) {
 				const clamped = clamp(prefillValue);
 				valueRef.current = clamped;
+				reportedRef.current = clamped;
 				setValue(clamped);
+				const text = draftRef.current;
+				const echoed =
+					text !== null && text.trim() !== "" && Number(text) === clamped;
+				if (!echoed) setDraftText(null);
 			}
 		}, [prefillValue]);
 
@@ -200,10 +232,37 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 			return val;
 		};
 
+		// Ends the typing: a number is clamped to the range and becomes the
+		// value, reported when it differs from the last one reported (a typed
+		// value in range was reported as it was typed); text that is no number
+		// (an emptied field) takes back the value it had. `report: false`
+		// leaves the report to the caller (a step, which reports its own).
+		const commitDraft = (report = true) => {
+			const text = draftRef.current;
+			if (text === null) return;
+			setDraftText(null);
+			const num = text.trim() === "" ? Number.NaN : Number(text);
+			if (!Number.isFinite(num)) return;
+			const clamped = clamp(num);
+			valueRef.current = clamped;
+			setValue(clamped);
+			// React leaves a number field's text alone while it reads as the
+			// value ("08" for 8), so the committed text is written here.
+			const field = inputRef.current;
+			if (field && field.value !== String(clamped))
+				field.value = String(clamped);
+			if (report && clamped !== reportedRef.current) {
+				reportedRef.current = clamped;
+				notifyChange(clamped);
+			}
+		};
+
 		const applyDelta = (direction: 1 | -1, step: number) => {
+			commitDraft(false);
 			const next = wrapOrClamp(valueRef.current + direction * step);
 			valueRef.current = next;
 			setValue(next);
+			reportedRef.current = next;
 			notifyChange(next);
 		};
 
@@ -214,20 +273,30 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 		};
 
 		const handleOnChangeFunc: ChangeEventHandler<HTMLInputElement> = (e) => {
-			const num = Number(e.target.value);
-			if (!Number.isNaN(num)) {
-				const clamped = clamp(num);
-				valueRef.current = clamped;
-				setValue(clamped);
+			const text = e.target.value;
+			const num = text.trim() === "" ? Number.NaN : Number(text);
+			track("selected", { ...analyticsArgs, selected: text });
+			// A value in range is the value at once, and reported; anything else
+			// (a first digit under the minimum, an emptied field, a number past
+			// the maximum) stays the field's text until it is committed.
+			if (Number.isFinite(num) && clamp(num) === num) {
+				setDraftText(text === String(num) ? null : text);
+				valueRef.current = num;
+				setValue(num);
+				reportedRef.current = num;
+				if (onChangeFunc) onChangeFunc(e);
+				return;
 			}
-			track("selected", { ...analyticsArgs, selected: e.target.value });
-			if (onChangeFunc) onChangeFunc(e);
+			setDraftText(text);
 		};
 
 		const handleOnKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
-			if (e.key === "Enter" && onEnterFunc) {
-				onEnterFunc();
-				return;
+			if (e.key === "Enter") {
+				commitDraft();
+				if (onEnterFunc) {
+					onEnterFunc();
+					return;
+				}
 			}
 			// Up and Down Arrow step by one unit, as the little arrows do: the
 			// native number field stepped on them too, but past the clamp,
@@ -276,13 +345,14 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 						tabIndex={0}
 						onChange={handleOnChangeFunc}
 						onKeyDown={handleOnKeyDown}
+						onBlur={() => commitDraft()}
 						onMouseDown={textMenu?.onMouseDown}
 						onContextMenu={textMenu?.onContextMenu}
 						name={id}
 						type="number"
 						ref={setInputRef}
 						disabled={disabled}
-						value={value}
+						value={draft ?? value}
 						placeholder={placeholder ? String(placeholder) : undefined}
 						autoComplete="off"
 						className={classNames(
