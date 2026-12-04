@@ -24,6 +24,8 @@ const read = (file: string) => readFileSync(path.resolve(root, file), "utf8");
 const pkg = JSON.parse(read("package.json")) as {
 	name: string;
 	main: string;
+	unpkg: string;
+	jsdelivr: string;
 	module: string;
 	types: string;
 	publishConfig?: { access?: string };
@@ -62,14 +64,19 @@ describe("package.json: the npm name", () => {
 		);
 	});
 
-	// `require()` in Node takes dist/classicy.umd.cjs, a CommonJS loader that
-	// runs the UMD bundle (in this "type": "module" package a .js file is an
-	// ES module to Node). Every other `require` resolver, a browser bundler's,
-	// gets null, so its build fails at the require() instead of bundling the
-	// UMD bundle as an ES module that crashes when it runs; `main` keeps the
-	// bundle for resolvers that read no exports map (story 0223-a0y).
-	it("requires the UMD bundle through its CommonJS loader in Node only", () => {
-		expect(pkg.main).toBe("./dist/classicy.umd.js");
+	// The UMD bundle ships under two names, byte for byte (4.0.0):
+	// dist/classicy.umd.cjs, which Node runs as CommonJS (in this
+	// "type": "module" package a .js file is an ES module to Node), for
+	// `require()` in Node and for `main`, which only a resolver that reads no
+	// exports map reads; dist/classicy.umd.js for <script> tags, unpkg and
+	// jsDelivr (which serves a .cjs file as application/node, nosniff). Every
+	// other `require` resolver, a browser bundler's, gets null, so its build
+	// fails at the require() instead of bundling the UMD bundle as an ES
+	// module that crashes when it runs (story 0223-a0y).
+	it("requires the UMD bundle by its .cjs name in Node only, and serves its .js name to CDNs", () => {
+		expect(pkg.main).toBe("./dist/classicy.umd.cjs");
+		expect(pkg.unpkg).toBe("./dist/classicy.umd.js");
+		expect(pkg.jsdelivr).toBe("./dist/classicy.umd.js");
 		expect(pkg.module).toBe("./dist/classicy.es.js");
 		// Each with its own declarations: TypeScript reads the `.d.ts` as ES
 		// modules, which a CommonJS host on node16 cannot require (TS1479).
@@ -86,8 +93,16 @@ describe("package.json: the npm name", () => {
 		});
 		expect(pkg.types).toBe("./dist/types/src/index.d.ts");
 		expect(read("vite.config.ts")).toMatch(
-			/classicyUmdLoaderPlugin\("classicy\.umd\.js", "@classicy\/classicy"\)/,
+			/classicyUmdCommonJsPlugin\("classicy\.umd\.js", "@classicy\/classicy"\)/,
 		);
+	});
+
+	// 4.0 drops 3.x's CommonJS loader: the .cjs name is the bundle itself.
+	it("ships no CommonJS loader", () => {
+		expect(existsSync(path.resolve(root, "bin/classicyUmdLoader.ts"))).toBe(
+			false,
+		);
+		expect(read("vite.config.ts")).not.toMatch(/classicyUmdLoader/);
 	});
 });
 

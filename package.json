@@ -1,5 +1,7 @@
 {
-	"main": "./dist/classicy.umd.js",
+	"main": "./dist/classicy.umd.cjs",
+	"unpkg": "./dist/classicy.umd.js",
+	"jsdelivr": "./dist/classicy.umd.js",
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",

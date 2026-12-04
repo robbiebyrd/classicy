@@ -6,7 +6,7 @@ import { withClassicyRelativeSpecifiers } from "./classicyDeclarationSpecifiers.
 // and a CommonJS host (`.cts`, or `module: node16` without "type": "module")
 // that `require()`s the package fails under node16 (TS1479: an ES module
 // cannot be required), although at runtime `require()` reaches the UMD
-// bundle's CommonJS loader. The build writes each declaration again as a
+// bundle by its `.cjs` name. The build writes each declaration again as a
 // `.d.cts` beside it, its relative specifiers pointing at the `.cjs` siblings,
 // and the exports map's `require` names the `.d.cts` entry under `types`.
 

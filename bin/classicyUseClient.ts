@@ -13,8 +13,8 @@ import type { Plugin } from "vite";
 // documented way (Rollup's banners keep the source map right, and esbuild's
 // minifier keeps the directive). Only the core's ES entry carries it:
 //
-// - The UMD bundle is for `<script>` tags and, through its CommonJS loader,
-//   Node, neither of which has a client boundary; an RSC bundler resolves
+// - The UMD bundle is for `<script>` tags and, by its `.cjs` name, Node's
+//   `require()`, neither of which has a client boundary; an RSC bundler resolves
 //   `import`, which is the ES entry.
 // - The lazy ES chunks (pdf.js and its worker source) are loaded only by the
 //   entry's own `import()`, inside the client module graph, so they are never

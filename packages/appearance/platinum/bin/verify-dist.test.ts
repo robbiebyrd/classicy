@@ -18,7 +18,7 @@ import { classicyFontStylesheet } from "../../../../bin/classicyFontStylesheet";
 import { CLASSICY_NODE_IMPORT_FIXTURE } from "../../../../bin/classicyNodeImportFixture";
 import { escapeClassicyRegExp } from "../../../../bin/classicyRegExpEscape";
 import { CLASSICY_LAYER_ORDER } from "../../../../bin/classicyStyleInjector";
-import { classicyUmdLoader } from "../../../../bin/classicyUmdLoader";
+import { classicyUmdNodeGuard } from "../../../../bin/classicyUmdCommonJs";
 import { CLASSICY_USE_CLIENT } from "../../../../bin/classicyUseClient";
 import { PLATINUM_FONT_FACES } from "../src/assets/platinumFonts.internal";
 
@@ -84,7 +84,7 @@ const urls = SHIPPED.map(
 	(file) => `new URL("assets/${path.basename(file)}",import.meta.url).href`,
 ).join(",");
 const ES = `import{registerClassicyAppearancePackage as r}from"@classicy/classicy";import{jsx as j}from"react/jsx-runtime";const h="${HALFTONE}";const u=[${urls}];const css=${PACKAGE_LITERAL};r({css});export{u};\n//# sourceMappingURL=appearance-platinum.es.js.map\n`;
-const UMD = `(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy"),require("react/jsx-runtime")):f(g.classicyAppearancePlatinum={},g.classicy,g.React)})(this,function(e,c,j){const h="${HALFTONE}";const z=typeof document>"u"?$classicyUrl().pathToFileURL(__dirname+"/assets/zoom.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});function $classicyUrl(){return process.getBuiltinModule("node:url")}});\n`;
+const UMD = `${classicyUmdNodeGuard("@classicy/appearance-platinum")}(function(g,f){typeof exports=="object"&&typeof module<"u"?f(exports,require("@classicy/classicy"),require("react/jsx-runtime")):f(g.classicyAppearancePlatinum={},g.classicy,g.React)})(this,function(e,c,j){const h="${HALFTONE}";const z=typeof document>"u"?$classicyUrl().pathToFileURL(__dirname+"/assets/zoom.svg").href:"";const css=${PACKAGE_LITERAL};c.registerClassicyAppearancePackage({css});function $classicyUrl(){return process.getBuiltinModule("node:url")}});\n`;
 const FONTS = classicyFontStylesheet(
 	PLATINUM_FONT_FACES,
 	(face) => `assets/${face.file}.woff2`,
@@ -103,10 +103,8 @@ const DIST: Record<string, string | Buffer> = {
 	"appearance-platinum.es.js.map": MAP,
 	"appearance-platinum.umd.js": UMD,
 	"appearance-platinum.umd.js.map": MAP,
-	"appearance-platinum.umd.cjs": classicyUmdLoader(
-		"appearance-platinum.umd.js",
-		"@classicy/appearance-platinum",
-	),
+	// The same file by its .cjs name, for Node's require() (4.0.0).
+	"appearance-platinum.umd.cjs": UMD,
 	"classicy-platinum.css": `${CLASSICY_LAYER_ORDER}\n${PACKAGE}`,
 	"classicy-platinum.fonts.css": FONTS,
 	"types/index.d.ts": 'export * from "./hooks.js";\n',
@@ -114,6 +112,22 @@ const DIST: Record<string, string | Buffer> = {
 	...Object.fromEntries(
 		SHIPPED.map((file) => [`assets/${path.basename(file)}`, SOURCES[file]]),
 	),
+};
+
+// The package.json fields that name the bundles (invariant 11): the UMD
+// bundle's .cjs name for require() and main, its .js name for CDNs.
+const MANIFEST = {
+	name: "@classicy/appearance-platinum",
+	type: "module",
+	main: "./dist/appearance-platinum.umd.cjs",
+	unpkg: "./dist/appearance-platinum.umd.js",
+	jsdelivr: "./dist/appearance-platinum.umd.js",
+	exports: {
+		".": {
+			import: "./dist/appearance-platinum.es.js",
+			require: { node: "./dist/appearance-platinum.umd.cjs", default: null },
+		},
+	},
 };
 
 let run = 0;
@@ -125,6 +139,7 @@ let run = 0;
 const verify = (
 	changes: Record<string, string | Buffer | null> = {},
 	sourceChanges: Record<string, Buffer | null> = {},
+	manifestChanges: Record<string, unknown> = {},
 ) => {
 	const dir = path.join(root, `case-${run++}`);
 	// What the bundles import, for the server-import invariant (11).
@@ -143,6 +158,13 @@ const verify = (
 	// Each declaration's .d.cts twin, as the build writes it (invariant 7),
 	// unless the case sets the twin itself.
 	const files: Record<string, string | Buffer | null> = { ...DIST, ...changes };
+	// The UMD bundle's .cjs name is the same file, unless the case sets it.
+	if (
+		"appearance-platinum.umd.js" in changes &&
+		!("appearance-platinum.umd.cjs" in changes)
+	)
+		files["appearance-platinum.umd.cjs"] =
+			changes["appearance-platinum.umd.js"];
 	for (const [file, content] of Object.entries(files))
 		if (
 			file.endsWith(".d.ts") &&
@@ -157,6 +179,11 @@ const verify = (
 		mkdirSync(path.dirname(target), { recursive: true });
 		writeFileSync(target, content);
 	}
+	// The manifest's entry fields (invariant 11), unless the case sets them.
+	writeFileSync(
+		path.join(dir, "package.json"),
+		JSON.stringify({ ...MANIFEST, ...manifestChanges }),
+	);
 	const result = spawnSync(process.execPath, [SCRIPT], {
 		cwd: dir,
 		encoding: "utf8",
@@ -222,9 +249,8 @@ describe("bin/verify-dist.mjs", () => {
 				'dist/appearance-platinum.umd.js: externalizes "url", which is not the core or React -> check `external` in vite.config.ts.',
 			));
 
-		// Inside the factory, never at the top level: a <script> page's global,
-		// and slow global lookups under the CommonJS loader's eval (invariant
-		// 11).
+		// Inside the factory, never at the top level: a <script> page's global
+		// (invariant 11).
 		it("fails a UMD bundle that declares anything at its top level", () =>
 			expect(
 				verify({
@@ -234,7 +260,7 @@ describe("bin/verify-dist.mjs", () => {
 					)}function $classicyUrl(){return process.getBuiltinModule("node:url")}\n`,
 				}).stderr,
 			).toBe(
-				"dist/appearance-platinum.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global, and the CommonJS loader's eval slows every global name the bundle reads; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
+				"dist/appearance-platinum.umd.js: declares $classicyUrl at its top level (FunctionDeclaration) -> a <script> page gets it as a global; keep it inside the UMD factory (bin/classicyUmdNodeUrl.ts).",
 			));
 
 		it("fails a bundle that carries the core's registries", () =>
@@ -362,7 +388,7 @@ describe("bin/verify-dist.mjs", () => {
 			expect(verify({ "classicy.css": "" })).toEqual({
 				status: 1,
 				stderr:
-					"dist/classicy.css: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's CommonJS loader, classicy-platinum.css, classicy-platinum.fonts.css, assets/ and types/.",
+					"dist/classicy.css: not a file the package ships -> the package's dist holds its two bundles and their maps, the UMD bundle's .cjs name, classicy-platinum.css, classicy-platinum.fonts.css, assets/ and types/.",
 			}));
 	});
 
@@ -640,6 +666,56 @@ describe("bin/verify-dist.mjs", () => {
 	// Invariant 12 (story 0224-siu): the package is no client module, so a
 	// server component's import of it fails the host's build rather than
 	// never running in the browser.
+	// Invariant 11's UMD half (4.0.0): one file under two names, no loader.
+	describe("11. the UMD bundle by both names", () => {
+		const GUARD =
+			"its first statement is not @classicy/appearance-platinum's Node guard -> an older Node's require() would fail deep in a dependency instead of naming Node 20.19, 22.12 or later; check classicyUmdCommonJsPlugin in the package's vite.config.ts (bin/classicyUmdCommonJs.ts).";
+
+		it("fails a missing .cjs name", () =>
+			expect(
+				verify({ "appearance-platinum.umd.cjs": null }).stderr.split("\n")[0],
+			).toBe(
+				"dist/appearance-platinum.umd.cjs: missing -> the exports map's `require` (under `node`) and `main` name it; classicyUmdCommonJsPlugin copies the UMD bundle to it (bin/classicyUmdCommonJs.ts).",
+			));
+
+		// Story 0223-a0y's loader read the .js bundle and ran it with eval.
+		it("fails a .cjs name that is not the bundle byte for byte", () =>
+			expect(
+				verify({
+					"appearance-platinum.umd.js": UMD,
+					"appearance-platinum.umd.cjs":
+						'eval(require("node:fs").readFileSync(__dirname + "/appearance-platinum.umd.js", "utf8"));\n',
+				}).stderr,
+			).toBe(
+				"dist/appearance-platinum.umd.cjs: differs from dist/appearance-platinum.umd.js -> the two names ship one file, byte for byte (no CommonJS loader): classicyUmdCommonJsPlugin copies it after the build writes it (bin/classicyUmdCommonJs.ts).",
+			));
+
+		it("fails a bundle that does not start with its Node guard", () => {
+			const { status, stderr } = verify({
+				"appearance-platinum.umd.js": `void 0;${UMD}`,
+			});
+			expect(status).toBe(1);
+			expect(stderr).toBe(`dist/appearance-platinum.umd.js: ${GUARD}`);
+		});
+
+		it("fails a manifest whose main is not the .cjs name, or with no CDN fields", () =>
+			expect(
+				verify(
+					{},
+					{},
+					{
+						main: "./dist/appearance-platinum.umd.js",
+						unpkg: undefined,
+						jsdelivr: "./dist/appearance-platinum.umd.cjs",
+					},
+				).stderr.split("\n"),
+			).toEqual([
+				'package.json: main is "./dist/appearance-platinum.umd.js", not "./dist/appearance-platinum.umd.cjs" -> Node\'s require() loads the UMD bundle by its .cjs name (bin/classicyUmdCommonJs.ts).',
+				'package.json: unpkg is undefined, not "./dist/appearance-platinum.umd.js" -> a <script> tag and a bare CDN URL load the UMD bundle by its .js name (bin/classicyUmdCommonJs.ts).',
+				'package.json: jsdelivr is "./dist/appearance-platinum.umd.cjs", not "./dist/appearance-platinum.umd.js" -> a <script> tag and a bare CDN URL load the UMD bundle by its .js name (bin/classicyUmdCommonJs.ts).',
+			]));
+	});
+
 	describe("12. the ES bundle is no client module", () => {
 		const PROBLEM =
 			"dist/appearance-platinum.es.js: starts with a \"use client\" directive -> an Appearance Package registers itself when it loads: as a client module, a server component's import of it builds but never runs in the browser, and the desktop draws no package; unmarked, that import fails the host's build, and a client module's import of it works. Leave classicyUseClientPlugin out of the package's vite.config.ts (bin/classicyUseClient.ts).";

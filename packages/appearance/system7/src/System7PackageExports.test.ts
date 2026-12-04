@@ -25,6 +25,8 @@ const pkg = JSON.parse(
 	version: string;
 	types?: string;
 	main?: string;
+	unpkg?: string;
+	jsdelivr?: string;
 	module?: string;
 	files: string[];
 	exports: Record<string, unknown>;
@@ -39,10 +41,10 @@ describe("the exports", () => {
 					types: "./dist/types/index.d.ts",
 					default: "./dist/appearance-system7.es.js",
 				},
-				// Node's require() takes the CommonJS loader of the UMD bundle,
-				// any other resolver null (a browser bundle fails at its build,
-				// not when it runs); a CommonJS TypeScript host the .d.cts twins
-				// (story 0223-a0y).
+				// Node's require() takes the UMD bundle by its .cjs name (the
+				// same file as its .js name, 4.0.0), any other resolver null (a
+				// browser bundle fails at its build, not when it runs); a
+				// CommonJS TypeScript host the .d.cts twins (story 0223-a0y).
 				require: {
 					types: "./dist/types/index.d.cts",
 					node: "./dist/appearance-system7.umd.cjs",
@@ -56,7 +58,11 @@ describe("the exports", () => {
 
 	it("name the types and the bundles at the top level too", () => {
 		expect(pkg.types).toBe("./dist/types/index.d.ts");
-		expect(pkg.main).toBe("./dist/appearance-system7.umd.js");
+		expect(pkg.main).toBe("./dist/appearance-system7.umd.cjs");
+		// The same UMD bundle by its .js name, for <script> tags and CDNs
+		// (4.0.0: jsDelivr serves a .cjs file as application/node, nosniff).
+		expect(pkg.unpkg).toBe("./dist/appearance-system7.umd.js");
+		expect(pkg.jsdelivr).toBe("./dist/appearance-system7.umd.js");
 		expect(pkg.module).toBe("./dist/appearance-system7.es.js");
 	});
 

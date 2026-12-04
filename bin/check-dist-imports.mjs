@@ -205,16 +205,17 @@
 //    `sessionStorage` failing on any read, `typeof` included, as Node 25 and
 //    later throw or warn on one. Each must load without throwing, without a
 //    load-time task throwing, without a process warning and without writing
-//    to the console. classicy.umd.cjs is the CommonJS loader
-//    bin/classicyUmdLoader.ts writes, a few lines that run classicy.umd.js
-//    beside it as CommonJS (in this "type": "module" package Node reads a .js
-//    file as an ES module, so the UMD bundle itself cannot be required), and
-//    classicy.umd.js requires no Node built-in, which a browser bundler could
-//    not resolve (Rollup's `require("url")` for import.meta.url becomes
-//    process.getBuiltinModule, bin/classicyUmdNodeUrl.ts), and declares
-//    nothing at its top level: a `<script>` page would get it as a global,
-//    and it would make every global name the bundle reads a slow lookup
-//    under the loader's eval (25 to 60% slower). 3.7.0 threw
+//    to the console. The UMD bundle ships under two names, byte for byte
+//    (4.0.0, bin/classicyUmdCommonJs.ts): classicy.umd.cjs, which Node runs
+//    as CommonJS (in this "type": "module" package Node reads a .js file as
+//    an ES module), for `require()`, and classicy.umd.js for `<script>` tags
+//    and CDNs (jsDelivr serves a .cjs file as application/node, nosniff); no
+//    CommonJS loader is left, and the bundle's first statement is its Node
+//    guard, which names the Node `require()` needs. classicy.umd.js requires
+//    no Node built-in, which a browser bundler could not resolve (Rollup's
+//    `require("url")` for import.meta.url becomes process.getBuiltinModule,
+//    bin/classicyUmdNodeUrl.ts), and declares nothing at its top level: a
+//    `<script>` page would get it as a global. 3.7.0 threw
 //    `document is not defined` on import (a dependency's `browser` entry,
 //    bin/classicyNodeEntry.ts), and its UMD bundle could not be required at
 //    all. Skipped when the caller names files.
@@ -268,9 +269,10 @@ import { findClassicyNodeImportProblems } from "./classicyNodeImport.ts";
 import { findClassicyPackageCssProblems } from "./classicyPackageCss.ts";
 import { findClassicySourceMapTextProblems } from "./classicySourceMapText.ts";
 import {
-	classicyUmdLoaderFile,
-	findClassicyUmdLoaderProblems,
-} from "./classicyUmdLoader.ts";
+	classicyUmdCommonJsFile,
+	findClassicyUmdCommonJsProblems,
+	findClassicyUmdManifestProblems,
+} from "./classicyUmdCommonJs.ts";
 import {
 	findClassicyUmdNodeBuiltinProblems,
 	findClassicyUmdTopLevelDeclarations,
@@ -1025,21 +1027,27 @@ if (!argv.slice(2).length) {
 }
 
 // Invariant 19: the library loads in Node with no browser globals, the UMD
-// bundle through its CommonJS loader. Skipped when the caller names files.
+// bundle by its .cjs name, the same file as its .js name. Skipped when the
+// caller names files.
 if (!argv.slice(2).length) {
-	const loader = join(DIST, classicyUmdLoaderFile("classicy.umd.js"));
+	const umd = join(DIST, "classicy.umd.js");
+	const cjs = join(DIST, classicyUmdCommonJsFile("classicy.umd.js"));
 	const entries = [
 		{ file: join(DIST, "classicy.es.js"), kind: "import" },
-		{ file: loader, kind: "require" },
+		{ file: cjs, kind: "require" },
 	];
 	const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : null);
-	const umd = join(DIST, "classicy.umd.js");
 	const problems = [
-		...findClassicyUmdLoaderProblems(
-			loader,
-			"classicy.umd.js",
+		...findClassicyUmdCommonJsProblems(
+			umd,
 			"@classicy/classicy",
-			read,
+			(file) => (existsSync(file) ? readFileSync(file) : null),
+			parseAst,
+		),
+		...findClassicyUmdManifestProblems(
+			"package.json",
+			JSON.parse(readFileSync("package.json", "utf8")),
+			"classicy.umd.js",
 		),
 		...findClassicyUmdNodeBuiltinProblems(umd, read(umd) ?? ""),
 		...findClassicyUmdTopLevelDeclarations(umd, read(umd) ?? "", parseAst),
@@ -1050,7 +1058,7 @@ if (!argv.slice(2).length) {
 	if (problems.length) failed = true;
 	else
 		console.log(
-			`server import: ${entries.map(({ file, kind }) => `${file} (${kind})`).join(" and ")} load in Node with no browser globals and with Node's own, silently; ${loader} is the CommonJS loader of classicy.umd.js, which requires no Node built-in and declares nothing at its top level`,
+			`server import: ${entries.map(({ file, kind }) => `${file} (${kind})`).join(" and ")} load in Node with no browser globals and with Node's own, silently; ${cjs} is ${umd} byte for byte, its first statement the Node guard, and it requires no Node built-in and declares nothing at its top level`,
 		);
 }
 
