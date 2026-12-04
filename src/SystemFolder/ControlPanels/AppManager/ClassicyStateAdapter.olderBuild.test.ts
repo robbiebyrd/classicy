@@ -1,4 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+// Compiled once here, at collection, which no test timeout covers: each
+// fresh page below evaluates these graphs again, and the first evaluation
+// would otherwise compile them (Platinum's stylesheet included) inside the
+// first test's 5 s (final review 2). The instances these imports make are
+// left behind by the first page's `vi.resetModules()`.
+import "@classicy/appearance-platinum";
+import "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import "@/SystemFolder/ControlPanels/AppManager/ClassicyStateAdapter";
 import type { ClassicyStore } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 
 /**
@@ -85,6 +93,10 @@ function olderBuildState(): Record<string, unknown> {
 /** The store's state as JSON (the store holds menu functions). */
 const asJson = (state: ClassicyStore) => JSON.parse(JSON.stringify(state));
 
+/** Every page's persistence stop, so no page a test left (a failed or
+ * timed-out one) writes into the next test's storage. */
+const stops: (() => void)[] = [];
+
 /** A fresh page: Platinum first, as a host's entry imports it, then the store. */
 async function freshPage() {
 	vi.resetModules();
@@ -92,6 +104,7 @@ async function freshPage() {
 	const utils = await import(
 		"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
 	);
+	stops.push(utils.stopAppManagerPersistence);
 	const sync = await import(
 		"@/SystemFolder/ControlPanels/AppManager/ClassicyStateAdapter"
 	);
@@ -99,6 +112,7 @@ async function freshPage() {
 }
 
 afterEach(() => {
+	for (const stop of stops.splice(0)) stop();
 	vi.resetModules();
 	localStorage.clear();
 });

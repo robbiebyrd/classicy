@@ -144,7 +144,7 @@ case "$1" in
     fi
     if [ "${opts.trustAddFails ? 1 : 0}" = 1 ]; then echo "npm error code E409" >&2; exit 1; fi ;;
   publish)
-    name=$(node -p 'require("./package.json").name')
+    name=$(sed -n 's/^  "name": "\\(.*\\)",$/\\1/p' package.json)
     cp package.json "${dir}/placeholder-$(printf %s "$name" | tr -c "a-z0-9" _).json"
     [ -f README.md ] || { echo "no README" >&2; exit 1; }
     case " $* " in *" --dry-run "*) ;; *) echo "${opts.lag === null ? "never" : (opts.lag ?? 0)}" > "${dir}/lag-$(slug "$name")" ;; esac ;;
@@ -440,34 +440,20 @@ describe("bin/npm-bootstrap-trusted-publishing.sh", () => {
 				/^deprecate create-classicy@0\.0\.0 .*install create-classicy@3\.9\.0 or later/,
 			),
 		]);
-		// System 7 alone: the closing notes name only its release.
-		const alone = run(["--publish", SYSTEM7]);
+	});
+
+	// One run each (split from the test above, final review 9: each run
+	// starts node and bash several times).
+	it.each([
+		["@classicy/appearance-system7", SYSTEM7, "3.5.0", ["3.0.0"]],
+		["@classicy/appearance-windows98", WINDOWS98, "3.8.0", ["3.0.0", "3.5.0"]],
+		["create-classicy", CREATE, "3.9.0", ["3.8.0"]],
+	])("names only %s's own first release when it runs alone", (name, manifest, release, others) => {
+		const alone = run(["--publish", manifest]);
 		expect(alone.status, alone.out).toBe(0);
-		expect(alone.out).toMatch(/until the 3\.5\.0 release/);
-		expect(alone.out).not.toContain("3.0.0");
-		expect(alone.placeholders["@classicy/appearance-system7"]).toMatchObject({
-			name: "@classicy/appearance-system7",
-			version: "0.0.0",
-		});
-		// Windows 98 alone, likewise.
-		const win98 = run(["--publish", WINDOWS98]);
-		expect(win98.status, win98.out).toBe(0);
-		expect(win98.out).toMatch(/until the 3\.8\.0 release/);
-		expect(win98.out).not.toContain("3.0.0");
-		expect(win98.out).not.toContain("3.5.0");
-		expect(win98.placeholders["@classicy/appearance-windows98"]).toMatchObject({
-			name: "@classicy/appearance-windows98",
-			version: "0.0.0",
-		});
-		// create-classicy alone, likewise.
-		const create = run(["--publish", CREATE]);
-		expect(create.status, create.out).toBe(0);
-		expect(create.out).toMatch(/until the 3\.9\.0 release/);
-		expect(create.out).not.toContain("3.8.0");
-		expect(create.placeholders["create-classicy"]).toMatchObject({
-			name: "create-classicy",
-			version: "0.0.0",
-		});
+		expect(alone.out).toContain(`until the ${release} release`);
+		for (const other of others) expect(alone.out).not.toContain(other);
+		expect(alone.placeholders[name]).toMatchObject({ name, version: "0.0.0" });
 	});
 
 	// Review of fu/0156: a publish that went through with a failed deprecate

@@ -48,14 +48,10 @@ const isTypeOnly = (node: ts.ImportDeclaration | ts.ExportDeclaration) => {
 	);
 };
 
-/** The specifiers a module loads at runtime: static imports/re-exports and `import()`. */
-const runtimeSpecifiers = (file: string): string[] => {
-	const source = ts.createSourceFile(
-		file,
-		readFileSync(file, "utf8"),
-		ts.ScriptTarget.Latest,
-		true,
-	);
+/** The specifiers `text` loads at runtime, read from its whole syntax tree:
+ * static imports/re-exports and `import()`. */
+const parsedSpecifiers = (file: string, text: string): string[] => {
+	const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 	const specifiers: string[] = [];
 	const visit = (node: ts.Node) => {
 		if (
@@ -78,8 +74,110 @@ const runtimeSpecifiers = (file: string): string[] => {
 	return specifiers;
 };
 
+const isIdentifierChar = (char: string | undefined) =>
+	char !== undefined && /[\w$]/.test(char);
+
+/** Where the nearest `import` or `export` keyword before `pos` starts. */
+const keywordBefore = (text: string, pos: number): number => {
+	let at = pos;
+	while (at > 0) {
+		const start = Math.max(
+			text.lastIndexOf("import", at - 1),
+			text.lastIndexOf("export", at - 1),
+		);
+		if (start < 0) return -1;
+		if (
+			!isIdentifierChar(text[start - 1]) &&
+			!isIdentifierChar(text[start + 6])
+		)
+			return start;
+		at = start;
+	}
+	return -1;
+};
+
+/**
+ * The specifiers `text` loads at runtime, the fast way (final review 11): the
+ * scanner's list of what it imports (`ts.preProcessFile`, no syntax tree),
+ * each checked by parsing only its own statement, from its keyword to its
+ * specifier. `undefined` when a statement does not read back as an import,
+ * re-export or `import()` of that specifier (a comment holding the word
+ * `import` inside it, say): the caller then parses the whole file.
+ */
+const scannedSpecifiers = (
+	text: string,
+	jsx: boolean,
+): string[] | undefined => {
+	const specifiers: string[] = [];
+	for (const { fileName, pos } of ts.preProcessFile(text, true, true)
+		.importedFiles) {
+		// `pos` is the specifier's opening quote.
+		const quote = text[pos];
+		if (quote !== '"' && quote !== "'") return undefined;
+		const close = text.indexOf(quote, pos + 1);
+		const start = keywordBefore(text, pos);
+		if (start < 0 || close < 0) return undefined;
+		// `import(` with its specifier: the call is closed here.
+		const call = /^import\s*\($/.test(text.slice(start, pos).trimEnd());
+		// JSX text is no token to the scanner: in a `.tsx` file only a
+		// statement at a line's start (as the formatter leaves every
+		// top-level one) is taken, never a call, so an import line a
+		// component shows (the stop screen's) is not read as its own.
+		if (jsx && (call || (start > 0 && text[start - 1] !== "\n")))
+			return undefined;
+		const statement = ts.createSourceFile(
+			"statement.ts",
+			`${text.slice(start, close + 1)}${call ? ")" : ""};`,
+			ts.ScriptTarget.Latest,
+			false,
+		).statements;
+		if (statement.length < 1) return undefined;
+		const node = statement[0];
+		if (
+			(ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+			node.moduleSpecifier &&
+			ts.isStringLiteral(node.moduleSpecifier) &&
+			node.moduleSpecifier.text === fileName
+		) {
+			if (!isTypeOnly(node)) specifiers.push(fileName);
+		} else if (
+			ts.isExpressionStatement(node) &&
+			ts.isCallExpression(node.expression) &&
+			node.expression.expression.kind === ts.SyntaxKind.ImportKeyword &&
+			node.expression.arguments[0] &&
+			ts.isStringLiteral(node.expression.arguments[0]) &&
+			node.expression.arguments[0].text === fileName
+		) {
+			specifiers.push(fileName);
+		} else return undefined;
+	}
+	return specifiers;
+};
+
+/** Each file's runtime specifiers, read once per test file's worker: the
+ * walks of the barrel's graph share them (final review 11). */
+const specifiersByFile = new Map<string, string[]>();
+
+/** The specifiers a module loads at runtime: static imports/re-exports and
+ * `import()`, type-only imports left out. */
+const runtimeSpecifiers = (file: string): string[] => {
+	const cached = specifiersByFile.get(file);
+	if (cached) return cached;
+	const text = readFileSync(file, "utf8");
+	const specifiers =
+		scannedSpecifiers(text, file.endsWith(".tsx")) ??
+		parsedSpecifiers(file, text);
+	specifiersByFile.set(file, specifiers);
+	return specifiers;
+};
+
+/** Each entry's graph, walked once per test file's worker. */
+const graphByEntry = new Map<string, string[]>();
+
 /** Every module `entry` loads at runtime, as repo-relative paths or `package:<name>`. */
 export const runtimeImportGraph = (entry: string): string[] => {
+	const cached = graphByEntry.get(entry);
+	if (cached) return [...cached];
 	const seen = new Set<string>();
 	const walk = (file: string) => {
 		if (seen.has(file)) return;
@@ -90,7 +188,9 @@ export const runtimeImportGraph = (entry: string): string[] => {
 		}
 	};
 	walk(path.join(ROOT, entry));
-	return [...seen].map((file) =>
+	const graph = [...seen].map((file) =>
 		file.startsWith("package:") ? file : path.relative(ROOT, file),
 	);
+	graphByEntry.set(entry, graph);
+	return [...graph];
 };
