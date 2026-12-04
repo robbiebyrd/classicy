@@ -88,10 +88,14 @@
 // in a grid of no set height are each the tallest row's), so a row without
 // a size field draws its label, and its pop-up at the same x, width and
 // height, as a row with one (rulings-serif-r2 finding 2). The label and
-// pop-up columns keep the 1 : 2 split the flex rows gave them.
+// pop-up columns keep the 1 : 2 split the flex rows gave them. At a raised
+// UI size a label may wrap and make every row taller: each control keeps
+// its own height, centered in the row, rather than stretching to it, and
+// the label column is never narrower than its longest word, so no label
+// runs under its pop-up (final review, finding 7).
 .classicyAppearanceManagerFontsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr) auto;
   grid-auto-rows: 1fr;
   gap: 1em;
 
@@ -99,6 +103,7 @@
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
+    align-items: center;
   }
 
   > .classicyAppearanceManagerFontsRow > .classicyAppearanceManagerFontsLabel {

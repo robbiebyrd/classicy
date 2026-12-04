@@ -296,6 +296,7 @@ describe("ClassicySpinner — the arrow keys and wrap", () => {
 			/>,
 		);
 		fireEvent.change(input(), { target: { value: "40" } });
+		fireEvent.blur(input());
 		expect(input().value).toBe("12");
 		unmount();
 		render(<ClassicySpinner id="test" prefillValue={0} wrap />);
@@ -377,5 +378,119 @@ describe("ClassicySpinner's field under textField.contextMenu", () => {
 			true,
 		);
 		expect(document.getElementById("classicy-text-field-cut")).toBeNull();
+	});
+});
+
+// Final review, finding 8: every keystroke was clamped, so a size could not
+// be typed. Clearing a 12 in a field of 8 to 72 gave 8 at each Backspace,
+// then "82" and "824", each clamped to 72, and each reported, so the Fonts
+// tab redrew the desktop at 8 px and then 72 px. The typed text now stays
+// the field's until it is a value in range or is committed.
+describe("ClassicySpinner — typing a value", () => {
+	const type = (text: string) =>
+		fireEvent.change(input(), { target: { value: text } });
+	const reported = (onChange: ReturnType<typeof vi.fn>) =>
+		onChange.mock.calls.map(([e]) => String(e.target.value));
+
+	it("takes 24 typed into a cleared field with a minimum of 8, reporting only 24", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		input().focus();
+		type("1");
+		expect(input().value).toBe("1");
+		type("");
+		expect(input().value).toBe("");
+		type("2");
+		expect(input().value).toBe("2");
+		type("24");
+		expect(input().value).toBe("24");
+		fireEvent.blur(input());
+		expect(input().value).toBe("24");
+		expect(reported(onChange)).toEqual(["24"]);
+	});
+
+	it("takes 24 typed over a selected 12, never reporting 8 or 72", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("2");
+		type("24");
+		fireEvent.keyDown(input(), { key: "Enter" });
+		expect(input().value).toBe("24");
+		expect(reported(onChange)).toEqual(["24"]);
+	});
+
+	it("clamps text out of range when committed, by Enter or by leaving the field, and reports it", () => {
+		const onChange = vi.fn();
+		const onEnter = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+				onEnterFunc={onEnter}
+			/>,
+		);
+		type("824");
+		expect(input().value).toBe("824");
+		expect(onChange).not.toHaveBeenCalled();
+		fireEvent.keyDown(input(), { key: "Enter" });
+		expect(input().value).toBe("72");
+		expect(onEnter).toHaveBeenCalledTimes(1);
+		type("3");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["72", "8"]);
+	});
+
+	it("takes back its value when left empty, reporting nothing", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("");
+		fireEvent.blur(input());
+		expect(input().value).toBe("12");
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("steps from the typed text, clamped, as an arrow is pressed", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("2");
+		fireEvent.keyDown(input(), { key: "ArrowUp" });
+		expect(input().value).toBe("9");
+		expect(reported(onChange)).toEqual(["9"]);
 	});
 });

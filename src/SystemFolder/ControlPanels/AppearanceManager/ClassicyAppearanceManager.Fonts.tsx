@@ -2,7 +2,10 @@ import { useCallback, useMemo } from "react";
 import type { ClassicyAppearanceFontFamilies } from "@/Appearance/ClassicyAppearancePackage";
 import { useActiveClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackage";
 import { useClassicyAssetTree } from "@/Appearance/ClassicyAssetRegistry";
-import type { ClassicyThemeTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import {
+	type ClassicyThemeTypography,
+	classicyThemeAppleGuideBody,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import { CLASSICY_FONT_SMOOTHING_DEFAULT_SIZE } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import { useAppManagerDispatch } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
@@ -18,6 +21,7 @@ import {
 	type ClassicyThemeFontSizeKey,
 	clampClassicyThemeFontSize,
 } from "./ClassicyThemeFontSizes";
+import { classicyThemeMeasurementDefaults } from "./ClassicyThemeMetrics";
 
 /** Display labels for families whose CSS name is not what the tab shows. */
 const CLASSICY_FONT_LABELS: Record<string, string> = {
@@ -49,18 +53,26 @@ interface FontsTabProps {
 	/** Called with a package font's name and the size typed. */
 	changeFamilyFontSize?: (name: string, size: number) => void;
 	/**
+	 * The package the theme belongs to (`theme.package`), whose defaults
+	 * fill `appleGuideBody` and `appleGuideBodySize` when they are not
+	 * given. Absent, the active package's.
+	 */
+	packageId?: string;
+	/**
 	 * The theme's Apple Guide body size (`appleGuide.bodyFontSize`): the
 	 * Apple Guide row also offers the pixel strikes drawn at it (Platinum's
-	 * Classicy Schoolbook 12).
+	 * Classicy Schoolbook 12). Absent, the package's default
+	 * (`classicyThemeMeasurementDefaults(packageId)`), so pass the theme's
+	 * own when it has one.
 	 */
 	appleGuideBodySize?: number;
 	/**
-	 * The family Apple Guide sets the theme's body text in
-	 * (`classicyThemeAppleGuideBody`: the theme's `typography.appleGuideBody`,
-	 * else its package's default, so a theme saved before its package named
-	 * one, a custom theme forked earlier, shows the face it draws). The
-	 * Apple Guide Font row shows while there is one; absent, the theme's own
-	 * field.
+	 * The family Apple Guide sets the theme's body text in. Absent,
+	 * `classicyThemeAppleGuideBody` resolves it: the theme's
+	 * `typography.appleGuideBody`, else its package's default, so a theme
+	 * saved before its package named one, a custom theme forked earlier,
+	 * shows the face it draws. The Apple Guide Font row shows while there is
+	 * one.
 	 */
 	appleGuideBody?: string;
 }
@@ -72,13 +84,30 @@ export const useFontsTab = ({
 	fontFamilies,
 	changeFamilyFont,
 	changeFamilyFontSize,
-	appleGuideBodySize,
-	appleGuideBody = typography.appleGuideBody,
+	packageId: packageIdProp,
+	appleGuideBodySize: appleGuideBodySizeProp,
+	appleGuideBody: appleGuideBodyProp,
 }: FontsTabProps): TabIndividual => {
 	const fonts = useClassicyAssetTree("fonts");
-	// The spinner shows a typed size clamped to its bounds but reports the raw
-	// text, so the size is clamped here the same way: what is dispatched is
-	// what the field shows (text that is not a number reports nothing).
+	const activePackage = useActiveClassicyAppearancePackage();
+	const packageId = packageIdProp ?? activePackage.id;
+	// The Apple Guide row's face and size, resolved as the Manager resolves
+	// them when a host passes only the typography: the theme's family, else
+	// its package's default face, and its package's default body size.
+	const appleGuideBody =
+		appleGuideBodyProp ??
+		classicyThemeAppleGuideBody({ package: packageId, typography });
+	const appleGuideBodySize = useMemo(() => {
+		if (appleGuideBodySizeProp !== undefined) return appleGuideBodySizeProp;
+		const value =
+			classicyThemeMeasurementDefaults(packageId).appleGuide?.bodyFontSize;
+		return typeof value === "number" ? value : undefined;
+	}, [appleGuideBodySizeProp, packageId]);
+	// The spinner reports a typed size only once it is in its bounds (or
+	// committed, clamped to them), never the keystrokes on the way, so a size
+	// can be typed without the desktop redrawing at each one; it is clamped
+	// here as well, the same bounds, so what is dispatched is what the field
+	// shows (text that is not a number reports nothing).
 	const reportSize = useCallback(
 		(fontType: ClassicyThemeFontSizeKey, typed: string) => {
 			const size = clampClassicyThemeFontSize(Number(typed));
@@ -130,8 +159,7 @@ export const useFontsTab = ({
 	// tab lays them out (the size dimmed while the box is clear), offered
 	// only while the drawing package's chrome text follows it (Platinum, not
 	// System 7, whose 7.5 had no such option).
-	const offersSmoothing =
-		useActiveClassicyAppearancePackage().fontSmoothing === true;
+	const offersSmoothing = activePackage.fontSmoothing === true;
 	const dispatch = useAppManagerDispatch();
 	const smoothFonts = typography.smoothFonts === true;
 	const smoothFontsSize =

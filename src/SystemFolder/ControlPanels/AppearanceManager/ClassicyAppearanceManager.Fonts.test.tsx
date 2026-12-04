@@ -28,6 +28,7 @@ type HostProps = {
 	changeFontSize?: (fontType: string, size: number) => void;
 	appleGuideBodySize?: number;
 	appleGuideBody?: string;
+	packageId?: string;
 };
 
 const Host = ({
@@ -36,13 +37,15 @@ const Host = ({
 	changeFontSize = vi.fn(),
 	appleGuideBodySize,
 	appleGuideBody,
+	packageId,
 }: HostProps) => {
 	const tab = useFontsTab({
 		typography,
 		changeFont,
 		changeFontSize,
-		appleGuideBodySize,
+		...(appleGuideBodySize === undefined ? {} : { appleGuideBodySize }),
 		...(appleGuideBody === undefined ? {} : { appleGuideBody }),
+		...(packageId === undefined ? {} : { packageId }),
 	});
 	return <div>{tab.children}</div>;
 };
@@ -192,10 +195,14 @@ describe("useFontsTab — font sizes", () => {
 		["73", CLASSICY_THEME_FONT_SIZE_MAX],
 		["7", CLASSICY_THEME_FONT_SIZE_MIN],
 		["-1", CLASSICY_THEME_FONT_SIZE_MIN],
-	])("reports a typed %s clamped to %s", (typed, expected) => {
+	])("reports a typed %s clamped to %s once committed, never as typed", (typed, expected) => {
 		const changeFontSize = vi.fn();
 		render(<Host changeFontSize={changeFontSize} />);
 		fireEvent.change(sizeField("uiSize"), { target: { value: typed } });
+		// Out of range, it is the field's text until the field is left (final
+		// review, finding 8: each keystroke redrew the desktop).
+		expect(changeFontSize).not.toHaveBeenCalled();
+		fireEvent.blur(sizeField("uiSize"));
 		expect(changeFontSize).toHaveBeenCalledExactlyOnceWith("uiSize", expected);
 		expect(sizeField("uiSize").value).toBe(String(expected));
 	});
@@ -234,8 +241,11 @@ describe("useFontsTab — the small UI font", () => {
 // else its own registered package's default (Platinum's Classicy Schoolbook
 // 12). While that names a family the tab shows it in its own row, which also
 // offers the strikes drawn at the guide's body size; when neither names one
-// (System 7's themes) there is no such row. The hook's own default is the
-// theme's field; the Manager passes it the resolved family.
+// (System 7's themes) there is no such row. Given neither, the hook resolves
+// both from the theme's package (`packageId`, else the active package's), as
+// the Manager does (final review, finding 6: a host passing only the
+// documented props got a "Custom" pop-up, or no row for a custom theme
+// forked before the field existed).
 describe("useFontsTab — the Apple Guide font", () => {
 	const withoutGuide = (): ClassicyThemeTypography => {
 		const typography = { ...defaultTypography };
@@ -243,8 +253,10 @@ describe("useFontsTab — the Apple Guide font", () => {
 		return typography;
 	};
 
-	it("shows no row for a theme without typography.appleGuideBody", () => {
-		render(<Host typography={withoutGuide()} />);
+	it("shows no row for a theme whose field and package name no guide face", () => {
+		render(
+			<Host typography={withoutGuide()} packageId={"no-guide-face-package"} />,
+		);
 		expect(screen.queryByText("Apple Guide Font")).toBeNull();
 		expect(screen.getAllByRole("combobox")).toHaveLength(ROWS.length);
 	});
@@ -289,6 +301,24 @@ describe("useFontsTab — the Apple Guide font", () => {
 		await userEvent.click(guide);
 		await userEvent.click(screen.getByRole("option", { name: "Geneva" }));
 		expect(changeFont).toHaveBeenCalledWith("appleGuideBody", "Geneva");
+	});
+
+	it("given only the documented props, resolves Platinum's face and size, offering and selecting its strike", async () => {
+		render(<Host />);
+		const guide = screen.getAllByRole("combobox")[ROWS.length];
+		expect(guide).toHaveTextContent("Classicy Schoolbook 12");
+		expect(guide).not.toHaveTextContent("Custom");
+		await userEvent.click(guide);
+		expect(
+			screen.getAllByRole("option").map((option) => option.textContent),
+		).toContain("Classicy Schoolbook 12");
+	});
+
+	it("given only the documented props, shows the package's face for a theme without the field", () => {
+		render(<Host typography={withoutGuide()} />);
+		expect(screen.getByText("Apple Guide Font")).toBeInTheDocument();
+		const guide = screen.getAllByRole("combobox")[ROWS.length];
+		expect(guide).toHaveTextContent("Classicy Schoolbook 12");
 	});
 
 	it("offers no strike in the other rows", async () => {
