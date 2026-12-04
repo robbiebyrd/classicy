@@ -1319,9 +1319,27 @@ export const Finder = () => {
 		]),
 	);
 
+	// The drive icons this Finder added (not ones a saved desktop already
+	// held): taken away when their drive goes, and when the Finder unmounts.
+	// A run of the effect below for the same drives (the commands changed: a
+	// package switch) refreshes each icon in place, its place and order kept,
+	// rather than taking it away and adding it again, which laid the whole
+	// desktop out afresh, over the places a package switch carried the icons
+	// to (ClassicyDesktopIconGridFollow.internal.ts).
+	const addedDriveNames = useRef(new Set<string>());
+
 	useEffect(() => {
 		const drives = JSON.parse(drivesKey) as [string, string | undefined][];
-		const addedDriveNames: string[] = [];
+		const added = addedDriveNames.current;
+		const present = new Set(drives.map(([path]) => path));
+		for (const name of [...added]) {
+			if (present.has(name)) continue;
+			added.delete(name);
+			desktopEventDispatch({
+				type: "ClassicyDesktopIconRemove",
+				app: { id: appId, name },
+			});
+		}
 
 		drives.forEach(([path, driveIcon]) => {
 			const alreadyExists = useAppManager
@@ -1330,7 +1348,7 @@ export const Finder = () => {
 					(i) => i.appId === appId && i.appName === path,
 				);
 			if (!alreadyExists) {
-				addedDriveNames.push(path);
+				added.add(path);
 			}
 			desktopEventDispatch({
 				type: "ClassicyDesktopIconAdd",
@@ -1357,16 +1375,20 @@ export const Finder = () => {
 				}),
 			});
 		});
+	}, [drivesKey, desktopEventDispatch, windowsCommands, ak]);
 
+	useEffect(() => {
+		const added = addedDriveNames.current;
 		return () => {
-			addedDriveNames.forEach((name) => {
+			for (const name of added) {
 				desktopEventDispatch({
 					type: "ClassicyDesktopIconRemove",
 					app: { id: appId, name },
 				});
-			});
+			}
+			added.clear();
 		};
-	}, [drivesKey, desktopEventDispatch, windowsCommands, ak]);
+	}, [desktopEventDispatch]);
 
 	// My Computer and its Control Panel (Windows 98 SE's shell folders,
 	// `FinderShellFolders.ts`): only while the active package shows the
