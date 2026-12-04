@@ -118,6 +118,19 @@ export type ClassicyAppearanceLayout = {
 		 */
 		finderAlerts?: "alertPosition" | "finderPosition" | "finderMovable";
 		/**
+		 * Where alerts and fixed modal dialog boxes open (`ClassicyAlert`,
+		 * the Notification Manager's alert, a modal of type `"error"` or
+		 * `movable={false}`, and any window opened at the `"alert"` top).
+		 * Optional. `"macAlert"` (the default; Platinum and System 7): the
+		 * alert position, centered across with a fifth of the free height
+		 * under the menu bar above it (HIGOS7 p. 150), a fixed modal's
+		 * `"center"` top taken there too. `"center"` (Windows 98: user32's
+		 * MessageBox centers its box in the work area, as Wine's
+		 * `MSGBOX_OnInit` does): centered, an `"alert"` top drawn as
+		 * `"center"`.
+		 */
+		alertPosition?: "macAlert" | "center";
+		/**
 		 * What the collapse box does (and Option-click collapse-all, and a
 		 * `ClassicyWindowCollapse` dispatch). Optional. `"shade"` (the default,
 		 * Mac OS 8's WindowShade): the window rolls up into its title bar.
@@ -1079,14 +1092,16 @@ export type ClassicyAppearanceLayout = {
 	help?: {
 		/**
 		 * Absent (the default, Mac OS 8's Apple Guide): a topic's window
-		 * (`AppleGuideWindow`) is fixed at 700 × 322 and pages with the
-		 * assistant's navigation alone, and no window lists the topics
+		 * (`AppleGuideWindow`) opens as Mac OS 8.1's windoid, sized by its
+		 * content (About Help is 349 × 164 with its frame), in the desktop's
+		 * lower-left corner, and pages with the assistant's navigation alone, and no window lists the topics
 		 * (`APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT` shows the built-in
 		 * `ABOUT_BALLOON_HELP_TOPIC_ID` topic). `"winhelp"` (Windows Help;
 		 * WIG Ch.12 "Task Topic Windows", pp.279-280, Figure 12.10, and "The
 		 * Help Topics Browser", pp.284-288, Figure 12.13; winhlp32.exe on
-		 * the Windows 98 SE CD): a topic's window is a primary window the
-		 * user can size (at least 320 × 200), with a row of command buttons
+		 * the Windows 98 SE CD): a topic's window is a primary window,
+		 * 700 × 322 with its frame and centered, that the user can size (at
+		 * least 320 × 200), with a row of command buttons
 		 * above the topic (`appleGuideButtonBar`): "Help Topics" (access key
 		 * T), "Back" (the previous page, dimmed on the first) and "Options"
 		 * (O), a menu of "Copy" (o), which puts the page's text on the

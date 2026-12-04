@@ -1678,16 +1678,24 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const [positionX, positionY] = initialPositionProp;
 	const positionYKey =
 		typeof positionY === "object" ? `bottom:${positionY.bottom}` : positionY;
+	// Under a package whose alerts open centered (`layout.window.
+	// alertPosition: "center"`, Windows 98: user32's MessageBox centers its
+	// box in the work area, as Wine's `MSGBOX_OnInit` does), the alert
+	// position is the center: an `"alert"` top becomes `"center"`, and a
+	// fixed modal keeps its `"center"`.
+	const alertsCentered = layout.window.alertPosition === "center";
 	// biome-ignore lint/correctness/useExhaustiveDependencies: positionYKey stands for positionY, by value
 	const initialPosition = useMemo<
 		[ClassicyWindowPositionX, ClassicyWindowPositionY]
-	>(
-		() =>
-			fixedModal && positionY === "center"
-				? [positionX, "alert"]
-				: [positionX, positionY],
-		[fixedModal, positionX, positionYKey],
-	);
+	>(() => {
+		if (alertsCentered)
+			return positionY === "alert"
+				? [positionX, "center"]
+				: [positionX, positionY];
+		return fixedModal && positionY === "center"
+			? [positionX, "alert"]
+			: [positionX, positionY];
+	}, [alertsCentered, fixedModal, positionX, positionYKey]);
 
 	// An application-modal dialog (`layout.dialog.modality` "application",
 	// Windows: WIG Ch.10 p.212, Ch.8 p.147) draws no desktop-wide scrim; an

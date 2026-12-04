@@ -46,6 +46,16 @@ describe("AppleGuide.scss: the guide's structure at Mac OS 8.1's scale", () => {
 		);
 	});
 
+	// Final review, finding 3: WinHelp's window is given its outer size
+	// (700 × 322), so it is border-box; Mac OS 8's windoid, sized by its
+	// content, keeps the window's content-box.
+	it("makes WinHelp's window, and only it, border-box", () => {
+		expect(rule(".classicyWindow.appleGuideWindowFrameWinHelp")).toContain(
+			"box-sizing: border-box;",
+		);
+		expect(css).not.toContain(".classicyWindow.appleGuideWindowFrame {");
+	});
+
 	it("sets the body's 12 px text on its 14 px pitch", () => {
 		const body = rule(".appleGuideWindow .classicyAssistantBody");
 		expect(body).toContain("font-size: var(--apple-guide-body-font-size);");

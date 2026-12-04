@@ -186,7 +186,10 @@ type AppleGuideWindowProps = {
  * (`APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT`), "Back" shows the previous page
  * (dimmed on the first), and "Options" (O) drops a menu of "Copy" (o), which
  * puts the page's text on the clipboard (`classicyAppleGuidePageText`).
- * Without the key it is fixed at 700 × 322 with no button row, as before.
+ * 700 × 322 is that window's outer size, its frame included (centered).
+ * Without the key (Platinum, System 7) the topic opens as Mac OS 8.1's
+ * windoid, sized by its content (About Help is 349 × 164 with its frame),
+ * in the desktop's lower-left corner, with no button row.
  */
 export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 	topicId,
@@ -306,7 +309,13 @@ export const AppleGuideWindow: FunctionalComponent<AppleGuideWindowProps> = ({
 		<ClassicyWindow
 			id={appleGuideWindowId(topicId)}
 			appId={APPLE_GUIDE_APP_ID}
-			className={classNames("appleGuideWindowFrame", className)}
+			className={classNames(
+				"appleGuideWindowFrame",
+				// The outer size below is the frame's, so this window alone is
+				// border-box (AppleGuide.scss).
+				winhelp && "appleGuideWindowFrameWinHelp",
+				className,
+			)}
 			style={style}
 			// Mac OS 8: a windoid, as 8.1 draws a guide: the thin drag bar with
 			// no title, its close box at the left, its zoom and collapse boxes at
