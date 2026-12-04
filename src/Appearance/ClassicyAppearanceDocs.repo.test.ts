@@ -62,7 +62,7 @@ describe("Platinum's knob counts in CLAUDE.md and AGENT-REFERENCE §8 (finding 5
 			withoutKnobs.length,
 			structural.length,
 			own.length,
-		]).toEqual([37, 242, 31, 202, 40]);
+		]).toEqual([37, 243, 31, 203, 40]);
 		expect(structural.every((key) => keys.includes(key))).toBe(true);
 	});
 
@@ -83,7 +83,7 @@ describe("Platinum's knob counts in CLAUDE.md and AGENT-REFERENCE §8 (finding 5
 		// key is on the floor.
 		expect(structural.some((key) => key.startsWith("easyOpen."))).toBe(false);
 		expect(CLAUDE).toContain("Easy Open's two `dialog` widths");
-		expect(CLAUDE).not.toMatch(/\b(34 knob families|222 keys|203 structural)/);
+		expect(CLAUDE).not.toMatch(/\b(34 knob families|222 keys|242 keys|202 structural)/);
 	});
 
 	it("AGENT-REFERENCE §8 states them", () => {

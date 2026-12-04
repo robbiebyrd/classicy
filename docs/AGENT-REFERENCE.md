@@ -10460,7 +10460,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 37 families of its own (242 keys)
+**Package knob families.** Platinum adds 37 families of its own (243 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -10490,9 +10490,9 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 202 of the 242 are
+  overriding the knob's value, never the base CSS. 203 of the 243 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 60 only Platinum's
+  table, so the floor and the column cannot drift), the 61 only Platinum's
   partials read among them (the Navigation Services dialog's grip, two
   `navDialog.grip*` knobs; Mac OS 8.5's menu bar and rows, the twelve
   `menu.*` knobs (sixteen) `_Menu.scss` and `_PopUpMenu.scss` read past
