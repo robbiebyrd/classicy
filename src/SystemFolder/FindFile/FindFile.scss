@@ -96,6 +96,24 @@
   white-space: nowrap;
 }
 
+// With a search source the form is a tab's: both panels lie in one grid
+// cell, the one not shown laid out but not drawn, so the panel area is the
+// taller panel's and switching tabs never resizes the window (the owner's
+// ruling: Find File with a search source stays 472 x 172). The panel shown
+// fills the cell.
+.classicyFindFile .classicyTabsHolder {
+  display: grid;
+
+  > [role="tabpanel"] {
+    grid-area: 1 / 1;
+  }
+
+  > .classicyTabHiddenContent {
+    display: block;
+    visibility: hidden;
+  }
+}
+
 // The channels: the words, then the list of sites.
 .classicyFindFileWords {
   width: 100%;
