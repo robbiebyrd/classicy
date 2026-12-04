@@ -78,8 +78,7 @@ export type ClassicySoundState = {
 	 * Sound commands (play, stop) not yet run, oldest first.
 	 * `classicySoundStateReducer` only queues them; `ClassicySoundManagerProvider`
 	 * runs each once, in an effect (`runClassicySoundCommand`), so the reducer
-	 * stays pure (React calls it twice in StrictMode). The deprecated
-	 * `ClassicySoundStateEventReducer` runs them itself and leaves none.
+	 * stays pure (React calls it twice in StrictMode).
 	 */
 	commands?: readonly ClassicySoundCommand[];
 	/** The id the next queued command takes. */
@@ -399,36 +398,6 @@ export const seedClassicySoundState = (
 		: start;
 };
 
-/**
- * @deprecated For a provider of your own on the deprecated
- * `ClassicySoundStateEventReducer`. Initial sound state with the player
- * already built from `packId`'s pack, or the default pack when that one is
- * not registered (yet), so children's mount effects find a player. Returns
- * `base`, with no player, when neither is registered; each missing id is
- * logged once. `ClassicySoundManagerProvider` uses the pure
- * `seedClassicySoundState`.
- */
-export const seedSoundState = (
-	base: ClassicySoundState,
-	packId: string,
-	muted: boolean | undefined,
-): ClassicySoundState => {
-	const start = muted ? { ...base, disabled: ["*"] } : base;
-	// No window, no audio: a server render builds no player (Howler finds no
-	// audio there and logs a load error); the client's own render loads it
-	// (story 0223-a0y).
-	if (typeof window === "undefined") return start;
-	const pack =
-		findClassicySoundPack(packId) ??
-		findClassicySoundPack(CLASSICY_DEFAULT_SOUND_PACK_ID);
-	return pack
-		? ClassicySoundStateEventReducer(start, {
-				type: ClassicySoundActionTypes.ClassicySoundLoad,
-				pack,
-			})
-		: start;
-};
-
 export const ClassicySoundManagerContext =
 	createContext<ClassicySoundState>(initialPlayer);
 export const ClassicySoundDispatchContext = createContext<
@@ -732,14 +701,9 @@ export const classicySoundStateReducer = (
 		}
 		default: {
 			next = { ...ss };
-			classicyLog(
-				"warn",
-				"ClassicySoundStateEventReducer",
-				"Unhandled action type",
-				{
-					type: action.type,
-				},
-			);
+			classicyLog("warn", "ClassicySoundManager", "Unhandled action type", {
+				type: action.type,
+			});
 			break;
 		}
 	}
@@ -750,70 +714,4 @@ export const classicySoundStateReducer = (
 	}
 
 	return next;
-};
-
-/** The default pack's player, or null while that pack is not registered. */
-const createDefaultPackPlayer = (): Howl | null => {
-	const fallback = getClassicySoundPack(CLASSICY_DEFAULT_SOUND_PACK_ID);
-	return fallback ? createSoundPlayer({ soundData: fallback }) : null;
-};
-
-/**
- * @deprecated Use `ClassicySoundManagerProvider`, which reduces with the
- * pure `classicySoundStateReducer`. Kept for a provider of the host's own
- * (`useReducer(ClassicySoundStateEventReducer, initialPlayer)` with the
- * exported contexts) and for direct callers: it behaves as it did before
- * the reducer was made pure. A pack load builds the new pack's player (and
- * the default pack's as the stand-in), unloading the one it replaces; a
- * play or stop runs at once, against the state it was dispatched to; and
- * the state it returns holds no queued commands. Under React's StrictMode
- * it plays and builds twice, as it always did.
- */
-export const ClassicySoundStateEventReducer = (
-	ss: ClassicySoundState,
-	action: ClassicySoundAction,
-): ClassicySoundState => {
-	let next = classicySoundStateReducer(ss, action);
-	if (
-		action.type === ClassicySoundActionTypes.ClassicySoundLoad &&
-		action.pack
-	) {
-		const isDefault = action.pack.id === CLASSICY_DEFAULT_SOUND_PACK_ID;
-		warnClassicySoundPackMissingSprites(action.pack);
-		// The default pack's player is kept across a switch: leaving it, it
-		// becomes the stand-in for the sprites the new pack lacks; returning
-		// to it, the stand-in becomes the player. So a first visit that boots
-		// on the default pack and then switches (a seeded package) fetches
-		// it once, and no player is unloaded mid-load only to be rebuilt.
-		const leavingDefault =
-			ss.packId === CLASSICY_DEFAULT_SOUND_PACK_ID &&
-			getClassicySoundPack(CLASSICY_DEFAULT_SOUND_PACK_ID) !== undefined;
-		const soundPlayer = isDefault
-			? (ss.fallbackPlayer ?? createSoundPlayer({ soundData: action.pack }))
-			: createSoundPlayer({ soundData: action.pack });
-		const fallbackPlayer = isDefault
-			? null
-			: (ss.fallbackPlayer ??
-				(leavingDefault ? ss.soundPlayer : null) ??
-				createDefaultPackPlayer());
-		if (ss.soundPlayer !== soundPlayer && ss.soundPlayer !== fallbackPlayer)
-			unloadClassicySoundPlayer(ss.soundPlayer);
-		next = {
-			...next,
-			soundPlayer,
-			fallbackPlayer,
-			playersPackId: next.packId,
-		};
-	} else if (
-		action.type === ClassicySoundActionTypes.ClassicySoundLoadFallback &&
-		next !== ss
-	) {
-		const fallbackPlayer = ss.fallbackPlayer ? null : createDefaultPackPlayer();
-		next = fallbackPlayer ? { ...next, fallbackPlayer } : ss;
-	}
-	const commands = next.commands ?? [];
-	if (commands.length === 0) return next;
-	for (const command of commands)
-		runClassicySoundCommand({ ...next, ...command.policy }, command.action);
-	return { ...next, commands: [] };
 };

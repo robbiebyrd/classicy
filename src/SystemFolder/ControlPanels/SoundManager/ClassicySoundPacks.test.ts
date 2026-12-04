@@ -6,10 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as logModule from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 // Platinum's committed sprite sheet JSON, in its package (plan 0015-kxa §3.3).
 import platinumJson from "../../../../packages/appearance/platinum/src/assets/sounds/platinum/platinum.json";
-import {
-	CLASSICY_ALERT_SOUNDS,
-	DEFAULT_ALERT_SOUND,
-} from "./ClassicyAlertSounds";
 import soundLabels from "./ClassicySoundManagerLabels.json";
 import {
 	CLASSICY_CONTRACT_ALERT_SPRITE_IDS,
@@ -122,11 +118,8 @@ describe("ClassicySoundPacks", () => {
 		expect(CLASSICY_SOUND_SPRITE_IDS).toHaveLength(41);
 	});
 
-	it("every label id and alert sound is a contract id", () => {
+	it("every label id is a contract id", () => {
 		for (const l of soundLabels) expect(contractIds.has(l.id)).toBe(true);
-		expect(contractIds.has(DEFAULT_ALERT_SOUND)).toBe(true);
-		for (const a of CLASSICY_ALERT_SOUNDS)
-			expect(contractIds.has(a.value)).toBe(true);
 	});
 
 	it("every sound literal dispatched in src is a contract or optional id", () => {

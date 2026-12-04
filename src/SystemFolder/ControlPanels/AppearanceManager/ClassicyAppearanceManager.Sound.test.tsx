@@ -13,7 +13,17 @@ import {
 	within,
 } from "@/__tests__/test-utils";
 import { useSoundTab } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Sound";
-import { CLASSICY_ALERT_SOUNDS } from "@/SystemFolder/ControlPanels/SoundManager/ClassicyAlertSounds";
+
+// Platinum's seven alerts, as its sound pack declares them.
+const PLATINUM_ALERTS = [
+	{ value: "ClassicyAlertBonk", label: "Bonk" },
+	{ value: "ClassicyAlertGrowl", label: "Growl" },
+	{ value: "ClassicyAlertIndigo", label: "Indigo" },
+	{ value: "ClassicyAlertQuack", label: "Quack" },
+	{ value: "ClassicyAlertSosumi", label: "Sosumi" },
+	{ value: "ClassicyAlertTabitha", label: "Tabitha" },
+	{ value: "ClassicyAlertWildEep", label: "Wild Eep" },
+];
 
 vi.mock(
 	"@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext",
@@ -23,7 +33,7 @@ vi.mock(
 type SoundTabProps = Parameters<typeof useSoundTab>[0];
 
 const baseProps = (): SoundTabProps => ({
-	alerts: CLASSICY_ALERT_SOUNDS,
+	alerts: PLATINUM_ALERTS,
 	alertSound: "ClassicyAlertSosumi",
 	changeAlertSound: vi.fn() as (e: ChangeEvent<HTMLSelectElement>) => void,
 	alertVolume: 100,

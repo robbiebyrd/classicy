@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createSoundPlayer,
 	initialPlayer,
-	seedSoundState,
+	seedClassicySoundState,
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerUtils";
 import {
 	type ClassicyLogEntry,
@@ -129,7 +129,7 @@ describe("createSoundPlayer", () => {
 	it("leaves a server render's seed alone", () => {
 		vi.stubGlobal("window", undefined);
 		try {
-			const start = seedSoundState(initialPlayer, "platinum", false);
+			const start = seedClassicySoundState(initialPlayer, "platinum", false);
 			expect(start).toBe(initialPlayer);
 		} finally {
 			vi.unstubAllGlobals();

@@ -53,11 +53,14 @@ import {
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import {
-	CLASSICY_ALERT_SOUNDS,
-	DEFAULT_ALERT_SOUND,
+	classicyPackAlerts,
+	resolveClassicyAlertSound,
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicyAlertSounds";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
-import { useClassicySoundPacks } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
+import {
+	playingClassicySoundPack,
+	useClassicySoundPacks,
+} from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
 import type { TabIndividual } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
@@ -395,6 +398,8 @@ const SoundTabStory = () => {
 	const activePackageId = useActiveClassicyAppearancePackage().id;
 	const registeredSoundPacks = useClassicySoundPacks();
 	const soundPack = appearance.activeTheme.sound.pack;
+	// The pack the Sound tab offers alerts from, as the control panel reads it.
+	const playingPack = playingClassicySoundPack(registeredSoundPacks, soundPack);
 	const soundPacks = useMemo(
 		() =>
 			registeredSoundPacks
@@ -416,8 +421,11 @@ const SoundTabStory = () => {
 				path: "sound.pack",
 				value: e.target.value,
 			}),
-		alerts: CLASSICY_ALERT_SOUNDS,
-		alertSound: appearance.alertSound ?? DEFAULT_ALERT_SOUND,
+		alerts: [...classicyPackAlerts(playingPack)],
+		alertSound:
+			(playingPack
+				? resolveClassicyAlertSound(playingPack, appearance.alertSound)
+				: appearance.alertSound) ?? "",
 		changeAlertSound: (e) => {
 			dispatch({
 				type: "ClassicyDesktopChangeAlertSound",
