@@ -88,8 +88,10 @@ export interface ClassicyStateSnapshot {
 	hash: string;
 	/**
 	 * The version of the saved state in this browser: one more each time the
-	 * saved state changes, the clock's minute tick excepted (it changes only
-	 * `DateAndTime.dateTime`), stored in
+	 * saved state changes, never for the clock's minute tick (the change key
+	 * leaves out `DateAndTime.dateTime` and `DateAndTime.clockOffsetMs`: under
+	 * the default "offset" clock persistence the tick changes no saved byte,
+	 * under "absolute" it rewrites `dateTime`), stored in
 	 * `localStorage["classicyDesktopState:seq"]`, so it grows across reloads.
 	 * Gaps are normal (a local snapshot handed to `reconcile`, another tab's
 	 * snapshot, a change coalesced by the debounce); two tabs may give
@@ -189,8 +191,9 @@ export interface ClassicyStateAdapterOptions {
 
 /**
  * What decides whether the saved state changed (review I1): the hash of the
- * saved state without `DateAndTime.dateTime`, and the count of clock edits
- * this page has seen. The minute tick changes neither.
+ * saved state without its clock (`DateAndTime.dateTime` and
+ * `DateAndTime.clockOffsetMs`, `contentHashOf`), and the count of clock
+ * edits this page has seen. The minute tick changes neither.
  */
 type ChangeKey = { content: string; clockEdits: number };
 

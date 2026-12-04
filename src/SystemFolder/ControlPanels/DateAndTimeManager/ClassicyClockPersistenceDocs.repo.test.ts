@@ -53,4 +53,20 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 		expect(adapters).toContain("registerClassicyStateAdapter");
 		expect(adapters).toContain('"absolute"');
 	});
+
+	it("the snapshot's seq JSDoc and the change key's comment name both clock fields (final review 4, 10)", () => {
+		const source = read(
+			"src/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal.ts",
+		);
+		const seq = section(source, "The version of the saved state", /\n\s*seq:/);
+		expect(seq).toContain("`DateAndTime.clockOffsetMs`");
+		expect(seq).not.toMatch(/changes only\s+(\*\s+)?`DateAndTime\.dateTime`/);
+		const key = section(
+			source,
+			"What decides whether the saved state changed",
+			/\ntype ChangeKey/,
+		);
+		expect(key).toContain("`DateAndTime.clockOffsetMs`");
+		expect(key).toContain("`DateAndTime.dateTime`");
+	});
 });
