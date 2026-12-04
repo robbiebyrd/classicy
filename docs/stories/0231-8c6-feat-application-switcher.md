@@ -7,7 +7,7 @@ status: in_progress
 priority: "4"
 effort: M
 created: "2026-11-24T05:14:40.788Z"
-updated: "2026-12-03T04:25:17.398Z"
+updated: "2026-12-04T13:37:33.543Z"
 started: "2026-11-24T15:49:55.467Z"
 tags:
   - menu-bar
@@ -97,3 +97,7 @@ Tests for the tear-off, switching from the palette, the keyboard chord, hidden a
 ### 2026-12-03T00:46:58.274Z - 2026-12-03 fix round (int-g round 7, already on feat/feature-review): 6e85f5573 (Platinum's palette sheet sets height: auto again; the chrome track's floating-window rule in the package layer had shrunk a collapsed horizontal palette to 14x14; a test fails without it) and 497884644 (Windows 98 horizontal palette keeps its caption across the top; vertical unchanged). Evidence: bin/check-app-switcher-palette 137/137 in Chromium and 137/137 in Firefox (Platinum and System 7) at 497884644, before the 12-03 track merges; Windows 98 checked by the reviewer's own scripts (caption across the top, Close hit) but the check does not cover Windows 98 and no collapsed Windows 98 size was shown, so the last criterion stays open. Findings standing against the track: 0 Important, 3 Minor (a new Windows 98 palette test sits under another test's comment, and its comment overclaims; new reference docs say the old core art was the 8.1 resource and that NO_85_CAPTURE compares, neither true); both lenses CHANGES_REQUIRED. Not verified: Safari.
 
 ### 2026-12-03T04:25:17.398Z - 2026-12-03 fix round (int-g round 8, committed directly on feat/feature-review; branch head a185ecb1b): 935adeab3 (the Windows 98 Application Switcher palette test gets its own comment back and names which caption rules the palette sheet resets and which _Window.scss already overrides, now asserted), a1cece1d7 (docs and test comments for the core icons say which were their 8.1 resource and that FROM_RESOURCES does the comparing, NO_85_CAPTURE lists the rest). Reviewers: browser lens APPROVED, code lens APPROVED; the three Minor findings from round 7 are fixed. Evidence: in Chromium and Firefox under Windows 98 the vertical and horizontal palettes measured identical in every caption property except width (caption 3,3,15, title reads Applications, Close box hit); production browser checks 11/11 in each browser under Platinum, System 7 and Windows 98; full suite 15923/15924 (one 5 s load timeout that passes alone). Findings standing: none. Last criterion (palette keeps size and caption when collapsed, Platinum and Windows 98, check passing) stays open: the review measured the Windows 98 palette's caption but not a collapsed Windows 98 size, and bin/check-app-switcher-palette does not cover Windows 98. Not verified: Safari.
+
+### 2026-12-04T13:37:21.722Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): the Application Switcher is no longer blocked by a hidden app's modal (it follows the front app's modal, as the menu bar does). Open: the owner's manual checks and the palette-size verify criterion.
+
+### 2026-12-04T13:37:33.542Z - 2026-12-04 correction to the entry above: the fix is a49cebc2c, 'a hidden application's modal blocks no switch'; the parenthetical about following the menu bar was my paraphrase, not the commit's wording.

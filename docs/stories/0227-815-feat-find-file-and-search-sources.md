@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: L
 created: "2026-11-24T05:14:28.398Z"
-updated: "2026-12-03T14:57:23.018Z"
+updated: "2026-12-04T13:37:19.177Z"
 started: "2026-11-24T11:57:08.350Z"
 tags:
   - find
@@ -102,3 +102,5 @@ Add a Storybook story and an example-app source, and document the app and the so
 ### 2026-12-03T13:09:25.382Z - 2026-12-03 fix round (window chrome round 5, merged into feat/feature-review at a9e556dbd, pushed to #347; full CI gate green: 909 files, 16,004 tests): 61161a464 lets Find File's and the Control Strip panel's widths be least widths, so they widen at a raised UI size (docs 5269a3cc8), on top of e8a340456, which laid Platinum's control panels (Easy Open, Date & Time, Appearance Manager) from their 8.x sizes so they follow the UI size, and 8b48b5526, which made Easy Open's dialog text test read the UI size's whole-pixel line. Owner rulings: Find File with a search source stays 472 x 172; Easy Open 402 wide. Still open for next round: Easy Open's grid lacks failing tests, and some panels clip or overlap text at UI size 18-24. Finder round 7 (Find: All Files listed in batches, fd716b980, 7e7904880, af0f292b5) is NOT merged: its new ClassicyTable appending sort has an Important defect (it merges under a changed TanStack auto comparator), fixed next round before merging. No criterion changed state; the Windows 98 criterion and the manual criterion stay open.
 
 ### 2026-12-03T14:57:23.018Z - Finder rounds 7 and 8 merged into feat/feature-review (PR #347) at 5ea2e2273. Round 7 makes long Find: All Files searches fast (rows append incrementally, listing in batches; on a 30,000-item search the longest pause fell from 974 ms to 232 ms in Chromium and from 1.8 s to 364 ms in Firefox). Round 8 fixes ClassicyTable's appending sort so appended rows merge only under the comparison they were sorted with (TanStack's auto comparator changes as a table grows past 10 rows; the table now re-sorts in full when it does), and pins Find's incremental rows and listing batch with Find-level tests. Both review lenses approved; the Finder track is closed. Full check green: 914 test files, 16,037 tests, lint, type checks, both builds.
+
+### 2026-12-04T13:37:19.176Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): Windows 98's Find no longer sends typed search names or chosen paths to analytics (ClassicyComboBox private); Find File's window no longer changes height when switching to Search Internet. Open: the owner's manual check and the Windows 98 verify criterion.
