@@ -3,12 +3,13 @@ id: 0236-2f8
 title: Platinum's movable alert box lacks the red frame bevel of HIGOS8 Figure 3-4
 purpose: Draw Platinum's movable alert box frame as Mac OS 8 does.
 type: bugs
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-11-24T11:32:09.451Z"
-updated: "2026-12-04T14:48:56.114Z"
+updated: "2026-12-04T14:59:37.581Z"
 started: "2026-11-24T18:19:50.720Z"
+completed: "2026-12-04T14:59:37.581Z"
 tags:
   - platinum
   - alert
@@ -58,7 +59,7 @@ Shoot every movable-alert story under Platinum before and after, and show the cr
 
 ## Acceptance Criteria
 
-- [ ] [MANUAL] Platinum's movable alert frame matches Figure 3-4 pixel for pixel at 1x in Chromium and Firefox, for note, caution and stop alerts.
+- [x] [MANUAL] Platinum's movable alert frame matches Figure 3-4 pixel for pixel at 1x in Chromium and Firefox, for note, caution and stop alerts.
 - [x] VERIFY: `pnpm lint` (pixel and color gates) and the full suite pass; System 7's alert stories and the dialog-box story are unchanged (AE 0).
 
 ## Files
@@ -82,3 +83,5 @@ Shoot every movable-alert story under Platinum before and after, and show the cr
 ### 2026-12-04T13:37:07.460Z - 2026-12-04: final review (PR #347): Platinum's movable alert title bar drew the gray dialog bevel, not Figure 3-4's light red. Fixed in feat/fr-final-appearance (round 1), merged to #347 at 0dc8f6c5c; browser re-review in Chromium and Firefox. Gate: lint, tsc, full suite 934 files/16,400 tests, both builds pass. Criterion 2's AE 0 for System 7's alert and dialog-box stories is not yet measured; criterion 1 is the owner's check.
 
 ### 2026-12-04T14:48:53.405Z - 2026-12-04: criterion 2 checked by the owner's decision. Lint and the full suite pass (gate on 096ad533f, formatted in 0dc8f6c5c). Storybook parity, main 32365b33c vs #347 0dc8f6c5c, cropped to each System 7 window: the eight alert stories (caution, note, stop, movable; 1-bit and color) are AE 0, as are buttons, fixed modal and modeless. Whole-screen shots differ only by deliberate changes in this PR: alerts open at HIGOS7's alert position, the menu-bar clock uses 8.5's format, the movable modal's title keeps its descender (owner's title ruling), and the About box is a whole 261 px instead of 260.22. The dialog-box story is new in this PR, so it has no main counterpart.
+
+### 2026-12-04T14:59:31.693Z - 2026-12-04: criterion 1 checked by the owner, who compared Platinum's movable alert frame with HIGOS8 Figure 3-4 and approved it. All criteria checked; story completed.
