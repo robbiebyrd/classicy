@@ -117,8 +117,12 @@
 
 :where(.classicyIcon).open {
   .classicyIconMaskOuter {
+    // The shape's inside, white under the package's dither, inside the
+    // black outline the outer box draws. Not a \`backdrop-filter\` inverting
+    // that black: Firefox gives a masked element's backdrop no content, so
+    // it drew the open icon a black silhouette (final review, finding 9).
     .classicyIconMask {
-      backdrop-filter: grayscale(1) invert(1) brightness(1);
+      background-color: var(--color-white);
       background-blend-mode: overlay;
 
       * {
@@ -151,7 +155,7 @@
 
     .classicyIconMask {
       filter: brightness(50%);
-      backdrop-filter: grayscale(1) invert(1) brightness(1);
+      background-color: var(--color-white);
       // The open rule's overlay blend and the selected rule's dimmed artwork
       // never showed in this combined state; keep them off.
       background-blend-mode: normal;
