@@ -13,4 +13,25 @@
   .classicyPlacardMenu {
     @include mixins.platinum-raised-border;
   }
+
+  // The menu's tracked row, drawn as _Menu.scss draws a menu's: the
+  // accent's #333399 with its #6666CC top row and the bevel columns beside
+  // it, white text. One row at a time (the core's `hover` state, the row
+  // the pointer or the keyboard reached last), never CSS :hover or :focus;
+  // a dimmed row never highlights. The focused row draws no focus ring: the
+  // highlight marks it.
+  .classicyPlacardMenuItem {
+    &:focus {
+      outline: none;
+    }
+
+    &:not(:disabled).hover {
+      color: var(--color-white);
+      background-color: var(--color-theme-05);
+      box-shadow:
+        inset 0 var(--window-border-size) 0 0 var(--color-theme-04),
+        calc(var(--window-border-size) * -1) 0 0 0 var(--color-theme-04),
+        var(--window-border-size) 0 0 0 var(--color-theme-06);
+    }
+  }
 }

@@ -152,10 +152,14 @@ $forward: runs(
     color: b.$text;
 
     // Browsed, under the pointer or the keyboard: the Hilight band with
-    // HilightText, and no focus rectangle (the band marks the item).
-    &:hover,
+    // HilightText on the one tracked item (the core's `hover` state, the
+    // item the pointer or the keyboard reached last), and no focus
+    // rectangle (the band marks the item).
     &:focus {
       outline: none;
+    }
+
+    &.hover {
       color: b.$highlight-text;
       background-color: b.$highlight;
     }
@@ -169,7 +173,7 @@ $forward: runs(
       @include b.disabled-text;
     }
 
-    &:disabled:is(:hover, :focus) {
+    &:disabled.hover {
       color: b.$gray-text;
       background-color: b.$highlight;
       text-shadow: none;

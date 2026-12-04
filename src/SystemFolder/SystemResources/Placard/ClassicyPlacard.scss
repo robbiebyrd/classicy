@@ -102,12 +102,9 @@ button.classicyPlacard {
   white-space: nowrap;
   cursor: default;
 
-  &:hover:not(:disabled),
-  &:focus:not(:disabled) {
-    background-color: var(--color-system-05);
-    color: var(--color-white);
-    outline: none;
-  }
+  // The tracked row (the `hover` state: the row the pointer or the keyboard
+  // reached last, one at a time) and the keyboard's focus are the package's
+  // to draw.
 
   &:disabled {
     color: var(--color-system-05);

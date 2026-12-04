@@ -1322,7 +1322,7 @@ component's root class, never folded into a longer class name and never in a
 | `ClassicyButton` | `default` (`isDefault`), `pressed` (`depressed`) |
 | `ClassicyBevelButton` | `checked`, `pressed`, `mixed`, `disabled`, `open` (its menu or panel is showing) |
 | `ClassicyCheckbox`, `ClassicyRadioInput` | `checked`, `mixed`, `disabled`, `default` |
-| `ClassicyPlacard` | `pressed` (also while its menu is open), `disabled` |
+| `ClassicyPlacard` | `pressed` (also while its menu is open), `disabled`; each row of its menu (`classicyPlacardMenuItem`): `hover` on the one row the menu tracks, the row the pointer reached or the keyboard focused last (never a pointer row and a focused row at once), which each package draws (Platinum as its menus' tracked row) |
 | `ClassicyImageWell` | `selected`, `disabled` |
 | `ClassicyIcon` | `selected`, `dragging`, `inactive` (while the window it is drawn in is not the active one, as below) |
 | `ClassicyDesktopIcon` | `selected`, `open` (its app is open, or its folder is open in a Finder window), `dragging` |

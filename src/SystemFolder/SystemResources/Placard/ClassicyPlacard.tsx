@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useClassicyAppearance } from "@/Appearance/useClassicyAppearance";
 import { withClassicyAppearanceInput } from "@/Appearance/useClassicyAppearanceInput.internal";
+import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import {
 	useClassicyKeyPress,
 	useClassicyPointerPress,
@@ -103,6 +104,12 @@ export const ClassicyPlacard: FunctionalComponent<ClassicyPlacardProps> = ({
 
 	const [pressed, setPressed] = useState(false);
 	const [open, setOpen] = useState(false);
+	// The menu's one tracked row (the `hover` state, which the package
+	// draws): the row the pointer last reached or the keyboard last focused,
+	// whichever came last, never both, as a menu tracks one item. Leaving
+	// the menu hands it back to the row holding the focus, if any.
+	const [trackedId, setTrackedId] = useState<string | null>(null);
+	const menuRef = useRef<HTMLUListElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	// The element carrying `.classicyPlacard`: a <button> when interactive,
 	// otherwise a <div>.
@@ -142,6 +149,7 @@ export const ClassicyPlacard: FunctionalComponent<ClassicyPlacardProps> = ({
 		if (disabled) return;
 		appearance.emit("click", withClassicyAppearanceInput({ menu: hasMenu }));
 		if (hasMenu) {
+			setTrackedId(null);
 			setOpen((o) => !o);
 			if (!open) appearance.emit("open", withClassicyAppearanceInput());
 		}
@@ -179,6 +187,16 @@ export const ClassicyPlacard: FunctionalComponent<ClassicyPlacardProps> = ({
 	// elsewhere (`canceled`), or, when its pointer stream is lost (the window
 	// blurs, a pointercancel, the page is hidden), lost.
 	const { watchPress, releasedOver } = useClassicyPointerPress();
+
+	// The pointer off a row: the tracking goes back to the row holding the
+	// keyboard focus, else to none.
+	const leaveRow = () => {
+		const rows = Array.from(
+			menuRef.current?.querySelectorAll(".classicyPlacardMenuItem") ?? [],
+		);
+		const focused = rows.indexOf(document.activeElement as Element);
+		setTrackedId(menuItems?.[focused]?.id ?? null);
+	};
 
 	const handleSelect = (item: ClassicyPlacardMenuItem) => {
 		if (item.disabled) return;
@@ -275,14 +293,25 @@ export const ClassicyPlacard: FunctionalComponent<ClassicyPlacardProps> = ({
 			)}
 			{hasMenu && open && (
 				// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: <ul> hosting menuitems requires role="menu" per the ARIA menu pattern
-				<ul className="classicyPlacardMenu" role="menu">
+				<ul className="classicyPlacardMenu" role="menu" ref={menuRef}>
 					{menuItems?.map((item) => (
-						<li key={item.id} role="none">
+						<li
+							key={item.id}
+							role="none"
+							// On the row's <li>: a disabled <button> hears no pointer
+							// events, and a package may browse dimmed items (Windows).
+							onMouseEnter={() => setTrackedId(item.id)}
+							onMouseLeave={leaveRow}
+						>
 							<button
 								type="button"
 								role="menuitem"
-								className="classicyPlacardMenuItem"
+								className={classNames(
+									"classicyPlacardMenuItem",
+									classicyStateClasses({ hover: trackedId === item.id }),
+								)}
 								disabled={item.disabled}
+								onFocus={() => setTrackedId(item.id)}
 								onClick={() => handleSelect(item)}
 							>
 								{item.title}
