@@ -13,6 +13,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppManifest } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { frontAppIdOf } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
+import { classicyModalWindowOf } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 import {
 	APPLICATION_SWITCHER_APP_ID,
 	APPLICATION_SWITCHER_CLOSE,
@@ -24,6 +25,7 @@ import {
 	APPLICATION_SWITCHER_TEAR_OFF,
 	type ClassicyApplicationSwitcherData,
 	classicyApplicationSwitcherSettings,
+	classicyModalWindowOpen,
 } from "./ClassicyApplicationSwitcherContext";
 
 const win = (
@@ -295,6 +297,66 @@ describe("the Application Switcher's reducer", () => {
 			});
 			dispatch({ type: APPLICATION_SWITCHER_SWITCH, app: { id: "Calc.app" } });
 			expect(front()).toBe("Notes.app");
+		});
+	});
+
+	describe("a hidden or quit application's modal window", () => {
+		/** Notes in front holding a movable modal dialog. */
+		const notesModal = () =>
+			threeApps((d) => {
+				d.System.Manager.Applications.apps["Notes.app"].windows = {
+					dialog: win("dialog", { modal: true, zOrder: 5 }),
+				};
+			});
+
+		it("blocks switching while it is up, as the menu bar's dims", () => {
+			notesModal();
+			expect(classicyModalWindowOf(apps())).toBeDefined();
+			expect(classicyModalWindowOpen(useAppManager.getState())).toBe(true);
+		});
+
+		it("blocks neither the chord nor the palette once Hide Notes hides it, as the menu bar treats it", () => {
+			notesModal();
+			dispatch({ type: "ClassicyAppHide", app: { id: "Notes.app" } });
+			expect(apps().apps["Notes.app"].hidden).toBe(true);
+			expect(front()).toBe("Calc.app");
+			// The menu bar sees no modal, and neither does the switcher: the
+			// palette's buttons are not dimmed (they read this selector).
+			expect(classicyModalWindowOf(apps())).toBeUndefined();
+			expect(classicyModalWindowOpen(useAppManager.getState())).toBe(false);
+			dispatch({ type: APPLICATION_SWITCHER_CYCLE, direction: 1 });
+			expect(front()).toBe("Finder.app");
+			dispatch({
+				type: APPLICATION_SWITCHER_SWITCH,
+				app: { id: "Calc.app" },
+			});
+			expect(front()).toBe("Calc.app");
+		});
+
+		it("blocks nothing after Hide Others hides the application holding it", () => {
+			threeApps((d) => {
+				d.System.Manager.Applications.apps["Calc.app"].windows = {
+					dialog: win("dialog", { modal: true }),
+				};
+			});
+			dispatch({ type: "ClassicyAppHideOthers", app: { id: "Notes.app" } });
+			expect(apps().apps["Calc.app"].hidden).toBe(true);
+			expect(classicyModalWindowOpen(useAppManager.getState())).toBe(false);
+			dispatch({ type: APPLICATION_SWITCHER_CYCLE, direction: 1 });
+			expect(front()).not.toBe("Notes.app");
+		});
+
+		it("blocks nothing when its application is not open", () => {
+			threeApps((d) => {
+				d.System.Manager.Applications.apps["Calc.app"].open = false;
+				d.System.Manager.Applications.apps["Calc.app"].windows = {
+					dialog: win("dialog", { modal: true }),
+				};
+			});
+			expect(classicyModalWindowOf(apps())).toBeUndefined();
+			expect(classicyModalWindowOpen(useAppManager.getState())).toBe(false);
+			dispatch({ type: APPLICATION_SWITCHER_CYCLE, direction: 1 });
+			expect(front()).toBe("Finder.app");
 		});
 	});
 });

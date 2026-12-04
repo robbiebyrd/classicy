@@ -433,6 +433,12 @@ describe("cross-file overrides do not depend on import order", () => {
 	const HORIZONTAL =
 		".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal > .classicyWindowContents";
 	const TIES_THAT_NEVER_MEET: Record<string, string> = {
+		// Find File's tab panels share one cell (FindFile.scss); Help Topics'
+		// tabs lay out their own: two windows, never one inside the other.
+		[tieKey(
+			".classicyFindFile .classicyTabsHolder",
+			".classicyHelpTopics .classicyTabsHolder",
+		)]: "Find File's window and Help Topics' window never nest.",
 		[tieKey(
 			PALETTE,
 			".classicyButtonToolbarSizeMedium .classicyBevelButton.classicyBevelButtonSquare",

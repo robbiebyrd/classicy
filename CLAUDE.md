@@ -1093,7 +1093,10 @@ at +4, a title 22 px in (40 after a 16 px icon at +19), the widest title's
 ink 13 and a command key's 16 from the right border, a menu as wide as its
 widest row, never wrapping; dimmed text #777777, white on a dimmed title
 held open; the submenu triangle (6 × 11) 7 from the right border and the
-scroll indicators (11 × 6) at +19, pixel art. On a narrow screen the bar
+scroll indicators (11 × 6) at +19, pixel art; a submenu (a pull-down's
+or a contextual menu's) beside its item, its frame's top border a row
+above the item's and its left border `menu.submenuOverlap` (5) inside the
+parent's right one, flipped likewise. On a narrow screen the bar
 stays one row: its titles never wrap, and the Application menu drops its
 name to its icon, then the titles condense, then the clock gives its
 room, then the longest titles truncate with an ellipsis, none below its
@@ -1129,7 +1132,8 @@ bounds on both axes, on whole pixels (`classicyMenuWholePixel`), at
 `.classicyContextSubMenu`: as wide as the widest item, which never wraps;
 the Application menu hangs left of its title's right side).
 `bin/check-menus-on-desktop.ts [--browser chromium|firefox] [--embed WxH+L+T]`
-checks it in a browser, and that no item runs onto a second line.
+checks it in a browser, that no item runs onto a second line, and that
+each submenu opens beside its item.
 
 ### Menu Keyboard and Press Tracking
 
@@ -1163,7 +1167,9 @@ elsewhere in the menus it stays sticky (the ending click swallowed through
 the tree's `swallowClickWithin`), off every menu it closes; a press on an
 open title is still a click that closes it. `layout.menu.submenuDelayMs`
 (absent: hovered submenus open at once and stay) delays a cascade's open and
-its close under a resting pointer, and opens pop-up menus' submenus on hover.
+its close under a resting pointer, and opens pop-up menus' submenus on hover;
+under every package a dimmed item's submenu never opens (a dimmed bar title
+still pulls down).
 `layout.menuBar.idleTimeoutMs` (absent: 15 s; `0`: never) is every
 provider's default `idleTimeoutMs` (`useClassicyMenuIdleTimeout`), so the
 bars pass none. Shift+F10 and the Application key
@@ -1605,7 +1611,8 @@ State `apps["ApplicationSwitcher.app"].data` (`paletteOpen`, `paletteAt`,
 The chord (default **⌃`**, Shift for the previous app; Control-Tab and
 Alt-Tab never reach a page) switches through the menu's order with no
 overlay, read on the document in the capture phase (ahead of the menu bar's
-dispatcher), skipped while a modal is open or the screen saver shows,
+dispatcher), skipped while a modal is open (a hidden or quit application's
+not counting, as for the menu bar) or the screen saver shows,
 matched by key or physical `code` (a letter by the character typed only;
 ⌃⌘ needs both), and registered as two global shortcuts; a switch by it
 hands the keyboard to the app switched to, as a palette switch does (a

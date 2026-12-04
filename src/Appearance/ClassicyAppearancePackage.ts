@@ -273,10 +273,11 @@ export type ClassicyAppearanceLayout = {
 		 * a hovered submenu opens at once and stays open until another opens
 		 * or the menus close, and a pop-up menu (a contextual menu, a pop-up
 		 * bevel button's) opens its submenus on a click alone. Set, even to
-		 * `0`, a pop-up menu's submenus open on hover too, after the delay,
-		 * and a dimmed item's submenu never opens on hover. Menu bar titles
-		 * switch at once either way; a click, Return or the arrow keys open a
-		 * submenu at once.
+		 * `0`, a pop-up menu's submenus open on hover too, after the delay.
+		 * Either way a dimmed item's submenu never opens, on hover, a click
+		 * or a key (a dimmed menu bar title still pulls down its menu). Menu
+		 * bar titles switch at once either way; a click, Return or the arrow
+		 * keys open an enabled item's submenu at once.
 		 */
 		submenuDelayMs?: number;
 		/**

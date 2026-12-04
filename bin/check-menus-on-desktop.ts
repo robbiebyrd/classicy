@@ -20,11 +20,15 @@
 // where the story has them:
 //
 // - every first-level menu of every menu bar (the screen bar's and each
-//   window's own), and the first item's submenu in it;
+//   window's own), and the first item's submenu in it, which must open
+//   beside its item (over the parent menu by a frame's few pixels at most,
+//   its top at its item's, or across its item's row where the bounds push
+//   it up);
 // - its first pop-up menu, combo box and pop-up bevel button, each moved to
 //   the desktop's bottom-right corner first, so it opens against both edges;
 // - the desktop's contextual menu, right-clicked at its bottom-right corner,
-//   and any its story opened, with the first submenu in each.
+//   and any its story opened, with the first submenu in each (beside its
+//   item, likewise).
 //
 // It measures as a browser paints (each list's border box, outer
 // box-shadow and absolutely placed ::before/::after, a scrolling list's
@@ -84,6 +88,8 @@ type Measured =
 			inside: boolean;
 			/** The items whose title runs onto more than one line. */
 			wrapped?: string[];
+			/** A submenu not beside its parent item: why (empty: beside it). */
+			notBeside?: string;
 	  }
 	| { what: string; missing: true };
 
@@ -260,6 +266,32 @@ const pageHelpers = (embedCss: string) => {
 				? [`${title.textContent?.trim()} (${tops.size} lines)`]
 				: [];
 		});
+	// Whether a submenu opens beside its parent item, as a Mac hierarchical
+	// menu does (HIG7 p.79; Mac OS 8.1 and 8.5, System 7.5): over the parent
+	// menu by no more than a frame's few pixels, and its top at its item's
+	// top or a frame's few pixels above it, or, when the bounds push it up
+	// (a list too long to hang there), still across its item's row. A
+	// pull-down's submenu pulled up and over the parent menu, 24 px above
+	// its item and 28 px over the Apple menu, sat on the item above (final
+	// review finding 7). Empty when it is beside its item, else why not.
+	const besideParent = (sub: Element, item: Element) => {
+		const s = sub.getBoundingClientRect();
+		const i = item.getBoundingClientRect();
+		const parent = item.closest("ul")?.getBoundingClientRect() ?? i;
+		const over = Math.max(
+			0,
+			Math.min(s.right, parent.right) - Math.max(s.left, parent.left),
+		);
+		const problems: string[] = [];
+		if (over > 8) problems.push(`${Math.round(over)} px over its parent menu`);
+		const levelWithItem = s.top <= i.top + 0.01 && s.top >= i.top - 4;
+		const acrossItem = s.top <= i.top + 0.01 && s.bottom >= i.bottom - 0.01;
+		if (!levelWithItem && !acrossItem)
+			problems.push(
+				`its top ${Math.round(s.top)} (bottom ${Math.round(s.bottom)}) away from its item's row ${Math.round(i.top)}-${Math.round(i.bottom)}`,
+			);
+		return problems.join("; ");
+	};
 	const close = async () => {
 		document.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -280,6 +312,7 @@ const pageHelpers = (embedCss: string) => {
 			toCorner,
 			close,
 			wrappedRows,
+			besideParent,
 		},
 	});
 };
@@ -294,6 +327,7 @@ type Helpers = {
 	toCorner: (el: HTMLElement) => Promise<void>;
 	close: () => Promise<void>;
 	wrappedRows: (list: Element) => string[];
+	besideParent: (sub: Element, item: Element) => string;
 };
 
 /** Every first-level title's menu, and the first submenu in it. */
@@ -328,7 +362,7 @@ const checkTitles = async (page: Page): Promise<Measured[]> => {
 					if (!list || !title.classList.contains("open"))
 						return [{ what: `pull-down ${name}`, missing: true as const }];
 					const out: Measured[] = [];
-					const measure = (what: string, el: Element) => {
+					const measure = (what: string, el: Element, item?: Element) => {
 						const ink = h.menuInk(el);
 						const b = h.bounds();
 						out.push({
@@ -337,6 +371,7 @@ const checkTitles = async (page: Page): Promise<Measured[]> => {
 							bounds: b,
 							inside: h.inside(ink, b),
 							wrapped: h.wrappedRows(el),
+							...(item ? { notBeside: h.besideParent(el, item) } : {}),
 						});
 					};
 					measure(`pull-down ${name}`, list);
@@ -351,7 +386,7 @@ const checkTitles = async (page: Page): Promise<Measured[]> => {
 							":scope > .classicyMenuWrapper > ul",
 						);
 						if (sub && parent.classList.contains("open"))
-							measure(`submenu ${name} > ${parent.id}`, sub);
+							measure(`submenu ${name} > ${parent.id}`, sub, parent);
 						else
 							out.push({
 								what: `submenu ${name} > ${parent.id}`,
@@ -537,6 +572,7 @@ const checkContextual = async (page: Page): Promise<Measured[]> => {
 				bounds: b,
 				inside: h.inside(subInk, b),
 				wrapped: h.wrappedRows(sub),
+				notBeside: h.besideParent(sub, parent),
 			});
 		}
 		await h.close();
@@ -612,10 +648,11 @@ for (const id of stories) {
 				continue;
 			}
 			const wrapped = result.wrapped ?? [];
-			const ok = result.inside && wrapped.length === 0;
+			const notBeside = result.notBeside ?? "";
+			const ok = result.inside && wrapped.length === 0 && notBeside === "";
 			if (!ok) failed = true;
 			process.stdout.write(
-				`${ok ? "ok  " : "FAIL"} ${id} ${result.what}: menu ${round(result.ink)} in ${round(result.bounds)}${wrapped.length > 0 ? `; items on more than one line: ${wrapped.join(", ")}` : ""}\n`,
+				`${ok ? "ok  " : "FAIL"} ${id} ${result.what}: menu ${round(result.ink)} in ${round(result.bounds)}${wrapped.length > 0 ? `; items on more than one line: ${wrapped.join(", ")}` : ""}${notBeside ? `; not beside its item: ${notBeside}` : ""}\n`,
 			);
 		}
 	} finally {

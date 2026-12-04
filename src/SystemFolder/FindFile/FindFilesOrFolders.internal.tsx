@@ -1111,6 +1111,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					options={namedHistory.map((n) => ({ value: n, label: n }))}
 					prefillValue={form.named}
 					filter={false}
+					analyticsPrivate={true}
 					onChangeFunc={(text) => patch({ named: text })}
 					onSelectFunc={(value) => patch({ named: value })}
 				/>
@@ -1143,6 +1144,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 					options={lookInChoices}
 					prefillValue={lookInLabel}
 					filter={false}
+					analyticsPrivate={true}
 					onSelectFunc={(value) => setLookIn(value as ClassicyFindLocation)}
 					onChangeFunc={(text) => {
 						// A path typed in: a folder of the tree is looked in.

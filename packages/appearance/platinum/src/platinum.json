@@ -347,7 +347,8 @@
 				"rowHeight": 16,
 				"imageRowHeight": 18,
 				"dividerHeight": 6,
-				"dividerTop": 2
+				"dividerTop": 2,
+				"submenuOverlap": 5
 			},
 			"table": {
 				"resizerWidth": 15

@@ -134,13 +134,21 @@ const appIdOf = (action: ActionMessage): string | undefined => {
 };
 
 /**
- * Whether a modal window (a dialog or an alert) is open anywhere: switching
- * waits for it, as Mac OS 8.5 dims the Application menu's items while an
- * alert is up.
+ * Whether a modal window (a dialog or an alert) is up: switching waits for
+ * it, as Mac OS 8.5 dims the Application menu's items while an alert is up.
+ * It is the menu bar's test (`classicyModalWindowOf`, `ClassicyModalMenus.ts`):
+ * an open modal of an open application that is not hidden. A hidden
+ * application's modal is hidden with it (Hide <app> from the Application
+ * menu, which a movable modal leaves enabled), so it blocks no switch.
+ * Written out here rather than imported, so this reducer module stays clear
+ * of the menu bar's store-reading module.
  */
 export const classicyModalWindowOpen = (ds: ClassicyStore): boolean =>
-	Object.values(ds.System.Manager.Applications.apps).some((app) =>
-		listAppWindows(app).some((w) => !w.closed && w.modal === true),
+	Object.values(ds.System.Manager.Applications.apps).some(
+		(app) =>
+			app.open !== false &&
+			!app.hidden &&
+			listAppWindows(app).some((w) => !w.closed && w.modal === true),
 	);
 
 /**
