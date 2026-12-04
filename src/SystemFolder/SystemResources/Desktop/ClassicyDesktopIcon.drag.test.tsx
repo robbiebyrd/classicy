@@ -39,6 +39,17 @@ vi.mock(
 	"@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon.scss",
 	() => ({}),
 );
+// A move with no button down is a missed release only when trusted, which
+// jsdom's events never are: a test says when to read one that way.
+const missedRelease = vi.hoisted(() => ({ on: false }));
+vi.mock(
+	"@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal",
+	async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		isClassicyPressReleaseMissed: (event: { buttons: number }) =>
+			missedRelease.on && event.buttons === 0,
+	}),
+);
 
 import { ClassicyDesktopIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIcon";
 
@@ -319,5 +330,143 @@ describe("a desktop icon the shrunken desktop holds, pressed", () => {
 					(action as { type: string }).type === "ClassicyDesktopIconMove",
 			),
 		).toBe(false);
+	});
+});
+
+// The owner's report: dragged fast across a Finder window, the icon fell
+// behind the pointer and then floated, following it with no button held,
+// because its moves and its release were heard on the icon alone. And every
+// move wrote the store, so a busy desktop fell further behind.
+describe("a desktop icon dragged by a pointer that outruns it", () => {
+	const moves = () =>
+		mockDispatch.mock.calls
+			.map(([action]) => action as { type: string; location?: number[] })
+			.filter((action) => action.type === "ClassicyDesktopIconMove")
+			.map((action) => action.location);
+	const mount = () => {
+		const view = render(
+			<ClassicyDesktopIcon
+				appId="TestApp"
+				appName="Test Application"
+				icon="/icons/test.png"
+				kind="app_shortcut"
+			/>,
+			{ container: document.getElementById("classicyDesktop") as HTMLElement },
+		);
+		const icon = view.container.querySelector(
+			".classicyDesktopIcon",
+		) as HTMLElement;
+		return { ...view, icon };
+	};
+	// Frames run when the test says.
+	let frames: FrameRequestCallback[] = [];
+	const runFrame = () => {
+		const due = frames;
+		frames = [];
+		act(() => {
+			for (const callback of due) callback(performance.now());
+		});
+	};
+	beforeEach(() => {
+		frames = [];
+		missedRelease.on = false;
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+			frames.push(cb);
+			return frames.length;
+		});
+		vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+			frames[id - 1] = () => {};
+		});
+	});
+
+	it("follows moves and ends at a release heard off the icon", () => {
+		const { icon } = mount();
+		// Pressed 10 across and 12 down the icon.
+		fireEvent.mouseDown(icon, { clientX: 110, clientY: 212 });
+		// The pointer far past the icon, over something else entirely.
+		fireEvent.mouseMove(document.body, { clientX: 510, clientY: 412 });
+		expect(moves()).toEqual([[500, 400]]);
+		runFrame();
+		fireEvent.mouseMove(document.body, { clientX: 610, clientY: 312 });
+		fireEvent.mouseUp(document.body, { clientX: 610, clientY: 312 });
+		expect(moves()).toEqual([
+			[500, 400],
+			[600, 300],
+		]);
+		expect(icon.classList).not.toContain("dragging");
+		// Released: a pointer that comes back over the icon carries it no
+		// further.
+		fireEvent.mouseMove(icon, { clientX: 120, clientY: 220 });
+		fireEvent.mouseMove(document.body, { clientX: 700, clientY: 100 });
+		runFrame();
+		expect(moves()).toHaveLength(2);
+	});
+
+	it("stores at most one place a frame, the latest", () => {
+		const { icon } = mount();
+		fireEvent.mouseDown(icon, { clientX: 110, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 120, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 130, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 140, clientY: 212 });
+		// The first move shows at once; the rest of its frame wait.
+		expect(moves()).toEqual([[110, 200]]);
+		runFrame();
+		expect(moves()).toEqual([
+			[110, 200],
+			[130, 200],
+		]);
+		// A quiet frame, then a move shows at once again.
+		runFrame();
+		fireEvent.mouseMove(document, { clientX: 150, clientY: 212 });
+		expect(moves()).toHaveLength(3);
+		expect(moves().at(-1)).toEqual([140, 200]);
+		fireEvent.mouseUp(document);
+	});
+
+	it("takes a move with no button down as the release it never heard", () => {
+		missedRelease.on = true;
+		const { icon } = mount();
+		fireEvent.mouseDown(icon, { clientX: 110, clientY: 212, buttons: 1 });
+		fireEvent.mouseMove(document, { clientX: 210, clientY: 212, buttons: 1 });
+		runFrame();
+		fireEvent.mouseMove(document, { clientX: 310, clientY: 212, buttons: 0 });
+		expect(icon.classList).not.toContain("dragging");
+		expect(moves()).toEqual([
+			[200, 200],
+			[300, 200],
+		]);
+		fireEvent.mouseMove(document, { clientX: 410, clientY: 212, buttons: 0 });
+		runFrame();
+		expect(moves()).toHaveLength(2);
+	});
+
+	it("ends where it was when the pointer stream is lost", () => {
+		const { icon } = mount();
+		fireEvent.mouseDown(icon, { clientX: 110, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 210, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 220, clientY: 212 });
+		act(() => {
+			window.dispatchEvent(new Event("blur"));
+		});
+		expect(icon.classList).not.toContain("dragging");
+		expect(moves()).toEqual([
+			[200, 200],
+			[210, 200],
+		]);
+		fireEvent.mouseMove(document, { clientX: 400, clientY: 212 });
+		runFrame();
+		expect(moves()).toHaveLength(2);
+	});
+
+	it("hears nothing once unmounted mid-drag", () => {
+		const { icon, unmount } = mount();
+		fireEvent.mouseDown(icon, { clientX: 110, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 210, clientY: 212 });
+		fireEvent.mouseMove(document, { clientX: 220, clientY: 212 });
+		unmount();
+		runFrame();
+		fireEvent.mouseMove(document, { clientX: 400, clientY: 212 });
+		fireEvent.mouseUp(document);
+		expect(moves()).toEqual([[200, 200]]);
 	});
 });
