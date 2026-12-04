@@ -243,7 +243,6 @@ export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyMenuBarExt
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyModalMenus";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDispatcher";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
-export * from "./SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Sound/ClassicyDesktopMenuWidgetSound";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime";
 export * from "./SystemFolder/SystemResources/Disclosure/ClassicyDisclosure";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileBrowser";

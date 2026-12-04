@@ -310,11 +310,6 @@ interface ClassicyMenuProps {
 	/** Extra nodes appended inside the root `<ul>`, after the items (the menu bar's clock). */
 	children?: ReactNode;
 	/**
-	 * @deprecated Ignored — never read. Nested menus are styled through
-	 * `subNavClass`. Kept so existing callers still type-check.
-	 */
-	isSubmenu?: boolean;
-	/**
 	 * Extra class names for the outermost element, the `.classicyMenuWrapper`
 	 * around the list (the passthrough rule: `className` lands on the root),
 	 * after the component's own. The list `<ul>` takes `navClass` instead.

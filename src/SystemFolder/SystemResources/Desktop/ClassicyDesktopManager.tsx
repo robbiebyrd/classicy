@@ -206,8 +206,7 @@ export interface ClassicyStoreSystemDesktopManagerIcon {
 	contextMenu?: ClassicyMenuItem[];
 	/** When true, the icon exists in the store (so it populates the derived
 	 * Applications folder) but is NOT drawn on the desktop. Used by apps that
-	 * opt into the Applications folder via `inApplicationsFolder` while keeping
-	 * `noDesktopIcon`. */
+	 * pass `showDesktopIcon={false}` and stay in the Applications folder. */
 	hidden?: boolean;
 	/** When false, the icon is excluded from the derived Applications folder.
 	 * Undefined means included, so icons persisted before this field existed

@@ -55,12 +55,6 @@ export interface ClassicyContextualMenuOptions {
 	anchor?: Element | null;
 }
 
-/**
- * The name lane 4's text-field menus used for these options.
- * @deprecated Use `ClassicyContextualMenuOptions`.
- */
-export type ClassicyContextMenuOptions = ClassicyContextualMenuOptions;
-
 /** The imperative contextual-menu API returned by `useClassicyContextualMenu`. */
 export interface ClassicyContextualMenuAPI {
 	/**

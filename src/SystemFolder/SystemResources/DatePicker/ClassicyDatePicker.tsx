@@ -89,11 +89,6 @@ interface ClassicyDatePickerProps {
 	/** Where the label sits relative to the field. Defaults to `"above"`. */
 	labelPosition?: ClassicyLabelPosition;
 	/**
-	 * @deprecated Has no effect: the fields always show a date. Removed in the
-	 * next major version.
-	 */
-	placeholder?: string;
-	/**
 	 * The date to show. Defaults to the Classicy virtual clock
 	 * (`System.Manager.DateAndTime.dateTime`). The field re-syncs whenever a
 	 * different date is passed.
@@ -103,11 +98,6 @@ interface ClassicyDatePickerProps {
 	disabled?: boolean;
 	/** Dims the label independently of the fields. Defaults to `disabled`. */
 	labelDisabled?: boolean;
-	/**
-	 * @deprecated Has no effect: Mac OS 8 clock controls have no default state. Still adds the `classicyDatePickerDefault` class
-	 * for any host styling that targets it; removed in the next major version.
-	 */
-	isDefault?: boolean;
 	/** Forwarded to the month field (the first field). */
 	ref?: ForwardedRef<HTMLInputElement>;
 	/** Earliest allowed date; earlier edits snap to it. */
@@ -172,7 +162,6 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 				prefillValue,
 				disabled = false,
 				labelDisabled,
-				isDefault,
 				onChangeFunc,
 				minValue,
 				maxValue,
@@ -428,7 +417,6 @@ export const ClassicyDatePicker: FunctionalComponent<ClassicyDatePickerProps> =
 						<div
 							className={classNames(
 								"classicyDatePicker",
-								isDefault ? "classicyDatePickerDefault" : "",
 								// The frame's state, for a package's disabled look.
 								classicyStateClasses({ disabled }),
 							)}

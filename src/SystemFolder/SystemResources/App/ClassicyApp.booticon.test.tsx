@@ -70,7 +70,7 @@ function renderApp(props: {
 			id="Paint.app"
 			name="Paint"
 			icon="/icons/paint.png"
-			noDesktopIcon
+			showDesktopIcon={false}
 			{...props}
 		>
 			<div />

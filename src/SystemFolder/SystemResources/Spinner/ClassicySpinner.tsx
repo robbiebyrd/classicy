@@ -47,12 +47,6 @@ interface ClassicySpinnerProps {
 	labelSize?: ClassicyControlLabelSize;
 	/** Where the label sits relative to the field. Defaults to `"above"`. */
 	labelPosition?: ClassicyLabelPosition;
-	/**
-	 * @deprecated Has no effect: the field always holds a number
-	 * (`prefillValue`, else `minValue`), so a placeholder never shows. Removed
-	 * in the next major version.
-	 */
-	placeholder?: number;
 	/** Initial value, clamped to the range; the field resets to it whenever it changes. */
 	prefillValue?: number;
 	/** Lowest allowed value. Defaults to `0`. */
@@ -73,11 +67,6 @@ interface ClassicySpinnerProps {
 	disabled?: boolean;
 	/** Dims the label independently of the field. Defaults to `disabled`. */
 	labelDisabled?: boolean;
-	/**
-	 * @deprecated Has no effect: Mac OS 8 text fields have no default state. Still adds the `classicySpinnerDefault` class
-	 * for any host styling that targets it; removed in the next major version.
-	 */
-	isDefault?: boolean;
 	/** Field fill color (any CSS color). Defaults to the theme's white. */
 	backgroundColor?: string;
 	/** Forwarded to the native `<input>`. */
@@ -114,14 +103,12 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 			labelTitle,
 			labelSize = "medium",
 			labelPosition = "above",
-			placeholder,
 			prefillValue,
 			minValue = 0,
 			maxValue = undefined,
 			wrap = false,
 			disabled = false,
 			labelDisabled,
-			isDefault,
 			backgroundColor,
 			onChangeFunc,
 			onEnterFunc,
@@ -143,10 +130,8 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 		const analyticsArgs = {
 			id,
 			labelTitle,
-			placeholder,
 			prefillValue,
 			disabled,
-			isDefault,
 		};
 
 		// Keep these in refs so the interval callback always sees current values
@@ -353,12 +338,8 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 						ref={setInputRef}
 						disabled={disabled}
 						value={draft ?? value}
-						placeholder={placeholder ? String(placeholder) : undefined}
 						autoComplete="off"
-						className={classNames(
-							"classicySpinner",
-							isDefault ? "classicySpinnerDefault" : "",
-						)}
+						className="classicySpinner"
 						style={
 							{
 								"--classicy-spinner-width": inputWidth,
