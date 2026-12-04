@@ -10,6 +10,7 @@ import { classicyFindDisks } from "@/SystemFolder/FindFile/ClassicyFindFileSearc
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import type { ClassicyFileSystemEntry } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import {
 	ClassicyTree,
 	type ClassicyTreeNode,
@@ -89,7 +90,8 @@ export const FindFilesBrowseForFolder: FunctionalComponent<{
 				return [
 					{
 						id: disk,
-						label: disk,
+						// The disk by its shown name (Windows 98's "(C:)").
+						label: classicyDriveDisplayName(fs, disk),
 						branchSelectable: true,
 						leftIcon:
 							typeof entry._icon === "string" && entry._icon !== ""

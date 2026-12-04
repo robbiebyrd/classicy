@@ -24,6 +24,7 @@ import {
 } from "@/SystemFolder/FindFile/FindFileContext";
 import { iconImageByType } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserUtils";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { CLASSICY_TRASH_PATH } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import {
@@ -406,14 +407,16 @@ export const FindFileResults: FunctionalComponent<FindFileResultsProps> = memo(
 				const from =
 					typeof top?._trashedFrom === "string" ? top._trashedFrom : "";
 				const disk = from.split(fs.separator)[0] || classicyFindDisks(fs)[0];
-				if (disk) lead.push(option(disk, disk, 0));
+				if (disk)
+					lead.push(option(disk, classicyDriveDisplayName(fs, disk), 0));
 			}
 			return [
 				...lead,
 				...parts.map((part, depth) =>
 					option(
 						parts.slice(0, depth + 1).join(fs.separator),
-						part,
+						// A disk by its shown name.
+						depth === 0 ? classicyDriveDisplayName(fs, part) : part,
 						depth + lead.length,
 					),
 				),

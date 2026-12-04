@@ -44,7 +44,8 @@ export interface ClassicyFileSystemJournalEntry {
 	metadata?: Partial<ClassicyFileSystemEntryMetadata>;
 	/**
 	 * For op 'move': metadata keys the move removed from the entry (e.g. the
-	 * Trash markers on Restore); for op 'copy', those the copy left off (the
+	 * Trash markers on Restore); for op 'meta', those the patch removed
+	 * (given `undefined`: a startup disk's cleared `_volumeName`); for op 'copy', those the copy left off (the
 	 * Trash markers, a placeholder's mark). Listed by name, so the removal
 	 * survives JSON.
 	 */

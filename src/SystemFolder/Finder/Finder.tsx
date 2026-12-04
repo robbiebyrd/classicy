@@ -154,6 +154,7 @@ import {
 	ClassicyFileSystemEntryFileType,
 	type ClassicyFileSystemEntryMetadata,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { useClassicyVolumeNames } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import {
 	CLASSICY_TRASH_PATH,
 	ensureClassicyTrash,
@@ -364,6 +365,11 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// The Trash as the package names it (Windows 98's Recycle Bin, 1.15):
 	// its window's title and the Special menu's Empty.
 	const trashName = useClassicyTrashName();
+	// And a drive by the name the package shows (the startup disk's own name,
+	// else the package's default; `classicyDriveDisplayName`): its title.
+	const volumeNames = useClassicyVolumeNames(fs);
+	const windowName =
+		op === CLASSICY_TRASH_PATH ? trashName : volumeNames.item(op);
 	// The browser's selection, for File ▸ Move To Trash and Restore.
 	const commandsRef = useRef<ClassicyFileBrowserCommands | null>(null);
 	const inTrash = isInClassicyTrash(fs, op);
@@ -863,7 +869,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				id={op}
 				// The Trash's window is titled with its name as the package shows
 				// it; its folder keeps its stored name.
-				title={op === CLASSICY_TRASH_PATH ? trashName : dir._name}
+				title={windowName}
 				// The Trash draws the active package's art at render, as its desktop
 				// icon does, not the `_icon` stored with the folder; with no Trash
 				// art registered, that `_icon`, else the directory icon.
@@ -956,7 +962,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 					appId={appId}
 					alertType="caution"
 					movable={true}
-					label={`Are you sure you want to reset the column order and width settings of the window “${dir._name}” to the original layout?`}
+					label={`Are you sure you want to reset the column order and width settings of the window “${windowName}” to the original layout?`}
 					buttons={[
 						{ id: "cancel", label: "Cancel", role: "cancel" },
 						{
@@ -1410,7 +1416,10 @@ export const Finder = () => {
 	);
 	const mountedApps = useClassicyMountedApps();
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: drivesKey stands for the drives the items list; the tree is read through the accessor
+	// The startup disk's shown name keys My Computer's items too: a rename or
+	// a package switch renames it there.
+	const startupDiskName = useClassicyVolumeNames(fs).startupDisk;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: drivesKey and startupDiskName stand for the drives the items list; the tree is read through the accessor
 	const myComputerItems = useMemo(
 		() =>
 			shellFolders.includes("myComputer")
@@ -1420,7 +1429,7 @@ export const Finder = () => {
 						iconImageByType,
 					)
 				: [],
-		[drivesKey, shellFolders.includes("myComputer")],
+		[drivesKey, startupDiskName, shellFolders.includes("myComputer")],
 	);
 	const controlPanelItems = useMemo(
 		() =>

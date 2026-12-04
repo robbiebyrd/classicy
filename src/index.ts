@@ -270,10 +270,12 @@ export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemExtensions"
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemSeedMigrations";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemValidation";
+export * from "./SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 export * from "./SystemFolder/SystemResources/File/ClassicyTrash";
 export * from "./SystemFolder/SystemResources/File/ClassicyTrashName";
 export * from "./SystemFolder/SystemResources/File/DefaultClassicyFileSystem";
 export * from "./SystemFolder/SystemResources/File/useClassicyDisplayFileName";
+export * from "./SystemFolder/SystemResources/File/useClassicyDriveDisplayName";
 export * from "./SystemFolder/SystemResources/File/useResolvedMediaSource";
 export * from "./SystemFolder/SystemResources/FileDialog/ClassicyFileDialog";
 export * from "./SystemFolder/SystemResources/FileDialog/ClassicyFileDialogVolume";

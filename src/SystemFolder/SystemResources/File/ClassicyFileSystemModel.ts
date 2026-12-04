@@ -36,6 +36,14 @@ export type ClassicyFileSystemEntryMetadata = {
 	// Standard fields
 	_label?: string;
 	_comments?: string;
+	/**
+	 * A drive's name as the user gave it (the startup disk's: a rename
+	 * stores it here and never moves the entry; `""` is a name cleared on a
+	 * disk stored under another key). Absent, the disk has no name of its
+	 * own and the active package's default is shown
+	 * (`classicyDriveDisplayName`, `ClassicyStartupDiskName.ts`).
+	 */
+	_volumeName?: string;
 
 	// The URL to fetch this entry's content from (also used for shortcut targets)
 	_url?: string;

@@ -23,6 +23,12 @@ import type {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import {
+	classicyDriveDisplayName,
+	classicyItemDisplayName,
+	isClassicyStartupDiskPath,
+	setClassicyStartupDiskName,
+} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
+import {
 	CLASSICY_TRASH_PATH,
 	CLASSICY_UNTRASHED_METADATA,
 	type ClassicyTrashRefusal,
@@ -264,7 +270,7 @@ export function moveClassicyFileSystemItems(
 		const folderName =
 			destination.kind === "desktop"
 				? "the desktop"
-				: (folder.split(fs.separator).pop() ?? folder);
+				: classicyItemDisplayName(fs, folder);
 		dispatch({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: refusalMessage(refusal.reason, refusal.name, folderName),
@@ -348,7 +354,7 @@ export function copyClassicyFileSystemItems(
 		const folderName =
 			destination.kind === "desktop"
 				? "the desktop"
-				: (folder.split(fs.separator).pop() ?? folder);
+				: classicyItemDisplayName(fs, folder);
 		dispatch({
 			type: "ClassicyDesktopShowErrorDialog",
 			message: copyRefusalMessage(refusal.reason, refusal.name, folderName),
@@ -573,6 +579,50 @@ const renameRefusalMessage = (
 };
 
 /**
+ * Name the startup disk (`renameClassicyFileSystemItem` at its path): the
+ * name is stored as its `_volumeName` (`setClassicyStartupDiskName`) and the
+ * entry never moves, so no path changes and the name follows it under every
+ * theme and package. Empty, or the active package's default, clears it. A
+ * name holding the separator (`:`) or starting with `_`, or one Windows'
+ * rules refuse under them, is refused as for any item.
+ */
+const renameClassicyStartupDisk = (
+	fs: ClassicyFileSystem,
+	path: string,
+	name: string,
+	dispatch: Dispatch,
+): string | undefined => {
+	if (name.trim() !== "") {
+		const windowsRefusal = classicyFileNameRefusal();
+		if (windowsRefusal !== undefined && !isClassicyValidFileName(name)) {
+			dispatch({
+				type: "ClassicyDesktopShowErrorDialog",
+				title: CLASSICY_WINDOWS_RENAME_TITLE,
+				message: windowsRefusal,
+			});
+			return undefined;
+		}
+		if (
+			name.includes(fs.separator) ||
+			!isClassicyValidFileName(name) ||
+			name.startsWith("_")
+		) {
+			dispatch({
+				type: "ClassicyDesktopShowErrorDialog",
+				message: renameRefusalMessage(
+					"invalid",
+					name,
+					classicyDriveDisplayName(fs, path),
+				),
+			});
+			return undefined;
+		}
+	}
+	setClassicyStartupDiskName(fs, name);
+	return path;
+};
+
+/**
  * Rename the item at `path` to `name`, in its own folder (Finder's rename
  * of an icon's name): `fs.move` with the new name, so the names of another
  * entry are refused whatever their case (`exists`) and a change of case
@@ -581,7 +631,9 @@ const renameRefusalMessage = (
  * placed where its old one was; any refusal is told in an alert. A name
  * that is empty, holds the separator (`:`) or starts with `_` (the
  * metadata prefix) is refused as invalid; one equal to the old changes
- * nothing. Returns the new path, or undefined.
+ * nothing. The startup disk is named instead, never moved
+ * (`renameClassicyStartupDisk`: its path is returned). Returns the new
+ * path, or undefined.
  */
 export function renameClassicyFileSystemItem(
 	fs: ClassicyFileSystem,
@@ -592,6 +644,9 @@ export function renameClassicyFileSystemItem(
 	const parts = path.split(fs.separator);
 	const oldName = parts.pop() ?? path;
 	const folder = parts.join(fs.separator);
+	if (isClassicyStartupDiskPath(fs, path)) {
+		return renameClassicyStartupDisk(fs, path, name, dispatch);
+	}
 	if (name === oldName) return undefined;
 	// Windows' names (`layout.files.names` "windows"): none of `\ / : * ?
 	// " < > |`, refused in Windows 98's own message box (shell32.dll's

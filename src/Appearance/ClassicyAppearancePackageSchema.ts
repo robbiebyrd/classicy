@@ -16,6 +16,7 @@ import type {
 	ClassicyAppearanceThemeFileImporter,
 	ClassicyAppIdentityOverride,
 	ClassicyDesktopIconOverrides,
+	ClassicyStartupDiskNameDeclaration,
 } from "./ClassicyAppearancePackage";
 
 // A component's pattern origin (`patternOrigin`), every component's key
@@ -554,6 +555,44 @@ export const ClassicyDesktopIconOverridesSchema = z
 		"A package's display overrides for the desktop's own icons. Display only: the icons' records, paths, analytics and saved state never change.",
 	) satisfies z.ZodType<ClassicyDesktopIconOverrides>;
 
+// A startup disk's shown name: a display name's rules, except that `:` is
+// allowed (Windows 98's "(C:)"): it is never a key or a path component.
+const startupDiskShownName = z
+	.string()
+	.min(1)
+	.max(64)
+	.refine(
+		(name) =>
+			name === name.trim() &&
+			!name.startsWith("_") &&
+			!hasUnsafeCharacter(name) &&
+			!FORBIDDEN_KEYS.has(name),
+		{ error: "must be 1-64 characters, trimmed, not starting with _" },
+	);
+
+/**
+ * A package's `startupDiskName`: the startup disk's name while the user
+ * has given it none, and how a name the user gave it is shown (`{name}`
+ * once). Unknown keys are refused.
+ */
+export const ClassicyStartupDiskNameSchema = z
+	.strictObject({
+		default: startupDiskShownName.describe(
+			"The startup disk's name while the user has given it none.",
+		),
+		labeled: startupDiskShownName
+			.refine((text) => text.split("{name}").length === 2, {
+				error: "must hold {name} exactly once",
+			})
+			.optional()
+			.describe(
+				"How a name the user gave the startup disk is shown, {name} standing for it; absent, the name as typed.",
+			),
+	})
+	.describe(
+		"How the package names the startup disk. Display only: the disk's key and every path keep its stored name.",
+	) satisfies z.ZodType<ClassicyStartupDiskNameDeclaration>;
+
 const appsRecord = z.record(appIdKey, ClassicyAppIdentityOverrideSchema);
 
 // zod's record skips an own `__proto__` key without an issue (it is never
@@ -749,6 +788,7 @@ export const ClassicyAppearancePackageSchema = z
 				'Names for file types, keyed by type ("text_file"), shown in a list view\'s Kind column and a property sheet\'s Type in place of the core\'s ("Text file"): title case, at most 40 characters. Display only.',
 			),
 		desktopIcons: ClassicyDesktopIconOverridesSchema.optional(),
+		startupDiskName: ClassicyStartupDiskNameSchema.optional(),
 		iconDimming: iconDimming
 			.optional()
 			.describe(

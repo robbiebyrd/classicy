@@ -36,11 +36,27 @@ export type FindFilesRowContext = {
 	offsetHours: number;
 	folderIcon: string;
 	fileIcon: string;
+	/**
+	 * The startup disk's key and shown name (`classicyDriveDisplayName`),
+	 * read once for the list: Name and In Folder show it in place of the key.
+	 * Absent, paths are shown as stored.
+	 */
+	startupDisk?: { key: string; name: string };
 };
 
 /** The parent folder of a path, as In Folder shows it. */
 const parentOf = (path: string, separator: string): string =>
 	path.split(separator).slice(0, -1).join(separator);
+
+/** `path` with the startup disk's key shown as its name (`ctx.startupDisk`). */
+const shownPath = (path: string, ctx: FindFilesRowContext): string => {
+	const disk = ctx.startupDisk;
+	if (disk === undefined || disk.key === disk.name) return path;
+	if (path === disk.key) return disk.name;
+	return path.startsWith(`${disk.key}${ctx.fs.separator}`)
+		? `${disk.name}${path.slice(disk.key.length)}`
+		: path;
+};
 
 /** The row for `result`, from its entry now; undefined once it is gone. */
 const rowOf = (
@@ -60,8 +76,12 @@ const rowOf = (
 	const date = asFinderDate(entry._modifiedOn);
 	return {
 		path: result.path,
-		name: result.name,
-		folder: parentOf(result.path, ctx.fs.separator),
+		// The startup disk by its shown name, and every path on it.
+		name:
+			ctx.startupDisk !== undefined && result.path === ctx.startupDisk.key
+				? ctx.startupDisk.name
+				: result.name,
+		folder: shownPath(parentOf(result.path, ctx.fs.separator), ctx),
 		icon:
 			typeof entry._icon === "string" && entry._icon !== ""
 				? entry._icon
@@ -122,7 +142,9 @@ export const createClassicyFindFilesRows = () => {
 			prev.ctx.packageId === ctx.packageId &&
 			prev.ctx.offsetHours === ctx.offsetHours &&
 			prev.ctx.folderIcon === ctx.folderIcon &&
-			prev.ctx.fileIcon === ctx.fileIcon;
+			prev.ctx.fileIcon === ctx.fileIcon &&
+			prev.ctx.startupDisk?.key === ctx.startupDisk?.key &&
+			prev.ctx.startupDisk?.name === ctx.startupDisk?.name;
 		let rows: FindFilesRow[];
 		if (prev && sameContext && startsWith(prev.results, results)) {
 			if (results.length === prev.results.length) return prev.rows;

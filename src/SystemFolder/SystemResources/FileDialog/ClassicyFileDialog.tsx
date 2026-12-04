@@ -237,6 +237,16 @@ const cacheKey = (volumeId: string, path: string[]) =>
  * Folders load lazily as they are expanded. Escape / Command-period cancel.
  * The dialog is controlled by `open` and never closes itself.
  */
+
+/**
+ * The shown name of the folder at `path` (non-empty) in `volume`: the
+ * volume's `displayName` (a drive's shown name), else its last segment.
+ */
+const classicyFileDialogFolderName = (
+	volume: ClassicyFileDialogVolume,
+	path: string[],
+): string => volume.displayName?.(path) ?? path[path.length - 1] ?? "";
+
 export const ClassicyFileDialog: FunctionalComponent<
 	ClassicyFileDialogProps
 > = (props) => {
@@ -656,7 +666,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 				const id = cacheKey(volume.id, [...path, entry.name]);
 				return {
 					id,
-					label: entry.name,
+					label: entry.label ?? entry.name,
 					leftIcon: entry.icon,
 					defaultOpen: restoredOpen.has(id),
 					children: buildNodes(volume, [...path, entry.name]),
@@ -675,7 +685,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 			}
 			return {
 				id: nodeId,
-				label: entry.name,
+				label: entry.label ?? entry.name,
 				leftIcon: entry.icon,
 				disabled,
 			};
@@ -696,7 +706,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 				folderIndex.current.add(id);
 				return {
 					id,
-					label: entry.name,
+					label: entry.label ?? entry.name,
 					leftIcon: entry.icon ?? listFolderIcon ?? folderIcon,
 				};
 			}
@@ -707,7 +717,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 			}
 			return {
 				id: nodeId,
-				label: entry.name,
+				label: entry.label ?? entry.name,
 				leftIcon: entry.icon ?? fileIcon,
 				disabled,
 			};
@@ -724,7 +734,9 @@ export const ClassicyFileDialog: FunctionalComponent<
 			return Number.isNaN(t) ? 0 : t;
 		};
 		const byName = (a: ClassicyFileDialogEntry, b: ClassicyFileDialogEntry) =>
-			a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+			(a.label ?? a.name).localeCompare(b.label ?? b.name, undefined, {
+				sensitivity: "base",
+			});
 		const sorted = [...entries].sort((a, b) =>
 			sort.column === "modified"
 				? time(a) - time(b) || byName(a, b)
@@ -761,7 +773,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 				const expanded = !flat && expandedIds.includes(rowId);
 				out.push({
 					id: rowId,
-					name: entry.name,
+					name: entry.label ?? entry.name,
 					icon: entry.icon ?? folderIcon,
 					folder: true,
 					depth,
@@ -778,7 +790,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 				nodeIndex.current.set(nodeId, { volumeId: volume.id, path, entry });
 			out.push({
 				id: nodeId,
-				name: entry.name,
+				name: entry.label ?? entry.name,
 				icon: entry.icon ?? fileIcon,
 				folder: false,
 				depth,
@@ -888,8 +900,14 @@ export const ClassicyFileDialog: FunctionalComponent<
 		selectAfterList.current = null;
 		const rows = navRows.filter((r) => !r.placeholder && !r.disabled);
 		const row =
-			rows.find((r) => r.id === wanted || r.name === wanted) ??
-			(mode === "open" ? rows[0] : undefined);
+			rows.find(
+				(r) =>
+					r.id === wanted ||
+					r.name === wanted ||
+					// A folder by its segment (a drive shown by another name).
+					(wanted !== null &&
+						r.id === cacheKey(activeVolume.id, [...currentPath, wanted])),
+			) ?? (mode === "open" ? rows[0] : undefined);
 		if (row) setSelectedIds([row.id]);
 	}, [nav, activeVolume, currentPath, folders, navRows, mode]);
 
@@ -1632,7 +1650,12 @@ export const ClassicyFileDialog: FunctionalComponent<
 					.map((depth) => ({
 						value: `${SEP}level${SEP}${depth}`,
 						label:
-							depth === 0 ? activeVolume.label : (currentPath[depth - 1] ?? ""),
+							depth === 0
+								? activeVolume.label
+								: classicyFileDialogFolderName(
+										activeVolume,
+										currentPath.slice(0, depth),
+									),
 						icon: depth === 0 ? (activeVolume.icon ?? folderIcon) : folderIcon,
 					})),
 				...(desktopVolumeOffered && activeVolume.id !== desktopVolumeOffered.id
@@ -1712,10 +1735,21 @@ export const ClassicyFileDialog: FunctionalComponent<
 		...(favorites.length > 0 ? [{ id: "spacer" }] : []),
 		...favorites.map((f, i) => ({
 			id: `${id}-favorite-${i}`,
-			title: f.name,
+			title: shownLocationName(f),
 			onClickFunc: () => goTo(f),
 		})),
 	];
+
+	// A folder location's name as shown now (a drive's shown name follows a
+	// rename or a package switch); a document's is its own.
+	function shownLocationName(location: ClassicyFileDialogLocation): string {
+		if (location.select !== undefined || location.path.length === 0)
+			return location.name;
+		const volume = volumes.find((v) => v.id === location.volumeId);
+		return volume
+			? classicyFileDialogFolderName(volume, location.path)
+			: location.name;
+	}
 
 	// The Recent menu (8.5: dimmed while empty): the documents opened and
 	// folders saved into through any Navigation Services dialog, in two
@@ -1723,7 +1757,7 @@ export const ClassicyFileDialog: FunctionalComponent<
 	// (NavSvcs.6, Figure 7), each newest first.
 	const recentItem = (r: ClassicyFileDialogLocation, i: number) => ({
 		id: `${id}-recent-${i}`,
-		title: r.name,
+		title: shownLocationName(r),
 		onClickFunc: () => goTo(r),
 	});
 	const recentDocuments = recent.filter((r) => r.select !== undefined);
@@ -2012,7 +2046,10 @@ export const ClassicyFileDialog: FunctionalComponent<
 												label:
 													depth === 0
 														? activeVolume.label
-														: (currentPath[depth - 1] ?? ""),
+														: classicyFileDialogFolderName(
+																activeVolume,
+																currentPath.slice(0, depth),
+															),
 												icon:
 													depth === 0
 														? (activeVolume.icon ?? folderIcon)

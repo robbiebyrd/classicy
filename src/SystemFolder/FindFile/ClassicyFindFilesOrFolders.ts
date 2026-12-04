@@ -187,7 +187,15 @@ export const classicyFindFilesFound = (count: number): string =>
 /** The status bar's second part once a search ends (string 4126). */
 export const CLASSICY_FIND_FILES_MONITORING = "Monitoring New Items";
 
-/** Look in's "Local hard drives (…)" (string 9250), its disks `;` apart. */
+/**
+ * Look in's "Local hard drives (…)" (string 9250), its disks `;` apart, each
+ * by its shown name (`classicyDriveDisplayName`); a name ending in a drive
+ * letter in parentheses (Windows 98's "(C:)", "Work (C:)") gives its letter
+ * alone, as Windows lists them ("Local hard drives (C:)").
+ */
 export const classicyFindFilesLocalDrives = (
 	disks: readonly string[],
-): string => `Local hard drives (${disks.join(";")})`;
+): string =>
+	`Local hard drives (${disks
+		.map((disk) => /\(([A-Za-z]:)\)$/.exec(disk)?.[1] ?? disk)
+		.join(";")})`;

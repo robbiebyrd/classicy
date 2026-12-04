@@ -54,6 +54,7 @@ import {
 	type ClassicyFrameThrottle,
 	createClassicyFrameThrottle,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyFrameThrottle.internal";
+import { CLASSICY_FILE_BROWSER_RENAME_DELAY_MS } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
 import { useClassicyFileCut } from "@/SystemFolder/SystemResources/File/ClassicyFileClipboard";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import {
@@ -83,7 +84,12 @@ import {
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { useClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
+import {
+	classicyStartupDiskEditName,
+	isClassicyStartupDiskPath,
+} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { useClassicyDisplayFileName } from "@/SystemFolder/SystemResources/File/useClassicyDisplayFileName";
+import { useClassicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/useClassicyDriveDisplayName";
 import { ClassicyRenameField } from "@/SystemFolder/SystemResources/Icon/ClassicyRenameField.internal";
 import {
 	classicyIconsRoveFocus,
@@ -352,6 +358,29 @@ const ClassicyDesktopIconRenameField: FunctionalComponent<{
 	const desktopEventDispatch = useAppManagerDispatch();
 	const shownNames = useClassicyDisplayFileName();
 	const fs = getFileSystem();
+	// The startup disk is named, never moved (`renameClassicyFileSystemItem`):
+	// the field starts from its own name (`classicyStartupDiskEditName`) and
+	// its icon keeps its id.
+	if (isClassicyStartupDiskPath(fs, filePath)) {
+		const own = classicyStartupDiskEditName(fs);
+		return (
+			<ClassicyRenameField
+				className={"classicyDesktopIconRename"}
+				name={own}
+				onCommit={(typed) => {
+					stopClassicyDesktopIconRename(iconId);
+					if (typed === own) return;
+					renameClassicyFileSystemItem(
+						getFileSystem(),
+						filePath,
+						typed,
+						desktopEventDispatch,
+					);
+				}}
+				onCancel={() => stopClassicyDesktopIconRename(iconId)}
+			/>
+		);
+	}
 	const name = filePath.split(fs.separator).pop() ?? filePath;
 	// A hidden extension (`layout.files.extensions`) is left off the field
 	// and kept on the new name.
@@ -419,10 +448,17 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// for its app: drives share Finder.app's id, and other kinds name
 			// their own target.
 			const isAppShortcut = kind === APP_SHORTCUT_ICON_KIND;
+			// A drive is named as the active package shows it: the startup disk
+			// by the user's name for it, else the package's default
+			// (`classicyDriveDisplayName`); its record keeps its key.
+			const driveName = useClassicyDriveDisplayName(
+				kind === "drive" ? filePath : undefined,
+			);
+			const getDiskFileSystem = useClassicyFileSystemAccessor();
 			const appIdentity = useClassicyAppIdentity(
 				isAppShortcut ? appId : undefined,
 				{
-					name: appName,
+					name: driveName ?? appName,
 					icon,
 					description: isAppShortcut
 						? getAppManifest(appId)?.description
@@ -508,7 +544,33 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			const isDesktopItem =
 				filePath !== undefined &&
 				appId.startsWith(CLASSICY_DESKTOP_ITEM_ICON_PREFIX);
-			const renaming = useClassicyDesktopIconRenaming(appId) && isDesktopItem;
+			// And the startup disk's, shown by its name (not as My Computer):
+			// a slow second click on its name edits it, as Mac OS 8's Finder
+			// renamed a disk (HIG7 p.288), naming it (`_volumeName`).
+			const namesDisk =
+				kind === "drive" &&
+				filePath !== undefined &&
+				!opensMyComputer &&
+				driveName !== undefined &&
+				isClassicyStartupDiskPath(getDiskFileSystem(), filePath);
+			const renaming =
+				useClassicyDesktopIconRenaming(appId) && (isDesktopItem || namesDisk);
+			const diskRenameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+				null,
+			);
+			const cancelDiskRename = () => {
+				if (diskRenameTimerRef.current !== null) {
+					clearTimeout(diskRenameTimerRef.current);
+					diskRenameTimerRef.current = null;
+				}
+			};
+			useEffect(
+				() => () => {
+					if (diskRenameTimerRef.current !== null)
+						clearTimeout(diskRenameTimerRef.current);
+				},
+				[],
+			);
 
 			const isSelected = useAppManager(
 				(s) => s.System.Manager.Desktop.selectedIcons?.includes(appId) ?? false,
@@ -678,6 +740,29 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					selectedOnPressRef.current = false;
 					iconRef.current?.focus({ preventScroll: true });
 					return;
+				}
+				// The startup disk's name, clicked again once the icon was the
+				// selection, is edited after the pause that tells it from a
+				// double-click (`CLASSICY_FILE_BROWSER_RENAME_DELAY_MS`).
+				cancelDiskRename();
+				if (
+					namesDisk &&
+					e.type === "click" &&
+					e.detail === 1 &&
+					isSelected &&
+					!isMultipleSelection &&
+					!selectedOnPressRef.current &&
+					!e.shiftKey &&
+					!e.metaKey &&
+					!e.ctrlKey &&
+					!e.altKey &&
+					e.target instanceof Element &&
+					e.target.closest("p") !== null
+				) {
+					diskRenameTimerRef.current = setTimeout(() => {
+						diskRenameTimerRef.current = null;
+						startClassicyDesktopIconRename(appId);
+					}, CLASSICY_FILE_BROWSER_RENAME_DELAY_MS);
 				}
 				// "select" reports a change of selection: this icon becoming
 				// selected, or a multiple selection collapsing to it -- never a
@@ -1249,6 +1334,7 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					id={`${id}`}
 					onMouseDown={startDrag}
 					onDoubleClick={(e: MouseEvent<HTMLDivElement>) => {
+						cancelDiskRename();
 						if (propertiesFromIcon && e.altKey) {
 							e.preventDefault();
 							showProperties();

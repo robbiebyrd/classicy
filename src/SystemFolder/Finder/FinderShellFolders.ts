@@ -6,6 +6,7 @@ import {
 } from "@/SystemFolder/Finder/FinderShellFolderIds";
 import type { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 /**
@@ -50,7 +51,8 @@ export type ClassicyFinderShellFolderItem = {
 
 /**
  * My Computer's items, as Windows 98 SE lists them: the drives first, in
- * the tree's order (Windows' drive letters), each by its own name and icon
+ * the tree's order (Windows' drive letters), each by its shown name
+ * (`classicyDriveDisplayName`: the startup disk's "(C:)") and its icon
  * (the Trash lies at the root too, but is no drive), then the Control Panel
  * folder, drawn with `controlPanelIcon` (`system.folders.controlPanels`).
  * Windows 98's Printers, Dial-Up Networking and Scheduled Tasks folders are
@@ -67,7 +69,7 @@ export const classicyMyComputerItems = (
 		const icon = (metadata as { _icon?: unknown })._icon;
 		return {
 			id: `drive:${path}`,
-			name: path,
+			name: classicyDriveDisplayName(fs, path),
 			icon:
 				typeof icon === "string" && icon !== ""
 					? icon

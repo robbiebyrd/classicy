@@ -34,6 +34,7 @@ import {
 	type ClassicyFileSystemEntry,
 	ClassicyFileSystemEntryFileType,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { CLASSICY_TRASH_PATH } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 
 /**
@@ -130,7 +131,9 @@ export const classicyFindLocationChoices = (
 	null,
 	...classicyFindDisks(fs).map((disk) => ({
 		value: classicyFindDiskLocation(disk),
-		label: `on “${disk}”`,
+		// The disk by its shown name (the startup disk's own, else the
+		// active package's default).
+		label: `on “${classicyDriveDisplayName(fs, disk)}”`,
 	})),
 ];
 
