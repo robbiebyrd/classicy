@@ -55,6 +55,17 @@ $b: var(--window-border-size);
       layout.classicy-px-rect($frame-light, $b, 100%, calc(100% - #{$b}), $b),
       layout.classicy-px-rect($frame-light, 100%, $b, $b, calc(100% - #{$b})),
       $title-face;
+    // The background above draws the whole bevel, so the movable modal
+    // dialog box's gray one (`_Window.scss`: a white and #999999 inset
+    // shadow, painted over these layers, and its two far corners in the
+    // gray face) gives way: Figures 3-4, 3-6 and 3-8 draw the bar's bottom
+    // row and right column #FF9999 and its far corners #FFCCCC.
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      background-color: $title-face;
+    }
 
     .classicyWindowTitle {
       width: auto;

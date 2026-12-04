@@ -219,3 +219,31 @@ describe("Platinum's movable alert title bar, pixel for pixel (review round 5, f
 		expect(bar[4]).toBe(tint(80));
 	});
 });
+
+describe("Platinum's movable alert title bar keeps none of the dialog box's gray bevel (final review, finding 1)", () => {
+	// An alert window is also a modal one (`classicyWindowModal`), whose bar
+	// draws a white and #999999 inset shadow over its background and its
+	// two far corners in the gray face (`_Window.scss`). Figures 3-4, 3-6
+	// and 3-8 draw the alert bar's bottom row and right column #FF9999 and
+	// its far corners #FFCCCC, so the alert's rule replaces both.
+	const MODAL_BAR = `${SCOPE} .classicyWindowModal > .classicyWindowTitleBar`;
+
+	it("is a case the dialog box's rule reaches, so the alert's must replace it", () => {
+		expect(declarations(MODAL_BAR)["box-shadow"]).toContain("inset");
+		for (const pseudo of ["::before", "::after"])
+			expect(
+				declarations(`${MODAL_BAR}${pseudo}`)["background-color"],
+			).toBeDefined();
+	});
+
+	it("draws no inset shadow over its #FF9999 bevel", () => {
+		expect(declarations(BAR)["box-shadow"]).toBe("none");
+	});
+
+	it("draws its two far corners in the #FFCCCC face", () => {
+		for (const pseudo of ["::before", "::after"])
+			expect(declarations(`${BAR}${pseudo}`)["background-color"]).toBe(
+				tint(80),
+			);
+	});
+});
