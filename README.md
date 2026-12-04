@@ -166,8 +166,9 @@ when you load them)
 next to your bundle, and `@classicy/classicy`'s `dist/sample.mp4` (the Movie
 Player's sample movie) too. The PDF viewer's worker needs nothing: it is
 embedded in the core's bundles.
-`import "@classicy/classicy/fonts"` is now a deprecated no-op (the Platinum package
-registers its fonts), and `classicy/dist/fonts.css` is gone: a strict-CSP host
+`@classicy/classicy/fonts` (a no-op through 3.x) was removed in 4.0 (the
+Platinum package registers its fonts; delete the import), and
+`classicy/dist/fonts.css` is gone: a strict-CSP host
 links `@classicy/appearance-platinum/classicy-platinum.fonts.css` in its place
 (below).
 
@@ -854,13 +855,13 @@ is in [`docs/AGENT-REFERENCE.md` §4.0](docs/AGENT-REFERENCE.md).
 | `ClassicyButton` | Push button. Accepts children as label | `<button>` |
 | `ClassicyCheckbox` | Checkbox with optional label. Props: `checked`, `label`, `onChangeFunc` | `<input type="checkbox">` |
 | `ClassicyRadioInput` | Radio button group. Props: `label`, `options` (array of `{ label, value }`) | `<input type="radio">` group |
-| `ClassicyInput` | Single-line text field. Props: `placeholder`, `value`, `onChangeFunc` | `<input type="text">` (any text-like `type`) |
-| `ClassicySpinner` | Numeric stepper (up/down arrows). Props: `value`, `min`, `max`, `step` | `<input type="number">` |
+| `ClassicyInput` | Single-line text field. Props: `placeholder`, `prefillValue`, `onChangeFunc` | `<input type="text">` (any text-like `type`) |
+| `ClassicySpinner` | Numeric field with little arrows. Props: `prefillValue`, `minValue`, `maxValue`, `wrap`, `onChangeFunc` | `<input type="number">` |
 | `ClassicyPopUpMenu` | Drop-down selector. Props: `label`, `options` (`{ label, value }` items or `{ groupLabel, options }` groups), `value` | `<select>` / `<option>` / `<optgroup>` |
 | `ClassicyListBox` | Scrolling list with single or multi selection (⌘-toggle, Shift-range). Props: `options`, `selectionMode`, `selected`, `onChangeFunc`, `visibleRows` | `<select multiple>` |
 | `ClassicyComboBox` | Editable field with filtering suggestions and a pop-up arrow. Props: `options`, `filter`, `freeText`, `onSelectFunc` | `<datalist>` |
-| `ClassicyDatePicker` | Date input with calendar picker. Props: `value`, `placeholder`, `onChangeFunc` | `<input type="date">` |
-| `ClassicyTimePicker` | Time input with clock picker. Props: `value`, `placeholder`, `onChangeFunc` | `<input type="time">` |
+| `ClassicyDatePicker` | Date fields with little arrows. Props: `prefillValue`, `minValue`, `maxValue`, `onChangeFunc` | `<input type="date">` |
+| `ClassicyTimePicker` | Time fields with little arrows and an am/pm pop-up. Props: `prefillValue`, `minValue`, `maxValue`, `onChangeFunc` | `<input type="time">` |
 
 ### Text Editing
 
@@ -917,7 +918,6 @@ is in [`docs/AGENT-REFERENCE.md` §4.0](docs/AGENT-REFERENCE.md).
 | Component | Description | HTML equivalent |
 |-----------|-------------|-----------------|
 | `ClassicyDesktopMenuWidgetTime` | Clock widget for the menu bar | — |
-| `ClassicyDesktopMenuWidgetSound` | **Deprecated.** Mute toggle for the menu bar, no longer mounted by default. Use the Control Strip's built-in Sound module instead (`classicy-sound`; turn it off with `ClassicyDesktop`'s `controlStrip={{ disabledModules }}`). Still exported; logs a one-time dev warning when mounted | — |
 
 ### Control Strip
 
