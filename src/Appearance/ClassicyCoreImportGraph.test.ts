@@ -125,23 +125,19 @@ describe("the core's import graph", () => {
 		expect(graph.filter((file) => file.endsWith(".webp"))).toEqual([]);
 		// The ids Platinum registers its savers and logos under, as string
 		// literals anywhere in the graph's source (comments do not count).
+		// Only a file whose text holds one of the ids at all is parsed.
 		const literals = graph
 			.filter((file) => /\.tsx?$/.test(file))
 			.flatMap((file) => {
+				const text = readFileSync(file, "utf8");
+				if (![...PLATINUM_SAVER_IDS].some((id) => text.includes(id))) return [];
 				const found: string[] = [];
 				const visit = (node: ts.Node) => {
 					if (ts.isStringLiteralLike(node) && PLATINUM_SAVER_IDS.has(node.text))
 						found.push(`${file}: "${node.text}"`);
 					ts.forEachChild(node, visit);
 				};
-				visit(
-					ts.createSourceFile(
-						file,
-						readFileSync(file, "utf8"),
-						ts.ScriptTarget.Latest,
-						true,
-					),
-				);
+				visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false));
 				return found;
 			});
 		expect(literals).toEqual([]);

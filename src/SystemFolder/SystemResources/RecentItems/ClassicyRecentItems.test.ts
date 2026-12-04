@@ -23,6 +23,7 @@ import {
 } from "@/SystemFolder/SystemResources/RecentItems/__tests__/recentItemsStore";
 import {
 	CLASSICY_RECENT_ITEMS_DEFAULT_COUNT,
+	capClassicyRecentItems,
 	classicyRecentItemMissingMessage,
 	classicyRecentItemsOf,
 	normalizeClassicyRecentItems,
@@ -313,6 +314,41 @@ describe("persistence", () => {
 			counts: { application: 2, document: 99 },
 			items: [{ kind: "document", path: "A", name: "A", at: 2 }],
 		});
+	});
+
+	it("keeps the newest items, newest first, when stored items are out of order past the count (final review 8)", () => {
+		const doc = (path: string, at: number) => ({
+			kind: "document" as const,
+			path,
+			name: path,
+			at,
+		});
+		const app = (appId: string, at: number) => ({
+			kind: "application" as const,
+			appId,
+			name: appId,
+			at,
+		});
+		// A host's seed, an adapter's replace or an older build's save: in
+		// any order.
+		expect(
+			normalizeClassicyRecentItems({
+				counts: { application: 1, document: 2 },
+				items: [
+					doc("Oldest", 1),
+					app("Old.app", 4),
+					doc("Newest", 3),
+					app("New.app", 6),
+					doc("Middle", 2),
+				],
+			}).items,
+		).toEqual([app("New.app", 6), doc("Newest", 3), doc("Middle", 2)]);
+		expect(
+			capClassicyRecentItems([doc("1", 1), doc("3", 3), doc("2", 2)], {
+				application: 10,
+				document: 2,
+			}),
+		).toEqual([doc("3", 3), doc("2", 2)]);
 	});
 });
 
