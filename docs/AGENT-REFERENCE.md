@@ -5287,7 +5287,7 @@ authors:
   (`readClassicyThemeVar("--menu-pop-up-max-height", undefined, el)`) or
   passes its own cap.
 - **Breaking for packages: two more reserved name spaces.** A measurement
-  whose variable is one of the 126 named derivations (35 before Part H), or
+  whose variable is one of the named derivations (`CLASSICY_THEME_DERIVATIONS`), or
   starts with `--color-` (H-R16), is skipped by the walker with a warning and
   refused as a knob. Rename such a family or key (§8, "Reserved names").
 - **Breaking for host CSS: more sizes are derivations.** Part H added 84
