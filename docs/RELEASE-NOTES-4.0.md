@@ -383,6 +383,19 @@ An Apple Guide topic lists the keyboard equivalents in effect, the
 desktop's and the front application's. AGENT-REFERENCE §11,
 `registerAppleGuideTopic` (story 0233-c79).
 
+## New: the startup disk's name follows the Appearance Package
+
+The startup disk has no name of its own until the user gives it one: each
+Appearance Package names it (`startupDiskName`: "Macintosh HD" under Platinum
+and System 7, "(C:)" under Windows 98, a named disk "Work (C:)"), on every
+surface that names it. Renaming it (a slow click on its desktop icon's name,
+or its Properties) stores the name on the drive (`_volumeName`) and moves
+nothing, so every `Macintosh HD:` path is unchanged and the name survives
+theme and package switches. A host's `defaultFileSystem` that names its disk
+otherwise keeps that name. `fs.setMetadata` now removes a key given
+`undefined` and journals it in `unsetMetadata`. AGENT-REFERENCE §8, "The
+startup disk's name".
+
 ## Fixes
 
 - **A theme drawn under another Appearance Package** takes that package's

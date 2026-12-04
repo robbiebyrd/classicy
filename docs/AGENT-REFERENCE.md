@@ -7177,6 +7177,7 @@ registerClassicyAppearancePackage({
 | `apps` | `Record<appId, { name?, icon?, description? }>` (`ClassicyAppIdentityOverride`): display overrides per app; read with `useClassicyAppIdentity` / `resolveClassicyAppIdentity`. See "App display overrides" below |
 | `fileTypeNames` | `Partial<Record<ClassicyFileSystemEntryFileType, string>>`: the package's names for the file types (WIG Ch.10 "The Application Identifier Key", pp.197-198: title case, at most 40 characters; every word must begin with a character that is no lower-case letter, a display name's character rules apply, a key must be a type and none may be `__proto__`, `constructor` or `prototype`), shown in a list view's Kind column (`ClassicyFileBrowser`) and a property sheet's Type (`ClassicyFilePropertiesWindow`) in place of the core's ("Text file", "Directory", "Pdf"); a type it names not keeps the core's. Display only. Stored as a frozen copy, as `apps` is. Read with `fileTypeDisplayName(type, packageId?)` (`File/ClassicyFileBrowserUtils.ts`; the active package's without an id), `getClassicyFileTypeNames(packageId?)` (store-free, `src/Appearance/ClassicyFileTypeNames.ts`) or, live in components, `useClassicyFileTypeDisplayName()` / `useClassicyFileTypeNames()`. Windows 98 names directory "File Folder", drive "Local Disk", text_file "Text Document", video "Video Clip", app_shortcut "Application", shortcut "Internet Shortcut", file_shortcut "Shortcut", stack "HyperCard Stack" and pdf "PDF Document" (`windows98FileTypeNames.ts`); Platinum and System 7 declare none. The core's "Pdf" stays under the Mac packages: changing a core default would change their Kind column and needs its own HIGOS8 check (the audit's 10.2) |
 | `desktopIcons` | `{ trash?: { name?, description? }, startupDisk?: { name?, icon?, description? }, drive?: { description? } }` (`ClassicyDesktopIconOverrides`): display overrides for the desktop's own icons, the Trash (whose name every surface takes, 1.15), the startup disk and the other drives' balloon copy; read with `useClassicyDesktopIconIdentity` / `resolveClassicyDesktopIconIdentity`. See "Desktop icon overrides" below |
+| `startupDiskName` | `{ default: string, labeled?: string }` (`ClassicyStartupDiskNameDeclaration`): the startup disk's name while the user has given it none (Platinum and System 7 "Macintosh HD", Windows 98 "(C:)"), and how a name the user gave it is shown, `{name}` standing for it once (Windows 98 `"{name} (C:)"`; absent, the name as typed). Display only; absent, the core's "Macintosh HD". See "The startup disk's name" below |
 | `hooks` | `{ decorate?, on? }`: what the package adds to each component's root, and its handlers per component and event; components call them through `useClassicyAppearance` ("Package hooks", below) |
 
 **Registering.** `registerClassicyAppearancePackage(pkg)` runs at module
@@ -7752,7 +7753,8 @@ Computer; Alt+Enter and the desktop's Properties open it too). Finder draws
 each open shell folder as a window that stands for no path (ids
 `finder_my_computer`, `finder_control_panel`): My Computer, titled and drawn
 with the override's `name` and `icon`, lists every drive at the tree's root
-in its order, by its own name and icon (the Trash is no drive), then a
+in its order, by its shown name (the startup disk's "(C:)", "The startup
+disk's name" below) and its icon (the Trash is no drive), then a
 Control Panel folder (`classicyMyComputerItems`); Control Panel lists Start
 ▸ Settings ▸ Control Panel's entries (`classicyControlPanelMenuItems`, the
 mounted control panels by display name, sorted;
@@ -7819,6 +7821,72 @@ getClassicyDesktopIconOverrides(packageId?: string): Readonly<ClassicyDesktopIco
 classicyDesktopIconIdentityFrom(overrides, icon, fallback): ClassicyAppIdentity
 CLASSICY_NO_DESKTOP_ICON_OVERRIDES   // the frozen {} of a package with no `desktopIcons`
 ```
+
+#### The startup disk's name
+
+The startup disk (the first drive, `classicyStartupDisk(fs)`) is stored
+under the key `CLASSICY_STARTUP_DISK_KEY`, `"Macintosh HD"`, in
+`DefaultFSContent`, and every path keeps that key whatever the disk is
+called (`"Macintosh HD:Documents"`): derived folders, the System Folder, the
+Desktop Folder, saved states and hosts' paths all name it. What is shown is
+resolved at render, store-free (`File/ClassicyStartupDiskName.ts`):
+
+1. **The user's name** (`classicyStartupDiskOwnName(fs)`): the drive
+   entry's `_volumeName` when set (`""` is a name cleared on a disk stored
+   under another key), else its key when that is not `"Macintosh HD"`: a
+   host's `defaultFileSystem` that names its disk otherwise, or a disk an
+   older build renamed by moving the entry. The host's choice therefore
+   wins over every package's default, and an older rename keeps working
+   with no migration.
+2. **Else the active package's default**, its `startupDiskName.default`
+   (Platinum and System 7 "Macintosh HD", Windows 98 "(C:)", as its My
+   Computer lists an unlabeled fixed disk), else the core's "Macintosh HD"
+   (`CLASSICY_DEFAULT_STARTUP_DISK_NAME`). No name is the sentinel: an
+   absent `_volumeName`, never a magic string.
+3. A user's name is shown through the package's `startupDiskName.labeled`
+   (Windows 98: `"Work (C:)"`), else as typed.
+
+Other drives (a host's extra volumes) keep their keys as their names.
+
+```ts
+classicyDriveDisplayName(fs, drive, packageId?): string       // a drive key → its shown name
+classicyItemDisplayName(fs, path, packageId?): string         // the last component, a drive's by its shown name
+classicyDisplayPath(fs, path, packageId?, separator?): string // "(C:):Documents"
+classicyStartupDiskOwnName(fs, disk?): string | undefined
+classicyStartupDiskEditName(fs, packageId?): string           // what a rename field starts from ("" unnamed under a labeled package)
+setClassicyStartupDiskName(fs, name, packageId?): boolean     // `_volumeName` through fs.setMetadata; "" or the default clears
+isClassicyStartupDiskPath(fs, path): boolean
+getClassicyStartupDiskNameDeclaration(packageId?)
+useClassicyVolumeNames(fs): { drive, item, path, startupDisk } // live: package and tree
+useClassicyDriveDisplayName(drive?): string | undefined        // live, for a component with no subscribed fs (a desktop icon)
+```
+
+**Renaming it.** `renameClassicyFileSystemItem(fs, startupDiskPath, name,
+dispatch)` names the disk instead of moving it: `setClassicyStartupDiskName`
+stores `_volumeName` (journaled as op `"meta"`), returns the disk's own
+path, and dispatches nothing but a refusal (a name holding `:` or starting
+with `_`, or one Windows' rules refuse under them). An empty name, or the
+active package's default, clears it (the key is removed, journaled in
+`unsetMetadata`; `fs.setMetadata` now removes any key given `undefined`).
+The name lives in the file system's storage, so it survives theme and
+package switches and reloads. Where a user renames it: a slow second click
+on the startup disk's desktop icon name (while it is not shown as My
+Computer; Mac OS 8's Finder, `CLASSICY_FILE_BROWSER_RENAME_DELAY_MS`), and
+the name field of its property sheet (Windows 98's drive Properties, under
+`finder.commands` "windows"), which starts from the label, empty while
+unnamed.
+
+**Where it shows.** The drive's desktop icon label (unless it is My
+Computer) and desktop type-select; Finder window titles and the column-reset
+alert; My Computer's items; Properties' name, caption and Location; the file
+dialogs' volume lists, Location and Folder pop-ups, Favorites and Recent
+(`ClassicyFileDialogEntry.label`, `ClassicyFileDialogVolume.displayName`;
+`fileSystemVolume`'s `label` is read when shown); Find File's location
+pop-up and Items Found's path pane; Windows 98's Find: All Files' Look in,
+"Local hard drives (C:)" (a shown name ending in a drive letter gives the
+letter), Browse for Folder and In Folder; and the move and copy refusal
+alerts. Analytics, window ids, paths, icon records and saved state keep the
+key.
 
 #### Icon dimming
 

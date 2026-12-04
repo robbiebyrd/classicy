@@ -1903,6 +1903,28 @@ tree. Because `fs` changes identity on every mutation, effects keyed on `fs`
 must be idempotent — key non-idempotent ones on a derived value (Finder's
 drive icons key on `drivesKey`).
 
+### The Startup Disk's Name
+
+The startup disk keeps its key in every path (`CLASSICY_STARTUP_DISK_KEY`,
+`"Macintosh HD"`); its shown name is resolved at render, store-free
+(`File/ClassicyStartupDiskName.ts`: `classicyDriveDisplayName`,
+`classicyItemDisplayName`, `classicyDisplayPath`, `useClassicyVolumeNames(fs)`,
+`useClassicyDriveDisplayName(drive)`): the user's name, the drive entry's
+`_volumeName`, else its key when that is not `"Macintosh HD"` (a host's seed or
+an older build's rename, so no migration), else the active package's
+`startupDiskName.default` (Platinum, System 7 "Macintosh HD"; Windows 98
+"(C:)"), else the core's "Macintosh HD"; a user's name goes through the
+package's `labeled` (Windows 98 `"{name} (C:)"`). A rename of the startup disk
+(`renameClassicyFileSystemItem`; a slow second click on its desktop icon's
+name, or its property sheet's name field) sets `_volumeName` through
+`fs.setMetadata` and moves nothing; empty or the package's default clears it
+(`setMetadata` removes a key given `undefined`, journaled in `unsetMetadata`).
+Other drives keep their keys as names. Every surface that names a drive reads
+the resolver (desktop icon, Finder titles, My Computer, Properties, file
+dialogs via `ClassicyFileDialogEntry.label`/`ClassicyFileDialogVolume.displayName`,
+Find File and Find: All Files, move/copy alerts); analytics and stored paths
+keep the key. `docs/AGENT-REFERENCE.md` §8, "The startup disk's name".
+
 ### Finder Icon View Selection
 
 `ClassicyFileBrowserViewIcons` keeps one selection for its icons
