@@ -633,8 +633,11 @@ export class ClassicyFileSystem {
 	}
 
 	/**
-	 * Patch an entry's metadata through the journaled mutation path. Returns
-	 * false (journaling nothing) when the path does not resolve.
+	 * Patch an entry's metadata through the journaled mutation path. A key
+	 * given `undefined` is removed from the entry and journaled by name in
+	 * `unsetMetadata` (an `undefined` patch value would vanish when an
+	 * adapter JSON-serializes the entry), as `move` journals its removals.
+	 * Returns false (journaling nothing) when the path does not resolve.
 	 */
 	setMetadata(
 		path: string,
@@ -642,9 +645,20 @@ export class ClassicyFileSystem {
 	): boolean {
 		const entry = this.resolve(path);
 		if (!entry) return false;
-		Object.assign(entry, patch);
+		const metadata: Partial<ClassicyFileSystemEntryMetadata> = {};
+		const unsetMetadata: string[] = [];
+		for (const [key, value] of Object.entries(patch)) {
+			if (value === undefined) {
+				delete entry[key];
+				unsetMetadata.push(key);
+			} else {
+				entry[key] = value;
+				(metadata as Record<string, unknown>)[key] = value;
+			}
+		}
 		this.notifyMutation("meta", this.storedPath(path) ?? path, {
-			metadata: patch,
+			metadata,
+			...(unsetMetadata.length > 0 ? { unsetMetadata } : {}),
 		});
 		return true;
 	}

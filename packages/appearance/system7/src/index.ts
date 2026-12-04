@@ -120,6 +120,8 @@ registerClassicyAppearancePackage({
 	hooks: system7AppearanceHooks,
 	sounds: [system7SoundPack],
 	defaultScreenSaver: "bouncing-ball",
+	// The startup disk's name while the user has given it none.
+	startupDiskName: { default: "Macintosh HD" },
 	// Another package's theme drawn under System 7 takes the color preset's
 	// knobs (beveled boxes, scroll-bar grips, no 1-bit dither), not the
 	// black-and-white defaults' (story 0235-xgi): such a theme carries no

@@ -1723,6 +1723,25 @@ export type ClassicyDesktopIconOverrides = {
 };
 
 /**
+ * How a package names the startup disk (`startupDiskName`): wherever the
+ * disk's name is shown (the desktop icon's label, Finder windows' titles,
+ * paths, file dialogs, Find, property sheets), never its key in paths.
+ */
+export type ClassicyStartupDiskNameDeclaration = {
+	/**
+	 * The disk's name while the user has given it none (Platinum's and
+	 * System 7's "Macintosh HD"; Windows 98's "(C:)", as its My Computer
+	 * lists an unlabeled fixed disk).
+	 */
+	default: string;
+	/**
+	 * How a name the user gave it is shown, `{name}` standing for it
+	 * (Windows 98's `"{name} (C:)"`). Absent, the name as typed.
+	 */
+	labeled?: string;
+};
+
+/**
  * An Appearance Package: a complete look (CSS, default theme, presets,
  * arrangement, assets, sounds, behavior hooks) that the desktop can switch
  * to as a unit. Register one with `registerClassicyAppearancePackage`.
@@ -1803,6 +1822,14 @@ export type ClassicyAppearancePackage = {
 	 * own label, image and stock balloon copy.
 	 */
 	desktopIcons?: Readonly<ClassicyDesktopIconOverrides>;
+	/**
+	 * The startup disk's name under this package while the user has given it
+	 * none, and how a name the user gave it is shown; read with
+	 * `classicyDriveDisplayName` / `useClassicyVolumeNames`. Absent, the
+	 * core's "Macintosh HD" and the user's name as typed. Display only: the
+	 * disk's key, and every path, keep its stored name.
+	 */
+	startupDiskName?: Readonly<ClassicyStartupDiskNameDeclaration>;
 	/**
 	 * The id of the screen saver this package prefers: in effect when the
 	 * user's stored choice is not offered under the package. A registered saver

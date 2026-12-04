@@ -150,10 +150,12 @@ import {
 import { APP_SHORTCUT_ICON_KIND } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemApplications";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import {
 	CLASSICY_TRASH_PATH,
 	emptyClassicyTrash,
 } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
+import { useClassicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/useClassicyDriveDisplayName";
 import { useClassicyTrashEmpty } from "@/SystemFolder/SystemResources/File/useClassicyTrashEmpty.internal";
 import { moveClassicyFocusOutOf } from "@/SystemFolder/SystemResources/Keyboard/ClassicyTabbable.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -365,12 +367,26 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// shortcut shows the active package's display name for its app, and the
 	// Trash and the startup disk the package's names for them.
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopSystemIcon reads only startupDisk, listed
+	// And a drive the name it shows (`classicyDriveDisplayName`): the startup
+	// disk's, which a rename or a package switch changes, keys the list.
+	const startupDiskName = useClassicyDriveDisplayName(
+		useMemo(
+			() => (drivePaths ? classicyStartupDisk(getFileSystem()) : undefined),
+			[drivePaths, getFileSystem],
+		),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopSystemIcon reads only startupDisk, listed; startupDiskName keys the drives' names, read through the accessor
 	const typeaheadIcons = useMemo(
 		() =>
 			desktopIcons.map((i) => {
 				if (i.label) return i;
-				const fallback = { name: i.appName, icon: i.icon };
+				const fallback = {
+					name:
+						i.kind === "drive" && i.filePath !== undefined
+							? classicyDriveDisplayName(getFileSystem(), i.filePath)
+							: i.appName,
+					icon: i.icon,
+				};
 				if (i.kind === APP_SHORTCUT_ICON_KIND)
 					return {
 						...i,
@@ -381,7 +397,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 						).name,
 					};
 				const systemIcon = desktopSystemIcon(i);
-				if (systemIcon === undefined) return i;
+				if (systemIcon === undefined)
+					return fallback.name === i.appName
+						? i
+						: { ...i, label: fallback.name };
 				const { name } = classicyDesktopIconIdentityFrom(
 					desktopIconOverrides,
 					systemIcon,
@@ -389,7 +408,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				);
 				return name === i.appName ? i : { ...i, label: name };
 			}),
-		[desktopIcons, appIdentityOverrides, desktopIconOverrides, startupDisk],
+		[
+			desktopIcons,
+			appIdentityOverrides,
+			desktopIconOverrides,
+			startupDisk,
+			startupDiskName,
+		],
 	);
 	const selectedIcons = useAppManager(
 		(s) => s.System.Manager.Desktop.selectedIcons ?? [],

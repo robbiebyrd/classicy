@@ -52,6 +52,11 @@ import {
 	type ClassicyFileSystemEntry,
 	ClassicyFileSystemEntryFileType,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import {
+	classicyStartupDiskEditName,
+	isClassicyStartupDiskPath,
+	useClassicyVolumeNames,
+} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { CLASSICY_TRASH_PATH } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 import { useClassicyTrashName } from "@/SystemFolder/SystemResources/File/ClassicyTrashName";
 import { useClassicyDisplayFileName } from "@/SystemFolder/SystemResources/File/useClassicyDisplayFileName";
@@ -211,6 +216,9 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	// The Trash as the package names it (Windows 98's Recycle Bin, 1.15):
 	// its own sheet's name and caption, and its items' Location.
 	const trashName = useClassicyTrashName();
+	// A drive by its shown name (the startup disk's own, else the package's
+	// default: Windows 98's "(C:)"), and paths by their drives' shown names.
+	const volumeNames = useClassicyVolumeNames(fs);
 	const contentRef = useRef<HTMLDivElement | null>(null);
 
 	const key = classicyPropertiesKey(
@@ -245,7 +253,7 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	const singleName = single
 		? single.path === CLASSICY_TRASH_PATH
 			? trashName
-			: (single.path.split(fs.separator).pop() ?? single.path)
+			: volumeNames.item(single.path)
 		: "";
 	const hiddenExtension = single
 		? shownNames.hiddenExtension(singleName, single.entry)
@@ -258,7 +266,17 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	const isTrash = single?.path === CLASSICY_TRASH_PATH;
 	const isFolder =
 		single?.entry._type === ClassicyFileSystemEntryFileType.Directory;
-	const renamable = !!single && !isTrash && classicyCanRename(fs, single.path);
+	// The startup disk's name is its label (Windows 98's drive sheet): edited
+	// from its own name, empty while it has none under Windows 98, and set
+	// without moving it (`renameClassicyFileSystemItem`).
+	const isStartupDisk = !!single && isClassicyStartupDiskPath(fs, single.path);
+	const renamable =
+		!!single &&
+		!isTrash &&
+		(isStartupDisk || classicyCanRename(fs, single.path));
+	const editName = isStartupDisk
+		? classicyStartupDiskEditName(fs)
+		: shownSingleName;
 	const attributesEditable =
 		items.length > 0 &&
 		entries.every((entry) => classicyPropertiesAttributesEditable(entry)) &&
@@ -267,11 +285,11 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	// What the page edits, from what the items hold.
 	const storedReadOnly = attributeOf(entries, "_readOnly");
 	const storedHidden = attributeOf(entries, "_invisible");
-	const [name, setName] = useState(shownSingleName);
+	const [name, setName] = useState(editName);
 	const [readOnly, setReadOnly] = useState<Attribute>(storedReadOnly);
 	const [hidden, setHidden] = useState<Attribute>(storedHidden);
 	const dirty =
-		(renamable && name !== shownSingleName) ||
+		(renamable && name !== editName) ||
 		readOnly !== storedReadOnly ||
 		hidden !== storedHidden;
 
@@ -285,11 +303,11 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	// rename gives it a new one), or undefined when a rename was refused.
 	const apply = useCallback((): string | undefined => {
 		let current = items.map((item) => item.path);
-		if (single && renamable && name !== shownSingleName) {
+		if (single && renamable && name !== editName) {
 			const renamed = renameClassicyFileSystemItem(
 				fs,
 				single.path,
-				name + hiddenExtension,
+				isStartupDisk ? name : name + hiddenExtension,
 				dispatch,
 			);
 			if (renamed === undefined) return undefined;
@@ -311,7 +329,8 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 		single,
 		renamable,
 		name,
-		shownSingleName,
+		editName,
+		isStartupDisk,
 		fs,
 		hiddenExtension,
 		dispatch,
@@ -418,7 +437,9 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	const contains = isFolder ? classicyCountFolderContents(single?.entry) : null;
 	const parentFolder = single ? classicyParentPath(fs, single.path) : "";
 	const location =
-		parentFolder === CLASSICY_TRASH_PATH ? trashName : parentFolder;
+		parentFolder === CLASSICY_TRASH_PATH
+			? trashName
+			: volumeNames.path(parentFolder);
 
 	const general = (
 		<div className={"classicyFilePropertiesGeneral"}>
@@ -433,7 +454,7 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 					<ClassicyInput
 						id={`${windowId}-name`}
 						className={"classicyFilePropertiesName"}
-						prefillValue={shownSingleName}
+						prefillValue={editName}
 						onChangeFunc={(e) => setName(e.target.value)}
 					/>
 				) : (

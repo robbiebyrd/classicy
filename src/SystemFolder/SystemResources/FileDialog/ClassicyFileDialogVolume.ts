@@ -6,11 +6,18 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 
 export type ClassicyFileDialogEntry = {
 	/** Stable identifier within the volume. */
 	id: string;
+	/** Its name in the volume: the path segment that reaches it. */
 	name: string;
+	/**
+	 * What the dialog shows in place of `name`, when it differs (a drive's
+	 * shown name, `classicyDriveDisplayName`); `name` stays the segment.
+	 */
+	label?: string;
 	kind: "folder" | "file";
 	/** A ClassicyFileSystemEntryFileType value, or any app-specific string. */
 	fileType?: string;
@@ -66,6 +73,12 @@ export type ClassicyFileDialogVolume = {
 	id: string;
 	label: string;
 	icon?: string;
+	/**
+	 * The shown name of the folder at `path` (non-empty), when it differs
+	 * from its last segment (a drive's, `classicyDriveDisplayName`). Absent,
+	 * the segment is shown.
+	 */
+	displayName?(path: string[]): string;
 	/** Lazy listing of one folder; called on expand. */
 	list(path: string[]): Promise<ClassicyFileDialogEntry[]>;
 	/**
@@ -113,9 +126,14 @@ function listFsChildren(
 		)
 		.map(([name, value]) => {
 			const path = [...segments, name].join(fs.separator);
+			// A drive is shown by its shown name (the startup disk's own,
+			// else the active package's default); its key stays the segment.
+			const label =
+				segments.length === 0 ? classicyDriveDisplayName(fs, name) : name;
 			return {
 				id: path,
 				name,
+				...(label === name ? {} : { label }),
 				kind: (FOLDER_TYPES.has(value._type) ? "folder" : "file") as
 					| "folder"
 					| "file",
@@ -134,7 +152,7 @@ function listFsChildren(
 		})
 		.sort((a, b) =>
 			a.kind === b.kind
-				? a.name.localeCompare(b.name)
+				? (a.label ?? a.name).localeCompare(b.label ?? b.name)
 				: a.kind === "folder"
 					? -1
 					: 1,
@@ -225,6 +243,10 @@ export function desktopVolume(
 		id: "desktop",
 		label: "Desktop",
 		icon: classicyCoreIcon("system.mac"),
+		displayName: (path) =>
+			path.length === 1
+				? classicyDriveDisplayName(fs, path[0] ?? "")
+				: (path[path.length - 1] ?? ""),
 		list: (path) => Promise.resolve(listFsChildren(fs, path)),
 		write: async (path, name, file, options) => {
 			writeFsFile(fs, path, name, file, options?.overwrite ?? true);
@@ -243,7 +265,10 @@ export function fileSystemVolume(
 ): ClassicyFileDialogVolume {
 	return {
 		id: `fs-${drive}`,
-		label: drive,
+		// Read when shown, so a rename or a package switch is followed.
+		get label() {
+			return classicyDriveDisplayName(fs, drive);
+		},
 		icon:
 			(fs.resolve(drive)?._icon as string) ??
 			classicyCoreIcon("system.drives.disk"),

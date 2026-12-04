@@ -248,8 +248,30 @@ describe("ClassicyFilePropertiesWindow", () => {
 		expect(screen.queryByText("Location:")).toBeNull();
 		expect(screen.queryByText("Attributes:")).toBeNull();
 		expect(screen.queryByText("Created:")).toBeNull();
-		// A drive's label is not edited here.
-		expect(screen.queryByDisplayValue("Macintosh HD")).toBeNull();
+		// The startup disk's label is edited here, from its shown name.
+		expect(screen.getByDisplayValue("Macintosh HD")).toBeInTheDocument();
+	});
+
+	it("names the startup disk through its name field, moving nothing", () => {
+		const fs = seed();
+		openSheet(["Macintosh HD"]);
+		render(
+			<ClassicyFilePropertiesWindow
+				appId={"Finder.app"}
+				fs={fs}
+				paths={["Macintosh HD"]}
+			/>,
+		);
+		const name = screen.getByDisplayValue("Macintosh HD");
+		fireEvent.change(name, { target: { value: "Work" } });
+		fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		expect(fs.resolve("Macintosh HD")?._volumeName).toBe("Work");
+		expect(fs.resolve(NOTES)).toBeDefined();
+		// The caption follows the tree, the sheet holding the same `fs`.
+		expect(screen.getByText("Work Properties")).toBeInTheDocument();
+		expect(sheets()).toEqual([
+			{ key: "Macintosh HD", paths: ["Macintosh HD"] },
+		]);
 	});
 
 	it("sums up a multiple selection, its mixed attribute drawn mixed", async () => {

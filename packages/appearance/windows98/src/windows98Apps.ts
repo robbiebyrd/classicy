@@ -1,6 +1,7 @@
 import type {
 	ClassicyAppIdentityOverride,
 	ClassicyDesktopIconOverrides,
+	ClassicyStartupDiskNameDeclaration,
 } from "@classicy/classicy";
 import { windows98IconFile } from "./assets/windows98Assets";
 
@@ -128,3 +129,15 @@ export const WINDOWS98_DESKTOP_ICONS: Readonly<ClassicyDesktopIconOverrides> = {
 		description: "Shows the files and folders on this disk.",
 	},
 };
+
+/**
+ * The startup disk as Windows 98 SE's My Computer, Explorer and its dialogs
+ * name a fixed disk: an unlabeled one by its drive letter alone, "(C:)", and
+ * a labeled one by its label and letter, "<label> (C:)" (the shell's display
+ * name for a drive, `SHGDN_NORMAL`). A rename sets the label.
+ */
+export const WINDOWS98_STARTUP_DISK_NAME: Readonly<ClassicyStartupDiskNameDeclaration> =
+	{
+		default: "(C:)",
+		labeled: "{name} (C:)",
+	};

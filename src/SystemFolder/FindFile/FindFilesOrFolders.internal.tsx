@@ -97,6 +97,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import {
 	classicyDesktopFolderPath,
+	classicyStartupDisk,
 	moveClassicyItemsToTrash,
 	renameClassicyFileSystemItem,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
@@ -113,6 +114,10 @@ import {
 	useClassicyFileSystemAccessor,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import {
+	classicyDisplayPath,
+	classicyDriveDisplayName,
+} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -338,7 +343,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			const entry = fs.resolve(disk);
 			choices.push({
 				value: classicyFindFolderLocation(disk),
-				label: disk,
+				// The disk by its shown name (Windows 98's "(C:)").
+				label: classicyDriveDisplayName(fs, disk, packageId),
 				icon:
 					typeof entry?._icon === "string" && entry._icon !== ""
 						? entry._icon
@@ -347,12 +353,18 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		}
 		choices.push({
 			value: LOOK_IN_LOCAL,
-			label: classicyFindFilesLocalDrives(disks),
+			label: classicyFindFilesLocalDrives(
+				disks.map((disk) => classicyDriveDisplayName(fs, disk, packageId)),
+			),
 			icon: diskIcon,
 		});
 		// A folder Browse... or F3 chose, by its path.
 		if (lookInFolder !== undefined && !choices.some((c) => c.value === lookIn))
-			choices.push({ value: lookIn, label: lookInFolder, icon: folderIcon });
+			choices.push({
+				value: lookIn,
+				label: classicyDisplayPath(fs, lookInFolder, packageId),
+				icon: folderIcon,
+			});
 		return choices;
 	}, [
 		fs,
@@ -363,9 +375,13 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		folderIcon,
 		lookIn,
 		lookInFolder,
+		packageId,
 	]);
 	const lookInLabel =
-		lookInChoices.find((c) => c.value === lookIn)?.label ?? lookInFolder ?? "";
+		lookInChoices.find((c) => c.value === lookIn)?.label ??
+		(lookInFolder === undefined
+			? ""
+			: classicyDisplayPath(fs, lookInFolder, packageId));
 
 	// Of type: All Files and Folders, then every type by its name.
 	const typeChoices = useMemo(() => {
@@ -582,6 +598,12 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 	// The rows, from the entries now at the found paths; a listing makes
 	// rows for its new items alone (`createClassicyFindFilesRows`).
 	const makeRows = useMemo(() => createClassicyFindFilesRows(), []);
+	// The startup disk's key and shown name, for Name and In Folder.
+	const startupDiskKey = classicyStartupDisk(fs);
+	const startupDiskName =
+		startupDiskKey === undefined
+			? undefined
+			: classicyDriveDisplayName(fs, startupDiskKey, packageId);
 	const rows = useMemo<FindFilesRow[]>(() => {
 		if (sourceFound)
 			return sourceFound.map((result, i) => {
@@ -605,6 +627,9 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 			offsetHours,
 			folderIcon,
 			fileIcon,
+			...(startupDiskKey === undefined || startupDiskName === undefined
+				? {}
+				: { startupDisk: { key: startupDiskKey, name: startupDiskName } }),
 		});
 	}, [
 		makeRows,
@@ -617,6 +642,8 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		offsetHours,
 		folderIcon,
 		fileIcon,
+		startupDiskKey,
+		startupDiskName,
 	]);
 
 	// Sizes not recorded are read as the rows show (a file held by URL),
