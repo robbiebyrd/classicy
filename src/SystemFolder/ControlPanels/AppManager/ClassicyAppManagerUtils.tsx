@@ -19,6 +19,11 @@ import {
 	setClassicyStoreRunningClock,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal";
 import { isClassicyFinderShellFolderWindowId } from "@/SystemFolder/Finder/FinderShellFolderIds";
+import {
+	classicyDesktopIconGridChanged,
+	classicyDesktopIconGridToSave,
+	followClassicyDesktopIconGrid,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridFollow.internal";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -137,8 +142,8 @@ function withDrawnPackageDefaults(state: ClassicyStore): ClassicyStore {
 		appearance,
 		pendingReferenceFor(appearance.activeTheme),
 	);
-	if (!activeTheme) return state;
-	return {
+	if (!activeTheme) return withFollowedDesktopIconGrid(state);
+	return withFollowedDesktopIconGrid({
 		...state,
 		System: {
 			...state.System,
@@ -147,7 +152,25 @@ function withDrawnPackageDefaults(state: ClassicyStore): ClassicyStore {
 				Appearance: { ...appearance, activeTheme },
 			},
 		},
-	};
+	});
+}
+
+/**
+ * `state` with its desktop icons carried to the grid it draws, when that
+ * is not the grid they were laid out in (`followClassicyDesktopIconGrid`):
+ * a desktop saved under one package and loaded under another.
+ */
+function withFollowedDesktopIconGrid(state: ClassicyStore): ClassicyStore {
+	if (
+		!classicyDesktopIconGridChanged(
+			state.System.Manager.Desktop,
+			state.System.Manager.Appearance,
+		)
+	)
+		return state;
+	return produce(state, (draft) => {
+		followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
+	});
 }
 
 /** True when `theme`'s own package defaults can be read now: its package
@@ -343,11 +366,13 @@ export const withClassicyDefaultStateSeed = (
 ): ClassicyStore => {
 	markClassicyDefaultStateSeedApplied();
 	seededThemeFork = null;
-	return withForkedSeedTheme(
-		withoutDefaultActiveThemeMeasurements(
-			withSeededPackageDefaults(state, seed),
+	return withFollowedDesktopIconGrid(
+		withForkedSeedTheme(
+			withoutDefaultActiveThemeMeasurements(
+				withSeededPackageDefaults(state, seed),
+			),
+			seed,
 		),
-		seed,
 	);
 };
 
@@ -773,10 +798,17 @@ const refreshThemesOnRegistration = (): void => {
 		seeded ? seeded.customThemes : appearance.customThemes,
 		registered,
 	);
+	// The registration may draw another icon grid (the package the icons
+	// were laid out under registering, or another one drawn in its place).
+	const iconGridChanged = classicyDesktopIconGridChanged(
+		state.System.Manager.Desktop,
+		{ packageId: appearance.packageId, activeTheme },
+	);
 	if (
 		activeTheme === appearance.activeTheme &&
 		availableThemes === appearance.availableThemes &&
-		customThemes === appearance.customThemes
+		customThemes === appearance.customThemes &&
+		!iconGridChanged
 	) {
 		return;
 	}
@@ -792,6 +824,7 @@ const refreshThemesOnRegistration = (): void => {
 			if (customThemes !== appearance.customThemes) {
 				draftAppearance.customThemes = castDraft(customThemes);
 			}
+			followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 		}),
 	);
 };
@@ -818,6 +851,7 @@ const followDrawnPackage = (state: ClassicyStore): void => {
 				const draftAppearance = draft.System.Manager.Appearance;
 				draftAppearance.activeTheme = castDraft(seeded.activeTheme);
 				draftAppearance.customThemes = castDraft(seeded.customThemes);
+				followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 			}),
 		);
 		return;
@@ -826,10 +860,18 @@ const followDrawnPackage = (state: ClassicyStore): void => {
 		appearance,
 		pendingReferenceFor(appearance.activeTheme),
 	);
-	if (!activeTheme) return;
+	// The icons follow the grid the package now drawn draws, in the same
+	// write as its theme (`followClassicyDesktopIconGrid`).
+	if (
+		!activeTheme &&
+		!classicyDesktopIconGridChanged(state.System.Manager.Desktop, appearance)
+	)
+		return;
 	useAppManager.setState((currentState) =>
 		produce(currentState, (draft) => {
-			draft.System.Manager.Appearance.activeTheme = castDraft(activeTheme);
+			if (activeTheme)
+				draft.System.Manager.Appearance.activeTheme = castDraft(activeTheme);
+			followClassicyDesktopIconGrid(castDraft(draft) as ClassicyStore);
 		}),
 	);
 };
@@ -946,7 +988,11 @@ export function sanitizeStateForPersistence(
 				runningClassicyClock,
 			)
 		: undefined;
+	const iconGrid = classicyDesktopIconGridToSave(state);
 	return produce(state, (draft) => {
+		// The grid the icons were laid out in, so a save loaded under another
+		// package carries them over (ClassicyDesktopIconGridFollow.internal.ts).
+		if (iconGrid) draft.System.Manager.Desktop.iconGrid = iconGrid;
 		const draftDateAndTime = draft.System?.Manager?.DateAndTime as
 			| (Omit<ClassicyStore["System"]["Manager"]["DateAndTime"], "dateTime"> & {
 					dateTime?: string;

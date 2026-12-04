@@ -53,6 +53,10 @@ import {
 } from "@/SystemFolder/SystemResources/Boot/ClassicyBootManager";
 import { classicyDesktopIconEventHandler } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconContext";
 import {
+	classicyDrawnDesktopIconGrid,
+	followClassicyDesktopIconGrid,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridFollow.internal";
+import {
 	type ClassicyStoreSystemDesktopManager,
 	classicyDesktopEventHandler,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
@@ -779,6 +783,13 @@ function findBuiltInRoute(actionType: string) {
 	return BUILT_IN_ROUTES.find(([prefix]) => actionType.startsWith(prefix));
 }
 
+// The actions that can change the drawn package or the active theme, and
+// so the desktop's icon grid.
+const classicyAppearanceChangeAction = (type: string): boolean =>
+	type.startsWith("ClassicyDesktopChange") ||
+	type === "ClassicyDesktopImportTheme" ||
+	type === "ClassicyDesktopLoadThemes";
+
 export const classicyDesktopStateEventReducer = (
 	ds: ClassicyStore,
 	action: ActionMessage,
@@ -800,6 +811,11 @@ export const classicyDesktopStateEventReducer = (
 		// other than "trusted" or "untrusted" reaches no handler as itself.
 		const level = classicyActionTrustOf(trust);
 		if (checkClassicyActionTrust(level, action.type)) {
+			// The grid the icons are drawn in before an appearance change:
+			// what they are carried from when the desktop records none.
+			const gridBefore = classicyAppearanceChangeAction(action.type)
+				? classicyDrawnDesktopIconGrid(ds.System.Manager.Appearance)
+				: undefined;
 			const builtIn = findBuiltInRoute(action.type);
 			const plugin = builtIn
 				? undefined
@@ -818,6 +834,9 @@ export const classicyDesktopStateEventReducer = (
 					{ type: action.type },
 				);
 			}
+			// A package, theme or measurement change may draw another icon
+			// grid: the icons follow it in this same update.
+			if (gridBefore) followClassicyDesktopIconGrid(ds, gridBefore);
 		}
 	}
 

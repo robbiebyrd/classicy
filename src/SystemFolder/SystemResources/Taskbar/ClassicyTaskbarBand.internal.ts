@@ -204,8 +204,26 @@ export const useClassicyTaskbarInsets = (): ClassicyTaskbarInsets =>
 		serverInsets,
 	);
 
+// The bands in effect when the desktop last left a package that draws a
+// taskbar for one that draws none (`ClassicyDesktopIconGridFollow.internal.ts`): a
+// grid switched back to is not drawn yet, so its taskbar has published no
+// band, and its icons must come back past the band they left.
+let leftBehind: ClassicyTaskbarInsets = CLASSICY_TASKBAR_NO_INSETS;
+
+/** The bands the desktop's icons last left behind with their taskbar. */
+export const getClassicyTaskbarBandLeftBehind = (): ClassicyTaskbarInsets =>
+	leftBehind;
+
+/** Notes the bands the desktop's icons leave behind with their taskbar. */
+export function setClassicyTaskbarBandLeftBehind(
+	band: ClassicyTaskbarInsets,
+): void {
+	leftBehind = band;
+}
+
 /** Tests only: withdraw every published band, so a test starts with none. */
 export function resetClassicyTaskbarBandForTests(): void {
 	bands.clear();
+	leftBehind = CLASSICY_TASKBAR_NO_INSETS;
 	publish();
 }

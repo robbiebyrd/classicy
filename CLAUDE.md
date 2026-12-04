@@ -1966,6 +1966,25 @@ the rectangle back under `input.escapeCancels`, the arrows, Home, End, the
 page keys and Space go to `classicyDesktopKeyCommand`, and the root spreads
 `classicyDesktopListboxAttributes`.
 
+Desktop icons follow the grid the desktop draws: `Desktop.iconGrid`
+(persisted) records the grid (`desktop.iconGridOrigin`, pitches, insets,
+whether the package draws a taskbar) their locations were laid out in, and
+when the grid drawn differs (a package switch, a theme or edit that changes
+the icon metrics, a save loaded under another package) every drawn icon goes
+to the same column and row of the new grid, fractions kept, counted from its
+origin corner, in the same store update (`followClassicyDesktopIconGrid`,
+`Desktop/ClassicyDesktopIconGridFollow.internal.ts`, run by the reducer
+around `ClassicyDesktopChange*`, `ImportTheme` and `LoadThemes`, and by the
+store's registration, drawn-package and load paths; store-free math in
+`ClassicyDesktopIconGridMap.ts`). So Windows 98's icons from the top left
+mirror onto Mac OS's from the top right and back, and a round trip returns
+them (to a thousandth of a pixel; the icon draws at the nearest). Hidden
+icons and every other field are left alone; a save with no record moves
+nothing (the grid drawn before an appearance action stands in) and the next
+save records it. The Finder refreshes its drive icons in place when its commands
+change (a switch to or from Windows 98), rather than taking them away and
+adding them again, which laid the whole desktop out afresh.
+
 ### Explorer's Commands in Finder
 
 `layout.finder.commands: "windows"` (Windows 98) gives Finder's and the
