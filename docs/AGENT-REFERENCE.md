@@ -8358,8 +8358,36 @@ Platinum (§1); its README lists what it ships.
   digits are max(`textField.pickerFontSize`, 13.333 px, the size a browser
   gives a field and what they drew at 12; the UI size), and Easy Open's
   group title is set in its labels' small type, `--ui-font-size-small`
-  (9 at every size; the caption size, also 9, at 12). At the UI size 12
-  every one draws as before, pixel for pixel
+  (9 at every size; the caption size, also 9, at 12). A window's title
+  and a pop-up's value are clipped boxes whose ChicagoFLF ink passes the
+  line they are set on (descenders, accented capitals, a glyph's ends);
+  each is set in a box that holds that ink and never passes the part it
+  sits in (chrome-round9). A title's box takes `$title-ink-room`, 0.2 em,
+  of padding on every side at every UI size, given back as a negative
+  margin, so it lays out, places and cuts its text short as before
+  (`title-holds-its-ink`); its title area keeps its own clip, the line's
+  top `max(titleBar.titleTop, 0.15 em)` under the area's top
+  (`$title-line-top`: 2 through 13, lower once an accented capital would
+  pass the area) and the bar's growth under it. This is the owner's ruling
+  of 2026-12-03, "Let the title box grow": at the UI size 12 a title draws
+  its descenders' last rows and its accented capitals' tops, which it cut
+  before, and nothing else at 12 changes: the bar keeps its 19 rows, every
+  window its size (Chromium 377x140, 482x249, 449x415, 462x175, 362x252;
+  Firefox 381x142, 482x250, 448x414, 462x175, 362x252, Easy Open,
+  the Appearance Manager, Date & Time, Find File and the Control Strip
+  panel), and the rest of System 7 is pixel-identical. A pop-up's value
+  fills its frame's interior at a raised size, its line centered in it
+  (`pop-up-value-line()`, the items' line, the growth and the two rows the
+  line left, 0 more at 12), and takes `$pop-up-value-side-room`, 0.05 em,
+  past its ends inside the button, so neither its ink nor the pointer's
+  target passes the frame: a click beside a pop-up reaches the control
+  there (Find File's tabs, Date & Time's little arrows and buttons).
+  Standard File's value, a row lower than a plain pop-up's at 12
+  (`fileDialog.popUpContentDrop`), drops no further at a raised size,
+  where the centered line has already lowered it. At 12 a value draws as
+  captured, 14 rows at the interior's top, pixel-identical as the ruling
+  keeps everything but the title, so Chromium still cuts a descender's
+  last, antialiased row there ("y" in "System 7"; Firefox cuts none)
   (`system7RaisedUiSize.css.test.ts`).
 - **Per-theme variants** (§5). Icons and system art register a color base
   tree and a `bw` variant tree under `system7`; the 1-bit theme selects
