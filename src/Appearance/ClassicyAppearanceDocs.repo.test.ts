@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLASSICY_CORE_MEASUREMENT_DEFAULTS } from "@/Appearance/ClassicyCoreTheme";
@@ -179,5 +180,82 @@ describe("this round's code changes are documented", () => {
 			"`useFontsTab({ typography, changeFont, changeFontSize, fontFamilies?, changeFamilyFont?, changeFamilyFontSize?, packageId?, appleGuideBody?, appleGuideBodySize? })`",
 		);
 		expect(REFERENCE).toContain('an "Apple Guide Font" row');
+	});
+});
+
+describe("AGENT-REFERENCE §8's structural knobs no core source reads", () => {
+	const CORE = ["window", "control", "button", "groupBox", "layout"];
+	const kebab = (name: string) =>
+		name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+	/** Every tracked non-test stylesheet and script under `dir`, as one text. */
+	const sources = (dir: string) =>
+		execFileSync("git", ["ls-files", dir], { encoding: "utf8" })
+			.split("\n")
+			.filter(
+				(file) =>
+					/\.(scss|tsx?)$/.test(file) &&
+					!/\.test\.|\.stories\.|__tests__/.test(file),
+			)
+			.map(read)
+			.join("\n");
+	const core = sources("src");
+	const platinumSheets = sources("packages/appearance/platinum/src");
+	const others = [
+		sources("packages/appearance/system7/src"),
+		sources("packages/appearance/windows98/src"),
+	].join("\n");
+	const reads = (text: string, key: string) => {
+		const [family, name] = key.split(".");
+		return new RegExp(`--${kebab(family)}-${kebab(name)}(?![\\w-])`).test(text);
+	};
+	const floor = Object.entries(
+		CLASSICY_CORE_MEASUREMENT_DEFAULTS as Record<
+			string,
+			Record<string, unknown>
+		>,
+	)
+		.filter(([family]) => !CORE.includes(family))
+		.flatMap(([family, knobs]) =>
+			Object.keys(knobs).map((key) => `${family}.${key}`),
+		);
+	const unreadByCore = floor.filter((key) => !reads(core, key));
+	const platinumReads = unreadByCore.filter((key) =>
+		reads(platinumSheets, key),
+	);
+	const shared = platinumReads.filter((key) => reads(others, key));
+	const nobodyInPlatinum = unreadByCore.filter(
+		(key) => !reads(platinumSheets, key),
+	);
+
+	it("states the counts the floor and the sources give", () => {
+		expect(REFERENCE).toContain(
+			`and ${unreadByCore.length} of those no core stylesheet or script reads`,
+		);
+		expect(REFERENCE).toContain(
+			`Platinum's sheets read ${platinumReads.length} of the ${unreadByCore.length} (System 7's or Windows 98's read ${shared.length} of the ${platinumReads.length} as well)`,
+		);
+		expect(REFERENCE).not.toContain("the twelve `menu.*` knobs (sixteen)");
+	});
+
+	it("names every family Platinum's sheets read, and the ones they do not", () => {
+		for (const family of new Set(platinumReads.map((k) => k.split(".")[0])))
+			expect(REFERENCE, family).toContain(`\`${family}`);
+		expect(nobodyInPlatinum).toEqual([
+			"utilityTitleBar.textureWidth",
+			"utilityTitleBar.textureHeight",
+		]);
+		expect(REFERENCE).toContain(
+			"The other two, `utilityTitleBar.textureWidth` and `textureHeight`, only System 7's windoid reads.",
+		);
+	});
+
+	it("counts the menu rows' knobs Platinum's sheets read", () => {
+		const menu = platinumReads.filter((k) => k.startsWith("menu."));
+		expect(REFERENCE).toContain(
+			`sixteen \`menu.*\` knobs (all but \`popUpMaxHeight\` and \`imageSize\`, which the core reads)`,
+		);
+		expect(menu).toHaveLength(16);
+		expect(reads(core, "menu.popUpMaxHeight")).toBe(true);
+		expect(reads(core, "menu.imageSize")).toBe(true);
 	});
 });

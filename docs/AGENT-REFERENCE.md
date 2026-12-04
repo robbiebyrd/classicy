@@ -10486,26 +10486,29 @@ literals.
   the package's own values, so a package changes such geometry by
   overriding the knob's value, never the base CSS. 203 of the 243 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
-  table, so the floor and the column cannot drift), the 61 only Platinum's
-  partials read among them (the Navigation Services dialog's grip, two
-  `navDialog.grip*` knobs; Mac OS 8.5's menu bar and rows, the twelve
-  `menu.*` knobs (sixteen) `_Menu.scss` and `_PopUpMenu.scss` read past
-  `popUpMaxHeight` and `markPixel`; `_ControlStrip.scss`'s bevel, the
-  `platinum-menu-frame` and `platinum-scrollbars` mixins'
-  `--menu-frame-*` and `--scrollbar-thumb-grip-*`, `_Window.scss`'s windoid
-  texture, `_QuickTimeMovieEmbed.scss`'s caption shadow, `_Slider.scss`'s
-  seven, the selection and zoom rectangles' pens and checkers,
-  `_SelectionMarquee.scss`'s and `_ZoomRects.scss`'s two each, and
-  `_ApplicationSwitcher.scss`'s named buttons' least width, and
-  `_Menu.scss`'s six `menuBar` knobs, the Application menu title's
-  geometry, and the progress bar's three, `_ProgressBar.scss`'s art grid
-  and `_StartupScreen.scss`'s startup frame, and the window outlines' pens
-  and checkers, `_Window.scss`'s `dragOutline` and `growOutline` two each,
-  and the screen bar titles' four, `_MenuBar.scss`'s `menuBar.titleGap`,
-  `titleInset`, `appleTitleStart` and `appleTitleEnd`, and `_EasyOpen.scss`'s
-  `dialog.openWithWidth` and `dialog.openWithAlertWidth`): until story 0225-ci7 the first 18 were look-only, Platinum's
-  alone, and a theme of another package drawn under Platinum emitted none
-  of them; the rectangles' four (stories 0228-e9l and 0230-n6c), the
+  table, so the floor and the column cannot drift), and 61 of those
+  no core stylesheet or script reads. Platinum's sheets read 59 of the 61
+  (System 7's or Windows 98's read 23 of the 59 as well): the Navigation
+  Services dialog's grip, `navDialog`'s two; Mac OS 8.5's menu rows,
+  `_Menu.scss`'s and `_PopUpMenu.scss`'s sixteen `menu.*` knobs (all but
+  `popUpMaxHeight` and `imageSize`, which the core reads), and its screen
+  bar, `menuBar`'s ten (the Application menu title's geometry, the bar's end
+  inset and the clock's end, the titles' gap and inset, the Apple title's span); the menu frame
+  mixin's five `menuFrame` knobs; `_ControlStrip.scss`'s bevel
+  (`controlStrip.bevelWidth`); the scroll bars' two `scrollbar` grip knobs;
+  `checkbox.pixel`; `quickTime.captionShadowBlur`; `_Slider.scss`'s seven
+  `slider` knobs; the selection and zoom rectangles' pens and checkers,
+  `selectionMarquee`'s and `zoomRects`' two each; the window outlines',
+  `dragOutline`'s and `growOutline`'s two each;
+  `applicationSwitcher.namedButtonWidth`; the progress bar's three
+  `progressBar` knobs (its art grid and the startup frame); and Easy Open's
+  two `dialog` widths. The other two, `utilityTitleBar.textureWidth` and
+  `textureHeight`, only System 7's windoid reads.
+  `ClassicyAppearanceDocs.repo.test.ts` computes these counts from the floor
+  and the sources. Several of them
+  were look-only, Platinum's alone, until story 0225-ci7, and a theme of
+  another package drawn under Platinum emitted none of them; the
+  rectangles' four (stories 0228-e9l and 0230-n6c), the
   palette's one (integration review G round 3, F5), the title's six
   (integration review G round 6), the startup bar's two (the 8.5
   audit's F12, with the bar's grid), the outlines' four (the
