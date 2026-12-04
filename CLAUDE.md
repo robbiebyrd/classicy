@@ -2171,6 +2171,19 @@ icon-view icon dropped in its own folder counts the scroll in its travel.
   only the desktop takes, `canDrop`). The desktop's own `moveDesktopItems`
   passes the effect on (`transferClassicyFileSystemItems`), so a copy or link
   drop on a desktop folder is never carried out as a move.
+- Absent `desktopIconDrag` (`live`: Platinum, System 7) such an icon itself
+  follows the pointer: `ClassicyDesktopIcon` hears its moves and release on
+  the document (capture phase) from the press to the release, Escape or a
+  lost pointer stream, so a pointer that outruns it never leaves it
+  floating; a real move with no button down (`isClassicyPressReleaseMissed`)
+  ends it there, and it stores its place at most once a display frame, the
+  latest (`createClassicyFrameThrottle`,
+  `Desktop/ClassicyFrameThrottle.internal.ts`; the first move at once, the
+  release flushing the last). `ClassicyDesktop` reads the icons through
+  `useClassicyDesktopIconRoster` (`Desktop/useClassicyDesktopIconRoster.internal.ts`),
+  which ignores places, so a moving icon does not draw the desktop, its
+  applications and the menu bar again each frame; the desktop's keys read
+  places from the store when they act.
 
 ### Selection Rectangle
 

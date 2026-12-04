@@ -50,6 +50,10 @@ import {
 	classicyDesktopSpaceSelection,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopKeyNav";
 import { classicyDesktopIconSelectMode } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopSelectBox.internal";
+import {
+	type ClassicyFrameThrottle,
+	createClassicyFrameThrottle,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyFrameThrottle.internal";
 import { useClassicyFileCut } from "@/SystemFolder/SystemResources/File/ClassicyFileClipboard";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
 import {
@@ -109,6 +113,7 @@ import {
 } from "react";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { withClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyLaunchZoom";
+import { isClassicyPressReleaseMissed } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDrag.internal";
 import {
 	type ClassicyZoomOrigin,
 	classicyZoomOriginOf,
@@ -445,21 +450,35 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				useClassicyDesktopIconOverrides().startupDisk !== undefined;
 			const opensMyComputer =
 				startupDisk && kind === "drive" && showsMyComputer;
-			const [clickPosition, setClickPosition] = useState<[number, number]>([
-				0, 0,
-			]);
 			const [dragging, setDragging] = useState<boolean>(false);
+			// The drag of the icon itself, as the document hears it: set at
+			// the press, before `dragging` is rendered, so the moves that
+			// follow at once are taken.
+			const draggingRef = useRef(false);
 			const didDragRef = useRef(false);
 			// The press discipline (`layout.mouse`, button 2's selection,
 			// Escape's cancel): the active package's layout.
 			const layout = useClassicyAppearanceLayout();
 			// The press of a drag of the icon itself (a non-file icon): where
 			// the pointer went down, to wait for the drag threshold, and the
-			// icon's location then, for Escape to put it back.
+			// icon's location then, for Escape to put it back, and the pressed
+			// point's place in the icon plus the corner the icon's location
+			// counts from (`grab`), so the pointer less it is the location.
 			const pressRef = useRef<{
 				point: [number, number];
 				location: [number, number] | null;
-			}>({ point: [0, 0], location: null });
+				grab: [number, number];
+			}>({ point: [0, 0], location: null, grab: [0, 0] });
+			// The drag follows the pointer wherever it goes: its moves and its
+			// release are heard on the document (capture phase) from the press
+			// to the release, Escape or a lost pointer stream, not on the icon,
+			// which a pointer that outran it (a slow frame) no longer covers.
+			// `stopFollowRef` stops listening; `moveThrottleRef` stores at most
+			// one place a frame, the latest.
+			const stopFollowRef = useRef<(() => void) | null>(null);
+			const moveThrottleRef = useRef<ClassicyFrameThrottle<
+				[number, number]
+			> | null>(null);
 			// Set when Escape took the drag back: the release ending its press
 			// reports no halt (`stopChangeIcon`), and its click selects nothing.
 			const canceledRef = useRef(false);
@@ -678,33 +697,40 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				iconRef.current?.focus({ preventScroll: true });
 			};
 
-			const changeIcon = (e: MouseEvent<HTMLDivElement>) => {
-				if (dragging) {
-					// Under `layout.mouse` "windows" the icon stays put until the
-					// pointer is 4 px from the press (Windows' drag rectangle),
-					// so a click that jitters is still a click.
-					if (
-						!didDragRef.current &&
-						!classicyTraveledPast(
-							pressRef.current.point,
-							[e.clientX, e.clientY],
-							classicyIconDragThreshold(layout),
-						)
-					) {
-						return;
-					}
+			const changeIcon = (e: globalThis.MouseEvent) => {
+				if (!draggingRef.current) return;
+				// Under `layout.mouse` "windows" the icon stays put until the
+				// pointer is 4 px from the press (Windows' drag rectangle),
+				// so a click that jitters is still a click.
+				if (
+					didDragRef.current ||
+					classicyTraveledPast(
+						pressRef.current.point,
+						[e.clientX, e.clientY],
+						classicyIconDragThreshold(layout),
+					)
+				) {
 					didDragRef.current = true;
-					desktopEventDispatch({
-						type: "ClassicyDesktopIconMove",
-						app: {
-							id: appId,
-						},
-						location: [
-							e.clientX - clickPosition[0],
-							e.clientY - clickPosition[1],
-						],
-					});
+					const [grabX, grabY] = pressRef.current.grab;
+					moveThrottleRef.current?.push([e.clientX - grabX, e.clientY - grabY]);
 				}
+				// A real move with no button down: the release was never heard
+				// (let go over the browser's frame, or Firefox's pointer past
+				// the viewport). It ends the drag here, as a release would.
+				if (isClassicyPressReleaseMissed(e)) stopChangeIcon(false);
+			};
+
+			// Stops hearing the pointer for the drag; `keep` applies the place
+			// still waiting for its frame (a release, a lost stream), else it
+			// is dropped (Escape puts the icon back).
+			const stopFollowing = (keep: boolean) => {
+				draggingRef.current = false;
+				stopFollowRef.current?.();
+				stopFollowRef.current = null;
+				const throttle = moveThrottleRef.current;
+				moveThrottleRef.current = null;
+				if (keep) throttle?.flush();
+				else throttle?.cancel();
 			};
 
 			// Explorer's Properties from the icon (`layout.finder.commands`
@@ -845,7 +871,10 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 
 			// `lost`: ended by the pointer stream being lost, not by a release.
 			const stopChangeIcon = (lost: boolean) => {
-				// Bound to onMouseUp, so this runs on every release on the icon.
+				// The release of the press that started the drag, wherever it
+				// is (heard on the document), or the pointer stream lost: the
+				// icon stays where the drag last put it.
+				stopFollowing(true);
 				// Report only a drag that actually happened. didDragRef -- not
 				// the `dragging` state -- is the signal: setDragging(true) runs
 				// in startDrag on mousedown, so `dragging` is already true for a
@@ -855,7 +884,6 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					track("halt", { type: "ClassicyDesktopIcon", ...analyticsArgs });
 				}
 				setDragging(false);
-				setClickPosition([0, 0]);
 				if (dragEmittedRef.current) {
 					dragEmittedRef.current = false;
 					appearance.emit("dragEnd", { lost });
@@ -868,6 +896,7 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// selection it carried with it, ClassicyDesktopIconMove moving
 			// them by the same distance), and the drag ends there.
 			const cancelChangeIcon = () => {
+				stopFollowing(false);
 				const from = pressRef.current.location;
 				if (didDragRef.current && from) {
 					desktopEventDispatch({
@@ -880,7 +909,6 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				// The click ending the press must not select as a click would.
 				didDragRef.current = true;
 				setDragging(false);
-				setClickPosition([0, 0]);
 				if (dragEmittedRef.current) {
 					dragEmittedRef.current = false;
 					appearance.emit("dragEnd", { lost: false, canceled: true });
@@ -893,6 +921,21 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// dragged, as if released there, instead of following the pointer
 			// back with no button held.
 			useClassicyPointerStreamLost(dragging, () => stopChangeIcon(true));
+
+			// The document's listeners call the latest render's handlers.
+			const followRef = useRef({ move: changeIcon, release: stopChangeIcon });
+			followRef.current = { move: changeIcon, release: stopChangeIcon };
+			// No listener or frame outlives the icon.
+			useEffect(
+				() => () => {
+					stopFollowRef.current?.();
+					stopFollowRef.current = null;
+					moveThrottleRef.current?.cancel();
+					moveThrottleRef.current = null;
+					draggingRef.current = false;
+				},
+				[],
+			);
 
 			const startDrag = (e: MouseEvent<HTMLDivElement>) => {
 				if (iconRef.current == null) {
@@ -967,15 +1010,36 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				const [originX, originY] = classicyContainingBlockOrigin(
 					iconRef.current,
 				);
-				setClickPosition([
-					e.clientX - rect.left + originX,
-					e.clientY - rect.top + originY,
-				]);
 				pressRef.current = {
 					point: [e.clientX, e.clientY],
 					location: iconLocation,
+					grab: [
+						e.clientX - rect.left + originX,
+						e.clientY - rect.top + originY,
+					],
 				};
 
+				// A press while an earlier drag is still followed (its release
+				// never heard) ends that one first.
+				stopFollowing(true);
+				const id = appId;
+				moveThrottleRef.current = createClassicyFrameThrottle(
+					(location: [number, number]) =>
+						desktopEventDispatch({
+							type: "ClassicyDesktopIconMove",
+							app: { id },
+							location,
+						}),
+				);
+				const move = (ev: globalThis.MouseEvent) => followRef.current.move(ev);
+				const release = () => followRef.current.release(false);
+				document.addEventListener("mousemove", move, true);
+				document.addEventListener("mouseup", release, true);
+				stopFollowRef.current = () => {
+					document.removeEventListener("mousemove", move, true);
+					document.removeEventListener("mouseup", release, true);
+				};
+				draggingRef.current = true;
 				setDragging(true);
 				dragEmittedRef.current = true;
 				appearance.emit("dragStart");
@@ -1182,8 +1246,6 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 					ref={iconRef}
 					id={`${id}`}
 					onMouseDown={startDrag}
-					onMouseMove={changeIcon}
-					onMouseUp={() => stopChangeIcon(false)}
 					onDoubleClick={(e: MouseEvent<HTMLDivElement>) => {
 						if (propertiesFromIcon && e.altKey) {
 							e.preventDefault();

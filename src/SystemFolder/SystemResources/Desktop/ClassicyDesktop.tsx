@@ -132,6 +132,7 @@ import {
 import { useClassicyThemeLinkImport } from "@/SystemFolder/SystemResources/Desktop/ClassicyThemeLinkImport.internal";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import { useClassicyClientRender } from "@/SystemFolder/SystemResources/Desktop/useClassicyClientRender.internal";
+import { useClassicyDesktopIconRoster } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconRoster.internal";
 import { useClassicyDesktopIconsInView } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconsInView.internal";
 import { useClassicyDesktopMarquee } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopMarquee.internal";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
@@ -317,7 +318,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const smartScrolling = useAppManager(
 		(s) => s.System.Manager.Appearance.smartScrolling,
 	);
-	const allDesktopIcons = useAppManager((s) => s.System.Manager.Desktop.icons);
+	// The icons but not where they are: an icon dragged across the desktop
+	// writes its place every frame, and the desktop (every application, the
+	// menu bar) need not draw again for that. Where they are is read from the
+	// store when a key moves among them (`placedDesktopIcons`).
+	const allDesktopIcons = useClassicyDesktopIconRoster();
 	// Hidden icons exist only to populate the derived Applications folder; they
 	// must never be drawn on, or navigable within, the desktop.
 	const desktopIcons = useMemo(
@@ -584,6 +589,12 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			if (!isOnIcon && !isOnDesktop) return;
 
 			const arrowKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+			// The icons where they are now (`desktopIcons` may hold an old
+			// place: useClassicyDesktopIconRoster).
+			const placedDesktopIcons = () =>
+				useAppManager
+					.getState()
+					.System.Manager.Desktop.icons.filter((i) => !i.hidden);
 			// Selects `iconId` and, when that changes the selection, marks it
 			// so the icon reports the change as a keyboard `select`.
 			const selectIconFromKeyboard = (iconId: string) => {
@@ -603,7 +614,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			// and Space toggles it (`selection.keyboard` "windows"). Without
 			// the keys the command is "none" and today's branches below run.
 			const command = classicyDesktopKeyCommand(e, {
-				icons: desktopIcons,
+				icons: placedDesktopIcons(),
 				selectedIds: selectedIcons,
 				focusIconId: useAppManager.getState().System.Manager.Desktop.focusIcon,
 				layout,
@@ -640,7 +651,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				// (`iconForArrowKey`).
 				e.preventDefault();
 				const nextId = iconForArrowKey(
-					desktopIcons,
+					placedDesktopIcons(),
 					selectedIcons,
 					e.key as ArrowDirection,
 				);

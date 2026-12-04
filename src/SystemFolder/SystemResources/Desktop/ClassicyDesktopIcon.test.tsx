@@ -466,13 +466,14 @@ describe("ClassicyDesktopIcon — the mouse under the Windows layout", () => {
 		fireEvent.mouseMove(icon, { clientX: 14, clientY: 10 });
 		// The pointer less where it grabbed the icon (its box at 0,0 here).
 		expect(moves()).toEqual([[4, 0]]);
-		// Past it once, every move follows.
+		// Past it once, every move follows (this one, in the same frame,
+		// is stored with the release that follows it).
 		fireEvent.mouseMove(icon, { clientX: 11, clientY: 10 });
+		fireEvent.mouseUp(icon);
 		expect(moves()).toEqual([
 			[4, 0],
 			[1, 0],
 		]);
-		fireEvent.mouseUp(icon);
 	});
 
 	it("drags a non-file icon on button 1 alone under the Windows layout", () => {
