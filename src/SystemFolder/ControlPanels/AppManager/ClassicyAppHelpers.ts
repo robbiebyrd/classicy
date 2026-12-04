@@ -832,8 +832,3 @@ export function closeApp(ds: ClassicyStore, appId: string) {
 		runClassicyAppQuitHandler(findApp);
 	}
 }
-
-/**
- * @deprecated Alias of focusApp, kept for public API compatibility.
- */
-export const activateApp = focusApp;

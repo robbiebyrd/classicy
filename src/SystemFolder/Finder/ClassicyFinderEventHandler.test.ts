@@ -15,12 +15,13 @@ import {
 	DefaultAppManagerState,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { sanitizeStateForPersistence } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { parseAppData } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { listAppWindows } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	classicyFinderEventHandler,
 	classicyFinderOpensWithDialog,
 	FINDER_ABOUT_THIS_COMPUTER_WINDOW_ID,
-	isFinderData,
+	type FinderData,
 } from "@/SystemFolder/Finder/FinderContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 // Side-effect import: registers the "ClassicyAppWebViewer" plugin handler so
@@ -106,7 +107,7 @@ function makeStore(
 // Helper to get Finder's openPaths from a store
 function openPaths(ds: ClassicyStore): string[] {
 	const data = ds.System.Manager.Applications.apps["Finder.app"]?.data ?? {};
-	return isFinderData(data) ? (data.openPaths ?? []) : [];
+	return parseAppData<FinderData>("Finder.app", data)?.openPaths ?? [];
 }
 
 describe("classicyFinderEventHandler — guard", () => {
@@ -478,8 +479,7 @@ describe("classicyFinderEventHandler — ClassicyAppFinderAboutThisComputerOpen"
 
 		const data = ds.System.Manager.Applications.apps["Finder.app"].data;
 		expect(
-			isFinderData(data ?? {}) &&
-				(data as { showAboutThisComputer?: boolean }).showAboutThisComputer,
+			parseAppData<FinderData>("Finder.app", data)?.showAboutThisComputer,
 		).toBe(true);
 		expect(openPaths(ds)).toEqual(["/Users/a"]);
 	});

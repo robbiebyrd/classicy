@@ -1,5 +1,5 @@
 import type { ActionMessage, ClassicyStore } from "@classicy/classicy";
-import { registerAppEventHandler } from "@classicy/classicy";
+import { registerApp } from "@classicy/classicy";
 import { normalizeUrl } from "./browserUtils";
 
 export interface BrowserFavorite {
@@ -126,4 +126,35 @@ export const classicyBrowserEventHandler = (
 	return ds;
 };
 
-registerAppEventHandler("ClassicyAppBrowser", classicyBrowserEventHandler);
+registerApp({
+	id: "Browser.app",
+	description: "A web browser with favorites, history and a home page.",
+	prefix: "ClassicyAppBrowser",
+	handler: classicyBrowserEventHandler,
+	actions: {
+		ClassicyAppBrowserSetHomePage: {
+			description: "Set the home page's URL, label and icon.",
+		},
+		ClassicyAppBrowserInitFavorites: {
+			description: "Seed the favorites list when none is stored yet.",
+		},
+		ClassicyAppBrowserAddFavorite: {
+			description: "Add a page to the favorites list.",
+		},
+		ClassicyAppBrowserRemoveFavorite: {
+			description: "Remove a page from the favorites list by its id.",
+		},
+		ClassicyAppBrowserRecordVisit: {
+			description: "Record a visit to a URL in the history.",
+		},
+		ClassicyAppBrowserClearHistory: {
+			description: "Clear the browsing history.",
+		},
+		ClassicyAppBrowserUpdateProxyConfig: {
+			description: "Change the proxy settings pages load through.",
+		},
+		ClassicyAppBrowserSetShowFavoritesBar: {
+			description: "Show or hide the favorites bar.",
+		},
+	},
+});

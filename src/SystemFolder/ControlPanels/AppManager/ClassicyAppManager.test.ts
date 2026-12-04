@@ -8,7 +8,6 @@ import type {
 	DeepPartial,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
-	activateApp,
 	classicyAppEventHandler,
 	classicyDesktopStateEventReducer,
 	closeApp,
@@ -19,8 +18,8 @@ import {
 	loadApp,
 	mergeClassicyState,
 	openApp,
-	registerAppEventHandler,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
 	countAppWindows,
 	getAppWindow,
@@ -745,7 +744,7 @@ describe("ClassicyAppClose — focus transfer", () => {
 	});
 });
 
-describe("activateApp", () => {
+describe("focusApp (ClassicyAppActivate)", () => {
 	it("marks the target app as focused", () => {
 		const ds = makeStore();
 		ds.System.Manager.Applications.apps["Notes.app"] = {
@@ -758,7 +757,7 @@ describe("activateApp", () => {
 			data: {},
 		};
 
-		activateApp(ds, "Notes.app");
+		focusApp(ds, "Notes.app");
 
 		expect(ds.System.Manager.Applications.apps["Notes.app"].focused).toBe(true);
 	});
@@ -776,7 +775,7 @@ describe("activateApp", () => {
 		};
 		ds.System.Manager.Applications.apps["Finder.app"].focused = true;
 
-		activateApp(ds, "Notes.app");
+		focusApp(ds, "Notes.app");
 
 		expect(ds.System.Manager.Applications.apps["Finder.app"].focused).toBe(
 			false,
@@ -803,7 +802,7 @@ describe("activateApp", () => {
 			data: {},
 		};
 
-		activateApp(ds, "Notes.app");
+		focusApp(ds, "Notes.app");
 
 		expect(
 			listAppWindows(ds.System.Manager.Applications.apps["Finder.app"])[0]
@@ -823,7 +822,7 @@ describe("activateApp", () => {
 			data: {},
 		};
 
-		activateApp(ds, "Notes.app");
+		focusApp(ds, "Notes.app");
 
 		expect(ds.System.Manager.Applications.focusedAppId).toBe("Notes.app");
 	});
@@ -866,7 +865,7 @@ describe("activateApp", () => {
 			data: {},
 		};
 
-		activateApp(ds, "Notes.app");
+		focusApp(ds, "Notes.app");
 
 		// Previously focused app's windows are defocused
 		expect(
@@ -877,10 +876,6 @@ describe("activateApp", () => {
 			listAppWindows(ds.System.Manager.Applications.apps["Calculator.app"])[0]
 				.focused,
 		).toBe(false);
-	});
-
-	it("is an alias of focusApp", () => {
-		expect(activateApp).toBe(focusApp);
 	});
 });
 
@@ -1497,20 +1492,52 @@ describe("ClassicyAppFinderOpenFile — QuickTime malformed JSON", () => {
 	});
 });
 
-describe("registerAppEventHandler — idempotency", () => {
+describe("registerApp — a prefix routes to one handler", () => {
 	it("does not register the same prefix twice — second call is a no-op", () => {
 		// Register with a unique prefix so we don't collide with other tests.
 		// Register twice; without the guard the handler would be invoked twice.
 		const handler = vi.fn((ds: ClassicyStore) => ds);
 		const uniquePrefix = `ClassicyAppIdempotencyTest_${Date.now()}`;
+		const app = {
+			id: `${uniquePrefix}.app`,
+			description: "Idempotency test app.",
+			prefix: uniquePrefix,
+			handler,
+		};
 
-		registerAppEventHandler(uniquePrefix, handler);
-		registerAppEventHandler(uniquePrefix, handler);
+		registerApp(app);
+		registerApp(app);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(ds, { type: `${uniquePrefix}Action` });
 
 		expect(handler).toHaveBeenCalledTimes(1);
+	});
+
+	it("routes a prefix a second app also claims to the first app's handler alone", () => {
+		const first = vi.fn((ds: ClassicyStore) => ds);
+		const second = vi.fn((ds: ClassicyStore) => ds);
+		const uniquePrefix = `ClassicyAppFirstWinsTest_${Date.now()}`;
+
+		registerApp({
+			id: `${uniquePrefix}One.app`,
+			description: "First app.",
+			prefix: uniquePrefix,
+			handler: first,
+		});
+		registerApp({
+			id: `${uniquePrefix}Two.app`,
+			description: "Second app.",
+			prefix: uniquePrefix,
+			handler: second,
+		});
+
+		classicyDesktopStateEventReducer(makeStore(), {
+			type: `${uniquePrefix}Action`,
+		});
+
+		expect(first).toHaveBeenCalledTimes(1);
+		expect(second).not.toHaveBeenCalled();
 	});
 });
 

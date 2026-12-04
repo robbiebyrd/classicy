@@ -17,7 +17,10 @@ import {
 	classicyActionTrustOf,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
 import {
-	activateApp,
+	findClassicyAppEventHandler,
+	getClassicyAppEventHandler,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppEventHandlers.internal";
+import {
 	classicyDocumentWindowId,
 	closeApp,
 	deFocusApps,
@@ -360,7 +363,6 @@ export const CLASSICY_DEFAULT_NETWORK_TIME: Readonly<ClassicyNetworkTime> =
 export type ClassicyStoreSystemManager = {};
 
 export {
-	activateApp,
 	closeApp,
 	deFocusApps,
 	focusApp,
@@ -395,34 +397,6 @@ export type AppEventHandler = (
 	trust: ClassicyActionTrust,
 ) => ClassicyStore;
 
-const pluginEventHandlers: Array<{
-	prefix: string;
-	handler: AppEventHandler;
-}> = [];
-
-/**
- * @deprecated Prefer `registerApp` (ClassicyAppManifest.ts), which registers
- * the handler AND the app's manifest (action/state schemas, commentary,
- * scriptable exposure) in one call. This remains the underlying primitive
- * `registerApp` delegates to; direct use keeps working but records no
- * manifest, so balloon help, HyperCard discovery, and dev-mode state
- * validation see nothing for the app.
- *
- * Register an event handler for a given action type prefix.
- * Call this at module load time from your app's context file.
- * Handlers are checked before the generic ClassicyApp* handler.
- * Registering the same prefix a second time is a no-op.
- */
-export function registerAppEventHandler(
-	prefix: string,
-	handler: AppEventHandler,
-): void {
-	if (pluginEventHandlers.some((entry) => entry.prefix === prefix)) {
-		return;
-	}
-	pluginEventHandlers.push({ prefix, handler });
-}
-
 /**
  * The registered plugin prefix the kernel routes `actionType` to — the first
  * registration it starts with, the same lookup `classicyDesktopStateEventReducer`
@@ -434,13 +408,7 @@ export function findAppEventHandlerPrefix(
 	actionType: string,
 ): string | undefined {
 	if (findBuiltInRoute(actionType)) return undefined;
-	return findPluginEventHandler(actionType)?.prefix;
-}
-
-function findPluginEventHandler(actionType: string) {
-	return pluginEventHandlers.find(({ prefix }) =>
-		actionType.startsWith(prefix),
-	);
+	return findClassicyAppEventHandler(actionType)?.prefix;
 }
 
 /**
@@ -452,7 +420,7 @@ export function dispatchToPlugin(
 	prefix: string,
 	action: ActionMessage,
 ): ClassicyStore {
-	const plugin = pluginEventHandlers.find((entry) => entry.prefix === prefix);
+	const plugin = getClassicyAppEventHandler(prefix);
 	if (plugin) {
 		return plugin.handler(ds, action, "trusted");
 	}
@@ -565,7 +533,7 @@ export const classicyAppEventHandler = (
 		}
 		case "ClassicyAppActivate": {
 			if (hasApp(action)) {
-				activateApp(ds, action.app.id);
+				focusApp(ds, action.app.id);
 			}
 			break;
 		}
@@ -833,7 +801,9 @@ export const classicyDesktopStateEventReducer = (
 		const level = classicyActionTrustOf(trust);
 		if (checkClassicyActionTrust(level, action.type)) {
 			const builtIn = findBuiltInRoute(action.type);
-			const plugin = builtIn ? undefined : findPluginEventHandler(action.type);
+			const plugin = builtIn
+				? undefined
+				: findClassicyAppEventHandler(action.type);
 			if (builtIn) {
 				ds = builtIn[1](ds, action);
 			} else if (plugin) {
