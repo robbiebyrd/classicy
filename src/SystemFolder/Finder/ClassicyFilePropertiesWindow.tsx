@@ -23,6 +23,7 @@ import {
 } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyWhatsThisHelp.internal";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
+import { useClassicyDisplayPath } from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
 import {
 	iconImageByType,
 	useClassicyFileTypeDisplayName,
@@ -219,6 +220,7 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	// A drive by its shown name (the startup disk's own, else the package's
 	// default: Windows 98's "(C:)"), and paths by their drives' shown names.
 	const volumeNames = useClassicyVolumeNames(fs);
+	const displayPath = useClassicyDisplayPath(fs);
 	const contentRef = useRef<HTMLDivElement | null>(null);
 
 	const key = classicyPropertiesKey(
@@ -439,7 +441,7 @@ export const ClassicyFilePropertiesWindow: FunctionalComponent<
 	const location =
 		parentFolder === CLASSICY_TRASH_PATH
 			? trashName
-			: volumeNames.path(parentFolder);
+			: displayPath(parentFolder);
 
 	const general = (
 		<div className={"classicyFilePropertiesGeneral"}>

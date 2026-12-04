@@ -396,6 +396,15 @@ otherwise keeps that name. `fs.setMetadata` now removes a key given
 `undefined` and journals it in `unsetMetadata`. AGENT-REFERENCE §8, "The
 startup disk's name".
 
+## New: paths are shown as the Appearance Package writes them
+
+A package's `pathDisplay` sets how a path is shown as text: Windows 98 writes
+`C:\Documents\Report.txt` (a backslash, the startup disk `C:` and other
+drives `D:`, `E:`…), Platinum and System 7 keep `Macintosh HD:Documents`.
+Properties' Location, Find's In Folder and Look in, Run and the shortcut
+message follow it, and a typed `C:\…` path is read back in Run and Look in;
+stored paths keep `Macintosh HD:` and `:`. AGENT-REFERENCE §8, "Shown paths".
+
 ## Fixes
 
 - **A theme drawn under another Appearance Package** takes that package's

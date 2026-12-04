@@ -246,6 +246,7 @@ export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyShortcutDi
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyStandardHelpMenu";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/ClassicyDesktopMenuWidgetTime";
 export * from "./SystemFolder/SystemResources/Disclosure/ClassicyDisclosure";
+export * from "./SystemFolder/SystemResources/File/ClassicyDisplayPath";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileBrowser";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileBrowserUtils";

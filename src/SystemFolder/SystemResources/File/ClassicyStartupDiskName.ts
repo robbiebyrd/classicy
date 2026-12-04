@@ -4,6 +4,10 @@ import type { ClassicyStartupDiskNameDeclaration } from "@/Appearance/ClassicyAp
 import { getRegisteredClassicyAppearancePackageOrDefault } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { getClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import {
+	classicyDriveLetter,
+	classicyWritesDriveLetters,
+} from "@/SystemFolder/SystemResources/File/ClassicyDriveLetters.internal";
+import {
 	type ClassicyFileSystem,
 	subscribeClassicyFileSystem,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
@@ -81,8 +85,11 @@ export const classicyStartupDiskNameFrom = (
  * (`classicyStartupDiskOwnName`) as the active (or given) package shows it,
  * or the package's default while it has none (Platinum's and System 7's
  * "Macintosh HD", Windows 98's "(C:)", a named one "<name> (C:)"); any
- * other drive by its key. Display only: paths, analytics and stored state
- * keep the key. Store-free; components use `useClassicyVolumeNames`.
+ * other drive by its key, with its letter under a package that writes paths
+ * from drive letters (`pathDisplay.root` `"driveLetter"`: "Zip 100 (D:)",
+ * as Windows 98's My Computer names a drive). Display only: paths,
+ * analytics and stored state keep the key. Store-free; components use
+ * `useClassicyVolumeNames`.
  */
 export const classicyDriveDisplayName = (
 	fs: ClassicyFileSystem,
@@ -90,7 +97,12 @@ export const classicyDriveDisplayName = (
 	packageId?: string,
 ): string => {
 	const disk = startupDiskKey(fs);
-	if (drive !== disk) return drive;
+	if (drive !== disk) {
+		const letter = classicyWritesDriveLetters(packageId)
+			? classicyDriveLetter(fs, drive)
+			: undefined;
+		return letter === undefined ? drive : `${drive} (${letter})`;
+	}
 	return classicyStartupDiskNameFrom(
 		getClassicyStartupDiskNameDeclaration(packageId),
 		classicyStartupDiskOwnName(fs, disk),
@@ -110,23 +122,6 @@ export const classicyItemDisplayName = (
 	return parts.length === 1
 		? classicyDriveDisplayName(fs, path, packageId)
 		: (parts[parts.length - 1] ?? path);
-};
-
-/**
- * `path` as shown: its first component the drive's shown name
- * (`classicyDriveDisplayName`), the rest as stored, joined by `separator`
- * (the file system's by default).
- */
-export const classicyDisplayPath = (
-	fs: ClassicyFileSystem,
-	path: string,
-	packageId?: string,
-	separator: string = fs.separator,
-): string => {
-	if (path === "") return path;
-	const parts = path.split(fs.separator);
-	parts[0] = classicyDriveDisplayName(fs, parts[0] ?? "", packageId);
-	return parts.join(separator);
 };
 
 /**
@@ -192,8 +187,6 @@ export type ClassicyVolumeNames = {
 	drive: (drive: string) => string;
 	/** `classicyItemDisplayName` for the active package. */
 	item: (path: string) => string;
-	/** `classicyDisplayPath` for the active package. */
-	path: (path: string, separator?: string) => string;
 	/** The startup disk's shown name. */
 	startupDisk: string | undefined;
 };
@@ -245,12 +238,6 @@ export const useClassicyVolumeNames = (
 				return parts.length === 1
 					? drive(path)
 					: (parts[parts.length - 1] ?? path);
-			},
-			path: (path: string, separator: string = fs.separator) => {
-				if (path === "") return path;
-				const parts = path.split(fs.separator);
-				parts[0] = drive(parts[0] ?? "");
-				return parts.join(separator);
 			},
 			startupDisk,
 		}),

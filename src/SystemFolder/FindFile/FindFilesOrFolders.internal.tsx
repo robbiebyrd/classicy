@@ -81,6 +81,10 @@ import { ClassicyComboBox } from "@/SystemFolder/SystemResources/ComboBox/Classi
 import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuContext.internal";
 import { ClassicyControlLabel } from "@/SystemFolder/SystemResources/ControlLabel/ClassicyControlLabel";
 import { ClassicyDatePicker } from "@/SystemFolder/SystemResources/DatePicker/ClassicyDatePicker";
+import {
+	formatClassicyDisplayPath,
+	parseClassicyDisplayPath,
+} from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
 import { fileTypeDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserUtils";
 import {
 	classicyCanRename,
@@ -114,10 +118,7 @@ import {
 	useClassicyFileSystemAccessor,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
-import {
-	classicyDisplayPath,
-	classicyDriveDisplayName,
-} from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
+import { classicyDriveDisplayName } from "@/SystemFolder/SystemResources/File/ClassicyStartupDiskName";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -362,7 +363,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		if (lookInFolder !== undefined && !choices.some((c) => c.value === lookIn))
 			choices.push({
 				value: lookIn,
-				label: classicyDisplayPath(fs, lookInFolder, packageId),
+				label: formatClassicyDisplayPath(fs, lookInFolder, packageId),
 				icon: folderIcon,
 			});
 		return choices;
@@ -381,7 +382,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		lookInChoices.find((c) => c.value === lookIn)?.label ??
 		(lookInFolder === undefined
 			? ""
-			: classicyDisplayPath(fs, lookInFolder, packageId));
+			: formatClassicyDisplayPath(fs, lookInFolder, packageId));
 
 	// Of type: All Files and Folders, then every type by its name.
 	const typeChoices = useMemo(() => {
@@ -604,6 +605,12 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		startupDiskKey === undefined
 			? undefined
 			: classicyDriveDisplayName(fs, startupDiskKey, packageId);
+	// In Folder, as the package writes a path (one function per tree and
+	// package, so a listing still adds rows for its new items alone).
+	const displayPath = useCallback(
+		(path: string) => formatClassicyDisplayPath(fs, path, packageId),
+		[fs, packageId],
+	);
 	const rows = useMemo<FindFilesRow[]>(() => {
 		if (sourceFound)
 			return sourceFound.map((result, i) => {
@@ -622,6 +629,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		if (!results) return [];
 		return makeRows(results, {
 			fs,
+			displayPath,
 			sizes,
 			packageId,
 			offsetHours,
@@ -644,6 +652,7 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 		fileIcon,
 		startupDiskKey,
 		startupDiskName,
+		displayPath,
 	]);
 
 	// Sizes not recorded are read as the rows show (a file held by URL),
@@ -1178,7 +1187,13 @@ export const FindFilesOrFolders: FunctionalComponent<{ appIcon: string }> = ({
 						const choice = lookInChoices.find((c) => c.label === text);
 						if (choice) setLookIn(choice.value as ClassicyFindLocation);
 						else if (text.trim() !== "")
-							setLookIn(classicyFindFolderLocation(text.trim()));
+							// In the form paths are shown in (Windows 98's
+							// `C:\Documents`), read back to the tree's path.
+							setLookIn(
+								classicyFindFolderLocation(
+									parseClassicyDisplayPath(fs, text, packageId) ?? text.trim(),
+								),
+							);
 					}}
 				/>
 			</div>

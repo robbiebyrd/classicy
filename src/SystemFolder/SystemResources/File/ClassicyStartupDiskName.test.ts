@@ -10,6 +10,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { classicyMyComputerItems } from "@/SystemFolder/Finder/FinderShellFolders";
 import { classicyFindFilesLocalDrives } from "@/SystemFolder/FindFile/ClassicyFindFilesOrFolders";
+import { formatClassicyDisplayPath } from "@/SystemFolder/SystemResources/File/ClassicyDisplayPath";
 import { renameClassicyFileSystemItem } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import {
@@ -20,7 +21,6 @@ import {
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import {
 	CLASSICY_DEFAULT_STARTUP_DISK_NAME,
-	classicyDisplayPath,
 	classicyDriveDisplayName,
 	classicyItemDisplayName,
 	classicyStartupDiskEditName,
@@ -96,19 +96,24 @@ describe("the startup disk's shown name", () => {
 		expect(classicyStartupDiskEditName(fs, "windows98")).toBe("Work");
 	});
 
-	it("leaves other drives their own names", () => {
+	it("leaves other drives their own names, with their letter under Windows 98", () => {
 		const fs = makeFs();
 		setClassicyStartupDiskName(fs, "Work", "platinum");
+		expect(classicyDriveDisplayName(fs, "Zip 100", "platinum")).toBe("Zip 100");
 		expect(classicyDriveDisplayName(fs, "Zip 100", "windows98")).toBe(
-			"Zip 100",
+			"Zip 100 (D:)",
 		);
 	});
 
 	it("shows paths and items by the shown name, keeping the key", () => {
 		const fs = makeFs();
 		expect(
-			classicyDisplayPath(fs, "Macintosh HD:Documents:Plan.txt", "windows98"),
-		).toBe("(C:):Documents:Plan.txt");
+			formatClassicyDisplayPath(
+				fs,
+				"Macintosh HD:Documents:Plan.txt",
+				"windows98",
+			),
+		).toBe("C:\\Documents\\Plan.txt");
 		expect(classicyItemDisplayName(fs, "Macintosh HD", "windows98")).toBe(
 			"(C:)",
 		);
@@ -212,7 +217,7 @@ describe("a disk named by its key (a host's seed, or an older build's rename)", 
 		expect(classicyDriveDisplayName(fs, "My Disk", "windows98")).toBe(
 			"My Disk (C:)",
 		);
-		expect(classicyDisplayPath(fs, "My Disk:Documents", "platinum")).toBe(
+		expect(formatClassicyDisplayPath(fs, "My Disk:Documents", "platinum")).toBe(
 			"My Disk:Documents",
 		);
 	});
@@ -266,7 +271,7 @@ describe("the surfaces that list drives", () => {
 			packageId: "windows98",
 		});
 		const names = classicyMyComputerItems(fs, "", () => "").map((i) => i.name);
-		expect(names).toEqual(["(C:)", "Zip 100", "Control Panel"]);
+		expect(names).toEqual(["(C:)", "Zip 100 (D:)", "Control Panel"]);
 		return desktopVolume(fs)
 			.list([])
 			.then((entries) => {

@@ -16,6 +16,7 @@ import type {
 	ClassicyAppearanceThemeFileImporter,
 	ClassicyAppIdentityOverride,
 	ClassicyDesktopIconOverrides,
+	ClassicyPathDisplayDeclaration,
 	ClassicyStartupDiskNameDeclaration,
 } from "./ClassicyAppearancePackage";
 
@@ -593,6 +594,37 @@ export const ClassicyStartupDiskNameSchema = z
 		"How the package names the startup disk. Display only: the disk's key and every path keep its stored name.",
 	) satisfies z.ZodType<ClassicyStartupDiskNameDeclaration>;
 
+/**
+ * A package's `pathDisplay`: the separator a shown path is written with
+ * (one to four characters, none a letter, a digit, a space or an unsafe
+ * character, so a shown path still splits back into its parts) and how it
+ * starts. Unknown keys are refused.
+ */
+export const ClassicyPathDisplaySchema = z
+	.strictObject({
+		separator: z
+			.string()
+			.min(1)
+			.max(4)
+			.refine(
+				(text) => !/[\p{L}\p{N}\s]/u.test(text) && !hasUnsafeCharacter(text),
+				{ error: "must be punctuation, with no letter, digit or space" },
+			)
+			.optional()
+			.describe(
+				"What separates a shown path's parts (Windows 98's backslash); absent, the file system's own colon.",
+			),
+		root: z
+			.enum(["name", "driveLetter"])
+			.optional()
+			.describe(
+				'How a shown path starts: "name" (the default), the drive\'s shown name; "driveLetter", the drive\'s letter and a colon (the startup disk C:, the others D:, E:… in tree order).',
+			),
+	})
+	.describe(
+		"How the package writes a path where one is shown as text. Display only: stored paths keep the file system's form.",
+	) satisfies z.ZodType<ClassicyPathDisplayDeclaration>;
+
 const appsRecord = z.record(appIdKey, ClassicyAppIdentityOverrideSchema);
 
 // zod's record skips an own `__proto__` key without an issue (it is never
@@ -789,6 +821,7 @@ export const ClassicyAppearancePackageSchema = z
 			),
 		desktopIcons: ClassicyDesktopIconOverridesSchema.optional(),
 		startupDiskName: ClassicyStartupDiskNameSchema.optional(),
+		pathDisplay: ClassicyPathDisplaySchema.optional(),
 		iconDimming: iconDimming
 			.optional()
 			.describe(

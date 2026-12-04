@@ -1742,6 +1742,33 @@ export type ClassicyStartupDiskNameDeclaration = {
 };
 
 /**
+ * How a package writes a path where one is shown as text (`pathDisplay`):
+ * Get Info's Where, a property sheet's Location, Find's In Folder and Look
+ * in, the Run box, a shortcut's message. Display only: every stored path,
+ * action, window id and journal entry keeps the file system's own form,
+ * `Macintosh HD:Documents:Report.txt` (`fs.separator`), and a path typed in
+ * the shown form is read back to it (`parseClassicyDisplayPath`).
+ */
+export type ClassicyPathDisplayDeclaration = {
+	/**
+	 * What separates a path's parts (Windows 98's `"\\"`). Absent, the file
+	 * system's own, `:`.
+	 */
+	separator?: string;
+	/**
+	 * How a path starts. `"name"` (the default, Mac OS): the drive's shown
+	 * name (`classicyDriveDisplayName`), `Macintosh HD:Documents`.
+	 * `"driveLetter"` (Windows 98, as `C:\Documents\Report.txt`): the
+	 * drive's letter and a colon, the startup disk `C:` and each other drive
+	 * the next letter in the order the tree lists them (`D:`, `E:`…, to
+	 * `Z:`), a drive past `Z:` by its name; a drive alone is written with
+	 * the separator after it (`C:\`), and each other drive's shown name
+	 * carries its letter as the startup disk's does ("Zip 100 (D:)").
+	 */
+	root?: "name" | "driveLetter";
+};
+
+/**
  * An Appearance Package: a complete look (CSS, default theme, presets,
  * arrangement, assets, sounds, behavior hooks) that the desktop can switch
  * to as a unit. Register one with `registerClassicyAppearancePackage`.
@@ -1830,6 +1857,13 @@ export type ClassicyAppearancePackage = {
 	 * disk's key, and every path, keep its stored name.
 	 */
 	startupDiskName?: Readonly<ClassicyStartupDiskNameDeclaration>;
+	/**
+	 * How a path is written where it is shown as text (`\` and drive
+	 * letters under Windows 98); read with `formatClassicyDisplayPath` /
+	 * `useClassicyDisplayPath`. Absent, `:` and the drive's shown name, as
+	 * Mac OS writes one. Display only.
+	 */
+	pathDisplay?: Readonly<ClassicyPathDisplayDeclaration>;
 	/**
 	 * The id of the screen saver this package prefers: in effect when the
 	 * user's stored choice is not offered under the package. A registered saver
