@@ -51,6 +51,7 @@
 	],
 	"sideEffects": [
 		"./dist/*.js",
+		"./dist/*.cjs",
 		"./src/index.ts",
 		"./src/assets/windows98Assets.ts",
 		"./src/assets/windows98AssetAdditions.ts",

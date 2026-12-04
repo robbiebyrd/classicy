@@ -97,7 +97,8 @@ describe("package.json: the npm name", () => {
 		);
 	});
 
-	// 4.0 drops 3.x's CommonJS loader: the .cjs name is the bundle itself.
+	// 4.0 has no CommonJS loader (story 0223-a0y's loader never shipped): the
+	// .cjs name is the bundle itself.
 	it("ships no CommonJS loader", () => {
 		expect(existsSync(path.resolve(root, "bin/classicyUmdLoader.ts"))).toBe(
 			false,

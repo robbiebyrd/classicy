@@ -898,9 +898,6 @@ describe("bin/verify-dist.mjs", () => {
 			}));
 	});
 
-	// Invariant 12 (story 0224-siu): the package is no client module, so a
-	// server component's import of it fails the host's build rather than
-	// never running in the browser.
 	// Invariant 11's UMD half (4.0.0): one file under two names, no loader.
 	describe("11. the UMD bundle by both names", () => {
 		const GUARD =
@@ -947,6 +944,9 @@ describe("bin/verify-dist.mjs", () => {
 			]));
 	});
 
+	// Invariant 12 (story 0224-siu): the package is no client module, so a
+	// server component's import of it fails the host's build rather than
+	// never running in the browser.
 	describe("12. the ES bundle is no client module", () => {
 		const PROBLEM =
 			"dist/appearance-system7.es.js: starts with a \"use client\" directive -> an Appearance Package registers itself when it loads: as a client module, a server component's import of it builds but never runs in the browser, and the desktop draws no package; unmarked, that import fails the host's build, and a client module's import of it works. Leave classicyUseClientPlugin out of the package's vite.config.ts (bin/classicyUseClient.ts).";

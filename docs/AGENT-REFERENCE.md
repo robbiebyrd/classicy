@@ -328,11 +328,10 @@ exports map (CommonJS ones).
 Node with no DOM (verify:dist invariant 19, the packages' invariant 11: each
 bundle imported and each `.umd.cjs` required in a child Node, once with the
 browser's globals deleted and once with Node's own, `localStorage` and
-`sessionStorage` failing on any read; story 0223-a0y ran it under Node
-20.19.0, 22.23.1, 24.19.0, 25.2.0, 25.5.0 and 26.7.0, under 22.12.0, whose
-only output was the `ExperimentalWarning` above, since the gate loads the
-packages from outside `node_modules`, and the `import` half under 20.18.3
-and 22.11.0), so a server-rendering host imports Classicy as it is, without
+`sessionStorage` failing on any read; 4.0's `.umd.cjs` was required from
+the packed tarballs under Node 22.22.3, 22.23.1, 24.19.0, 25.5.0 and
+26.7.0, and Node 20.11.1 got the guard's error; story 0223-a0y ran the
+`import` half under 20.18.3 and 22.11.0), so a server-rendering host imports Classicy as it is, without
 `dynamic(() => import(…), { ssr: false })` or a client-only island.
 
 What renders where: on the server, `ClassicyDesktop` (and `Classicy`) renders

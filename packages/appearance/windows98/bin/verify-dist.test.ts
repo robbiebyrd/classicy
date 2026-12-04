@@ -475,9 +475,6 @@ describe("bin/verify-dist.mjs: the server-rendering invariants", () => {
 			));
 	});
 
-	// Invariant 12 (story 0224-siu): the package is no client module, so a
-	// server component's import of it fails the host's build rather than
-	// never running in the browser.
 	// Invariant 11's UMD half (4.0.0): one file under two names, no loader.
 	describe("11. the UMD bundle by both names", () => {
 		const GUARD =
@@ -528,6 +525,9 @@ describe("bin/verify-dist.mjs: the server-rendering invariants", () => {
 			]));
 	});
 
+	// Invariant 12 (story 0224-siu): the package is no client module, so a
+	// server component's import of it fails the host's build rather than
+	// never running in the browser.
 	describe("12. the ES bundle is no client module", () => {
 		it('fails the ES bundle with "use client" first', () =>
 			expect(

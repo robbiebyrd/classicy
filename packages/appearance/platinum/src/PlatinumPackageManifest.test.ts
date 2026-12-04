@@ -73,6 +73,7 @@ describe("packages/appearance/platinum/package.json", () => {
 	it("marks the entry, the registering modules and the styles as side effects", () =>
 		expect(pkg.sideEffects).toEqual([
 			"./dist/*.js",
+			"./dist/*.cjs",
 			"./src/index.ts",
 			"./src/assets/platinumAssets.ts",
 			"./src/assets/sounds/platinum.ts",
