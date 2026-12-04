@@ -42,8 +42,8 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 		expect(paragraph).not.toMatch(/leaves\s+`DateAndTime\.dateTime`\s+out/);
 	});
 
-	it("the 3.12 release notes tell adapter and backend authors about the snapshot shape", () => {
-		const notes = read("docs/RELEASE-NOTES-3.12.md");
+	it("the 4.0 release notes tell adapter and backend authors about the snapshot shape", () => {
+		const notes = read("docs/RELEASE-NOTES-4.0.md");
 		const adapters = section(
 			notes,
 			"**Desktop state adapters and backends.**",

@@ -113,6 +113,8 @@ icons are drawn with unprefixed `mask-image` and mask compositing (Chrome
 120); in an older browser those declarations are dropped, so tints, overlays
 and icon art go missing.
 
+**Upgrading from 3.x?** [`docs/RELEASE-NOTES-4.0.md`](docs/RELEASE-NOTES-4.0.md): 4.0.0 is a major release. The UMD bundle ships under two names, `dist/<name>.umd.cjs` for `require()` (and `main`) and `dist/<name>.umd.js` for `<script>` tags and CDNs, and every deprecated API is removed; it lists each breaking change with its migration step.
+
 **Upgrading from 2.1.x?** [`docs/RELEASE-NOTES-APPEARANCE-PACKAGES.md`](docs/RELEASE-NOTES-APPEARANCE-PACKAGES.md) lists every breaking change below, and the rest of the release, with its migration step.
 
 **Upgrading from 3.0.x?** [`docs/RELEASE-NOTES-3.1.md`](docs/RELEASE-NOTES-3.1.md): the screen savers (and their logo registry) now ship with `@classicy/appearance-platinum`; a host importing one from `@classicy/classicy` changes the import specifier.
@@ -479,15 +481,18 @@ Which format to use:
 
 - A browser app, through any bundler: `import`.
 - A Node server: `import`, or `require()`, which reaches
-  `dist/classicy.umd.cjs`, a small CommonJS loader for the unchanged UMD
-  bundle. `require()` needs Node 20.19, 22.12 or later, the first whose own
-  `require()` loads an ES module without a flag (the core requires
-  `react-player`, which ships ES modules only); on an older Node the loader
+  `dist/classicy.umd.cjs`, the UMD bundle under its CommonJS name (`main`
+  names it too). `require()` needs Node 20.19, 22.12 or later, the first
+  whose own `require()` loads an ES module without a flag (the core requires
+  `react-player`, which ships ES modules only); on an older Node the bundle
   throws an error that names them. `require()` is for Node only: a browser
   bundle that `require()`s a Classicy package fails at its build (esbuild and
   webpack both report the package's `require` entry as disabled), so `import`
   there.
-- A `<script>` tag (unpkg, jsDelivr): `dist/classicy.umd.js`, as before.
+- A `<script>` tag (unpkg, jsDelivr): `dist/classicy.umd.js`, the same
+  bundle byte for byte under its script name, which the `unpkg` and
+  `jsdelivr` fields name, so a bare CDN URL serves it. Never the `.cjs` name:
+  jsDelivr serves it as `application/node`, which a browser refuses to run.
 
 On the server the desktop renders an empty shell, `<div
 class="classicyDesktop">` with your `className` and `style`; hydration renders
@@ -501,10 +506,6 @@ as before. The stylesheet arrives with the JS; to have it in the server's
 HTML, link `@classicy/classicy/dist/classicy.css` and the package
 stylesheets, as a strict-CSP host does (above).
 
-- Keep `@classicy/*` external in a server bundle that `require()`s them: a
-  Node-target bundler (esbuild `--platform=node`, webpack's `target: "node"`)
-  copies the CommonJS loader without the bundle it reads, and the loader then
-  says so when it runs.
 - Load the core and its Appearance Packages the same way in one process: a
   process that both `import`s and `require()`s Classicy gets two separate
   libraries, each with its own registries.
@@ -517,7 +518,7 @@ stylesheets, as a strict-CSP host does (above).
   `testEnvironmentOptions: { customExportConditions: ["node", "node-addons"] }`,
   since it resolves under `browser`, for which the packages' `require` entry
   is disabled, or, narrower, a `moduleNameMapper` that points each Classicy
-  package at `require.resolve(name)`, its CommonJS loader; Jest 30 resolves
+  package at `require.resolve(name)`, its `.umd.cjs` bundle; Jest 30 resolves
   under `node` already. `docs/AGENT-REFERENCE.md`
   §1 has the snippets, and more on stack traces and source maps.
 

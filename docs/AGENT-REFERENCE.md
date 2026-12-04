@@ -280,22 +280,28 @@ package registers its fonts), and `dist/fonts.css` no longer exists.
 |---|---|---|
 | A browser app through a bundler (Vite, webpack, esbuild, Rollup) | `import` | `dist/classicy.es.js` |
 | A Node server (Next.js, Remix, Astro), ES modules | `import` | `dist/classicy.es.js` |
-| A Node server or test runner in CommonJS | `require()` (Node 20.19, 22.12 or later) | `dist/classicy.umd.cjs`, which runs `dist/classicy.umd.js` |
-| A page's `<script>` tag (unpkg, jsDelivr) | the file | `dist/classicy.umd.js`, globals `classicy`, `classicyAppearancePlatinum`, … |
+| A Node server or test runner in CommonJS | `require()` (Node 20.19, 22.12 or later) | `dist/classicy.umd.cjs` (also `main`), the UMD bundle |
+| A page's `<script>` tag (unpkg, jsDelivr) | the file | `dist/classicy.umd.js` (also `unpkg` and `jsdelivr`), the same bundle byte for byte, globals `classicy`, `classicyAppearancePlatinum`, … |
 
 Each Appearance Package is the same with its own names
-(`dist/appearance-platinum.es.js`, `.umd.cjs`, `.umd.js`). `require()` is
-supported in Node only: these packages are `"type": "module"`, so Node reads
-`dist/classicy.umd.js` as an ES module and cannot `require()` it itself, and
-the exports map's `require` names, under `node`, a few-line CommonJS loader
-beside it that runs it as CommonJS. It needs Node 20.19, 22.12 or later
+(`dist/appearance-platinum.es.js`, `.umd.cjs`, `.umd.js`). The UMD bundle
+ships under two names, byte for byte the same file (4.0.0): these packages
+are `"type": "module"`, so Node reads `dist/classicy.umd.js` as an ES module
+and cannot `require()` it, and runs `dist/classicy.umd.cjs` as CommonJS, which
+`main` and the exports map's `require` (under `node`) name; the `.js` name is
+for `<script>` tags and CDNs, which the `unpkg` and `jsdelivr` fields name
+(jsDelivr serves a `.cjs` file as `application/node` with `nosniff`, which a
+browser refuses to run from a `<script>` tag; unpkg serves it as
+`text/javascript`). `require()` is supported in Node only. It needs Node 20.19, 22.12 or later
 (and every Node from 23.0): the core's UMD bundle requires `react-player`,
 which ships ES modules only, and those are the first releases whose own
 `require()` loads an ES module without a flag (nodejs/node#55085, "module:
 unflag --experimental-require-module", in the
 [22.12.0](https://nodejs.org/en/blog/release/v22.12.0) and
-[20.19.0](https://nodejs.org/en/blog/release/v20.19.0) notes). The loader asks
-Node itself, `process.features.require_module`, so on an older Node, on 22.10
+[20.19.0](https://nodejs.org/en/blog/release/v20.19.0) notes). The bundle's
+first statement, its Node guard (`bin/classicyUmdCommonJs.ts`), asks Node
+itself, `process.features.require_module`, when the bundle runs as CommonJS
+under Node (never in a browser or a test runner's sandbox), so on an older Node, on 22.10
 and 22.11 (where that is off by default) or under `--no-require-module` it
 throws an error naming those versions (`import` works there: checked on
 20.18.3 and 22.11.0). Node 22.12.x and Node 23 before 23.5 print Node's own
@@ -315,12 +321,12 @@ exported under the conditions […"require"…"browser"]`. Use `import` there:
 both bundlers would otherwise bundle `dist/classicy.umd.js` as the ES module
 it is in a `"type": "module"` package, whose UMD wrapper then finds no
 `module`, reads its dependencies from `window` and throws when the page
-runs. `main` still names `dist/classicy.umd.js` for resolvers that read no
-exports map.
+runs. `main` names `dist/classicy.umd.cjs`, for resolvers that read no
+exports map (CommonJS ones).
 
 **Server rendering (Next.js, Remix, Astro).** Every package's bundles load in
 Node with no DOM (verify:dist invariant 19, the packages' invariant 11: each
-bundle imported and each loader required in a child Node, once with the
+bundle imported and each `.umd.cjs` required in a child Node, once with the
 browser's globals deleted and once with Node's own, `localStorage` and
 `sessionStorage` failing on any read; story 0223-a0y ran it under Node
 20.19.0, 22.23.1, 24.19.0, 25.2.0, 25.5.0 and 26.7.0, under 22.12.0, whose
@@ -351,37 +357,23 @@ inserted when the bundle loads in a browser); a host that wants it in the
 server's HTML links `dist/classicy.css` and the package stylesheets, as a
 strict-CSP host does.
 
-- **Keep `@classicy/*` external in a server bundle that `require()`s them.**
-  A Node-target bundler (esbuild `--platform=node`, webpack's `target:
-  "node"`) that bundles a `require()` copies the CommonJS loader without the
-  UMD bundle it reads; the loader then throws `@classicy/classicy: its UMD
-  bundle, … is missing beside its CommonJS loader`. Mark the packages
-  external, or `import` them. (Next.js's Pages Router keeps `node_modules`
-  external on the server by default; its App Router bundles them, and
-  `import`s Classicy, so the loader never takes part there.)
 - **One format per process.** A process that both `import`s and
   `require()`s Classicy loads two separate libraries, each with its own
   store and registries (Node's dual-package hazard): an Appearance Package
   `import`ed registers into the ES library only. Load the core and its
   packages the same way (`verify:host-types` checks it: `host-both.mjs`).
-- **Stack traces and source maps.** The loader runs the UMD bundle with a
-  strict direct `eval` carrying `//# sourceURL=` the bundle's file URL (a
-  plain path holding a space, `Application Support` or `First Last`, is
-  dropped by V8), so a stack trace names `file:///…/classicy.umd.js` and its
-  own lines and columns, and `--enable-source-maps` maps them through
-  `classicy.umd.js.map` (Node maps generated code with a source URL). Strict,
-  so the bundle runs as fast through `require()` as through `import`. Under
-  `--disallow-code-generation-from-strings` it compiles the bundle with
-  `vm.runInThisContext` instead: the same file, lines and columns, no source
-  maps.
+- **Stack traces and source maps.** Node runs `dist/classicy.umd.cjs`
+  itself, so a stack trace names that file and its own lines and columns,
+  and `--enable-source-maps` maps them through `classicy.umd.js.map`, which
+  the bundle's `//# sourceMappingURL=` names under both of its names.
 - **TypeScript in CommonJS.** The exports map's `require` has its own
   `types`: each declaration ships again as a `.d.cts` twin
   (`dist/types/src/index.d.cts`), so a `.cts` host, or a CommonJS one on
   `module: node16` or `nodenext`, type-checks `require("@classicy/classicy")`
   with or without `skipLibCheck` (`verify:host-types` checks `node16-cjs`,
   `node16-cjs-lib-check` and `nodenext-cjs`).
-- **Jest.** Jest's CommonJS runtime reaches the loader, and the bundle runs
-  in the test's own realm (its globals and fake timers). Jest 30 resolves a
+- **Jest.** Jest's CommonJS runtime reaches `dist/classicy.umd.cjs`, and the
+  bundle runs in the test's own realm (its globals and fake timers). Jest 30 resolves a
   `require()` under `node` in every environment, `jsdom` included. Jest 29's
   `jsdom` environment resolves under `browser` instead, for which the exports
   map's `require` is `null` (`Cannot find module '@classicy/classicy'`), so
@@ -389,7 +381,7 @@ strict-CSP host does.
   `testEnvironmentOptions: { customExportConditions: ["node", "node-addons"] }`
   (every package with a `node` entry, not only Classicy, then resolves to it
   in those tests), or, narrower, map only the Classicy packages to the files
-  Node's own resolution gives them, their CommonJS loaders, and every other
+  Node's own resolution gives them, their `.umd.cjs` bundles, and every other
   package keeps the environment's `browser` conditions:
 
   ```js
