@@ -290,8 +290,7 @@ describe("ClassicyDesktopMenuBar layout — styles", () => {
 		);
 	});
 
-	// The deprecated Sound widget is no longer drawn in the bar, but its sheet
-	// sits beside the others and floated right too.
+	// No menu bar sheet floats a cluster right: the bar orders them.
 	it("no menu bar stylesheet floats right", () => {
 		const dir = path.resolve(
 			process.cwd(),

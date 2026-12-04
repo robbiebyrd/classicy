@@ -579,16 +579,19 @@ describe("persistence exclusions", () => {
 		vi.resetModules();
 		localStorage.clear();
 
-		// Import ClassicyAppManager first so we can register test event handlers
-		// in the fresh module instance, before the utils module auto-starts persistence.
-		const appManagerMod = await import(
-			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager"
+		// Import the manifest registry (and with it ClassicyAppManager) first so
+		// we can register test event handlers in the fresh module instance,
+		// before the utils module auto-starts persistence.
+		const { registerApp } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest"
 		);
 
 		// Register a test handler that populates Browser.app data.history.
-		appManagerMod.registerAppEventHandler(
-			"ClassicyAppBrowserTest",
-			(
+		registerApp({
+			id: "ClassicyAppBrowserTest.app",
+			description: "Persistence test app.",
+			prefix: "ClassicyAppBrowserTest",
+			handler: (
 				ds: import("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager").ClassicyStore,
 				action,
 			) => {
@@ -602,7 +605,7 @@ describe("persistence exclusions", () => {
 				}
 				return ds;
 			},
-		);
+		});
 
 		const mod = await import(
 			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
@@ -669,12 +672,14 @@ describe("persistence exclusions", () => {
 	it("empties HyperCard edit-session undo/redo stacks in the localStorage snapshot but keeps draft/dirty", async () => {
 		// Register a test handler that seeds an edit session the way the editor
 		// reducer would (undo/redo holding full HCStack snapshots).
-		const appManagerMod = await import(
-			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager"
+		const { registerApp } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest"
 		);
-		appManagerMod.registerAppEventHandler(
-			"ClassicyAppHCEditTest",
-			(
+		registerApp({
+			id: "ClassicyAppHCEditTest.app",
+			description: "Persistence test app.",
+			prefix: "ClassicyAppHCEditTest",
+			handler: (
 				ds: import("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager").ClassicyStore,
 				action,
 			) => {
@@ -698,7 +703,7 @@ describe("persistence exclusions", () => {
 				}
 				return ds;
 			},
-		);
+		});
 
 		dispatch({
 			type: "ClassicyAppOpen",
@@ -733,12 +738,14 @@ describe("persistence exclusions", () => {
 
 	it("does not strip history from non-Browser apps", async () => {
 		// Register a second handler for a non-Browser app with a history field
-		const appManagerMod = await import(
-			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager"
+		const { registerApp } = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest"
 		);
-		appManagerMod.registerAppEventHandler(
-			"ClassicyAppOtherTest",
-			(
+		registerApp({
+			id: "ClassicyAppOtherTest.app",
+			description: "Persistence test app.",
+			prefix: "ClassicyAppOtherTest",
+			handler: (
 				ds: import("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager").ClassicyStore,
 				action,
 			) => {
@@ -752,7 +759,7 @@ describe("persistence exclusions", () => {
 				}
 				return ds;
 			},
-		);
+		});
 
 		dispatch({
 			type: "ClassicyAppOpen",

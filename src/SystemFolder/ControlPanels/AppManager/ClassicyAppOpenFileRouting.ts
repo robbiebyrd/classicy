@@ -43,9 +43,9 @@ export function classicyGenericOpenFileType(name: string): string {
  * first can never take the open. The first such type, in prefix registration
  * order, wins. The manifest, not the name, decides: "Movie Player" builds
  * `ClassicyAppMovie PlayerOpenFile`, which no prefix matches. An app that registers
- * a reducer without declaring an OpenFile, or only through the deprecated
- * `registerAppEventHandler`, keeps the generic path: nothing says its reducer
- * handles the type, and a type it ignores would drop the open.
+ * a reducer without declaring an OpenFile keeps the generic path: nothing
+ * says its reducer handles the type, and a type it ignores would drop the
+ * open.
  */
 export function resolveClassicyAppOpenFileType(
 	appId: string,

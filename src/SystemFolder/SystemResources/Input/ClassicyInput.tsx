@@ -105,11 +105,6 @@ interface ClassicyInputProps {
 	/** Dims the label independently of the field. Defaults to `disabled`. */
 	labelDisabled?: boolean;
 	/**
-	 * @deprecated Has no effect: Mac OS 8 text fields have no default state. Still adds the `classicyInputDefault` class
-	 * for any host styling that targets it; removed in the next major version.
-	 */
-	isDefault?: boolean;
-	/**
 	 * Keep the field's text out of analytics: its `selected` event still
 	 * fires, without the value typed or the prefill (Find File's fields hold
 	 * the user's search words). Defaults to `false`.
@@ -159,7 +154,6 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 			type = "text",
 			disabled = false,
 			labelDisabled,
-			isDefault,
 			analyticsPrivate = false,
 			backgroundColor,
 			onChangeFunc,
@@ -177,7 +171,6 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 			placeholder,
 			...(analyticsPrivate ? {} : { prefillValue }),
 			disabled,
-			isDefault,
 		};
 
 		// Controlled with internal state so the input owns its text while typing
@@ -201,7 +194,6 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 		// whether it starts at the text's first character as
 		// `data-classicy-selection` ("all", else "tail"): a tail scrolled to
 		// the left edge starts at 0px, as the whole text does.
-		// `isDefault` keeps its deprecated modifier class below.
 		const [selection, setSelection] = useState<{
 			start: number;
 			fromTextStart: boolean;
@@ -369,11 +361,7 @@ export const ClassicyInput: FunctionalComponent<ClassicyInputProps> =
 					data-classicy-selection={
 						selection ? (selection.fromTextStart ? "all" : "tail") : undefined
 					}
-					className={classNames(
-						"classicyInput",
-						appearance.className,
-						isDefault ? "classicyInputDefault" : "",
-					)}
+					className={classNames("classicyInput", appearance.className)}
 					style={
 						backgroundColor || appearance.style || selection
 							? ({

@@ -81,14 +81,6 @@ export interface ClassicyAppProps {
 	 *  registered manifest description (`registerApp`) is used, so a registered
 	 *  app's icon carries purpose copy with no extra wiring. */
 	desktopIconBalloonHelp?: string | ClassicyIconBalloonHelp;
-	/** @deprecated Use `showDesktopIcon={false}`. Unlike before, this alone no
-	 *  longer keeps the app out of Applications — pass
-	 *  `showInApplicationsFolder={false}` for that. */
-	noDesktopIcon?: boolean;
-	/** @deprecated Use `showInApplicationsFolder`. Note that this no longer
-	 *  needs to accompany `noDesktopIcon` — Applications membership now
-	 *  defaults to true on its own. */
-	inApplicationsFolder?: boolean;
 	/** Add the app to the Apple (system) menu. Ignored for `extension` apps. */
 	addSystemMenu?: boolean;
 	/** Background-only app (e.g. Apple Guide, Screen Saver): no desktop icon,
@@ -188,8 +180,6 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 	showInApplicationsFolder,
 	showInQuickLaunch = false,
 	desktopIconBalloonHelp,
-	noDesktopIcon,
-	inApplicationsFolder,
 	extension,
 	globalShortcuts,
 	bootIcon,
@@ -219,11 +209,9 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 		});
 	};
 
-	// New props win over their deprecated counterparts. Both surfaces default
-	// to on; `extension` overrides both below.
-	const drawDesktopIcon = showDesktopIcon ?? !noDesktopIcon;
-	const listInApplications =
-		showInApplicationsFolder ?? inApplicationsFolder ?? true;
+	// Both surfaces default to on; `extension` overrides both below.
+	const drawDesktopIcon = showDesktopIcon ?? true;
+	const listInApplications = showInApplicationsFolder ?? true;
 	// Only an explicit prop is stored on the icon record, untitled unless the
 	// app gave a title. The icon resolves the rest at render: the title from
 	// the name it displays, and, with no prop, the registered manifest

@@ -171,8 +171,6 @@ interface ClassicyAppProps {
     showDesktopIcon?: boolean
     showInApplicationsFolder?: boolean
     desktopIconBalloonHelp?: string | ClassicyIconBalloonHelp
-    noDesktopIcon?: boolean          // @deprecated → showDesktopIcon={false}
-    inApplicationsFolder?: boolean   // @deprecated → showInApplicationsFolder
     addSystemMenu?: boolean
     extension?: boolean
     globalShortcuts?: ClassicyGlobalShortcut[]
@@ -693,8 +691,10 @@ registerApp({
 })
 ```
 
-`registerAppEventHandler` and `registerClassicyUntrustedActionAllowlist` still
-work but are deprecated. Use `registerApp`.
+`registerApp` is the only registration: 4.0 removed `registerAppEventHandler`
+(pass `prefix` and `handler` to `registerApp`) and
+`registerClassicyUntrustedActionAllowlist` (declare the action with
+`scriptable: true`). See `docs/RELEASE-NOTES-4.0-removed.md`.
 
 ---
 

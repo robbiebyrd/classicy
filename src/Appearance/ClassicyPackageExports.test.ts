@@ -51,7 +51,6 @@ describe("package.json: the npm name", () => {
 		expect(Object.keys(pkg.exports)).toEqual([
 			".",
 			"./dist/classicy.css",
-			"./fonts",
 			"./dist/*",
 			"./scss/*",
 		]));

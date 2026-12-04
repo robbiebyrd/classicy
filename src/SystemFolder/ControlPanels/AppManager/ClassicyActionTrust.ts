@@ -1,3 +1,7 @@
+import {
+	hasClassicyUntrustedActionAllowlistEntry,
+	listClassicyUntrustedActionAllowlist,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyUntrustedActionAllowlist.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 
 /**
@@ -5,7 +9,7 @@ import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
  *
  * `trusted` (the default) is the existing, unrestricted behavior: the action
  * may reach any handler the reducer would otherwise route it to, including
- * plugin handlers registered via `registerAppEventHandler`.
+ * plugin handlers an app registers through `registerApp`.
  *
  * `untrusted` marks an action as originating from content the host cannot
  * fully vouch for (e.g. a HyperCard stack script interpreted at runtime). Such
@@ -33,7 +37,7 @@ const GUARDED_ACTION_PREFIXES: readonly string[] = [
 /**
  * Exact action types that only a `trusted` action may reach, regardless of
  * which prefix (and therefore which handler — including plugin handlers
- * registered via `registerAppEventHandler`) would otherwise route them.
+ * registered through `registerApp`) would otherwise route them.
  */
 const GUARDED_ACTION_TYPES: ReadonlySet<string> = new Set([
 	"ClassicyAppFinderEmptyTrash",
@@ -104,7 +108,7 @@ export function checkClassicyActionTrust(
 }
 
 // ---------------------------------------------------------------------------
-// Host-registered allowlist for untrusted action types
+// Allowlist for untrusted action types
 // ---------------------------------------------------------------------------
 //
 // DESIGN: an untrusted action must clear TWO independent checks, and both are
@@ -131,9 +135,10 @@ export function checkClassicyActionTrust(
 //
 // `ClassicyAppOpen` ships as the sole default entry because opening an app is
 // HyperCard's core function — a stack must work with zero host configuration.
-// Every other type a script's effects want to reach must be opted in via
-// `registerClassicyUntrustedActionAllowlist`, and registering can never grant
+// Every other type a script's effects want to reach must be opted in by an
+// app manifest's `scriptable: true` (`registerApp`), and that can never grant
 // past the floor (allowlisting e.g. ClassicyDesktopSetTheme has no effect).
+// The set itself lives in ClassicyUntrustedActionAllowlist.internal.ts.
 //
 // Call sites should STILL check explicitly before dispatching — that lets them
 // drop an effect quietly instead of dispatching a doomed action and tripping
@@ -142,61 +147,31 @@ export function checkClassicyActionTrust(
 //   if (!isUntrustedActionAllowed(actionType)) return; // drop the effect
 //   dispatch(action, "untrusted"); // kernel re-checks the same rule anyway
 
-const DEFAULT_UNTRUSTED_ACTION_ALLOWLIST: readonly string[] = [
-	"ClassicyAppOpen",
-];
-
-const untrustedActionAllowlist = new Set<string>(
-	DEFAULT_UNTRUSTED_ACTION_ALLOWLIST,
-);
-
-/**
- * @deprecated For app-owned actions, prefer declaring `scriptable: true` on
- * the action's manifest entry in `registerApp` (ClassicyAppManifest.ts),
- * which delegates here. Direct registration remains supported for action
- * types without a manifest (e.g. host-reviewed custom effects) and behaves
- * exactly as before — including the kernel floor it can never override.
- *
- * Register an action type as safe to dispatch `untrusted` — e.g. a custom
- * HyperCard stack-script effect a host application has reviewed. Call at
- * app entry, mirroring `registerClassicyFileSystemAdapter` /
- * `registerAppEventHandler`. Registering the same type twice is a no-op
- * (Set semantics — no duplication, no throw).
- *
- * This can never grant `actionType` past the kernel floor: if
- * `isActionTrustGuarded(actionType)` is true, `isUntrustedActionAllowed`
- * still rejects it regardless of allowlist membership.
- */
-export function registerClassicyUntrustedActionAllowlist(
-	actionType: string,
-): void {
-	untrustedActionAllowlist.add(actionType);
-}
-
 /**
  * True if `actionType` is currently allowlisted for `untrusted` dispatch —
- * the default entry, plus anything registered via
- * `registerClassicyUntrustedActionAllowlist`. This alone does not account
- * for the kernel floor; most callers want `isUntrustedActionAllowed`.
+ * the default entry, plus every action an app manifest marks
+ * `scriptable: true` (`registerApp`). This alone does not account for the
+ * kernel floor; most callers want `isUntrustedActionAllowed`.
  */
 export function isUntrustedActionAllowlisted(actionType: string): boolean {
-	return untrustedActionAllowlist.has(actionType);
+	return hasClassicyUntrustedActionAllowlistEntry(actionType);
 }
 
 /**
- * Snapshot of the current allowlist contents (default entries plus anything
- * host-registered), for inspection and tests. Returns a fresh array each
+ * Snapshot of the current allowlist contents (the default entry plus every
+ * scriptable manifest action), for inspection and tests. Returns a fresh array each
  * call; mutating the result has no effect on the registry.
  */
 export function getClassicyUntrustedActionAllowlist(): string[] {
-	return [...untrustedActionAllowlist];
+	return listClassicyUntrustedActionAllowlist();
 }
 
 /**
  * The combined, deny-by-default gate a dispatch call site should consult
  * before dispatching an action as `untrusted` at all. `true` only when BOTH:
  *
- *  - `actionType` is allowlisted (default entry or host-registered), AND
+ *  - `actionType` is allowlisted (default entry or a scriptable manifest
+ *    action), AND
  *  - `actionType` is not kernel-guarded (`isActionTrustGuarded`) — the floor
  *    this can never override.
  *

@@ -38,7 +38,6 @@ interface OpenContextMenu {
 }
 
 export type {
-	ClassicyContextMenuOptions,
 	ClassicyContextualMenuAPI,
 	ClassicyContextualMenuOptions,
 } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuContext.internal";

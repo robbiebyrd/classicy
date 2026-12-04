@@ -118,11 +118,6 @@ interface ClassicyTimePickerProps {
 	/** Dims the label independently of the fields. Defaults to `disabled`. */
 	labelDisabled?: boolean;
 	/**
-	 * @deprecated Has no effect: Mac OS 8 clock controls have no default state. Still adds the `classicyTimePickerDefault` class
-	 * for any host styling that targets it; removed in the next major version.
-	 */
-	isDefault?: boolean;
-	/**
 	 * Forwarded to the hours input only (the first field and the natural
 	 * focus target) -- the minutes and seconds inputs are never bound to
 	 * this ref, so `ref.current` always resolves to the hours `<input>`.
@@ -190,7 +185,6 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 				prefillValue,
 				disabled = false,
 				labelDisabled,
-				isDefault,
 				onChangeFunc,
 				minValue,
 				maxValue,
@@ -426,7 +420,6 @@ export const ClassicyTimePicker: FunctionalComponent<ClassicyTimePickerProps> =
 						<div
 							className={classNames(
 								"classicyTimePicker",
-								isDefault ? "classicyTimePickerDefault" : "",
 								// The frame's state, for a package's disabled look.
 								classicyStateClasses({ disabled }),
 							)}

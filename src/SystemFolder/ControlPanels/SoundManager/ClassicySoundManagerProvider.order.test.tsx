@@ -1,16 +1,8 @@
-import { act, StrictMode, useEffect, useReducer, useRef } from "react";
+import { act, StrictMode, useEffect, useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/__tests__/test-utils";
-import {
-	ClassicySoundDispatchContext,
-	ClassicySoundManagerContext,
-	ClassicySoundStateEventReducer,
-	initialPlayer,
-	useSound,
-	useSoundDispatch,
-} from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
+import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
 import { ClassicySoundManagerProvider } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerProvider";
-import { seedSoundState } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerUtils";
 import {
 	registerClassicySoundPack,
 	resetClassicySoundPacks,
@@ -323,47 +315,6 @@ describe("review S1: ClassicySoundSet takes effect under Classicy's provider", (
 
 	it("plays on the first pack's player after A, B, A (host set after mount)", () =>
 		backToFirstPack("after mount"));
-});
-
-// A provider of the host's own on the exported (deprecated) reducer, as a
-// host could have built before the reducer was made pure.
-const HostProvider = ({ children }: { children: React.ReactNode }) => {
-	const [sound, soundDispatch] = useReducer(
-		ClassicySoundStateEventReducer,
-		initialPlayer,
-		(base) => seedSoundState(base, "platinum", false),
-	);
-	return (
-		<ClassicySoundManagerContext.Provider value={sound}>
-			<ClassicySoundDispatchContext.Provider value={soundDispatch}>
-				{children}
-			</ClassicySoundDispatchContext.Provider>
-		</ClassicySoundManagerContext.Provider>
-	);
-};
-
-let hostSound: ReturnType<typeof useSound> | undefined;
-const HostProbe = () => {
-	dispatch = useSoundDispatch();
-	hostSound = useSound();
-	return null;
-};
-
-describe("review S1: a host provider on the exported reducer", () => {
-	it("plays once per request and keeps no queue", () => {
-		render(
-			<HostProvider>
-				<HostProbe />
-			</HostProvider>,
-		);
-		expect(log).toEqual(["new platinum.ogg"]);
-		act(() => dispatch({ type: "ClassicySoundPlay", sound: "ClassicyBeep" }));
-		act(() => dispatch({ type: "ClassicySoundPlay", sound: "ClassicyBeep" }));
-		expect(
-			log.filter((l) => l === "platinum.ogg play ClassicyBeep"),
-		).toHaveLength(2);
-		expect(hostSound?.commands ?? []).toEqual([]);
-	});
 });
 
 describe("unmount", () => {

@@ -26,16 +26,12 @@ const root = (container: HTMLElement) =>
 
 describe("ClassicyInput appearance", () => {
 	// Ruling I-R4: the field passes the hook exactly the (empty) state it
-	// emitted before; `isDefault` keeps its own deprecated modifier class.
+	// emitted before.
 	it("carries the probe decoration and state classes", () => {
-		const { container } = render(<ClassicyInput id="i" isDefault />);
+		const { container } = render(<ClassicyInput id="i" />);
 		const el = root(container);
 		expect(el.tagName).toBe("INPUT");
-		expect(el).toHaveClass(
-			"classicyInput",
-			"probe-Input",
-			"classicyInputDefault",
-		);
+		expect(el).toHaveClass("classicyInput", "probe-Input");
 		expect(el).not.toHaveClass("default");
 		expect(el.getAttribute("data-probe-state")).toBe("");
 	});
@@ -73,10 +69,10 @@ describe("ClassicyInput appearance", () => {
 
 	it("adds nothing when the package returns nothing", () => {
 		probe.uninstall();
-		const { container } = render(<ClassicyInput id="i" isDefault />);
+		const { container } = render(<ClassicyInput id="i" />);
 		const el = root(container);
 		expect(el.hasAttribute("data-probe-state")).toBe(false);
 		expect(el.hasAttribute("style")).toBe(false);
-		expect(el.getAttribute("class")).toBe("classicyInput classicyInputDefault");
+		expect(el.getAttribute("class")).toBe("classicyInput");
 	});
 });

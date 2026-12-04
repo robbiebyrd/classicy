@@ -124,55 +124,26 @@ describe("check-dist-imports.mjs invariant 7: no package CSS in the core (named 
 	});
 });
 
-// dist/fonts.js, the deprecated `@classicy/classicy/fonts` entry, is an
-// emitted no-op, and so is its .d.ts: the exports map's `types` condition
-// points at it, so without it a TypeScript consumer's side-effect import stops
-// resolving under `noUncheckedSideEffectImports`. (The Platinum shim,
+// 4.0 removed the `@classicy/classicy/fonts` entry, its no-op dist/fonts.js
+// and dist/fonts.d.ts; invariant 4 keeps them gone. (The Platinum shim,
 // dist/appearance-platinum.js, is gone with its export: invariant 5.)
-describe("check-dist-imports.mjs invariant 4: dist/fonts.js and .d.ts (named files)", () => {
+describe("check-dist-imports.mjs invariant 4: no dist/fonts.js or .d.ts (named files)", () => {
 	const SHIM = join("dist", "fonts.js");
 	const TYPES = join("dist", "fonts.d.ts");
-	const DECLARATION = "// No-op side-effect module.\nexport {};\n";
 
-	it("passes a self-contained no-op with its declaration", () =>
-		expect(
-			check(both(null), {
-				[SHIM]: "// Deprecated no-op.\n",
-				[TYPES]: DECLARATION,
-			}),
-		).toEqual({ status: 0, stderr: "" }));
-
-	it("fails when it gains an import", () => {
-		const { status, stderr } = check(both(null), {
-			[SHIM]: 'import "./classicy.es.js";\n',
-			[TYPES]: DECLARATION,
-		});
+	it.each([
+		[SHIM, "// No-op.\n"],
+		[TYPES, "export {};\n"],
+	])("fails when %s is back", (file, text) => {
+		const { status, stderr } = check(both(null), { [file]: text });
 		expect(status).toBe(1);
 		expect(stderr.trim()).toBe(
-			`${SHIM}: has an import/require; it must stay a self-contained script.`,
+			`${file}: the @classicy/classicy/fonts entry was removed in 4.0 -> check injectCssPlugin in vite.config.ts.`,
 		);
 	});
 
-	it("fails when its declaration is missing", () => {
-		const { status, stderr } = check(both(null), {
-			[SHIM]: "// Deprecated no-op.\n",
-		});
-		expect(status).toBe(1);
-		expect(stderr.trim()).toBe(
-			`${TYPES}: missing -> check injectCssPlugin in vite.config.ts.`,
-		);
-	});
-
-	it("fails when its declaration gains an import", () => {
-		const { status, stderr } = check(both(null), {
-			[SHIM]: "// Deprecated no-op.\n",
-			[TYPES]: 'import "./types/src/index";\nexport {};\n',
-		});
-		expect(status).toBe(1);
-		expect(stderr.trim()).toBe(
-			`${TYPES}: has an import/require; it must stay a self-contained declaration.`,
-		);
-	});
+	it("passes with neither", () =>
+		expect(check(both(null))).toEqual({ status: 0, stderr: "" }));
 
 	it("checks no dist/appearance-platinum.js shim", () =>
 		expect(

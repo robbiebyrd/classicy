@@ -4,8 +4,10 @@
  * `registerApp` is the single entry point an app's context module calls at
  * load time. It subsumes the older split registrations:
  *
- *   - handler routing        → delegates to `registerAppEventHandler`
- *   - scriptable exposure    → delegates to `registerClassicyUntrustedActionAllowlist`
+ *   - handler routing        → the kernel's plugin routing table
+ *     (`ClassicyAppEventHandlers.internal.ts`)
+ *   - scriptable exposure    → the untrusted-action allowlist
+ *     (`ClassicyUntrustedActionAllowlist.internal.ts`)
  *   - shape + commentary     → stored here, keyed by appId, as zod schemas
  *
  * The manifest is runtime data: balloon help, HyperCard discovery, and
@@ -13,17 +15,15 @@
  * docs/superpowers/specs/2026-08-13-app-manifest-registry-design.md.
  */
 import { z } from "zod";
-import {
-	isActionTrustGuarded,
-	registerClassicyUntrustedActionAllowlist,
-} from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
-import {
-	type ActionMessage,
-	type AppEventHandler,
-	type ClassicyStore,
-	registerAppEventHandler,
+import { isActionTrustGuarded } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
+import { registerClassicyAppEventHandler } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppEventHandlers.internal";
+import type {
+	ActionMessage,
+	AppEventHandler,
+	ClassicyStore,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { markClassicyControlPanelApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyControlPanelApps.internal";
+import { addClassicyUntrustedActionAllowlistEntry } from "@/SystemFolder/ControlPanels/AppManager/ClassicyUntrustedActionAllowlist.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 
 /** One action an app handles: written commentary plus optional param schema. */
@@ -189,8 +189,12 @@ const prefixIndex = new Map<string, string>();
 
 /**
  * Register an app: routing, manifest, and scriptable exposure in one call.
- * Call at module load from the app's context file, replacing direct use of
- * `registerAppEventHandler`.
+ * Call at module load from the app's context file. It is the only way to
+ * route actions to an app's reducer or expose them to stack scripts (4.0
+ * removed `registerAppEventHandler` and
+ * `registerClassicyUntrustedActionAllowlist`): an app with a custom effect
+ * for scripts declares it in `actions` with `scriptable: true`, with or
+ * without a `prefix` and `handler`.
  *
  * Re-registering the same id MERGES additively rather than no-oping, because
  * one app id may span modules (HyperCard.app registers ClassicyAppHyperCard*
@@ -277,7 +281,7 @@ export function registerApp(def: ClassicyAppManifestDefinition): void {
 	if (def.prefix && def.handler && !manifest.prefixes.includes(def.prefix)) {
 		manifest.prefixes.push(def.prefix);
 		prefixIndex.set(def.prefix, def.id);
-		registerAppEventHandler(def.prefix, def.handler);
+		registerClassicyAppEventHandler(def.prefix, def.handler);
 	}
 	let addedScriptableAction = false;
 	for (const [type, entry] of Object.entries(def.actions ?? {})) {
@@ -285,7 +289,7 @@ export function registerApp(def: ClassicyAppManifestDefinition): void {
 		manifest.actions[type] = entry;
 		if (entry.scriptable) {
 			addedScriptableAction = true;
-			registerClassicyUntrustedActionAllowlist(type);
+			addClassicyUntrustedActionAllowlistEntry(type);
 		}
 	}
 	// The discovery index only ever contains scriptable entries, so only a
@@ -460,8 +464,8 @@ export function describeAppState(
 }
 
 /**
- * Validated, typed read of an app's `apps[id].data` — the replacement for
- * hand-rolled guards like `isFinderData`. Returns undefined when the app has
+ * Validated, typed read of an app's `apps[id].data` (4.0 removed the
+ * hand-rolled guards such as Finder's `isFinderData`). Returns undefined when the app has
  * no state schema or the data fails it; callers fall back to a default
  * (`parseAppData<FinderData>(id, raw) ?? {}`).
  */

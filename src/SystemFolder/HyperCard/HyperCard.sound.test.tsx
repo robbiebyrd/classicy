@@ -136,8 +136,8 @@ describe("HyperCard sound effects", () => {
 		// A hand-authored or cleared `play` action has no `sound` key at all, so
 		// HyperCardEngine's `play` case pushes `{ kind: "play", sound: undefined }`.
 		// HyperCard.tsx dispatches that as-is — it relies on
-		// ClassicySoundStateEventReducer's `action.sound &&` guard (see
-		// ClassicySoundStateEventReducer.test.ts) to keep an undefined sound from
+		// the sound reducer's `action.sound &&` guard (see
+		// ClassicySoundCommands.test.ts) to keep an undefined sound from
 		// ever reaching Howler's play(), which would otherwise play the entire
 		// sprite sheet. This test only pins the effect-loop half: the sound key
 		// is passed through untouched, not silently defaulted to something else.

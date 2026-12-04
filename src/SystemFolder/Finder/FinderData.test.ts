@@ -2,50 +2,42 @@ import { describe, expect, it } from "vitest";
 import {
 	describeAppState,
 	getAppManifest,
+	parseAppData,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
-import {
-	type FinderData,
-	isFinderData,
-} from "@/SystemFolder/Finder/FinderContext";
+// Registers Finder.app's manifest (its state schema).
+import "@/SystemFolder/Finder/FinderContext";
+import type { FinderData } from "@/SystemFolder/Finder/FinderContext";
 
-describe("isFinderData", () => {
-	it("returns true for an empty object (all fields optional)", () => {
-		const data: FinderData = {};
-		expect(isFinderData(data)).toBe(true);
+describe('parseAppData("Finder.app", …)', () => {
+	const parse = (data: unknown) => parseAppData<FinderData>("Finder.app", data);
+
+	it("accepts an empty object (all fields optional)", () => {
+		expect(parse({})).toEqual({});
 	});
 
-	it("returns true when openPaths is a string array", () => {
-		const data: FinderData = { openPaths: ["/Users/a", "/Users/b"] };
-		expect(isFinderData(data)).toBe(true);
+	it("accepts openPaths as a string array", () => {
+		expect(parse({ openPaths: ["/Users/a", "/Users/b"] })?.openPaths).toEqual([
+			"/Users/a",
+			"/Users/b",
+		]);
 	});
 
-	it("returns true when showAboutThisComputer is boolean", () => {
-		const data: FinderData = { showAboutThisComputer: true };
-		expect(isFinderData(data)).toBe(true);
-	});
-
-	it("returns false when openPaths is not an array", () => {
-		expect(isFinderData({ openPaths: "not-an-array" })).toBe(false);
-	});
-
-	it("returns false when showAboutThisComputer is not boolean or undefined", () => {
-		expect(isFinderData({ showAboutThisComputer: "yes" })).toBe(false);
-	});
-
-	it("returns false for null", () => {
-		expect(isFinderData(null as unknown as Record<string, unknown>)).toBe(
-			false,
+	it("accepts a boolean showAboutThisComputer", () => {
+		expect(parse({ showAboutThisComputer: true })?.showAboutThisComputer).toBe(
+			true,
 		);
 	});
 
-	it("narrows the type so openPaths is accessible without casting", () => {
-		const data: Record<string, unknown> = { openPaths: ["/Users/a"] };
-		if (isFinderData(data)) {
-			const paths: string[] | undefined = data.openPaths;
-			expect(paths).toEqual(["/Users/a"]);
-		} else {
-			throw new Error("Expected isFinderData to return true");
-		}
+	it("refuses openPaths that is not an array", () => {
+		expect(parse({ openPaths: "not-an-array" })).toBeUndefined();
+	});
+
+	it("refuses a showAboutThisComputer that is not boolean or undefined", () => {
+		expect(parse({ showAboutThisComputer: "yes" })).toBeUndefined();
+	});
+
+	it("reads missing data as empty", () => {
+		expect(parse(null)).toEqual({});
 	});
 });
 

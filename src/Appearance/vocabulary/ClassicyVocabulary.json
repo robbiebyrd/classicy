@@ -305,7 +305,7 @@
 			"SelectColor",
 			"Window"
 		],
-		"DatePicker": ["Default", "Field", "Holder", "InputLong", "InputShort"],
+		"DatePicker": ["Field", "Holder", "InputLong", "InputShort"],
 		"Desktop": [
 			"DialogBody",
 			"DialogButtons",
@@ -338,8 +338,7 @@
 			"Help",
 			"Time",
 			"TimeSeparatorLeft",
-			"TimeSeparatorRight",
-			"WidgetSound"
+			"TimeSeparatorRight"
 		],
 		"DesktopMenuBar": ["OverModal"],
 		"Disclosure": ["Header", "Inner", "InnerClose"],
@@ -541,7 +540,7 @@
 			"SelectedImage"
 		],
 		"ImageWell": ["DragOver", "Image"],
-		"Input": ["Default", "Holder"],
+		"Input": ["Holder"],
 		"InputDialog": ["Body", "Buttons", "Icon", "Prompt", "Top"],
 		"Kbd": ["Inline", "Keycap", "Keycaps", "Modifier"],
 		"KeyboardManager": ["Buttons", "Content", "Shortcuts"],
@@ -755,7 +754,7 @@
 			"Value"
 		],
 		"SoundManager": ["Content"],
-		"Spinner": ["Default", "Holder", "InputGroup"],
+		"Spinner": ["Holder", "InputGroup"],
 		"SplitView": ["Divider", "Horizontal", "Pane", "SplitBox", "Vertical"],
 		"StartMenu": [
 			"Banner",
@@ -853,7 +852,7 @@
 			"SizeMedium",
 			"SizeSmall"
 		],
-		"TimePicker": ["Default", "Field", "Holder", "Input", "Period"],
+		"TimePicker": ["Field", "Holder", "Input", "Period"],
 		"Tree": [
 			"Group",
 			"Node",

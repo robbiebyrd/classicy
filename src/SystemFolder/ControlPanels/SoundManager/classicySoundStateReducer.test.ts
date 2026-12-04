@@ -13,9 +13,8 @@ import {
 
 // Story 0225-ci7: the reducer ClassicySoundManagerProvider uses is pure
 // (React calls a reducer twice in StrictMode), so it plays and builds
-// nothing; the provider builds the players and runs the queued commands.
-// The exported ClassicySoundStateEventReducer keeps its old behavior on top
-// of it (ClassicySoundStateEventReducer.test.ts).
+// nothing; the provider builds the players and runs the queued commands
+// (ClassicySoundCommands.test.ts runs that path at once).
 
 const { howlSources } = vi.hoisted(() => ({ howlSources: [] as string[][] }));
 vi.mock("howler", () => ({

@@ -19,7 +19,10 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
-import type { ClassicyCreatableFileType } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
+import {
+	type ClassicyCreatableFileType,
+	parseAppData,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
 	classicyClockOffsetHours,
@@ -44,7 +47,6 @@ import {
 	type FinderData,
 	type FinderIconViewOptions,
 	type FinderListViewOptions,
-	isFinderData,
 	resolveStandardViews,
 } from "@/SystemFolder/Finder/FinderContext";
 import { FinderOpenWith } from "@/SystemFolder/Finder/FinderOpenWith.internal";
@@ -1121,9 +1123,12 @@ export const Finder = () => {
 	const appState = useAppManager(
 		(state) => state.System.Manager.Applications.apps[appId],
 	);
-	const finderData: FinderData = isFinderData(appState?.data ?? {})
-		? (appState?.data as FinderData)
-		: {};
+	// Valid data is used as stored (its identity kept for memoized reads);
+	// `parseAppData` only checks it against Finder's schema.
+	const finderData: FinderData =
+		parseAppData<FinderData>(appId, appState?.data ?? {}) !== undefined
+			? (appState?.data as FinderData)
+			: {};
 	const dateAndTime = useAppManager((s) => s.System.Manager.DateAndTime);
 	// Memoized on the primitive fields, not the DateAndTime object's identity —
 	// a fresh Date or a new object every render would invalidate the memos the
@@ -1188,7 +1193,10 @@ export const Finder = () => {
 	const prevOpenPathsRef = useRef<string[] | null>(null);
 	useEffect(() => {
 		const raw = appState.data ?? {};
-		const appData: FinderData = isFinderData(raw) ? raw : {};
+		const appData: FinderData =
+			parseAppData<FinderData>(appId, raw) !== undefined
+				? (raw as FinderData)
+				: {};
 		if (!appData.openPaths) {
 			return;
 		}

@@ -210,7 +210,7 @@ describe("classicyDesktopIconEventHandler — ClassicyDesktopIconFocus", () => {
 			noDesktopIcon: false,
 			data: {},
 		};
-		// Set SomeApp as the tracked focused app (matches real usage via focusApp/activateApp)
+		// Set SomeApp as the tracked focused app (matches real usage via focusApp)
 		ds.System.Manager.Applications.focusedAppId = "SomeApp";
 		ds.System.Manager.Applications.apps["Finder.app"].focused = false;
 

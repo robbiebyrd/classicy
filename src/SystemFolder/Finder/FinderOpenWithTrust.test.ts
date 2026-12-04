@@ -1,9 +1,6 @@
 import { produce } from "immer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	type ClassicyActionTrust,
-	registerClassicyUntrustedActionAllowlist,
-} from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
+import type { ClassicyActionTrust } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust";
 import {
 	type ActionMessage,
 	type ClassicyStore,
@@ -109,13 +106,25 @@ const hostPad = (id: string, prefix: string) =>
 hostPad("LockedPad.app", "ClassicyAppLockedPad"); // never allowlisted
 hostPad("OpenPad.app", "ClassicyAppOpenPad"); // allowlisted by its test
 
+// A host opts a type into untrusted dispatch with a manifest that marks it
+// scriptable (4.0 removed the bare allowlist registration).
+let hostAllowlists = 0;
+function allowlist(type: string): void {
+	hostAllowlists += 1;
+	registerApp({
+		id: `HostAllowlist${hostAllowlists}.app`,
+		description: "A host's reviewed script actions.",
+		actions: { [type]: { description: "Reviewed.", scriptable: true } },
+	});
+}
+
 let warn: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
 	genericTypes.length = 0;
 	// Finder's OpenFile is not scriptable by default; a host has to allowlist
 	// it before an untrusted dispatch reaches Finder at all.
-	registerClassicyUntrustedActionAllowlist("ClassicyAppFinderOpenFile");
+	allowlist("ClassicyAppFinderOpenFile");
 	warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -150,7 +159,7 @@ describe("Finder's open-with under untrusted dispatch", () => {
 	});
 
 	it("routes an allowlisted OpenFile to the app's own case", () => {
-		registerClassicyUntrustedActionAllowlist("ClassicyAppOpenPadOpenFile");
+		allowlist("ClassicyAppOpenPadOpenFile");
 		const ds = storeWith("OpenPad.app", "Open Pad", text);
 
 		const result = finderOpen(ds, { _type: text }, path, "untrusted");
@@ -159,7 +168,7 @@ describe("Finder's open-with under untrusted dispatch", () => {
 	});
 
 	it("routes an allowlisted generic OpenFile", () => {
-		registerClassicyUntrustedActionAllowlist("ClassicyAppTVOpenFile");
+		allowlist("ClassicyAppTVOpenFile");
 		const ds = storeWith("TV.app", "TV", text);
 
 		const result = finderOpen(ds, { _type: text }, path, "untrusted");
@@ -235,7 +244,7 @@ describe("Finder with no application for a file", () => {
 		// A script naming an application whose OpenFile it may not reach
 		// opens nothing, even with the Finder's OpenWith allowlisted: the
 		// routed open is checked under the script's trust.
-		registerClassicyUntrustedActionAllowlist("ClassicyAppFinderOpenWith");
+		allowlist("ClassicyAppFinderOpenWith");
 		warn.mockClear();
 		expect(
 			apps(choose("untrusted"))["LockedPad.app"].data?.lastOpened,
@@ -382,7 +391,7 @@ describe("Finder's file shortcuts under untrusted dispatch", () => {
 	});
 
 	it("routes an allowlisted target's OpenFile", () => {
-		registerClassicyUntrustedActionAllowlist("ClassicyAppShortPadOpenFile");
+		allowlist("ClassicyAppShortPadOpenFile");
 		const fs = new ClassicyFileSystem();
 		fs.writeFile(`${docs}:Notes.txt`, "hello");
 		const ds = storeWith("ShortPad.app", "ShortPad", text);

@@ -50,13 +50,9 @@ import { classicyUseClientPlugin } from "./bin/classicyUseClient";
 // @classicy/appearance-platinum, from bin/classicyPackageStylesheets.ts).
 // Strict-CSP hosts link this build's dist/classicy.css first, then those.
 //
-// dist/fonts.js is a deprecated no-op: the Platinum fonts are files registered
-// at runtime (registerClassicyFonts) by the Platinum package, but
-// `import "@classicy/classicy/fonts"` must keep resolving for existing
-// consumers. UMD allows only one entry, so fonts.js is not a Rollup input but
-// an emitted asset: a self-contained script with no imports or exports, valid
-// as an ES module, as CommonJS and as a classic <script>. dist/fonts.d.ts lets
-// TypeScript resolve the import.
+// 4.0 removed the `@classicy/classicy/fonts` no-op entry (dist/fonts.js and
+// its .d.ts): an Appearance Package registers its own fonts
+// (registerClassicyFonts).
 function injectCssPlugin(): Plugin {
 	return {
 		name: "classicy-inject-css",
@@ -76,18 +72,6 @@ function injectCssPlugin(): Plugin {
 			// any rule too, as the injected <style> does.
 			cssAsset.source = prependLayerOrder(css);
 
-			this.emitFile({
-				type: "asset",
-				fileName: "fonts.js",
-				source:
-					'// Deprecated no-op: Classicy\'s fonts are registered by the Platinum appearance package (registerClassicyFonts). Kept so `import "@classicy/classicy/fonts"` keeps resolving.\n',
-			});
-			this.emitFile({
-				type: "asset",
-				fileName: "fonts.d.ts",
-				source:
-					"// Deprecated no-op side-effect module, kept for compatibility: classicy's fonts are registered by the Platinum appearance package.\nexport {};\n",
-			});
 			for (const output of Object.values(bundle)) {
 				if (output.type !== "chunk" || !output.isEntry) continue;
 				const marker = output.code.lastIndexOf("\n//# sourceMappingURL=");

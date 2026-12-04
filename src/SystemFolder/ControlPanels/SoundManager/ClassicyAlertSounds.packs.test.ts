@@ -6,9 +6,11 @@ import {
 	resolveClassicyAlertSound,
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicyAlertSounds";
 import {
+	type ClassicySoundAction,
 	type ClassicySoundActionTypes,
 	type ClassicySoundState,
-	ClassicySoundStateEventReducer,
+	classicySoundStateReducer,
+	runClassicySoundCommand,
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerUtils";
 import {
 	type ClassicySoundPack,
@@ -245,20 +247,28 @@ const stateFor = (packId: string, alertSound?: string): ClassicySoundState => {
 const alertAction = (type: string) => ({
 	type: type as ClassicySoundActionTypes,
 });
+// The provider's path at once: the pure reducer queues, then each queued
+// command runs on the state's players.
+const playNow = (
+	ss: ClassicySoundState,
+	action: ClassicySoundAction,
+): ClassicySoundState => {
+	const next = classicySoundStateReducer(ss, action);
+	for (const command of next.commands ?? [])
+		runClassicySoundCommand({ ...next, ...command.policy }, command.action);
+	return next;
+};
 
 describe("alerts play from the active pack", () => {
 	it("plays the stored alert when the pack has it", () => {
 		const ss = stateFor("system-7", "ClassicyAlertDroplet");
-		ClassicySoundStateEventReducer(ss, alertAction("ClassicyAlertSound"));
+		playNow(ss, alertAction("ClassicyAlertSound"));
 		expect(ss.soundPlayer?.play).toHaveBeenCalledWith("ClassicyAlertDroplet");
 	});
 
 	it("plays the pack default when it lacks the stored alert, leaving the stored value", () => {
 		const ss = stateFor("system-7", "ClassicyAlertSosumi");
-		const next = ClassicySoundStateEventReducer(
-			ss,
-			alertAction("ClassicySoundPlayError"),
-		);
+		const next = playNow(ss, alertAction("ClassicySoundPlayError"));
 		expect(ss.soundPlayer?.play).toHaveBeenCalledWith(
 			"ClassicyAlertSimpleBeep",
 		);
@@ -267,16 +277,14 @@ describe("alerts play from the active pack", () => {
 
 	it("switching back to the pack that has the stored alert plays it again", () => {
 		const ss = stateFor("platinum", "ClassicyAlertSosumi");
-		ClassicySoundStateEventReducer(ss, alertAction("ClassicyAlertSound"));
+		playNow(ss, alertAction("ClassicyAlertSound"));
 		expect(ss.soundPlayer?.play).toHaveBeenCalledWith("ClassicyAlertSosumi");
 	});
 
 	it("plays nothing for a pack with no alerts", () => {
 		registerClassicySoundPack({ ...system7, id: "quiet", alerts: [] });
 		const ss = stateFor("quiet", "ClassicyAlertQuack");
-		expect(() =>
-			ClassicySoundStateEventReducer(ss, alertAction("ClassicyAlertSound")),
-		).not.toThrow();
+		expect(() => playNow(ss, alertAction("ClassicyAlertSound"))).not.toThrow();
 		expect(ss.soundPlayer?.play).not.toHaveBeenCalled();
 	});
 });

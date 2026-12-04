@@ -3,18 +3,29 @@ import {
 	type ClassicyStore,
 	classicyDesktopStateEventReducer,
 	DefaultAppManagerState,
-	registerAppEventHandler,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
 	getClassicyUntrustedActionAllowlist,
 	isUntrustedActionAllowed,
 	isUntrustedActionAllowlisted,
-	registerClassicyUntrustedActionAllowlist,
 } from "./ClassicyActionTrust";
 
+// The public way onto the allowlist: a manifest action marked scriptable.
+let allowlistApps = 0;
+function allowlistViaManifest(actionType: string): void {
+	allowlistApps += 1;
+	registerApp({
+		id: `AllowlistTest${allowlistApps}.app`,
+		description: "Allowlist test app.",
+		actions: {
+			[actionType]: { description: "A test action.", scriptable: true },
+		},
+	});
+}
+
 // NOTE ON TEST ORDER: the allowlist is a module-level singleton (mirroring
-// registerAppEventHandler / registerClassicyFileSystemAdapter — no reset
-// API). The "default contents" assertion below MUST run before any other
+// registerApp / registerClassicyFileSystemAdapter — no reset API). The "default contents" assertion below MUST run before any other
 // test in this file registers additional types, so it stays the first
 // `describe` block. Every other test registers a Date.now()-suffixed type to
 // avoid cross-test collisions, matching the convention already used in
@@ -33,12 +44,12 @@ describe("default allowlist (criterion: empty or ClassicyAppOpen-only)", () => {
 	});
 });
 
-describe("registerClassicyUntrustedActionAllowlist", () => {
-	it("is a no-op (no throw, no duplicate) when the same type is registered twice", () => {
+describe("a scriptable manifest action is allowlisted", () => {
+	it("is a no-op (no throw, no duplicate) when two manifests declare the same type", () => {
 		const actionType = `ClassicyAppAllowlistDupTest_${Date.now()}`;
 		expect(() => {
-			registerClassicyUntrustedActionAllowlist(actionType);
-			registerClassicyUntrustedActionAllowlist(actionType);
+			allowlistViaManifest(actionType);
+			allowlistViaManifest(actionType);
 		}).not.toThrow();
 
 		const occurrences = getClassicyUntrustedActionAllowlist().filter(
@@ -51,7 +62,7 @@ describe("registerClassicyUntrustedActionAllowlist", () => {
 		const actionType = `ClassicyAppAllowlistRegisterTest_${Date.now()}`;
 		expect(isUntrustedActionAllowlisted(actionType)).toBe(false);
 
-		registerClassicyUntrustedActionAllowlist(actionType);
+		allowlistViaManifest(actionType);
 
 		expect(isUntrustedActionAllowlisted(actionType)).toBe(true);
 		expect(isUntrustedActionAllowed(actionType)).toBe(true);
@@ -68,8 +79,15 @@ describe("isUntrustedActionAllowed — deny-by-default gate above the kernel flo
 		const prefix = `ClassicyAppAllowlistHandlerTest_${Date.now()}`;
 		const actionType = `${prefix}Action`;
 		const handler = vi.fn((ds: ClassicyStore) => ds);
-		registerAppEventHandler(prefix, handler);
-		registerClassicyUntrustedActionAllowlist(actionType);
+		registerApp({
+			id: `${prefix}.app`,
+			description: "Allowlist handler test app.",
+			prefix,
+			handler,
+			actions: {
+				[actionType]: { description: "A test action.", scriptable: true },
+			},
+		});
 
 		expect(isUntrustedActionAllowed(actionType)).toBe(true);
 
@@ -92,7 +110,7 @@ describe("isUntrustedActionAllowed — deny-by-default gate above the kernel flo
 
 describe("allowlisting can never override the kernel guard (criterion 26)", () => {
 	it("allowlisting ClassicyDesktopSetTheme still does not let an untrusted dispatch reach the desktop handler", () => {
-		registerClassicyUntrustedActionAllowlist("ClassicyDesktopSetTheme");
+		allowlistViaManifest("ClassicyDesktopSetTheme");
 
 		// The gate itself refuses: allowlist membership can't beat the floor.
 		expect(isUntrustedActionAllowed("ClassicyDesktopSetTheme")).toBe(false);

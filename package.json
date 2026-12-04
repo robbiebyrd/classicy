@@ -67,7 +67,6 @@
 	"sideEffects": [
 		"**/*.css",
 		"**/*.scss",
-		"./dist/fonts.js",
 		"./src/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons.ts",
 		"./src/SystemFolder/Extensions/ScreenSaver/ClassicyScreenSaverControlStripModule.ts",
 		"./src/SystemFolder/ControlPanels/SoundManager/ClassicySoundControlStripModule.tsx",
@@ -110,10 +109,6 @@
 			}
 		},
 		"./dist/classicy.css": "./dist/classicy.css",
-		"./fonts": {
-			"types": "./dist/fonts.d.ts",
-			"default": "./dist/fonts.js"
-		},
 		"./dist/*": "./dist/*",
 		"./scss/*": "./src/Appearance/vocabulary/*"
 	},

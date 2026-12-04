@@ -108,7 +108,8 @@ import {
 // --ui-font-size-small follows the UI size, 10px at 12) and added
 // --control-panel-date-time-clock-indent (32px); chrome round 5 added
 // --ui-font-line-height (16px); the final review's submenu placement added
-// --menu-submenu-overlap (5px) after --menu-divider-top.
+// --menu-submenu-overlap (5px) after --menu-divider-top; 4.0 removed the
+// deprecated --checkbox-x-mark-font-size and --checkbox-x-mark-line-height.
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -421,8 +422,6 @@ describe("getThemeVars", () => {
 			"--radio-mixed-mark-top": "4.8px",
 			"--radio-mixed-mark-height": "3px",
 			"--radio-mixed-mark-border": "1.5px",
-			"--checkbox-x-mark-font-size": "15px",
-			"--checkbox-x-mark-line-height": `${12 * 0.65}px`,
 			"--balloon-help-font-size": `${12 * 0.85}px`,
 			"--quick-time-time-font-size": `${12 * 0.85}px`,
 			"--quick-time-control-icon-size": "10.5px",
@@ -494,7 +493,7 @@ describe("getThemeVars", () => {
 			"--ui-font-line-height": "16px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(124);
+		expect(Object.keys(expected)).toHaveLength(122);
 	});
 
 	it("derives from the inputs, not constants", () => {

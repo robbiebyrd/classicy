@@ -2,14 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import { windowsRecord } from "@/__tests__/windowsRecord";
 import type { ClassicyTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
+	type AppEventHandler,
 	type ClassicyStore,
 	classicyDesktopStateEventReducer,
-	registerAppEventHandler,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	dispatch,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { registerApp } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import {
 	getAppWindow,
 	listAppWindows,
@@ -19,8 +20,28 @@ import {
 	type ClassicyActionTrust,
 	isActionTrustGuarded,
 	isActionTrustPermitted,
-	registerClassicyUntrustedActionAllowlist,
 } from "./ClassicyActionTrust";
+
+/** Route `prefix` to `handler` through a manifest, as apps do; each action
+ * in `scriptable` is declared `scriptable: true`. */
+function registerTestApp(
+	prefix: string,
+	handler: AppEventHandler,
+	scriptable: string[] = [],
+): void {
+	registerApp({
+		id: `${prefix}Test.app`,
+		description: "Trust test app.",
+		prefix,
+		handler,
+		actions: Object.fromEntries(
+			scriptable.map((type) => [
+				type,
+				{ description: "A test action.", scriptable: true },
+			]),
+		),
+	});
+}
 
 /** Minimal but structurally complete store, mirroring the fixture used by
  * ClassicyAppManager.test.ts, so the reducer's real handlers can run. */
@@ -229,11 +250,11 @@ describe("classicyDesktopStateEventReducer — plugin handlers subject to the sa
 	it("rejects an untrusted ClassicyAppFinderEmptyTrash routed through a plugin handler", () => {
 		const handler = vi.fn((ds: ClassicyStore) => ds);
 		// Mirrors production wiring: FinderContext self-registers under the
-		// "ClassicyAppFinder" prefix via registerAppEventHandler, and
+		// "ClassicyAppFinder" prefix via registerApp, and
 		// ClassicyAppFinderEmptyTrash is routed there — never given its own
 		// branch in the reducer. Idempotent no-op if something else in this
 		// module already registered the prefix.
-		registerAppEventHandler("ClassicyAppFinder", handler);
+		registerTestApp("ClassicyAppFinder", handler);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(
@@ -247,7 +268,7 @@ describe("classicyDesktopStateEventReducer — plugin handlers subject to the sa
 
 	it("rejects an untrusted ClassicyAppHCEditSetScript routed through a plugin handler", () => {
 		const handler = vi.fn((ds: ClassicyStore) => ds);
-		registerAppEventHandler("ClassicyAppHCEdit", handler);
+		registerTestApp("ClassicyAppHCEdit", handler);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(
@@ -262,7 +283,7 @@ describe("classicyDesktopStateEventReducer — plugin handlers subject to the sa
 	it("still allows a trusted action through the same plugin handler", () => {
 		const handler = vi.fn((ds: ClassicyStore) => ds);
 		const prefix = `ClassicyAppPluginTrustTest_${Date.now()}`;
-		registerAppEventHandler(prefix, handler);
+		registerTestApp(prefix, handler);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(
@@ -277,7 +298,7 @@ describe("classicyDesktopStateEventReducer — plugin handlers subject to the sa
 	it("an untrusted action through an unguarded but NON-allowlisted plugin prefix is rejected", () => {
 		const handler = vi.fn((ds: ClassicyStore) => ds);
 		const prefix = `ClassicyAppUnguardedTrustTest_${Date.now()}`;
-		registerAppEventHandler(prefix, handler);
+		registerTestApp(prefix, handler);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(
@@ -296,8 +317,7 @@ describe("classicyDesktopStateEventReducer — plugin handlers subject to the sa
 		const handler = vi.fn((ds: ClassicyStore) => ds);
 		const prefix = `ClassicyAppAllowlistedTrustTest_${Date.now()}`;
 		const actionType = `${prefix}Action`;
-		registerAppEventHandler(prefix, handler);
-		registerClassicyUntrustedActionAllowlist(actionType);
+		registerTestApp(prefix, handler, [actionType]);
 
 		const ds = makeStore();
 		classicyDesktopStateEventReducer(ds, { type: actionType }, "untrusted");
@@ -351,11 +371,14 @@ describe("dispatch — trust defaults through the public API", () => {
 
 describe("the trust a plugin handler receives", () => {
 	const seen: unknown[] = [];
-	registerAppEventHandler("ClassicyAppTrustProbe", (ds, _action, trust) => {
-		seen.push(trust);
-		return ds;
-	});
-	registerClassicyUntrustedActionAllowlist("ClassicyAppTrustProbeEvent");
+	registerTestApp(
+		"ClassicyAppTrustProbe",
+		(ds, _action, trust) => {
+			seen.push(trust);
+			return ds;
+		},
+		["ClassicyAppTrustProbeEvent"],
+	);
 
 	it.each([
 		["a garbage value", "bogus", "untrusted"],

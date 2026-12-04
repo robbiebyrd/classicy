@@ -1,7 +1,7 @@
 // Special ▸ Empty Trash plays `ClassicyTrashEmpty` (Windows 98's Empty
 // Recycle Bin event) once something is removed, interrupting the alert's own
 // sound, as Windows' PlaySound did. The sprite is optional: the reducer plays
-// it only from a pack that defines it (ClassicySoundStateEventReducer.test.ts,
+// it only from a pack that defines it (ClassicySoundCommands.test.ts,
 // "optional sprites"), so under Platinum and System 7 the dispatch is silent.
 import "@/__tests__/withPlatinum";
 import {

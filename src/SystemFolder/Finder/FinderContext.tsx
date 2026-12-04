@@ -288,11 +288,6 @@ export type FinderData = z.infer<typeof FinderDataSchema>;
 export const FINDER_ABOUT_THIS_COMPUTER_WINDOW_ID =
 	"finder_about_this_computer";
 
-/** @deprecated Use `parseAppData<FinderData>("Finder.app", d)` — kept for existing consumers and tests. */
-export function isFinderData(d: Record<string, unknown>): d is FinderData {
-	return FinderDataSchema.safeParse(d).success;
-}
-
 /** The `{ from, to }` pairs of a `ClassicyAppFinderPathsMoved`, validated. */
 const readPathMoves = (
 	action: ActionMessage,
