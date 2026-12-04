@@ -256,55 +256,64 @@ const measureText = (font: string, text: string): number | undefined => {
  * A list view's date, in the longest of Mac OS 8.5's forms that fits its
  * column (`width`, the column as drawn; the 8.5 audit's F7), else the
  * abbreviated form: with no width or padding known, or no way to measure.
+ *
+ * Its props are primitives (`value` and `now` in epoch ms, already on
+ * Classicy's clock) and it is memoized, so a row re-rendered for a selection
+ * change (a click, an arrow key, each move of the selection rectangle)
+ * renders no date cell and measures no text: the forms are measured again
+ * only when the date, the clock's minute, the column width or the padding
+ * changes.
  */
-const FinderListDate = ({
-	value,
-	now,
-	relative,
-	width,
-	padding,
-}: {
-	value: Date | undefined;
-	now: Date;
-	relative: boolean;
-	width: number | undefined;
-	padding: number | undefined;
-}) => {
-	const ref = useRef<HTMLSpanElement | null>(null);
-	const texts = useMemo(
-		() =>
-			Object.fromEntries(
+const FinderListDate = memo(
+	({
+		value,
+		now,
+		relative,
+		width,
+		padding,
+	}: {
+		value: number | undefined;
+		now: number;
+		relative: boolean;
+		width: number | undefined;
+		padding: number | undefined;
+	}) => {
+		const ref = useRef<HTMLSpanElement | null>(null);
+		const texts = useMemo(() => {
+			const date = value === undefined ? undefined : new Date(value);
+			const today = new Date(now);
+			return Object.fromEntries(
 				FINDER_DATE_FORMS.map((form) => [
 					form,
-					formatFinderClockDateForm(value, now, relative, form),
+					formatFinderClockDateForm(date, today, relative, form),
 				]),
-			) as Record<FinderDateForm, string>,
-		[value, now, relative],
-	);
-	const [form, setForm] = useState<FinderDateForm>("abbreviated");
-	useLayoutEffect(() => {
-		const span = ref.current;
-		const font = span ? getComputedStyle(span).font : "";
-		if (
-			!span ||
-			!width ||
-			padding === undefined ||
-			measureText(font, texts.long) === undefined
-		) {
-			setForm("abbreviated");
-			return;
-		}
-		setForm(
-			pickFinderDateForm(
-				texts,
-				width,
-				padding,
-				(text) => measureText(font, text) ?? 0,
-			),
-		);
-	}, [texts, width, padding]);
-	return <span ref={ref}>{texts[form]}</span>;
-};
+			) as Record<FinderDateForm, string>;
+		}, [value, now, relative]);
+		const [form, setForm] = useState<FinderDateForm>("abbreviated");
+		useLayoutEffect(() => {
+			const span = ref.current;
+			const font = span ? getComputedStyle(span).font : "";
+			if (
+				!span ||
+				!width ||
+				padding === undefined ||
+				measureText(font, texts.long) === undefined
+			) {
+				setForm("abbreviated");
+				return;
+			}
+			setForm(
+				pickFinderDateForm(
+					texts,
+					width,
+					padding,
+					(text) => measureText(font, text) ?? 0,
+				),
+			);
+		}, [texts, width, padding]);
+		return <span ref={ref}>{texts[form]}</span>;
+	},
+);
 
 // Marks a row's name cell with its path, so a drag can find every dragged
 // row's icon and name to outline them.
@@ -754,8 +763,11 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 
 			const columns = useMemo<ClassicyTableColumn<FileRow>[]>(() => {
 				// A file's date, an instant, as Classicy's clock reads it.
+				// In epoch ms, so an unchanged date compares equal across
+				// renders (FinderListDate is memoized).
 				const inClock = (date: Date | undefined) =>
-					date && classicyClockDate(date, clockOffsetHours);
+					date && classicyClockDate(date, clockOffsetHours).getTime();
+				const todayMs = effectiveNow.getTime();
 				// Mac OS 8.5's widths, when the package gives them (F4, F6).
 				const m = columnMetrics ?? {};
 				const width = (w: number | undefined) =>
@@ -904,7 +916,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						render: (row, cell) => (
 							<FinderListDate
 								value={inClock(asFinderDate(row._modifiedOn))}
-								now={effectiveNow}
+								now={todayMs}
 								relative={relativeDates}
 								width={cell.width}
 								padding={fitPadding}
@@ -921,7 +933,7 @@ export const ClassicyFileBrowserViewTable: FunctionalComponent<ClassicyFileBrows
 						render: (row, cell) => (
 							<FinderListDate
 								value={inClock(asFinderDate(row._createdOn))}
-								now={effectiveNow}
+								now={todayMs}
 								relative={relativeDates}
 								width={cell.width}
 								padding={fitPadding}
