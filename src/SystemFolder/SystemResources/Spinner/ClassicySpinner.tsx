@@ -182,11 +182,20 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 			setDraft(text);
 		};
 
+		// The value last reported to the host, or given by it: a committed
+		// draft is reported when it differs from this (a typed value in range
+		// was reported as it was typed).
+		const reportedRef = useRef<number>(initialValue);
+
+		// The host's value is the one it holds now, so a commit compares with
+		// it: a field that committed 8, then had 12 given back (another theme,
+		// a reset), reports a second 8.
 		// biome-ignore lint/correctness/useExhaustiveDependencies: clamp reads only refs, so it is current on every call; re-sync only when the prefill changes
 		useEffect(() => {
 			if (prefillValue !== undefined) {
 				const clamped = clamp(prefillValue);
 				valueRef.current = clamped;
+				reportedRef.current = clamped;
 				setValue(clamped);
 				setDraftText(null);
 			}
@@ -223,7 +232,6 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 		// value in range was reported as it was typed); text that is no number
 		// (an emptied field) takes back the value it had. `report: false`
 		// leaves the report to the caller (a step, which reports its own).
-		const reportedRef = useRef<number>(initialValue);
 		const commitDraft = (report = true) => {
 			const text = draftRef.current;
 			if (text === null) return;
@@ -233,6 +241,11 @@ export const ClassicySpinner: FunctionalComponent<ClassicySpinnerProps> =
 			const clamped = clamp(num);
 			valueRef.current = clamped;
 			setValue(clamped);
+			// React leaves a number field's text alone while it reads as the
+			// value ("08" for 8), so the committed text is written here.
+			const field = inputRef.current;
+			if (field && field.value !== String(clamped))
+				field.value = String(clamped);
 			if (report && clamped !== reportedRef.current) {
 				reportedRef.current = clamped;
 				notifyChange(clamped);

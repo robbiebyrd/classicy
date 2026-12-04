@@ -493,4 +493,55 @@ describe("ClassicySpinner — typing a value", () => {
 		expect(input().value).toBe("9");
 		expect(reported(onChange)).toEqual(["9"]);
 	});
+
+	// Final review round 2, findings 1 and 2: a commit was reported only when
+	// it differed from the last value the field had reported, which the
+	// host's own changes never updated. A field that committed 8 (or 72),
+	// then had 12 given back by the host (another theme picked), dropped a
+	// second 8 (or 72): it showed the bound while the host kept 12.
+	it.each([
+		["5", "8"],
+		["99", "72"],
+	])("reports %s committed as %s again after the host gave the field another value", (text, bound) => {
+		const onChange = vi.fn();
+		const spinner = (prefill: number) => (
+			<ClassicySpinner
+				id="test"
+				prefillValue={prefill}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>
+		);
+		const { rerender } = render(spinner(12));
+		type(text);
+		fireEvent.blur(input());
+		expect(input().value).toBe(bound);
+		// The host takes the value, then gives 12 back.
+		rerender(spinner(Number(bound)));
+		rerender(spinner(12));
+		expect(input().value).toBe("12");
+		type(text);
+		fireEvent.blur(input());
+		expect(input().value).toBe(bound);
+		expect(reported(onChange)).toEqual([bound, bound]);
+	});
+
+	it("reports a value typed with a leading zero once, as it is typed, not again when committed", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicySpinner
+				id="test"
+				prefillValue={12}
+				minValue={8}
+				maxValue={72}
+				onChangeFunc={onChange}
+			/>,
+		);
+		type("08");
+		expect(input().value).toBe("08");
+		fireEvent.blur(input());
+		expect(input().value).toBe("8");
+		expect(reported(onChange)).toEqual(["8"]);
+	});
 });
