@@ -448,7 +448,10 @@ describe("ClassicyDesktop themeLinks", {
 			<Classicy
 				controlStrip={false}
 				themeLinks
-				startupDuration={1000}
+				// Longer than the checks below take (two 50 ms settles), and
+				// well inside findAlert's 1 s wait once the screen ends: at
+				// 1000 ms the wait had 50 ms to spare and failed under load.
+				startupDuration={300}
 				preBootScreen={(powerOn) => (
 					<button type="button" onClick={powerOn}>
 						Power On
