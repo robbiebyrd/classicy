@@ -229,10 +229,13 @@ describe("useFontsTab — the small UI font", () => {
 	});
 });
 
-// Owner ruling 3 (2026-12-03): a theme that names Apple Guide's body family
-// (`typography.appleGuideBody`, Platinum's Classicy Schoolbook 12) shows it
-// in its own row, which also offers the strikes drawn at the guide's body
-// size; a theme without it (System 7's) shows no such row.
+// Owner ruling 3 (2026-12-03): the Apple Guide body family is
+// `classicyThemeAppleGuideBody`'s: the theme's `typography.appleGuideBody`,
+// else its own registered package's default (Platinum's Classicy Schoolbook
+// 12). While that names a family the tab shows it in its own row, which also
+// offers the strikes drawn at the guide's body size; when neither names one
+// (System 7's themes) there is no such row. The hook's own default is the
+// theme's field; the Manager passes it the resolved family.
 describe("useFontsTab — the Apple Guide font", () => {
 	const withoutGuide = (): ClassicyThemeTypography => {
 		const typography = { ...defaultTypography };
