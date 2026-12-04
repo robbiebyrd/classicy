@@ -100,14 +100,17 @@ const keywordBefore = (text: string, pos: number): number => {
  * The specifiers `text` loads at runtime, the fast way (final review 11): the
  * scanner's list of what it imports (`ts.preProcessFile`, no syntax tree),
  * each checked by parsing only its own statement, from its keyword to its
- * specifier. `undefined` when a statement does not read back as an import,
- * re-export or `import()` of that specifier (a comment holding the word
- * `import` inside it, say): the caller then parses the whole file.
+ * specifier. Only a statement whose keyword starts a line (as the formatter
+ * leaves every top-level one) is taken, and never an `import(`: an
+ * `import()` call and a type-position `typeof import("x")` read alike from
+ * the keyword on, and an `import "x"` inside a regex literal or JSX text
+ * (the stop screen shows Platinum's import line) slices into a valid
+ * declaration, so none of them can be told apart here. `undefined` for any
+ * such statement, or one that does not read back as an import or re-export
+ * of that specifier: the caller then parses the whole file, where only real
+ * declarations and `import()` calls count.
  */
-const scannedSpecifiers = (
-	text: string,
-	jsx: boolean,
-): string[] | undefined => {
+const scannedSpecifiers = (text: string): string[] | undefined => {
 	const specifiers: string[] = [];
 	for (const { fileName, pos } of ts.preProcessFile(text, true, true)
 		.importedFiles) {
@@ -117,17 +120,12 @@ const scannedSpecifiers = (
 		const close = text.indexOf(quote, pos + 1);
 		const start = keywordBefore(text, pos);
 		if (start < 0 || close < 0) return undefined;
-		// `import(` with its specifier: the call is closed here.
-		const call = /^import\s*\($/.test(text.slice(start, pos).trimEnd());
-		// JSX text is no token to the scanner: in a `.tsx` file only a
-		// statement at a line's start (as the formatter leaves every
-		// top-level one) is taken, never a call, so an import line a
-		// component shows (the stop screen's) is not read as its own.
-		if (jsx && (call || (start > 0 && text[start - 1] !== "\n")))
+		if (start > 0 && text[start - 1] !== "\n") return undefined;
+		if (/^import\s*\($/.test(text.slice(start, pos).trimEnd()))
 			return undefined;
 		const statement = ts.createSourceFile(
 			"statement.ts",
-			`${text.slice(start, close + 1)}${call ? ")" : ""};`,
+			`${text.slice(start, close + 1)};`,
 			ts.ScriptTarget.Latest,
 			false,
 		).statements;
@@ -140,15 +138,6 @@ const scannedSpecifiers = (
 			node.moduleSpecifier.text === fileName
 		) {
 			if (!isTypeOnly(node)) specifiers.push(fileName);
-		} else if (
-			ts.isExpressionStatement(node) &&
-			ts.isCallExpression(node.expression) &&
-			node.expression.expression.kind === ts.SyntaxKind.ImportKeyword &&
-			node.expression.arguments[0] &&
-			ts.isStringLiteral(node.expression.arguments[0]) &&
-			node.expression.arguments[0].text === fileName
-		) {
-			specifiers.push(fileName);
 		} else return undefined;
 	}
 	return specifiers;
@@ -164,9 +153,7 @@ const runtimeSpecifiers = (file: string): string[] => {
 	const cached = specifiersByFile.get(file);
 	if (cached) return cached;
 	const text = readFileSync(file, "utf8");
-	const specifiers =
-		scannedSpecifiers(text, file.endsWith(".tsx")) ??
-		parsedSpecifiers(file, text);
+	const specifiers = scannedSpecifiers(text) ?? parsedSpecifiers(file, text);
 	specifiersByFile.set(file, specifiers);
 	return specifiers;
 };
