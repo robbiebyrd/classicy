@@ -14,11 +14,7 @@ import {
 	useClassicyEditMenu,
 	useClassicyWindowClose,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppMenuHooks";
-import {
-	registerClassicyAppQuitGuard,
-	requestClassicyAppQuit,
-} from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
-import { quitMenuItemHelper } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import { classicyFileSystemNow } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { useClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -648,9 +644,6 @@ export const SimpleText = () => {
 		() => registerClassicyAppQuitGuard(appId, () => quitGuardRef.current()),
 		[],
 	);
-	const quitAsking = useCallback(() => {
-		void requestClassicyAppQuit(appId);
-	}, []);
 
 	// A reload or closing the browser tab would lose unsaved text with no
 	// alert of SimpleText's to ask: the browser's own confirmation asks
@@ -727,12 +720,9 @@ export const SimpleText = () => {
 							accessKey: ak("A"),
 							onClickFunc: () => setSaveTarget(doc.target),
 						},
-						{ id: "spacer" },
-						// Quit asks about each unsaved document first.
-						{
-							...quitMenuItemHelper(appId, appName, appIcon, ak("")),
-							onClickFunc: quitAsking,
-						},
+						// The automatic Quit follows, after a divider
+						// (`ClassicyApp`'s `quitMenuItem`); it asks about each
+						// unsaved document first (the quit guard above).
 					],
 				},
 				editMenu,
@@ -762,10 +752,8 @@ export const SimpleText = () => {
 			toggleType,
 			closeDocNow,
 			confirmClose,
-			quitAsking,
 			editMenu,
 			aboutMenuItem,
-			appIcon,
 			ak,
 			standardShortcuts,
 			shortcut,
@@ -796,14 +784,9 @@ export const SimpleText = () => {
 							: {}),
 						onClickFunc: () => setShowOpenDialog(true),
 					},
-					{ id: "spacer" },
-					// The same Quit as a document window's (the quit request,
-					// which asks about unsaved documents), so ⌥Q and File ▸
-					// Quit are one command with or without a window.
-					{
-						...quitMenuItemHelper(appId, appName, appIcon, ak("")),
-						onClickFunc: quitAsking,
-					},
+					// The automatic Quit follows, as in a document window's
+					// File menu: the same quit request, which asks about
+					// unsaved documents.
 				],
 			},
 			editMenu,
@@ -814,16 +797,7 @@ export const SimpleText = () => {
 				menuChildren: [aboutMenuItem],
 			},
 		],
-		[
-			newFile,
-			quitAsking,
-			editMenu,
-			aboutMenuItem,
-			appIcon,
-			ak,
-			standardShortcuts,
-			shortcut,
-		],
+		[newFile, editMenu, aboutMenuItem, ak, standardShortcuts, shortcut],
 	);
 
 	// --- Dialog inputs -----------------------------------------------------
@@ -877,6 +851,9 @@ export const SimpleText = () => {
 			]}
 			handlesOwnFiles={true}
 			windowlessMenu={noWindowMenu}
+			// File ends with the automatic Quit; SimpleText's carries no
+			// keyboard equivalent in any package, as before.
+			quitMenuItem={{ keyboardShortcut: false }}
 			// Opened again with no window (Finder 8's reopen event, TN1102;
 			// Mac OS 8.1's SimpleText, observed): a new untitled window.
 			onReopen={newFile}

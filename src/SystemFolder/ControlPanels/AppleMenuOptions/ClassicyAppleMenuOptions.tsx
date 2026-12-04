@@ -19,7 +19,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyControlGroup } from "@/SystemFolder/SystemResources/ControlGroup/ClassicyControlGroup";
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
@@ -78,6 +77,8 @@ export function ClassicyAppleMenuOptions() {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package.
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={WINDOW_ID}
@@ -114,11 +115,6 @@ export function ClassicyAppleMenuOptions() {
 									),
 								),
 								keyboardShortcut: "⌥W",
-							},
-							{ id: "spacer" },
-							{
-								...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-								keyboardShortcut: "⌥Q",
 							},
 						],
 					},

@@ -10,6 +10,7 @@ import {
 import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
 import { isFloatingExtensionWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
 import { useSoundDispatch } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerContext";
+import { useClassicyAppQuitMenu } from "@/SystemFolder/SystemResources/App/ClassicyAppQuitMenu";
 import { useClassicyContextualMenu } from "@/SystemFolder/SystemResources/ContextualMenu/ClassicyContextualMenuProvider";
 import {
 	useFocusTrap,
@@ -1431,7 +1432,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	minimumSize = DEFAULT_MINIMUM_SIZE,
 	dimContents = true,
 	header,
-	appMenu,
+	appMenu: givenAppMenu,
 	contextMenu,
 	analyticsPath,
 	analyticsExclude,
@@ -1455,6 +1456,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	className,
 	style,
 }) => {
+	// The app's automatic Quit item (`ClassicyApp`'s `quitMenuItem`) ends
+	// the File menu of a non-modal window's menus.
+	const appMenu = useClassicyAppQuitMenu(givenAppMenu, appId, modal);
 	const currentApp = useAppManager(
 		(state) => state.System.Manager.Applications.apps[appId],
 	);

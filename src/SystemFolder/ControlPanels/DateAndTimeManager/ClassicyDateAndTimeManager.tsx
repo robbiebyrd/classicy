@@ -52,7 +52,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
@@ -236,12 +235,6 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 					accessKey: ak("c"),
 					keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
 				},
-				{ id: "spacer" },
-				{
-					...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-					accessKey: ak(""),
-					keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
-				},
 			],
 		},
 		// Edit menu — this panel has date/time entry fields. Commands act on the
@@ -337,6 +330,9 @@ export const ClassicyDateAndTimeManager: FunctionalComponent = () => {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={"DateAndTimeManager_1"}

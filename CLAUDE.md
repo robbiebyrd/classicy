@@ -1374,7 +1374,7 @@ quits at once; `requestClassicyAppQuit(appId)` (`ClassicyAppQuit.ts`) runs the
 app's quit guard first (`registerClassicyAppQuitGuard`; SimpleText's and
 HyperCard's File > Quit use it); it never rejects (a guard that throws is a
 logged refusal), and a guard must always settle (one that never does holds
-its own app's requests only, until it is replaced or unregistered). SimpleText asks before closing or quitting
+its own app's requests only, until it is replaced or unregistered). Every app's File menu ends with an automatic Quit that calls it (`ClassicyApp`'s `quitMenuItem`, `App/ClassicyAppQuitMenu.ts`: id `${appId}_quit`, after a divider, a File menu made when there is none, none where the menus hold a Quit already; ⌥Q, none under `layout.menu.quitShortcut: "none"`, Windows 98's Exit; `false` opts out, the Finder does, extensions get none), and so does `quitMenuItemHelper`'s item. SimpleText asks before closing or quitting
 with unsaved text (Mac OS 8.1's box: Don’t Save, Cancel, Save, in a movable
 modal dialog's frame, `ClassicyAlert`'s `dialogBox`), and registers a
 `beforeunload` handler while text is unsaved. A host names a document window

@@ -25,6 +25,9 @@ const WINDOW_MENU: ClassicyMenuItem[] = [
 	},
 ];
 
+// These cases follow the menus' publishing, not their contents: the
+// automatic Quit (ClassicyApp.quitMenu.test.tsx) is turned off so the bar
+// holds exactly the menus given.
 const appMenuInBar = () =>
 	useAppManager.getState().System.Manager.Desktop.appMenu;
 
@@ -39,6 +42,7 @@ describe("ClassicyApp windowlessMenu: the front app with no window", () => {
 		render(
 			<ClassicyApp
 				id="Notes.app"
+				quitMenuItem={false}
 				name="Notes"
 				icon=""
 				windowlessMenu={NO_WINDOW_MENU}
@@ -84,6 +88,7 @@ describe("ClassicyApp windowlessMenu: the front app with no window", () => {
 		const Tree = ({ tick }: { tick: number }) => (
 			<ClassicyApp
 				id="Notes.app"
+				quitMenuItem={false}
 				name="Notes"
 				icon=""
 				windowlessMenu={NO_WINDOW_MENU}
@@ -131,7 +136,7 @@ describe("ClassicyApp windowlessMenu: the front app with no window", () => {
 	it("the front app's window keeps its menus fresh while an extension holds the focus flag", () => {
 		const Tree = ({ label }: { label: string }) => (
 			<>
-				<ClassicyApp id="Notes.app" name="Notes" icon="">
+				<ClassicyApp id="Notes.app" name="Notes" icon="" quitMenuItem={false}>
 					<ClassicyWindow
 						id="doc"
 						appId="Notes.app"
@@ -187,7 +192,7 @@ describe("ClassicyApp windowlessMenu: the front app with no window", () => {
 	it("an extension window that passes appMenu={[]} does not empty the bar", () => {
 		render(
 			<>
-				<ClassicyApp id="Notes.app" name="Notes" icon="">
+				<ClassicyApp id="Notes.app" name="Notes" icon="" quitMenuItem={false}>
 					<ClassicyWindow
 						id="doc"
 						appId="Notes.app"
@@ -243,6 +248,7 @@ describe("ClassicyApp windowlessMenu: the front app with no window", () => {
 		render(
 			<ClassicyApp
 				id="Notes.app"
+				quitMenuItem={false}
 				name="Notes"
 				icon=""
 				windowlessMenu={NO_WINDOW_MENU}

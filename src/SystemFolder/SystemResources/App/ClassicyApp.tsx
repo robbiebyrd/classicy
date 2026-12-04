@@ -3,6 +3,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
 } from "react";
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
@@ -17,6 +18,14 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { useFrontAppId } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontApp";
 import { ClassicyAppIdContext } from "@/SystemFolder/SystemResources/App/ClassicyAppIdContext";
+import {
+	CLASSICY_APP_QUIT_SHORTCUT,
+	type ClassicyAppQuitMenu,
+	ClassicyAppQuitMenuContext,
+	type ClassicyAppQuitMenuItemOptions,
+	withClassicyAppQuitMenuItem,
+} from "@/SystemFolder/SystemResources/App/ClassicyAppQuitMenu";
+import { quitMenuItemHelper } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { markClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { addClassicyQuickLaunchApp } from "@/SystemFolder/SystemResources/App/ClassicyQuickLaunchApps.internal";
 import type { ClassicyIconBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
@@ -25,6 +34,7 @@ import type { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResou
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { canonicalChord } from "@/SystemFolder/SystemResources/Menu/ClassicyKeyboardShortcut";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 /** A keyboard chord an `extension` app registers app-wide (`globalShortcuts`). */
@@ -142,6 +152,19 @@ export interface ClassicyAppProps {
 	 *  window of the app (a palette or dialog included) is open. Without it,
 	 *  the app just comes to the front. */
 	onReopen?: () => void;
+	/** The Quit item the app's menus get: the last command of the File menu,
+	 *  after a divider (a File menu holding only Quit leads the menus when
+	 *  they have none), added to every non-modal window's `appMenu` and to
+	 *  `windowlessMenu` unless they already hold a Quit item (an id ending
+	 *  `_quit`, or titled "Quit"); an empty or omitted one stays as it is. Its id is `${id}_quit`; it quits through
+	 *  `requestClassicyAppQuit`, so a quit guard
+	 *  (`registerClassicyAppQuitGuard`) runs first. Its chord is the
+	 *  package's: ⌥Q (Classicy's ⌘Q), none under `layout.menu.quitShortcut`
+	 *  `"none"` (Windows 98, where the window's bar titles it Exit, access
+	 *  key X). `{ keyboardShortcut }` names the app's own chord in every
+	 *  package (`false`: none). `false` adds none. Defaults to `true`;
+	 *  `extension` apps never get one. */
+	quitMenuItem?: boolean | ClassicyAppQuitMenuItemOptions;
 	/** The app's windows (`ClassicyWindow`) and other UI. Rendered only while
 	 *  the app is open. */
 	children?: ReactNode;
@@ -190,6 +213,7 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 	contextMenu,
 	windowlessMenu,
 	onReopen,
+	quitMenuItem = true,
 	children,
 }) => {
 	const appContext = useAppManager(
@@ -228,12 +252,64 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 	// runs (shell32.dll's "&Open"). Mac OS 8's Finder sets no default item in
 	// a contextual menu (HIGOS8 "Contextual Menus", pp.94-95), and its app
 	// icons store none (null clears one a Windows session stored).
-	const windowsCommands =
-		useClassicyAppearanceLayout().finder?.commands === "windows";
+	const layout = useClassicyAppearanceLayout();
+	const windowsCommands = layout.finder?.commands === "windows";
 	const bundledAccessKey = useClassicyBundledAccessKeys();
 	const openAccessKey = bundledAccessKey("o");
 	// Properties' (shell32.dll's "P&roperties"), the menu's last command.
 	const propertiesAccessKey = bundledAccessKey("r");
+
+	// The automatic Quit item (`quitMenuItem`): Quit is unmarked (WIG
+	// Appendix B Table B.5 names none; the window bar's Exit takes X), File F.
+	const shortcut = useClassicyMenuItemShortcuts();
+	const quitAccessKey = bundledAccessKey("");
+	const fileAccessKey = bundledAccessKey("f");
+	const ownQuitChord =
+		typeof quitMenuItem === "object"
+			? quitMenuItem.keyboardShortcut
+			: undefined;
+	const quitChord =
+		ownQuitChord === false
+			? undefined
+			: (ownQuitChord ??
+				(layout.menu?.quitShortcut === "none"
+					? undefined
+					: CLASSICY_APP_QUIT_SHORTCUT));
+	const addsQuit = quitMenuItem !== false && extension !== true;
+	const quitMenu = useMemo<ClassicyAppQuitMenu | null>(() => {
+		if (!addsQuit) return null;
+		const quitItem: ClassicyMenuItem = {
+			...quitMenuItemHelper(id, name, icon, quitAccessKey),
+			...(quitChord !== undefined
+				? { keyboardShortcut: shortcut(`${id}_quit`, quitChord) }
+				: {}),
+		};
+		const fileMenu: ClassicyMenuItem = {
+			id: `${id}_file`,
+			title: "File",
+			...(fileAccessKey !== undefined ? { accessKey: fileAccessKey } : {}),
+		};
+		return {
+			appId: id,
+			finish: (menus) => withClassicyAppQuitMenuItem(menus, quitItem, fileMenu),
+		};
+	}, [
+		addsQuit,
+		id,
+		name,
+		icon,
+		quitAccessKey,
+		fileAccessKey,
+		quitChord,
+		shortcut,
+	]);
+	const shownWindowlessMenu = useMemo(
+		() =>
+			windowlessMenu && windowlessMenu.length > 0 && quitMenu
+				? quitMenu.finish(windowlessMenu)
+				: windowlessMenu,
+		[windowlessMenu, quitMenu],
+	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: contextMenu is intentionally omitted to prevent re-firing with inline menu literals
 	useEffect(() => {
@@ -492,15 +568,20 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 		: false;
 	const appIsOpen = appContext?.open === true;
 	useEffect(() => {
-		if (!windowlessMenu || !appIsOpen || hasOpenWindow || frontAppId !== id)
+		if (
+			!shownWindowlessMenu ||
+			!appIsOpen ||
+			hasOpenWindow ||
+			frontAppId !== id
+		)
 			return;
 		desktopEventDispatch({
 			type: "ClassicyWindowMenu",
-			menuBar: windowlessMenu,
+			menuBar: shownWindowlessMenu,
 			app: { id },
 		});
 	}, [
-		windowlessMenu,
+		shownWindowlessMenu,
 		appIsOpen,
 		hasOpenWindow,
 		frontAppId,
@@ -524,34 +605,36 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 
 	return (
 		<ClassicyAppIdContext.Provider value={id}>
-			{/* A hidden app (the Application menu's Hide commands, HIG7 p.127)
+			<ClassicyAppQuitMenuContext.Provider value={quitMenu}>
+				{/* A hidden app (the Application menu's Hide commands, HIG7 p.127)
 			    keeps its windows mounted, out of sight. */}
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: application container captures focus for the app; keyboard users interact with child windows directly */}
-			<div
-				role="application"
-				onClick={onFocus}
-				hidden={appContext?.hidden === true}
-			>
-				{isAppOpen() && (
-					<>
-						{children}
-						{!handlesOwnFiles &&
-							openFiles.map((filePath: string, idx: number) => (
-								<ClassicyWindow
-									key={`${id}_file_${filePath}`}
-									id={`${id}_file_${filePath}`}
-									title={filePath.split(":").pop() || filePath}
-									appId={id}
-									initialSize={[400, 200]}
-									initialPosition={[100 + idx * 30, 100 + idx * 30]}
-									onCloseFunc={() => closeFile(filePath)}
-								>
-									<span>{filePath}</span>
-								</ClassicyWindow>
-							))}
-					</>
-				)}
-			</div>
+				{/* biome-ignore lint/a11y/useKeyWithClickEvents: application container captures focus for the app; keyboard users interact with child windows directly */}
+				<div
+					role="application"
+					onClick={onFocus}
+					hidden={appContext?.hidden === true}
+				>
+					{isAppOpen() && (
+						<>
+							{children}
+							{!handlesOwnFiles &&
+								openFiles.map((filePath: string, idx: number) => (
+									<ClassicyWindow
+										key={`${id}_file_${filePath}`}
+										id={`${id}_file_${filePath}`}
+										title={filePath.split(":").pop() || filePath}
+										appId={id}
+										initialSize={[400, 200]}
+										initialPosition={[100 + idx * 30, 100 + idx * 30]}
+										onCloseFunc={() => closeFile(filePath)}
+									>
+										<span>{filePath}</span>
+									</ClassicyWindow>
+								))}
+						</>
+					)}
+				</div>
+			</ClassicyAppQuitMenuContext.Provider>
 		</ClassicyAppIdContext.Provider>
 	);
 };

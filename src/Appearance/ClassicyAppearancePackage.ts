@@ -360,6 +360,18 @@ export type ClassicyAppearanceLayout = {
 		 * the title as given.
 		 */
 		confirmEllipsis?: boolean;
+		/**
+		 * The keyboard equivalent of the Quit item `ClassicyApp` adds to an
+		 * app's File menu (`quitMenuItem`). Absent (Mac OS 8 and System 7):
+		 * ⌥Q, Classicy's stand-in for ⌘Q (the browser keeps ⌘), resolved
+		 * through the editable shortcut registry under `${appId}_quit`.
+		 * `"none"` (Windows: WIG Ch.7 "The File Menu", p.98, puts Exit at the
+		 * bottom of File after a separator, and Appendix B Table B.2, p.358,
+		 * the common shortcut keys, gives it none, ALT+F4 closing the active
+		 * window): no chord. An app that names its own chord
+		 * (`quitMenuItem={{ keyboardShortcut }}`) keeps it under any package.
+		 */
+		quitShortcut?: "none";
 	};
 	desktop: {
 		iconGridOrigin: "top-right" | "top-left" | "bottom-right" | "bottom-left";

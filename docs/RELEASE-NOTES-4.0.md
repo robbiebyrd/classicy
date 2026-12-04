@@ -396,7 +396,24 @@ otherwise keeps that name. `fs.setMetadata` now removes a key given
 `undefined` and journals it in `unsetMetadata`. AGENT-REFERENCE §8, "The
 startup disk's name".
 
+## New: every app's File menu ends with Quit
+
+`ClassicyApp` adds File ▸ Quit to an app's menus by itself: the last command
+of its File menu, after a divider (a File menu holding Quit when it has
+none), ⌥Q under Platinum and System 7, Exit with access key X and no
+shortcut under Windows 98 (`layout.menu.quitShortcut`). Menus with a Quit of
+their own keep it. It quits through the app's quit guard. Opt out with
+`quitMenuItem={false}`, or set its chord with `quitMenuItem={{
+keyboardShortcut }}`; extensions and the Finder get none. The bundled apps'
+menus are unchanged. BUILDING-APPS §9, "Quitting".
+
 ## Fixes
+
+- **`quitMenuItemHelper`'s Quit runs the app's quit guard**: it calls
+  `requestClassicyAppQuit` (`onClickFunc`) instead of dispatching
+  `ClassicyAppClose`, which quit at once, so an app with a guard
+  (`registerClassicyAppQuitGuard`) that built its Quit with the helper no
+  longer loses unsaved work. The item carries no `event` or `eventData` now.
 
 - **A theme drawn under another Appearance Package** takes that package's
   layout knobs, so it draws that package's title bars, menus and dialogs,

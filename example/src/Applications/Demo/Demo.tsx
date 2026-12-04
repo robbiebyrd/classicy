@@ -9,6 +9,7 @@ import {
 	ClassicyDisclosure,
 	ClassicyIcons,
 	ClassicyInput,
+	type ClassicyMenuItem,
 	ClassicyPopUpMenu,
 	ClassicyProgressBar,
 	ClassicyRadioInput,
@@ -17,12 +18,17 @@ import {
 	ClassicyWindow,
 	classicyNotify,
 	quitAppHelper,
-	quitMenuItemHelper,
 	useAppManager,
 	useAppManagerDispatch,
 } from "@classicy/classicy";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppIcons } from "../../app";
+
+// Demo's File menu holds nothing of its own: ClassicyApp ends it with Quit
+// (⌥Q; Exit under Windows 98), which runs any quit guard first.
+const DEMO_MENUS: ClassicyMenuItem[] = [
+	{ id: "Demo.app_file", title: "File", menuChildren: [] },
+];
 
 // How long a Notification Manager demo waits before posting, so there is
 // time to bring another application (the Finder) to the front first.
@@ -122,27 +128,6 @@ export const Demo = () => {
 			},
 		});
 	}, [desktopEventDispatch]);
-
-	const appMenu = useMemo(
-		() => [
-			{
-				id: "file",
-				title: "File",
-				menuChildren: [
-					{
-						...quitMenuItemHelper(appId, appName, appIcon),
-						balloon: {
-							title: "Quit Demo",
-							content:
-								"Closes the Demo application and returns to the desktop.",
-							position: "bottom-left" as const,
-						},
-					},
-				],
-			},
-		],
-		[appIcon],
-	);
 
 	const tabs = [
 		{
@@ -349,7 +334,7 @@ export const Demo = () => {
 				initialSize={[0, 0]}
 				initialPosition={[300, 300]}
 				modal={true}
-				appMenu={appMenu}
+				appMenu={DEMO_MENUS}
 				hidden={false}
 				type={"error"}
 			>
@@ -379,7 +364,7 @@ export const Demo = () => {
 				collapsable={false}
 				initialSize={["40%", 500]}
 				initialPosition={[300, 50]}
-				appMenu={appMenu}
+				appMenu={DEMO_MENUS}
 				backgroundColor="var(--color-system-03)"
 			>
 				<ClassicyTabs tabs={tabs} />

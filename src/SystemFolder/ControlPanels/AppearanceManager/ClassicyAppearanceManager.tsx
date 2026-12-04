@@ -70,7 +70,6 @@ import {
 import {
 	closeWindowMenuItemHelper,
 	quitAppHelper,
-	quitMenuItemHelper,
 } from "@/SystemFolder/SystemResources/App/ClassicyAppUtils";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
@@ -550,12 +549,6 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 					accessKey: ak("c"),
 					keyboardShortcut: shortcut(`${APP_ID}_close_window`, "⌥W"),
 				},
-				{ id: "spacer" },
-				{
-					...quitMenuItemHelper(APP_ID, APP_NAME, appIcon),
-					accessKey: ak(""),
-					keyboardShortcut: shortcut(`${APP_ID}_quit`, "⌥Q"),
-				},
 			],
 		},
 		// Edit menu — the Themes tab exposes a background-image URL text field.
@@ -720,6 +713,9 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 	return (
 		<ClassicyApp
 			id={APP_ID}
+			// Its File menu ends with the automatic Quit, ⌥Q in every package
+			// (the Keyboard control panel edits it under Windows 98).
+			quitMenuItem={{ keyboardShortcut: "⌥Q" }}
 			name={APP_NAME}
 			icon={appIcon}
 			defaultWindow={"AppearanceManager_1"}
