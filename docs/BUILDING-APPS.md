@@ -694,7 +694,7 @@ registerApp({
 `registerApp` is the only registration: 4.0 removed `registerAppEventHandler`
 (pass `prefix` and `handler` to `registerApp`) and
 `registerClassicyUntrustedActionAllowlist` (declare the action with
-`scriptable: true`). See `docs/RELEASE-NOTES-4.0-removed.md`.
+`scriptable: true`). See `docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`.
 
 ---
 

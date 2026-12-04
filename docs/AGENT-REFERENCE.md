@@ -1206,7 +1206,7 @@ Read-side helpers:
 the type in `actions` with `scriptable: true`; a host's reviewed effect with
 no reducer of its own is a manifest with `actions` alone). The routing table
 and the allowlist they wrote are internal. Every removal, with its
-replacement: `docs/RELEASE-NOTES-4.0-removed.md`.
+replacement: `docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`.
 
 ---
 
@@ -13154,7 +13154,7 @@ untrusted disposition strings.
 8. **Window ids are data**: they feed analytics paths and persistence. Keep them stable and free of user content, or set `analyticsPath` explicitly.
 9. **Colors are integers** (`0xRRGGBB`), not hex strings, throughout themes and color pickers.
 10. **Styles come with the import** — the bundle injects `classicy.css` into `<head>`; the fonts are files in `dist/assets/` registered by the Platinum package (4.0 removed the `@classicy/classicy/fonts` no-op entry). The Platinum package injects its look the same way. Only if a CSP blocks inline `<style>`, link `classicy.css`, then `classicy-platinum.css`, then `classicy-platinum.fonts.css`, first in `<head>` (§1); linking `classicy.css` alone gives a desktop with structure but no look, and leaving out the fonts file gives the browser's fonts. Structure lives in `@layer classicy.base` and the look in `@layer classicy.package`, both declared first, so any unlayered host rule *and any host layer* (Tailwind's preflight in `@layer base`, for example) on the same element and property beats either. Override in `@layer classicy.user` or with plain unlayered rules; put resets that must yield to Classicy in `classicy.base.host` (§1, Cascade layers).
-11. Removed in 4.0 (`docs/RELEASE-NOTES-4.0-removed.md`): `noDesktopIcon`, `inApplicationsFolder` (use `showDesktopIcon`, `showInApplicationsFolder`), `registerAppEventHandler`, `registerClassicyUntrustedActionAllowlist` (use `registerApp`, `scriptable: true`), `isFinderData` (use `parseAppData`).
+11. Removed in 4.0 (`docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`): `noDesktopIcon`, `inApplicationsFolder` (use `showDesktopIcon`, `showInApplicationsFolder`), `registerAppEventHandler`, `registerClassicyUntrustedActionAllowlist` (use `registerApp`, `scriptable: true`), `isFinderData` (use `parseAppData`).
 12. **Never mount the built-in apps yourself** (`Finder`, `SimpleText`, `HyperCard`, the viewers, `ClassicyControlPanels`, `AppleGuide`) — `ClassicyDesktop` renders them all automatically; mounting them as children double-mounts them. Use the provider's `disable*` props to remove the optional ones.
 13. **Never build an action type, path or lookup from a display name.** The `ClassicyApp` `name` prop is the internal name: action types (`ClassicyApp${name}OpenFile`/`CloseFile`), records and analytics use it, and an Appearance Package may show another (§8, "App display overrides"). UI text that names an app reads `useClassicyAppIdentity(id, { name, icon })` (`resolveClassicyAppIdentity` outside React); nothing display-derived is written to the store, localStorage or the file-system journal.
 

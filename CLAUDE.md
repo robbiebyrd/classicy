@@ -168,7 +168,7 @@ and `registerClassicyUntrustedActionAllowlist` (the kernel's routing table and
 allowlist are internal, `ClassicyAppEventHandlers.internal.ts` and
 `ClassicyUntrustedActionAllowlist.internal.ts`). A host's reviewed script
 effect is a manifest action with `scriptable: true`, with or without a
-`prefix` and `handler`. Removed APIs: `docs/RELEASE-NOTES-4.0-removed.md`.
+`prefix` and `handler`. Removed APIs: `docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`.
 
 #### App Icon Visibility
 
