@@ -509,19 +509,6 @@ $channel: (
   @return $layers;
 }
 
-// ── Deprecated: the pre-3.5 thumb ───────────────────────────────────────────
-// The indicator Platinum drew before 3.5: a pentagon clipped from the
-// registered art `sliderThumb` with the `sliderStrikes` grip over
-// `$body-gradient`. Platinum no longer uses it; it stays for hosts that
-// `@use` this partial's mixin.
-@mixin platinum-slider-thumb($body-gradient) {
-  clip-path: polygon(9% 2%, 92% 2%, 92% 56.6%, 50% 95%, 9% 56.6%);
-  background:
-    var(--classicy-art-slider-thumb) 0 0 / 100% 100% no-repeat,
-    var(--classicy-art-slider-strikes) center 30% / 45% 35% no-repeat,
-    $body-gradient;
-}
-
 // ── Placement, from the knobs ───────────────────────────────────────────────
 // The input's thickness: the indicator at rest (its box less the pressed
 // one's extra row) plus its rise (19). The browser centers the channel in

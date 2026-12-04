@@ -3905,18 +3905,4 @@ describe("the moved Platinum mixin files", () => {
 			  background: linear-gradient(var(--color-system-06), var(--color-system-06)) 0 0/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) 0 var(--control-strip-bevel-width)/calc(100% - var(--control-strip-bevel-width) * 2) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) 0 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) var(--control-strip-bevel-width) 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 2) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width))/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--color-system-05);
 			}"
 		`));
-
-	it("platinum-slider-thumb compiles to its pinned output", () =>
-		expect(
-			include(
-				`${STYLES}/components/Slider`,
-				"platinum-slider-thumb",
-				"(linear-gradient(to bottom, var(--color-system-01), var(--color-system-04)))",
-			),
-		).toMatchInlineSnapshot(`
-			".x {
-			  clip-path: polygon(9% 2%, 92% 2%, 92% 56.6%, 50% 95%, 9% 56.6%);
-			  background: var(--classicy-art-slider-thumb) 0 0/100% 100% no-repeat, var(--classicy-art-slider-strikes) center 30%/45% 35% no-repeat, linear-gradient(to bottom, var(--color-system-01), var(--color-system-04));
-			}"
-		`));
 });

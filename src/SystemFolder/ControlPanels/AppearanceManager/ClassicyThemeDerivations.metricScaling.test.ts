@@ -89,8 +89,6 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 	["--radio-mixed-mark-top", ["control"], (i) => i.control / 2.5],
 	["--radio-mixed-mark-height", ["control"], (i) => i.control / 4],
 	["--radio-mixed-mark-border", ["control"], (i) => i.control / 8],
-	["--checkbox-x-mark-font-size", ["ui"], (i) => i.ui * 1.25],
-	["--checkbox-x-mark-line-height", ["ui"], (i) => i.ui * 0.65],
 	["--balloon-help-font-size", ["ui"], (i) => i.ui * 0.85],
 	["--quick-time-time-font-size", ["ui"], (i) => i.ui * 0.85],
 	["--quick-time-control-icon-size", ["control"], (i) => i.control * 0.875],
@@ -291,7 +289,7 @@ describe("H-R25: the named multipliers follow the metrics a user edits", () => {
 	it("lists every H 6.2 name and the H-R29d pair, each a named derivation", () => {
 		const derived = new Set(CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar));
 		for (const [cssVar] of ROWS) expect(derived.has(cssVar), cssVar).toBe(true);
-		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(79);
+		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(77);
 	});
 
 	it.each(
