@@ -41,15 +41,9 @@
 //    a base64 font in the core's bundle means one was pulled in and inlined
 //    (every consumer pays for every font).
 //
-// 4. dist/fonts.js MUST STAY A SELF-CONTAINED NO-OP. `import
-//    "@classicy/classicy/fonts"` is the deprecated opt-in from before the
-//    fonts became files; existing consumers still import it, so it has to keep
-//    resolving. It ships with a .d.ts (the `types` condition of its export)
-//    that must exist and stay import-free too, or a TypeScript consumer's
-//    side-effect import stops resolving under `noUncheckedSideEffectImports`.
-//    Both are emitted assets, not Rollup chunks, so nothing else notices if
-//    one goes missing or picks up an import a consumer can't resolve. In
-//    named-file mode the two are checked together when either is named.
+// 4. THE FONTS SHIM STAYS GONE. 4.0 removed the `@classicy/classicy/fonts`
+//    no-op entry with its export: dist/ holds no fonts.js and no fonts.d.ts,
+//    which nothing would import. Named in named-file mode, either fails.
 //
 // 5. THE CORE SHIPS NO APPEARANCE PACKAGE (plan 0015-kxa §3.4). The core
 //    registers none, and a host that uses another package must pay for none
@@ -382,33 +376,19 @@ for (const entry of ["classicy.es.js", "classicy.umd.js"]) {
 	}
 }
 
-// Invariant 4: the deprecated fonts entry's no-op shim and its declaration.
-for (const shim of ["fonts"]) {
-	const pair = [
-		{ entry: join(DIST, `${shim}.js`), kind: "script" },
-		{ entry: join(DIST, `${shim}.d.ts`), kind: "declaration" },
-	];
-	if (
-		argv.slice(2).length &&
-		!pair.some(({ entry }) => argv.slice(2).includes(entry))
-	)
-		continue;
-	for (const { entry, kind } of pair) {
-		const source = await readFile(entry, "utf8").catch(() => null);
-		if (source === null) {
+// Invariant 4: the removed fonts shim and its declaration stay gone.
+{
+	const named = argv.slice(2);
+	for (const shim of ["fonts.js", "fonts.d.ts"]) {
+		const entry = join(DIST, shim);
+		if (named.length && !named.includes(entry)) continue;
+		if (existsSync(entry)) {
 			failed = true;
 			console.error(
-				`${entry}: missing -> check injectCssPlugin in vite.config.ts.`,
+				`${entry}: the @classicy/classicy/fonts entry was removed in 4.0 -> check injectCssPlugin in vite.config.ts.`,
 			);
-		} else if (
-			/\b(?:import|require)\b/.test(source.replace(/^\s*\/\/.*$/gm, ""))
-		) {
-			failed = true;
-			console.error(
-				`${entry}: has an import/require; it must stay a self-contained ${kind}.`,
-			);
-		} else {
-			console.log(`${entry}: self-contained no-op ${kind}`);
+		} else if (!named.length) {
+			console.log(`${entry}: absent (fonts entry removed in 4.0)`);
 		}
 	}
 }
