@@ -248,7 +248,12 @@ describe.each(["platinum", "system7"])("%s's fonts license note", (id) => {
 		.map((line) => {
 			const [files, , origin] = line.split(" | ");
 			const patterns = [...files.matchAll(/`([^`]+)`/g)].map((m) =>
-				RegExp(`^${m[1].replace(/\./g, "\\.").replace(/\*/g, ".*")}$`),
+				RegExp(
+					`^${m[1]
+						.split("*")
+						.map((part) => part.replace(/[\\^$.|?+()[\]{}]/g, "\\$&"))
+						.join(".*")}$`,
+				),
 			);
 			return { patterns, origin };
 		});
