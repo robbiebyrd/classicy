@@ -11,6 +11,10 @@ import {
 	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	registerTestTaskbarPackage,
+	TEST_TASKBAR_LAYOUT,
+} from "@/__tests__/testTaskbarPackage";
 import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
 import {
@@ -22,6 +26,7 @@ import {
 	registerClassicyFindSource,
 	unregisterClassicyFindSource,
 } from "@/SystemFolder/FindFile/ClassicyFindSources";
+import { ClassicyComboBox } from "@/SystemFolder/SystemResources/ComboBox/ClassicyComboBox";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
@@ -256,5 +261,140 @@ describe("Find File and analytics", { timeout: 30_000 }, () => {
 		expect(sent).not.toContain("my words");
 		expect(sent).not.toContain("hidden");
 		expect(sent).toContain("shown");
+	});
+
+	it("sends no search name and no folder from Windows 98's Find: its Named and Look in combo boxes", async () => {
+		const packageId = "test-find-files-analytics";
+		registerTestTaskbarPackage(
+			{ ...TEST_TASKBAR_LAYOUT, find: { window: "filesOrFolders" } },
+			packageId,
+		);
+		act(() =>
+			dispatch({ type: "ClassicyDesktopChangeAppearancePackage", packageId }),
+		);
+		try {
+			new ClassicyFileSystem().writeFile(
+				"Macintosh HD:Secret Folder:Plan.txt",
+				"x",
+				{ _type: ClassicyFileSystemEntryFileType.TextFile },
+			);
+			render(
+				<ClassicyAppManagerProvider>
+					<ClassicyDesktop controlStrip={false} />
+				</ClassicyAppManagerProvider>,
+			);
+			act(() => {
+				dispatch({
+					type: "ClassicyAppFindFileShowFind",
+					lookIn: "Macintosh HD:Secret Folder",
+				});
+			});
+			const named = await waitFor(() => {
+				const field = document.getElementById("FindFile.app_named");
+				expect(field).toBeTruthy();
+				return field as HTMLInputElement;
+			});
+			const win = named.closest(".classicyWindow") as HTMLElement;
+			fireEvent.change(named, { target: { value: SECRET } });
+			// Typing opened Named's list; pressing Find Now dismisses it.
+			const findNow = within(win).getByRole("button", { name: "Find Now" });
+			fireEvent.mouseDown(findNow);
+			fireEvent.mouseUp(findNow);
+			fireEvent.click(findNow);
+			await waitFor(() =>
+				expect(
+					within(win).getByRole("button", { name: "Find Now" }),
+				).not.toBeDisabled(),
+			);
+			// Named's history list: the search just made.
+			const pick = async (fieldId: string, text: string) => {
+				const box = (document.getElementById(fieldId) as HTMLElement).closest(
+					".classicyComboBox",
+				) as HTMLElement;
+				fireEvent.click(
+					within(box).getByRole("button", { name: "Show options" }),
+				);
+				fireEvent.click(
+					within(await screen.findByRole("listbox")).getByText(text),
+				);
+			};
+			await pick("FindFile.app_named", SECRET);
+			await pick("FindFile.app_look_in", "Macintosh HD:Secret Folder");
+			const picks = analytics.track.filter(
+				([event, payload]) =>
+					event === "selected" &&
+					(payload as { type?: string }).type === "ClassicyComboBox",
+			);
+			// Both picks were tracked, without what was picked.
+			expect(picks).toEqual([
+				[
+					"selected",
+					{
+						type: "ClassicyComboBox",
+						id: "FindFile.app_named",
+						label: undefined,
+					},
+				],
+				[
+					"selected",
+					{
+						type: "ClassicyComboBox",
+						id: "FindFile.app_look_in",
+						label: undefined,
+					},
+				],
+			]);
+			const sent = JSON.stringify([analytics.track, analytics.page]);
+			expect(sent).not.toContain("Quarterly");
+			expect(sent).not.toContain("Secret Folder");
+		} finally {
+			cleanup();
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopChangeAppearancePackage",
+					packageId: "platinum",
+				}),
+			);
+		}
+	});
+
+	it("keeps an analyticsPrivate combo box's suggestion out, and a plain one's in", () => {
+		const options = [{ value: "my words", label: "My Words" }];
+		render(
+			<>
+				<ClassicyComboBox
+					id="private-combo"
+					options={options}
+					analyticsPrivate
+				/>
+				<ClassicyComboBox id="plain-combo" options={options} />
+			</>,
+		);
+		for (const id of ["private-combo", "plain-combo"]) {
+			const box = (document.getElementById(id) as HTMLElement).closest(
+				".classicyComboBox",
+			) as HTMLElement;
+			fireEvent.click(
+				within(box).getByRole("button", { name: "Show options" }),
+			);
+			fireEvent.click(
+				within(screen.getByRole("listbox")).getByText("My Words"),
+			);
+		}
+		expect(analytics.track).toEqual([
+			[
+				"selected",
+				{ type: "ClassicyComboBox", id: "private-combo", label: undefined },
+			],
+			[
+				"selected",
+				{
+					type: "ClassicyComboBox",
+					itemId: "my words",
+					id: "plain-combo",
+					label: undefined,
+				},
+			],
+		]);
 	});
 });

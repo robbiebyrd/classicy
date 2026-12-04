@@ -84,6 +84,13 @@ type ClassicyComboBoxProps = {
 	onChangeFunc?: (text: string) => void;
 	/** Fired when a suggestion is committed (click or Enter). */
 	onSelectFunc?: (value: string, option: ClassicyPopUpMenuOption) => void;
+	/**
+	 * Keep the suggestions out of analytics: the `selected` event still
+	 * fires, without the suggestion committed (Windows 98's Find names the
+	 * user's searches and folders), as ClassicyPopUpMenu's and ClassicyInput's
+	 * `analyticsPrivate` do. Defaults to `false`.
+	 */
+	analyticsPrivate?: boolean;
 	/** Extra class names, merged onto the root element after the component's own. */
 	className?: string;
 	/** Inline style, merged onto the root element after the component's own. */
@@ -126,6 +133,7 @@ export const ClassicyComboBox: FunctionalComponent<ClassicyComboBoxProps> = ({
 	disabled = false,
 	onChangeFunc,
 	onSelectFunc,
+	analyticsPrivate = false,
 	className,
 	style,
 }) => {
@@ -265,16 +273,25 @@ export const ClassicyComboBox: FunctionalComponent<ClassicyComboBoxProps> = ({
 				withClassicyAppearanceInput({ value: option.value }),
 			);
 			inputRef.current?.focus();
-			track("selected", {
-				type: "ClassicyComboBox",
-				itemId: option.value,
-				id,
-				label,
-			});
+			track(
+				"selected",
+				analyticsPrivate
+					? { type: "ClassicyComboBox", id, label }
+					: { type: "ClassicyComboBox", itemId: option.value, id, label },
+			);
 			onChangeFunc?.(option.label);
 			onSelectFunc?.(option.value, option);
 		},
-		[closeList, emitAppearance, track, id, label, onChangeFunc, onSelectFunc],
+		[
+			closeList,
+			emitAppearance,
+			track,
+			analyticsPrivate,
+			id,
+			label,
+			onChangeFunc,
+			onSelectFunc,
+		],
 	);
 
 	// freeText=false: a dismissed combo may only hold an option label.
