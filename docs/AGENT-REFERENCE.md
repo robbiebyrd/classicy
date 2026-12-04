@@ -6801,8 +6801,10 @@ localStorage stays the primary store either way.
   error is logged and the page stays, `resetClassicyPersistedState`
   returning false), hands every such adapter a snapshot of a first session's state, a
   provider's `defaultState` seed included, its clock the host's time at the
-  reset (under `"offset"` a `clockOffsetMs` of 0) unless the seed sets one (so the backend's copy resets
-  too, as Drive Setup's Initialize hands the file-system adapters the erased
+  reset (under `"offset"` a `clockOffsetMs` of about 0: 0 or a few ms
+  below it, the time the reset takes between its clock's stamp and its
+  save, so a backend must not compare it to 0 exactly) unless the seed
+  sets one (so the backend's copy resets too, as Drive Setup's Initialize hands the file-system adapters the erased
   tree), waits for them for at most 5000 ms, then reloads; the boot after it
   skips its reconcile, once (`localStorage["classicyDesktopState:reset"]`),
   and sends its state. A second Reset meanwhile does nothing. With no

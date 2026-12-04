@@ -69,4 +69,15 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 		expect(key).toContain("`DateAndTime.clockOffsetMs`");
 		expect(key).toContain("`DateAndTime.dateTime`");
 	});
+
+	it("the Reset PRAM bullet promises a clockOffsetMs of about 0, never exactly 0 (final review round 2, 2)", () => {
+		const bullet = section(
+			read("docs/AGENT-REFERENCE.md"),
+			"hands every such adapter a snapshot of a first session's state",
+			/\n- /,
+		).replace(/\s+/g, " ");
+		expect(bullet).toContain("a `clockOffsetMs` of about 0");
+		expect(bullet).toContain("must not compare it to 0 exactly");
+		expect(bullet).not.toMatch(/`clockOffsetMs` of 0\)/);
+	});
 });
