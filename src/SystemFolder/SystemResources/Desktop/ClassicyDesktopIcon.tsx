@@ -814,13 +814,15 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 			// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and laidOut are triggers: the desktop's box and the icon's are read when either changes
 			const thisLocation = useMemo(() => {
 				if (!iconLocation) return [0, 0];
-				const [x, y] =
-					dragging && didDragRef.current
-						? iconLocation
-						: holdClassicyDesktopIconLocation(
-								[iconLocation[0], iconLocation[1]],
-								iconRef.current,
-							);
+				if (dragging && didDragRef.current)
+					return [iconLocation[1], iconLocation[0]];
+				// A stored place may lie between pixels (an off-grid icon
+				// carried to another package's grid keeps its fraction,
+				// ClassicyDesktopIconGridFollow.internal.ts): drawn at the nearest one.
+				const [x, y] = holdClassicyDesktopIconLocation(
+					[Math.round(iconLocation[0]), Math.round(iconLocation[1])],
+					iconRef.current,
+				);
 				return [y, x];
 			}, [iconLocation, dragging, desktopEpoch, laidOut]);
 

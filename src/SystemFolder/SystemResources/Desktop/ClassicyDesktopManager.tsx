@@ -89,6 +89,7 @@ import type {
 import { dispatchToPlugin } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import { getClassicySoundPack } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import type { ClassicyIconBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/useClassicyBalloonHelp";
+import type { ClassicyDesktopIconGrid } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridMap";
 import { CLASSICY_SYSTEM_MENU_APP_PREFIX } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 import {
 	type ClassicyStoreFileDialogs,
@@ -264,6 +265,15 @@ export interface ClassicyStoreSystemDesktopManager
 	 * alone (System 7) draws it so either way.
 	 */
 	appMenuShowsName?: boolean;
+	/**
+	 * The icon grid the icons' stored locations were laid out in
+	 * (`ClassicyDesktopIconGridFollow.internal.ts`): when the desktop draws another
+	 * (a package or theme switch, a desktop saved under another package),
+	 * the icons are carried to the same column and row of the new grid and
+	 * this becomes it. Persisted; absent (state saved before it existed, or
+	 * a new desktop), the icons stay put and the record starts.
+	 */
+	iconGrid?: ClassicyDesktopIconGrid;
 	/** The Control Strip's persisted arrangement. Optional for state built
 	 * by hand; the defaults always carry it. */
 	controlStrip?: ClassicyStoreControlStrip;
