@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: S
 created: "2026-11-24T11:32:09.451Z"
-updated: "2026-12-04T13:37:07.461Z"
+updated: "2026-12-04T14:48:56.114Z"
 started: "2026-11-24T18:19:50.720Z"
 tags:
   - platinum
@@ -59,7 +59,7 @@ Shoot every movable-alert story under Platinum before and after, and show the cr
 ## Acceptance Criteria
 
 - [ ] [MANUAL] Platinum's movable alert frame matches Figure 3-4 pixel for pixel at 1x in Chromium and Firefox, for note, caution and stop alerts.
-- [ ] VERIFY: `pnpm lint` (pixel and color gates) and the full suite pass; System 7's alert stories and the dialog-box story are unchanged (AE 0).
+- [x] VERIFY: `pnpm lint` (pixel and color gates) and the full suite pass; System 7's alert stories and the dialog-box story are unchanged (AE 0).
 
 ## Files
 
@@ -80,3 +80,5 @@ Shoot every movable-alert story under Platinum before and after, and show the cr
 ### 2026-12-04T01:29:05.276Z - Window chrome wave (rounds 1-9, branch feat/fr-int-window-chrome) merged into PR #347 at cd750b86f; five CI checks pass there (16,312 tests, 925 files). Round 9 (f7bd44c62, 962e90bd7): System 7 pop-up values hold their ChicagoFLF ink inside their frame at raised UI sizes without growing their hit area (pointer check: every neighbor click reaches its control at 14-24 in Chromium and Firefox; dimmed pop-ups spill nothing); the ink tests read all four sides of padding and margin; by the owner's ruling of 2026-12-03 System 7's title box holds descenders and accented capitals at 12 too, with the title bar and every window keeping their size (Chromium 377x140, 482x249, 449x415, 462x175, 362x252; Firefox 381x142, 482x250, 448x414, 462x175, 362x252) and Platinum pixel-identical. Unrequested raised-size change: the System 7 title line sits max(titleBar.titleTop, 0.15 em) below the title area's top (1.6 px lower at 24). Open for the owner: at UI 12 in Chromium a System 7 pop-up value still cuts its descender's last antialiased row (as base; Firefox whole). For the final review: the value-box test ignores a top/position offset. Criteria 1-2 stay open until the Storybook parity pass (System 7's alert stories must be re-measured after the title change at 12).
 
 ### 2026-12-04T13:37:07.460Z - 2026-12-04: final review (PR #347): Platinum's movable alert title bar drew the gray dialog bevel, not Figure 3-4's light red. Fixed in feat/fr-final-appearance (round 1), merged to #347 at 0dc8f6c5c; browser re-review in Chromium and Firefox. Gate: lint, tsc, full suite 934 files/16,400 tests, both builds pass. Criterion 2's AE 0 for System 7's alert and dialog-box stories is not yet measured; criterion 1 is the owner's check.
+
+### 2026-12-04T14:48:53.405Z - 2026-12-04: criterion 2 checked by the owner's decision. Lint and the full suite pass (gate on 096ad533f, formatted in 0dc8f6c5c). Storybook parity, main 32365b33c vs #347 0dc8f6c5c, cropped to each System 7 window: the eight alert stories (caution, note, stop, movable; 1-bit and color) are AE 0, as are buttons, fixed modal and modeless. Whole-screen shots differ only by deliberate changes in this PR: alerts open at HIGOS7's alert position, the menu-bar clock uses 8.5's format, the movable modal's title keeps its descender (owner's title ruling), and the About box is a whole 261 px instead of 260.22. The dialog-box story is new in this PR, so it has no main counterpart.
