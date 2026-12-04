@@ -6800,7 +6800,8 @@ localStorage stays the primary store either way.
   saved state (when that throws, nothing is reset: saving starts again, the
   error is logged and the page stays, `resetClassicyPersistedState`
   returning false), hands every such adapter a snapshot of a first session's state, a
-  provider's `defaultState` seed included (so the backend's copy resets
+  provider's `defaultState` seed included, its clock the host's time at the
+  reset (under `"offset"` a `clockOffsetMs` of 0) unless the seed sets one (so the backend's copy resets
   too, as Drive Setup's Initialize hands the file-system adapters the erased
   tree), waits for them for at most 5000 ms, then reloads; the boot after it
   skips its reconcile, once (`localStorage["classicyDesktopState:reset"]`),
@@ -12990,7 +12991,8 @@ read with its real time (`noteClassicyClockReading`,
 that `dateTime` there (`classicyClockAnchorRealMs`), not when it first sees
 it, so a save and reload keeps the offset to the millisecond. The menu bar
 clock and `useClassicyDateTime` (with `tick`) anchor on the store's running
-clock, read when they mount or the store's time changes
+clock, read when they mount (their first render paints it) or the store's
+time changes
 (`readClassicyStoreRunningClock`, `ClassicyRunningClock.internal.ts`): it
 has counted every Pause and Resume since the stored time was written, which
 Pause and Resume do not rewrite, so a clock mounted after a startup screen,

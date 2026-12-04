@@ -32,6 +32,10 @@ import {
 	resolveClassicyStateChoice,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyStateSync.internal";
 import {
+	publishClassicyClockPersistence,
+	withdrawClassicyClockPersistence,
+} from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
+import {
 	noteClassicyClockTick,
 	resetClassicyClockTickForTests,
 } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
@@ -739,6 +743,56 @@ describe("Reset PRAM", () => {
 		// The debounced snapshot of the old state never goes out.
 		await vi.advanceTimersByTimeAsync(500);
 		expect(snapshots).toHaveLength(1);
+	});
+
+	describe("the reset state's clock reads the host's time at the reset (final review 1)", () => {
+		/** Three hours after this module loaded, the clock ticked on to the
+		 * host's time and 30 s later Reset PRAM: its snapshot of a first
+		 * session, collected. */
+		const resetHoursLater = (): ClassicyStateSnapshot => {
+			vi.setSystemTime(Date.now() + 3 * 3_600_000);
+			tick(new Date());
+			vi.setSystemTime(Date.now() + 30_000);
+			const { adapter, snapshots } = collector();
+			registerClassicyStateAdapter(adapter);
+			resetClassicyPersistedState(() => {});
+			expect(snapshots).toHaveLength(1);
+			return snapshots[0];
+		};
+
+		it("\"offset\": the snapshot runs with the host's clock, not behind it by the page's age", () => {
+			const saved = resetHoursLater().state.System.Manager.DateAndTime;
+			expect(saved.dateTime).toBeUndefined();
+			expect(saved.clockOffsetMs).toBe(0);
+		});
+
+		it('"absolute": the snapshot holds the moment of the reset', () => {
+			const token = Symbol("absolute");
+			publishClassicyClockPersistence(token, "absolute");
+			try {
+				const saved = resetHoursLater().state.System.Manager.DateAndTime;
+				expect(saved.clockOffsetMs).toBeUndefined();
+				expect(saved.dateTime).toBe(new Date().toISOString());
+			} finally {
+				withdrawClassicyClockPersistence(token);
+			}
+		});
+
+		it("a host's defaultState seed that sets the clock keeps its time", () => {
+			const token = Symbol("absolute");
+			publishClassicyClockPersistence(token, "absolute");
+			const seeded = "1999-12-31T23:59:00.000Z";
+			rememberClassicyDefaultStateSeed({
+				System: { Manager: { DateAndTime: { dateTime: seeded } } },
+			});
+			try {
+				const saved = resetHoursLater().state.System.Manager.DateAndTime;
+				expect(saved.dateTime).toBe(seeded);
+			} finally {
+				rememberClassicyDefaultStateSeed(undefined);
+				withdrawClassicyClockPersistence(token);
+			}
+		});
 	});
 
 	it("restarts after 5000 ms when an adapter does not take it", async () => {

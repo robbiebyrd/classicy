@@ -428,13 +428,19 @@ const getInitialState = (): ClassicyStore =>
  * first state after Reset PRAM, with a provider's `defaultState` `seed`
  * applied as the provider applies it (`withClassicyDefaultStateSeed`), but
  * without noting it applied or keeping its fork: nothing of the live session
- * changes.
+ * changes. Its clock reads the host's time now, as a page loaded now would
+ * (the defaults' `dateTime` was read when this module loaded, which may be
+ * hours ago), unless the seed sets one.
  * @internal
  */
 export const classicyFirstSessionState = (
 	seed?: DeepPartial<ClassicyStore>,
 ): ClassicyStore => {
-	const state = withDrawnPackageDefaults(defaultInitialState());
+	const state = withDrawnPackageDefaults(
+		produce(defaultInitialState(), (draft) => {
+			draft.System.Manager.DateAndTime.dateTime = new Date().toISOString();
+		}),
+	);
 	if (!seed) return state;
 	const fork = seededThemeFork;
 	try {
