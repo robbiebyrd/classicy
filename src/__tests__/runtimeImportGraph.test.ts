@@ -42,6 +42,26 @@ describe("runtimeImportGraph", () => {
 		).toEqual([]);
 	});
 
+	it.each([
+		["at column 0", 'import "zz-in-jsx";'],
+		["indented", '\timport "zz-in-jsx";'],
+	])("leaves out import text inside JSX text, %s", (_, line) => {
+		expect(
+			graphOf(
+				`jsx-${line.startsWith("\t") ? "indented" : "column0"}.tsx`,
+				[
+					'import "zz-before-jsx";',
+					"export const A = () => (",
+					"\t<pre>",
+					line,
+					"\t</pre>",
+					");",
+					"",
+				].join("\n"),
+			),
+		).toEqual(["package:zz-before-jsx"]);
+	});
+
 	it("counts static imports, re-exports and import() calls, not type-only imports", () => {
 		expect(
 			graphOf(

@@ -100,17 +100,25 @@ const keywordBefore = (text: string, pos: number): number => {
  * The specifiers `text` loads at runtime, the fast way (final review 11): the
  * scanner's list of what it imports (`ts.preProcessFile`, no syntax tree),
  * each checked by parsing only its own statement, from its keyword to its
- * specifier. Only a statement whose keyword starts a line (as the formatter
- * leaves every top-level one) is taken, and never an `import(`: an
- * `import()` call and a type-position `typeof import("x")` read alike from
- * the keyword on, and an `import "x"` inside a regex literal or JSX text
- * (the stop screen shows Platinum's import line) slices into a valid
- * declaration, so none of them can be told apart here. `undefined` for any
- * such statement, or one that does not read back as an import or re-export
- * of that specifier: the caller then parses the whole file, where only real
- * declarations and `import()` calls count.
+ * specifier. A statement is taken only when its keyword starts a line (as
+ * the formatter leaves every top-level one), it is not an `import(`, and, in
+ * a `.tsx` file (`jsx`), it comes before the file's first `<`. Those rules
+ * leave out what the scanner lists but a slice cannot tell from a real
+ * declaration: an `import()` call and a type-position `typeof import("x")`
+ * read alike from the keyword on; an `import "x"` inside a regex literal
+ * never starts its line; and one in JSX text (the stop screen shows
+ * Platinum's import line), which may start a line, comes after a `<`. (The
+ * scanner itself skips strings, comments and templates.) `undefined` for
+ * any such statement, or one that does not read back as an import or
+ * re-export of that specifier: the caller then parses the whole file, where
+ * only real declarations and `import()` calls count.
  */
-const scannedSpecifiers = (text: string): string[] | undefined => {
+const scannedSpecifiers = (
+	text: string,
+	jsx: boolean,
+): string[] | undefined => {
+	// JSX text can only follow a `<`; a `.ts` file has none.
+	const firstAngle = jsx ? text.indexOf("<") : -1;
 	const specifiers: string[] = [];
 	for (const { fileName, pos } of ts.preProcessFile(text, true, true)
 		.importedFiles) {
@@ -121,6 +129,7 @@ const scannedSpecifiers = (text: string): string[] | undefined => {
 		const start = keywordBefore(text, pos);
 		if (start < 0 || close < 0) return undefined;
 		if (start > 0 && text[start - 1] !== "\n") return undefined;
+		if (firstAngle >= 0 && start > firstAngle) return undefined;
 		if (/^import\s*\($/.test(text.slice(start, pos).trimEnd()))
 			return undefined;
 		const statement = ts.createSourceFile(
@@ -153,7 +162,9 @@ const runtimeSpecifiers = (file: string): string[] => {
 	const cached = specifiersByFile.get(file);
 	if (cached) return cached;
 	const text = readFileSync(file, "utf8");
-	const specifiers = scannedSpecifiers(text) ?? parsedSpecifiers(file, text);
+	const specifiers =
+		scannedSpecifiers(text, file.endsWith(".tsx")) ??
+		parsedSpecifiers(file, text);
 	specifiersByFile.set(file, specifiers);
 	return specifiers;
 };
