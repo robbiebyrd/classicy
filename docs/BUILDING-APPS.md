@@ -10,9 +10,9 @@ version, aimed at a person writing an app for the first time.
 **Starting from nothing?** `npm create classicy@latest my-app` makes a Vite +
 React + TypeScript app with Classicy, the looks you choose and a starter app
 (`src/HelloApp/`) laid out as this guide describes; every option is in
-[create-classicy's README](../packages/create-classicy/README.md). To add
-Classicy to an app you already have, see the
-[README](../README.md#using-classicy-in-a-vite-app).
+[create-classicy's README](https://github.com/robbiebyrd/classicy/blob/main/packages/create-classicy/README.md).
+To add Classicy to an app you already have, see
+[Hosting Classicy](HOSTING.md).
 
 **Contents**
 
@@ -296,7 +296,8 @@ Your app has work to do only where it draws or builds from its own name:
 
 ## 5. `ClassicyWindow` reference
 
-Every prop, with its default:
+The props an app uses, with their defaults (AGENT-REFERENCE §4.1 lists every
+one, the Windows shell's included):
 
 | Prop | Type | Default | Purpose |
 |---|---|---|---|
@@ -310,7 +311,8 @@ Every prop, with its default:
 | `zoomable` | `boolean` | `true` | Draw the zoom box. |
 | `collapsable` | `boolean` | `true` | Draw the collapse (windowshade) box. |
 | `resizable` | `boolean` | `true` | Draw the grow box. |
-| `scrollable` | `boolean` | `true` | Give the content region scroll bars (always both, Mac OS 8 style). Pass `false` when the content scrolls itself — a full-window `<textarea>`, a `ClassicySplitView`, a pan surface — or it gets a second set of bars. |
+| `scrollable` | `boolean \| "whenCapped"` | `true` | Give the content region scroll bars (always both, Mac OS 8 style). Pass `false` when the content scrolls itself — a full-window `<textarea>`, a `ClassicySplitView`, a pan surface — or it gets a second set of bars. `"whenCapped"`: no scrolling at the window's size, scroll bars only while the desktop holds the window smaller (About This Computer). |
+| `fitsScrollBars` | `boolean` | the package's | Keep both bars drawn while the content fits (the package's `layout.scrollBar.fitsBars` for a resizable document window). Movie Player and Picture Viewer pass `false`. |
 | `growable` | `boolean` | — | Let content drive the window size. |
 | `modal` | `boolean` | `false` | Modal dialog. Destroyed on unmount, so each open takes focus. |
 | `defaultWindow` | `boolean` | `false` | Mark this as the app's default window. |
@@ -330,6 +332,11 @@ Every prop, with its default:
 | `dimContents` | `boolean` | `true` | Picks the class an inactive window's contents carry (`classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`) for a package to style; neither shipped package fades inactive contents. |
 | `analyticsPath` | `string` | derived | Override the generated pageview path. |
 | `analyticsExclude` | `boolean` | — | Emit no pageview at all. |
+| `clickThrough` | `string` (CSS selector) | — | Elements whose first click also acts while the window is inactive. Otherwise the first click in an inactive window only brings it forward, and its contents hear nothing (Finder passes its icons). |
+| `zoomIconPath` | `string` | — | A folder's or drive's path: closing the window zooms back to that icon (below, "Opening a window from an icon"). |
+| `taskbarButton` | `boolean` | `true` | Windows 98's taskbar only: `false` gives the window no taskbar button (a secondary window, such as a preferences window). |
+| `contextHelp` | `boolean` | `false` | Windows 98 only: draw the title bar's "?" (What's This?) box on a modeless window whose controls are described. |
+| `onCaptionClose` | `() => void` | — | Windows 98 only: what the Close box of a `modal` that is not `closable` runs (its Cancel); without it that box is drawn unavailable. |
 | `initialFocusRef` | `RefObject<HTMLElement \| null>` | — | Element focused when the window becomes the focused window (unless focus is already inside it), so its keyboard navigation works without a click. A modal's focus trap starts there instead. |
 | `onCloseFunc` | `(id) => void` | — | Runs after a close is allowed. |
 | `onBeforeClose` | `(id) => boolean \| Promise<boolean>` | — | Close veto. Return `false` to cancel. |
@@ -398,6 +405,30 @@ closed window does nothing visible. Open, then focus:
 dispatch({ type: "ClassicyWindowOpen",  app: { id: appId }, window: { id: windowId } })
 dispatch({ type: "ClassicyWindowFocus", app: { id: appId }, window: { id: windowId } })
 ```
+
+### Opening a window from an icon
+
+Under Platinum and System 7 a window opened from an icon zooms out of it with
+Mac OS's zoom rectangles. An icon passes its rectangle on the open path, a
+`ClassicyZoomOrigin`: `ClassicyIcon`'s `onClickFunc(origin)` and
+`ClassicyFileBrowser`'s `dirOnClickFunc(path, origin)` and
+`fileOnClickFunc(path, origin)` (by mouse or keyboard; `origin` is absent
+when there is none). Record it for the window just before you open it;
+nothing goes in the store:
+
+```tsx
+<ClassicyIcon
+    appId="Notes.app" name="note-1" icon={noteIcon} label="Note 1"
+    onClickFunc={(origin) => {
+        if (origin) noteClassicyWindowZoomSource("Notes.app", "note-1", origin)
+        dispatch({ type: "ClassicyWindowOpen", app: { id: "Notes.app" }, window: { id: "note-1" } })
+    }}
+/>
+```
+
+`classicyZoomOriginOf(element)` makes an origin from any element of your own.
+A window with `zoomIconPath` (a folder's or drive's path) zooms back to that
+icon when it closes. AGENT-REFERENCE §4.1, "Zoom rectangles".
 
 ### Window ids must be unique per instance
 
@@ -1053,6 +1084,14 @@ Keep the `` `${appId}_file_${filePath}` `` id convention. Window ids containing 
 filesystem separator (`:` or `/`) collapse to `/file` in analytics, which is what
 keeps user file names out of pageview paths.
 
+The convention also feeds the Apple menu's **Recent Documents**: every open
+through the Finder, the queue or an Open dialog records the document, and
+choosing it later reopens your app with only that document's window
+(`` `${appId}_file_${path}` ``) brought forward. So name each document window
+that way and dispatch your `CloseFile` when it closes, as above. An app that
+names its windows otherwise passes them to `openApp(ds, id, name, icon, {
+document, windows })` from its reducer (AGENT-REFERENCE §11, "Recent Items").
+
 ### The file system API
 
 ```ts
@@ -1394,7 +1433,9 @@ player({ type: ClassicySoundActionTypes.ClassicySoundPlay, sound: "ClassicyBeep"
 key from the active sound pack.
 
 For the user's chosen alert sound, use `useClassicyAlertSound()`, which returns a
-zero-argument function.
+zero-argument function. A `ClassicyAlert` plays it by itself: the user's chosen
+alert sound, else the sound pack's for its `alertType` when the pack maps
+them (`alertTypeSounds`: Windows 98's Chord), else the pack's default.
 
 ---
 

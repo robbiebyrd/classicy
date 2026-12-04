@@ -30,7 +30,12 @@ import { platinumAppearanceHooks } from "@classicy/appearance-platinum";
 
 ## Exports
 
-- `.`: the package entry (ES and UMD bundles, with types). Importing it
+- `.`: the package entry, with types: the ES bundle for `import`, and the
+  UMD bundle under two names, `dist/appearance-platinum.umd.cjs` for Node's
+  `require()` (and `main`) and `dist/appearance-platinum.umd.js` for a
+  `<script>` tag or a CDN (`unpkg`, `jsdelivr`). It registers itself when
+  it runs, so under Next.js's App Router import it from a client module
+  ([Hosting](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#nextjs-app-router)). Importing it
   registers Platinum. It also exports `PLATINUM_APPEARANCE_PACKAGE_ID`,
   `platinumAppearanceHooks`, `platinumSoundPack` and `platinumJson`.
 - The screen savers, also exported from `.`: the twelve saver components

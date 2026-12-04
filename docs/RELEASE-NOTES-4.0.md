@@ -2,8 +2,9 @@
 
 4.0.0 is a major release: it renames how the UMD bundle ships and removes
 every deprecated API. Read **Breaking changes** and work through the
-**Migration** checklist first; the rest are new features and fixes a host
-may use or meet.
+**Migration** checklist first, then **Changes**: behavior every host sees
+without changing a line, such as windows that drag as an outline. The rest
+are new features and fixes a host may use or meet.
 
 ## Breaking changes
 
@@ -51,7 +52,7 @@ UMD bundle under two names, byte for byte the same file:
   jsDelivr serves a `.cjs` file as `application/node` with `nosniff`, so the
   browser refuses to run it (unpkg serves it as `text/javascript`).
 
-Details: README, "Server rendering (Next.js, Remix, Astro)", and
+Details: [`HOSTING.md`](HOSTING.md), "Server rendering (Next.js, Remix, Astro)", and
 `docs/AGENT-REFERENCE.md` §1 (stories 0223-a0y and 0224-siu).
 
 ### Removed deprecated APIs
@@ -245,13 +246,83 @@ import "@classicy/classicy/fonts"; // did nothing
       ES module to Node).
 - [ ] Jest 29 with jsdom: add
       `testEnvironmentOptions: { customExportConditions: ["node", "node-addons"] }`
-      (README, "Server rendering").
+      ([`HOSTING.md`](HOSTING.md#jest), "Jest").
 - [ ] A `<script>` tag that loads `dist/<name>.umd.js` needs no change; keep
       it on the `.js` name, never the `.cjs` one. A bare unpkg or jsDelivr
       URL now serves the `.js` file.
 - [ ] A tool that read `main` to find the script-tag file reads `unpkg` (or
       `jsdelivr`) instead: `main` names the `.cjs` name now.
 - [ ] Replace each removed deprecated API with its replacement (above).
+
+## Changes
+
+Not breaking, but every host sees them, with no change to its code.
+
+- **Windows drag as an outline under Platinum and System 7.** A move or a
+  resize leaves the window where it is while an outline of its frame (a
+  resize: the grow image) follows the pointer, and the window moves or
+  resizes at the release, as Mac OS 8 and System 7 draw it. A package
+  chooses with `layout.window.dragFeedback`; Windows 98 keeps the live drag.
+  To keep windows following the pointer under every package, set
+  `windowDragFeedback="live"` on `Classicy` (or `ClassicyDesktop`).
+  AGENT-REFERENCE §4.1, "Dragging, the desktop's box and the keyboard"
+  (story 0236-2f8).
+- **The first click in an inactive window only brings it forward.** Its
+  contents hear none of that press (Mac OS's first click; HIG7 p.139); the
+  title bar, frame and the window's own menu bar act as before. A window's
+  `clickThrough` (a CSS selector) names elements whose first click also
+  acts, as the Finder's icon views pass their icons. Floating, utility and
+  modal windows are unaffected. AGENT-REFERENCE §4.1, "Dragging, the
+  desktop's box and the keyboard".
+- **Platinum's menus are Mac OS 8.5's.** The menu bar's titles and the
+  menus' rows are laid out as 8.5's; a press on a title opens it at once
+  (released over an item it chooses it, elsewhere in the menus it stays
+  open); on a narrow screen the bar stays one row, condensing and then
+  truncating its titles (`data-classicy-menu-bar-fit`). The row a menu
+  tracks under the pointer carries the `hover` state class, which the
+  package draws, in place of CSS `:hover`: the base sheet draws no hover
+  highlight, so host CSS that styled `.classicyMenuItem:hover` styles
+  `.classicyMenuItem.hover` instead. A keyboard-driven list carries
+  `focused`. AGENT-REFERENCE §4.5, "Menu keyboard and press tracking".
+- **Platinum's file dialog is Mac OS 8.5's Navigation Services dialog**
+  (`layout.fileDialog.kind: "navigation"`): a movable, resizable window
+  titled "Open: <app>" or "Save: <app>", with the Location pop-up, the
+  Shortcuts, Favorites and Recent buttons and a sortable list, each
+  application's dialog remembering its place, folder and sort
+  (`Desktop.fileDialogs`). System 7 keeps its Standard File box. Apps open
+  it as before, through `ClassicyFileOpenDialog` and `ClassicyFileSaveDialog`.
+  AGENT-REFERENCE §8, "Layout declarations" (`fileDialog.kind`).
+- **The Finder's alerts are 8.5's movable alerts under Platinum** (Empty
+  Trash, Reset PRAM, the Finder's refusals; `ClassicyAlert`'s
+  `position="finderAlert"`, `layout.window.finderAlerts: "finderMovable"`).
+  System 7's stay fixed where 7.5's Finder put them.
+- **The Apple menu is sorted.** Its items after the About section are listed
+  alphabetically, each divider-delimited group on its own, and it holds
+  Recent Applications and Recent Documents (below).
+- **The Application menu's title is Mac OS 8.5's.** It is as wide as the
+  front application's name (no room reserved for the longest open app's, so
+  a switch moves the clock), and its grip drags between the icon alone and
+  the name, for every application (`Desktop.appMenuShowsName`, saved). The
+  menu lists the open applications alphabetically by the name shown
+  (below, "the Application Switcher").
+- **Desktop icons follow each package's icon grid.** A package switch (or a
+  theme that changes the icon metrics, or a saved desktop loaded under
+  another package) carries every desktop icon to the same column and row of
+  the new grid, counted from its own corner: Windows 98's icons, laid out
+  from the top left, mirror onto Mac OS's from the top right, and a round
+  trip puts each back. In 3.x a switch did not move them. The grid the
+  icons were laid out in is saved as `Desktop.iconGrid`, so a
+  `registerClassicyStateAdapter` backend's snapshots carry it.
+  AGENT-REFERENCE §8, "Layout declarations" (`desktop.iconGridOrigin`).
+- **Windows keep their frame on the desktop.** A window's inline
+  `max-height` and `max-width` keep its frame, shadow and grow box inside
+  the work area from where it is, so a zoom, a resize or a desktop that
+  shrank never leaves its grow box off-screen; a window opens where it is
+  drawn whole. `scrollable="whenCapped"` makes a window that does not scroll
+  at its size scroll while the caps hold it smaller (About This Computer).
+  AGENT-REFERENCE §4.1.
+- **Apple Guide's window is sized to its page**, growing or shrinking as
+  the pages turn, as Mac OS 8.5's; a topic's pages never scroll.
 
 ## Builds: the ES bundles start with `"use client"`, and the desktop renders on a server
 
@@ -267,7 +338,7 @@ import "@classicy/classicy/fonts"; // did nothing
   hydration matches; the desktop draws right after. Lone components render in
   full.
 
-Details: README, "Server rendering" and "Next.js (App Router)"; AGENT-REFERENCE
+Details: [`HOSTING.md`](HOSTING.md), "Server rendering" and "Next.js (App Router)"; AGENT-REFERENCE
 §1.
 
 ## The virtual clock keeps running across a reload (`clockPersistence`)
@@ -318,17 +389,29 @@ resume where they left off rather than skip ahead by the time they were away:
 
 ## New: the Notification Manager
 
-`classicyNotify({ appId, message?, mark?, icon?, sound?, onResponse? })`
-and `removeClassicyNotification(id)` let an app or a host ask for the user's
-attention from anywhere, as Mac OS's Notification Manager did: a diamond in
-the Application menu, a blinking menu-bar icon, the alert sound and a note
-alert. `docs/AGENT-REFERENCE.md` §4.11 (story 0225-ci7).
+`classicyNotify({ appId, message?, mark?, icon?, sound?, removeOnActivate?,
+onResponse? })` and `removeClassicyNotification(id)` let an app or a host ask
+for the user's attention from anywhere, as Mac OS's Notification Manager did:
+a diamond in the Application menu, a blinking menu-bar icon, the alert sound
+and a note alert. A request is removed when its app comes to the front,
+unless `removeOnActivate: false`. `docs/AGENT-REFERENCE.md` §4.11 (story 0225-ci7).
 
 ## New: Recent Items and the Apple Menu Options control panel
 
 The Apple menu lists Recent Applications and Recent Documents, and the
 Apple Menu Options control panel turns them on and off and sets how many
-each remembers (on for every host; seed it off to keep no history).
+each remembers (on for every host; seed
+`System.Manager.Desktop.recentItems: { enabled: false }` to keep no
+history). A host's app feeds Recent Documents by naming a document's window
+`${id}_file_${path}` and dispatching its `CloseFile` when it closes, or by
+passing its window ids to `openApp(ds, id, name, icon, { document?,
+windows? })`, which then reopens and brings forward only that document's
+windows (AGENT-REFERENCE §11, the window-id convention). `ClassicyApp`
+gains `windowlessMenu`, the menus an app keeps in the bar with no window
+open, and `onReopen`, called when a running app with no window is opened
+again (SimpleText opens a new untitled window, as Mac OS 8.1's did; the PDF
+Viewer keeps running with no document, its menus in the bar). Recent
+items carry `analyticsPrivate`, so no file name reaches analytics.
 **Behavior change for every host:** the Apple menu's items after the About
 section are listed in alphabetical order, as Mac OS lists them; a group a
 divider starts is sorted on its own. AGENT-REFERENCE §11, "Recent Items
@@ -337,7 +420,10 @@ divider starts is sorted on its own. AGENT-REFERENCE §11, "Recent Items
 ## New: Find File, with search sources a host registers
 
 File ▸ Find… opens Find File; a host adds sources of its own, offered on a
-tab of their own. AGENT-REFERENCE §11, "Find File and search sources"
+tab of their own. **Under Windows 98, Find File is Windows 98's Find: All
+Files** (`layout.find.window: "filesOrFolders"`), opened from Start ▸ Find,
+the Start button's menu and F3, with its Name & Location, Date and Advanced
+pages; a host's sources get a page of their own there. AGENT-REFERENCE §11, "Find File and search sources"
 (story 0227-815).
 
 ## New: rubber-band selection
@@ -352,23 +438,57 @@ A host mirrors the desktop state (themes, windows, icons, settings) to a
 backend, so a signed-in user's desktop follows them across devices, with
 `registerClassicyStateAdapter`, `flushClassicyState` and
 `reconcileClassicyState`. AGENT-REFERENCE §7, "Mirroring the desktop state"
-(story 0229-ymq); the clock's saved shape is above.
+(story 0229-ymq); the clock's saved shape is above. A snapshot also carries
+`Desktop.iconGrid`, the icon grid the desktop icons were laid out in (under
+Changes), which a backend stores with the rest.
 
-## New: zoom rectangles and window drag feedback
+## New: zoom rectangles
 
 A window opened from an icon, and closed back to it, draws Mac OS's zoom
 rectangles (a package opts in with `zoomRects.enabled`; Platinum and System
-7 do). A window move and resize show an outline, as Mac OS draws them, under
-a package whose `layout.window.dragFeedback` is `"outline"` (Platinum and
-System 7); `ClassicyDesktop`'s `windowDragFeedback` (`"outline"` or
-`"live"`) chooses for every package. AGENT-REFERENCE §4.1, "Zoom rectangles"
-and "Dragging, the desktop's box and the keyboard" (stories 0230-n6c and
-0236-2f8).
+7 do). An app's icon passes its rectangle as the `origin` argument of
+`ClassicyIcon`'s `onClickFunc(origin)` (and `ClassicyFileBrowser`'s
+`dirOnClickFunc`/`fileOnClickFunc(path, origin)`); the app records it with
+`noteClassicyWindowZoomSource(appId, windowId, origin)` before opening the
+window, and a `ClassicyWindow` with `zoomIconPath` zooms back to that path's
+icon when it closes. AGENT-REFERENCE §4.1, "Zoom rectangles" (story
+0230-n6c). Window drag feedback is under Changes, above.
 
 ## New: the Application Switcher
 
 Mac OS 8.5's tear-off Application menu palette and keyboard switching
-between open applications. AGENT-REFERENCE §4.12 (story 0231-8c6).
+between open applications (**⌃`**, Shift for the previous one; the user
+can turn it off or record another in Help ▸ Keyboard Shortcuts…). The
+Application menu, the palette and the chord share one order, alphabetical
+by the name shown. System 7 has no tear-off
+(`layout.applicationSwitcher.palette: "none"`). AGENT-REFERENCE §4.12 (story 0231-8c6).
+
+## New: Mac OS Easy Open
+
+Opening a document no application opens (from the Finder, the desktop or
+Find File) goes to Mac OS Easy Open, as on Mac OS 8.1: the application
+chosen before for its kind, else the only one offered, else a dialog listing
+the applications that open documents (`ClassicyAppFinderOpenWith`). The
+choices are saved (`Finder.app`'s `data.openWithChoices`). The Mac OS Easy
+Open control panel (`EasyOpen.app`, part of `ClassicyControlPanels`) sets
+"Always show dialog box", auto pick and translation
+(`ClassicyAppFinderSetEasyOpenOption`) and forgets the choices.
+AGENT-REFERENCE §2 (the Finder's actions) and §11, "Find File and search
+sources".
+
+## New: smaller APIs for apps
+
+- `ClassicyTable`'s `windowed` draws only the rows in view (and ten either
+  side), for long lists; `onRowsShown` reports the ids of the rows drawn.
+- `analyticsPrivate` on a `ClassicyMenuItem`, a `ClassicyInput` or a
+  `ClassicyPopUpMenu` keeps what it shows (a file name, typed words) out of
+  its analytics events (AGENT-REFERENCE §9).
+- `ClassicyPopUpMenu` options take `dividerBefore` and `disabled`, and
+  `ClassicyListBox` options take `depth` (an indented row, as Find File's
+  path pane).
+- `fs.size(path)` takes a `signal`, so a slow size read can be aborted.
+- The Date & Time control panel has Mac OS 8.5's Help button, opening its
+  Apple Guide topic.
 
 ## New: theme links (`themeLinks`)
 
@@ -405,6 +525,26 @@ Properties' Location, Find's In Folder and Look in, Run and the shortcut
 message follow it, and a typed `C:\…` path is read back in Run and Look in;
 stored paths keep `Macintosh HD:` and `:`. AGENT-REFERENCE §8, "Shown paths".
 
+## For Appearance Package authors
+
+Everything a package may now declare, each optional (AGENT-REFERENCE §8,
+"Appearance Packages", "Layout declarations" and "Package knob families"):
+
+- Package fields: `startupDiskName` (`{ default, labeled? }`) and
+  `pathDisplay` (`{ separator?, root?: "name" | "driveLetter" }`).
+- Layout keys: `window.dragFeedback` (`"outline"` | `"live"`),
+  `window.finderAlerts`, `window.alertPosition`, `window.centering`,
+  `fileDialog.kind` (`"standardFile"` | `"navigation"`),
+  `applicationSwitcher.palette` (`"tearOff"` | `"none"`), `find.window`
+  (`"findFile"` | `"filesOrFolders"`).
+- Theme data: `typography.appleGuideBody`, Apple Guide's body family (a
+  Fonts tab row of its own).
+- Knobs: `zoomRects` (`enabled`, which is the package's own opt-in, and the
+  path and pace), `dragOutline`, `growOutline` and `applicationSwitcher`.
+- Parts to draw: `zoom-rect`, `drag-outline`, `grow-outline` (with
+  `grow-outline-content` and `grow-outline-grow-box`) and `switcher-grip`;
+  and the menus' `hover` state class.
+
 ## Fixes
 
 - **A theme drawn under another Appearance Package** takes that package's
@@ -417,8 +557,9 @@ stored paths keep `Macintosh HD:` and `:`. AGENT-REFERENCE §8, "Shown paths".
   malformed), and Platinum's Geneva 9 and Charcoal 12 strikes take Mac OS
   8.5's revised bitmaps (story 0234-exp).
 - **Apple Guide's body text** is set in Classicy Schoolbook 12, an open
-  serif that looks like New York, under Platinum (story 0238-l3l;
-  AGENT-REFERENCE §8).
+  serif that looks like New York, under Platinum: a theme's
+  `typography.appleGuideBody`, which the Appearance Manager's Fonts tab
+  edits on a row of its own (story 0238-l3l; AGENT-REFERENCE §8).
 - **Under Windows 98, HyperCard shows as ToolBook**, Asymetrix's authoring
   tool for Windows (its `apps` display name; its id, actions and saved
   stacks are unchanged).
@@ -430,3 +571,10 @@ stored paths keep `Macintosh HD:` and `:`. AGENT-REFERENCE §8, "Shown paths".
   (the field losing focus, Return, or a step), then is clamped and
   reported. Out-of-range typed values are reported once, when committed,
   rather than at each keystroke.
+- **A desktop icon dragged live follows the pointer wherever it goes.** A
+  fast drag used to leave it behind, floating after the pointer with the
+  button up; its moves and release are now heard on the whole document, and
+  a moving icon no longer redraws the whole desktop.
+- **`ClassicySplitView`'s divider has no margin.** The panes meet it edge to
+  edge; the band of background the base sheet left above and below it is
+  gone, so a host's split view is that much taller inside.
