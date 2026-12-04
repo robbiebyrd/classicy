@@ -1514,7 +1514,8 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		};
 	});
 
-	// Hovering an active menu opens a submenu. With the package's
+	// Hovering an active menu opens a submenu, never a dimmed item's (a
+	// dimmed bar title's menu still pulls down). With the package's
 	// `submenuDelayMs` (Windows: WIG Ch.7 "Cascading Menus" (pp.104-105)) a
 	// cascading menu waits that long under the resting pointer, a pop-up
 	// menu's open on hover too and a dimmed item's never do; a bar's titles
@@ -1527,7 +1528,10 @@ const ClassicyMenuItemComponent: FunctionalComponent<{
 		onPointerEnter(menuItem.id, opensOnHover);
 		if (!hasChildren) return;
 		if (!delayed) {
-			if (menuBarActive) onOpen(menuItem.id, "pointer");
+			// A dimmed item's submenu never opens, as a click on it does not
+			// (`activate`); a dimmed bar title still pulls down.
+			if (menuBarActive && (menuItem.disabled !== true || barTitle))
+				onOpen(menuItem.id, "pointer");
 			return;
 		}
 		if (!opensOnHover || !(menuBarActive || popup) || isOpen) return;
