@@ -15,12 +15,12 @@ pnpm install
 pnpm preview
 ```
 
-This builds the library and starts the example dev server. Then open http://localhost:5173 in your browser.
+This starts the example's dev server, which reads the library's and the Appearance Packages' source directly (no build needed; edits show at once). Then open http://localhost:5173 in your browser. The example's production build (`pnpm --filter classicy-example build`) uses the built packages: run `pnpm build:source` first.
 
-For iterative development, run `pnpm build:watch` in the root (rebuilds on file changes), then in this directory:
+The same dev server can be started from this directory:
 
 ```sh
-pnpm dev   # start the Vite dev server (already resolving the local workspace build)
+pnpm dev   # start the Vite dev server (on the workspace's source)
 ```
 
 ### Using the published package
