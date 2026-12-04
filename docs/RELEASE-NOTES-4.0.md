@@ -560,6 +560,10 @@ Everything a package may now declare, each optional (AGENT-REFERENCE §8,
   serif that looks like New York, under Platinum: a theme's
   `typography.appleGuideBody`, which the Appearance Manager's Fonts tab
   edits on a row of its own (story 0238-l3l; AGENT-REFERENCE §8).
+- **A window sized to its contents shrinks with them again**: under Platinum
+  and System 7 the Appearance Manager kept its tallest tab's height after a
+  switch to a shorter tab (the whole-pixel rounding held a minimum height;
+  it now pads the contents instead).
 - **Under Windows 98, HyperCard shows as ToolBook**, Asymetrix's authoring
   tool for Windows (its `apps` display name; its id, actions and saved
   stacks are unchanged).
