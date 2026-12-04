@@ -79,15 +79,34 @@ export function useClassicyClockTime({
 	);
 	const dispatch = useAppManagerDispatch();
 
+	// The first paint is the store's running clock when it holds this state
+	// (the mount effect anchors there too), so a clock mounting after a
+	// Pause and Resume or after the load shows the time now from its first
+	// frame, never the stored `dateTime` for one (final review 5).
+	const [mountAnchor] = useState(() => {
+		const runningMs = readClassicyStoreRunningClock({
+			dateTime,
+			paused,
+			boundaryLocked,
+		});
+		return {
+			virtualMs:
+				runningMs === undefined
+					? virtualMsOf(dateTime, timeZoneOffset)
+					: runningMs +
+						classicyClockOffsetHours(timeZoneOffset) * 60 * 60 * 1000,
+			realMs: Date.now(),
+		};
+	});
 	const [localDate, setLocalDate] = useState(
-		() => new Date(virtualMsOf(dateTime, timeZoneOffset)),
+		() => new Date(mountAnchor.virtualMs),
 	);
 
 	// Wall-clock anchors: virtualAnchorMsRef holds the local (tz-shifted)
 	// epoch-ms when the anchor was last set; realAnchorMsRef holds Date.now()
 	// at that moment.
-	const virtualAnchorMsRef = useRef(virtualMsOf(dateTime, timeZoneOffset));
-	const realAnchorMsRef = useRef(Date.now());
+	const virtualAnchorMsRef = useRef(mountAnchor.virtualMs);
+	const realAnchorMsRef = useRef(mountAnchor.realMs);
 
 	const timeZoneOffsetRef = useRef(timeZoneOffset);
 	const prevMinutesRef = useRef(localDate.getUTCMinutes());

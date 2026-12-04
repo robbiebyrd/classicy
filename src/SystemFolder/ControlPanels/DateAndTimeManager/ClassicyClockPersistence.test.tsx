@@ -7,6 +7,18 @@
 // a page load does.
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Compiled once here, at collection, which no test timeout covers: each
+// boot below evaluates these graphs again, and the first evaluation would
+// otherwise compile them inside a test's 5 s (final review 2). The
+// instances these imports make are left behind by the first
+// `vi.resetModules()`.
+import "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
+import "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import "@/SystemFolder/ControlPanels/AppManager/ClassicyStateMigrations";
+import "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence.internal";
+import "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockTick.internal";
+import "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils";
+import "@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/useClassicyClockTime.internal";
 import type { ClassicyStore } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import type { ClassicyClockPersistence } from "@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyClockPersistence";
 
@@ -26,6 +38,7 @@ const MINUTE = 60_000;
 const HOST_START = Date.parse("2026-12-03T15:00:00.000Z");
 /** The time the user sets: an afternoon in 1997. */
 const SET_TIME = Date.parse("1997-09-01T12:00:00.000Z");
+const SET_ISO = new Date(SET_TIME).toISOString();
 
 type DateAndTime = ClassicyStore["System"]["Manager"]["DateAndTime"];
 
@@ -180,7 +193,10 @@ describe('"offset"', () => {
 		const first = await boot(null, "offset");
 		first.set(SET_TIME);
 		let bytes = first.bytes();
-		for (let reload = 0; reload < 3; reload++) {
+		// Two reloads: the second starts from the first's save, so an error
+		// a reload made would show, and grow (each boot is a whole module
+		// graph's evaluation, the cost of this test).
+		for (let reload = 0; reload < 2; reload++) {
 			pass(MINUTE);
 			// The host's clock moves on at every read while the page loads, so
 			// the load's read of the offset and the store's first sight of the
@@ -301,6 +317,37 @@ describe('"offset"', () => {
 			new Date(SET_TIME + 2 * MINUTE).toISOString(),
 		);
 		expect(second.dt().boundaryLocked).toBe(true);
+		// Saved as the moment it is held at, as backends are told (final
+		// review 7): a held clock has no lead to keep.
+		const held = JSON.parse(second.bytes()).System.Manager.DateAndTime;
+		expect(held.dateTime).toBe(new Date(SET_TIME + 2 * MINUTE).toISOString());
+		expect(held.clockOffsetMs).toBeUndefined();
+	});
+
+	it("saves a clock held at its upper bound as its time, whether or not the running clock holds that state (final review 7)", async () => {
+		const { classicyPersistedClock } = await import(MODE);
+		const max = new Date(SET_TIME + 2 * MINUTE).toISOString();
+		const held = {
+			dateTime: max,
+			paused: false,
+			boundaryLocked: true,
+			minDateTime: null,
+			maxDateTime: max,
+		};
+		// No running clock (a state the store does not hold: a snapshot built
+		// from another state), an hour after the bound was reached.
+		expect(
+			classicyPersistedClock(held, "offset", undefined, SET_TIME + 62 * MINUTE),
+		).toEqual({ dateTime: max });
+		// A running clock that holds another state reads none of it.
+		const { createClassicyRunningClock } = await import(
+			"@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyRunningClock.internal"
+		);
+		const clock = createClassicyRunningClock();
+		clock.note({ ...held, boundaryLocked: false, dateTime: SET_ISO });
+		expect(classicyPersistedClock(held, "offset", clock)).toEqual({
+			dateTime: max,
+		});
 	});
 });
 
@@ -574,5 +621,84 @@ describe("a clock mounted after a Pause and Resume", () => {
 			vi.advanceTimersByTime(2_000);
 		});
 		expect(shown()).toBe(SET_TIME + MINUTE + 12_000);
+	});
+});
+
+describe("a reader of the store's running clock, in a zone east of UTC (final review 3, 5, 6)", () => {
+	/** India's zone, 5½ hours east of UTC. */
+	const ZONE = "5.5";
+	const SHIFT = 5.5 * 3_600_000;
+
+	/** A page whose clock was set to SET_TIME in ZONE a minute ago and has
+	 * run on since with no tick: the store still holds SET_TIME, and its
+	 * running clock reads SET_TIME + MINUTE. */
+	const runOnAMinute = async () => {
+		const page = await boot(null, "offset");
+		page.set(SET_TIME);
+		page.store.dispatch({
+			type: "ClassicyManagerDateTimeTZSet",
+			tzOffset: ZONE,
+		});
+		pass(MINUTE);
+		expect(Date.parse(page.dt().dateTime)).toBe(SET_TIME);
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		return page;
+	};
+
+	/** Mounts `reader`, recording the local time of every render. */
+	const mountRecording = async (
+		reader: "the menu bar clock" | "useClassicyDateTime",
+	) => {
+		const renders: number[] = [];
+		if (reader === "the menu bar clock") {
+			const { useClassicyClockTime } = await import(
+				"@/SystemFolder/SystemResources/Desktop/MenuBar/Widgets/Time/useClassicyClockTime.internal"
+			);
+			renderHook(() => {
+				renders.push(useClassicyClockTime().getTime());
+			});
+		} else {
+			const { useClassicyDateTime } = await import(
+				"@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils"
+			);
+			renderHook(() => {
+				renders.push(useClassicyDateTime({ tick: true }).localDate.getTime());
+			});
+		}
+		return renders;
+	};
+
+	it.each([
+		"the menu bar clock",
+		"useClassicyDateTime",
+	] as const)("%s shows the running clock shifted by the zone", async (reader) => {
+		await runOnAMinute();
+		const renders = await mountRecording(reader);
+		act(() => {
+			vi.advanceTimersByTime(1_000);
+		});
+		expect(renders.at(-1)).toBe(SET_TIME + MINUTE + 1_000 + SHIFT);
+	});
+
+	it.each([
+		"the menu bar clock",
+		"useClassicyDateTime",
+	] as const)("%s paints the running clock from its first render, never the stored time", async (reader) => {
+		await runOnAMinute();
+		const renders = await mountRecording(reader);
+		expect(renders.length).toBeGreaterThan(0);
+		for (const shown of renders) expect(shown).toBe(SET_TIME + MINUTE + SHIFT);
+	});
+
+	it("useClassicyDateTime without tick still shows the stored time", async () => {
+		await runOnAMinute();
+		const { useClassicyDateTime } = await import(
+			"@/SystemFolder/ControlPanels/DateAndTimeManager/ClassicyDateAndTimeManagerUtils"
+		);
+		const renders: number[] = [];
+		renderHook(() => {
+			renders.push(useClassicyDateTime().localDate.getTime());
+		});
+		for (const shown of renders) expect(shown).toBe(SET_TIME + SHIFT);
 	});
 });
