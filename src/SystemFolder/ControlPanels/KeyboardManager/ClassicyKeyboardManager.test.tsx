@@ -142,7 +142,7 @@ describe("ClassicyControlPanels — the Keyboard panel", () => {
 		expect(isClassicyAppMounted(KEYBOARD_MANAGER_APP_ID)).toBe(true);
 	});
 
-	it("is not mounted without the key (Platinum's and System 7's Control Panels)", () => {
+	it("is not mounted for a package that does not declare the key", () => {
 		restore();
 		restore = () => {};
 		render(<ClassicyControlPanels />);

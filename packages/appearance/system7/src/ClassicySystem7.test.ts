@@ -822,6 +822,9 @@ describe("the System 7 appearance package", () => {
 	it("lays out as the HIG does: grow box bottom right, menu bar on the screen, icons from the top right", async () => {
 		await import("./index");
 		expect(getClassicyAppearancePackage("system7")?.layout).toEqual({
+			// The bundled apps' menu shortcuts are user-editable (#364), so the
+			// Keyboard control panel opens here too.
+			keyboard: { editableShortcuts: true },
 			// A centered window (an alert, a dialog) on whole pixels, so its
 			// one-pixel frame and Chicago text are never resampled; a move and a
 			// resize draw an outline and move or size the window at the

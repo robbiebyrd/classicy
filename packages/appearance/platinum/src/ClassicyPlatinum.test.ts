@@ -113,6 +113,9 @@ describe("the Platinum appearance package", () => {
 		// finding 11).
 		expect(pkg?.layout).toEqual({
 			...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout,
+			// The bundled apps' menu shortcuts are user-editable (#364), so the
+			// Keyboard control panel opens here too.
+			keyboard: { editableShortcuts: true },
 			window: {
 				...CLASSICY_FALLBACK_APPEARANCE_PACKAGE.layout.window,
 				dragFeedback: "outline",
@@ -277,6 +280,8 @@ describe("the Platinum appearance package", () => {
 
 	it("layout declares today's Platinum values", () =>
 		expect(platinumJson.layout).toEqual({
+			// The bundled apps' menu shortcuts are user-editable (#364).
+			keyboard: { editableShortcuts: true },
 			// Mac OS 8.5 (and 8.1) drag an outline and move the window at the
 			// release; GrowWindow likewise (the window-core report, round 3).
 			// Mac OS 8.1 centers a box on whole pixels (Stickies' 374-wide
