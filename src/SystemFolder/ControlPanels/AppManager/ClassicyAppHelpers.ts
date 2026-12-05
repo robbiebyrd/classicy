@@ -482,6 +482,11 @@ export function pickShownSuccessorApp(
  * closed app, or the last shown app.
  */
 export function hideApp(ds: ClassicyStore, appId: string) {
+	// Finder is the desktop and is never hidden (#366): hiding it would take
+	// its windows and the desktop out of sight and could hand the menu bar to
+	// nothing. This guards every path into hiding — the Application menu's
+	// "Hide Finder", the switcher palette's Option-click, and any direct call.
+	if (appId === "Finder.app") return;
 	const app = ownApp(ds, appId);
 	if (!app?.open || app.extension === true || app.hidden === true) return;
 	const successor = pickShownSuccessorApp(ds, appId);
