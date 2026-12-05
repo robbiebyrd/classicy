@@ -541,6 +541,30 @@ describe("ClassicyDesktopMenuBar — the Application menu's commands", () => {
 		expect(row("Finder.app").hasAttribute("aria-description")).toBe(false);
 	});
 
+	it("dims Hide for the Finder in front, but keeps Hide Others (#366)", () => {
+		setStore((draft) => {
+			draft.System.Manager.Applications.apps = {
+				"Finder.app": app("Finder.app", "Finder", { focused: true }),
+				"SimpleText.app": app("SimpleText.app", "SimpleText"),
+			};
+			draft.System.Manager.Applications.focusedAppId = "Finder.app";
+		});
+		render(<ClassicyDesktopMenuBar />);
+		const [hide, hideOthers] = items();
+		// The Finder is the desktop and is never hidden, so Hide Finder dims even
+		// with another app open; Hide Others still works (it leaves the Finder).
+		expect(hide.slice(0, 3)).toEqual([
+			"app-switcher_hide",
+			"Hide Finder",
+			true,
+		]);
+		expect(hideOthers.slice(0, 3)).toEqual([
+			"app-switcher_hide-others",
+			"Hide Others",
+			false,
+		]);
+	});
+
 	it("keeps the front application while an extension holds focus", () => {
 		setStore((draft) => {
 			draft.System.Manager.Applications.apps = {
