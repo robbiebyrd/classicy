@@ -9,6 +9,9 @@
 }
 
 .quickTimePlayerWrapper {
+  // Positioned so the docked controller (absolute) anchors to the player
+  // rather than a distant ancestor (#361).
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -16,20 +19,32 @@
   min-height: var(--control-row-height);
 
   &.quickTimePlayerWrapperDocked {
-    height: calc(100% - var(--window-control-size));
+    // Fill the window; the docked controller overlays the foot of the video
+    // (#361), so the video need not reserve a row for it.
+    height: 100%;
   }
 }
 
 .quickTimePlayerVideoHolderDocked {
-  height: calc(100% - var(--window-control-size));
+  height: 100%;
 }
 
 .quickTimePlayerVideoHolderUndocked {
   height: calc(100% - var(--quick-time-undocked-video-inset));
 }
 
-.quickTimePlayerVideoControlsHolderDocked {
+// The docked controller is anchored flush to the bottom of the player and
+// stretches the issue's intended width (#361): full width less the room its
+// trailing end leaves for the window's bottom-right controls
+// (`calc(100% - (var(--window-control-size) * 2) + var(--window-padding-size))`,
+// carried by the derivation). The compound selector overrides the base
+// holder's inset width and lifted margin for the docked case only.
+.quickTimePlayerVideoControlsHolder.quickTimePlayerVideoControlsHolderDocked {
   position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% - var(--quick-time-controls-docked-end-reserve));
+  margin: 0;
 }
 
 .quickTimePlayerVideoControlsHolderUndocked {

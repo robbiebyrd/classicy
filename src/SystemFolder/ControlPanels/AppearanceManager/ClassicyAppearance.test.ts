@@ -450,6 +450,7 @@ describe("getThemeVars", () => {
 			"--picker-swatch-size": "30px",
 			"--picker-layout-gap": "12px",
 			"--quick-time-undocked-video-inset": "4px",
+			"--quick-time-controls-docked-end-reserve": "18px",
 			"--quick-time-controls-end-reserve": "24px",
 			"--quick-time-volume-bar-length": "60px",
 			"--quick-time-volume-bar-offset": "21px",
@@ -493,7 +494,7 @@ describe("getThemeVars", () => {
 			"--ui-font-line-height": "16px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(122);
+		expect(Object.keys(expected)).toHaveLength(123);
 	});
 
 	it("derives from the inputs, not constants", () => {

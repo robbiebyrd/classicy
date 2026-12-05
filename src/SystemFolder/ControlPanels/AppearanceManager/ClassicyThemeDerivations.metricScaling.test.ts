@@ -117,6 +117,11 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 	["--picker-swatch-size", ["control"], (i) => i.control * 2.5],
 	["--picker-layout-gap", ["padding"], (i) => i.padding * 2],
 	["--quick-time-undocked-video-inset", ["border"], (i) => i.border * 4],
+	[
+		"--quick-time-controls-docked-end-reserve",
+		["control", "padding"],
+		(i) => i.control * 2 - i.padding,
+	],
 	["--quick-time-controls-end-reserve", ["control"], (i) => i.control * 2],
 	["--quick-time-volume-bar-length", ["control"], (i) => i.control * 5],
 	["--quick-time-volume-bar-offset", ["control"], (i) => i.control * 1.75],
@@ -289,7 +294,7 @@ describe("H-R25: the named multipliers follow the metrics a user edits", () => {
 	it("lists every H 6.2 name and the H-R29d pair, each a named derivation", () => {
 		const derived = new Set(CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar));
 		for (const [cssVar] of ROWS) expect(derived.has(cssVar), cssVar).toBe(true);
-		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(77);
+		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(78);
 	});
 
 	it.each(
