@@ -561,6 +561,7 @@
 			"Viewport"
 		],
 		"LittleArrows": ["Button", "ButtonDown", "Group"],
+		"MacShutdownScreen": ["Message"],
 		"Menu": ["ListScrolls", "ScrollShadow"],
 		"MenuItem": [
 			"BalloonAnchor",
