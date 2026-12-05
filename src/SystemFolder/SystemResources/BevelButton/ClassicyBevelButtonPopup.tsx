@@ -26,6 +26,7 @@ import {
 	type ClassicyBevelPopupSide,
 	classicyBevelPopupPlacement,
 } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButtonPopupPlacement";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	ClassicyMenu,
 	type ClassicyMenuItem,
@@ -306,10 +307,15 @@ export const ClassicyBevelButtonPopup: FunctionalComponent<
 	};
 
 	// On whole pixels: a menu's frame and shadow placed a fraction across
-	// blend their one-pixel columns (Firefox).
+	// blend their one-pixel columns (Firefox). The popup is a fixed portal
+	// inside the zoomed desktop (#365), which scales a fixed element's lengths
+	// by the whole-interface scale; its placement is measured in that scaled
+	// viewport's space, so convert to layout px (÷ scale), landing on the same
+	// whole viewport pixel. A no-op at life size.
+	const uiScale = classicyActiveUiScale();
 	const style = {
-		left: Math.round(position?.left ?? anchor.left),
-		top: Math.round(position?.top ?? anchor.bottom),
+		left: Math.round(position?.left ?? anchor.left) / uiScale,
+		top: Math.round(position?.top ?? anchor.bottom) / uiScale,
 		visibility: position ? undefined : ("hidden" as const),
 		...consumerStyle,
 	};

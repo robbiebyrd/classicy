@@ -105,6 +105,10 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		doubleClickTitleToCollapse = useAppManager(
 			(state) => state.System.Manager.Desktop?.doubleClickTitleToCollapse,
 		),
+		// The whole-interface scale (#365); the desktop root reads it too.
+		uiScale = useAppManager(
+			(state) => state.System.Manager.Desktop?.uiScale ?? 1,
+		),
 		desktopEventDispatch = useAppManagerDispatch(),
 		player = useSoundDispatch();
 
@@ -300,6 +304,18 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 				desktopEventDispatch({
 					type: "ClassicyDesktopSetDoubleClickTitleToCollapse",
 					doubleClickTitleToCollapse: checked,
+				});
+			});
+		},
+		[desktopEventDispatch],
+	);
+
+	const setUiScale = useCallback(
+		(scale: number) => {
+			startTransition(() => {
+				desktopEventDispatch({
+					type: "ClassicyDesktopChangeUiScale",
+					uiScale: scale,
 				});
 			});
 		},
@@ -568,6 +584,8 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		// Same on-when-unset default ClassicyWindow applies when reading it.
 		doubleClickTitleToCollapse: doubleClickTitleToCollapse !== false,
 		toggleDoubleClickTitleToCollapse,
+		uiScale,
+		setUiScale,
 		saveTheme,
 		loadThemeFile,
 		copyThemeLink: themeLinkCopy?.copy,

@@ -7,6 +7,14 @@ import { ClassicyControlLabel } from "@/SystemFolder/SystemResources/ControlLabe
 import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
 import type { TabIndividual } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
 
+/** The whole-interface scale factors the Appearance panel offers (#365). */
+const CLASSICY_UI_SCALE_OPTIONS: { value: string; label: string }[] = [
+	{ value: "1", label: "100%" },
+	{ value: "1.25", label: "125%" },
+	{ value: "1.5", label: "150%" },
+	{ value: "2", label: "200%" },
+];
+
 interface ThemesTabProps {
 	/**
 	 * The active Appearance Package's icon (`ClassicyAppearancePackage.icon`),
@@ -22,6 +30,9 @@ interface ThemesTabProps {
 	toggleSmartScrolling: (checked: boolean) => void;
 	doubleClickTitleToCollapse: boolean;
 	toggleDoubleClickTitleToCollapse: (checked: boolean) => void;
+	/** The whole-interface scale factor (#365); 1 is life size. */
+	uiScale: number;
+	setUiScale: (scale: number) => void;
 	/** Saves the active theme (built-in or custom) as a theme file. */
 	saveTheme: () => void;
 	/** Loads the theme file the user picked. */
@@ -52,6 +63,8 @@ export const useThemesTab = ({
 	toggleSmartScrolling,
 	doubleClickTitleToCollapse,
 	toggleDoubleClickTitleToCollapse,
+	uiScale,
+	setUiScale,
 	saveTheme,
 	loadThemeFile,
 	copyThemeLink,
@@ -144,6 +157,15 @@ export const useThemesTab = ({
 						checked={doubleClickTitleToCollapse}
 						onClickFunc={toggleDoubleClickTitleToCollapse}
 					/>
+					{/* Scales the whole desktop up by a factor (#365). */}
+					<ClassicyPopUpMenu
+						id={"appearance_ui_scale"}
+						label={"Interface scale"}
+						labelPosition="left"
+						options={CLASSICY_UI_SCALE_OPTIONS}
+						onChangeFunc={(e) => setUiScale(Number(e.currentTarget.value))}
+						selected={String(uiScale)}
+					/>
 				</>
 			),
 		}),
@@ -158,6 +180,8 @@ export const useThemesTab = ({
 			toggleSmartScrolling,
 			doubleClickTitleToCollapse,
 			toggleDoubleClickTitleToCollapse,
+			uiScale,
+			setUiScale,
 			saveTheme,
 			openFilePicker,
 			onFilePicked,

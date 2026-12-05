@@ -134,6 +134,9 @@ const ThemesTabStory = () => {
 	const doubleClickTitleToCollapse = useAppManager(
 		(state) => state.System.Manager.Desktop?.doubleClickTitleToCollapse,
 	);
+	const uiScale = useAppManager(
+		(state) => state.System.Manager.Desktop?.uiScale ?? 1,
+	);
 	const dispatch = useAppManagerDispatch();
 	const activePackage = useActiveClassicyAppearancePackage();
 	// As the panel builds it: the active theme is listed even when it belongs
@@ -220,6 +223,9 @@ const ThemesTabStory = () => {
 				type: "ClassicyDesktopSetDoubleClickTitleToCollapse",
 				doubleClickTitleToCollapse: checked,
 			}),
+		uiScale,
+		setUiScale: (scale: number) =>
+			dispatch({ type: "ClassicyDesktopChangeUiScale", uiScale: scale }),
 		saveTheme,
 		loadThemeFile,
 		copyThemeLink: themeLinkCopy?.copy,

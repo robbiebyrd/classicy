@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { useClassicyPressRepeat } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
 
 type ScrollDirection = "up" | "down";
@@ -182,6 +183,11 @@ export const useClassicyMenuScrollArrows = (
 		readEnds();
 	};
 
+	// The indicators are fixed portals over the list inside the zoomed desktop
+	// (#365); their box is measured in the scaled viewport's space, so convert
+	// each applied length to layout px. A no-op at life size.
+	const uiScale = classicyActiveUiScale();
+	const lay = (px: number) => px / uiScale;
 	const indicators =
 		box &&
 		(["up", "down"] as const).map(
@@ -200,10 +206,10 @@ export const useClassicyMenuScrollArrows = (
 						aria-hidden="true"
 						style={{
 							position: "fixed",
-							left: `${box.left}px`,
-							width: `${box.width}px`,
-							height: `${box.row}px`,
-							top: `${direction === "up" ? box.top : box.bottom - box.row}px`,
+							left: `${lay(box.left)}px`,
+							width: `${lay(box.width)}px`,
+							height: `${lay(box.row)}px`,
+							top: `${lay(direction === "up" ? box.top : box.bottom - box.row)}px`,
 							zIndex,
 						}}
 						// A press keeps focus where it is (a combo box's field).
@@ -222,8 +228,10 @@ export const useClassicyMenuScrollArrows = (
 		onListScroll: readEnds,
 		listStyle: box?.row
 			? {
-					scrollPaddingTop: `${box.row}px`,
-					scrollPaddingBottom: `${box.row}px`,
+					// scroll-padding is a layout property on the list inside the
+					// zoom, so give it the indicator's height in layout px (#365).
+					scrollPaddingTop: `${lay(box.row)}px`,
+					scrollPaddingBottom: `${lay(box.row)}px`,
 				}
 			: {},
 		indicators,
