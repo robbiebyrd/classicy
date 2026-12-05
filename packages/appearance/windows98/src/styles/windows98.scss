@@ -49,6 +49,7 @@
 @use "components/ControlStrip";
 @use "components/HyperCard";
 @use "components/PDFViewer";
+@use "components/QuickTimeMovieEmbed";
 @use "components/ApplicationSwitcher";
 @use "components/ForcedColors";
 @use "screenSavers";
@@ -88,6 +89,7 @@
   @include ControlStrip.control-strip;
   @include HyperCard.hyper-card;
   @include PDFViewer.pdf-viewer;
+  @include QuickTimeMovieEmbed.quick-time-movie-embed;
   @include ApplicationSwitcher.application-switcher;
 
   // Text that sets no color of its own is WindowText, as a window's client
