@@ -126,6 +126,11 @@ import { ClassicyEmptyTrashDialog } from "@/SystemFolder/SystemResources/Desktop
 import { ClassicyNoAppearancePackage } from "@/SystemFolder/SystemResources/Desktop/ClassicyNoAppearancePackage";
 import { ClassicyOpenUrlController } from "@/SystemFolder/SystemResources/Desktop/ClassicyOpenUrlController";
 import {
+	ClassicyShutdownCommandsContext,
+	useClassicyShutdownCommands,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyShutdownCommands";
+import { ClassicyShutdownController } from "@/SystemFolder/SystemResources/Desktop/ClassicyShutdownController";
+import {
 	classicySpecialMenuItems,
 	SYSTEM_DIALOG_WINDOW_IDS,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
@@ -260,6 +265,17 @@ export interface ClassicyDesktopProps {
 	 * into a fresh session with every setting and file kept.
 	 */
 	onLogOff?: () => void;
+	/**
+	 * Whether the Finder's Special menu offers **Restart** and **Shut Down**
+	 * under the Mac packages (Platinum and System 7). Default `true`. Both
+	 * quit every running app through its quit guard, then Restart replays the
+	 * startup screen and Shut Down shows a dark "safe to switch off" screen
+	 * that a key or click powers back on from — so each reloads the page. An
+	 * embedded desktop that must not reload can pass `false` to remove them.
+	 * Windows 98 is unaffected: it shuts down and restarts from its Start
+	 * menu, not the Special menu.
+	 */
+	shutdownCommands?: boolean;
 	/**
 	 * One tab at a time uses the desktop (default `true`): the first tab of
 	 * the site to load holds it and is the only one that saves the desktop
@@ -432,6 +448,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// overrides the theme variables the layout changes (window placement's
 	// 0px `--menu-bar-height`), so it is spread after the theme's.
 	const layout = useClassicyAppearanceLayout();
+	// The Finder Special menu's Restart and Shut Down: the Mac packages (no
+	// taskbar — Windows 98 uses its Start menu), unless the host opts out.
+	const shutdownCommands = useClassicyShutdownCommands();
+	const macShutdown = !layout.taskbar && shutdownCommands;
 	const desktopMarquee = useClassicyDesktopMarquee(desktopRef, layout);
 	// A Finder alert or dialog over the desktop (Empty Trash, Reset PRAM)
 	// publishes no menus: the desktop's stay the bar's, dimmed under it.
@@ -878,6 +898,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 				title: "Special",
 				menuChildren: classicySpecialMenuItems(desktopEventDispatch, "finder", {
 					trashEmpty,
+					shutdown: macShutdown,
 				}),
 			},
 		],
@@ -885,6 +906,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			desktopEventDispatch,
 			trashSelectedDesktopItems,
 			trashEmpty,
+			macShutdown,
 			desktopCommands,
 			menuShortcut,
 		],
@@ -1169,6 +1191,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			    screens Stand by and Shut down leave, from its Start menu: only
 			    under a layout that declares a taskbar. */}
 			{layout.taskbar ? <ClassicyShellDialogs onLogOff={onLogOff} /> : null}
+			{macShutdown ? <ClassicyShutdownController /> : null}
 			{systemDialog === "syncChoice" ? (
 				// A desktop state adapter answered with the account's saved
 				// desktop while this computer holds work it never took (at boot,
@@ -1293,6 +1316,7 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 	windowDragFeedback,
 	userName,
 	onLogOff,
+	shutdownCommands = true,
 	sessionLock = true,
 	className,
 	style,
@@ -1335,22 +1359,24 @@ export const ClassicyDesktop: FunctionalComponent<ClassicyDesktopProps> = ({
 					<ClassicyWindowDragFeedbackContext.Provider
 						value={windowDragFeedback}
 					>
-						<ClassicyDesktopInner
-							startupScreen={startupScreen}
-							startupDuration={startupDuration}
-							preBootScreen={preBootScreen}
-							startupLogo={startupLogo}
-							startupWordmark={startupWordmark}
-							bootScreen={bootScreen}
-							controlStrip={controlStrip}
-							themeLinks={themeLinks}
-							userName={userName}
-							onLogOff={onLogOff}
-							className={className}
-							style={style}
-						>
-							{children}
-						</ClassicyDesktopInner>
+						<ClassicyShutdownCommandsContext.Provider value={shutdownCommands}>
+							<ClassicyDesktopInner
+								startupScreen={startupScreen}
+								startupDuration={startupDuration}
+								preBootScreen={preBootScreen}
+								startupLogo={startupLogo}
+								startupWordmark={startupWordmark}
+								bootScreen={bootScreen}
+								controlStrip={controlStrip}
+								themeLinks={themeLinks}
+								userName={userName}
+								onLogOff={onLogOff}
+								className={className}
+								style={style}
+							>
+								{children}
+							</ClassicyDesktopInner>
+						</ClassicyShutdownCommandsContext.Provider>
 					</ClassicyWindowDragFeedbackContext.Provider>
 				</ClassicyFloatingLayerProvider>
 			</ClassicyContextualMenuProvider>

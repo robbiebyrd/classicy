@@ -2353,6 +2353,21 @@ fs-only operations; `ClassicyFileMove.ts` the dispatching wrappers.
   Special ▸ **Reset PRAM…** (`dialog: "resetPram"`) is the old "clear saved
   state and reload". `Desktop.systemDialog` and the refusal alerts'
   `Desktop.errorDialog` are stripped from persistence.
+  Under the Mac packages (Platinum and System 7, not Windows 98, which shuts
+  down from its Start menu) Special ends, after a divider, with **Restart**
+  then **Shut Down** (Mac OS 8's order; no ellipsis, no shortcut), unless
+  `ClassicyDesktop`'s `shutdownCommands={false}` removes them (an embedded
+  desktop that must not reload). Each dispatches `ClassicyDesktopEndSession
+  { end: "restart" | "shutDown" }` (the reducer records it only under a
+  package with no taskbar, as `sessionEndRequest`/`sessionEndRequestId`,
+  session-only); `ClassicyShutdownController` (mounted by `ClassicyDesktop`
+  for the Mac packages) consumes it: it quits every program through its quit
+  guard (`closeClassicySessionPrograms`, the same path Windows 98's shell
+  session uses — an app with unsaved work asks, and Cancel stops the whole
+  thing), then Restart replays the startup screen
+  (`startClassicyFreshSession("restart")`) and Shut Down shows a dark "It is
+  now safe to switch off your Macintosh." screen that a key or click powers
+  back on from into a fresh startup.
 - Finder owns the Trash desktop icon (`filePath: "Trash"`, full/empty art; a
   re-add refreshes `icon`). Finder's `ClassicyApp` passes
   `restoreWindowFocus={false}` so clicking the desktop doesn't raise a Finder

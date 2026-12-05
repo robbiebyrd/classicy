@@ -50,10 +50,15 @@ export const SYSTEM_DIALOG_WINDOW_IDS: Record<
 export const classicySpecialMenuItems = (
 	dispatch: (action: ActionMessage) => void,
 	idPrefix: string,
-	options: { trashEmpty?: boolean; trashName?: string } | string = {},
+	options:
+		| { trashEmpty?: boolean; trashName?: string; shutdown?: boolean }
+		| string = {},
 ): ClassicyMenuItem[] => {
-	const { trashEmpty = false, trashName = classicyTrashDisplayName() } =
-		typeof options === "string" ? { trashName: options } : options;
+	const {
+		trashEmpty = false,
+		trashName = classicyTrashDisplayName(),
+		shutdown = false,
+	} = typeof options === "string" ? { trashName: options } : options;
 	return [
 		{
 			id: `${idPrefix}_special_empty_trash`,
@@ -79,6 +84,30 @@ export const classicySpecialMenuItems = (
 				});
 			},
 		},
+		// Restart then Shut Down (Mac OS 8's order), after a divider, under the
+		// Mac packages only — no ellipsis and no keyboard shortcut, as Mac OS
+		// drew them. They quit every program through its guard first
+		// (ClassicyShutdownController); Windows 98 leaves them out (its Start
+		// menu's Shut Down… does this).
+		...(shutdown
+			? ([
+					{ id: "spacer" },
+					{
+						id: `${idPrefix}_special_restart`,
+						title: "Restart",
+						onClickFunc: () => {
+							dispatch({ type: "ClassicyDesktopEndSession", end: "restart" });
+						},
+					},
+					{
+						id: `${idPrefix}_special_shut_down`,
+						title: "Shut Down",
+						onClickFunc: () => {
+							dispatch({ type: "ClassicyDesktopEndSession", end: "shutDown" });
+						},
+					},
+				] as ClassicyMenuItem[])
+			: []),
 	];
 };
 
