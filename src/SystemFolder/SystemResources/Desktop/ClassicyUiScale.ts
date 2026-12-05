@@ -1,9 +1,21 @@
-import {
-	CLASSICY_UI_SCALE_MAX,
-	CLASSICY_UI_SCALE_MIN,
-} from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates";
-import type { ClassicyStore } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
-import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+/**
+ * The smallest and largest whole-interface scale factor the Appearance panel
+ * offers and the store accepts (#365); 1 is life size. The maximum matches the
+ * Themes tab's largest pop-up choice (200%), so every accepted value is one the
+ * pop-up can show as selected.
+ *
+ * These live in this leaf — not in the store or the action predicates — so the
+ * module is import-cost-free: a menu or window reads the scale by importing
+ * this file, and that import must not pull the store (or the big predicates
+ * module) into eager evaluation. The store is read through an injected getter
+ * ({@link setClassicyUiScaleReader}) for the same reason: were this file to
+ * `import { useAppManager }`, importing any menu or window would eagerly
+ * evaluate the store module and run its boot-time migration before an
+ * Appearance Package had registered its wallpapers, breaking wallpaper healing
+ * at boot (ClassicyWallpaperPersistence.test.ts).
+ */
+export const CLASSICY_UI_SCALE_MIN = 1;
+export const CLASSICY_UI_SCALE_MAX = 2;
 
 /**
  * A stored `uiScale` clamped to the accepted range (#365). A persisted or
@@ -21,6 +33,22 @@ export const classicyNormalizeUiScale = (raw: unknown): number => {
 };
 
 /**
+ * Reads the raw stored `uiScale`. Defaults to life size (1) until the store
+ * installs its reader; see {@link setClassicyUiScaleReader}.
+ */
+let classicyUiScaleReader: () => unknown = () => 1;
+
+/**
+ * Installs the reader {@link classicyActiveUiScale} uses to read the stored
+ * `uiScale`. The store module calls this once, after it is created, passing a
+ * getter over its live state — so this leaf never imports the store. Passing no
+ * reader (or one that throws) leaves the scale at life size.
+ */
+export const setClassicyUiScaleReader = (reader: () => unknown): void => {
+	classicyUiScaleReader = reader;
+};
+
+/**
  * The active whole-interface scale factor (#365). The desktop root is drawn at
  * this CSS `zoom`, so everything grows together; 1 (the default, and the value
  * read when the preference is unset) is life size.
@@ -31,19 +59,16 @@ export const classicyNormalizeUiScale = (raw: unknown): number => {
  * viewport coordinate by the scale converts it to the layout coordinates a
  * window's stored position and size use, and multiplying does the reverse.
  *
- * The store is read defensively, falling back to life size (1): the Zustand
- * store always has `getState` in a browser and under SSR, but a unit test may
- * mock `@/…/ClassicyAppManagerUtils` with only its hook (selector) form, or
- * omit `useAppManager` entirely — accessing a missing named export throws
- * under vitest — and a menu or window handler that reads the scale must not
- * throw in those tests.
+ * The scale comes from a reader the store installs on creation
+ * ({@link setClassicyUiScaleReader}); until it does — under SSR, before the
+ * store has evaluated, or in a unit test that mocks the store module so its
+ * installer never runs — the reader is the life-size default below. It is read
+ * defensively (try/catch, falling back to 1) so a menu or window handler that
+ * reads the scale never throws.
  */
 export const classicyActiveUiScale = (): number => {
 	try {
-		const getState = (useAppManager as { getState?: () => ClassicyStore })
-			.getState;
-		if (typeof getState !== "function") return 1;
-		return classicyNormalizeUiScale(getState().System.Manager.Desktop?.uiScale);
+		return classicyNormalizeUiScale(classicyUiScaleReader());
 	} catch {
 		return 1;
 	}

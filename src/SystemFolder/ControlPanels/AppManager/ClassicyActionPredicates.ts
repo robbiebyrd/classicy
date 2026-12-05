@@ -41,6 +41,10 @@ import {
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricTargets";
 import { ClassicyThemeSchema } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeSchema";
 import type { ClassicyStoreSystemAppWindowRect } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import {
+	CLASSICY_UI_SCALE_MAX,
+	CLASSICY_UI_SCALE_MIN,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 type Msg = Record<string, unknown> & { type: string };
@@ -400,12 +404,11 @@ export function hasDoubleClickTitleToCollapse(
 	return typeof m.doubleClickTitleToCollapse === "boolean";
 }
 
-/** The smallest and largest whole-interface scale the Appearance control
- * panel offers and the store accepts (#365); 1 is life size. The maximum
- * matches the Themes tab's largest pop-up choice (200%), so every accepted
- * value is one the pop-up can show as selected. */
-export const CLASSICY_UI_SCALE_MIN = 1;
-export const CLASSICY_UI_SCALE_MAX = 2;
+// The scale bounds live in the import-cost-free ClassicyUiScale leaf (so a
+// menu or window can read the scale without pulling this module or the store);
+// re-exported here for the many call sites that import them beside the other
+// action predicates.
+export { CLASSICY_UI_SCALE_MAX, CLASSICY_UI_SCALE_MIN };
 
 /** Action carries a valid whole-interface scale factor (`uiScale`): a finite
  * number from `CLASSICY_UI_SCALE_MIN` to `CLASSICY_UI_SCALE_MAX`. */
