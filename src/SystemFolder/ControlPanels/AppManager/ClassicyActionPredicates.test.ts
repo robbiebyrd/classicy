@@ -40,6 +40,7 @@ import {
 	hasSortBy,
 	hasThemeColorChange,
 	hasTzOffset,
+	hasUiScale,
 	hasWindow,
 	hasWindowDragging,
 	hasWindowMove,
@@ -1017,5 +1018,20 @@ describe("hasImportableTheme", () => {
 		const bad = structuredClone(getTheme("azul"));
 		bad.desktop.backgroundImage = "javascript:alert(1)";
 		expect(hasImportableTheme(msg(bad))).toBe(false);
+	});
+});
+
+describe("hasUiScale (#365)", () => {
+	it("accepts a finite number in the 1–4 range", () => {
+		expect(hasUiScale({ type: "X", uiScale: 1 })).toBe(true);
+		expect(hasUiScale({ type: "X", uiScale: 1.5 })).toBe(true);
+		expect(hasUiScale({ type: "X", uiScale: 4 })).toBe(true);
+	});
+	it("rejects out-of-range, non-finite and non-number values", () => {
+		expect(hasUiScale({ type: "X", uiScale: 0.5 })).toBe(false);
+		expect(hasUiScale({ type: "X", uiScale: 5 })).toBe(false);
+		expect(hasUiScale({ type: "X", uiScale: Number.NaN })).toBe(false);
+		expect(hasUiScale({ type: "X", uiScale: "2" })).toBe(false);
+		expect(hasUiScale({ type: "X" })).toBe(false);
 	});
 });

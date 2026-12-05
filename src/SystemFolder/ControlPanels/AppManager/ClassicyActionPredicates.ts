@@ -400,6 +400,22 @@ export function hasDoubleClickTitleToCollapse(
 	return typeof m.doubleClickTitleToCollapse === "boolean";
 }
 
+/** The smallest and largest whole-interface scale the Appearance control
+ * panel offers and the store accepts (#365); 1 is life size. */
+export const CLASSICY_UI_SCALE_MIN = 1;
+export const CLASSICY_UI_SCALE_MAX = 4;
+
+/** Action carries a valid whole-interface scale factor (`uiScale`): a finite
+ * number from `CLASSICY_UI_SCALE_MIN` to `CLASSICY_UI_SCALE_MAX`. */
+export function hasUiScale(m: Msg): m is Msg & { uiScale: number } {
+	return (
+		typeof m.uiScale === "number" &&
+		Number.isFinite(m.uiScale) &&
+		m.uiScale >= CLASSICY_UI_SCALE_MIN &&
+		m.uiScale <= CLASSICY_UI_SCALE_MAX
+	);
+}
+
 /** Action has `availableThemes: unknown[]` */
 export function hasAvailableThemes(
 	m: Msg,

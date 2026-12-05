@@ -969,15 +969,22 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 		}),
 		[layout],
 	);
+	// The whole-interface scale (#365): the desktop root is drawn at this
+	// `zoom`, so the menu bar, windows, controls, icons and text grow together.
+	// 1 (life size) adds nothing. Also published as `--classicy-ui-scale` for
+	// anything that must undo it or read it.
+	const uiScale = useAppManager((s) => s.System.Manager.Desktop?.uiScale ?? 1);
 	const rootStyle = useMemo(
 		() =>
 			({
 				...currentTheme,
 				...layoutVars,
 				...assetVars,
+				"--classicy-ui-scale": String(uiScale),
+				...(uiScale !== 1 ? { zoom: uiScale } : {}),
 				...style,
 			}) as CSSProperties,
-		[currentTheme, layoutVars, assetVars, style],
+		[currentTheme, layoutVars, assetVars, uiScale, style],
 	);
 
 	// The icon's zoom origin: a folder's window zooms out of it (the icon

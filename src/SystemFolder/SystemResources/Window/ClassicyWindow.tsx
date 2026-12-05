@@ -84,6 +84,7 @@ import {
 	classicyScreenMenuBarUnderside,
 	useClassicyDesktopResizeEpoch,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { onClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard/useClassicyEscapeCancel.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -3100,7 +3101,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const rect = el?.getBoundingClientRect();
 		if (!el || !rect) return [fallback[0], fallback[1]];
 		const [originX, originY] = classicyContainingBlockOrigin(el);
-		return [rect.left - originX, rect.top - originY];
+		// getBoundingClientRect is in the viewport's (scaled) space; the window's
+		// stored position is layout px, so divide out the whole-interface scale
+		// (#365). At the default scale of 1 this changes nothing.
+		const scale = classicyActiveUiScale();
+		return [(rect.left - originX) / scale, (rect.top - originY) / scale];
 	};
 
 	// Arms a move at the pressed point (`pressed` false: a move with no press
@@ -3109,7 +3114,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const el = windowRef.current;
 		const rect = pressed ? el?.getBoundingClientRect() : undefined;
 		const [originX, originY] = classicyContainingBlockOrigin(el);
-		const origin: [number, number] = [ws.position[0], ws.position[1]];
+		// The gesture runs in the viewport's (scaled) space (`grab` and `bounds`
+		// come from getBoundingClientRect); the stored position is layout px, so
+		// bring the baseline up to the viewport's space (#365). Scale 1: no-op.
+		const scale = classicyActiveUiScale();
+		const origin: [number, number] = [
+			ws.position[0] * scale,
+			ws.position[1] * scale,
+		];
 		const gesture = {
 			origin,
 			grab: [
@@ -3138,12 +3150,17 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	): [number, number] => {
 		const gesture =
 			moveGestureRef.current ?? armMoveGesture(clientX, clientY, false);
-		gesture.last = classicyDraggedWindowPosition(
+		const raw = classicyDraggedWindowPosition(
 			[clientX, clientY],
 			gesture.grab,
 			gesture.origin,
 			gesture.bounds,
 		);
+		// The result is in the viewport's (scaled) space (both the moved
+		// `pointer - grab` and the out-of-bounds `origin` baseline are); store
+		// the window's position back in layout px (#365). Scale 1: no-op.
+		const scale = classicyActiveUiScale();
+		gesture.last = [raw[0] / scale, raw[1] / scale];
 		return gesture.last;
 	};
 
@@ -3155,14 +3172,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const gesture = moveGestureRef.current;
 		moveGestureRef.current = null;
 		if (!gesture) return drawnPosition(wsPositionRef.current);
-		return point
-			? classicyDraggedWindowPosition(
-					point,
-					gesture.grab,
-					gesture.origin,
-					gesture.bounds,
-				)
-			: gesture.last;
+		if (!point) return gesture.last;
+		const raw = classicyDraggedWindowPosition(
+			point,
+			gesture.grab,
+			gesture.origin,
+			gesture.bounds,
+		);
+		// Viewport (scaled) space → layout px, as `draggedPosition` does (#365).
+		const scale = classicyActiveUiScale();
+		return [raw[0] / scale, raw[1] / scale];
 	};
 
 	// A move that says no button is down while a press is being followed: the

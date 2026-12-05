@@ -784,7 +784,7 @@ path is what stays free of user data.
 
 ### Schema-Driven Forms
 
-`ClassicySchemaForm` (`SystemResources/SchemaForm/`) renders a nested zod object; the Screen Saver options and the Appearance Manager's Options tab both use it. The Appearance Manager has eight tabs (Themes, Packages, Options, Desktop, Colors, Fonts, Metrics, Sound); measurements write through `ClassicyDesktopChangeMetric` (`metricKey` or `{ family, key }`), everything else through `ClassicyDesktopChangeAppearanceOption { path, value }`.
+`ClassicySchemaForm` (`SystemResources/SchemaForm/`) renders a nested zod object; the Screen Saver options and the Appearance Manager's Options tab both use it. The Appearance Manager has eight tabs (Themes, Packages, Options, Desktop, Colors, Fonts, Metrics, Sound); measurements write through `ClassicyDesktopChangeMetric` (`metricKey` or `{ family, key }`), everything else through `ClassicyDesktopChangeAppearanceOption { path, value }`. The Themes tab's Interface scale pop-up writes the whole-interface scale factor (`System.Manager.Desktop.uiScale`, 1–4, default 1) through `ClassicyDesktopChangeUiScale`; the desktop root (`#classicyDesktop`) is drawn at that CSS `zoom` so everything grows together, and it is published as `--classicy-ui-scale`. Window dragging divides pointer travel by the scale so it still tracks the pointer (`classicyActiveUiScale`, `Desktop/ClassicyUiScale.ts`); #365.
 
 ### Logging & Diagnostics
 
