@@ -6,6 +6,7 @@ import {
 	useClassicyAppIdentityOverrides,
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -115,12 +116,18 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 	) as ClassicyShortcutOverrides | undefined;
 	const mountedApps = useClassicyMountedApps();
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
+	// A package that gives Exit no shortcut (`quitShortcut: "none"`, Windows 98)
+	// has no Quit chord to edit, so the panel drops the Quit rows there (#371).
+	const noQuitShortcut =
+		useClassicyAppearanceLayout().menu?.quitShortcut === "none";
 
 	// The listed commands of each mounted app, in the catalog's order.
 	const groups = useMemo(() => {
 		const byApp = new Map<string, ClassicyBundledMenuShortcut[]>();
 		for (const entry of CLASSICY_BUNDLED_MENU_SHORTCUTS) {
 			if (!mountedApps.has(entry.appId)) continue;
+			// The automatic Quit item's id is `${appId}_quit` (quitMenuItemHelper).
+			if (noQuitShortcut && entry.id.endsWith("_quit")) continue;
 			const list = byApp.get(entry.appId) ?? [];
 			list.push(entry);
 			byApp.set(entry.appId, list);
@@ -133,7 +140,7 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 			}).name,
 			entries,
 		}));
-	}, [mountedApps, appIdentityOverrides]);
+	}, [mountedApps, appIdentityOverrides, noQuitShortcut]);
 
 	const appMenu = [
 		{
