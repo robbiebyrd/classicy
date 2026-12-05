@@ -45,6 +45,13 @@ export default defineConfig({
 		classicyDeflateAssetPlugin(),
 	],
 	test: {
+		// On CI, collapse the per-test listing to a single progress line and keep
+		// GitHub's inline failure annotations; locally keep the default reporter.
+		reporters: process.env.CI ? ["dot", "github-actions"] : ["default"],
+		// On CI, buffer each test's console output and print it only when that test
+		// fails, so a green run isn't drowned in expected warn/error log lines
+		// (chiefly ClassicyLog). Failing tests still show their logs.
+		silent: process.env.CI ? "passed-only" : false,
 		environment: "jsdom",
 		setupFiles: ["./src/__tests__/setup.ts"],
 		// A deflated file under node_modules goes through the plugin, not Node.
