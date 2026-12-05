@@ -83,6 +83,22 @@ describe("ClassicyKeyboardManager", () => {
 		expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
 	});
 
+	it("hides the Quit rows when the package gives Exit no shortcut (#371)", () => {
+		// Windows 98 drops the Quit chord (`quitShortcut: "none"`), so there is
+		// nothing to edit: the panel lists no Quit rows, but keeps the others.
+		restore();
+		restore = activateTestWindowsKeysPackage({
+			...EDITABLE_LAYOUT,
+			menu: { ...EDITABLE_LAYOUT.menu, quitShortcut: "none" as const },
+		});
+		renderOpen();
+		expect(screen.queryByLabelText("Quit", { selector: "output" })).toBeNull();
+		// Non-Quit editable commands of the mounted apps are still listed.
+		expect(
+			screen.getAllByLabelText("Close Window", { selector: "output" }),
+		).not.toHaveLength(0);
+	});
+
 	it("stores a new shortcut, shows it, and Reset restores every app's own", async () => {
 		renderOpen();
 		const user = userEvent.setup();

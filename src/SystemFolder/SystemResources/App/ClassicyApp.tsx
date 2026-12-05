@@ -268,13 +268,15 @@ export const ClassicyApp: FunctionalComponent<ClassicyAppProps> = ({
 		typeof quitMenuItem === "object"
 			? quitMenuItem.keyboardShortcut
 			: undefined;
+	// A package that drops the Quit chord (`quitShortcut: "none"`, Windows 98,
+	// where Exit takes no shortcut) wins over an app's own chord, so bundled
+	// apps match the host apps there (#371). An app may still opt out of the
+	// chord itself (`keyboardShortcut: false`); otherwise its own chord, then
+	// the package default, apply.
 	const quitChord =
-		ownQuitChord === false
+		layout.menu?.quitShortcut === "none" || ownQuitChord === false
 			? undefined
-			: (ownQuitChord ??
-				(layout.menu?.quitShortcut === "none"
-					? undefined
-					: CLASSICY_APP_QUIT_SHORTCUT));
+			: (ownQuitChord ?? CLASSICY_APP_QUIT_SHORTCUT);
 	const addsQuit = quitMenuItem !== false && extension !== true;
 	const quitMenu = useMemo<ClassicyAppQuitMenu | null>(() => {
 		if (!addsQuit) return null;
