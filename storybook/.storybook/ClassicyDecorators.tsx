@@ -54,6 +54,7 @@ const ClassicyDesktopFrame = ({
 	appearancePackage,
 	persistence,
 	userName,
+	uiScale,
 	children,
 }: {
 	themeId: string;
@@ -65,6 +66,9 @@ const ClassicyDesktopFrame = ({
 	persistence?: string;
 	/** A Windows shell story's signed-in user (Start ▸ Log Off <name>…). */
 	userName?: string;
+	/** `parameters.classicy.uiScale`: the whole-interface scale (#365), seeded
+	 * into the store so the desktop renders zoomed. */
+	uiScale?: number;
 	children: ReactNode;
 }) => {
 	const [ready, setReady] = useState(false);
@@ -91,6 +95,11 @@ const ClassicyDesktopFrame = ({
 			if (theme !== currentThemeId())
 				dispatch({ type: "ClassicyDesktopChangeTheme", activeTheme: theme });
 		}
+		// Seed the whole-interface scale (#365), after the reset: the desktop
+		// root draws at this `zoom` and the pointer handlers read it from the
+		// store, so a story renders zoomed for the browser checks.
+		if (uiScale !== undefined && uiScale !== 1)
+			dispatch({ type: "ClassicyDesktopChangeUiScale", uiScale });
 		const stopSaving =
 			persistence !== undefined
 				? keepClassicyStorybookDesktopSaved(persistence)
@@ -105,7 +114,7 @@ const ClassicyDesktopFrame = ({
 			if (appearancePackage || persistence !== undefined)
 				resetClassicyStore(themeId);
 		};
-	}, [themeId, appearancePackage, persistence]);
+	}, [themeId, appearancePackage, persistence, uiScale]);
 
 	if (!ready) return null;
 	return (
@@ -352,6 +361,13 @@ const ClassicyStory = ({
 					userName={
 						typeof context.parameters.classicy?.userName === "string"
 							? context.parameters.classicy.userName
+							: undefined
+					}
+					// The whole-interface scale (#365), so a story can render
+					// zoomed for the browser checks; absent, life size.
+					uiScale={
+						typeof context.parameters.classicy?.uiScale === "number"
+							? context.parameters.classicy.uiScale
 							: undefined
 					}
 				>

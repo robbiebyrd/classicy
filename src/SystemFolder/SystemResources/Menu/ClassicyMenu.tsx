@@ -33,6 +33,7 @@ import {
 	ClassicyBalloonHelp,
 	type ClassicyBalloonPosition,
 } from "@/SystemFolder/SystemResources/BalloonHelp/ClassicyBalloonHelp";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import { ClassicyKbd } from "@/SystemFolder/SystemResources/Kbd/ClassicyKbd";
 import {
@@ -1191,10 +1192,14 @@ export const ClassicyMenu: FunctionalComponent<ClassicyMenuProps> = ({
 						aria-hidden="true"
 						style={{
 							position: "absolute",
-							left: `${shadowBox.left}px`,
-							top: `${shadowBox.top}px`,
-							width: `${shadowBox.width}px`,
-							height: `${shadowBox.height}px`,
+							// The box is measured as a difference of viewport rects
+							// (the list within the wrapper) inside the zoomed desktop
+							// (#365); the sibling is placed in the wrapper's layout
+							// space, so convert to layout px. A no-op at life size.
+							left: `${shadowBox.left / classicyActiveUiScale()}px`,
+							top: `${shadowBox.top / classicyActiveUiScale()}px`,
+							width: `${shadowBox.width / classicyActiveUiScale()}px`,
+							height: `${shadowBox.height / classicyActiveUiScale()}px`,
 							pointerEvents: "none",
 						}}
 					/>

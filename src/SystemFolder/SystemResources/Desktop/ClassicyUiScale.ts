@@ -31,16 +31,22 @@ export const classicyNormalizeUiScale = (raw: unknown): number => {
  * viewport coordinate by the scale converts it to the layout coordinates a
  * window's stored position and size use, and multiplying does the reverse.
  *
- * `getState` is read defensively: the Zustand store always has it in a browser
- * and under SSR, but a unit test that mocks `useAppManager` with only its hook
- * (selector) form does not, so fall back to life size (1) rather than throw in
- * a window drag or zoom handler.
+ * The store is read defensively, falling back to life size (1): the Zustand
+ * store always has `getState` in a browser and under SSR, but a unit test may
+ * mock `@/…/ClassicyAppManagerUtils` with only its hook (selector) form, or
+ * omit `useAppManager` entirely — accessing a missing named export throws
+ * under vitest — and a menu or window handler that reads the scale must not
+ * throw in those tests.
  */
 export const classicyActiveUiScale = (): number => {
-	const getState = (useAppManager as { getState?: () => ClassicyStore })
-		.getState;
-	if (typeof getState !== "function") return 1;
-	return classicyNormalizeUiScale(getState().System.Manager.Desktop?.uiScale);
+	try {
+		const getState = (useAppManager as { getState?: () => ClassicyStore })
+			.getState;
+		if (typeof getState !== "function") return 1;
+		return classicyNormalizeUiScale(getState().System.Manager.Desktop?.uiScale);
+	} catch {
+		return 1;
+	}
 };
 
 /**
