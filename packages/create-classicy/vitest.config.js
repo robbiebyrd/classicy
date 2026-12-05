@@ -5,6 +5,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	test: {
 		name: "create-classicy",
+		// On CI, print a test's console output only when it fails (see the root
+		// vitest.config.ts). The root reporter still applies to the whole run.
+		silent: process.env.CI ? "passed-only" : false,
 		environment: "node",
 		exclude: ["**/node_modules/**", "**/templates/**"],
 	},
