@@ -19,6 +19,7 @@ import {
 import { APPLE_GUIDE_APP_ID } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideContext";
 import { ABOUT_BALLOON_HELP_TOPIC_ID } from "@/SystemFolder/Extensions/AppleGuide/AppleGuideTopics";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
+import { registerClassicyAppQuitGuard } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import { hasShownStartupScreenThisSession } from "@/SystemFolder/SystemResources/Boot/ClassicyStartupScreenSession";
 import {
 	ClassicyDesktop,
@@ -206,13 +207,17 @@ describe("the Windows shell's dialogs", () => {
 			).toBe(true);
 		});
 
-		it("restarts: closes every program but the Finder, writes the state, remembers the choice and starts a fresh session", () => {
+		it("restarts: closes every program but the Finder, writes the state, remembers the choice and starts a fresh session", async () => {
 			renderShell();
 			show("shutDown");
 			fireEvent.click(
 				document.getElementById("classicy-shut-down-restart") as HTMLElement,
 			);
-			fireEvent.click(button(dialog("ShutDown"), "OK"));
+			// Closing the programs runs each app's quit through its guard, so the
+			// handler is async; flush it before asserting.
+			await act(async () => {
+				fireEvent.click(button(dialog("ShutDown"), "OK"));
+			});
 			expect(app(APP_ID).open).toBe(false);
 			expect(app("Finder.app").open).toBe(true);
 			expect(desktop().taskbar?.shutDownChoice).toBe("restart");
@@ -228,10 +233,12 @@ describe("the Windows shell's dialogs", () => {
 			);
 		});
 
-		it("shuts down: closes the programs, then shows It's now safe to turn off your computer. until a key powers on", () => {
+		it("shuts down: closes the programs, then shows It's now safe to turn off your computer. until a key powers on", async () => {
 			renderShell();
 			show("shutDown");
-			fireEvent.keyDown(dialog("ShutDown") as HTMLElement, { key: "Enter" });
+			await act(async () => {
+				fireEvent.keyDown(dialog("ShutDown") as HTMLElement, { key: "Enter" });
+			});
 			expect(app(APP_ID).open).toBe(false);
 			const screen = document.querySelector(".classicyPowerScreen");
 			expect(screen).toHaveClass("classicyPowerScreenOff");
@@ -286,7 +293,7 @@ describe("the Windows shell's dialogs", () => {
 	});
 
 	describe("Log Off Windows", () => {
-		it("asks to log off over the dim; Yes closes the programs and runs the host's log off", () => {
+		it("asks to log off over the dim; Yes closes the programs and runs the host's log off", async () => {
 			const onLogOff = vi.fn();
 			renderShell({ userName: "Ada", onLogOff });
 			show("logOff");
@@ -296,21 +303,25 @@ describe("the Windows shell's dialogs", () => {
 			expect(
 				document.querySelector(".classicyShellDialogDim"),
 			).toBeInTheDocument();
-			fireEvent.click(button(root, "Yes"));
+			await act(async () => {
+				fireEvent.click(button(root, "Yes"));
+			});
 			expect(app(APP_ID).open).toBe(false);
 			expect(onLogOff).toHaveBeenCalledOnce();
 			expect(freshSession).not.toHaveBeenCalled();
 			expect(desktop().systemDialog).toBeNull();
 		});
 
-		it("starts a fresh session with no startup screen when the host has no log off, and No does nothing", () => {
+		it("starts a fresh session with no startup screen when the host has no log off, and No does nothing", async () => {
 			renderShell({ userName: "Ada" });
 			show("logOff");
 			fireEvent.click(button(dialog("LogOff"), "No"));
 			expect(app(APP_ID).open).toBe(true);
 			expect(freshSession).not.toHaveBeenCalled();
 			show("logOff");
-			fireEvent.click(button(dialog("LogOff"), "Yes"));
+			await act(async () => {
+				fireEvent.click(button(dialog("LogOff"), "Yes"));
+			});
 			expect(freshSession).toHaveBeenCalledWith("logOff");
 		});
 	});
@@ -479,7 +490,7 @@ describe("the Windows shell's dialogs", () => {
 });
 
 describe("closeClassicySessionPrograms and startClassicyFreshSession", () => {
-	it("closes each open program but the Finder and extensions", () => {
+	it("closes each open program but the Finder and extensions", async () => {
 		useAppManager.setState(
 			produce(structuredClone(DefaultAppManagerState), (draft) => {
 				const apps = draft.System.Manager.Applications.apps;
@@ -502,9 +513,38 @@ describe("closeClassicySessionPrograms and startClassicyFreshSession", () => {
 			}),
 			true,
 		);
-		const calls: unknown[] = [];
-		closeClassicySessionPrograms((action) => calls.push(action));
-		expect(calls).toEqual([{ type: "ClassicyAppClose", app: { id: "A.app" } }]);
+		const result = await closeClassicySessionPrograms();
+		expect(result).toBe(true);
+		const apps = () =>
+			useAppManager.getState().System.Manager.Applications.apps;
+		expect(apps()["A.app"].open).toBe(false);
+		expect(apps()["Ext.app"].open).toBe(true);
+		expect(apps()["Finder.app"].open).toBe(true);
+	});
+
+	it("stops and keeps the session when a program's quit guard refuses", async () => {
+		useAppManager.setState(
+			produce(structuredClone(DefaultAppManagerState), (draft) => {
+				const apps = draft.System.Manager.Applications.apps;
+				for (const id of ["A.app", "B.app", "C.app"])
+					apps[id] = { id, name: id, icon: "", windows: {}, open: true };
+				apps["Finder.app"].open = true;
+			}),
+			true,
+		);
+		// B refuses to quit (Cancel on an unsaved document); C comes after it.
+		const unregister = registerClassicyAppQuitGuard("B.app", () => false);
+		const result = await closeClassicySessionPrograms();
+		unregister();
+		expect(result).toBe(false);
+		const apps = () =>
+			useAppManager.getState().System.Manager.Applications.apps;
+		// A (before B, no guard) closed; B refused, so it and C (after it) stay,
+		// and the Finder is untouched.
+		expect(apps()["A.app"].open).toBe(false);
+		expect(apps()["B.app"].open).toBe(true);
+		expect(apps()["C.app"].open).toBe(true);
+		expect(apps()["Finder.app"].open).toBe(true);
 	});
 
 	it("replays the startup screen for a restart, not for a log off", async () => {

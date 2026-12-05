@@ -623,26 +623,30 @@ export const ClassicyShellDialogs: FunctionalComponent<
 	}, [dispatch]);
 
 	const choose = useCallback(
-		(choice: ClassicyShutDownChoice) => {
+		async (choice: ClassicyShutDownChoice) => {
 			dispatch({ type: "ClassicyDesktopTaskbarSetShutDownChoice", choice });
 			close();
 			if (choice === "standBy") {
 				setPower("standBy");
 				return;
 			}
-			closeClassicySessionPrograms(dispatch);
+			// A program's quit guard may refuse (Cancel on an unsaved document):
+			// that stops the Shut Down or Restart, as Windows 98 did.
+			if (!(await closeClassicySessionPrograms())) return;
 			if (choice === "shutDown") setPower("off");
 			else startClassicyFreshSession("restart");
 		},
 		[dispatch, close],
 	);
 
-	const logOff = useCallback(() => {
+	const logOff = useCallback(async () => {
 		close();
-		closeClassicySessionPrograms(dispatch);
+		// A program's quit guard may refuse (Cancel on an unsaved document):
+		// that stops the Log Off, as Windows 98 did.
+		if (!(await closeClassicySessionPrograms())) return;
 		if (onLogOff) onLogOff();
 		else startClassicyFreshSession("logOff");
-	}, [close, dispatch, onLogOff]);
+	}, [close, onLogOff]);
 
 	const wake = useCallback(() => {
 		if (power === "off") startClassicyFreshSession("restart");

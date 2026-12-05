@@ -1,8 +1,8 @@
-import type { ActionMessage } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import {
 	flushAppManagerPersistence,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { requestClassicyAppQuit } from "@/SystemFolder/SystemResources/App/ClassicyAppQuit";
 import { resetStartupScreenSession } from "@/SystemFolder/SystemResources/Boot/ClassicyStartupScreenSession";
 
 /**
@@ -16,24 +16,31 @@ const FINDER_APP_ID = "Finder.app";
 
 /**
  * Closes every program, as Windows does before it shuts down, restarts or
- * logs off: each open app that is neither an extension nor the Finder gets
- * `ClassicyAppClose`, as its Quit would send. The Finder is the desktop (the
- * Explorer), and its folder windows stay as they are, since Windows 98's
- * Explorer opens again at logon the folder windows open at shutdown.
- * Classicy's apps hold no unsaved state the shell could ask about (Windows'
- * WM_QUERYENDSESSION), so none is asked. Then writes the state at once
- * (`flushAppManagerPersistence`), so a reload that follows keeps it.
+ * logs off: each open app that is neither an extension nor the Finder is quit
+ * through its File > Quit path (`requestClassicyAppQuit`), one at a time, so
+ * an app with unsaved work runs its quit guard and asks — SimpleText and
+ * HyperCard do (Windows' WM_QUERYENDSESSION). If a guard refuses (the user
+ * chose Cancel), the close stops and this resolves `false`, so the caller
+ * cancels the Shut Down, Restart or Log Off, as Windows 98 did when a program
+ * refused to close; programs already closed stay closed, as they quit one at
+ * a time. The Finder is the desktop (the Explorer) and is kept, its folder
+ * windows with it, since Windows 98's Explorer reopens at logon the folder
+ * windows open at shutdown. When every program has closed, the state is
+ * written at once (`flushAppManagerPersistence`) so a reload that follows
+ * keeps it.
+ *
+ * Resolves `true` when every program closed, `false` when a guard refused.
+ * Internal: not exported from the package.
  */
-export const closeClassicySessionPrograms = (
-	dispatch: (action: ActionMessage) => void,
-): void => {
+export const closeClassicySessionPrograms = async (): Promise<boolean> => {
 	const { apps } = useAppManager.getState().System.Manager.Applications;
 	for (const app of Object.values(apps)) {
 		if (!app?.open || app.extension === true || app.id === FINDER_APP_ID)
 			continue;
-		dispatch({ type: "ClassicyAppClose", app: { id: app.id } });
+		if (!(await requestClassicyAppQuit(app.id))) return false;
 	}
 	flushAppManagerPersistence();
+	return true;
 };
 
 /** How a session ends after its programs close. */
