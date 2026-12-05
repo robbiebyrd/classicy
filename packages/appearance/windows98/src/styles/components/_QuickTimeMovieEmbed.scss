@@ -63,6 +63,16 @@
     @include b.raised;
   }
 
+  // Keyboard focus: the base sheet removes the native range-input outline, so
+  // give a tabbed-to trackbar Windows' dotted focus rectangle (issue #360; a
+  // pointer click leaves no ring, as `:focus-visible` matches the keyboard
+  // only). `:focus-visible` is in the package layer, so it beats the base
+  // sheet's `:focus { outline: none }`.
+  .quickTimePlayerVideoControlsProgressBar:focus-visible,
+  .quickTimePlayerVideoControlsVolumeBar:focus-visible {
+    @include b.focus-rect(0);
+  }
+
   // The volume pop-up: a raised ButtonFace panel.
   .quickTimePlayerVolumePopup {
     background: b.$face;
