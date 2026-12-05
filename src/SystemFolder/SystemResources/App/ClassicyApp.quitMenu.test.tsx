@@ -308,10 +308,12 @@ describe("the automatic Quit under each package's layout", () => {
 
 	it("keeps an app's own Quit chord under System 7's layout (#371)", () => {
 		registerProbe(system7.layout);
-		renderHost({ quitMenuItem: { keyboardShortcut: "⌥Q" } });
+		// A chord distinct from the package default (⌥Q), so this proves the
+		// app's own chord is kept rather than the default being reapplied.
+		renderHost({ quitMenuItem: { keyboardShortcut: "⌥K" } });
 		expect(quitOf(appMenuInBar())).toMatchObject({
 			title: "Quit",
-			keyboardShortcut: "⌥Q",
+			keyboardShortcut: "⌥K",
 		});
 	});
 

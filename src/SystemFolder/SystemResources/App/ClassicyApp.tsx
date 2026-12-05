@@ -161,9 +161,11 @@ export interface ClassicyAppProps {
 	 *  (`registerClassicyAppQuitGuard`) runs first. Its chord is the
 	 *  package's: ⌥Q (Classicy's ⌘Q), none under `layout.menu.quitShortcut`
 	 *  `"none"` (Windows 98, where the window's bar titles it Exit, access
-	 *  key X). `{ keyboardShortcut }` names the app's own chord in every
-	 *  package (`false`: none). `false` adds none. Defaults to `true`;
-	 *  `extension` apps never get one. */
+	 *  key X). `{ keyboardShortcut }` names the app's own chord (`false`:
+	 *  none), which applies in every package except one that drops the Quit
+	 *  chord (`quitShortcut: "none"`), where even an app's own chord is
+	 *  dropped so bundled apps match the host (#371). `false` adds none.
+	 *  Defaults to `true`; `extension` apps never get one. */
 	quitMenuItem?: boolean | ClassicyAppQuitMenuItemOptions;
 	/** The app's windows (`ClassicyWindow`) and other UI. Rendered only while
 	 *  the app is open. */
