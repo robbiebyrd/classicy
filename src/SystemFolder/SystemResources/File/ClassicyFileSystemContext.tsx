@@ -266,6 +266,7 @@ export function useClassicyFileSystem(
 				fs.fs,
 				useAppManager.getState().System.Manager.Desktop.recentItems,
 				appIdentityOverrides,
+				fs.separator,
 			),
 		);
 		return fs;

@@ -41,6 +41,23 @@ const recentItemsOfKind = (
 ): ClassicyRecentItem[] =>
 	(recentItems?.items ?? []).filter((item) => item.kind === kind);
 
+/**
+ * Whether a display name is usable as a child key in the tree. An entry's
+ * children live beside its metadata on one object, so a name that starts with
+ * `_` would read as metadata (and be skipped by the folder's own child scan),
+ * one that holds the path separator would break Finder's pathing, and a name
+ * that names an `Object.prototype` member (`__proto__`, `constructor`,
+ * `prototype`) would write to the prototype rather than create a child. A
+ * recent item whose name is one of those is simply left out of the folder.
+ */
+const isUsableRecentEntryName = (name: string, separator: string): boolean =>
+	name.length > 0 &&
+	!name.startsWith("_") &&
+	!name.includes(separator) &&
+	name !== "__proto__" &&
+	name !== "constructor" &&
+	name !== "prototype";
+
 /** A directory entry with the generic folder icon, read-only and derived. */
 const recentFolder = (): ClassicyFileSystemEntry => ({
 	_type: ClassicyFileSystemEntryFileType.Directory,
@@ -57,6 +74,7 @@ const recentFolder = (): ClassicyFileSystemEntry => ({
 export const buildRecentApplicationsFolder = (
 	recentItems: ClassicyStoreRecentItems | undefined,
 	overrides: ClassicyAppIdentityOverrides = CLASSICY_NO_APP_IDENTITY_OVERRIDES,
+	separator = ":",
 ): ClassicyFileSystemEntry => {
 	const folder = recentFolder();
 	const taken = new Set<string>();
@@ -66,6 +84,7 @@ export const buildRecentApplicationsFolder = (
 			name: item.name,
 			icon: "",
 		}).name;
+		if (!isUsableRecentEntryName(displayName, separator)) continue;
 		const name = classicyFreeDerivedEntryName(displayName, (candidate) =>
 			taken.has(candidate),
 		);
@@ -88,11 +107,13 @@ export const buildRecentApplicationsFolder = (
  */
 export const buildRecentDocumentsFolder = (
 	recentItems: ClassicyStoreRecentItems | undefined,
+	separator = ":",
 ): ClassicyFileSystemEntry => {
 	const folder = recentFolder();
 	const taken = new Set<string>();
 	for (const item of recentItemsOfKind(recentItems, "document")) {
 		if (item.path === undefined) continue;
+		if (!isUsableRecentEntryName(item.name, separator)) continue;
 		const name = classicyFreeDerivedEntryName(item.name, (candidate) =>
 			taken.has(candidate),
 		);
@@ -120,15 +141,35 @@ export const withRecentItemsFolders = (
 	tree: ClassicyFileSystemEntry,
 	recentItems: ClassicyStoreRecentItems | undefined,
 	overrides: ClassicyAppIdentityOverrides = CLASSICY_NO_APP_IDENTITY_OVERRIDES,
+	separator = ":",
 ): ClassicyFileSystemEntry => {
-	// Tracking off: add no folders. Derived entries are never persisted and
-	// each build starts from the stored tree, so nothing stale is left behind.
-	if (recentItems?.enabled === false) return tree;
 	const driveKey = Object.keys(tree).find(
 		(key) => tree[key]?._type === ClassicyFileSystemEntryFileType.Drive,
 	);
 	if (!driveKey) return tree;
 	const drive = tree[driveKey];
+
+	// Start from the drive with any previously-derived Recent folder removed:
+	// `applyDerivedTree` only swaps the whole tree in, it does not itself strip
+	// stale derived entries, so turning tracking off or emptying a list must
+	// remove the folder here, or it would linger. A user's own non-derived
+	// folder of the same name is kept and merged into below.
+	const baseDrive: ClassicyFileSystemEntry = { ...drive };
+	let removed = false;
+	for (const folderName of [
+		RECENT_APPLICATIONS_FOLDER_NAME,
+		RECENT_DOCUMENTS_FOLDER_NAME,
+	]) {
+		if (baseDrive[folderName]?._derived === true) {
+			delete baseDrive[folderName];
+			removed = true;
+		}
+	}
+	const strippedTree = (): ClassicyFileSystemEntry =>
+		removed ? { ...tree, [driveKey]: baseDrive } : tree;
+
+	// Tracking off: add no folders (only the strip above applies).
+	if (recentItems?.enabled === false) return strippedTree();
 
 	// Each folder is added only when it would list something (or a user's own
 	// non-derived children of the same name are there to keep), like the
@@ -139,24 +180,26 @@ export const withRecentItemsFolders = (
 		folderName: string,
 		built: ClassicyFileSystemEntry,
 	): ClassicyFileSystemEntry | undefined => {
+		// The user's own (non-derived) children spread last, so a real file is
+		// never hidden by a recent entry that happens to share its name.
 		const merged = {
-			...(withoutDerivedEntries(drive[folderName]) ?? {}),
 			...built,
+			...(withoutDerivedEntries(baseDrive[folderName]) ?? {}),
 		};
 		return hasChildren(merged) ? merged : undefined;
 	};
 
 	const apps = folderOrNone(
 		RECENT_APPLICATIONS_FOLDER_NAME,
-		buildRecentApplicationsFolder(recentItems, overrides),
+		buildRecentApplicationsFolder(recentItems, overrides, separator),
 	);
 	const docs = folderOrNone(
 		RECENT_DOCUMENTS_FOLDER_NAME,
-		buildRecentDocumentsFolder(recentItems),
+		buildRecentDocumentsFolder(recentItems, separator),
 	);
-	if (apps === undefined && docs === undefined) return tree;
+	if (apps === undefined && docs === undefined) return strippedTree();
 
-	const nextDrive: ClassicyFileSystemEntry = { ...drive };
+	const nextDrive: ClassicyFileSystemEntry = { ...baseDrive };
 	if (apps !== undefined) nextDrive[RECENT_APPLICATIONS_FOLDER_NAME] = apps;
 	if (docs !== undefined) nextDrive[RECENT_DOCUMENTS_FOLDER_NAME] = docs;
 	return { ...tree, [driveKey]: nextDrive };

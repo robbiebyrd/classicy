@@ -142,4 +142,93 @@ describe("withRecentItemsFolders", () => {
 			tree["Macintosh HD"][RECENT_APPLICATIONS_FOLDER_NAME],
 		).toBeUndefined();
 	});
+
+	// A derived Recent folder already in the drive must be removed when its
+	// list empties or tracking goes off, since applyDerivedTree only swaps the
+	// whole tree in and does not strip stale derived entries itself.
+	const treeWithDerivedRecent = (): ClassicyFileSystemEntry => {
+		const t = driveTree();
+		t["Macintosh HD"][RECENT_APPLICATIONS_FOLDER_NAME] = {
+			_type: ClassicyFileSystemEntryFileType.Directory,
+			_derived: true,
+			Calculator: {
+				_type: ClassicyFileSystemEntryFileType.AppShortcut,
+				_derived: true,
+			},
+		};
+		return t;
+	};
+
+	it("removes a stale derived Recent folder when the list is now empty", () => {
+		const drive = withRecentItemsFolders(treeWithDerivedRecent(), recents([]))[
+			"Macintosh HD"
+		];
+		expect(drive[RECENT_APPLICATIONS_FOLDER_NAME]).toBeUndefined();
+	});
+
+	it("removes a stale derived Recent folder when tracking is turned off", () => {
+		const drive = withRecentItemsFolders(
+			treeWithDerivedRecent(),
+			recents([...APPS.items], false),
+		)["Macintosh HD"];
+		expect(drive[RECENT_APPLICATIONS_FOLDER_NAME]).toBeUndefined();
+	});
+
+	it("keeps a user's own non-derived folder of the same name, merging recents in", () => {
+		const tree = driveTree();
+		tree["Macintosh HD"][RECENT_DOCUMENTS_FOLDER_NAME] = {
+			_type: ClassicyFileSystemEntryFileType.Directory,
+			"My note": { _type: ClassicyFileSystemEntryFileType.File },
+		};
+		const folder = withRecentItemsFolders(tree, DOCS)["Macintosh HD"][
+			RECENT_DOCUMENTS_FOLDER_NAME
+		] as ClassicyFileSystemEntry;
+		// The user's own file stays, and a recent document is added beside it.
+		expect(folder["My note"]).toBeDefined();
+		expect(folder.Memo).toBeDefined();
+	});
+
+	it("never hides a user's real file behind a same-named recent entry", () => {
+		const tree = driveTree();
+		tree["Macintosh HD"][RECENT_DOCUMENTS_FOLDER_NAME] = {
+			_type: ClassicyFileSystemEntryFileType.Directory,
+			Memo: { _type: ClassicyFileSystemEntryFileType.File },
+		};
+		const folder = withRecentItemsFolders(tree, DOCS)["Macintosh HD"][
+			RECENT_DOCUMENTS_FOLDER_NAME
+		] as ClassicyFileSystemEntry;
+		// The user's real file wins over a recent shortcut of the same name.
+		expect((folder.Memo as ClassicyFileSystemEntry)._type).toBe(
+			ClassicyFileSystemEntryFileType.File,
+		);
+	});
+});
+
+describe("recent entry names that are not usable as child keys", () => {
+	it("skips an application whose display name starts with _, holds the separator, or names a prototype member", () => {
+		const folder = buildRecentApplicationsFolder(
+			recents([
+				{ kind: "application", appId: "a", name: "__proto__", at: 4 },
+				{ kind: "application", appId: "b", name: "_hidden", at: 3 },
+				{ kind: "application", appId: "c", name: "A:B", at: 2 },
+				{ kind: "application", appId: "d", name: "Fine", at: 1 },
+			]),
+		);
+		expect(Object.getPrototypeOf(folder)).toBe(Object.prototype);
+		expect(Object.keys(folder).filter((k) => !k.startsWith("_"))).toEqual([
+			"Fine",
+		]);
+	});
+
+	it("skips a document whose name is unusable", () => {
+		const folder = buildRecentDocumentsFolder(
+			recents([
+				{ kind: "document", path: "HD:x", name: "constructor", at: 2 },
+				{ kind: "document", path: "HD:y", name: "ok.txt", at: 1 },
+			]),
+		);
+		expect(Object.keys(folder).filter((k) => !k.startsWith("_"))).toEqual([
+			"ok.txt",
+		]);
+	});
 });
