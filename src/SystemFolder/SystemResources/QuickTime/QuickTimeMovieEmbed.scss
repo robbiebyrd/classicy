@@ -34,13 +34,16 @@
 }
 
 // The docked controller is anchored flush to the bottom of the player and
-// stretches the full width (#361); the compound selector overrides the base
+// stretches the issue's intended width (#361): full width less the room its
+// trailing end leaves for the window's bottom-right controls
+// (`calc(100% - (var(--window-control-size) * 2) + var(--window-padding-size))`,
+// carried by the derivation). The compound selector overrides the base
 // holder's inset width and lifted margin for the docked case only.
 .quickTimePlayerVideoControlsHolder.quickTimePlayerVideoControlsHolderDocked {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 100%;
+  width: calc(100% - var(--quick-time-controls-docked-end-reserve));
   margin: 0;
 }
 
