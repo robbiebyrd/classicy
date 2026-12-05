@@ -115,3 +115,20 @@ export const Scaled200: Story = {
 	parameters: { classicy: { desktop: true, controlStrip: false, uiScale: 2 } },
 	render: () => <ScaledScene />,
 };
+
+/**
+ * The desktop at 200% under Windows 98, whose windows size from their frame
+ * edges (a sizing border) rather than a grow box, so the browser checks can
+ * exercise edge resizing at a scale.
+ */
+export const Scaled200Windows98: Story = {
+	parameters: {
+		classicy: {
+			desktop: true,
+			controlStrip: false,
+			uiScale: 2,
+			appearancePackage: "windows98",
+		},
+	},
+	render: () => <ScaledScene />,
+};

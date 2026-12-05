@@ -1897,6 +1897,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		Number.POSITIVE_INFINITY,
 		Number.POSITIVE_INFINITY,
 	]);
+	// The whole-interface scale (#365) read when a resize gesture starts. The
+	// gesture measures the window and the desktop with getBoundingClientRect
+	// (the scaled viewport's space) but stores the size and position as layout
+	// px, so every captured rect, origin, bound and limit above is divided into
+	// layout px at capture and the live pointer is divided by this in the move
+	// handlers. Held for the gesture (not re-read mid-drag), so the baseline and
+	// the pointer always share one scale. 1 at life size, where all of this is
+	// the identity.
+	const resizeScaleRef = useRef<number>(1);
 	// Under the outline feedback (`dragFeedback`), the outline a move or a
 	// resize draws while the window stays where it is (null otherwise, and
 	// for a window on no desktop, which then moves live), the border box's
@@ -3247,10 +3256,18 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			return;
 		}
 		const corner = layout.window.growBoxCorner;
+		// The gesture's rect, origin, bounds and limit were captured in layout
+		// px; the pointer is in the scaled viewport's space, so divide it by the
+		// gesture's scale before clamping it to the (layout) bounds (#365). A
+		// no-op at life size.
+		const scale = resizeScaleRef.current || 1;
 		const { size, position } = computeClassicyWindowResize(
 			corner,
 			resizeRectRef.current,
-			classicyPointWithinDesktop([clientX, clientY], resizeBoundsRef.current),
+			classicyPointWithinDesktop(
+				[clientX / scale, clientY / scale],
+				resizeBoundsRef.current,
+			),
 			chromeRef.current,
 			resizeInsetRef.current ??
 				readClassicyThemeVar(
@@ -3321,11 +3338,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		clientX: number,
 		clientY: number,
 	) => {
+		// The rect and start pointer were captured in layout px; the live
+		// pointer is in the scaled viewport's space, so divide it by the
+		// gesture's scale (#365). A no-op at life size.
+		const scale = resizeScaleRef.current || 1;
 		const { size, position } = computeClassicyWindowEdgeResize(
 			edgeResize.edges,
 			resizeRectRef.current,
 			edgeResize.startPointer,
-			[clientX, clientY],
+			[clientX / scale, clientY / scale],
 			chromeRef.current,
 			resolvedMinimumSize,
 			windowViewportFloor(menuBarHeight, taskbarBand),
@@ -3349,11 +3370,22 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		edgeResizeRef.current = null;
 		capturePressPointer(e);
 		track("resize", { type: "ClassicyWindow", ...analyticsArgs });
+		// Under a whole-interface scale (#365) the window's own rect comes back
+		// in the scaled viewport's space — it is a descendant of the zoomed
+		// desktop — while the desktop's box and the containing-block origin
+		// come back already in layout px (CSS `zoom` reports the zoomed element
+		// itself unzoomed, its descendants zoomed). The size and position are
+		// stored in layout px, so divide only the window rect (and the live
+		// pointer, in the move handler) by the scale held for the gesture; the
+		// desktop box, origin, bounds and limit are left as the layout px they
+		// already are. A no-op at life size.
+		const scale = classicyActiveUiScale();
+		resizeScaleRef.current = scale;
 		const rect = windowRef?.current?.getBoundingClientRect();
-		const left = rect?.left ?? 0;
-		const top = rect?.top ?? 0;
+		const left = (rect?.left ?? 0) / scale;
+		const top = (rect?.top ?? 0) / scale;
 		// The gesture's rectangle is the viewport's; the window's position
-		// counts from its containing block's corner.
+		// counts from its containing block's corner (already layout px).
 		resizeOriginRef.current = classicyContainingBlockOrigin(windowRef.current);
 		const startPosition: [number, number] = [
 			left - resizeOriginRef.current[0],
@@ -3363,8 +3395,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		resizeRectRef.current = {
 			left,
 			top,
-			right: rect?.right ?? 0,
-			bottom: rect?.bottom ?? 0,
+			right: (rect?.right ?? 0) / scale,
+			bottom: (rect?.bottom ?? 0) / scale,
 		};
 		chromeRef.current = windowRef.current
 			? classicyWindowChromeSize(windowRef.current)
@@ -3440,18 +3472,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			if (!el) return;
 			setActive();
 			track("resize", { type: "ClassicyWindow", ...analyticsArgs });
+			// The window's own rect is in the scaled viewport's space (#365),
+			// the stored size and position layout px, so divide the rect (and
+			// the pointers, in the move handler) by the scale held for the
+			// gesture. The floor, ceiling and content caps come from the desktop
+			// box and offsets, which are already layout px. A no-op at life size.
+			const scale = classicyActiveUiScale();
+			resizeScaleRef.current = scale;
 			const rect = el.getBoundingClientRect();
-			wsPositionRef.current = [rect.left, rect.top];
+			wsPositionRef.current = [rect.left / scale, rect.top / scale];
 			resizeRectRef.current = {
-				left: rect.left,
-				top: rect.top,
-				right: rect.right,
-				bottom: rect.bottom,
+				left: rect.left / scale,
+				top: rect.top / scale,
+				right: rect.right / scale,
+				bottom: rect.bottom / scale,
 			};
 			chromeRef.current = classicyWindowChromeSize(el);
 			edgeResizeRef.current = {
 				edges,
-				startPointer: [e.clientX, e.clientY],
+				startPointer: [e.clientX / scale, e.clientY / scale],
 				maximum: gestureContentCaps(el),
 			};
 			isResizingRef.current = true;
@@ -3462,7 +3501,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					id: appId,
 				},
 				window: ws,
-				position: [rect.left, rect.top],
+				position: wsPositionRef.current,
 			});
 			// The size the window is drawn at, in its content box (#291), as
 			// the grow box seeds its gesture.
