@@ -33,11 +33,24 @@ const FINDER_APP_ID = "Finder.app";
  * Internal: not exported from the package.
  */
 export const closeClassicySessionPrograms = async (): Promise<boolean> => {
-	const { apps } = useAppManager.getState().System.Manager.Applications;
-	for (const app of Object.values(apps)) {
-		if (!app?.open || app.extension === true || app.id === FINDER_APP_ID)
-			continue;
-		if (!(await requestClassicyAppQuit(app.id))) return false;
+	// The app list is re-read each pass rather than snapshotted once: a program
+	// that opens while a quit guard is awaiting its answer (its confirmation
+	// dialog) would otherwise be missed and left open, then flushed as running.
+	// Quitting removes programs so this converges; the `done` set stops it
+	// retrying one whose guard refused-but-left-it-open or that reopens itself.
+	const done = new Set<string>();
+	for (;;) {
+		const { apps } = useAppManager.getState().System.Manager.Applications;
+		const next = Object.values(apps).find(
+			(app) =>
+				app?.open === true &&
+				app.extension !== true &&
+				app.id !== FINDER_APP_ID &&
+				!done.has(app.id),
+		);
+		if (!next) break;
+		done.add(next.id);
+		if (!(await requestClassicyAppQuit(next.id))) return false;
 	}
 	flushAppManagerPersistence();
 	return true;
