@@ -401,9 +401,11 @@ export function hasDoubleClickTitleToCollapse(
 }
 
 /** The smallest and largest whole-interface scale the Appearance control
- * panel offers and the store accepts (#365); 1 is life size. */
+ * panel offers and the store accepts (#365); 1 is life size. The maximum
+ * matches the Themes tab's largest pop-up choice (200%), so every accepted
+ * value is one the pop-up can show as selected. */
 export const CLASSICY_UI_SCALE_MIN = 1;
-export const CLASSICY_UI_SCALE_MAX = 4;
+export const CLASSICY_UI_SCALE_MAX = 2;
 
 /** Action carries a valid whole-interface scale factor (`uiScale`): a finite
  * number from `CLASSICY_UI_SCALE_MIN` to `CLASSICY_UI_SCALE_MAX`. */

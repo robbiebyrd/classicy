@@ -130,6 +130,7 @@ import {
 	SYSTEM_DIALOG_WINDOW_IDS,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 import { useClassicyThemeLinkImport } from "@/SystemFolder/SystemResources/Desktop/ClassicyThemeLinkImport.internal";
+import { classicyNormalizeUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import { useClassicyClientRender } from "@/SystemFolder/SystemResources/Desktop/useClassicyClientRender.internal";
 import { useClassicyDesktopIconRoster } from "@/SystemFolder/SystemResources/Desktop/useClassicyDesktopIconRoster.internal";
@@ -972,8 +973,11 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// The whole-interface scale (#365): the desktop root is drawn at this
 	// `zoom`, so the menu bar, windows, controls, icons and text grow together.
 	// 1 (life size) adds nothing. Also published as `--classicy-ui-scale` for
-	// anything that must undo it or read it.
-	const uiScale = useAppManager((s) => s.System.Manager.Desktop?.uiScale ?? 1);
+	// anything that must undo it or read it. Normalized on read, so a malformed
+	// or out-of-range persisted value (0 included) never breaks the zoom.
+	const uiScale = useAppManager((s) =>
+		classicyNormalizeUiScale(s.System.Manager.Desktop?.uiScale),
+	);
 	const rootStyle = useMemo(
 		() =>
 			({

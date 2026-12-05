@@ -52,6 +52,7 @@ import {
 	useRef,
 	useSyncExternalStore,
 } from "react";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { readClassicyIconOpaqueMask } from "@/SystemFolder/SystemResources/File/ClassicyFileDragOutline";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { CLASSICY_PRESS_REPEAT_INTERVAL_MS } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
@@ -549,22 +550,28 @@ export function useClassicyMarqueeSelection(options: ClassicyMarqueeOptions): {
 							d.top + (desktop?.clientTop ?? 0),
 						]
 					: [0, 0];
+				// Everything above is in the scaled viewport's space (pointer and
+				// getBoundingClientRect); the rectangle is drawn as CSS on an
+				// element inside the zoomed desktop, whose lengths are layout px,
+				// so divide out the whole-interface scale (#365). Hit-testing
+				// stays in viewport space and is unaffected. A no-op at life size.
+				const scale = classicyActiveUiScale();
 				store.set({
 					rect: {
-						left: rect.left,
-						top: rect.top,
-						width: rect.right - rect.left,
-						height: rect.bottom - rect.top,
+						left: rect.left / scale,
+						top: rect.top / scale,
+						width: (rect.right - rect.left) / scale,
+						height: (rect.bottom - rect.top) / scale,
 					},
 					clip: {
-						left: clip.left,
-						top: clip.top,
-						width: clip.right - clip.left,
-						height: clip.bottom - clip.top,
+						left: clip.left / scale,
+						top: clip.top / scale,
+						width: (clip.right - clip.left) / scale,
+						height: (clip.bottom - clip.top) / scale,
 					},
 					origin: [
-						Math.round(corner[0] - (o.left + rect.left)),
-						Math.round(corner[1] - (o.top + rect.top)),
+						Math.round((corner[0] - (o.left + rect.left)) / scale),
+						Math.round((corner[1] - (o.top + rect.top)) / scale),
 					],
 				});
 			};

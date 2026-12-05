@@ -54,6 +54,7 @@ import {
 	type ClassicyFrameThrottle,
 	createClassicyFrameThrottle,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyFrameThrottle.internal";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { CLASSICY_FILE_BROWSER_RENAME_DELAY_MS } from "@/SystemFolder/SystemResources/File/ClassicyFileBrowserIconSelection";
 import { useClassicyFileCut } from "@/SystemFolder/SystemResources/File/ClassicyFileClipboard";
 import { transferClassicyFileSystemItems } from "@/SystemFolder/SystemResources/File/ClassicyFileCommands.internal";
@@ -797,7 +798,14 @@ export const ClassicyDesktopIcon: FunctionalComponent<ClassicyDesktopIconProps> 
 				) {
 					didDragRef.current = true;
 					const [grabX, grabY] = pressRef.current.grab;
-					moveThrottleRef.current?.push([e.clientX - grabX, e.clientY - grabY]);
+					// `grab` and the pointer are in the scaled viewport's space;
+					// the icon's stored location is layout px, so divide out the
+					// whole-interface scale (#365). A no-op at life size.
+					const scale = classicyActiveUiScale();
+					moveThrottleRef.current?.push([
+						(e.clientX - grabX) / scale,
+						(e.clientY - grabY) / scale,
+					]);
 				}
 				// A real move with no button down: the release was never heard
 				// (let go over the browser's frame, or Firefox's pointer past
