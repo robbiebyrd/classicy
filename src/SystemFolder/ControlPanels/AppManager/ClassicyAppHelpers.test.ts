@@ -81,6 +81,26 @@ describe("the app helpers and the reserved __proto__ id", () => {
 	});
 });
 
+// The Finder is the desktop and is never hidden (#366); every hide path skips
+// it, Hide Others included.
+describe("Hide Others never hides the Finder (#366)", () => {
+	it("hides the other open apps but leaves the Finder shown", () => {
+		const ds = store();
+		const apps = ds.System.Manager.Applications.apps;
+		apps["Finder.app"] = {
+			...apps["Finder.app"],
+			id: "Finder.app",
+			open: true,
+		};
+		openApp(ds, "A.app", "A", "");
+		openApp(ds, "B.app", "B", "");
+		hideOtherApps(ds, "A.app");
+		expect(apps["Finder.app"]?.hidden).not.toBe(true);
+		expect(apps["B.app"]?.hidden).toBe(true);
+		expect(apps["A.app"]?.hidden).not.toBe(true);
+	});
+});
+
 // Plan 0020-w98 §5, "Minimize": what the store's `collapsed` means under
 // `window.collapse: "minimize"`, and where focus goes when a window leaves
 // the screen. Each case runs under the default layout (a test package

@@ -507,8 +507,10 @@ export function hideOtherApps(ds: ClassicyStore, appId: string) {
 	const app = ownApp(ds, appId);
 	if (!app?.open || app.extension === true) return;
 	if (!app.focused) focusApp(ds, appId);
+	// The Finder is the desktop and is never hidden (#366), so Hide Others
+	// skips it the way hideApp does, rather than setting its flag directly.
 	for (const other of applicationMenuApps(ds))
-		if (other.id !== appId) other.hidden = true;
+		if (other.id !== appId && other.id !== "Finder.app") other.hidden = true;
 }
 
 /** Shows every hidden app (Show All); the menu bar stays where it is. */
