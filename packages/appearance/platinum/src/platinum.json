@@ -2213,6 +2213,9 @@
 		}
 	],
 	"layout": {
+		"keyboard": {
+			"editableShortcuts": true
+		},
 		"window": {
 			"growBoxCorner": "bottom-right",
 			"dragFeedback": "outline",
