@@ -1,0 +1,81 @@
+// The Windows 98 Media Player controller look (issue #360). Under Windows 98
+// the Movie Player is "Media Player" (windows98Apps.ts, with the ActiveMovie
+// icon), so its transport controls should read as Windows Media Player's —
+// the Windows 98 toolbar buttons and a sunken trackbar, as DrawFrameControl
+// and the common trackbar (comctl32) drew them. Geometry and the native
+// range-input resets stay in the base sheet (QuickTimeMovieEmbed.scss); this
+// layer gives the Windows 98 chrome, scoped to the package by windows98.scss.
+@use "../bevels" as b;
+
+@mixin quick-time-movie-embed {
+  // The controller strip: a flat ButtonFace bar.
+  .quickTimePlayerVideoControlsHolder {
+    background: b.$face;
+  }
+
+  // The elapsed-time readout: a flat ButtonFace cell in ButtonText.
+  .quickTimePlayerVideoControlsTime {
+    background: b.$face;
+    color: b.$button-text;
+    border: 0;
+    border-radius: 0;
+  }
+
+  // Play/Pause, captions and fullscreen: raised ButtonFace toolbar buttons
+  // that press in (the rings turn) while the mouse is down.
+  .quickTimePlayerVideoControlsButton {
+    background: b.$face;
+    border: 0;
+    border-radius: 0;
+    @include b.raised;
+
+    &:active {
+      @include b.pressed;
+    }
+  }
+
+  // The seek bar's holder: the flat ButtonFace strip the trackbar sits on.
+  .quickTimePlayerVideoControlsProgressBarHolder {
+    background: b.$face;
+    border-radius: 0;
+  }
+
+  // The volume slider element's own face.
+  .quickTimePlayerVideoControlsVolumeBar {
+    background: b.$face;
+  }
+
+  // Both trackbars' channel: the sunken, Window-colored groove Windows draws
+  // a trackbar in (WS_EX_CLIENTEDGE).
+  .quickTimePlayerVideoControlsProgressBar::-webkit-slider-runnable-track,
+  .quickTimePlayerVideoControlsVolumeBar::-webkit-slider-runnable-track {
+    background: b.$window;
+    border: 0;
+    @include b.sunken;
+  }
+
+  // Both trackbars' thumb: a raised ButtonFace block, the trackbar slider.
+  .quickTimePlayerVideoControlsProgressBar::-webkit-slider-thumb,
+  .quickTimePlayerVideoControlsVolumeBar::-webkit-slider-thumb {
+    background: b.$face;
+    border: 0;
+    border-radius: 0;
+    @include b.raised;
+  }
+
+  // Keyboard focus: the base sheet removes the native range-input outline, so
+  // give a tabbed-to trackbar Windows' dotted focus rectangle (issue #360; a
+  // pointer click leaves no ring, as `:focus-visible` matches the keyboard
+  // only). `:focus-visible` is in the package layer, so it beats the base
+  // sheet's `:focus { outline: none }`.
+  .quickTimePlayerVideoControlsProgressBar:focus-visible,
+  .quickTimePlayerVideoControlsVolumeBar:focus-visible {
+    @include b.focus-rect(0);
+  }
+
+  // The volume pop-up: a raised ButtonFace panel.
+  .quickTimePlayerVolumePopup {
+    background: b.$face;
+    @include b.raised;
+  }
+}
