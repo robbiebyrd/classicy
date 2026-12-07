@@ -281,7 +281,9 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 			{
 				id: "app-switcher_hide",
 				title: `Hide ${focusedApp?.name || finderName}`,
-				disabled: !othersShown,
+				// Finder is the desktop and is never hidden (#366), so Hide is
+				// dimmed whenever the Finder is the front application.
+				disabled: !othersShown || frontId === "Finder.app",
 				event: "ClassicyAppHide",
 				eventData: { app: { id: frontId ?? "" } },
 			},

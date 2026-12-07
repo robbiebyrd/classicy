@@ -11,11 +11,11 @@ import { ClassicySoundManager } from "@/SystemFolder/ControlPanels/SoundManager/
 import { classicyEditableShortcuts } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuShortcutOverrides";
 
 export function ClassicyControlPanels() {
-	// The Keyboard panel edits the bundled apps' shortcuts, which only a
-	// package that lets the user change them has (`keyboard.editableShortcuts`,
-	// Windows 98; WIG Ch.4 "Shortcut Keys", p.27): mounted only then, so the
-	// Apple menu, the Control Panels folder and the Start menu list it only
-	// then.
+	// The Keyboard panel edits the bundled apps' menu shortcuts, which a
+	// package that lets the user change them declares (`keyboard.editableShortcuts`;
+	// WIG Ch.4 "Shortcut Keys", p.27). Platinum, System 7 and Windows 98 all
+	// declare it (#364), so the Apple menu, the Control Panels folder and the
+	// Start menu list the panel; a package without the key lists none.
 	const layout = useClassicyAppearanceLayout();
 	const editableShortcuts = classicyEditableShortcuts(layout);
 	// Mac OS 8.1's Apple Menu Options configures the Apple menu, which the

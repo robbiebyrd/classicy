@@ -2341,13 +2341,25 @@ describe("ClassicyAppHide, ClassicyAppHideOthers and ClassicyAppShowAll", () => 
 		expect(apps(ds)["Notes.app"].hidden).not.toBe(true);
 	});
 
-	it("hides every other open app, the app keeping (or taking) the menu bar", () => {
+	it("hides every other open app but the Finder, the app keeping (or taking) the menu bar", () => {
 		const ds = withNotes("Finder.app");
+		apps(ds)["TextEdit.app"] = {
+			id: "TextEdit.app",
+			name: "TextEdit",
+			icon: "",
+			open: true,
+			focused: false,
+			windows: {},
+			data: {},
+		};
 		classicyDesktopStateEventReducer(ds, {
 			type: "ClassicyAppHideOthers",
 			app: { id: "Notes.app" },
 		});
-		expect(apps(ds)["Finder.app"].hidden).toBe(true);
+		// The Finder is the desktop and is never hidden (#366); another open
+		// app is.
+		expect(apps(ds)["Finder.app"].hidden).not.toBe(true);
+		expect(apps(ds)["TextEdit.app"].hidden).toBe(true);
 		expect(apps(ds)["Notes.app"].hidden).not.toBe(true);
 		expect(apps(ds)["Notes.app"].focused).toBe(true);
 	});

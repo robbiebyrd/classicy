@@ -73,7 +73,9 @@ build before you push.
 ## The checks CI runs
 
 Every pull request and push to `main` runs these five
-(`.github/workflows/ci.yml`); run them locally before you push:
+(`.github/workflows/ci.yml`) in parallel jobs (the tests split across four
+shards, the build independent of the tests, and a `CI passed` roll-up); run
+them locally before you push:
 
 ```sh
 pnpm lint                     # Biome, plus the SCSS pixel-literal gate
