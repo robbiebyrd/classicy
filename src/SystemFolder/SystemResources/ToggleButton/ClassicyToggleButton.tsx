@@ -3,6 +3,7 @@ import {
 	forwardRef,
 	type MouseEvent,
 	useEffect,
+	useRef,
 	useState,
 } from "react";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
@@ -43,14 +44,19 @@ export const ClassicyToggleButton = forwardRef<
 	ClassicyToggleButtonProps
 >(({ pressed, onChangeFunc, onClickFunc, disabled = false, ...rest }, ref) => {
 	const [latched, setLatched] = useState<boolean>(pressed ?? false);
+	// The latched value as of the last click, read synchronously, so two
+	// clicks before React commits the first still toggle twice.
+	const latchedRef = useRef(latched);
 	useEffect(() => {
+		latchedRef.current = pressed ?? false;
 		setLatched(pressed ?? false);
 	}, [pressed]);
 
 	const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
 		onClickFunc?.(e);
 		if (disabled) return;
-		const next = !latched;
+		const next = !latchedRef.current;
+		latchedRef.current = next;
 		setLatched(next);
 		onChangeFunc?.(next);
 	};

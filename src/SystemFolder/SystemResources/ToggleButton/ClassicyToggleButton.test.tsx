@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { act, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, userEvent } from "@/__tests__/test-utils";
 import { ClassicyToggleButton } from "@/SystemFolder/SystemResources/ToggleButton/ClassicyToggleButton";
@@ -129,5 +129,19 @@ describe("ClassicyToggleButton", () => {
 		expect(btn).toHaveClass("classicyButton", "classicyButtonSmall", "host");
 		expect(btn).toHaveStyle({ color: "rgb(255, 0, 0)" });
 		expect(btn).toHaveAttribute("title", "t");
+	});
+
+	it("toggles twice for two clicks before React commits the first", () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyToggleButton onChangeFunc={onChange}>Bold</ClassicyToggleButton>,
+		);
+		const btn = screen.getByRole("button", { name: "Bold" });
+		act(() => {
+			btn.click();
+			btn.click();
+		});
+		expect(onChange.mock.calls.map((c) => c[0])).toEqual([true, false]);
+		expect(btn).toHaveAttribute("aria-pressed", "false");
 	});
 });
