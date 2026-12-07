@@ -20,6 +20,13 @@ import windows98 from "../../../../packages/appearance/windows98/src/windows98.j
 // "Shortcut Keys", p.27): `Desktop.shortcutOverrides`, written only under the
 // active package's `layout.keyboard.editableShortcuts`.
 const EDITABLE = "test-editable-shortcuts";
+// A package that does not declare the key (Platinum and System 7 now do, #364),
+// so the gating can still be tested without depending on a specific package.
+const NO_KEY = "test-no-editable-shortcuts";
+const NO_KEY_LAYOUT = {
+	...(windows98.layout as Record<string, unknown>),
+	keyboard: { contextMenuKey: true, command: "ctrl" },
+};
 
 const store = (packageId: string): ClassicyStore => {
 	const ds = structuredClone(DefaultAppManagerState) as ClassicyStore;
@@ -45,8 +52,22 @@ beforeEach(() => {
 		},
 		layout: windows98.layout as never,
 	});
+	registerClassicyAppearancePackage({
+		id: NO_KEY,
+		name: "No editable shortcuts",
+		css: "",
+		defaults: {
+			...CLASSICY_CORE_DEFAULT_THEME,
+			id: `${NO_KEY}-default`,
+			package: NO_KEY,
+		},
+		layout: NO_KEY_LAYOUT as never,
+	});
 });
-afterEach(() => unregisterClassicyAppearancePackage(EDITABLE));
+afterEach(() => {
+	unregisterClassicyAppearancePackage(EDITABLE);
+	unregisterClassicyAppearancePackage(NO_KEY);
+});
 
 describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.editableShortcuts)", () => {
 	it("is absent from the default state", () => {
@@ -90,8 +111,8 @@ describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.ed
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toBeUndefined();
 	});
 
-	it("writes nothing without the key (Platinum)", () => {
-		const ds = store("platinum");
+	it("writes nothing without the key", () => {
+		const ds = store(NO_KEY);
 		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toBeUndefined();
 		ds.System.Manager.Desktop.shortcutOverrides = {

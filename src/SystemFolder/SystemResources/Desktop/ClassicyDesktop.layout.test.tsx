@@ -127,6 +127,8 @@ describe("ClassicyDesktop layout", () => {
 
 	it("publishes the layout on the desktop root", () => {
 		expect(platinum.layout).toEqual({
+			// Platinum's bundled menu shortcuts are user-editable (#364).
+			keyboard: { editableShortcuts: true },
 			window: {
 				growBoxCorner: "bottom-right",
 				dragFeedback: "outline",
