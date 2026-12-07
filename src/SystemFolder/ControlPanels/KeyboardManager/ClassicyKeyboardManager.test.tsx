@@ -145,6 +145,25 @@ describe("ClassicyKeyboardManager", () => {
 		expect(inUse.map((entry) => entry.name)).not.toContain("Quit");
 	});
 
+	it("drops the app's Quit chord from the conflict list when Exit has no shortcut (#371)", () => {
+		const quit = CLASSICY_BUNDLED_MENU_SHORTCUTS.find((entry) =>
+			entry.id.endsWith("_quit"),
+		);
+		if (!quit) throw new Error("no Quit entry in the catalog");
+		const sibling = CLASSICY_BUNDLED_MENU_SHORTCUTS.find(
+			(entry) => entry.appId === quit.appId && entry.id !== quit.id,
+		);
+		if (!sibling) throw new Error("no sibling command for the Quit's app");
+		const names = (noQuitShortcut: boolean) =>
+			classicyKeyboardShortcutsInUse(sibling, undefined, noQuitShortcut).map(
+				(entry) => entry.name,
+			);
+		// With a Quit chord (Mac packages) it conflicts; with none (Windows 98)
+		// the chord is free for another command.
+		expect(names(false)).toContain(quit.title);
+		expect(names(true)).not.toContain(quit.title);
+	});
+
 	it("lists every bundled command once, by a unique id, each with a chord a menu can carry", () => {
 		const ids = CLASSICY_BUNDLED_MENU_SHORTCUTS.map((entry) => entry.id);
 		expect(new Set(ids).size).toBe(ids.length);

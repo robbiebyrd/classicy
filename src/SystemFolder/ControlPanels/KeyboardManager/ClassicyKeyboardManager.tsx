@@ -59,14 +59,22 @@ export const CLASSICY_NATIVE_EDIT_SHORTCUTS: readonly ClassicyKeyboardEquivalent
 
 /**
  * The shortcuts `entry` may not take: the other listed commands of its app,
- * at the chords they carry now, and the browser's edits.
+ * at the chords they carry now, and the browser's edits. Under a package that
+ * gives Exit no shortcut (`noQuitShortcut`, `quitShortcut: "none"`, Windows
+ * 98) the app's Quit command carries no chord — it is not even listed — so it
+ * is left out of the conflict list; otherwise a chord that happens to equal
+ * the (unused) Quit chord would be wrongly refused as "already used" (#371).
  */
 export const classicyKeyboardShortcutsInUse = (
 	entry: ClassicyBundledMenuShortcut,
 	overrides: ClassicyShortcutOverrides | undefined,
+	noQuitShortcut = false,
 ): ClassicyKeyboardEquivalentInUse[] => [
 	...CLASSICY_BUNDLED_MENU_SHORTCUTS.filter(
-		(other) => other.appId === entry.appId && other.id !== entry.id,
+		(other) =>
+			other.appId === entry.appId &&
+			other.id !== entry.id &&
+			!(noQuitShortcut && other.id.endsWith("_quit")),
 	).map((other) => ({
 		shortcut: resolveClassicyMenuItemShortcut(
 			overrides,
@@ -181,7 +189,11 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 									label={entry.title}
 									buttonLabel="Change…"
 									value={value}
-									inUse={classicyKeyboardShortcutsInUse(entry, overrides)}
+									inUse={classicyKeyboardShortcutsInUse(
+										entry,
+										overrides,
+										noQuitShortcut,
+									)}
 									onChange={(chosen) =>
 										dispatch({
 											type: "ClassicyDesktopSetShortcutOverride",
