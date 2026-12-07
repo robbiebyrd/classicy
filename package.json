@@ -6,7 +6,7 @@
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
 	"version": "4.3.1",
-	"release": "Scarface",
+	"release": "Lepke",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"
