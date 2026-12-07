@@ -1,5 +1,6 @@
 import {
 	ClassicyApp,
+	ClassicyBevelButton,
 	ClassicyButton,
 	ClassicyCheckbox,
 	ClassicyControlGroup,
@@ -336,14 +337,18 @@ export const Browser = () => {
 						<ClassicyControlGroup label="Connection" columns={true}>
 							<div className="browserSettingsRow">
 								<ClassicyControlLabel label="Protocol:" />
-								<div className="browserSettingsProtocol">
+								<div
+									className="browserSettingsProtocol"
+									role="radiogroup"
+									aria-label="Protocol"
+								>
 									{PROTOCOL_OPTIONS.map((opt) => (
-										<ClassicyButton
+										<ClassicyBevelButton
 											key={opt.value}
-											buttonSize="medium"
-											isDefault={settingsForm.protocol === opt.value}
+											mode="radio"
+											on={settingsForm.protocol === opt.value}
 											disabled={!settingsForm.enabled}
-											onClickFunc={() =>
+											onChangeFunc={() =>
 												setSettingsForm((s) => ({
 													...s,
 													protocol: opt.value,
@@ -351,7 +356,7 @@ export const Browser = () => {
 											}
 										>
 											{opt.label}
-										</ClassicyButton>
+										</ClassicyBevelButton>
 									))}
 								</div>
 							</div>
