@@ -7,7 +7,15 @@ import { resetStartupScreenSession } from "./ClassicyStartupScreenSession";
 const meta = {
 	title: "System/StartupScreen",
 	component: ClassicyStartupScreen,
-	parameters: { layout: "fullscreen" },
+	parameters: {
+		layout: "fullscreen",
+		// The splash is `position: fixed; inset: 0`, so inline on the Docs page
+		// it has no height of its own and the frame collapses to its padding
+		// (#387). Each story gets its own sized iframe there instead, which
+		// also keeps one story's parade icons and session flag out of the
+		// others' shared store.
+		docs: { story: { inline: false, height: "600px" } },
+	},
 } satisfies Meta<typeof ClassicyStartupScreen>;
 
 export default meta;
