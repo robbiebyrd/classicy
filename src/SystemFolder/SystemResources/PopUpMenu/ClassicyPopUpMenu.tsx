@@ -478,13 +478,24 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 		if (!open || !menuRect) return;
 		const el = listRef.current;
 		if (!el) return;
+		// `classicyMenuBounds` and the button's rect come from
+		// `getBoundingClientRect`/`window.innerHeight`, which CSS `zoom` scales,
+		// so they are in the scaled viewport's space; but `scrollHeight`, an
+		// option's `offsetTop`/`offsetHeight` and a computed `--menu-pop-up-max-height`
+		// are layout px (`zoom` leaves those alone). Lift the layout-px inputs
+		// into viewport space (× scale) so the whole placement is one space and
+		// the `lay()` applied to its results below (height included) is correct —
+		// otherwise the height cap stays a layout-px constant and the open list's
+		// drawn height never grows with the interface scale (#365), so at 2×
+		// a short list shows one row between its scroll arrows. A no-op at 1×.
+		const scale = classicyActiveUiScale();
 		let selectedMetrics: { offsetTop: number; height: number } | null = null;
 		if (currentIndex >= 0) {
 			const selEl = document.getElementById(`${reactId}-opt-${currentIndex}`);
 			if (selEl) {
 				selectedMetrics = {
-					offsetTop: selEl.offsetTop,
-					height: selEl.offsetHeight,
+					offsetTop: selEl.offsetTop * scale,
+					height: selEl.offsetHeight * scale,
 				};
 			}
 		}
@@ -497,16 +508,17 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 		const bounds = classicyMenuBounds(buttonRef.current);
 		const placed = classicyPopUpMenuPlacement(
 			{ top: menuRect.top - bounds.top, bottom: menuRect.bottom - bounds.top },
-			el.scrollHeight,
+			el.scrollHeight * scale,
 			bounds.bottom - bounds.top,
 			selectedMetrics,
 			// The theme's cap, read from the button (the list may be portaled
-			// out of its themed ancestor) once per opening.
+			// out of its themed ancestor) once per opening, lifted into the same
+			// scaled-viewport space as the rest of the inputs.
 			readClassicyThemeVar(
 				"--menu-pop-up-max-height",
 				undefined,
 				buttonRef.current,
-			),
+			) * scale,
 		);
 		setPlacement(
 			placed.top === null
