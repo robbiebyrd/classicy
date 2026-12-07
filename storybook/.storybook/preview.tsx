@@ -6,12 +6,17 @@ import "@classicy/appearance-platinum";
 import "@/SystemFolder/ClassicyBundledApps.internal";
 import type { Preview } from "@storybook/react-vite";
 import { withClassicy } from "./ClassicyDecorators";
+import { publishStorybookDocsGlobals } from "./StorybookDocsGlobals";
 import {
 	STORYBOOK_DEFAULT_PACKAGE_ID,
 	STORYBOOK_PACKAGE_GLOBAL,
 	storybookPackageToolbarItems,
 	storybookThemeToolbarItems,
 } from "./StorybookPackages";
+
+// A docs page's toolbar globals, for the stories it draws in iframes of
+// their own (desktop stories), which otherwise start on `initialGlobals`.
+publishStorybookDocsGlobals();
 
 const preview: Preview = {
 	globalTypes: {
