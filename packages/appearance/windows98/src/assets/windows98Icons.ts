@@ -407,6 +407,9 @@ export const WINDOWS98_ICON_REUSE: Readonly<Record<string, string>> = {
 	"system.folders.applicationSupport": "system.folders.directory",
 	// Programs: a program group folder.
 	"system.folders.applications": "system.folders.appleMenuItem",
+	// Recent Applications: Windows 98 has none; drawn as Programs is, a
+	// program group folder.
+	"system.folders.recentApplications": "system.folders.appleMenuItem",
 	// Windows drew its system folders (Windows, System, …) as plain folders.
 	"system.folders.assistant": "system.folders.directory",
 	"system.folders.colorsyncProfiles": "system.folders.directory",

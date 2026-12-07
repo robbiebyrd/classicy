@@ -4,13 +4,14 @@
  *
  * Reference (Mac OS 8.1, System 7.5.3 and Mac OS 8.5, observed on Infinite
  * Mac): each is an Apple Menu Items folder, so it sits among the Apple menu's
- * items in alphabetical order, with its folder icon; its submenu lists the
- * remembered items by name, alphabetically, with no icons; an empty one has
- * no submenu; with tracking off neither is in the menu. Choosing an item
- * opens it; one whose original is gone draws the Finder's alias alert (and
- * is dropped here), one whose original is in the Trash the Finder's
+ * items in alphabetical order, with its folder icon; its submenu opens the
+ * virtual folder (its leading "Open" item, issue #363) and, below a divider,
+ * lists the remembered items by name, alphabetically, with no icons; an empty
+ * one has no submenu; with tracking off neither is in the menu. Choosing an
+ * item opens it; one whose original is gone draws the Finder's alias alert
+ * (and is dropped here), one whose original is in the Trash the Finder's
  * in-the-trash alert (and stays).
- * Story 0226-a6f.
+ * Story 0226-a6f; the folder-open entry point is issue #363 requirement 3.
  */
 import { useMemo, useRef } from "react";
 import {
@@ -26,6 +27,11 @@ import {
 import { isClassicyAppMounted } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { openClassicyFileSystemPath } from "@/SystemFolder/SystemResources/File/ClassicyFileOpen";
 import { useClassicyFileSystemAccessor } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemContext";
+import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import {
+	RECENT_APPLICATIONS_FOLDER_NAME,
+	RECENT_DOCUMENTS_FOLDER_NAME,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemRecentItems";
 import { isInClassicyTrash } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
@@ -64,6 +70,15 @@ export const CLASSICY_RECENT_ITEMS_TITLES: Record<
 > = {
 	application: "Recent Applications",
 	document: "Recent Documents",
+};
+
+/** The virtual folder name each kind's entry opens (issue #363 req. 3). */
+const CLASSICY_RECENT_ITEMS_FOLDER_NAMES: Record<
+	ClassicyRecentItemKind,
+	string
+> = {
+	application: RECENT_APPLICATIONS_FOLDER_NAME,
+	document: RECENT_DOCUMENTS_FOLDER_NAME,
 };
 
 /** A host item's key: its target's when it names one, so it meets a
@@ -171,7 +186,7 @@ export function useClassicyRecentItemsMenuItems(): ClassicyMenuItem[] {
 	const overrides = useClassicyAppIdentityOverrides();
 	const revision = useClassicyRecentItemsSourcesRevision();
 	const applicationsIcon =
-		useClassicyAsset("icons", "system.folders.applications") ?? "";
+		useClassicyAsset("icons", "system.folders.recentApplications") ?? "";
 	const documentsIcon =
 		useClassicyAsset("icons", "system.folders.recentDocuments") ?? "";
 	const dispatch = useAppManagerDispatch();
@@ -277,6 +292,24 @@ export function useClassicyRecentItemsMenuItems(): ClassicyMenuItem[] {
 			}
 		};
 
+		// Open the kind's virtual folder as a Finder window (issue #363 req. 3:
+		// "Clicking Recent Applications or Recent Documents opens a Finder
+		// window showing that folder's contents"). The derived folder sits at
+		// the first drive's root, beside Applications (`withRecentItemsFolders`);
+		// a menu item cannot both open a submenu and run an action on one click,
+		// so the folder is opened from the submenu's leading "Open" item, above
+		// the remembered items it lists (Story 0226-a6f).
+		const openFolder = (kind: ClassicyRecentItemKind) => {
+			const fs = getFileSystem();
+			const tree = fs.fs;
+			const driveKey = Object.keys(tree).find(
+				(key) => tree[key]?._type === ClassicyFileSystemEntryFileType.Drive,
+			);
+			if (!driveKey) return;
+			const path = `${driveKey}${fs.separator}${CLASSICY_RECENT_ITEMS_FOLDER_NAMES[kind]}`;
+			openClassicyFileSystemPath(fs, path, dispatch);
+		};
+
 		const entryFor = (
 			kind: ClassicyRecentItemKind,
 			image: string,
@@ -286,16 +319,26 @@ export function useClassicyRecentItemsMenuItems(): ClassicyMenuItem[] {
 				id: `apple-recent-${kind}s`,
 				title: CLASSICY_RECENT_ITEMS_TITLES[kind],
 				image,
-				// Empty, it has no submenu; with no folder to open it is dimmed.
+				// Empty, it has no submenu and no folder to open, so it is dimmed.
+				// Otherwise its submenu opens the virtual folder (its leading
+				// item) and lists the remembered items by name below a divider.
 				...(list.length === 0
 					? { disabled: true }
 					: {
-							menuChildren: list.map((entry, index) => ({
-								id: `apple-recent-${kind}s-${index}`,
-								title: entry.name,
-								analyticsPrivate: true,
-								onClickFunc: () => openEntry(kind, entry.key),
-							})),
+							menuChildren: [
+								{
+									id: `apple-recent-${kind}s-open`,
+									title: `Open "${CLASSICY_RECENT_ITEMS_TITLES[kind]}"`,
+									onClickFunc: () => openFolder(kind),
+								},
+								{ id: "spacer" },
+								...list.map((entry, index) => ({
+									id: `apple-recent-${kind}s-${index}`,
+									title: entry.name,
+									analyticsPrivate: true,
+									onClickFunc: () => openEntry(kind, entry.key),
+								})),
+							],
 						}),
 			};
 		};
