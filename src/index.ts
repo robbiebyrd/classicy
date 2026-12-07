@@ -270,6 +270,7 @@ export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemContext";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemControlStripModules";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemExtensions";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemRecentItems";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemSeedMigrations";
 export * from "./SystemFolder/SystemResources/File/ClassicyFileSystemValidation";
 export * from "./SystemFolder/SystemResources/File/ClassicyStartupDiskName";

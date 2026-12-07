@@ -186,7 +186,7 @@ export function useClassicyRecentItemsMenuItems(): ClassicyMenuItem[] {
 	const overrides = useClassicyAppIdentityOverrides();
 	const revision = useClassicyRecentItemsSourcesRevision();
 	const applicationsIcon =
-		useClassicyAsset("icons", "system.folders.applications") ?? "";
+		useClassicyAsset("icons", "system.folders.recentApplications") ?? "";
 	const documentsIcon =
 		useClassicyAsset("icons", "system.folders.recentDocuments") ?? "";
 	const dispatch = useAppManagerDispatch();

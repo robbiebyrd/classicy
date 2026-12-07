@@ -234,6 +234,7 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.folders.internetSearchSites` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.languageAndRegion` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.preferences` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.recentApplications` | reuse | `system.folders.appleMenuItem` | — | Windows 98 has no Recent Applications folder: a program group folder, as Programs |
 | `system.folders.recentDocuments` | export | `shell32.dll` #21: Documents (Start menu, recent documents) | `shell32-21-32.webp`, `shell32-21-16.webp` | Start menu Documents |
 | `system.folders.scripts` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.startupItems` | reuse | `system.folders.appleMenuItem` | — | StartUp: a program group |

@@ -195,7 +195,7 @@ describe("System 7's assets", () => {
 		const cursors = pngsUnder("cursors");
 
 		it("are WebP, but for the cursors, which are PNG", () => {
-			expect(webps.length).toBe(375);
+			expect(webps.length).toBe(381);
 			for (const dir of ["icons", "art", "wallpapers"])
 				expect(pngsUnder(dir), dir).toEqual([]);
 			expect(cursors.length).toBe(12);

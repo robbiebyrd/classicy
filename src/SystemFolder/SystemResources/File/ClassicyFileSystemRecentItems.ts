@@ -58,10 +58,14 @@ const isUsableRecentEntryName = (name: string, separator: string): boolean =>
 	name !== "constructor" &&
 	name !== "prototype";
 
-/** A directory entry with the generic folder icon, read-only and derived. */
-const recentFolder = (): ClassicyFileSystemEntry => ({
+/** A directory entry with its own folder icon, read-only and derived. */
+const recentFolder = (
+	iconKey:
+		| "system.folders.recentApplications"
+		| "system.folders.recentDocuments",
+): ClassicyFileSystemEntry => ({
 	_type: ClassicyFileSystemEntryFileType.Directory,
-	_icon: classicyCoreIcon("system.folders.directory"),
+	_icon: classicyCoreIcon(iconKey),
 	_readOnly: true,
 	_derived: true,
 });
@@ -76,7 +80,7 @@ export const buildRecentApplicationsFolder = (
 	overrides: ClassicyAppIdentityOverrides = CLASSICY_NO_APP_IDENTITY_OVERRIDES,
 	separator = ":",
 ): ClassicyFileSystemEntry => {
-	const folder = recentFolder();
+	const folder = recentFolder("system.folders.recentApplications");
 	const taken = new Set<string>();
 	for (const item of recentItemsOfKind(recentItems, "application")) {
 		if (item.appId === undefined) continue;
@@ -109,7 +113,7 @@ export const buildRecentDocumentsFolder = (
 	recentItems: ClassicyStoreRecentItems | undefined,
 	separator = ":",
 ): ClassicyFileSystemEntry => {
-	const folder = recentFolder();
+	const folder = recentFolder("system.folders.recentDocuments");
 	const taken = new Set<string>();
 	for (const item of recentItemsOfKind(recentItems, "document")) {
 		if (item.path === undefined) continue;

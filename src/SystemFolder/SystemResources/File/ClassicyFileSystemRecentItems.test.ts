@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ClassicyIcons } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import {
 	type ClassicyFileSystemEntry,
 	ClassicyFileSystemEntryFileType,
@@ -42,6 +43,27 @@ const DOCS = recents([
 const driveTree = (): ClassicyFileSystemEntry => ({
 	_type: ClassicyFileSystemEntryFileType.Directory,
 	"Macintosh HD": { _type: ClassicyFileSystemEntryFileType.Drive },
+});
+
+describe("the Recent folders' icons", () => {
+	it("gives each folder its own icon, stored as the core's URL for its key", () => {
+		expect(buildRecentApplicationsFolder(APPS)._icon).toBe(
+			ClassicyIcons.system.folders.recentApplications,
+		);
+		expect(buildRecentDocumentsFolder(DOCS)._icon).toBe(
+			ClassicyIcons.system.folders.recentDocuments,
+		);
+	});
+
+	// A core URL stands for its key (resolveClassicyIconImage), so Recent
+	// Applications, drawn with the Applications folder's art, needs a file
+	// of its own: one URL for both would draw a package's Applications
+	// folder for it.
+	it("names Recent Applications by a URL of its own, not the Applications folder's", () => {
+		expect(ClassicyIcons.system.folders.recentApplications).not.toBe(
+			ClassicyIcons.system.folders.applications,
+		);
+	});
 });
 
 describe("buildRecentApplicationsFolder", () => {
