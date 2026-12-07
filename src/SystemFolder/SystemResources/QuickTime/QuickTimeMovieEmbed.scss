@@ -9,9 +9,6 @@
 }
 
 .quickTimePlayerWrapper {
-  // Positioned so the docked controller (absolute) anchors to the player
-  // rather than a distant ancestor (#361).
-  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -19,31 +16,34 @@
   min-height: var(--control-row-height);
 
   &.quickTimePlayerWrapperDocked {
-    // Fill the window; the docked controller overlays the foot of the video
-    // (#361), so the video need not reserve a row for it.
+    // Fill the window and stack the video over the controller bar (#361):
+    // the video holder grows to take the room above, the controller sits
+    // below it — flush at the bottom, never overlapping the picture.
     height: 100%;
   }
 }
 
 .quickTimePlayerVideoHolderDocked {
-  height: 100%;
+  // Take the room above the controller bar; `min-height: 0` lets it shrink in
+  // the flex column so the bar is never pushed off (no scroll bars) (#361).
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .quickTimePlayerVideoHolderUndocked {
   height: calc(100% - var(--quick-time-undocked-video-inset));
 }
 
-// The docked controller is anchored flush to the bottom of the player and
-// stretches the issue's intended width (#361): full width less the room its
-// trailing end leaves for the window's bottom-right controls
-// (`calc(100% - (var(--window-control-size) * 2) + var(--window-padding-size))`,
-// carried by the derivation). The compound selector overrides the base
-// holder's inset width and lifted margin for the docked case only.
+// Docked: the controller bar is the last item in the player's flex column,
+// below the video (not overlaying it), flush to the player's bottom and the
+// full content width (#361). The compound selector overrides the base
+// holder's inset width, lifted margin and bottom offset for the docked case
+// only; the undocked holder keeps them.
 .quickTimePlayerVideoControlsHolder.quickTimePlayerVideoControlsHolderDocked {
-  position: absolute;
+  position: relative;
+  flex: 0 0 auto;
   bottom: 0;
-  left: 0;
-  width: calc(100% - var(--quick-time-controls-docked-end-reserve));
+  width: 100%;
   margin: 0;
 }
 

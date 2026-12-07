@@ -666,12 +666,6 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		compute: (i) => border(i) * 4,
 	},
 	{
-		cssVar: "--quick-time-controls-docked-end-reserve",
-		formula: "window.controlSize * 2 - window.paddingSize",
-		doc: "Room the docked QuickTime controller's bar leaves at its trailing end, so it clears the window's bottom-right controls while spanning the issue's intended width (#361; QuickTimeMovieEmbed.scss).",
-		compute: (i) => control(i) * 2 - padding(i),
-	},
-	{
 		cssVar: "--quick-time-controls-end-reserve",
 		formula: "window.controlSize * 2",
 		doc: "Room the QuickTime controller's controls leave at their end (QuickTimeMovieEmbed.scss).",
