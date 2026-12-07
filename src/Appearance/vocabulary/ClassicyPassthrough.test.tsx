@@ -668,6 +668,7 @@ const cases: Row[] = [
 		"ClassicyButtonBar",
 		() => (
 			<ClassicyButtonBar
+				label="Choices"
 				options={[{ value: "a", label: "A" }]}
 				value="a"
 				className={HOST}

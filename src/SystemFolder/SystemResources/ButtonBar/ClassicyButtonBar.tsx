@@ -12,19 +12,38 @@ import {
 	type ClassicyBevelWidth,
 } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButton";
 
-/** One choice in a `ClassicyButtonBar`. */
-export type ClassicyButtonBarOption<V extends string = string> = {
-	/** The value the bar reports when this choice is made. */
+type ClassicyButtonBarOptionBase<V extends string> = {
+	/**
+	 * The value the bar reports when this choice is made. Unique within the
+	 * bar: it keys the button and identifies the chosen one.
+	 */
 	value: V;
-	/** The button's label. Omit for an icon-only button (then pass `iconAlt`). */
-	label?: ReactNode;
 	/** An icon drawn on the button. */
 	icon?: string;
-	/** The icon's accessible name; required for an icon-only button. */
-	iconAlt?: string;
 	/** This choice alone cannot be made. */
 	disabled?: boolean;
 };
+
+/**
+ * One choice in a `ClassicyButtonBar`: a labelled button, or an icon-only
+ * one, which then needs `iconAlt` as its accessible name.
+ */
+export type ClassicyButtonBarOption<V extends string = string> =
+	ClassicyButtonBarOptionBase<V> &
+		(
+			| {
+					/** The button's label. */
+					label: ReactNode;
+					/** The icon's alt text; omit when the label names the button. */
+					iconAlt?: string;
+			  }
+			| {
+					label?: undefined;
+					/** The icon-only button's accessible name. */
+					iconAlt: string;
+					icon: string;
+			  }
+		);
 
 export type ClassicyButtonBarProps<V extends string = string> = {
 	/** The choices, in order. */
@@ -34,7 +53,7 @@ export type ClassicyButtonBarProps<V extends string = string> = {
 	/** Called with the newly chosen value, only when the choice changes. */
 	onChangeFunc?: (value: V) => void;
 	/** The group's accessible name (`aria-label`). */
-	label?: string;
+	label: string;
 	/** Dims every button and refuses every choice. */
 	disabled?: boolean;
 	/** Bevel width of every button (`ClassicyBevelButton`'s `bevelWidth`). */
@@ -60,7 +79,11 @@ const BUTTON_SELECTOR = '[role="radio"]';
  * Keyboard (the ARIA radio group pattern): the bar is one Tab stop, the
  * chosen button (else the first enabled one); Right and Down choose the next
  * enabled choice, Left and Up the previous, wrapping, and Home and End the
- * first and last, each moving the focus with the choice.
+ * first and last, each moving the focus with the choice. A key held with
+ * Alt, Control or Command is left to the browser.
+ *
+ * The bar keeps its own Tab stop, so it is not for a `ClassicyButtonToolbar`
+ * (which sets every button's): there, use radio `ClassicyBevelButton`s.
  *
  * ```tsx
  * <ClassicyButtonBar
@@ -111,10 +134,24 @@ export const ClassicyButtonBar = <V extends string = string>({
 	};
 
 	const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		// A chord is the browser's or the system's, not a move.
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
 		if (enabledIndexes.length === 0) return;
-		const at = enabledIndexes.indexOf(
-			enabledIndexes.includes(chosenIndex) ? chosenIndex : stopIndex,
+		const buttons = Array.from(
+			rootRef.current?.querySelectorAll<HTMLButtonElement>(BUTTON_SELECTOR) ??
+				[],
 		);
+		// Move from the button that has the focus (a click the caller refused
+		// leaves it on another than the chosen one), else the chosen one.
+		const focused = buttons.indexOf(
+			document.activeElement as HTMLButtonElement,
+		);
+		const from = enabledIndexes.includes(focused)
+			? focused
+			: enabledIndexes.includes(chosenIndex)
+				? chosenIndex
+				: stopIndex;
+		const at = enabledIndexes.indexOf(from);
 		const n = enabledIndexes.length;
 		let next: number;
 		switch (e.key) {
@@ -137,9 +174,7 @@ export const ClassicyButtonBar = <V extends string = string>({
 		}
 		e.preventDefault();
 		choose(next);
-		rootRef.current
-			?.querySelectorAll<HTMLButtonElement>(BUTTON_SELECTOR)
-			[next]?.focus();
+		buttons[next]?.focus();
 	};
 
 	return (
@@ -157,6 +192,7 @@ export const ClassicyButtonBar = <V extends string = string>({
 					key={opt.value}
 					mode="radio"
 					on={i === chosenIndex}
+					controlled
 					disabled={disabled || opt.disabled}
 					icon={opt.icon}
 					iconAlt={opt.iconAlt}

@@ -113,4 +113,38 @@ describe("ClassicyButtonBar", () => {
 		expect(onChange).not.toHaveBeenCalled();
 		expect(checked()).toEqual(["WSS"]);
 	});
+
+	it("keeps one button checked when the caller refuses a choice", async () => {
+		render(
+			<ClassicyButtonBar label="Protocol" options={OPTIONS} value="wss:" />,
+		);
+		await userEvent.click(radio("HTTP"));
+		expect(checked()).toEqual(["WSS"]);
+	});
+
+	it("leaves an arrow held with a modifier to the browser", async () => {
+		const onChange = vi.fn();
+		render(<Bar onChange={onChange} />);
+		radio("WSS").focus();
+		await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+		await userEvent.keyboard("{Control>}{ArrowRight}{/Control}");
+		expect(onChange).not.toHaveBeenCalled();
+		expect(checked()).toEqual(["WSS"]);
+	});
+
+	it("moves from the focused button, not a choice the caller refused", async () => {
+		const onChange = vi.fn();
+		render(
+			<ClassicyButtonBar
+				label="Protocol"
+				options={OPTIONS}
+				value="wss:"
+				onChangeFunc={onChange}
+			/>,
+		);
+		radio("HTTPS").focus();
+		await userEvent.keyboard("{ArrowRight}");
+		expect(onChange).toHaveBeenLastCalledWith("ws:");
+		expect(document.activeElement).toBe(radio("WS"));
+	});
 });
