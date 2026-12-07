@@ -1121,6 +1121,11 @@ export function sanitizeStateForPersistence(
 		if (draft.System.Manager.Desktop) {
 			draft.System.Manager.Desktop.systemDialog = null;
 			draft.System.Manager.Desktop.errorDialog = null;
+			// A pending Restart/Shut Down request is this session's and is
+			// consumed by the shutdown controller; persisting it would have the
+			// next boot re-trigger the session end from a stale snapshot.
+			delete draft.System.Manager.Desktop.sessionEndRequest;
+			delete draft.System.Manager.Desktop.sessionEndRequestId;
 			// Whose menus the bar holds is this session's: the next session's
 			// first focus writes it again.
 			delete draft.System.Manager.Desktop.appMenuAppId;
