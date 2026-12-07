@@ -619,26 +619,37 @@ $grip-shadow: runs($grip, "s");
       @include caption-button($restore, 3, 2);
     }
 
-    // The client area: the caption and its gap above, then the sunken
-    // client edge (two rings of padding under `b.sunken`, so the viewport
-    // and the scroll bars sit inside it and its rings show around them),
-    // white (the base's background, a host's `--classicy-window-contents-bg`
-    // first).
+    // The client area: the caption and its gap above. Its scroll bars — and a
+    // media app's own controls — sit flush at this box's edge, just inside the
+    // sizing frame, as Windows' do; the sunken client edge (WS_EX_CLIENTEDGE)
+    // goes on the scrolling viewport below, around the scrolling content only,
+    // so its rings never push the bars off the frame. White is the base's
+    // background (a host's `--classicy-window-contents-bg` first).
     .classicyWindowContents {
       box-sizing: border-box;
       height: calc(100% - var(--window-title-bar-height) - #{$title-gap});
+    }
+
+    // A scrolling window's viewport carries the sunken client edge: two rings
+    // of padding under `b.sunken`, so the bevel shows around the scrolling
+    // content while the scroll bars beside it stay flush to the client area's
+    // edge. A non-scrolling window (`classicyWindowNoScroll`, a media app)
+    // keeps its content flush, so its controls reach the window's bottom and
+    // right.
+    .classicyWindowContents:not(.classicyWindowNoScroll) .classicyScrollAreaViewport {
+      box-sizing: border-box;
       padding: $client-edge;
 
       @include b.sunken;
     }
 
-    // The size grip: the scroll bars' corner cell inside the client edge,
+    // The size grip: the scroll bars' corner cell at the client area's edge,
     // ButtonFace, with the ridges in a 14-grid box `--grow-box-inset` from
     // its right and bottom (the base runs the grip out over the frame and
     // draws two black edges on it; neither is Windows').
     .classicyWindowResizer {
-      right: calc(var(--window-frame-inset) + #{$client-edge});
-      bottom: calc(var(--window-frame-inset) + #{$client-edge});
+      right: var(--window-frame-inset);
+      bottom: var(--window-frame-inset);
       width: var(--window-scrollbar-size);
       height: var(--window-scrollbar-size);
       overflow: hidden;
@@ -666,11 +677,11 @@ $grip-shadow: runs($grip, "s");
       }
     }
 
-    // The placard bar sits on the horizontal scroll bar's line, inside the
-    // client edge, as the resizer does at the other end.
+    // The placard bar sits on the horizontal scroll bar's line, at the
+    // client area's edge, as the resizer does at the other end.
     .classicyWindowPlacardBar {
-      left: calc(var(--window-frame-inset) + #{$client-edge});
-      bottom: calc(var(--window-frame-inset) + #{$client-edge});
+      left: var(--window-frame-inset);
+      bottom: var(--window-frame-inset);
     }
   }
 
