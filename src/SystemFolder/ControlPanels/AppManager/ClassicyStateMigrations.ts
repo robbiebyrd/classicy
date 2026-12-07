@@ -117,7 +117,9 @@ function migrateLayoutAndThemes(state: ClassicyStore): ClassicyStore {
 								migrateThemeSoundPack(
 									migrateThemeMetrics(
 										forgetOldAppleGuideWindows(
-											stripWindowGestureFlags(migrateAppWindows(state)),
+											stripWindowGestureFlags(
+												clearFinderHidden(migrateAppWindows(state)),
+											),
 										),
 									),
 								),
@@ -128,6 +130,36 @@ function migrateLayoutAndThemes(state: ClassicyStore): ClassicyStore {
 			),
 		),
 	);
+}
+
+/**
+ * The Finder is the desktop and can never be hidden (#366): `hideApp` and
+ * `hideOtherApps` refuse it, and `hidden` is session state that
+ * `sanitizeStateForPersistence` drops. This clears a `Finder.app.hidden`
+ * that reaches load anyway — a host `defaultState` seed, or a save written
+ * by a build before the guards existed — so the desktop is never hidden at
+ * startup. Copy-on-write and idempotent: its result holds no truthy
+ * `Finder.app.hidden`.
+ */
+function clearFinderHidden(state: ClassicyStore): ClassicyStore {
+	const apps = state?.System?.Manager?.Applications?.apps;
+	const finder = apps?.["Finder.app"];
+	if (!finder || finder.hidden !== true) return state;
+	const { hidden: _hidden, ...rest } = finder;
+	const { System } = state;
+	return {
+		...state,
+		System: {
+			...System,
+			Manager: {
+				...System.Manager,
+				Applications: {
+					...System.Manager.Applications,
+					apps: { ...apps, "Finder.app": rest },
+				},
+			},
+		},
+	};
 }
 
 /**

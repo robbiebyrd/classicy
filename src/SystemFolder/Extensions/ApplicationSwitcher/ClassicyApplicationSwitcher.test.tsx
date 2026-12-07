@@ -287,14 +287,30 @@ describe("the Application Switcher", () => {
 			setUp();
 			render(<ClassicyApplicationSwitcher />);
 			tearOff();
-			fireEvent.click(button("Finder"));
-			expect(front()).toBe("Finder.app");
-			expect(button("Finder").getAttribute("aria-pressed")).toBe("true");
+			// Notes is in front; Option-click Calc to switch to it and hide Notes.
 			fireEvent.click(button("Calc"), { altKey: true });
 			expect(front()).toBe("Calc.app");
 			expect(apps().apps["Calc.app"].hidden).toBeFalsy();
-			expect(apps().apps["Finder.app"].hidden).toBe(true);
-			expect(button("Finder").classList).toContain(
+			expect(apps().apps["Notes.app"].hidden).toBe(true);
+			expect(button("Notes").classList).toContain(
+				"classicyApplicationSwitcherHidden",
+			);
+		});
+
+		it("never hides the Finder on an Option-click, as it is the desktop (#366)", () => {
+			setUp();
+			render(<ClassicyApplicationSwitcher />);
+			tearOff();
+			fireEvent.click(button("Finder"));
+			expect(front()).toBe("Finder.app");
+			expect(button("Finder").getAttribute("aria-pressed")).toBe("true");
+			// Option-click away from the Finder: it switches but the Finder stays
+			// shown rather than being hidden.
+			fireEvent.click(button("Calc"), { altKey: true });
+			expect(front()).toBe("Calc.app");
+			expect(apps().apps["Calc.app"].hidden).toBeFalsy();
+			expect(apps().apps["Finder.app"].hidden).toBeFalsy();
+			expect(button("Finder").classList).not.toContain(
 				"classicyApplicationSwitcherHidden",
 			);
 		});
