@@ -184,3 +184,24 @@ describe("MoviePlayer — keyboard shortcuts for a movie opened from the file sy
 		);
 	});
 });
+
+describe("MoviePlayer — the movie window never scrolls", () => {
+	beforeEach(() => {
+		useAppManager.setState(DefaultAppManagerState, true);
+	});
+
+	it("draws its window without scroll bars", async () => {
+		render(<MoviePlayer />);
+		updateApp((app) => {
+			app.open = true;
+			app.data = { openFiles: ["Macintosh HD:Videos:existing.mp4"] };
+		});
+
+		const windowId = `${MoviePlayerAppInfo.id}_MoviePlayer_Macintosh HD:Videos:existing.mp4`;
+		const domId = `${MoviePlayerAppInfo.id}_${windowId}`;
+		await waitFor(() => expect(document.getElementById(domId)).not.toBeNull());
+		const win = document.getElementById(domId) as HTMLElement;
+		expect(win.classList).toContain("classicyWindowNoScroll");
+		expect(win.querySelector('[data-classicy-part="scrollbar"]')).toBeNull();
+	});
+});
