@@ -1,0 +1,9 @@
+// A row of radio bevel buttons (ClassicyButtonBar): structure only; each
+// button's look is the Appearance Package's ClassicyBevelButton.
+.classicyButtonBar {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control-padding-tight);
+}

@@ -37,6 +37,7 @@ export const CLASSICY_COMPONENT = {
 	BalloonHelp: "classicyBalloonHelp",
 	BevelButton: "classicyBevelButton",
 	Button: "classicyButton",
+	ButtonBar: "classicyButtonBar",
 	ButtonToolbar: "classicyButtonToolbar",
 	Calculator: "classicyCalculator",
 	Checkbox: "classicyCheckbox",

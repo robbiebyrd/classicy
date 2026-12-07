@@ -16,6 +16,7 @@ import { ClassicyAssistant } from "@/SystemFolder/SystemResources/Assistant/Clas
 import { ClassicyBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/ClassicyBalloonHelp";
 import { ClassicyBevelButton } from "@/SystemFolder/SystemResources/BevelButton/ClassicyBevelButton";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
+import { ClassicyButtonBar } from "@/SystemFolder/SystemResources/ButtonBar/ClassicyButtonBar";
 import {
 	ClassicyButtonToolbar,
 	ClassicyButtonToolbarGroup,
@@ -662,6 +663,18 @@ const cases: Row[] = [
 			</ClassicyBalloonHelp>
 		),
 		sel(".classicyBalloonHelpAnchor"),
+	],
+	[
+		"ClassicyButtonBar",
+		() => (
+			<ClassicyButtonBar
+				options={[{ value: "a", label: "A" }]}
+				value="a"
+				className={HOST}
+				style={STYLE}
+			/>
+		),
+		sel(".classicyButtonBar"),
 	],
 	[
 		"ClassicyButtonToolbar",
