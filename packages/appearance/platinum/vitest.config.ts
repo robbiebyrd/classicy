@@ -19,6 +19,9 @@ export default defineConfig({
 	plugins: [classicyDeflateAssetPlugin()],
 	test: {
 		name: "appearance-platinum",
+		// On CI, print a test's console output only when it fails (see the root
+		// vitest.config.ts). The root reporter still applies to the whole run.
+		silent: process.env.CI ? "passed-only" : false,
 		environment: "jsdom",
 		setupFiles: [path.join(repoRoot, "src/__tests__/setup.ts")],
 		// A deflated file under node_modules goes through the plugin, not Node.

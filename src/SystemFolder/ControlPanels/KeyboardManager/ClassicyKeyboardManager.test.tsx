@@ -142,9 +142,14 @@ describe("ClassicyControlPanels — the Keyboard panel", () => {
 		expect(isClassicyAppMounted(KEYBOARD_MANAGER_APP_ID)).toBe(true);
 	});
 
-	it("is not mounted without the key (Platinum's and System 7's Control Panels)", () => {
+	it("is not mounted for a package that does not declare the key", () => {
+		// Activate a package without the key explicitly (Platinum and System 7
+		// now declare it, #364), rather than relying on the default package.
 		restore();
-		restore = () => {};
+		restore = activateTestWindowsKeysPackage({
+			...EDITABLE_LAYOUT,
+			keyboard: { contextMenuKey: true, command: "ctrl" as const },
+		});
 		render(<ClassicyControlPanels />);
 		expect(isClassicyAppMounted(KEYBOARD_MANAGER_APP_ID)).toBe(false);
 		expect(isClassicyAppMounted("SoundManager.app")).toBe(true);

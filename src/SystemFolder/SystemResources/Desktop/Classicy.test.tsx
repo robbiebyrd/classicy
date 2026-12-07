@@ -88,7 +88,7 @@ describe("Classicy", () => {
 				document.querySelectorAll(".classicyShellDialogLogOff button"),
 			).find((b) => b.textContent === "Yes") as HTMLButtonElement;
 			// Log Off closes the programs through their quit guards first, so the
-			// handler is async; flush it before asserting.
+			// handler is async; flush it before asserting (#372).
 			await act(async () => {
 				fireEvent.click(yes);
 			});
