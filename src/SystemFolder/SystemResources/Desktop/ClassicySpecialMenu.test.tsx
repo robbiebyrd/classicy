@@ -146,6 +146,7 @@ describe("classicySpecialMenuItems", () => {
 		// them.
 		expect(restart?.confirms).toBeUndefined();
 		expect(restart?.keyboardShortcut).toBeUndefined();
+		expect(shutDown?.confirms).toBeUndefined();
 		expect(shutDown?.keyboardShortcut).toBeUndefined();
 		restart?.onClickFunc?.();
 		shutDown?.onClickFunc?.();

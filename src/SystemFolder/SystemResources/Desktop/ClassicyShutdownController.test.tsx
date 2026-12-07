@@ -81,6 +81,8 @@ describe("ClassicyShutdownController", () => {
 				screen.getByText(CLASSICY_MAC_SAFE_TO_SWITCH_OFF),
 			).toBeInTheDocument(),
 		);
+		// The program was closed before the screen appeared, not skipped.
+		expect(apps()["A.app"].open).toBe(false);
 		// The screen is up; nothing has reloaded yet.
 		expect(freshSession).not.toHaveBeenCalled();
 		fireEvent.keyDown(document.body, { key: "a" });
@@ -89,11 +91,15 @@ describe("ClassicyShutdownController", () => {
 
 	it("stops when a program's quit guard refuses, leaving the session alone", async () => {
 		withOpenApp("A.app");
-		const unregister = registerClassicyAppQuitGuard("A.app", () => false);
+		const guard = vi.fn(() => false);
+		const unregister = registerClassicyAppQuitGuard("A.app", guard);
 		render(<ClassicyShutdownController />);
 		dispatch({ type: "ClassicyDesktopEndSession", end: "restart" });
 		await waitFor(() => expect(desktop().sessionEndRequest).toBeFalsy());
 		unregister();
+		// The guard actually ran (the close was attempted), and its refusal is
+		// what stopped the session end — not the controller skipping the close.
+		expect(guard).toHaveBeenCalled();
 		expect(freshSession).not.toHaveBeenCalled();
 		expect(apps()["A.app"].open).toBe(true);
 		expect(

@@ -467,9 +467,13 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// nothing this folder takes (live: the menus follow a Cut or Copy).
 	const clipboard = useClassicyFileClipboard();
 	// Restart and Shut Down in the Special menu: the Mac packages (not
-	// Explorer's menus), unless the host turns them off.
+	// Explorer's menus), unless the host turns them off — and never under a
+	// taskbar layout, which routes Shut Down through its own Start menu and
+	// whose reducer rejects these requests, so offering them here would draw
+	// commands that do nothing (gated as the desktop menu is).
 	const shutdownCommands = useClassicyShutdownCommands();
-	const macShutdown = !windowsCommands && shutdownCommands;
+	const hasTaskbar = useClassicyAppearanceLayout().taskbar !== undefined;
+	const macShutdown = !windowsCommands && shutdownCommands && !hasTaskbar;
 	const canPaste =
 		windowsCommands && clipboard !== null && classicyCanPaste(fs, op);
 	const canPasteShortcut =

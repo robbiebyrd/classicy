@@ -98,8 +98,11 @@ export const ClassicyShutdownController: FC = () => {
 		void (async () => {
 			// A program's quit guard may refuse (Cancel on an unsaved document):
 			// that stops the Restart or Shut Down, as it does on the app's own
-			// File > Quit.
-			if (!(await closeClassicySessionPrograms())) return;
+			// File > Quit. `cancelled` (the controller unmounted, or the host
+			// turned the shutdown commands off) also stops the close mid-flight,
+			// so it never keeps quitting programs once the session end no longer
+			// applies.
+			if (!(await closeClassicySessionPrograms(() => cancelled))) return;
 			if (cancelled) return;
 			if (request === "restart") startClassicyFreshSession("restart");
 			else setShutDownScreen(true);
