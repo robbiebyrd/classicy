@@ -83,6 +83,22 @@ describe("ClassicyKeyboardManager", () => {
 		expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
 	});
 
+	it("hides the Quit rows when the package gives Exit no shortcut (#371)", () => {
+		// Windows 98 drops the Quit chord (`quitShortcut: "none"`), so there is
+		// nothing to edit: the panel lists no Quit rows, but keeps the others.
+		restore();
+		restore = activateTestWindowsKeysPackage({
+			...EDITABLE_LAYOUT,
+			menu: { ...EDITABLE_LAYOUT.menu, quitShortcut: "none" as const },
+		});
+		renderOpen();
+		expect(screen.queryByLabelText("Quit", { selector: "output" })).toBeNull();
+		// Non-Quit editable commands of the mounted apps are still listed.
+		expect(
+			screen.getAllByLabelText("Close Window", { selector: "output" }),
+		).not.toHaveLength(0);
+	});
+
 	it("stores a new shortcut, shows it, and Reset restores every app's own", async () => {
 		renderOpen();
 		const user = userEvent.setup();
@@ -129,6 +145,25 @@ describe("ClassicyKeyboardManager", () => {
 		expect(inUse.map((entry) => entry.name)).not.toContain("Quit");
 	});
 
+	it("drops the app's Quit chord from the conflict list when Exit has no shortcut (#371)", () => {
+		const quit = CLASSICY_BUNDLED_MENU_SHORTCUTS.find((entry) =>
+			entry.id.endsWith("_quit"),
+		);
+		if (!quit) throw new Error("no Quit entry in the catalog");
+		const sibling = CLASSICY_BUNDLED_MENU_SHORTCUTS.find(
+			(entry) => entry.appId === quit.appId && entry.id !== quit.id,
+		);
+		if (!sibling) throw new Error("no sibling command for the Quit's app");
+		const names = (noQuitShortcut: boolean) =>
+			classicyKeyboardShortcutsInUse(sibling, undefined, noQuitShortcut).map(
+				(entry) => entry.name,
+			);
+		// With a Quit chord (Mac packages) it conflicts; with none (Windows 98)
+		// the chord is free for another command.
+		expect(names(false)).toContain(quit.title);
+		expect(names(true)).not.toContain(quit.title);
+	});
+
 	it("lists every bundled command once, by a unique id, each with a chord a menu can carry", () => {
 		const ids = CLASSICY_BUNDLED_MENU_SHORTCUTS.map((entry) => entry.id);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -142,9 +177,14 @@ describe("ClassicyControlPanels — the Keyboard panel", () => {
 		expect(isClassicyAppMounted(KEYBOARD_MANAGER_APP_ID)).toBe(true);
 	});
 
-	it("is not mounted without the key (Platinum's and System 7's Control Panels)", () => {
+	it("is not mounted for a package that does not declare the key", () => {
+		// Activate a package without the key explicitly (Platinum and System 7
+		// now declare it, #364), rather than relying on the default package.
 		restore();
-		restore = () => {};
+		restore = activateTestWindowsKeysPackage({
+			...EDITABLE_LAYOUT,
+			keyboard: { contextMenuKey: true, command: "ctrl" as const },
+		});
 		render(<ClassicyControlPanels />);
 		expect(isClassicyAppMounted(KEYBOARD_MANAGER_APP_ID)).toBe(false);
 		expect(isClassicyAppMounted("SoundManager.app")).toBe(true);
