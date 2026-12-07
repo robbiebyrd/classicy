@@ -1851,6 +1851,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		grab: [number, number];
 		bounds: ClassicyWindowDragBounds;
 		last: [number, number];
+		// The whole-interface scale (#365) captured when the move armed: the
+		// gesture runs in the viewport's (scaled) space, and `draggedPosition`
+		// and `endMoveGesture` divide the result back to layout px with this,
+		// not the live scale, so a scale change mid-drag never mixes the old
+		// baseline with new-scale pointer coordinates. 1 at life size.
+		scale: number;
 	} | null>(null);
 	const wsPositionRef = useRef<[number, number]>([0, 0]);
 	// A resize gesture's anchor: the rect and chrome measured on grow-box press.
@@ -3131,6 +3137,20 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			ws.position[0] * scale,
 			ws.position[1] * scale,
 		];
+		// The desktop box's width and height are layout px (`clientWidth`/
+		// `clientHeight`), but the pointer, `grab` and `origin` are in the
+		// viewport's scaled space, so scale the box's extents to the viewport
+		// before building the bounds — otherwise at a scale above 1 the right
+		// and bottom bounds fall short and a drag toward those edges snaps the
+		// window back (#365). Its `left`/`top` are already viewport (the taskbar
+		// band and the drawn bar's underside are too), so they are left as they
+		// are, and the fallback underside (used only where no bar is drawn) is
+		// scaled to match. Scale 1: no-op.
+		const box = classicyDesktopBox(el);
+		const viewportBox =
+			scale === 1
+				? box
+				: { ...box, width: box.width * scale, height: box.height * scale };
 		const gesture = {
 			origin,
 			grab: [
@@ -3141,10 +3161,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// always the band `menuBarHeight` keeps windows clear of.
 			// The taskbar's band comes off the desktop as the menu bar's does.
 			bounds: classicyWindowDragBounds(
-				classicyWorkAreaBox(classicyDesktopBox(el), taskbarBand),
-				classicyScreenMenuBarUnderside(el, menuBarHeight),
+				classicyWorkAreaBox(viewportBox, taskbarBand),
+				classicyScreenMenuBarUnderside(el, menuBarHeight * scale),
 			),
 			last: origin,
+			scale,
 		};
 		moveGestureRef.current = gesture;
 		return gesture;
@@ -3167,8 +3188,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		);
 		// The result is in the viewport's (scaled) space (both the moved
 		// `pointer - grab` and the out-of-bounds `origin` baseline are); store
-		// the window's position back in layout px (#365). Scale 1: no-op.
-		const scale = classicyActiveUiScale();
+		// the window's position back in layout px (#365), with the scale the
+		// gesture armed at so a mid-drag scale change cannot mix baselines.
+		// Scale 1: no-op.
+		const scale = gesture.scale;
 		gesture.last = [raw[0] / scale, raw[1] / scale];
 		return gesture.last;
 	};
@@ -3188,8 +3211,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			gesture.origin,
 			gesture.bounds,
 		);
-		// Viewport (scaled) space → layout px, as `draggedPosition` does (#365).
-		const scale = classicyActiveUiScale();
+		// Viewport (scaled) space → layout px, as `draggedPosition` does, with
+		// the gesture's captured scale (#365).
+		const scale = gesture.scale;
 		return [raw[0] / scale, raw[1] / scale];
 	};
 
