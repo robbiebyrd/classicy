@@ -304,10 +304,11 @@ export const MoviePlayer: FunctionalComponent = () => {
 					closable={true}
 					resizable={true}
 					zoomable={true}
-					scrollable={true}
-					// A movie is not a document the bars would scroll: no bars
-					// while it fits, whatever the package keeps.
-					fitsScrollBars={false}
+					// A movie is not a document the bars would scroll: the picture
+					// and its controller fit the window at any size, so the window
+					// never scrolls and draws no bars, under every package
+					// (QuickTime Player and Windows 98's Media Player alike).
+					scrollable={false}
 					collapsable={false}
 					initialSize={[400, 100]}
 					initialPosition={[300, 50]}
