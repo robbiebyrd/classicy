@@ -239,7 +239,10 @@ export * from "./SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManag
 export * from "./SystemFolder/SystemResources/Desktop/ClassicyDisabledDefaultApps";
 export * from "./SystemFolder/SystemResources/Desktop/ClassicyNoAppearancePackage";
 export * from "./SystemFolder/SystemResources/Desktop/ClassicyOpenUrlController";
+export * from "./SystemFolder/SystemResources/Desktop/ClassicyShutdownCommands";
+export * from "./SystemFolder/SystemResources/Desktop/ClassicyShutdownController";
 export * from "./SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
+export * from "./SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyAppSwitcherUtils";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 export * from "./SystemFolder/SystemResources/Desktop/MenuBar/ClassicyMenuBarExtension";
