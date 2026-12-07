@@ -398,6 +398,20 @@ export function focusApp(ds: ClassicyStore, appId: string) {
 	// own app bubble a ClassicyAppActivate after the ClassicyAppClose, and
 	// honoring it would leave a closed app owning the menu bar.
 	if (!app?.open) return;
+	// Already in front with one of its windows focused: that window keeps
+	// the focus. A click in a tool palette (HyperCard's Info palette) focuses
+	// the palette, then bubbles to the app's container as a
+	// `ClassicyAppActivate`; restoring here would hand the focus to the
+	// document window behind (`pickWindowToRestore` passes over utility
+	// windows), and the palette would give up the keyboard (#385). A
+	// collapsed (minimized) window is restored as before.
+	if (
+		app.focused &&
+		ds.System.Manager.Applications.focusedAppId === appId &&
+		!app.hidden &&
+		listAppWindows(app).some((w) => w.focused && !w.closed && !w.collapsed)
+	)
+		return;
 	const restore = pickWindowToRestore(app);
 	if (restore) {
 		focusWindow(ds, appId, restore.id);
@@ -733,7 +747,8 @@ export function settleAppLaunch(ds: ClassicyStore, appId: string) {
 		}
 	}
 	if (!app.focused) return;
-	if (listAppWindows(app).some((w) => w.focused && !w.closed)) return;
+	if (listAppWindows(app).some((w) => w.focused && !w.closed && !w.collapsed))
+		return;
 	const restore = pickWindowToRestore(app);
 	if (restore) focusWindow(ds, appId, restore.id);
 }
