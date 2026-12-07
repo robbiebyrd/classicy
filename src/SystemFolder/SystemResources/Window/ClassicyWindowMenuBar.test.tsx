@@ -335,6 +335,30 @@ describe("ClassicyWindowMenuBar's Help menu", () => {
 			});
 		});
 
+		it("drops a hand-written Quit item's keyboard shortcut on Exit (#371)", () => {
+			const quit = {
+				id: `${APP}_quit`,
+				title: "Quit",
+				keyboardShortcut: "⌥Q",
+				event: "ClassicyAppClose",
+				eventData: { app: { id: APP } },
+			};
+			// Through withClassicyExitItem (a Quit anywhere) and the File-menu
+			// shaper (its Quit moved to the end): Windows 98's Exit has no chord.
+			const exited = withClassicyExitItem([quit], APP, "x")[0];
+			expect(exited.title).toBe("Exit");
+			expect("keyboardShortcut" in exited).toBe(false);
+			const file = withClassicyWindowsFileMenu(
+				[{ id: `${APP}_file`, title: "File", menuChildren: [quit] }],
+				APP,
+				{ exitKey: "x" },
+			)[0];
+			const exit = (file.menuChildren as ClassicyMenuItem[]).find(
+				(item) => item.title === "Exit",
+			);
+			expect(exit && "keyboardShortcut" in exit).toBe(false);
+		});
+
 		it("keeps the About item's handler", async () => {
 			renderBar();
 			const item = document.getElementById(`${APP}_about`) as HTMLElement;
