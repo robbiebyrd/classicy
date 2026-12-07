@@ -1,5 +1,6 @@
 import {
 	ClassicyApp,
+	ClassicyBevelButton,
 	ClassicyButton,
 	ClassicyCheckbox,
 	ClassicyControlGroup,
@@ -16,6 +17,7 @@ import {
 import DOMPurify from "dompurify";
 import {
 	type FC as FunctionalComponent,
+	type KeyboardEvent,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -180,6 +182,30 @@ export const Browser = () => {
 	const [settingsForm, setSettingsForm] =
 		useState<TimeMachineProxyConfig>(proxyConfig);
 
+	// The protocol buttons are a radio group: the arrow keys choose the next
+	// or previous protocol (wrapping) and move the focus to it, as the ARIA
+	// radio group pattern has it.
+	const onProtocolKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		const step =
+			e.key === "ArrowRight" || e.key === "ArrowDown"
+				? 1
+				: e.key === "ArrowLeft" || e.key === "ArrowUp"
+					? -1
+					: 0;
+		if (step === 0 || !settingsForm.enabled) return;
+		e.preventDefault();
+		const current = PROTOCOL_OPTIONS.findIndex(
+			(opt) => opt.value === settingsForm.protocol,
+		);
+		const next =
+			(Math.max(current, 0) + step + PROTOCOL_OPTIONS.length) %
+			PROTOCOL_OPTIONS.length;
+		setSettingsForm((s) => ({ ...s, protocol: PROTOCOL_OPTIONS[next].value }));
+		e.currentTarget
+			.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+			[next]?.focus();
+	};
+
 	// Re-sync form when settings window opens
 	const openSettings = useCallback(() => {
 		setSettingsForm(proxyConfig);
@@ -336,14 +362,19 @@ export const Browser = () => {
 						<ClassicyControlGroup label="Connection" columns={true}>
 							<div className="browserSettingsRow">
 								<ClassicyControlLabel label="Protocol:" />
-								<div className="browserSettingsProtocol">
+								<div
+									className="browserSettingsProtocol"
+									role="radiogroup"
+									aria-label="Protocol"
+									onKeyDown={onProtocolKeyDown}
+								>
 									{PROTOCOL_OPTIONS.map((opt) => (
-										<ClassicyButton
+										<ClassicyBevelButton
 											key={opt.value}
-											buttonSize="medium"
-											isDefault={settingsForm.protocol === opt.value}
+											mode="radio"
+											on={settingsForm.protocol === opt.value}
 											disabled={!settingsForm.enabled}
-											onClickFunc={() =>
+											onChangeFunc={() =>
 												setSettingsForm((s) => ({
 													...s,
 													protocol: opt.value,
@@ -351,7 +382,7 @@ export const Browser = () => {
 											}
 										>
 											{opt.label}
-										</ClassicyButton>
+										</ClassicyBevelButton>
 									))}
 								</div>
 							</div>

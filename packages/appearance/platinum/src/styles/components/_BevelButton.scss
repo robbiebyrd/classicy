@@ -26,6 +26,67 @@ $gray-22: c.classicy-tint("--color-black", 13.333%);
 $gray-11: c.classicy-tint("--color-black", 6.667%);
 
 @mixin bevelButton {
+  // A bevel button as Mac OS 8.5 draws it, the Application Switcher's
+  // (`resources/screenshots/mac-os-8.5/platinum-85-switcher-palette.png`,
+  // `_ApplicationSwitcher.scss`): no black frame, a #CCCCCC face inside two
+  // rings (#666666 along the top and left and #333333 along the right and
+  // bottom, then white and #888888). The base sheet's black frame and wide
+  // white bevel are Mac OS 8.0's. Buttons drawn by their own partials are
+  // left out: the Help button (below), the Application Switcher's, and the
+  // Control Strip's modules, whose base sheet's `box-shadow: none` would
+  // lose to this layer.
+  .classicyBevelButton:not(.classicyHelpButton, .classicyApplicationSwitcherButton, .classicyControlStripModule) {
+    color: var(--color-black);
+    background-color: var(--color-system-03);
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset $px $px 0 0 $gray-66,
+      inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-33,
+      inset $px2 $px2 0 0 var(--color-white),
+      inset calc(#{$px2} * -1) calc(#{$px2} * -1) 0 0 $gray-88;
+
+    // On (a toggle or radio bevel button's latched state, the switcher's
+    // front application) and held down: pushed in, the face #888888 and the
+    // rings #111111 / #444444, then #555555 / #AAAAAA.
+    &.checked,
+    &.pressed {
+      color: var(--color-black);
+      background-color: $gray-88;
+      box-shadow: inset $px $px 0 0 $gray-11,
+        inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-44,
+        inset $px2 $px2 0 0 $gray-55,
+        inset calc(#{$px2} * -1) calc(#{$px2} * -1) 0 0 var(--color-system-04);
+    }
+
+    // Mixed: pushed in, on a lighter face.
+    &.mixed {
+      background-color: $gray-bb;
+      box-shadow: inset $px $px 0 0 $gray-55,
+        inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-66,
+        inset $px2 $px2 0 0 $gray-88,
+        inset calc(#{$px2} * -1) calc(#{$px2} * -1) 0 0 var(--color-system-02);
+    }
+
+    // Dimmed: the face kept, the rings and the text grayed, as Platinum dims
+    // a menu's text (#777777); one that is on stays pushed in.
+    &.disabled {
+      color: $gray-77;
+      background-color: var(--color-system-03);
+      box-shadow: inset $px $px 0 0 $gray-99,
+        inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-88,
+        inset $px2 $px2 0 0 var(--color-system-02),
+        inset calc(#{$px2} * -1) calc(#{$px2} * -1) 0 0 $gray-bb;
+    }
+
+    &.disabled.checked {
+      background-color: $gray-bb;
+      box-shadow: inset $px $px 0 0 $gray-77,
+        inset calc(#{$px} * -1) calc(#{$px} * -1) 0 0 $gray-88,
+        inset $px2 $px2 0 0 $gray-99,
+        inset calc(#{$px2} * -1) calc(#{$px2} * -1) 0 0 var(--color-system-03);
+    }
+  }
+
   // The Help button as Mac OS 8.5 draws it (`resources/screenshots/
   // mac-os-8.5/date-time/85-date-time.png`, x 147-167, rows 371-390): 21
   // pixels wide and a push button's 20 tall (`control.height`), three rings
