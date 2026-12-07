@@ -1,0 +1,19 @@
+// The dark screen Shut Down leaves on a Mac without soft power, above
+// everything, the pointer hidden until a key or click powers back on. The
+// Windows shell draws its own (`classicyPowerScreen`); this is the Mac one.
+.classicyMacShutdownScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-white);
+  background: var(--color-black);
+  cursor: none;
+}
+
+.classicyMacShutdownScreenMessage {
+  margin: 0;
+  text-align: center;
+}

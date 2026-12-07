@@ -32,14 +32,23 @@ const FINDER_APP_ID = "Finder.app";
  * Resolves `true` when every program closed, `false` when a guard refused.
  * Internal: not exported from the package.
  */
-export const closeClassicySessionPrograms = async (): Promise<boolean> => {
+export const closeClassicySessionPrograms = async (
+	isCancelled: () => boolean = () => false,
+): Promise<boolean> => {
 	// The app list is re-read each pass rather than snapshotted once: a program
 	// that opens while a quit guard is awaiting its answer (its confirmation
 	// dialog) would otherwise be missed and left open, then flushed as running.
 	// Quitting removes programs so this converges; the `done` set stops it
 	// retrying one whose guard refused-but-left-it-open or that reopens itself.
+	//
+	// `isCancelled` lets the caller stop the close when its session end no
+	// longer applies — the Mac controller unmounts, or the host turns the
+	// shutdown commands off, while a quit guard is still awaiting an answer.
+	// Without it the close would keep quitting and persisting programs and
+	// then be suppressed, leaving the desktop running with its apps gone.
 	const done = new Set<string>();
 	for (;;) {
+		if (isCancelled()) return false;
 		const { apps } = useAppManager.getState().System.Manager.Applications;
 		const next = Object.values(apps).find(
 			(app) =>
@@ -51,9 +60,12 @@ export const closeClassicySessionPrograms = async (): Promise<boolean> => {
 		if (!next) break;
 		done.add(next.id);
 		if (!(await requestClassicyAppQuit(next.id))) return false;
+		if (isCancelled()) return false;
 	}
-	flushAppManagerPersistence();
-	return true;
+	// The state is written at once; a failed or not-permitted write (another
+	// tab holds the session) returns false, so the caller cancels the Restart
+	// or Shut Down rather than reload with the session's changes unsaved.
+	return flushAppManagerPersistence();
 };
 
 /** How a session ends after its programs close. */

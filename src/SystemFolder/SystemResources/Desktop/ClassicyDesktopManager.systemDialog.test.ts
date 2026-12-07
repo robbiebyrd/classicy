@@ -57,6 +57,15 @@ describe("classicyDesktopEventHandler — ClassicyDesktopShowSystemDialog", () =
 			sanitizeStateForPersistence(ds).System.Manager.Desktop.systemDialog,
 		).toBeNull();
 	});
+
+	it("never persists a pending Restart/Shut Down request", () => {
+		const ds = makeStore();
+		ds.System.Manager.Desktop.sessionEndRequest = "restart";
+		ds.System.Manager.Desktop.sessionEndRequestId = 3;
+		const saved = sanitizeStateForPersistence(ds).System.Manager.Desktop;
+		expect(saved.sessionEndRequest).toBeUndefined();
+		expect(saved.sessionEndRequestId).toBeUndefined();
+	});
 });
 
 // Plan 0020-w98 E2: the Windows shell's dialogs, from its Start menu, open
