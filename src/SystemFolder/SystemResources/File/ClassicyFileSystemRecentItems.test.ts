@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	type ClassicyFileSystemEntry,
 	ClassicyFileSystemEntryFileType,
+	withoutDerivedEntries,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import {
 	buildRecentApplicationsFolder,
@@ -137,10 +138,40 @@ describe("withRecentItemsFolders", () => {
 
 	it("does not mutate the input tree", () => {
 		const tree = driveTree();
+		const before = structuredClone(tree);
 		withRecentItemsFolders(tree, APPS);
-		expect(
-			tree["Macintosh HD"][RECENT_APPLICATIONS_FOLDER_NAME],
-		).toBeUndefined();
+		// The whole input tree is unchanged, not merely the derived folders:
+		// any field the overlay touched by reference would show here.
+		expect(tree).toEqual(before);
+	});
+
+	// A user's own (non-derived) Recent Applications folder with a real file
+	// must survive the save: the overlay merges its derived entries in, but
+	// the folder itself must stay non-derived, or `withoutDerivedEntries`
+	// (the save) drops the whole folder and the user's file with it (#363).
+	const treeWithUserRecentFolder = (): ClassicyFileSystemEntry => {
+		const t = driveTree();
+		t["Macintosh HD"][RECENT_APPLICATIONS_FOLDER_NAME] = {
+			_type: ClassicyFileSystemEntryFileType.Directory,
+			"My Notes.txt": { _type: ClassicyFileSystemEntryFileType.File },
+		};
+		return t;
+	};
+
+	it("keeps a user's own Recent folder and its files through the overlay and a save", () => {
+		const folder = withRecentItemsFolders(treeWithUserRecentFolder(), APPS)[
+			"Macintosh HD"
+		][RECENT_APPLICATIONS_FOLDER_NAME] as ClassicyFileSystemEntry;
+		// Non-derived, so the save keeps it; holds both the user's file and the
+		// derived recent entries.
+		expect(folder._derived).not.toBe(true);
+		expect("My Notes.txt" in folder).toBe(true);
+		expect("Calculator" in folder).toBe(true);
+		// The save (strips derived entries): the folder and the user's file
+		// remain, the derived recent entries are gone.
+		const saved = withoutDerivedEntries(folder) as ClassicyFileSystemEntry;
+		expect("My Notes.txt" in saved).toBe(true);
+		expect("Calculator" in saved).toBe(false);
 	});
 
 	// A derived Recent folder already in the drive must be removed when its

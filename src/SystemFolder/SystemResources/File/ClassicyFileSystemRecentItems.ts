@@ -182,10 +182,20 @@ export const withRecentItemsFolders = (
 	): ClassicyFileSystemEntry | undefined => {
 		// The user's own (non-derived) children spread last, so a real file is
 		// never hidden by a recent entry that happens to share its name.
+		// A non-derived user folder of this name survived the strip above
+		// (undefined means none).
+		const userFolder = baseDrive[folderName];
 		const merged = {
 			...built,
-			...(withoutDerivedEntries(baseDrive[folderName]) ?? {}),
+			...(withoutDerivedEntries(userFolder) ?? {}),
 		};
+		// `built` carries `_derived: true` and a user folder has no `_derived`
+		// key to override it, so when the user has their own folder of this
+		// name clear the flag, or the save drops the whole folder (the user's
+		// real files included) as a derived entry; the derived recent entries
+		// inside are still stripped on save, and a pure overlay stays derived
+		// and is stripped whole (#363).
+		if (userFolder !== undefined) delete merged._derived;
 		return hasChildren(merged) ? merged : undefined;
 	};
 
