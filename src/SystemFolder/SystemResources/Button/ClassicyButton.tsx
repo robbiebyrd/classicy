@@ -124,8 +124,8 @@ const NO_AUTOMATIC_ACCESS_KEY = new Set(["ok", "cancel"]);
  * `onMouseDown` and `onMouseUp` are owned by the component — use `onClickFunc`
  * and `buttonType` instead.
  *
- * For latching, toggle, radio, icon or pop-up buttons use
- * `ClassicyBevelButton`; for the "?" help button use `ClassicyHelpButton`.
+ * For a push button that latches use `ClassicyToggleButton`; for latching,
+ * toggle, radio, icon or pop-up bevel buttons use `ClassicyBevelButton`; for the "?" help button use `ClassicyHelpButton`.
  *
  * ```tsx
  * <ClassicyButton onClickFunc={cancel}>Cancel</ClassicyButton>
@@ -153,6 +153,7 @@ export const ClassicyButton = forwardRef<
 			onKeyUp,
 			className,
 			style,
+			"aria-pressed": ariaPressed,
 			...rest
 		},
 		ref,
@@ -271,7 +272,9 @@ export const ClassicyButton = forwardRef<
 					className,
 				)}
 				style={appearance.style ? { ...appearance.style, ...style } : style}
-				aria-pressed={depressed || keyActive || undefined}
+				// A caller's own `aria-pressed` wins (`ClassicyToggleButton`
+				// says `false` while released); else held or flashing.
+				aria-pressed={ariaPressed ?? (depressed || keyActive || undefined)}
 				onClick={onHandleFunc}
 				onMouseDown={() => {
 					appearance.emit("press", withClassicyAppearanceInput());

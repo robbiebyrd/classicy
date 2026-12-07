@@ -85,6 +85,7 @@ import { ClassicyTable } from "@/SystemFolder/SystemResources/Table/ClassicyTabl
 import { ClassicyTabs } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
 import { ClassicyTextEditor } from "@/SystemFolder/SystemResources/TextEditor/ClassicyTextEditor";
 import { ClassicyTimePicker } from "@/SystemFolder/SystemResources/TimePicker/ClassicyTimePicker";
+import { ClassicyToggleButton } from "@/SystemFolder/SystemResources/ToggleButton/ClassicyToggleButton";
 import { ClassicyTree } from "@/SystemFolder/SystemResources/Tree/ClassicyTree";
 import { ClassicyTriangle } from "@/SystemFolder/SystemResources/Triangle/ClassicyTriangle";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
@@ -680,6 +681,15 @@ const cases: Row[] = [
 			</ClassicyButtonToolbarGroup>
 		),
 		sel(".classicyButtonToolbarGroup"),
+	],
+	[
+		"ClassicyToggleButton",
+		() => (
+			<ClassicyToggleButton className={HOST} style={STYLE}>
+				x
+			</ClassicyToggleButton>
+		),
+		sel(".classicyButton"),
 	],
 	[
 		"ClassicyContextualMenuTarget",
