@@ -7,7 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
+import { classicyViewportToLayout } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { useClassicyPressRepeat } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
 
 type ScrollDirection = "up" | "down";
@@ -112,9 +112,18 @@ export const useClassicyMenuScrollArrows = (
 		const insetLeft =
 			el.clientLeft + px(style.paddingLeft) + px(firstStyle?.marginLeft);
 		const insetRight = px(style.paddingRight) + px(firstStyle?.marginRight);
-		const inside = rect.top + el.clientTop;
+		// `getBoundingClientRect()` is in the scaled viewport's space, but
+		// `clientLeft`/`clientTop`/`clientWidth`/`clientHeight`, `offsetHeight`
+		// and computed-style lengths are layout px — CSS `zoom` does not scale
+		// them (#365). Convert only the rect's origin to layout px, so the whole
+		// box is in the one space a fixed element inside the zoomed desktop is
+		// positioned in; the box is then applied as-is, never divided again. A
+		// no-op at life size.
+		const originLeft = classicyViewportToLayout(rect.left);
+		const originTop = classicyViewportToLayout(rect.top);
+		const inside = originTop + el.clientTop;
 		const next: ScrollArrowsBox = {
-			left: rect.left + insetLeft,
+			left: originLeft + insetLeft,
 			width: Math.max(
 				el.clientWidth + el.clientLeft - insetLeft - insetRight,
 				0,
@@ -184,10 +193,9 @@ export const useClassicyMenuScrollArrows = (
 	};
 
 	// The indicators are fixed portals over the list inside the zoomed desktop
-	// (#365); their box is measured in the scaled viewport's space, so convert
-	// each applied length to layout px. A no-op at life size.
-	const uiScale = classicyActiveUiScale();
-	const lay = (px: number) => px / uiScale;
+	// (#365). `box` is already in layout px (its viewport-space origin was
+	// converted when measured), the space a fixed element inside the zoom is
+	// positioned in, so its lengths are applied as-is.
 	const indicators =
 		box &&
 		(["up", "down"] as const).map(
@@ -206,10 +214,10 @@ export const useClassicyMenuScrollArrows = (
 						aria-hidden="true"
 						style={{
 							position: "fixed",
-							left: `${lay(box.left)}px`,
-							width: `${lay(box.width)}px`,
-							height: `${lay(box.row)}px`,
-							top: `${lay(direction === "up" ? box.top : box.bottom - box.row)}px`,
+							left: `${box.left}px`,
+							width: `${box.width}px`,
+							height: `${box.row}px`,
+							top: `${direction === "up" ? box.top : box.bottom - box.row}px`,
 							zIndex,
 						}}
 						// A press keeps focus where it is (a combo box's field).
@@ -229,9 +237,9 @@ export const useClassicyMenuScrollArrows = (
 		listStyle: box?.row
 			? {
 					// scroll-padding is a layout property on the list inside the
-					// zoom, so give it the indicator's height in layout px (#365).
-					scrollPaddingTop: `${lay(box.row)}px`,
-					scrollPaddingBottom: `${lay(box.row)}px`,
+					// zoom, and `box.row` is already layout px (#365).
+					scrollPaddingTop: `${box.row}px`,
+					scrollPaddingBottom: `${box.row}px`,
 				}
 			: {},
 		indicators,
