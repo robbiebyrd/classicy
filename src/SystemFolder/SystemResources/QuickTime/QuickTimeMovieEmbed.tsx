@@ -57,9 +57,10 @@ type QuickTimeVideoEmbedProps = {
 	 */
 	hideControls?: boolean;
 	/**
-	 * Pin the controller bar to the bottom of the nearest positioned ancestor
-	 * (the window, in Movie Player), with the picture shortened to leave room
-	 * for it. When off, the bar flows directly beneath the picture.
+	 * Dock the controller bar flush to the bottom of the player: the picture
+	 * fills the player's full height and the bar overlays its foot, anchored
+	 * to the player wrapper (the positioned containing block), not the Movie
+	 * Player window. When off, the bar flows directly beneath the picture.
 	 */
 	controlsDocked?: boolean;
 	/** Mute playback (forces the effective volume to 0). */

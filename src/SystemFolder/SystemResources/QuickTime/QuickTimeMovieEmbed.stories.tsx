@@ -24,9 +24,10 @@ type Story = StoryObj<typeof meta>;
 type RenderStory = StoryObj<typeof QuickTimeVideoEmbed>;
 
 /**
- * The layout Movie Player uses: `controlsDocked` pins the controller bar to
- * the bottom of the nearest positioned container. Keyboard shortcuts are
- * inactive here, because they only follow a focused Movie Player window.
+ * The layout Movie Player uses: `controlsDocked` docks the controller bar
+ * flush to the player's bottom, overlaying the foot of the full-height
+ * picture. Keyboard shortcuts are inactive here, because they only follow a
+ * focused Movie Player window.
  */
 export const DockedControls: Story = {
 	args: {
