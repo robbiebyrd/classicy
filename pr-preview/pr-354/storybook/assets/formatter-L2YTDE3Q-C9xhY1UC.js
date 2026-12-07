@@ -1,1 +1,0 @@
-import{r as e}from"./blocks-DLLGeenf.js";import{aU as i,aV as m}from"./iframe-Bvq05xo9.js";import"./preload-helper-BalJapmm.js";var o=m(e(),1),s=(0,o.default)(2)(async(a,r)=>a===!1?r:i(r));export{s as formatter};
