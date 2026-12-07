@@ -38,6 +38,7 @@ permissions:
   contents: write # push the assembled site to the gh-pages store
   pages: write
   id-token: write
+  pull-requests: read # read PR state to prune previews of closed PRs
 
 # Shared with pr-preview.yml so main-site and preview deploys never race on the
 # gh-pages store or the github-pages environment.
@@ -104,6 +105,47 @@ jobs:
         with:
           ref: gh-pages
           path: published
+
+      # Garbage-collect previews whose PR is no longer open. pr-preview.yml's
+      # rossjrw close-cleanup removes a merged/closed PR's dir, but that run
+      # shares this workflow's `pages-publish` concurrency group, and a pending
+      # run in a group with cancel-in-progress: false is cancelled the moment a
+      # newer run queues behind the one in progress — so during busy merge
+      # windows the close-cleanup run is cancelled before its first step and the
+      # dir is never deleted, accumulating until gh-pages crosses the 1 GiB Pages
+      # limit. This step runs on every deploy, inside the same group (so it never
+      # races the store push), and prunes directly, making cleanup independent of
+      # that fragile close run. The pruned tree is both pushed back to the store
+      # and published in this same run (git rm clears the working tree too).
+      - name: Prune previews of closed PRs
+        working-directory: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          removed=0
+          for dir in pr-preview/pr-*/; do
+            n="${dir#pr-preview/pr-}"; n="${n%/}"
+            case "$n" in *[!0-9]*|'') continue;; esac
+            state=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${n}" --jq .state 2>/dev/null || echo closed)
+            if [ "$state" = open ]; then
+              echo "keep  #$n (open)"
+            else
+              echo "prune #$n ($state)"
+              git rm -rq "pr-preview/pr-$n"
+              removed=$((removed + 1))
+            fi
+          done
+          if [ "$removed" -gt 0 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -qm "chore(pages): prune ${removed} stale PR preview(s) of closed PRs"
+            git push origin gh-pages
+            echo "Pruned ${removed} preview(s)."
+          else
+            echo "No stale previews to prune."
+          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
