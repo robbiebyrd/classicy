@@ -133,7 +133,6 @@ const ROWS: readonly [string, readonly Metric[], (i: Inputs) => number][] = [
 	["--tab-small-padding-inline", ["padding"], (i) => i.padding * 2],
 	["--tab-small-icon-size", ["control"], (i) => i.control * 0.75],
 	["--tab-large-padding-inline", ["padding"], (i) => i.padding * 4],
-	["--text-editor-height-inset", ["border"], (i) => i.border * 4],
 	["--text-editor-auto-min-height", ["control"], (i) => i.control * 3],
 	["--time-picker-period-min-width", ["ui"], (i) => i.ui * 4],
 	// H-R28b: the title-bar cap offset, formerly read from --control-padding.
@@ -289,7 +288,7 @@ describe("H-R25: the named multipliers follow the metrics a user edits", () => {
 	it("lists every H 6.2 name and the H-R29d pair, each a named derivation", () => {
 		const derived = new Set(CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar));
 		for (const [cssVar] of ROWS) expect(derived.has(cssVar), cssVar).toBe(true);
-		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(77);
+		expect(new Set(ROWS.map(([cssVar]) => cssVar)).size).toBe(76);
 	});
 
 	it.each(

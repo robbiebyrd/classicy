@@ -762,12 +762,6 @@ export const CLASSICY_THEME_DERIVATIONS: readonly ClassicyThemeDerivation[] = [
 		compute: (i) => padding(i) * 4,
 	},
 	{
-		cssVar: "--text-editor-height-inset",
-		formula: "window.borderSize * 4",
-		doc: "Height a text editor's textarea gives up inside its frame (ClassicyTextEditor.scss).",
-		compute: (i) => border(i) * 4,
-	},
-	{
 		cssVar: "--text-editor-auto-min-height",
 		formula: "window.controlSize * 3",
 		doc: "Minimum height of an auto-height text editor (ClassicyTextEditor.scss).",
