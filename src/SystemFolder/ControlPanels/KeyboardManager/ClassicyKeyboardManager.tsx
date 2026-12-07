@@ -6,6 +6,7 @@ import {
 	useClassicyAppIdentityOverrides,
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -58,14 +59,22 @@ export const CLASSICY_NATIVE_EDIT_SHORTCUTS: readonly ClassicyKeyboardEquivalent
 
 /**
  * The shortcuts `entry` may not take: the other listed commands of its app,
- * at the chords they carry now, and the browser's edits.
+ * at the chords they carry now, and the browser's edits. Under a package that
+ * gives Exit no shortcut (`noQuitShortcut`, `quitShortcut: "none"`, Windows
+ * 98) the app's Quit command carries no chord — it is not even listed — so it
+ * is left out of the conflict list; otherwise a chord that happens to equal
+ * the (unused) Quit chord would be wrongly refused as "already used" (#371).
  */
 export const classicyKeyboardShortcutsInUse = (
 	entry: ClassicyBundledMenuShortcut,
 	overrides: ClassicyShortcutOverrides | undefined,
+	noQuitShortcut = false,
 ): ClassicyKeyboardEquivalentInUse[] => [
 	...CLASSICY_BUNDLED_MENU_SHORTCUTS.filter(
-		(other) => other.appId === entry.appId && other.id !== entry.id,
+		(other) =>
+			other.appId === entry.appId &&
+			other.id !== entry.id &&
+			!(noQuitShortcut && other.id.endsWith("_quit")),
 	).map((other) => ({
 		shortcut: resolveClassicyMenuItemShortcut(
 			overrides,
@@ -115,12 +124,18 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 	) as ClassicyShortcutOverrides | undefined;
 	const mountedApps = useClassicyMountedApps();
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
+	// A package that gives Exit no shortcut (`quitShortcut: "none"`, Windows 98)
+	// has no Quit chord to edit, so the panel drops the Quit rows there (#371).
+	const noQuitShortcut =
+		useClassicyAppearanceLayout().menu?.quitShortcut === "none";
 
 	// The listed commands of each mounted app, in the catalog's order.
 	const groups = useMemo(() => {
 		const byApp = new Map<string, ClassicyBundledMenuShortcut[]>();
 		for (const entry of CLASSICY_BUNDLED_MENU_SHORTCUTS) {
 			if (!mountedApps.has(entry.appId)) continue;
+			// The automatic Quit item's id is `${appId}_quit` (quitMenuItemHelper).
+			if (noQuitShortcut && entry.id.endsWith("_quit")) continue;
 			const list = byApp.get(entry.appId) ?? [];
 			list.push(entry);
 			byApp.set(entry.appId, list);
@@ -133,7 +148,7 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 			}).name,
 			entries,
 		}));
-	}, [mountedApps, appIdentityOverrides]);
+	}, [mountedApps, appIdentityOverrides, noQuitShortcut]);
 
 	const appMenu = [
 		{
@@ -174,7 +189,11 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 									label={entry.title}
 									buttonLabel="Change…"
 									value={value}
-									inUse={classicyKeyboardShortcutsInUse(entry, overrides)}
+									inUse={classicyKeyboardShortcutsInUse(
+										entry,
+										overrides,
+										noQuitShortcut,
+									)}
 									onChange={(chosen) =>
 										dispatch({
 											type: "ClassicyDesktopSetShortcutOverride",
