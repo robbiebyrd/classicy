@@ -929,6 +929,7 @@ export const DefaultAppManagerState: ClassicyStore = {
 					moduleOrder: [],
 				},
 				doubleClickTitleToCollapse: true,
+				uiScale: 1,
 				errorDialog: null,
 				fsVersion: 0,
 				recentItems: defaultClassicyRecentItemsState(),

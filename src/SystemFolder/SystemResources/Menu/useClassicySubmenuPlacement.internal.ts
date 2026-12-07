@@ -10,6 +10,7 @@ import {
 	useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	type ClassicyMenuBox,
 	classicyMenuBounds,
@@ -141,11 +142,15 @@ export const useClassicySubmenuPlacement = (
 		let at: CSSProperties | undefined;
 		if (item?.closest("ul")?.classList.contains("classicyMenuListScrolls")) {
 			const r = item.getBoundingClientRect();
+			// A scrolling list's submenu is fixed beside the item, inside the
+			// zoomed desktop (#365): its rect is in the scaled viewport's space,
+			// so convert to layout px (÷ scale). A no-op at life size.
+			const s = classicyActiveUiScale();
 			at = {
 				position: "fixed",
-				top: `${r.top}px`,
-				left: `${r.left}px`,
-				width: `${r.width}px`,
+				top: `${r.top / s}px`,
+				left: `${r.left / s}px`,
+				width: `${r.width / s}px`,
 				height: 0,
 			};
 		}
@@ -244,18 +249,24 @@ export const useClassicySubmenuPlacement = (
 	// before the frame paints; its submenus follow it (above).
 	useClassicyMenuDesktopResize(itemRef, isOpen && parentEpoch === null, start);
 
+	// The pin shifts are viewport distances (measured against the bounds)
+	// applied as margins on the submenu inside the zoomed desktop (#365), so
+	// convert them to layout px (÷ scale). A no-op at life size.
+	const pinScale = classicyActiveUiScale();
+	const shift = placement.shift / pinScale;
+	const shiftDown = placement.shiftDown / pinScale;
 	const margins: CSSProperties = {
 		...(placement.shift === 0
 			? {}
 			: {
-					marginLeft: `${placement.shift}px`,
-					marginRight: `${-placement.shift}px`,
+					marginLeft: `${shift}px`,
+					marginRight: `${-shift}px`,
 				}),
 		...(placement.shiftDown === 0
 			? {}
 			: {
-					marginTop: `${placement.shiftDown}px`,
-					marginBottom: `${-placement.shiftDown}px`,
+					marginTop: `${shiftDown}px`,
+					marginBottom: `${-shiftDown}px`,
 				}),
 	};
 	const style =

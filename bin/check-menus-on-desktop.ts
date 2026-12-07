@@ -71,6 +71,14 @@ const DEFAULT_STORIES = [
 	"controls-popupmenu--default",
 	"controls-combobox--starts-with",
 	"controls-bevelbutton--popup-vertical",
+	// The whole-interface scale (#365): a window's menu bar, a pop-up menu, a
+	// contextual menu and a submenu on a desktop drawn at 150% zoom (the
+	// maximum), under Platinum and under Windows 98, so every menu must still
+	// open against its anchor and inside the desktop (a fixed portal's lengths
+	// are scaled by the zoom, so its viewport-measured placement is converted
+	// to layout px).
+	"desktop-ui-scale--scaled-150",
+	"desktop-ui-scale--scaled-150-windows-98",
 ];
 
 /** A title with a menu, on any bar (screen or window), balloon-wrapped or not. */

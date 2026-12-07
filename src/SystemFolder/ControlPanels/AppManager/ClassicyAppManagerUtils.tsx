@@ -24,6 +24,7 @@ import {
 	classicyDesktopIconGridToSave,
 	followClassicyDesktopIconGrid,
 } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconGridFollow.internal";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
@@ -681,6 +682,14 @@ setClassicyFileSystemClock(() => runningClassicyClock.nowMs());
 // The clocks that mount later (the menu bar's, useClassicyDateTime) anchor
 // on it, so they count the pauses they never saw.
 setClassicyStoreRunningClock(runningClassicyClock);
+// The UI-scale leaf reads the stored `uiScale` through this getter, so it
+// never imports the store: a menu or window reads the scale by importing that
+// leaf, and importing it must not drag this store module into eager
+// evaluation (its boot migration would then run before an Appearance Package
+// registered its wallpapers, breaking wallpaper healing at boot — #365).
+setClassicyUiScaleReader(
+	() => useAppManager.getState().System.Manager.Desktop?.uiScale,
+);
 
 /**
  * Each registered package as the store last saw it, so a registry change

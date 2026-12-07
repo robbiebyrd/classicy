@@ -28,6 +28,7 @@ import {
 	type ClassicyLabelPosition,
 	labelPositionClass,
 } from "@/SystemFolder/SystemResources/ControlLabel/ClassicyControlLabel";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
 import {
 	classicyMenuBounds,
@@ -478,6 +479,11 @@ export const ClassicyComboBox: FunctionalComponent<ClassicyComboBoxProps> = ({
 		}
 	};
 
+	// The fixed suggestion list portals into the zoomed desktop (#365); convert
+	// its viewport-measured placement to layout px. A no-op at life size.
+	const uiScale = classicyActiveUiScale();
+	const lay = (px: number) => px / uiScale;
+
 	return (
 		<div
 			className={classNames(
@@ -563,18 +569,24 @@ export const ClassicyComboBox: FunctionalComponent<ClassicyComboBoxProps> = ({
 							onScroll={scrollArrows.onListScroll}
 							style={{
 								position: "fixed",
-								left: `${listLeft ?? menuRect.left}px`,
-								minWidth: `${menuRect.width}px`,
+								// A fixed portal inside the zoomed desktop (#365): its
+								// placement is measured in the scaled viewport's space, but
+								// a fixed element's CSS lengths are scaled again, so convert
+								// each to layout px (÷ scale). A no-op at life size.
+								left: `${lay(listLeft ?? menuRect.left)}px`,
+								minWidth: `${lay(menuRect.width)}px`,
 								zIndex: 5000,
 								// Unlike the pop-up menu (which overlays its button), the
 								// suggestion list hangs below the field — or sits fully
 								// above it when there is no room below.
 								...(listPinTop !== null
-									? { top: `${listPinTop}px` }
+									? { top: `${lay(listPinTop)}px` }
 									: placement?.above
-										? { bottom: `${window.innerHeight - menuRect.top}px` }
-										: { top: `${menuRect.bottom}px` }),
-								...(placement && { maxHeight: `${placement.maxHeight}px` }),
+										? { bottom: `${lay(window.innerHeight - menuRect.top)}px` }
+										: { top: `${lay(menuRect.bottom)}px` }),
+								...(placement && {
+									maxHeight: `${lay(placement.maxHeight)}px`,
+								}),
 								...scrollArrows.listStyle,
 							}}
 						>

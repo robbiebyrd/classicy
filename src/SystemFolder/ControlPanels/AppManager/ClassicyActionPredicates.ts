@@ -41,6 +41,10 @@ import {
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricTargets";
 import { ClassicyThemeSchema } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeSchema";
 import type { ClassicyStoreSystemAppWindowRect } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import {
+	CLASSICY_UI_SCALE_MAX,
+	CLASSICY_UI_SCALE_MIN,
+} from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 
 type Msg = Record<string, unknown> & { type: string };
@@ -398,6 +402,23 @@ export function hasDoubleClickTitleToCollapse(
 	m: Msg,
 ): m is Msg & { doubleClickTitleToCollapse: boolean } {
 	return typeof m.doubleClickTitleToCollapse === "boolean";
+}
+
+// The scale bounds live in the import-cost-free ClassicyUiScale leaf (so a
+// menu or window can read the scale without pulling this module or the store);
+// re-exported here for the many call sites that import them beside the other
+// action predicates.
+export { CLASSICY_UI_SCALE_MAX, CLASSICY_UI_SCALE_MIN };
+
+/** Action carries a valid whole-interface scale factor (`uiScale`): a finite
+ * number from `CLASSICY_UI_SCALE_MIN` to `CLASSICY_UI_SCALE_MAX`. */
+export function hasUiScale(m: Msg): m is Msg & { uiScale: number } {
+	return (
+		typeof m.uiScale === "number" &&
+		Number.isFinite(m.uiScale) &&
+		m.uiScale >= CLASSICY_UI_SCALE_MIN &&
+		m.uiScale <= CLASSICY_UI_SCALE_MAX
+	);
 }
 
 /** Action has `availableThemes: unknown[]` */

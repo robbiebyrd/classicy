@@ -24,6 +24,8 @@ const baseProps: Parameters<typeof useThemesTab>[0] = {
 	toggleSmartScrolling: vi.fn(),
 	doubleClickTitleToCollapse: true,
 	toggleDoubleClickTitleToCollapse: vi.fn(),
+	uiScale: 1,
+	setUiScale: vi.fn(),
 	saveTheme: vi.fn(),
 	loadThemeFile: vi.fn(),
 };
@@ -125,6 +127,19 @@ describe("useThemesTab — custom themes", () => {
 		expect(
 			screen.getByRole("combobox", { name: "Selected Theme" }),
 		).toHaveTextContent("Custom");
+	});
+});
+
+describe("useThemesTab — interface scale (#365)", () => {
+	it("shows the current scale and sets a new one as a number", async () => {
+		const user = userEvent.setup();
+		const setUiScale = vi.fn();
+		render(<Host uiScale={1.5} setUiScale={setUiScale} />);
+		const combo = screen.getByRole("combobox", { name: "Interface scale" });
+		expect(combo).toHaveTextContent("150%");
+		await user.click(combo);
+		await user.click(screen.getByRole("option", { name: "120%" }));
+		expect(setUiScale).toHaveBeenCalledWith(1.2);
 	});
 });
 

@@ -78,6 +78,7 @@ import {
 	hasThemeColorFamilyChange,
 	hasThemeMetricChange,
 	hasThemeMetricFamilyChange,
+	hasUiScale,
 	hasVisible,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates";
 import { markAppFocused } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers";
@@ -284,6 +285,10 @@ export interface ClassicyStoreSystemDesktopManager
 	/** When true, double-clicking a window's title bar collapses it (Appearance
 	 * control-panel option). Defaults to true. */
 	doubleClickTitleToCollapse?: boolean;
+	/** The whole-interface scale factor (Appearance control-panel option,
+	 * #365): the desktop root is drawn at this `zoom`, so everything grows
+	 * together. 1 is life size; absent is read as 1. */
+	uiScale?: number;
 	/** Optional app-supplied items appended to the standard Help menu, keyed by
 	 * the owning app's id. Written by `useClassicyHelpMenu`; the menu bar renders
 	 * only the focused app's entries. Entries here are NOT searched by
@@ -1237,6 +1242,11 @@ export const classicyDesktopEventHandler = (
 			if (!hasDoubleClickTitleToCollapse(action)) break;
 			ds.System.Manager.Desktop.doubleClickTitleToCollapse =
 				action.doubleClickTitleToCollapse;
+			break;
+		}
+		case "ClassicyDesktopChangeUiScale": {
+			if (!hasUiScale(action)) break;
+			ds.System.Manager.Desktop.uiScale = action.uiScale;
 			break;
 		}
 		case "ClassicyDesktopShowErrorDialog": {

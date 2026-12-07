@@ -1,4 +1,5 @@
 import "./ClassicyContextualMenu.scss";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	ClassicyMenu,
 	type ClassicyMenuItem,
@@ -315,8 +316,17 @@ export const ClassicyContextualMenu: FunctionalComponent<ClassicyMenuProps> = ({
 				ref={wrapperRef}
 				className={classNames("classicyContextMenuWrapper", className)}
 				// On whole pixels: the frame and shadow placed a fraction across
-				// blend their one-pixel columns (Firefox).
-				style={{ left: Math.round(left), top: Math.round(top), ...style }}
+				// blend their one-pixel columns (Firefox). The wrapper is a fixed
+				// portal inside the zoomed desktop (#365), which scales a fixed
+				// element's lengths by the whole-interface scale; its placement is
+				// measured in that scaled viewport's space, so convert to layout px
+				// (÷ scale), landing on the same whole viewport pixel. A no-op at
+				// life size.
+				style={{
+					left: Math.round(left) / classicyActiveUiScale(),
+					top: Math.round(top) / classicyActiveUiScale(),
+					...style,
+				}}
 			>
 				{/* Its items' submenus are measured again after it is placed
 				    again (a desktop resize). */}
