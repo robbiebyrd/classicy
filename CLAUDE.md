@@ -1017,8 +1017,9 @@ in every browser (Firefox now shows Platinum's full bars).
   viewport: `ClassicyTextEditor`). Windows pass `always`/`never` from the
   area's `onOverflowChange` (both bars or none), and `always` when their
   `fitsScrollBars` prop says so (default: the package's
-  `layout.scrollBar.fitsBars` for a resizable, non-utility window; Movie
-  Player, Picture Viewer and HyperCard's card pass `false`); list boxes and
+  `layout.scrollBar.fitsBars` for a resizable, non-utility window; Picture
+  Viewer and HyperCard's card pass `false`, and Movie Player's window is
+  `scrollable={false}`, never drawing bars); list boxes and
   Standard File's list keep their vertical bar too
   (`useClassicyFitsBarPolicy`), by `layout.scrollBar.listFitsBars`, else
   `fitsBars` (Platinum keeps a list's bar alone, as 8.1's List Manager

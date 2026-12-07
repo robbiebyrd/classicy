@@ -35,6 +35,7 @@ import {
 import { classicyCoreIcon } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemCoreIcon.internal";
 import { withExtensionsFolder } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemExtensions";
 import type { ClassicyFileSystemTree } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { withRecentItemsFolders } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemRecentItems";
 import type { ClassicyFileSystemSeedMigration } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemSeedMigrations";
 import {
 	DefaultFSContent,
@@ -151,6 +152,19 @@ export function useClassicyFileSystem(
 			.join("\u0001"),
 	);
 
+	// Stable key over the Recent Applications / Documents lists so the derived
+	// Recent folders are rebuilt when a recent item is recorded, forgotten, or
+	// tracking is toggled.
+	const recentItemsKey = useAppManager((s) => {
+		const recents = s.System.Manager.Desktop.recentItems;
+		return JSON.stringify({
+			enabled: recents?.enabled,
+			items: (recents?.items ?? []).map(
+				(i) => `${i.kind}\u0000${i.appId ?? i.path ?? ""}\u0000${i.name}`,
+			),
+		});
+	});
+
 	// Stable key over the installed Control Strip modules: registrations whose
 	// owning app (if any) is mounted. Read from the module registry and the
 	// mounted-app set, both runtime-only, so the derived folder follows them.
@@ -245,6 +259,16 @@ export function useClassicyFileSystem(
 				fs.separator,
 			),
 		);
+		// The Recent Applications / Documents folders beside Applications,
+		// derived from the recent-items lists. recentItemsKey keeps this in sync.
+		fs.applyDerivedTree(
+			withRecentItemsFolders(
+				fs.fs,
+				useAppManager.getState().System.Manager.Desktop.recentItems,
+				appIdentityOverrides,
+				fs.separator,
+			),
+		);
 		return fs;
 	}, [
 		controlStripModulesKey,
@@ -255,6 +279,7 @@ export function useClassicyFileSystem(
 		separator,
 		appShortcutsKey,
 		extensionAppsKey,
+		recentItemsKey,
 		appIdentityOverrides,
 		fsVersion,
 		treeVersion,

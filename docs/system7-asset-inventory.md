@@ -404,7 +404,8 @@ Every leaf of the core icon tree (`src/SystemFolder/ControlPanels/AppearanceMana
 | — | `system.folders.internetSearchSites` | Internet Search Sites folder | reuse | `system.folders.directory` (generic folder) | — | — |
 | — | `system.folders.languageAndRegion` | Language & Region folder | reuse | `system.folders.directory` (generic folder) | — | — |
 | [x] | `system.folders.preferences` | Preferences folder | export | System, ID -3974 (`kPreferencesFolderIconResource`) | `ICN#` `icl8` `ics#` `ics8` | `system-folders-preferences.webp` |
-| — | `system.folders.recentDocuments` | Recent Documents folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| [x] | `system.folders.recentApplications` | Recent Applications folder | export | Drawn for Classicy on the generic folder, -3999 (the 7.5.5 System has no Recent Applications folder; the 1-bit image is the color one's 1-bit rule: lavender white, the tab's line black) | `ICN#` `icl8` | `system-folders-recent-applications.webp` |
+| [x] | `system.folders.recentDocuments` | Recent Documents folder | export | Drawn for Classicy on the generic folder, -3999 (the 7.5.5 System has no Recent Documents folder; the 1-bit image is the color one's 1-bit rule: lavender white, the tab's line black) | `ICN#` `icl8` | `system-folders-recent-documents.webp` |
 | — | `system.folders.scripts` | Scripts folder | reuse | `system.folders.directory` (generic folder) | — | — |
 | [x] | `system.folders.startupItems` | Startup Items folder | export | System, ID -3981 (`kStartupFolderIconResource`) | `ICN#` `icl8` `ics#` `ics8` | `system-folders-startup-items.webp` |
 | [x] | `system.folders.suitcaseSystem` | System file (suitcase with a Mac) | export | System, ID -16494 (`zsys` in the System's `BNDL`) | `ICN#` `icl8` `ics#` `ics8` | `system-folders-suitcase-system.webp` |
