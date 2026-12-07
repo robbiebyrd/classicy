@@ -149,6 +149,16 @@ describe("activating the front app keeps its focused palette (#385)", () => {
 		expect(getAppWindow(a, "doc")?.focused).not.toBe(true);
 	});
 
+	it("leaves a shaded (collapsed) palette focused under WindowShade", () => {
+		const ds = setUp(true);
+		const a = ds.System.Manager.Applications.apps["A.app"];
+		const info = a && getAppWindow(a, "info");
+		if (info) info.collapsed = true;
+		focusApp(ds, "A.app");
+		expect(getAppWindow(a, "info")?.focused).toBe(true);
+		expect(getAppWindow(a, "doc")?.focused).not.toBe(true);
+	});
+
 	it("still restores the document window when no window is focused", () => {
 		const ds = setUp(true);
 		const a = ds.System.Manager.Applications.apps["A.app"];
