@@ -40,9 +40,16 @@
     border-radius: 0;
   }
 
-  // The volume slider element's own face.
+  // The volume pop-up panel: Windows Media Player floats the volume trackbar
+  // in a raised ButtonFace panel. The slider input is the panel — it is the
+  // absolutely-positioned element that actually floats above the button, so
+  // its box is where the panel must paint; the `.quickTimePlayerVolumePopup`
+  // wrapper is a zero-size static box (its only child is the absolute slider)
+  // and cannot show a panel of its own (issue #360). The sunken track and
+  // raised thumb below sit inside it.
   .quickTimePlayerVideoControlsVolumeBar {
     background: b.$face;
+    @include b.raised;
   }
 
   // Both trackbars' channel: the sunken, Window-colored groove Windows draws
@@ -63,6 +70,44 @@
     @include b.raised;
   }
 
+  // Firefox styles range inputs through the `-moz-range-*` pseudo-elements,
+  // not the `-webkit-*` ones above, so it would otherwise keep the native
+  // slider (issue #360). Mirror the Windows 98 look there: `appearance: none`
+  // lets Firefox honor custom styling, the track is the same sunken groove and
+  // the thumb the same raised block, at the same sizes as the WebKit thumbs
+  // (the seek thumb a tall slim block, the volume thumb a wide short one).
+  // (Firefox rendering is not visually verified in this environment, which has
+  // no Firefox build; the rules mirror the WebKit look and the base geometry.)
+  .quickTimePlayerVideoControlsProgressBar,
+  .quickTimePlayerVideoControlsVolumeBar {
+    appearance: none;
+  }
+
+  .quickTimePlayerVideoControlsProgressBar::-moz-range-track,
+  .quickTimePlayerVideoControlsVolumeBar::-moz-range-track {
+    background: b.$window;
+    border: 0;
+    @include b.sunken;
+  }
+
+  .quickTimePlayerVideoControlsProgressBar::-moz-range-thumb {
+    width: var(--control-glyph-size);
+    height: var(--control-row-height);
+    background: b.$face;
+    border: 0;
+    border-radius: 0;
+    @include b.raised;
+  }
+
+  .quickTimePlayerVideoControlsVolumeBar::-moz-range-thumb {
+    width: var(--control-row-height);
+    height: var(--window-control-size);
+    background: b.$face;
+    border: 0;
+    border-radius: 0;
+    @include b.raised;
+  }
+
   // Keyboard focus: the base sheet removes the native range-input outline, so
   // give a tabbed-to trackbar Windows' dotted focus rectangle (issue #360; a
   // pointer click leaves no ring, as `:focus-visible` matches the keyboard
@@ -73,9 +118,4 @@
     @include b.focus-rect(0);
   }
 
-  // The volume pop-up: a raised ButtonFace panel.
-  .quickTimePlayerVolumePopup {
-    background: b.$face;
-    @include b.raised;
-  }
 }
