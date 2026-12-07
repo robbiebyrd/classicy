@@ -14,6 +14,10 @@ import { markClassicyAppMounted } from "@/SystemFolder/SystemResources/App/Class
 import { ClassicyDesktopMenuBar } from "@/SystemFolder/SystemResources/Desktop/MenuBar/ClassicyDesktopMenuBar";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import {
+	RECENT_APPLICATIONS_FOLDER_NAME,
+	withRecentItemsFolders,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemRecentItems";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import type { ClassicyStoreRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 import {
@@ -105,7 +109,11 @@ const childTitles = (id: string) =>
 		...document.querySelectorAll<HTMLElement>(
 			`#${id} > .classicyMenuWrapper > ul > li`,
 		),
-	].map((li) => li.querySelector("p")?.textContent?.trim());
+	]
+		// The submenu's leading "Open <folder>" row (and its divider) is not one
+		// of the remembered items these assertions list.
+		.filter((li) => !li.id.endsWith("-open"))
+		.map((li) => li.querySelector("p")?.textContent?.trim());
 
 /** Choose a leaf item: click, finish its flash, then the frame the action
  * waits for. */
@@ -260,6 +268,34 @@ describe("the Apple menu's Recent entries", () => {
 				"Calculator.app"
 			].open,
 		).toBe(true);
+	});
+
+	it("opens the virtual folder from the submenu's leading Open item (#363)", async () => {
+		seed(
+			recent([
+				{
+					kind: "application",
+					appId: "Calculator.app",
+					name: "Calculator",
+					at: 2,
+				},
+			]),
+		);
+		// The derived "Recent Applications" folder lives on the shared tree,
+		// which `ClassicyDesktop` overlays in the running app; the menu bar
+		// alone does not, so add it here so the open can resolve the path. The
+		// epoch (`fsVersion`, 0) must match the accessor's, or its next read
+		// re-loads localStorage and drops the derived overlay.
+		const fs = new ClassicyFileSystem("classicyStorage", undefined, ":", [], 0);
+		fs.applyDerivedTree(
+			withRecentItemsFolders(fs.fs, desktop().recentItems, {}, fs.separator),
+		);
+		render(<ClassicyDesktopMenuBar />);
+		await choose("apple-recent-applications-open");
+		expect(
+			useAppManager.getState().System.Manager.Applications.apps["Finder.app"]
+				.data?.openPaths,
+		).toContain(`Macintosh HD:${RECENT_APPLICATIONS_FOLDER_NAME}`);
 	});
 
 	it("drop a missing document, with the Finder's alias alert", async () => {

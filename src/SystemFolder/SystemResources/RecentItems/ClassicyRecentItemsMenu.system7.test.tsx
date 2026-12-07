@@ -66,7 +66,10 @@ describe("Recent Items under System 7", () => {
 			...document.querySelectorAll<HTMLElement>(
 				"#apple-recent-documents > .classicyMenuWrapper > ul > li",
 			),
-		].map((li) => li.querySelector("p")?.textContent?.trim());
+		]
+			// Skip the submenu's leading "Open <folder>" row (issue #363).
+			.filter((li) => !li.id.endsWith("-open"))
+			.map((li) => li.querySelector("p")?.textContent?.trim());
 		expect(docs).toEqual(["A.txt", "B.txt"]);
 		// System 7's own folder art (its generic folder, drawn at the menu's
 		// small size, in the active theme's variant), never Platinum's.
