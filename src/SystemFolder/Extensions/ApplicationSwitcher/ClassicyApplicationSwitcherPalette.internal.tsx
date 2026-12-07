@@ -425,6 +425,10 @@ const useClassicyPaletteLines = (
  * takes the menu bar from the front application. Its record keeps its
  * position, and `paletteOpen` its open state, across reloads.
  */
+// The Finder is the desktop (#366): the switcher never hides it, so an
+// Option-click while it is in front is not even asked to.
+const FINDER_APP_ID = "Finder.app";
+
 export const ClassicyApplicationSwitcherPalette: FunctionalComponent<{
 	settings: Settings;
 }> = ({ settings }) => {
@@ -548,7 +552,7 @@ export const ClassicyApplicationSwitcherPalette: FunctionalComponent<{
 							dispatch({
 								type: APPLICATION_SWITCHER_SWITCH,
 								app: { id: app.id },
-								hideFront: e.altKey,
+								hideFront: e.altKey && frontAppId !== FINDER_APP_ID,
 							});
 							releaseClassicyAppSwitcherKeyboardTo(app.id);
 						}}

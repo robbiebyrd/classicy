@@ -67,7 +67,7 @@ describe("Classicy", () => {
 		expect(container.querySelector(".classicyControlStrip")).not.toBeNull();
 	});
 
-	it("passes userName and onLogOff to the desktop's Windows shell", () => {
+	it("passes userName and onLogOff to the desktop's Windows shell", async () => {
 		registerTestTaskbarPackage();
 		try {
 			act(() =>
@@ -87,7 +87,11 @@ describe("Classicy", () => {
 			const yes = Array.from(
 				document.querySelectorAll(".classicyShellDialogLogOff button"),
 			).find((b) => b.textContent === "Yes") as HTMLButtonElement;
-			fireEvent.click(yes);
+			// Log Off closes the programs through their quit guards first, so the
+			// handler is async; flush it before asserting (#372).
+			await act(async () => {
+				fireEvent.click(yes);
+			});
 			expect(onLogOff).toHaveBeenCalledOnce();
 		} finally {
 			unregisterClassicyAppearancePackage(TEST_TASKBAR_PACKAGE_ID);

@@ -83,6 +83,7 @@ import {
 import { useClassicyMountedApps } from "@/SystemFolder/SystemResources/App/ClassicyMountedApps";
 import { startClassicyDesktopIconRename } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopIconRename.internal";
 import type { ClassicyStoreSystemDesktopManagerIcon } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager";
+import { useClassicyShutdownCommands } from "@/SystemFolder/SystemResources/Desktop/ClassicyShutdownCommands";
 import { classicySpecialMenuItems } from "@/SystemFolder/SystemResources/Desktop/ClassicySpecialMenu";
 import {
 	ClassicyFileBrowser,
@@ -465,6 +466,14 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	// Paste and Paste Shortcut (5.28) dim while the file clipboard holds
 	// nothing this folder takes (live: the menus follow a Cut or Copy).
 	const clipboard = useClassicyFileClipboard();
+	// Restart and Shut Down in the Special menu: the Mac packages (not
+	// Explorer's menus), unless the host turns them off — and never under a
+	// taskbar layout, which routes Shut Down through its own Start menu and
+	// whose reducer rejects these requests, so offering them here would draw
+	// commands that do nothing (gated as the desktop menu is).
+	const shutdownCommands = useClassicyShutdownCommands();
+	const hasTaskbar = useClassicyAppearanceLayout().taskbar !== undefined;
+	const macShutdown = !windowsCommands && shutdownCommands && !hasTaskbar;
 	const canPaste =
 		windowsCommands && clipboard !== null && classicyCanPaste(fs, op);
 	const canPasteShortcut =
@@ -817,7 +826,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				menuChildren: classicySpecialMenuItems(
 					desktopEventDispatch,
 					`${appId}_${op}`,
-					{ trashEmpty, trashName },
+					{ trashEmpty, trashName, shutdown: macShutdown },
 				),
 			},
 			{
@@ -860,6 +869,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			shortcut,
 			trashName,
 			trashEmpty,
+			macShutdown,
 		],
 	);
 

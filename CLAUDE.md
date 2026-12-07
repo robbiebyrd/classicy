@@ -35,7 +35,7 @@ pnpm --filter create-classicy check:template    # scaffold, install from npm and
 pnpm sync:versions        # Set every packages/appearance/*/package.json and create-classicy's to the root's version (after merging a main that bumped it; --check only reports)
 ```
 
-**CI** (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm exec tsc --noEmit -p .`, `pnpm storybook:typecheck` (the stories and `storybook/.storybook/`, under the strict `storybook/tsconfig.json`; the root tsconfig excludes stories), `pnpm test` and `pnpm build:source && pnpm --filter classicy-example build` (the example app's `tsc -b && vite build` against the freshly built library, so a broken consumer import or type error fails the PR) on every pull request and push to `main`; run the same five locally before pushing. Every workflow pins `runs-on: ubuntu-26.04` rather than `ubuntu-latest`, so the image, and with it the distro ffmpeg that builds the released audio sprites, cannot change without a commit.
+**CI** (`.github/workflows/ci.yml`) runs `pnpm lint`, `pnpm exec tsc --noEmit -p .`, `pnpm storybook:typecheck` (the stories and `storybook/.storybook/`, under the strict `storybook/tsconfig.json`; the root tsconfig excludes stories), `pnpm test` and `pnpm build:source && pnpm --filter classicy-example build` (the example app's `tsc -b && vite build` against the freshly built library, so a broken consumer import or type error fails the PR) on every pull request and push to `main`; run the same five locally before pushing. They run as parallel jobs: static checks, the tests sharded four ways (`vitest run --shard=<i>/4`), and the build (which never waits on or is skipped by the tests), rolled up into one `CI passed` status. Every workflow pins `runs-on: ubuntu-26.04` rather than `ubuntu-latest`, so the image, and with it the distro ffmpeg that builds the released audio sprites, cannot change without a commit.
 
 **Local dev workflow**: `pnpm build:source` to (re)build the library; the `example/` app resolves it automatically through the workspace symlink. For live iteration use `pnpm build:watch` (or `pnpm preview`, which builds then runs the example dev server with the source watcher).
 
@@ -2354,6 +2354,21 @@ fs-only operations; `ClassicyFileMove.ts` the dispatching wrappers.
   Special ▸ **Reset PRAM…** (`dialog: "resetPram"`) is the old "clear saved
   state and reload". `Desktop.systemDialog` and the refusal alerts'
   `Desktop.errorDialog` are stripped from persistence.
+  Under the Mac packages (Platinum and System 7, not Windows 98, which shuts
+  down from its Start menu) Special ends, after a divider, with **Restart**
+  then **Shut Down** (Mac OS 8's order; no ellipsis, no shortcut), unless
+  `ClassicyDesktop`'s `shutdownCommands={false}` removes them (an embedded
+  desktop that must not reload). Each dispatches `ClassicyDesktopEndSession
+  { end: "restart" | "shutDown" }` (the reducer records it only under a
+  package with no taskbar, as `sessionEndRequest`/`sessionEndRequestId`,
+  session-only); `ClassicyShutdownController` (mounted by `ClassicyDesktop`
+  for the Mac packages) consumes it: it quits every program through its quit
+  guard (`closeClassicySessionPrograms`, the same path Windows 98's shell
+  session uses — an app with unsaved work asks, and Cancel stops the whole
+  thing), then Restart replays the startup screen
+  (`startClassicyFreshSession("restart")`) and Shut Down shows a dark "It is
+  now safe to switch off your Macintosh." screen that a key or click powers
+  back on from into a fresh startup.
 - Finder owns the Trash desktop icon (`filePath: "Trash"`, full/empty art; a
   re-add refreshes `icon`). Finder's `ClassicyApp` passes
   `restoreWindowFocus={false}` so clicking the desktop doesn't raise a Finder

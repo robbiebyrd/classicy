@@ -146,16 +146,30 @@ const isClassicyFileMenu = (item: ClassicyMenuItem): boolean =>
 	item.menuChildren !== undefined &&
 	(item.id?.endsWith("_file") === true || item.title === "File");
 
-/** `item` retitled `title`, its access key `accessKey` when one is given. */
+/**
+ * `item` retitled `title`, its access key `accessKey` when one is given.
+ * `dropShortcut` removes its keyboard equivalent, for the Exit item: under a
+ * taskbar (Windows 98) Exit carries no shortcut, so an app that hand-wrote a
+ * Quit item with one does not keep it on Exit (#371); the automatic Quit item
+ * already has none there.
+ */
 const retitled = (
 	item: ClassicyMenuItem,
 	title: string,
 	accessKey: string | undefined,
 	keepOwnKey: boolean,
+	dropShortcut = false,
 ): ClassicyMenuItem => {
-	const { accessKey: ownKey, ...rest } = item;
+	const { accessKey: ownKey, keyboardShortcut, ...rest } = item;
 	const key = accessKey ?? (keepOwnKey ? ownKey : undefined);
-	return { ...rest, title, ...(key !== undefined ? { accessKey: key } : {}) };
+	return {
+		...rest,
+		title,
+		...(key !== undefined ? { accessKey: key } : {}),
+		...(dropShortcut || keyboardShortcut === undefined
+			? {}
+			: { keyboardShortcut }),
+	};
 };
 
 /**
@@ -172,7 +186,7 @@ export const withClassicyExitItem = (
 ): ClassicyMenuItem[] =>
 	menus.map((item) => {
 		if (isClassicyQuitItem(item) && !item.menuChildren)
-			return retitled(item, "Exit", accessKey, false);
+			return retitled(item, "Exit", accessKey, false, true);
 		return item.menuChildren
 			? {
 					...item,
@@ -218,7 +232,7 @@ export const withClassicyWindowsFileMenu = (
 						(item) => !item.menuChildren && isClassicyCloseWindowItem(item),
 					);
 			const last = quit
-				? retitled(quit, "Exit", exitKey, false)
+				? retitled(quit, "Exit", exitKey, false, true)
 				: close
 					? retitled(close, "Close", closeKey, true)
 					: undefined;

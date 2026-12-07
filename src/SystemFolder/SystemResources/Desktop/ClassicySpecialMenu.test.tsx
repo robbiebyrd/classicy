@@ -119,6 +119,43 @@ describe("classicySpecialMenuItems", () => {
 		]);
 	});
 
+	// #373: under the Mac packages the Special menu ends with Restart then
+	// Shut Down, after a divider, neither with an ellipsis or a shortcut.
+	// Windows 98 leaves them out (its Start menu's Shut Down… does this), so
+	// they appear only when the caller passes `shutdown`.
+	it("omits Restart and Shut Down unless asked", () => {
+		const titles = classicySpecialMenuItems(vi.fn(), "x").map((i) => i.title);
+		expect(titles).not.toContain("Restart");
+		expect(titles).not.toContain("Shut Down");
+	});
+
+	it("adds Restart then Shut Down after a divider when shutdown is set", () => {
+		const dispatch = vi.fn();
+		const items = classicySpecialMenuItems(dispatch, "x", { shutdown: true });
+		expect(items.map((i) => i.title ?? "divider")).toEqual([
+			"Empty Trash",
+			"divider",
+			"Reset PRAM",
+			"divider",
+			"Restart",
+			"Shut Down",
+		]);
+		const restart = items.find((i) => i.title === "Restart");
+		const shutDown = items.find((i) => i.title === "Shut Down");
+		// No ellipsis (no confirm alert) and no keyboard shortcut, as Mac OS drew
+		// them.
+		expect(restart?.confirms).toBeUndefined();
+		expect(restart?.keyboardShortcut).toBeUndefined();
+		expect(shutDown?.confirms).toBeUndefined();
+		expect(shutDown?.keyboardShortcut).toBeUndefined();
+		restart?.onClickFunc?.();
+		shutDown?.onClickFunc?.();
+		expect(dispatch.mock.calls.map(([a]) => a)).toEqual([
+			{ type: "ClassicyDesktopEndSession", end: "restart" },
+			{ type: "ClassicyDesktopEndSession", end: "shutDown" },
+		]);
+	});
+
 	// Review of round 3, findings 10 and 17: Mac OS 8.1 dims Special ▸ Empty
 	// Trash… while the Trash is empty (Infinite Mac, before anything was
 	// trashed and again after it was emptied); Classicy kept it live and

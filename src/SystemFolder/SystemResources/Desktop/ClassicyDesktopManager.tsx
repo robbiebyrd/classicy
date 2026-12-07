@@ -347,6 +347,14 @@ export interface ClassicyStoreSystemDesktopManager
 	 * (`migrateClassicyState`).
 	 */
 	shortcutOverrides?: Record<string, string>;
+	/** The Finder Special menu's Restart or Shut Down (the Mac packages,
+	 *  `ClassicyDesktopEndSession`), consumed by `ClassicyShutdownController`.
+	 *  Session-only — cleared the moment the controller takes it, so a reload
+	 *  never replays it. */
+	sessionEndRequest?: "restart" | "shutDown" | null;
+	/** Bumped on each request so the controller's effect re-fires even for a
+	 *  repeated identical request (the same rail `openUrlRequestId` uses). */
+	sessionEndRequestId?: number;
 }
 
 /**
@@ -1356,6 +1364,28 @@ export const classicyDesktopEventHandler = (
 		}
 		case "ClassicyDesktopClearOpenUrlRequest": {
 			ds.System.Manager.Desktop.openUrlRequest = null;
+			break;
+		}
+		case "ClassicyDesktopEndSession": {
+			// The Finder Special menu's Restart and Shut Down (Mac OS). Only
+			// under a Mac package: a layout with a taskbar is Windows 98, which
+			// shuts down and restarts from its Start menu, not Special. The
+			// side effects (quit guards, the reload or the dark screen) run in
+			// ClassicyShutdownController, not here.
+			const end = action.end;
+			if (end !== "restart" && end !== "shutDown") break;
+			if (
+				getClassicyAppearanceLayout(ds.System.Manager.Appearance?.packageId)
+					.taskbar !== undefined
+			)
+				break;
+			ds.System.Manager.Desktop.sessionEndRequest = end;
+			ds.System.Manager.Desktop.sessionEndRequestId =
+				(ds.System.Manager.Desktop.sessionEndRequestId ?? 0) + 1;
+			break;
+		}
+		case "ClassicyDesktopClearSessionEndRequest": {
+			ds.System.Manager.Desktop.sessionEndRequest = null;
 			break;
 		}
 	}

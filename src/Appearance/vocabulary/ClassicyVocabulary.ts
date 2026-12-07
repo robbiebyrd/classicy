@@ -87,6 +87,7 @@ export const CLASSICY_COMPONENT = {
 	Link: "classicyLink",
 	ListBox: "classicyListBox",
 	LittleArrows: "classicyLittleArrows",
+	MacShutdownScreen: "classicyMacShutdownScreen",
 	Menu: "classicyMenu",
 	MenuItem: "classicyMenuItem",
 	Meter: "classicyMeter",

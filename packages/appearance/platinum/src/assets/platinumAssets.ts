@@ -134,6 +134,12 @@ registerClassicyAssets("icons", PLATINUM, {
 				src: ClassicyIcons.system.folders.applications,
 				small: applicationsSmall,
 			},
+			// Recent Applications is the Applications folder's art, small
+			// image and all.
+			recentApplications: {
+				src: ClassicyIcons.system.folders.recentApplications,
+				small: applicationsSmall,
+			},
 			extensions: {
 				src: ClassicyIcons.system.folders.extensions,
 				small: extensionsSmall,

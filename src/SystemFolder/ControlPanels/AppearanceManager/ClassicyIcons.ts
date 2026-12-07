@@ -366,6 +366,10 @@ export const ClassicyIcons = {
 			internetSearchSites: icon("system/folders/internet_search_sites.png"),
 			languageAndRegion: icon("system/folders/language_and_region.png"),
 			preferences: icon("system/folders/preferences.png"),
+			// Mac OS 8.5's Recent Applications folder draws the Applications
+			// folder's art; its file is a copy of its own (other bytes, the
+			// same pixels), so its URL names its own key.
+			recentApplications: icon("system/folders/recent_applications.png"),
 			recentDocuments: icon("system/folders/recent_documents.png"),
 			scripts: icon("system/folders/scripts.png"),
 			startupItems: icon("system/folders/startup_items.png"),

@@ -218,7 +218,7 @@ describe("ClassicyApp's automatic Quit item", () => {
 		).toEqual(FILE_MENU);
 	});
 
-	it("takes the app's own chord, or none, in every package", () => {
+	it("takes the app's own chord, or none, under a Mac package", () => {
 		const { unmount } = renderHost({
 			quitMenuItem: { keyboardShortcut: "⌃Q" },
 		});
@@ -304,6 +304,25 @@ describe("the automatic Quit under each package's layout", () => {
 			title: "Quit",
 			keyboardShortcut: "⌥Q",
 		});
+	});
+
+	it("keeps an app's own Quit chord under System 7's layout (#371)", () => {
+		registerProbe(system7.layout);
+		// A chord distinct from the package default (⌥Q), so this proves the
+		// app's own chord is kept rather than the default being reapplied.
+		renderHost({ quitMenuItem: { keyboardShortcut: "⌥K" } });
+		expect(quitOf(appMenuInBar())).toMatchObject({
+			title: "Quit",
+			keyboardShortcut: "⌥K",
+		});
+	});
+
+	it("drops an app's own Quit chord under Windows 98's layout, so bundled apps' Exit has no shortcut like the host's (#371)", () => {
+		registerProbe(windows98.layout);
+		renderHost({ quitMenuItem: { keyboardShortcut: "⌥Q" } });
+		const quit = quitOf(appMenuInBar());
+		expect(quit?.title).toBe("Quit");
+		expect(quit?.keyboardShortcut).toBeUndefined();
 	});
 
 	it("is Exit, access key X, with no shortcut, ending File under Windows 98's layout", async () => {

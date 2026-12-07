@@ -6,6 +6,7 @@ import {
 	useClassicyAppIdentityOverrides,
 } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	useAppManager,
 	useAppManagerDispatch,
@@ -58,14 +59,22 @@ export const CLASSICY_NATIVE_EDIT_SHORTCUTS: readonly ClassicyKeyboardEquivalent
 
 /**
  * The shortcuts `entry` may not take: the other listed commands of its app,
- * at the chords they carry now, and the browser's edits.
+ * at the chords they carry now, and the browser's edits. Under a package that
+ * gives Exit no shortcut (`noQuitShortcut`, `quitShortcut: "none"`, Windows
+ * 98) the app's Quit command carries no chord — it is not even listed — so it
+ * is left out of the conflict list; otherwise a chord that happens to equal
+ * the (unused) Quit chord would be wrongly refused as "already used" (#371).
  */
 export const classicyKeyboardShortcutsInUse = (
 	entry: ClassicyBundledMenuShortcut,
 	overrides: ClassicyShortcutOverrides | undefined,
+	noQuitShortcut = false,
 ): ClassicyKeyboardEquivalentInUse[] => [
 	...CLASSICY_BUNDLED_MENU_SHORTCUTS.filter(
-		(other) => other.appId === entry.appId && other.id !== entry.id,
+		(other) =>
+			other.appId === entry.appId &&
+			other.id !== entry.id &&
+			!(noQuitShortcut && other.id.endsWith("_quit")),
 	).map((other) => ({
 		shortcut: resolveClassicyMenuItemShortcut(
 			overrides,
@@ -80,15 +89,15 @@ export const classicyKeyboardShortcutsInUse = (
 /**
  * The Keyboard control panel (WIG Ch.4 "Shortcut Keys" (p.27): "let the
  * user change shortcut assignments where possible"), mounted by
- * `ClassicyControlPanels` only while the active package declares
- * `layout.keyboard.editableShortcuts` (Windows 98), so Platinum's and System
- * 7's Control Panels list no such panel. Its Shortcuts page lists, under each
- * mounted app's display name, the bundled menu commands that carry a
- * shortcut (`CLASSICY_BUNDLED_MENU_SHORTCUTS`), each edited with
+ * `ClassicyControlPanels` while the active package declares
+ * `layout.keyboard.editableShortcuts` — Platinum, System 7 and Windows 98 all
+ * do (#364), so each lists the panel in its Control Panels. Its Shortcuts page
+ * lists, under each mounted app's display name, the bundled menu commands that
+ * carry a shortcut (`CLASSICY_BUNDLED_MENU_SHORTCUTS`), each edited with
  * `ClassicyKeyboardEquivalentField`: a combination another of the app's
  * commands or the browser's edits already use is refused naming it, and one
- * with neither Control nor a function key is refused (WIG Ch.4 p.27: "CTRL
- * key combinations" and function keys). A change writes
+ * with neither the command key nor a function key is refused (WIG Ch.4 p.27;
+ * the command key is Control under Windows 98). A change writes
  * `ClassicyDesktopSetShortcutOverride` at once, as a Windows 98 control
  * panel's change applies; Reset (`ClassicyDesktopResetShortcutOverrides`)
  * restores every app's own. Windows 98 had no such page: its programs'
@@ -115,12 +124,18 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 	) as ClassicyShortcutOverrides | undefined;
 	const mountedApps = useClassicyMountedApps();
 	const appIdentityOverrides = useClassicyAppIdentityOverrides();
+	// A package that gives Exit no shortcut (`quitShortcut: "none"`, Windows 98)
+	// has no Quit chord to edit, so the panel drops the Quit rows there (#371).
+	const noQuitShortcut =
+		useClassicyAppearanceLayout().menu?.quitShortcut === "none";
 
 	// The listed commands of each mounted app, in the catalog's order.
 	const groups = useMemo(() => {
 		const byApp = new Map<string, ClassicyBundledMenuShortcut[]>();
 		for (const entry of CLASSICY_BUNDLED_MENU_SHORTCUTS) {
 			if (!mountedApps.has(entry.appId)) continue;
+			// The automatic Quit item's id is `${appId}_quit` (quitMenuItemHelper).
+			if (noQuitShortcut && entry.id.endsWith("_quit")) continue;
 			const list = byApp.get(entry.appId) ?? [];
 			list.push(entry);
 			byApp.set(entry.appId, list);
@@ -133,7 +148,7 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 			}).name,
 			entries,
 		}));
-	}, [mountedApps, appIdentityOverrides]);
+	}, [mountedApps, appIdentityOverrides, noQuitShortcut]);
 
 	const appMenu = [
 		{
@@ -174,7 +189,11 @@ export const ClassicyKeyboardManager: FunctionalComponent = () => {
 									label={entry.title}
 									buttonLabel="Change…"
 									value={value}
-									inUse={classicyKeyboardShortcutsInUse(entry, overrides)}
+									inUse={classicyKeyboardShortcutsInUse(
+										entry,
+										overrides,
+										noQuitShortcut,
+									)}
 									onChange={(chosen) =>
 										dispatch({
 											type: "ClassicyDesktopSetShortcutOverride",
