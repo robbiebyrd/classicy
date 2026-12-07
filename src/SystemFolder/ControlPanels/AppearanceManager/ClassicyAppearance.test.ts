@@ -466,7 +466,6 @@ describe("getThemeVars", () => {
 			"--tab-small-padding-inline": "12px",
 			"--tab-small-icon-size": "9px",
 			"--tab-large-padding-inline": "24px",
-			"--text-editor-height-inset": "4px",
 			"--text-editor-auto-min-height": "36px",
 			"--time-picker-period-min-width": "48px",
 			// H-R28b: the title-bar cap offset, its own role.
@@ -493,7 +492,7 @@ describe("getThemeVars", () => {
 			"--ui-font-line-height": "16px",
 		};
 		for (const [k, v] of Object.entries(expected)) expect(vars[k], k).toBe(v);
-		expect(Object.keys(expected)).toHaveLength(122);
+		expect(Object.keys(expected)).toHaveLength(121);
 	});
 
 	it("derives from the inputs, not constants", () => {

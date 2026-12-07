@@ -23,7 +23,7 @@
 .classicyTextEditorArea {
   box-sizing: border-box;
   width: 100%;
-  height: calc(100% - var(--text-editor-height-inset));
+  height: 100%;
   background-color: var(--color-white);
 }
 

@@ -11406,7 +11406,6 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--tab-small-padding-inline` | `paddingSize × 2` | 12 | ClassicyTabs.scss |
 | `--tab-small-icon-size` | `controlSize × 0.75` | 9 | ClassicyTabs.scss |
 | `--tab-large-padding-inline` | `paddingSize × 4` | 24 | ClassicyTabs.scss |
-| `--text-editor-height-inset` | `borderSize × 4` | 4 | ClassicyTextEditor.scss |
 | `--text-editor-auto-min-height` | `controlSize × 3` | 36 | ClassicyTextEditor.scss |
 | `--time-picker-period-min-width` | `uiSize × 4` | 48 | ClassicyTimePicker.scss |
 | `--window-title-cap-offset` | `paddingSize / 2` | 3 | ClassicyWindowTitleBar.scss |
@@ -11465,7 +11464,7 @@ and a package may want two roles apart. These 21 groups share a formula
 | `p × 3` | `--tab-padding-inline`, `--startup-screen-panel-gap` |
 | `p × 4` | `--menu-sub-menu-offset-block`, `--tab-large-padding-inline` |
 | `b × 2` | `--control-corner-radius`, `--window-shadow-offset` |
-| `b × 4` | `--quick-time-undocked-video-inset`, `--text-editor-height-inset` |
+| `b × 4` | `--quick-time-undocked-video-inset` |
 | `u × 0.85` | `--balloon-help-font-size`, `--quick-time-time-font-size` |
 | `g / 2` | `--layout-item-gap-half`, `--appearance-manager-swatch-label-gap` |
 
@@ -11513,7 +11512,7 @@ sets itself could never take effect. Those variables are reserved
 
 - the palette, font and desktop variables (`CLASSICY_THEME_NON_MEASUREMENT_VARS`, 44 names);
 - the derived metrics above (`CLASSICY_THEME_DERIVED_VARS`, 15 names);
-- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 124 names);
+- the named derivations (`CLASSICY_THEME_DERIVATIONS`, 123 names);
 - every `--classicy-*` name. That prefix is Classicy's own: the desktop root
   sets `--classicy-layout-*` after the theme's variables, and
   `--classicy-art-*` and `--classicy-cursor-*` are read with fallbacks a
@@ -11560,7 +11559,7 @@ variable itself:
 |---|---|
 | `--window-control-size` | `--window-collapsed-height`, `--window-utility-collapsed-height`, `--window-title-stripe-height`, `--menu-bar-height`, `--menu-min-width`, `--menu-item-icon-size`, `--menu-item-icon-gap`, `--popup-height`, `--popup-mini-size`, `--popup-arrow-width`, `--control-glyph-size`, `--control-square-size`, `--button-square-width`, `--tab-height`, `--tab-min-width`, `--tab-min-width-large`, `--slider-thumb-width`, `--slider-thumb-height`, `--control-row-height`, `--progress-height`, `--window-max-height-reserve`, `--window-contents-chrome-height`, `--window-contents-header-chrome-height`, `--window-utility-contents-chrome-height`, `--window-placard-end-reserve`, `--window-modal-title-reserve`, `--window-menu-bar-height`, `--control-label-spacing`, `--radio-mark-width`, `--radio-mixed-mark-top`, `--radio-mixed-mark-height`, `--radio-mixed-mark-border`, `--quick-time-control-icon-size`, `--tab-scroll-arrow-size`, `--tab-scroll-arrow-size-large`, `--tab-min-width-medium`, `--tab-height-large`, `--assistant-header-gap`, `--assistant-accessory-icon-medium`, `--assistant-accessory-icon-large`, `--button-toolbar-square-button-width`, `--disclosure-triangle-offset`, `--picker-swatch-size`, `--quick-time-controls-end-reserve`, `--quick-time-volume-bar-length`, `--quick-time-volume-bar-offset`, `--quick-time-thumb-rise`, `--quick-time-thumb-shift-inline`, `--quick-time-volume-track-top`, `--quick-time-progress-track-top`, `--quick-time-progress-track-height`, `--radio-offset-top`, `--tab-scroll-button-min-width`, `--tab-small-row-indent`, `--tab-small-icon-size`, `--text-editor-auto-min-height`, `--drive-setup-list-min-height`, `--slider-vertical-min-height` |
 | `--window-padding-size` | `--control-padding`, `--control-padding-tight`, `--control-padding-narrow`, `--control-padding-loose`, `--control-padding-wide`, `--window-frame-inset`, `--window-frame-inset-whole`, `--window-resize-inset`, `--layout-focus-gap`, `--quick-time-volume-track-inset`, `--menu-item-padding-inline`, `--tab-large-padding-top`, `--window-title-cap-offset`, `--menu-sub-menu-offset-block`, `--menu-sub-menu-offset-inline`, `--picker-layout-gap`, `--tab-gap`, `--tab-padding-inline`, `--tab-small-padding-inline`, `--tab-large-padding-inline`, `--startup-screen-panel-gap`, `--startup-screen-panel-padding-block`, `--startup-screen-panel-padding-inline`, `--startup-screen-extensions-inset`, `--slider-tick-length`, `--window-frame-body-padding` (and the four window contents chrome heights and `--window-max-height-reserve`) |
-| `--window-border-size` | `--control-frame-width`, `--control-bevel-sm`, `--control-bevel-md`, `--control-bevel-lg`, `--button-default-ring`, `--edit-field-height`, `--help-button-height`, `--focus-ring-width`, `--focus-ring-inset`, `--control-corner-radius`, `--window-shadow-offset`, `--slider-thumb-corner-radius`, `--quick-time-undocked-video-inset`, `--text-editor-height-inset` (and `--window-zoom-margin`, `--window-resize-inset`, `--window-utility-control-box-size`, `--window-modal-contents-chrome-height`) |
+| `--window-border-size` | `--control-frame-width`, `--control-bevel-sm`, `--control-bevel-md`, `--control-bevel-lg`, `--button-default-ring`, `--edit-field-height`, `--help-button-height`, `--focus-ring-width`, `--focus-ring-inset`, `--control-corner-radius`, `--window-shadow-offset`, `--slider-thumb-corner-radius`, `--quick-time-undocked-video-inset` (and `--window-zoom-margin`, `--window-resize-inset`, `--window-utility-control-box-size`, `--window-modal-contents-chrome-height`) |
 | `--window-scrollbar-size` | `--window-scrollbar-arrow-size` |
 | `--window-title-bar-height` | `--window-modal-contents-chrome-height` |
 | `--window-utility-title-bar-height` | `--window-utility-control-box-size` |
