@@ -53,8 +53,10 @@ export const publishStorybookDocsGlobals = (): void => {
 		this: { from?: string } | undefined,
 		payload: { globals?: unknown } | undefined,
 	) {
-		if (own !== undefined && this?.from !== undefined && this.from !== own)
-			return;
+		// Storybook's channel calls a listener with the event as `this`, and
+		// every event names its sender in `from`: one without it is not known
+		// to be this preview's.
+		if (own !== undefined && this?.from !== own) return;
 		publish(payload?.globals);
 	}
 	// Set before this module ran, when no story iframe is nested yet.
@@ -66,20 +68,30 @@ export const publishStorybookDocsGlobals = (): void => {
 	channel.on("globalsUpdated", onGlobals);
 };
 
-/** The preview iframe this story iframe is nested in, if it publishes. */
-const publishingParent = (): GlobalsWindow | null => {
+/** The same-origin window this story iframe is nested in, if any. */
+const sameOriginParent = (): GlobalsWindow | null => {
 	if (typeof window === "undefined" || window.parent === window) return null;
 	try {
 		const parent = window.parent as GlobalsWindow;
-		return parent[GLOBALS_KEY] ? parent : null;
+		// Reading a property throws for another origin.
+		void parent[GLOBALS_KEY];
+		return parent;
 	} catch {
 		// Another origin: not a docs page of this Storybook.
 		return null;
 	}
 };
 
+/** The preview iframe this story iframe is nested in, if it publishes. */
+const publishingParent = (): GlobalsWindow | null => {
+	const parent = sameOriginParent();
+	return parent?.[GLOBALS_KEY] ? parent : null;
+};
+
+// Listens on a same-origin parent even before it has published, so a story
+// mounted first still hears the globals the parent publishes after it.
 const subscribe = (onChange: () => void) => {
-	const parent = publishingParent();
+	const parent = sameOriginParent();
 	if (!parent) return () => {};
 	parent.addEventListener(GLOBALS_EVENT, onChange);
 	return () => parent.removeEventListener(GLOBALS_EVENT, onChange);
