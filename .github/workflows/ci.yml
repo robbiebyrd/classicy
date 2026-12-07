@@ -3,7 +3,14 @@ name: CI
 # Lint, type check, test and build the example app for every pull request (any
 # base branch) and every push to main, so Biome errors, broken tests and a
 # broken consumer build are caught before merge rather than at release time
-# (#276). push.yml ("Release Package") still runs its own
+# (#276).
+#
+# The work is split into parallel jobs: static checks, the test suite sharded
+# across TEST_SHARDS runners (one ~13-minute serial run becomes ~4 minutes of
+# wall clock), and the library + example build. The build does not wait on, or
+# get skipped by, the tests, so one failing test no longer hides whether the
+# build is healthy. The `ci` job at the end is the single roll-up status to
+# require in branch protection. push.yml ("Release Package") still runs its own
 # `pnpm test` before publishing; that is deliberate release safety, not a
 # duplicate to remove.
 #
@@ -32,10 +39,10 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, type check and test
+    name: Lint and type check
     # Pinned with push/pages/pr-preview, whose distro ffmpeg and audio sprites must not change with ubuntu-latest; revisit them together.
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -67,8 +74,57 @@ jobs:
       - name: Type check stories (Storybook)
         run: pnpm storybook:typecheck
 
+  test:
+    # Vitest splits the test files evenly across the shards; each runner runs
+    # its share with every core it has. Change the count in both places below.
+    name: Test (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      # Let every shard finish so one run reports all failing tests.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Run tests
-        run: pnpm test
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/4
+
+  build:
+    name: Build library and example app
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       # The example app consumes the library through the workspace
       # (`@classicy/classicy: workspace:*` resolves to the built dist/), so the library is
@@ -79,3 +135,21 @@ jobs:
       # consumer-facing type error fails the pull request (0085-c3x).
       - name: Build library and example app
         run: pnpm build:source && pnpm --filter classicy-example build
+
+  ci:
+    # One stable status for branch protection: green only when every job above
+    # succeeded (a skipped or cancelled job counts as a failure).
+    name: CI passed
+    if: always()
+    needs: [checks, test, build]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || { echo "::error::A CI job did not succeed ($r)."; exit 1; }
+          done
