@@ -1022,13 +1022,14 @@ describe("hasImportableTheme", () => {
 });
 
 describe("hasUiScale (#365)", () => {
-	it("accepts a finite number in the 1–2 range (the pop-up's choices)", () => {
+	it("accepts a finite number in the 1–1.5 range (the pop-up's choices)", () => {
 		expect(hasUiScale({ type: "X", uiScale: 1 })).toBe(true);
+		expect(hasUiScale({ type: "X", uiScale: 1.2 })).toBe(true);
 		expect(hasUiScale({ type: "X", uiScale: 1.5 })).toBe(true);
-		expect(hasUiScale({ type: "X", uiScale: 2 })).toBe(true);
 	});
 	it("rejects out-of-range, non-finite and non-number values", () => {
 		expect(hasUiScale({ type: "X", uiScale: 0.5 })).toBe(false);
+		expect(hasUiScale({ type: "X", uiScale: 2 })).toBe(false);
 		expect(hasUiScale({ type: "X", uiScale: 2.5 })).toBe(false);
 		expect(hasUiScale({ type: "X", uiScale: 5 })).toBe(false);
 		expect(hasUiScale({ type: "X", uiScale: Number.NaN })).toBe(false);

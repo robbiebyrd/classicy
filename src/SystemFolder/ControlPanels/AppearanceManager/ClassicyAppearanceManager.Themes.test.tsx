@@ -138,8 +138,8 @@ describe("useThemesTab — interface scale (#365)", () => {
 		const combo = screen.getByRole("combobox", { name: "Interface scale" });
 		expect(combo).toHaveTextContent("150%");
 		await user.click(combo);
-		await user.click(screen.getByRole("option", { name: "200%" }));
-		expect(setUiScale).toHaveBeenCalledWith(2);
+		await user.click(screen.getByRole("option", { name: "120%" }));
+		expect(setUiScale).toHaveBeenCalledWith(1.2);
 	});
 });
 

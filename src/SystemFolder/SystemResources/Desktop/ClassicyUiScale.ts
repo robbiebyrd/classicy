@@ -1,7 +1,7 @@
 /**
  * The smallest and largest whole-interface scale factor the Appearance panel
  * offers and the store accepts (#365); 1 is life size. The maximum matches the
- * Themes tab's largest pop-up choice (200%), so every accepted value is one the
+ * Themes tab's largest pop-up choice (150%), so every accepted value is one the
  * pop-up can show as selected.
  *
  * These live in this leaf — not in the store or the action predicates — so the
@@ -15,7 +15,7 @@
  * at boot (ClassicyWallpaperPersistence.test.ts).
  */
 export const CLASSICY_UI_SCALE_MIN = 1;
-export const CLASSICY_UI_SCALE_MAX = 2;
+export const CLASSICY_UI_SCALE_MAX = 1.5;
 
 /**
  * A stored `uiScale` clamped to the accepted range (#365). A persisted or

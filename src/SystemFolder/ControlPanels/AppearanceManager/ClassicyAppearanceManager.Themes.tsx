@@ -10,9 +10,9 @@ import type { TabIndividual } from "@/SystemFolder/SystemResources/Tabs/Classicy
 /** The whole-interface scale factors the Appearance panel offers (#365). */
 const CLASSICY_UI_SCALE_OPTIONS: { value: string; label: string }[] = [
 	{ value: "1", label: "100%" },
-	{ value: "1.25", label: "125%" },
+	{ value: "1.1", label: "110%" },
+	{ value: "1.2", label: "120%" },
 	{ value: "1.5", label: "150%" },
-	{ value: "2", label: "200%" },
 ];
 
 interface ThemesTabProps {

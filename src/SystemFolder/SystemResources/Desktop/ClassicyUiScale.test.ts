@@ -11,16 +11,16 @@ import {
 describe("classicyNormalizeUiScale", () => {
 	it("keeps a value in range", () => {
 		expect(classicyNormalizeUiScale(1)).toBe(1);
+		expect(classicyNormalizeUiScale(1.2)).toBe(1.2);
 		expect(classicyNormalizeUiScale(1.5)).toBe(1.5);
-		expect(classicyNormalizeUiScale(2)).toBe(2);
 	});
 
 	it("clamps an out-of-range value to the nearest bound", () => {
 		expect(classicyNormalizeUiScale(0)).toBe(1);
 		expect(classicyNormalizeUiScale(-3)).toBe(1);
 		expect(classicyNormalizeUiScale(0.5)).toBe(1);
-		expect(classicyNormalizeUiScale(4)).toBe(2);
-		expect(classicyNormalizeUiScale(99)).toBe(2);
+		expect(classicyNormalizeUiScale(2)).toBe(1.5);
+		expect(classicyNormalizeUiScale(99)).toBe(1.5);
 	});
 
 	it("falls back to life size for a non-finite or non-number value", () => {
