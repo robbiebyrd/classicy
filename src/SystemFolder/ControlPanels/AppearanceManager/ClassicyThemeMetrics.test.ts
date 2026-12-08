@@ -194,6 +194,10 @@ const PLATINUM_KNOB_FAMILIES = [
 	// Mac OS 8.1's Find File and Easy Open control panel (chrome round 4).
 	"findFile",
 	"easyOpen",
+	// Mac OS 8.5's desktop: 32 px icons on a 64 px row and 80 px column
+	// pitch, their names one 13-row line (theme format 4).
+	"desktopIconGrid",
+	"iconLabel",
 ];
 
 // A package shaped like Storybook's Test Pack: a partial controlStrip (one

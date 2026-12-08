@@ -24,7 +24,9 @@ import {
 // at theme format 3 (Platinum's default UI size 12 where it was 14: a
 // format-1 or format-2 theme at the old default 14 reads as 12, any other UI
 // size, the user's choice, is kept; `ClassicyThemeFormat.internal.ts`):
-// `themeFormat` 3 only.
+// `themeFormat` 3 only; and at theme format 4 (Platinum's desktop icons
+// 32 px with 10 px names, Mac OS 8.5's, where they were 48 and 12): the
+// presets' `desktop.iconFontSize` 10 and `themeFormat` 4 only.
 const EXPECTED = path.join(
 	import.meta.dirname,
 	"__tests__",

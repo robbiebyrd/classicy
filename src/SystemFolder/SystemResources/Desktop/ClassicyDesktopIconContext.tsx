@@ -90,8 +90,10 @@ export type ClassicyDesktopIconMetrics = {
 	top?: number;
 };
 
-// An optional package knob of the `desktopIconGrid` family, not a structural
-// one: the core floor has none, so Platinum's grid keeps following its
+// An optional package knob of the `desktopIconGrid` family (emitted as
+// `--desktop-icon-grid-row-gap`, `--desktop-icon-grid-column-gap` and
+// `--desktop-icon-grid-top`, but read here from the measurements), not a
+// structural one: the core floor has none, so Platinum's grid keeps following its
 // formula. Read from the measurements the theme draws with under the
 // drawing package (`classicyDrawnThemeMeasurements`), as getThemeVars reads
 // them: persistence stores a theme without the knob values equal to its

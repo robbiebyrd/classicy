@@ -163,8 +163,11 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // controlPanel.dateTimeClockIndent: 225 keys; round 4's finding 2 added
 // controlPanel.controlStripWidth and the findFile (2) and easyOpen (14)
 // families: 37 families and 242 keys; the final review's submenu placement
-// added menu.submenuOverlap, Mac OS 8.5's 5: 243 keys).
-const PLATINUM_KNOB_COUNT = 243;
+// added menu.submenuOverlap, Mac OS 8.5's 5: 243 keys; theme format 4's
+// Mac OS 8.5 desktop added desktopIconGrid (3) and iconLabel (3), and
+// fileBrowserList's smallIconSize 12 and largeIconSize 32, the list view's
+// sizes when they were scaled from a 48 px icon: 39 families and 251 keys).
+const PLATINUM_KNOB_COUNT = 251;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {
@@ -397,9 +400,9 @@ describe("getThemeVars", () => {
 			"--tab-min-width-large": "108px",
 			"--slider-thumb-width": "24px",
 			"--slider-thumb-height": "21px",
-			"--desktop-icon-padding": "12px",
-			"--desktop-icon-cell": "96px",
-			"--desktop-icon-label-pad": "3px",
+			"--desktop-icon-padding": "8px",
+			"--desktop-icon-cell": "64px",
+			"--desktop-icon-label-pad": "2.5px",
 			"--focus-ring-width": "1px",
 			"--focus-ring-inset": "3px",
 			"--layout-item-gap-half": "2px",
@@ -442,9 +445,9 @@ describe("getThemeVars", () => {
 			"--assistant-accessory-icon-medium": "21px",
 			"--assistant-accessory-icon-large": "30px",
 			"--button-toolbar-square-button-width": "36px",
-			"--desktop-icon-label-gap": "6px",
+			"--desktop-icon-label-gap": "5px",
 			"--disclosure-triangle-offset": "6px",
-			"--file-browser-list-icon-spacing": "3px",
+			"--file-browser-list-icon-spacing": "2px",
 			"--menu-sub-menu-offset-block": "24px",
 			"--menu-sub-menu-offset-inline": "12px",
 			"--picker-swatch-size": "30px",

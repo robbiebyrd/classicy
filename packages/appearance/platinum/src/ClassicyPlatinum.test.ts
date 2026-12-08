@@ -244,7 +244,9 @@ describe("the Platinum appearance package", () => {
 	// Owner decision, 2026-11-16: the list view matches HIGOS8 Fig. 2-24
 	// (p.38) and Fig. 2-43 (p.51), 16 px small icons in 18 px rows a 1 px
 	// line apart. The default (medium) step draws at 16, not 0.375 x 48 = 18,
-	// with 1 px above and below; the other steps stay scaled.
+	// with 1 px above and below. The other steps were scaled from the 48 px
+	// desktop icon (12 and 32); theme format 4's 32 px desktop icon holds
+	// them at those sizes.
 	it("draws the list view's default step at 16 px in 18 px rows, in every theme", async () => {
 		await import("./index");
 		const themes = getAllThemes();
@@ -253,12 +255,14 @@ describe("the Platinum appearance package", () => {
 			const vars = getThemeVars(theme) as Record<string, string>;
 			expect(vars["--file-browser-list-medium-icon-size"]).toBe("16px");
 			expect(vars["--file-browser-list-row-padding"]).toBe("1px");
-			expect(vars["--file-browser-list-small-icon-size"]).toBeUndefined();
-			expect(vars["--file-browser-list-large-icon-size"]).toBeUndefined();
+			expect(vars["--file-browser-list-small-icon-size"]).toBe("12px");
+			expect(vars["--file-browser-list-large-icon-size"]).toBe("32px");
 		}
 		// Finder round 4 added Mac OS 8.5's list columns and name cell.
 		expect(platinumJson.defaults.measurements.fileBrowserList).toEqual({
+			smallIconSize: 12,
 			mediumIconSize: 16,
+			largeIconSize: 32,
 			rowPadding: 1,
 			disclosureInset: 3,
 			iconInset: 22,

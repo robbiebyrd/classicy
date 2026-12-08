@@ -50,6 +50,8 @@ vi.mock(
 
 afterEach(() => {
 	cleanup();
+	for (const name of Object.keys(ICON_LATTICE))
+		document.documentElement.style.removeProperty(name);
 	vi.restoreAllMocks();
 	vi.useRealTimers();
 	resetClassicyAppearancePackagesForTests();
@@ -77,9 +79,19 @@ const makeFs = (extra: Record<string, unknown> = {}) =>
 //   apple (12,12)       banana (108,12)
 //   blueberry (12,108)  cherry (108,108)
 //   date (12,204)       Folder (108,204)
-// Each icon is 64 px square on screen, where its style puts it.
-const placeOnScreen = () =>
-	vi
+// Each icon is 64 px square on screen, where its style puts it. The lattice
+// is a 48 px icon's (padding 12, cell 96), set on the page's root, where the
+// view reads the desktop's variables with no desktop mounted, so the layout
+// above holds whatever icon size the default theme has.
+const ICON_LATTICE = {
+	"--desktop-icon-size": "48px",
+	"--desktop-icon-padding": "12px",
+	"--desktop-icon-cell": "96px",
+};
+const placeOnScreen = () => {
+	for (const [name, value] of Object.entries(ICON_LATTICE))
+		document.documentElement.style.setProperty(name, value);
+	return vi
 		.spyOn(HTMLElement.prototype, "getBoundingClientRect")
 		.mockImplementation(function (this: HTMLElement) {
 			if (this.classList.contains("classicyFileBrowserFill"))
@@ -127,6 +139,7 @@ const placeOnScreen = () =>
 				});
 			return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
 		});
+};
 
 // The release where the pointer last moved, as a browser reports it (the
 // rectangle is taken to the release's point; jsdom's events carry none).

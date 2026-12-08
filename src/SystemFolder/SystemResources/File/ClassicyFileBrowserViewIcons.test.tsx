@@ -90,17 +90,17 @@ describe("ClassicyFileBrowserViewIcons arrangement", () => {
 
 	it("sets --desktop-icon-size from the theme base and the chosen step", () => {
 		renderIcons("test-icons-small", { ...ICONS_BASE, iconSize: "small" });
-		// 0.5 x the 48px theme base.
+		// 0.5 x the 32px theme base.
 		expect(firstIconRoot().style.getPropertyValue("--desktop-icon-size")).toBe(
-			"24px",
+			"16px",
 		);
 	});
 
 	it("scales the custom property differently for the small and large steps", () => {
 		renderIcons("test-icons-large", { ...ICONS_BASE, iconSize: "large" });
 		const large = firstIconRoot().style.getPropertyValue("--desktop-icon-size");
-		expect(large).toBe("48px");
-		expect(large).not.toBe("24px");
+		expect(large).toBe("32px");
+		expect(large).not.toBe("16px");
 	});
 
 	it("leaves --desktop-icon-size unset when no options are passed", () => {
@@ -172,16 +172,16 @@ describe("ClassicyFileBrowserViewIcons arrangement", () => {
 		withLayout();
 		renderIcons("test-icons-grid", { ...ICONS_BASE, arrangement: "grid" });
 		const icon = firstIconRoot();
-		// Laid out in cell (0, 0): theme base 48 → padding 12.
-		expect(icon.style.left).toBe("12px");
+		// Laid out in cell (0, 0): theme base 32 → padding 8.
+		expect(icon.style.left).toBe("8px");
 
 		dragWithinFolder(icon, [140, 140]);
 
-		// 12 + 140 = 152 → cell 96 from origin 12 → cell (1, 1) at 12 + 96 = 108,
-		// exactly where cleanupIcon lays out that cell. A snap with pitch 48 and
-		// origin 0 would have produced 144 — a half-row the layout never uses.
-		expect(icon.style.left).toBe("108px");
-		expect(icon.style.top).toBe("108px");
+		// 8 + 140 = 148 → cell 64 from origin 8 → cell (2, 2) at 8 + 128 = 136,
+		// exactly where cleanupIcon lays out that cell. A snap with pitch 32 and
+		// origin 0 would have produced 160 — a half-row the layout never uses.
+		expect(icon.style.left).toBe("136px");
+		expect(icon.style.top).toBe("136px");
 	});
 
 	it("snaps small icons onto the smaller lattice", () => {
@@ -192,26 +192,26 @@ describe("ClassicyFileBrowserViewIcons arrangement", () => {
 			iconSize: "small",
 		});
 		const icon = firstIconRoot();
-		expect(icon.style.left).toBe("12px");
+		expect(icon.style.left).toBe("8px");
 
 		dragWithinFolder(icon, [70, 70]);
 
-		// 0.5 x 48 = 24 → cell 48, origin still the theme's 12: 12 + 70 = 82
-		// rounds to 12 + 48 = 60.
-		expect(icon.style.left).toBe("60px");
-		expect(icon.style.top).toBe("60px");
+		// 0.5 x 32 = 16 → cell 32, origin still the theme's 8: 8 + 70 = 78
+		// rounds to 8 + 64 = 72.
+		expect(icon.style.left).toBe("72px");
+		expect(icon.style.top).toBe("72px");
 	});
 
 	it("does not snap when the arrangement is not grid", () => {
 		withLayout();
 		renderIcons("test-icons-nogrid", ICONS_BASE);
 		const icon = firstIconRoot();
-		expect(icon.style.left).toBe("12px");
+		expect(icon.style.left).toBe("8px");
 
 		dragWithinFolder(icon, [140, 140]);
 
-		expect(icon.style.left).toBe("152px");
-		expect(icon.style.top).toBe("152px");
+		expect(icon.style.left).toBe("148px");
+		expect(icon.style.top).toBe("148px");
 	});
 
 	it("re-lays-out an already-mounted component when the arrangement option changes", () => {
@@ -272,7 +272,7 @@ describe("ClassicyFileBrowserViewIcons reads --desktop-icon-*", () => {
 			...ICONS_BASE,
 			iconSize: "small",
 		});
-		// 0.5 x the desktop's 64px, not the theme's 48px.
+		// 0.5 x the desktop's 64px, not the theme's 32px.
 		expect(firstIconRoot().style.getPropertyValue("--desktop-icon-size")).toBe(
 			"32px",
 		);

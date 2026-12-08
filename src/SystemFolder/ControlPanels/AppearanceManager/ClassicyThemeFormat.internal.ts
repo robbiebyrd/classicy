@@ -33,8 +33,19 @@ import type {
  * 12; any other saved UI size, one the user chose in the Fonts tab, is kept
  * as it is, the size every release drew (chrome-round5 finding 2). A format-3
  * theme keeps its UI size, 14 included.
+ *
+ * Format 4: a Platinum theme's desktop icons are Mac OS 8's, 32 pixels
+ * (`desktop.iconSize`) with their names in Geneva 10 (`desktop.iconFontSize`
+ * 10), as Mac OS 8.1 and 8.5 draw them (the Trash at x 576-607 on both
+ * desktops, its name in the Geneva 10 strike). Every release before it drew
+ * Platinum's icons at 48 with 12-pixel names, which every preset held, so a
+ * Custom theme forked from one and a theme file saved from one hold 48 and
+ * 12 without the user choosing them. So a format-1 to format-3 Platinum
+ * theme whose icon size is exactly 48 reads as 32, and whose icon name size
+ * is exactly 12 reads as 10, each on its own; any other saved size is the
+ * user's and is kept. A format-4 theme keeps its sizes, 48 and 12 included.
  */
-export const CLASSICY_THEME_FORMAT = 3;
+export const CLASSICY_THEME_FORMAT = 4;
 
 /** The Highlight every Platinum preset held in format 1, never drawn. */
 export const CLASSICY_FORMAT_1_PLATINUM_HIGHLIGHT = 0xaaaaaa;
@@ -94,11 +105,55 @@ export function withClassicyFormat3UiSize<T extends ClassicyTheme>(
 	};
 }
 
+/** Platinum's desktop icon size and icon name size before format 4. */
+export const CLASSICY_FORMAT_3_PLATINUM_ICON_SIZE = 48;
+export const CLASSICY_FORMAT_3_PLATINUM_ICON_FONT_SIZE = 12;
+
+/** Platinum's desktop icon size and icon name size in format 4, Mac OS 8's. */
+export const CLASSICY_FORMAT_4_PLATINUM_ICON_SIZE = 32;
+export const CLASSICY_FORMAT_4_PLATINUM_ICON_FONT_SIZE = 10;
+
+/**
+ * `theme` read in format 4 from format 3: a theme of the default package
+ * (Platinum) whose `desktop.iconSize` is exactly the old default (48) takes
+ * the new one (32), and whose `desktop.iconFontSize` is exactly the old
+ * default (12) takes the new one (10), each on its own. Copy-on-write: any
+ * other theme, any other size (the user's choice) and a theme with no
+ * desktop come back as they are.
+ */
+export function withClassicyFormat4DesktopIcons<T extends ClassicyTheme>(
+	theme: T,
+): T {
+	if (!theme || typeof theme !== "object") return theme;
+	const packageId =
+		typeof theme.package === "string"
+			? theme.package
+			: CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID;
+	if (packageId !== CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID) return theme;
+	const desktop = theme.desktop;
+	if (!desktop || typeof desktop !== "object") return theme;
+	const size = desktop.iconSize === CLASSICY_FORMAT_3_PLATINUM_ICON_SIZE;
+	const font =
+		desktop.iconFontSize === CLASSICY_FORMAT_3_PLATINUM_ICON_FONT_SIZE;
+	if (!size && !font) return theme;
+	return {
+		...theme,
+		desktop: {
+			...desktop,
+			...(size ? { iconSize: CLASSICY_FORMAT_4_PLATINUM_ICON_SIZE } : {}),
+			...(font
+				? { iconFontSize: CLASSICY_FORMAT_4_PLATINUM_ICON_FONT_SIZE }
+				: {}),
+		},
+	};
+}
+
 /**
  * `theme`, saved in format `savedFormat` (absent or not a number: format 1),
  * read in the current format: format 2's Highlight
  * (`withClassicyFormat2Highlight`), then format 3's UI size
- * (`withClassicyFormat3UiSize`). Copy-on-write.
+ * (`withClassicyFormat3UiSize`), then format 4's desktop icons
+ * (`withClassicyFormat4DesktopIcons`). Copy-on-write.
  */
 export function withClassicyCurrentThemeFormat<T extends ClassicyTheme>(
 	theme: T,
@@ -111,6 +166,7 @@ export function withClassicyCurrentThemeFormat<T extends ClassicyTheme>(
 	let read = theme;
 	if (format < 2) read = withClassicyFormat2Highlight(read);
 	if (format < 3) read = withClassicyFormat3UiSize(read);
+	if (format < 4) read = withClassicyFormat4DesktopIcons(read);
 	return read;
 }
 
@@ -145,7 +201,7 @@ export function withClassicyCurrentFormatAppearance<
 		customThemes = next ?? customThemes;
 	}
 	// The slice now holds the current format, so the next load reads its
-	// themes as they are (a merge over the defaults keeps a saved format 2).
+	// themes as they are (a merge over the defaults keeps a saved earlier format).
 	if (
 		activeTheme === appearance.activeTheme &&
 		customThemes === appearance.customThemes &&

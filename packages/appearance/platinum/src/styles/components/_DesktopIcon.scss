@@ -1,9 +1,36 @@
 // The Platinum desktop icon look (from ClassicyDesktopIcon.scss): the
-// halftone dither drawn through the icon's mask.
+// halftone dither drawn through the icon's mask, and the name in Mac OS 8's
+// views font, Geneva 10, the one-pixel strike (`--desktop-icon-font`): the
+// 8.5 desktop's names match it pixel for pixel
+// (`resources/screenshots/mac-os-8.5/platinum-85-icons-desktop.png`).
 @use "../mixins";
 
 @mixin desktopIcon {
   .classicyDesktopIconMask {
     @include mixins.platinum-halftone("--color-black", 7%);
+  }
+
+  .classicyDesktopIcon p,
+  .classicyDesktopIcon .classicyDesktopIconRename {
+    font-family: var(--desktop-icon-font, var(--body-font)), serif;
+    -webkit-font-smoothing: var(--desktop-icon-font-smoothing, antialiased);
+  }
+
+  // Laid out as the 8.5 desktop lays it: the image at the cell's top, the
+  // name a pixel under it in a box `iconLabel.height` (13) tall, on one
+  // line however long (centered on the image, past the cell's sides when
+  // wider than it: "The Outside World" is 92 wide on a 32 px icon).
+  .classicyDesktopIcon img {
+    margin: 0 auto;
+  }
+
+  .classicyDesktopIcon p {
+    box-sizing: border-box;
+    flex: none;
+    height: var(--icon-label-height);
+    margin-top: var(--icon-label-gap);
+    padding: 0 var(--icon-label-pad);
+    line-height: var(--icon-label-height);
+    white-space: nowrap;
   }
 }

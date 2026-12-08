@@ -10089,12 +10089,13 @@ Windows 98's reads Windows `.theme` files (the Windows 98 section).
 File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json`:
 
 ```json
-{ "format": "classicy-theme", "version": 3, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
+{ "format": "classicy-theme", "version": 4, "theme": { "id": "azul", "name": "Azul", "color": {…}, … } }
 ```
 
-- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 3:
-  every package draws the Highlight Color (2), and Platinum's default UI
-  size is 12 (3)). A version 1 file still loads, its theme read in
+- The version is the **theme format** (`CLASSICY_THEME_FILE_VERSION`, 4:
+  every package draws the Highlight Color (2), Platinum's default UI
+  size is 12 (3), and Platinum's desktop icons are 32 px with 10 px names
+  (4)). A version 1 file still loads, its theme read in
   format 2: a Platinum theme whose Highlight is exactly 0xAAAAAA, the value
   every Platinum preset held while Platinum drew no Highlight, takes its
   accent's highlight, `color.theme[1]` (the value the presets now hold), so
@@ -10107,9 +10108,14 @@ File format — a versioned envelope, saved as `<theme-name>.classicy-theme.json
   Custom theme forked from one holds 14 unchosen), and keeps any other UI
   size, the user's choice in the Fonts tab, which every release drew whole
   (`withClassicyFormat3UiSize`); a desktop state saved in format 1 or 2 is
-  read the same way once, its `themeFormat` then 3. A version 3 file keeps
-  its UI size, 14 included. A build before
-  version 3 refuses a version 3 file as made by a newer Classicy.
+  read the same way once, its `themeFormat` then current. A version 3 or
+  later file keeps its UI size, 14 included. A version 1 to 3 file's
+  Platinum theme at the old default desktop icon size, 48, reads as the new
+  default, 32, and at the old default icon font size, 12, as 10 (Mac OS
+  8.5's desktop: 32 x 32 icons named in Geneva 10, each read on its own, any
+  other size kept; `withClassicyFormat4DesktopIcons`), as does a desktop
+  state saved in format 1 to 3. A version 4 file keeps both. A build before
+  version 4 refuses a version 4 file as made by a newer Classicy.
 - Loading also accepts a **bare theme object** (no envelope), e.g. an entry
   copied from the `presets` of `packages/appearance/platinum/src/platinum.json`;
   it carries no version and is read as the current format. A `format` other than `"classicy-theme"`, a
@@ -10601,7 +10607,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 37 families of its own (243 keys)
+**Package knob families.** Platinum adds 39 families of its own (251 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -10616,7 +10622,7 @@ literals.
   `defaults.measurements` value, every value a whole number) for six
   families only: `controlStrip`, `menuFrame`, `pager`, `balloonHelp`,
   `popUpSlider` and `scrollbar`, 42 knobs. Those six are the Options tab's
-  groups under Platinum. The other 31 families are emitted and editable in
+  groups under Platinum. The other 33 families are emitted and editable in
   theme files, but have no knob and no spinner.
 - **Structural knobs (H-R13).** A knob variable that a base stylesheet
   (`classicy.base`) or component code reads is part of the component's
@@ -10631,7 +10637,7 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 203 of the 243 are
+  overriding the knob's value, never the base CSS. 203 of the 251 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
   table, so the floor and the column cannot drift), and 61 of those
   no core stylesheet or script reads. Platinum's sheets read 59 of the 61
@@ -10666,23 +10672,26 @@ literals.
   package", below), which supplies those knobs whatever the floor holds;
   they stay on the floor so no theme's emitted variables change. A package
   with stylesheets of its own may ignore them; its themes emit them anyway.
-  The other forty are Platinum's alone (on no floor). Eighteen are
-  optional: the Navigation Services dialog's four
-  `fileDialog` sizes, read with a fallback, the eleven `fileBrowserList`
-  knobs (below), the `appleMenuOptions` family's two (the Apple Menu
+  The other forty-eight are Platinum's alone (on no floor). Twenty-three
+  are optional: the Navigation Services dialog's four
+  `fileDialog` sizes, read with a fallback, the thirteen `fileBrowserList`
+  knobs (below), the desktop grid's three `desktopIconGrid` knobs (Mac OS
+  8.5's 64 px rows and 80 px columns from its first row's top, 27; read by
+  `classicyDesktopIconMetrics`, unset the grid's formula), the `appleMenuOptions` family's two (the Apple Menu
   Options panel's 8.5 field width and row pitch, read with a fallback) and `zoomRects.enabled`, the zoom rectangles' opt-in (§4.1, "Zoom
   rectangles"), which the core reads with a fallback of 0 so a package
   that does not set it, and draws no rectangles, has no zoom. Three are
   read by a core derivation ("Optional knobs", below): `menuBar.bandBorders`
   and `uiText.smallFontNumerator` and `smallFontDenominator`. The last
-  nineteen only Platinum's own partials read, and a theme of another
+  twenty-two only Platinum's own partials read, and a theme of another
   package drawn under Platinum takes them from Platinum's completion ("A
   theme drawn under another package", below): `controlPanel`'s three
   (`dateTimeWidth`, `dateTimeClockIndent`, `controlStripWidth`;
   `_DateAndTime.scss`, `_FindFile.scss`), `findFile`'s two (`width`,
   `locationWidth`) and `easyOpen`'s fourteen (Mac OS 8.1's Easy Open
   control panel, `_EasyOpen.scss`; Easy Open's two `dialog` widths are on
-  the floor).
+  the floor) and `iconLabel`'s three (a desktop icon's name box,
+  `_DesktopIcon.scss`).
 - **Optional knobs.** A third kind of knob is read by a core derivation but
   has no floor value: `menuBar.bandBorders` and `menuBar.bandHeight`.
   `--menu-bar-height` is `menuBar.bandHeight` when a theme sets it to a
@@ -11025,7 +11034,9 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `slider.tickWidth` | `--slider-tick-width` | 3 | — | yes | _Slider.scss |
 | `slider.tickHeight` | `--slider-tick-height` | 8 | — | yes | _Slider.scss |
 | `checkbox.pixel` | `--checkbox-pixel` | 1 | — | yes | _marks.scss (the grid of the checkbox's check, mixed dash and X, Figure 2-8's bitmaps; on the floor so a theme of another package drawn under Platinum keeps its checkboxes) |
+| `fileBrowserList.smallIconSize` | `--file-browser-list-small-icon-size` | 12 | — | no | FinderViewOptions.ts (`LIST_VIEW_ICON_SIZE_VARS`; optional; the list view's small step, which scaled from a 48 px desktop icon before theme format 4) |
 | `fileBrowserList.mediumIconSize` | `--file-browser-list-medium-icon-size` | 16 | — | no | FinderViewOptions.ts (`LIST_VIEW_ICON_SIZE_VARS`, which the file browser reads; optional; HIGOS8 Fig. 2-24) |
+| `fileBrowserList.largeIconSize` | `--file-browser-list-large-icon-size` | 32 | — | no | FinderViewOptions.ts (`LIST_VIEW_ICON_SIZE_VARS`; optional; the list view's large step, a 32 px icon, as it scaled from a 48 px desktop icon before theme format 4) |
 | `fileBrowserList.rowPadding` | `--file-browser-list-row-padding` | 1 | — | no | ClassicyFileBrowserViewTable.scss (optional; HIGOS8 Fig. 2-24) |
 | `fileBrowserList.disclosureInset` | `--file-browser-list-disclosure-inset` | 3 | — | no | _Table.scss (optional; Mac OS 8.5's list: the disclosure triangle's box in the name cell, whose art starts about 5 px in, so the triangle draws from 8.5's +8) |
 | `fileBrowserList.iconInset` | `--file-browser-list-icon-inset` | 22 | — | no | _Table.scss (optional; 8.5: the small icon's left edge) |
@@ -11036,6 +11047,12 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `fileBrowserList.kindColumnWidth` | `--file-browser-list-kind-column-width` | 170 | — | no | ClassicyFileBrowser.tsx (optional; 8.5's Kind, its own width wherever it stands) |
 | `fileBrowserList.dateColumnMinWidth` | `--file-browser-list-date-column-min-width` | 83 | — | no | ClassicyFileBrowser.tsx (optional; the narrowest a date column resizes to) |
 | `fileBrowserList.dateFitPadding` | `--file-browser-list-date-fit-padding` | 11 | — | no | ClassicyFileBrowser.tsx (optional; the room a date form needs past its text as the browser measures it: 8.5 left 21-25 px past its text's ink, but Classicy's Geneva sets the abbreviated date 4 px (Chromium, 159 px) to 11 px (Firefox, 166.2 px) wider, so 11 keeps 8.5's 178-px default column on the abbreviated form in both) |
+| `desktopIconGrid.rowGap` | `--desktop-icon-grid-row-gap` | 32 | — | no | ClassicyDesktopIconContext.tsx (optional; the desktop's rows step by the icon size and this: Mac OS 8.5's 64, `platinum-85-icons-desktop.png`; unset, `cell + padding`) |
+| `desktopIconGrid.columnGap` | `--desktop-icon-grid-column-gap` | 48 | — | no | ClassicyDesktopIconContext.tsx (optional; the columns step by the icon size and this: 8.5's 80, its first column's icons 32 px from the screen's right edge) |
+| `desktopIconGrid.top` | `--desktop-icon-grid-top` | 27 | — | no | ClassicyDesktopIconContext.tsx (optional; the first row's top: 8.5's 27, 7 rows under its 20-row menu bar) |
+| `iconLabel.height` | `--icon-label-height` | 13 | — | no | _DesktopIcon.scss (Platinum's: a desktop icon's name box, one line of Geneva 10, 8.5's 13 rows) |
+| `iconLabel.pad` | `--icon-label-pad` | 2 | — | no | _DesktopIcon.scss (the name box's padding either side: 8.5's "Macintosh HD" box is 70 wide) |
+| `iconLabel.gap` | `--icon-label-gap` | 0 | — | no | _DesktopIcon.scss (the space under the icon's box, a pixel taller than its art: 8.5's name a row under the art) |
 | `appleMenuOptions.countFieldWidth` | `--apple-menu-options-count-field-width` | 38 | — | no | ClassicyAppleMenuOptions.scss (optional; 8.5's count fields) |
 | `appleMenuOptions.rowPitch` | `--apple-menu-options-row-pitch` | 45 | — | no | ClassicyAppleMenuOptions.scss (optional; 8.5's field pitch) |
 | `selectionMarquee.width` | `--selection-marquee-width` | 2 | — | yes | _SelectionMarquee.scss (on the floor so a theme of another package drawn under Platinum keeps its selection rectangle) |
@@ -11343,9 +11360,9 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--tab-min-width-large` | `controlSize × 9` | 108 | ClassicyTabs.scss |
 | `--slider-thumb-width` | `controlSize × 2` | 24 | ClassicySlider.scss |
 | `--slider-thumb-height` | `controlSize × 1.75` | 21 | ClassicySlider.scss |
-| `--desktop-icon-padding` | `iconSize / 4` | 12 | ClassicyDesktopIconContext.tsx, ClassicyFileBrowserUtils.ts |
-| `--desktop-icon-cell` | `iconSize × 2` | 96 | ClassicyDesktopIcon.scss, ClassicyDesktopIconContext.tsx, ClassicyFileBrowserUtils.ts |
-| `--desktop-icon-label-pad` | `iconFontSize / 4` | 3 | ClassicyDesktopIcon.scss, ClassicyIcon.scss |
+| `--desktop-icon-padding` | `iconSize / 4` | 8 | ClassicyDesktopIconContext.tsx, ClassicyFileBrowserUtils.ts |
+| `--desktop-icon-cell` | `iconSize × 2` | 64 | ClassicyDesktopIcon.scss, ClassicyDesktopIconContext.tsx, ClassicyFileBrowserUtils.ts |
+| `--desktop-icon-label-pad` | `iconFontSize / 4` | 2.5 | ClassicyDesktopIcon.scss, ClassicyIcon.scss |
 | `--focus-ring-width` | `borderSize` | 1 | ClassicyColorPicker.scss, ClassicyControlStrip.scss, ClassicyLink.scss, ClassicyPopUpSlider.scss |
 | `--focus-ring-inset` | `borderSize × 3` | 3 | ClassicyColorPicker.scss, ClassicyControlStrip.scss |
 | `--layout-item-gap-half` | `itemGap / 2` | 2 | HyperCard.scss |
@@ -11386,9 +11403,9 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--assistant-accessory-icon-medium` | `controlSize × 1.75` | 21 | ClassicyAssistant.scss |
 | `--assistant-accessory-icon-large` | `controlSize × 2.5` | 30 | ClassicyAssistant.scss |
 | `--button-toolbar-square-button-width` | `controlSize × 3` | 36 | ClassicyButtonToolbar.scss |
-| `--desktop-icon-label-gap` | `iconFontSize / 2` | 6 | ClassicyDesktopIcon.scss |
+| `--desktop-icon-label-gap` | `iconFontSize / 2` | 5 | ClassicyDesktopIcon.scss |
 | `--disclosure-triangle-offset` | `controlSize / 2` | 6 | ClassicyTriangle.scss |
-| `--file-browser-list-icon-spacing` | `iconSize / 16` | 3 | ClassicyFileBrowserViewTable.scss |
+| `--file-browser-list-icon-spacing` | `iconSize / 16` | 2 | ClassicyFileBrowserViewTable.scss |
 | `--menu-sub-menu-offset-block` | `paddingSize × 4` | 24 | ClassicyMenu.scss |
 | `--menu-sub-menu-offset-inline` | `paddingSize × 2` | 12 | ClassicyMenu.scss |
 | `--picker-swatch-size` | `controlSize × 2.5` | 30 | ClassicyColorPicker.scss |

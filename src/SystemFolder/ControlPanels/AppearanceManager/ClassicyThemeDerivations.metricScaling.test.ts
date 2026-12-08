@@ -243,9 +243,9 @@ const EDITS: Record<Metric, { action: ActionMessage; value: number }> = {
 		action: {
 			type: "ClassicyDesktopChangeAppearanceOption",
 			path: "desktop.iconSize",
-			value: 32,
+			value: 48,
 		},
-		value: 32,
+		value: 48,
 	},
 	iconFont: {
 		action: {

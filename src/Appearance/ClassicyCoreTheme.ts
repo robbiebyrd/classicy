@@ -415,8 +415,8 @@ export const CLASSICY_CORE_DEFAULT_THEME: Readonly<ClassicyTheme> = deepFreeze({
 	},
 	measurements: CLASSICY_CORE_MEASUREMENT_DEFAULTS,
 	desktop: {
-		iconSize: 48,
-		iconFontSize: 12,
+		iconSize: 32,
+		iconFontSize: 10,
 		backgroundImage: "",
 		backgroundColor: 0x6666cc,
 		backgroundRepeat: "repeat",

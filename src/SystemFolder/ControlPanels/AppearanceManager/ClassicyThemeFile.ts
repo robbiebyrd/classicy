@@ -39,7 +39,7 @@ import {
  *
  * File format (see `ClassicyThemeFileSchema`):
  *
- *     { "format": "classicy-theme", "version": 3, "theme": { …ClassicyTheme } }
+ *     { "format": "classicy-theme", "version": 4, "theme": { …ClassicyTheme } }
  *
  * The version is the theme format (`CLASSICY_THEME_FORMAT`). A version 1
  * file loads with its theme read in format 2: a Platinum theme whose
@@ -47,7 +47,9 @@ import {
  * accent's highlight (`withClassicyFormat2Highlight`); a version 1 or 2
  * file's Platinum theme at the old default UI size, 14 (which every preset
  * held), takes the new default, 12, and keeps any other UI size, the user's
- * choice (`withClassicyFormat3UiSize`). A bare theme object
+ * choice (`withClassicyFormat3UiSize`); a version 1 to 3 file's Platinum
+ * theme at the old desktop icon sizes, 48 and 12, takes Mac OS 8's, 32 and
+ * 10, each on its own (`withClassicyFormat4DesktopIcons`). A bare theme object
  * carries no version and is read as the current format.
  *
  * A theme names its sound pack as `sound: { pack, disabled }`; the pack must be
