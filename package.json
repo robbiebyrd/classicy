@@ -5,8 +5,8 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "4.3.1",
-	"release": "Lepke",
+	"version": "4.3.2",
+	"release": "Perihelion",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"

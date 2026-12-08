@@ -101,6 +101,74 @@ describe("Hide Others never hides the Finder (#366)", () => {
 	});
 });
 
+// #385: a click in a tool palette focuses the palette, then bubbles to the
+// app's container as ClassicyAppActivate, which must not hand the focus to
+// the document window behind (the palette would give up the keyboard).
+describe("activating the front app keeps its focused palette (#385)", () => {
+	const setUp = (paletteFocused: boolean) => {
+		const ds = store();
+		openApp(ds, "A.app", "A", "");
+		const a = ds.System.Manager.Applications.apps["A.app"];
+		if (!a) throw new Error("A.app not opened");
+		a.windows = windowsRecord(
+			{
+				id: "doc",
+				closed: false,
+				focused: !paletteFocused,
+				zOrder: 1,
+				size: [100, 100],
+				position: [0, 0],
+				minimumSize: [0, 0],
+			},
+			{
+				id: "info",
+				closed: false,
+				focused: paletteFocused,
+				windowType: "utility",
+				zOrder: 2,
+				size: [100, 100],
+				position: [0, 0],
+				minimumSize: [0, 0],
+			},
+		);
+		a.lastAccessedWindowId = "doc";
+		markAppFocused(ds, "A.app");
+		// markAppFocused clears every window's focus; set the one under test.
+		const doc = getAppWindow(a, "doc");
+		const info = getAppWindow(a, "info");
+		if (doc) doc.focused = !paletteFocused;
+		if (info) info.focused = paletteFocused;
+		return ds;
+	};
+
+	it("leaves the palette focused when the app is already in front", () => {
+		const ds = setUp(true);
+		focusApp(ds, "A.app");
+		const a = ds.System.Manager.Applications.apps["A.app"];
+		expect(getAppWindow(a, "info")?.focused).toBe(true);
+		expect(getAppWindow(a, "doc")?.focused).not.toBe(true);
+	});
+
+	it("leaves a shaded (collapsed) palette focused under WindowShade", () => {
+		const ds = setUp(true);
+		const a = ds.System.Manager.Applications.apps["A.app"];
+		const info = a && getAppWindow(a, "info");
+		if (info) info.collapsed = true;
+		focusApp(ds, "A.app");
+		expect(getAppWindow(a, "info")?.focused).toBe(true);
+		expect(getAppWindow(a, "doc")?.focused).not.toBe(true);
+	});
+
+	it("still restores the document window when no window is focused", () => {
+		const ds = setUp(true);
+		const a = ds.System.Manager.Applications.apps["A.app"];
+		const info = a && getAppWindow(a, "info");
+		if (info) info.focused = false;
+		focusApp(ds, "A.app");
+		expect(getAppWindow(a, "doc")?.focused).toBe(true);
+	});
+});
+
 // Plan 0020-w98 §5, "Minimize": what the store's `collapsed` means under
 // `window.collapse: "minimize"`, and where focus goes when a window leaves
 // the screen. Each case runs under the default layout (a test package
