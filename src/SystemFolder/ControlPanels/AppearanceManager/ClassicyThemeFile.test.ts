@@ -51,7 +51,7 @@ describe("exportClassicyTheme", () => {
 	it("wraps the theme in a versioned classicy-theme envelope", () => {
 		const file = JSON.parse(exportClassicyTheme(theme("azul")));
 		expect(file.format).toBe("classicy-theme");
-		expect(file.version).toBe(3);
+		expect(file.version).toBe(4);
 		expect(file.theme.id).toBe("azul");
 		expect(file.theme.name).toBe("Azul");
 	});
@@ -202,8 +202,8 @@ describe("parseClassicyThemeFile — errors", () => {
 	});
 
 	it("reports a newer format version", () => {
-		expect(parseError(envelope({ version: 4, theme: theme("azul") }))).toMatch(
-			/newer version of Classicy \(format version 4\)/,
+		expect(parseError(envelope({ version: 5, theme: theme("azul") }))).toMatch(
+			/newer version of Classicy \(format version 5\)/,
 		);
 	});
 

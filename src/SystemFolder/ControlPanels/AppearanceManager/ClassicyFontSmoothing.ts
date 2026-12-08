@@ -87,6 +87,26 @@ export const classicyChromeFontVars = (
 	};
 };
 
+/**
+ * The icon names' face, emitted by `getThemeVars`: `--desktop-icon-font`,
+ * the body family stack (Mac OS 8's views font, Geneva in Platinum) led by
+ * its one-pixel strike at the icon name size (`desktop.iconFontSize`,
+ * Platinum's `"Geneva 10"`, the face Mac OS 8.1 and 8.5 set desktop and
+ * Finder icon names in) unless the theme smooths text of that size, and
+ * `--desktop-icon-font-smoothing`. A package reads them for its icon names
+ * (Platinum does); a size with no strike falls back to the family.
+ */
+export const classicyDesktopIconFontVars = (
+	typography: ClassicyThemeTypography,
+	iconFontSize: number,
+): Record<"--desktop-icon-font" | "--desktop-icon-font-smoothing", string> => {
+	const smooth = classicySmoothsFontsAt(typography, iconFontSize);
+	return {
+		"--desktop-icon-font": strikeStack(typography.body, iconFontSize, smooth),
+		"--desktop-icon-font-smoothing": smooth ? "antialiased" : "none",
+	};
+};
+
 /** A `ClassicyDesktopChangeFontSmoothing` action's payload, checked. */
 export const isClassicyFontSmoothingChange = (
 	action: unknown,

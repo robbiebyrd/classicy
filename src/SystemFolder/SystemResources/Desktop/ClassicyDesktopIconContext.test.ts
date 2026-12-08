@@ -166,27 +166,29 @@ describe("classicyDesktopIconGridPosition", () => {
 			const locations = ds.System.Manager.Desktop.icons.map(
 				(i) => i.location as [number, number],
 			);
-			// Step 108 (48 * 2 + 12): 500 / 108 gives four rows a column.
+			// Platinum's grid (Mac OS 8.5's): columns 80 apart, rows 64
+			// apart from 27, so 500 / 64 gives seven rows a column.
 			for (const [x, y] of locations) {
-				expect(x).toBeLessThanOrEqual(800 - 108);
+				expect(x).toBeLessThanOrEqual(800 - 80);
 				expect(x).toBeGreaterThanOrEqual(0);
 				expect(y).toBeLessThan(500);
 			}
-			expect(locations.slice(0, 5)).toEqual([
-				[692, 48],
-				[692, 156],
-				[692, 264],
-				[692, 372],
-				[584, 48],
+			expect(locations).toEqual([
+				[720, 27],
+				[720, 91],
+				[720, 155],
+				[720, 219],
+				[720, 283],
+				[720, 347],
 			]);
 		});
 		it("counts its columns from the desktop's width too, so a full desktop starts over in its first column", () => {
-			// 324 wide: three steps of 108, of which Clean Up fills two columns
-			// of four rows; the ninth icon starts over at the first place.
+			// 240 wide: three steps of 80, of which Clean Up fills two columns
+			// of seven rows; the fifteenth icon starts over at the first place.
 			const desktop = document.getElementById("classicyDesktop") as HTMLElement;
 			Object.defineProperty(desktop, "clientWidth", {
 				configurable: true,
-				get: () => 324,
+				get: () => 240,
 			});
 			publishClassicyDesktopSize(desktop);
 			const ds = {
@@ -194,7 +196,7 @@ describe("classicyDesktopIconGridPosition", () => {
 					Manager: {
 						Appearance: { activeTheme: getTheme("default") },
 						Desktop: {
-							icons: Array.from({ length: 9 }, (_, i) => ({
+							icons: Array.from({ length: 15 }, (_, i) => ({
 								appId: `${i}.app`,
 								appName: `${i}`,
 								icon: "",
@@ -211,9 +213,9 @@ describe("classicyDesktopIconGridPosition", () => {
 			const locations = ds.System.Manager.Desktop.icons.map(
 				(i) => i.location as [number, number],
 			);
-			expect(locations[4]).toEqual([108, 48]);
-			expect(locations[8]).toEqual(locations[0]);
-			expect(locations[0]).toEqual([216, 48]);
+			expect(locations[7]).toEqual([80, 27]);
+			expect(locations[14]).toEqual(locations[0]);
+			expect(locations[0]).toEqual([160, 27]);
 		});
 		it("reads the size the desktop published, never the desktop's box, from the reducer", () => {
 			const desktop = document.getElementById("classicyDesktop") as HTMLElement;
@@ -245,7 +247,7 @@ describe("classicyDesktopIconGridPosition", () => {
 			classicyDesktopIconEventHandler(ds, {
 				type: "ClassicyDesktopIconCleanup",
 			});
-			expect(ds.System.Manager.Desktop.icons[0].location).toEqual([692, 48]);
+			expect(ds.System.Manager.Desktop.icons[0].location).toEqual([720, 27]);
 			expect(reads).not.toHaveBeenCalled();
 		});
 	});
@@ -319,7 +321,12 @@ describe("the optional desktopIconGrid knobs", () => {
 				desktopIconGrid: { rowGap: 20, top: 28 },
 			},
 		} as ClassicyTheme;
-		expect(classicyDesktopIconMetrics(withGrid)).toEqual(metrics32);
+		// Platinum draws the theme, so its own `columnGap` (48, Mac OS 8.5's
+		// 80 px column pitch) completes the family the theme leaves it out of.
+		expect(classicyDesktopIconMetrics(withGrid)).toEqual({
+			...metrics32,
+			columnPitch: 80,
+		});
 		// Following the editable icon size.
 		expect(
 			classicyDesktopIconMetrics({
@@ -331,22 +338,33 @@ describe("the optional desktopIconGrid knobs", () => {
 
 	it("ignores knobs that are not finite numbers of zero or more", () => {
 		const theme = getTheme("default");
-		for (const desktopIconGrid of [
-			{ rowGap: -1, columnGap: -1, top: -1 },
+		const metricsOf = (desktopIconGrid: Record<string, number>) =>
+			classicyDesktopIconMetrics({
+				...theme,
+				measurements: { ...theme.measurements, desktopIconGrid },
+			} as ClassicyTheme);
+		// A negative knob is the theme's own value: it is never used, and
+		// the formula stands in.
+		const negative = metricsOf({ rowGap: -1, columnGap: -1, top: -1 });
+		expect(negative.rowPitch).toBeUndefined();
+		expect(negative.columnPitch).toBeUndefined();
+		expect(negative.top).toBeUndefined();
+		// A value that is not a number at all, or none, gives way to the
+		// drawing package's own (Platinum's 8.5 grid), never to itself.
+		const unusable: Record<string, number>[] = [
 			{
 				rowGap: Number.NaN,
 				columnGap: Number.NaN,
 				top: Number.POSITIVE_INFINITY,
 			},
 			{},
-		]) {
-			const metrics = classicyDesktopIconMetrics({
-				...theme,
-				measurements: { ...theme.measurements, desktopIconGrid },
-			} as ClassicyTheme);
-			expect(metrics.rowPitch).toBeUndefined();
-			expect(metrics.columnPitch).toBeUndefined();
-			expect(metrics.top).toBeUndefined();
+		];
+		for (const desktopIconGrid of unusable) {
+			expect(metricsOf(desktopIconGrid)).toMatchObject({
+				rowPitch: 64,
+				columnPitch: 80,
+				top: 27,
+			});
 		}
 	});
 
@@ -369,8 +387,9 @@ describe("the optional desktopIconGrid knobs", () => {
 				(col) => classicyDesktopIconGridPosition(spaced, col, 0, "top-left")[0],
 			),
 		).toEqual([8, 83, 158]);
+		// The first row's top is Platinum's (27), which draws the theme.
 		expect(classicyDesktopIconGridPosition(spaced, 1, 1, "top-left")[1]).toBe(
-			32 + 75,
+			27 + 75,
 		);
 		expect(classicyDesktopIconGridPosition(spaced, 2, 0, "top-right")[0]).toBe(
 			1024 - 150,
@@ -406,14 +425,15 @@ describe("the optional desktopIconGrid knobs", () => {
 			const at = useAppManager
 				.getState()
 				.System.Manager.Desktop.icons.map((icon) => icon.location);
+			// Columns keep Platinum's own 80 px pitch (its `columnGap`).
 			expect(at.slice(0, 3)).toEqual([
-				[952, 28],
-				[952, 80],
-				[952, 132],
+				[944, 28],
+				[944, 80],
+				[944, 132],
 			]);
 			// floor(768 / 52) = 14 rows a column, then the next column.
-			expect(at[13]).toEqual([952, 28 + 13 * 52]);
-			expect(at[14]).toEqual([880, 28]);
+			expect(at[13]).toEqual([944, 28 + 13 * 52]);
+			expect(at[14]).toEqual([864, 28]);
 		} finally {
 			useAppManager.setState(DefaultAppManagerState, true);
 		}
@@ -491,9 +511,11 @@ describe("ClassicyDesktopIconCleanup", () => {
 		registerTestMirrorPackage();
 		seedStore(TEST_MIRROR_PACKAGE_ID);
 		dispatch({ type: "ClassicyDesktopIconCleanup" });
+		// Its grid is Platinum's (Mac OS 8.5's: the first row at 27, rows
+		// the icon size plus 32 apart), mirrored.
 		expect(locations()).toEqual([
-			[16, 64],
-			[16, 208],
+			[16, 27],
+			[16, 123],
 		]);
 	});
 
@@ -619,12 +641,14 @@ describe("ClassicyDesktopIconCleanup", () => {
 		});
 	});
 
-	it("keeps today's top-right locations under Platinum", () => {
+	it("lays Platinum's icons out from the top right on Mac OS 8.5's grid", () => {
+		// iconSize 64: columns 64 + 48 apart from the right edge, rows
+		// 64 + 32 apart from 27.
 		seedStore(PLATINUM_APPEARANCE_PACKAGE_ID);
 		dispatch({ type: "ClassicyDesktopIconCleanup" });
 		expect(locations()).toEqual([
-			[880, 64],
-			[880, 208],
+			[1024 - 112, 27],
+			[1024 - 112, 27 + 96],
 		]);
 	});
 
@@ -639,31 +663,36 @@ describe("ClassicyDesktopIconCleanup", () => {
 		const ys = locations().map((location) => location?.[1] ?? -1);
 		expect(ys).toHaveLength(6);
 		for (const y of ys) expect(y).toBeGreaterThanOrEqual(64);
-		// 768 px tall, 8 × 16 px reserved, 144 px a row: four rows, then the
-		// next column.
-		expect(ys).toEqual([560, 416, 272, 128, 560, 416]);
+		// 768 px tall, 27 + 4 × 16 px reserved, 96 px a row (Platinum's
+		// grid at iconSize 64): seven rows, from 768 - 96 - 64 up.
+		expect(ys).toEqual([608, 512, 416, 320, 224, 128]);
 	});
 
-	it("counts the desktop's columns with the icon step (7 at 1024 px)", () => {
-		// One row per column (144 px ≤ height < 288 px), so every icon starts a
-		// column: with 7 columns counted, the 7th icon wraps back to the first.
-		setViewport(1024, 200);
-		seedStore(PLATINUM_APPEARANCE_PACKAGE_ID, manyIcons(8));
+	it("counts the desktop's columns with the icon step (9 at 1024 px)", () => {
+		// One row per column (96 px ≤ height < 192 px), so every icon starts a
+		// column: with 9 columns of 112 px counted, the 9th icon wraps back
+		// to the first.
+		setViewport(1024, 150);
+		seedStore(PLATINUM_APPEARANCE_PACKAGE_ID, manyIcons(10));
 		dispatch({ type: "ClassicyDesktopIconCleanup" });
 		const xs = locations().map((location) => location?.[0]);
-		expect(xs).toEqual([880, 736, 592, 448, 304, 160, 880, 736]);
+		expect(xs).toEqual([912, 800, 688, 576, 464, 352, 240, 128, 912, 800]);
 	});
 
 	it("keeps Platinum's first top-right positions with many icons", () => {
-		seedStore(PLATINUM_APPEARANCE_PACKAGE_ID, manyIcons(6));
+		// floor(768 / 96) = 8 rows a column, then the next column.
+		seedStore(PLATINUM_APPEARANCE_PACKAGE_ID, manyIcons(9));
 		dispatch({ type: "ClassicyDesktopIconCleanup" });
 		expect(locations()).toEqual([
-			[880, 64],
-			[880, 208],
-			[880, 352],
-			[880, 496],
-			[880, 640],
-			[736, 64],
+			[912, 27],
+			[912, 123],
+			[912, 219],
+			[912, 315],
+			[912, 411],
+			[912, 507],
+			[912, 603],
+			[912, 699],
+			[800, 27],
 		]);
 	});
 });
@@ -678,8 +707,8 @@ const mountDesktop = (vars: Record<string, string>): HTMLElement => {
 	return desktop;
 };
 
-// A desktop whose inline variables disagree with the default theme (48 / 12
-// / 96), so a test can tell a DOM read from a theme computation.
+// A desktop whose inline variables disagree with the default theme (32 / 8
+// / 64), so a test can tell a DOM read from a theme computation.
 const mountDisagreeingDesktop = () =>
 	mountDesktop({
 		"--desktop-icon-size": "64px",
@@ -696,23 +725,27 @@ describe("getIconSize (reducer-side, pure)", () => {
 	it("derives from the theme in state and never reads the desktop", () => {
 		mountDisagreeingDesktop();
 		const styleRead = vi.spyOn(window, "getComputedStyle");
-		expect(getIconSize(getTheme("default"))).toEqual([48, 12]);
+		expect(getIconSize(getTheme("default"))).toEqual([32, 8]);
 		expect(styleRead).not.toHaveBeenCalled();
 	});
 
 	it("getIconSize falls back to the theme without a desktop", () =>
-		expect(getIconSize(getTheme("default"))).toEqual([48, 12]));
+		expect(getIconSize(getTheme("default"))).toEqual([32, 8]));
 
 	it("follows a theme with a different desktop.iconSize", () =>
 		expect(
-			getIconSize(getTheme("default", { desktop: { iconSize: 32 } })),
-		).toEqual([32, 8]));
+			getIconSize(getTheme("default", { desktop: { iconSize: 48 } })),
+		).toEqual([48, 12]));
 
 	it("classicyDesktopIconMetrics matches what getThemeVars emits", () =>
 		expect(classicyDesktopIconMetrics(getTheme("default"))).toEqual({
-			size: 48,
-			padding: 12,
-			cell: 96,
+			size: 32,
+			padding: 8,
+			cell: 64,
+			// Platinum's desktopIconGrid knobs, Mac OS 8.5's grid.
+			rowPitch: 64,
+			columnPitch: 80,
+			top: 27,
 		}));
 });
 
@@ -731,9 +764,9 @@ describe("readClassicyDesktopIconMetrics (render-side)", () => {
 	it("falls back to the theme in hand, not the default theme, without a desktop", () =>
 		expect(
 			readClassicyDesktopIconMetrics(
-				getTheme("default", { desktop: { iconSize: 32 } }),
+				getTheme("default", { desktop: { iconSize: 48 } }),
 			),
-		).toEqual({ size: 32, padding: 8, cell: 64 }));
+		).toEqual({ size: 48, padding: 12, cell: 96 }));
 });
 
 describe("iconGridLattice (render-side)", () => {
@@ -783,17 +816,18 @@ describe("desktop Clean Up (reducer path)", () => {
 		return ds.System.Manager.Desktop.icons.map((i) => i.location);
 	};
 
-	it("lays out the default theme exactly as before, without touching the DOM", () => {
+	it("lays out the default theme on Mac OS 8.5's grid, without touching the DOM", () => {
 		// jsdom's window is 1024 × 768.
 		expect([window.innerWidth, window.innerHeight]).toEqual([1024, 768]);
 		mountDisagreeingDesktop();
 		const varRead = themeVarReads();
-		// Column 1 from the right: 1024 - (48 * 2 + 12) = 916; rows step by
-		// 108 from a top margin of 12 * 4 = 48.
+		// Column 1 from the right: 1024 - (32 + 48) = 944; rows step by
+		// 32 + 32 = 64 from 27, as the 8.5 desktop's
+		// (`platinum-85-icons-desktop.png`).
 		expect(cleanUp(getTheme("default"))).toEqual([
-			[916, 48],
-			[916, 156],
-			[916, 264],
+			[944, 27],
+			[944, 91],
+			[944, 155],
 		]);
 		expect(varRead()).toEqual([]);
 	});
@@ -801,13 +835,13 @@ describe("desktop Clean Up (reducer path)", () => {
 	it("lays out a theme with a different desktop.iconSize from that theme", () => {
 		mountDisagreeingDesktop();
 		const varRead = themeVarReads();
-		// iconSize 32, padding 8: 1024 - (32 * 2 + 8) = 952; rows step by 72
-		// from a top margin of 8 * 4 = 32.
-		expect(cleanUp(getTheme("default", { desktop: { iconSize: 32 } }))).toEqual(
+		// iconSize 48: 1024 - (48 + 48) = 928; rows step by 48 + 32 = 80
+		// from 27.
+		expect(cleanUp(getTheme("default", { desktop: { iconSize: 48 } }))).toEqual(
 			[
-				[952, 32],
-				[952, 104],
-				[952, 176],
+				[928, 27],
+				[928, 107],
+				[928, 187],
 			],
 		);
 		expect(varRead()).toEqual([]);

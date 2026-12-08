@@ -7,6 +7,14 @@
     @include mixins.platinum-halftone("--color-black", 7%);
   }
 
+  // Its name in Mac OS 8's views font, Geneva 10, the one-pixel strike
+  // (`--desktop-icon-font`), as 8.1 and 8.5 set icon names.
+  .classicyIcon p,
+  .classicyIcon .classicyIconRename {
+    font-family: var(--desktop-icon-font, var(--body-font)), serif;
+    -webkit-font-smoothing: var(--desktop-icon-font-smoothing, antialiased);
+  }
+
   // A name being edited (a slow click on a selected icon's name): Mac OS
   // 8's edit box, the name black on white in a one-pixel black frame.
   .classicyIcon .classicyIconRename {

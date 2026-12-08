@@ -577,6 +577,9 @@ const RESERVED_THEME_VARS: ReadonlySet<string> = new Set([
 	"--ui-font-chrome-smoothing",
 	"--ui-font-chrome-small",
 	"--ui-font-chrome-small-smoothing",
+	// The icon names' face and smoothing (ClassicyFontSmoothing.ts).
+	"--desktop-icon-font",
+	"--desktop-icon-font-smoothing",
 	...CLASSICY_THEME_DERIVED_VARS,
 	...CLASSICY_THEME_DERIVATIONS.map((d) => d.cssVar),
 ]);

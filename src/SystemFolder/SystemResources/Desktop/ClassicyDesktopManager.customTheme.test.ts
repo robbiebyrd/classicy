@@ -545,9 +545,9 @@ afterEach(() => {
 describe("ClassicyDesktopChangeAppearanceOption", () => {
 	it("ClassicyDesktopChangeAppearanceOption forks a built-in and applies the value", () => {
 		const ds = makeStore();
-		// Platinum's stock icon size is already 48 (the plan's value), so the
-		// write uses 40: an unchanged value is a no-op and never forks.
-		expect(builtIn(ds, "default").desktop.iconSize).toBe(48);
+		// Platinum's stock icon size is 32 (Mac OS 8's), so the write uses
+		// 40: an unchanged value is a no-op and never forks.
+		expect(builtIn(ds, "default").desktop.iconSize).toBe(32);
 		run(ds, {
 			type: "ClassicyDesktopChangeAppearanceOption",
 			path: "desktop.iconSize",
@@ -556,7 +556,7 @@ describe("ClassicyDesktopChangeAppearanceOption", () => {
 		const a = appearance(ds);
 		expect(a.activeTheme.id).toBe(CLASSICY_CUSTOM_THEME_ID);
 		expect(a.activeTheme.desktop.iconSize).toBe(40);
-		expect(builtIn(ds, "default").desktop.iconSize).toBe(48);
+		expect(builtIn(ds, "default").desktop.iconSize).toBe(32);
 		expect(
 			a.customThemes?.find((t) => t.id === "custom")?.desktop.iconSize,
 		).toBe(40);

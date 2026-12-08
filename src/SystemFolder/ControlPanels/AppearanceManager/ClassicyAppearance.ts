@@ -7,7 +7,10 @@ import {
 	classicyIsBlackHighlight,
 	intToHex,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyColors";
-import { classicyChromeFontVars } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
+import {
+	classicyChromeFontVars,
+	classicyDesktopIconFontVars,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyFontSmoothing";
 import {
 	intToPct,
 	intToPx,
@@ -396,6 +399,10 @@ export const getThemeVars = (theme: ClassicyTheme, drawnPackageId?: string) => {
 			: {}),
 		...(appleGuideBody ? { "--apple-guide-body-font": appleGuideBody } : {}),
 		...classicyChromeFontVars(theme.typography),
+		...classicyDesktopIconFontVars(
+			theme.typography,
+			theme.desktop.iconFontSize,
+		),
 		// --- Package fonts: every entry under `typography.families` as
 		// `--package-font-<name>` (and `-size`, `-weight`). None without it.
 		...classicyFontFamilyVars(theme.typography.families),

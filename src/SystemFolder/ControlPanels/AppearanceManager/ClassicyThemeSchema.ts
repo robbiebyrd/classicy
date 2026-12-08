@@ -382,26 +382,29 @@ export const ClassicyPackageThemeSchema = ClassicyThemeSchema.extend({
 export const CLASSICY_THEME_FILE_FORMAT = "classicy-theme";
 /**
  * Current theme file version, the theme format its theme is in
- * (`CLASSICY_THEME_FORMAT`): 3, every package draws the Highlight Color (2)
- * and Platinum's default UI size is 12, Mac OS 8's Charcoal 12, where it was
- * 14 (3). Version 1 and 2 files still load, their theme read in format 3
- * (`ClassicyThemeFormat.internal.ts`): a Platinum theme at the old default,
- * 14, which every preset held, reads as 12, and any other UI size, the
- * user's choice, which every release drew whole, is kept; a build before
- * version 3 refuses a version 3 file as made by a newer Classicy.
+ * (`CLASSICY_THEME_FORMAT`): 4, every package draws the Highlight Color (2),
+ * Platinum's default UI size is 12, Mac OS 8's Charcoal 12, where it was 14
+ * (3), and Platinum's desktop icons are 32 pixels with 10-pixel names, Mac
+ * OS 8's, where they were 48 and 12 (4). Version 1 to 3 files still load,
+ * their theme read in format 4 (`ClassicyThemeFormat.internal.ts`): a
+ * Platinum theme at an old default (UI size 14, icon size 48, icon name
+ * size 12, which every preset held) reads at the new one, and any other
+ * size, the user's choice, is kept; a build before version 4 refuses a
+ * version 4 file as made by a newer Classicy.
  */
-export const CLASSICY_THEME_FILE_VERSION = 3;
+export const CLASSICY_THEME_FILE_VERSION = 4;
 
-/** The theme file versions a load reads: 1, 2 and the current one. */
+/** The theme file versions a load reads: 1, 2, 3 and the current one. */
 export const CLASSICY_THEME_FILE_VERSIONS = [
 	1,
 	2,
+	3,
 	CLASSICY_THEME_FILE_VERSION,
 ] as const;
 
 /**
- * A saved theme file: `{ format: "classicy-theme", version: 3, theme }`
- * (versions 1 and 2 read too). The envelope lets the format change later without
+ * A saved theme file: `{ format: "classicy-theme", version: 4, theme }`
+ * (versions 1 to 3 read too). The envelope lets the format change later without
  * guessing at old files.
  */
 export const ClassicyThemeFileSchema = z.object({
@@ -409,6 +412,7 @@ export const ClassicyThemeFileSchema = z.object({
 	version: z.union([
 		z.literal(1),
 		z.literal(2),
+		z.literal(3),
 		z.literal(CLASSICY_THEME_FILE_VERSION),
 	]),
 	theme: ClassicyThemeSchema,

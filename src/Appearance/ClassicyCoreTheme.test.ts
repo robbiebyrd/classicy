@@ -42,6 +42,9 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // Finder round 4 added Platinum's Mac OS 8.5 list columns and name cell
 // (`fileBrowserList`) and Apple Menu Options' fields (`appleMenuOptions`),
 // optional knobs read with a fallback, so other packages keep their own.
+// Theme format 4 added Mac OS 8.5's desktop grid (`desktopIconGrid`, read
+// with the grid's formula as fallback), the list view's small and large
+// steps, and the desktop names' box (`iconLabel`, Platinum's partial only).
 const LOOK_ONLY = [
 	"controlPanel.dateTimeWidth",
 	"controlPanel.dateTimeClockIndent",
@@ -68,7 +71,9 @@ const LOOK_ONLY = [
 	"fileDialog.height",
 	"fileDialog.saveWidth",
 	"fileDialog.saveHeight",
+	"fileBrowserList.smallIconSize",
 	"fileBrowserList.mediumIconSize",
+	"fileBrowserList.largeIconSize",
 	"fileBrowserList.rowPadding",
 	"fileBrowserList.disclosureInset",
 	"fileBrowserList.iconInset",
@@ -79,6 +84,12 @@ const LOOK_ONLY = [
 	"fileBrowserList.kindColumnWidth",
 	"fileBrowserList.dateColumnMinWidth",
 	"fileBrowserList.dateFitPadding",
+	"desktopIconGrid.rowGap",
+	"desktopIconGrid.columnGap",
+	"desktopIconGrid.top",
+	"iconLabel.height",
+	"iconLabel.pad",
+	"iconLabel.gap",
 	"appleMenuOptions.countFieldWidth",
 	"appleMenuOptions.rowPitch",
 	"zoomRects.enabled",
@@ -144,7 +155,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(243);
+		expect(documented.size).toBe(251);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)

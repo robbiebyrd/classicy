@@ -188,7 +188,8 @@ describe("a theme drawn under another package", () => {
 	it("lays the desktop's icons out on the drawing package's grid", () => {
 		// System 7's `desktopIconGrid` (each row 20 px below the last icon,
 		// the first at 28 px) for a Platinum theme it draws; Platinum's
-		// formula (no knob) for a System 7 theme under Platinum.
+		// (Mac OS 8.5's: rows 64 px apart, the first at 27 px, columns 80 px
+		// apart) for a System 7 theme under Platinum.
 		const platinumTheme = getTheme("default");
 		const underSystem7 = classicyDesktopIconMetrics(platinumTheme, "system7");
 		expect(underSystem7.top).toBe(28);
@@ -197,8 +198,11 @@ describe("a theme drawn under another package", () => {
 			system7Defaults,
 			"platinum",
 		);
-		expect(underPlatinum.top).toBeUndefined();
-		expect(underPlatinum.rowPitch).toBeUndefined();
+		expect(underPlatinum.top).toBe(27);
+		expect(underPlatinum.rowPitch).toBe(system7Defaults.desktop.iconSize + 32);
+		expect(underPlatinum.columnPitch).toBe(
+			system7Defaults.desktop.iconSize + 48,
+		);
 		// The reducer's clean-up reads the store's package.
 		seed("system7", customOf(platinumTheme));
 		act(() => {

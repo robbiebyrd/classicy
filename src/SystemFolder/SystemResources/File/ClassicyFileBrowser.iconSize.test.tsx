@@ -57,8 +57,8 @@ const rowIconWidth = async (container: HTMLElement) => {
 describe("ClassicyFileBrowser list-view icon base", () => {
 	it("scales from the theme's icon size without a desktop", async () => {
 		const { container } = renderList("test-browser-list-theme");
-		// round(48 * 0.667) = 32.
-		expect(await rowIconWidth(container)).toBe("32");
+		// round(32 * 0.667) = 21.
+		expect(await rowIconWidth(container)).toBe("21");
 	});
 
 	it("scales from the desktop's --desktop-icon-size", async () => {

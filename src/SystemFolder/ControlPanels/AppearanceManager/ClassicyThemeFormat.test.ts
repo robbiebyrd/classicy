@@ -12,6 +12,11 @@
 // itself, so a format-1 or format-2 Platinum theme's UI size 14, the old
 // default, reads as the new default 12, and any other saved size, the user's
 // own choice, is kept (chrome-round5 finding 2).
+//
+// Theme format 4: Platinum's desktop icons are Mac OS 8.5's 32 px with
+// 10 px names (Geneva 10), where every release before it defaulted to 48
+// and 12. An earlier Platinum theme's icon size 48 reads as 32 and its
+// icon font size 12 as 10, each on its own; any other saved size is kept.
 import "@classicy/appearance-platinum";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -31,6 +36,7 @@ import {
 	withClassicyCurrentThemeFormat,
 	withClassicyFormat2Highlight,
 	withClassicyFormat3UiSize,
+	withClassicyFormat4DesktopIcons,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeFormat.internal";
 import {
 	CLASSICY_THEME_LINK_KEY,
@@ -196,9 +202,9 @@ describe("a version 1 theme file or link", () => {
 		expect(read(v1(chosen)).color.highlight).toBe(0x000080);
 	});
 
-	it("is written as version 3, and a version 3 file keeps 0xAAAAAA", () => {
+	it("is written as version 4, and a version 4 file keeps 0xAAAAAA", () => {
 		const file = JSON.parse(exportClassicyTheme(oldFork()));
-		expect(file.version).toBe(3);
+		expect(file.version).toBe(4);
 		expect(read(exportClassicyTheme(oldFork())).color.highlight).toBe(OLD);
 		expect(read(compactClassicyThemeFile(oldFork())).color.highlight).toBe(OLD);
 	});
@@ -325,7 +331,7 @@ describe("a desktop state saved in format 2", () => {
 		}
 	});
 
-	it("keeps a UI size 14 chosen in format 3", async () => {
+	it("keeps a UI size 14 chosen in format 3 or later", async () => {
 		const utils = await boot(CLASSICY_THEME_FORMAT, oldFork());
 		const a = utils.useAppManager.getState().System.Manager.Appearance;
 		expect(a.activeTheme.typography.uiSize).toBe(14);
@@ -359,10 +365,99 @@ describe("a version 2 theme file or link", () => {
 		}
 	});
 
-	it("keeps a version 3 file's UI size 14", () => {
+	it("keeps a current-format file's UI size 14", () => {
 		const file = exportClassicyTheme(oldFork());
 		const result = parseClassicyThemeFile(file);
 		if (!result.ok) throw new Error(result.error);
 		expect(result.theme.typography.uiSize).toBe(14);
+	});
+});
+
+/** A Custom theme forked from Platinum's "default" preset before format 4:
+ * its desktop icons the old default 48 with 12 px names. */
+const oldIconFork = (
+	desktop: Partial<ClassicyTheme["desktop"]> = {},
+): ClassicyTheme => {
+	const theme = oldFork({
+		typography: { ...oldFork().typography, uiSize: 12 },
+	});
+	return {
+		...theme,
+		desktop: { ...theme.desktop, iconSize: 48, iconFontSize: 12, ...desktop },
+	};
+};
+
+describe("withClassicyFormat4DesktopIcons", () => {
+	it("reads an earlier Platinum theme's 48 px icons and 12 px names as 32 and 10", () => {
+		const old = oldIconFork();
+		const read = withClassicyFormat4DesktopIcons(old);
+		expect([read.desktop.iconSize, read.desktop.iconFontSize]).toEqual([
+			32, 10,
+		]);
+		// Copy-on-write: the theme read is not touched.
+		expect([old.desktop.iconSize, old.desktop.iconFontSize]).toEqual([48, 12]);
+	});
+
+	it("reads each of the two on its own, keeping the user's other choice", () => {
+		const bigIcons = withClassicyFormat4DesktopIcons(
+			oldIconFork({ iconFontSize: 14 }),
+		);
+		expect([bigIcons.desktop.iconSize, bigIcons.desktop.iconFontSize]).toEqual([
+			32, 14,
+		]);
+		const smallNames = withClassicyFormat4DesktopIcons(
+			oldIconFork({ iconSize: 40 }),
+		);
+		expect([
+			smallNames.desktop.iconSize,
+			smallNames.desktop.iconFontSize,
+		]).toEqual([40, 10]);
+	});
+
+	it("keeps every other saved size, and another package's theme", () => {
+		const chosen = oldIconFork({ iconSize: 64, iconFontSize: 9 });
+		expect(withClassicyFormat4DesktopIcons(chosen)).toBe(chosen);
+		const system7 = { ...oldIconFork(), package: "system7" };
+		expect(withClassicyFormat4DesktopIcons(system7)).toBe(system7);
+	});
+
+	it("is read for formats 1 to 3 and not in the current format", () => {
+		for (const format of [undefined, 2, 3]) {
+			const read = withClassicyCurrentThemeFormat(oldIconFork(), format);
+			expect([read.desktop.iconSize, read.desktop.iconFontSize]).toEqual([
+				32, 10,
+			]);
+		}
+		const current = oldIconFork();
+		expect(withClassicyCurrentThemeFormat(current, CLASSICY_THEME_FORMAT)).toBe(
+			current,
+		);
+	});
+});
+
+describe("a version 3 theme file or link", () => {
+	it("loads a Platinum theme's 48 px icons and 12 px names as 32 and 10", () => {
+		const text = JSON.stringify({
+			format: "classicy-theme",
+			version: 3,
+			theme: oldIconFork(),
+		});
+		for (const source of ["file", "link"] as const) {
+			const result = parseClassicyThemeFile(text, source);
+			if (!result.ok) throw new Error(result.error);
+			expect([
+				result.theme.desktop.iconSize,
+				result.theme.desktop.iconFontSize,
+			]).toEqual([32, 10]);
+		}
+	});
+
+	it("keeps a current-format file's 48 px icons and 12 px names", () => {
+		const result = parseClassicyThemeFile(exportClassicyTheme(oldIconFork()));
+		if (!result.ok) throw new Error(result.error);
+		expect([
+			result.theme.desktop.iconSize,
+			result.theme.desktop.iconFontSize,
+		]).toEqual([48, 12]);
 	});
 });

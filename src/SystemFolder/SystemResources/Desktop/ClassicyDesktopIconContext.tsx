@@ -90,9 +90,13 @@ export type ClassicyDesktopIconMetrics = {
 	top?: number;
 };
 
-// An optional package knob of the `desktopIconGrid` family, not a structural
-// one: the core floor has none, so Platinum's grid keeps following its
-// formula. Read from the measurements the theme draws with under the
+// An optional package knob of the `desktopIconGrid` family (emitted as
+// `--desktop-icon-grid-row-gap`, `--desktop-icon-grid-column-gap` and
+// `--desktop-icon-grid-top`, but read here from the measurements), not a
+// structural one: the core floor has none, so a package that sets none
+// (Storybook's test packages, a host's) keeps the grid's formula, while
+// Platinum (Mac OS 8.5's 64 px rows and 80 px columns), System 7 and
+// Windows 98 set their own. Read from the measurements the theme draws with under the
 // drawing package (`classicyDrawnThemeMeasurements`), as getThemeVars reads
 // them: persistence stores a theme without the knob values equal to its
 // package's defaults (H-R17) and the load path refills only the core five

@@ -161,11 +161,17 @@ describe("ClassicyDesktopIconBringIntoView", () => {
 		setViewport(1024, 768);
 	});
 
+	// No package is registered here, so the core's theme draws, on the
+	// grid's own formula. At a 48 px icon (12 px padding, 96 px cells, a
+	// 108 px step, the first row at 48) the cases' numbers stay the ones
+	// these reviews were written against.
 	const store = (locations: [number, number][]) =>
 		({
 			System: {
 				Manager: {
-					Appearance: { activeTheme: getTheme("default") },
+					Appearance: {
+						activeTheme: getTheme("default", { desktop: { iconSize: 48 } }),
+					},
 					Desktop: {
 						icons: locations.map((location, i) => ({
 							appId: `${i}.app`,

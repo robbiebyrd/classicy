@@ -161,15 +161,17 @@ describe("ClassicyDesktopIconBringIntoView's choice of cells", () => {
 
 	it("leaves a hidden icon's cell free", () => {
 		setViewport(640, 480);
+		// Platinum's first cell in a 640 room: 640 - 80 (Mac OS 8.5's
+		// 80 px column pitch) across, 27 down.
 		const ds = store([
-			{ location: [532, 48], hidden: true },
-			{ location: [992, 48] },
+			{ location: [560, 27], hidden: true },
+			{ location: [992, 27] },
 		]);
 		classicyDesktopIconEventHandler(ds, {
 			type: "ClassicyDesktopIconBringIntoView",
 		});
-		expect(ds.System.Manager.Desktop.icons[1].location).toEqual([532, 48]);
-		expect(ds.System.Manager.Desktop.icons[0].location).toEqual([532, 48]);
+		expect(ds.System.Manager.Desktop.icons[1].location).toEqual([560, 27]);
+		expect(ds.System.Manager.Desktop.icons[0].location).toEqual([560, 27]);
 	});
 
 	it("takes the free cell nearest the place the icon would show at, not its stored one", () => {

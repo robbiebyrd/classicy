@@ -99,8 +99,9 @@ describe("desktop icons follow the package's icon grid", () => {
 	it("puts each package's first column at its own origin corner and pitch", () => {
 		switchTo("platinum");
 		const width = window.innerWidth;
-		expect(icon("A.app").location).toEqual([width - 108, 48]);
-		expect(icon("B.app").location).toEqual([width - 108, 156]);
+		// Mac OS 8.5's grid: columns 80 apart, rows 64 apart from 27.
+		expect(icon("A.app").location).toEqual([width - 80, 27]);
+		expect(icon("B.app").location).toEqual([width - 80, 91]);
 		switchTo("system7");
 		expect(icon("A.app").location).toEqual([width - 72, 28]);
 		expect(icon("B.app").location).toEqual([width - 72, 80]);
@@ -115,12 +116,13 @@ describe("desktop icons follow the package's icon grid", () => {
 		});
 		switchTo("system7");
 		switchTo("platinum");
-		// Mirrored: 20 px right of Windows 98's second column is 20 × 108/75
-		// px left of Platinum's second column from the right.
+		// Mirrored: 20 px right of Windows 98's second column is 20 × 80/75
+		// px left of Platinum's second column from the right, and 10 px
+		// down 10 × 64/75 px down (Platinum's 80 and 64 px pitches).
 		const [px, py] = cell(2, 1);
 		const [cx, cy] = icon("C.app").location as [number, number];
-		expect(cx).toBeCloseTo(px - (20 * 108) / 75, 2);
-		expect(cy).toBeCloseTo(py + (10 * 108) / 75, 2);
+		expect(cx).toBeCloseTo(px - (20 * 80) / 75, 2);
+		expect(cy).toBeCloseTo(py + (10 * 64) / 75, 2);
 		switchTo("windows98");
 		const [bx, by] = icon("C.app").location as [number, number];
 		expect(Math.abs(bx - (x + 20))).toBeLessThan(0.01);
@@ -234,7 +236,7 @@ describe("desktop icons follow the package's icon grid", () => {
 		switchTo("platinum");
 		// The taskbar unmounts with its package.
 		setClassicyTaskbarBand(0, owner, "left");
-		expect(icon("A.app").location).toEqual([window.innerWidth - 108, 48]);
+		expect(icon("A.app").location).toEqual([window.innerWidth - 80, 27]);
 		switchTo("windows98");
 		expect(IDS.map((id) => icon(id).location)).toEqual(lay);
 	});

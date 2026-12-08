@@ -90,7 +90,7 @@
 		},
 		"desktop": {
 			"iconSize": 40,
-			"iconFontSize": 12,
+			"iconFontSize": 10,
 			"backgroundImage": "azul_dark.png",
 			"backgroundColor": 4876697,
 			"backgroundRepeat": "repeat",
@@ -189,7 +189,7 @@
 			},
 			"desktop": {
 				"iconSize": 40,
-				"iconFontSize": 12,
+				"iconFontSize": 10,
 				"backgroundImage": "azul_dark.png",
 				"backgroundColor": 4876697,
 				"backgroundRepeat": "repeat",
@@ -198,7 +198,7 @@
 			}
 		}
 	],
-	"themeFormat": 3,
+	"themeFormat": 4,
 	"alertVolume": 100,
 	"smartScrolling": true
 }

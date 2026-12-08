@@ -191,8 +191,8 @@ describe("findClassicyFileDragVelocityScroll", () => {
 		// Windows 98's themes: 32 px icons ("Shell Icon Size"), 16 px small.
 		document.body.innerHTML = `<div id="classicyDesktop" style="--desktop-icon-size: 32px; --icon-small-size: 16px"></div>`;
 		expect(readClassicyDragScrollZone()).toEqual({ inset: 32, outset: 16 });
-		// Before a desktop mounts: the core theme's (its 48 px icons).
+		// Before a desktop mounts: the core theme's (its 32 px icons).
 		document.body.innerHTML = "";
-		expect(readClassicyDragScrollZone()).toEqual({ inset: 48, outset: 16 });
+		expect(readClassicyDragScrollZone()).toEqual({ inset: 32, outset: 16 });
 	});
 });
