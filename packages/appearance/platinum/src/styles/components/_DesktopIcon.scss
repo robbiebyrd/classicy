@@ -24,13 +24,19 @@
     margin: 0 auto;
   }
 
-  .classicyDesktopIcon p {
+  // The name being edited (a slow click on it) takes the same box, so the
+  // field opens where the name was.
+  .classicyDesktopIcon p,
+  .classicyDesktopIcon .classicyDesktopIconRename {
     box-sizing: border-box;
     flex: none;
     height: var(--icon-label-height);
     margin-top: var(--icon-label-gap);
     padding: 0 var(--icon-label-pad);
     line-height: var(--icon-label-height);
+  }
+
+  .classicyDesktopIcon p {
     white-space: nowrap;
   }
 }
