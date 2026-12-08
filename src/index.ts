@@ -355,6 +355,7 @@ export * from "./SystemFolder/SystemResources/Tabs/useClassicySessionTab";
 export * from "./SystemFolder/SystemResources/Taskbar/ClassicyTaskbar";
 export * from "./SystemFolder/SystemResources/TextEditor/ClassicyTextEditor";
 export * from "./SystemFolder/SystemResources/TimePicker/ClassicyTimePicker";
+export * from "./SystemFolder/SystemResources/ToggleButton/ClassicyToggleButton";
 export * from "./SystemFolder/SystemResources/Tree/ClassicyTree";
 export * from "./SystemFolder/SystemResources/Triangle/ClassicyTriangle";
 export * from "./SystemFolder/SystemResources/Utils/ClassicyMousePolicy";

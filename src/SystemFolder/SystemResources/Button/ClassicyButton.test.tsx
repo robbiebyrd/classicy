@@ -66,6 +66,15 @@ describe("ClassicyButton", () => {
 		expect(onClick).not.toHaveBeenCalled();
 	});
 
+	it("lets a caller's aria-pressed win over its own", () => {
+		const { rerender } = render(<ClassicyButton>Go</ClassicyButton>);
+		expect(screen.getByRole("button")).not.toHaveAttribute("aria-pressed");
+		rerender(<ClassicyButton aria-pressed={false}>Go</ClassicyButton>);
+		expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+		rerender(<ClassicyButton depressed>Go</ClassicyButton>);
+		expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+	});
+
 	it("adds default class when isDefault=true", () => {
 		render(<ClassicyButton isDefault={true}>OK</ClassicyButton>);
 		expect(screen.getByRole("button", { name: "OK" })).toHaveClass("default");
