@@ -392,12 +392,40 @@ export function pickWindowToRestore(app: ClassicyStoreSystemApp) {
 	return candidates.find((w) => w.default) ?? candidates.at(-1);
 }
 
+/**
+ * Whether `w` is focused and on screen, so activating its app leaves it
+ * focused: open and not minimized. A shaded window (WindowShade, the Mac
+ * packages' collapse) and a collapsed palette or modal, which the Windows
+ * shell draws expanded, are still on screen and keep the focus.
+ */
+const holdsFocus = (
+	ds: ClassicyStore,
+	w: ClassicyStoreSystemAppWindow,
+): boolean =>
+	w.focused === true &&
+	!w.closed &&
+	!(classicyWindowsMinimize(ds) && isClassicyWindowMinimized(w));
+
 export function focusApp(ds: ClassicyStore, appId: string) {
 	const app = ownApp(ds, appId);
 	// A closed app can never take focus: in-window controls that quit their
 	// own app bubble a ClassicyAppActivate after the ClassicyAppClose, and
 	// honoring it would leave a closed app owning the menu bar.
 	if (!app?.open) return;
+	// Already in front with one of its windows focused: that window keeps
+	// the focus. A click in a tool palette (HyperCard's Info palette) focuses
+	// the palette, then bubbles to the app's container as a
+	// `ClassicyAppActivate`; restoring here would hand the focus to the
+	// document window behind (`pickWindowToRestore` passes over utility
+	// windows), and the palette would give up the keyboard (#385). A
+	// minimized window is restored as before.
+	if (
+		app.focused &&
+		ds.System.Manager.Applications.focusedAppId === appId &&
+		!app.hidden &&
+		listAppWindows(app).some((w) => holdsFocus(ds, w))
+	)
+		return;
 	const restore = pickWindowToRestore(app);
 	if (restore) {
 		focusWindow(ds, appId, restore.id);
@@ -733,7 +761,7 @@ export function settleAppLaunch(ds: ClassicyStore, appId: string) {
 		}
 	}
 	if (!app.focused) return;
-	if (listAppWindows(app).some((w) => w.focused && !w.closed)) return;
+	if (listAppWindows(app).some((w) => holdsFocus(ds, w))) return;
 	const restore = pickWindowToRestore(app);
 	if (restore) focusWindow(ds, appId, restore.id);
 }
