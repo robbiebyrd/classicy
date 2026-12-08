@@ -125,6 +125,13 @@ type ClassicyBevelButtonProps = PropsWithChildren<{
 	 */
 	on?: boolean;
 	/**
+	 * With `on` given, the button shows `on` alone: a `toggle`/`radio` click
+	 * reports the new state through `onChangeFunc` but changes nothing drawn
+	 * until `on` does, so a caller that refuses the change leaves the button
+	 * as it was (`ClassicyButtonBar`'s buttons). Defaults to `false`.
+	 */
+	controlled?: boolean;
+	/**
 	 * Mixed state — a selection containing both on and off values. Drawn over
 	 * the on/off look and, in `push`/`toggle` modes, announced as
 	 * `aria-pressed="mixed"`. Defaults to `false`.
@@ -327,6 +334,7 @@ export const ClassicyBevelButton: FunctionalComponent<
 	iconSmall = false,
 	nameTip = true,
 	on,
+	controlled = false,
 	square,
 	mixed = false,
 	disabled = false,
@@ -564,7 +572,7 @@ export const ClassicyBevelButton: FunctionalComponent<
 		if (mode === "toggle") next = !onState;
 		else if (mode === "radio") next = true;
 		if (next !== onState) {
-			setOnState(next);
+			if (!(controlled && on !== undefined)) setOnState(next);
 			if (onChangeFunc) onChangeFunc(next);
 		}
 		track("click", { type: "ClassicyBevelButton", mode, on: next, disabled });

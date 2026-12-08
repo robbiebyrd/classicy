@@ -190,6 +190,7 @@
 			"ShapeSquare",
 			"Small"
 		],
+		"ButtonBar": [],
 		"ButtonToolbar": ["Group", "SizeMedium", "SizeSmall"],
 		"Calculator": ["Display", "Key", "Keypad"],
 		"Checkbox": ["Holder", "X"],
