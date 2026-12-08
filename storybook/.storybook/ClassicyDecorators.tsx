@@ -21,6 +21,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicySoundManagerProvider } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundManagerProvider";
 import { Classicy } from "@/SystemFolder/SystemResources/Desktop/Classicy";
+import { useStorybookDocsGlobals } from "./StorybookDocsGlobals";
 import {
 	isStorybookAppearancePackagePending,
 	loadStorybookAppearancePackage,
@@ -313,6 +314,8 @@ type ClassicyStoryProps = {
 	storyPackage?: string;
 	/** The Package toolbar's choice. */
 	chosenPackage: string;
+	/** The Theme toolbar's choice. */
+	toolbarThemeId: string;
 };
 
 const ClassicyStory = ({
@@ -320,8 +323,8 @@ const ClassicyStory = ({
 	context,
 	storyPackage,
 	chosenPackage,
+	toolbarThemeId,
 }: ClassicyStoryProps) => {
-	const toolbarThemeId = (context.globals.theme as string) ?? "default";
 	// A story's own package wins over the toolbar's: it is what the story shows.
 	const packageId = storyPackage ?? chosenPackage;
 	// A switched package (one the story does not set itself) is drawn like a
@@ -440,6 +443,42 @@ const ClassicyStory = ({
 	);
 };
 
+/**
+ * Reads the toolbars' choice and draws the story under it. A component, so
+ * a story a docs page draws in an iframe of its own can follow that page's
+ * globals (`useStorybookDocsGlobals`, #386): its own context holds only
+ * `initialGlobals`, since addon-docs gives its address no `globals`.
+ */
+const ClassicyStoryRoot = ({
+	Story,
+	context,
+}: {
+	Story: Parameters<Decorator>[0];
+	context: Parameters<Decorator>[1];
+}) => {
+	const globals = useStorybookDocsGlobals() ?? context.globals;
+	// `parameters.classicy.appearancePackage`: render the story under that
+	// registered Appearance Package (e.g. "mirrored", via mirroredParameters).
+	const storyPackage = context.parameters.classicy?.appearancePackage as
+		| string
+		| undefined;
+	const chosenPackage =
+		(globals[STORYBOOK_PACKAGE_GLOBAL] as string | undefined) ??
+		STORYBOOK_DEFAULT_PACKAGE_ID;
+	const toolbarThemeId = (globals.theme as string | undefined) ?? "default";
+	return (
+		<StorybookPackageGate packageId={storyPackage ?? chosenPackage}>
+			<ClassicyStory
+				Story={Story}
+				context={context}
+				storyPackage={storyPackage}
+				chosenPackage={chosenPackage}
+				toolbarThemeId={toolbarThemeId}
+			/>
+		</StorybookPackageGate>
+	);
+};
+
 export const withClassicy: Decorator = (Story, context) => {
 	// The desktop state this page loaded is drawn only by a story that keeps
 	// it (its frame claims it); any other first story starts from the
@@ -449,22 +488,5 @@ export const withClassicy: Decorator = (Story, context) => {
 		claimClassicyStorybookLoadedState()
 	)
 		resetClassicyStore("default");
-	// `parameters.classicy.appearancePackage`: render the story under that
-	// registered Appearance Package (e.g. "mirrored", via mirroredParameters).
-	const storyPackage = context.parameters.classicy?.appearancePackage as
-		| string
-		| undefined;
-	const chosenPackage =
-		(context.globals[STORYBOOK_PACKAGE_GLOBAL] as string | undefined) ??
-		STORYBOOK_DEFAULT_PACKAGE_ID;
-	return (
-		<StorybookPackageGate packageId={storyPackage ?? chosenPackage}>
-			<ClassicyStory
-				Story={Story}
-				context={context}
-				storyPackage={storyPackage}
-				chosenPackage={chosenPackage}
-			/>
-		</StorybookPackageGate>
-	);
+	return <ClassicyStoryRoot Story={Story} context={context} />;
 };
