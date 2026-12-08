@@ -5,8 +5,8 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "4.3.2",
-	"release": "Perihelion",
+	"version": "4.4.0",
+	"release": "Cygnus",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"
