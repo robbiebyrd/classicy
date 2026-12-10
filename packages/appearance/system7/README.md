@@ -216,6 +216,10 @@ and 7.5.5 running on [Infinite Mac](https://infinitemac.org);
 `bin/capture-references.mjs` replays the capture recipe (and records Simple
 Beep to check the render against), indexed in
 [`docs/system7-reference-screenshots.md`](../../../docs/system7-reference-screenshots.md).
+[`EVIDENCE.md`](EVIDENCE.md) lists the measured values one row each, with
+their source, the theme value that holds them (checked by a test) and the
+matching row of [clio.css](https://github.com/surfine/clio.css)'s own,
+independent System 7.5.3 capture.
 
 ## Developing
 

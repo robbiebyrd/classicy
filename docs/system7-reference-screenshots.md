@@ -248,7 +248,9 @@ Every file is the full 640 x 480 frame.
 
 ## What the captures settle
 
-Measured from the framebuffer files (exact pixels).
+Measured from the framebuffer files (exact pixels). The values these
+settle are also listed one row each, with the theme value that holds them,
+in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVIDENCE.md).
 
 - **MWD 1, inactive windows in 1-bit:** the frame stays solid black (1 px),
   the title bar is white with no stripes and no boxes, and the title text is
