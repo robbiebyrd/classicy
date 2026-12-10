@@ -127,8 +127,8 @@ listed here. Its positions are in content coordinates; the Standard File
 knobs count from the inside of the dialog's inner line, which puts each of
 ours 3 px further down and, where the two boxes match, 3 px further right.
 
-| Element | Classicy (7.5, 7.5.5) | clio.css (7.5.3) | Likely cause | State |
-| --- | --- | --- | --- | --- |
-| Held Control Strip cell | top and left edge `#444444` (7.5.5 `color-755-controlstrip-module-pressed.png`) | `#555` | not known: a change between 7.5.3 and 7.5.5, or a misreading on one side | Open |
-| Standard File Open box, across | 355 wide; the list at 15, the disk icon at 237, the buttons at 252 | 360 wide; the list at 12, the disk icon at 235, the buttons at 252 | different applications' boxes: the package draws 7.5.5 SimpleText's, which QuickTime widens with a preview area the package leaves out, evening the white on each side (`_FileDialog.scss`); clio.css measured Stickies' Import Text. The list's size and the rows down the box match | Explained, not confirmed against one application's box |
-| Standard File Save box | 358 x 252, the list 146 tall (7.5 SimpleText's Save) | 360 x 227, the list 92 tall, with a Save As Stationery check box (Stickies' Export Text) | different applications' Save boxes | Not comparable |
+| Element | Classicy (7.5, 7.5.5) | clio.css (7.5.3) |
+| --- | --- | --- |
+| Held Control Strip cell | top and left edge `#444444` (7.5.5 `color-755-controlstrip-module-pressed.png`) | `#555` |
+| Standard File Open box, across | 355 wide; the list at 15, the disk icon at 237, the buttons at 252 | 360 wide; the list at 12, the disk icon at 235, the buttons at 252 |
+| Standard File Save box | 358 x 252, the list 146 tall (7.5 SimpleText's Save) | 360 x 227, the list 92 tall, with a Save As Stationery check box (Stickies' Export Text) |
