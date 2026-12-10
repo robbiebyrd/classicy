@@ -19,4 +19,9 @@ describeClassicyEvidence({
 	],
 	statuses: ["Measured", "Read", "Documented", "Adapted"],
 	minRows: 40,
+	themeColumn: {
+		"System 7 Color": ["system7-color"],
+		"System 7": ["system7"],
+		both: ["system7-color", "system7"],
+	},
 });

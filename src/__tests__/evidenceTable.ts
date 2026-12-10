@@ -12,12 +12,15 @@ import { describe, expect, it } from "vitest";
 //   JSON's preset with that id (`defaults` names the JSON's `defaults`). A
 //   value starting with `#` compares the stored integer as #RRGGBB.
 // - `scss:<file>:<text>`: the text appears in that stylesheet, found in the
-//   first of `stylesDirs` that holds it.
+//   first of `stylesDirs` that holds it. When the text defines a Sass
+//   variable (`$name:`) or a custom property (`--name:`), that name must also
+//   be used in the same stylesheet, beyond its definitions.
 //
-// It also checks that every row has a known status and at least one pin, and
-// that the summary table (a row `| <Status> | <meaning> | <count> |` per
-// status) counts the rows of each status. Used by each package's
-// `*Evidence.test.ts`.
+// It also checks that every row has a known status and at least one pin, that
+// no two rows share an Element and a Theme, that each row's theme pins cover
+// the themes its Theme cell names (`themeColumn`), and that the summary table
+// (a row `| <Status> | <meaning> | <count> |` per status) counts the rows of
+// each status. Used by each package's `*Evidence.test.ts`.
 
 export interface ClassicyEvidenceOptions {
 	/** The EVIDENCE.md to check. */
@@ -30,9 +33,18 @@ export interface ClassicyEvidenceOptions {
 	statuses: readonly string[];
 	/** Fewest value rows the file may hold (a guard against a parse that finds none). */
 	minRows: number;
+	/**
+	 * Each label the Theme column may hold, with the theme ids a row so
+	 * labeled stands for: its theme pins must name only those ids, and at
+	 * least one for each (a row pinned by stylesheet text alone is exempt from
+	 * the second rule). A row whose Theme cell is not a key fails.
+	 */
+	themeColumn: Readonly<Record<string, readonly string[]>>;
 }
 
-interface EvidenceRow {
+export interface ClassicyEvidenceRow {
+	element: string;
+	theme: string;
 	label: string;
 	status: string;
 	pins: string[];
@@ -47,9 +59,16 @@ const cells = (line: string): string[] =>
 
 const isRule = (row: string[]): boolean => row.every((c) => /^:?-+:?$/.test(c));
 
+const column = (header: string[], name: string, fallback: number): number => {
+	const index = header.indexOf(name);
+	return index < 0 ? fallback : index;
+};
+
 /** The value rows of every table whose header has Status and Pinned columns. */
-export function readClassicyEvidenceRows(markdown: string): EvidenceRow[] {
-	const rows: EvidenceRow[] = [];
+export function readClassicyEvidenceRows(
+	markdown: string,
+): ClassicyEvidenceRow[] {
+	const rows: ClassicyEvidenceRow[] = [];
 	let header: string[] | null = null;
 	for (const line of markdown.split("\n")) {
 		if (!line.startsWith("|")) {
@@ -65,13 +84,78 @@ export function readClassicyEvidenceRows(markdown: string): EvidenceRow[] {
 		const status = header.indexOf("Status");
 		const pinned = header.indexOf("Pinned");
 		if (status < 0 || pinned < 0) continue;
+		const element = row[column(header, "Element", 0)] ?? "";
+		const theme = row[column(header, "Theme", 1)] ?? "";
 		rows.push({
-			label: `${row[0]} (${row[1]})`,
+			element,
+			theme,
+			label: `${element} (${theme})`,
 			status: row[status],
 			pins: [...(row[pinned] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]),
 		});
 	}
 	return rows;
+}
+
+const SCSS_PIN = /^scss:([\w./-]+\.scss):(.+)$/;
+const THEME_PIN = /^([\w-]+):([\w.]+)=(.+)$/;
+
+/** The theme id a pin checks, or undefined for a stylesheet pin. */
+const pinThemeId = (pin: string): string | undefined =>
+	SCSS_PIN.test(pin) ? undefined : THEME_PIN.exec(pin)?.[1];
+
+/** What is wrong with a row's theme pins for its Theme cell, one line each. */
+export function classicyEvidenceThemeProblems(
+	row: ClassicyEvidenceRow,
+	themeColumn: ClassicyEvidenceOptions["themeColumn"],
+): string[] {
+	if (!Object.hasOwn(themeColumn, row.theme))
+		return [`${row.label}: unknown Theme "${row.theme}"`];
+	const ids = themeColumn[row.theme];
+	const pinned = row.pins
+		.map(pinThemeId)
+		.filter((id): id is string => id !== undefined);
+	const problems = pinned
+		.filter((id) => !ids.includes(id))
+		.map((id) => `${row.label}: pins ${id}, not a theme of "${row.theme}"`);
+	if (pinned.length > 0)
+		for (const id of ids)
+			if (!pinned.includes(id))
+				problems.push(`${row.label}: pins nothing of ${id}`);
+	return problems;
+}
+
+/** Rows that repeat an earlier row's Element and Theme, one line each. */
+export function classicyEvidenceDuplicateRows(
+	rows: readonly ClassicyEvidenceRow[],
+): string[] {
+	const seen = new Set<string>();
+	const problems: string[] = [];
+	for (const row of rows) {
+		const key = `${row.element}\u0000${row.theme}`;
+		if (seen.has(key)) problems.push(`${row.label} is listed twice`);
+		seen.add(key);
+	}
+	return problems;
+}
+
+const escapeRegExp = (text: string): string =>
+	text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The Sass variable or custom property a stylesheet pin's text defines, when
+ * the stylesheet never uses it beyond its definitions; undefined otherwise.
+ */
+export function classicyEvidenceUnusedDefinition(
+	text: string,
+	stylesheet: string,
+): string | undefined {
+	const name = /^\s*(\$[\w-]+|--[\w-]+)\s*:/.exec(text)?.[1];
+	if (name === undefined) return undefined;
+	const token = `(?<![\\w-])${escapeRegExp(name)}(?![\\w-])`;
+	const count = (pattern: string): number =>
+		[...stylesheet.matchAll(new RegExp(pattern, "g"))].length;
+	return count(token) > count(`${token}\\s*:`) ? undefined : name;
 }
 
 const hex = (value: unknown): unknown =>
@@ -114,6 +198,18 @@ export function describeClassicyEvidence(
 			}
 		});
 
+		it("lists each Element and Theme once", () => {
+			expect(classicyEvidenceDuplicateRows(rows)).toEqual([]);
+		});
+
+		it("pins each theme its Theme column names, and only those", () => {
+			expect(
+				rows.flatMap((row) =>
+					classicyEvidenceThemeProblems(row, options.themeColumn),
+				),
+			).toEqual([]);
+		});
+
 		it("counts each status in its summary table", () => {
 			for (const status of options.statuses) {
 				const line = markdown
@@ -130,17 +226,22 @@ export function describeClassicyEvidence(
 		const pins = rows.flatMap((row) => row.pins.map((pin) => ({ row, pin })));
 
 		it.each(pins)("$row.label: $pin", ({ pin }) => {
-			const scss = /^scss:([\w./-]+\.scss):(.+)$/.exec(pin);
+			const scss = SCSS_PIN.exec(pin);
 			if (scss) {
 				const [, file, text] = scss;
 				const found = options.stylesDirs
 					.map((dir) => path.join(dir, file))
 					.find((candidate) => existsSync(candidate));
 				expect(found, `no stylesheet ${file}`).toBeDefined();
-				expect(readFileSync(found as string, "utf8")).toContain(text);
+				const stylesheet = readFileSync(found as string, "utf8");
+				expect(stylesheet).toContain(text);
+				expect(
+					classicyEvidenceUnusedDefinition(text, stylesheet),
+					`${file} defines but never uses it`,
+				).toBeUndefined();
 				return;
 			}
-			const theme = /^([\w-]+):([\w.]+)=(.+)$/.exec(pin);
+			const theme = THEME_PIN.exec(pin);
 			expect(theme, `unreadable pin "${pin}"`).not.toBeNull();
 			const [, themeId, dotted, expected] = theme as RegExpExecArray;
 			const actual = lookup(themeId, dotted);
