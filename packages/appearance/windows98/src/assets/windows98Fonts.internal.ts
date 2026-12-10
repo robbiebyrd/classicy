@@ -1,4 +1,4 @@
-// Windows 98's two bundled font faces: the one list that both the runtime
+// Windows 98's bundled font faces: the one list that both the runtime
 // registration (windows98Assets.ts, which writes
 // `<style id="classicy-fonts-windows98">`) and the static stylesheet for
 // strict-CSP hosts (dist/classicy-windows98.fonts.css, emitted by
@@ -7,13 +7,21 @@
 // basename in ./fonts, without `.woff2`, named as Platinum names its faces
 // (`<family without spaces>-<weight>-<style>`).
 //
-// The family is "Pixelated MS Sans Serif", the name every Windows 98 theme
-// gives first in its `ui`, `header` and `body` stacks (windows98.json): a
-// pixel-for-pixel recreation of MS Sans Serif 8 pt at 96 dpi, the face
-// Windows 98 drew its interface in (sserife.fon, a bitmap font no browser
-// loads), by FontStruct user "lou" as distributed by 98.css, licensed CC
-// BY-SA 3.0. Its readme and license files sit beside the faces in ./fonts and
-// ship in the package (`files`), as the readmes require.
+// Two families recreate MS Sans Serif 8 pt at 96 dpi, the face Windows 98
+// drew its interface in (sserife.fon, a bitmap font no browser loads), and a
+// user picks either in the Appearance Manager's Fonts tab:
+//
+// - "R95 Sans Serif", the family every Windows 98 theme gives first in its
+//   `ui`, `header`, `body` and package font stacks (windows98.json): React95's
+//   R95 Fonts conversion of Windows 95's own SSERIFE.FON bitmaps, rebuilt by
+//   bin/convert-r95-font.ts with an 11 px em, GDI's overstruck bold and no
+//   stand-ins for the characters the font never drew. Its notice,
+//   r95-readme.txt, sits beside the faces.
+// - "Pixelated MS Sans Serif", every theme's second family (so it draws what
+//   R95 leaves out, `…` among them): 98.css's pixel-for-pixel recreation by
+//   FontStruct user "lou", licensed CC BY-SA 3.0. Its readme and license files
+//   sit beside the faces in ./fonts and ship in the package (`files`), as the
+//   readmes require.
 //
 // Import-free, erasable TypeScript: bin/verify-dist.mjs loads it through
 // Node's type stripping.
@@ -26,8 +34,11 @@ export type Windows98FontFace = {
 	style: string;
 };
 
-/** The family the themes name first, and the faces register under. */
-export const WINDOWS98_FONT_FAMILY = "Pixelated MS Sans Serif";
+/** The family the themes name first: R95 Sans Serif. */
+export const WINDOWS98_FONT_FAMILY = "R95 Sans Serif";
+
+/** The family the themes name second: 98.css's Pixelated MS Sans Serif. */
+export const WINDOWS98_PIXELATED_FONT_FAMILY = "Pixelated MS Sans Serif";
 
 const face = (
 	family: string,
@@ -37,6 +48,12 @@ const face = (
 ): Windows98FontFace => ({ family, file, weight, style });
 
 export const WINDOWS98_FONT_FACES: readonly Windows98FontFace[] = [
-	face(WINDOWS98_FONT_FAMILY, "PixelatedMSSansSerif-normal-normal"),
-	face(WINDOWS98_FONT_FAMILY, "PixelatedMSSansSerif-bold-normal", "bold"),
+	face(WINDOWS98_FONT_FAMILY, "R95SansSerif-normal-normal"),
+	face(WINDOWS98_FONT_FAMILY, "R95SansSerif-bold-normal", "bold"),
+	face(WINDOWS98_PIXELATED_FONT_FAMILY, "PixelatedMSSansSerif-normal-normal"),
+	face(
+		WINDOWS98_PIXELATED_FONT_FAMILY,
+		"PixelatedMSSansSerif-bold-normal",
+		"bold",
+	),
 ];

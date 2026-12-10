@@ -618,17 +618,29 @@ and `nodenext` resolution).
   the user picks one, every alert plays it. Like the scheme, the package
   plays nothing on opening, closing, maximizing or minimizing a window or on
   a menu (no interface feedback).
-- **Its font**, `"Pixelated MS Sans Serif"`, regular and bold: the family
-  every theme names first for its interface text, at 11 px. Windows 98 drew
-  its interface in MS Sans Serif, a bitmap font (`sserife.fon`) no browser
-  loads; this is 98.css's pixel-for-pixel recreation of it at 8 pt, lou's
-  FontStruct "MS Sans Serif" and "MS Sans Serif Bold", licensed
-  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (not the
-  Unlicense: its readme and license files ship beside the faces, in
-  `src/assets/fonts/`). The stylesheet draws it unsmoothed, as Windows drew
-  its bitmap face. Microsoft Sans Serif, Tahoma and Arial follow it in the
-  stack; monospaced text names Fixedsys, Lucida Console or Courier New, which
-  the host supplies.
+- **Its fonts**, two recreations of MS Sans Serif 8 pt, the bitmap font
+  (`sserife.fon`) Windows 98 drew its interface in and no browser loads,
+  each in regular and bold, at 11 px, which the user picks between per
+  font in the Appearance Manager's Fonts tab:
+  - `"R95 Sans Serif"`, the family every theme names first: Windows 95's
+    own `SSERIFE.FON` bitmaps as [R95 Fonts](https://github.com/React95/R95-fonts)
+    (React95) converted them, rebuilt by the package's
+    `bin/convert-r95-font.ts` so it draws pixel for pixel at 11 px, with
+    GDI's overstruck bold, and without the look-alikes R95 puts where the
+    original font drew nothing (`…` as `.`), which the next family draws.
+    The bitmaps are Microsoft's; its notice, `r95-readme.txt`, ships beside
+    the faces in `src/assets/fonts/`.
+  - `"Pixelated MS Sans Serif"`, every theme's second family: 98.css's
+    pixel-for-pixel recreation, lou's FontStruct "MS Sans Serif" and "MS
+    Sans Serif Bold", licensed
+    [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (not
+    the Unlicense: its readme and license files ship beside the faces, in
+    `src/assets/fonts/`).
+
+  The stylesheet draws them unsmoothed, as Windows drew its bitmap face.
+  Microsoft Sans Serif, Tahoma and Arial follow them in the stack;
+  monospaced text names Fixedsys, Lucida Console or Courier New, which the
+  host supplies.
 - **Windows 98's icons and system art**, Windows 98 Second Edition's own,
   read from its CD (every file's source is under "Asset sources" below, and
   `docs/windows98-asset-inventory.md` in the repository maps every key):
@@ -844,6 +856,8 @@ package.
   bevels, the title-bar buttons' marks and the controls, and the woff2
   files of the `"Pixelated MS Sans Serif"` face the package ships (lou's
   FontStruct recreation of MS Sans Serif, under "Asset sources").
+- [R95 Fonts](https://github.com/React95/R95-fonts) (React95): the TrueType
+  conversion of Windows 95's MS Sans Serif behind `"R95 Sans Serif"`.
 - [os-gui](https://os-gui.js.org) (1j01): Windows 98's menus and windows,
   and the `.theme` file format the importer reads.
 - Windows 98 Second Edition's `SHELL2.INF`: the thirty-three color schemes,
@@ -1090,8 +1104,27 @@ handler. Two take data from the CD:
 | `Pipes/pipes-texture.webp` | `sspipes.scr` resource 100/99, a 100 x 100 24-bit bitmap | 3D Pipes' own texture, red and white stripes, for Textured pipes |
 | `FlyingWindows/wingdingsFlag.ts` | `wingding.ttf` (`WIN98_53.CAB`), glyph 225 (character 0xFF) | the Windows logo Flying Windows drew, the font's TrueType outline written as an SVG path; Wingdings is Microsoft's, designed by Charles Bigelow and Kris Holmes |
 
-`src/assets/fonts/`: not Microsoft's. Windows 98's MS Sans Serif
-(`sserife.fon`) is a bitmap font no browser loads; these are
+`src/assets/fonts/`: Windows 98's MS Sans Serif (`sserife.fon`) is a
+bitmap font no browser loads, so the package ships two recreations of it.
+
+R95 Sans Serif is Windows 95's MS Sans Serif 8 pt at 96 dpi
+(`SSERIFE.FON`), as [R95 Fonts](https://github.com/React95/R95-fonts)
+(Gabriel Daltoso, React95; commit `6a08e43`) converted it to TrueType
+(`R95-sans-serif-vga-8pt.ttf`, kept in the repository as
+`resources/fonts/`, never published). Its README: "The original bitmap data
+is Copyright Microsoft Corp. 1987. All rights reserved. The conversion
+tooling in this repository is released under the MIT License."
+`bin/convert-r95-font.ts` rebuilds the two faces from it: an 11 px em (R95's
+em is the 13 px cell), GDI's simulated bold (each glyph again one pixel
+right) and no stand-ins for the 26 characters the font never drew; a test
+rebuilds them and compares their tables with the files.
+
+| File | Face | Original | Notices |
+| --- | --- | --- | --- |
+| `R95SansSerif-normal-normal.woff2` | `"R95 Sans Serif"`, normal | R95 Fonts' `sources/sans-serif/96dpi/8pt/R95-sans-serif-vga-8pt.ttf` | `r95-readme.txt` |
+| `R95SansSerif-bold-normal.woff2` | `"R95 Sans Serif"`, bold | the same, overstruck | `r95-readme.txt` |
+
+Pixelated MS Sans Serif is not Microsoft's: these are
 [98.css](https://github.com/jdan/98.css)'s woff2 conversions (`fonts/converted`)
 of its recreation by FontStruct user "lou", as copied, unchanged, by
 wieslawsoltes/win98's `assets/`, renamed only. They are licensed

@@ -194,6 +194,7 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 			"src/assets/fonts/font-bold-readme.txt",
 			"src/assets/fonts/font-license.txt",
 			"src/assets/fonts/font-readme.txt",
+			"src/assets/fonts/r95-readme.txt",
 		]);
 		expect(files(skip)).toEqual(
 			expect.arrayContaining([

@@ -446,14 +446,16 @@ The icons `iconImageByType` draws for an entry of a file type before the generic
 
 ## Fonts
 
-The faces registered with `registerClassicyFonts` (and written to `dist/classicy-windows98.fonts.css` for strict-CSP hosts), under the family every theme names first in its `ui`, `header` and `body` stacks. The monospaced stacks (`mono`, `digital`) name `"Fixedsys"` first, a face the package does not ship: Windows' own (`vgafix.fon`) is a bitmap font, so the host's Fixedsys, Lucida Console or Courier New draws them.
+The faces registered with `registerClassicyFonts` (and written to `dist/classicy-windows98.fonts.css` for strict-CSP hosts): `R95 Sans Serif`, the family every theme names first in its `ui`, `header`, `body` and MS Sans Serif package font stacks, and `Pixelated MS Sans Serif`, the family they name second, which draws the characters R95 Sans Serif leaves out (`…`, `–`, `€`, …). The user picks either, per font, in the Appearance Manager's Fonts tab. The monospaced stacks (`mono`, `digital`) name `"Fixedsys"` first, a face the package does not ship: Windows' own (`vgafix.fon`) is a bitmap font, so the host's Fixedsys, Lucida Console or Courier New draws them.
 
 | Family | Weight | Style | File | Source | License |
 | --- | --- | --- | --- | --- | --- |
+| `R95 Sans Serif` | normal | normal | `fonts/R95SansSerif-normal-normal.woff2` | Windows 95's `SSERIFE.FON` (MS Sans Serif 8 pt, 96 dpi) as R95 Fonts (github.com/React95/R95-fonts, commit `6a08e43`) converted it, `resources/fonts/R95-sans-serif-vga-8pt.ttf`, rebuilt by `bin/convert-r95-font.ts`: an 11 px em, no stand-ins | bitmaps © Microsoft Corp. 1987, R95's tooling MIT: `fonts/r95-readme.txt` |
+| `R95 Sans Serif` | bold | normal | `fonts/R95SansSerif-bold-normal.woff2` | the same, GDI's simulated bold (each glyph again one pixel right, one pixel wider) | the same |
 | `Pixelated MS Sans Serif` | normal | normal | `fonts/PixelatedMSSansSerif-normal-normal.woff2` | FontStruct "MS Sans Serif" by lou (fontstruct.com/fontstructions/show/1384746), 98.css's woff2 (`ms_sans_serif.woff2`) | CC BY-SA 3.0: `fonts/font-readme.txt`, `fonts/font-license.txt` |
 | `Pixelated MS Sans Serif` | bold | normal | `fonts/PixelatedMSSansSerif-bold-normal.woff2` | FontStruct "MS Sans Serif Bold" by lou (fontstruct.com/fontstructions/show/1384862), 98.css's woff2 (`ms_sans_serif_bold.woff2`) | CC BY-SA 3.0: `fonts/font-bold-readme.txt`, `fonts/font-bold-license.txt` |
 
-The recreation draws MS Sans Serif 8 pt at 96 dpi, the size the themes set (11 px); the package's stylesheet draws it unsmoothed (`-webkit-font-smoothing: none`), as Windows drew its bitmap face.
+Both recreations draw MS Sans Serif 8 pt at 96 dpi pixel for pixel at the size the themes set (11 px); the package's stylesheet draws it unsmoothed (`-webkit-font-smoothing: none`), as Windows drew its bitmap face.
 
 ## Sounds
 
