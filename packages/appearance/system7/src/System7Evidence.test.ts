@@ -30,12 +30,12 @@ const cells = (line: string): string[] =>
 		.split("|")
 		.map((cell) => cell.trim());
 
-/** The value rows: every seven-column table row but headers and rules. */
+/** The value rows: every six-column table row but headers and rules. */
 const rows: EvidenceRow[] = evidence
 	.split("\n")
 	.filter((line) => line.startsWith("|"))
 	.map(cells)
-	.filter((c) => c.length === 7 && c[0] !== "Element" && !/^-+$/.test(c[0]))
+	.filter((c) => c.length === 6 && c[0] !== "Element" && !/^-+$/.test(c[0]))
 	.map(([element, theme, , status, pinned]) => ({
 		element,
 		theme,
