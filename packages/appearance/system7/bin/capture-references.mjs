@@ -2,8 +2,9 @@
 // Captures the System 7.5.5 reference screenshots and the Simple Beep
 // recording from Infinite Mac (plan 0018-dbd §3.1, story 0212-rce;
 // docs/system7-reference-screenshots.md). A dev tool, not shipped: the
-// captures are references, kept out of git in
-// `.playwright-mcp/parity/system7/reference/`.
+// captures are references, committed in
+// `packages/appearance/system7/resources/screenshots/7.5.5/` (never
+// published; resources/README.md).
 //
 //   node packages/appearance/system7/bin/capture-references.mjs run <out> [--only <names>]
 //   node packages/appearance/system7/bin/capture-references.mjs beep <out>

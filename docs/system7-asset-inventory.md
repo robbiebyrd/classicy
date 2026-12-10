@@ -84,7 +84,7 @@ Reference crops for art the implementer draws go to `packages/appearance/system7
 
 ## Reproducing the files
 
-The files were made from the owner's System 7.5.5 install (2026-11-12), with no emulator: the resources are read straight from the files, the crops come from the reference screenshots (`docs/system7-reference-screenshots.md`, kept out of git in `.playwright-mcp/parity/system7/reference/`). Nothing below is committed but the images (WebP, the cursors PNG) and the sounds; the raw resources, BMPs and the archive stay outside the repo.
+The files were made from the owner's System 7.5.5 install (2026-11-12), with no emulator: the resources are read straight from the files, the crops come from the reference screenshots (`docs/system7-reference-screenshots.md`; the 7.5.5 set is committed in `packages/appearance/system7/resources/screenshots/7.5.5/`, while the 7.5 set the crops read, made by hand, is not in the repository, so the export needs it captured again). Nothing below is committed but the images (WebP, the cursors PNG) and the sounds; the raw resources, BMPs and the archive stay outside the repo.
 
 1. **Extract the install** so each file's resource fork sits beside it as an AppleDouble file (`unar -forks visible <archive>`, which writes `<name>.rsrc`).
 2. **Build resource_dasm** (github.com/fuzziqersoftware/resource_dasm, with its `phosg` dependency; `cmake . && make`).

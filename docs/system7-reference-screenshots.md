@@ -2,12 +2,14 @@
 
 Reference captures of real System 7.5 and 7.5.5 for the System 7 Appearance
 Package (plan 0018-dbd, section 3.1; story 0212-rce). They settle what the
-HIG figures do not show, chiefly the 1-bit look and the pressed states. The
-images are not committed: they live in the gitignored folder
-`.playwright-mcp/parity/system7/reference/`, and this index says what each one
-shows and how to make them again. The 7.5.5 set (every file with `755` in its
-name) is made by a script, `packages/appearance/system7/bin/capture-references.mjs`
-("How to reproduce", below).
+HIG figures do not show, chiefly the 1-bit look and the pressed states. This
+index says what each one shows and how to make them again. The 7.5.5 set
+(every file with `755` in its name) is made by a script,
+`packages/appearance/system7/bin/capture-references.mjs` ("How to
+reproduce", below), and committed in
+[`packages/appearance/system7/resources/screenshots/7.5.5/`](../packages/appearance/system7/resources/screenshots/7.5.5/).
+The 7.5 set (the files without `755`) was made by hand and is not in the
+repository; its rows describe what it showed.
 
 ## Source and method
 
@@ -408,8 +410,8 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
 The 7.5.5 set: from the repository root,
 
 ```sh
-node packages/appearance/system7/bin/capture-references.mjs run .playwright-mcp/parity/system7/reference
-node packages/appearance/system7/bin/capture-references.mjs beep .playwright-mcp/parity/system7/reference
+node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5.5
+node packages/appearance/system7/bin/capture-references.mjs beep packages/appearance/system7/resources/screenshots/7.5.5
 ```
 
 `run` boots Infinite Mac's "System 7.5.5" disk in the repo's Playwright

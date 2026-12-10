@@ -21,7 +21,10 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
   `bin/capture-references.mjs`, every file with `755` in its name) are
   indexed, with the region of each element and how to make them again, in
   [docs/system7-reference-screenshots.md](../../../docs/system7-reference-screenshots.md).
-  The images are not committed. A name like `*-menu-pulldown-edit.png` means
+  The 7.5.5 set is committed in
+  [`resources/screenshots/7.5.5/`](resources/screenshots/7.5.5/); the 7.5
+  set, made by hand, is not in the repository. A name like
+  `*-menu-pulldown-edit.png` means
   both the `color-` and the `bw-` file; **MWD n** and **CIC "…"** name the
   open question a capture settled ("What the captures settle" in that file).
 - **Resources:** the System file's window and control color tables (`wctb`
