@@ -8818,8 +8818,9 @@ README lists what it ships and every asset's source.
   families"; the icon font's size `desktop.iconFontSize`): Arial and Times
   New Roman where Windows 98 names them; MS Sans Serif, a bitmap face, at
   the size GDI draws it (the largest of its 11, 13, 16, 18, 24 and 32 px
-  faces at or under the request, 11 for any smaller), the pixel face named
-  first only at 11 px, its one cut. The UI font stays 11 px MS Sans Serif in
+  faces at or under the request, 11 for any smaller), the package's two
+  pixel faces named only at 11 px, their one cut, `"R95 Sans Serif"` first
+  and `"Pixelated MS Sans Serif"` second. The UI font stays 11 px MS Sans Serif in
   every scheme (`"R95 Sans Serif"` and `"Pixelated MS Sans Serif"`, the
   package's own faces, then MS Sans Serif, Microsoft Sans Serif, Tahoma, Arial; Fixedsys, Lucida Console,
   Courier New for monospaced text, which the host supplies): a dialog's font is its template's, not the scheme's. The desktop

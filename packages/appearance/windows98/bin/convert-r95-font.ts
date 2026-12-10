@@ -29,7 +29,7 @@
 // Import-free of the repository and erasable TypeScript: Node runs it through
 // type stripping.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 
@@ -931,10 +931,19 @@ export const R95_FACES = [
 export const R95_FONTS_DIR = path.join(PACKAGE, "src/assets/fonts");
 
 if (import.meta.main) {
+	// Both faces are built before either is written, each written to a
+	// temporary file beside its target, and only then renamed over the
+	// faces, so a failed build leaves both as they were and the two always
+	// come from one run.
 	const source = withoutStandIns(readR95Source(readFileSync(R95_SOURCE)));
-	for (const { file, bold } of R95_FACES) {
+	const staged = R95_FACES.map(({ file, bold }) => {
 		const out = path.join(R95_FONTS_DIR, `${file}.woff2`);
-		writeFileSync(out, woff2(buildR95Tables(source, bold)));
+		const temporary = `${out}.${process.pid}.tmp`;
+		writeFileSync(temporary, woff2(buildR95Tables(source, bold)));
+		return { out, temporary };
+	});
+	for (const { out, temporary } of staged) {
+		renameSync(temporary, out);
 		console.log(`wrote ${path.relative(process.cwd(), out)}`);
 	}
 }

@@ -20,6 +20,13 @@ import {
 // it.
 
 const FONTS = path.join(import.meta.dirname, "fonts");
+/** The two families every 11 px MS Sans Serif stack names first, in order. */
+const PIXEL_PAIR = [WINDOWS98_FONT_FAMILY, WINDOWS98_PIXELATED_FONT_FAMILY];
+
+/** A stack's first two quoted families. */
+const leadingFamilies = (stack: string) =>
+	[...stack.matchAll(/"([^"]+)"/g)].slice(0, 2).map((m) => m[1]);
+
 const NOTICES = [
 	"r95-readme.txt",
 	"font-bold-license.txt",
@@ -62,35 +69,57 @@ describe("Windows 98's fonts", () => {
 
 	// The stack every theme gives the interface resolves to the package's own
 	// faces before any host font, R95 first and Pixelated MS Sans Serif after
-	// it (drawing what R95 leaves out, `…` among them), in its core fonts
-	// and its package fonts alike; the monospaced stacks (Fixedsys first)
-	// name faces the host supplies.
+	// it (drawing what R95 leaves out, `…` among them); the monospaced stacks
+	// (Fixedsys first) name faces the host supplies.
 	it("are the families every theme names first and second for its interface text", async () => {
 		const { default: json } = await import("../windows98.json");
-		const lead = (stack: string) =>
-			[...stack.matchAll(/"([^"]+)"/g)].slice(0, 2).map((m) => m[1]);
-		for (const theme of [json.defaults, ...json.presets]) {
-			const stacks: Array<[string, string]> = [
-				...(["ui", "header", "body"] as const).map((key): [string, string] => [
-					key,
-					theme.typography[key],
-				]),
-				// A package font names the pixel faces only at 11 px (the
-				// importer's rule): wherever it names one, it names both.
-				...Object.entries(theme.typography.families ?? {})
-					.filter(
-						([, f]) =>
-							f.font.includes(WINDOWS98_FONT_FAMILY) ||
-							f.font.includes(WINDOWS98_PIXELATED_FONT_FAMILY),
-					)
-					.map(([name, f]): [string, string] => [name, f.font]),
-			];
-			for (const [key, stack] of stacks)
-				expect(lead(stack), `${theme.id} ${key}`).toEqual([
-					WINDOWS98_FONT_FAMILY,
-					WINDOWS98_PIXELATED_FONT_FAMILY,
-				]);
-		}
+		for (const theme of [json.defaults, ...json.presets])
+			for (const key of ["ui", "header", "body"] as const)
+				expect(
+					leadingFamilies(theme.typography[key]),
+					`${theme.id} ${key}`,
+				).toEqual(PIXEL_PAIR);
+	});
+
+	// A package font in MS Sans Serif names the pixel faces only at 11 px, the
+	// 8-point face they recreate (the .theme importer's rule): there it leads
+	// with both, at any other size it names neither. The icon font's size is
+	// the desktop's icon font size when it holds none. Which fonts are MS Sans
+	// Serif is Windows 98 SE's (SHELL2.INF; the caption's face and size are
+	// pinned to it per scheme in ClassicyWindows98.test.ts), so the number of
+	// each font that leads with the pair is pinned too: one that loses the
+	// pair, to another face or none, changes its count.
+	it("lead every 11 px MS Sans Serif package font, and no other", async () => {
+		const { default: json } = await import("../windows98.json");
+		const leading: Record<string, number> = {};
+		let checked = 0;
+		for (const theme of [json.defaults, ...json.presets])
+			for (const [name, f] of Object.entries(theme.typography.families ?? {})) {
+				if (!/"MS Sans Serif"/.test(f.font)) continue;
+				checked++;
+				const size =
+					"size" in f && typeof f.size === "number"
+						? f.size
+						: name === "icon"
+							? theme.desktop?.iconFontSize
+							: undefined;
+				const id = `${theme.id} ${name} (${size} px)`;
+				if (size === 11) {
+					expect(leadingFamilies(f.font), id).toEqual(PIXEL_PAIR);
+					leading[name] = (leading[name] ?? 0) + 1;
+				} else
+					for (const family of PIXEL_PAIR)
+						expect(f.font, id).not.toContain(`"${family}"`);
+			}
+		expect(checked).toBeGreaterThan(100);
+		// Over the defaults and the 34 presets.
+		expect(leading).toEqual({
+			caption: 16,
+			smallCaption: 17,
+			menu: 18,
+			message: 18,
+			icon: 20,
+		});
 	});
 
 	// No face is another package's: the faces are Windows 98's alone, and no
