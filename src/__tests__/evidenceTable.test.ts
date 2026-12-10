@@ -91,3 +91,47 @@ describe("classicyEvidenceUnusedDefinition", () => {
 		expect(classicyEvidenceUnusedDefinition("color: red;", "")).toBe(undefined);
 	});
 });
+
+describe("Theme labels and pin kinds beyond System 7's", () => {
+	const table = `| Element | Scheme | Windows name | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gap | all | SM_CX | 4 px | Read | \`std:gap=4\` | INF |
+| Delay | Standard | — | 500 ms | Read | \`layout:delay=500\`<br>\`src:timer.ts:55\`<br>\`file:assets/a.webp\`<br>\`std:gap=4\` | INF |
+`;
+	const rows = readClassicyEvidenceRows(table, "Scheme");
+
+	it("reads the theme from a column the package names", () => {
+		expect(rows.map((row) => row.theme)).toEqual(["all", "Standard"]);
+	});
+
+	it("lets an every-theme row pin any theme", () => {
+		expect(
+			classicyEvidenceThemeProblems(rows[0], {
+				all: "every",
+				Standard: ["std"],
+			}),
+		).toEqual([]);
+	});
+
+	it("counts layout:, src: and file: pins as no theme's", () => {
+		expect(
+			classicyEvidenceThemeProblems(rows[1], {
+				all: "every",
+				Standard: ["std"],
+			}),
+		).toEqual([]);
+	});
+});
+
+describe("* pins", () => {
+	const table = `| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Gap | both | 4 px | Measured | \`*:gap=4\` | capture |
+`;
+	const [row] = readClassicyEvidenceRows(table);
+
+	it("cover every theme a label names", () => {
+		expect(row.pins).toEqual(["*:gap=4"]);
+		expect(classicyEvidenceThemeProblems(row, THEMES)).toEqual([]);
+	});
+});

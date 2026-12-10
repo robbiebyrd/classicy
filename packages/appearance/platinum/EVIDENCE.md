@@ -1,0 +1,158 @@
+# Platinum evidence
+
+One row per value the Platinum Appearance Package draws: what the value is,
+where it came from, and the theme value or stylesheet constant that holds it.
+"Default" is the `default` theme, Platinum's defaults; "all" means every one
+of the 21 themes, which share every value but the accent colors, the
+highlight and the French Blue theme's system font.
+
+| Status | Meaning | Rows |
+| --- | --- | ---: |
+| Measured | read from the pixels of a Mac OS 8.1 or 8.5 framebuffer capture | 36 |
+| Read | decoded from a Mac OS 8.5 resource (a font suitcase's bitmap strikes) | 2 |
+| Documented | from a figure or the text of the Mac OS 8 Human Interface Guidelines, not measured from a screen | 14 |
+| Adapted | a deliberate departure for the web | 2 |
+
+## Sources
+
+- **Captures:** Mac OS 8.1 and 8.5 as Infinite Mac runs them, from the
+  emulator's own framebuffer (`packages/appearance/system7/bin/capture-references.mjs
+  serve`), committed in [`resources/screenshots/`](resources/screenshots/)
+  (`mac-os-8.1/`, `mac-os-8.5/`, `easy-open/`, `find-file/`, `zoom-rects/`)
+  and indexed, file by file, in [`resources/README.md`](resources/README.md)
+  ("README" below). The 8.1 captures on Infinite Mac's Quadra show the grays
+  lighter than they are (`#DDDDDD` as `#E7E7E7`, about v^0.69; README:13-21),
+  so their colors are read through that mapping or from a capture at true
+  color (8.1 on the Power Macintosh 9500, and 8.5).
+- **HIG:** _Mac OS 8 Human Interface Guidelines_ (1996 and 1997,
+  [`resources/`](resources/)), cited by figure and printed page ("HIGOS8").
+  Its figures are 1:1 screen bitmaps, some printed in a lifted palette
+  (README notes which); [`docs/plans/hig-audit.md`](../../../docs/plans/hig-audit.md)
+  ("HA") audits the package against it.
+- **Fonts:** Mac OS 8.5's own Charcoal and Geneva suitcases, their bitmap
+  strikes drawn into the faces Platinum ships
+  ([`src/assets/fonts/README.md`](src/assets/fonts/README.md)).
+- "AR" is [`docs/AGENT-REFERENCE.md`](../../../docs/AGENT-REFERENCE.md);
+  stylesheet paths are under `src/styles/` (`components/` named where it is).
+
+## Checked values
+
+The Pinned column is checked by `src/PlatinumEvidence.test.ts` on every test
+run (`src/__tests__/evidenceTable.ts` at the repository root):
+`<theme>:<path>=<value>` must equal `platinum.json`'s preset at that path
+(colors compared as hex), a path the preset lacks read from `defaults`, as
+the package fills its presets from its defaults when it registers; the
+theme `*` means every theme, the value holding in each. `scss:<file>:<text>` must appear in
+that stylesheet, and a Sass variable or custom property it defines must be
+used there. A row whose value moves fails the test until this file moves
+with it.
+
+## Windows
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Document window title bar | all | 20 rows between the border and the contents' black line (the bevel's white row, two of face, the stripes on rows 4-15, four of face, the groove's #999999 row 20); collapsed, 22 rows | Measured | `*:measurements.window.titleBarHeight=19`<br>`*:measurements.window.borderSize=1`<br>`*:measurements.window.controlSize=12`<br>`*:color.families.grayRamp.step9=#999999` | 8.1 `platinum-81-finder-document-window.png` (README:39); HIGOS8 p.104, Figure 5-6 (README:254-255); AR:2185-2198 |
+| Stripes | all | ridges, a white row over a #777777 row, one pixel a row, the dark row a pixel right of the white; a band starts 5 px after the border or a box's white line and ends 5 px before the next box; beside the title it stops 3 px before the title's box and starts 2 px after | Measured | `*:measurements.window.controlSize=12`<br>`*:color.families.grayRamp.step7=#777777` | 8.1 `platinum-81-finder-document-window.png` (README:39); HIGOS8 Figure 3-2 (README:251); AR:2215-2223; `_mixins.scss:480-500` |
+| Frame | all | a 4-pixel ring: the bevel white and #999999 (its two far corners the face), two rows of #CCCCCC face, then the contents' black border in a #999999/white groove | Measured | `*:color.window.frame=#CCCCCC`<br>`*:color.families.grayRamp.step9=#999999`<br>`*:color.window.border=#000000` | 8.1 `platinum-81-finder-document-window.png` (README:39); HIGOS8 Figure 5-6 (README:254); AR:2158-2165 |
+| Drop shadow | all | one border width of black along the right and bottom, starting two widths in from the top and the left; #555555 behind an inactive window | Measured | `scss:_mixins.scss:@function platinum-window-drop-shadow($color: var(--color-black)) {`<br>`scss:_Window.scss:box-shadow: mixins.platinum-window-drop-shadow(mixins.platinum-gray("5"));` | 8.1 Finder windows and alerts, Script Editor's and SimpleText's boxes, About Help (`_mixins.scss:117-126`); HIGOS8 Figures 3-4, 3-6, 3-8; AR:2151-2153 |
+| Close, zoom and collapse boxes | all | a 13-pixel footprint at control size 12: a #888888 line along the top and left, a white one beyond the right and bottom, an 11-pixel #222222 frame, inside it a white top left pixel, #CCCCCC top row and left column, a #999999-to-#FFFFFF diagonal ramp, #888888 right column and bottom row; close box 4 px from the border, zoom R-32 to R-20, collapse R-16 to R-4 | Measured | `*:measurements.window.controlSize=12`<br>`*:color.families.grayRamp.step2=#222222`<br>`*:color.families.grayRamp.step8=#888888`<br>`scss:_mixins.scss:border: var(--window-border-size) solid platinum-gray("2");` | 8.1 `platinum-81-finder-document-window-9500.png` (README:53), 8.5 `platinum-85-finder-document-window.png` (README:77); HIGOS8 Figure 5-7 (README:256); AR:2202-2214 |
+| Pressed box | all | no white or #CCCCCC highlight; the face a ramp #444444 to #BBBBBB from the top left, #999999 along the right and bottom; the glyph unchanged | Documented | `*:color.families.grayRamp.step4=#444444`<br>`*:color.families.grayRamp.stepB=#BBBBBB` | HIGOS8 p.105, Figure 5-7 (README:256; art `art/control-box-pressed.svg`) |
+| Header strip (8.5) | all | inside the contents' frame and groove: row 21 black, 22 white, 23-40 #DDDDDD, 41 #AAAAAA, 42 black | Measured | `*:color.system.1=#DDDDDD`<br>`*:color.system.3=#AAAAAA` | 8.5 `platinum-85-finder-document-window.png` (README:77); AR:2273-2278 |
+| Inactive window | all | #555555 border and drop shadow; the bar and ring flat #DDDDDD, no bevel, stripes or boxes; the contents' line #555555 with no groove; the title #777777 (8.5; 8.1 drew #6E6E6E); the header flat #EEEEEE | Measured | `*:color.families.grayRamp.step5=#555555`<br>`*:color.families.grayRamp.step7=#777777`<br>`*:color.system.1=#DDDDDD`<br>`*:color.system.0=#EEEEEE`<br>`scss:_Window.scss:color: mixins.platinum-gray("7");` | 8.1 `platinum-81-finder-inactive-window-9500.png` (README:54), 8.5 `platinum-85-finder-inactive-window.png` (README:78); AR:2279-2290; `components/_Window.scss:375-415` |
+| Floating (utility) window | all | a black line and a one-pixel bevel, no ring of face; a 10-row bar with 10-pixel box footprints (an 8-pixel #222222 frame) against its ends; three rows of raised dots on a 3 x 3 cell, white then #777777 down and right (8.5; 8.1 #555555) | Measured | `*:measurements.window.utilityTitleBarHeight=10`<br>`*:color.families.grayRamp.step7=#777777`<br>`*:color.families.grayRamp.step2=#222222` | 8.1 `platinum-81-about-help-floating-window.png` (README:41), 8.5 `platinum-85-guide-floating-window.png` (README:79); HIGOS8 p.102, Figure 5-4 (README:253); AR:2305-2318 |
+| Window drag outline | all | a band two pixels wide of the 50% checker in XOR (8.5; 8.1 drew one pixel); the grow image one pixel | Measured | `*:measurements.dragOutline.width=2`<br>`*:measurements.dragOutline.tileSize=2`<br>`*:measurements.growOutline.width=1`<br>`*:measurements.growOutline.tileSize=2` | 8.5 `platinum-85-window-drag-outline.png` (README:111), `platinum-85-window-grow-image.png` (README:113); AR:1630-1654 |
+| Zoom rectangles | all | 11 steps each 1.4 times the last; Platinum draws steps 5-10 (the six nearest the window) and keeps them all, one a tick at 60 Hz; a 2-pixel XOR checker pen | Measured | `*:measurements.zoomRects.steps=11`<br>`*:measurements.zoomRects.growthPercent=140`<br>`*:measurements.zoomRects.firstStep=5`<br>`*:measurements.zoomRects.trail=0`<br>`*:measurements.zoomRects.rate=60`<br>`*:measurements.zoomRects.width=2` | 8.1 and 8.5 `zoom-rects/` captures (README:222-233); AR:2418-2454; `components/_ZoomRects.scss:1-11` |
+
+## Menus and the menu bar
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Menu bar | all | 20 rows (control size 12 and 8 border widths): white along row 0 and the left column, the #DDDDDD face, #999999 along row 18 and the right column, one black row 19 | Measured | `*:measurements.window.controlSize=12`<br>`*:measurements.menuBar.bandBorders=8`<br>`*:color.system.1=#DDDDDD`<br>`*:color.families.grayRamp.step9=#999999` | 8.1 and 8.5 captures (`components/_MenuBar.scss:1-10`); 8.5 `platinum-85-finder-menu-bar.png` (README:126); AR:2322-2331 |
+| Screen corners | all | 8.5's rounded top corners, eight rows each, in black, white, the face and gray-ramp steps (8.1's right corner differs in two #222222 pixels) | Measured | `scss:_MenuBar.scss:$corner-left: ("000005ad", "0005afff", "005df", "05df", "0af", "5f", "af", "df");`<br>`scss:_MenuBar.scss:$corner-right: ("000025adff", "00058bc", "0058b", "058b", "28b", "5a", "7b", "8c");` | 8.5 `platinum-85-finder-document-window.png` and every 8.5 capture (`components/_MenuBar.scss:19-28`) |
+| Bar titles | all | boxes abut from x 9; each title's pen 6 px into its box and the next pen 13 px after its advance (File's box 37-71); the Apple title a 16-px cell with 6 px either side (box 9-36) | Measured | `*:measurements.menu.firstTitleLeft=9`<br>`*:measurements.menuBar.titleInset=6`<br>`*:measurements.menuBar.titleGap=13`<br>`*:measurements.menu.imageSize=16`<br>`*:measurements.menuBar.appleTitleStart=6`<br>`*:measurements.menuBar.appleTitleEnd=6` | 8.5 `platinum-85-finder-menu-bar.png`, `platinum-85-file-title-open.png` (README:126-127); AR:2332-2344 |
+| Highlight (open title and item) | Default | #333399 with a #6666CC top row (and left column on an item) and #000088 on the right column / bottom row; text white | Measured | `default:color.theme.3=#6666CC`<br>`default:color.theme.4=#333399`<br>`default:color.theme.5=#000088` | 8.5 `platinum-85-file-title-open.png` (README:127); `components/_Menu.scss:54-69`; AR:2344-2347 |
+| Menu frame | all | 1 px black border; inside it white on the top and left and #AAAAAA on the bottom and right, meeting at face-colored corners; a 1 px #202020 shadow on the right and bottom starting 2 px from the outer corner | Documented | `*:measurements.menuFrame.borderWidth=1`<br>`*:measurements.menuFrame.bevelWidth=1`<br>`*:measurements.menuFrame.shadowWidth=1`<br>`*:measurements.menuFrame.shadowStart=1`<br>`*:measurements.menuFrame.shadowGap=0`<br>`*:color.system.3=#AAAAAA`<br>`*:color.system.6=#202020`<br>`scss:_mixins.scss:background-color: var(--color-system-07);` | HIGOS8 p.126, Figure 6-15 (the open Control Strip menu; Ch.4 p.91 describes the frame only in words): CLAUDE.md:1074-1086; HA:258-264; `_mixins.scss:37-43` |
+| Menu rows | all | 16-px text rows, 18-px rows with a small icon; dividers a 6-px slot with the line 2 rows in; the mark at 4, a small icon at 19, a title's pen at 21 (39 after an icon), the widest title's pen end 12 and a command key's last ink 16 from the right border | Measured | `*:measurements.menu.rowHeight=16`<br>`*:measurements.menu.imageRowHeight=18`<br>`*:measurements.menu.dividerHeight=6`<br>`*:measurements.menu.dividerTop=2`<br>`*:measurements.menu.markInset=4`<br>`*:measurements.menu.imageInset=19`<br>`*:measurements.menu.textInset=21`<br>`*:measurements.menu.imageTextInset=39`<br>`*:measurements.menu.textEnd=12`<br>`*:measurements.menu.shortcutEnd=16` | 8.5 `platinum-85-file-title-open.png`, `platinum-85-edit-menu.png`, `platinum-85-apple-menu.png`, `platinum-85-views-font-popup.png` (README:127-132); `components/_Menu.scss:85-118` |
+| Dividers | all | a #808080 line over a white one across the menu's full inner width | Documented | `*:color.system.4=#808080`<br>`scss:_mixins.scss:border-top-color: var(--color-system-05);` | HIGOS8 Figure 6-15: HA:263-264; `_mixins.scss:109-115` |
+| Dimmed items | all | solid #777777 (8.5; 8.1 drew #808080) | Measured | `*:color.families.grayRamp.step7=#777777`<br>`scss:_Menu.scss:color: var(--package-color-gray-ramp-step7, var(--color-system-05));` | 8.5 `platinum-85-edit-menu.png` (README:128); `components/_Menu.scss:71-77` |
+| Submenu triangle | all | 6 x 11, solid, its apex 7 px from the right border (8.5; 8.1's was 17) | Measured | `*:measurements.menu.arrowEnd=7`<br>`scss:_Menu.scss:$submenu-triangle: (0 0 1 1) (0 1 2 1) (0 2 3 1) (0 3 4 1) (0 4 5 1) (0 5 6 1) (0 6 5 1) (0 7 4 1) (0 8 3 1) (0 9 2 1) (0 10 1 1);` | 8.5 `platinum-85-apple-menu.png` (README:129); `components/_Menu.scss:46-47, 185-189` |
+| Menu scroll indicators | all | ▲/▼ 11 x 6, solid, the base from 19 px inside the left border, 6 rows from the top or bottom border | Measured | `*:measurements.menu.scrollArrowInset=19`<br>`*:measurements.menu.scrollArrowEdge=6`<br>`scss:_PopUpMenu.scss:$scroll-arrow-up: (5 0 1 1) (4 1 3 1) (3 2 5 1) (2 3 7 1) (1 4 9 1) (0 5 11 1);` | 8.5 `platinum-85-control-panels-submenu.png`, `-scrolled.png` (README:130-131); `components/_PopUpMenu.scss:19-21, 167-172` |
+| Check and diamond marks | all | Charcoal 12's bitmaps: the check 9 x 8, the diamond 7 x 7, the left column the frame's fourth pixel, the bottom row the title's baseline | Measured | `*:measurements.menu.markPixel=1`<br>`*:measurements.menu.markInset=4` | 8.1 `platinum-81-appmenu-notification.png`, `platinum-81-finder-view-menu.png`, `platinum-81-popup-font.png` (README:25, 33-34); `_marks.scss:1-14` |
+
+## Scroll bars
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Inactive window's bars | all | an empty #EEEEEE track the bar's whole length between unbroken #555555 lines, no arrows and no thumb; the corner flat #DDDDDD | Measured | `*:color.system.0=#EEEEEE`<br>`*:color.families.grayRamp.step5=#555555`<br>`*:color.system.1=#DDDDDD` | 8.1 `platinum-81-finder-inactive-window-9500.png` (README:54), 8.5 `platinum-85-finder-inactive-window.png` (README:78); `_scrollbars.scss:450-459` |
+
+## Dialogs and alerts
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Movable modal dialog box | all | a 20-row title bar beveled white and #999999; a black line; two rings around the contents, #DDDDDD (top and left, both far corners) and #555555 (right and bottom), then white and #999999 (far corners #DDDDDD); the face #DDDDDD | Measured | `scss:_Window.scss:@include contents-rings(mixins.platinum-gray("-d"));`<br>`*:color.families.grayRamp.step5=#555555`<br>`*:color.families.grayRamp.step9=#999999`<br>`*:color.system.1=#DDDDDD` | 8.1 `platinum-81-script-editor-syntax-error.png` (README:38); HIGOS8 p.59, Figure 3-2, screen palette (README:251); AR:2291-2295 |
+| Fixed modal dialog box | all | no title bar; the same two rings, the outer ring's light side #BBBBBB | Documented | `scss:_Window.scss:@include contents-rings(mixins.platinum-gray("-b"));`<br>`*:color.families.grayRamp.stepB=#BBBBBB` | HIGOS8 p.60, Figure 3-3, lifted palette (#C7C7C7 read as #BBBBBB, README:252); AR:2295-2296 |
+| Alert frame | all | inside the black border a ring #FF9999 (top and left, both far corners) and #FF6666 (right and bottom), then white and #999999, that ring's far corners #FF9999; the face #DDDDDD | Measured | `*:color.error=#FF0000`<br>`scss:_Alert.scss:$frame-light: c.classicy-tint("--color-error", 60%);`<br>`scss:_Alert.scss:$frame-dark: c.classicy-tint("--color-error", 40%);`<br>`scss:_Alert.scss:$frame-shadow: c.classicy-shade("--color-system-04", 10%);` | 8.1 `platinum-81-finder-startup-disk-alert.png` (README:42); HIGOS8 pp.61-64, Figures 3-5, 3-6, 3-8 (README:258-260); `components/_Alert.scss:26-34`; story 0236-2f8 |
+| Movable alert title bar | all | 20 rows, a #FFCCCC face in a one-pixel bevel (white top and left, #FF9999 bottom and right); three rows down, six stripe pairs, a white row from four columns in and an #FF6666 row a column further right, ending four columns short | Measured | `*:measurements.window.titleBarHeight=19`<br>`scss:_Alert.scss:$title-face: c.classicy-tint("--color-error", 80%);` | 8.5 Finder Empty Trash and Put Away alerts (`components/_Alert.scss:14-21`; README:117-120); HIGOS8 Figure 3-6 (README:259) |
+| Progress bar | Default | 8.5's bar in a 1-pixel well (#AAAAAA top and left, white bottom and right) around a black frame; ten 1-px fill rows #333399 #6666CC #9999FF #CCCCFF #EEEEEE #CCCCFF #9999FF #6666CC #333399 #000055; a black end line, #555555 and #888888 columns, a #BBBBBB track; the startup bar 160 x 12 | Measured | `default:measurements.window.controlSize=12`<br>`default:measurements.progressBar.startupWidth=160`<br>`default:measurements.progressBar.startupHeight=12`<br>`default:color.theme.4=#333399`<br>`default:color.theme.6=#000055`<br>`default:color.families.grayRamp.stepB=#BBBBBB` | 8.5 `platinum-85-startup-progress.png` (README:72); `components/_ProgressBar.scss:1-28`; AR:3083 |
+| Open With dialog | all | 437 px wide | Measured | `*:measurements.dialog.openWithWidth=437` | 8.1 `81-easy-open-dialog.png`: 437 x 278 (README:274) |
+| Navigation Services dialogs | all | the Location pop-up 200 x 20; Open 429 x 287, Save 429 x 293; the `navDialog` knobs (bevel buttons 36 x 27, push buttons 83 x 20, 20-px rows) from these captures | Measured | `*:measurements.navDialog.locationWidth=200`<br>`*:measurements.navDialog.locationHeight=20`<br>`*:measurements.navDialog.bevelWidth=36`<br>`*:measurements.navDialog.bevelHeight=27`<br>`*:measurements.navDialog.buttonWidth=83`<br>`*:measurements.navDialog.buttonHeight=20`<br>`*:measurements.navDialog.rowHeight=20` | 8.5 `platinum-85-nav-save.png`, `platinum-85-nav-open.png` (README:134-135); `components/_PopUpMenu.scss:33-36` |
+
+## Controls
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Push button size | all | 20 rows tall; OK and Cancel at least 58 wide; text at least 8 px from the edges | Documented | `*:measurements.control.height=20`<br>`*:measurements.button.minWidth=58`<br>`*:measurements.button.textPadding=8` | HIGOS8 Ch.2 "Push Buttons" (p.21): HA:54; 20 rows also 8.5's OK, Cancel and Formats… (`components/_Button.scss:24-29`) |
+| Push button bevel | all | inside the black border: the face then white along the top and left, #777777 (beside the border) then #AAAAAA along the bottom and right | Measured | `scss:_Button.scss:inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("7"),`<br>`*:color.system.3=#AAAAAA`<br>`*:color.system.1=#DDDDDD` | 8.1 Put Away alert's OK, Standard File's buttons (`components/_Button.scss:10-21`); AR:2297-2299 |
+| Default button ring | all | a black line 3 px out; inside it #DDDDDD then #AAAAAA along the top and left, #777777 then #AAAAAA along the bottom and right | Measured | `scss:_Button.scss:0 0 0 var(--button-default-ring) var(--color-black)`<br>`*:color.families.grayRamp.step7=#777777` | 8.1 OK button (`components/_Button.scss:42-56`); HIGOS8 p.21 "outset 3px" (HA:54); AR:2299-2301 |
+| Dimmed push button | all | the #DDDDDD face, no bevel, frame and title #888888 | Documented | `scss:_mixins.scss:border-color: platinum-gray("8");`<br>`*:color.families.grayRamp.step8=#888888` | HIGOS8 p.23, Figure 2-3, screen palette (README:250); `_mixins.scss:399-407` |
+| Checkbox | all | the 12-px box in a 1-px black frame; white along the top and left, #888888 along the right and bottom, the meeting corners #DDDDDD; pressed a #777777 face between #555555 and #999999; dimmed a #888888 frame; the check reaches 2 px past the right side | Measured | `*:measurements.window.controlSize=12`<br>`*:measurements.window.borderSize=1`<br>`*:measurements.checkbox.pixel=1`<br>`*:color.families.grayRamp.step8=#888888`<br>`scss:_marks.scss:$check-black: (11 0) (9 1) (8 2 2 1) (7 3 2 1) (1 4 2 1) (6 4 2 1) (2 5 2 1) (5 5 2 1) (3 6 3 1) (4 7);` | 8.1 `platinum-81-finder-preferences.png`, `-pressed-empty.png`, `-pressed-checked.png` (README:35-37); HIGOS8 p.28, Figure 2-8; `components/_Checkbox.scss:1-22`; `_marks.scss:16-28, 108-118`; AR:7282-7296 |
+| Pop-up menu | all | a push button's 20 rows, titled in Charcoal 12; the current item checked with Charcoal 12's check | Measured | `*:measurements.control.height=20`<br>`*:typography.uiSize=12` | 8.5 Navigation Services' Location pop-up and Date & Time's (`components/_PopUpMenu.scss:33-37`); 8.1 `platinum-81-popup-font.png` (`components/_PopUpMenu.scss:209-212`) |
+| Tab labels | all | the standard tab at the UI size (12, the HIG's 12 pt) | Documented | `*:typography.uiSize=12` | HIGOS8 Ch.2 "Tabs" (p.42), 12/10 pt: HA:68, 133-142 |
+| Slider | Default | a 7-row channel (#AAAAAA etch, a dark border, three #AAAAAA rows, a dark border, a white row); the indicator 15 x 17 (its last row clear), its flat side 3 px past the channel; tick marks 3 x 8 (white, black, #888888) | Documented | `default:measurements.slider.channel=7`<br>`default:measurements.slider.thumbAlong=15`<br>`default:measurements.slider.thumbAcross=17`<br>`default:measurements.slider.thumbRise=3`<br>`default:measurements.slider.tickWidth=3`<br>`default:measurements.slider.tickHeight=8` | HIGOS8 p.34, Figures 2-17, 2-18, 2-19; 1996 draft Figure 13 (p.16): `components/_Slider.scss:1-45` |
+| Help button | all | 21 x 20: #666666/#333333 outside, the face/#777777, then white/#999999 around a #CCCCCC face; held, #111111/#444444, #444444/#BBBBBB, #666666/#999999 on #888888 | Measured | `*:measurements.control.height=20`<br>`*:color.system.2=#CCCCCC`<br>`*:color.families.grayRamp.step4=#444444` | 8.5 `85-date-time.png`, `85-help-button-pressed.png` (README:312-313); `components/_BevelButton.scss:90-99`; AR:2355-2361 |
+| Application Switcher button | all | with names, at least 150 px wide | Measured | `*:measurements.applicationSwitcher.namedButtonWidth=150` | 8.5 `platinum-85-switcher-palette.png` and others (158-px palettes): `components/_ApplicationSwitcher.scss:120-123` |
+| Date & Time panel | all | content 364 wide | Measured | `*:measurements.controlPanel.dateTimeWidth=364` | 8.5 `85-date-time.png`, content 364 x 341 (README:312); AR:2352-2353 |
+| Easy Open control panel | all | content 376 x 126 | Measured | `*:measurements.easyOpen.width=376`<br>`*:measurements.easyOpen.height=126` | 8.1 `81-easy-open-control-panel.png`, content 376 x 126 (README:288) |
+
+## Desktop, icons, lists and the Control Strip
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| Icon label | all | Geneva 10 (the one-pixel strike) in a 13-row box a pixel under the image | Measured | `*:measurements.iconLabel.height=13`<br>`*:desktop.iconFontSize=10` | 8.5 `platinum-85-icons-desktop.png` (README:98); `components/_DesktopIcon.scss:1-22`; AR:11053 |
+| Desktop icon grid | all | rows 64 apart and columns 80 apart at 32-px icons; the first row's top at 27, 7 rows under the menu bar | Measured | `*:desktop.iconSize=32`<br>`*:measurements.desktopIconGrid.rowGap=32`<br>`*:measurements.desktopIconGrid.columnGap=48`<br>`*:measurements.desktopIconGrid.top=27` | 8.5 `platinum-85-icons-desktop.png`: AR:10676-10679, 11050-11052 |
+| Sorted column (list view) | all | the sorted column #DDDDDD on the list's #EEEEEE, a white line still between rows; Finder lists only | Documented | `scss:_Table.scss:$sorted: var(--color-system-02);`<br>`*:color.system.1=#DDDDDD`<br>`*:color.system.0=#EEEEEE` | HIGOS8 p.38, Figure 2-24, and p.51, Figure 2-43: `components/_Table.scss:8-14`; CLAUDE.md:2588; story 0214-c61 |
+| List rows | all | 16-px small icons in 18-px rows a 1-px line apart (a 19-px pitch) | Documented | `*:measurements.fileBrowserList.mediumIconSize=16`<br>`*:measurements.fileBrowserList.rowPadding=1` | HIGOS8 Figures 2-24 and 2-43: AR:10783-10786 |
+| Control Strip | all | 24 px tall: 1-px black lines round 22-px cells; collapse box and scroll arrows 13 px, modules 30 px; a raised cell's face #CCCCCC with a white highlight 1 px in on the top and left and #AAAAAA then #808080 on the bottom and right (the figure's #C6C6C6, #A5A5A5, #848484 quantized to tokens) | Documented | `*:measurements.controlStrip.cellHeight=22`<br>`*:measurements.controlStrip.narrowCellWidth=13`<br>`*:measurements.controlStrip.moduleWidth=30`<br>`*:measurements.controlStrip.borderWidth=1`<br>`*:measurements.controlStrip.bevelWidth=1`<br>`*:color.system.2=#CCCCCC`<br>`*:color.system.3=#AAAAAA`<br>`*:color.system.4=#808080` | HIGOS8 p.125, Figure 6-15: `src/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip.scss:1-9`; `components/_ControlStrip.scss:1-13`; HA:467 |
+| Pressed Control Strip module | all | 2 px of #393939 on the top and left, 2 px of #CCCCCC on the bottom and right, a #808080 face (the figure's #424242 quantized to system-06) | Documented | `*:color.system.5=#393939`<br>`*:color.system.2=#CCCCCC`<br>`*:color.system.4=#808080` | HIGOS8 Figure 6-15: `components/_ControlStrip.scss:96-97`; `ClassicyControlStrip.scss:7-9` |
+| Module menu overlap | all | a module's menu overlaps the strip by 3 px | Documented | `*:measurements.stripMenu.overlap=3` | HIGOS8 Figure 6-15: `src/SystemFolder/SystemResources/ControlStrip/ClassicyControlStrip.tsx:74-75` |
+| Pop-up slider | all | 17 x 73 | Documented | `*:measurements.popUpSlider.width=17`<br>`*:measurements.popUpSlider.height=73` | HIGOS8 Figure 2-16: AR:3767 |
+
+## Fonts
+
+| Element | Theme | Value | Status | Pinned | Source |
+| --- | --- | --- | --- | --- | --- |
+| System font | Default | Charcoal at 12 px, with its one-pixel 12-px strike drawn from Mac OS 8.5's own Charcoal (`bin/pixel-strike.py`) for the chrome (the French Blue theme names ChicagoFLF first) | Read | `default:typography.uiSize=12`<br>`default:typography.ui="Charcoal", "ChicagoFLF", "Geneva", sans-serif` | 8.5 install CD's font suitcases: `src/assets/fonts/README.md:13-14, 43-44`; AR:2227-2254 (UI size 12 the owner's ruling of 2026-11-25) |
+| Small system font | all | Geneva 10 (UI size x 5/6), strikes from 8.5's NFNT 7227 and 15197 | Read | `*:measurements.uiText.smallFontNumerator=5`<br>`*:measurements.uiText.smallFontDenominator=6` | `src/assets/fonts/README.md:15-16`; AR:2242-2252; `src/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations.ts:94-97` |
+| Apple Guide body | all | Classicy Schoolbook 12, a strike of X.Org's New Century Schoolbook bitmaps with New York 12's line metrics, in place of New York 12 | Adapted | `*:typography.appleGuideBody="Classicy Schoolbook 12", serif` | `src/assets/fonts/README.md:23`; AR:10739-10746 (owner ruling of 2026-12-03) |
+| Monospace | all | "Monaco", a FontStruct face by Jamie Place (2012, CC BY-SA), as the file records it | Adapted | `*:typography.mono=Monaco` | `src/assets/fonts/README.md:22` |
+
+
+## Differences from clio.css
+
+[clio.css](https://github.com/surfine/clio.css) measured Platinum
+independently on Mac OS 9.0; its
+[EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md)
+(linked at the commit compared) agrees with the values above except where
+listed here.
+
+| Element | Classicy (8.1, 8.5, HIGOS8) | clio.css (9.0) |
+| --- | --- | --- |
+| Menu frame inner shade | `#AAAAAA` along the bottom and right (HIGOS8 Figure 6-15) | `#999` (GUIdebook 9.0 Apple menu) |
+| Menu drop shadow | `#202020` (system-07; HIGOS8 Figure 6-15) | `#222` |
+| Menu divider line | `#808080` over white (HIGOS8 Figure 6-15; same 6-px slot, line on its third row) | `#888` over white (9.0 `file-menu` capture) |
+| Menu check mark | 9 x 8, 1-bit (8.1 `platinum-81-finder-view-menu.png`, `platinum-81-popup-font.png`) | 10 x 8, antialiased (9.0 `popup-open` capture) |
+| Dimmed push button title | `#888888`, as its frame (HIGOS8 p.23, Figure 2-3) | `#777`, frame `#888` (GUIdebook 9.0 Open dialog's Eject) |
+| Control Strip raised cell | face `#CCCCCC`, shade `#AAAAAA` then `#808080` (HIGOS8 Figure 6-15's `#C6C6C6`, `#A5A5A5`, `#848484`, quantized to tokens) | face `#C0C0C0`, shade `#A0A0A0` then `#808080` (9.0 `strip-expanded` capture) |
+| Held Control Strip module | 2 px `#393939` top and left, 2 px `#CCCCCC` bottom and right, `#808080` face (Figure 6-15's `#424242` quantized) | 2 px `#404040`, 2 px `#C0C0C0`, `#808080` face (9.0 `strip-slider` capture) |
+| Navigation Services Location pop-up | 200 x 20 (8.5 `platinum-85-nav-save.png`) | 199 x 20 (9.0 Navigation Services Open) |
+| Pressed push button | `#808080` face, `#202020` then `#393939` top and left, `#808080` then `#393939` bottom and right (provenance not recorded) | `#666` face, `#444`/`#555` top and left, `#888`/`#777` bottom and right (9.0 capture) |

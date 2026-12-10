@@ -9,8 +9,15 @@ import { describe, expect, it } from "vitest";
 // alone). Each Pinned cell holds one or more checks in backticks:
 //
 // - `<theme>:<dotted.path>=<value>`: the value at that path of the package
-//   JSON's preset with that id (`defaults` names the JSON's `defaults`). A
-//   value starting with `#` compares the stored integer as #RRGGBB.
+//   JSON's preset with that id (`defaults` names the JSON's `defaults`; with
+//   `fallbackToDefaults`, a path a preset lacks is read from `defaults`, as a
+//   package that fills its presets from its defaults at registration draws
+//   it). A value starting with `#` compares the stored integer as #RRGGBB.
+//   The theme `*` is every preset: the value must hold in each.
+// - `layout:<dotted.path>=<value>`: the value in the package JSON's `layout`.
+// - `src:<file>:<text>`: the text appears in that file under `srcDir`.
+// - `file:<file>`: that file exists under `srcDir` (an asset the package
+//   ships).
 // - `scss:<file>:<text>`: the text appears in that stylesheet, found in the
 //   first of `stylesDirs` that holds it. When the text defines a Sass
 //   variable (`$name:`) or a custom property (`--name:`), that name must also
@@ -26,7 +33,17 @@ export interface ClassicyEvidenceOptions {
 	/** The EVIDENCE.md to check. */
 	evidencePath: string;
 	/** The package's JSON (`defaults` and `presets`). */
-	packageJson: { defaults: unknown; presets: readonly { id: string }[] };
+	packageJson: {
+		defaults: unknown;
+		presets: readonly { id: string }[];
+		layout?: unknown;
+	};
+	/** The package's `src/`, for `src:` and `file:` pins. */
+	srcDir?: string;
+	/** Read a path a preset lacks from `defaults` (see above). */
+	fallbackToDefaults?: boolean;
+	/** The header of the column naming a row's theme (default `Theme`). */
+	themeHeader?: string;
 	/** Directories `scss:` pins are looked up in, in order. */
 	stylesDirs: readonly string[];
 	/** The statuses a row may carry, each counted in the summary table. */
@@ -37,9 +54,12 @@ export interface ClassicyEvidenceOptions {
 	 * Each label the Theme column may hold, with the theme ids a row so
 	 * labeled stands for: its theme pins must name only those ids, and at
 	 * least one for each (a row pinned by stylesheet text alone is exempt from
-	 * the second rule). A row whose Theme cell is not a key fails.
+	 * the second rule). A `*` pin counts for every theme. `"every"` stands for
+	 * every preset: the row may pin any theme, a value that holds in all of
+	 * them as `*`, a scheme's own as its id. A row whose Theme cell is not a
+	 * key fails.
 	 */
-	themeColumn: Readonly<Record<string, readonly string[]>>;
+	themeColumn: Readonly<Record<string, readonly string[] | "every">>;
 }
 
 export interface ClassicyEvidenceRow {
@@ -67,6 +87,7 @@ const column = (header: string[], name: string, fallback: number): number => {
 /** The value rows of every table whose header has Status and Pinned columns. */
 export function readClassicyEvidenceRows(
 	markdown: string,
+	themeHeader = "Theme",
 ): ClassicyEvidenceRow[] {
 	const rows: ClassicyEvidenceRow[] = [];
 	let header: string[] | null = null;
@@ -85,7 +106,7 @@ export function readClassicyEvidenceRows(
 		const pinned = header.indexOf("Pinned");
 		if (status < 0 || pinned < 0) continue;
 		const element = row[column(header, "Element", 0)] ?? "";
-		const theme = row[column(header, "Theme", 1)] ?? "";
+		const theme = row[column(header, themeHeader, 1)] ?? "";
 		rows.push({
 			element,
 			theme,
@@ -98,11 +119,15 @@ export function readClassicyEvidenceRows(
 }
 
 const SCSS_PIN = /^scss:([\w./-]+\.scss):(.+)$/;
-const THEME_PIN = /^([\w-]+):([\w.]+)=(.+)$/;
+const SRC_PIN = /^src:([\w./-]+):(.+)$/;
+const FILE_PIN = /^file:([\w./-]+)$/;
+const LAYOUT_PIN = /^layout:([\w.]+)=(.+)$/;
+const THEME_PIN = /^([\w-]+|\*):([\w.]+)=(.+)$/;
+const NOT_THEME = /^(scss|src|file|layout):/;
 
-/** The theme id a pin checks, or undefined for a stylesheet pin. */
+/** The theme id a pin checks, or undefined for a pin of another kind. */
 const pinThemeId = (pin: string): string | undefined =>
-	SCSS_PIN.test(pin) ? undefined : THEME_PIN.exec(pin)?.[1];
+	NOT_THEME.test(pin) ? undefined : THEME_PIN.exec(pin)?.[1];
 
 /** What is wrong with a row's theme pins for its Theme cell, one line each. */
 export function classicyEvidenceThemeProblems(
@@ -112,9 +137,11 @@ export function classicyEvidenceThemeProblems(
 	if (!Object.hasOwn(themeColumn, row.theme))
 		return [`${row.label}: unknown Theme "${row.theme}"`];
 	const ids = themeColumn[row.theme];
+	if (ids === "every") return [];
 	const pinned = row.pins
 		.map(pinThemeId)
 		.filter((id): id is string => id !== undefined);
+	if (pinned.includes("*")) return [];
 	const problems = pinned
 		.filter((id) => !ids.includes(id))
 		.map((id) => `${row.label}: pins ${id}, not a theme of "${row.theme}"`);
@@ -167,16 +194,14 @@ export function describeClassicyEvidence(
 	options: ClassicyEvidenceOptions,
 ): void {
 	const markdown = readFileSync(options.evidencePath, "utf8");
-	const rows = readClassicyEvidenceRows(markdown);
+	const rows = readClassicyEvidenceRows(markdown, options.themeHeader);
 	const themes = new Map<string, unknown>(
 		options.packageJson.presets.map((preset) => [preset.id, preset]),
 	);
 	themes.set("defaults", options.packageJson.defaults);
 
-	const lookup = (themeId: string, dotted: string): unknown => {
-		let node = themes.get(themeId);
-		if (node === undefined)
-			throw new Error(`EVIDENCE.md names an unknown theme "${themeId}"`);
+	const walk = (root: unknown, dotted: string): unknown => {
+		let node = root;
 		for (const key of dotted.split(".")) {
 			if (
 				node === null ||
@@ -187,6 +212,21 @@ export function describeClassicyEvidence(
 			node = (node as Record<string, unknown>)[key];
 		}
 		return node;
+	};
+	const lookup = (themeId: string, dotted: string): unknown => {
+		const theme = themes.get(themeId);
+		if (theme === undefined)
+			throw new Error(`EVIDENCE.md names an unknown theme "${themeId}"`);
+		const value = walk(theme, dotted);
+		return value === undefined && options.fallbackToDefaults
+			? walk(options.packageJson.defaults, dotted)
+			: value;
+	};
+	const shown = (actual: unknown, expected: string): string =>
+		String(expected.startsWith("#") ? hex(actual) : actual);
+	const fromSrc = (file: string): string => {
+		expect(options.srcDir, `${file}: no srcDir for this package`).toBeDefined();
+		return path.join(options.srcDir as string, file);
 	};
 
 	describe(path.basename(options.evidencePath), () => {
@@ -226,6 +266,25 @@ export function describeClassicyEvidence(
 		const pins = rows.flatMap((row) => row.pins.map((pin) => ({ row, pin })));
 
 		it.each(pins)("$row.label: $pin", ({ pin }) => {
+			const file = FILE_PIN.exec(pin);
+			if (file) {
+				expect(existsSync(fromSrc(file[1])), `no file ${file[1]}`).toBe(true);
+				return;
+			}
+			const src = SRC_PIN.exec(pin);
+			if (src) {
+				const source = fromSrc(src[1]);
+				expect(existsSync(source), `no file ${src[1]}`).toBe(true);
+				expect(readFileSync(source, "utf8")).toContain(src[2]);
+				return;
+			}
+			const layout = LAYOUT_PIN.exec(pin);
+			if (layout) {
+				const actual = walk(options.packageJson.layout, layout[1]);
+				expect(actual, `layout has no ${layout[1]}`).toBeDefined();
+				expect(shown(actual, layout[2])).toBe(layout[2]);
+				return;
+			}
 			const scss = SCSS_PIN.exec(pin);
 			if (scss) {
 				const [, file, text] = scss;
@@ -244,11 +303,15 @@ export function describeClassicyEvidence(
 			const theme = THEME_PIN.exec(pin);
 			expect(theme, `unreadable pin "${pin}"`).not.toBeNull();
 			const [, themeId, dotted, expected] = theme as RegExpExecArray;
-			const actual = lookup(themeId, dotted);
-			expect(actual, `${themeId} has no ${dotted}`).toBeDefined();
-			expect(String(expected.startsWith("#") ? hex(actual) : actual)).toBe(
-				expected,
-			);
+			const ids =
+				themeId === "*"
+					? options.packageJson.presets.map((preset) => preset.id)
+					: [themeId];
+			for (const id of ids) {
+				const actual = lookup(id, dotted);
+				expect(actual, `${id} has no ${dotted}`).toBeDefined();
+				expect(shown(actual, expected), `${id}: ${dotted}`).toBe(expected);
+			}
 		});
 	});
 }
