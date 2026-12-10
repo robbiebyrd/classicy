@@ -811,6 +811,29 @@ export const SCENES = {
 		deselect,
 		PARK,
 	],
+	// SimpleText's save-changes caution alert (Quit with an edited untitled
+	// document), the alert the System 7 alert layout is measured from:
+	// icon, text and button insets (EVIDENCE.md, "Alert layout").
+	savechanges: (d) => [
+		...openDisk,
+		["double", 235, 232],
+		["wait", 5_000],
+		["key", "Meta+n"],
+		["wait", 2_500],
+		["type", "hello"],
+		["wait", 800],
+		["key", "Meta+q"],
+		["wait", 2_500],
+		PARK,
+		["shot", `${d}-755-alert-caution-savechanges`],
+		// Don't Save.
+		["click", 255, 189],
+		["wait", 3_000],
+		["key", "Meta+w"],
+		["wait", 1_500],
+		deselect,
+		PARK,
+	],
 };
 
 /** Every scene at both depths, then the other depths (color first: a

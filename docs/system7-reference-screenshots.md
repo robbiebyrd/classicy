@@ -230,6 +230,7 @@ Every file is the full 640 x 480 frame.
 | `*-755-slider-dragging.png` | The Memory panel's RAM Disk slider dragged (RAM Disk on) | both | Memory | 262,300,150,20 | — (slider mid-drag) |
 | `*-755-alert-note-energysaver.png` | Note alert (the "talking face" icon), one default button | both | Energy Saver on a Quadra 650 | 128,90,385,116 | HIG p.194 (note alert) |
 | `*-755-alert-stop-erasedisk.png` | Stop alert: the startup disk cannot be erased | both | Finder, Special > Erase Disk… on Macintosh HD | 128,86,385,120 | — |
+| `*-755-alert-caution-savechanges.png` | Caution alert: SimpleText's save-changes alert, three buttons (Don't Save apart at the left, Cancel, the default Save) | both | SimpleText > New, type, Quit (the `savechanges` scene) | 135,85,370,133 | HIG p.196 (alert layout) |
 | `*-755-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars | both | Stickies | full frame | MWD 7 |
 | `*-755-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (three blinks, General Controls' default) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
 | `*-755-scrapbook-active.png` | Scrapbook, active | both | Scrapbook | 18,42,392,306 | MWD 5 (1-bit Scrapbook) |
@@ -308,6 +309,16 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
 - **CIC "4-bit color variant":** Monitors offers Black & White, 4, 16, 256
   and Thousands, color or gray; 7.5.5's Control Strip lists all of them, and
   each is captured (`755-depth-*.png`).
+- **Alert layout (HIG p.196, figure 6-21)**
+  (`*-755-alert-caution-savechanges.png`): measured from the inside of the
+  inner black line, which both depths draw in the same place (color: black,
+  `#CCCCFF`, `#BBBBBB`, `#666699`, black; 1-bit: black, two white, two
+  black), the 32 x 32 icon is 13 rows down and 23 columns in; the message's
+  first ink is column 77, 22 columns past the icon, and its capitals start
+  on row 16, three below the icon's top; the default button's frame is 13
+  pixels from the right and the bottom, Cancel 13 to its left, and Don't
+  Save's frame starts at column 73. The two depths are identical, and every
+  figure matches figure 6-21's A = 13 and B = 23.
 - **Note alert (HIG p.194):** Energy Saver on a machine it does not
   support puts up a note alert (`*-755-alert-note-energysaver.png`): the
   talking-face icon in the stop and caution alerts' frame and layout.

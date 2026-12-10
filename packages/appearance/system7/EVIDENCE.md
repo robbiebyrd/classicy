@@ -8,9 +8,9 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a System 7.5 or 7.5.5 framebuffer capture | 37 |
+| Measured | read from the pixels of a System 7.5 or 7.5.5 framebuffer capture | 38 |
 | Read | decoded from a System 7.5 resource (`wctb`, `cctb`, `ppat`) | 2 |
-| Documented | from the System 7 Human Interface Guidelines, not measured | 1 |
+| Documented | from the System 7 Human Interface Guidelines, not measured | 0 |
 | Adapted | a deliberate departure for the web | 2 |
 
 ## Sources
@@ -85,7 +85,7 @@ this file moves with it.
 | --- | --- | --- | --- | --- | --- |
 | Modal frame | System 7 Color | from the outside: 1 px black, a raised `#CCCCFF`/`#666699` ring, a `#BBBBBB` band, a sunken ring, 1 px black | Measured | `system7-color:measurements.dialogFrame.bevel=1`<br>`system7-color:measurements.dialogFrame.band=1`<br>`system7-color:measurements.dialogFrame.line=1`<br>`system7-color:color.system.1=#BBBBBB`<br>`system7-color:color.theme.3=#666699` | 7.5 `color-alert-caution-savechanges.png`; `wctb` 0 part 9 |
 | Modal frame | System 7 | 1, 2 and 2 px of black, white and black | Measured | `system7:measurements.dialogFrame.bevel=0`<br>`system7:measurements.dialogFrame.band=2`<br>`system7:measurements.dialogFrame.line=2` | 7.5 `bw-alert-caution-savechanges.png`; HIG p.190 |
-| Alert layout | both | the 32 x 32 icon 13 px down and 23 px in from the inner line; buttons 13 px from the right and bottom | Documented | `system7-color:measurements.alertLayout.iconTop=13`<br>`system7-color:measurements.alertLayout.iconInset=23`<br>`system7-color:measurements.alertLayout.edge=13` | HIG p.196, figure 6-21 (SimpleText's save-changes alert shows the same) |
+| Alert layout | both | from the inside of the inner black line: the 32 x 32 icon 13 rows down and 23 columns in; the message's first ink 22 columns past the icon (`textGap` 21 and ChicagoFLF's 1 px side bearing), its capitals 3 rows below the icon's top; the default button 13 px from the right and bottom, 13 px between buttons; a third button (Don't Save) at column 73 | Measured | `system7-color:measurements.alertLayout.iconTop=13`<br>`system7-color:measurements.alertLayout.iconInset=23`<br>`system7-color:measurements.alertLayout.textTop=12`<br>`system7-color:measurements.alertLayout.textGap=21`<br>`system7-color:measurements.alertLayout.edge=13`<br>`system7-color:measurements.alertLayout.otherButtonInset=73`<br>`system7:measurements.alertLayout.iconTop=13`<br>`system7:measurements.alertLayout.iconInset=23`<br>`system7:measurements.alertLayout.edge=13` | 7.5.5 `*-755-alert-caution-savechanges.png` (identical at both depths); HIG p.196, figure 6-21 (A = 13, B = 23) |
 | Progress bar | System 7 Color | 11 px in a 1 px black frame; a `#CCCCFF` track and a `#444444` fill (drawn half `#333333`, half `#555555`) | Measured | `system7-color:color.theme.1=#CCCCFF`<br>`system7-color:color.theme.4=#333333`<br>`system7-color:color.system.6=#555555` | 7.5 `color-dialog-movablemodal-copy-progress.png` |
 | Standard File list | both | 218 x 128, 18 px rows; buttons 80 px wide | Measured | `system7-color:measurements.fileDialog.listWidth=218`<br>`system7-color:measurements.fileDialog.listHeight=128`<br>`system7-color:measurements.fileDialog.listRowHeight=18`<br>`system7-color:measurements.fileDialog.buttonWidth=80` | 7.5 `*-dialog-standardfile-open.png`, 7.5.5 `*-755-dialog-standardfile-layout.png` |
 
