@@ -106,7 +106,7 @@ files has a System 7 twin: `classicy-system7.css`,
 its own `dist/assets/`. The Windows 98 package, `@classicy/appearance-windows98`
 (§8, "Windows 98"), is installed and imported the same way; it ships
 `classicy-windows98.css`, `classicy-windows98.fonts.css` (its
-`"Pixelated MS Sans Serif"` faces) and its `dist/assets/` (its fonts, its
+`"R95 Sans Serif"` and `"Pixelated MS Sans Serif"` faces) and its `dist/assets/` (its fonts, its
 package icon, its art and icons, its cursors, its wallpapers, 3D Pipes'
 texture and its sprites).
 
@@ -8818,10 +8818,11 @@ README lists what it ships and every asset's source.
   families"; the icon font's size `desktop.iconFontSize`): Arial and Times
   New Roman where Windows 98 names them; MS Sans Serif, a bitmap face, at
   the size GDI draws it (the largest of its 11, 13, 16, 18, 24 and 32 px
-  faces at or under the request, 11 for any smaller), the pixel face named
-  first only at 11 px, its one cut. The UI font stays 11 px MS Sans Serif in
-  every scheme (`"Pixelated MS Sans Serif"`, the package's own face, then MS
-  Sans Serif, Microsoft Sans Serif, Tahoma, Arial; Fixedsys, Lucida Console,
+  faces at or under the request, 11 for any smaller), the package's two
+  pixel faces named only at 11 px, their one cut, `"R95 Sans Serif"` first
+  and `"Pixelated MS Sans Serif"` second. The UI font stays 11 px MS Sans Serif in
+  every scheme (`"R95 Sans Serif"` and `"Pixelated MS Sans Serif"`, the
+  package's own faces, then MS Sans Serif, Microsoft Sans Serif, Tahoma, Arial; Fixedsys, Lucida Console,
   Courier New for monospaced text, which the host supplies): a dialog's font is its template's, not the scheme's. The desktop
   labels are white, black on High Contrast White's white desktop.
 - **Color families** ("Package color families"): `titleBar` (`active`,
@@ -9393,11 +9394,21 @@ README lists what it ships and every asset's source.
   loading), at 0, 0. Windows had no one-way size cursors, so
   `resizeU`/`resizeD` draw 108 and `resizeL`/`resizeR` 107.
 - **Fonts** (`src/assets/windows98Fonts.internal.ts`,
-  `WINDOWS98_FONT_FACES`): `"Pixelated MS Sans Serif"` normal and bold
-  (`fonts/PixelatedMSSansSerif-<weight>-normal.woff2`), lou's FontStruct
-  recreations of MS Sans Serif 8 pt as 98.css converted them, licensed CC
-  BY-SA 3.0; their four readme and license files sit beside them and ship in
-  the tarball (`files: "src/assets/fonts/*.txt"`). No face is shared with
+  `WINDOWS98_FONT_FACES`): `"R95 Sans Serif"` normal and bold
+  (`fonts/R95SansSerif-<weight>-normal.woff2`, `WINDOWS98_FONT_FAMILY`, every
+  theme's first family), Windows 95's own MS Sans Serif 8 pt bitmaps as
+  React95's R95 Fonts converted them, rebuilt by `bin/convert-r95-font.ts`
+  (an 11 px em, so they draw pixel for pixel at the themes' 11 px; GDI's
+  overstruck bold; the 26 characters the font never drew, which R95 fills
+  with look-alikes, left out), its notice `r95-readme.txt`; and
+  `"Pixelated MS Sans Serif"` normal and bold
+  (`fonts/PixelatedMSSansSerif-<weight>-normal.woff2`,
+  `WINDOWS98_PIXELATED_FONT_FAMILY`, every theme's second family, so it
+  draws `…` and the rest R95 leaves out), lou's FontStruct recreations of MS
+  Sans Serif 8 pt as 98.css converted them, licensed CC BY-SA 3.0. The user
+  picks either per font in the Fonts tab, which lists every registered
+  family. The notices, readme and license files sit beside the faces and
+  ship in the tarball (`files: "src/assets/fonts/*.txt"`). No face is shared with
   another package. Registered at runtime as `<style
   id="classicy-fonts-windows98">`, and emitted as
   `dist/classicy-windows98.fonts.css` for strict-CSP hosts.

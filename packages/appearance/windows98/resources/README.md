@@ -17,3 +17,10 @@ gates.
   and toolbars), 8 (secondary windows: dialogs, property sheets, message
   boxes) and 13 (visual design: color, fonts, border styles, layout in
   dialog units) are the ones the package draws from.
+- `fonts/R95-sans-serif-vga-8pt.ttf`: R95 Fonts' TrueType conversion of
+  Windows 95's MS Sans Serif 8 pt at 96 dpi (`SSERIFE.FON`), by Gabriel
+  Daltoso for React95 (https://github.com/React95/R95-fonts, commit
+  `6a08e43`, `sources/sans-serif/96dpi/8pt/`), kept as published. The
+  bitmaps are Copyright Microsoft Corp. 1987; R95's tooling is MIT.
+  `bin/convert-r95-font.ts` rebuilds `"R95 Sans Serif"`'s two faces from it
+  (`src/assets/fonts/R95SansSerif-*.woff2`, their notice `r95-readme.txt`).
