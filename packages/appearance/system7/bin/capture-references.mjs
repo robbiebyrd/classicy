@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Captures the System 7.5.5 reference screenshots and the Simple Beep
-// recording from Infinite Mac (plan 0018-dbd §3.1, story 0212-rce;
+// Captures the System 7.5 and 7.5.5 reference screenshots and the Simple
+// Beep recording from Infinite Mac (plan 0018-dbd §3.1, story 0212-rce;
 // docs/system7-reference-screenshots.md). A dev tool, not shipped: the
 // captures are references, committed in
-// `packages/appearance/system7/resources/screenshots/7.5.5/` (never
-// published; resources/README.md).
+// `packages/appearance/system7/resources/screenshots/7.5/` and `7.5.5/`
+// (never published; resources/README.md).
 //
-//   node packages/appearance/system7/bin/capture-references.mjs run <out> [--only <names>]
+//   node packages/appearance/system7/bin/capture-references.mjs run <out> [--only <names>] [--disk <disk>]
 //   node packages/appearance/system7/bin/capture-references.mjs beep <out>
 //   node packages/appearance/system7/bin/capture-references.mjs serve <port> <out> [<disk>]
 //
@@ -15,10 +15,15 @@
 // then the other depths, saving every capture it names to `<out>` as the
 // emulator's own 640 x 480 framebuffer (PNG, exact pixels); `--only` keeps
 // the scenes whose `<depth>-755-<scene>` name contains one of its
-// comma-separated names (plain text, not a pattern). `beep` records Simple
+// comma-separated names (plain text, not a pattern). With `--disk "System
+// 7.5"` it plays the 7.5 recipe (SCENES_75, the index's files without `755`)
+// on that disk instead: 256 colors, then Black & White set from Monitors,
+// `--only` matching `<depth>-<scene>` (`bw-controlpanel-monitors` for the
+// Monitors captures the switch to Black & White takes). `beep` records Simple
 // Beep from SimpleSound and compares it with the package's WAV
 // (`compareSimpleBeep`), exiting 1 when they disagree. `serve` boots a disk
-// (default "System 7.5") and listens on 127.0.0.1:<port> (POST /do, a JSON
+// (default "System 7.5", for which it first plays PREPARE_75 and serves
+// SCENES_75) and listens on 127.0.0.1:<port> (POST /do, a JSON
 // list of steps in the recipe's format; GET /frame, the current frame as
 // PNG; GET /scene/<name>/<depth>, one scene; GET /audio, what the emulator
 // played since a `["record"]` step, as a WAV; GET /quit), to work out a new
@@ -837,18 +842,654 @@ export const SCENES = {
 	],
 };
 
+// The System 7.5 recipe (Infinite Mac's "System 7.5" disk, 7.5 of 1994):
+// the files the index lists without `755` in their names, each scene at
+// 256 colors (`color-`) and Black & White (`bw-`), as the scenes of
+// SCENES are. Coordinates are the emulator's on 7.5's fresh disk after
+// PREPARE_75. 7.5 has no Control Strip on the Quadra 650, so the depth is
+// set from the Monitors control panel (monitorsBw75), which is then left
+// open, dragged almost off the screen's bottom right corner: the emulator's
+// page crashes shortly after Monitors is closed (after a depth change, and
+// in the run that wrote this recipe without one too). The color pass's
+// `monitors` scene leaves it there already; the switch drags it back.
+
+/** Chooses the Apple menu item at `y` (7.5's Apple menu). */
+const appleMenu75 = (y) => [
+	["move", 22, 10],
+	["down"],
+	["wait", 600],
+	["move", 60, y, 6],
+	["move", 100, y, 4],
+	["up"],
+	["wait", 3_000],
+];
+/** The Apple menu's Control Panels item, its submenu's items by y. */
+const CONTROL_PANELS_75 = 132;
+/** Opens the control panel at `y` in the Control Panels submenu. */
+const controlPanel75 = (y) => [
+	["move", 22, 10],
+	["down"],
+	["wait", 600],
+	["move", 100, CONTROL_PANELS_75, 6],
+	["move", 230, CONTROL_PANELS_75, 6, 900],
+	["move", 250, y, 4],
+	["up"],
+	["wait", 3_500],
+];
+/** Holds the menu whose title is at x, y open with the pointer on the item
+ * at `itemY` (highlighted), and shoots it. */
+const heldItem = (x, itemY, name) => [
+	["move", x, 10],
+	["down"],
+	["wait", 700],
+	["move", x + 10, 30, 6],
+	["move", x + 10, itemY, 4],
+	["shot", name],
+	["move", 400, 470, 8],
+	["up"],
+	["wait", 600],
+];
+/** Presses at x, y, shoots, then lets go off the control (at 600, 470: the
+ * desktop below every window the recipe opens). */
+const pressedOff = (x, y, name) => [
+	["move", x, y],
+	["down"],
+	["wait", 700],
+	["shot", name],
+	["move", 600, 470, 8],
+	["up"],
+	["wait", 600],
+];
+/** Opens Macintosh HD's window (48,81 after PREPARE_75). */
+const openDisk75 = [
+	["double", 600, 52],
+	["wait", 2_500],
+];
+/** Closes the front window. */
+const closeWindow = [
+	["key", "Meta+w"],
+	["wait", 1_500],
+];
+/** The Finder's View menu item at `y` (by Icon 43, by Name 59). */
+const viewBy75 = (y) => [
+	["move", 131, 10],
+	["down"],
+	["wait", 700],
+	["move", 150, 30, 6],
+	["move", 150, y, 4],
+	["wait", 300],
+	["up"],
+	["wait", 2_500],
+];
+/** Scrolls the Control Panels window (8,28) to its top (its up arrow held),
+ * or so the Sound icon's frame sits at 280,124: from the top, the scroll
+ * box dragged 94 px down (the Finder's arrows scroll by 16 px, with a
+ * repeat that makes clicks uneven; a drag is exact). */
+const controlPanelsToTop = [
+	["move", 404, 72],
+	["down"],
+	["wait", 5_000],
+	["up"],
+	["wait", 1_500],
+];
+const controlPanelsToSound = [
+	...controlPanelsToTop,
+	["move", 404, 88],
+	["down"],
+	["wait", 500],
+	["move", 404, 182, 6],
+	["wait", 600],
+	["up"],
+	["wait", 1_500],
+];
+
+/** Run once after boot: Macintosh HD's window moved to 48,81 and sized to
+ * 381 x 217 (the frame's right and bottom lines at 427 and 297), where the
+ * 7.5 captures show it; the Finder keeps it there for the session. */
+export const PREPARE_75 = [
+	...openDisk75,
+	["move", 100, 36],
+	["down"],
+	["wait", 500],
+	["move", 140, 90, 8],
+	["wait", 500],
+	["up"],
+	["wait", 1_500],
+	["move", 380, 190],
+	["down"],
+	["wait", 500],
+	["move", 421, 291, 8],
+	["wait", 500],
+	["up"],
+	["wait", 2_000],
+	...closeWindow,
+	deselect,
+	PARK,
+];
+
+/** Monitors brought forward (Apple menu > Control Panels > Monitors) and,
+ * when the color pass left it away (`away`), dragged back to 100,42 by its
+ * title bar, the inverse of MONITORS_AWAY_75; then Black & White. */
+export const monitorsBw75 = (away) => [
+	...controlPanel75(427),
+	...(away
+		? [
+				["move", 620, 465],
+				["down"],
+				["wait", 500],
+				["move", 400, 300, 8],
+				["move", 128, 51, 8],
+				["wait", 500],
+				["up"],
+				["wait", 1_500],
+			]
+		: []),
+	["click", 195, 86],
+	["wait", 5_000],
+	PARK,
+];
+/** Monitors, still in front after the switch: its own captures. */
+const MONITORS_SHOTS_75 = [
+	["shot", "bw-controlpanel-monitors-bw"],
+	...heldMenu(90, 10, "bw-menu-pulldown-edit-cdev"),
+	...heldMenu(53, 10, "bw-menu-pulldown-file-cdev"),
+	...heldMenu(179, 10, "bw-menu-pulldown-label-alldimmed"),
+	...pressedOff(119, 56, "bw-controlpanel-closebox-pressed"),
+	PARK,
+];
+/** Monitors dragged by its title bar (just right of the close box) toward
+ * the screen's bottom right corner, almost off screen (its title bar's left
+ * end left showing at 592,456), and the Finder brought forward. The pointer
+ * stops at 620,465: DragWindow cancels a drag the pointer ends outside the
+ * screen inset by a few pixels. */
+const MONITORS_AWAY_75 = [
+	["move", 128, 51],
+	["down"],
+	["wait", 500],
+	["move", 400, 300, 8],
+	["move", 620, 465, 8],
+	["wait", 500],
+	["up"],
+	["wait", 1_500],
+	deselect,
+	PARK,
+];
+
+/** The Finder's menu titles' x (7.5's menu bar). */
+const FILE = 53;
+const EDIT = 90;
+const VIEW = 131;
+const LABEL = 179;
+const SPECIAL = 232;
+const HELP = 588;
+export const SCENES_75 = {
+	// The desktop and the Finder's menus with no window open: in color with
+	// Saved HD selected (the Label menu's checkmark), in 1-bit with nothing
+	// selected.
+	menus: (d) => [
+		...(d === "color"
+			? [
+					["click", 590, 194],
+					PARK,
+					["shot", "color-desktop-menubar-icons"],
+					...heldMenu(LABEL, 10, "color-menu-pulldown-label"),
+					deselect,
+					PARK,
+				]
+			: [
+					deselect,
+					PARK,
+					["shot", "bw-desktop-menubar-icons"],
+					...heldMenu(LABEL, 10, "bw-menu-pulldown-label"),
+				]),
+		...heldMenu(EDIT, 10, `${d}-menu-pulldown-edit`),
+		...heldItem(EDIT, 123, `${d}-menu-pulldown-edit-highlight`),
+		...heldMenu(FILE, 10, `${d}-menu-pulldown-file`),
+		...(d === "color" ? heldMenu(VIEW, 10, "color-menu-pulldown-view") : []),
+		...heldMenu(SPECIAL, 10, `${d}-menu-pulldown-special`),
+		PARK,
+	],
+	// Macintosh HD selected and opened (its window open in front).
+	iconopened: (d) => [
+		...openDisk75,
+		PARK,
+		["shot", `${d}-desktop-icon-selected-opened`],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// Macintosh HD's window (fits), then the System Folder's over it, as
+	// icons, then as a list: its disclosure triangle, scroll arrows and box
+	// pressed, scrolled, inactive, and both windows inactive.
+	finder: (d) => [
+		...openDisk75,
+		PARK,
+		["shot", `${d}-finder-window-fits-active`],
+		...(d === "bw"
+			? [
+					...pressedOff(66, 95, "bw-closebox-pressed"),
+					...pressedOff(418, 95, "bw-zoombox-pressed"),
+				]
+			: []),
+		["double", 335, 150],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-finder-window-fits-iconview-over-inactive`],
+		...viewBy75(59),
+		PARK,
+		["shot", `${d}-finder-list-scrollable-active`],
+		...pressedOff(22, 95, `${d}-disclosure-pressed`),
+		["click", 18, 90],
+		["wait", 2_500],
+		PARK,
+		["shot", `${d}-disclosure-expanded`],
+		["click", 18, 90],
+		["wait", 2_000],
+		...pressedOff(364, 79, `${d}-scrollarrow-up-pressed`),
+		["move", 358, 88],
+		["down"],
+		["wait", 500],
+		["move", 358, 180, 8],
+		["shot", `${d}-scrollbox-dragging`],
+		["move", 358, 88, 8],
+		["wait", 300],
+		["up"],
+		["wait", 800],
+		...pressedOff(364, 274, `${d}-scrollarrow-down-pressed`),
+		PARK,
+		["shot", `${d}-finder-list-scrollable-active-2`],
+		["click", 400, 200],
+		["wait", 1_000],
+		PARK,
+		["shot", `${d}-finder-list-scrollable-inactive`],
+		deselect,
+		["wait", 800],
+		PARK,
+		["shot", `${d}-two-inactive-windows-desktop-active`],
+		["click", 200, 37],
+		["wait", 1_000],
+		...viewBy75(43),
+		...closeWindow,
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// The Apple menu with Control Panels' submenu open (the pointer on its
+	// item), released there to open the Control Panels folder (icon view,
+	// both scroll bars); Sound selected under the Help menu, then the Sound
+	// and Views control panels, Views' Font pop-up open.
+	controlpanels: (d) => [
+		["move", 22, 10],
+		["down"],
+		["wait", 600],
+		["move", 100, CONTROL_PANELS_75, 6],
+		["wait", 1_500],
+		["shot", `${d}-menu-hierarchical-controlpanels`],
+		["up"],
+		["wait", 3_500],
+		PARK,
+		["shot", `${d}-finder-iconview-scrollable-both`],
+		...controlPanelsToSound,
+		["click", 296, 140],
+		["wait", 800],
+		...heldMenu(HELP, 10, `${d}-menu-help-and-selected-icon`),
+		["double", 296, 140],
+		["wait", 3_500],
+		PARK,
+		["shot", `${d}-controlpanel-sound-slider`],
+		...closeWindow,
+		["double", 296, 190],
+		["wait", 3_500],
+		PARK,
+		["shot", `${d}-controlpanel-views`],
+		...heldMenu(395, 86, `${d}-popup-open-views-font`),
+		...closeWindow,
+		...controlPanelsToTop,
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// SimpleText: the Read Me full size, its File menu; then a new document
+	// (its Size menu), Page Setup with no printer chosen, the Save box (a
+	// radio button pressed, the name field's caret), the Open box (its
+	// pop-up open, its buttons and checkbox pressed), and Quit's
+	// save-changes alert (Don't Save pressed).
+	simpletext: (d) => [
+		...openDisk75,
+		["double", 207, 150],
+		["wait", 6_000],
+		PARK,
+		["shot", `${d}-simpletext-document-active`],
+		...heldMenu(FILE, 10, `${d}-menu-simpletext-file`),
+		["key", "Meta+n"],
+		["wait", 2_500],
+		["type", "hello"],
+		["wait", 500],
+		...(d === "color"
+			? heldMenu(171, 10, "color-menu-pulldown-checkmark-outline-sizes")
+			: []),
+		["move", FILE, 10],
+		["down"],
+		["wait", 800],
+		["move", 80, 30, 6],
+		["move", 80, 139, 4],
+		["wait", 300],
+		["up"],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-alert-stop-pagesetup`],
+		["key", "Enter"],
+		["wait", 1_500],
+		["key", "Meta+s"],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-dialog-standardfile-save`],
+		...pressedOff(448, 286, `${d}-radio-pressed`),
+		// TextEdit draws the caret at once and blinks it off after about
+		// half a second: shoot right after the click.
+		["click", 355, 293],
+		["move", 630, 300, 2, 50],
+		["shot", `${d}-textfield-caret`, 100],
+		["key", "Meta+Period"],
+		["wait", 1_500],
+		["key", "Meta+o"],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-dialog-standardfile-open`],
+		["move", 384, 135],
+		["down"],
+		["wait", 800],
+		["move", 400, 300, 8],
+		["shot", `${d}-popup-open`],
+		["move", 385, 128, 8],
+		["shot", `${d}-popup-open-highlight`],
+		["move", 600, 470, 8],
+		["up"],
+		["wait", 800],
+		...pressedOff(529, 234, `${d}-button-pressed-cancel`),
+		...pressedOff(527, 264, `${d}-button-pressed-default`),
+		...pressedOff(227, 289, `${d}-checkbox-pressed`),
+		["key", "Meta+Period"],
+		["wait", 1_500],
+		["key", "Meta+q"],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-alert-caution-savechanges`],
+		...(d === "bw"
+			? pressedOff(296, 197, "bw-button-pressed-dontsave-in-alert")
+			: []),
+		["click", 255, 189],
+		["wait", 3_000],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// Scrapbook (color): a no-grow window's horizontal scroll bar, active,
+	// its close and zoom boxes pressed, and inactive (the desktop clicked).
+	scrapbook: (d) =>
+		d === "bw"
+			? []
+			: [
+					...appleMenu75(258),
+					PARK,
+					["shot", "color-scrapbook-active"],
+					...pressedOff(36, 56, "color-scrapbook-closebox-pressed"),
+					...pressedOff(399, 56, "color-scrapbook-zoombox-pressed"),
+					deselect,
+					PARK,
+					["shot", "color-scrapbook-inactive"],
+					["click", 200, 51],
+					["wait", 800],
+					["key", "Meta+q"],
+					["wait", 2_500],
+					PARK,
+				],
+	// Macintosh Guide (Help menu) over Macintosh HD's window, which stays
+	// active: a floating window, its close box pressed.
+	appleguide: (d) => [
+		...openDisk75,
+		["move", HELP, 10],
+		["down"],
+		["wait", 800],
+		["move", 560, 40, 6],
+		["move", 560, 91, 4],
+		["wait", 300],
+		["up"],
+		["wait", 10_000],
+		PARK,
+		["shot", `${d}-floating-appleguide`],
+		...pressedOff(103, 103, `${d}-floating-closebox-pressed`),
+		["click", 100, 100],
+		["wait", 2_500],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// Find File (Apple menu), in 1-bit over Macintosh HD's inactive window,
+	// and its "No items were found." alert for "zzqqx".
+	findfile: (d) => [
+		...(d === "bw" ? openDisk75 : []),
+		...appleMenu75(150),
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-dialog-modeless-findfile`],
+		["type", "zzqqx"],
+		["wait", 500],
+		["key", "Enter"],
+		["wait", 8_000],
+		PARK,
+		["shot", `${d}-alert-findfile-noitems`],
+		["key", "Enter"],
+		["wait", 1_500],
+		["key", "Meta+q"],
+		["wait", 3_000],
+		...(d === "bw" ? closeWindow : []),
+		deselect,
+		PARK,
+	],
+	// File > Sharing… on the System Folder (color: File Sharing is not
+	// installed), then Duplicate: the Finder's Copy dialog twice as it runs,
+	// its Stop button pressed (color), and the copy, when done, put in the
+	// Trash and the Trash emptied (color: its alert, the Trash full).
+	copy: (d) => [
+		...openDisk75,
+		["click", 335, 150],
+		["wait", 800],
+		...(d === "color"
+			? [
+					["move", FILE, 10],
+					["down"],
+					["wait", 800],
+					["move", 80, 30, 6],
+					["move", 80, 123, 4],
+					["wait", 300],
+					["up"],
+					["wait", 3_000],
+					PARK,
+					["shot", "color-alert-stop-sharing"],
+					["key", "Enter"],
+					["wait", 1_500],
+				]
+			: []),
+		["key", "Meta+d"],
+		["wait", 1_500],
+		PARK,
+		["shot", `${d}-dialog-movablemodal-copy-progress`, 100],
+		["wait", 2_500],
+		["shot", `${d}-dialog-movablemodal-copy-progress-2`, 100],
+		...(d === "color"
+			? pressedOff(447, 164, "color-button-pressed-stop-in-movablemodal")
+			: []),
+		["wait", 20_000],
+		["move", 358, 166],
+		["down"],
+		["wait", 400],
+		["move", 450, 160, 10],
+		["move", 600, 150, 10, 800],
+		["up"],
+		["wait", 3_000],
+		["move", SPECIAL, 10],
+		["down"],
+		["wait", 700],
+		["move", 250, 27, 6],
+		["move", 250, 43, 4],
+		["wait", 300],
+		["up"],
+		["wait", 3_000],
+		PARK,
+		...(d === "color" ? [["shot", "color-alert-caution-emptytrash"]] : []),
+		["key", "Enter"],
+		["wait", 15_000],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// The Chooser (color), before Monitors is left open: AppleShare chosen (its alert's OK makes
+	// AppleTalk active on restart; its dimmed OK button keeps its ring),
+	// AppleTalk made inactive again (OK in the stop alert, then the caution
+	// alert), StyleWriter II chosen and the Chooser closed (the printer
+	// changed alert). Then StyleWriter II is put in the Trash and the Trash
+	// emptied, so no printer is chosen again and Page Setup's alert
+	// (`simpletext`) shows in the 1-bit pass too.
+	chooser: (d) =>
+		d === "bw"
+			? []
+			: [
+					...appleMenu75(114),
+					["wait", 2_000],
+					["click", 148, 108],
+					["wait", 4_000],
+					["click", 437, 261],
+					["wait", 4_000],
+					PARK,
+					["shot", "color-chooser-dimmed-default-button"],
+					["click", 413, 354],
+					["wait", 3_000],
+					["click", 437, 261],
+					["wait", 3_000],
+					PARK,
+					["shot", "color-alert-caution-appletalk"],
+					["key", "Enter"],
+					["wait", 3_000],
+					["click", 148, 326],
+					["wait", 4_000],
+					["click", 101, 67],
+					["wait", 3_000],
+					PARK,
+					["shot", "color-alert-caution-printerchanged"],
+					["key", "Enter"],
+					["wait", 3_000],
+					...openDisk75,
+					["double", 335, 150],
+					["wait", 3_000],
+					["double", 186, 95],
+					["wait", 4_000],
+					["type", "StyleWriter"],
+					["wait", 2_500],
+					["move", 232, 188],
+					["down"],
+					["wait", 400],
+					["move", 400, 170, 10],
+					["move", 600, 150, 10, 800],
+					["up"],
+					["wait", 3_000],
+					["move", SPECIAL, 10],
+					["down"],
+					["wait", 700],
+					["move", 250, 27, 6],
+					["move", 250, 43, 4],
+					["wait", 300],
+					["up"],
+					["wait", 3_000],
+					["key", "Enter"],
+					["wait", 6_000],
+					...closeWindow,
+					...closeWindow,
+					...closeWindow,
+					deselect,
+					PARK,
+				],
+	// Date & Time: the panel, the hour selected with its little arrows, and
+	// their up half pressed (it sets the clock forward while held).
+	datetime: (d) => [
+		...controlPanel75(219),
+		PARK,
+		["shot", `${d}-controlpanel-datetime`],
+		["click", 330, 113],
+		["wait", 1_000],
+		PARK,
+		["shot", `${d}-littlearrows`],
+		...pressedOff(438, 112, `${d}-littlearrows-up-pressed`),
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// The Color control panel (Highlight Black & White, Window Standard, the
+	// defaults every color capture is shot with) and its Window color pop-up
+	// held open.
+	color: (d) =>
+		d === "bw"
+			? []
+			: [
+					...controlPanel75(171),
+					PARK,
+					["shot", "color-controlpanel-color-standard"],
+					...heldMenu(365, 148, "color-popup-open-window-color"),
+					...closeWindow,
+					deselect,
+					PARK,
+				],
+	// Monitors at 256 colors, opened from the Apple menu, then brought
+	// forward from the Control Panels window (its icon opened behind), then
+	// dragged away and left open (MONITORS_AWAY_75): closing Monitors
+	// crashes the emulator.
+	monitors: (d) =>
+		d === "bw"
+			? []
+			: [
+					...controlPanel75(427),
+					PARK,
+					["shot", "color-controlpanel-monitors-256"],
+					...appleMenu75(CONTROL_PANELS_75),
+					...controlPanelsToTop,
+					["move", 404, 88],
+					["down"],
+					["wait", 500],
+					["move", 404, 148, 6],
+					["wait", 600],
+					["up"],
+					["wait", 1_500],
+					["double", 38, 185],
+					["wait", 3_500],
+					PARK,
+					["shot", "color-controlpanel-monitors-opened-icon"],
+					...MONITORS_AWAY_75,
+					["click", 250, 37],
+					["wait", 1_000],
+					...controlPanelsToTop,
+					...closeWindow,
+					deselect,
+					PARK,
+				],
+};
+
 /** Every scene at both depths, then the other depths (color first: a
  * return to 256 colors from Black & White leaves a different palette). */
-async function run(out, only) {
+async function run(out, only, disk = "System 7.5.5") {
 	mkdirSync(out, { recursive: true });
-	const emulator = await bootEmulator({
-		disk: "System 7.5.5",
-		log: console.log,
-	});
+	const emulator = await bootEmulator({ disk, log: console.log });
 	emulator.out = out;
 	const names = only?.split(",").filter(Boolean) ?? [];
 	const wanted = (name) =>
 		names.length === 0 || names.some((part) => name.includes(part));
+	if (disk === "System 7.5") {
+		try {
+			await run75(emulator, wanted);
+		} finally {
+			await emulator.close();
+		}
+		return;
+	}
 	try {
 		for (const d of ["color", "bw"]) {
 			if (d === "bw")
@@ -879,6 +1520,32 @@ async function run(out, only) {
 	} finally {
 		await emulator.close();
 	}
+}
+
+/** The 7.5 recipe: PREPARE_75, every scene at 256 colors, then Black &
+ * White (Monitors' own captures first, when wanted), then every scene
+ * again. */
+async function run75(emulator, wanted) {
+	const play = async (steps) => {
+		for (const step of steps) await emulator.step(step);
+	};
+	const started = Date.now();
+	await play(PREPARE_75);
+	for (const d of ["color", "bw"]) {
+		if (d === "bw") {
+			await play(monitorsBw75(wanted("color-monitors")));
+			if (wanted("bw-controlpanel-monitors")) await play(MONITORS_SHOTS_75);
+			await play(MONITORS_AWAY_75);
+		}
+		for (const [name, scene] of Object.entries(SCENES_75)) {
+			if (!wanted(`${d}-${name}`)) continue;
+			console.log(
+				`scene ${d}-${name} (${Math.round((Date.now() - started) / 1000)} s)`,
+			);
+			await play(scene(d));
+		}
+	}
+	console.log(`done in ${Math.round((Date.now() - started) / 1000)} s`);
 }
 
 /**
@@ -1020,6 +1687,10 @@ async function serve(port, out, disk) {
 	mkdirSync(out, { recursive: true });
 	const emulator = await bootEmulator({ disk, log: console.log });
 	emulator.out = out;
+	// 7.5's scenes expect Macintosh HD's window where PREPARE_75 puts it.
+	const scenes = disk === "System 7.5" ? SCENES_75 : SCENES;
+	if (scenes === SCENES_75)
+		for (const step of PREPARE_75) await emulator.step(step);
 	const server = createServer(async (req, res) => {
 		const refused = refusedCaptureRequest(req.headers);
 		if (refused) {
@@ -1047,14 +1718,14 @@ async function serve(port, out, disk) {
 				return;
 			}
 			const scene = /^\/scene\/([^/]+)\/(color|bw)$/.exec(req.url ?? "");
-			if (scene && !Object.hasOwn(SCENES, scene[1])) {
+			if (scene && !Object.hasOwn(scenes, scene[1])) {
 				res.statusCode = 404;
 				res.setHeader("content-type", "text/plain; charset=utf-8");
 				res.end(`no scene ${JSON.stringify(scene[1])}\n`);
 				return;
 			}
 			if (scene) {
-				for (const step of SCENES[scene[1]](scene[2]))
+				for (const step of scenes[scene[1]](scene[2]))
 					await emulator.step(step);
 				res.end("ok\n");
 				return;
@@ -1081,7 +1752,10 @@ if (command === "serve")
 	await serve(Number(args[0]), resolve(args[1]), args[2]);
 else if (command === "beep") await beep(resolve(args[0]));
 else if (command === "run") {
-	const only = args.indexOf("--only");
-	await run(resolve(args[0]), only >= 0 ? args[only + 1] : undefined);
+	const option = (name) => {
+		const at = args.indexOf(name);
+		return at >= 0 ? args[at + 1] : undefined;
+	};
+	await run(resolve(args[0]), option("--only"), option("--disk"));
 } else if (command !== undefined)
 	throw new Error(`unknown command ${command} (run or serve)`);
