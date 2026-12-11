@@ -5,6 +5,7 @@ import {
 	CLASSICY_DEFLATE_ID_RE,
 	classicyDeflateAssetPlugin,
 } from "./bin/classicyDeflateAsset";
+import { ClassicyVitestProgressReporter } from "./bin/classicyVitestProgress";
 
 // Platinum's source, the workspace package @classicy/appearance-platinum
 // (plan 0015-kxa §3.1).
@@ -45,9 +46,14 @@ export default defineConfig({
 		classicyDeflateAssetPlugin(),
 	],
 	test: {
-		// On CI, collapse the per-test listing to a single progress line and keep
-		// GitHub's inline failure annotations; locally keep the default reporter.
-		reporters: process.env.CI ? ["dot", "github-actions"] : ["default"],
+		// On CI, collapse the per-test listing to `dot`'s summary, keep GitHub's
+		// inline failure annotations, and print a progress line every 15 s and a
+		// line for each failing file as the run goes
+		// (bin/classicyVitestProgress.ts): `dot` writes nothing the Actions log
+		// shows until the run ends. Locally keep the default reporter.
+		reporters: process.env.CI
+			? ["dot", "github-actions", new ClassicyVitestProgressReporter()]
+			: ["default"],
 		// On CI, buffer each test's console output and print it only when that test
 		// fails, so a green run isn't drowned in expected warn/error log lines
 		// (chiefly ClassicyLog). Failing tests still show their logs.
