@@ -16,17 +16,17 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
 ## Sources
 
 - **Captures:** Infinite Mac's own framebuffer (`emulator_screen` messages),
-  640 x 480 at 1x, no browser scaling or color management. The 7.5 set
-  (Quadra 650, made by hand) and the 7.5.5 set (made by
-  `bin/capture-references.mjs`, every file with `755` in its name) are
+  640 x 480 at 1x, no browser scaling or color management, made by
+  `bin/capture-references.mjs` and committed in
+  [`resources/screenshots/`](resources/screenshots/): System 7.5, the
+  package's reference release, in `7.5/`, and System 7.5.5 in `7.5.5/`
+  (every file with `755` in its name), which backs only what 7.5 cannot
+  show: the 7.5 disk's Quadra 650 has no Control Strip. Each file is
   indexed, with the region of each element and how to make them again, in
   [docs/system7-reference-screenshots.md](../../../docs/system7-reference-screenshots.md).
-  The 7.5.5 set is committed in
-  [`resources/screenshots/7.5.5/`](resources/screenshots/7.5.5/); the 7.5
-  set, made by hand, is not in the repository. A name like
-  `*-menu-pulldown-edit.png` means
-  both the `color-` and the `bw-` file; **MWD n** and **CIC "…"** name the
-  open question a capture settled ("What the captures settle" in that file).
+  A name like `*-menu-pulldown-edit.png` means both the `color-` and the
+  `bw-` file; **MWD n** and **CIC "…"** name the open question a capture
+  settled ("What the captures settle" in that file).
 - **Resources:** the System file's window and control color tables (`wctb`
   0, `cctb` 0), the desktop pattern and the Control Strip control panel's
   pictures, decoded by `bin/export-assets.mjs` and `bin/export-pixel-art.mjs`
@@ -65,7 +65,7 @@ it.
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | Menu bar | both | 20 px tall at the default control size (11 plus 9 of borders), its last row a black line | Measured | `system7-color:measurements.window.controlSize=11`<br>`system7-color:measurements.menuBar.bandBorders=9`<br>`system7:measurements.menuBar.bandBorders=9`<br>`system7:measurements.window.controlSize=11` | 7.5 `*-desktop-menubar-icons.png`; HIG pp.52-55 |
-| Screen corners | both | rounded, black runs of 5, 3, 2, 1 and 1 px on the top five rows (and the bottom five) | Measured | `scss:_MenuBar.scss:$screen-corner: (0 0 5 1) (0 1 3 1) (0 2 2 1) (0 3 1 2);`<br>`scss:_Desktop.scss:$screen-corner-bottom: (0 0 5 1) (0 1 3 1) (0 2 2 1) (0 3 1 2);` | 7.5 `*-desktop-menubar-icons.png`, 7.5.5 `*-755-controlstrip.png`; MWD 11 |
+| Screen corners | both | rounded, black runs of 5, 3, 2, 1 and 1 px on the top five rows (and the bottom five) | Measured | `scss:_MenuBar.scss:$screen-corner: (0 0 5 1) (0 1 3 1) (0 2 2 1) (0 3 1 2);`<br>`scss:_Desktop.scss:$screen-corner-bottom: (0 0 5 1) (0 1 3 1) (0 2 2 1) (0 3 1 2);` | 7.5 `*-desktop-menubar-icons.png` (top) and every 7.5 color frame (bottom); MWD 11 |
 | Menu frame and shadow | both | 1 px black frame on white; a 1 px black shadow on the right and bottom starting 3 px from the frame's outer corner, pull-downs and submenus alike | Measured | `system7-color:measurements.menuFrame.shadowStart=2`<br>`system7:measurements.menuFrame.shadowStart=2` | 7.5 `*-menu-pulldown-edit.png`, `*-menu-hierarchical-controlpanels.png`; MWD 8 |
 | Menu items | both | 16 px rows | Measured | `system7-color:measurements.menuItem.height=16`<br>`system7:measurements.menuItem.height=16` | 7.5 `*-menu-pulldown-file.png`; HIG pp.56-82 |
 | Dimmed items and dividers | System 7 Color | solid `#888888`, not dithered | Measured | `system7-color:color.theme.5=#888888`<br>`system7-color:measurements.dither.tileSize=0` | 7.5 `color-menu-pulldown-edit.png`; MWD 4 |
@@ -91,9 +91,9 @@ it.
 | --- | --- | --- | --- | --- | --- |
 | Modal frame | System 7 Color | from the outside: 1 px black, a raised `#CCCCFF`/`#666699` ring, a `#BBBBBB` band, a sunken ring, 1 px black | Measured | `system7-color:measurements.dialogFrame.bevel=1`<br>`system7-color:measurements.dialogFrame.band=1`<br>`system7-color:measurements.dialogFrame.line=1`<br>`system7-color:color.system.1=#BBBBBB`<br>`system7-color:color.theme.3=#666699` | 7.5 `color-alert-caution-savechanges.png`; `wctb` 0 part 9 |
 | Modal frame | System 7 | 1, 2 and 2 px of black, white and black | Measured | `system7:measurements.dialogFrame.bevel=0`<br>`system7:measurements.dialogFrame.band=2`<br>`system7:measurements.dialogFrame.line=2` | 7.5 `bw-alert-caution-savechanges.png`; HIG p.190 |
-| Alert layout | both | from the inside of the inner black line: the 32 x 32 icon 13 rows down and 23 columns in; the message's first ink 22 columns past the icon (`textGap` 21 and ChicagoFLF's 1 px side bearing), its capitals 3 rows below the icon's top; the default button 13 px from the right and bottom, 13 px between buttons; a third button (Don't Save) at column 73 | Measured | `system7-color:measurements.alertLayout.iconTop=13`<br>`system7-color:measurements.alertLayout.iconInset=23`<br>`system7-color:measurements.alertLayout.textTop=12`<br>`system7-color:measurements.alertLayout.textGap=21`<br>`system7-color:measurements.alertLayout.edge=13`<br>`system7-color:measurements.alertLayout.otherButtonInset=73`<br>`system7:measurements.alertLayout.iconTop=13`<br>`system7:measurements.alertLayout.iconInset=23`<br>`system7:measurements.alertLayout.edge=13`<br>`system7:measurements.alertLayout.textTop=12`<br>`system7:measurements.alertLayout.textGap=21`<br>`system7:measurements.alertLayout.otherButtonInset=73` | 7.5.5 `*-755-alert-caution-savechanges.png` (identical at both depths); HIG p.196, figure 6-21 (A = 13, B = 23) |
+| Alert layout | both | from the inside of the inner black line: the 32 x 32 icon 13 rows down and 23 columns in; the message's first ink 22 columns past the icon (`textGap` 21 and ChicagoFLF's 1 px side bearing), its capitals 3 rows below the icon's top; the default button 13 px from the right and bottom, 13 px between buttons; a third button (Don't Save) at column 73 | Measured | `system7-color:measurements.alertLayout.iconTop=13`<br>`system7-color:measurements.alertLayout.iconInset=23`<br>`system7-color:measurements.alertLayout.textTop=12`<br>`system7-color:measurements.alertLayout.textGap=21`<br>`system7-color:measurements.alertLayout.edge=13`<br>`system7-color:measurements.alertLayout.otherButtonInset=73`<br>`system7:measurements.alertLayout.iconTop=13`<br>`system7:measurements.alertLayout.iconInset=23`<br>`system7:measurements.alertLayout.edge=13`<br>`system7:measurements.alertLayout.textTop=12`<br>`system7:measurements.alertLayout.textGap=21`<br>`system7:measurements.alertLayout.otherButtonInset=73` | 7.5 `*-alert-caution-savechanges.png` (identical at both depths, and to 7.5.5's); HIG p.196, figure 6-21 (A = 13, B = 23) |
 | Progress bar | System 7 Color | 11 px in a 1 px black frame; a `#CCCCFF` track and a `#444444` fill (drawn half `#333333`, half `#555555`) | Measured | `system7-color:color.theme.1=#CCCCFF`<br>`system7-color:color.theme.4=#333333`<br>`system7-color:color.system.6=#555555` | 7.5 `color-dialog-movablemodal-copy-progress.png` |
-| Standard File list | both | 218 x 128, 18 px rows; buttons 80 px wide | Measured | `system7-color:measurements.fileDialog.listWidth=218`<br>`system7-color:measurements.fileDialog.listHeight=128`<br>`system7-color:measurements.fileDialog.listRowHeight=18`<br>`system7-color:measurements.fileDialog.buttonWidth=80`<br>`system7:measurements.fileDialog.listWidth=218`<br>`system7:measurements.fileDialog.listHeight=128`<br>`system7:measurements.fileDialog.listRowHeight=18`<br>`system7:measurements.fileDialog.buttonWidth=80` | 7.5 `*-dialog-standardfile-open.png`, 7.5.5 `*-755-dialog-standardfile-layout.png` |
+| Standard File list | both | 218 x 128, 18 px rows; buttons 80 px wide | Measured | `system7-color:measurements.fileDialog.listWidth=218`<br>`system7-color:measurements.fileDialog.listHeight=128`<br>`system7-color:measurements.fileDialog.listRowHeight=18`<br>`system7-color:measurements.fileDialog.buttonWidth=80`<br>`system7:measurements.fileDialog.listWidth=218`<br>`system7:measurements.fileDialog.listHeight=128`<br>`system7:measurements.fileDialog.listRowHeight=18`<br>`system7:measurements.fileDialog.buttonWidth=80` | 7.5 `*-dialog-standardfile-open.png` (7.5.5's box the same, but for the pop-up's width) |
 
 ## Controls
 
@@ -112,9 +112,9 @@ it.
 | Desktop pattern | System 7 Color | System `ppat` 16, a 1 px checker of `#666666` and `#AAAAAA`, dark where x + y is even | Read | `system7-color:desktop.backgroundImage=desktop-gray.png`<br>`system7-color:desktop.backgroundColor=#AAAAAA` | the System file's `ppat` 16; 7.5 `color-desktop-menubar-icons.png`; MWD 4 |
 | Desktop pattern | System 7 | a 50% checker, black and white | Measured | `system7:desktop.backgroundImage=desktop-gray-bw.png`<br>`system7:desktop.backgroundColor=#FFFFFF` | 7.5 `bw-desktop-menubar-icons.png`; CIC "default 1-bit desktop pattern" |
 | Icon label | both | Geneva 9 on a white box 12 rows tall, 2 px wider than the name each side | Measured | `system7-color:measurements.iconLabel.height=12`<br>`system7-color:measurements.iconLabel.pad=2`<br>`system7-color:desktop.iconFontSize=9`<br>`system7:measurements.iconLabel.height=12`<br>`system7:measurements.iconLabel.pad=2`<br>`system7:desktop.iconFontSize=9` | 7.5 `*-desktop-menubar-icons.png` |
-| Opened icon | System 7 Color | the icon's outline filled with the 25% pattern on `#CCCCFF` (white in 1-bit) | Measured | `system7-color:color.theme.1=#CCCCFF` | 7.5.5 `*-755-icon-opened-unselected.png` |
-| Control Strip cell | System 7 Color | `#CCCCCC` face, a white highlight one pixel in on the top and left, `#AAAAAA` then `#888888` on the bottom and right | Measured | `system7-color:color.families.controlStrip.face=#CCCCCC`<br>`system7-color:color.families.controlStrip.shadow=#AAAAAA`<br>`system7-color:color.system.4=#888888` | the control panel's `PICT` -4044; 7.5.5 `color-755-controlstrip.png` |
-| Held Control Strip cell | System 7 Color | two pixels of `#444444` on the top and left, two of the face on the bottom and right, a `#888888` fill | Measured | `system7-color:color.families.controlStrip.darkEdge=#444444`<br>`system7-color:color.families.controlStrip.pressedFace=#888888` | 7.5.5 `color-755-controlstrip-module-pressed.png` |
+| Opened icon | System 7 Color | the icon's outline filled with the 25% pattern on `#CCCCFF` (white in 1-bit) | Measured | `system7-color:color.theme.1=#CCCCFF` | 7.5 `color-finder-list-scrollable-active.png` (Macintosh HD's desktop icon, its window open; 7.5.5's the same, pixel for pixel) |
+| Control Strip cell | System 7 Color | `#CCCCCC` face, a white highlight one pixel in on the top and left, `#AAAAAA` then `#888888` on the bottom and right | Measured | `system7-color:color.families.controlStrip.face=#CCCCCC`<br>`system7-color:color.families.controlStrip.shadow=#AAAAAA`<br>`system7-color:color.system.4=#888888` | the control panel's `PICT` -4044; 7.5.5 `color-755-controlstrip.png` (the 7.5 disk's Quadra 650 has no Control Strip) |
+| Held Control Strip cell | System 7 Color | two pixels of `#444444` on the top and left, two of the face on the bottom and right, a `#888888` fill | Measured | `system7-color:color.families.controlStrip.darkEdge=#444444`<br>`system7-color:color.families.controlStrip.pressedFace=#888888` | 7.5.5 `color-755-controlstrip-module-pressed.png` (no Control Strip on 7.5) |
 
 ## Adapted
 
