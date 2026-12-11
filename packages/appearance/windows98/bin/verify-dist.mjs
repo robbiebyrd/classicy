@@ -13,8 +13,9 @@
 //    carries a Vite query (the core's invariant 1).
 //
 // 2. DIST/ASSETS HOLDS EVERY PACKAGE FILE, AS AUTHORED. Exactly the fonts
-//    (src/assets/fonts: the two woff2 faces, not their readme and license
-//    files, which ship in the tarball beside them), the art
+//    (src/assets/fonts: the four woff2 faces, R95 Sans Serif's and
+//    Pixelated MS Sans Serif's, not their notices, readme and license files,
+//    which ship in the tarball beside them), the art
 //    (src/assets/art: the package's SVG icon and the WebP bitmaps, the
 //    Start flag, the Start menu banner and the Windows logo, and the GIF
 //    boot screens), the icons (src/assets/icons: WebP,
