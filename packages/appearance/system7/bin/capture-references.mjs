@@ -1114,6 +1114,37 @@ export const SCENES_75 = {
 		deselect,
 		PARK,
 	],
+	// The System Folder's list view, its horizontal scroll box dragged off
+	// the bar (rows 275-290, its lines included): the outline follows the
+	// pointer to 24 px past the bar and snaps back at 25, below and above,
+	// as SCENES' `finder` shoots on 7.5.5. Let go where the drag began, so
+	// nothing scrolls.
+	scrollboxdrag: (d) => [
+		...openDisk75,
+		["double", 335, 150],
+		["wait", 3_000],
+		...viewBy75(59),
+		["move", 30, 283],
+		["down"],
+		["wait", 500],
+		["move", 100, 283, 6],
+		["move", 100, 314, 4],
+		["shot", `${d}-scrollbox-drag-24-below`],
+		["move", 100, 315, 2],
+		["shot", `${d}-scrollbox-drag-25-below`],
+		["move", 100, 251, 8],
+		["shot", `${d}-scrollbox-drag-24-above`],
+		["move", 100, 250, 2],
+		["shot", `${d}-scrollbox-drag-25-above`],
+		["move", 30, 283, 8],
+		["up"],
+		["wait", 800],
+		...viewBy75(43),
+		...closeWindow,
+		...closeWindow,
+		deselect,
+		PARK,
+	],
 	// The Apple menu with Control Panels' submenu open (the pointer on its
 	// item), released there to open the Control Panels folder (icon view,
 	// both scroll bars); Sound selected under the Help menu, then the Sound
