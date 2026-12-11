@@ -27,14 +27,23 @@ const specs = (n: number) =>
 const run = (intervalMs = 15_000) => {
 	const lines: string[] = [];
 	let time = 0;
+	// The reporter's timer, fired by hand: `tick` while one is running.
+	const timer: { tick?: () => void; ms?: number } = {};
 	const reporter = new ClassicyVitestProgressReporter({
 		intervalMs,
 		write: (line) => lines.push(line),
 		now: () => time,
+		every: (tick, ms) => {
+			Object.assign(timer, { tick, ms });
+			return () => {
+				timer.tick = undefined;
+			};
+		},
 	});
 	return {
 		lines,
 		reporter,
+		timer,
 		at: (ms: number) => {
 			time = ms;
 		},
@@ -63,6 +72,42 @@ describe("ClassicyVitestProgressReporter", () => {
 			"[progress] 2/4 files (50%) · tests 3 passed, 1 skipped · 16s",
 			"[progress] 4/4 files (100%) · tests 5 passed, 1 skipped · 1m15s",
 		]);
+	});
+
+	it("writes a line from its timer while no file finishes, never twice in an interval", async () => {
+		const { lines, reporter, timer, at } = run(15_000);
+		await reporter.onTestRunStart(specs(3));
+		expect(timer.ms).toBe(15_000);
+		at(5_000);
+		reporter.onTestModuleEnd(testModule("a.test.ts", ["passed"]));
+		// A long second file: the timer speaks for it.
+		at(15_000);
+		timer.tick?.();
+		at(30_000);
+		timer.tick?.();
+		// A file finishing 5 s after the timer's line waits; so does a tick
+		// that comes too soon after a file's line.
+		at(35_000);
+		reporter.onTestModuleEnd(testModule("b.test.ts", ["passed"]));
+		at(44_000);
+		timer.tick?.();
+		expect(lines.slice(1)).toEqual([
+			"[progress] 1/3 files (33%) · tests 1 passed · 15s",
+			"[progress] 1/3 files (33%) · tests 1 passed · 30s",
+		]);
+	});
+
+	it("stops its timer when the last file ends, and at the run's end", async () => {
+		const { reporter, timer, at } = run(15_000);
+		await reporter.onTestRunStart(specs(1));
+		expect(timer.tick).toBeDefined();
+		at(1_000);
+		reporter.onTestModuleEnd(testModule("a.test.ts", ["passed"]));
+		expect(timer.tick).toBeUndefined();
+		await reporter.onTestRunStart(specs(2));
+		expect(timer.tick).toBeDefined();
+		reporter.onTestRunEnd();
+		expect(timer.tick).toBeUndefined();
 	});
 
 	it("names a failing file at once and counts its failures", async () => {
