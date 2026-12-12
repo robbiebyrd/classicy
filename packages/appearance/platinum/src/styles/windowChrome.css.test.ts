@@ -5,16 +5,18 @@ import { compile, NodePackageImporter } from "sass";
 import { describe, expect, it } from "vitest";
 import platinum from "../platinum.json";
 
-// Platinum's window chrome against Mac OS 8.1, pixel for pixel. The
-// references are Mac OS 8.1's own windows as Infinite Mac draws them
-// (resources/screenshots/mac-os-8.1/: the Finder's document window,
-// SimpleText's title-less and Script Editor's titled movable modal dialog
-// boxes, the About Help floating window, the Finder's fixed alert), HIGOS8's
-// figures (higos8/: Figure 3-2, a movable modal dialog box, Figure 3-3, a
-// modal dialog box, Figure 5-4, a utility window) and Mac OS 8.5's
-// Application Switcher (mac-os-8.5/). Each part of the compiled stylesheet
-// is laid out here on a reference's own box, at Platinum's own metrics, and
-// compared with the reference's pixels, color for color.
+// Platinum's window chrome against Mac OS 8.5, pixel for pixel. The
+// references are Mac OS 8.5's own windows as Infinite Mac draws them
+// (resources/screenshots/mac-os-8.5/: the Finder's document windows,
+// Navigation Services' titled movable modal dialog boxes, the Finder's
+// title-less movable alert, Script Editor's fixed modal dialog box, Apple
+// Video Player's Guide window, the Application Switcher), HIGOS8's figures
+// (higos8/: Figure 3-2, a movable modal dialog box, Figure 3-3, a modal
+// dialog box, Figure 5-4, a utility window) and, where a test pins how Mac
+// OS 8.1 drew a part otherwise, 8.1's own windows (mac-os-8.1/). Each part
+// of the compiled stylesheet is laid out here on a reference's own box, at
+// Platinum's own metrics, and compared with the reference's pixels, color
+// for color.
 
 const PLATINUM_SRC = path.resolve(import.meta.dirname, "..");
 const CORE_SRC = path.resolve(import.meta.dirname, "../../../../../src");
@@ -490,38 +492,57 @@ const crop = (
 const B = W.borderSize;
 
 // ── The references' boxes (border box: left, top, right, bottom) ──────────
-const FINDER_WINDOW = "mac-os-8.1/platinum-81-finder-document-window.png";
-const SAVE_CHANGES = "mac-os-8.1/platinum-81-simpletext-save-changes.png";
-const SYNTAX_ERROR = "mac-os-8.1/platinum-81-script-editor-syntax-error.png";
-const ABOUT_HELP = "mac-os-8.1/platinum-81-about-help-floating-window.png";
-const FINDER_ALERT = "mac-os-8.1/platinum-81-finder-startup-disk-alert.png";
+// Mac OS 8.5 on Infinite Mac's Power Macintosh 9500, true color: the
+// Finder's Macintosh HD window and its narrower Applications window,
+// Navigation Services' Save and Open boxes (Sherlock's), the Finder's
+// title-less movable alert (putting away the startup disk), Stickies' fixed
+// alert (its top left under the open Edit menu) and Apple Video Player's
+// Guide window.
+const FINDER_WINDOW = "mac-os-8.5/platinum-85-finder-document-window.png";
+const NARROW_WINDOW = "mac-os-8.5/platinum-85-finder-long-title.png";
+const NAV_SAVE = "mac-os-8.5/platinum-85-nav-save.png";
+const NAV_OPEN = "mac-os-8.5/platinum-85-nav-open.png";
+const FINDER_ALERT = "mac-os-8.5/platinum-85-finder-putaway-alert-640x480.png";
+const FIXED_ALERT = "mac-os-8.5/platinum-85-edit-title-open-under-alert.png";
+const GUIDE_WINDOW = "mac-os-8.5/platinum-85-guide-floating-window.png";
+// Mac OS 8.1's About Help (Infinite Mac's Quadra, its grays lifted:
+// `real81`), kept for the one test that pins where 8.5 draws it otherwise.
+const ABOUT_HELP_81 = "mac-os-8.1/platinum-81-about-help-floating-window.png";
 const FIGURE_3_2 = "higos8/figure-3-2-movable-modal-dialog.png";
 const FIGURE_3_3 = "higos8/figure-3-3-modal-dialog.png";
 const FIGURE_5_4 = "higos8/figure-5-4-utility-window.png";
 const BOXES = {
-	finderWindow: [7, 25, 358, 169],
-	saveChanges: [136, 81, 501, 230],
-	syntaxError: [186, 87, 451, 225],
-	aboutHelp: [116, 175, 464, 338],
-	finderAlert: [133, 87, 506, 190],
+	finderWindow: [7, 25, 422, 270],
+	narrowWindow: [7, 25, 182, 334],
+	navSave: [105, 103, 533, 395],
+	navOpen: [105, 106, 533, 392],
+	finderAlert: [133, 66, 506, 190],
+	fixedAlert: [136, 86, 501, 214],
+	guideWindow: [89, 94, 549, 394],
+	aboutHelp81: [116, 175, 464, 338],
 	figure32: [0, 0, 300, 199],
 	figure33: [0, 0, 362, 115],
 	figure54: [2, 2, 350, 165],
 } as const;
 
-describe("Platinum's window drop shadow (Mac OS 8.1)", () => {
+describe("Platinum's window drop shadow (Mac OS 8.5)", () => {
 	// One border width of black along the right and the bottom, from two
 	// widths in: the pixel beside the top right corner and the one under
 	// the bottom left corner stay clear.
 	const cases: [string, string, readonly number[], string][] = [
 		["a document window", FINDER_WINDOW, BOXES.finderWindow, ".classicyWindow"],
-		["a dialog box", SAVE_CHANGES, BOXES.saveChanges, ".classicyWindow"],
-		["a titled dialog box", SYNTAX_ERROR, BOXES.syntaxError, ".classicyWindow"],
-		["an alert box", FINDER_ALERT, BOXES.finderAlert, ".classicyWindow"],
+		[
+			"a title-less movable box",
+			FINDER_ALERT,
+			BOXES.finderAlert,
+			".classicyWindow",
+		],
+		["a titled dialog box", NAV_SAVE, BOXES.navSave, ".classicyWindow"],
+		["a fixed alert box", FIXED_ALERT, BOXES.fixedAlert, ".classicyWindow"],
 		[
 			"a floating window",
-			ABOUT_HELP,
-			BOXES.aboutHelp,
+			GUIDE_WINDOW,
+			BOXES.guideWindow,
 			".classicyWindow.classicyWindowUtility",
 		],
 		// ClassicyWindowFrame, a window's frame on its own (a pre-boot
@@ -574,7 +595,7 @@ describe("Platinum's window drop shadow (Mac OS 8.1)", () => {
 	});
 });
 
-describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's Finder windows)", () => {
+describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.5's Finder windows)", () => {
 	const DOC =
 		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
 	const doc = lazy(() => rule(DOC));
@@ -582,10 +603,12 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 	const docCollapsed = lazy(() => rule(`${DOC}.collapsed`));
 	const FIGURE_5_6 = "higos8/figure-5-6-window-normal.png";
 	const FIGURE_5_6_COLLAPSED = "higos8/figure-5-6-window-collapsed.png";
-	// Mac OS 8.1 and 8.5 on Infinite Mac's Power Macintosh 9500, true color.
+	// Mac OS 8.5 on Infinite Mac's Power Macintosh 9500, true color; 8.1 on
+	// the same machine where a test pins how 8.1 drew a part otherwise.
 	const FINDER_81 = "mac-os-8.1/platinum-81-finder-document-window-9500.png";
-	const FINDER_85 = "mac-os-8.5/platinum-85-finder-document-window.png";
-	const FINDER_85_BOX = [7, 25, 422, 270] as const;
+	const FINDER_81_BOX = [7, 25, 358, 169] as const;
+	const FINDER_85 = FINDER_WINDOW;
+	const FINDER_85_BOX = BOXES.finderWindow;
 
 	/** A control box's wrapper and box, as the sheet draws them, at `x, y`. */
 	const paintBox = (
@@ -830,7 +853,7 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 
 	it("fills the twenty rows from the border with the title bar, the stripes on rows 4 to 15", () => {
 		// The frame ring runs along the sides and the bottom only; the bar,
-		// border-box, is `--window-title-bar-rows` (8.1's twenty) with its
+		// border-box, is `--window-title-bar-rows` (8.5's twenty) with its
 		// parts three down.
 		expect(px(doc()["padding-top"])).toBe(0);
 		expect(docBar()["box-sizing"]).toBe("border-box");
@@ -839,11 +862,11 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 		expect(px(docBar()["padding-top"])).toBe(3);
 		const model = documentWindow(60, 50, false).map((row) => row[30]);
 		expect(model.slice(0, 22)).toEqual(EXPECTED);
-		// 8.1's Finder window, through its left band, and Figure 5-6's.
+		// 8.5's Finder window, through its left band, and Figure 5-6's.
 		const [left, top] = BOXES.finderWindow;
 		const finder = image(FINDER_WINDOW);
 		expect(
-			Array.from({ length: 22 }, (_, y) => real81(finder(left + 60, top + y))),
+			Array.from({ length: 22 }, (_, y) => finder(left + 60, top + y)),
 		).toEqual(model.slice(0, 22));
 		const figure = image(FIGURE_5_6);
 		expect(Array.from({ length: 22 }, (_, y) => figure(30, y))).toEqual(
@@ -876,7 +899,7 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 	// border: the groove's white, two of face, the bevel's #999999.
 	const BOTTOM = ["000000", "FFFFFF", "CCCCCC", "CCCCCC", "999999", "000000"];
 
-	it("rings the contents' bottom with 8.1's four rows, as along the sides", () => {
+	it("rings the contents' bottom with 8.5's four rows, as along the sides", () => {
 		// The contents fill what the bar leaves, their two lines included.
 		expect(doc()["--window-contents-chrome-height"].replace(/\s+/g, " ")).toBe(
 			"calc( var(--window-title-bar-rows) + var(--window-border-size) + var(--window-border-size) )",
@@ -903,7 +926,7 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 		const [w, h] = [right - left + 1, bottom - top + 1];
 		const model = documentWindow(w, h, false, { header: true });
 		const at85 = image(FINDER_85);
-		const at81 = image(FINDER_81);
+		const narrow = image(NARROW_WINDOW);
 		const column = (x: number) =>
 			Array.from({ length: 23 }, (_, y) => model[20 + y][x]);
 		expect(column(60)).toEqual([
@@ -919,14 +942,14 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 				Array.from({ length: 23 }, (_, y) => at85(left + x, top + 20 + y)),
 				`8.5 x ${x}`,
 			).toEqual(column(x));
-		// The 8.1 window, narrower, through the same rows.
-		const [l81, t81, r81, b81] = BOXES.finderWindow;
-		const model81 = documentWindow(r81 - l81 + 1, b81 - t81 + 1, false, {
+		// 8.5's Applications window, narrower, through the same rows.
+		const [ln, tn, rn, bn] = BOXES.narrowWindow;
+		const modelNarrow = documentWindow(rn - ln + 1, bn - tn + 1, false, {
 			header: true,
 		});
 		expect(
-			Array.from({ length: 23 }, (_, y) => at81(l81 + 60, t81 + 20 + y)),
-		).toEqual(Array.from({ length: 23 }, (_, y) => model81[20 + y][60]));
+			Array.from({ length: 23 }, (_, y) => narrow(ln + 60, tn + 20 + y)),
+		).toEqual(Array.from({ length: 23 }, (_, y) => modelNarrow[20 + y][60]));
 		// The strip's sides, with the frame ring beside them, on a row of its
 		// face: the left `000 FFF CCC CCC 999 000 FFF DDD`, the right
 		// `DDD AAA 000 FFF CCC CCC 999 000`.
@@ -981,9 +1004,13 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 		const model = documentWindow(w, h, false, { header: true });
 		const at85 = image(FINDER_85);
 		const at81 = image(FINDER_81);
-		const [l81, t81, r81, b81] = BOXES.finderWindow;
+		const [l81, t81, r81, b81] = FINDER_81_BOX;
 		const [w81, h81] = [r81 - l81 + 1, b81 - t81 + 1];
 		const model81 = documentWindow(w81, h81, false, { header: true });
+		const narrow = image(NARROW_WINDOW);
+		const [ln, tn, rn, bn] = BOXES.narrowWindow;
+		const [wn, hn] = [rn - ln + 1, bn - tn + 1];
+		const modelNarrow = documentWindow(wn, hn, false, { header: true });
 		for (const [x, y, label] of [
 			[w - 2, 1, "bevel top right"],
 			[1, h - 2, "bevel bottom left"],
@@ -1003,13 +1030,13 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 			expect(model[y][w - 5], `right ${y}`).toBe(at85(left + w - 5, top + y));
 		for (let x = 5; x < w - grow; x++)
 			expect(model[h - 5][x], `bottom ${x}`).toBe(at85(left + x, top + h - 5));
-		for (let y = 21; y < h81 - grow; y++)
-			expect(model81[y][w81 - 5], `8.1 right ${y}`).toBe(
-				at81(l81 + w81 - 5, t81 + y),
+		for (let y = 21; y < hn - grow; y++)
+			expect(modelNarrow[y][wn - 5], `narrow right ${y}`).toBe(
+				narrow(ln + wn - 5, tn + y),
 			);
 	});
 
-	it("draws the control boxes as 8.1 and 8.5 do, pixel for pixel", () => {
+	it("draws the control boxes as 8.5 does, pixel for pixel", () => {
 		// Each a #888888 line along its top and left, an eleven-pixel #222222
 		// frame, the stepped face inside it, a white line along its right and
 		// bottom: the close box's line on column 4, the zoom box from R-32 to
@@ -1017,7 +1044,7 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 		// five pixels after the close box's white line and before the zoom
 		// box's line.
 		for (const [file, box] of [
-			[FINDER_81, BOXES.finderWindow],
+			[NARROW_WINDOW, BOXES.narrowWindow],
 			[FINDER_85, FINDER_85_BOX],
 		] as const) {
 			const [left, top, right, bottom] = box;
@@ -1129,7 +1156,7 @@ describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.1's and 8.5's 
 	});
 });
 
-describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)", () => {
+describe("Platinum's modal dialog box (Mac OS 8.5, HIGOS8 Figures 3-2 and 3-3)", () => {
 	const contents = lazy(() =>
 		rule(".classicyWindow .classicyWindowContentsModal"),
 	);
@@ -1144,9 +1171,10 @@ describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)",
 
 	it("draws the face #DDDDDD, as the Finder's alert and Figure 3-2 do", () => {
 		expect(face()).toBe("DDDDDD");
-		// Inside the Finder alert's rings, and inside Figure 3-2's.
+		// Inside the Finder alert's rings (under its twenty-row bar and the
+		// line below it), and inside Figure 3-2's.
 		const [left, top] = BOXES.finderAlert;
-		expect(real81(image(FINDER_ALERT)(left + 3, top + 3))).toBe(face());
+		expect(image(FINDER_ALERT)(left + 3, top + 24)).toBe(face());
 		expect(image(FIGURE_3_2)(3, 30)).toBe(face());
 	});
 
@@ -1166,16 +1194,16 @@ describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)",
 		expect(bar()["box-sizing"]).toBe("border-box");
 		expect(barHeight()).toBe(20);
 		expect(px(bar()["padding-top"])).toBe(3);
-		// In 8.1: twenty rows between the border and the line above the
+		// In 8.5: twenty rows between the border and the line above the
 		// contents, the stripes' twelve from the fourth.
 		for (const [file, box] of [
-			[SAVE_CHANGES, BOXES.saveChanges],
-			[SYNTAX_ERROR, BOXES.syntaxError],
+			[NAV_SAVE, BOXES.navSave],
+			[NAV_OPEN, BOXES.navOpen],
 		] as const) {
 			const at = image(file);
 			const [left, top] = box;
 			const column = Array.from({ length: 23 }, (_, y) =>
-				real81(at(left + 8, top + y)),
+				at(left + 8, top + y),
 			);
 			expect(column[0]).toBe("000000");
 			expect(column.indexOf("000000", 1), file).toBe(B + barHeight());
@@ -1269,26 +1297,20 @@ describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)",
 			expect(model[y][x], `${x},${y}`).toBe(at(x, y));
 	});
 
-	it("draws the same frame as 8.1's Script Editor and SimpleText dialog boxes", () => {
+	it("draws the same frame as 8.5's Navigation Services dialog boxes", () => {
 		for (const [file, box] of [
-			[SAVE_CHANGES, BOXES.saveChanges],
-			[SYNTAX_ERROR, BOXES.syntaxError],
+			[NAV_SAVE, BOXES.navSave],
+			[NAV_OPEN, BOXES.navOpen],
 		] as const) {
 			const at = image(file);
 			const [left, top, right, bottom] = box;
 			const [w, h] = [right - left + 1, bottom - top + 1];
 			const model = frame(w, h);
-			const shown = (x: number, y: number) => real81(at(left + x, top + y));
-			// The pointer lies over the Script Editor box's title bar.
-			const pointer = (x: number) =>
-				file === SYNTAX_ERROR && x > 140 && x < 153;
+			const shown = (x: number, y: number) => at(left + x, top + y);
 			for (let x = 0; x < w; x++)
 				for (const y of [0, B, barHeight(), B + barHeight()])
-					if (!pointer(x))
-						expect(model[y][x], `${file} ${x},${y}`).toBe(shown(x, y));
-			// These two applications draw a white face (they are not
-			// Appearance-savvy), so the inner ring's white side shows only
-			// against the outer one; the rings' other three colors are 8.1's.
+					expect(model[y][x], `${file} ${x},${y}`).toBe(shown(x, y));
+			// The contents' two rings, all four colors 8.5's.
 			const topRow = B + barHeight() + B;
 			for (const [x, y] of ring(B, topRow, w - 2 * B, h - B - topRow))
 				expect(model[y][x], `${file} ${x},${y}`).toBe(shown(x, y));
@@ -1342,7 +1364,7 @@ describe("Platinum's modal dialog box (Mac OS 8.1, HIGOS8 Figures 3-2 and 3-3)",
 	});
 });
 
-describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
+describe("Platinum's title-bar stripes (Mac OS 8.5)", () => {
 	const BANDS = [
 		".classicyWindowTitleCenter",
 		".classicyWindowTitleLeft",
@@ -1420,34 +1442,34 @@ describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
 	const cases: [string, string, number[], number[]][] = [
 		// [what, file, [left, top, width], …]
 		[
-			"SimpleText's title-less dialog box",
-			SAVE_CHANGES,
-			[BOXES.saveChanges[0] + 5, BOXES.saveChanges[1] + 4],
-			[BOXES.saveChanges[2] - 5],
+			"the Open box, left of the title",
+			NAV_OPEN,
+			[BOXES.navOpen[0] + 5, BOXES.navOpen[1] + 4],
+			[284],
 		],
 		[
-			"Script Editor's dialog box, left of the title",
-			SYNTAX_ERROR,
-			[BOXES.syntaxError[0] + 5, BOXES.syntaxError[1] + 4],
-			[276],
+			"the Save box, left of the title",
+			NAV_SAVE,
+			[BOXES.navSave[0] + 5, BOXES.navSave[1] + 4],
+			[285],
 		],
 		[
-			"Script Editor's dialog box, right of the title",
-			SYNTAX_ERROR,
-			[361, BOXES.syntaxError[1] + 4],
-			[BOXES.syntaxError[2] - 5],
+			"the Save box, right of the title",
+			NAV_SAVE,
+			[353, BOXES.navSave[1] + 4],
+			[BOXES.navSave[2] - 5],
 		],
 		[
 			"the Finder's window, after the close box",
 			FINDER_WINDOW,
 			[23 + 5, BOXES.finderWindow[1] + 4],
-			[136],
+			[158],
 		],
 		[
 			"the Finder's window, before the zoom box",
 			FINDER_WINDOW,
-			[228, BOXES.finderWindow[1] + 4],
-			[326 - 5],
+			[270, BOXES.finderWindow[1] + 4],
+			[390 - 5],
 		],
 	];
 	it.each(cases)("draws %s's band pixel for pixel", (_, file, [left, top], [
@@ -1457,7 +1479,7 @@ describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
 		const w = last - left + 1;
 		// With the face's pixels beside it: nothing is drawn past its ends.
 		const model = band(w, 12);
-		const shown = crop(at, left - 2, top, w + 4, 12, real81);
+		const shown = crop(at, left - 2, top, w + 4, 12);
 		for (let y = 0; y < 12; y++) {
 			expect(shown[y].slice(0, 2), `row ${y}`).toEqual(["CCCCCC", "CCCCCC"]);
 			expect(shown[y].slice(-2), `row ${y}`).toEqual(["CCCCCC", "CCCCCC"]);
@@ -1471,29 +1493,28 @@ describe("Platinum's title-bar stripes (Mac OS 8.1)", () => {
 	});
 
 	it("starts a band five pixels inside the border, or after the box before it", () => {
-		// The frame ring is whole pixels under Platinum (8.1's four), and a
+		// The frame ring is whole pixels under Platinum (8.5's four), and a
 		// modal's title bar keeps it at its sides.
 		expect(rule(".classicyWindow")["--window-frame-inset"]).toBe(
 			"var(--window-frame-inset-whole)",
 		);
 		expect(LENGTHS["--window-frame-inset-whole"]).toBe(4);
-		// 8.1's dialog boxes: the first white pixel at the border + 5, the
+		// 8.5's dialog boxes: the first white pixel at the border + 5, the
 		// last dark one at the far border - 5.
 		for (const [file, box] of [
-			[SAVE_CHANGES, BOXES.saveChanges],
+			[NAV_SAVE, BOXES.navSave],
 			[FIGURE_3_2, BOXES.figure32],
 		] as const) {
 			const at = image(file);
-			const map = file === FIGURE_3_2 ? (c: string) => c : real81;
 			const [left, top, right] = box;
 			const inset = B + LENGTHS["--window-frame-inset-whole"];
-			expect(map(at(left + inset, top + 4))).toBe("FFFFFF");
-			expect(map(at(left + inset - 1, top + 4))).toBe("CCCCCC");
-			expect(map(at(right - inset, top + 5))).toBe("777777");
-			expect(map(at(right - inset + 1, top + 5))).toBe("CCCCCC");
+			expect(at(left + inset, top + 4)).toBe("FFFFFF");
+			expect(at(left + inset - 1, top + 4)).toBe("CCCCCC");
+			expect(at(right - inset, top + 5)).toBe("777777");
+			expect(at(right - inset + 1, top + 5)).toBe("CCCCCC");
 		}
 		// Between the bar's parts the gap is four (the base's), plus the pixel
-		// of the white line a control box draws past its wrapper (8.1: five
+		// of the white line a control box draws past its wrapper (8.5: five
 		// pixels from the close box's white line to the first white pixel).
 		expect(
 			rule(
@@ -1708,7 +1729,7 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 			(x === w - 2 && y === 1 && ours === "CCCCCC" && theirs === "FFFFFF") ||
 			(ours === "FFFFFF" && theirs === "EEEEEE");
 		for (const [file, box, map] of [
-			[ABOUT_HELP, BOXES.aboutHelp, real81],
+			[ABOUT_HELP_81, BOXES.aboutHelp81, real81],
 			[FIGURE_5_4, BOXES.figure54, (shown: string) => shown],
 		] as const) {
 			const [left, topRow, right] = box;
@@ -1953,7 +1974,7 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 describe("Platinum's dialog items and title-bar parts (the review's untested parts)", () => {
 	it("backs a group box's title in a dialog box with the dialog's #DDDDDD", () => {
 		// A title on a window's face is backed by #CCCCCC; in a modal dialog
-		// box by the dialog's face, as the Finder's Preferences box draws it.
+		// box by the dialog's face, as Date & Time's Clock Options box draws it.
 		expect(paint(rule(".classicyControlGroupLegend")["background-color"])).toBe(
 			"CCCCCC",
 		);
@@ -1964,9 +1985,11 @@ describe("Platinum's dialog items and title-bar parts (the review's untested par
 			"$1",
 		);
 		expect(paint(inDialog)).toBe("DDDDDD");
-		const at = image("mac-os-8.1/platinum-81-finder-preferences.png");
-		// The Preferences box's face (inside its rings) is the legend's.
-		expect(real81(at(20, 60))).toBe("DDDDDD");
+		const at = image("mac-os-8.5/date-time/85-clock-options.png");
+		// The Clock Options box's face (inside its rings, x 73 on) is the
+		// legend's, and so is the ground of its "Menu Bar Display Format".
+		expect(at(73, 80)).toBe("DDDDDD");
+		expect(at(89, 87)).toBe("DDDDDD");
 	});
 
 	it("draws a dimmed push button as HIGOS8 Figure 2-3 does", () => {
@@ -1985,7 +2008,7 @@ describe("Platinum's dialog items and title-bar parts (the review's untested par
 		]);
 	});
 
-	it("draws a push button's bevel as 8.1's buttons do", () => {
+	it("draws a push button's bevel as 8.5's buttons do", () => {
 		// Inside the black border: the face, then white, along the top and
 		// left; #AAAAAA, then #777777 beside the border, along the bottom and
 		// right (the Finder alert's OK button, Standard File's buttons).
@@ -1999,14 +2022,16 @@ describe("Platinum's dialog items and title-bar parts (the review's untested par
 		const [left, top] = [433, 158];
 		const ok = image(FINDER_ALERT);
 		// The OK button's border at y 158, the default ring around it.
-		expect([0, 1, 2].map((dy) => real81(ok(left + 10, top + dy)))).toEqual([
+		expect([0, 1, 2].map((dy) => ok(left + 10, top + dy))).toEqual([
 			"000000",
 			"DDDDDD",
 			"FFFFFF",
 		]);
-		expect([0, 1, 2].map((dy) => real81(ok(left + 10, top + 17 + dy)))).toEqual(
-			["AAAAAA", "777777", "000000"],
-		);
+		expect([0, 1, 2].map((dy) => ok(left + 10, top + 17 + dy))).toEqual([
+			"AAAAAA",
+			"777777",
+			"000000",
+		]);
 	});
 
 	it("places the proxy icon as 8.5's Finder windows do", () => {
@@ -2246,10 +2271,15 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 			paint(contents["border-color"]),
 		];
 		expect(contents["box-shadow"]).toBe("none");
-		for (const file of [INACTIVE_85, INACTIVE_81]) {
+		// The Applications window at y 200, and the Macintosh HD window
+		// behind the Applications window of NARROW_WINDOW at y 400.
+		for (const [file, y] of [
+			[INACTIVE_85, 200],
+			[NARROW_WINDOW, 400],
+		] as const) {
 			const at = image(file);
 			expect(
-				Array.from({ length: left.length }, (_, x) => at(LEFT + x, 200)),
+				Array.from({ length: left.length }, (_, x) => at(LEFT + x, y)),
 				file,
 			).toEqual(left);
 		}
@@ -2561,11 +2591,11 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 		expect(p.margin).toBe("0");
 		const top = lengths["--menu-bar-height"] - B;
 		expect(top).toBe(19);
-		const at81 = image("mac-os-8.1/platinum-81-finder-view-menu.png");
-		// 8.1's open View menu: row 19 black across the pull-down's top,
+		const at85 = image("mac-os-8.5/platinum-85-edit-menu.png");
+		// 8.5's open Edit menu: row 19 black across the pull-down's top,
 		// its white bevel on row 20.
-		expect(at81(110, 19)).toBe("000000");
-		expect(at81(110, 20)).toBe("FFFFFF");
+		expect(at85(120, 19)).toBe("000000");
+		expect(at85(120, 20)).toBe("FFFFFF");
 		// The caps three rows down a line an em tall: rows 5 to 13.
 		expect(p["padding-top"]).toBe("var(--control-bevel-md)");
 		expect(p["line-height"]).toBe("var(--chrome-text-font-size)");
