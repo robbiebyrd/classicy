@@ -1159,6 +1159,7 @@ export const SCENES = {
 		["shot", "explorer-my-computer"],
 	],
 };
+const SCENE_BY_NAME = new Map(Object.entries(SCENES));
 
 /** Every scene in `wanted` (all when it is empty), each from the snapshot,
  * into `out`. */
@@ -1244,14 +1245,16 @@ async function serve(port, out, boot) {
 				res.end(bytes);
 			} else if (req.url?.startsWith("/scene/")) {
 				const name = decodeURIComponent(req.url.slice("/scene/".length));
-				if (!Object.hasOwn(SCENES, name)) {
+				// A Map, not SCENES[name]: the name comes from the request.
+				const scene = SCENE_BY_NAME.get(name);
+				if (typeof scene !== "function") {
 					res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
 					res.end(`no scene ${JSON.stringify(name)}\n`);
 					return;
 				}
 				await emulator.exclusive(async () => {
 					await emulator.step(["loadvm"]);
-					await emulator.play(SCENES[name]());
+					await emulator.play(scene());
 				});
 				res.end("ok\n");
 			} else if (req.url === "/quit") {
