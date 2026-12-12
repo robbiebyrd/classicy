@@ -8857,10 +8857,10 @@ README lists what it ships and every asset's source.
   `--window-menu-bar-height` is 21, and a host's
   `--classicy-window-menu-bar-height` still wins), `taskbar` (the
   taskbar's sizes, which only the package's stylesheet reads, the core's
-  band being the bar's measured height: `height` 28, `buttonHeight` 22,
+  band being the bar's measured height: `height` 27, `buttonHeight` 22,
   SM_CYSIZE 18 plus two edges, the Start button, the window buttons and
-  the status area 2 px under the bar's two-row edge and 2 px above its
-  bottom; `startButtonWidth` 54, the Start button's least width;
+  the status area 2 px under the bar's one-row edge (ButtonHilight, as
+  Windows 98 SE draws it) and 2 px above its bottom; `startButtonWidth` 54, the Start button's least width;
   `startGap` 4, SM_CXSIZEFRAME, before the window buttons, where ReactOS's
   explorer places the task band; `buttonMaxWidth` 160, SM_CXMINIMIZED, and
   `buttonMinWidth` 22, SM_CXSIZE plus two edges, a window button's widest

@@ -1104,27 +1104,26 @@ describe("windows98.scss (compiled)", () => {
 			"background: repeating-conic-gradient(var(--color-system-01) 0 25%, var(--color-system-03) 0 50%) 0 0/calc(var(--pixel-unit) * 2) calc(var(--pixel-unit) * 2)";
 		const SHIFT = `translate: ${B} ${B}`;
 
-		// The bar: 28 px of ButtonFace, the raised edge on its top (a
-		// ButtonLight row over a ButtonHilight row, DrawEdge EDGE_RAISED
-		// BF_TOP), its contents 2 px above the bottom and as far under the
-		// edge, its sides 2 px in.
-		it("draws the bar with its raised top edge", () => {
+		// The bar: 27 px of ButtonFace, one ButtonHilight row on its top and
+		// no ButtonLight row (Windows 98 SE measured: `desktop.png`, y 453
+		// `#FFFFFF`, y 452 the desktop), its contents 2 px above the bottom
+		// and as far under the edge, its sides 2 px in.
+		it("draws the bar with its one-row top edge", () => {
 			const bar = block("=windows98] .classicyTaskbar");
 			expect(bar).toContain("height: var(--taskbar-height)");
 			expect(bar).toContain(
 				`padding: calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2}) ${B2} ${B2}`,
 			);
 			expect(bar).toContain("background: var(--color-system-03)");
-			expect(bar).toContain(
-				`box-shadow: inset 0 ${B} var(--color-system-02), inset 0 ${B2} var(--color-system-01)`,
-			);
+			expect(bar).toContain(`box-shadow: inset 0 ${B} var(--color-system-01);`);
+			expect(bar).not.toContain("var(--color-system-02)");
 			expect(bar).toContain("font-family: var(--ui-font)");
 			expect(bar).toContain("font-size: var(--ui-font-size)");
 		});
 
-		// Plan 0020-w98 E4: docked to another edge, the raised edge lies on
-		// the side facing the desktop (DrawEdge EDGE_RAISED on that side: its
-		// bottom and right rows dark, its top and left light), and down a side
+		// Plan 0020-w98 E4: docked to another edge, the one-ring edge lies on
+		// the side facing the desktop (ButtonShadow on a bottom or right side,
+		// ButtonHilight on a top or left one), and down a side
 		// the bar is the Start button's width with its edge and margins, the
 		// regions stacked.
 		it("draws the bar's raised edge on the side facing the desktop on every edge", () => {
@@ -1133,7 +1132,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2})`,
 			);
 			expect(top).toContain(
-				`box-shadow: inset 0 ${NEG_B} var(--color-system-07), inset 0 ${NEG_B2} var(--color-system-05)`,
+				`box-shadow: inset 0 ${NEG_B} var(--color-system-05);`,
 			);
 			const left = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarEdgeLeft",
@@ -1142,7 +1141,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2}) ${B2} ${B2}`,
 			);
 			expect(left).toContain(
-				`box-shadow: inset ${NEG_B} 0 var(--color-system-07), inset ${NEG_B2} 0 var(--color-system-05)`,
+				`box-shadow: inset ${NEG_B} 0 var(--color-system-05);`,
 			);
 			const right = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarEdgeRight",
@@ -1151,7 +1150,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} ${B2} ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2})`,
 			);
 			expect(right).toContain(
-				`box-shadow: inset ${B} 0 var(--color-system-02), inset ${B2} 0 var(--color-system-01)`,
+				`box-shadow: inset ${B} 0 var(--color-system-01);`,
 			);
 			const side = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarVertical",

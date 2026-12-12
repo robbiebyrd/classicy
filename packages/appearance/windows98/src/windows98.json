@@ -212,7 +212,7 @@
 				"titleHeight": 18
 			},
 			"taskbar": {
-				"height": 28,
+				"height": 27,
 				"buttonHeight": 22,
 				"startButtonWidth": 54,
 				"startGap": 4,
@@ -546,7 +546,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -870,7 +870,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1195,7 +1195,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1520,7 +1520,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1845,7 +1845,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2211,7 +2211,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2534,7 +2534,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2857,7 +2857,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3180,7 +3180,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3503,7 +3503,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3826,7 +3826,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4151,7 +4151,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4476,7 +4476,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4801,7 +4801,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5124,7 +5124,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5447,7 +5447,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5770,7 +5770,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6052,7 +6052,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6420,7 +6420,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6704,7 +6704,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7027,7 +7027,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7352,7 +7352,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7679,7 +7679,7 @@
 					"titleHeight": 22
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8004,7 +8004,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8329,7 +8329,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8656,7 +8656,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9026,7 +9026,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9308,7 +9308,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9633,7 +9633,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9958,7 +9958,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -10281,7 +10281,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -10608,7 +10608,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -10974,7 +10974,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -11297,7 +11297,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,

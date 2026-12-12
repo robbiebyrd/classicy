@@ -527,7 +527,7 @@ and `nodenext` resolution).
     check, and one Help menu, last, whatever is focused: an application's
     own Help items join it after a separator (WIG Ch.7 "The Help Menu",
     p.99), so a Finder window adds no second Help title;
-  - the taskbar: a 28-pixel bar with Windows' raised edge along its top;
+  - the taskbar: a 27-pixel bar with Windows 98's one-row edge along its top;
     the Start button raised, its label bold beside Windows 98's flag
     (Explorer's own 16-pixel bitmap), pushed in while the Start menu is
     open; a button per window,

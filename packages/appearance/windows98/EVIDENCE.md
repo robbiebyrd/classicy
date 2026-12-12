@@ -9,10 +9,10 @@ each a theme of `windows98.json`; "Windows Standard" is the default,
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 26 |
+| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 27 |
 | Read | taken from Windows 98 SE's own files: `SHELL2.INF`'s schemes, a resource in a CD binary, a CD bitmap, WAV or INF | 15 |
 | Documented | from Microsoft's _Windows Interface Guidelines_ (1995) | 7 |
-| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 14 |
+| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 13 |
 | Adapted | a deliberate departure for the web | 2 |
 
 A Measured row's value is what Windows 98 Second Edition draws, read from
@@ -141,7 +141,7 @@ defines must be used there); `file:<file>` a file the package ships under
 
 | Element | Scheme | Windows name | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Taskbar | Windows Standard | SM_CYSIZE | 28 px of ButtonFace with a raised top edge; everything in it 22 px tall (SM_CYSIZE 18 plus two edges), 2 px above the bottom | Implementation | `windows98:measurements.taskbar.height=28`<br>`windows98:measurements.taskbar.buttonHeight=22` | Wine's comctl32 and ReactOS's explorer: _Taskbar.scss:11-17; AGENT-REFERENCE.md:8857-8861; checked against Wine's `sysparams.c`: audit:4330 |
+| Taskbar | Windows Standard | SM_CYSIZE | 27 px of ButtonFace with one ButtonHilight row along its top (no ButtonLight row), the desktop right above it; everything in it 22 px tall (SM_CYSIZE 18 plus two edges), 2 px under the edge row and 2 px above the bottom | Measured | `windows98:measurements.taskbar.height=27`<br>`windows98:measurements.taskbar.buttonHeight=22`<br>`scss:_Taskbar.scss:$edge: b.$b;` | `resources/screenshots/windows98/desktop.png` (Windows Standard): the bar at y 453-479, `#FFFFFF` at (300, 453), `#C0C0C0` at y 454, 455, the desktop's `#008080` at y 452; the Start button y 456-477 (22 px) and ButtonFace at y 478-479; the other docked edges are not in a capture; and before it, Wine's comctl32 and ReactOS's explorer: _Taskbar.scss:11-18, 199-203; AGENT-REFERENCE.md:8857-8861; checked against Wine's `sysparams.c`: audit:4330 |
 | Start button | Windows Standard | SM_CXSIZEFRAME | at least 54 px wide, its glyph 3 px in, 4 px before the window buttons | Implementation | `windows98:measurements.taskbar.startButtonWidth=54`<br>`windows98:measurements.taskbar.startGap=4`<br>`windows98:measurements.taskbar.buttonPaddingX=3` | ReactOS's explorer (task band placement): _Taskbar.scss:18-31; AGENT-REFERENCE.md:8862-8864 |
 | Window buttons | Windows Standard | SM_CXMINIMIZED, BUTTON_SPACINGX | at most 160 wide, at least 22, 3 apart; rows the button height plus 3 | Implementation | `windows98:measurements.taskbar.buttonMaxWidth=160`<br>`windows98:measurements.taskbar.buttonMinWidth=22`<br>`windows98:measurements.taskbar.buttonGap=3` | ReactOS `UpdateButtonsSize`, comctl32 `BUTTON_SPACINGX`: _Taskbar.scss:32-37; row pitch from explorer.exe's `SysTabControl32`: audit:4329 |
 | Active window button | Windows Standard, Brick | `TAB_EraseTabInterior` | pushed in over the ButtonHilight/ButtonFace checker; solid Scrollbar where ButtonHilight is not Window | Implementation | `windows98:measurements.taskbar.solidActive=0`<br>`windows98Brick:measurements.taskbar.solidActive=1` | Wine's comctl32 `TAB_EraseTabInterior`: _Taskbar.scss:37-47; AGENT-REFERENCE.md:8926-8928 |
