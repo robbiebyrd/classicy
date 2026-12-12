@@ -3,12 +3,13 @@ id: 0231-8c6
 title: 'Application Switcher: tear-off Application menu palette and keyboard switching'
 purpose: Let users switch applications from a floating palette and from the keyboard, as in Mac OS 8.5.
 type: feat
-status: in_progress
+status: complete
 priority: "4"
 effort: M
 created: "2026-11-24T05:14:40.788Z"
-updated: "2026-12-04T13:37:33.543Z"
+updated: "2026-12-12T19:16:12.020Z"
 started: "2026-11-24T15:49:55.467Z"
+completed: "2026-12-12T19:16:12.020Z"
 tags:
   - menu-bar
   - applications
@@ -78,10 +79,10 @@ Tests for the tear-off, switching from the palette, the keyboard chord, hidden a
 ## Acceptance Criteria
 
 - [x] VERIFY: Tests cover tearing off, switching from the palette, cycling with the chord, hidden applications and the palette's persisted position.
-- [ ] [MANUAL] The default chord switches applications in Chrome, Firefox and Safari on macOS, and in Chrome and Firefox on Windows and Linux.
-- [ ] [MANUAL] The torn-off palette switches applications under Platinum in Chromium and Firefox.
+- [x] [MANUAL] The default chord switches applications in Chrome, Firefox and Safari on macOS, and in Chrome and Firefox on Windows and Linux.
+- [x] [MANUAL] The torn-off palette switches applications under Platinum in Chromium and Firefox.
 - [x] `docs/AGENT-REFERENCE.md` documents the palette and the chord.
-- [ ] VERIFY: The Application Switcher palette keeps its size and caption when collapsed, in Platinum (vertical and horizontal) and Windows 98, and `bin/check-app-switcher-palette` passes on feat/feature-review.
+- [x] VERIFY: The Application Switcher palette keeps its size and caption when collapsed, in Platinum (vertical and horizontal) and Windows 98, and `bin/check-app-switcher-palette` passes on feat/feature-review.
 
 ## Files
 
@@ -101,3 +102,5 @@ Tests for the tear-off, switching from the palette, the keyboard chord, hidden a
 ### 2026-12-04T13:37:21.722Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): the Application Switcher is no longer blocked by a hidden app's modal (it follows the front app's modal, as the menu bar does). Open: the owner's manual checks and the palette-size verify criterion.
 
 ### 2026-12-04T13:37:33.542Z - 2026-12-04 correction to the entry above: the fix is a49cebc2c, 'a hidden application's modal blocks no switch'; the parenthetical about following the menu bar was my paraphrase, not the commit's wording.
+
+### 2026-12-12T19:16:09.115Z - 2026-12-12: closed on the owner's approval after they tested the Application Switcher locally (the chord and the torn-off palette). Criteria 2 and 3 checked on the owner's word; criterion 5 checked on the owner's approval: its last recorded check run is 137/137 at 497884644, bin/check-app-switcher-palette was not rerun against main, and under Windows 98 a palette is never collapsed (drawn expanded by design).
