@@ -1,6 +1,6 @@
 import path from "node:path";
 import { classicyAssetVarName } from "@classicy/classicy";
-import { compile, NodePackageImporter } from "sass";
+import { compile, compileString, NodePackageImporter } from "sass";
 import { describe, expect, it } from "vitest";
 import { isSingleClassicyLayerBlock } from "../../../../../bin/classicyPackageCss";
 import { CLASSICY_LAYER_ORDER } from "../../../../../bin/classicyStyleInjector";
@@ -2970,5 +2970,47 @@ describe("windows98.scss (compiled)", () => {
 				"-webkit-line-clamp: max(1, tan(atan2(var(--desktop-icon-grid-row-gap) - calc(var(--pixel-unit) * 6), calc(var(--desktop-icon-font-size) + calc(var(--pixel-unit) * 2)))) - 0.5)",
 			);
 		});
+	});
+});
+
+// The art a partial lays out row by row, as Windows 98 SE draws it, read
+// from the module's own variable: each row's letters name the ink (S
+// ButtonShadow, D ButtonDkShadow, L ButtonLight, H ButtonHilight, W
+// Window, `.` nothing drawn).
+describe("the glyphs' art, as Windows 98 SE draws it", () => {
+	const rows = (module: string, variable: string) =>
+		[
+			...compileString(
+				`@use "sass:list";\n@use "components/${module}" as m;\na { b: list.join(m.$${variable}, (), comma); }`,
+				{
+					loadPaths: [import.meta.dirname],
+					importers: [
+						new NodePackageImporter(
+							path.resolve(import.meta.dirname, "../../../../.."),
+						),
+					],
+				},
+			).css.matchAll(/"([^"]*)"/g),
+		].map((match) => match[1]);
+
+	// The Shut Down dialog's three radio buttons (`dialog-shut-down.png`,
+	// x 219-230 from y 167, 187 and 206): the inner ring's lower-left end is
+	// ButtonLight, two pixels of it on the tenth row (the package drew its
+	// first in ButtonDkShadow).
+	it("draws the radio button's circle as the Shut Down dialog's", () => {
+		expect(rows("RadioInput", "circle")).toEqual([
+			"....SSSS....",
+			"..SSDDDDSS..",
+			".SDDWWWWDDH.",
+			".SDWWWWWWLH.",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			".SDWWWWWWLH.",
+			".SLLWWWWLLH.",
+			"..HHLLLLHH..",
+			"....HHHH....",
+		]);
 	});
 });
