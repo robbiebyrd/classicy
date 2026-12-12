@@ -114,6 +114,13 @@ own bundler: Vite inlines the small Monaco font as a `data:` URL, which
 recommended; otherwise set `build.assetsInlineLimit: 0` or allow
 `font-src data:`.
 
+## Evidence
+
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/platinum/EVIDENCE.md)
+lists the values the package draws one row each, with the Mac OS 8.1 or 8.5
+capture or HIGOS8 figure it came from and the theme value that holds it,
+checked by a test.
+
 ## Developing
 
 This package lives in the Classicy repository, at
