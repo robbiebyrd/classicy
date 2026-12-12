@@ -4,7 +4,10 @@ One row per value the Platinum Appearance Package draws: what the value is,
 where it came from, and the theme value or stylesheet constant that holds it.
 "Default" is the `default` theme, Platinum's defaults; "all" means every one
 of the 21 themes, which share every value but the accent colors, the
-highlight and the French Blue theme's system font.
+highlight and the French Blue theme's system font. The rows record those
+three for Default alone: the other 20 themes' accent ramps
+(`color.theme`) and highlights have no recorded source yet, so they have
+no rows.
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |

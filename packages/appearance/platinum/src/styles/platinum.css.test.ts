@@ -981,8 +981,13 @@ describe("platinum.scss (compiled)", () => {
 				const rows: string[] = [];
 				for (let y = y0; y < y0 + 12; y++) {
 					let row = "";
-					for (let x = x0; x < x0 + w; x++)
-						row += shown(file, png.data[(y * png.width + x) * 4]);
+					for (let x = x0; x < x0 + w; x++) {
+						const at = (y * png.width + x) * 4;
+						const [red, green, blue] = png.data.subarray(at, at + 3);
+						// Every pixel of a box is gray: a tint is a mismatch,
+						// never read by its red channel alone.
+						row += green === red && blue === red ? shown(file, red) : "!!";
+					}
 					rows.push(row);
 				}
 				return rows;

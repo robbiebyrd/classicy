@@ -76,7 +76,9 @@ node packages/appearance/system7/bin/capture-references.mjs run \
 Each group of scenes starts from a fresh boot. A group that fails prints a
 `capture again: --scenes …` line; run the same command with that
 `--scenes a,b` to take those groups again without the rest; a retake
-rewrites those groups' files in place. The exceptions are the hand-made
+rewrites those groups' files in place, so one that stops partway leaves a
+group part old, part new: check `git status`, then take the group again
+or restore it with `git checkout`. Run one capture at a time. The exceptions are the hand-made
 files marked so in their rows below, which the scripted run did not rewrite
 and which keep their old bytes: `platinum-81-85-stop-icon-sheet.png`,
 `platinum-85-icons-color-picker.png`, `platinum-85-icons-color-picker-2.png`,
