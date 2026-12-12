@@ -25,7 +25,7 @@ overrides:
   tough-cookie@<4.1.3: ^4.1.3
   form-data@<2.5.6: ^2.5.6
   qs@<6.15.2: ^6.15.2
-  minimatch@>=7.0.0 <11.0.8: 11.0.8
+  minimatch@>=7.0.0 <11.0.10: 11.0.10
   glob@>=13.0.0 <14.0.6: 14.0.6
   ws@>=8.0.0 <8.23.0: 8.23.0
 
@@ -224,8 +224,8 @@ importers:
         specifier: workspace:*
         version: link:..
       dompurify:
-        specifier: ^3.4.0
-        version: 3.4.17
+        specifier: ^3.5.0
+        version: 3.5.1
       react:
         specifier: ^19.1.0
         version: 19.2.7
@@ -3781,8 +3781,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
@@ -4605,8 +4605,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  minimatch@11.0.8:
-    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -7719,7 +7719,7 @@ snapshots:
       '@rushstack/terminal': 0.24.0(@types/node@24.13.2)
       '@rushstack/ts-command-line': 5.3.10(@types/node@24.13.2)
       diff: 8.0.4
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       resolve: 1.22.12
       semver: 7.7.4
       source-map: 0.6.1
@@ -8884,7 +8884,7 @@ snapshots:
 
   '@types/dompurify@3.2.0':
     dependencies:
-      dompurify: 3.4.17
+      dompurify: 3.5.1
 
   '@types/estree-jsx@1.0.5':
     dependencies:
@@ -9035,7 +9035,7 @@ snapshots:
       '@vue/compiler-vue2': 2.7.16
       '@vue/shared': 3.5.38
       alien-signals: 0.4.14
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       muggle-string: 0.4.1
       path-browserify: 1.0.1
     optionalDependencies:
@@ -9625,7 +9625,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.17:
+  dompurify@3.5.1:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -9923,7 +9923,7 @@ snapshots:
 
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -10700,7 +10700,7 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  minimatch@11.0.8:
+  minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
@@ -10780,7 +10780,7 @@ snapshots:
       chokidar: 3.6.0
       debug: 4.4.3(supports-color@5.5.0)
       ignore-by-default: 1.0.1
-      minimatch: 11.0.8
+      minimatch: 11.0.10
       pstree.remy: 1.1.8
       semver: 7.8.4
       simple-update-notifier: 2.0.0

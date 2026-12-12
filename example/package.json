@@ -20,7 +20,7 @@
 		"@classicy/appearance-system7": "workspace:*",
 		"@classicy/appearance-windows98": "workspace:*",
 		"@classicy/classicy": "workspace:*",
-		"dompurify": "^3.4.0",
+		"dompurify": "^3.5.0",
 		"react": "^19.1.0",
 		"react-dom": "^19.1.0"
 	},
