@@ -3,7 +3,7 @@
 // with its left side under its title's left side; one that would pass the
 // screen's right edge hangs with its right side under its title's right
 // side instead (`*-menu-help-and-selected-icon.png`: the Help title's box
-// ends at x 605 and so does its menu's frame; `*-755-appmenu-open.png`, the
+// ends at x 605 and so does its menu's frame; `*-appmenu-open.png`, the
 // Application menu, likewise; Mac OS 8.1's `platinum-81-appmenu-open.png`
 // agrees); one still too wide is pinned inside the screen. A submenu flips
 // to its parent's left side by the same test, and is pinned the same way.
