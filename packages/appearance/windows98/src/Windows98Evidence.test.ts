@@ -19,7 +19,7 @@ describeClassicyEvidence({
 		path.join(srcDir, "styles"),
 	],
 	srcDir,
-	statuses: ["Read", "Documented", "Implementation", "Adapted"],
+	statuses: ["Measured", "Read", "Documented", "Implementation", "Adapted"],
 	minRows: 60,
 	themeHeader: "Scheme",
 	themeColumn: {
