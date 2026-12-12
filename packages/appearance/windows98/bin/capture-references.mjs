@@ -193,6 +193,19 @@ export const qemuArgs = ({ boot = "c", cdrom = true, floppyDir, loadvm }) => [
 	...(loadvm ? ["-loadvm", loadvm] : []),
 ];
 
+/** The most pixels a change may touch and still count as quiet: a blinking
+ * caret, 2 x 16 at most in the fonts these scenes show. */
+const CARET_PIXELS = 32;
+
+/** How many pixels differ between two RGBA buffers of one size. */
+function changedPixels(a, b) {
+	let changed = 0;
+	for (let i = 0; i < a.length; i += 4)
+		if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2])
+			changed++;
+	return changed;
+}
+
 /** A QMP connection: `execute(command, args)` resolves with `return`. */
 class Qmp {
 	static async connect(path, timeoutMs = 30_000) {
@@ -470,10 +483,11 @@ class Emulator {
 		while (Date.now() < until) {
 			await sleep(250);
 			const next = (await this.frame()).png.data;
-			if (!next.equals(last)) {
-				last = next;
-				quietSince = Date.now();
-			} else if (Date.now() - quietSince >= quietMs) return;
+			// A text caret blinks for ever: a change of a few pixels is
+			// not the screen still drawing.
+			if (changedPixels(next, last) > CARET_PIXELS) quietSince = Date.now();
+			else if (Date.now() - quietSince >= quietMs) return;
+			last = next;
 		}
 		throw new Error(`the screen did not settle in ${maxMs} ms`);
 	}
@@ -724,34 +738,25 @@ export const INSTALL = {
 	// The desktop as the captures want it, saved as the snapshot: True
 	// Color at 640 x 480 (Display Properties' Settings tab crashes Rundll32
 	// under this Cirrus driver, so the depth is set in the registry and
-	// Windows restarted), no Welcome screen, and Classic style folders
-	// (View as Web Page off). Notepad 98 has no Ctrl+S or Ctrl+A: File >
-	// Save is Alt+F, S.
+	// Windows restarted), Run's history empty (Explorer keeps it in memory
+	// and writes it back, so it is deleted by a RunOnce entry at the next
+	// start), the Welcome screen's "Show this screen" box cleared, Classic
+	// style folders and My Computer's View > as Web Page off. Notepad 98
+	// has no Ctrl+S or Ctrl+A: File > Save is Alt+F, S.
 	prepare: {
 		boot: "c",
 		steps: [
 			["wait", 120_000],
 			["settle", 10_000, 600_000],
-			["key", "meta_l-r"],
-			["wait", 3_000],
-			["type", "notepad c:\\prep.reg\n"],
-			["wait", 6_000],
-			["key", "ret"], // create the file
-			["wait", 4_000],
-			[
-				"type",
-				'REGEDIT4\n\n[HKEY_LOCAL_MACHINE\\Config\\0001\\Display\\Settings]\n"BitsPerPixel"="24"\n"Resolution"="640,480"\n\n[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Tips]\n"Show"=hex:00,00,00,00\n\n',
-			],
-			["wait", 15_000],
-			["key", "alt-f"],
-			["wait", 1_000],
-			["key", "s"],
-			["wait", 3_000],
-			["key", "alt-f4"],
-			["wait", 3_000],
-			["key", "meta_l-r"],
-			["wait", 3_000],
-			["type", "regedit /s c:\\prep.reg\n"],
+			...notepadFile(
+				"c:\\prep.reg",
+				'REGEDIT4\n\n[HKEY_LOCAL_MACHINE\\Config\\0001\\Display\\Settings]\n"BitsPerPixel"="24"\n"Resolution"="640,480"\n\n[HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce]\n"clr"="regedit /s c:\\\\clr.reg"\n\n',
+			),
+			...notepadFile(
+				"c:\\clr.reg",
+				"REGEDIT4\n\n[-HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU]\n\n",
+			),
+			...runCommand("regedit /s c:\\prep.reg"),
 			["wait", 8_000],
 			// Start > Shut Down > Restart.
 			["key", "ctrl-esc"],
@@ -764,6 +769,11 @@ export const INSTALL = {
 			["wait", 150_000],
 			["settle", 10_000, 600_000],
 			["home"],
+			// Welcome to Windows 98: clear "Show this screen", then Close.
+			["click", 98, 397],
+			["wait", 1_500],
+			["click", 511, 393],
+			["wait", 3_000],
 			// My Computer > View > Folder Options > Classic style > OK.
 			["double", 37, 30],
 			["wait", 8_000],
@@ -775,14 +785,50 @@ export const INSTALL = {
 			["wait", 2_000],
 			["click", 193, 444],
 			["wait", 5_000],
+			// View > as Web Page, still on in the open window.
+			["key", "alt-v"],
+			["wait", 1_500],
+			["key", "w"],
+			["wait", 4_000],
 			["key", "alt-f4"],
 			["wait", 3_000],
 			["click", 400, 300],
 			["wait", 1_500],
+			["move", 630, 8],
 			["savevm", SNAPSHOT],
 		],
 	},
 };
+
+/** Run's steps: Windows+R, the command, Enter. */
+function runCommand(command) {
+	return [
+		["key", "meta_l-r"],
+		["wait", 2_500],
+		["type", command],
+		// Run's AutoComplete may have appended a selected suffix: drop it.
+		["key", "delete"],
+		["key", "ret"],
+	];
+}
+
+/** A new text file written in Notepad and saved (File > Save). */
+function notepadFile(path, text) {
+	return [
+		...runCommand(`notepad ${path}`),
+		["wait", 6_000],
+		["key", "ret"], // "Do you want to create a new file?" Yes
+		["wait", 4_000],
+		["type", text],
+		["wait", 10_000],
+		["key", "alt-f"],
+		["wait", 1_000],
+		["key", "s"],
+		["wait", 3_000],
+		["key", "alt-f4"],
+		["wait", 3_000],
+	];
+}
 
 async function install(stage) {
 	const recipe = INSTALL[stage];
@@ -823,13 +869,10 @@ async function install(stage) {
 // top right corner, below no window and over no icon.
 const PARK = ["move", 630, 8];
 const run = (command) => [
-	["key", "meta_l-r"],
-	["wait", 1_500],
-	["type", `${command}\n`],
+	...runCommand(command),
 	["wait", 6_000],
 	["settle", 1_500, 60_000],
 ];
-
 /** Scene name → steps. The EVIDENCE rows each one measures are listed in
  * the Job D report and, once captured, in the screenshots README. */
 export const SCENES = {
@@ -845,22 +888,37 @@ export const SCENES = {
 		["key", "esc"],
 	],
 	// Notepad with enough text to scroll: caption, frame, caption buttons,
-	// menu bar, scroll bars, Fixedsys, the window colors.
+	// menu bar, scroll bars, Fixedsys, the window colors; then the same
+	// window inactive under Run, and its save prompt (a message box).
 	notepad: () => [
 		...run("notepad"),
 		// Text long enough for both scroll bars (Word Wrap off).
 		["type", "Classicy reference capture. ".repeat(4)],
 		["type", "\n".repeat(40)],
+		// Back to the top, so the line shows and the thumbs sit at 0.
+		["key", "ctrl-home"],
 		PARK,
+		["wait", 1_000],
 		["shot", "notepad-active"],
 		["key", "alt-e"],
-		["wait", 800],
+		["wait", 1_000],
 		["shot", "notepad-edit-menu"],
-		["key", "esc"],
-		["key", "esc"],
-		["key", "ctrl-a"],
-		["wait", 500],
+		// Notepad 98 has no Ctrl+A: Edit > Select All.
+		["key", "a"],
+		["wait", 1_000],
 		["shot", "notepad-selection"],
+		// Search > Find: a modeless dialog over the window, now inactive.
+		["key", "alt-s"],
+		["wait", 800],
+		["key", "f"],
+		["wait", 2_000],
+		["shot", "notepad-inactive"],
+		["key", "esc"],
+		["wait", 1_500],
+		["key", "alt-f4"],
+		["wait", 2_000],
+		["shot", "message-box-save"],
+		["key", "esc"],
 	],
 	// Run: a shell dialog's width, its fixed frame, push buttons, the
 	// default button's focus rectangle, a combo box field, dialog spacing.
@@ -907,8 +965,16 @@ export const SCENES = {
 		...run("control desk.cpl"),
 		["shot", "dialog-display-background"],
 	],
-	// My Computer: Explorer's toolbar at rest (flat), its status bar.
-	"my-computer": () => [PARK, ...run("c:\\"), ["shot", "explorer-c"]],
+	// My Computer, Classic style: Explorer's toolbar at rest (flat), its
+	// status bar, large icons.
+	"my-computer": () => [
+		["double", 37, 30],
+		["wait", 8_000],
+		["settle", 1_500, 60_000],
+		PARK,
+		["wait", 1_000],
+		["shot", "explorer-my-computer"],
+	],
 };
 
 /** Every scene in `wanted` (all when it is empty), each from the snapshot,
@@ -923,7 +989,7 @@ async function runScenes(out, wanted) {
 		throw new Error(
 			`unknown scene ${unknown.join(", ")} (${Object.keys(SCENES).join(", ")})`,
 		);
-	const emulator = await Emulator.boot({ cdrom: false, loadvm: SNAPSHOT });
+	const emulator = await Emulator.boot({ loadvm: SNAPSHOT });
 	emulator.out = out;
 	const failed = [];
 	try {
@@ -961,7 +1027,7 @@ async function serve(port, out, boot) {
 									? BATCH_DIR
 									: undefined,
 						}
-					: { cdrom: false, loadvm: SNAPSHOT },
+					: { loadvm: SNAPSHOT },
 			);
 	emulator.out = out;
 	mkdirSync(out, { recursive: true });
