@@ -255,7 +255,8 @@ registerClassicyWallpapers(
 );
 
 /**
- * Windows 98's interface face, "Pixelated MS Sans Serif" regular and bold,
+ * Windows 98's interface faces, "R95 Sans Serif" (every theme's first
+ * family) and "Pixelated MS Sans Serif" (its second), each regular and bold,
  * woff2 only, from the list dist/classicy-windows98.fonts.css is built from.
  * Importing this module (a side effect, listed in `package.json`
  * `sideEffects`) registers them. Each names its `file`, which no other

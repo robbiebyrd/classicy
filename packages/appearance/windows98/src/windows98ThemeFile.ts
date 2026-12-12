@@ -168,11 +168,12 @@ const readIconMetrics = (
 };
 
 const MS_SANS_SERIF = `"MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif`;
-const PIXEL_MS_SANS_SERIF = `"Pixelated MS Sans Serif", ${MS_SANS_SERIF}`;
+const PIXEL_MS_SANS_SERIF = `"R95 Sans Serif", "Pixelated MS Sans Serif", ${MS_SANS_SERIF}`;
 // MS Sans Serif is a bitmap face (sserife.fon at 96 dpi): character heights
 // 11, 13, 16, 18, 24 and 32 px. GDI draws a request between two of them in
-// the smaller, and one below 11 px in the 11 px face; the pixel face is cut
-// for 11 px, the 8-point face, and named only there.
+// the smaller, and one below 11 px in the 11 px face; the package's pixel
+// faces (R95 Sans Serif, then Pixelated MS Sans Serif, as every theme names
+// them) are cut for 11 px, the 8-point face, and named only there.
 const MS_SANS_SERIF_HEIGHTS = [11, 13, 16, 18, 24, 32];
 // The stacks Windows 98's schemes' other faces take (windows98.json's).
 const FACE_STACKS: Record<string, string> = {

@@ -42,7 +42,7 @@ const ACTIVE_TITLE = 0x000080;
 const GRADIENT_ACTIVE_TITLE = 0x1084d0;
 const DESKTOP = 0x008080;
 const PIXEL_STACK =
-	'"Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif';
+	'"R95 Sans Serif", "Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif';
 
 describe("the Windows 98 appearance package", () => {
 	it("registers package windows98 on import, alone and without an error", async () => {
@@ -1129,7 +1129,7 @@ describe("the Windows 98 appearance package", () => {
 				);
 				expect(caption.font, id).toMatch(
 					caption.size === 11
-						? /^"Pixelated MS Sans Serif", "MS Sans Serif"/
+						? /^"R95 Sans Serif", "Pixelated MS Sans Serif", "MS Sans Serif"/
 						: /^"MS Sans Serif"/,
 				);
 			} else {
@@ -2031,20 +2031,22 @@ describe("the Windows 98 appearance package", () => {
 			expect(missing, id).not.toContain(id);
 	});
 
-	// Its fonts are the family the themes name first: the stack resolves to
-	// the package's own face before any host font. Its default saver is Blank
+	// Its fonts are the families the themes name first and second (R95 Sans
+	// Serif, then Pixelated MS Sans Serif): the stack resolves to the
+	// package's own faces before any host font. Its default saver is Blank
 	// Screen (Windows 98 named none).
 	it("registers the face its themes name first and Blank Screen as its default saver", async () => {
 		await import("./index");
 		const pkg = getClassicyAppearancePackage("windows98");
 		const faces =
 			document.getElementById("classicy-fonts-windows98")?.textContent ?? "";
-		expect(faces.match(/@font-face/g)).toHaveLength(2);
+		expect(faces.match(/@font-face/g)).toHaveLength(4);
+		expect(faces).toContain('font-family:"R95 Sans Serif"');
 		expect(faces).toContain('font-family:"Pixelated MS Sans Serif"');
 		for (const theme of [pkg?.defaults, ...(pkg?.presets ?? [])])
 			for (const key of ["ui", "header", "body"] as const)
 				expect(theme?.typography[key], `${theme?.id} ${key}`).toMatch(
-					/^"Pixelated MS Sans Serif",/,
+					/^"R95 Sans Serif", "Pixelated MS Sans Serif",/,
 				);
 		expect(pkg?.defaultScreenSaver).toBe("blank-screen");
 	});

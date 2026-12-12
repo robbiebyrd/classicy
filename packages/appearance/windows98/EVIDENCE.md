@@ -36,7 +36,8 @@ Measured status with them.
 - **Wine and ReactOS:** their `user32`, `comctl32`, `shell32` and `explorer`
   sources, named by function (`draw_nc_frame`, `calc_menu_bar_size`,
   `TAB_EraseTabInterior`, `MENU_TAB_SPACE`, …).
-- **98.css** (MIT): only for the font, and noted where a value's pixels are
+- **R95 Fonts** (React95; Microsoft's 1987 bitmaps, MIT tooling) and
+  **98.css** (MIT): only for the font; 98.css is also noted where a value's pixels are
   recorded only as matching its drawing.
 - "README.md" is this package's [README](README.md), "AGENT-REFERENCE.md"
   [docs/AGENT-REFERENCE.md](../../../docs/AGENT-REFERENCE.md); a bare
@@ -156,7 +157,7 @@ defines must be used there); `file:<file>` a file the package ships under
 
 | Element | Scheme | Windows name | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Interface font | all | MS Sans Serif (`sserife.fon`) | 98.css's woff2 of lou's FontStruct "MS Sans Serif" (CC BY-SA 3.0), 11 px (8 pt at 96 dpi), unsmoothed, in place of the bitmap face no browser loads | Adapted | `*:typography.ui="Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif`<br>`*:typography.uiSize=11`<br>`file:assets/fonts/PixelatedMSSansSerif-normal-normal.woff2`<br>`scss:_Desktop.scss:-webkit-font-smoothing: none;` | inventory:19, 447-456; src/assets/fonts/font-readme.txt; README.md:843-845; WIG Ch.13 "Font and Size" (p.310): audit:3398 |
+| Interface font | all | MS Sans Serif (`sserife.fon`) | R95 Sans Serif first: Windows 95's own `SSERIFE.FON` bitmaps (8 pt, 96 dpi) as R95 Fonts converted them, rebuilt at an 11 px em with GDI's overstruck bold by `bin/convert-r95-font.ts`; then 98.css's woff2 of lou's FontStruct "MS Sans Serif" (CC BY-SA 3.0), which draws the 26 characters the bitmap font never had; 11 px (8 pt at 96 dpi), unsmoothed, in place of the bitmap face no browser loads | Adapted | `*:typography.ui="R95 Sans Serif", "Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif`<br>`*:typography.uiSize=11`<br>`file:assets/fonts/R95SansSerif-normal-normal.woff2`<br>`file:assets/fonts/PixelatedMSSansSerif-normal-normal.woff2`<br>`scss:_Desktop.scss:-webkit-font-smoothing: none;` | inventory:449-456; src/assets/fonts/r95-readme.txt, src/assets/fonts/font-readme.txt; README.md:625-629, 1110-1130; WIG Ch.13 "Font and Size" (p.310): audit:3398 |
 | Monospaced font | all | Fixedsys (`vgafix.fon`) | named first and not shipped: the host's Fixedsys, Lucida Console or Courier New draws it | Adapted | `*:typography.mono="Fixedsys", "Lucida Console", "Courier New", monospace` | inventory:449-450 |
 
 ## Departures from the WIG

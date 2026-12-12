@@ -351,20 +351,28 @@ describe("bin/verify-dist.mjs", () => {
 			expect(
 				verify({
 					"classicy-windows98.fonts.css": FONTS.split("\n")
-						.filter((rule) => !rule.includes(`font-weight:${weight}`))
+						.filter(
+							(rule) =>
+								!(
+									rule.includes(`font-weight:${weight}`) &&
+									rule.includes('"R95 Sans Serif"')
+								),
+						)
 						.join("\n"),
 				}),
 			).toEqual({
 				status: 1,
-				stderr: `dist/classicy-windows98.fonts.css: no @font-face for "Pixelated MS Sans Serif" ${weight} normal, which the runtime registers.`,
+				stderr: `dist/classicy-windows98.fonts.css: no @font-face for "R95 Sans Serif" ${weight} normal, which the runtime registers.`,
 			}));
 
-		it("expects the two faces the runtime registers", () =>
+		it("expects the four faces the runtime registers", () =>
 			expect(
 				WINDOWS98_FONT_FACES.map(({ family, weight, style }) =>
 					[family, weight, style].join(" "),
 				),
 			).toEqual([
+				"R95 Sans Serif normal normal",
+				"R95 Sans Serif bold normal",
 				"Pixelated MS Sans Serif normal normal",
 				"Pixelated MS Sans Serif bold normal",
 			]));

@@ -6,17 +6,29 @@ import { SYSTEM7_FONT_FACES } from "../../../system7/src/assets/system7Fonts.int
 import {
 	WINDOWS98_FONT_FACES,
 	WINDOWS98_FONT_FAMILY,
+	WINDOWS98_PIXELATED_FONT_FAMILY,
 } from "./windows98Fonts.internal";
 
-// Windows 98's interface face (docs/windows98-asset-inventory.md, "Fonts"):
-// MS Sans Serif was a bitmap font no browser loads, so the package ships
-// 98.css's pixel recreation of it, lou's FontStruct "MS Sans Serif" and "MS
-// Sans Serif Bold" (CC BY-SA 3.0), registered under the family the themes
-// name first, with the readme and license files their license asks to travel
-// with them.
+// Windows 98's interface faces (docs/windows98-asset-inventory.md, "Fonts"):
+// MS Sans Serif was a bitmap font no browser loads, so the package ships two
+// recreations of it, which a user picks between in the Fonts tab: R95 Sans
+// Serif (React95's conversion of Windows 95's SSERIFE.FON, rebuilt by
+// bin/convert-r95-font.ts), the family the themes name first, with its
+// notice; and 98.css's Pixelated MS Sans Serif, lou's FontStruct "MS Sans
+// Serif" and "MS Sans Serif Bold" (CC BY-SA 3.0), the family they name
+// second, with the readme and license files its license asks to travel with
+// it.
 
 const FONTS = path.join(import.meta.dirname, "fonts");
+/** The two families every 11 px MS Sans Serif stack names first, in order. */
+const PIXEL_PAIR = [WINDOWS98_FONT_FAMILY, WINDOWS98_PIXELATED_FONT_FAMILY];
+
+/** A stack's first two quoted families. */
+const leadingFamilies = (stack: string) =>
+	[...stack.matchAll(/"([^"]+)"/g)].slice(0, 2).map((m) => m[1]);
+
 const NOTICES = [
+	"r95-readme.txt",
 	"font-bold-license.txt",
 	"font-bold-readme.txt",
 	"font-license.txt",
@@ -24,12 +36,14 @@ const NOTICES = [
 ];
 
 describe("Windows 98's fonts", () => {
-	it("are Pixelated MS Sans Serif, regular and bold, beside their four notices", () => {
+	it("are R95 Sans Serif and Pixelated MS Sans Serif, regular and bold, beside their notices", () => {
 		expect(
 			WINDOWS98_FONT_FACES.map(({ family, weight, style }) =>
 				[family, weight, style].join(" "),
 			),
 		).toEqual([
+			"R95 Sans Serif normal normal",
+			"R95 Sans Serif bold normal",
 			"Pixelated MS Sans Serif normal normal",
 			"Pixelated MS Sans Serif bold normal",
 		]);
@@ -54,16 +68,58 @@ describe("Windows 98's fonts", () => {
 	});
 
 	// The stack every theme gives the interface resolves to the package's own
-	// face before any host font; the monospaced stacks (Fixedsys first) name
-	// faces the host supplies.
-	it("are the family every theme names first for its interface text", async () => {
+	// faces before any host font, R95 first and Pixelated MS Sans Serif after
+	// it (drawing what R95 leaves out, `…` among them); the monospaced stacks
+	// (Fixedsys first) name faces the host supplies.
+	it("are the families every theme names first and second for its interface text", async () => {
 		const { default: json } = await import("../windows98.json");
 		for (const theme of [json.defaults, ...json.presets])
 			for (const key of ["ui", "header", "body"] as const)
 				expect(
-					/^"([^"]+)"/.exec(theme.typography[key])?.[1],
+					leadingFamilies(theme.typography[key]),
 					`${theme.id} ${key}`,
-				).toBe(WINDOWS98_FONT_FAMILY);
+				).toEqual(PIXEL_PAIR);
+	});
+
+	// A package font in MS Sans Serif names the pixel faces only at 11 px, the
+	// 8-point face they recreate (the .theme importer's rule): there it leads
+	// with both, at any other size it names neither. The icon font's size is
+	// the desktop's icon font size when it holds none. Which fonts are MS Sans
+	// Serif is Windows 98 SE's (SHELL2.INF; the caption's face and size are
+	// pinned to it per scheme in ClassicyWindows98.test.ts), so the number of
+	// each font that leads with the pair is pinned too: one that loses the
+	// pair, to another face or none, changes its count.
+	it("lead every 11 px MS Sans Serif package font, and no other", async () => {
+		const { default: json } = await import("../windows98.json");
+		const leading: Record<string, number> = {};
+		let checked = 0;
+		for (const theme of [json.defaults, ...json.presets])
+			for (const [name, f] of Object.entries(theme.typography.families ?? {})) {
+				if (!/"MS Sans Serif"/.test(f.font)) continue;
+				checked++;
+				const size =
+					"size" in f && typeof f.size === "number"
+						? f.size
+						: name === "icon"
+							? theme.desktop?.iconFontSize
+							: undefined;
+				const id = `${theme.id} ${name} (${size} px)`;
+				if (size === 11) {
+					expect(leadingFamilies(f.font), id).toEqual(PIXEL_PAIR);
+					leading[name] = (leading[name] ?? 0) + 1;
+				} else
+					for (const family of PIXEL_PAIR)
+						expect(f.font, id).not.toContain(`"${family}"`);
+			}
+		expect(checked).toBeGreaterThan(100);
+		// Over the defaults and the 34 presets.
+		expect(leading).toEqual({
+			caption: 16,
+			smallCaption: 17,
+			menu: 18,
+			message: 18,
+			icon: 20,
+		});
 	});
 
 	// No face is another package's: the faces are Windows 98's alone, and no
@@ -71,6 +127,7 @@ describe("Windows 98's fonts", () => {
 	it("share no family or file with another package", () => {
 		for (const other of [...PLATINUM_FONT_FACES, ...SYSTEM7_FONT_FACES]) {
 			expect(other.family).not.toBe(WINDOWS98_FONT_FAMILY);
+			expect(other.family).not.toBe(WINDOWS98_PIXELATED_FONT_FAMILY);
 			for (const { file } of WINDOWS98_FONT_FACES)
 				expect(other.file).not.toBe(file);
 		}
@@ -99,6 +156,16 @@ describe("Windows 98's fonts", () => {
 		expect(licenseText).toContain(
 			"http://creativecommons.org/licenses/by-sa/3.0/",
 		);
+	});
+
+	// R95 Sans Serif's notice names its source, its commit, and the
+	// copyright R95 Fonts states for the bitmaps and its tooling.
+	it("keeps r95-readme.txt with R95 Sans Serif", () => {
+		const text = readFileSync(path.join(FONTS, "r95-readme.txt"), "utf8");
+		expect(text).toContain("https://github.com/React95/R95-fonts");
+		expect(text).toContain("commit 6a08e43");
+		expect(text).toContain("Copyright Microsoft Corp.");
+		expect(text).toContain("MIT License");
 	});
 
 	// The package README's "Asset sources" names each face, its original and
