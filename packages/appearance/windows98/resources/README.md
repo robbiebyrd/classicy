@@ -43,7 +43,7 @@ gates.
   | `notepad-active.png` | Notepad, active, a line of text typed | the window x 44-523, y 44-364 | 3-D object colors, Window, text and frame, Active caption, Sizing border, Window edge, Sizing frame, Caption, Caption buttons, Bar width, Arrow buttons and thumb, Fields and lists |
   | `notepad-edit-menu.png` | Notepad's Edit menu open, Undo highlighted, Cut to Delete unavailable | the menu x 80-216, y 85-270 | Selection, Menu, Menu frame, Menu separator, Window menu bar |
   | `notepad-selection.png` | Notepad's first line selected (CTRL+HOME, SHIFT+END) | the line's highlight from x 51, y 89-103 | Selection |
-  | `notepad-inactive.png` | Notepad inactive under its own Find dialog | the window x 44-523, y 44-364; Find x 93-452, y 205-330 | Sizing border (inactive) |
+  | `notepad-inactive.png` | Notepad inactive under its own Find dialog | the window x 44-523, y 44-364; Find x 93-452, y 205-330 | Sizing border (inactive), Inactive caption (the caption and the menu bar's titles) |
   | `message-box-save.png` | Notepad's "Do you want to save the changes?" message box | Yes x 205-279 (its default ring included), y 274-296 | Focus rectangle |
   | `dialog-run.png` | Start ▸ Run... | the dialog x 5-351, y 285-447 | Fixed (dialog) frame, Push button, Shell dialogs |
   | `dialog-shut-down.png` | Start ▸ Shut Down..., the screen dimmed behind it | the dialog x 158-480, y 100-272 | Shell dialogs, Radio button |

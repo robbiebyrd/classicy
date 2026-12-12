@@ -513,8 +513,8 @@ and `nodenext` resolution).
     as Windows 98 draws one, its titles plain under the pointer and sunken
     while their menu is open or the keyboard is on them (ALT or F10, then
     the arrows), the title's text a pixel down and right as a pushed
-    button's, an unavailable title embossed, and an inactive window's bar
-    drawn just as an active one's (only its caption changes); raised pull-down and contextual menus with an
+    button's, an unavailable title embossed, and an inactive window's
+    titles grayed, unembossed, as Windows 98 SE grays them; raised pull-down and contextual menus with an
     inverted highlight and embossed dimmed items (one item highlighted at a
     time: the keyboard's, while the arrow keys moved it last, the
     pointer's otherwise), etched separators, the access key's letter

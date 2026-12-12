@@ -959,18 +959,23 @@ describe("windows98.scss (compiled)", () => {
 		expect(wrapper).toContain("left: 0");
 	});
 
-	// Shell addendum B12 (WIG Ch.9 "Display Layout", p.187, Figure 9.6): an
-	// inactive window's bar is drawn as an active one's. No rule reads the
-	// window's `inactive` state on the bar, its titles or an access key, so
-	// the titles stay MenuText with their keys underlined; the base's
-	// inactive-window filter is undone; nothing hot-tracks (a hovered title
-	// is plain); only a disabled title is embossed.
-	it("draws an inactive window's menu bar as an active one's", () => {
+	// An inactive window's bar (Windows 98 SE measured, which overrides the
+	// shell addendum's B12: Notepad under its modeless Find dialog,
+	// `notepad-inactive.png`, "File" `#808080` at (63, 75) with no
+	// ButtonHilight copy beside it): its available titles in GrayText with
+	// no emboss, the one rule that reads `inactive` on the bar; an
+	// unavailable title keeps its emboss; the base's inactive-window filter
+	// is undone; nothing hot-tracks (a hovered title is plain).
+	it("draws an inactive window's menu bar titles in GrayText, unembossed", () => {
 		const selectors = selectorsOf(css);
 		const block = (tail: string) =>
 			new RegExp(
 				`${tail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`,
 			).exec(css)?.[1] ?? "";
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const titles =
+			":is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
+		const inactiveTitle = `${scope} .classicyWindow.inactive > .classicyWindowMenuBar ${titles}:not(.disabled)`;
 		const inactiveOnBar = selectors.filter(
 			(selector) =>
 				/\.inactive|:not\(\.active\)/.test(selector) &&
@@ -978,22 +983,26 @@ describe("windows98.scss (compiled)", () => {
 					selector,
 				),
 		);
-		expect(inactiveOnBar).toEqual([]);
-		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		expect(inactiveOnBar).toEqual([inactiveTitle]);
+		const inactive = block(inactiveTitle);
+		expect(inactive).toContain(
+			"color: var(--package-color-text-gray, var(--color-system-05))",
+		);
+		expect(inactive).not.toContain("text-shadow");
 		expect(block(`${scope} .classicyWindow.inactive`)).toContain(
 			"filter: none",
 		);
-		const title =
-			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) :is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
+		const title = `:is(.classicyWindowMenuBar, .classicyDesktopMenuBar) ${titles}`;
 		const hover = block(`${title}:hover`);
 		expect(hover).toContain(
 			"color: var(--package-color-text-button, var(--color-black))",
 		);
 		expect(hover).not.toContain("box-shadow");
-		expect(block(".classicyMenuItem [data-classicy-part=access-key]")).toMatch(
-			/text-decoration/,
-		);
-		// GrayText is a disabled title's alone.
+		// The access key's underline is the title's ink, so it grays with it.
+		expect(
+			block(".classicyMenuItem [data-classicy-part=access-key]"),
+		).toContain("text-decoration-color: currentColor");
+		// GrayText is otherwise a disabled title's alone.
 		const gray = selectors.filter(
 			(selector) =>
 				selector.includes(title) &&

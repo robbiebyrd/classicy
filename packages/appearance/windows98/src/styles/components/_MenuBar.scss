@@ -47,12 +47,19 @@
 //   shell addendum B8, recorded). Windows 98 draws no Hilight band on its
 //   menu bar, and no focus rectangle (the sunken ring marks the keyboard's
 //   title).
-// - In an inactive window the bar is drawn as an active one's (WIG Ch.9
-//   "Display Layout", p.187, Figure 9.6; Ch.6 "Activating and Deactivating
-//   Windows", p.80): the titles stay MenuText (no GrayText, no dimming: the
-//   base's inactive-window filter is _Window.scss's to undo), the access
-//   keys stay underlined, nothing hot-tracks; only the caption shows that a
-//   window is not in front, and no rule here reads `inactive`.
+// - In an inactive window (another window is active: Notepad under its
+//   modeless Find dialog, `notepad-inactive.png`) the titles are GrayText
+//   with no emboss, their access keys' underlines with them (Windows 98 SE
+//   measured: "File" `#808080` at (63, 75), where the active window draws
+//   `#000000`, and no ButtonHilight copy beside it). Windows 98 gave menus
+//   an inactive state (DRAWITEMSTRUCT's ODS_INACTIVE, WINVER 0x0500: "the
+//   window associated with the menu is inactive"); ReactOS passes it only
+//   to owner-drawn items (MNF_INACTIVE) and Wine not at all, so neither
+//   draws a text title so. GrayText is the role taken: Windows
+//   Standard's GrayText and ButtonShadow are one color, and no capture
+//   holds a scheme where they differ. An unavailable title keeps its
+//   emboss; nothing else on the bar changes (the base's inactive-window
+//   filter is _Window.scss's to undo), and nothing hot-tracks.
 // - Unavailable (every item of its menu is): GrayText embossed by a
 //   ButtonHilight copy one pixel down and right, as an unavailable menu item
 //   is; sunken, when the keyboard reaches it, in GrayText alone (Wine draws a
@@ -224,6 +231,12 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
         margin: 0;
       }
     }
+  }
+
+  // An inactive window's bar: its available titles in GrayText, no emboss
+  // (the header); an unavailable one keeps its emboss.
+  .classicyWindow.inactive > .classicyWindowMenuBar :is(#{$titles}):not(.disabled) {
+    color: b.$gray-text;
   }
 
   // A forced screen bar's Application menu: a plain title, its icon before

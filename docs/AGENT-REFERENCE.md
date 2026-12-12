@@ -9139,10 +9139,12 @@ README lists what it ships and every asset's source.
   or the title focused in the root list's `focused` state: ALT or F10, then
   the arrows), with no Hilight band or
   focus rectangle, an unavailable one GrayText embossed (sunken in GrayText
-  alone, in place, when the keyboard reaches it), an inactive window's bar
-  drawn as an active one's (no rule reads `inactive` there: MenuText titles,
-  access keys underlined, no hot-tracking; WIG Ch.9 "Display Layout",
-  p.187, Figure 9.6; B12), each pull-down hanging from its
+  alone, in place, when the keyboard reaches it), an inactive window's
+  available titles in GrayText with no emboss, their access keys'
+  underlines with them, as Windows 98 SE draws Notepad's under its
+  modeless Find dialog (the one rule that reads `inactive` on the bar; no
+  hot-tracking; this overrides B12, which drew the bar as an active
+  one's), each pull-down hanging from its
   title's bottom-left corner (Wine's `MENU_DrawMenuItem` and
   `MENU_ShowSubPopup`; a screen bar a host forces with `placement="screen"`
   is the same flat strip, with no taskbar dress), the taskbar
