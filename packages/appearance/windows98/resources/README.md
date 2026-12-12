@@ -39,7 +39,7 @@ gates.
   | File | What it shows | Region | Rows it measures |
   | --- | --- | --- | --- |
   | `desktop.png` | the empty desktop: its icons, the taskbar with Quick Launch and the clock, the pointer parked at (630, 8) | the whole screen; the taskbar y 453-479 | Desktop, Taskbar, Quick Launch, Button bevel (the Start button released), Cursors |
-  | `start-menu.png` | the Start menu open (CTRL+ESC), the Start button pressed | the menu x 2-181, y 114-455; the banner x 5-25; the button x 2-55, y 456-477 | Start menu banner, Button bevel (pressed) |
+  | `start-menu.png` | the Start menu open (CTRL+ESC), the Start button pressed | the menu x 2-181, y 114-455; the banner x 5-25; the button x 2-55, y 456-477 | Start menu banner, Start menu items, Button bevel (pressed) |
   | `notepad-active.png` | Notepad, active, a line of text typed | the window x 44-523, y 44-364 | 3-D object colors, Window, text and frame, Active caption, Sizing border, Window edge, Sizing frame, Caption, Caption buttons, Bar width, Arrow buttons and thumb, Fields and lists |
   | `notepad-edit-menu.png` | Notepad's Edit menu open, Undo highlighted, Cut to Delete unavailable | the menu x 80-216, y 85-270 | Selection, Menu, Menu frame, Menu separator, Window menu bar |
   | `notepad-selection.png` | Notepad's first line selected (CTRL+HOME, SHIFT+END) | the line's highlight from x 51, y 89-103 | Selection |

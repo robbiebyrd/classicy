@@ -1456,7 +1456,10 @@ describe("the Windows 98 appearance package", () => {
 	// `startMenu` colors, the same in every scheme as the bitmap was: blue
 	// (`banner`) near the foot, navy (`bannerGradient`, the bitmap's top row)
 	// above, the text white; its first level 32 px rows of 32 px icons, 2 px
-	// in and 4 px before the label. The stylesheet alone reads the knobs.
+	// in and 9 px before the label's box (Windows 98 SE measured:
+	// `start-menu.png`, the icon x 28-59, "Programs" from x 69, its access
+	// key's underline there and the P's stem a pixel after). The stylesheet
+	// alone reads the knobs.
 	it("sizes the Start menu from its knobs and colors its banner from its family in every theme", async () => {
 		const startMenu = {
 			bannerWidth: 21,
@@ -1465,7 +1468,7 @@ describe("the Windows 98 appearance package", () => {
 			itemHeight: 32,
 			iconSize: 32,
 			iconInset: 2,
-			iconGap: 4,
+			iconGap: 9,
 		};
 		const family = {
 			banner: 0x0000ff,
@@ -1495,7 +1498,7 @@ describe("the Windows 98 appearance package", () => {
 				"--start-menu-item-height": "32px",
 				"--start-menu-icon-size": "32px",
 				"--start-menu-icon-inset": "2px",
-				"--start-menu-icon-gap": "4px",
+				"--start-menu-icon-gap": "9px",
 				"--package-color-start-menu-banner": "#0000ff",
 				"--package-color-start-menu-banner-gradient": "#000080",
 				"--package-color-start-menu-banner-text": "#ffffff",

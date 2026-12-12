@@ -239,7 +239,7 @@
 				"itemHeight": 32,
 				"iconSize": 32,
 				"iconInset": 2,
-				"iconGap": 4
+				"iconGap": 9
 			},
 			"shellDialog": {
 				"top": 7,
@@ -573,7 +573,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -897,7 +897,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1222,7 +1222,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1547,7 +1547,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1872,7 +1872,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2238,7 +2238,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2561,7 +2561,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2884,7 +2884,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3207,7 +3207,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3530,7 +3530,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3853,7 +3853,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4178,7 +4178,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4503,7 +4503,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4828,7 +4828,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5151,7 +5151,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5474,7 +5474,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5797,7 +5797,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6079,7 +6079,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6447,7 +6447,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6731,7 +6731,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7054,7 +7054,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7379,7 +7379,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7706,7 +7706,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8031,7 +8031,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8356,7 +8356,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8683,7 +8683,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9053,7 +9053,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9335,7 +9335,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9660,7 +9660,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9985,7 +9985,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -10308,7 +10308,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -10635,7 +10635,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -11001,7 +11001,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -11324,7 +11324,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,

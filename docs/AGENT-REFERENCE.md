@@ -8884,8 +8884,8 @@ README lists what it ships and every asset's source.
   banner bitmap's width; `bannerFontSize` 18, its letters' 10-pixel x-height
   and 13-pixel ascenders; `bannerInset` 5, the text's start above the
   banner's foot; `itemHeight` 32 and `iconSize` 32, the first level's rows
-  and their large icons; `iconInset` 2 and `iconGap` 4, an icon from the
-  banner and from its label), `shellDialog` (the shell's Shut Down, Run and
+  and their large icons; `iconInset` 2 and `iconGap` 9, an icon from the
+  banner and from its label's box, as Windows 98 SE measures), `shellDialog` (the shell's Shut Down, Run and
   Log Off dialogs, plan 0020-w98 E2, which only the package's stylesheet
   reads: Windows 98 SE's shell32 templates 1065, 1003 and 1071 in dialog
   units at MS Sans Serif 8, a horizontal unit 1.5 px and a vertical one
