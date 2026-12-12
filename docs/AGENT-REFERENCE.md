@@ -3505,7 +3505,7 @@ changes, so a narrower time brings the clock back where it fits again (at
 
 **Where menus open** (System 7.5's Menu Manager, measured: its Help menu at
 the bar's right end, `*-menu-help-and-selected-icon.png`, and its
-Application menu, `*-755-appmenu-open.png`; Mac OS 8.1's Application menu
+Application menu, `*-appmenu-open.png`; Mac OS 8.1's Application menu
 agrees). Every package, no declaration needed:
 
 - The bounds a menu keeps to, on both axes, are what shows of its desktop:

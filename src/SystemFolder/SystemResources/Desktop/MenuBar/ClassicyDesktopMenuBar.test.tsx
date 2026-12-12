@@ -453,7 +453,7 @@ describe("ClassicyDesktopMenuBar — sticky menus close on an outside mouse-down
 // Story 0214-c61: the Application menu lists Hide <app>, Hide Others and
 // Show All, each dimmed when it does nothing, a divider, then each open
 // application with its small icon, the front one checked (HIG7 p.127,
-// 7.5.5's `*-755-appmenu-open.png`).
+// 7.5's `*-appmenu-open.png`).
 describe("ClassicyDesktopMenuBar — the Application menu's commands", () => {
 	beforeEach(() => {
 		useAppManager.setState(DefaultAppManagerState, true);

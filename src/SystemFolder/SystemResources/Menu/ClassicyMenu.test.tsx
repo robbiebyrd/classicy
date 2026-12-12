@@ -375,7 +375,7 @@ describe("ClassicyMenu", () => {
 	});
 
 	// Story 0214-c61: the Application menu checks the front application
-	// beside its small icon (HIG7 p.127, 7.5.5's `*-755-appmenu-open.png`).
+	// beside its small icon (HIG7 p.127, 7.5's `*-appmenu-open.png`).
 	it("renders the checkmark, then the icon, for an item with both", () => {
 		const items = [
 			{ id: "tools", title: "Tools", checked: true, icon: "tool.png" },
