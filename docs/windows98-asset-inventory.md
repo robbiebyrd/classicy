@@ -26,18 +26,18 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 
 | Decision | Keys | Meaning |
 | --- | --- | --- |
-| export | 66 | an icon group's 32 px image, with its own 16 px one where the group has one |
+| export | 67 | an icon group's 32 px image, with its own 16 px one where the group has one |
 | export (16 px) | 7 | a 16 px image alone (the tray's volume icons) |
 | crop | 11 | a cell of IE 5's toolbar |
 | picture | 1 | Web View's sky |
-| reuse | 110 | another key's image (the Source column names it) |
+| reuse | 109 | another key's image (the Source column names it) |
 | core | 101 | the default package's image (34 of them the rich text editor's toolbar glyphs, read by no code) |
 
 | Key | Decision | Source | Files | Note |
 | --- | --- | --- | --- | --- |
 | `classicy.logo` | core | — | — | Classicy brand (the screen saver logo and About fallbacks) |
 | `classicy.bg` | picture | `C:\WINDOWS\WEB\wvlogo.gif` (480 x 480) | `wvlogo.webp` | About This Computer's banner background (an icons-tree key): Windows 98 SE's Web View sky, C:\WINDOWS\WEB\wvlogo.gif (480 x 480, 8-bit GIF, WIN98 CAB), the backdrop Windows 98 SE's folders drew their title on |
-| `applications.internetExplorer.app` | export | `iexplore.exe` #32528: Internet Explorer (the program, desktop icon) | `iexplore-32528-32.webp`, `iexplore-32528-16.webp` |  |
+| `applications.internetExplorer.app` | export | `iexplore.exe` #32528: Internet Explorer (the program: Start > Programs, Quick Launch, its windows) | `iexplore-32528-32.webp`, `iexplore-32528-16.webp` |  |
 | `applications.internetExplorer.apple` | reuse | `applications.internetExplorer.document` | — | a home-page bookmark's icon: an HTML document |
 | `applications.internetExplorer.documentWarn` | reuse | `applications.internetExplorer.document` | — |  |
 | `applications.internetExplorer.document` | export | `iexplore.exe` #32529: HTML document (htmlfile) | `iexplore-32529-32.webp`, `iexplore-32529-16.webp` |  |
@@ -140,7 +140,7 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.extension` | export | `shell32.dll` #154: System file (.dll/.drv/.sys/.vxd; DefaultIcon shell32.dll,-154) | `shell32-154-32.webp`, `shell32-154-16.webp` | a Mac extension is a system file: .dll/.vxd |
 | `system.help` | export | `shell32.dll` #24: Help (Start menu, Windows Help) | `shell32-24-32.webp`, `shell32-24-16.webp` |  |
 | `system.info` | export | `user.exe` #104: Information (MB_ICONINFORMATION), 32 px; 16 px from `comctl32.dll` #20481 | `user-104-32.webp`, `comctl32-20481-16.webp` | MessageBox Information; 16 px from comctl32.dll #20481 |
-| `system.internet` | reuse | `applications.internetExplorer.app` | — | Windows 98's "The Internet" desktop icon was IE's |
+| `system.internet` | export | `mshtml.dll` #2660: The Internet (the desktop's Internet Explorer, its shell folder's DefaultIcon) | `mshtml-2660-32.webp`, `mshtml-2660-16.webp` | not `iexplore.exe` #32528, which differs by 7 pixels at 32 px and 1 at 16 px; Windows 98 SE's shell icon cache holds #2660's for the desktop icon. No core surface reads this key yet: the Web Viewer's desktop icon is its app icon, `applications.internetExplorer.globe` (#32528), which also draws its Quick Launch button, taskbar button and title bar |
 | `system.macClassic` | reuse | `system.mac` | — |  |
 | `system.macWink` | reuse | `system.mac` | — |  |
 | `system.mac` | export | `explorer.exe` #100: My Computer (CLSID DefaultIcon Explorer.exe,0) | `explorer-100-32.webp`, `explorer-100-16.webp` | My Computer |
