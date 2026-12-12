@@ -137,7 +137,11 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
   }
 
   // A title: the menu font in MenuText with one average character each
-  // side, centered on the titles' row; plain under the pointer (the base
+  // side, centered on the titles' row as DrawText's DT_VCENTER centers it,
+  // an odd pixel left below: the bottom border width keeps a browser from
+  // rounding a half-pixel offset down a row (R95 Sans Serif's 13-row line
+  // in the 18-row title: Windows 98 SE's "File" from the title's fifth
+  // row, `notepad-active.png` y 71); plain under the pointer (the base
   // highlights a hovered title). A title drawn as art (the Help balloon the
   // default package registers, the Apple menu's mark on a forced screen
   // bar) is a small icon.
@@ -147,7 +151,7 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
     align-items: center;
     height: 100%;
     margin: 0;
-    padding: 0 var(--menu-item-padding-x);
+    padding: 0 var(--menu-item-padding-x) b.$b;
     font-family: b.$menu-font;
     font-size: b.$menu-font-size;
     font-weight: b.$menu-font-weight;

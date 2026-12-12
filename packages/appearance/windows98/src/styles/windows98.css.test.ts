@@ -876,7 +876,12 @@ describe("windows98.scss (compiled)", () => {
 		const title =
 			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) :is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
 		const plain = block(title);
-		expect(plain).toContain("padding: 0 var(--menu-item-padding-x)");
+		// DT_VCENTER's floor: a border width below the centered text, so an
+		// odd remainder never rounds it a row down (Windows 98 SE's "File"
+		// from the title's fifth row).
+		expect(plain).toContain(
+			"padding: 0 var(--menu-item-padding-x) var(--window-border-size)",
+		);
 		expect(plain).toContain("height: 100%");
 		const menuText =
 			"color: var(--package-color-text-button, var(--color-black))";
