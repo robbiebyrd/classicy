@@ -498,6 +498,9 @@ describe("windows98.scss (compiled)", () => {
 			expect(block(selector), selector).toContain(EDGE);
 			expect(block(selector), selector).not.toContain(SOFT);
 		}
+		// The thumb lies over the positioned track, which the base orders
+		// after it, so it takes a z-index or the track paints over it.
+		expect(block(".classicyScrollBarThumb")).toContain("z-index: 1");
 	});
 
 	// The menu hooks of the audit's second pass (7.13 and 7.14 / 13.9): the

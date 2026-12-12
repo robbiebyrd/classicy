@@ -254,7 +254,11 @@ $thumb-min: px(8);
 
   // The thumb: raised ButtonFace, no grip, never shorter than half an arrow
   // button along its bar (the core reads the limit from the stylesheet).
+  // Over the track: the track is positioned (its held page's pseudo-elements
+  // are laid from it) and the base orders it after the thumb (`order` 20),
+  // so without a z-index Chromium and Firefox paint the track over it.
   .classicyScrollBarThumb {
+    z-index: 1;
     border: 0;
     background: b.$face;
     @include b.window-frame;
