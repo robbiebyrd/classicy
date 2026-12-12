@@ -13,7 +13,7 @@ each a theme of `windows98.json`; "Windows Standard" is the default,
 | Read | taken from Windows 98 SE's own files: `SHELL2.INF`'s schemes, a resource in a CD binary, a CD bitmap, WAV or INF | 14 |
 | Documented | from Microsoft's _Windows Interface Guidelines_ (1995) | 7 |
 | Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 10 |
-| Adapted | a deliberate departure for the web | 2 |
+| Adapted | a deliberate departure for the web | 3 |
 
 A Measured row's value is what Windows 98 Second Edition draws, read from
 the captures in `resources/screenshots/windows98/` (indexed in
@@ -172,6 +172,7 @@ defines must be used there); `file:<file>` a file the package ships under
 | --- | --- | --- | --- | --- | --- | --- |
 | Interface font | all | MS Sans Serif (`sserife.fon`) | R95 Sans Serif first: Windows 95's own `SSERIFE.FON` bitmaps (8 pt, 96 dpi) as R95 Fonts converted them, rebuilt at an 11 px em with GDI's overstruck bold by `bin/convert-r95-font.ts`; then 98.css's woff2 of lou's FontStruct "MS Sans Serif" (CC BY-SA 3.0), which draws the 26 characters the bitmap font never had; 11 px (8 pt at 96 dpi), unsmoothed, in place of the bitmap face no browser loads | Adapted | `*:typography.ui="R95 Sans Serif", "Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Arial, sans-serif`<br>`*:typography.uiSize=11`<br>`file:assets/fonts/R95SansSerif-normal-normal.woff2`<br>`file:assets/fonts/PixelatedMSSansSerif-normal-normal.woff2`<br>`scss:_Desktop.scss:-webkit-font-smoothing: none;` | inventory:449-456; src/assets/fonts/r95-readme.txt, src/assets/fonts/font-readme.txt; README.md:625-629, 1110-1130; WIG Ch.13 "Font and Size" (p.310): audit:3398 |
 | Monospaced font | all | Fixedsys (`vgafix.fon`) | named first and not shipped: the host's Fixedsys, Lucida Console or Courier New draws it | Adapted | `*:typography.mono="Fixedsys", "Lucida Console", "Courier New", monospace` | inventory:449-450 |
+| Shell icons' color | all | `Shell Icon BPP` (the shell icon cache) | every icon at its resource's own 8-bit colors, wherever it is drawn; Windows 98 SE drew the shell's icons (the desktop, the Start menu, Explorer's views, Quick Launch) from its 16-bit icon cache, each channel of a 256-color image cut to 5 bits and widened to 8 by three bits, 7 when the 5-bit value is odd and 0 when even, up to 7 off, while a program's own icons (Notepad's title bar and taskbar button, its status bar) kept full color; 75 shipped files come from 256-color images and would draw so, the 16-color ones are unchanged; the originals are kept, none reduced (the owner's decision) | Adapted | `file:assets/icons/explorer-100-32.webp`<br>`file:assets/icons/iexplore-32528-32.webp`<br>`file:assets/icons/mshtml-2660-32.webp` | `resources/screenshots/windows98/desktop.png`: its 29 channel values all on the 5-bit rule (`#008080`, `#C0C0C0`, `#DFDFDF`, …), the desktop's My Computer equal to `explorer-100-32.webp` cut to 5 bits in all 800 opaque pixels and to the file itself in 164; `notepad-active.png`: 187 of its 219 channel values off the rule; the installed disk's `ShellIconCache` header, a 24-bit screen and 16-bit icons, as Setup wrote `Shell Icon BPP` = 16 (the icon cache comparison of 2026-12-12); inventory:11 |
 
 ## Departures from the WIG
 
