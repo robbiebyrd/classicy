@@ -12,7 +12,11 @@
 //
 // Everything QEMU reads or writes lives in CACHE (~/.cache/classicy-win98),
 // outside the repository: the disk image, the batch floppy's folder, the QMP
-// socket and the frames. The Windows 98 SE CD (`~/Windows 98 Second
+// socket and the frames. Each invocation's QEMU listens on a QMP socket of
+// its own (`qmp-<pid>.sock`, printed when it boots), so a second invocation
+// never drives the first one's machine; a second QEMU on the same disk
+// exits at once (QEMU locks the image), and the invocation that started it
+// fails then. The Windows 98 SE CD (`~/Windows 98 Second
 // Edition.iso`, archive.org's `windows-98-second-edition_202103`, the
 // release the package's art was read from) is attached read-only; nothing
 // of it is copied into the repository. The product key is read from
@@ -30,14 +34,22 @@
 // listens on 127.0.0.1:<port> (POST /do, a JSON list of steps; GET /frame,
 // the current frame as PNG; GET /scene/<name>, one scene; GET /quit), to work
 // out a scene step by step; it refuses a request a web page sends
-// (`refusedCaptureRequest`).
+// (`refusedCaptureRequest`), and runs the requests it takes one at a time,
+// in the order they came. `CLASSICY_ATTACH=<socket> ... serve` drives a QEMU
+// an earlier `serve` left running, by the socket it printed.
 //
 // QEMU runs under `nice -n 15`, one at a time, with TCG (no KVM): Windows 98
 // SE's NDIS and IOS fail on a fast CPU's timing loops, and a VM with no NIC
 // and an emulated Pentium II at TCG speed stays clear of both.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { createConnection } from "node:net";
@@ -57,7 +69,9 @@ const { PNG } = createRequire(join(REPO_ROOT, "package.json"))("pngjs");
 export const CACHE = join(homedir(), ".cache", "classicy-win98");
 export const ISO = join(homedir(), "Windows 98 Second Edition.iso");
 export const DISK = join(CACHE, "win98se.qcow2");
-const QMP_SOCKET = join(CACHE, "qmp.sock");
+/** This invocation's QMP socket: its own, so it reaches only the QEMU it
+ * started. */
+const QMP_SOCKET = join(CACHE, `qmp-${process.pid}.sock`);
 const BATCH_DIR = join(CACHE, "batch");
 const SNAPSHOT = "desktop";
 
@@ -100,15 +114,23 @@ const ARROW_PIXELS = ARROW.flatMap((row, dy) =>
 	),
 );
 
+/** How much of the arrow a match at the right or bottom edge must show:
+ * half its pixels, black and white among them, so a black line or a lone
+ * black pixel at the edge is never taken for it. */
+const ARROW_MIN_VISIBLE = Math.ceil(ARROW_PIXELS.length / 2);
+
 /** The arrow's hot spot in a decoded frame, or null when the pointer is
  * another shape (an I-beam, the hourglass) or off the screen. Pixels past
  * the right or bottom edge are not checked, so an arrow at an edge is
- * still found. */
+ * still found while at least half of it shows (`ARROW_MIN_VISIBLE`). */
 export function findArrow(png) {
 	const { width, height, data } = png;
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			let match = true;
+			let visible = 0;
+			let black = false;
+			let white = false;
 			for (const [dx, dy, v] of ARROW_PIXELS) {
 				const px = x + dx;
 				const py = y + dy;
@@ -118,8 +140,12 @@ export function findArrow(png) {
 					match = false;
 					break;
 				}
+				visible++;
+				if (v === 0) black = true;
+				else white = true;
 			}
-			if (match) return [x, y];
+			if (match && visible >= ARROW_MIN_VISIBLE && black && white)
+				return [x, y];
 		}
 	}
 	return null;
@@ -200,6 +226,12 @@ const INPUT_DRAIN_MS = 1_500;
  * caret, 2 x 16 at most in the fonts these scenes show. */
 const CARET_PIXELS = 32;
 
+/** The fewest pixels a scene's capture must differ by from the snapshot's
+ * desktop and from each capture before it in the scene: more than a
+ * pointer moved and a caret blinking, less than the smallest thing a scene
+ * shows (the Start button's ToolTip, 1,812 pixels). */
+const SHOT_CHANGE_PIXELS = 500;
+
 /** How many pixels differ between two RGBA buffers of one size. */
 function changedPixels(a, b) {
 	let changed = 0;
@@ -209,43 +241,84 @@ function changedPixels(a, b) {
 	return changed;
 }
 
-/** A QMP connection: `execute(command, args)` resolves with `return`. */
-class Qmp {
-	static async connect(path, timeoutMs = 30_000) {
+/** How long QEMU has to greet a connection. */
+const QMP_GREETING_MS = 10_000;
+
+/** A QMP connection: `execute(command, args)` resolves with `return`. When
+ * the socket fails or closes, the greeting and every command waiting or
+ * sent after reject, so no caller waits for a QEMU that is gone. */
+export class Qmp {
+	/** Connects to `path`, retrying until `timeoutMs`; `gone` (QEMU's exit)
+	 * ends the wait at once. */
+	static async connect(
+		path,
+		timeoutMs = 30_000,
+		gone = null,
+		greetingMs = QMP_GREETING_MS,
+	) {
 		const until = Date.now() + timeoutMs;
 		for (;;) {
+			if (gone?.reason) throw gone.reason;
+			let qmp = null;
 			try {
 				const socket = await new Promise((done, fail) => {
-					const s = createConnection(path, () => done(s));
+					const s = createConnection(path, () => {
+						s.off("error", fail);
+						done(s);
+					});
 					s.once("error", fail);
 				});
-				const qmp = new Qmp(socket);
+				qmp = new Qmp(socket, greetingMs);
 				await qmp.greeting;
 				await qmp.execute("qmp_capabilities");
 				return qmp;
 			} catch (error) {
+				qmp?.close();
+				if (gone?.reason) throw gone.reason;
 				if (Date.now() > until) throw error;
 				await sleep(250);
 			}
 		}
 	}
 
-	constructor(socket) {
+	constructor(socket, greetingMs = QMP_GREETING_MS) {
 		this.socket = socket;
 		this.pending = [];
+		this.closed = null;
 		let buffer = "";
 		let greeted;
-		this.greeting = new Promise((done) => {
+		let ungreeted;
+		this.greeting = new Promise((done, fail) => {
 			greeted = done;
+			ungreeted = fail;
 		});
+		// A failure before the greeting rejects it; nobody may be waiting.
+		this.greeting.catch(() => {});
+		const timer = setTimeout(
+			() => this.fail(new Error(`QMP: no greeting in ${greetingMs} ms`)),
+			greetingMs,
+		);
+		this.greeting.then(
+			() => clearTimeout(timer),
+			() => clearTimeout(timer),
+		);
+		this.rejectGreeting = ungreeted;
 		socket.setEncoding("utf8");
+		socket.on("error", (error) => this.fail(error));
+		socket.on("close", () => this.fail(new Error("QMP: the socket closed")));
 		socket.on("data", (chunk) => {
 			buffer += chunk;
 			for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
 				const line = buffer.slice(0, at).trim();
 				buffer = buffer.slice(at + 1);
 				if (!line) continue;
-				const message = JSON.parse(line);
+				let message;
+				try {
+					message = JSON.parse(line);
+				} catch {
+					this.fail(new Error(`QMP: not JSON: ${line.slice(0, 200)}`));
+					return;
+				}
 				if (message.QMP) greeted();
 				else if (message.event) continue;
 				else {
@@ -261,8 +334,23 @@ class Qmp {
 		});
 	}
 
+	/** The connection is over: the greeting and every pending command
+	 * reject with `error`, and so does every later command. */
+	fail(error) {
+		if (this.closed) return;
+		this.closed = error;
+		this.rejectGreeting(error);
+		for (const waiting of this.pending.splice(0))
+			waiting.fail(new Error(`QMP ${waiting.command}: ${error.message}`));
+		this.socket.destroy();
+	}
+
 	execute(command, args) {
 		return new Promise((done, fail) => {
+			if (this.closed) {
+				fail(new Error(`QMP ${command}: ${this.closed.message}`));
+				return;
+			}
 			this.pending.push({ command, done, fail });
 			this.socket.write(
 				`${JSON.stringify(args ? { execute: command, arguments: args } : { execute: command })}\n`,
@@ -277,8 +365,16 @@ class Qmp {
 		});
 	}
 
+	/** A snapshot command (`savevm`, `loadvm`): HMP reports a failure as
+	 * text in a successful reply, and these print nothing when they
+	 * succeed, so any text is the error. */
+	async snapshot(commandLine) {
+		const reply = String(await this.human(commandLine)).trim();
+		if (reply) throw new Error(`${commandLine}: ${reply}`);
+	}
+
 	close() {
-		this.socket.end();
+		this.fail(new Error("QMP: closed"));
 	}
 }
 
@@ -353,18 +449,35 @@ const chord = (keys) =>
 class Emulator {
 	static async boot(options) {
 		mkdirSync(CACHE, { recursive: true });
+		rmSync(QMP_SOCKET, { force: true });
 		const child = spawn("nice", qemuArgs(options), {
 			stdio: ["ignore", "inherit", "inherit"],
 		});
-		const exited = new Promise((done) => child.once("exit", done));
-		const qmp = await Qmp.connect(QMP_SOCKET);
+		// QEMU exiting (a bad argument, a disk another QEMU holds) ends the
+		// wait for its socket, and fails any command after.
+		const gone = { reason: null };
+		const exited = new Promise((done) =>
+			child.once("exit", (code, signal) => {
+				gone.reason = new Error(`QEMU exited (${signal ?? `code ${code}`})`);
+				done(code);
+			}),
+		);
+		let qmp;
+		try {
+			qmp = await Qmp.connect(QMP_SOCKET, 30_000, gone);
+		} catch (error) {
+			if (child.exitCode === null) child.kill("SIGKILL");
+			rmSync(QMP_SOCKET, { force: true });
+			throw error;
+		}
+		console.log(`QMP socket ${QMP_SOCKET}`);
 		return new Emulator(child, qmp, exited);
 	}
 
-	/** A QEMU already running on the QMP socket (a `serve` restarted
-	 * without restarting the machine). */
-	static async attach() {
-		const qmp = await Qmp.connect(QMP_SOCKET, 5_000);
+	/** A QEMU already running on `socket` (a `serve` restarted without
+	 * restarting the machine: the socket the first one printed). */
+	static async attach(socket) {
+		const qmp = await Qmp.connect(socket, 5_000);
 		return new Emulator(null, qmp, new Promise(() => {}));
 	}
 
@@ -375,6 +488,18 @@ class Emulator {
 		this.pointer = null;
 		this.out = null;
 		this.frames = 0;
+		/** The frames since the last `loadvm` a capture must differ from
+		 * (`shot`), or null outside a scene. */
+		this.seen = null;
+		this.queue = Promise.resolve();
+	}
+
+	/** Runs `job` after every job queued before it, so requests that
+	 * change the machine never interleave. */
+	exclusive(job) {
+		const result = this.queue.then(job);
+		this.queue = result.catch(() => {});
+		return result;
 	}
 
 	async keys(keys) {
@@ -434,11 +559,17 @@ class Emulator {
 		await sleep(60);
 	}
 
-	/** The current frame, decoded. */
+	/** The current frame: QEMU's PNG and its decoding. Each call dumps to
+	 * a file of its own and removes it once read. */
 	async frame() {
-		const path = join(CACHE, `frame-${process.pid}-${this.frames++ % 2}.png`);
-		await this.qmp.execute("screendump", { filename: path, format: "png" });
-		return { path, png: PNG.sync.read(readFileSync(path)) };
+		const path = join(CACHE, `frame-${process.pid}-${this.frames++}.png`);
+		try {
+			await this.qmp.execute("screendump", { filename: path, format: "png" });
+			const bytes = readFileSync(path);
+			return { bytes, png: PNG.sync.read(bytes) };
+		} finally {
+			rmSync(path, { force: true });
+		}
 	}
 
 	async pixel(x, y) {
@@ -495,15 +626,31 @@ class Emulator {
 		throw new Error(`the screen did not settle in ${maxMs} ms`);
 	}
 
-	async shot(name) {
+	/** Saves the frame as `<out>/<name>.png`. In a scene (after a
+	 * `loadvm`) the frame must differ from the snapshot's desktop and from
+	 * every capture before it in the scene by `SHOT_CHANGE_PIXELS`, so a
+	 * keystroke or click the guest missed fails the scene instead of saving
+	 * the screen before it under the wrong name; `{ unchanged: true }` is
+	 * for a capture of the snapshot's desktop itself. */
+	async shot(name, { unchanged = false } = {}) {
 		const file = captureFileName(name);
 		if (!this.out) throw new Error("no output folder");
-		const { path, png } = await this.frame();
+		const { bytes, png } = await this.frame();
 		if (png.width !== SCREEN.width || png.height !== SCREEN.height)
 			throw new Error(
 				`${name}: the frame is ${png.width} x ${png.height}, not ${SCREEN.width} x ${SCREEN.height}`,
 			);
-		writeFileSync(join(this.out, file), readFileSync(path));
+		if (this.seen && !unchanged) {
+			for (const [label, data] of this.seen) {
+				const changed = changedPixels(png.data, data);
+				if (changed < SHOT_CHANGE_PIXELS)
+					throw new Error(
+						`${name}: only ${changed} pixels differ from ${label}; the scene did not get there`,
+					);
+			}
+			this.seen.push([name, png.data]);
+		}
+		writeFileSync(join(this.out, file), bytes);
 		console.log(`shot ${file}`);
 	}
 
@@ -550,7 +697,7 @@ class Emulator {
 				return;
 			}
 			case "shot":
-				return this.shot(args[0]);
+				return this.shot(args[0], args[1]);
 			case "text":
 				return this.waitText(args[0], args[1] ?? 120_000);
 			case "loadvm":
@@ -560,11 +707,12 @@ class Emulator {
 				// with it (a scene that ends on a key left the next scenes
 				// deaf). So the queue drains first.
 				await sleep(INPUT_DRAIN_MS);
-				await this.qmp.human(`loadvm ${args[0] ?? SNAPSHOT}`);
+				await this.qmp.snapshot(`loadvm ${args[0] ?? SNAPSHOT}`);
 				this.pointer = null;
+				this.seen = [["the snapshot", (await this.frame()).png.data]];
 				return;
 			case "savevm":
-				return this.qmp.human(`savevm ${args[0] ?? SNAPSHOT}`);
+				return this.qmp.snapshot(`savevm ${args[0] ?? SNAPSHOT}`);
 			case "home":
 				// Forget where the pointer is: the next move homes it.
 				this.pointer = null;
@@ -597,6 +745,7 @@ class Emulator {
 		if (!this.child) return;
 		await Promise.race([this.exited, sleep(10_000)]);
 		if (this.child.exitCode === null) this.child.kill("SIGKILL");
+		rmSync(QMP_SOCKET, { force: true });
 	}
 }
 
@@ -887,7 +1036,11 @@ const run = (command) => [
 export const SCENES = {
 	// Taskbar, Start button and flag, Quick Launch, status area and clock,
 	// desktop icons and labels, the Background color.
-	desktop: () => [PARK, ["wait", 1_000], ["shot", "desktop"]],
+	desktop: () => [
+		PARK,
+		["wait", 1_000],
+		["shot", "desktop", { unchanged: true }],
+	],
 	// The Start menu: banner, first-level items, its frame.
 	"start-menu": () => [
 		PARK,
@@ -1031,6 +1184,11 @@ async function runScenes(out, wanted) {
 			} catch (error) {
 				console.log(`failed: ${name}: ${error.message}`);
 				failed.push(name);
+				// QEMU is gone: every scene after would fail the same way.
+				if (emulator.qmp.closed) {
+					failed.push(...names.slice(names.indexOf(name) + 1));
+					break;
+				}
 			}
 		}
 	} finally {
@@ -1047,7 +1205,7 @@ async function serve(port, out, boot) {
 	// snapshot) serves an install stage; else the `desktop` snapshot.
 	if (boot === "d") writeBatch();
 	const emulator = process.env.CLASSICY_ATTACH
-		? await Emulator.attach()
+		? await Emulator.attach(process.env.CLASSICY_ATTACH)
 		: await Emulator.boot(
 				boot
 					? {
@@ -1068,18 +1226,22 @@ async function serve(port, out, boot) {
 			res.end(`${refused}\n`);
 			return;
 		}
+		// Each request runs on the machine alone (`exclusive`), in the order
+		// the requests came; a body is read before its request joins the
+		// queue.
 		try {
 			if (req.method === "POST" && req.url === "/do") {
 				let body = "";
 				for await (const chunk of req) body += chunk;
-				await emulator.play(JSON.parse(body));
+				const steps = JSON.parse(body);
+				await emulator.exclusive(() => emulator.play(steps));
 				res.end("ok\n");
 			} else if (req.url === "/text") {
-				res.end(await emulator.screenText());
+				res.end(await emulator.exclusive(() => emulator.screenText()));
 			} else if (req.url === "/frame") {
-				const { path } = await emulator.frame();
+				const { bytes } = await emulator.exclusive(() => emulator.frame());
 				res.writeHead(200, { "content-type": "image/png" });
-				res.end(readFileSync(path));
+				res.end(bytes);
 			} else if (req.url?.startsWith("/scene/")) {
 				const name = decodeURIComponent(req.url.slice("/scene/".length));
 				if (!Object.hasOwn(SCENES, name)) {
@@ -1087,13 +1249,15 @@ async function serve(port, out, boot) {
 					res.end(`no scene ${JSON.stringify(name)}\n`);
 					return;
 				}
-				await emulator.step(["loadvm"]);
-				await emulator.play(SCENES[name]());
+				await emulator.exclusive(async () => {
+					await emulator.step(["loadvm"]);
+					await emulator.play(SCENES[name]());
+				});
 				res.end("ok\n");
 			} else if (req.url === "/quit") {
 				res.end("bye\n");
 				server.close();
-				await emulator.close();
+				await emulator.exclusive(() => emulator.close());
 			} else {
 				res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
 				res.end("POST /do, GET /frame, GET /scene/<name>, GET /quit\n");
