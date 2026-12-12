@@ -193,6 +193,9 @@ export const qemuArgs = ({ boot = "c", cdrom = true, floppyDir, loadvm }) => [
 	...(loadvm ? ["-loadvm", loadvm] : []),
 ];
 
+/** Long enough for QEMU's queued key events to reach the guest. */
+const INPUT_DRAIN_MS = 1_500;
+
 /** The most pixels a change may touch and still count as quiet: a blinking
  * caret, 2 x 16 at most in the fonts these scenes show. */
 const CARET_PIXELS = 32;
@@ -551,6 +554,12 @@ class Emulator {
 			case "text":
 				return this.waitText(args[0], args[1] ?? 120_000);
 			case "loadvm":
+				// QEMU paces `send-key`'s events on a virtual-clock timer, which
+				// loadvm sets back: a key still queued then waits until the
+				// clock passes its old deadline again, and every key after it
+				// with it (a scene that ends on a key left the next scenes
+				// deaf). So the queue drains first.
+				await sleep(INPUT_DRAIN_MS);
 				await this.qmp.human(`loadvm ${args[0] ?? SNAPSHOT}`);
 				this.pointer = null;
 				return;
@@ -903,8 +912,12 @@ export const SCENES = {
 		["key", "alt-e"],
 		["wait", 1_000],
 		["shot", "notepad-edit-menu"],
-		// Notepad 98 has no Ctrl+A: Edit > Select All.
-		["key", "a"],
+		// The first line selected (Select All would scroll to the end).
+		["key", "esc"],
+		["key", "esc"],
+		["wait", 500],
+		["key", "ctrl-home"],
+		["key", "shift-end"],
 		["wait", 1_000],
 		["shot", "notepad-selection"],
 		// Search > Find: a modeless dialog over the window, now inactive.
@@ -938,6 +951,23 @@ export const SCENES = {
 		["wait", 2_000],
 		["shot", "dialog-shut-down"],
 		["key", "esc"],
+	],
+	// Log Off: its width and buttons.
+	"log-off": () => [
+		PARK,
+		["key", "ctrl-esc"],
+		["wait", 1_200],
+		["key", "l"],
+		["wait", 2_500],
+		["shot", "dialog-log-off"],
+		["key", "esc"],
+	],
+	// The Start button's ToolTip ("Click here to begin"): Info colors and
+	// the one-ring frame.
+	tooltip: () => [
+		["move", 30, 466],
+		["wait", 2_500],
+		["shot", "tooltip-start"],
 	],
 	// Taskbar Properties: check boxes, the preview bitmaps, the "?" box.
 	"taskbar-properties": () => [
