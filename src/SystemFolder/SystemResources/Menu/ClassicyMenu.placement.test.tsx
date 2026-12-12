@@ -24,7 +24,7 @@ vi.mock("@/SystemFolder/SystemResources/Menu/ClassicyMenu.scss", () => ({}));
 // menu that the desktop cuts off).
 let desktop = { left: 0, top: 0, width: 640, height: 480 };
 // Each menu-bar title's box across, by item id: as 7.5 draws them (the Help
-// title's box 572-605, `*-755-appmenu-closed.png`).
+// title's box 572-605, `*-appmenu-closed.png`).
 const TITLES: Record<string, [number, number]> = {
 	file: [38, 70],
 	help: [572, 605],

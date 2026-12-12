@@ -264,7 +264,7 @@ const ClassicyDesktopMenuBarContent: FunctionalComponent<
 		const focusedApp = appSwitcherData.find((a) => a.focused);
 		const openApps = appSwitcherData.filter((a) => a.open);
 		// The Application menu's commands (HIG7 p.127): each dimmed when it
-		// would do nothing, as 7.5.5 draws them (`*-755-appmenu-open.png`).
+		// would do nothing, as 7.5 draws them (`*-appmenu-open.png`).
 		// The front application (`frontAppIdOf`: a floating extension window
 		// never replaces it); none only when no app is focused, when Hide and
 		// Hide Others have no app to act on.

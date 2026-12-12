@@ -2281,7 +2281,7 @@ describe("DefaultAppManagerState without the Platinum package module", () => {
 
 // Story 0214-c61: the Application menu's Hide <app>, Hide Others and Show All
 // (HIG7 p.127: "hide the open windows of the active application or any other
-// open applications"; 7.5.5's `*-755-appmenu-open.png`). A hidden app
+// open applications"; 7.5's `*-appmenu-open.png`). A hidden app
 // stays open, with its windows out of sight, until it is shown or focused.
 describe("ClassicyAppHide, ClassicyAppHideOthers and ClassicyAppShowAll", () => {
 	const withNotes = (focused: "Notes.app" | "Finder.app" = "Notes.app") => {
