@@ -3,12 +3,13 @@ id: 0225-ci7
 title: 'Notification Manager: let apps and hosts ask for the user''s attention'
 purpose: Give apps and hosts a period-accurate way to signal the user from anywhere, as the Mac OS Notification Manager did.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-11-24T05:14:22.978Z"
-updated: "2026-12-03T00:47:07.022Z"
+updated: "2026-12-12T18:38:19.002Z"
 started: "2026-11-24T05:22:00.914Z"
+completed: "2026-12-12T18:37:36.805Z"
 tags:
   - notifications
   - menu-bar
@@ -85,7 +86,7 @@ Add a Storybook story and an example-app demo, and document the API in `docs/AGE
 
 - [x] VERIFY: Tests cover posting a request, the ◆ mark, the blinking icon, the sound at the alert volume (and silence when muted), alerts shown one at a time, removal by id, and removal when the app comes forward if the research confirms it.
 - [x] The blinking stops, and the icon shows steadily, for users who prefer reduced motion.
-- [ ] [MANUAL] In the example app, a notification from a background app marks its name with ◆, blinks its icon and shows the alert, under Platinum and System 7, in Chromium and Firefox.
+- [x] [MANUAL] In the example app, a notification from a background app marks its name with ◆, blinks its icon and shows the alert, under Platinum and System 7, in Chromium and Firefox.
 - [x] The API is documented in `docs/AGENT-REFERENCE.md` and `docs/BUILDING-APPS.md`.
 
 ## Files
@@ -103,3 +104,5 @@ Add a Storybook story and an example-app demo, and document the API in `docs/AGE
 ### 2026-12-02T22:32:55.446Z - 2026-12-02 status sync (ledger and git). Since Nov 24: review rounds opus then fable (I1 desktop lock, sound reducer purity and S1 compat wrapper, ◆/✓ Charcoal bitmaps, checkbox per 8.1, slider knob gap 7eb9eeea5 putting 18 Platinum reads on the core floor, A1 no-audio, N1 host ClassicySoundSet, C1 checkbox metrics, N2 host pack id d508af6dd); final state complete except the manual check. Merged into feat/feature-review in the first integration step (Nov 24 14:20, merge hash not in the ledger); later knob-floor totals and fidelity rounds rode merges 9672e6533, a7ad6c2a0, 6fa0e4fe1, bf379b765 (Windows 98), eb2673170 and 44aa5afaf (#350 sound fixes). Criteria 1, 2, 4 done; criterion 3 (example app, both packages, both browsers) is the owner's. Nothing in flight on this story.
 
 ### 2026-12-03T00:47:07.022Z - 2026-12-03 fix round (window chrome round 3, merged as b2accc582): 6e1cd7bba (the Apple title is a small icon's cell, so a notification's icon moves nothing); the track's other commits (a12fcfb5c, a738e5db6, d967fa0f1, 7270bc3a4, f286a7243) move Platinum to Mac OS 8.x metrics. Findings standing against the track: 3 Important (new Date & Time layout puts Help over the Menu Bar Clock's On radio; control panels other than Date & Time not at their 8.x captures and two differ between browsers; a saved custom theme with the old uiSize 14 now draws titles, menus and dialog text in smoothed Charcoal at 14 px) and 4 Minor. Both lenses CHANGES_REQUIRED. None of the findings names the Notification Manager; no criteria changed.
+
+### 2026-12-12T18:38:19.002Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

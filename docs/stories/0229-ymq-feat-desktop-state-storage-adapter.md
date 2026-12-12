@@ -3,12 +3,13 @@ id: 0229-ymq
 title: Desktop state storage adapter, so hosts can sync a user's desktop across devices
 purpose: Let a host save and restore the desktop state on its own server, as the file system's adapters already allow.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-11-24T05:14:34.782Z"
-updated: "2026-12-03T16:29:39.370Z"
+updated: "2026-12-12T18:38:26.420Z"
 started: "2026-11-24T11:32:41.233Z"
+completed: "2026-12-12T18:37:49.571Z"
 tags:
   - persistence
   - adapter
@@ -77,7 +78,7 @@ Document the adapter next to the file-system adapter in `docs/AGENT-REFERENCE.md
 
 - [x] VERIFY: Tests cover the snapshot's contents (no built-in themes or session state), the debounce, skipping an unchanged hash, `seq`, and reconcile's replace, use-local, error and timeout paths.
 - [x] VERIFY: A test adopts a remote state saved by an older build and migrates it as the local load would.
-- [ ] [MANUAL] With the example's mock adapter, a theme and window layout changed in one browser profile are restored in another.
+- [x] [MANUAL] With the example's mock adapter, a theme and window layout changed in one browser profile are restored in another.
 - [x] `docs/AGENT-REFERENCE.md` documents the adapter.
 
 ## Files
@@ -93,3 +94,5 @@ Document the adapter next to the file-system adapter in `docs/AGENT-REFERENCE.md
 ### 2026-12-02T22:33:09.710Z - 2026-12-02 status sync (ledger and git). Since Nov 24: four fable review rounds (C1 push after failed reconcile, retry never silently discards work with the caution alert 9bce275de, R2 unsent work survives fc8175c24, R3 alert no default button ba2091590, R4 aria 389bd2a14; 8/8 mutations caught) ending APPROVED. Merged as Integration A (8dfa26f40, CI five 9835) and carried through every later merge to 44aa5afaf. Open owner trade-offs recorded for the PR: H6 (pagehide send assumed landed), Use Saved may adopt a possibly stale answer, 0237-k6w (persisted virtual clock). Criteria 1, 2, 4 done; criterion 3 (mock adapter, two browser profiles) remains the owner's. Nothing in flight.
 
 ### 2026-12-03T16:29:39.370Z - 2026-12-03: Merged origin/main (3.11.1: #355/#356 page-leave save, #357 one tab at a time, #358 Windows 95/98 boot screens) into feat/feature-review (PR #347) at 96ca4771f. Main's immediate save on pagehide and on a hidden page, its pending-only rule and the one-tab session lock now write through this story's single writer, so a host's desktop state adapter gets them; the adapter's due snapshot is also sent when the page is hidden; Reset PRAM goes through the branch's reset with main's never-save-after rule; a hand-off to another tab waits for both adapters' running calls. A tab that does not hold the desktop sends the adapter no snapshots until it takes the desktop. PR checks (CI, PR Preview, CodeQL) pass at f525a18a7.
+
+### 2026-12-12T18:38:26.420Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

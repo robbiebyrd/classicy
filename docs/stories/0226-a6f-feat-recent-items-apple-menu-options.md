@@ -3,12 +3,13 @@ id: 0226-a6f
 title: Recent Items in the Apple menu, with an Apple Menu Options control panel
 purpose: Let users reopen recently used applications and documents from the Apple menu, as Mac OS 8 did.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-11-24T05:14:25.679Z"
-updated: "2026-12-04T13:37:16.914Z"
+updated: "2026-12-12T18:38:21.542Z"
 started: "2026-11-24T05:22:05.955Z"
+completed: "2026-12-12T18:37:40.223Z"
 tags:
   - apple-menu
   - control-panels
@@ -84,7 +85,7 @@ Recent item names never appear in analytics payloads. Any derived mirror folders
 
 - [x] VERIFY: Tests cover recording, de-duplication, the cap, persistence across a reload, a missing document, merging host items by time, and the control panel turning tracking off and changing the counts.
 - [x] VERIFY: A test asserts that no recent item name reaches a `track` or pageview payload.
-- [ ] [MANUAL] In the example app, a document opened in SimpleText appears under Apple menu ▸ Recent Documents and reopens from there, under Platinum and System 7.
+- [x] [MANUAL] In the example app, a document opened in SimpleText appears under Apple menu ▸ Recent Documents and reopens from there, under Platinum and System 7.
 - [x] `docs/AGENT-REFERENCE.md` documents the tracking, the panel and the host source.
 
 ## Files
@@ -103,3 +104,5 @@ Recent item names never appear in analytics payloads. Any derived mirror folders
 ### 2026-12-03T00:47:13.258Z - Correction to the 2026-12-02 status sync, which said "Open note: Windows 98 declares no Recent Items behavior": that was an inference, not verified against Windows 98's own behavior. Whether Windows 95/98 has a Recent Items equivalent (for example Start ▸ Documents) was not checked here, so treat the Mac-rules choice for Windows 98 as open until it is.
 
 ### 2026-12-04T13:37:16.914Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): Apple-menu submenus (Recent Applications, Recent Documents) open at their item instead of 24 px high and over the Apple menu (new structural knob menu.submenuOverlap); a dimmed hierarchical item's submenu never opens on hover; tests for Recent Items capping order. The manual criterion stays the owner's.
+
+### 2026-12-12T18:38:21.542Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

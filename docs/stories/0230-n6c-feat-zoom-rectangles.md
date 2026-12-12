@@ -3,12 +3,13 @@ id: 0230-n6c
 title: Zoom rectangles when a window opens from an icon and closes back to it
 purpose: Show where a window came from, with the Finder's zooming outline rectangles.
 type: feat
-status: in_progress
+status: complete
 priority: "4"
 effort: M
 created: "2026-11-24T05:14:37.937Z"
-updated: "2026-12-03T00:47:24.777Z"
+updated: "2026-12-12T18:38:28.978Z"
 started: "2026-11-24T12:53:49.627Z"
+completed: "2026-12-12T18:37:52.907Z"
 tags:
   - windows
   - animation
@@ -77,7 +78,7 @@ Tests with fake timers for the timing, reduced motion, and an open with no sourc
 
 - [x] The work log records the measured rectangle count, timing and style, with the source of the measurement.
 - [x] VERIFY: Tests cover the timing, reduced motion and the missing source rectangle.
-- [ ] [MANUAL] Opening a folder from a desktop icon and from a Finder window shows the rectangles zooming to the window, and closing zooms them back, under Platinum, in Chromium and Firefox.
+- [x] [MANUAL] Opening a folder from a desktop icon and from a Finder window shows the rectangles zooming to the window, and closing zooms them back, under Platinum, in Chromium and Firefox.
 - [x] `docs/AGENT-REFERENCE.md` documents the animation and the package control.
 
 ## Files
@@ -95,3 +96,5 @@ Tests with fake timers for the timing, reduced motion, and an open with no sourc
 ### 2026-12-02T22:33:18.772Z - 2026-12-02 status sync (ledger and git). Since Nov 24: opus review CHANGES REQUIRED (I-1 click during zoom, I-2 opt-in per package, M-2 content-area target) fixed in 143bda846, 52f51058b, 7f17783c9; re-review APPROVED (0228's 8 selection-rectangle stories AE 0 vs e6beca09f), N-1 7cf42a067 trimmed 57 capture files. Research recorded in the work log earlier (8.1 six steps of an 11-step 1.4x path, about 100 ms, 2 px dotted XOR; 7.5 all 11, about 183 ms, 1 px; US5754178). Merged as Integration C (2a6bd9ce4; zoomRects knobs on the core floor, n3 pointer-events test 4c3583c8a), then through the later merges to 44aa5afaf; window core track later added B2 (zoom rects end at the whole window) in the core rounds merged as 9672e6533. Criteria 1, 2, 4 done; criterion 3 (open/close folder zoom under Platinum, Chromium and Firefox) is the owner's. In flight: core round 6 (feat/fr-int-window-core, 4 commits beyond eb2673170) for the window-core wave; nothing story-specific.
 
 ### 2026-12-03T00:47:24.777Z - Correction to the 2026-12-02 status sync, which said "window core track later added B2 (zoom rects end at the whole window) in the core rounds merged as 9672e6533": unconfirmed. Commit 9672e6533 was not verified to contain that work, so the claim that B2's zoom-rect change landed there stands unverified until the commit is checked.
+
+### 2026-12-12T18:38:28.978Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

@@ -3,12 +3,13 @@ id: 0235-xgi
 title: A theme drawn under another Appearance Package loses that package's layout knobs
 purpose: Make any theme draw correctly under whichever Appearance Package is active, by completing its knobs from the drawn package's defaults.
 type: bugs
-status: in_progress
+status: complete
 priority: "2"
 effort: M
 created: "2026-11-24T11:32:06.294Z"
-updated: "2026-12-02T22:33:34.782Z"
+updated: "2026-12-12T18:38:36.983Z"
 started: "2026-11-24T18:19:41.437Z"
+completed: "2026-12-12T18:38:02.243Z"
 tags:
   - appearance
   - themes
@@ -70,7 +71,7 @@ Update CLAUDE.md's theming paragraph and AGENT-REFERENCE §8 to state the comple
 
 - [x] VERIFY: A test draws every registered package's themes under every registered package and finds no knob a stylesheet reads without a fallback missing from the variables.
 - [x] VERIFY: A test shows a theme's own edits still win over the drawn package's defaults, and that persistence stores only the theme's own edits.
-- [ ] [MANUAL] In the example, a Platinum theme under System 7 and a System 7 theme under Platinum both draw complete desktops in Chromium and Firefox.
+- [x] [MANUAL] In the example, a Platinum theme under System 7 and a System 7 theme under Platinum both draw complete desktops in Chromium and Firefox.
 
 ## Files
 
@@ -84,3 +85,5 @@ Update CLAUDE.md's theming paragraph and AGENT-REFERENCE §8 to state the comple
 ### 2026-11-24T18:19:43.588Z - Filed by the controller from a review finding during the feature-review integration (golden rule: nothing is pre-existing); implemented on feat/fr-int-appearance, branched from feat/feature-review, for the owner to see in the PR.
 
 ### 2026-12-02T22:33:34.782Z - 2026-12-02 status sync (ledger and git). Filed Nov 24 from a 0225 review finding and implemented on feat/fr-int-appearance: 97f603668, then fable review CHANGES REQUIRED 1C/3I/4M (C1 knob equal to its own default dropped under another package; I1 Platinum color theme under System 7 took 1-bit defaults) fixed in c4eb7a0b6 (measurementPins explicit-edit record, optional foreignThemeDefaults, System 7 names its color preset) and 008f3b456 (N1-N3, a foreign theme's assetVariant selects the drawing package's variant art), re-reviews APPROVED. Merged into feat/feature-review as 4fffd627b (full suite 10645 at 008f3b456). Criteria 1 and 2 checked: ClassicyPackageKnobReads.test.ts ('a theme drawn under any registered package', 'what wins') and ClassicyThemeMeasurementPins.test.ts (own edits win, persistence stores only own edits, byte-compare vs 1aceac95a; 15/24 new tests fail without the record). Criterion 3 (example, both directions, Chromium and Firefox) is the owner's; the review's Chromium+Firefox probe passed 10/10 at c4eb7a0b6. Nothing in flight.
+
+### 2026-12-12T18:38:36.983Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

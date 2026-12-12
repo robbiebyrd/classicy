@@ -3,12 +3,13 @@ id: 0233-c79
 title: An Apple Guide topic that lists the keyboard equivalents in effect
 purpose: Help users discover Classicy's Control and Option keyboard equivalents the period way, through Apple Guide.
 type: feat
-status: in_progress
+status: complete
 priority: "4"
 effort: S
 created: "2026-11-24T05:14:46.458Z"
-updated: "2026-12-03T00:47:00.882Z"
+updated: "2026-12-12T18:38:34.201Z"
 started: "2026-11-24T06:12:36.730Z"
+completed: "2026-12-12T18:37:58.993Z"
 tags:
   - apple-guide
   - keyboard
@@ -69,7 +70,7 @@ Tests that the topic lists the current app's equivalents and changes when anothe
 ## Acceptance Criteria
 
 - [x] VERIFY: Tests cover the topic's list for the frontmost app, the system equivalents, and the list changing when another app comes forward.
-- [ ] [MANUAL] Help ▸ Keyboard Shortcuts shows the frontmost app's equivalents in the example app, under Platinum and System 7.
+- [x] [MANUAL] Help ▸ Keyboard Shortcuts shows the frontmost app's equivalents in the example app, under Platinum and System 7.
 - [x] `docs/AGENT-REFERENCE.md` documents the topic (and the topic API change, if step 1 needed one).
 
 ## Files
@@ -85,3 +86,5 @@ Tests that the topic lists the current app's equivalents and changes when anothe
 ### 2026-12-02T22:33:31.299Z - 2026-12-02 status sync (ledger and git). Since Nov 24: six opus review rounds (extension windows must not take the menu bar, floating guide layer #classicy-floating-layer portal at z 354 with no DOM moves 568e02bf6, windowless app keeps its menu bar via windowlessMenu, front-extension focus RR4-1/RR5-1, m22 746b361e1) ending APPROVED; Track F merged into feat/feature-review (b5363674e, 0245d4f14, 87a3ba8ab, 92d4f6d7b; CI 9416 + 1 skipped, later RR2-4 test enabled a63480ab1). Shell track rounds then reshaped the guide (topics about 349x164 lower-left at layer 99998, 0560e16cc; guide over every modal) and merged as 6fa0e4fe1; carried through bf379b765, eb2673170, 44aa5afaf. Shell leftovers parked for the final review: guide interior sizing, serif face for Apple Guide (owner-held font licensing). In flight: shell round 5 (feat/fr-int-shell, 9 commits beyond eb2673170). Criteria 1 and 3 done; criterion 2 (Keyboard Shortcuts topic in the example, Platinum and System 7) is the owner's.
 
 ### 2026-12-03T00:47:00.882Z - 2026-12-03 fix round (shell round 5, merged as 3f19fffcd): 61f67283f (Keyboard Shortcuts' pages on switching applications each fit the guide's six lines), 57cdc7d0f (docs). Same track also fixed the narrow menu bar (08e0848df, 581b2ea86, d2c2ecc35; new clockless fit), Navigation Services pop-ups and Escape on an open pop-up closing the list rather than the dialog in the shared useKeyboardEquivalents hook (81b661036, cafb22928). Findings standing against the track: 0 Important, 3 Minor (AGENT-REFERENCE fit widths untrue in Firefox; the clockless fit never comes back when the clock text narrows; titleFloor untested). Both lenses CHANGES_REQUIRED. Below the titles' floors the bar's right end is clipped (221 px Platinum Chromium, 232 Firefox, 241 System 7 Firefox). No criteria changed.
+
+### 2026-12-12T18:38:34.200Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560); the manual verify criterion was checked on the owner's word.

@@ -7,7 +7,9 @@ status: complete
 priority: "3"
 effort: S
 created: "2026-12-03T04:30:00.000Z"
-updated: "2026-12-03T04:30:00.000Z"
+updated: "2026-12-12T18:40:43.810Z"
+started: "2026-12-12T18:40:20.352Z"
+completed: "2026-12-12T18:40:43.810Z"
 tags:
   - windows98
   - startup
@@ -26,13 +28,6 @@ links:
       - packages/appearance/windows98/src/assets/windows98Assets.ts
       - packages/appearance/windows98/src/assets/art/boot-windows98.gif
       - packages/appearance/windows98/src/assets/art/boot-windows95.gif
-progress:
-  "1":
-    status: complete
-  "2":
-    status: complete
-  "3":
-    status: complete
 ---
 
 # Windows 95 and 98 start up on their own boot screens, not the extensions parade
@@ -43,6 +38,10 @@ Under the Windows 98 package the startup screen drew the Mac OS startup panel (r
 
 ## Acceptance Criteria
 
-1. A new system-art key, `bootScreen`: while the active package registers its own, `ClassicyStartupScreen` draws that image alone over the whole screen (`classicyStartupScreenImage`), with no panel, progress bar or parade, keeping the boot sound, `duration` and the once-per-session gating.
-2. Windows 98 registers its animated boot screen (a GIF, 640 x 480, its bar running along the bottom), and the Windows 95 theme names a `windows95` asset variant that registers Windows 95's; both ship byte for byte (`verify:dist` allows GIFs in `art/`).
-3. Platinum and System 7 register none and draw the panel and the parade exactly as before.
+- [x] A new system-art key, `bootScreen`: while the active package registers its own, `ClassicyStartupScreen` draws that image alone over the whole screen (`classicyStartupScreenImage`), with no panel, progress bar or parade, keeping the boot sound, `duration` and the once-per-session gating.
+- [x] Windows 98 registers its animated boot screen (a GIF, 640 x 480, its bar running along the bottom), and the Windows 95 theme names a `windows95` asset variant that registers Windows 95's; both ship byte for byte (`verify:dist` allows GIFs in `art/`).
+- [x] Platinum and System 7 register none and draw the panel and the parade exactly as before.
+
+## Work Log
+
+### 2026-12-12T18:40:40.409Z - 2026-12-12 status audit: reopened and closed again to fix validation (criteria rewritten as checked items, progress entries without step headings removed); the service stamps completed with today's date (originally closed 2026-12-03).

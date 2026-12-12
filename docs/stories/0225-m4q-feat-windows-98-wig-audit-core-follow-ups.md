@@ -1,13 +1,15 @@
 ---
 id: 0225-m4q
 title: 'Windows 98 WIG audit: core follow-ups'
-purpose: 'Give the Windows 98 Appearance Package the core behaviors and layout flags the Windows Interface Guidelines audit (docs/plans/windows-guidelines-audit.md) deferred, so the deferred findings close as the Platinum HIG audit''s did.'
+purpose: Give the Windows 98 Appearance Package the core behaviors and layout flags the Windows Interface Guidelines audit (docs/plans/windows-guidelines-audit.md) deferred, so the deferred findings close as the Platinum HIG audit's did.
 type: feat
 status: complete
 priority: "3"
 effort: L
 created: "2026-11-24T23:50:00.000Z"
-updated: "2026-11-25T23:00:00.000Z"
+updated: "2026-12-12T18:41:15.263Z"
+started: "2026-12-12T18:40:46.466Z"
+completed: "2026-12-12T18:40:55.412Z"
 tags: []
 milestone: ""
 due_date: ""
@@ -133,18 +135,9 @@ commit ("Status after the Windows 98 completion program").
 
 ## Acceptance Criteria
 
-- ✅ Each flag and behavior taken lands with a test, defaults to today's
-  behavior, and leaves Platinum's and System 7's rendering unchanged (each
-  lane's result records its isolation check and the other packages' test
-  runs; the shell's step 21 shot the parity set). The changes every package
-  sees are named in the audit and the release notes: one Help menu
-  (ec433430a, as HIGOS8 p.92 and HIG7 p.125 have it), press-drag-release on
-  menu titles and auto-scroll under a file drag.
-- ✅ The package rule waiting on each hook landed in the same commit as the
-  hook (7.1's underline in ce8bde683, 7.25's check boxes in 3ed578659).
-- ✅ The audit document's findings flip from ⚠️ Deferred to 🔧 Fixed with the
-  commit named, and its "Core changes and what remains" lists only what is
-  still open.
+- [x] Each flag and behavior taken lands with a test, defaults to today's behavior, and leaves Platinum's and System 7's rendering unchanged (each lane's result records its isolation check and the other packages' test runs; the shell's step 21 shot the parity set). The changes every package sees are named in the audit and the release notes: one Help menu (ec433430a, as HIGOS8 p.92 and HIG7 p.125 have it), press-drag-release on menu titles and auto-scroll under a file drag.
+- [x] The package rule waiting on each hook landed in the same commit as the hook (7.1's underline in ce8bde683, 7.25's check boxes in 3ed578659).
+- [x] The audit document's findings flip from ⚠️ Deferred to 🔧 Fixed with the commit named, and its "Core changes and what remains" lists only what is still open.
 
 ## Files
 
@@ -165,3 +158,5 @@ commit ("Status after the Windows 98 completion program").
   and 4, merged into the PR branch (c8cfe6180) and wired (3a30ada87,
   1ed1b21f7, 29a022f86). Every step's item is done; the shell addendum's
   section B stays open with the reason above.
+
+### 2026-12-12T18:40:51.489Z - 2026-12-12 status audit: reopened and closed again to fix validation (criteria rewritten as checked items); the service stamps completed with today's date (originally closed 2026-11-25).

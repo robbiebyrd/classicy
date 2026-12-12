@@ -1,13 +1,13 @@
 ---
 id: 0223-ck1
-title: 'Windows 98 Appearance Package'
+title: Windows 98 Appearance Package
 purpose: 'A third Appearance Package, @classicy/appearance-windows98: Windows 95 and 98 on Classicy''s structure, built on the package contract of plans 0014-ahm, 0015-kxa and 0018-dbd with no assets of its own.'
 type: feat
 status: complete
 priority: "2"
 effort: L
 created: "2026-11-24T16:29:20.000Z"
-updated: "2026-11-25T01:50:00.000Z"
+updated: "2026-12-12T18:39:00.153Z"
 started: "2026-11-24T16:29:20.000Z"
 completed: "2026-11-25T01:50:00.000Z"
 tags: []
@@ -20,7 +20,7 @@ links:
   repo:
     local: ~/classicy
   plans:
-    - ["0018-dbd", "related"]
+    - ["0018-dbd", "included"]
 progress:
   "1":
     status: complete

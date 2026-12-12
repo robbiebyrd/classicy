@@ -7,7 +7,7 @@ status: complete
 priority: "2"
 effort: S
 created: "2026-12-02T19:57:44.000Z"
-updated: "2026-12-02T23:00:00.000Z"
+updated: "2026-12-12T18:39:05.441Z"
 started: "2026-12-02T19:57:44.000Z"
 completed: "2026-12-02T22:02:54.000Z"
 tags: []
@@ -18,7 +18,7 @@ planned_end: ""
 order: 0
 links:
   stories:
-    - ["0226-z98", "relates"]
+    - ["0226-z98", "included"]
 progress:
   "1":
     status: complete

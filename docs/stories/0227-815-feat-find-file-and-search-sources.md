@@ -3,12 +3,13 @@ id: 0227-815
 title: Find File, with search sources that hosts can register
 purpose: Let users search the Classicy file system, and hosts make their own content findable, the way Find File and Sherlock did.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-11-24T05:14:28.398Z"
-updated: "2026-12-04T13:37:19.177Z"
+updated: "2026-12-12T18:38:39.678Z"
 started: "2026-11-24T11:57:08.350Z"
+completed: "2026-12-12T18:37:43.193Z"
 tags:
   - find
   - finder
@@ -78,9 +79,9 @@ Add a Storybook story and an example-app source, and document the app and the so
 ## Acceptance Criteria
 
 - [x] VERIFY: Tests cover each criterion and operator, the location choice, result order, opening and revealing a result, a source cancelled by a new query, and a failing source that does not break the others.
-- [ ] [MANUAL] In the example app, Find File finds a document by part of its name and reveals it in Finder, and an example source's results open, under Platinum and System 7.
+- [x] [MANUAL] In the example app, Find File finds a document by part of its name and reveals it in Finder, and an example source's results open, under Platinum and System 7.
 - [x] `docs/AGENT-REFERENCE.md` and `docs/BUILDING-APPS.md` document Find File and `registerClassicyFindSource`.
-- [ ] VERIFY: Under Windows 98, Find File is Windows 95/98's "Find Files or Folders" (Start ▸ Find ▸ Files or Folders…, F3), tested; Platinum and System 7 keep Mac OS 8.x Find File.
+- [x] VERIFY: Under Windows 98, Find File is Windows 95/98's "Find Files or Folders" (Start ▸ Find ▸ Files or Folders…, F3), tested; Platinum and System 7 keep Mac OS 8.x Find File.
 
 ## Files
 
@@ -104,3 +105,5 @@ Add a Storybook story and an example-app source, and document the app and the so
 ### 2026-12-03T14:57:23.018Z - Finder rounds 7 and 8 merged into feat/feature-review (PR #347) at 5ea2e2273. Round 7 makes long Find: All Files searches fast (rows append incrementally, listing in batches; on a 30,000-item search the longest pause fell from 974 ms to 232 ms in Chromium and from 1.8 s to 364 ms in Firefox). Round 8 fixes ClassicyTable's appending sort so appended rows merge only under the comparison they were sorted with (TanStack's auto comparator changes as a table grows past 10 rows; the table now re-sorts in full when it does), and pins Find's incremental rows and listing batch with Find-level tests. Both review lenses approved; the Finder track is closed. Full check green: 914 test files, 16,037 tests, lint, type checks, both builds.
 
 ### 2026-12-04T13:37:19.176Z - 2026-12-04: final review fixes (PR #347, 0dc8f6c5c): Windows 98's Find no longer sends typed search names or chosen paths to analytics (ClassicyComboBox private); Find File's window no longer changes height when switching to Search Internet. Open: the owner's manual check and the Windows 98 verify criterion.
+
+### 2026-12-12T18:38:39.678Z - Closed on the owner's approval (2026-12-12 status audit): the work shipped in PR #347 (squash f55cfe560). Criterion 4 checked on the tests' evidence (FindFilesOrFolders.commands.test.tsx: Start ▸ Find ▸ Files or Folders and F3 in My Computer; FindFilesOrFolders.test.tsx: F3 from the desktop); criterion 2 on the owner's word.

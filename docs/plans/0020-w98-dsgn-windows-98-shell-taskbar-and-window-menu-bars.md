@@ -2,11 +2,12 @@
 id: 0020-w98
 title: 'Windows 98 shell: taskbar, Start menu, tray and window menu bars'
 type: dsgn
-status: ready
+status: complete
 priority: "2"
 effort: XL
 created: "2026-11-25T02:47:00.000Z"
-updated: "2026-11-25T03:15:00.000Z"
+updated: "2026-12-12T17:58:16.464Z"
+completed: "2026-12-12T17:58:16.464Z"
 tags: []
 milestone: ""
 due_date: ""
@@ -20,7 +21,7 @@ links:
     - docs/plans/windows-guidelines-audit.md
   stories:
     - ["0223-ck1", "depends"]
-    - ["0225-m4q", "relates"]
+    - ["0225-m4q", "included"]
 ---
 
 # Windows 98 shell: taskbar, Start menu, tray and window menu bars
