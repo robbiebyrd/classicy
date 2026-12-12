@@ -12,17 +12,20 @@
 //
 // A menu bar runs across the top of a window directly below its title bar
 // (WIG Ch.7 "The Menu Bar and Drop-down Menus", p.97, Figure 7.1), drawn as
-// Windows 98's menu code draws it (Wine's `MENU_MenuBarCalcSize`,
-// `MENU_DrawMenuItem` and `DrawMenuBarTemp`; `NC_DoNCPaint` sets the client
-// area one row below the bar):
+// Windows 98's menu code draws it (ReactOS's `MENU_MenuBarCalcSize`,
+// `MENU_DrawMenuItem` and `IntDrawMenuBarTemp`):
 //
-// - The band: ButtonFace, one row above the titles, the titles
-//   `--menu-bar-title-height` tall (the scheme's iMenuHeight: 18 in Windows
-//   Standard, up to 38), `SM_CYMENU` (iMenuHeight plus one) in all, 19 px in
-//   Windows Standard. Wine's `calc_menu_bar_size` starts the bar with that
-//   row and the client area starts at the bar's height, so the ButtonFace
-//   line `DrawMenuBarTemp` draws at its bottom lies under the client edge.
-//   The band's height is _Window.scss's (`with-menu-bar`); a screen bar
+// - The band: ButtonFace, the titles `--menu-bar-title-height` tall (the
+//   scheme's iMenuHeight: 18 in Windows Standard, up to 38) directly under
+//   the caption, then one row of ButtonFace below them, `SM_CYMENU`
+//   (iMenuHeight plus one) in all, 19 px in Windows Standard. ReactOS's
+//   `MENU_MenuBarCalcSize` ends the bar a row below its items
+//   (`lprect->bottom = maxY + 1`) and `IntDrawMenuBarTemp` draws that last
+//   row in COLOR_3DFACE (`Rect->bottom - 1`), as Windows 98 SE does: Notepad's
+//   open Edit title is sunken at y 67-84, under the caption's last row
+//   (y 66), with the face row at y 85 (`notepad-edit-menu.png`). Wine starts
+//   its bar with that row instead (`calc_menu_bar_size`), which Windows does
+//   not. The band's height is _Window.scss's (`with-menu-bar`); a screen bar
 //   takes it here.
 // - A title: its text in the scheme's menu font (`--package-font-menu*`:
 //   MS Sans Serif 8 in Windows Standard, Arial 18 in the large High
@@ -56,7 +59,8 @@
 //   highlighted grayed title without the emboss).
 // - The pull-down hangs from the title's bottom edge, its left side under
 //   the title's left side (Wine's `MENU_ShowSubPopup`: the popup at the
-//   item rectangle's bottom left), over the band's last row; one the core
+//   item rectangle's bottom left), over the band's last row, the face row
+//   below the titles (Notepad's Edit menu from y 85); one the core
 //   flipped (no room on the right) hangs with its right side under the
 //   title's right side instead.
 //
@@ -86,7 +90,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
 // `:focus-visible` for it (a title reached by F10 after a click).
 $keyed-title: ".classicyDesktopMenu.focused > .classicyMenuItem:focus, .classicyDesktopMenu.focused > .classicyMenuItemBalloonAnchor > .classicyMenuItem:focus";
 
-// The band, SM_CYMENU: a row above the titles and the titles.
+// The band, SM_CYMENU: the titles and a row below them.
 $band: calc(var(--menu-bar-title-height) + #{b.$b});
 
 @mixin menu-bar {
@@ -102,13 +106,13 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
   }
 
   // The list: ButtonFace with no bevel, rounding or side padding (the base
-  // gives the bar Mac OS 8's), one row of face above the titles. A window's
+  // gives the bar Mac OS 8's), one row of face below the titles. A window's
   // list fills its bar; a screen bar's is the band, since the layout's
   // window placement zeroes `--menu-bar-height`.
   :is(#{$bars}) .classicyDesktopMenu {
     box-sizing: border-box;
     height: 100%;
-    padding: b.$b 0 0;
+    padding: 0 0 b.$b;
     border-radius: 0;
     color: b.$button-text;
     background-color: b.$face;

@@ -9,10 +9,10 @@ each a theme of `windows98.json`; "Windows Standard" is the default,
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 28 |
+| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 29 |
 | Read | taken from Windows 98 SE's own files: `SHELL2.INF`'s schemes, a resource in a CD binary, a CD bitmap, WAV or INF | 15 |
 | Documented | from Microsoft's _Windows Interface Guidelines_ (1995) | 7 |
-| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 12 |
+| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 11 |
 | Adapted | a deliberate departure for the web | 2 |
 
 A Measured row's value is what Windows 98 Second Edition draws, read from
@@ -104,7 +104,7 @@ defines must be used there); `file:<file>` a file the package ships under
 
 | Element | Scheme | Windows name | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Window menu bar | Windows Standard | iMenuHeight, SM_CYMENU | a row of ButtonFace above 18 px of titles, 19 px in all | Implementation | `windows98:measurements.menuBar.titleHeight=18` | iMenuHeight from `SHELL2.INF`; the extra row Wine's `calc_menu_bar_size`, `DrawMenuBarTemp`: _MenuBar.scss:13-26; AGENT-REFERENCE.md:8852-8856 |
+| Window menu bar | Windows Standard | iMenuHeight, SM_CYMENU | 18 px of titles directly under the caption over a row of ButtonFace, 19 px in all; the pull-down hangs over the face row | Measured | `windows98:measurements.menuBar.titleHeight=18`<br>`scss:_MenuBar.scss:padding: 0 0 b.$b;` | `resources/screenshots/windows98/notepad-edit-menu.png` (Windows Standard): at x 80, the caption's last row y 66 (`#C0C0C0`), the open Edit title sunken at y 67-84 (`#808080` at (80, 67) and (80, 83), `#FFFFFF` at (80, 84)), the Edit menu's frame from y 85, ButtonFace at (300, 85), the client edge from y 86; and before it, iMenuHeight from `SHELL2.INF`; the row below the titles ReactOS's `MENU_MenuBarCalcSize` (`lprect->bottom = maxY + 1`) and `IntDrawMenuBarTemp` (the COLOR_3DFACE line at `Rect->bottom - 1`), where Wine's `calc_menu_bar_size` puts it above: _MenuBar.scss:18-31, 108-118; AGENT-REFERENCE.md:8852-8857 |
 | Menu frame | all | `DrawEdge` | the window edge's two rings and one ring of ButtonFace (3 px), no drop shadow | Measured | `scss:_Menu.scss:$frame: calc(#{b.$b2} + #{b.$b});` | `resources/screenshots/windows98/notepad-edit-menu.png` (Windows Standard): the Edit menu, `#DFDFDF`, `#FFFFFF`, `#C0C0C0` at x 80-82 (y 194), `#808080`, `#000000` at x 215-216 and y 269-270 (x 140), the white client at (217, 194) and (140, 271): no shadow; and before it, WIG Ch.13 "Window Border Style" (p.301, menus): audit:3386; _Menu.scss:7-12, 60-63 |
 | Menu separator | all | — | an etched line, ButtonShadow over ButtonHilight | Measured | `scss:_bevels.scss:@mixin etched {` | `resources/screenshots/windows98/notepad-edit-menu.png` (Windows Standard): `#808080` at (140, 108) over `#FFFFFF` at (140, 109); and before it, WIG Ch.13 "Grouping Border Style" (p.303): audit:3390; _Menu.scss:16-17 |
 | Shortcut column | all | MENU_TAB_SPACE | the shortcuts in their own column, 8 px after the longest title | Implementation | `scss:_Menu.scss:$tab-space: px(8);` | Wine and ReactOS `MENU_TAB_SPACE`; WIG Ch.7 "Shortcut Keys in Menu Items" (p.110): _Menu.scss:22-24, 85-88 |

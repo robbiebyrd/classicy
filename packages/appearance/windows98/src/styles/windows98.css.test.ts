@@ -794,11 +794,12 @@ describe("windows98.scss (compiled)", () => {
 
 	// Plan 0020-w98 §7, step 17: a window's menu bar is the band Windows 98
 	// draws under the caption (WIG Ch.7 "The Menu Bar and Drop-down Menus",
-	// p.97, Figure 7.1; Wine's `calc_menu_bar_size`, `DrawMenuBarTemp` and
-	// `NC_DoNCPaint`): ButtonFace, a row above the titles
-	// `--menu-bar-title-height` (iMenuHeight, 18) tall, SM_CYMENU in all
-	// (19 px in Windows Standard; the client area starts at the bar's height,
-	// so the line drawn at its bottom lies under the client edge), where the
+	// p.97, Figure 7.1; ReactOS's `MENU_MenuBarCalcSize` and
+	// `IntDrawMenuBarTemp`): ButtonFace, the titles
+	// `--menu-bar-title-height` (iMenuHeight, 18) tall over a row of face,
+	// SM_CYMENU in all (19 px in Windows Standard; Windows 98 SE measured:
+	// Notepad's sunken Edit title y 67-84 right under the caption, the face
+	// row y 85, `notepad-edit-menu.png`), where the
 	// core's derived `--window-menu-bar-height` is 21; a host's
 	// `--classicy-window-menu-bar-height` still wins, as the base sheet reads
 	// it. The contents below give up the same band.
@@ -828,12 +829,12 @@ describe("windows98.scss (compiled)", () => {
 			).toContain(`- ${band})`);
 		}
 		expect(css).not.toContain("--window-menu-bar-height");
-		// The list: flat ButtonFace, a row of face above the titles and none
-		// below, no side padding; a forced screen bar's list is the same band.
+		// The list: flat ButtonFace, a row of face below the titles and none
+		// above, no side padding; a forced screen bar's list is the same band.
 		const list = block(
 			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) .classicyDesktopMenu",
 		);
-		expect(list).toContain("padding: var(--window-border-size) 0 0;");
+		expect(list).toContain("padding: 0 0 var(--window-border-size);");
 		// MenuText, the scheme's ButtonText (white in High Contrast #1, where
 		// WindowText is yellow).
 		expect(list).toContain(

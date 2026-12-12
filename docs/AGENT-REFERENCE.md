@@ -8851,8 +8851,9 @@ README lists what it ships and every asset's source.
   `tabControl` (`height`, a tab's, 21; the radius, lift and padding),
   `progressBar` (block width and gap, the stripe, the inset), `tooltip` (`paddingX`, `paddingY` and `pointerOffset`, 20: a ToolTip at the pointer stands that far under its hot spot; `shadow`, 6: how far right and down What's This?'s pop-up casts its shadow, Figure 12.3),
   `menuItem`, `menuBar` (`titleHeight`, 18: a window menu bar's titles,
-  which the band draws under a row of ButtonFace, 19 px in all, as Wine's
-  `calc_menu_bar_size` and `NC_DoNCPaint` lay out a menu bar: `SM_CYMENU`;
+  which the band draws over a row of ButtonFace, 19 px in all, as ReactOS's
+  `MENU_MenuBarCalcSize` and `IntDrawMenuBarTemp` lay out a menu bar and
+  Windows 98 SE draws it: `SM_CYMENU`;
   the titles in the scheme's menu font and MenuText; the core's derived
   `--window-menu-bar-height` is 21, and a host's
   `--classicy-window-menu-bar-height` still wins), `taskbar` (the
