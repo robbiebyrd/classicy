@@ -83,7 +83,7 @@ it.
 | Arrows | System 7 Color | in a 14 x 14 box: `#DDDDDD` face, white light, `#777777` shadow; the arrow `#9999CC` outlined in `#333366`; pressed, filled black | Measured | `scss:_ScrollBar.scss:--system7-arrow-fill: var(--color-theme-03);`<br>`scss:_ScrollBar.scss:--system7-arrow-ink: var(--color-theme-07);`<br>`system7-color:measurements.scrollBar.bevel=1` | 7.5 `color-finder-list-scrollable-active.png`, `color-scrollarrow-up-pressed.png` |
 | Scroll box | System 7 Color | `#AAAAAA`, a `#CCCCFF`/`#333366` bevel, a `#555555` leading edge and a 6-px grip of ridges | Measured | `system7-color:color.system.3=#AAAAAA`<br>`system7-color:measurements.scrollBar.grip=6`<br>`system7-color:color.system.6=#555555` | 7.5 `color-finder-list-scrollable-active.png`; MWD 5 |
 | Scroll box | System 7 | white in a black frame, no ridges | Measured | `system7:measurements.scrollBar.grip=0`<br>`system7:color.system.3=#FFFFFF` | 7.5 `bw-finder-list-scrollable-active.png`; MWD 5 |
-| Scroll box drag | both | a dotted outline follows the pointer up to 24 px past the bar, and snaps back over the box at 25 | Measured | `system7-color:measurements.scrollBar.snapBack=24`<br>`system7:measurements.scrollBar.snapBack=24` | 7.5.5 `*-755-scrollbox-drag-*.png` |
+| Scroll box drag | both | a dotted outline follows the pointer up to 24 px past the bar, and snaps back over the box at 25 | Measured | `system7-color:measurements.scrollBar.snapBack=24`<br>`system7:measurements.scrollBar.snapBack=24` | 7.5 `*-scrollbox-drag-24-{above,below}.png`, `*-scrollbox-drag-25-{above,below}.png` (7.5.5's `*-755-scrollbox-drag-*.png` the same) |
 
 ## Dialogs and alerts
 

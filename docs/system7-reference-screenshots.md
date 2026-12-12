@@ -122,6 +122,10 @@ look its Element names.
 | `bw-scrollarrow-down-pressed.png` | Down scroll arrow pressed | 1-bit | Finder list | 350,259,16,16 | same |
 | `color-scrollbox-dragging.png` | Scroll box dragged: dotted outline follows the pointer | color | Finder list | 350,64,16,212 | — |
 | `bw-scrollbox-dragging.png` | Same | 1-bit | Finder list | same | — |
+| `*-scrollbox-drag-24-below.png` | System Folder's horizontal scroll box dragged, pointer 24 px below the bar (tip at y 314): the outline follows | both | Finder list | bar rows 275-290 | — (snap-back distance) |
+| `*-scrollbox-drag-25-below.png` | Pointer 25 px below (y 315): the outline is back over the box | both | Finder list | same | — (snap-back distance) |
+| `*-scrollbox-drag-24-above.png` | Pointer 24 px above the bar (y 251): follows | both | Finder list | same | — (snap-back distance) |
+| `*-scrollbox-drag-25-above.png` | Pointer 25 px above (y 250): back over the box | both | Finder list | same | — (snap-back distance) |
 | `color-floating-appleguide.png` | Floating window (Apple Guide): small close box, dotted drag area, no title; the document window behind stays active | color | Macintosh Guide | 93,94,455,297; title bar 93,94,455,14 | MWD 6 |
 | `bw-floating-appleguide.png` | Same | 1-bit | Macintosh Guide | same | MWD 6 |
 | `color-floating-closebox-pressed.png` | Floating window close box pressed | color | Macintosh Guide | box 96,96,9,9 | MWD 2, 6 |
@@ -358,9 +362,10 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
 - **Finder list view, selected row** (`*-755-finder-list-row-selected.png`):
   the icon darkened in color (inverted in 1-bit) and only the name
   inverted, white on black at both depths.
-- **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`): the outline
-  follows the pointer up to 24 px past the bar's own pixels, on either side,
-  and snaps back over the box at 25.
+- **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`, and 7.5's
+  `*-scrollbox-drag-*.png`, which agree): the outline follows the pointer up
+  to 24 px past the bar's own pixels, on either side, and snaps back over
+  the box at 25.
 - **Simple Beep** (`755-simple-beep-recording.wav`): an 8-bit square, half
   of each cycle at 127 + amplitude / 8 and half at 127 - amplitude / 8,
   whatever the timbre; docs/system7-asset-inventory.md has the comparison.
