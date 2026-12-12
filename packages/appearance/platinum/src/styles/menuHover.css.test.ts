@@ -71,4 +71,24 @@ describe("Platinum's menu item hover", () => {
 			),
 		).toBe(true);
 	});
+
+	// Mac OS 8.x draws a highlighted item's title, command key, marks and
+	// submenu triangle white (the marks and triangle are `currentColor`).
+	// 4.0 moved the highlight off the base sheet's `li:hover`, which carried
+	// the white ink, and the `.hover` rule took only the fill (#403).
+	it("draws the tracked row's text white", () => {
+		const declarations = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+			.filter(([, selectors]) =>
+				splitTopLevel(selectors, /,/).some((selector) =>
+					selector.endsWith(".classicyMenuItem:not(.disabled).hover"),
+				),
+			)
+			.map(([, , body]) => body);
+		expect(declarations).not.toEqual([]);
+		expect(
+			declarations.some((body) =>
+				/(?:^|;)\s*color:\s*var\(--color-white\)\s*(?:;|$)/.test(body.trim()),
+			),
+		).toBe(true);
+	});
 });
