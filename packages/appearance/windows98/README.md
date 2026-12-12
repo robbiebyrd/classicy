@@ -852,6 +852,10 @@ drawn on a canvas and shown from a `data:` URL.
 The look was checked against these; keep them at hand for later work on the
 package.
 
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/windows98/EVIDENCE.md)
+lists the values the package draws one row each, with Windows' name for
+each, its source and the theme value that holds it, checked by a test.
+
 - [98.css](https://jdan.github.io/98.css/) (jdan): the CSS recipes for the
   bevels, the title-bar buttons' marks and the controls, and the woff2
   files of the `"Pixelated MS Sans Serif"` face the package ships (lou's
