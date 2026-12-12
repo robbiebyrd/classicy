@@ -1064,7 +1064,7 @@ async function serve(port, out, boot) {
 	const server = createServer(async (req, res) => {
 		const refused = refusedCaptureRequest(req.headers);
 		if (refused) {
-			res.writeHead(403);
+			res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
 			res.end(`${refused}\n`);
 			return;
 		}
@@ -1083,7 +1083,7 @@ async function serve(port, out, boot) {
 			} else if (req.url?.startsWith("/scene/")) {
 				const name = decodeURIComponent(req.url.slice("/scene/".length));
 				if (!Object.hasOwn(SCENES, name)) {
-					res.writeHead(404);
+					res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
 					res.end(`no scene ${JSON.stringify(name)}\n`);
 					return;
 				}
@@ -1095,12 +1095,13 @@ async function serve(port, out, boot) {
 				server.close();
 				await emulator.close();
 			} else {
-				res.writeHead(404);
+				res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
 				res.end("POST /do, GET /frame, GET /scene/<name>, GET /quit\n");
 			}
 		} catch (error) {
-			res.writeHead(500);
-			res.end(`${error.message}\n`);
+			// Plain text, never HTML: the message can hold anything.
+			res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+			res.end(`${error instanceof Error ? error.message : String(error)}\n`);
 		}
 	});
 	server.listen(port, "127.0.0.1", () =>
