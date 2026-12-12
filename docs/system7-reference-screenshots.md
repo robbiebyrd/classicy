@@ -29,7 +29,7 @@ and the 7.5.5 set backs what 7.5 cannot show (the Control Strip, which the
 - **Depths:** the Monitors control panel (v7.5) set to "256" colors for the
   `color-` files and to "Black & White" for the `bw-` files. The 1-bit files
   hold only `#000000` and `#FFFFFF`. The panel also offers 4, 16 and
-  Thousands; those depths were not captured.
+  Thousands, in grays and in colors: `depth-*` shows each.
 - **Input:** Playwright (`playwright` 1.57 from the repo, headless Chromium
   1200, viewport 700x620, device scale factor 1) moves and presses the real
   mouse over the emulator canvas. The canvas sits at an offset in the page,
@@ -206,6 +206,34 @@ captures, which no palette slot holds (theme-03 is the Standard wctb's tinge,
 1-bit; plan 0018-dbd Batch F-b), so against the disclosure captures a
 triangle is AE 0 at both depths (`_Triangle.scss`).
 
+### System 7.5, the scenes first shot on 7.5.5
+
+The scenes `SCENES_75` later took over from SCENES, 7.5.5's recipe
+(`appmenu`, `appmenuhidden`, `viewlist`, `clockoptions`, `memory`,
+`stickies`, `menublink`, `tints`, `lockedgetinfo`, `textfieldtail`, then
+the depths from Monitors), under 7.5.5's names without `755`. Each was
+compared with its 7.5.5 twin ("7.5 against 7.5.5", under What the captures
+settle).
+
+| File | Element | Depth | Source | Region | Q |
+| --- | --- | --- | --- | --- | --- |
+| `*-appmenu-closed.png` | Application menu title, closed: the front application's small icon alone | both | Finder | title 600,0,34,19 | — (App Switcher title) |
+| `*-appmenu-open.png` | Same, open: Hide Finder, Hide Others, Show All (dimmed), a separator, the Finder with its small icon, checked | both | Finder | title 600,0,34,19; menu 532,19,108,85 | — (App Switcher title) |
+| `*-appmenu-hidden-app.png` | Application menu with Scrapbook in front and the Finder hidden (Hide Others): the Finder's icon dimmed | both | Application menu | 508,18,128,104 | — (hidden application) |
+| `*-menu-pulldown-view-checkmark.png` | View menu over Macintosh HD's active window, a checkmark against "by Icon" | both | Finder | 107,19,115,114 | — (1-bit checkmark menu) |
+| `*-finder-list-row-selected.png` | List view, Apple Extras selected (its icon clicked): small icon darkened, name inverted; rows 16 px apart (7.5's Views: small list icons) | both | Finder, Macintosh HD by Name | row 52,120,180,16; name 83,121,64,16 | — (Finder list selected row) |
+| `*-dialog-clockoptions.png` | Clock Options: dimmed checkboxes, dimmed pop-ups and button, group boxes, default ring | both | Date & Time > Clock Options… | 64,46,513,311 | — (dimmed controls) |
+| `*-controlpanel-memory.png` | Memory: a dimmed pop-up and a dimmed horizontal slider | both | Memory | 100,42,355,356 | — (dimmed pop-up and slider) |
+| `*-slider-dragging.png` | The Memory panel's RAM Disk slider dragged (RAM Disk on) | both | Memory | 262,300,150,20 | — (slider mid-drag) |
+| `*-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars | both | Stickies | full frame | MWD 7 |
+| `*-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (nothing selected, so Erase Disk is dimmed) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
+| `color-window-tint-<tint>.png` | Macintosh HD's active window over the Color control panel in each Window color: `gold`, `green`, `turquoise`, `red`, `pink`, `blue`, `gray`, `black-and-white` | color | Color control panel | window 48,81,381,217 | MWD 12 |
+| `*-getinfo-locked-running-app.png` | Get Info on SimpleText, locked, while it runs: the Locked box checked and enabled, the Comments box dotted, the memory sizes read-only | both | Finder, Apple Extras > SimpleText | 8,27,243,313 | — (dimmed checked checkbox: not dimmed here) |
+| `*-getinfo-locked-in-trash.png` | Get Info on CPU Energy Saver, locked, in the Trash: the Locked box checked and enabled | both | Finder, Trash | 8,27,243,281 | — (dimmed checked checkbox: not dimmed here) |
+| `*-textfield-tail-selection.png` | The Save box's name field, "untitled 1" selected from its fourth character ("itled 1"): the highlight from that character's pen position to the field's right edge | both | SimpleText > New, Save… | field 160,275,202,22 | — (tail selection, story 0217-etx) |
+| `*-textfield-tail-selection-second.png` | Same, from its second character ("ntitled 1") | both | same | same | — (tail selection) |
+| `depth-<depth>.png` | Macintosh HD's active window at `4-grays`, `4-colors`, `16-grays`, `16-colors`, `256-grays`, `256-colors` and `thousands`, each set in Monitors after the 1-bit pass (a corner of Monitors at 592,456) | each | Finder | window 48,81,381,217 | CIC "4-bit color variant" |
+
 ### System 7.5.5 (story 0212-rce)
 
 Made by `packages/appearance/system7/bin/capture-references.mjs run` on
@@ -222,7 +250,7 @@ Every file is the full 640 x 480 frame.
 | `*-755-controlstrip.png` | Control Strip at rest: collapse box, scroll arrows (left dimmed), Monitor depth, resolution and Sound modules, tab | both | Control Strip 1.3.1 | 0,456,160,24 | — (Control Strip) |
 | `*-755-controlstrip-module-pressed.png` | Sound module pressed, its menu held open (pointer moved off) | both | Control Strip | cell 91,457,31,22; menu 92,333,44,124 | — (pressed strip cell, inferred before) |
 | `*-755-controlstrip-collapse-pressed.png` | Collapse box pressed (pointer on its lower right corner) | both | Control Strip | 1,457,13,22 | — (pressed strip cell) |
-| `*-755-appmenu-hidden-app.png` | Application menu with Scrapbook in front and the Finder hidden (the `appmenuhidden` scene): the Finder's icon dimmed (1-bit: through the 50% checker; color: blended toward white through the 8-bit color table) | both | Application menu | 508,18,128,104 | — (hidden application) |
+| `*-755-appmenu-hidden-app.png` | Application menu with Scrapbook in front and the Finder hidden (the `appmenuhidden` scene): the Finder's icon dimmed (color: blended toward white through the 8-bit color table). The 1-bit file opened the Recent Documents folder instead and shows no hidden application; 7.5's `bw-appmenu-hidden-app.png` shows the 1-bit icon through the 50% checker | both | Application menu | 508,18,128,104 | — (hidden application) |
 | `platinum-81-appmenu-open.png`, `platinum-81-appmenu-hidden-app.png` | Mac OS 8.1's Application menu (Infinite Mac's "Mac OS 8.1", `serve` with that disk), Finder in front with Stickies running, then after Hide Others: Stickies' icon blended toward the menu's face | thousands | Application menu | 532,18,104,94 | — (Platinum, story 0214-c61) |
 | `*-755-controlstrip-right.png` | Control Strip docked at the right edge (its tab Option-dragged there, the `controlstripright` scene): the tab at its left end, the collapse box at its right | both | Control Strip | 487,456,153,24 | — (strip docked right, inferred before) |
 | `*-755-icon-opened-unselected.png` | Macintosh HD opened and deselected (its window open, inactive, behind) | both | Finder | icon 584,36,32,32; window 191,172,251,159 | CIC "opened-icon pattern" (unselected, inferred before) |
@@ -240,9 +268,9 @@ Every file is the full 640 x 480 frame.
 | `*-755-alert-note-energysaver.png` | Note alert (the "talking face" icon), one default button | both | Energy Saver on a Quadra 650 | 128,90,385,116 | HIG p.194 (note alert) |
 | `*-755-alert-stop-erasedisk.png` | Stop alert: the startup disk cannot be erased | both | Finder, Special > Erase Disk… on Macintosh HD | 128,86,385,120 | — |
 | `*-755-alert-caution-savechanges.png` | Caution alert: SimpleText's save-changes alert, three buttons (Don't Save apart at the left, Cancel, the default Save) | both | SimpleText > New, type, Quit (the `savechanges` scene) | 135,85,370,133 | HIG p.196 (alert layout) |
-| `*-755-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars | both | Stickies | full frame | MWD 7 |
-| `*-755-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (three blinks, General Controls' default) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
-| `*-755-scrapbook-active.png` | Scrapbook, active | both | Scrapbook | 18,42,392,306 | MWD 5 (1-bit Scrapbook) |
+| `*-755-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars (color only: the 1-bit file shows SimpleSound's Alert Sounds window; 7.5's `bw-stickies-notes.png` shows the notes) | both | Stickies | full frame | MWD 7 |
+| `*-755-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (three blinks, General Controls' default; color only: the 1-bit files show SimpleSound's Alert Sounds window, no blink; 7.5's `bw-menu-blink-*.png` show it) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
+| `*-755-scrapbook-active.png` | Scrapbook, active (color only: the 1-bit Scrapbook files show the Recent Documents folder's window) | both | Scrapbook | 18,42,392,306 | MWD 5 (1-bit Scrapbook) |
 | `*-755-scrapbook-closebox-pressed.png` | Its close box pressed | both | Scrapbook | box 26,47,11,11 | MWD 2 |
 | `*-755-scrapbook-zoombox-pressed.png` | Its zoom box pressed | both | Scrapbook | box 389,47,11,11 | MWD 2 |
 | `*-755-scrapbook-inactive.png` | Scrapbook inactive: its scroll bar dimmed | both | Scrapbook | 18,42,392,306 | CIC "inactive scroll bars" |
@@ -317,7 +345,7 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
   the arrows and a plain track with no box.
 - **CIC "4-bit color variant":** Monitors offers Black & White, 4, 16, 256
   and Thousands, color or gray; 7.5.5's Control Strip lists all of them, and
-  each is captured (`755-depth-*.png`).
+  each is captured (`depth-*.png`, and 7.5.5's `755-depth-*.png`).
 - **Alert layout (HIG p.196, figure 6-21)**
   (`*-755-alert-caution-savechanges.png`): measured from the inside of the
   inner black line, which both depths draw in the same place (color: black,
@@ -359,9 +387,11 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
 - **Opened icon, unselected** (`*-755-icon-opened-unselected.png`): the
   outline and the 25% pattern as selected, the fill #CCCCFF (the window
   color's light lavender) in color, white in 1-bit.
-- **Finder list view, selected row** (`*-755-finder-list-row-selected.png`):
-  the icon darkened in color (inverted in 1-bit) and only the name
-  inverted, white on black at both depths.
+- **Finder list view, selected row** (`*-755-finder-list-row-selected.png`;
+  7.5's `*-finder-list-row-selected.png` draws the name the same): the icon
+  darkened in color (inverted in 1-bit) and only the name inverted, white on
+  black at both depths. 7.5.5's rows are 18 px apart, with its larger list
+  icon; 7.5's disk lists small icons, 16 px apart.
 - **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`, and 7.5's
   `*-scrollbox-drag-*.png`, which agree): the outline follows the pointer up
   to 24 px past the bar's own pixels, on either side, and snaps back over
@@ -374,8 +404,9 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
   list, the disk's name with its small icon at the top right, then the
   button column at the right: Eject, Desktop, a line, Cancel and the
   default Open.
-- **A tail selection in a text field** (`*-755-textfield-tail-selection*.png`,
-  beside `*-dialog-standardfile-save.png`'s whole name): the whole line's
+- **A tail selection in a text field** (`*-textfield-tail-selection*.png`,
+  and 7.5.5's `*-755-textfield-tail-selection*.png`, beside
+  `*-dialog-standardfile-save.png`'s whole name): the whole line's
   highlight starts a pixel left of the text's pen position (3 px in from
   the frame's outer edge, the text at 4), but a selection that starts
   mid-text is highlighted from its first character's own pen position: the
@@ -387,13 +418,38 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
   field scrolls sideways; TextEdit's dialog fields wrap instead) starts at
   that character's pen position (4), not at the whole line's 3, which the
   package keys on the core's `data-classicy-selection="tail"`.
-- **Application menu title** (`*-755-appmenu-*.png`): the front
+- **Application menu title** (`*-appmenu-*.png`, as 7.5.5's
+  `*-755-appmenu-*.png`): the front
   application's small icon alone, in a title 34 px wide whose right edge is
   6 px from the screen's.
 - **MWD 7, size box without scroll bars:** Stickies' notes
-  (`*-755-stickies-notes.png`).
+  (`*-stickies-notes.png`; 7.5.5's `color-755-stickies-notes.png`).
 - **MWD 12, window tints:** each of the Color control panel's Window colors
-  on an active document window (`color-755-window-tint-*.png`).
+  on an active document window (`color-window-tint-*.png`, as 7.5.5's
+  `color-755-window-tint-*.png`).
+- **7.5 against 7.5.5:** each scene SCENES_75 took over from 7.5.5 draws the
+  same pixels in the element's region at both depths, except where a
+  disk's state differs:
+  - 0 px: the Application menu's title and menu (closed, open, and a
+    hidden application in color), the View menu's checkmark, Clock
+    Options, the slider mid-drag, the selected row's name highlight, the
+    menu blink's frames (color, the menu closed), and every window tint and
+    depth (the title bar's ends, the size box corner, the vertical scroll
+    bar, the desktop, the menu bar and the desktop icons).
+  - Text alone: Memory ("Available on disk" and the version, 54 px), Get
+    Info (the dates, sizes and versions; its title bar, Comments box,
+    memory sizes and Locked box 0 px), the tail selection ("untitled 1",
+    19 px), the blink's first two frames in color (Erase Disk enabled on
+    7.5.5, with a disk selected, 41 px).
+  - The list view's icons: small icons on 7.5's disk, 16 px rows; larger
+    ones on 7.5.5's, 18 px rows.
+  - 7.5.5's 1-bit pass opened the wrong Apple menu items once Recent
+    Documents had joined the menu (the color pass's last scene opens a
+    document): `bw-755-scrapbook-*.png` show the Recent Documents folder,
+    `bw-755-appmenu-hidden-app.png` the Finder alone (no hidden
+    application), and `bw-755-stickies-notes.png` and
+    `bw-755-menu-blink-*.png` SimpleSound's Alert Sounds window (no blink).
+    7.5's 1-bit captures of those scenes are the first that show them.
 
 ## Not captured
 
@@ -410,6 +466,8 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
   gray" (p.207).
 - Menu blinking (MWD 10) at its own rate: the emulator posts a frame every
   100 ms, so the eight frames show the item on and off but not every phase.
+- The Control Strip on 7.5: its Quadra 650 does not run it, so
+  `*-755-controlstrip*.png` stay the only captures.
 - Title clipping and truncation (MWD 9); the title gap can be measured from
   the window captures.
 
@@ -450,7 +508,7 @@ works:
 3. A capture waits for a frame drawn after the last input and writes it out
    through an `OffscreenCanvas` as PNG: the emulator's own 640 x 480 pixels.
 
-The 7.5 set, on the "System 7.5" disk (about 22 minutes):
+The 7.5 set, on the "System 7.5" disk (about 40 minutes):
 
 ```sh
 node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5 --disk "System 7.5"
@@ -467,7 +525,10 @@ the screen's bottom right (a drag past the screen's inset edge snaps it
 back, so it stops at 620,465); the Black & White pass drags it back,
 chooses Black & White, takes the Monitors captures and drags it away
 again, so a 48 x 24 corner of Monitors shows at 592,456 in every 1-bit
-capture (no Region above includes it). A run starts from a fresh disk
+capture (no Region above includes it). Then each other depth (`DEPTHS_75`)
+is set the same way, Monitors dragged back, its depth row and its Grays
+or Colors button clicked and dragged away again, before Macintosh HD's
+window is shot (`depth-*.png`). A run starts from a fresh disk
 state, so window positions are deterministic and the regions above repeat.
 The Region values were checked against the scripted run; the 1-bit Label
 menus, the Apple menu, the Empty Trash alert and the Copy dialog's Stop

@@ -19,8 +19,10 @@
 // comma-separated names (plain text, not a pattern). With `--disk "System
 // 7.5"` it plays the 7.5 recipe (SCENES_75, the index's files without `755`)
 // on that disk instead: 256 colors, then Black & White set from Monitors,
-// `--only` matching `<depth>-<scene>` (`bw-controlpanel-monitors` for the
-// Monitors captures the switch to Black & White takes). With `--disk "Mac
+// then the other depths (DEPTHS_75, also from Monitors), `--only` matching
+// `<depth>-<scene>` (`bw-controlpanel-monitors` for the Monitors captures
+// the switch to Black & White takes, `depth-<depth>` for the other
+// depths). With `--disk "Mac
 // OS 8.5"` it plays the Mac OS 8.5 recipe into Platinum's screenshots
 // folder, each group of scenes (GROUPS_85) on its own boot; `--scenes`
 // names the scenes to capture (exact names, comma-separated; a scene's
@@ -1658,6 +1660,98 @@ const VIEW = 131;
 const LABEL = 179;
 const SPECIAL = 232;
 const HELP = 588;
+/** The Application menu's title (7.5's, as 7.5.5's). */
+const APP_MENU = 616;
+/** Chooses the Application menu's item at `y` (Hide Others 43, Show All
+ * 59). */
+const appMenuItem75 = (y) => [
+	["move", APP_MENU, 10],
+	["down"],
+	["wait", 900],
+	["move", 590, 30, 6],
+	["move", 590, y, 4],
+	["wait", 400],
+	["up"],
+	["wait", 2_000],
+];
+/** The Apple menu's Scrapbook and Stickies items, the Control Panels
+ * submenu's Color, Date & Time, Memory and Monitors. */
+const SCRAPBOOK_75 = 258;
+const STICKIES_75 = 276;
+const COLOR_75 = 171;
+const DATE_TIME_75 = 219;
+const MEMORY_75 = 411;
+const MONITORS_75 = 427;
+/** Apple Extras (Macintosh HD's window after PREPARE_75) and, in its window
+ * (3,23 on 7.5's disk), SimpleText and CPU Energy Saver. */
+const APPLE_EXTRAS_75 = [80, 148];
+const SIMPLETEXT_75 = [99, 132];
+const ENERGY_SAVER_75 = [164, 82];
+/** Opens Get Info on the icon at x, y and clicks its Locked checkbox at
+ * `lockedY` (an application's at 320, a control panel's at 293), locking
+ * or unlocking it, then closes it. */
+const toggleLocked75 = ([x, y], lockedY) => [
+	["click", x, y],
+	["key", "Meta+i"],
+	["wait", 2_500],
+	["click", 22, lockedY],
+	["wait", 800],
+	...closeWindow,
+];
+/** Drags the Save box's name field (row 286) from x to past its text's
+ * end, as SCENES' dragTail on 7.5.5 (the field is where 7.5.5 draws it). */
+const dragTail75 = (x, name) => [
+	["move", x, 286],
+	["down"],
+	["wait", 300],
+	["move", 300, 286, 6],
+	["move", 352, 286, 4],
+	["wait", 400],
+	["up"],
+	["wait", 600],
+	PARK,
+	["shot", name],
+];
+/** Monitors' depth list rows (Black & White 86, 4 97, 16 108, 256 119,
+ * Thousands 130) and its Grays (89) or Colors (105) radio button, for each
+ * depth after Black & White that 7.5.5's Control Strip offers. */
+export const DEPTHS_75 = {
+	"4-grays": [97, 89],
+	"4-colors": [97, 105],
+	"16-grays": [108, 89],
+	"16-colors": [108, 105],
+	"256-grays": [119, 89],
+	"256-colors": [119, 105],
+	thousands: [130, 105],
+};
+/** Sets a depth from Monitors, left away by the 1-bit pass (dragged back,
+ * its row and radio button clicked, dragged away again), then shoots
+ * Macintosh HD's window opened at that depth, as 7.5.5's `755-depth-*`. */
+const depth75 = (depth) => {
+	const [row, radio] = DEPTHS_75[depth];
+	return [
+		...controlPanel75(MONITORS_75),
+		["move", 620, 465],
+		["down"],
+		["wait", 500],
+		["move", 400, 300, 8],
+		["move", 128, 51, 8],
+		["wait", 500],
+		["up"],
+		["wait", 1_500],
+		["click", 200, row],
+		["wait", 3_000],
+		["click", 115, radio],
+		["wait", 6_000],
+		...MONITORS_AWAY_75,
+		...openDisk75,
+		PARK,
+		["shot", `depth-${depth}`],
+		...closeWindow,
+		deselect,
+		PARK,
+	];
+};
 export const SCENES_75 = {
 	// The desktop and the Finder's menus with no window open: in color with
 	// Saved HD selected (the Label menu's checkmark), in 1-bit with nothing
@@ -2138,6 +2232,217 @@ export const SCENES_75 = {
 					deselect,
 					PARK,
 				],
+	// The scenes below shoot on 7.5 what SCENES shoots on 7.5.5 alone,
+	// under 7.5.5's names without `755`; each scene is SCENES' of the
+	// same name unless it says otherwise. The Application menu's title
+	// (the Finder's icon) closed and open.
+	appmenu: (d) => [
+		deselect,
+		PARK,
+		["shot", `${d}-appmenu-closed`],
+		...heldMenu(APP_MENU, 10, `${d}-appmenu-open`),
+		PARK,
+	],
+	// A hidden application: Scrapbook in front, Hide Others (the Finder
+	// hidden), the Application menu held open, then Show All and Scrapbook
+	// quit.
+	appmenuhidden: (d) => [
+		...appleMenu75(SCRAPBOOK_75),
+		...appMenuItem75(43),
+		PARK,
+		...heldMenu(APP_MENU, 10, `${d}-appmenu-hidden-app`),
+		...appMenuItem75(59),
+		["click", 200, 51],
+		["wait", 800],
+		["key", "Meta+q"],
+		["wait", 2_500],
+		deselect,
+		PARK,
+	],
+	// Macintosh HD's window active (its empty space clicked), the View
+	// menu held open (by Icon checked), then by Name and Apple Extras'
+	// row selected (by its icon: a click on the name starts editing it);
+	// then by Icon again. SCENES' `finder` shoots both on 7.5.5.
+	viewlist: (d) => [
+		...openDisk75,
+		["click", 250, 230],
+		["wait", 1_000],
+		...heldMenu(VIEW, 10, `${d}-menu-pulldown-view-checkmark`),
+		...viewBy75(59),
+		["click", 73, 128],
+		["wait", 1_000],
+		PARK,
+		["shot", `${d}-finder-list-row-selected`],
+		...viewBy75(43),
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// The Clock Options dialog (Date & Time): dimmed checkboxes, pop-ups
+	// and a button; Cancel, then Date & Time closed.
+	clockoptions: (d) => [
+		...controlPanel75(DATE_TIME_75),
+		["click", 378, 279],
+		["wait", 3_000],
+		PARK,
+		["shot", `${d}-dialog-clockoptions`],
+		["click", 437, 345],
+		["wait", 1_500],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// The Memory control panel: a dimmed pop-up and slider; then its slider
+	// dragged (RAM Disk on), put back and RAM Disk off again.
+	memory: (d) => [
+		...controlPanel75(MEMORY_75),
+		PARK,
+		["shot", `${d}-controlpanel-memory`],
+		["click", 173, 320],
+		["wait", 800],
+		["move", 268, 312],
+		["down"],
+		["wait", 500],
+		["move", 330, 312, 8],
+		["shot", `${d}-slider-dragging`],
+		["move", 268, 312, 8],
+		["up"],
+		["wait", 500],
+		["click", 173, 334],
+		["wait", 800],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// Stickies' notes: a size box on a window without scroll bars.
+	stickies: (d) => [
+		deselect,
+		...appleMenu75(STICKIES_75),
+		["wait", 2_000],
+		PARK,
+		["shot", `${d}-stickies-notes`],
+		["quitStickies"],
+		PARK,
+	],
+	// A chosen menu item's blink (Special > Clean Up Desktop).
+	menublink: (d) => [
+		deselect,
+		PARK,
+		["move", SPECIAL, 10],
+		["down"],
+		["wait", 700],
+		["move", 250, 27, 6],
+		["up"],
+		["burst", `${d}-menu-blink`, 8],
+		PARK,
+	],
+	// The Color control panel's window colors (color only), each on
+	// Macintosh HD's window brought in front of the panel, then the panel
+	// brought back (its title bar) for the next; then Standard again. The
+	// pop-up opens with its current item over the box (y 141), so the next
+	// tint down is always at 157, the one up at 125.
+	tints: (d) =>
+		d === "bw"
+			? []
+			: [
+					...openDisk75,
+					...controlPanel75(COLOR_75),
+					...WINDOW_TINTS.flatMap((tint) => [
+						...popUpStep(157),
+						["click", 250, 230],
+						["wait", 1_000],
+						PARK,
+						["shot", `color-window-tint-${tint}`],
+						["click", 246, 51],
+						["wait", 1_000],
+					]),
+					...WINDOW_TINTS.flatMap(() => popUpStep(125)),
+					...closeWindow,
+					...closeWindow,
+					deselect,
+					PARK,
+				],
+	// Get Info on a locked application while it runs (SimpleText, in
+	// Apple Extras), and on a locked item in the Trash (CPU Energy Saver),
+	// as SCENES' `lockedgetinfo` tries on 7.5.5. Each item is unlocked
+	// again and put away, so the scenes after it start alike.
+	lockedgetinfo: (d) => [
+		...openDisk75,
+		["double", ...APPLE_EXTRAS_75],
+		["wait", 3_000],
+		...toggleLocked75(SIMPLETEXT_75, 320),
+		["double", ...SIMPLETEXT_75],
+		["wait", 5_000],
+		// The desktop, right of SimpleText's window: the Finder in front.
+		["click", 605, 320],
+		["wait", 2_500],
+		["click", ...SIMPLETEXT_75],
+		["key", "Meta+i"],
+		["wait", 2_500],
+		PARK,
+		["shot", `${d}-getinfo-locked-running-app`],
+		...closeWindow,
+		// Quit SimpleText (its icon brings it forward), then unlock it.
+		["double", ...SIMPLETEXT_75],
+		["wait", 2_500],
+		["key", "Meta+q"],
+		["wait", 2_500],
+		...toggleLocked75(SIMPLETEXT_75, 320),
+		// Lock CPU Energy Saver, drag it to the Trash, and Get Info on it
+		// there (the Trash's window opens at 155,362).
+		...toggleLocked75(ENERGY_SAVER_75, 293),
+		["move", ...ENERGY_SAVER_75],
+		["down"],
+		["wait", 300],
+		["move", 400, 120, 10],
+		["move", 600, 150, 10, 800],
+		["up"],
+		["wait", 2_500],
+		["double", 600, 150],
+		["wait", 3_000],
+		["click", 190, 420],
+		["key", "Meta+i"],
+		["wait", 2_500],
+		PARK,
+		["shot", `${d}-getinfo-locked-in-trash`],
+		...closeWindow,
+		// Put it away, close the Trash, and unlock it where it was.
+		["key", "Meta+y"],
+		["wait", 2_500],
+		...closeWindow,
+		...toggleLocked75(ENERGY_SAVER_75, 293),
+		...closeWindow,
+		...closeWindow,
+		deselect,
+		PARK,
+	],
+	// A text field's selection that runs from mid-text to its end:
+	// SimpleText's Save box over a new document, its name ("untitled 1")
+	// dragged from its fourth character ("i"), then its second ("n"), to
+	// past its end; then the box canceled and SimpleText quit without
+	// saving (the save-changes alert's Don't Save).
+	textfieldtail: (d) => [
+		...openDisk75,
+		["double", 207, 150],
+		["wait", 6_000],
+		["key", "Meta+n"],
+		["wait", 2_500],
+		["type", "hello"],
+		["wait", 800],
+		["key", "Meta+s"],
+		["wait", 3_000],
+		...dragTail75(187, `${d}-textfield-tail-selection`),
+		...dragTail75(172, `${d}-textfield-tail-selection-second`),
+		["key", "Meta+Period"],
+		["wait", 1_500],
+		["key", "Meta+q"],
+		["wait", 2_500],
+		["click", 255, 189],
+		["wait", 3_000],
+		...closeWindow,
+		deselect,
+		PARK,
+	],
 };
 
 // The Mac OS 8.5 recipe (Infinite Mac's "Mac OS 8.5" disk on the Power
@@ -3721,7 +4026,7 @@ async function run(out, only, disk = "System 7.5.5", scenes) {
 
 /** The 7.5 recipe: PREPARE_75, every scene at 256 colors, then Black &
  * White (Monitors' own captures first, when wanted), then every scene
- * again. */
+ * again, then the other depths (depth75). */
 async function run75(emulator, wanted) {
 	const play = async (steps) => {
 		for (const step of steps) await emulator.step(step);
@@ -3741,6 +4046,14 @@ async function run75(emulator, wanted) {
 			);
 			await play(scene(d));
 		}
+	}
+	// The other depths, from Monitors, which the 1-bit pass left away.
+	for (const depth of Object.keys(DEPTHS_75)) {
+		if (!wanted(`depth-${depth}`)) continue;
+		console.log(
+			`depth ${depth} (${Math.round((Date.now() - started) / 1000)} s)`,
+		);
+		await play(depth75(depth));
 	}
 	console.log(`done in ${Math.round((Date.now() - started) / 1000)} s`);
 }

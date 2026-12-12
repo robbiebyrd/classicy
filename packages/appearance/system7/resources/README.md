@@ -13,10 +13,10 @@ Quadra 650, 640 x 480), the package's reference release, captured as the
 node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5 --disk "System 7.5"
 ```
 
-The 116 files the index lists without `755` in their names; in every `bw-`
-file a 48 x 24 corner of the Monitors control panel shows at 592,456,
-because the 7.5 emulator crashes if Monitors is closed ("How to reproduce"
-in the index).
+The 181 files the index lists without `755` in their names (`depth-*` at
+the depths after Black & White); in every `bw-` and `depth-` file a 48 x 24
+corner of the Monitors control panel shows at 592,456, because the 7.5
+emulator crashes if Monitors is closed ("How to reproduce" in the index).
 
 ## `screenshots/7.5.5/`
 
