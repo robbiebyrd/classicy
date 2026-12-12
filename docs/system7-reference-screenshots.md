@@ -1,18 +1,20 @@
 # System 7.5 reference screenshots
 
-Reference captures of real System 7.5 and 7.5.5 for the System 7 Appearance
-Package (plan 0018-dbd, section 3.1; story 0212-rce). They settle what the
-HIG figures do not show, chiefly the 1-bit look and the pressed states. This
-index says what each one shows and how to make them again. Both sets are
-made by a script, `packages/appearance/system7/bin/capture-references.mjs`
-("How to reproduce", below), and committed: the 7.5 set (the files without
-`755` in their names) in
-[`packages/appearance/system7/resources/screenshots/7.5/`](../packages/appearance/system7/resources/screenshots/7.5/),
-the 7.5.5 set in
-[`packages/appearance/system7/resources/screenshots/7.5.5/`](../packages/appearance/system7/resources/screenshots/7.5.5/).
-System 7.5 is the package's reference release: a value is measured on 7.5,
-and the 7.5.5 set backs what 7.5 cannot show (the Control Strip, which the
-7.5 disk's Quadra 650 lacks).
+Reference captures of real System 7.5 for the System 7 Appearance Package
+(plan 0018-dbd, section 3.1; story 0212-rce). They settle what the HIG
+figures do not show, chiefly the 1-bit look and the pressed states. This
+index says what each one shows and how to make them again. The set is made
+by a script, `packages/appearance/system7/bin/capture-references.mjs`
+("How to reproduce", below), and committed in
+[`packages/appearance/system7/resources/screenshots/7.5/`](../packages/appearance/system7/resources/screenshots/7.5/).
+System 7.5 is the package's reference release: a value is measured on 7.5.
+
+A second set, System 7.5.5's (the files with `755` in their names), backed
+what 7.5 cannot show (the Control Strip, which the 7.5 disk's Quadra 650
+lacks). It was removed from the tree and is kept in the git tag
+`archive/system7-7.5.5-screenshots`; every `755` file named below is in that
+tag. Restore it with
+`git checkout archive/system7-7.5.5-screenshots -- packages/appearance/system7/resources/screenshots/7.5.5`.
 
 ## Source and method
 
@@ -212,7 +214,7 @@ The scenes `SCENES_75` later took over from SCENES, 7.5.5's recipe
 (`appmenu`, `appmenuhidden`, `viewlist`, `clockoptions`, `memory`,
 `stickies`, `menublink`, `tints`, `lockedgetinfo`, `textfieldtail`, then
 the depths from Monitors), under 7.5.5's names without `755`. Each was
-compared with its 7.5.5 twin ("7.5 against 7.5.5", under What the captures
+compared with its 7.5.5 twin (in the tag; "7.5 against 7.5.5", under What the captures
 settle).
 
 | File | Element | Depth | Source | Region | Q |
@@ -236,59 +238,22 @@ settle).
 
 ### System 7.5.5 (story 0212-rce)
 
-Made by `packages/appearance/system7/bin/capture-references.mjs run` on
-Infinite Mac's "System 7.5.5" disk (the release the package's assets were
-exported from; its Control Strip runs on the Quadra 650, where 7.5's
-refuses to), each scene at 256 colors (`color-755-*`) and Black & White
-(`bw-755-*`), the depths switched from the Control Strip's Monitor module.
-Every file is the full 640 x 480 frame.
-
-| File | Element | Depth | Source | Region | Q |
-| --- | --- | --- | --- | --- | --- |
-| `*-755-appmenu-closed.png` | Application (App Switcher) menu title, closed: the front application's small icon alone | both | Finder | title 600,0,34,19 | — (App Switcher title) |
-| `*-755-appmenu-open.png` | Same, open: Hide Finder, Hide Others, Show All (dimmed), a separator, each open application with its small icon, the current one checked | both | Finder | title 600,0,34,19; menu 532,19,108,85 | — (App Switcher title) |
-| `*-755-controlstrip.png` | Control Strip at rest: collapse box, scroll arrows (left dimmed), Monitor depth, resolution and Sound modules, tab | both | Control Strip 1.3.1 | 0,456,160,24 | — (Control Strip) |
-| `*-755-controlstrip-module-pressed.png` | Sound module pressed, its menu held open (pointer moved off) | both | Control Strip | cell 91,457,31,22; menu 92,333,44,124 | — (pressed strip cell, inferred before) |
-| `*-755-controlstrip-collapse-pressed.png` | Collapse box pressed (pointer on its lower right corner) | both | Control Strip | 1,457,13,22 | — (pressed strip cell) |
-| `*-755-appmenu-hidden-app.png` | Application menu with Scrapbook in front and the Finder hidden (the `appmenuhidden` scene): the Finder's icon dimmed (color: blended toward white through the 8-bit color table). The 1-bit file opened the Recent Documents folder instead and shows no hidden application; 7.5's `bw-appmenu-hidden-app.png` shows the 1-bit icon through the 50% checker | both | Application menu | 508,18,128,104 | — (hidden application) |
-| `platinum-81-appmenu-open.png`, `platinum-81-appmenu-hidden-app.png` | Mac OS 8.1's Application menu (Infinite Mac's "Mac OS 8.1", `serve` with that disk), Finder in front with Stickies running, then after Hide Others: Stickies' icon blended toward the menu's face | thousands | Application menu | 532,18,104,94 | — (Platinum, story 0214-c61) |
-| `*-755-controlstrip-right.png` | Control Strip docked at the right edge (its tab Option-dragged there, the `controlstripright` scene): the tab at its left end, the collapse box at its right | both | Control Strip | 487,456,153,24 | — (strip docked right, inferred before) |
-| `*-755-icon-opened-unselected.png` | Macintosh HD opened and deselected (its window open, inactive, behind) | both | Finder | icon 584,36,32,32; window 191,172,251,159 | CIC "opened-icon pattern" (unselected, inferred before) |
-| `*-755-menu-pulldown-view-checkmark.png` | View menu, a checkmark against "by Icon" | both | Finder | 107,19,115,114 | — (1-bit checkmark menu) |
-| `*-755-finder-list-row-selected.png` | List view, Apple Extras selected: icon darkened (inverted in 1-bit), name inverted | both | Finder, Macintosh HD by Name | row 196,246,130,18 | — (Finder list selected row, inferred before) |
-| `*-755-finder-closebox-pressed.png` | Close box pressed | both | Finder | 199,175,11,11 | MWD 2 (color Finder box) |
-| `*-755-finder-zoombox-pressed.png` | Zoom box pressed | both | Finder | 422,175,11,11 | MWD 2 |
-| `*-755-scrollbox-drag-24-below.png` | Horizontal scroll box dragged, pointer 24 px below the bar (y 354): the outline follows | both | Finder list | bar 191,315,236,16 | — (snap-back distance) |
-| `*-755-scrollbox-drag-25-below.png` | Pointer 25 px below (y 355): the outline is back over the box | both | Finder list | same | — (snap-back distance) |
-| `*-755-scrollbox-drag-24-above.png` | Pointer 24 px above the bar (y 291): follows | both | Finder list | same | — (snap-back distance) |
-| `*-755-scrollbox-drag-25-above.png` | Pointer 25 px above (y 290): back over the box | both | Finder list | same | — (snap-back distance) |
-| `*-755-dialog-clockoptions.png` | Clock Options: dimmed checkboxes, dimmed pop-ups and button, group boxes, default ring | both | Date & Time > Clock Options… | 64,46,513,311 | — (dimmed controls) |
-| `*-755-controlpanel-memory.png` | Memory: a dimmed pop-up and a dimmed horizontal slider | both | Memory | 100,42,355,356 | — (dimmed pop-up and slider) |
-| `*-755-slider-dragging.png` | The Memory panel's RAM Disk slider dragged (RAM Disk on) | both | Memory | 262,300,150,20 | — (slider mid-drag) |
-| `*-755-alert-note-energysaver.png` | Note alert (the "talking face" icon), one default button | both | Energy Saver on a Quadra 650 | 128,90,385,116 | HIG p.194 (note alert) |
-| `*-755-alert-stop-erasedisk.png` | Stop alert: the startup disk cannot be erased | both | Finder, Special > Erase Disk… on Macintosh HD | 128,86,385,120 | — |
-| `*-755-alert-caution-savechanges.png` | Caution alert: SimpleText's save-changes alert, three buttons (Don't Save apart at the left, Cancel, the default Save) | both | SimpleText > New, type, Quit (the `savechanges` scene) | 135,85,370,133 | HIG p.196 (alert layout) |
-| `*-755-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars (color only: the 1-bit file shows SimpleSound's Alert Sounds window; 7.5's `bw-stickies-notes.png` shows the notes) | both | Stickies | full frame | MWD 7 |
-| `*-755-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (three blinks, General Controls' default; color only: the 1-bit files show SimpleSound's Alert Sounds window, no blink; 7.5's `bw-menu-blink-*.png` show it) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
-| `*-755-scrapbook-active.png` | Scrapbook, active (color only: the 1-bit Scrapbook files show the Recent Documents folder's window) | both | Scrapbook | 18,42,392,306 | MWD 5 (1-bit Scrapbook) |
-| `*-755-scrapbook-closebox-pressed.png` | Its close box pressed | both | Scrapbook | box 26,47,11,11 | MWD 2 |
-| `*-755-scrapbook-zoombox-pressed.png` | Its zoom box pressed | both | Scrapbook | box 389,47,11,11 | MWD 2 |
-| `*-755-scrapbook-inactive.png` | Scrapbook inactive: its scroll bar dimmed | both | Scrapbook | 18,42,392,306 | CIC "inactive scroll bars" |
-| `*-755-menu-pulldown-label-alldimmed.png` | Label menu with its title and items dimmed (General Controls in front) | both | General Controls | 157,0,100,130 | — (color dimmed Label menu) |
-| `*-755-getinfo-locked-running-app.png` | Get Info on SimpleText, locked, while it runs: the Locked box checked and enabled, the Comments box dotted (locked), the memory sizes read-only | both | Finder, Apple Extras > SimpleText | 8,27,243,313 | — (dimmed checked checkbox: not dimmed here) |
-| `*-755-getinfo-locked-in-trash.png` | Get Info on CPU Energy Saver, locked, in the Trash: the Locked box checked and enabled | both | Finder, Trash | 648,27,243,281 | — (dimmed checked checkbox: not dimmed here) |
-| `*-755-dialog-standardfile-layout.png` | Standard File Open box: the folder pop-up over the list, the disk's name and icon at the top right, the button column Eject (dimmed), Desktop, a line, Cancel, Open (default ring); QuickTime's Show Preview checkbox and dimmed Create button | both | SimpleText > Open… | dialog 88,88,465,200 | — (Standard File layout) |
-| `*-755-textfield-tail-selection.png` | The Save box's name field, "untitled" selected from its fourth character ("itled", dragged from before the "i" to past the end): the highlight from that character's pen position to the field's right edge | both | SimpleText > New, Save… (the `textfieldtail` scene) | field 160,275,202,22 | — (tail selection, story 0217-etx) |
-| `*-755-textfield-tail-selection-second.png` | Same, from its second character ("ntitled") | both | same | same | — (tail selection) |
-| `color-755-window-tint-<tint>.png` | An active document window and the Color control panel in each Window color: `gold`, `green`, `turquoise`, `red`, `pink`, `blue`, `gray`, `black-and-white` | color | Color control panel | window 191,172,251,159 | MWD 12 |
-| `755-depth-<depth>.png` | An active Finder window at `4-grays`, `4-colors`, `16-grays`, `16-colors`, `256-grays`, `256-colors` and `thousands` (switched from Black & White; the palette of a return to 256 colors differs from a fresh boot's) | each | Finder | window 191,172,251,159 | CIC "4-bit color variant" |
-| `755-simple-beep-recording.wav` | Simple Beep as the Sound Manager plays it, recorded from the page's audio (22,050 Hz, 16-bit, each 8-bit sample doubled) | — | SimpleSound | — | — (Simple Beep's waveform) |
+The 7.5.5 set (98 files: `color-755-*` at 256 colors, `bw-755-*` at Black &
+White, `755-depth-*` at the other depths, and `755-simple-beep-recording.wav`,
+each PNG the full 640 x 480 frame) was removed from the tree. It is kept in
+the git tag `archive/system7-7.5.5-screenshots`; see the top of this file for
+the restore command. The scenes it covered that 7.5 also shows are indexed
+above, under their names without `755`; the rest (the Control Strip in its
+rest, pressed, collapsed and docked-right states) are described under What
+the captures settle.
 
 ## What the captures settle
 
 Measured from the framebuffer files (exact pixels). The values these
 settle are also listed one row each, with the theme value that holds them,
 in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVIDENCE.md).
+The findings that name a `755` file rest on a capture that is now only in
+the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
 
 - **MWD 1, inactive windows in 1-bit:** the frame stays solid black (1 px),
   the title bar is white with no stripes and no boxes, and the title text is
@@ -467,13 +432,13 @@ in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVID
 - Menu blinking (MWD 10) at its own rate: the emulator posts a frame every
   100 ms, so the eight frames show the item on and off but not every phase.
 - The Control Strip on 7.5: its Quadra 650 does not run it, so
-  `*-755-controlstrip*.png` stay the only captures.
+  `*-755-controlstrip*.png` (in the tag) stay the only captures.
 - Title clipping and truncation (MWD 9); the title gap can be measured from
   the window captures.
 
 ## How to reproduce
 
-The 7.5.5 set: from the repository root,
+The 7.5.5 set (removed; restore it from the tag, or make it again): from the repository root,
 
 ```sh
 node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5.5

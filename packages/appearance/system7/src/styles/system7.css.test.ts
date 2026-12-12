@@ -2637,6 +2637,8 @@ describe("system7.scss (compiled)", () => {
 			expect(autoSelectors.filter((s) => icon.matches(s))).toEqual([]);
 		});
 
+		// The `755` captures cited here are System 7.5.5's, kept in the git tag
+		// `archive/system7-7.5.5-screenshots`, not in the tree.
 		// The screen's bottom corners, rounded in black as its top ones are
 		// (runs of 5, 3, 2, 1 and 1 pixels; `*-755-controlstrip.png` bottom
 		// right, `*-755-controlstrip-right.png` bottom left; story 0216-1im

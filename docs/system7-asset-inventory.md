@@ -84,7 +84,7 @@ Reference crops for art the implementer draws go to `packages/appearance/system7
 
 ## Reproducing the files
 
-The files were made from the owner's System 7.5.5 install (2026-11-12), with no emulator: the resources are read straight from the files, the crops come from the reference screenshots (`docs/system7-reference-screenshots.md`; the crops read the 7.5 set, committed in `packages/appearance/system7/resources/screenshots/7.5/`, whose crops match the committed art pixel for pixel; the 7.5.5 set is beside it in `7.5.5/`). Nothing below is committed but the images (WebP, the cursors PNG) and the sounds; the raw resources, BMPs and the archive stay outside the repo.
+The files were made from the owner's System 7.5.5 install (2026-11-12), with no emulator: the resources are read straight from the files, the crops come from the reference screenshots (`docs/system7-reference-screenshots.md`; the crops read the 7.5 set, committed in `packages/appearance/system7/resources/screenshots/7.5/`, whose crops match the committed art pixel for pixel; the 7.5.5 set was removed and is kept in the git tag `archive/system7-7.5.5-screenshots`). Nothing below is committed but the images (WebP, the cursors PNG) and the sounds; the raw resources, BMPs and the archive stay outside the repo.
 
 1. **Extract the install** so each file's resource fork sits beside it as an AppleDouble file (`unar -forks visible <archive>`, which writes `<name>.rsrc`).
 2. **Build resource_dasm** (github.com/fuzziqersoftware/resource_dasm, with its `phosg` dependency; `cmake . && make`).

@@ -8,7 +8,7 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a System 7.5 or 7.5.5 framebuffer capture | 38 |
+| Measured | read from the pixels of a System 7.5 framebuffer capture, or for the two Control Strip rows a 7.5.5 one (in the archive tag, below) | 38 |
 | Read | decoded from a System 7.5 resource (`wctb`, `cctb`, `ppat`) | 2 |
 | Documented | from the System 7 Human Interface Guidelines, not measured | 0 |
 | Adapted | a deliberate departure for the web | 2 |
@@ -19,9 +19,13 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
   640 x 480 at 1x, no browser scaling or color management, made by
   `bin/capture-references.mjs` and committed in
   [`resources/screenshots/`](resources/screenshots/): System 7.5, the
-  package's reference release, in `7.5/`, and System 7.5.5 in `7.5.5/`
-  (every file with `755` in its name), which backs only what 7.5 cannot
-  show: the 7.5 disk's Quadra 650 has no Control Strip. Each file is
+  package's reference release, in `7.5/`. A System 7.5.5 set (every file
+  with `755` in its name) was made for what 7.5 cannot show, since the
+  7.5 disk's Quadra 650 has no Control Strip. It is no longer in the
+  tree and is kept in the git tag
+  `archive/system7-7.5.5-screenshots`; restore it with
+  `git checkout archive/system7-7.5.5-screenshots -- packages/appearance/system7/resources/screenshots/7.5.5`.
+  A file named `755` below is in that tag. Each file in `7.5/` is
   indexed, with the region of each element and how to make them again, in
   [docs/system7-reference-screenshots.md](../../../docs/system7-reference-screenshots.md).
   A name like `*-menu-pulldown-edit.png` means both the `color-` and the
@@ -83,7 +87,7 @@ it.
 | Arrows | System 7 Color | in a 14 x 14 box: `#DDDDDD` face, white light, `#777777` shadow; the arrow `#9999CC` outlined in `#333366`; pressed, filled black | Measured | `scss:_ScrollBar.scss:--system7-arrow-fill: var(--color-theme-03);`<br>`scss:_ScrollBar.scss:--system7-arrow-ink: var(--color-theme-07);`<br>`system7-color:measurements.scrollBar.bevel=1` | 7.5 `color-finder-list-scrollable-active.png`, `color-scrollarrow-up-pressed.png` |
 | Scroll box | System 7 Color | `#AAAAAA`, a `#CCCCFF`/`#333366` bevel, a `#555555` leading edge and a 6-px grip of ridges | Measured | `system7-color:color.system.3=#AAAAAA`<br>`system7-color:measurements.scrollBar.grip=6`<br>`system7-color:color.system.6=#555555` | 7.5 `color-finder-list-scrollable-active.png`; MWD 5 |
 | Scroll box | System 7 | white in a black frame, no ridges | Measured | `system7:measurements.scrollBar.grip=0`<br>`system7:color.system.3=#FFFFFF` | 7.5 `bw-finder-list-scrollable-active.png`; MWD 5 |
-| Scroll box drag | both | a dotted outline follows the pointer up to 24 px past the bar, and snaps back over the box at 25 | Measured | `system7-color:measurements.scrollBar.snapBack=24`<br>`system7:measurements.scrollBar.snapBack=24` | 7.5 `*-scrollbox-drag-24-{above,below}.png`, `*-scrollbox-drag-25-{above,below}.png` (7.5.5's `*-755-scrollbox-drag-*.png` the same) |
+| Scroll box drag | both | a dotted outline follows the pointer up to 24 px past the bar, and snaps back over the box at 25 | Measured | `system7-color:measurements.scrollBar.snapBack=24`<br>`system7:measurements.scrollBar.snapBack=24` | 7.5 `*-scrollbox-drag-24-{above,below}.png`, `*-scrollbox-drag-25-{above,below}.png` |
 
 ## Dialogs and alerts
 
@@ -113,8 +117,8 @@ it.
 | Desktop pattern | System 7 | a 50% checker, black and white | Measured | `system7:desktop.backgroundImage=desktop-gray-bw.png`<br>`system7:desktop.backgroundColor=#FFFFFF` | 7.5 `bw-desktop-menubar-icons.png`; CIC "default 1-bit desktop pattern" |
 | Icon label | both | Geneva 9 on a white box 12 rows tall, 2 px wider than the name each side | Measured | `system7-color:measurements.iconLabel.height=12`<br>`system7-color:measurements.iconLabel.pad=2`<br>`system7-color:desktop.iconFontSize=9`<br>`system7:measurements.iconLabel.height=12`<br>`system7:measurements.iconLabel.pad=2`<br>`system7:desktop.iconFontSize=9` | 7.5 `*-desktop-menubar-icons.png` |
 | Opened icon | System 7 Color | the icon's outline filled with the 25% pattern on `#CCCCFF` (white in 1-bit) | Measured | `system7-color:color.theme.1=#CCCCFF` | 7.5 `color-finder-list-scrollable-active.png` (Macintosh HD's desktop icon, its window open; 7.5.5's the same, pixel for pixel) |
-| Control Strip cell | System 7 Color | `#CCCCCC` face, a white highlight one pixel in on the top and left, `#AAAAAA` then `#888888` on the bottom and right | Measured | `system7-color:color.families.controlStrip.face=#CCCCCC`<br>`system7-color:color.families.controlStrip.shadow=#AAAAAA`<br>`system7-color:color.system.4=#888888` | the control panel's `PICT` -4044; 7.5.5 `color-755-controlstrip.png` (the 7.5 disk's Quadra 650 has no Control Strip) |
-| Held Control Strip cell | System 7 Color | two pixels of `#444444` on the top and left, two of the face on the bottom and right, a `#888888` fill | Measured | `system7-color:color.families.controlStrip.darkEdge=#444444`<br>`system7-color:color.families.controlStrip.pressedFace=#888888` | 7.5.5 `color-755-controlstrip-module-pressed.png` (no Control Strip on 7.5) |
+| Control Strip cell | System 7 Color | `#CCCCCC` face, a white highlight one pixel in on the top and left, `#AAAAAA` then `#888888` on the bottom and right | Measured | `system7-color:color.families.controlStrip.face=#CCCCCC`<br>`system7-color:color.families.controlStrip.shadow=#AAAAAA`<br>`system7-color:color.system.4=#888888` | the control panel's `PICT` -4044; 7.5.5 `color-755-controlstrip.png`, in the tag `archive/system7-7.5.5-screenshots` (the 7.5 disk's Quadra 650 has no Control Strip) |
+| Held Control Strip cell | System 7 Color | two pixels of `#444444` on the top and left, two of the face on the bottom and right, a `#888888` fill | Measured | `system7-color:color.families.controlStrip.darkEdge=#444444`<br>`system7-color:color.families.controlStrip.pressedFace=#888888` | 7.5.5 `color-755-controlstrip-module-pressed.png`, in the tag `archive/system7-7.5.5-screenshots` (no Control Strip on 7.5) |
 
 ## Adapted
 
@@ -135,6 +139,6 @@ ours 3 px further down and, where the two boxes match, 3 px further right.
 
 | Element | Classicy (7.5, 7.5.5) | clio.css (7.5.3) |
 | --- | --- | --- |
-| Held Control Strip cell | top and left edge `#444444` (7.5.5 `color-755-controlstrip-module-pressed.png`) | `#555` |
+| Held Control Strip cell | top and left edge `#444444` (7.5.5 `color-755-controlstrip-module-pressed.png`, in the tag `archive/system7-7.5.5-screenshots`) | `#555` |
 | Standard File Open box, across | 355 wide; the list at 15, the disk icon at 237, the buttons at 252 | 360 wide; the list at 12, the disk icon at 235, the buttons at 252 |
 | Standard File Save box | 358 x 252, the list 146 tall (7.5 SimpleText's Save) | 360 x 227, the list 92 tall, with a Save As Stationery check box (Stickies' Export Text) |

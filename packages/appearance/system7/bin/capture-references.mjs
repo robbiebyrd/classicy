@@ -3,8 +3,10 @@
 // Beep recording from Infinite Mac (plan 0018-dbd §3.1, story 0212-rce;
 // docs/system7-reference-screenshots.md). A dev tool, not shipped: the
 // captures are references, committed in
-// `packages/appearance/system7/resources/screenshots/7.5/` and `7.5.5/`
-// (never published; resources/README.md).
+// `packages/appearance/system7/resources/screenshots/7.5/` (never
+// published; resources/README.md). The 7.5.5 set, which this tool also
+// captures into a `7.5.5/` directory, is kept in the git tag
+// `archive/system7-7.5.5-screenshots`, not in the tree.
 //
 //   node packages/appearance/system7/bin/capture-references.mjs run <out> [--only <names>] [--disk <disk>]
 //   node packages/appearance/system7/bin/capture-references.mjs run <out> --disk "Mac OS 8.5" [--scenes <names>]
