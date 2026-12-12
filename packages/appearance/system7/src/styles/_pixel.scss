@@ -157,8 +157,8 @@ $rule-y: $pattern-origin-y;
 // (a dithering mask would leave no room for it), laid from `$x`, `$y` (the
 // origin above, from the painted box's corner): black where x + y is odd
 // from the origin, the 50% checker, at both depths, as Memory's dimmed
-// pop-up and slider are drawn (`bw-755-controlpanel-memory.png` and
-// `color-755-controlpanel-memory.png`, Apple's Control Manager pop-up: no
+// pop-up and slider are drawn (`bw-controlpanel-memory.png` and
+// `color-controlpanel-memory.png`, Apple's Control Manager pop-up: no
 // gray in color). Its size is `$dimmed-pattern-size`, a `background-size`
 // set after it.
 @function dimmed-pattern($x: $pattern-origin-x, $y: $pattern-origin-y) {

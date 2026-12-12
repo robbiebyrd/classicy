@@ -331,9 +331,9 @@ function FinderFrontSwitcherOpen({
 /**
  * The Application menu with the Finder in front: its title the Finder's
  * small icon alone, 34 px wide and 6 px from the screen's right edge
- * (`*-755-appmenu-closed.png`), and, open, Hide Finder, Hide Others and Show
+ * (`*-appmenu-closed.png`), and, open, Hide Finder, Hide Others and Show
  * All, a divider, then each open application by its small icon, the Finder
- * checked (`*-755-appmenu-open.png`, where the Finder alone is open, so its
+ * checked (`*-appmenu-open.png`, where the Finder alone is open, so its
  * commands are dimmed; here the Storybook app is open too).
  */
 const applicationMenuScene =
@@ -353,7 +353,7 @@ export const ApplicationMenuOpenColor = inColor(applicationMenuScene(true));
 
 /**
  * The Application menu with the Finder alone running, as
- * `*-755-appmenu-open.png` captures it: Hide Finder, Hide Others and Show All
+ * `*-appmenu-open.png` captures it: Hide Finder, Hide Others and Show All
  * all dimmed, then the Finder, checked.
  */
 export const ApplicationMenuOpenFinderAlone: Story = {
@@ -366,7 +366,7 @@ export const ApplicationMenuOpenFinderAloneColor = inColor(
 /**
  * Brings the Storybook app to the front, hides the others (the Finder), then
  * opens the Application menu: the Finder's icon dimmed, as
- * `*-755-appmenu-hidden-app.png` draws a hidden application (there with
+ * `*-appmenu-hidden-app.png` draws a hidden application (there with
  * Scrapbook in front).
  */
 function HiddenAppSwitcherOpen() {
