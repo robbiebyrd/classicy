@@ -66,8 +66,9 @@ run (`src/__tests__/evidenceTable.ts` at the repository root):
 holding in each;
 `layout:<path>=<value>` the package's `layout`; `scss:<file>:<text>` and
 `src:<file>:<text>` text in that file (a Sass variable or custom property it
-defines must be used there); `file:<file>` a file the package ships under
-`src/`. A row whose value moves fails the test until this file moves with it.
+defines must be used there); `file:<file>` a file in the package's
+`src/` (a source file: the WAVs are encoded into the sound sprites, the
+art shipped as `dist/assets`). A row whose value moves fails the test until this file moves with it.
 
 ## Color schemes
 
