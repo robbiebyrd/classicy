@@ -571,8 +571,9 @@ describe("platinum.scss (compiled)", () => {
 
 	// Story 0225-ci7, fix rounds 2 and 3: Platinum's checkbox is HIGOS8
 	// Figure 2-8 (1997, p.28, resources/Apple_HIGOS8_1997_Guidelines.pdf),
-	// pixel for pixel, as Mac OS 8.1 draws it (resources/screenshots/
-	// mac-os-8.1/platinum-81-finder-preferences.png): the box at rest,
+	// pixel for pixel, as Mac OS 8.5 draws it at rest (resources/screenshots/
+	// mac-os-8.5/date-time/85-clock-options.png) and 8.1 pressed
+	// (mac-os-8.1/platinum-81-finder-preferences-pressed-*.png): the box at rest,
 	// pressed and dimmed, and its check, mixed dash and X. The figure's
 	// boxes, row by row in gray levels (its inline images 9 to 19, decoded
 	// from the page's content stream). A mark is every pixel where a marked
@@ -948,17 +949,17 @@ describe("platinum.scss (compiled)", () => {
 						x === 0 || y === 0 || x === 11 || y === 11 ? frame : INK[level],
 					),
 			);
-		// Mac OS 8.1 draws the figure's boxes: Finder Preferences' "Simple
-		// Finder" (empty) and "Spring-loaded folders" (checked), at rest and
-		// held down by their labels, read back through the emulator's display
-		// colors (resources/README.md), equal the figure's, the window face
-		// (#DDDDDD) where the figure's page is white.
-		it("is what Mac OS 8.1 draws, at rest and pressed", () => {
-			const SHOTS = path.resolve(
-				PLATINUM_SRC,
-				"../resources/screenshots/mac-os-8.1",
-			);
-			// The emulator's gray for each of the figure's.
+		// Mac OS 8.5 draws the figure's boxes at rest: Date & Time's Clock
+		// Options, "Display the time with seconds" (empty) and "Append AM/PM
+		// to the time" (checked). Mac OS 8.1 draws them held down by their
+		// labels: Finder Preferences' "Simple Finder" (empty) and
+		// "Spring-loaded folders" (checked), read back through the emulator's
+		// display colors (resources/README.md); no 8.5 capture holds a box
+		// pressed. Each equals the figure's, the window face (#DDDDDD) where
+		// the figure's page is white.
+		it("is what Mac OS 8.5 draws at rest and 8.1 pressed", () => {
+			const SHOTS = path.resolve(PLATINUM_SRC, "../resources/screenshots");
+			// The 8.1 emulator's gray for each of the figure's.
 			const DISPLAY = new Map<number, string>([
 				[0x00, "00"],
 				[0xff, "FF"],
@@ -970,13 +971,18 @@ describe("platinum.scss (compiled)", () => {
 				[0x77, "55"],
 				[0x66, "44"],
 			]);
+			// 8.5's captures are true color: a gray is its own.
+			const shown = (file: string, red: number) =>
+				file.startsWith("mac-os-8.5/")
+					? red.toString(16).padStart(2, "0").toUpperCase()
+					: (DISPLAY.get(red) ?? "??");
 			const capture = (file: string, x0: number, y0: number, w: number) => {
 				const png = PNG.sync.read(readFileSync(path.join(SHOTS, file)));
 				const rows: string[] = [];
 				for (let y = y0; y < y0 + 12; y++) {
 					let row = "";
 					for (let x = x0; x < x0 + w; x++)
-						row += DISPLAY.get(png.data[(y * png.width + x) * 4]) ?? "??";
+						row += shown(file, png.data[(y * png.width + x) * 4]);
 					rows.push(row);
 				}
 				return rows;
@@ -989,24 +995,38 @@ describe("platinum.scss (compiled)", () => {
 							at >= 24 && pair === "FF" ? "DD" : pair,
 						),
 				);
-			const cases: [string, number, string[], number][] = [
-				["platinum-81-finder-preferences.png", 84, FIGURE_2_8.empty, 12],
-				["platinum-81-finder-preferences.png", 128, FIGURE_2_8.checked, 14],
+			const cases: [string, number, number, string[], number][] = [
 				[
-					"platinum-81-finder-preferences-pressed-empty.png",
+					"mac-os-8.5/date-time/85-clock-options.png",
+					84,
+					100,
+					FIGURE_2_8.empty,
+					12,
+				],
+				[
+					"mac-os-8.5/date-time/85-clock-options.png",
+					84,
+					120,
+					FIGURE_2_8.checked,
+					14,
+				],
+				[
+					"mac-os-8.1/platinum-81-finder-preferences-pressed-empty.png",
+					154,
 					84,
 					FIGURE_2_8.emptyPressed,
 					12,
 				],
 				[
-					"platinum-81-finder-preferences-pressed-checked.png",
+					"mac-os-8.1/platinum-81-finder-preferences-pressed-checked.png",
+					154,
 					128,
 					FIGURE_2_8.checkedPressed,
 					14,
 				],
 			];
-			for (const [file, y, figure, w] of cases)
-				expect(capture(file, 154, y, w), `${file} ${y}`).toEqual(
+			for (const [file, x, y, figure, w] of cases)
+				expect(capture(file, x, y, w), `${file} ${y}`).toEqual(
 					onFace(figure, w),
 				);
 		});

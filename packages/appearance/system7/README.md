@@ -216,6 +216,8 @@ and 7.5.5 running on [Infinite Mac](https://infinitemac.org);
 `bin/capture-references.mjs` replays the capture recipe (and records Simple
 Beep to check the render against), indexed in
 [`docs/system7-reference-screenshots.md`](../../../docs/system7-reference-screenshots.md).
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/system7/EVIDENCE.md) lists the measured values one row each, with
+their source and the theme value that holds them, checked by a test.
 
 ## Developing
 

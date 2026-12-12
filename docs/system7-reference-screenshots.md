@@ -2,12 +2,17 @@
 
 Reference captures of real System 7.5 and 7.5.5 for the System 7 Appearance
 Package (plan 0018-dbd, section 3.1; story 0212-rce). They settle what the
-HIG figures do not show, chiefly the 1-bit look and the pressed states. The
-images are not committed: they live in the gitignored folder
-`.playwright-mcp/parity/system7/reference/`, and this index says what each one
-shows and how to make them again. The 7.5.5 set (every file with `755` in its
-name) is made by a script, `packages/appearance/system7/bin/capture-references.mjs`
-("How to reproduce", below).
+HIG figures do not show, chiefly the 1-bit look and the pressed states. This
+index says what each one shows and how to make them again. Both sets are
+made by a script, `packages/appearance/system7/bin/capture-references.mjs`
+("How to reproduce", below), and committed: the 7.5 set (the files without
+`755` in their names) in
+[`packages/appearance/system7/resources/screenshots/7.5/`](../packages/appearance/system7/resources/screenshots/7.5/),
+the 7.5.5 set in
+[`packages/appearance/system7/resources/screenshots/7.5.5/`](../packages/appearance/system7/resources/screenshots/7.5.5/).
+System 7.5 is the package's reference release: a value is measured on 7.5,
+and the 7.5.5 set backs what 7.5 cannot show (the Control Strip, which the
+7.5 disk's Quadra 650 lacks).
 
 ## Source and method
 
@@ -72,14 +77,14 @@ look its Element names.
 | `bw-menu-pulldown-file-cdev.png` | File menu with a control panel frontmost | 1-bit | Monitors | 33,19,142,258 | — |
 | `color-menu-pulldown-view.png` | View menu with the title and every item dimmed | color | Finder | 107,19,113,114 | — |
 | `color-menu-pulldown-label.png` | Label menu: checkmark, color swatches | color | Finder | 152,19,126,147 | — |
-| `bw-menu-pulldown-label.png` | Label menu, all items dimmed (nothing selected) | 1-bit | Finder | 152,19,101,111 | — |
-| `bw-menu-pulldown-label-alldimmed.png` | Label menu and title dimmed (control panel frontmost) | 1-bit | Monitors | 152,19,101,111 | — |
+| `bw-menu-pulldown-label.png` | Label menu, all items dimmed (nothing selected) | 1-bit | Finder | 152,19,101,146 | — |
+| `bw-menu-pulldown-label-alldimmed.png` | Label menu and title dimmed (control panel frontmost) | 1-bit | Monitors | 152,19,101,146 | — |
 | `color-menu-pulldown-special.png` | Special menu (dimmed Empty Trash, Eject Disk) | color | Finder | 201,19,139,131 | — |
 | `bw-menu-pulldown-special.png` | Same | 1-bit | Finder | 201,19,139,131 | — |
 | `color-menu-pulldown-checkmark-outline-sizes.png` | Size menu: checkmark, outlined sizes | color | SimpleText | 149,19,88,128 | — |
 | `color-menu-simpletext-file.png` | SimpleText File menu over an active document | color | SimpleText | 33,19,124,196 | — |
 | `bw-menu-simpletext-file.png` | Same | 1-bit | SimpleText | 33,19,124,196 | — |
-| `color-menu-hierarchical-controlpanels.png` | Apple menu with Control Panels submenu open; submenu scroll arrow at the bottom | color | Apple menu | Apple menu 0,19,193,285; submenu 198,35,202,431 | MWD 8 (submenu shadow) |
+| `color-menu-hierarchical-controlpanels.png` | Apple menu with Control Panels submenu open; submenu scroll arrow at the bottom | color | Apple menu | Apple menu 9,19,195,285; submenu 198,35,202,431 | MWD 8 (submenu shadow) |
 | `bw-menu-hierarchical-controlpanels.png` | Same | 1-bit | Apple menu | same | MWD 8 |
 | `color-menu-help-and-selected-icon.png` | Help (Apple Guide) menu; selected Sound icon in a window | color | Finder | menu 447,19,159,98; icon 280,124,32,40 | — |
 | `bw-menu-help-and-selected-icon.png` | Same | 1-bit | Finder | same | — |
@@ -117,6 +122,10 @@ look its Element names.
 | `bw-scrollarrow-down-pressed.png` | Down scroll arrow pressed | 1-bit | Finder list | 350,259,16,16 | same |
 | `color-scrollbox-dragging.png` | Scroll box dragged: dotted outline follows the pointer | color | Finder list | 350,64,16,212 | — |
 | `bw-scrollbox-dragging.png` | Same | 1-bit | Finder list | same | — |
+| `*-scrollbox-drag-24-below.png` | System Folder's horizontal scroll box dragged, pointer 24 px below the bar (tip at y 314): the outline follows | both | Finder list | bar rows 275-290 | — (snap-back distance) |
+| `*-scrollbox-drag-25-below.png` | Pointer 25 px below (y 315): the outline is back over the box | both | Finder list | same | — (snap-back distance) |
+| `*-scrollbox-drag-24-above.png` | Pointer 24 px above the bar (y 251): follows | both | Finder list | same | — (snap-back distance) |
+| `*-scrollbox-drag-25-above.png` | Pointer 25 px above (y 250): back over the box | both | Finder list | same | — (snap-back distance) |
 | `color-floating-appleguide.png` | Floating window (Apple Guide): small close box, dotted drag area, no title; the document window behind stays active | color | Macintosh Guide | 93,94,455,297; title bar 93,94,455,14 | MWD 6 |
 | `bw-floating-appleguide.png` | Same | 1-bit | Macintosh Guide | same | MWD 6 |
 | `color-floating-closebox-pressed.png` | Floating window close box pressed | color | Macintosh Guide | box 96,96,9,9 | MWD 2, 6 |
@@ -143,7 +152,7 @@ look its Element names.
 | `color-alert-findfile-noitems.png` | Alert with the application's own icon instead of note/caution/stop (Find File "No items were found."), over the dimmed modeless dialog | color | Find File, search for "zzqqx" | 150,86,338,148 | — (no stock note alert, see Not captured) |
 | `bw-alert-findfile-noitems.png` | Same | 1-bit | Find File | same | — |
 | `color-alert-stop-sharing.png` | Stop alert, one button (Sharing… with File Sharing not installed) | color | Finder, File > Sharing… on System Folder | 128,86,384,130 | — |
-| `color-alert-caution-emptytrash.png` | Caution alert, Cancel and OK (Empty Trash); full Trash icon on the desktop | color | Finder, Special > Empty Trash… | 128,86,384,118 | — |
+| `color-alert-caution-emptytrash.png` | Caution alert, Cancel and OK (Empty Trash); full Trash icon on the desktop | color | Finder, Special > Empty Trash… | 128,86,384,130 (the message's line count follows what the Trash holds) | — |
 | `color-alert-caution-appletalk.png` | Caution alert, one button (over the Chooser) | color | Chooser, AppleTalk "Active on restart" | 143,113,354,174 | — |
 | `color-alert-caution-printerchanged.png` | Caution alert, one button ("You have changed your current printer…") | color | Chooser, close after choosing StyleWriter II | 143,113,354,174 | — |
 | `color-chooser-dimmed-default-button.png` | Dimmed default button (OK keeps its ring), icon list with selection | color | Chooser, AppleShare | 88,58,464,312 | CIC "dimmed button frame" |
@@ -157,7 +166,7 @@ look its Element names.
 | `color-button-pressed-default.png` | Default button pressed, ring kept | color | Standard File Open | 447,246,88,26 | MWD 3 |
 | `bw-button-pressed-default.png` | Same | 1-bit | Standard File Open | same | MWD 3 |
 | `bw-button-pressed-dontsave-in-alert.png` | Push button pressed in an alert | 1-bit | SimpleText caution alert | 212,180,88,20 | MWD 3 |
-| `color-button-pressed-stop-in-movablemodal.png` | Stop button pressed in the Copy dialog | color | Finder Copy | 420,150,60,20 | MWD 3 |
+| `color-button-pressed-stop-in-movablemodal.png` | Stop button pressed in the Copy dialog | color | Finder Copy | 391,147,60,20 | MWD 3 |
 | `color-checkbox-pressed.png` | Checked checkbox, pressed (2 px outline) | color | Standard File Open | 216,278,12,12 | CIC "checkbox and radio pressed state" |
 | `bw-checkbox-pressed.png` | Same | 1-bit | Standard File Open | same | same |
 | `color-radio-pressed.png` | Unselected radio pressed (2 px ring), beside a selected radio | color | Save dialog | 384,275,66,12 | same |
@@ -230,6 +239,7 @@ Every file is the full 640 x 480 frame.
 | `*-755-slider-dragging.png` | The Memory panel's RAM Disk slider dragged (RAM Disk on) | both | Memory | 262,300,150,20 | — (slider mid-drag) |
 | `*-755-alert-note-energysaver.png` | Note alert (the "talking face" icon), one default button | both | Energy Saver on a Quadra 650 | 128,90,385,116 | HIG p.194 (note alert) |
 | `*-755-alert-stop-erasedisk.png` | Stop alert: the startup disk cannot be erased | both | Finder, Special > Erase Disk… on Macintosh HD | 128,86,385,120 | — |
+| `*-755-alert-caution-savechanges.png` | Caution alert: SimpleText's save-changes alert, three buttons (Don't Save apart at the left, Cancel, the default Save) | both | SimpleText > New, type, Quit (the `savechanges` scene) | 135,85,370,133 | HIG p.196 (alert layout) |
 | `*-755-stickies-notes.png` | Stickies' notes: size boxes on windows with no scroll bars | both | Stickies | full frame | MWD 7 |
 | `*-755-menu-blink-1.png` … `-8.png` | Eight consecutive frames after choosing Clean Up Desktop (three blinks, General Controls' default) | both | Finder, Special menu | 225,0,95,90 | MWD 10 |
 | `*-755-scrapbook-active.png` | Scrapbook, active | both | Scrapbook | 18,42,392,306 | MWD 5 (1-bit Scrapbook) |
@@ -248,7 +258,9 @@ Every file is the full 640 x 480 frame.
 
 ## What the captures settle
 
-Measured from the framebuffer files (exact pixels).
+Measured from the framebuffer files (exact pixels). The values these
+settle are also listed one row each, with the theme value that holds them,
+in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVIDENCE.md).
 
 - **MWD 1, inactive windows in 1-bit:** the frame stays solid black (1 px),
   the title bar is white with no stripes and no boxes, and the title text is
@@ -306,6 +318,16 @@ Measured from the framebuffer files (exact pixels).
 - **CIC "4-bit color variant":** Monitors offers Black & White, 4, 16, 256
   and Thousands, color or gray; 7.5.5's Control Strip lists all of them, and
   each is captured (`755-depth-*.png`).
+- **Alert layout (HIG p.196, figure 6-21)**
+  (`*-755-alert-caution-savechanges.png`): measured from the inside of the
+  inner black line, which both depths draw in the same place (color: black,
+  `#CCCCFF`, `#BBBBBB`, `#666699`, black; 1-bit: black, two white, two
+  black), the 32 x 32 icon is 13 rows down and 23 columns in; the message's
+  first ink is column 77, 22 columns past the icon, and its capitals start
+  on row 16, three below the icon's top; the default button's frame is 13
+  pixels from the right and the bottom, Cancel 13 to its left, and Don't
+  Save's frame starts at column 73. The two depths are identical, and every
+  figure matches figure 6-21's A = 13 and B = 23.
 - **Note alert (HIG p.194):** Energy Saver on a machine it does not
   support puts up a note alert (`*-755-alert-note-energysaver.png`): the
   talking-face icon in the stop and caution alerts' frame and layout.
@@ -340,9 +362,10 @@ Measured from the framebuffer files (exact pixels).
 - **Finder list view, selected row** (`*-755-finder-list-row-selected.png`):
   the icon darkened in color (inverted in 1-bit) and only the name
   inverted, white on black at both depths.
-- **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`): the outline
-  follows the pointer up to 24 px past the bar's own pixels, on either side,
-  and snaps back over the box at 25.
+- **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`, and 7.5's
+  `*-scrollbox-drag-*.png`, which agree): the outline follows the pointer up
+  to 24 px past the bar's own pixels, on either side, and snaps back over
+  the box at 25.
 - **Simple Beep** (`755-simple-beep-recording.wav`): an 8-bit square, half
   of each cycle at 127 + amplitude / 8 and half at 127 - amplitude / 8,
   whatever the timbre; docs/system7-asset-inventory.md has the comparison.
@@ -395,8 +418,8 @@ Measured from the framebuffer files (exact pixels).
 The 7.5.5 set: from the repository root,
 
 ```sh
-node packages/appearance/system7/bin/capture-references.mjs run .playwright-mcp/parity/system7/reference
-node packages/appearance/system7/bin/capture-references.mjs beep .playwright-mcp/parity/system7/reference
+node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5.5
+node packages/appearance/system7/bin/capture-references.mjs beep packages/appearance/system7/resources/screenshots/7.5.5
 ```
 
 `run` boots Infinite Mac's "System 7.5.5" disk in the repo's Playwright
@@ -427,13 +450,25 @@ works:
 3. A capture waits for a frame drawn after the last input and writes it out
    through an `OffscreenCanvas` as PNG: the emulator's own 640 x 480 pixels.
 
-The 7.5 set was made by hand the same way, on the "System 7.5" disk:
-follow its Source column after quitting Stickies; for 1-bit, open Apple
-menu > Control Panels > Monitors and choose Black & White.
+The 7.5 set, on the "System 7.5" disk (about 22 minutes):
 
-Caveat (the 7.5 set): the emulator crashed (`do_get_mem_* out of bounds`, then the tab died)
-three times, each shortly after a control panel window was closed (Monitors
-twice, after a depth change; Date & Time once, after its little arrows
-changed the clock). Leaving Monitors open, dragged almost off screen, avoided
-it. A restart starts from a fresh disk state, so window positions are
-deterministic and the regions above repeat.
+```sh
+node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5 --disk "System 7.5"
+```
+
+It was first made by hand, following the Source column; the script
+(`SCENES_75`) now plays the same recipe. Before its scenes it moves and
+sizes Macintosh HD's window to where the captures show it (48,81, 381 x
+217). The 7.5 disk's Quadra 650 has no Control Strip, so the depth is set
+in Monitors, and Monitors is never closed: the emulator crashes
+(`do_get_mem_* out of bounds`, then the tab dies) when it is, even without a
+depth change. The color pass opens Monitors last and drags it almost off
+the screen's bottom right (a drag past the screen's inset edge snaps it
+back, so it stops at 620,465); the Black & White pass drags it back,
+chooses Black & White, takes the Monitors captures and drags it away
+again, so a 48 x 24 corner of Monitors shows at 592,456 in every 1-bit
+capture (no Region above includes it). A run starts from a fresh disk
+state, so window positions are deterministic and the regions above repeat.
+The Region values were checked against the scripted run; the 1-bit Label
+menus, the Apple menu, the Empty Trash alert and the Copy dialog's Stop
+button were corrected from it.
