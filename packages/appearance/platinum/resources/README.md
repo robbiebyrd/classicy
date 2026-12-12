@@ -241,11 +241,8 @@ its `NO_85_CAPTURE` lists the icons with no match on the disk.
 Mac OS 8.5's Finder zooming (the same emulator as `mac-os-8.5/`), frames
 read off the canvas with their times in ms (`frames.txt`), scripted by the
 same `capture-references.mjs run … --disk "Mac OS 8.5"` command as
-`mac-os-8.5/` (its `--scenes` retake included). Only the frames
-`frames.txt` lists are the scripted run's: `open-from-desktop/frame-003.png`
-and `frame-004.png` and `close-to-desktop-icon/frame-007.png` are left over
-from the earlier hand capture (Note Pad open over the desktop), no part of
-this run. The references
+`mac-os-8.5/` (its `--scenes` retake included); each folder holds exactly
+the frames its `frames.txt` lists. The references
 for where the zoom rectangles end and begin (`ClassicyZoomRects.ts`'s
 `classicyWindowZoomRect`, `docs/AGENT-REFERENCE.md` §4.1, "Zoom
 rectangles"; the window-core report, round 3).
