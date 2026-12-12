@@ -1252,9 +1252,12 @@ async function serve(port, out, boot) {
 					res.end(`no scene ${JSON.stringify(name)}\n`);
 					return;
 				}
+				// A scene only lists its steps; list them here, where the
+				// check above holds, and play them in turn.
+				const steps = scene();
 				await emulator.exclusive(async () => {
 					await emulator.step(["loadvm"]);
-					await emulator.play(scene());
+					await emulator.play(steps);
 				});
 				res.end("ok\n");
 			} else if (req.url === "/quit") {
