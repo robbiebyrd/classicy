@@ -3475,9 +3475,11 @@ Normative checklist (WIG Ch.13) and surface mapping:
   ButtonLight), `window-frame` (ButtonLight, ButtonHilight / ButtonDkShadow,
   ButtonShadow: the window style), `etched` (the grouping style), `raised-thin`
   (one ring, the status style reversed) and `disabled-text`; Windows 98's
-  scroll-arrow buttons take the button style (`DrawFrameControl`'s `BF_SOFT`,
-  which 98.css reproduces), where the 1995 text names the window style for them:
-  the OS as shipped is matched.
+  scroll-arrow buttons and thumb take the window style, as the 1995 text names
+  for them (`DrawFrameControl`'s DFC_SCROLL and the scroll bar's thumb draw
+  EDGE_RAISED without `BF_SOFT`; Windows 98 SE's captures show ButtonLight
+  outside, EVIDENCE.md's "Arrow buttons and thumb"; 98.css's button style was
+  not Windows').
 - ✅ "Pressed", "Option-Set", "Unavailable", "Input Focus" (pp.303–308): the
   check box's and radio button's inside turns ButtonFace while pressed and shows
   its mark in GrayText when disabled; a latched bevel button, an open Control

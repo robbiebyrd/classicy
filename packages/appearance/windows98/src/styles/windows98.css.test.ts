@@ -471,6 +471,35 @@ describe("windows98.scss (compiled)", () => {
 		}
 	});
 
+	// A scroll arrow and the thumb wear the window's edge, EDGE_RAISED without
+	// BF_SOFT (Wine's `UITOOLS95_DrawFrameScroll` and `scroll.c`): ButtonLight
+	// outside and ButtonHilight inside at the top and left, where a push
+	// button's soft edge has ButtonHilight outside. Windows 98 SE measured:
+	// Notepad's up arrow ButtonLight at (502, 88), ButtonHilight at (503, 89);
+	// its thumbs the same (`notepad-active.png`).
+	it("draws the scroll arrows and the thumb in the window's raised edge", () => {
+		const B = "var(--window-border-size)";
+		const B2 = `calc(${B} + ${B})`;
+		const NEG_B = `calc(${B} * -1)`;
+		const NEG_B2 = `calc(${B2} * -1)`;
+		const EDGE = `box-shadow: inset ${NEG_B} ${NEG_B} var(--color-system-07), inset ${B} ${B} var(--color-system-02), inset ${NEG_B2} ${NEG_B2} var(--color-system-05), inset ${B2} ${B2} var(--color-system-01)`;
+		const SOFT = `inset ${B} ${B} var(--color-system-01), inset ${NEG_B2} ${NEG_B2} var(--color-system-05), inset ${B2} ${B2} var(--color-system-02)`;
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const block = (selector: string) =>
+			new RegExp(
+				`(?:^|\\n)\\s*${`${scope} ${selector}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`,
+			).exec(css)?.[1] ?? "";
+		for (const selector of [
+			".classicyScrollBarArrow",
+			".classicyScrollBarThumb",
+			".classicyScrollBarVertical.fits .classicyScrollBarArrowStart",
+			".classicyScrollBarHorizontal .classicyScrollBarArrowEnd.disabled",
+		]) {
+			expect(block(selector), selector).toContain(EDGE);
+			expect(block(selector), selector).not.toContain(SOFT);
+		}
+	});
+
 	// The menu hooks of the audit's second pass (7.13 and 7.14 / 13.9): the
 	// core marks an option item's gutter `classicyMenuItemBullet` beside the
 	// check's class and the default item `default`; the package draws the

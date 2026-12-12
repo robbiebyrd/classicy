@@ -9,10 +9,10 @@ each a theme of `windows98.json`; "Windows Standard" is the default,
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 25 |
+| Measured | read from the pixels of a Windows 98 SE framebuffer capture (QEMU, 640 x 480 True Color, Windows Standard) | 26 |
 | Read | taken from Windows 98 SE's own files: `SHELL2.INF`'s schemes, a resource in a CD binary, a CD bitmap, WAV or INF | 15 |
 | Documented | from Microsoft's _Windows Interface Guidelines_ (1995) | 7 |
-| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 15 |
+| Implementation | a metric or behavior taken from Wine's or ReactOS's source, which reproduce Windows' drawing | 14 |
 | Adapted | a deliberate departure for the web | 2 |
 
 A Measured row's value is what Windows 98 Second Edition draws, read from
@@ -116,7 +116,7 @@ defines must be used there); `file:<file>` a file the package ships under
 | Bar width | Windows Standard | iScrollWidth, SM_CXVSCROLL | 16 px (13 in Brick, 32 in the extra large High Contrast schemes) | Measured | `windows98:measurements.window.scrollbarSize=16` | `resources/screenshots/windows98/notepad-active.png`: the vertical bar at x 502-517 (16 px), between the client at x 501 and the client edge at x 518; the other schemes' widths are not in a capture; and before it, `SHELL2.INF` (iScrollWidth): AGENT-REFERENCE.md:8804-8805; _ScrollBar.scss:9-12 |
 | Track | Windows Standard, Brick | COLOR_SCROLLBAR | the 50% checker of ButtonFace and ButtonHilight where ButtonHilight is the Window color; else the solid Scrollbar color (Brick `#E1E0D2`) | Implementation | `scss:_ScrollBar.scss:$checker: repeating-conic-gradient(b.$hilight 0 25%, b.$face 0 50%) 0 0 / px(2) px(2);`<br>`windows98:measurements.scrollBar.solidTrack=0`<br>`windows98Brick:measurements.scrollBar.solidTrack=1`<br>`windows98Brick:color.families.scrollBar.track=#E1E0D2` | Wine's `DEFWND_ControlColor` (CTLCOLOR_SCROLLBAR): _ScrollBar.scss:20-30; AGENT-REFERENCE.md:8924-8926 |
 | Held track | all | `PatBlt` DSTINVERT | the page area on the pressed side of the thumb inverted: ButtonDkShadow and black | Implementation | `scss:_ScrollBar.scss:$checker-inverted: repeating-conic-gradient(b.$text 0 25%, b.$dkshadow 0 50%) 0 0 / px(2) px(2);` | Wine's `scroll.c` (`PatBlt DSTINVERT`): _ScrollBar.scss:31-41; README.md:862-866 |
-| Arrow buttons | all | DFC_SCROLL | the button border style, a 7 x 4 WindowText triangle; pressed, flat (one ring of ButtonShadow) with the triangle a pixel down and right | Implementation | `scss:_bevels.scss:@mixin pressed-flat {`<br>`scss:_ScrollBar.scss:$arrow-up: runs(("...x...", "..xxx..", ".xxxxx.", "xxxxxxx"), "x");` | `DrawFrameControl`'s BF_SOFT, where WIG Ch.13 names the window style: audit:3476-3480; _ScrollBar.scss:13-19 |
+| Arrow buttons and thumb | all | DFC_SCROLL, `DrawEdge` EDGE_RAISED | the window border style (EDGE_RAISED without BF_SOFT): ButtonLight then ButtonHilight at the top and left, ButtonDkShadow then ButtonShadow at the bottom and right, on the arrows and the thumb; a 7 x 4 WindowText triangle; pressed, flat (one ring of ButtonShadow) with the triangle a pixel down and right | Measured | `scss:_ScrollBar.scss:@include b.window-frame;`<br>`scss:_bevels.scss:@mixin pressed-flat {`<br>`scss:_ScrollBar.scss:$arrow-up: runs(("...x...", "..xxx..", ".xxxxx.", "xxxxxxx"), "x");` | `resources/screenshots/windows98/notepad-active.png` (Windows Standard): the up arrow at x 502-517, `#DFDFDF` at (502, 88) then `#FFFFFF` at (503, 89), `#808080` then `#000000` at x 516, 517 (y 88); the vertical thumb `#DFDFDF` at (510, 104), `#FFFFFF` at (510, 105); the horizontal thumb `#DFDFDF` at (240, 343), `#FFFFFF` at (240, 344); the pressed state is not in a capture; and before it, Wine's `UITOOLS95_DrawFrameScroll` (EDGE_RAISED with BF_RECT and BF_MIDDLE, no BF_SOFT, where `UITOOLS95_DFC_ButtonPush` passes BF_SOFT) and `scroll.c`'s thumb (DrawEdge EDGE_RAISED); WIG Ch.13 "Basic Border Styles" (pp.299-300): audit:3476-3480; _ScrollBar.scss:13-21, 49-52 |
 | Thumb snap-back | all | — | a dragged thumb snaps back, the document with it, past 8 bar widths to the side or 2 past an end (128 and 32 px at 16) | Documented | `layout:scrollBar.liveSnapBack=true`<br>`layout:scrollBar.snapBackScale.across=8`<br>`layout:scrollBar.snapBackScale.along=2` | WIG Ch.6 "Scroll Box" (p.89); Wine's `point_in_scroll_rect`: AGENT-REFERENCE.md:8984-8988 |
 
 ## Buttons and controls
@@ -181,7 +181,6 @@ the package follows Windows 98; each is a recorded decision in the audit.
 | Element | Windows 98 SE (the package) | WIG (1995) |
 | --- | --- | --- |
 | Raised outer border's light side | ButtonLight `#DFDFDF`, a role Windows 98's schemes separate from the face (audit:3370-3375) | "button face" (Ch.13 "Basic Border Styles", pp.299-300) |
-| Scroll arrow buttons | the button border style, as `DrawFrameControl`'s `BF_SOFT` draws it (audit:3476-3480) | the window border style (Ch.13, pp.299-300) |
 | Scroll bar with nothing to scroll | no scroll box: the halftone shaft and embossed arrows of a disabled bar, `ESB_DISABLE_BOTH` (audit:776-781) | the scroll box fills the bar (Ch.6 "Scroll Box", p.88) |
 | Active caption | a gradient, `#000080` to `#1084D0` in Windows Standard (audit:551-552) | not in the 1995 text: Windows 95's caption is flat |
 | Toolbar buttons | flat at rest in Windows 98's schemes, raised in the Windows 95 theme (`toolbar.restBevel`; audit:2099, 4299-4300) | raised 3-D buttons (Ch.7 "Toolbars and Status Bars", p.136, Figure 7.34) |
