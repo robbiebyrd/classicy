@@ -2026,7 +2026,18 @@ the form. `onSubmitFunc` is called on submit. Submitting never navigates.
 
 ## 13. Balloon help
 
-Wrap any element:
+Balloon help is Classicy's on-screen help: a short description that appears
+when the pointer rests on a control. The active Appearance Package decides
+how it looks. Platinum and System 7 draw it as Mac OS's Balloon Help, a
+balloon with a tail pointing at the control. Windows 98 draws it as a
+ToolTip at the pointer.
+
+The person using the desktop turns it on and off. The command is in the
+Help menu (Show Balloons and Hide Balloons); under Windows 98 it is under
+Start ▸ Settings. It starts switched on.
+
+You write the words once, and every package shows them its own way. To
+describe a control, wrap any element in `ClassicyBalloonHelp`:
 
 ```tsx
 <ClassicyBalloonHelp content="Click to open" title="Open File" position="top-left">
@@ -2034,32 +2045,55 @@ Wrap any element:
 </ClassicyBalloonHelp>
 ```
 
-`position` is one of `top-left | top-center | top-right | bottom-left |
-bottom-center | bottom-right` (default `top-left`); `delay` is the hover delay in
-ms (default `600`). The balloon renders through a portal into `#classicyDesktop`,
-so no parent can clip it.
+What each prop is for:
 
-The wrapper is `position: relative; display: inline-block`. When that breaks the
-layout — an absolutely positioned element, for one — use the hook instead, which
-adds no DOM:
+- `title` is the heading, usually the control's name.
+- `content` is the sentence under it: what the control does.
+- `position` is the side of the control a balloon opens on. It is one of
+  `top-left | top-center | top-right | bottom-left | bottom-center |
+  bottom-right` (default `top-left`). Where there is no room on that side,
+  the balloon opens on another. A ToolTip opens at the pointer, wherever
+  `position` says.
+- `delay` is the hover delay in ms: how long the pointer must rest before
+  the help appears. Leave it out to use the package's own timing, or `600`
+  where the package sets none.
+
+The balloon renders through a portal into `#classicyDesktop`, so no parent
+can clip it.
+
+One thing to watch for: the wrapper is
+`position: relative; display: inline-block`. When that breaks the layout,
+as it does around an absolutely positioned element, use the hook instead,
+which adds no DOM:
 
 ```tsx
 const { handlers, balloon } = useClassicyBalloonHelp(anchorRef, { content: "…" })
 return <div ref={anchorRef} {...handlers}>{children}{balloon}</div>
 ```
 
-Balloon help is globally switchable with
-`dispatch({ type: 'ClassicyDesktopSetBalloonHelp', disableBalloonHelp: true })`.
+Three more things are worth knowing:
 
-For the app's desktop icon, do nothing: the manifest `description` is the balloon.
+- Your app can switch balloon help itself. Balloon help is globally
+  switchable with
+  `dispatch({ type: 'ClassicyDesktopSetBalloonHelp', disableBalloonHelp: true })`.
+- For the app's desktop icon, do nothing: the manifest `description` is the
+  balloon.
+- A menu item takes its help as data
+  (["Balloon help on menu items"](#balloon-help-on-menu-items), in section 9).
 
 ---
 
 ## 14. Sound
 
-Route sound through the dispatcher, not a raw `Audio` element. The dispatcher
-honors the Sound control panel's volume, the global mute, and the per-sound
-disable list.
+A classic desktop makes sounds: a click on a button, a sound when a window
+opens, a beep for an alert. Classicy plays them from the sound pack of the
+active Appearance Package, so each desktop sounds like itself. The person
+sets the volume, and which sounds play, in the Sound control panel
+(Windows 98 shows it as Sounds).
+
+Your app can play sounds too. Route sound through the dispatcher, not a raw
+`Audio` element. The dispatcher honors the Sound control panel's volume, the
+global mute, and the per-sound disable list.
 
 ```tsx
 import { ClassicySoundActionTypes, useSoundDispatch } from '@classicy/classicy'
@@ -2068,37 +2102,49 @@ const player = useSoundDispatch()
 player({ type: ClassicySoundActionTypes.ClassicySoundPlay, sound: "ClassicyBeep" })
 ```
 
-`ClassicySoundPlay` is skipped when something is already playing;
-`ClassicySoundPlayInterrupt` stops the current sound first. `sound` is a sprite
-key from the active sound pack.
+`sound` is a sprite key from the active sound pack, the name of one sound
+in it. Two action types play one:
+
+- `ClassicySoundPlay` is skipped when something is already playing.
+- `ClassicySoundPlayInterrupt` stops the current sound first.
 
 For the user's chosen alert sound, use `useClassicyAlertSound()`, which returns a
-zero-argument function. A `ClassicyAlert` plays it by itself: the user's chosen
-alert sound, else the sound pack's for its `alertType` when the pack maps
-them (`alertTypeSounds`: Windows 98's Chord), else the pack's default.
+zero-argument function. You do not need it for an alert: a `ClassicyAlert`
+plays a sound by itself. It plays the user's chosen alert sound, else the
+sound pack's for its `alertType` when the pack maps them
+(`alertTypeSounds`: Windows 98's Chord), else the pack's default.
 
 ---
 
 ## 15. Analytics
+
+Analytics tells whoever hosts the desktop how it is used: which windows
+people open, and which things they do in your app. Classicy sends nothing
+by itself. The host switches analytics on by wrapping the desktop in an
+`AnalyticsProvider` that says where the events go. Your app reports
+through one hook, and it works whether or not the host has done that:
 
 ```tsx
 const { track, page } = useClassicyAnalytics()
 track('document_saved', { size })
 ```
 
-Both functions are referentially stable and become silent no-ops without an
-`AnalyticsProvider`. Event names get the `eventPrefix` (default `classicy_`);
-pageview paths do not.
+`track` records something that happened, with a name and any details.
+`page` records a view. Both functions are referentially stable and become
+silent no-ops without an `AnalyticsProvider`. Event names get the
+`eventPrefix` (default `classicy_`); pageview paths do not.
 
-`ClassicyWindow` emits a pageview when a window becomes open and when an open
-window gains focus. Paths are derived as `/<app>/<window>`. A window id
-containing `:` or `/` collapses to `/file` or `/folder`, because those are
-assumed to be user data.
+You get window views without writing anything. `ClassicyWindow` emits a
+pageview when a window becomes open and when an open window gains focus.
+Paths are derived as `/<app>/<window>`. A window id containing `:` or `/`
+collapses to `/file` or `/folder`, because those are assumed to be user
+data, and a person's file names should not end up in a report.
 
 **That collapse is syntactic.** If your app builds a window id from user or
-consumer data with no separator in it, pass `analyticsPath` explicitly — only the
-app knows a segment is user data. Build it with the helper so the app segment
-stays in sync:
+consumer data with no separator in it, pass `analyticsPath` explicitly: only
+the app knows a segment is user data. Build it with the helper so the app
+segment stays in sync. To leave a window out altogether, pass
+`analyticsExclude`:
 
 ```tsx
 <ClassicyWindow analyticsPath={classicyWindowPagePath(appId, "document")} />
@@ -2112,9 +2158,14 @@ deliberate trade for readable content reports; the path is what stays clean.
 
 ## 16. Extensions, global shortcuts and Control Strip modules
 
+Some code belongs to the desktop but has nothing to show: a connection to a
+server, a listener for a keyboard shortcut, a job that checks for updates.
+In Classicy that code is an extension.
+
 An extension is a background app: always open, no desktop icon, no Applications
-entry, no Apple-menu entry, never focused, usually no window. Use one for a
-bridge, a listener, or a poller.
+entry, no system-menu entry, never focused, usually no window. Use one for a
+bridge, a listener, or a poller. You write it as a `ClassicyApp` with the
+`extension` prop:
 
 ```tsx
 <ClassicyApp id="MyBridge.app" name="MyBridge" icon={appIcon} extension addSystemMenu={false}>
@@ -2133,7 +2184,9 @@ care about:
 const isRunning = useAppManager((s) => appId in (s.System.Manager.Applications.apps ?? {}))
 ```
 
-Global keyboard shortcuts are honored **only** for extensions:
+A global keyboard shortcut works whichever app is in front. Global keyboard
+shortcuts are honored **only** for extensions. Each names the keys and the
+action to dispatch when they are pressed:
 
 ```tsx
 <ClassicyApp
@@ -2149,9 +2202,17 @@ unregistered on unmount.
 
 ### Control Strip modules
 
-An app or extension adds a button to the Control Strip (HIGOS8 Figure 6-15)
-with `registerClassicyControlStripModule`. Call it **once, at module scope**,
-next to your `registerApp` call:
+The Control Strip is a row of small buttons for things a person changes
+often, such as the sound volume. Each button is a module, and pressing it
+opens a small menu or panel. Where it is drawn depends on the package.
+Platinum and System 7 draw Mac OS's Control Strip, a strip floating at the
+edge of the desktop (HIGOS8 Figure 6-15). Under a package with a taskbar, such as
+Windows 98, the modules are icons in the taskbar's status area.
+
+Add a module when your app or extension has a setting or a status worth
+having always at hand. An app or extension adds a button to the Control
+Strip with `registerClassicyControlStripModule`. Call it **once, at module
+scope**, next to your `registerApp` call:
 
 ```tsx
 import {
@@ -2182,6 +2243,9 @@ registerClassicyControlStripModule({
 })
 ```
 
+That module shows a status line, a command that connects or disconnects,
+and a command that opens its control panel. How modules behave:
+
 - **A menu or a surface.** `menuItems` (an array, or a hook returning one) pops
   up a menu; a disabled item with class `classicyControlStripStatus` is the
   italic status line. `content` (a component) pops up anything else — the Sound
@@ -2211,16 +2275,22 @@ registerClassicyControlStripModule({
   name (the button's accessible name, the control panel and its file) when an
   Appearance Package renames the app; otherwise, and with no `appId`, by its
   `label`.
-- **Anywhere on screen.** The user can Control-drag the strip's collapse box
-  to dock it on the left or right edge at any height, so don't assume it sits
-  at the lower left: a module's menu or `content` opens beside the module and
-  flips to whichever side has room.
+- **Anywhere on screen.** Under a package that draws the strip, the user can
+  Control-drag the strip's collapse box to dock it on the left or right
+  edge at any height. So don't assume it sits at the lower left: a module's
+  menu or `content` opens beside the module and flips to whichever side has
+  room.
 - Every installed module is listed as a read-only file in
   `Macintosh HD:System Folder:Control Strip Modules`.
 
 ---
 
 ## 17. Persistence
+
+Classicy saves the desktop as the person uses it, in the browser's
+`localStorage`. When they come back, their windows are where they left
+them and their files are still there. You do nothing to get this, but it
+shapes what your app may put in the store.
 
 The store is written to `localStorage["classicyDesktopState"]`, debounced 500 ms,
 on every change. The file system is written to `localStorage["classicyStorage"]`.
@@ -2234,12 +2304,13 @@ Consequences for an app author:
   `loadApp` overwrites `contextMenu` on every remount.
 - **Session-only or sensitive data needs stripping.**
   `sanitizeStateForPersistence` is the single place that knows which keys to drop
-  before the write. There is no per-app opt-out hook — if your app stores
+  before the write. There is no per-app opt-out hook: if your app stores
   ephemeral or private data under `apps[id].data`, that function has to learn
   about it.
 - **Persisted state beats `defaultState`.** To reset during development, clear
-  `localStorage["classicyDesktopState"]` — or drag the desktop's Trash icon,
-  which does exactly that and reloads.
+  `localStorage["classicyDesktopState"]`. The desktop's own Reset PRAM
+  command does the same and reloads; it is in the Finder's Special menu,
+  and in the Start menu under Windows 98.
 - **Old saved state is migrated on load.** `migrateClassicyState` runs on the
   loaded state after it is merged over the defaults, and on every
   `mergeClassicyState` result (so a `defaultState` written for 0.x is
@@ -2250,7 +2321,17 @@ Consequences for an app author:
 
 ## 18. Testing
 
+An app is tested like any React code, with two things particular to
+Classicy. Your app registers itself as a side effect of importing its
+context file, and its components lean on Classicy's own. The first three
+parts below are about unit tests (the examples use vitest); the last is
+about tests that drive a real browser.
+
 ### Never mock the manifest registry when testing it
+
+A test that checks what your app registered must let the registration
+really happen. Import the real library and your context file, then read
+the registry:
 
 ```ts
 // Deliberately NO vi.mock("@classicy/classicy"): these tests exercise the real registry
@@ -2269,10 +2350,11 @@ renamed action or a dropped schema cheaply. Add the prefix-overlap guard from
 
 ### Prefer partial mocks
 
-A full-replacement `vi.mock("@classicy/classicy")` must stub every registration side effect
-the import graph touches — `registerApp`, `registerClassicyIcons`,
-`getAppManifest`, `describeAppState` — and breaks whenever an import is added.
-Spread the original instead:
+When a component test needs to replace part of Classicy, replace only that
+part. A full-replacement `vi.mock("@classicy/classicy")` must stub every
+registration side effect the import graph touches (`registerApp`,
+`registerClassicyIcons`, `getAppManifest`, `describeAppState`), and it
+breaks whenever an import is added. Spread the original instead:
 
 ```tsx
 vi.mock("@classicy/classicy", async (importOriginal) => ({
@@ -2286,6 +2368,10 @@ vi.mock("@classicy/classicy", async (importOriginal) => ({
 }))
 ```
 
+That mock keeps everything real except the dispatch function and
+`ClassicyWindow`, which it replaces with a plain `div` that records the
+menu and the close handler for the test to check.
+
 When a full replacement is unavoidable, the reusable `useAppManager` stub is
 `(sel) => sel(fakeStore)`:
 
@@ -2297,7 +2383,10 @@ registerApp: () => {},
 
 ### End-to-end selectors
 
-Classicy chrome exposes stable hooks:
+An end-to-end test drives the desktop in a browser, as a person would. To
+find things on screen, Classicy chrome exposes stable hooks: class names,
+roles and `data-classicy-control` attributes that do not change with the
+Appearance Package. The examples are Playwright's:
 
 ```ts
 page.locator(".classicyDesktop")
@@ -2312,11 +2401,15 @@ page.locator('.classicyWindow.active [data-classicy-control="close"]').click()
 > the parent and the child. Use `{ exact: true }`.
 
 jsdom needs `IntersectionObserver`, `ResizeObserver`, and `localStorage` stubs in
-the vitest setup file — Classicy uses all three.
+the vitest setup file, because Classicy uses all three.
 
 ---
 
 ## 19. Checklist and known traps
+
+This section gathers the rules from the rest of the guide in one place:
+first as a list to run through before you ship, then as a table to search
+when something goes wrong.
 
 **Before you ship an app:**
 
@@ -2352,4 +2445,4 @@ the vitest setup file — Classicy uses all three.
 | Your window's About item keeps its old title under a renaming package | Its id is not `${appId}_about`, or its title is not `` `About ${appName}` ``. |
 | A Control Strip module never appears | Its `appId` app is not mounted, the host lists it in `disabledModules`, or the user hid it in the Control Strip control panel. |
 | A Control Strip registration is ignored | Another `appId` already registered that module id. |
-| Schema warnings in the console | Dev-only manifest validation. Warn-only — state is never rejected. |
+| Schema warnings in the console | Dev-only manifest validation. Warn-only: state is never rejected. |
