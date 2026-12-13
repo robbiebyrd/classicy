@@ -11,6 +11,15 @@ import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/Classi
 import { ClassicyPlacard } from "@/SystemFolder/SystemResources/Placard/ClassicyPlacard";
 import { ClassicyWindow } from "./ClassicyWindow";
 
+/**
+ * A window: the frame an app shows its content in, with a title bar, the boxes
+ * that close, zoom and collapse it, scroll bars and a size box. Use it for
+ * every app window and dialog; a `ClassicyApp` holds one or more.
+ *
+ * Each Appearance Package draws the frame and arranges its boxes in its own
+ * way. Platinum has the close box at the left and the zoom and collapse boxes
+ * at the right. Windows 98 has Minimize, Maximize and Close at the right.
+ */
 const meta = {
 	title: "Desktop/Window",
 	component: ClassicyWindow,
@@ -99,9 +108,10 @@ export const FixedSize: Story = {
 };
 
 /**
- * #205 — a utility / tool-palette window. `windowType="utility"` swaps the
- * pinstriped document title bar for a crosshatch tool-palette drag region.
- * The narrow frame on every side is now a drag handle too.
+ * A utility window, as a tool palette is (#205). `windowType="utility"` swaps
+ * the document title bar for a tool palette's drag region: under Platinum,
+ * crosshatch where a document's bar has pinstripes. The narrow frame on every
+ * side is a drag handle too.
  */
 export const Utility: Story = {
 	render: () => (
@@ -148,7 +158,7 @@ export const Utility: Story = {
 /**
  * A utility palette with `alwaysOnTop`. Unlike the plain Utility story, this
  * palette stays in the floating band (z-index 350) even when its owning app is
- * backgrounded, so it floats above other apps' windows — but still below error
+ * backgrounded. It floats above other apps' windows, but still below error
  * modals.
  */
 export const UtilityAlwaysOnTop: Story = {
@@ -195,8 +205,8 @@ export const UtilityAlwaysOnTop: Story = {
 };
 
 /**
- * #183 — list-view header. `headerVariant="list"` removes the beveled bottom
- * separator so the header reads as a column-heading strip.
+ * A list view's header (#183). `headerVariant="list"` removes the beveled
+ * bottom separator, so the header reads as a strip of column headings.
  */
 export const ListHeader: Story = {
 	render: () => (
@@ -225,7 +235,7 @@ export const ListHeader: Story = {
 };
 
 /**
- * #203 / #202 — a modeless dialog. `contentFrame` draws a 2px active/inactive
+ * A modeless dialog (#203, #202). `contentFrame` draws a 2px active/inactive
  * frame around the window body. Modeless dialogs coexist with other windows,
  * so this is a plain (non-modal) window with the framed body.
  */
@@ -251,9 +261,10 @@ export const ModelessDialog: Story = {
 };
 
 /**
- * #194 — a movable modal dialog. `modal` + not `type="error"` stays draggable
- * and (per HIG) shows no zoom box. It traps Tab focus, renders an input-blocking
- * scrim (clicking outside beeps), and dismisses on Escape / Command-period.
+ * A movable modal dialog (#194). `modal` without `type="error"` stays
+ * draggable and (per HIG) shows no zoom box. It traps Tab focus, renders an
+ * input-blocking scrim (clicking outside beeps), and dismisses on Escape /
+ * Command-period.
  */
 export const MovableModal: Story = {
 	render: () => (
@@ -278,9 +289,9 @@ export const MovableModal: Story = {
 };
 
 /**
- * #197 — a fixed (non-movable) modal alert. `modal` + `type="error"` cannot be
- * dragged and shows the red error frame; the scrim blocks and beeps on outside
- * clicks.
+ * A fixed (non-movable) modal alert (#197). `modal` with `type="error"` cannot
+ * be dragged and shows the red error frame; the scrim blocks and beeps on
+ * outside clicks.
  */
 export const FixedModal: Story = {
 	render: () => (
@@ -305,11 +316,13 @@ export const FixedModal: Story = {
 /**
  * A fixed modal dialog that is not an alert (HIGOS8 p.60's non-movable modal
  * dialog box; System 7's Standard File, Print, Page Setup). `modal` +
- * `movable={false}` cannot be dragged, does not beep when it opens, has no
- * red frame and stacks with the other dialogs. Both packages draw it with no
- * title bar (figure 3-3): Platinum shows its items on one placard-like face
- * inside the window frame. With no title bar there is no close or collapse
- * box or icon to show, so the story turns them off (Escape then beeps).
+ * `movable={false}` cannot be dragged, does not beep when it opens, has no red
+ * frame and stacks with the other dialogs.
+ *
+ * Both packages draw it with no title bar (figure 3-3): Platinum shows its
+ * items on one placard-like face inside the window frame. With no title bar
+ * there is no close or collapse box or icon to show, so the story turns them
+ * off (Escape then beeps).
  */
 export const FixedDialog: Story = {
 	render: () => (
@@ -336,10 +349,10 @@ export const FixedDialog: Story = {
 };
 
 /**
- * #208 — zoom modes. `zoomMode` controls whether the zoom box grows both axes
- * (`full`), only the width (`horizontal`), or only the height (`vertical`). The
- * user's pre-zoom rect is remembered and restored on un-zoom; click the zoom
- * box again to return to it.
+ * Zoom modes (#208). `zoomMode` controls whether the zoom box grows both axes
+ * (`full`), only the width (`horizontal`), or only the height (`vertical`).
+ * The user's pre-zoom rect is remembered and restored on un-zoom; click the
+ * zoom box again to return to it.
  */
 export const HorizontalZoom: Story = {
 	render: () => (
@@ -361,9 +374,9 @@ export const HorizontalZoom: Story = {
 };
 
 /**
- * #196 — a window with a Platinum placard in the bottom-left status region, to
- * the left of the horizontal scroll bar. Here the placard is a magnification
- * pop-up (a `menuItems` placard) as commonly seen in Mac OS 8 document windows.
+ * A window with a placard in the bottom-left status region, to the left of the
+ * horizontal scroll bar (#196). Here the placard is a magnification pop-up (a
+ * `menuItems` placard), as commonly seen in Mac OS 8 document windows.
  */
 export const WithPlacard: Story = {
 	render: () => (
@@ -464,8 +477,8 @@ export const ScrollBoth: Story = {
 };
 
 /**
- * #208 / HIGOS8 p.104 — a full zoom to the window's "standard state".
- * `idealSize` is a content-box size, like `initialSize`; the zoom box toggles
+ * A full zoom to the window's "standard state" (#208, HIGOS8 p.104).
+ * `idealSize` is a content-box size, like `initialSize`. The zoom box toggles
  * between it (clamped to the desktop) and the user's own size, rather than
  * maximizing to fill the screen.
  */
@@ -551,14 +564,18 @@ export const OpenedAtTheBand: Story = {
 };
 
 /**
- * Windows opened below the menu bar's band (at 50 px down), each larger than
- * a small desktop's room there: one of a fixed size taller than the desktop,
- * one sized by contents taller than the desktop, and one wider than the
- * room right of where it opens (the Appearance control panel's place and
- * width). Each frame, shadow and grow box is kept on the desktop, three
- * pixels from its right and bottom: the place is moved in as far as the
- * room allows, and what still does not fit is drawn at the room left from
- * the window's place. `bin/check-window-caps.ts` measures them.
+ * Windows opened below the menu bar's band (at 50 px down), each larger than a
+ * small desktop's room there:
+ *
+ * - one of a fixed size taller than the desktop;
+ * - one sized by contents taller than the desktop;
+ * - one wider than the room right of where it opens (the Appearance control
+ *   panel's place and width).
+ *
+ * Each frame, shadow and grow box is kept on the desktop, three pixels from
+ * its right and bottom. The place is moved in as far as the room allows, and
+ * what still does not fit is drawn at the room left from the window's place.
+ * `bin/check-window-caps.ts` measures them.
  */
 export const OpenedBelowTheBand: Story = {
 	render: () => (
@@ -654,7 +671,7 @@ const CloseVetoWindow = () => {
 };
 
 /**
- * #236 — `onBeforeClose` vetoes a close. The close box does nothing until the
+ * `onBeforeClose` vetoes a close (#236). The close box does nothing until the
  * checkbox is ticked, because the hook returns `false`; a vetoed close plays
  * no sound and dispatches nothing. Return a promise to ask the user first.
  */

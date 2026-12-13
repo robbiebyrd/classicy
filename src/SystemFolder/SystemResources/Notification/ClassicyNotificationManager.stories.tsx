@@ -14,11 +14,13 @@ import {
 } from "./ClassicyNotificationManager";
 
 /**
- * The Notification Manager (Inside Macintosh: Processes, ch. 5): an app or a
- * host asks for the user's attention with `classicyNotify`, from anywhere.
- * The app's name is marked with ◆ in the Application menu, its icon blinks
- * in the menu bar, its sound plays at the alert volume and its alert shows,
- * each as requested; `onResponse` is called after OK.
+ * The Notification Manager lets an app in the background ask for the person's
+ * attention. Call `classicyNotify` from anywhere and say which signals you
+ * want: a ◆ beside the app's name in the Application menu, its icon blinking
+ * in the menu bar, a sound at the alert volume, and an alert. `onResponse` is
+ * called after OK.
+ *
+ * The design follows Inside Macintosh: Processes, chapter 5.
  */
 const meta = {
 	title: "Desktop/Notification Manager",

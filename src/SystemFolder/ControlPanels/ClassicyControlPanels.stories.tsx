@@ -9,6 +9,13 @@ import {
 	EASY_OPEN_APP_NAME,
 } from "@/SystemFolder/ControlPanels/EasyOpen/ClassicyEasyOpenManifest";
 
+/**
+ * Three of the bundled control panels, each drawn as the original lays it out:
+ * Easy Open, Date & Time and Apple Menu Options. Use these stories to check a
+ * panel's layout against its reference.
+ *
+ * The control panels are apps, and the desktop mounts them for you.
+ */
 const meta = {
 	title: "Desktop/Control Panels",
 	parameters: desktopParameters,

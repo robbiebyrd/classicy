@@ -25,6 +25,14 @@ registerAppleGuideTopic({
 	],
 });
 
+/**
+ * Apple Guide: step-by-step help in a small window of its own, opened from the
+ * Help menu. A topic has a title and one or more pages, turned with the arrows
+ * at the bottom.
+ *
+ * An app adds its own topics with `registerAppleGuideTopic`, and opens one by
+ * dispatching `APPLE_GUIDE_SHOW_TOPIC_EVENT`.
+ */
 const meta = {
 	title: "Extensions/AppleGuide",
 	component: AppleGuideWindow,
@@ -38,7 +46,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The built-in "About Balloon Help…" topic the desktop's Help menu opens — the
+ * The built-in "About Balloon Help…" topic the desktop's Help menu opens: the
  * canonical About Help implementation (an Apple Guide topic, not the generic
  * paged wizard in Dialogs/Assistant). One page, so both arrows are
  * disabled and the page ends with "- End -".

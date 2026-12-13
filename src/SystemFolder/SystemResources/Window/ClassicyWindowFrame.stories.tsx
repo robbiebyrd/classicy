@@ -2,6 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyWindowFrame } from "@/SystemFolder/SystemResources/Window/ClassicyWindowFrame";
 
+/**
+ * A window's frame with nothing behind it: a title bar over a body, with no
+ * boxes and no link to the window manager. Use it where a real window cannot
+ * exist yet, such as a screen shown before the desktop starts.
+ */
 const meta: Meta<typeof ClassicyWindowFrame> = {
 	title: "Desktop/WindowFrame",
 	component: ClassicyWindowFrame,

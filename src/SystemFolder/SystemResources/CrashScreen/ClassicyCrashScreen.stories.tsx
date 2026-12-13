@@ -3,6 +3,15 @@ import { useState } from "react";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCrashScreen } from "./ClassicyCrashScreen";
 
+/**
+ * What the desktop shows when something in it throws an error it cannot
+ * recover from: the package's crash screen. That is the Sad Mac under Platinum
+ * and System 7, and the fatal-exception screen under Windows 98. A click or a
+ * key press reloads the page.
+ *
+ * It is an error boundary, so wrap it around anything that must not take the
+ * page down with it.
+ */
 const meta = {
 	title: "System/CrashScreen",
 	component: ClassicyCrashScreen,
@@ -20,8 +29,8 @@ const Bomb = (): never => {
  * A child that throws on render, so the boundary shows the Sad Mac at once.
  * Clicking it or pressing any key reloads the iframe.
  *
- * In dev mode React logs the caught error to the console and Vite may flash
- * an overlay — dismiss it; the built static Storybook shows only the Sad Mac.
+ * In dev mode React logs the caught error to the console and Vite may flash an
+ * overlay. Dismiss it; the built static Storybook shows only the Sad Mac.
  */
 export const Crashed: Story = {
 	render: () => (
@@ -58,7 +67,7 @@ const CrashButton = () => {
 /**
  * A crash triggered after mount: the button sets state that renders a
  * throwing child, and the boundary swaps the tree for the Sad Mac. (Throwing
- * directly inside the click handler would not be caught — error boundaries
+ * directly inside the click handler would not be caught: error boundaries
  * only catch render and lifecycle errors.)
  */
 export const CrashOnDemand: Story = {

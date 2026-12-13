@@ -4,6 +4,14 @@ import { fn } from "storybook/test";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { ClassicyMenuBarExtension } from "./ClassicyMenuBarExtension";
 
+/**
+ * An item at the right-hand side of the menu bar, beside the clock: the place
+ * for an app's status icon or account menu. Render it anywhere inside the
+ * desktop.
+ *
+ * Under a package with a taskbar, such as Windows 98, the item is an icon in
+ * the taskbar's status area.
+ */
 const meta = {
 	title: "Desktop/MenuBar/Extension",
 	component: ClassicyMenuBarExtension,

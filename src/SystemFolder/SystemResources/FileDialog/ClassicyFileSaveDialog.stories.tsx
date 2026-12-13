@@ -29,6 +29,13 @@ const cdVolume: ClassicyFileDialogVolume = {
 	],
 };
 
+/**
+ * The Save dialog: a modal window for naming a document and choosing the
+ * folder to write it in, in the Classicy file system. Use it when an app saves
+ * a document.
+ *
+ * When the app offers more than one format, the dialog shows a Format pop-up.
+ */
 const meta = {
 	title: "Dialogs/FileSaveDialog",
 	component: ClassicyFileSaveDialog,

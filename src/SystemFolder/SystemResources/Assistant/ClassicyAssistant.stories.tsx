@@ -10,6 +10,11 @@ import { ClassicyAssistant } from "@/SystemFolder/SystemResources/Assistant/Clas
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
+/**
+ * A paged assistant: a window that walks a person through a task one page at a
+ * time. The page's title is at the top, and a pager and up to three buttons
+ * are at the bottom. Use it for setup and other step-by-step tasks.
+ */
 const meta = {
 	title: "Dialogs/Assistant",
 	component: ClassicyAssistant,
@@ -25,10 +30,12 @@ export default meta;
 type Story = StoryObj<typeof ClassicyAssistant>;
 
 /**
- * A compact single-page assistant in a small, non-resizable, untitled
- * window — no icons, so both pager arrows are disabled. A sizing and geometry
- * reference only: the real "About Balloon Help…" window is `AppleGuideWindow`
- * (Extensions/AppleGuide), opened from the desktop's Help menu.
+ * A compact single-page assistant in a small, non-resizable, untitled window.
+ * It has no icons, and with one page both pager arrows are disabled.
+ *
+ * This is a sizing and geometry reference only. The real "About Balloon Help…"
+ * window is `AppleGuideWindow` (Extensions/AppleGuide), opened from the
+ * desktop's Help menu.
  */
 export const CompactAssistantLayoutReference: Story = {
 	render: () => (
@@ -174,10 +181,9 @@ const GatedAssistant = () => {
 };
 
 /**
- * Controlled paging with a gate: the parent owns `page` through
- * `onPageChange` (here echoed in the window title), and the first page's
- * `canAdvance` refuses to move on — playing the error sound — until the
- * checkbox is ticked.
+ * Controlled paging with a gate: the parent owns `page` through `onPageChange`
+ * (here echoed in the window title). The first page's `canAdvance` refuses to
+ * move on, and plays the error sound, until the checkbox is ticked.
  */
 export const ControlledWithGate: Story = {
 	render: () => <GatedAssistant />,

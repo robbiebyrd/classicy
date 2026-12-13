@@ -14,6 +14,11 @@ import { ClassicyDesktop } from "./ClassicyDesktop";
 // root is drawn at that CSS `zoom` and the pointer handlers read the same
 // scale. Every menu, the pop-up included, must still open against its anchor
 // and lie inside the desktop, and a window must still resize to the pointer.
+/**
+ * The desktop with the whole interface drawn larger. The person chooses the
+ * scale, from 100% to 150%, with the Interface scale pop-up in the Appearance
+ * control panel, and everything grows together.
+ */
 const meta = {
 	title: "Desktop/UI Scale",
 	component: ClassicyDesktop,

@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 import type { ClassicySystemArtKey } from "@/Appearance/ClassicyAssetRegistry";
 import { ClassicyPixelArt } from "./ClassicyPixelArt";
 
+/**
+ * A picture drawn from a grid of palette tokens, so that it follows the
+ * theme's colors. Use it for small artwork that must stay exact to the pixel
+ * and still change with the theme, such as the Control Strip's glyphs.
+ */
 const meta = {
 	title: "System/PixelArt",
 	component: ClassicyPixelArt,
@@ -37,7 +42,7 @@ const Labeled = ({
 );
 
 /**
- * The Control Strip's tab (HIGOS8 Figure 6-15, 17 × 24) at its native size —
+ * The Control Strip's tab (HIGOS8 Figure 6-15, 17 × 24) at its native size:
  * exactly as the strip draws it, from the system-art key `controlStripTab`.
  * Switch the toolbar theme to watch the grays follow the palette.
  */

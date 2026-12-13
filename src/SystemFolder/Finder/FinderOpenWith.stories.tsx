@@ -7,6 +7,13 @@ import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/Classicy
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 
+/**
+ * What the Finder shows when a person opens a document that no application is
+ * registered for: a dialog offering the applications that can open it.
+ *
+ * This is Easy Open, which Platinum and System 7 use. Windows 98 shows its
+ * Open With dialog instead.
+ */
 const meta = {
 	title: "Desktop/Finder/Easy Open",
 	parameters: desktopParameters,

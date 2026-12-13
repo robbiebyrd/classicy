@@ -8,6 +8,14 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyDesktop } from "./ClassicyDesktop";
 
+/**
+ * The desktop: the surface every Classicy app is drawn on. Mount it once
+ * inside `ClassicyAppManagerProvider`, with your apps as its children. Or
+ * mount `Classicy`, which is the two in one tag.
+ *
+ * It brings the whole shell with it: the menu bar or taskbar the package
+ * draws, the desktop's icons, the Finder and the bundled apps.
+ */
 const meta = {
 	title: "Desktop/Desktop",
 	component: ClassicyDesktop,

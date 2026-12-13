@@ -73,6 +73,11 @@ const ExtensionModal = () => {
 	);
 };
 
+/**
+ * A modal dialog and an alert that belong to an extension. An extension is
+ * never the front application, so its dialogs open over the windows of
+ * whichever app is in front.
+ */
 const meta = {
 	title: "Desktop/Extension modal",
 	parameters: desktopParameters,

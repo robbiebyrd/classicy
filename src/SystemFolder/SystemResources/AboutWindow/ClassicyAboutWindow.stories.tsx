@@ -3,6 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicyAboutWindow } from "./ClassicyAboutWindow";
 
+/**
+ * The standard About box: an app's icon, its name and a credit line above an
+ * OK button. Use it for an app's About command, in place of a dialog built by
+ * hand.
+ */
 const meta = {
 	title: "Desktop/AboutWindow",
 	component: ClassicyAboutWindow,

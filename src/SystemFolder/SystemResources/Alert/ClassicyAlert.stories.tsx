@@ -11,6 +11,14 @@ import type { ClassicyMenuItem } from "../Menu/ClassicyMenu";
 import { ClassicyWindow } from "../Window/ClassicyWindow";
 import { ClassicyAlert } from "./ClassicyAlert";
 
+/**
+ * An alert box: a message the person must answer before going on, with an icon
+ * that says how serious it is (note, caution or stop) and up to four buttons.
+ * Use it to report a problem, or to confirm an action that cannot be undone.
+ *
+ * Name the default button for what it does ("Empty Trash"), and make the safe
+ * choice the default when data could be lost.
+ */
 const meta = {
 	title: "Dialogs/Alert",
 	component: ClassicyAlert,

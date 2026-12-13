@@ -43,6 +43,12 @@ const flakyVolume: ClassicyFileDialogVolume = {
 	},
 };
 
+/**
+ * The Open dialog: a modal window for choosing one or more files from the
+ * Classicy file system. Use it when an app opens documents.
+ *
+ * For files on the person's own computer, use `ClassicyFileInput`.
+ */
 const meta = {
 	title: "Dialogs/FileOpenDialog",
 	component: ClassicyFileOpenDialog,

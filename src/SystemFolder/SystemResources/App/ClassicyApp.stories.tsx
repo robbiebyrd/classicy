@@ -17,6 +17,13 @@ import {
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyApp } from "./ClassicyApp";
 
+/**
+ * One application on the desktop. `ClassicyApp` is the container for an app's
+ * windows. Mounting it tells the desktop the app exists, and gives it a
+ * desktop icon and an entry in the Applications folder.
+ *
+ * Every app you write starts with one.
+ */
 const meta = {
 	title: "Desktop/App",
 	component: ClassicyApp,
@@ -136,7 +143,7 @@ const AppWithContextMenu = () => {
 
 /**
  * The app-level `contextMenu` is the fallback for windows without their own:
- * right-click each window to compare. Resolution is innermost-first — control
+ * right-click each window to compare. Resolution is innermost-first: control
  * target, then window, then app.
  */
 export const AppContextMenu: Story = {
@@ -257,11 +264,12 @@ const RenamedByPackageDesktop = () => {
  * Movie Player has a document open and focused, so the Apple menu offers
  * "About Media Player" and its About box; its desktop icon's balloon is the
  * package's description. The TV window titles itself with
- * `useClassicyAppIdentity`, as the bundled control panels do, so its title
- * and proxy icon follow the package too, and TV.app's Control Strip module
- * is labeled "Television" in the strip and its control panel. Persisted
- * state never changes: records, menus and the file system keep the apps'
- * own names.
+ * `useClassicyAppIdentity`, as the bundled control panels do, so its title and
+ * proxy icon follow the package too. TV.app's Control Strip module is labeled
+ * "Television" in the strip and its control panel.
+ *
+ * Persisted state never changes: records, menus and the file system keep the
+ * apps' own names.
  */
 export const RenamedByPackage: Story = {
 	parameters: renamedParameters,
