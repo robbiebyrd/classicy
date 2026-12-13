@@ -1544,9 +1544,19 @@ all.
 
 ## 11. Files
 
+Classicy has a file system of its own: drives, folders and documents that
+live in the browser's storage, not on the person's disk. The person sees it
+through the Finder, Classicy's file manager, which Windows 98 shows as
+Windows Explorer. Your app can read and write the same files, and can be
+the app a document opens in when it is double-clicked.
+
+This section covers both directions: documents arriving at your app, and
+your app working with the file system itself.
+
 ### Letting Finder open files with your app
 
-Declare the types you handle:
+When a person double-clicks a document, the Finder looks for an app that
+handles its type. To be that app, declare the types you handle:
 
 ```tsx
 <ClassicyApp
@@ -1557,27 +1567,37 @@ Declare the types you handle:
 >
 ```
 
-When the user opens a matching file, Finder hands it to your app. If your
-manifest declares `<prefix>OpenFile` in `actions` (§7), your reducer's own case
-receives `{ type, app: { id }, path }`, reduced by the kernel under the trust
-Finder's own action arrived with.
-Otherwise Finder builds `` `ClassicyApp${name}OpenFile` `` and the generic
-handler appends the path to `apps[id].data.openFiles` and opens the app. `name`
-here is always the internal name (the record's), never a package's display
-name, so the type does not change with the Appearance Package.
+When the user opens a matching file, Finder hands it to your app. How it
+arrives depends on your manifest:
+
+- If your manifest declares `<prefix>OpenFile` in `actions`
+  ([section 7](#7-manifests-registerapp)), your reducer's own case receives
+  `{ type, app: { id }, path }`, reduced by the kernel under the trust
+  Finder's own action arrived with.
+- Otherwise Finder builds `` `ClassicyApp${name}OpenFile` `` and the generic
+  handler appends the path to `apps[id].data.openFiles` and opens the app.
+  `name` here is always the internal name (the record's), never a package's
+  display name, so the type does not change with the Appearance Package.
 
 Your app may also be handed a document of **any** type. When the user opens
 a document no application registered its type for, the Finder asks which
-application should open it, as Mac OS 8.1's Easy Open did (or opens it in
-the application chosen for that kind of document before, or in the one
-application offered; the Mac OS Easy Open control panel sets which), and lists every
-mounted app that declares its own `<prefix>OpenFile` or has a non-empty
-`handlesFileTypes` (`classicyFinderCanOpenWith`). The path chosen there
-reaches your app the same way, whatever the document holds, so your open
-must cope with a document it cannot read: say so in your own alert, with
-your app in front, and close any window it opened for it (Movie Player,
-Picture Viewer, PDF Viewer and HyperCard show "The document “…” could not
-be opened.").
+application should open it. Platinum and System 7 ask as Mac OS 8.1's Easy
+Open did, and Windows 98 shows an Open With dialog. Under Easy Open the
+Finder may not ask at all: it opens the document in the application chosen
+for that kind of document before, or in the one application offered. (The
+Mac OS Easy Open control panel sets which.)
+
+The list of applications offered is every mounted app that declares its
+own `<prefix>OpenFile` or has a non-empty `handlesFileTypes`
+(`classicyFinderCanOpenWith`). The path chosen there reaches your app the
+same way, whatever the document holds. So your open must cope with a
+document it cannot read:
+
+- say so in your own alert, with your app in front;
+- close any window it opened for the document.
+
+Movie Player, Picture Viewer, PDF Viewer and HyperCard show "The document
+“…” could not be opened."
 
 By default `ClassicyApp` then renders one plain window per queued path. To render
 your own windows instead, set `handlesOwnFiles` and read the queue:
@@ -1604,36 +1624,47 @@ Keep the `` `${appId}_file_${filePath}` `` id convention. Window ids containing 
 filesystem separator (`:` or `/`) collapse to `/file` in analytics, which is what
 keeps user file names out of pageview paths.
 
-The convention also feeds the Apple menu's **Recent Documents**: every open
-through the Finder, the queue or an Open dialog records the document, and
-choosing it later reopens your app with only that document's window
-(`` `${appId}_file_${path}` ``) brought forward. So name each document window
-that way and dispatch your `CloseFile` when it closes, as above. An app that
-names its windows otherwise passes them to `openApp(ds, id, name, icon, {
-document, windows })` from its reducer (AGENT-REFERENCE §11, "Recent Items").
+The convention also feeds the desktop's list of **Recent Documents**, which
+is in the Apple menu under Platinum and System 7 and under Start ▸
+Documents in Windows 98. Every open through the Finder, the queue or an
+Open dialog records the document. Choosing it later reopens your app with
+only that document's window (`` `${appId}_file_${path}` ``) brought forward.
+
+So name each document window that way and dispatch your `CloseFile` when it
+closes, as above. An app that names its windows otherwise passes them to
+`openApp(ds, id, name, icon, { document, windows })` from its reducer
+([AGENT-REFERENCE §11, "Recent Items"](reference/11-extension-seams.md#recent-items-apple-menu-options)).
 
 ### The file system API
+
+To read or write files from your app, get the file system object with the
+`useClassicyFileSystem` hook:
 
 ```ts
 const fs = useClassicyFileSystem()     // default key "classicyStorage", separator ":"
 ```
 
-Paths use colons: `"Macintosh HD:Documents:Read Me"`.
+Paths name a drive, then each folder, then the file, with colons between
+them: `"Macintosh HD:Documents:Read Me"`. They are written that way under
+every Appearance Package.
 
-Every `ClassicyFileSystem` for a storage key shares one live tree. A change made
-through any of them — your app's `writeFile`, a Finder drag, a Save dialog's New
-Folder — is visible at once through all of them, and `useClassicyFileSystem`
-re-renders its component with a fresh `fs` (subscribed via
-`subscribeClassicyFileSystem`), so anything memoized on `fs` re-reads the tree.
-In an event handler that should not re-render on every change, use
-`useClassicyFileSystemAccessor()`, which returns a stable `() => fs`.
+Every `ClassicyFileSystem` for a storage key shares one live tree. A change
+made through any of them is visible at once through all of them, whether it
+is your app's `writeFile`, a Finder drag or a Save dialog's New Folder.
+`useClassicyFileSystem` re-renders its component with a fresh `fs`
+(subscribed via `subscribeClassicyFileSystem`), so anything memoized on `fs`
+re-reads the tree. In an event handler that should not re-render on every
+change, use `useClassicyFileSystemAccessor()`, which returns a stable
+`() => fs`.
+
+These are its methods:
 
 | Method | Purpose |
 |---|---|
 | `readFile(path)` | Contents, or `undefined`. |
 | `writeFile(path, data, metadata?)` | Returns `false` on a rejected path. |
 | `mkDir(path)` / `rmDir(path)` | Create / remove a folder. |
-| `move(path, toFolderPath, { name?, metadata? })` | Move a file or folder into another folder or drive (optionally renaming it and patching metadata in the same journaled move). Returns `{ ok: true, path }` (the new path) or `{ ok: false, reason }`: `missing`, `not-a-folder`, `same-folder`, `into-itself`, `locked` (drives, `_system` and read-only items or folders), `exists` (name clash — nothing is replaced). |
+| `move(path, toFolderPath, { name?, metadata? })` | Move a file or folder into another folder or drive. See the note below. |
 | `setMetadata(path, patch)` | The **only** way to change metadata. Returns `false` if the path does not resolve. |
 | `resolve(path)` | The entry. Returns `undefined` on a miss despite its declared type. |
 | `statFile(path)` / `statDir(path)` | Async entry info. |
@@ -1646,11 +1677,22 @@ In an event handler that should not re-render on every change, use
 | `flushNow()` / `flushNowAsync()` | Force a write. |
 | `buildSnapshot()` / `reconcileWithAdapters()` | Sync-adapter plumbing. |
 
+**`move`.** It can rename the item and patch its metadata in the same
+journaled move. It returns `{ ok: true, path }` (the new path) or
+`{ ok: false, reason }`. The reasons are `missing`, `not-a-folder`,
+`same-folder`, `into-itself`, `locked` (drives, `_system` and read-only
+items or folders) and `exists` (a name clash; nothing is replaced).
+
 **Never mutate `fs.fs` or an entry directly.** Every mutation must flow through
 these methods, or sync adapters will not see it. `writeFile` and `mkDir` reject
 any path containing `__proto__`, `constructor`, or `prototype`.
 
 ### Seeding a file system
+
+Seeding decides which drives, folders and files a first-time visitor finds.
+You pass the tree to `<Classicy>` as `defaultFileSystem`. In it, a key that
+starts with an underscore describes the entry, and any other key is a file
+or folder inside it:
 
 ```tsx
 <Classicy
@@ -1669,16 +1711,25 @@ any path containing `__proto__`, `constructor`, or `prototype`.
 ```
 
 `"merge"` deep-merges onto the library's default tree; `"exclusive"` replaces it.
-Both are seed-only — they apply when nothing is stored under
-`localStorage["classicyStorage"]`. `defaultFileSystemSeedMigrations` applies
-corrections to a **returning** visitor's persisted tree, after the library's
-own (`DefaultFSSeedMigrations`, skipped in `"exclusive"` mode). Give a
-migration an `id` to run it only once per visitor, which every `add` needs:
-otherwise an entry the visitor deletes comes back on the next boot. The live
-tree is a deep copy of the seed, so your `defaultFileSystem` object (and the
-library's `DefaultFSContent`) is never changed.
+Both are seed-only: they apply when nothing is stored under
+`localStorage["classicyStorage"]`.
+
+A visitor who has been before keeps the tree they left, so changing your
+seed does not reach them. For that there is `defaultFileSystemSeedMigrations`,
+which applies corrections to a **returning** visitor's persisted tree, after
+the library's own (`DefaultFSSeedMigrations`, skipped in `"exclusive"` mode).
+Give a migration an `id` to run it only once per visitor, which every `add`
+needs: otherwise an entry the visitor deletes comes back on the next boot.
+
+The live tree is a deep copy of the seed, so your `defaultFileSystem` object
+(and the library's `DefaultFSContent`) is never changed.
 
 ### Mirroring to a backend
+
+By default the file system lives only in this browser. To keep a copy on a
+server of yours, so that it survives a cleared browser or follows a person
+to another device, register a sync adapter. Classicy calls it as files
+change:
 
 ```ts
 registerClassicyFileSystemAdapter({
@@ -1692,12 +1743,15 @@ registerClassicyFileSystemAdapter({
 All methods are optional. Errors always degrade to local-wins. Journal `op`s are
 `write`, `mkdir`, `rmdir`, `meta`, `load` and `move` (the old path in `path`, the
 new one in `to`; metadata it set in `metadata`, keys it removed in
-`unsetMetadata`). Derived folders (Applications, Extensions, Control Strip
-Modules) are applied through `applyDerivedTree()` and never journal; their
-entries are left out of every snapshot and the localStorage write. Their names
-can follow an Appearance Package's display names: an entry never overwrites a
+`unsetMetadata`).
+
+Some folders are derived: Classicy fills Applications, Extensions and
+Control Strip Modules from the apps that are mounted. Derived folders are
+applied through `applyDerivedTree()` and never journal; their entries are
+left out of every snapshot and the localStorage write. Their names can
+follow an Appearance Package's display names: an entry never overwrites a
 static file of the same name, and takes "<own name> (<id>)" instead
-(AGENT-REFERENCE §8, "App display overrides").
+([AGENT-REFERENCE §8, "App display overrides"](reference/08-02-appearance-packages.md#app-display-overrides)).
 
 The desktop state (themes, windows, icons, settings) mirrors the same way, so
 a signed-in user's desktop follows them across devices:
@@ -1710,24 +1764,36 @@ registerClassicyStateAdapter({
 }, { snapshotDebounceMs: 500, reconcileTimeoutMs: 5000 })
 ```
 
-The desktop draws nothing until the boot reconcile settles, for at most each
-adapter's `reconcileTimeoutMs`; errors, timeouts and invalid states keep the
-local state, and an adapter that reconciles takes no snapshot until a
-reconcile with it succeeds (it is retried), so a failed boot never pushes a
-device's defaults over the account's copy. The menu bar clock's minute tick
-sends nothing. `onSnapshot` must throw when it did not store the snapshot.
-Call `reconcileClassicyState()` again when the remote copy may have changed
-(a sign-in), and `flushClassicyState()` to save before signing out
-(AGENT-REFERENCE §7, "Mirroring the desktop state").
+What to know about the state adapter:
+
+- The desktop draws nothing until the boot reconcile settles, for at most
+  each adapter's `reconcileTimeoutMs`.
+- Errors, timeouts and invalid states keep the local state.
+- An adapter that reconciles takes no snapshot until a reconcile with it
+  succeeds (it is retried), so a failed boot never pushes a device's
+  defaults over the account's copy.
+- The menu bar clock's minute tick sends nothing.
+- `onSnapshot` must throw when it did not store the snapshot.
+- Call `reconcileClassicyState()` again when the remote copy may have
+  changed (a sign-in), and `flushClassicyState()` to save before signing
+  out
+  ([AGENT-REFERENCE §7, "Mirroring the desktop state"](reference/07-file-system-and-sync-adapters.md#mirroring-the-desktop-state)).
 
 ### Making your content findable: search sources
 
-The Finder's File ▸ Find… (⌥F) opens **Find File**, which searches the file
-system by name, kind, dates, size, label and more. To let users find your
-own content there too (an archive, a catalog, a remote API), register a
-**search source**. Find File then shows a Search Internet tab, after Mac OS
-8.5's Sherlock: the words typed, your source as a channel with an On box,
-and Search.
+Every desktop has a way to search for files. Classicy's is the **Find
+File** app, which searches the file system by name, kind, dates, size,
+label and more. Platinum and System 7 open it from the Finder's File ▸
+Find… (⌥F); Windows 98 shows it as Find: All Files, under Start ▸ Find.
+
+To let users find your own content there too (an archive, a catalog, a
+remote API), register a **search source**. Find File then gives your source
+a tab of its own beside the file search. Under Platinum and System 7 that
+is a Search Internet tab, after Mac OS 8.5's Sherlock: the words typed,
+your source as a channel with an On box, and Search. Under Windows 98 it is
+a fourth page of the Find window.
+
+A source is an id, a name and a `search` function that returns results:
 
 ```ts
 // At module scope (or in an effect, keeping the returned unregister).
@@ -1778,8 +1844,8 @@ registerClassicyFindSource({
   rejects is logged like a throw.
 - Re-registering the same `id` replaces the source; the call returns the
   unregister. `useClassicyFindSources()` lists the sources in a component.
-- With no source registered, Find File is Mac OS 8.1's window, with no tabs.
-  Both Appearance Packages show the tab once one is.
+- With no source registered, Find File has no such tab. Every Appearance
+  Package shows it once one is.
 - Your own files are found by Find File without a source: it searches the
   desktop's file system (`fileSystemStorageKey`). A file whose bytes live
   behind a `_url` is found without a request; its size is read (a HEAD
@@ -1797,7 +1863,18 @@ sources"](reference/11-extension-seams.md#find-file-and-search-sources).
 
 ## 12. Dialogs and alerts
 
+Sometimes an app has to stop and ask the person something, or tell them
+something they must not miss. Classicy gives you four tools for that, and
+this section takes them in turn: an alert for a short message with buttons,
+a notification for when your app is in the background, the standard file
+dialogs for choosing and saving files, and forms for laying out a dialog of
+your own.
+
 ### Alerts
+
+An alert is a small window that interrupts with a message and waits for an
+answer: "Discard changes?", with Cancel and Discard. The active Appearance
+Package draws it, with the icon and sound that suit the kind of alert.
 
 An alert contains **only** an icon, text, and buttons. Anything with a text field
 or a control is a window, not an alert.
@@ -1820,12 +1897,21 @@ or a control is a window, not an alert.
 />
 ```
 
-Button roles: `default` (Return triggers it, gets the ring), `cancel`
-(Escape / Command-period), `help` (far left), `normal`. Omit `buttons` and a
-sensible set is generated from `alertType`. `defaultButtonId={null}` makes
-no button the default (no ring, Return does nothing, the alert rather than a
-button takes the focus), for a choice where every answer can lose data
-(HIG7 p.206).
+`alertType` sets the icon: `"note"` for information, `"caution"` for a
+question before something risky, `"stop"` for something that cannot go on.
+`label` is the main line and `message` the smaller text under it.
+
+Each button has a role:
+
+- `default`: Return triggers it, and it gets the default button's ring.
+- `cancel`: Escape or Command-period triggers it.
+- `help`: placed at the far left.
+- `normal`: any other button.
+
+Omit `buttons` and a sensible set is generated from `alertType`.
+`defaultButtonId={null}` makes no button the default: no ring, Return does
+nothing, and the alert rather than a button takes the focus. Use it for a
+choice where every answer can lose data (HIG7 p.206).
 
 > **`onClose` fires after *every* button**, in addition to that button's own
 > `onClick`. A handler pair that undoes itself is a real failure mode here.
@@ -1833,10 +1919,11 @@ button takes the focus), for a choice where every answer can lose data
 ### Notifications: asking for attention from the background
 
 An alert is for the app in front. When your app (or the host behind it)
-needs the user while they are elsewhere, a finished download, a new
-message, the end of a long job, post a **notification** instead, as a Mac OS
-application did through the Notification Manager (Inside Macintosh:
-Processes, ch. 5). It works from anywhere, outside React included:
+needs the user while they are elsewhere, post a **notification** instead.
+A finished download, a new message and the end of a long job are the usual
+cases. (A Mac OS application did the same through the Notification Manager;
+see Inside Macintosh: Processes, ch. 5.) It works from anywhere, outside
+React included:
 
 ```ts
 import { classicyNotify, removeClassicyNotification } from '@classicy/classicy'
@@ -1849,27 +1936,50 @@ const id = classicyNotify({
 })
 ```
 
-By default the request puts a ◆ beside your app's name in the Application
-menu (while your app is in the background; in front it keeps its ✓) and
-blinks your app's icon over the Application menu's own, once a second
-(steady for users who prefer reduced motion). That is the reference's
-suggested default: no sound and no alert unless you ask. `mark: false`
-blinks the icon over the Apple menu instead, `icon: "/other.png"` or
-`icon: false` changes or drops it, and `sound: "ClassicyAlertQuack"` names a
-sprite. The sound plays once at the alert volume (silent when muted); the
-alert shows once, one request's at a time.
+A notification can do three things, and you choose which: mark your app in
+the menu bar, play a sound, and show an alert.
 
-The mark and the icon **stay until the request is removed**. Classicy
-removes it for you when your app comes to the front, or when the user
-answers its alert while your own app hosts it (pass `removeOnActivate:
-false` to keep it, then call `removeClassicyNotification(id)` yourself),
-and when your app quits. Post one
-request per occurrence: each is presented separately. Requests are session
-state, never persisted; `useClassicyNotifications()` lists them.
-HyperCard stacks cannot post them. Full reference:
-[`docs/AGENT-REFERENCE.md`](AGENT-REFERENCE.md) §4.11.
+**The mark.** By default the request puts a ◆ beside your app's name in the
+Application menu (while your app is in the background; in front it keeps
+its ✓). It also blinks your app's icon over the Application menu's own, once
+a second (steady for users who prefer reduced motion). That is the
+reference's suggested default: no sound and no alert unless you ask.
+
+The mark and the blinking icon belong to a screen menu bar, as Platinum and
+System 7 draw. A package with no screen menu bar, such as Windows 98, draws
+neither; a `message` or a `sound` still reaches the person there.
+
+**The options.** `mark: false` blinks the icon over the Apple menu instead.
+`icon: "/other.png"` or `icon: false` changes or drops the icon, and
+`sound: "ClassicyAlertQuack"` names a sprite. The sound plays once at the
+alert volume (silent when muted). The alert shows once, one request's at a
+time.
+
+**How long it lasts.** The mark and the icon **stay until the request is
+removed**. Classicy removes it for you:
+
+- when your app comes to the front, or when the user answers its alert
+  while your own app hosts it (pass `removeOnActivate: false` to keep it,
+  then call `removeClassicyNotification(id)` yourself);
+- when your app quits.
+
+Post one request per occurrence: each is presented separately. Requests are
+session state, never persisted; `useClassicyNotifications()` lists them.
+HyperCard stacks cannot post them. The
+[notifications reference](reference/04-11-notifications.md) has every
+field; it is part of [`docs/AGENT-REFERENCE.md`](AGENT-REFERENCE.md).
 
 ### File dialogs
+
+A file dialog is the standard window for choosing a file to open or a place
+to save one. Use it, not a dialog of your own, so that opening a file works
+the way the person expects on that desktop. Each Appearance Package draws
+its own: Platinum's is Mac OS 8.5's Navigation Services dialog, for
+example.
+
+You tell the dialog which volumes (drives, and the desktop) the person may
+browse and which file types to show. It calls you back with what they
+chose:
 
 ```tsx
 const volumes = useMemo(() => [desktopVolume(fs), fileSystemVolume(fs, "Macintosh HD")], [fs])
@@ -1887,7 +1997,15 @@ const volumes = useMemo(() => [desktopVolume(fs), fileSystemVolume(fs, "Macintos
 />
 ```
 
+`volumes` is memoized so the dialog is not rebuilt on every render.
+`ClassicyFileSaveDialog` is the matching dialog for saving.
+
 ### Forms
+
+`ClassicyForm` lays out a group of controls as a dialog's contents, with
+labels lined up and the buttons in a row at the bottom, as each package
+spaces them. Use it for a settings window or any window that collects
+input and ends in OK and Cancel.
 
 ```tsx
 <ClassicyForm layout="dialog" onSubmitFunc={submit}>
@@ -1900,7 +2018,9 @@ const volumes = useMemo(() => [desktopVolume(fs), fileSystemVolume(fs, "Macintos
 </ClassicyForm>
 ```
 
-Submitting never navigates.
+In the sample, `ClassicyFormButtonRow` holds the buttons, and the OK button
+is marked `isDefault` with `buttonType="submit"`, so pressing Enter submits
+the form. `onSubmitFunc` is called on submit. Submitting never navigates.
 
 ---
 
