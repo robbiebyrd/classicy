@@ -16,8 +16,10 @@ pnpm --filter @classicy/appearance-system7 build              # vite build + ver
 
 - It reaches the core only as `@classicy/classicy`. The one Platinum module
   it imports is `screenSavers/platinumScreenSavers.ts`, by relative import,
-  re-exporting none of it (`System7SourceImports.test.ts`); its
-  `src/styles/_screenSavers.scss` is the only Platinum stylesheet it loads.
+  re-exporting none of it (`System7SourceImports.test.ts`); its own
+  `src/styles/_screenSavers.scss` loads Platinum's saver index
+  (`screenSavers/_platinumScreenSavers.scss`), the only Platinum stylesheet
+  it loads.
   Its `dist/types` declare nothing of Platinum's.
 - Its look is its own `@layer classicy.package` block; it lays every dither
   from the window (`patternOrigin`).

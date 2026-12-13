@@ -34,9 +34,10 @@ before; Windows 98 declares them all (`windows98.json` `layout`):
 The window behaviors (minimize and `classicyVisibleSuccession`, maximize and
 `restoreRect`, the sizing border, keyboard Move and Size, the window
 registry, attention, the taskbar band) are under Window Order & Focus
-Succession above; the system menu under Contextual Menus below; Help in one
+Succession ([windows.md](windows.md)); the system menu under Contextual Menus
+([menus-and-keyboard.md](menus-and-keyboard.md)); Help in one
 menu, and the window bar's Help and About under a taskbar, under App display
-overrides. Under a taskbar a window bar's Help leads with Help Topics
+overrides ([theming.md](theming.md)). Under a taskbar a window bar's Help leads with Help Topics
 (`APPLE_GUIDE_SHOW_HELP_TOPICS_EVENT`, as Start ▸ Help does, under
 `help.topicWindow: "winhelp"`) and What's This? (W, Shift+F1 drawn only,
 `startClassicyWhatsThis`, under `balloonHelp.contextHelp: "whatsThis"`), and
@@ -194,7 +195,7 @@ only, most recent first, at most 15, `ClassicyAppFinderPathsMoved` renames
 them; store-free, never persisted), Run..., and, after Empty Trash… and
 Reset PRAM…, Log Off <name>... (only with `ClassicyDesktop`'s `userName`) and
 Shut Down...; Find ▸ Files or Folders... (Find File and search sources,
-above); no Favorites. Those open the shell's dialogs through
+[finder-and-files.md](finder-and-files.md)); no Favorites. Those open the shell's dialogs through
 `ClassicyDesktopShowSystemDialog` (`"shutDown"`,
 `"run"`, `"logOff"`, and the taskbar's `"taskbarDrop"` message box (titled
 "Taskbar", the stop icon, as explorer.exe's `ShellMessageBox(…, 711, 518,

@@ -125,7 +125,7 @@ prop takes the strip's props (`disabledModules`, `defaultCollapsed`,
 
 Under a package whose layout declares `taskbar` (Windows 98) no strip is
 drawn: `ClassicyDesktop` mounts the taskbar in its place, and the strip's
-modules become the status area's notification icons (Windows Shell, below).
+modules become the status area's notification icons (Windows Shell, [windows-shell.md](windows-shell.md)).
 
 Modules come only from `registerClassicyControlStripModule`
 (`ClassicyControlStripRegistry.ts`) — `{ id, label, icon, appId?, order?,
@@ -277,7 +277,7 @@ them under a dialog). A tear-off's release and its click are swallowed (no
 window under it comes forward), and the stored position is kept on the
 desktop (`classicyAppSwitcherTearOffPosition`). Platinum draws it as 8.5
 does: the floating window's frame, bar and dots (`platinum-windoid`,
-below), with 8.5's taller bar, #777777 dots and face-colored top right
+[theming.md](theming.md)), with 8.5's taller bar, #777777 dots and face-colored top right
 bevel corner (`$face-corners`; 8.1's is white), and its own packed buttons
 in a sunken well, each icon 4 px in from its button's edge, named buttons
 at least 8.5's 150 px wide (knob `applicationSwitcher.namedButtonWidth`, on

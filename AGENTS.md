@@ -72,9 +72,10 @@ Each is one line here; the link holds the full text and its reasons.
 - No `!important` in any SCSS; a state rule follows the base rule it
   overrides
   ([cascade](docs/architecture/theming.md#vocabulary-and-cascade)).
-- Never hand-edit generated files: the barrel `index.ts` files (barrelsby)
-  and the vocabulary (`node bin/generate-vocabulary.ts`)
-  ([build](docs/architecture/build.md)).
+- Never hand-edit generated files: the barrel `index.ts` files (barrelsby,
+  [build](docs/architecture/build.md)) and the vocabulary
+  (`node bin/generate-vocabulary.ts`,
+  [vocabulary](docs/architecture/theming.md#vocabulary-and-cascade)).
 - Classicy styles are `.scss` under `src/` (or a package's `src/`), never a
   plain `.css`, and never with a CSS `@import`
   ([build](docs/architecture/build.md)).

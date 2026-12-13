@@ -181,6 +181,30 @@ describe("the documentation structure (plan 0021-wkg)", () => {
 		expect(text).not.toContain("wiz-claude");
 	});
 
+	it("names every shipped doc in build.md's published-files paragraph", () => {
+		const manifest = JSON.parse(read(at("package.json"))) as {
+			files: string[];
+		};
+		const paragraph =
+			read(at(`${ARCHITECTURE}/build.md`))
+				.split("\n")
+				.find((line) => line.startsWith("- **Published SCSS**")) ?? "";
+		const shipped = manifest.files
+			.filter((entry) => entry.startsWith("docs/"))
+			.map((entry) => entry.replace(/^docs\//, ""));
+		const unnamed = shipped.filter((entry) => !paragraph.includes(entry));
+		expect(unnamed).toEqual([]);
+	});
+
+	it("drops the wiz-claude import everywhere it was copied", () => {
+		const files = [
+			"AGENTS.md",
+			...repoFiles().filter((file) => file.startsWith(`${ARCHITECTURE}/`)),
+		];
+		for (const file of files)
+			expect(read(at(file)), file).not.toContain("wiz-claude");
+	});
+
 	it("gives each package a short AGENTS.md", () => {
 		for (const dir of [
 			"packages/appearance/platinum",

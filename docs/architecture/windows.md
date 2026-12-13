@@ -239,7 +239,7 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   `focusWindow`, a window opening) shows it again. A hidden app's container
   and modals are `display: none` with its windows still mounted; the next
   shown app takes the menu bar, and a hidden app's icon is dimmed in the
-  Application menu (`iconDimming`, below).
+  Application menu (`iconDimming`, [theming.md](theming.md)).
 - `ClassicyApp` (with `defaultWindow` set) refocuses the last-focused open
   window via `pickWindowToRestore` when the app is focused but no window is,
   reading the **live** store, not the render snapshot, so a window that

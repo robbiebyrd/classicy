@@ -22,7 +22,7 @@ pnpm add @classicy/classicy @classicy/appearance-system7
 A host may load System 7 alone or beside Platinum
 (`@classicy/appearance-platinum`); the Appearance Manager switches between
 them. A host that loads both installs all three packages at
-one version and bumps them together (see "Beside Platinum", below). The
+one version and bumps them together (see "Beside other packages", below). The
 package ships its type declarations (`bundler`, `node16` and `nodenext`
 resolution).
 

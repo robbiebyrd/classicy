@@ -141,10 +141,10 @@ Platinum draws Mac OS 8.5 where 8.5 has the part, and Mac OS 8.1 where it
 does not, pixel for pixel against captures of both and against the Human
 Interface Guidelines (HIGOS8) figures:
 
-- **Window chrome**: 8.5's title bar (ridged stripes, 8.1's control boxes,
+- **Window chrome**: 8.5's title bar (ridged stripes, 8.1's and 8.5's control boxes,
   the proxy icon only for a window that stands for an item), a whole-pixel
   frame and a one-border-width drop shadow; inactive windows draw 8.1's
-  flat frame. Floating windows are 8.5's windoids.
+  and 8.5's flat frame. Floating windows are 8.5's windoids.
 - **Menus and the menu bar**: 8.5's twenty-row bar with its rounded screen
   corners, titles boxed from x 9, rows 16 px, and the theme's accent ramp
   for a title held open.

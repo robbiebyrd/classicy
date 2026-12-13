@@ -21,7 +21,7 @@ the Application Switcher and the control panels; §4.10).
     Windows 98 looks, each an Appearance Package (ES + UMD builds, types
     included) a host imports once at its entry (§8, "Appearance Packages").
   - `create-classicy`: the `npm create classicy` scaffolder for a new app
-    (below).
+    (§1).
 - License: Unlicense
 - Peer dependencies you must install: `react` (18 or 19) and `react-dom`
   (`@types/react` is an optional peer). `zustand`, `immer`,
