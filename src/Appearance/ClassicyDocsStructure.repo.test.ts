@@ -526,6 +526,8 @@ const READABLE_GUIDES: string[] = [
 	"README.md",
 	"docs/UPGRADING.md",
 	"packages/appearance/windows98/README.md",
+	"packages/appearance/system7/README.md",
+	"packages/appearance/platinum/README.md",
 ];
 
 /** The headings whose next non-blank line is a code fence or a table row: a section that opens with no prose. */
