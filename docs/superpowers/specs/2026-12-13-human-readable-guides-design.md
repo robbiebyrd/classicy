@@ -341,3 +341,43 @@ plan 0023-qj0 and stories 0240 to 0249.
 - Whether a long paragraph becomes shorter paragraphs or a list.
 - Which terms a given file needs explained.
 - How the preservation script is written.
+
+# Additions of 2026-12-13
+
+The owner added two things after reading the rewritten guide.
+
+## Section titles in Building a Classicy App (owner, 2026-12-13)
+
+The owner changed six headings after reading the rewritten guide, which overrides "headings keep their text" for these and no others:
+
+- `## 4. ClassicyApp reference` becomes `## 4. Apps`.
+- `## 5. ClassicyWindow reference` becomes `## 5. Windows`.
+- `## 6. State: the store, selectors, dispatch` becomes `## 6. App State`.
+- `## 7. Manifests: registerApp` becomes `## 7. Register an App`.
+- `## 16. Extensions, global shortcuts and Control Strip modules` becomes three sections: `## 16. Extensions`, `## 17. Global shortcuts` and `## 18. Control Strip modules`. Persistence, Testing and the checklist become sections 19, 20 and 21.
+
+Every link to an old anchor, in this file and in every other tracked file, moves to the new one, and every citation of a renumbered section takes its new number. The link guard proves none is left broken. Each changed heading is listed in the pull request.
+
+## Storybook (owner, 2026-12-13)
+
+The owner asked for the same treatment of Storybook's stories and docs. Storybook is where a person meets each component, so it has the same reader as the guides. What that reader finds today, counted on the branch:
+
+- 91 story files hold 564 stories. 71 stories have no description. 60 descriptions use an em dash, 50 name Mac OS or its guidelines, and 10 run past 80 words.
+- Each component's Docs page opens with a description. On 66 pages that is the component's source comment, written for maintainers: a median of 154 words of measurements and internals, and up to 549. On 20 pages there is none.
+- `storybook/Welcome.mdx` describes Classicy as a Mac OS 8 framework, links the old npm package, installs no Appearance Package and says an app gets an Apple-menu entry.
+
+The same shape and rules apply, fitted to Storybook's three kinds of text:
+
+1. **The Docs page description.** Each story file gains a JSDoc comment above its meta: what the component is in the desktop's terms, when you use it, and how the packages draw it where they differ. Two to five sentences. Storybook shows a comment above the meta in place of the component's source comment (its order is the `docs.description.component` parameter, then the comment above the meta, then the component's own), and recommends the comment over the parameter. The source comment stays where it is, for maintainers, so nothing is lost.
+2. **The story description.** The comment above each story says what the story shows and why you would look at it, in one to three sentences, starting with what the person sees. Every story has one.
+3. **The Welcome page and `storybook/README.md`.** The shape and all ten rules, as for a guide. Welcome is corrected against the source.
+
+Package-neutral wording applies as everywhere. A story under **Appearance/System 7** or **Appearance/Windows 98** is that package's own, so naming its operating system there is right. A citation of a source (HIGOS8 p.23) stays; the sentence around it must not say a behavior every package has is Mac OS's.
+
+What must not change in a story file: every line that is not a comment. Story names, args, render functions, play functions and imports are untouched; `pnpm storybook:typecheck` and lint prove the files still compile.
+
+Kept so by three checks, each seen to fail first, in `src/Appearance/ClassicyDocsStructure.repo.test.ts`:
+
+- every story file's meta has a component description;
+- every exported story has a description;
+- no component or story description contains an em dash.
