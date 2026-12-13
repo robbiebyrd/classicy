@@ -703,7 +703,8 @@ function storyDocs(text: string): ClassicyStoryDocs {
 	const between = (from: number, to: number | undefined) =>
 		lines.slice(from, to).join("\n");
 	return {
-		title: /\btitle:\s*"([^"]+)"/.exec(text)?.[1] ?? null,
+		title:
+			/\btitle:\s*"([^"]+)"/.exec(between(metaLine, undefined))?.[1] ?? null,
 		component:
 			component ??
 			descriptionParameter(between(metaLine, found[0]?.line), "component"),
@@ -750,6 +751,18 @@ describe("story descriptions", () => {
 		expect(docs.title).toBe("Controls/Button");
 		expect(docs.component).toBe("A push button. It starts an action.");
 		expect(docs.stories).toEqual([]);
+	});
+
+	it("reads the sidebar title from the meta, past a title in the data above it", () => {
+		const docs = storyDocs(
+			story(
+				'const topic = { title: "How do I make an alias?" };',
+				"const meta = {",
+				'\ttitle: "Extensions/AppleGuide",',
+				"};",
+			),
+		);
+		expect(docs.title).toBe("Extensions/AppleGuide");
 	});
 
 	it("reads a description parameter where there is no comment", () => {

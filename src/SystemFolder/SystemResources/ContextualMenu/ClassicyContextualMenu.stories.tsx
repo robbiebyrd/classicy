@@ -15,6 +15,14 @@ const MENU_ITEMS = [
 	{ id: "trash", title: "Move To Trash", onClickFunc: fn() },
 ];
 
+/**
+ * A menu that opens at a point on the screen, already open. It is the surface
+ * behind right-click menus and menu bar extension menus.
+ *
+ * Most apps never use it directly. To give something a right-click menu, wrap
+ * it in `ClassicyContextualMenuTarget`, or give its window or app a
+ * `contextMenu`.
+ */
 const meta = {
 	title: "Controls/ContextualMenu",
 	component: ClassicyContextualMenu,
