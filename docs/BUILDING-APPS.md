@@ -243,6 +243,15 @@ falls through.
 
 ## 4. `ClassicyApp` reference
 
+`ClassicyApp` is the container every app is wrapped in. It draws nothing of
+its own. Its job is to tell the desktop that the app exists: it registers
+the app, gives it an icon and a place in the Applications folder, and
+renders the app's windows (its children) while the app is open.
+
+You use one `ClassicyApp` per app, at the top of the app's component. The
+props say what kind of app it is: whether it has a desktop icon, whether it
+runs in the background, which files it opens. These are its props:
+
 ```ts
 interface ClassicyAppProps {
     id: string
@@ -265,31 +274,65 @@ interface ClassicyAppProps {
 }
 ```
 
+The table gives what each prop does and what happens when you leave it out.
+A dash means there is no default. The
+[app reference](reference/03-building-an-app.md) lists every prop,
+including the few this guide leaves to later sections.
+
 | Prop | Default | Purpose |
 |---|---|---|
 | `id` | — | Unique app id. Convention: `MyApp.app`. |
-| `name` | — | Internal name, and the display name unless a package overrides it. Builds file-open action types — prefer one word. |
+| `name` | — | Internal name, and the display name unless a package overrides it. Classicy builds file-open action types from it, so prefer one word. |
 | `icon` | — | Icon URL. Required even for extensions, which never render it. |
-| *(display overrides)* | — | Not a prop: an Appearance Package's `apps[id]` may show another `name`, `icon` and balloon `description` for your app wherever it is drawn. The props stay the internal identity and the default. Text your app draws that names the app reads `useClassicyAppIdentity(id, { name, icon })`. |
-| `defaultWindow` | — | Enables focus restore: when the app is focused but none of its open windows is, the most recently focused one is refocused (this window if none has been). |
+| *(display overrides)* | — | Not a prop. An Appearance Package may show your app under another name, icon and description. See the note below. |
+| `defaultWindow` | — | The app's main window, by id. It enables focus restore. See the note below. |
 | `showDesktopIcon` | `true` | Draw an icon on the desktop. |
 | `showInApplicationsFolder` | `true` | List the app in the derived Applications folder. Independent of the above. |
-| `desktopIconBalloonHelp` | manifest `description` | Balloon help for the desktop icon. A bare string is titled with the name the icon shows. Pass it only for copy of your own: given, it beats a package's `description`; omitted, the icon shows the package's `description`, else the manifest's, resolved at render. |
-| `addSystemMenu` | — | Add an Apple-menu entry. Forced off for extensions. |
-| `extension` | `false` | Background app: always open, no icon, no focus, no Apple-menu entry. |
+| `desktopIconBalloonHelp` | manifest `description` | The help text shown for the desktop icon. See the note below. |
+| `addSystemMenu` | — | Add the app to the system menu. Forced off for extensions. See the note below. |
+| `extension` | `false` | Background app: always open, no icon, no focus, no system-menu entry. |
 | `globalShortcuts` | — | Honored **only** when `extension` is set. |
-| `bootIcon` | — | Show an icon in the startup parade. `true` uses the app icon; a string uses that icon. An `extension` parades already; `false` keeps it out. |
+| `bootIcon` | — | Show an icon in the startup parade, the icons drawn while the desktop starts. `true` uses the app icon; a string uses that icon. An `extension` parades already; `false` keeps it out. |
 | `debug` | `false` | Render a JSON-tree debugger window over the app's store entry. |
 | `handlesFileTypes` | — | File types Finder should route to this app. |
 | `handlesOwnFiles` | `false` | Suppress the automatic file windows and render your own. |
 | `contextMenu` | — | Right-click menu for every window of this app, unless a window overrides it. |
-| `quitMenuItem` | `true` | The automatic File ▸ Quit (§9, "Quitting"). `false` adds none; `{ keyboardShortcut }` sets its chord in every package (`false`: none). Extensions never get one. |
+| `quitMenuItem` | `true` | The automatic File ▸ Quit ([§9, "Quitting"](#quitting)). `false` adds none; `{ keyboardShortcut }` sets its chord in every package (`false`: none). Extensions never get one. |
 
 Children render only when the app is open.
 
+Notes on the table:
+
+- **Display overrides.** An Appearance Package's `apps[id]` may show
+  another `name`, `icon` and balloon `description` for your app wherever it
+  is drawn. The props stay the internal identity and the default. Text your
+  app draws that names the app reads
+  `useClassicyAppIdentity(id, { name, icon })`;
+  ["Display overrides: what your app must do"](#display-overrides-what-your-app-must-do),
+  below, has the details.
+- **`defaultWindow`.** When the app is focused but none of its open windows
+  is, the most recently focused one is refocused (this window if none has
+  been).
+- **`desktopIconBalloonHelp`.** A bare string is titled with the name the
+  icon shows. Pass it only for copy of your own. Given, it beats a
+  package's `description`. Omitted, the icon shows the package's
+  `description`, else the manifest's, resolved at render.
+  [Section 13](#13-balloon-help) explains balloon help.
+- **`addSystemMenu`.** The system menu is the desktop's own menu, where
+  things that are always at hand are listed. Platinum and System 7 draw it
+  as the Apple menu. Windows 98 has no such menu: there, an app with a
+  system-menu entry is listed under Start ▸ Settings ▸ Control Panel,
+  unless it is in the Applications folder, which Windows 98 shows under
+  Start ▸ Programs.
+
 ### Three canonical shapes
 
-**Standard app** — desktop icon, Applications entry, its own File menu:
+Most apps are one of three kinds, and each kind is a combination of the
+props above. Pick the one that matches what the person using the desktop
+should see.
+
+**Standard app**: desktop icon, Applications entry, its own File menu.
+This is a program the person opens from its icon, such as SimpleText:
 
 ```tsx
 <ClassicyApp
@@ -301,7 +344,9 @@ Children render only when the app is open.
 >
 ```
 
-**Control panel** — Apple menu only, no desktop icon:
+**Control panel**: a system-menu entry and no desktop icon. This is a
+small settings window the person reaches from the system menu (the Apple
+menu, under Platinum and System 7):
 
 ```tsx
 <ClassicyApp
@@ -314,7 +359,9 @@ Children render only when the app is open.
 >
 ```
 
-**Background extension** — no window, no icon, runs from boot:
+**Background extension**: no window, no icon, runs from boot. This is code
+that works unseen, such as a bridge, a listener or a poller
+([section 16](#16-extensions-global-shortcuts-and-control-strip-modules)):
 
 ```tsx
 <ClassicyApp id={appId} name={appName} icon={appIcon} extension addSystemMenu={false}>
@@ -322,34 +369,50 @@ Children render only when the app is open.
 
 ### What mounting does
 
-On mount, `ClassicyApp` dispatches, in order:
+You rarely need this list. It is here for when you are working out why an
+icon or a menu entry did or did not appear. `ClassicyApp` tells the desktop
+about the app by dispatching actions, which are messages to the store
+([section 6](#6-state-the-store-selectors-dispatch)). On mount, `ClassicyApp`
+dispatches, in order:
 
-1. `ClassicyAppLoad` — creates or refreshes `apps[id]`, storing `contextMenu`
-   and refreshing `name` and `icon` from the props (never a package's override).
-2. `ClassicyDesktopAppMenuAdd` / `…Remove` — per `addSystemMenu`.
-3. `ClassicyDesktopIconAdd` with `kind: "app_shortcut"`, or `ClassicyDesktopIconRemove`
-   when both icon surfaces are off. (The removal matters: icons persist to
-   `localStorage`, so a stale icon would otherwise survive.)
-4. `ClassicyBootParadeIconAdd` — when `bootIcon` is set.
-5. `ClassicyAppRegisterFileTypes` — when `handlesFileTypes` is set.
-6. `ClassicyShortcutRegister` per entry — extensions only.
+1. `ClassicyAppLoad`: creates or refreshes `apps[id]`, storing `contextMenu`
+   and refreshing `name` and `icon` from the props (never a package's
+   override).
+2. `ClassicyDesktopAppMenuAdd` / `…Remove`: per `addSystemMenu`.
+3. `ClassicyDesktopIconAdd` with `kind: "app_shortcut"`, or
+   `ClassicyDesktopIconRemove` when both icon surfaces are off. The removal
+   matters: icons persist to `localStorage`, so a stale icon would otherwise
+   survive.
+4. `ClassicyBootParadeIconAdd`: when `bootIcon` is set.
+5. `ClassicyAppRegisterFileTypes`: when `handlesFileTypes` is set.
+6. `ClassicyShortcutRegister` per entry: extensions only.
 
-`contextMenu` is deliberately **excluded** from the effect's dependencies, so an
-inline array literal does not re-fire the effect.
+One thing to watch for: `contextMenu` is deliberately **excluded** from the
+effect's dependencies, so an inline array literal does not re-fire the
+effect.
 
 ### Alias badging
 
-Every icon `ClassicyApp` registers has kind `app_shortcut`, so it renders the
-Mac OS 8 alias arrow over its bottom-left corner and italicizes its label. System
-kinds (`drive`, `trash`, `directory`, `file`, `icon`) get neither.
+An app's desktop icon is a shortcut to the app, not the app itself, and it
+is drawn as one. Every icon `ClassicyApp` registers has kind `app_shortcut`,
+so it renders the package's alias badge over its bottom-left corner:
+the Mac OS 8 alias arrow under Platinum, the shortcut overlay under Windows
+98. Platinum and System 7 also italicize its label, as Mac OS does an
+alias's; Windows 98 leaves it upright.
+
+System kinds (`drive`, `trash`, `directory`, `file`, `icon`) get neither.
+You have nothing to do for any of this.
 
 ### Display overrides: what your app must do
 
 An Appearance Package can show your app under another name, icon and balloon
-copy (`apps[id]`). The shell does the rest by itself: the desktop icon, the
-Applications or Extensions entry, the App Switcher, the Apple menu, the About
-box, the startup parade and a Control Strip module you own with `appId` all
-follow the package, with no code in your app.
+copy (`apps[id]`). Windows 98, for example, shows SimpleText as Notepad and
+HyperCard as ToolBook, so each desktop uses the names its people expect.
+
+The shell does the rest by itself. The desktop icon, the Applications or
+Extensions entry, the App Switcher, the system menu, the About box, the
+startup parade and a Control Strip module you own with `appId` all follow
+the package, with no code in your app.
 
 Your app has work to do only where it draws or builds from its own name:
 
@@ -369,54 +432,69 @@ Your app has work to do only where it draws or builds from its own name:
   `` `ClassicyApp${appName}CloseFile` ``.
 - **Your About item** keeps the id `useClassicyAboutMenu` gives it,
   `${appId}_about`, and a title in the internal name: its plain "About", or
-  `` `About ${appName}` `` when you retitle it (stored menus never hold a
-  display name). A window's own menu bar retitles the item "About <display
-  name>" only when it finds `${appId}_about` titled `` `About ${appName}` ``;
-  another id, or other wording, is drawn as stored. The screen menu bar always
-  titles the hoisted Apple-menu copy "About <display name>".
+  `` `About ${appName}` `` when you retitle it. Stored menus never hold a
+  display name. The menu bars then retitle it when they draw it:
+  - A window's own menu bar retitles the item "About <display name>" only
+    when it finds `${appId}_about` titled `` `About ${appName}` ``. Another
+    id, or other wording, is drawn as stored.
+  - The screen menu bar always titles the hoisted copy in the system menu
+    "About <display name>". (Hoisting means the menu bar moves your About
+    item out of your File menu and into the system menu;
+    [section 9](#9-menus) explains it.)
 
 ---
 
 ## 5. `ClassicyWindow` reference
 
-The props an app uses, with their defaults (AGENT-REFERENCE §4.1 lists every
-one, the Windows shell's included):
+`ClassicyWindow` draws one window: its title bar and the controls on it,
+its scroll bars, and your content inside. The active Appearance Package
+decides how each of those is drawn, so the same window looks at home on
+every desktop. Classicy also keeps track of the window for you: where it
+is, whether it is open, and which window is in front.
+
+Every window belongs to an app, so a `ClassicyWindow` is always a child of a
+`ClassicyApp`. An app with nothing to show has none.
+
+The table lists the props most apps set, with what each does when you leave
+it out. A dash means there is no default. A few more exist for special
+cases; the [windows reference](reference/04-01-windows.md) lists every one,
+with each package's behavior in full.
 
 | Prop | Type | Default | Purpose |
 |---|---|---|---|
 | `id` | `string` | — | Window id, unique **across the whole store**. |
 | `appId` | `string` | — | Owning app id. |
 | `title` | `string` | `""` | Title-bar text. Sent to analytics verbatim. |
-| `icon` | `string` | none | Title-bar (proxy) icon: pass one only for a window that represents an item (a folder, disk or document), as Mac OS 8.5 draws them; an application's or control panel's window has none. |
+| `icon` | `string` | none | An icon in the title bar. Pass one only for a window that represents an item. See the note below. |
 | `hideIcon` | `boolean` | `false` | Hide the title-bar icon. |
 | `hidden` | `boolean` | `false` | Render but do not show. |
-| `closable` | `boolean` | `true` | Draw the close box. |
-| `zoomable` | `boolean` | `true` | Draw the zoom box. |
-| `collapsable` | `boolean` | `true` | Draw the collapse (windowshade) box. |
-| `resizable` | `boolean` | `true` | Draw the grow box. |
-| `scrollable` | `boolean \| "whenCapped"` | `true` | Give the content region scroll bars (always both, Mac OS 8 style). Pass `false` when the content scrolls itself — a full-window `<textarea>`, a `ClassicySplitView`, a pan surface — or it gets a second set of bars. `"whenCapped"`: no scrolling at the window's size, scroll bars only while the desktop holds the window smaller (About This Computer). |
-| `fitsScrollBars` | `boolean` | the package's | Keep both bars drawn while the content fits (the package's `layout.scrollBar.fitsBars` for a resizable document window). Movie Player and Picture Viewer pass `false`. |
+| `closable` | `boolean` | `true` | Draw the window's close control. |
+| `zoomable` | `boolean` | `true` | Draw its zoom control, which Windows 98 draws as Maximize. |
+| `collapsable` | `boolean` | `true` | Draw its collapse control. See the note below. |
+| `resizable` | `boolean` | `true` | Let the person resize the window. See the note below. |
+| `scrollable` | `boolean \| "whenCapped"` | `true` | Give the content region scroll bars. See the note below. |
+| `fitsScrollBars` | `boolean` | the package's | Keep both scroll bars drawn while the content fits. The default is the package's `layout.scrollBar.fitsBars` for a resizable document window. Movie Player and Picture Viewer pass `false`. |
 | `growable` | `boolean` | — | Let content drive the window size. |
 | `modal` | `boolean` | `false` | Modal dialog. Destroyed on unmount, so each open takes focus. |
 | `defaultWindow` | `boolean` | `false` | Mark this as the app's default window. |
 | `initialSize` | `[dim, dim]` | `[350, 0]` | `number`, `"50%"`, or `0` for auto. |
-| `initialPosition` | `[x, y]` | `[110, 110]` | `number`, or `"left"`/`"center"`/`"right"` and `"top"`/`"center"`/`"bottom"`, measured against the desktop the window opens in. y also takes Mac OS's own places, `"alert"`, `"finderAlert"` and `"standardFile"`, and `{ bottom: n }` (AGENT-REFERENCE §4.1). |
+| `initialPosition` | `[x, y]` | `[110, 110]` | Where the window first opens. See the note below. |
 | `minimumSize` | `[dim, dim]` | `[300, 0]` | Resize floor. |
 | `header` | `ReactNode` | — | Fixed header strip above the content region. |
 | `headerVariant` | `"standard" \| "list"` | `"standard"` | `"list"` drops the header's bottom separator. |
 | `placard` | `ReactNode` | — | Status region at the bottom-left, left of the horizontal scroll bar. |
-| `appMenu` | `ClassicyMenuItem[]` | — | Menu bar published when this window is focused. **Memoize it.** |
+| `appMenu` | `ClassicyMenuItem[]` | — | The menus shown while this window is focused ([section 9](#9-menus)). **Memoize it.** |
 | `contextMenu` | `ClassicyMenuItem[]` | app's menu | Right-click menu for this window. |
-| `windowType` | `"document" \| "utility"` | `"document"` | `"utility"` renders a tool-palette crosshatch drag region. |
+| `windowType` | `"document" \| "utility"` | `"document"` | `"utility"` makes the window a tool palette. See the note below. |
 | `alwaysOnTop` | `boolean` | `false` | Utility only. Float above every app's windows. |
-| `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` | Which axes the zoom box affects. |
-| `contentFrame` | `boolean` | `false` | 2px active/inactive frame — marks a modeless dialog. |
+| `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` | Which axes the zoom control affects. |
+| `contentFrame` | `boolean` | `false` | A 2px frame around the contents, drawn active or inactive. It marks a modeless dialog. |
 | `backgroundColor` | `string` | theme | Any CSS color, including `var(--…)`. |
-| `dimContents` | `boolean` | `true` | Picks the class an inactive window's contents carry (`classicyWindowContentsDimmed`, else `classicyWindowContentsNotDimmed`) for a package to style; neither shipped package fades inactive contents. |
+| `dimContents` | `boolean` | `true` | Picks the class an inactive window's contents carry. See the note below. |
 | `analyticsPath` | `string` | derived | Override the generated pageview path. |
 | `analyticsExclude` | `boolean` | — | Emit no pageview at all. |
-| `clickThrough` | `string` (CSS selector) | — | Elements whose first click also acts while the window is inactive. Otherwise the first click in an inactive window only brings it forward, and its contents hear nothing (Finder passes its icons). |
-| `zoomIconPath` | `string` | — | A folder's or drive's path: closing the window zooms back to that icon (below, "Opening a window from an icon"). |
+| `clickThrough` | `string` (CSS selector) | — | Elements whose first click also acts while the window is inactive. See the note below. |
+| `zoomIconPath` | `string` | — | A folder's or drive's path: closing the window zooms back to that icon (["Opening a window from an icon"](#opening-a-window-from-an-icon), below). |
 | `taskbarButton` | `boolean` | `true` | Windows 98's taskbar only: `false` gives the window no taskbar button (a secondary window, such as a preferences window). |
 | `contextHelp` | `boolean` | `false` | Windows 98 only: draw the title bar's "?" (What's This?) box on a modeless window whose controls are described. |
 | `onCaptionClose` | `() => void` | — | Windows 98 only: what the Close box of a `modal` that is not `closable` runs (its Cancel); without it that box is drawn unavailable. |
@@ -425,7 +503,47 @@ one, the Windows shell's included):
 | `onBeforeClose` | `(id) => boolean \| Promise<boolean>` | — | Close veto. Return `false` to cancel. |
 | `type` | `string` | `"default"` | Free-form class hook. |
 
+Notes on the table:
+
+- **`icon`.** Pass one only for a window that represents an item (a folder,
+  disk or document); an application's or control panel's window has none.
+  Mac OS 8.5 calls this the proxy icon, and draws them this way.
+- **`collapsable`.** Collapsing gets a window out of the way without
+  closing it. Platinum and System 7 roll the window up into its title bar,
+  which Mac OS calls a windowshade. Windows 98 minimizes it to the taskbar.
+- **`resizable`.** Platinum and System 7 draw a grow box in the window's
+  bottom-right corner for the person to drag. Windows 98 also sizes a
+  resizable window from any edge or corner.
+- **`scrollable`.** When Classicy gives a window scroll bars it gives both,
+  never one alone. Pass `false` when the content scrolls itself, as a
+  full-window `<textarea>`, a `ClassicySplitView` or a pan surface does, or
+  it gets a second set of bars. `"whenCapped"` gives no scrolling at the
+  window's own size, and scroll bars only while the desktop holds the
+  window smaller. About This Computer uses it.
+- **`initialPosition`.** Each of x and y is a `number`, or a named place:
+  `"left"`/`"center"`/`"right"` for x and `"top"`/`"center"`/`"bottom"` for
+  y, measured against the desktop the window opens in. y also takes the
+  places Mac OS gives its dialogs, `"alert"`, `"finderAlert"` and
+  `"standardFile"`, and `{ bottom: n }`. The
+  [windows reference](reference/04-01-windows.md) says where each one puts
+  the window.
+- **`windowType`.** A tool palette floats beside the document windows it
+  works on. `"utility"` renders a tool-palette crosshatch drag region in
+  place of a full title bar; under Windows 98 it is a small caption that
+  carries the window's title.
+- **`dimContents`.** It picks which class an inactive window's contents
+  carry, `classicyWindowContentsDimmed` or
+  `classicyWindowContentsNotDimmed`, for a package to style. No shipped
+  package fades inactive contents.
+- **`clickThrough`.** Normally the first click in an inactive window only
+  brings it forward, and its contents hear nothing. Elements this selector
+  matches act on that first click too. Finder passes its icons.
+
 ### Sizing idioms
+
+A window's size and place are given as pairs, width then height and x then
+y. Each value is a number of pixels, a percentage, or `0` to let the
+content decide. These are the combinations you will use most:
 
 ```tsx
 initialSize={[400, 300]}        // fixed
@@ -435,18 +553,25 @@ initialSize={[0, 0]}            // both from content (tool palettes)
 initialPosition={["center", "center"]}
 ```
 
-A window is drawn where it was left, past an edge of the desktop or under the
-menu bar included, as far as a drag could have put it (Mac OS 8.1 keeps a
-window where it is let go). One out of the pointer's reach, saved off the edge
-of a large screen say, is brought back into view on load and whenever the
-desktop resizes, so it comes back on a small one.
+Those are only where the window starts. After that, the person using the
+desktop decides, and Classicy remembers:
+
+- A window is drawn where it was left, past an edge of the desktop or under
+  the menu bar included, as far as a drag could have put it. (Mac OS 8.1
+  keeps a window where it is let go.) Under a package with a taskbar, such
+  as Windows 98, a window also stays above the taskbar.
+- A window out of the pointer's reach, saved off the edge of a large screen
+  say, is brought back into view on load and whenever the desktop resizes,
+  so it comes back on a small one.
 
 ### Vetoing a close
 
-`onBeforeClose` runs before `onCloseFunc`, before the close sound, before the
-analytics event, and before the `ClassicyWindowClose` dispatch. None of those
-fire when the veto cancels. The callback may return a promise, so an app can
-show a save-changes alert and then decide:
+Sometimes a window should not close yet: it holds unsaved work, say, and
+you want to ask first. `onBeforeClose` lets you stop a close. Return `false`
+(or a promise of it) and the window stays open.
+
+The callback may return a promise, so an app can show a save-changes alert
+and then decide:
 
 ```tsx
 <ClassicyWindow
@@ -459,19 +584,25 @@ show a save-changes alert and then decide:
 >
 ```
 
+`onBeforeClose` runs before `onCloseFunc`, before the close sound, before
+the analytics event, and before the `ClassicyWindowClose` dispatch. None of
+those fire when the veto cancels.
+
 ### Window order and focus
 
-Windows stack by when they were last opened or focused, and focus follows the
-same history, so a dialog an app shows and hides needs no focus bookkeeping:
+On any desktop, one window is in front and takes the keyboard: it has the
+focus. Classicy keeps the order for you. Windows stack by when they were
+last opened or focused, and focus follows the same history, so a dialog an
+app shows and hides needs no focus bookkeeping:
 
 - **Opening a window brings it to the front.** That applies to a brand-new
   window and to one reopened after being closed earlier in the session,
-  whether it was closed with its close box or by the app no longer rendering
-  it. A persisted window re-registering after a page reload does not steal
-  focus.
+  whether it was closed with its close control or by the app no longer
+  rendering it. A persisted window re-registering after a page reload does
+  not steal focus.
 - **Unmounting a window closes it.** A non-modal window the app stops
-  rendering (e.g. a Settings dialog's Cancel button) is marked closed, exactly
-  as if its close box had been clicked.
+  rendering (e.g. a Settings dialog's Cancel button) is marked closed,
+  exactly as if its close control had been clicked.
 - **Closing a window refocuses the one focused before it.** Focus passes to
   the app's most recently focused open window (utility palettes excluded).
 
@@ -481,23 +612,35 @@ That is safe in the same click that first renders the window.
 
 ### Opening a window programmatically
 
-`ClassicyWindowFocus` does not clear a window's `closed` flag, so focusing a
-closed window does nothing visible. Open, then focus:
+Usually a window opens because your app renders it. To open one from code
+instead, for example from a menu command for a window that was closed,
+dispatch two actions, open and then focus:
 
 ```tsx
 dispatch({ type: "ClassicyWindowOpen",  app: { id: appId }, window: { id: windowId } })
 dispatch({ type: "ClassicyWindowFocus", app: { id: appId }, window: { id: windowId } })
 ```
 
+Both are needed. `ClassicyWindowFocus` does not clear a window's `closed`
+flag, so focusing a closed window does nothing visible.
+
 ### Opening a window from an icon
 
-Under Platinum and System 7 a window opened from an icon zooms out of it with
-Mac OS's zoom rectangles. An icon passes its rectangle on the open path, a
-`ClassicyZoomOrigin`: `ClassicyIcon`'s `onClickFunc(origin)` and
-`ClassicyFileBrowser`'s `dirOnClickFunc(path, origin)` and
-`fileOnClickFunc(path, origin)` (by mouse or keyboard; `origin` is absent
-when there is none). Record it for the window just before you open it;
-nothing goes in the store:
+Some desktops animate a window opening out of the icon the person
+double-clicked. Under Platinum and System 7 a window opened from an icon
+zooms out of it with Mac OS's zoom rectangles: outlines that grow from the
+icon to the window.
+
+For an icon of your own, you pass the icon's place along when you open the
+window:
+
+- An icon passes its rectangle on the open path, as a `ClassicyZoomOrigin`.
+  You receive it in `ClassicyIcon`'s `onClickFunc(origin)` and in
+  `ClassicyFileBrowser`'s `dirOnClickFunc(path, origin)` and
+  `fileOnClickFunc(path, origin)`, by mouse or keyboard. `origin` is absent
+  when there is none.
+- Record it for the window just before you open it. Nothing goes in the
+  store:
 
 ```tsx
 <ClassicyIcon
@@ -511,13 +654,17 @@ nothing goes in the store:
 
 `classicyZoomOriginOf(element)` makes an origin from any element of your own.
 A window with `zoomIconPath` (a folder's or drive's path) zooms back to that
-icon when it closes. AGENT-REFERENCE §4.1, "Zoom rectangles".
+icon when it closes.
+[AGENT-REFERENCE §4.1, "Zoom rectangles"](reference/04-01-windows.md#zoom-rectangles)
+has the rest.
 
 ### Window ids must be unique per instance
 
-If a component that renders a window is itself rendered more than once, derive
-the window id from the instance. A shared id lets two instances collide in the
-store, and the first to unmount destroys the other's entry.
+A window's id is its key in the store, and the store has one record per id
+across the whole desktop. If a component that renders a window is itself
+rendered more than once, derive the window id from the instance. A shared id
+lets two instances collide in the store, and the first to unmount destroys
+the other's entry.
 
 ```tsx
 id={`myapp_rename_${documentId}`}   // not "myapp_rename"
