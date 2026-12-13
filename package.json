@@ -5,7 +5,7 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "4.7.3",
+	"version": "4.7.4",
 	"release": "Magellan",
 	"repository": {
 		"type": "git",
