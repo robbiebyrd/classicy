@@ -514,3 +514,97 @@ describe("citations of a section's named part", () => {
 		expect([...new Set(problems)]).toEqual([]);
 	});
 });
+
+// The guides people read (plan 0023-qj0): each section opens with prose,
+// and a pointer to a numbered section is a link that says what is there.
+// A file joins the list when it has been rewritten to that shape.
+
+const READABLE_GUIDES: string[] = [];
+
+/** The headings whose next non-blank line is a code fence or a table row: a section that opens with no prose. */
+function bareHeadings(text: string): string[] {
+	const lines = text.split("\n");
+	const prose = new Set(proseLines(text).map(({ line }) => line));
+	const out: string[] = [];
+	lines.forEach((raw, index) => {
+		if (!prose.has(index + 1) || !/^#{1,6}\s/.test(raw)) return;
+		const next = lines.slice(index + 1).find((line) => line.trim() !== "");
+		if (next !== undefined && /^\s*(```|~~~|\|)/.test(next))
+			out.push(raw.trim());
+	});
+	return out;
+}
+
+/** The lines holding a § outside code and outside a link's text (which may wrap): a pointer that is not a link. */
+function unlinkedSectionSigns(text: string): string[] {
+	const lines = text.split("\n");
+	const prose = new Set(proseLines(text).map(({ line }) => line));
+	const blank = (match: string) => match.replace(/[^\n]/g, "");
+	const rest = lines
+		.map((raw, index) => (prose.has(index + 1) ? raw : ""))
+		.join("\n")
+		.replace(/(`+)[^`]*?\1/g, blank)
+		.replace(
+			/!?\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?:<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/g,
+			blank,
+		)
+		.split("\n");
+	return rest.flatMap((line, index) =>
+		line.includes("§") ? [`line ${index + 1}: ${lines[index].trim()}`] : [],
+	);
+}
+
+describe("readable guides", () => {
+	const fence = "```";
+
+	it("reports a heading followed directly by a code fence or a table", () => {
+		expect(
+			bareHeadings(["## A", "", `${fence}ts`, "x", fence, ""].join("\n")),
+		).toEqual(["## A"]);
+		expect(bareHeadings(["## B", "", "| a |", "|---|", ""].join("\n"))).toEqual(
+			["## B"],
+		);
+		expect(
+			bareHeadings(
+				["## C", "", "Prose.", "", `${fence}ts`, "x", fence, ""].join("\n"),
+			),
+		).toEqual([]);
+		expect(
+			bareHeadings(
+				["Text", "", `${fence}md`, "## D", "", "| a |", fence, ""].join("\n"),
+			),
+		).toEqual([]);
+	});
+
+	it("reports a § outside a link", () => {
+		expect(
+			unlinkedSectionSigns("Intro.\nSee AGENT-REFERENCE §4.1 for more."),
+		).toEqual(["line 2: See AGENT-REFERENCE §4.1 for more."]);
+		expect(
+			unlinkedSectionSigns(
+				'See [AGENT-REFERENCE §8, "App display overrides"](reference/08-02-appearance-packages.md).',
+			),
+		).toEqual([]);
+		expect(
+			unlinkedSectionSigns(
+				"See [the reference's §8 on display\noverrides](reference/08-02-appearance-packages.md).",
+			),
+		).toEqual([]);
+		expect(unlinkedSectionSigns("The form is `§4.1`.")).toEqual([]);
+		expect(
+			unlinkedSectionSigns([`${fence}md`, "§4", fence].join("\n")),
+		).toEqual([]);
+	});
+
+	it("keeps the readable guides readable", () => {
+		const problems: string[] = [];
+		for (const file of READABLE_GUIDES) {
+			const text = read(at(file));
+			for (const heading of bareHeadings(text))
+				problems.push(`${file}: no prose under "${heading}"`);
+			for (const line of unlinkedSectionSigns(text))
+				problems.push(`${file}: § outside a link, ${line}`);
+		}
+		expect(problems).toEqual([]);
+	});
+});
