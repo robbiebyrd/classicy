@@ -8,7 +8,9 @@
 // - The circle: `--radio-size` (12) square, four arcs on the pixel grid,
 //   the outer ring ButtonShadow (S) above left and ButtonHilight (H) below
 //   right, the inner ring ButtonDkShadow (D) above left and ButtonLight (L)
-//   below right, Window white (W) inside:
+//   below right, Window white (W) inside; the inner ring's lower-left end
+//   is ButtonLight, two pixels of it on the tenth row (Windows 98 SE
+//   measured: the Shut Down dialog's three buttons, `dialog-shut-down.png`):
 //
 //     ....SSSS....
 //     ..SSDDDDSS..
@@ -19,7 +21,7 @@
 //     SDWWWWWWWWLH
 //     SDWWWWWWWWLH
 //     .SDWWWWWWLH.
-//     .SDLWWWWLLH.
+//     .SLLWWWWLLH.
 //     ..HHLLLLHH..
 //     ....HHHH....
 //
@@ -71,7 +73,7 @@ $circle: (
   "SDWWWWWWWWLH",
   "SDWWWWWWWWLH",
   ".SDWWWWWWLH.",
-  ".SDLWWWWLLH.",
+  ".SLLWWWWLLH.",
   "..HHLLLLHH..",
   "....HHHH...."
 );

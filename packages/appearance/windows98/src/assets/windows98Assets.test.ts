@@ -118,9 +118,10 @@ describe("Windows 98's assets", () => {
 		it("are WebP: no PNG, JPG, BMP, GIF or ICO is left in icons/ or art/, but the boot screens", () => {
 			// Lane 3's 148, the four document icons by type
 			// (windows98AssetAdditions.ts: kodakimg #129 and quartz #200),
-			// the Start menu banner (Explorer's bitmap 157) and Find's
-			// animation (shell32's AVI 151).
-			expect(webps.length).toBe(160);
+			// the Start menu banner (Explorer's bitmap 157), Find's
+			// animation (shell32's AVI 151) and the desktop's Internet
+			// Explorer (mshtml #2660 at 32 and 16 px).
+			expect(webps.length).toBe(162);
 			for (const dir of ["icons", "art"])
 				expect(
 					readdirSync(path.join(assets, dir))

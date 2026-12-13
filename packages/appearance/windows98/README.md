@@ -513,8 +513,8 @@ and `nodenext` resolution).
     as Windows 98 draws one, its titles plain under the pointer and sunken
     while their menu is open or the keyboard is on them (ALT or F10, then
     the arrows), the title's text a pixel down and right as a pushed
-    button's, an unavailable title embossed, and an inactive window's bar
-    drawn just as an active one's (only its caption changes); raised pull-down and contextual menus with an
+    button's, an unavailable title embossed, and an inactive window's
+    titles grayed, unembossed, as Windows 98 SE grays them; raised pull-down and contextual menus with an
     inverted highlight and embossed dimmed items (one item highlighted at a
     time: the keyboard's, while the arrow keys moved it last, the
     pointer's otherwise), etched separators, the access key's letter
@@ -527,7 +527,7 @@ and `nodenext` resolution).
     check, and one Help menu, last, whatever is focused: an application's
     own Help items join it after a separator (WIG Ch.7 "The Help Menu",
     p.99), so a Finder window adds no second Help title;
-  - the taskbar: a 28-pixel bar with Windows' raised edge along its top;
+  - the taskbar: a 27-pixel bar with Windows 98's one-row edge along its top;
     the Start button raised, its label bold beside Windows 98's flag
     (Explorer's own 16-pixel bitmap), pushed in while the Start menu is
     open; a button per window,
@@ -851,6 +851,10 @@ drawn on a canvas and shown from a `data:` URL.
 
 The look was checked against these; keep them at hand for later work on the
 package.
+
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/windows98/EVIDENCE.md)
+lists the values the package draws one row each, with Windows' name for
+each, its source and the theme value that holds it, checked by a test.
 
 - [98.css](https://jdan.github.io/98.css/) (jdan): the CSS recipes for the
   bevels, the title-bar buttons' marks and the controls, and the woff2

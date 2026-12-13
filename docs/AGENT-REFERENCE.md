@@ -8851,16 +8851,17 @@ README lists what it ships and every asset's source.
   `tabControl` (`height`, a tab's, 21; the radius, lift and padding),
   `progressBar` (block width and gap, the stripe, the inset), `tooltip` (`paddingX`, `paddingY` and `pointerOffset`, 20: a ToolTip at the pointer stands that far under its hot spot; `shadow`, 6: how far right and down What's This?'s pop-up casts its shadow, Figure 12.3),
   `menuItem`, `menuBar` (`titleHeight`, 18: a window menu bar's titles,
-  which the band draws under a row of ButtonFace, 19 px in all, as Wine's
-  `calc_menu_bar_size` and `NC_DoNCPaint` lay out a menu bar: `SM_CYMENU`;
+  which the band draws over a row of ButtonFace, 19 px in all, as ReactOS's
+  `MENU_MenuBarCalcSize` and `IntDrawMenuBarTemp` lay out a menu bar and
+  Windows 98 SE draws it: `SM_CYMENU`;
   the titles in the scheme's menu font and MenuText; the core's derived
   `--window-menu-bar-height` is 21, and a host's
   `--classicy-window-menu-bar-height` still wins), `taskbar` (the
   taskbar's sizes, which only the package's stylesheet reads, the core's
-  band being the bar's measured height: `height` 28, `buttonHeight` 22,
+  band being the bar's measured height: `height` 27, `buttonHeight` 22,
   SM_CYSIZE 18 plus two edges, the Start button, the window buttons and
-  the status area 2 px under the bar's two-row edge and 2 px above its
-  bottom; `startButtonWidth` 54, the Start button's least width;
+  the status area 2 px under the bar's one-row edge (ButtonHilight, as
+  Windows 98 SE draws it) and 2 px above its bottom; `startButtonWidth` 54, the Start button's least width;
   `startGap` 4, SM_CXSIZEFRAME, before the window buttons, where ReactOS's
   explorer places the task band; `buttonMaxWidth` 160, SM_CXMINIMIZED, and
   `buttonMinWidth` 22, SM_CXSIZE plus two edges, a window button's widest
@@ -8883,8 +8884,8 @@ README lists what it ships and every asset's source.
   banner bitmap's width; `bannerFontSize` 18, its letters' 10-pixel x-height
   and 13-pixel ascenders; `bannerInset` 5, the text's start above the
   banner's foot; `itemHeight` 32 and `iconSize` 32, the first level's rows
-  and their large icons; `iconInset` 2 and `iconGap` 4, an icon from the
-  banner and from its label), `shellDialog` (the shell's Shut Down, Run and
+  and their large icons; `iconInset` 2 and `iconGap` 9, an icon from the
+  banner and from its label's box, as Windows 98 SE measures), `shellDialog` (the shell's Shut Down, Run and
   Log Off dialogs, plan 0020-w98 E2, which only the package's stylesheet
   reads: Windows 98 SE's shell32 templates 1065, 1003 and 1071 in dialog
   units at MS Sans Serif 8, a horizontal unit 1.5 px and a vertical one
@@ -9138,10 +9139,12 @@ README lists what it ships and every asset's source.
   or the title focused in the root list's `focused` state: ALT or F10, then
   the arrows), with no Hilight band or
   focus rectangle, an unavailable one GrayText embossed (sunken in GrayText
-  alone, in place, when the keyboard reaches it), an inactive window's bar
-  drawn as an active one's (no rule reads `inactive` there: MenuText titles,
-  access keys underlined, no hot-tracking; WIG Ch.9 "Display Layout",
-  p.187, Figure 9.6; B12), each pull-down hanging from its
+  alone, in place, when the keyboard reaches it), an inactive window's
+  available titles in GrayText with no emboss, their access keys'
+  underlines with them, as Windows 98 SE draws Notepad's under its
+  modeless Find dialog (the one rule that reads `inactive` on the bar; no
+  hot-tracking; this overrides B12, which drew the bar as an active
+  one's), each pull-down hanging from its
   title's bottom-left corner (Wine's `MENU_DrawMenuItem` and
   `MENU_ShowSubPopup`; a screen bar a host forces with `placement="screen"`
   is the same flat strip, with no taskbar dress), the taskbar

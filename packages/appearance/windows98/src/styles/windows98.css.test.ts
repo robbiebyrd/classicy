@@ -1,6 +1,6 @@
 import path from "node:path";
 import { classicyAssetVarName } from "@classicy/classicy";
-import { compile, NodePackageImporter } from "sass";
+import { compile, compileString, NodePackageImporter } from "sass";
 import { describe, expect, it } from "vitest";
 import { isSingleClassicyLayerBlock } from "../../../../../bin/classicyPackageCss";
 import { CLASSICY_LAYER_ORDER } from "../../../../../bin/classicyStyleInjector";
@@ -471,6 +471,38 @@ describe("windows98.scss (compiled)", () => {
 		}
 	});
 
+	// A scroll arrow and the thumb wear the window's edge, EDGE_RAISED without
+	// BF_SOFT (Wine's `UITOOLS95_DrawFrameScroll` and `scroll.c`): ButtonLight
+	// outside and ButtonHilight inside at the top and left, where a push
+	// button's soft edge has ButtonHilight outside. Windows 98 SE measured:
+	// Notepad's up arrow ButtonLight at (502, 88), ButtonHilight at (503, 89);
+	// its thumbs the same (`notepad-active.png`).
+	it("draws the scroll arrows and the thumb in the window's raised edge", () => {
+		const B = "var(--window-border-size)";
+		const B2 = `calc(${B} + ${B})`;
+		const NEG_B = `calc(${B} * -1)`;
+		const NEG_B2 = `calc(${B2} * -1)`;
+		const EDGE = `box-shadow: inset ${NEG_B} ${NEG_B} var(--color-system-07), inset ${B} ${B} var(--color-system-02), inset ${NEG_B2} ${NEG_B2} var(--color-system-05), inset ${B2} ${B2} var(--color-system-01)`;
+		const SOFT = `inset ${B} ${B} var(--color-system-01), inset ${NEG_B2} ${NEG_B2} var(--color-system-05), inset ${B2} ${B2} var(--color-system-02)`;
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const block = (selector: string) =>
+			new RegExp(
+				`(?:^|\\n)\\s*${`${scope} ${selector}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`,
+			).exec(css)?.[1] ?? "";
+		for (const selector of [
+			".classicyScrollBarArrow",
+			".classicyScrollBarThumb",
+			".classicyScrollBarVertical.fits .classicyScrollBarArrowStart",
+			".classicyScrollBarHorizontal .classicyScrollBarArrowEnd.disabled",
+		]) {
+			expect(block(selector), selector).toContain(EDGE);
+			expect(block(selector), selector).not.toContain(SOFT);
+		}
+		// The thumb lies over the positioned track, which the base orders
+		// after it, so it takes a z-index or the track paints over it.
+		expect(block(".classicyScrollBarThumb")).toContain("z-index: 1");
+	});
+
 	// The menu hooks of the audit's second pass (7.13 and 7.14 / 13.9): the
 	// core marks an option item's gutter `classicyMenuItemBullet` beside the
 	// check's class and the default item `default`; the package draws the
@@ -765,11 +797,12 @@ describe("windows98.scss (compiled)", () => {
 
 	// Plan 0020-w98 §7, step 17: a window's menu bar is the band Windows 98
 	// draws under the caption (WIG Ch.7 "The Menu Bar and Drop-down Menus",
-	// p.97, Figure 7.1; Wine's `calc_menu_bar_size`, `DrawMenuBarTemp` and
-	// `NC_DoNCPaint`): ButtonFace, a row above the titles
-	// `--menu-bar-title-height` (iMenuHeight, 18) tall, SM_CYMENU in all
-	// (19 px in Windows Standard; the client area starts at the bar's height,
-	// so the line drawn at its bottom lies under the client edge), where the
+	// p.97, Figure 7.1; ReactOS's `MENU_MenuBarCalcSize` and
+	// `IntDrawMenuBarTemp`): ButtonFace, the titles
+	// `--menu-bar-title-height` (iMenuHeight, 18) tall over a row of face,
+	// SM_CYMENU in all (19 px in Windows Standard; Windows 98 SE measured:
+	// Notepad's sunken Edit title y 67-84 right under the caption, the face
+	// row y 85, `notepad-edit-menu.png`), where the
 	// core's derived `--window-menu-bar-height` is 21; a host's
 	// `--classicy-window-menu-bar-height` still wins, as the base sheet reads
 	// it. The contents below give up the same band.
@@ -799,12 +832,12 @@ describe("windows98.scss (compiled)", () => {
 			).toContain(`- ${band})`);
 		}
 		expect(css).not.toContain("--window-menu-bar-height");
-		// The list: flat ButtonFace, a row of face above the titles and none
-		// below, no side padding; a forced screen bar's list is the same band.
+		// The list: flat ButtonFace, a row of face below the titles and none
+		// above, no side padding; a forced screen bar's list is the same band.
 		const list = block(
 			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) .classicyDesktopMenu",
 		);
-		expect(list).toContain("padding: var(--window-border-size) 0 0;");
+		expect(list).toContain("padding: 0 0 var(--window-border-size);");
 		// MenuText, the scheme's ButtonText (white in High Contrast #1, where
 		// WindowText is yellow).
 		expect(list).toContain(
@@ -843,7 +876,12 @@ describe("windows98.scss (compiled)", () => {
 		const title =
 			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) :is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
 		const plain = block(title);
-		expect(plain).toContain("padding: 0 var(--menu-item-padding-x)");
+		// DT_VCENTER's floor: a border width below the centered text, so an
+		// odd remainder never rounds it a row down (Windows 98 SE's "File"
+		// from the title's fifth row).
+		expect(plain).toContain(
+			"padding: 0 var(--menu-item-padding-x) var(--window-border-size)",
+		);
 		expect(plain).toContain("height: 100%");
 		const menuText =
 			"color: var(--package-color-text-button, var(--color-black))";
@@ -929,18 +967,23 @@ describe("windows98.scss (compiled)", () => {
 		expect(wrapper).toContain("left: 0");
 	});
 
-	// Shell addendum B12 (WIG Ch.9 "Display Layout", p.187, Figure 9.6): an
-	// inactive window's bar is drawn as an active one's. No rule reads the
-	// window's `inactive` state on the bar, its titles or an access key, so
-	// the titles stay MenuText with their keys underlined; the base's
-	// inactive-window filter is undone; nothing hot-tracks (a hovered title
-	// is plain); only a disabled title is embossed.
-	it("draws an inactive window's menu bar as an active one's", () => {
+	// An inactive window's bar (Windows 98 SE measured, which overrides the
+	// shell addendum's B12: Notepad under its modeless Find dialog,
+	// `notepad-inactive.png`, "File" `#808080` at (63, 75) with no
+	// ButtonHilight copy beside it): its available titles in GrayText with
+	// no emboss, the one rule that reads `inactive` on the bar; an
+	// unavailable title keeps its emboss; the base's inactive-window filter
+	// is undone; nothing hot-tracks (a hovered title is plain).
+	it("draws an inactive window's menu bar titles in GrayText, unembossed", () => {
 		const selectors = selectorsOf(css);
 		const block = (tail: string) =>
 			new RegExp(
 				`${tail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`,
 			).exec(css)?.[1] ?? "";
+		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		const titles =
+			":is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
+		const inactiveTitle = `${scope} .classicyWindow.inactive > .classicyWindowMenuBar ${titles}:not(.disabled)`;
 		const inactiveOnBar = selectors.filter(
 			(selector) =>
 				/\.inactive|:not\(\.active\)/.test(selector) &&
@@ -948,22 +991,26 @@ describe("windows98.scss (compiled)", () => {
 					selector,
 				),
 		);
-		expect(inactiveOnBar).toEqual([]);
-		const scope = ".classicyDesktop[data-classicy-appearance=windows98]";
+		expect(inactiveOnBar).toEqual([inactiveTitle]);
+		const inactive = block(inactiveTitle);
+		expect(inactive).toContain(
+			"color: var(--package-color-text-gray, var(--color-system-05))",
+		);
+		expect(inactive).not.toContain("text-shadow");
 		expect(block(`${scope} .classicyWindow.inactive`)).toContain(
 			"filter: none",
 		);
-		const title =
-			":is(.classicyWindowMenuBar, .classicyDesktopMenuBar) :is(.classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .classicyMenuItemBalloonAnchor > .classicyMenuItem)";
+		const title = `:is(.classicyWindowMenuBar, .classicyDesktopMenuBar) ${titles}`;
 		const hover = block(`${title}:hover`);
 		expect(hover).toContain(
 			"color: var(--package-color-text-button, var(--color-black))",
 		);
 		expect(hover).not.toContain("box-shadow");
-		expect(block(".classicyMenuItem [data-classicy-part=access-key]")).toMatch(
-			/text-decoration/,
-		);
-		// GrayText is a disabled title's alone.
+		// The access key's underline is the title's ink, so it grays with it.
+		expect(
+			block(".classicyMenuItem [data-classicy-part=access-key]"),
+		).toContain("text-decoration-color: currentColor");
+		// GrayText is otherwise a disabled title's alone.
 		const gray = selectors.filter(
 			(selector) =>
 				selector.includes(title) &&
@@ -1075,27 +1122,26 @@ describe("windows98.scss (compiled)", () => {
 			"background: repeating-conic-gradient(var(--color-system-01) 0 25%, var(--color-system-03) 0 50%) 0 0/calc(var(--pixel-unit) * 2) calc(var(--pixel-unit) * 2)";
 		const SHIFT = `translate: ${B} ${B}`;
 
-		// The bar: 28 px of ButtonFace, the raised edge on its top (a
-		// ButtonLight row over a ButtonHilight row, DrawEdge EDGE_RAISED
-		// BF_TOP), its contents 2 px above the bottom and as far under the
-		// edge, its sides 2 px in.
-		it("draws the bar with its raised top edge", () => {
+		// The bar: 27 px of ButtonFace, one ButtonHilight row on its top and
+		// no ButtonLight row (Windows 98 SE measured: `desktop.png`, y 453
+		// `#FFFFFF`, y 452 the desktop), its contents 2 px above the bottom
+		// and as far under the edge, its sides 2 px in.
+		it("draws the bar with its one-row top edge", () => {
 			const bar = block("=windows98] .classicyTaskbar");
 			expect(bar).toContain("height: var(--taskbar-height)");
 			expect(bar).toContain(
 				`padding: calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2}) ${B2} ${B2}`,
 			);
 			expect(bar).toContain("background: var(--color-system-03)");
-			expect(bar).toContain(
-				`box-shadow: inset 0 ${B} var(--color-system-02), inset 0 ${B2} var(--color-system-01)`,
-			);
+			expect(bar).toContain(`box-shadow: inset 0 ${B} var(--color-system-01);`);
+			expect(bar).not.toContain("var(--color-system-02)");
 			expect(bar).toContain("font-family: var(--ui-font)");
 			expect(bar).toContain("font-size: var(--ui-font-size)");
 		});
 
-		// Plan 0020-w98 E4: docked to another edge, the raised edge lies on
-		// the side facing the desktop (DrawEdge EDGE_RAISED on that side: its
-		// bottom and right rows dark, its top and left light), and down a side
+		// Plan 0020-w98 E4: docked to another edge, the one-ring edge lies on
+		// the side facing the desktop (ButtonShadow on a bottom or right side,
+		// ButtonHilight on a top or left one), and down a side
 		// the bar is the Start button's width with its edge and margins, the
 		// regions stacked.
 		it("draws the bar's raised edge on the side facing the desktop on every edge", () => {
@@ -1104,7 +1150,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2})`,
 			);
 			expect(top).toContain(
-				`box-shadow: inset 0 ${NEG_B} var(--color-system-07), inset 0 ${NEG_B2} var(--color-system-05)`,
+				`box-shadow: inset 0 ${NEG_B} var(--color-system-05);`,
 			);
 			const left = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarEdgeLeft",
@@ -1113,7 +1159,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2}) ${B2} ${B2}`,
 			);
 			expect(left).toContain(
-				`box-shadow: inset ${NEG_B} 0 var(--color-system-07), inset ${NEG_B2} 0 var(--color-system-05)`,
+				`box-shadow: inset ${NEG_B} 0 var(--color-system-05);`,
 			);
 			const right = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarEdgeRight",
@@ -1122,7 +1168,7 @@ describe("windows98.scss (compiled)", () => {
 				`padding: ${B2} ${B2} ${B2} calc(var(--taskbar-height) - var(--taskbar-button-height) - ${B2})`,
 			);
 			expect(right).toContain(
-				`box-shadow: inset ${B} 0 var(--color-system-02), inset ${B2} 0 var(--color-system-01)`,
+				`box-shadow: inset ${B} 0 var(--color-system-01);`,
 			);
 			const side = block(
 				"=windows98] .classicyTaskbar.classicyTaskbarVertical",
@@ -2942,5 +2988,47 @@ describe("windows98.scss (compiled)", () => {
 				"-webkit-line-clamp: max(1, tan(atan2(var(--desktop-icon-grid-row-gap) - calc(var(--pixel-unit) * 6), calc(var(--desktop-icon-font-size) + calc(var(--pixel-unit) * 2)))) - 0.5)",
 			);
 		});
+	});
+});
+
+// The art a partial lays out row by row, as Windows 98 SE draws it, read
+// from the module's own variable: each row's letters name the ink (S
+// ButtonShadow, D ButtonDkShadow, L ButtonLight, H ButtonHilight, W
+// Window, `.` nothing drawn).
+describe("the glyphs' art, as Windows 98 SE draws it", () => {
+	const rows = (module: string, variable: string) =>
+		[
+			...compileString(
+				`@use "sass:list";\n@use "components/${module}" as m;\na { b: list.join(m.$${variable}, (), comma); }`,
+				{
+					loadPaths: [import.meta.dirname],
+					importers: [
+						new NodePackageImporter(
+							path.resolve(import.meta.dirname, "../../../../.."),
+						),
+					],
+				},
+			).css.matchAll(/"([^"]*)"/g),
+		].map((match) => match[1]);
+
+	// The Shut Down dialog's three radio buttons (`dialog-shut-down.png`,
+	// x 219-230 from y 167, 187 and 206): the inner ring's lower-left end is
+	// ButtonLight, two pixels of it on the tenth row (the package drew its
+	// first in ButtonDkShadow).
+	it("draws the radio button's circle as the Shut Down dialog's", () => {
+		expect(rows("RadioInput", "circle")).toEqual([
+			"....SSSS....",
+			"..SSDDDDSS..",
+			".SDDWWWWDDH.",
+			".SDWWWWWWLH.",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			"SDWWWWWWWWLH",
+			".SDWWWWWWLH.",
+			".SLLWWWWLLH.",
+			"..HHLLLLHH..",
+			"....HHHH....",
+		]);
 	});
 });
