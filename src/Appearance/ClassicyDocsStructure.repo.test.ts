@@ -621,17 +621,8 @@ describe("readable guides", () => {
 
 // Storybook is read by the same people as the guides (plan 0023-qj0, phase
 // 5): each Docs page opens with a description of the component, and each
-// story says what it shows. A sidebar group joins the list when its story
-// files have been written to that shape.
-
-const READABLE_STORY_GROUPS: string[] = [
-	"Controls",
-	"Desktop",
-	"Dialogs",
-	"System",
-	"Extensions",
-	"Appearance",
-];
+// story says what it shows. Every tracked story file is checked, whatever
+// its sidebar group.
 
 type ClassicyStoryDocs = {
 	title: string | null;
@@ -842,20 +833,12 @@ describe("story descriptions", () => {
 		]);
 	});
 
-	it("describes every component and story in the groups listed", () => {
+	it("describes every component and story", () => {
 		const problems: string[] = [];
 		for (const file of repoFiles().filter((name) =>
 			name.endsWith(".stories.tsx"),
 		)) {
-			const text = read(at(file));
-			const title = storyDocs(text).title ?? "";
-			if (
-				!READABLE_STORY_GROUPS.some(
-					(group) => title === group || title.startsWith(`${group}/`),
-				)
-			)
-				continue;
-			for (const problem of storyProblems(text))
+			for (const problem of storyProblems(read(at(file))))
 				problems.push(`${file}: ${problem}`);
 		}
 		expect(problems).toEqual([]);
