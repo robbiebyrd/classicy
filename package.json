@@ -61,6 +61,8 @@
 	"files": [
 		"dist",
 		"docs/AGENT-REFERENCE.md",
+		"docs/reference",
+		"docs/upgrading",
 		"docs/BUILDING-APPS.md",
 		"docs/HOSTING.md",
 		"docs/RELEASE-NOTES-4.0.md",

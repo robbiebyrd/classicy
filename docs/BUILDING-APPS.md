@@ -548,7 +548,7 @@ from `@classicy/classicy`.
 
 Dispatch takes an optional second argument, the trust level
 (`"trusted"` by default). See
-[AGENT-REFERENCE §6](AGENT-REFERENCE.md#6-untrusted-actions-hypercard-script-safety)
+[AGENT-REFERENCE §6](reference/06-untrusted-actions.md#6-untrusted-actions-hypercard-script-safety)
 for the untrusted-action rules.
 
 ### Action creators
@@ -1336,7 +1336,7 @@ registerClassicyFindSource({
 
 The example app registers one (`example/src/Applications/FindSources/`).
 Full reference: [AGENT-REFERENCE §11, "Find File and search
-sources"](AGENT-REFERENCE.md#find-file-and-search-sources).
+sources"](reference/11-extension-seams.md#find-file-and-search-sources).
 
 ---
 
