@@ -7,8 +7,10 @@ import {
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
 import {
 	classicyEditableShortcuts,
+	classicyGlobalShortcutId,
 	classicyShortcutFromChord,
 	classicyShortcutOverrideChord,
+	isClassicyAppGlobalShortcutId,
 	isClassicyShortcutOverrideId,
 	resolveClassicyMenuItemShortcut,
 	validClassicyShortcutOverrides,
@@ -66,23 +68,23 @@ describe("ClassicyMenuShortcutOverrides", () => {
 	});
 
 	it("keeps a valid map as it is, and cleans an invalid one", () => {
-		const valid = { finder_file_open: "command+k" };
+		const valid = { global_open: "command+k" };
 		expect(validClassicyShortcutOverrides(valid)).toBe(valid);
 		expect(
 			validClassicyShortcutOverrides({
-				finder_file_open: "⌘K",
+				global_open: "⌘K",
 				constructor: "command+j",
 				bad: "K",
 				number: 5,
 			}),
-		).toEqual({ finder_file_open: "command+k" });
+		).toEqual({ global_open: "command+k" });
 		for (const none of [undefined, null, "x", [], {}, { a: "K" }]) {
 			expect(validClassicyShortcutOverrides(none)).toBeUndefined();
 		}
 	});
 
 	it("resolves an item's chord from the map, else its own", () => {
-		const overrides = { finder_file_open: "control+command+o" };
+		const overrides = { global_open: "control+command+o" };
 		expect(
 			resolveClassicyMenuItemShortcut(overrides, "finder_file_open", "⌘O"),
 		).toBe("⌃⌘O");
@@ -98,7 +100,7 @@ describe("ClassicyMenuShortcutOverrides", () => {
 		).toBe("⌘O");
 		expect(
 			resolveClassicyMenuItemShortcut(
-				{ finder_file_open: "command+" },
+				{ global_open: "command+" },
 				"finder_file_open",
 				"⌘O",
 			),
@@ -107,8 +109,79 @@ describe("ClassicyMenuShortcutOverrides", () => {
 		expect(resolveClassicyMenuItemShortcut({}, "toString", "⌘T")).toBe("⌘T");
 	});
 
+	it("maps every app's shared commands to one global id (#402)", () => {
+		expect(classicyGlobalShortcutId("SoundManager.app_quit")).toBe(
+			"global_quit",
+		);
+		expect(classicyGlobalShortcutId("MyHost.app_quit")).toBe("global_quit");
+		expect(classicyGlobalShortcutId("Calculator.app_close_window")).toBe(
+			"global_close_window",
+		);
+		expect(classicyGlobalShortcutId("finder_file_open")).toBe("global_open");
+		expect(classicyGlobalShortcutId("SimpleText.app_file_open")).toBe(
+			"global_open",
+		);
+		expect(classicyGlobalShortcutId("SimpleText.app_file_save")).toBe(
+			"global_save",
+		);
+		expect(classicyGlobalShortcutId("finder_edit_select_all")).toBe(
+			"global_select_all",
+		);
+		expect(classicyGlobalShortcutId("view_hypercard_inspector")).toBe(
+			"global_info",
+		);
+		expect(classicyGlobalShortcutId("global_save")).toBe("global_save");
+		expect(
+			classicyGlobalShortcutId("finder_file_move_to_trash"),
+		).toBeUndefined();
+		expect(classicyGlobalShortcutId("view_hypercard_tools")).toBeUndefined();
+		expect(isClassicyAppGlobalShortcutId("SoundManager.app_quit")).toBe(true);
+		expect(isClassicyAppGlobalShortcutId("global_quit")).toBe(false);
+		expect(isClassicyAppGlobalShortcutId("view_hypercard_tools")).toBe(false);
+	});
+
+	it("gives every app's item of a shared command the global chord, never an app's own override", () => {
+		const overrides = {
+			global_quit: "control+option+q",
+			"SoundManager.app_quit": "control+k",
+		};
+		for (const id of ["SoundManager.app_quit", "Calculator.app_quit"])
+			expect(resolveClassicyMenuItemShortcut(overrides, id, "⌥Q")).toBe("⌃⌥Q");
+		expect(
+			resolveClassicyMenuItemShortcut(
+				{ "SoundManager.app_quit": "control+k" },
+				"SoundManager.app_quit",
+				"⌥Q",
+			),
+		).toBe("⌥Q");
+	});
+
+	it("moves an app's own override of a shared command to the global one when they all agree, else drops it", () => {
+		expect(
+			validClassicyShortcutOverrides({
+				"SoundManager.app_quit": "control+k",
+				"Calculator.app_quit": "⌃K",
+				"Calculator.app_close_window": "control+j",
+				"SoundManager.app_close_window": "control+l",
+				finder_file_move_to_trash: "control+t",
+			}),
+		).toEqual({
+			global_quit: "control+k",
+			finder_file_move_to_trash: "control+t",
+		});
+		// A global entry already set wins over the apps' old ones.
+		expect(
+			validClassicyShortcutOverrides({
+				global_save: "control+m",
+				"SimpleText.app_file_save": "control+n",
+			}),
+		).toEqual({ global_save: "control+m" });
+		const migrated = { global_quit: "control+k" };
+		expect(validClassicyShortcutOverrides(migrated)).toBe(migrated);
+	});
+
 	it("makes the claims and the shortcut dispatcher's lookup follow the resolved chord", () => {
-		const overrides = { finder_file_open: "command+k" };
+		const overrides = { global_open: "command+k" };
 		const menu: ClassicyMenuItem[] = [
 			{
 				id: "file",

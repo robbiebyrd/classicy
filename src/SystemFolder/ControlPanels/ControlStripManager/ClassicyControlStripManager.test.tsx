@@ -175,7 +175,7 @@ describe("ClassicyControlStripManager", () => {
 		useAppManager.setState((state) => {
 			const next = structuredClone(state);
 			next.System.Manager.Desktop.shortcutOverrides = {
-				[`${CONTROL_STRIP_MANAGER_APP_ID}_close_window`]: "control+command+w",
+				global_close_window: "control+command+w",
 			};
 			return next;
 		}, true);

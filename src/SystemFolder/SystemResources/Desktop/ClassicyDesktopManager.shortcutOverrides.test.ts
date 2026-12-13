@@ -81,19 +81,19 @@ describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.ed
 
 	it("stores an item's new chord in canonical form under the key", () => {
 		const ds = store(EDITABLE);
-		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
-		set(ds, { itemId: "SoundManager.app_quit", shortcut: "Ctrl+Shift+Q" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "⌘K" });
+		set(ds, { itemId: "global_quit", shortcut: "Ctrl+Shift+Q" });
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toEqual({
-			finder_file_open: "command+k",
-			"SoundManager.app_quit": "control+shift+q",
+			finder_file_move_to_trash: "command+k",
+			global_quit: "control+shift+q",
 		});
 	});
 
 	it("drops the override when the item's own chord comes back, and the map with its last entry", () => {
 		const ds = store(EDITABLE);
-		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "⌘K" });
 		set(ds, {
-			itemId: "finder_file_open",
+			itemId: "finder_file_move_to_trash",
 			shortcut: "⌘O",
 			defaultShortcut: "⌘O",
 		});
@@ -106,36 +106,47 @@ describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.ed
 		const ds = store(EDITABLE);
 		set(ds, { itemId: "__proto__", shortcut: "⌘K" });
 		set(ds, { itemId: "", shortcut: "⌘K" });
-		set(ds, { itemId: "finder_file_open", shortcut: "K" });
-		set(ds, { itemId: "finder_file_open" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "K" });
+		set(ds, { itemId: "finder_file_move_to_trash" });
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toBeUndefined();
+	});
+
+	it("refuses an app's own id for a shared command: it is set once, globally (#402)", () => {
+		const ds = store(EDITABLE);
+		set(ds, { itemId: "SoundManager.app_quit", shortcut: "⌃K" });
+		set(ds, { itemId: "finder_file_open", shortcut: "⌃K" });
+		expect(ds.System.Manager.Desktop.shortcutOverrides).toBeUndefined();
+		set(ds, { itemId: "global_quit", shortcut: "⌃K" });
+		expect(ds.System.Manager.Desktop.shortcutOverrides).toEqual({
+			global_quit: "control+k",
+		});
 	});
 
 	it("writes nothing without the key", () => {
 		const ds = store(NO_KEY);
-		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "⌘K" });
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toBeUndefined();
 		ds.System.Manager.Desktop.shortcutOverrides = {
-			finder_file_open: "command+k",
+			finder_file_move_to_trash: "command+k",
 		};
 		classicyDesktopEventHandler(ds, {
 			type: "ClassicyDesktopResetShortcutOverrides",
 		});
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toEqual({
-			finder_file_open: "command+k",
+			finder_file_move_to_trash: "command+k",
 		});
 	});
 
 	it("resets the listed items, or every one", () => {
 		const ds = store(EDITABLE);
-		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
-		set(ds, { itemId: "finder_edit_select_all", shortcut: "⌃⌘A" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "⌘K" });
+		set(ds, { itemId: "global_select_all", shortcut: "⌃⌘A" });
 		classicyDesktopEventHandler(ds, {
 			type: "ClassicyDesktopResetShortcutOverrides",
-			itemIds: ["finder_file_open", "constructor"],
+			itemIds: ["finder_file_move_to_trash", "constructor"],
 		});
 		expect(ds.System.Manager.Desktop.shortcutOverrides).toEqual({
-			finder_edit_select_all: "control+command+a",
+			global_select_all: "control+command+a",
 		});
 		classicyDesktopEventHandler(ds, {
 			type: "ClassicyDesktopResetShortcutOverrides",
@@ -153,10 +164,10 @@ describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.ed
 				"shortcutOverrides",
 			),
 		).toBe(false);
-		set(ds, { itemId: "finder_file_open", shortcut: "⌘K" });
+		set(ds, { itemId: "finder_file_move_to_trash", shortcut: "⌘K" });
 		expect(
 			sanitizeStateForPersistence(ds).System.Manager.Desktop.shortcutOverrides,
-		).toEqual({ finder_file_open: "command+k" });
+		).toEqual({ finder_file_move_to_trash: "command+k" });
 	});
 
 	it("is validated on load: usable entries kept in canonical form, the rest dropped", () => {
@@ -164,13 +175,13 @@ describe("classicyDesktopEventHandler — shortcut overrides (layout.keyboard.ed
 		(
 			ds.System.Manager.Desktop as unknown as Record<string, unknown>
 		).shortcutOverrides = {
-			finder_file_open: "⌘K",
+			finder_file_move_to_trash: "⌘K",
 			constructor: "command+j",
 			bad: "K",
 		};
 		const migrated = migrateClassicyState(ds);
 		expect(migrated.System.Manager.Desktop.shortcutOverrides).toEqual({
-			finder_file_open: "command+k",
+			finder_file_move_to_trash: "command+k",
 		});
 		// Idempotent: a valid map is left as it is.
 		expect(migrateClassicyState(migrated)).toBe(migrated);

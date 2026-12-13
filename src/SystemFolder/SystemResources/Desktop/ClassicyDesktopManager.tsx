@@ -102,6 +102,7 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import {
 	classicyEditableShortcuts,
 	classicyShortcutOverrideChord,
+	isClassicyAppGlobalShortcutId,
 	isClassicyShortcutOverrideId,
 } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuShortcutOverrides";
 import type { ClassicyStoreRecentItems } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
@@ -1079,7 +1080,13 @@ export const classicyDesktopEventHandler = (
 			)
 				break;
 			const { itemId } = action as { itemId?: unknown };
-			if (!isClassicyShortcutOverrideId(itemId)) break;
+			// An app's own id for a global command is never stored: the
+			// command is set once, under its global id (#402).
+			if (
+				!isClassicyShortcutOverrideId(itemId) ||
+				isClassicyAppGlobalShortcutId(itemId)
+			)
+				break;
 			const chord = classicyShortcutOverrideChord(
 				(action as { shortcut?: unknown }).shortcut,
 			);
