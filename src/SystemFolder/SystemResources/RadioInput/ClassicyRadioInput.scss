@@ -47,9 +47,19 @@
 
 .classicyRadioInput {
   position: relative;
+  // The wrapper less the margin on each side (one side, then the other), set
+  // rather than left to the browser: iOS Safari keeps its own radio size
+  // under `appearance: none`, which squeezed the checked mark into an oval
+  // (Chromium happened to draw this size already). Packages that draw the
+  // input another way (System 7, Windows 98) set their own.
+  box-sizing: border-box;
+  width: calc(var(--window-control-size) - var(--control-frame-width) - var(--control-frame-width));
+  height: calc(var(--window-control-size) - var(--control-frame-width) - var(--control-frame-width));
   margin: var(--control-frame-width);
+  padding: 0;
   opacity: 0;
   border-width: var(--radio-mark-width);
+  -webkit-appearance: none;
   appearance: none;
 
   &:checked {
