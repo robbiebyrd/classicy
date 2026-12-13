@@ -630,6 +630,7 @@ const READABLE_STORY_GROUPS: string[] = [
 	"Dialogs",
 	"System",
 	"Extensions",
+	"Appearance",
 ];
 
 type ClassicyStoryDocs = {

@@ -34,6 +34,14 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
+/**
+ * The Windows shell: the taskbar, the Start menu, the status area and the
+ * shell's own dialogs. The Windows 98 package draws them where Platinum and
+ * System 7 have a menu bar across the screen and a Control Strip.
+ *
+ * A person starts apps from the Start menu and switches windows with the
+ * taskbar's buttons. Each window carries its own menu bar.
+ */
 const meta = {
 	title: "Appearance/Windows 98/Shell",
 	parameters: windows98Parameters,

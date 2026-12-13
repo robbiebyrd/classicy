@@ -14,6 +14,11 @@ import { inColor, system7Parameters } from "@sb/system7";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 
+/**
+ * Windows as System 7 draws them: the document window active and inactive,
+ * with scroll bars and with a header, the utility window and the standalone
+ * frame. Each is shown in black and white and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7 Windows",
 	parameters: system7Parameters,
@@ -59,7 +64,12 @@ const documentWindow = () => (
 	</StoryApp>
 );
 
+/**
+ * An active document window: the frame and drop shadow, the racing stripes
+ * broken around the close box, the zoom box and the title, and the size box.
+ */
 export const Document: Story = { render: documentWindow };
+/** `Document` under System 7 Color. */
 export const DocumentColor = inColor(documentWindow);
 
 /**
@@ -88,7 +98,12 @@ const inactive = () => (
 	</StoryApp>
 );
 
+/**
+ * An inactive window behind the active one: no stripes, boxes or size-box
+ * glyph. In color, its frame and title are gray.
+ */
 export const Inactive: Story = { render: inactive };
+/** `Inactive` under System 7 Color. */
 export const InactiveColor = inColor(inactive);
 
 /**
@@ -108,7 +123,12 @@ const scrollBars = () => (
 	</StoryApp>
 );
 
+/**
+ * A document window whose contents overflow both ways: both scroll bars, with
+ * the size box in their corner.
+ */
 export const ScrollBars: Story = { render: scrollBars };
+/** `ScrollBars` under System 7 Color. */
 export const ScrollBarsColor = inColor(scrollBars);
 
 /**
@@ -136,7 +156,13 @@ const header = () => (
 	</StoryApp>
 );
 
+/**
+ * A Finder-style window with a header strip over contents that overflow both
+ * ways: the white strip and its double rule, with the contents, bars and size
+ * box under it.
+ */
 export const Header: Story = { render: header };
+/** `Header` under System 7 Color. */
 export const HeaderColor = inColor(header);
 
 /**
@@ -168,7 +194,13 @@ const utility = () => (
 	</StoryApp>
 );
 
+/**
+ * A utility (floating) window over the active document window: the dotted drag
+ * bar and the small close box. It is drawn active whichever window has the
+ * focus.
+ */
 export const Utility: Story = { render: utility };
+/** `Utility` under System 7 Color. */
 export const UtilityColor = inColor(utility);
 
 /**
@@ -192,5 +224,10 @@ const frame = () => (
 	</div>
 );
 
+/**
+ * The standalone frame (`ClassicyWindowFrame`): a document window's title bar
+ * and frame, always active, with no boxes.
+ */
 export const Frame: Story = { render: frame };
+/** `Frame` under System 7 Color. */
 export const FrameColor = inColor(frame);

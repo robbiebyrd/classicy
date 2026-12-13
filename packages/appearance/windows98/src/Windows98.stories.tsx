@@ -28,6 +28,14 @@ import { inScheme, windows98Parameters } from "@sb/windows98";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 
+/**
+ * The Windows 98 package at a glance: one window under several of the
+ * package's color schemes, then its toolbar buttons, its access keys, its
+ * controls and its split windows.
+ *
+ * The pages beside this one show the shell (the taskbar and the Start menu),
+ * Help, ToolTips and the screen savers.
+ */
 const meta = {
 	title: "Appearance/Windows 98",
 	parameters: windows98Parameters,
@@ -323,13 +331,17 @@ function ControlsWindow({
 
 /**
  * The controls pass (the WIG audit's 7.21, 7.25-7.27, 14.5, 6.4 / 13.8):
- * a multiple selection list with flat check boxes, a tree on the bare arrow
- * keys (Right expands or goes in, Left collapses or goes up), a spin box
- * that wraps on its arrows and Up and Down, meters whose warning zones carry
- * a pattern beside their color, and a ToolTip under the resting pointer,
- * gone on a click. The window behind is inactive: its tree's, list's and
- * table's selections are ButtonFace, as Explorer's are (the list box keeps
- * its Hilight, as Windows' list box does).
+ *
+ * - a multiple selection list with flat check boxes;
+ * - a tree on the bare arrow keys (Right expands or goes in, Left collapses
+ *   or goes up);
+ * - a spin box that wraps on its arrows and Up and Down;
+ * - meters whose warning zones carry a pattern beside their color;
+ * - a ToolTip under the resting pointer, gone on a click.
+ *
+ * The window behind is inactive: its tree's, list's and table's selections are
+ * ButtonFace, as Explorer's are (the list box keeps its Hilight, as Windows'
+ * list box does).
  */
 export const Controls: Story = {
 	render: () => (
@@ -410,15 +422,18 @@ function SplitWindow() {
 }
 
 /**
- * Scrolling and splitting (the WIG audit's 6.10, 6.12 and 6.13): the window
+ * Scrolling and splitting (the WIG audit's 6.10, 6.12 and 6.13). The window
  * opens unsplit, a raised split box above the vertical scroll bar's up arrow
  * (WIG Ch.6, Figure 6.11). Drag it down to split the window; the split bar
- * draws in the halftone while it moves, and dragging it back to either end
- * (or double-clicking it) closes the split. View > Split splits in the
- * middle and moves the split from the keyboard: the arrow keys move it,
- * Enter sets it, Esc cancels. Drag a scroll box and move the pointer well
- * away from its bar: the document snaps back to where the drag began, and
- * follows again when the pointer returns (p.89).
+ * draws in the halftone while it moves, and dragging it back to either end (or
+ * double-clicking it) closes the split.
+ *
+ * View > Split splits in the middle and moves the split from the keyboard: the
+ * arrow keys move it, Enter sets it, Esc cancels.
+ *
+ * Drag a scroll box and move the pointer well away from its bar: the document
+ * snaps back to where the drag began, and follows again when the pointer
+ * returns (p.89).
  */
 export const Splitting: Story = {
 	render: () => <SplitWindow />,

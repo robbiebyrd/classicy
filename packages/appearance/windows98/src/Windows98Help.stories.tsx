@@ -63,6 +63,13 @@ for (const topic of STORY_TOPICS)
 		],
 	});
 
+/**
+ * Help as Windows 98 shows it: a topic in a window of its own, and the Help
+ * Topics browser that lists the books and topics. The Help menu opens both.
+ *
+ * An app's help topics are the same under every package. Platinum and System 7
+ * show them in Apple Guide's window.
+ */
 const meta = {
 	title: "Appearance/Windows 98/Help",
 	parameters: windows98Parameters,

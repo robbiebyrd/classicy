@@ -51,11 +51,13 @@ const Windows98ScreenSaverPreview: FC<Windows98ScreenSaverPreviewProps> = ({
 
 /**
  * Windows 98's screen savers, each a port of its `.scr` on the Windows 98
- * Second Edition CD, with the options its Settings dialog had and the
- * defaults it read: they run on Windows 98's 55 ms timer tick, draw whole
- * pixels and erase by drawing in black, show one still frame under reduced
- * motion and stop while the page is hidden. Offered under Windows 98 only;
- * Blank Screen is the default.
+ * Second Edition CD, with the options its Settings dialog had and the defaults
+ * it read. They are offered under Windows 98 only, and Blank Screen is the
+ * default.
+ *
+ * They run on Windows 98's 55 ms timer tick, draw whole pixels and erase by
+ * drawing in black. Under reduced motion they show one still frame, and they
+ * stop while the page is hidden.
  */
 const meta = {
 	title: "Appearance/Windows 98/Screen Savers",

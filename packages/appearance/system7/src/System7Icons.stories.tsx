@@ -16,6 +16,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { SYSTEM7_ICON_FILES, SYSTEM7_ICON_REUSE } from "./assets/system7Icons";
 
+/**
+ * Every icon, piece of system art and cursor the System 7 package registers,
+ * in one gallery. The black-and-white theme shows the 1-bit set, and System 7
+ * Color shows the color set.
+ */
 const meta = {
 	title: "Appearance/System 7/Icons",
 	parameters: system7Parameters,
