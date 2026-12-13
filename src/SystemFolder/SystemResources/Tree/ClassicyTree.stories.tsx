@@ -10,6 +10,12 @@ import type { ComponentProps } from "react";
 import { useState } from "react";
 import { ClassicyTree, type ClassicyTreeNode } from "./ClassicyTree";
 
+/**
+ * An outline: rows that open to show the rows inside them. Use it for anything
+ * nested, such as folders or a table of contents.
+ *
+ * A row can carry an icon and small buttons, and rows can be made selectable.
+ */
 const meta = {
 	title: "Controls/Tree",
 	component: ClassicyTree,
@@ -111,9 +117,9 @@ export const StartCollapsed: Story = {
 
 /**
  * A selectable tree with a fixed `selectedIds`: "Kept file" is highlighted,
- * "Grayed file" is `disabled` (dimmed and inert), and "Plain file" carries
- * two leaf buttons. Because selection is fully controlled, clicks here
- * change nothing — see `InteractiveSelection` for the wiring.
+ * "Grayed file" is `disabled` (dimmed and inert), and "Plain file" carries two
+ * leaf buttons. Because selection is fully controlled, clicks here change
+ * nothing. See `InteractiveSelection` for the wiring.
  */
 export const SelectableWithDisabled: Story = {
 	args: {

@@ -12,9 +12,21 @@ import { StoryApp } from "@sb/helpers";
 import { system7Parameters, WithTheme } from "@sb/system7";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+/**
+ * The System 7 package at a glance: one window, with a button and a checkbox,
+ * under each of the package's two themes. System 7 is black and white. System
+ * 7 Color adds the window colors and the color icons.
+ *
+ * The pages beside this one take the look a part at a time: windows, dialogs,
+ * menus, scroll bars, controls, icons and the desktop.
+ */
 const meta = {
 	title: "Appearance/System 7",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;

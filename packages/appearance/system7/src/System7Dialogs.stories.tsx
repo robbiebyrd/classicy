@@ -25,9 +25,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, type CSSProperties, useEffect } from "react";
 import { fn } from "storybook/test";
 
+/**
+ * Dialog boxes and alerts as System 7 draws them: modeless, movable modal and
+ * fixed modal dialogs, the Open and Save boxes, the alerts and the push
+ * buttons. Each is shown in black and white and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7 Dialogs",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
@@ -125,7 +134,12 @@ const modeless = () => (
 	</StoryApp>
 );
 
+/**
+ * A modeless dialog: a window with a close box and no size or zoom box, its
+ * default button ringed.
+ */
 export const Modeless: Story = { render: modeless };
+/** `Modeless` under System 7 Color. */
 export const ModelessColor = inColor(modeless);
 
 /**
@@ -169,7 +183,12 @@ const movableModal = () => (
 	</StoryApp>
 );
 
+/**
+ * A movable modal dialog: the striped title bar with no box, over the modal
+ * double frame, with no drop shadow.
+ */
 export const MovableModal: Story = { render: movableModal };
+/** `MovableModal` under System 7 Color. */
 export const MovableModalColor = inColor(movableModal);
 
 /**
@@ -240,7 +259,12 @@ const fixedModal = () => (
 	</StoryApp>
 );
 
+/**
+ * A fixed modal dialog: the double frame alone, with no title bar and no drop
+ * shadow, holding dimmed and default buttons.
+ */
 export const FixedModal: Story = { render: fixedModal };
+/** `FixedModal` under System 7 Color. */
 export const FixedModalColor = inColor(fixedModal);
 
 // The disk `*-755-dialog-standardfile-layout.png` shows (two SimpleText
@@ -355,7 +379,14 @@ const standardFile = () => (
 	</StoryApp>
 );
 
+/**
+ * Standard File's Open box, as System 7.5 draws it: a fixed modal dialog that
+ * shows one folder at a time. The folder pop-up is centered over the list, and
+ * the disk's icon and name are at the top right. The button column holds
+ * Eject, Desktop, Cancel and the default Open.
+ */
 export const StandardFile: Story = { render: standardFile };
+/** `StandardFile` under System 7 Color. */
 export const StandardFileColor = inColor(standardFile);
 
 /**
@@ -381,7 +412,9 @@ const standardFileShow = () => (
 	</StoryApp>
 );
 
+/** The Open box with file-type filters: the Show pop-up under the list. */
 export const StandardFileShow: Story = { render: standardFileShow };
+/** `StandardFileShow` under System 7 Color. */
 export const StandardFileShowColor = inColor(standardFileShow);
 
 /**
@@ -419,7 +452,13 @@ const standardFileSave = () => (
 	</StoryApp>
 );
 
+/**
+ * Standard File's Save box, as System 7.5 draws it: the files dimmed, "Save
+ * As:" and the name's field under the list, and the button column Eject,
+ * Desktop, New, Cancel and the default Save.
+ */
 export const StandardFileSave: Story = { render: standardFileSave };
+/** `StandardFileSave` under System 7 Color. */
 export const StandardFileSaveColor = inColor(standardFileSave);
 
 /**
@@ -439,7 +478,12 @@ const aboutBox = () => (
 	</StoryApp>
 );
 
+/**
+ * An About box: a modal whose contents set no margin of their own, so its
+ * items start 13 pixels inside the frame's inner line.
+ */
 export const AboutBox: Story = { render: aboutBox };
+/** `AboutBox` under System 7 Color. */
 export const AboutBoxColor = inColor(aboutBox);
 
 /**
@@ -465,7 +509,12 @@ const caution = () => (
 	</StoryApp>
 );
 
+/**
+ * A caution alert: the caution icon, one style of text, and Save as the
+ * default button with Cancel and Don't Save beside it.
+ */
 export const AlertCaution: Story = { render: caution };
+/** `AlertCaution` under System 7 Color. */
 export const AlertCautionColor = inColor(caution);
 
 /**
@@ -486,7 +535,9 @@ const stop = () => (
 	</StoryApp>
 );
 
+/** A stop alert with its one default button. */
 export const AlertStop: Story = { render: stop };
+/** `AlertStop` under System 7 Color. */
 export const AlertStopColor = inColor(stop);
 
 /**
@@ -506,7 +557,9 @@ const note = () => (
 	</StoryApp>
 );
 
+/** A note alert: the note icon and one OK button. */
 export const AlertNote: Story = { render: note };
+/** `AlertNote` under System 7 Color. */
 export const AlertNoteColor = inColor(note);
 
 /**
@@ -532,7 +585,12 @@ const movableAlert = () => (
 	</StoryApp>
 );
 
+/**
+ * A movable alert. System 7 has none, so it is drawn as a movable modal
+ * dialog: striped, with no red.
+ */
 export const AlertMovable: Story = { render: movableAlert };
+/** `AlertMovable` under System 7 Color. */
 export const AlertMovableColor = inColor(movableAlert);
 
 /**
@@ -575,5 +633,10 @@ const buttons = () => (
 	</StoryApp>
 );
 
+/**
+ * The push buttons, plain and default: each at rest, pressed and dimmed. A
+ * dimmed default button keeps its ring, dimmed.
+ */
 export const Buttons: Story = { render: buttons };
+/** `Buttons` under System 7 Color. */
 export const ButtonsColor = inColor(buttons);

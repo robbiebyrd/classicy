@@ -29,10 +29,11 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					"`useClassicyCursor()` returns a stable `setCursor(name?)` that swaps the " +
-					"whole page's pointer (`document.body.style.cursor`) for one of the Mac OS 8 " +
-					"cursor roles registered with `registerClassicyCursors`; call it with no name to restore the " +
-					"default. The change is global, so reset it when the operation ends. " +
+					"`useClassicyCursor()` changes the pointer for the whole page " +
+					"(`document.body.style.cursor`). It returns a stable `setCursor(name?)`. " +
+					"Call it with one of the cursor roles the Appearance Package registered " +
+					"with `registerClassicyCursors`, or with no name to restore the default. " +
+					"The change is global, so reset it when the operation ends. " +
 					"`ClassicySplitView` uses it to hold the resize cursor during a divider drag.",
 			},
 		},
@@ -72,7 +73,7 @@ const cursorNames: ClassicyCursorRole[] = [
  * registers no cursor for `ibeam`, `crosshair`, `resizeNwse`, `resizeNesw`,
  * `help` (What's This?'s pointer, which Mac OS 8 never had), `notAllowed` or
  * `appStarting` (Windows' Unavailable and Working in Background), so those buttons
- * restore the default. Remember to Reset afterwards — the
+ * restore the default. Remember to Reset afterwards: the
  * cursor stays until changed.
  */
 export const AllCursors: Story = {

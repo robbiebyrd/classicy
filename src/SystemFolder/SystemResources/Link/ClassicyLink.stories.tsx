@@ -8,6 +8,13 @@ import type { ComponentProps } from "react";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyLink } from "./ClassicyLink";
 
+/**
+ * A hyperlink. Use it in place of `<a>`, which it renders.
+ *
+ * A plain click opens the page inside the desktop, in the Web Viewer's window;
+ * `disposition` sends it to the browser instead. With `event` in place of
+ * `href`, the link dispatches an action.
+ */
 const meta = {
 	title: "Controls/Link",
 	component: ClassicyLink,
@@ -19,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 /**
  * The default `disposition="classicy"`: a plain click opens the page in the
  * desktop's WebViewer window. On this bare canvas there is no desktop to act
- * on the dispatch — see `OnTheDesktop` for the live behavior.
+ * on the dispatch. See `OnTheDesktop` for the live behavior.
  */
 export const InDesktopViewer: Story = {
 	args: {
@@ -48,7 +55,7 @@ export const NewBrowserTab: Story = {
 };
 
 /**
- * `event` makes the link dispatch an internal action instead of navigating —
+ * `event` makes the link dispatch an internal action instead of navigating:
  * here starting the screen saver. With no `href` the anchor gets
  * `role="button"` and activates on Enter/Space.
  */

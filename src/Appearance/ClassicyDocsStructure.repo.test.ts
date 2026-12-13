@@ -514,3 +514,333 @@ describe("citations of a section's named part", () => {
 		expect([...new Set(problems)]).toEqual([]);
 	});
 });
+
+// The guides people read (plan 0023-qj0): each section opens with prose,
+// and a pointer to a numbered section is a link that says what is there.
+// A file joins the list when it has been rewritten to that shape.
+
+const READABLE_GUIDES: string[] = [
+	"docs/BUILDING-APPS.md",
+	"docs/HOSTING.md",
+	"docs/APPEARANCE-PACKAGES.md",
+	"README.md",
+	"docs/UPGRADING.md",
+	"packages/appearance/windows98/README.md",
+	"packages/appearance/system7/README.md",
+	"packages/appearance/platinum/README.md",
+	"packages/create-classicy/README.md",
+];
+
+/** The headings whose next non-blank line is a code fence or a table row: a section that opens with no prose. */
+function bareHeadings(text: string): string[] {
+	const lines = text.split("\n");
+	const prose = new Set(proseLines(text).map(({ line }) => line));
+	const out: string[] = [];
+	lines.forEach((raw, index) => {
+		if (!prose.has(index + 1) || !/^#{1,6}\s/.test(raw)) return;
+		const next = lines.slice(index + 1).find((line) => line.trim() !== "");
+		if (next !== undefined && /^\s*(```|~~~|\|)/.test(next))
+			out.push(raw.trim());
+	});
+	return out;
+}
+
+/** The lines holding a § outside code and outside a link's text (which may wrap): a pointer that is not a link. */
+function unlinkedSectionSigns(text: string): string[] {
+	const lines = text.split("\n");
+	const prose = new Set(proseLines(text).map(({ line }) => line));
+	const blank = (match: string) => match.replace(/[^\n]/g, "");
+	const rest = lines
+		.map((raw, index) => (prose.has(index + 1) ? raw : ""))
+		.join("\n")
+		.replace(/(`+)[^`]*?\1/g, blank)
+		.replace(
+			/!?\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?:<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/g,
+			blank,
+		)
+		.split("\n");
+	return rest.flatMap((line, index) =>
+		line.includes("§") ? [`line ${index + 1}: ${lines[index].trim()}`] : [],
+	);
+}
+
+describe("readable guides", () => {
+	const fence = "```";
+
+	it("reports a heading followed directly by a code fence or a table", () => {
+		expect(
+			bareHeadings(["## A", "", `${fence}ts`, "x", fence, ""].join("\n")),
+		).toEqual(["## A"]);
+		expect(bareHeadings(["## B", "", "| a |", "|---|", ""].join("\n"))).toEqual(
+			["## B"],
+		);
+		expect(
+			bareHeadings(
+				["## C", "", "Prose.", "", `${fence}ts`, "x", fence, ""].join("\n"),
+			),
+		).toEqual([]);
+		expect(
+			bareHeadings(
+				["Text", "", `${fence}md`, "## D", "", "| a |", fence, ""].join("\n"),
+			),
+		).toEqual([]);
+	});
+
+	it("reports a § outside a link", () => {
+		expect(
+			unlinkedSectionSigns("Intro.\nSee AGENT-REFERENCE §4.1 for more."),
+		).toEqual(["line 2: See AGENT-REFERENCE §4.1 for more."]);
+		expect(
+			unlinkedSectionSigns(
+				'See [AGENT-REFERENCE §8, "App display overrides"](reference/08-02-appearance-packages.md).',
+			),
+		).toEqual([]);
+		expect(
+			unlinkedSectionSigns(
+				"See [the reference's §8 on display\noverrides](reference/08-02-appearance-packages.md).",
+			),
+		).toEqual([]);
+		expect(unlinkedSectionSigns("The form is `§4.1`.")).toEqual([]);
+		expect(
+			unlinkedSectionSigns([`${fence}md`, "§4", fence].join("\n")),
+		).toEqual([]);
+	});
+
+	it("keeps the readable guides readable", () => {
+		const problems: string[] = [];
+		for (const file of READABLE_GUIDES) {
+			const text = read(at(file));
+			for (const heading of bareHeadings(text))
+				problems.push(`${file}: no prose under "${heading}"`);
+			for (const line of unlinkedSectionSigns(text))
+				problems.push(`${file}: § outside a link, ${line}`);
+		}
+		expect(problems).toEqual([]);
+	});
+});
+
+// Storybook is read by the same people as the guides (plan 0023-qj0, phase
+// 5): each Docs page opens with a description of the component, and each
+// story says what it shows. Every tracked story file is checked, whatever
+// its sidebar group.
+
+type ClassicyStoryDocs = {
+	title: string | null;
+	component: string | null;
+	stories: { name: string; doc: string | null }[];
+};
+
+/** A JSDoc comment's text on one line, its markers dropped. */
+const jsdocText = (lines: string[]): string | null =>
+	lines
+		.map((line) =>
+			line
+				.trim()
+				.replace(/^\/\*\*+/, "")
+				.replace(/\*+\/$/, "")
+				.replace(/^\*\s?/, "")
+				.trim(),
+		)
+		.filter(Boolean)
+		.join(" ") || null;
+
+/** The string a `description: { <key>: … }` parameter holds, its `+`-joined pieces read as one. */
+function descriptionParameter(
+	text: string,
+	key: "component" | "story",
+): string | null {
+	const found = new RegExp(`description:\\s*\\{\\s*${key}:`).exec(text);
+	if (!found) return null;
+	const piece = /^\s*(?:\+\s*)?(["'`])((?:\\.|(?!\1)[^\\])*)\1/;
+	let rest = text.slice(found.index + found[0].length);
+	let out = "";
+	for (let match = piece.exec(rest); match; match = piece.exec(rest)) {
+		out += match[2];
+		rest = rest.slice(match[0].length);
+	}
+	return out || null;
+}
+
+/**
+ * What a story file says about itself: its sidebar title, the description
+ * its Docs page opens with, and each story's. A description is the JSDoc
+ * comment directly above the meta or the story (blank lines apart), else
+ * its `parameters.docs.description`. Every `export const` is a story.
+ */
+function storyDocs(text: string): ClassicyStoryDocs {
+	const lines = text.split("\n");
+	const found: { name: string; line: number; doc: string | null }[] = [];
+	let open: string[] | null = null;
+	let pending: string | null = null;
+	let component: string | null = null;
+	let metaLine = 0;
+	lines.forEach((raw, index) => {
+		const line = raw.trim();
+		if (open) {
+			open.push(line);
+			if (line.includes("*/")) {
+				pending = jsdocText(open);
+				open = null;
+			}
+			return;
+		}
+		if (line.startsWith("/**")) {
+			if (line.includes("*/")) pending = jsdocText([line]);
+			else open = [line];
+			return;
+		}
+		if (line === "") return;
+		const name = /^export const (\w+)/.exec(raw)?.[1];
+		if (name) found.push({ name, line: index, doc: pending });
+		else if (/^(const meta\b|export default \{)/.test(raw)) {
+			component = pending;
+			metaLine = index;
+		}
+		pending = null;
+	});
+	const between = (from: number, to: number | undefined) =>
+		lines.slice(from, to).join("\n");
+	return {
+		title:
+			/\btitle:\s*"([^"]+)"/.exec(between(metaLine, undefined))?.[1] ?? null,
+		component:
+			component ??
+			descriptionParameter(between(metaLine, found[0]?.line), "component"),
+		stories: found.map(({ name, line, doc }, index) => ({
+			name,
+			doc:
+				doc ??
+				descriptionParameter(between(line, found[index + 1]?.line), "story"),
+		})),
+	};
+}
+
+/** What a story file lacks: a description of the component, one per story, and no em dash in either. */
+function storyProblems(text: string): string[] {
+	const docs = storyDocs(text);
+	const out: string[] = [];
+	if (!docs.component) out.push("no description of the component");
+	else if (docs.component.includes("—"))
+		out.push("an em dash in the component's description");
+	for (const { name, doc } of docs.stories) {
+		if (!doc) out.push(`${name}: no description`);
+		else if (doc.includes("—"))
+			out.push(`${name}: an em dash in its description`);
+	}
+	return out;
+}
+
+describe("story descriptions", () => {
+	const story = (...lines: string[]) => lines.join("\n");
+
+	it("reads the comment above the meta as the page's description", () => {
+		const docs = storyDocs(
+			story(
+				"/**",
+				" * A push button.",
+				" * It starts an action.",
+				" */",
+				"const meta = {",
+				'\ttitle: "Controls/Button",',
+				"} satisfies Meta;",
+				"export default meta;",
+			),
+		);
+		expect(docs.title).toBe("Controls/Button");
+		expect(docs.component).toBe("A push button. It starts an action.");
+		expect(docs.stories).toEqual([]);
+	});
+
+	it("reads the sidebar title from the meta, past a title in the data above it", () => {
+		const docs = storyDocs(
+			story(
+				'const topic = { title: "How do I make an alias?" };',
+				"const meta = {",
+				'\ttitle: "Extensions/AppleGuide",',
+				"};",
+			),
+		);
+		expect(docs.title).toBe("Extensions/AppleGuide");
+	});
+
+	it("reads a description parameter where there is no comment", () => {
+		const docs = storyDocs(
+			story(
+				"const meta = {",
+				'\ttitle: "System/Cursor",',
+				"\tparameters: {",
+				"\t\tdocs: {",
+				"\t\t\tdescription: {",
+				"\t\t\t\tcomponent:",
+				'\t\t\t\t\t"Swaps the " +',
+				'\t\t\t\t\t"pointer.",',
+				"\t\t\t},",
+				"\t\t},",
+				"\t},",
+				"};",
+				"export default meta;",
+				"export const Plain: Story = {",
+				'\tparameters: { docs: { description: { story: "The arrow." } } },',
+				"};",
+			),
+		);
+		expect(docs.component).toBe("Swaps the pointer.");
+		expect(docs.stories).toEqual([{ name: "Plain", doc: "The arrow." }]);
+	});
+
+	it("reads the comment above each story, and reports a story without one", () => {
+		const docs = storyDocs(
+			story(
+				'const meta = { title: "Controls/Button" };',
+				"export default meta;",
+				"type Story = StoryObj<typeof meta>;",
+				"",
+				"/** The button as it first appears. */",
+				"export const Default: Story = {};",
+				"",
+				"export const Disabled: Story = {",
+				"\targs: { disabled: true },",
+				"};",
+				"",
+				"/** A comment that describes a helper, not a story. */",
+				"const helper = 1;",
+				"export const Small: Story = {};",
+				"export type Unused = typeof helper;",
+			),
+		);
+		expect(docs.component).toBeNull();
+		expect(docs.stories).toEqual([
+			{ name: "Default", doc: "The button as it first appears." },
+			{ name: "Disabled", doc: null },
+			{ name: "Small", doc: null },
+		]);
+	});
+
+	it("reports what a story file lacks", () => {
+		expect(
+			storyProblems(
+				story(
+					'const meta = { title: "Controls/Button" };',
+					"/** Dimmed — it takes no click. */",
+					"export const Disabled: Story = {};",
+					"export const Small: Story = {};",
+				),
+			),
+		).toEqual([
+			"no description of the component",
+			"Disabled: an em dash in its description",
+			"Small: no description",
+		]);
+	});
+
+	it("describes every component and story", () => {
+		const problems: string[] = [];
+		for (const file of repoFiles().filter((name) =>
+			name.endsWith(".stories.tsx"),
+		)) {
+			for (const problem of storyProblems(read(at(file))))
+				problems.push(`${file}: ${problem}`);
+		}
+		expect(problems).toEqual([]);
+	});
+});

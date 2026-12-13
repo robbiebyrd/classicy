@@ -6,6 +6,14 @@ import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInpu
 import { ClassicyPopUpMenu } from "@/SystemFolder/SystemResources/PopUpMenu/ClassicyPopUpMenu";
 import { ClassicyForm, ClassicyFormButtonRow } from "./ClassicyForm";
 
+/**
+ * A form: it lays its rows out with a dialog's spacing and handles submitting.
+ * Use it in place of `<form>`, which it renders.
+ *
+ * Submitting never leaves the page; `onSubmitFunc` receives the event. Make
+ * the confirming button `isDefault` with `buttonType="submit"`, so that Enter
+ * presses it.
+ */
 const meta = {
 	title: "Controls/Form",
 	component: ClassicyForm,

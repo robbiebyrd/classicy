@@ -35,9 +35,17 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 
+/**
+ * The controls as System 7 draws them: flat, black on white, with no bevels.
+ * Each is shown in black and white and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7 Controls",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
@@ -210,7 +218,14 @@ const controls = () => (
 	</Panel>
 );
 
+/**
+ * The controls System 7 draws black on white: checkboxes and radio buttons,
+ * pop-up menus, the little arrows beside a field, the vertical slider,
+ * disclosure triangles, text fields and a scrolling list. Each is shown at
+ * rest and dimmed.
+ */
 export const Controls: Story = { render: controls };
+/** `Controls` under System 7 Color. */
 export const ControlsColor = inColor(controls);
 
 /**
@@ -255,5 +270,11 @@ const more = () => (
 	</Panel>
 );
 
+/**
+ * The other controls a System 7 window can hold, drawn flat and black on
+ * white: group boxes, a combo box, the progress bar, links, meters,
+ * separators, a placard, an image well, bevel buttons and the text editor.
+ */
 export const MoreControls: Story = { render: more };
+/** `MoreControls` under System 7 Color. */
 export const MoreControlsColor = inColor(more);

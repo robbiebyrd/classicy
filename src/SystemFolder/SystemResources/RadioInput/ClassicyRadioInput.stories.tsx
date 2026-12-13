@@ -7,6 +7,13 @@ import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 import { ClassicyRadioInput } from "./ClassicyRadioInput";
 
+/**
+ * A group of radio buttons: a choice of exactly one among a few options. Use
+ * it in place of a set of `<input type="radio">`.
+ *
+ * One component draws the whole group from `inputs`, and keeps exactly one
+ * button on.
+ */
 const meta = {
 	title: "Controls/RadioInput",
 	component: ClassicyRadioInput,

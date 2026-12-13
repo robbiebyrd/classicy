@@ -28,9 +28,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactElement, useEffect } from "react";
 import { fireEvent, waitFor } from "storybook/test";
 
+/**
+ * The System 7 desktop and what is on it: the desktop pattern, the Control
+ * Strip, the tab control, Finder windows and their icons, the selection
+ * rectangle, the Appearance control panel and the startup screen. Most are
+ * shown in black and white and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7/Desktop",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
@@ -155,6 +165,7 @@ export const ControlStripRight: Story = {
 	render: () => <StripDockedRight />,
 };
 
+/** `ControlStripRight` under System 7 Color. */
 export const ControlStripRightColor: Story = {
 	render: () => themed(true, <StripDockedRight />),
 };
@@ -419,7 +430,10 @@ const appearanceStory = (tab: AppearanceTab, color: boolean): Story => ({
 	play: () => chooseTab(tab),
 });
 
-/** The Appearance Manager (a Mac OS 8 control panel) drawn in System 7's controls: Themes. */
+/**
+ * The Appearance control panel (Mac OS 8 introduced it; System 7 had none)
+ * drawn in System 7's controls: Themes.
+ */
 export const AppearanceThemes = appearanceStory("Themes", false);
 /** The Appearance Manager under System 7 Color: Themes. */
 export const AppearanceThemesColor = appearanceStory("Themes", true);

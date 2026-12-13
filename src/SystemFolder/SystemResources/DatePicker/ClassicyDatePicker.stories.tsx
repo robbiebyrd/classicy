@@ -2,6 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicyDatePicker } from "./ClassicyDatePicker";
 
+/**
+ * A date field: month, day and year, stepped with one shared pair of little
+ * arrows. Use it in place of `<input type="date">`.
+ *
+ * Click a part to select it, then use the arrows or the Up and Down keys. The
+ * day stays valid for the month and year.
+ */
 const meta = {
 	title: "Controls/DatePicker",
 	component: ClassicyDatePicker,

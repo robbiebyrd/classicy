@@ -4,6 +4,15 @@ import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyBu
 import { ClassicyBalloonHelp } from "./ClassicyBalloonHelp";
 import { useClassicyBalloonHelp } from "./useClassicyBalloonHelp";
 
+/**
+ * A short explanation that appears when the pointer rests on something, and
+ * goes away when the pointer leaves. Wrap any element in it to say what the
+ * element does, in place of the HTML `title` attribute.
+ *
+ * Platinum and System 7 draw a speech balloon beside the element, and Windows
+ * 98 draws a ToolTip at the pointer. The person at the desktop can turn every
+ * balloon off.
+ */
 const meta = {
 	title: "Controls/BalloonHelp",
 	component: ClassicyBalloonHelp,
@@ -88,9 +97,9 @@ const HookTarget = () => {
 
 /**
  * `useClassicyBalloonHelp(ref, config)` attaches the same behavior to an
- * element you already own — here an absolutely positioned badge that the
- * component's inline-block wrapper would disturb. Spread `handlers` onto the
- * element and render `balloon` inside it.
+ * element you already own. Here that is an absolutely positioned badge, which
+ * the component's inline-block wrapper would disturb. Spread `handlers` onto
+ * the element and render `balloon` inside it.
  */
 export const WithHook: RenderStory = {
 	render: () => <HookTarget />,

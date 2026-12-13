@@ -3,6 +3,12 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { ClassicyToggleButton } from "./ClassicyToggleButton";
 
+/**
+ * A push button that stays down: one click presses it in, and the next
+ * releases it. Use it for a mode that is on or off.
+ *
+ * While it is on, it is drawn as the package's pressed push button.
+ */
 const meta = {
 	title: "Controls/ToggleButton",
 	component: ClassicyToggleButton,

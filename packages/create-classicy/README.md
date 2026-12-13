@@ -4,11 +4,13 @@ Create a new [Classicy](https://github.com/robbiebyrd/classicy) application:
 a React and Vite app that draws a classic desktop (Mac OS 8's Platinum,
 System 7 or Windows 98), with a starter app to build on.
 
+One command makes the project:
+
 ```sh
 npm create classicy@latest my-app
 ```
 
-Then:
+Then install its dependencies and start it:
 
 ```sh
 cd my-app
@@ -51,6 +53,10 @@ The "Next" steps it prints use the package manager that ran it
 
 ## Usage
 
+The command takes one optional directory and a few options. All of them are
+optional: what you leave out is asked for, or takes its default. Each is
+described under its own heading below.
+
 ```text
 create-classicy [directory] [options]
 
@@ -66,9 +72,10 @@ create-classicy [directory] [options]
 
 ### `directory`
 
-Where to create the app, relative to the current directory; it is created if
-it does not exist. Default: `classicy-app` (asked for when not given and the
-terminal is interactive). `.` creates the app in the current directory.
+Where to create the app, relative to the current directory. It is created
+if it does not exist, and `.` creates the app in the current directory.
+Default: `classicy-app` (asked for when not given and the terminal is
+interactive).
 
 The app's npm package name is the directory's name, made valid when it is
 not: `My App` becomes `my-app` (lower case, spaces and other characters
@@ -80,7 +87,9 @@ scaffold into a repository you just created. For one that is not empty, see
 
 ### `-a, --appearance <ids>`
 
-Which Appearance Packages, the looks Classicy draws, to install:
+Which Appearance Packages to install. An Appearance Package is a look
+Classicy draws. An app needs at least one, and it can install several and
+let the person at the desktop switch between them. There are three:
 
 | Id | Package | Look |
 |---|---|---|
@@ -93,10 +102,12 @@ Give one or more ids, comma separated (`windows98,platinum`), or `all`
 sensitive (`Windows98` is `windows98`), and a repeat is dropped. Default:
 `platinum`.
 
-**The first id is the look a first visit starts in**, one whose browser has
-no saved desktop for the app's address (below). Every package installed
-is offered in the app's Appearance control panel, so a user can switch. For
-each package chosen, it:
+**The first id is the look a first visit starts in.** A first visit is one
+whose browser has no saved desktop for the app's address (below). Every
+package installed is offered in the app's Appearance control panel, so a
+user can switch.
+
+For each package chosen, it:
 
 - adds it to `package.json`'s dependencies,
 - imports it in `src/main.tsx` (`import "@classicy/appearance-<id>";`), in the
@@ -116,14 +127,17 @@ package, since Platinum otherwise wins whenever it is installed:
 ```
 
 The seed applies only while the browser has no saved desktop for the page's
-address. Classicy saves the desktop in `localStorage`
-(`classicyDesktopState`) half a second after each change, and at once when
-the page is reloaded, closed or hidden, and a saved desktop wins over the
-seed, the look a user picked included. Apps served from the same
-address share that saved desktop: every Vite app on
-`http://localhost:5173` does, so a new app can open in a look another app
-left there. Special ▸ Reset PRAM… (Start ▸ Reset PRAM… under Windows 98)
-clears it, or clear the site's data in the browser.
+address. That has three consequences:
+
+- **A saved desktop wins over the seed**, the look a user picked included.
+  Classicy saves the desktop in `localStorage` (`classicyDesktopState`)
+  half a second after each change, and at once when the page is reloaded,
+  closed or hidden.
+- **Apps served from the same address share that saved desktop.** Every
+  Vite app on `http://localhost:5173` does, so a new app can open in a look
+  another app left there.
+- **To start fresh, clear it.** Special ▸ Reset PRAM… (Start ▸ Reset PRAM…
+  under Windows 98) clears it, or clear the site's data in the browser.
 
 ### `-t, --template <name>`
 
@@ -133,17 +147,24 @@ app (the default).
 ### `--overwrite`
 
 Empty the directory first when it is not empty: everything in it is deleted
-except a `.git` folder. Without it, an interactive run asks
+except a `.git` folder. Use it to start over in a directory you have
+already scaffolded into.
+
+Without it, an interactive run asks
 `<directory> is not empty. Remove its files and continue? (y/N)` (anything
 but `y` or `yes` cancels), and a run that does not ask stops with an error.
+
 It refuses a symbolic link to a directory that is not empty; give the
 directory itself.
 
 ### `-y, --yes`
 
-Ask nothing: a missing directory is `classicy-app`, missing appearances are
-`platinum`, and a directory that is not empty stops the run unless
-`--overwrite` is given. Use it in scripts.
+Ask nothing, and take the default for whatever is not given. Use it in
+scripts. With it:
+
+- a missing directory is `classicy-app`;
+- missing appearances are `platinum`;
+- a directory that is not empty stops the run unless `--overwrite` is given.
 
 ### `-h, --help` and `-v, --version`
 
@@ -170,6 +191,9 @@ ask (no terminal, as in CI or a pipe), it behaves as `--yes`.
 
 ## Examples
 
+Five common ways to run it. Each comment says what the command below it
+does:
+
 ```sh
 # Platinum only, asking the name and looks
 npm create classicy@latest
@@ -188,6 +212,12 @@ npm create classicy@latest my-app -- --overwrite -y
 ```
 
 ## What you get
+
+A project that runs as it is: a Vite configuration, an entry file that
+loads the looks you chose, and one starter app in its own folder. The
+starter app is laid out the way
+[Building apps](https://github.com/robbiebyrd/classicy/blob/main/docs/BUILDING-APPS.md)
+describes, so you can copy the folder to start your own.
 
 ```text
 my-app/
@@ -209,11 +239,12 @@ my-app/
 ```
 
 Every `@classicy/*` dependency is written as `^<version>`, this tool's own
-version: the packages are released together, at one version, so keep them
+version. The packages are released together, at one version, so keep them
 together when you update (`npm install @classicy/classicy@latest
-@classicy/appearance-platinum@latest …`). Nothing is installed or committed
-for you: run your package manager's install, and `git init` if you want a
-repository.
+@classicy/appearance-platinum@latest …`).
+
+Nothing is installed or committed for you: run your package manager's
+install, and `git init` if you want a repository.
 
 From here, [Building apps](https://github.com/robbiebyrd/classicy/blob/main/docs/BUILDING-APPS.md)
 walks through writing apps, and the

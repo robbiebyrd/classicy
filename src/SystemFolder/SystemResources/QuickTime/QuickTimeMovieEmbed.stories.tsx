@@ -4,6 +4,13 @@ import { useState } from "react";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { QuickTimeVideoEmbed } from "./QuickTimeMovieEmbed";
 
+/**
+ * A movie player: the picture, with a controller bar for play and pause,
+ * seeking, skipping, captions, volume and full screen. Use it in place of
+ * `<video>` or `<audio>`.
+ *
+ * It is what the built-in Movie Player app shows in its window.
+ */
 const meta = {
 	title: "Controls/QuickTime",
 	component: QuickTimeVideoEmbed,
@@ -25,10 +32,12 @@ type RenderStory = StoryObj<typeof QuickTimeVideoEmbed>;
 
 /**
  * The layout Movie Player uses: `controlsDocked` stacks the controller bar
- * beneath the picture in a flex column — the picture takes the room above and
+ * beneath the picture in a flex column. The picture takes the room above, and
  * the bar sits flush at the player's bottom, full width, without overlapping
- * it. Keyboard shortcuts are inactive here, because they only follow a
- * focused Movie Player window.
+ * it.
+ *
+ * Keyboard shortcuts are inactive here, because they only follow a focused
+ * Movie Player window.
  */
 export const DockedControls: Story = {
 	args: {

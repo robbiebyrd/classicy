@@ -7,9 +7,20 @@ import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/Classicy
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 
+/**
+ * What the Finder shows when a person opens a document that no application is
+ * registered for: a dialog offering the applications that can open it.
+ *
+ * This is Easy Open, which Platinum and System 7 use. Windows 98 shows its
+ * Open With dialog instead.
+ */
 const meta = {
 	title: "Desktop/Finder/Easy Open",
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta;
 
 export default meta;

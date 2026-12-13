@@ -3,10 +3,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicyAboutWindow } from "./ClassicyAboutWindow";
 
+/**
+ * The standard About box: an app's icon, its name and a credit line above an
+ * OK button. Use it for an app's About command, in place of a dialog built by
+ * hand.
+ */
 const meta = {
 	title: "Desktop/AboutWindow",
 	component: ClassicyAboutWindow,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyAboutWindow>;
 
 export default meta;

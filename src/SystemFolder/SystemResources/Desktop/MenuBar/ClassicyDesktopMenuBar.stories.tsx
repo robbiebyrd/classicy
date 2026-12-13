@@ -10,6 +10,15 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyDesktopMenuBar } from "./ClassicyDesktopMenuBar";
 
+/**
+ * The menu bar across the top of the screen, as Platinum and System 7 draw it.
+ * It shows the system menu, the focused window's menus, the Help menu, the
+ * clock and the application switcher. `ClassicyDesktop` mounts it for you, and
+ * an app fills it by giving its windows an `appMenu`.
+ *
+ * Under a package that puts a menu bar in each window, such as Windows 98,
+ * there is no bar on the screen.
+ */
 const meta = {
 	title: "Desktop/MenuBar",
 	component: ClassicyDesktopMenuBar,

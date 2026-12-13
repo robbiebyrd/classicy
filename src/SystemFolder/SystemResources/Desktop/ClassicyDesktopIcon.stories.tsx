@@ -10,10 +10,21 @@ import { ClassicyIcons } from "@/SystemFolder/ControlPanels/AppearanceManager/Cl
 import { useAppManagerDispatch } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyDesktopIcon } from "./ClassicyDesktopIcon";
 
+/**
+ * An icon on the desktop. A double-click opens what it stands for: an app, a
+ * file or a web page.
+ *
+ * `ClassicyApp` adds one for each app, so you rarely render this yourself. Add
+ * others by dispatching `ClassicyDesktopIconAdd`.
+ */
 const meta = {
 	title: "Desktop/DesktopIcon",
 	component: ClassicyDesktopIcon,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyDesktopIcon>;
 
 export default meta;
@@ -83,9 +94,10 @@ const AddAliasIcon = () => {
 };
 
 /**
- * Alias badging: an `app_shortcut` icon — what every `ClassicyApp` registers —
- * draws the Mac OS 8 alias arrow over its bottom-left corner and italicizes its
- * label. The badge follows the selected and open states with the icon.
+ * Alias badging: an `app_shortcut` icon, which is what every `ClassicyApp`
+ * registers, draws the alias badge over its bottom-left corner and sets its
+ * label in italics. (Windows 98 leaves the label upright.) The badge follows the selected and open states with the
+ * icon.
  */
 export const Alias: Story = {
 	render: () => <AddAliasIcon />,
@@ -115,8 +127,8 @@ const AddWebShortcutIcon = () => {
 
 /**
  * A web shortcut: a `shortcut` icon (alias-badged) with `noLaunch`, so opening
- * it runs only its `event` — here `ClassicyDesktopOpenUrl`, which opens the
- * page in the Web Viewer instead of launching an app.
+ * it runs only its `event`. Here that is `ClassicyDesktopOpenUrl`, which opens
+ * the page in the Web Viewer instead of launching an app.
  */
 export const WebShortcut: Story = {
 	render: () => <AddWebShortcutIcon />,

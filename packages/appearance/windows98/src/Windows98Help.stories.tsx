@@ -63,9 +63,20 @@ for (const topic of STORY_TOPICS)
 		],
 	});
 
+/**
+ * Help as Windows 98 shows it: a topic in a window of its own, and the Help
+ * Topics browser that lists the books and topics. The Help menu opens both.
+ *
+ * An app's help topics are the same under every package. Platinum and System 7
+ * show them in Apple Guide's window.
+ */
 const meta = {
 	title: "Appearance/Windows 98/Help",
-	parameters: windows98Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...windows98Parameters, docs: { ...windows98Parameters.docs } },
 } satisfies Meta;
 
 export default meta;

@@ -7,6 +7,12 @@ import {
 	type ClassicyRichTextEditorMethods,
 } from "./ClassicyRichTextEditor";
 
+/**
+ * An editor for formatted text, saved as Markdown, with a toolbar for the
+ * common styles. Use it where `ClassicyTextEditor`'s plain text is not enough.
+ *
+ * SimpleText uses it for Markdown files.
+ */
 const meta = {
 	title: "Controls/RichTextEditor",
 	component: ClassicyRichTextEditor,

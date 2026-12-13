@@ -7,13 +7,13 @@
 
 Classicy draws the classic desktops in React: Mac OS 8 (Platinum), System 7
 and Windows 98, each an Appearance Package over one framework. You write
-apps as React components (`ClassicyApp`, `ClassicyWindow` and the controls);
-Classicy gives them the desktop, menu bar, Finder, windows, dialogs, Balloon
-Help, sound, a virtual file system and saved state.
+apps as React components (`ClassicyApp`, `ClassicyWindow` and the controls).
+Classicy gives them the desktop, menus, the Finder, windows, dialogs,
+balloon help, sound, a virtual file system and saved state.
 
 It ships the Finder, SimpleText, Find File, a PDF viewer, QuickTime movie and
 picture viewers, HyperCard, a web viewer, a calculator, Apple Guide and the
-control panels, all of which run under every look; the
+control panels, all of which run under every look. The
 [Storybook](https://demo.classicy.ing/storybook/) shows every component.
 
 - [Website](https://classicy.ing)
@@ -38,6 +38,9 @@ and how to load several.
 
 ## Quick start
 
+The quickest way to see Classicy is to have `create-classicy` make a new
+app for you. These four commands create it, install it and start it:
+
 ```sh
 npm create classicy@latest my-app
 cd my-app
@@ -46,22 +49,25 @@ npm run dev
 ```
 
 It makes a Vite + React + TypeScript app with a starter application and asks
-which looks to install (Node.js `^20.19.0 || >=22.12.0`). With npm, pass
+which looks to install. It needs Node.js `^20.19.0 || >=22.12.0`.
+
+You can answer its questions ahead of time with options. With npm, pass
 options after `--`
-(`npm create classicy@latest my-app -- --appearance windows98,platinum`);
+(`npm create classicy@latest my-app -- --appearance windows98,platinum`).
 `pnpm create classicy my-app`, `yarn create classicy my-app` and
 `bun create classicy my-app` take them as they are. Every option is in
 [create-classicy's README](packages/create-classicy/README.md).
 
 ## Add to an existing Vite app
 
-Install the framework and a look, at the same version:
+If you already have a Vite app, adding Classicy takes three steps. First,
+install the framework and a look, at the same version:
 
 ```sh
 pnpm add @classicy/classicy @classicy/appearance-platinum
 ```
 
-Import the look once, at your app's entry, before you render:
+Second, import the look once, at your app's entry, before you render:
 
 ```tsx
 import "@classicy/appearance-platinum";
@@ -73,9 +79,9 @@ createRoot(document.getElementById("root")!).render(
 );
 ```
 
-Each package's fonts, art and sounds are files its code references, which
-Vite's dependency pre-bundling breaks. Exclude every Classicy package you
-load:
+Third, tell Vite to leave Classicy's packages alone. Each package's fonts,
+art and sounds are files its code references, which Vite's dependency
+pre-bundling breaks. Exclude every Classicy package you load:
 
 ```ts
 // vite.config.ts
@@ -99,6 +105,9 @@ and the host props are in [Hosting Classicy](docs/HOSTING.md).
 
 ## Your first app
 
+An app is a React component that wraps its windows in `ClassicyApp`. This
+one has a single window with a button in it:
+
 ```tsx
 import { ClassicyApp, ClassicyButton, ClassicyWindow } from "@classicy/classicy";
 import appIcon from "./my-app.png";
@@ -121,9 +130,9 @@ export default function MyApp() {
 }
 ```
 
-Render `<MyApp />` inside `<Classicy>`. It gets a desktop icon, an entry in
-the Apple menu and the Applications folder, a window that moves, resizes,
-zooms and collapses, and its place saved across reloads.
+Render `<MyApp />` inside `<Classicy>`. Without any more code it gets a
+desktop icon, an entry in the Applications folder, a window that moves,
+resizes, zooms and collapses, and its place saved across reloads.
 [Building a Classicy App](docs/BUILDING-APPS.md) takes it from there.
 
 ## Documentation
@@ -149,11 +158,15 @@ the 4.0 release notes ship in the package, under
 
 ## Upgrading
 
-4.0.0 is a major release: the UMD bundle ships under two names, every
-deprecated API is removed, and windows drag as an outline under Platinum
-and System 7. [`docs/RELEASE-NOTES-4.0.md`](docs/RELEASE-NOTES-4.0.md) has
-the migration checklist; [`docs/UPGRADING.md`](docs/UPGRADING.md) lists
-every earlier release's notes.
+4.0.0 is a major release. Three things changed for a host:
+
+- the UMD bundle ships under two names;
+- every deprecated API is removed;
+- windows drag as an outline under Platinum and System 7.
+
+[`docs/RELEASE-NOTES-4.0.md`](docs/RELEASE-NOTES-4.0.md) has the migration
+checklist. [`docs/UPGRADING.md`](docs/UPGRADING.md) lists every earlier
+release's notes.
 
 ## Acknowledgments
 

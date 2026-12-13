@@ -44,7 +44,7 @@ never reach them.
 Desktop icon `kind` values (sort order): `drive`, `directory`, `app_shortcut`,
 `shortcut`, `trash`, `file`, `icon`, and `file_shortcut` (a Desktop Folder
 item that is a file shortcut, `classicyDesktopItemIconAction`). Kinds
-`app_shortcut`, `shortcut` and `file_shortcut` get the alias arrow badge +
-italic label (`isAliasKind(kind)` predicate is exported) under every
-package. Trash and drive icons carry stock balloon help automatically
+`app_shortcut`, `shortcut` and `file_shortcut` get the package's alias badge
+under every package (`isAliasKind(kind)` predicate is exported), and an
+italic label except where a package sets it upright, as Windows 98 does. Trash and drive icons carry stock balloon help automatically
 (`defaultBalloonForKind(kind, title)`).

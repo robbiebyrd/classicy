@@ -8,6 +8,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { ClassicyDisclosure } from "./ClassicyDisclosure";
 
+/**
+ * A section that opens and closes under a labeled header. Use it in place of
+ * `<details>` and `<summary>`, to keep optional detail out of the way in a
+ * dialog.
+ *
+ * It starts closed. A click on the header, or Enter or Space while it has the
+ * focus, opens it.
+ */
 const meta = {
 	title: "Controls/Disclosure",
 	component: ClassicyDisclosure,

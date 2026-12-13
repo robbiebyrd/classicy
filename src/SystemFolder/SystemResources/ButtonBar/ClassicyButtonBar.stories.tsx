@@ -3,6 +3,14 @@ import { useState } from "react";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { ClassicyButtonBar } from "./ClassicyButtonBar";
 
+/**
+ * A row of buttons of which exactly one is pressed: a radio group drawn as
+ * buttons. Use it for a choice among a few options that deserve more room than
+ * a pop-up menu gives, such as a protocol or a view.
+ *
+ * The bar does not keep the choice itself. It shows `value` as chosen, and
+ * reports a click or an arrow key through `onChangeFunc`.
+ */
 const meta = {
 	title: "Controls/ButtonBar",
 	component: ClassicyButtonBar,

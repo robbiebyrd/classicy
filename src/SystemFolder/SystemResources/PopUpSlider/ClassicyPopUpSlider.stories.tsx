@@ -48,6 +48,12 @@ const PopUpFrame = ({ children }: { children: ReactNode }) => (
 	</div>
 );
 
+/**
+ * A small vertical slider that a button pops up in place of a menu. Use it for
+ * a quick adjustment, as the Control Strip's Sound module does for the volume.
+ *
+ * It goes in a `ClassicyBevelButton`'s `popupContent`.
+ */
 const meta = {
 	title: "Controls/PopUpSlider",
 	component: ClassicyPopUpSlider,
@@ -80,9 +86,9 @@ export const Disabled: Story = {
 };
 
 /**
- * HIGOS8 Figure 2-16: the slider as a pop-up bevel button's `popupContent` —
- * how the Control Strip's Sound module sets the system volume. Click the
- * speaker to open it; the speaker loses its waves at zero.
+ * HIGOS8 Figure 2-16: the slider as a pop-up bevel button's `popupContent`,
+ * which is how the Control Strip's Sound module sets the system volume. Click
+ * the speaker to open it; the speaker loses its waves at zero.
  */
 export const InBevelButton: Story = {
 	render: (args) => {

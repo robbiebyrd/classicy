@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyMeter } from "./ClassicyMeter";
 
+/**
+ * A gauge for a value within a known range, such as disk space, a battery or a
+ * signal level. Use it in place of `<meter>`.
+ *
+ * `low`, `high` and `optimum` color the gauge by how good the value is. For
+ * the progress of a task, use `ClassicyProgressBar`.
+ */
 const meta = {
 	title: "Controls/Meter",
 	component: ClassicyMeter,
@@ -55,7 +62,7 @@ export const DiskNearlyFull: Story = {
 	},
 };
 
-/** `segments` draws discrete LED-style cells — the audio level-meter look. */
+/** `segments` draws discrete LED-style cells: the audio level-meter look. */
 export const SegmentedLevel: Story = {
 	args: {
 		value: 7,

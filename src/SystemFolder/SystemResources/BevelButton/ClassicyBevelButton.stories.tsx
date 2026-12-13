@@ -11,6 +11,14 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { ClassicyPopUpSlider } from "@/SystemFolder/SystemResources/PopUpSlider/ClassicyPopUpSlider";
 import { ClassicyBevelButton } from "./ClassicyBevelButton";
 
+/**
+ * A square-cornered button that holds a label, an icon or both. Use it for
+ * tool palettes, toolbars and icon buttons.
+ *
+ * It can act as a push button, a checkbox (`toggle`), a radio button (`radio`)
+ * or a button that opens a menu (`popup`). For an ordinary dialog button, use
+ * `ClassicyButton`.
+ */
 const meta = {
 	title: "Controls/BevelButton",
 	component: ClassicyBevelButton,
@@ -27,17 +35,17 @@ type Story = StoryObj<typeof meta>;
 /** The default `push` mode: a momentary button that pops back up after a click. */
 export const Push: Story = {};
 
-/** `bevelWidth="small"` — the 2px bevel (HIGOS8 p.29). */
+/** `bevelWidth="small"`: the 2px bevel (HIGOS8 p.29). */
 export const BevelSmall: Story = {
 	args: { bevelWidth: "small", children: "Small bevel" },
 };
 
-/** `bevelWidth="medium"` — the 3px bevel, and the default. */
+/** `bevelWidth="medium"`: the 3px bevel, and the default. */
 export const BevelMedium: Story = {
 	args: { bevelWidth: "medium", children: "Medium bevel" },
 };
 
-/** `bevelWidth="large"` — the 4px bevel, for larger picture buttons. */
+/** `bevelWidth="large"`: the 4px bevel, for larger picture buttons. */
 export const BevelLarge: Story = {
 	args: { bevelWidth: "large", children: "Large bevel" },
 };
@@ -51,7 +59,7 @@ export const Square: Story = {
 	args: { square: true, children: "⌘" },
 };
 
-/** A square `toggle` button held on — the typical style-palette (Bold) control. */
+/** A square `toggle` button held on: the typical style-palette (Bold) control. */
 export const SquareToggleOn: Story = {
 	args: { square: true, mode: "toggle", on: true, children: "B" },
 };
@@ -68,7 +76,7 @@ export const ToggleOff: Story = {
 
 /**
  * `mode="radio"` turns on and stays on; clicking it again does nothing. A real
- * group shares one state value — see the ButtonToolbar `ToggleAndRadioGroups`
+ * group shares one state value: see the ButtonToolbar `ToggleAndRadioGroups`
  * story.
  */
 export const Radio: Story = {
@@ -164,8 +172,8 @@ export const PopupHorizontal: Story = {
 
 /**
  * HIGOS8 Figure 2-16: a pop-up bevel button can show a control other than a
- * menu — here a `ClassicyPopUpSlider` passed as `popupContent`, centered on the
- * button with `popupAlign="center"`.
+ * menu. Here it is a `ClassicyPopUpSlider` passed as `popupContent`, centered
+ * on the button with `popupAlign="center"`.
  */
 export const PopupSlider: Story = {
 	args: { mode: "popup", popupArrow: "large", popupDirection: "horizontal" },
@@ -191,9 +199,9 @@ export const PopupSlider: Story = {
 };
 
 /**
- * HIGOS8 Figure 2-15 and p.33: in a tool palette, a click picks the tool and
- * holding it past the double-click interval offers that tool's options — the
- * `hold` trigger, the default outside `popup` mode.
+ * HIGOS8 Figure 2-15 and p.33: in a tool palette, a click picks the tool, and
+ * holding it past the double-click interval offers that tool's options. That
+ * is the `hold` trigger, the default outside `popup` mode.
  */
 export const ToolPaletteHoldForOptions: Story = {
 	args: { onClickFunc: fn(), onChangeFunc: fn() },

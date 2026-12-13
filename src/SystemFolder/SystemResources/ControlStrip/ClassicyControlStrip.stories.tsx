@@ -17,6 +17,15 @@ import {
 	unregisterClassicyControlStripModule,
 } from "./ClassicyControlStripRegistry";
 
+/**
+ * A row of small module buttons for things a person changes often, such as the
+ * sound volume. Each button opens a small menu or panel. An app adds a module
+ * with `registerClassicyControlStripModule`.
+ *
+ * These stories show the strip that Platinum and System 7 draw, floating at
+ * the edge of the desktop. Under a package with a taskbar, such as Windows 98,
+ * the same modules are icons in the taskbar's status area.
+ */
 const meta = {
 	title: "Desktop/ControlStrip",
 	component: ClassicyControlStrip,
@@ -24,6 +33,10 @@ const meta = {
 		...desktopParameters,
 		// Each story mounts its own strip in place of the desktop's.
 		classicy: { desktop: true, controlStrip: false },
+		// A `docs` literal: Storybook writes the comment above the meta into
+		// `parameters.docs.description`, and without one its `docs` replaces
+		// the spread's (StoryMetaParameters.repo.test.ts).
+		docs: { ...desktopParameters.docs },
 	},
 } satisfies Meta<typeof ClassicyControlStrip>;
 
@@ -137,6 +150,10 @@ export const ModuleMenuOpen: Story = {
 
 /** Registered modules join the built-ins; `order` puts these two first. */
 const customModules = [fileSharingModule, cdModule];
+/**
+ * Two modules an app registered with `registerClassicyControlStripModule`,
+ * File Sharing and a CD player, shown with the built-in ones.
+ */
 export const CustomModules: Story = {
 	render: (args) => {
 		useStoryModules(customModules);
@@ -163,6 +180,11 @@ const weatherModule: ClassicyControlStripModuleDefinition = {
 	],
 };
 const extensionModules = [weatherModule];
+/**
+ * A module that belongs to an extension, Weather. It shows only while the
+ * extension is mounted: use the button to remove the extension and install it
+ * again, and watch the module go and come back.
+ */
 export const ExtensionModule: Story = {
 	render: (args) => {
 		useStoryModules(extensionModules);
@@ -200,6 +222,10 @@ const manyModules = Array.from({ length: 6 }, (_, i) => ({
 	...(i % 2 ? cdModule : fileSharingModule),
 	id: `story-module-${i}`,
 }));
+/**
+ * A strip too narrow for its modules (`defaultWidth: 90`): the scroll arrows
+ * step through them.
+ */
 export const Scrolling: Story = {
 	args: { defaultWidth: 90 },
 	render: (args) => {
@@ -208,6 +234,10 @@ export const Scrolling: Story = {
 	},
 };
 
+/**
+ * `defaultCollapsed`: the strip starts closed, with only its tab showing.
+ * Click the tab to open it.
+ */
 export const Collapsed: Story = {
 	args: { defaultCollapsed: true },
 };
@@ -215,7 +245,7 @@ export const Collapsed: Story = {
 /**
  * Control-drag the collapse box to move the strip: it follows the pointer up
  * and down and docks to the edge on the pointer's half of the desktop. Docked
- * right it is mirrored — the tab leads and points left. This story starts it
+ * right it is mirrored: the tab leads and points left. This story starts it
  * there, part-way up, and puts it back at the lower left when it closes.
  */
 export const DockedRight: Story = {

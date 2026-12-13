@@ -402,6 +402,9 @@ describe("the Windows 98 shell stories", () => {
 	it("leaves parameters.classicy.controlStrip unset, so the tray has its modules", () =>
 		expect(source).not.toMatch(/controlStrip\s*:/));
 
+	// The meta spreads the package's parameters into a literal with a `docs`
+	// literal, so Storybook merges the page's description into it
+	// (StoryMetaParameters.repo.test.ts).
 	it("draws every story under the Windows 98 package", () =>
-		expect(source).toMatch(/parameters: windows98Parameters/));
+		expect(source).toMatch(/parameters: \{ \.\.\.windows98Parameters,/));
 });

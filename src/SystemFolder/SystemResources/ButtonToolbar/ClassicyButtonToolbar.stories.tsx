@@ -7,6 +7,13 @@ import {
 	ClassicyButtonToolbarGroup,
 } from "./ClassicyButtonToolbar";
 
+/**
+ * A bar of buttons packed flush together, in groups with a divider between one
+ * group and the next. Use it for a window's row of tool or command buttons,
+ * normally `ClassicyBevelButton`s.
+ *
+ * The dividers are drawn for you, between groups only.
+ */
 const meta = {
 	title: "Controls/ButtonToolbar",
 	component: ClassicyButtonToolbar,
@@ -85,10 +92,10 @@ const alignments = ["Left", "Center", "Right"] as const;
 
 /**
  * A toggle group (Bold/Italic) beside a radio group (alignment). A
- * `mode="radio"` bevel button only ever turns itself on — it knows nothing of
- * its siblings — so the group is driven by one shared state value wired to
- * each button's `on`/`onChangeFunc`, just as an HTML radio group needs a
- * shared `name`.
+ * `mode="radio"` bevel button only ever turns itself on, and knows nothing of
+ * its siblings. So the group is driven by one shared state value wired to each
+ * button's `on`/`onChangeFunc`, just as an HTML radio group needs a shared
+ * `name`.
  */
 export const ToggleAndRadioGroups: Story = {
 	render: function Render() {

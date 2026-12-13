@@ -2,6 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicySeparator } from "./ClassicySeparator";
 
+/**
+ * A thin line between two regions of a dialog. Use it in place of `<hr>`.
+ *
+ * It runs across its container, or down a row of controls with
+ * `orientation="vertical"`.
+ */
 const meta = {
 	title: "Controls/Separator",
 	component: ClassicySeparator,

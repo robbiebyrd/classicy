@@ -92,6 +92,9 @@ Each is one line here; the link holds the full text and its reasons.
   Platinum and System 7 never change when Windows 98 gains one
   ([Windows shell](docs/architecture/windows-shell.md)).
 - American English in code, comments and docs: color, behavior, gray.
+- Docs name an operating system or a package for a control or behavior only
+  when it is exclusive to that package; elsewhere they describe the feature
+  and give a package's name for it as an example.
 
 ## Where things live
 

@@ -14,6 +14,12 @@ const OPTIONS = [
 	{ value: "charcoal", label: "Charcoal" },
 ];
 
+/**
+ * A button that shows the current choice and opens a menu of the others. Use
+ * it in place of `<select>`, to choose one value from a list.
+ *
+ * The menu opens over the window, so the window never clips it.
+ */
 const meta = {
 	title: "Controls/PopUpMenu",
 	component: ClassicyPopUpMenu,
@@ -28,7 +34,7 @@ export const Default: Story = {
 	args: { id: "popup-default", selected: "geneva" },
 };
 
-/** A label to the left of the button — the usual dialog-row layout. */
+/** A label to the left of the button: the usual dialog-row layout. */
 export const WithLabel: Story = {
 	args: {
 		id: "popup-label",

@@ -7,6 +7,13 @@ import { ClassicyImageWell } from "./ClassicyImageWell";
 const sampleImage =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48' fill='%23cccccc'/%3E%3Ccircle cx='24' cy='24' r='14' fill='%234a90d9'/%3E%3C/svg%3E";
 
+/**
+ * A recessed frame that shows a picture. Use it for a picture a person can
+ * replace, such as a user's picture or a desktop pattern: with `onDrop` it
+ * accepts files dropped on it.
+ *
+ * For a plain picture that never changes, an `<img>` is enough.
+ */
 const meta = {
 	title: "Controls/ImageWell",
 	component: ClassicyImageWell,

@@ -8,6 +8,14 @@ import { fn } from "storybook/test";
 import { ClassicyMenu } from "./ClassicyMenu";
 import { ClassicyMenuProvider } from "./ClassicyMenuProvider";
 
+/**
+ * A menu: the list of commands that opens from the menu bar, a right-click or
+ * a pop-up button. It draws `ClassicyMenuItem` data, with checkmarks, keyboard
+ * shortcuts, icons, dividers and submenus.
+ *
+ * Most apps pass that data to a window's `appMenu` or to a `contextMenu`, and
+ * never render this directly.
+ */
 const meta = {
 	title: "Desktop/Menu",
 	component: ClassicyMenu,

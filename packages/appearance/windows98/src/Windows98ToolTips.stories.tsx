@@ -19,9 +19,20 @@ import { StoryApp } from "@sb/helpers";
 import { windows98Parameters } from "@sb/windows98";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+/**
+ * ToolTips: the small label that appears when the pointer rests on a control.
+ * It is how Windows 98 draws the help text that Platinum shows in a help
+ * balloon.
+ *
+ * The page also shows the status bar message for a highlighted menu item.
+ */
 const meta = {
 	title: "Appearance/Windows 98/ToolTips",
-	parameters: windows98Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...windows98Parameters, docs: { ...windows98Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
