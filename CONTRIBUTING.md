@@ -90,21 +90,25 @@ pnpm build:source && pnpm --filter classicy-example build   # the packages, then
 
 ## Where things are documented
 
-- [`docs/BUILDING-APPS.md`](docs/BUILDING-APPS.md) and
-  [`docs/AGENT-REFERENCE.md`](docs/AGENT-REFERENCE.md): the public API. A
-  change to public behavior updates them.
-- [`CLAUDE.md`](CLAUDE.md): the architecture and the repository's rules
-  (no literal pixels or colors in SCSS, no `!important`, generated barrels
-  and vocabulary).
+- [`AGENTS.md`](AGENTS.md): start here. What the repository is, its
+  commands and CI checks, the rules every change follows (no literal pixels
+  or colors in SCSS, no `!important`, generated barrels and vocabulary,
+  and the rest) and where each topic lives. `CLAUDE.md` imports it, and
+  each package has its own `AGENTS.md`.
+- [`docs/architecture/`](docs/architecture/README.md): how Classicy works
+  inside, one file per topic.
+- [`docs/AGENT-REFERENCE.md`](docs/AGENT-REFERENCE.md), the index of
+  `docs/reference/`, and [`docs/BUILDING-APPS.md`](docs/BUILDING-APPS.md):
+  the public API. A change to public behavior updates them.
 - Release notes: `docs/RELEASE-NOTES-*.md`, indexed by
-  [`docs/UPGRADING.md`](docs/UPGRADING.md).
-- Contributor references: [`docs/DEPENDENCY-OVERRIDES.md`](docs/DEPENDENCY-OVERRIDES.md),
-  the System 7 asset inventory and reference screenshots
-  ([`docs/system7-asset-inventory.md`](docs/system7-asset-inventory.md),
-  [`docs/system7-reference-screenshots.md`](docs/system7-reference-screenshots.md)),
-  the Windows 98 asset inventory
-  ([`docs/windows98-asset-inventory.md`](docs/windows98-asset-inventory.md)),
-  and the visual parity tooling ([`bin/parity/README.md`](bin/parity/README.md)).
+  [`docs/UPGRADING.md`](docs/UPGRADING.md), with the migration guides in
+  `docs/upgrading/`.
+- Contributor references (asset inventories, reference captures, the
+  Windows 98 evidence, dependency overrides, the parity tooling) are listed
+  in [`docs/README.md`](docs/README.md), with every other doc.
+
+Where a new fact belongs is
+[`AGENTS.md`, "Where new knowledge goes"](AGENTS.md#where-new-knowledge-goes).
 
 ## Style Guidelines
 * Follow the existing code style and naming conventions used in the repository.
