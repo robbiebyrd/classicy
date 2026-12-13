@@ -437,7 +437,7 @@ that the Finder and the other file-aware apps use:
 
 [BUILDING-APPS](BUILDING-APPS.md) covers files and persistence from an
 app's side, in its sections on [files](BUILDING-APPS.md#11-files) and
-[persistence](BUILDING-APPS.md#17-persistence).
+[persistence](BUILDING-APPS.md#19-persistence).
 
 ## The built-in apps
 

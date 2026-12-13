@@ -5,10 +5,10 @@ written for a person building their first one. You need to know React and
 TypeScript; you do not need to know how Classicy works inside.
 
 Sections 1 to 3 get you to a running app: what an app is, the smallest one
-that works, and how a real one is laid out on disk. Sections 4 to 17 take
+that works, and how a real one is laid out on disk. Sections 4 to 19 take
 one feature each (windows, menus, files, sound and so on). Each says what
 the feature is and when you would use it before it shows the code. Sections
-18 and 19 cover testing and a checklist to run before you ship.
+20 and 21 cover testing and a checklist to run before you ship.
 
 This document is the narrative version. When you want every prop and every
 export in one flat list, use the
@@ -32,10 +32,10 @@ setting up your bundler.
 1. [What an app is](#1-what-an-app-is)
 2. [Hello, world](#2-hello-world)
 3. [The four-file pattern](#3-the-four-file-pattern)
-4. [`ClassicyApp` reference](#4-classicyapp-reference)
-5. [`ClassicyWindow` reference](#5-classicywindow-reference)
-6. [State: the store, selectors, dispatch](#6-state-the-store-selectors-dispatch)
-7. [Manifests: `registerApp`](#7-manifests-registerapp)
+4. [Apps](#4-apps)
+5. [Windows](#5-windows)
+6. [App State](#6-app-state)
+7. [Register an App](#7-register-an-app)
 8. [Reducers](#8-reducers)
 9. [Menus](#9-menus)
 10. [Icons](#10-icons)
@@ -44,10 +44,12 @@ setting up your bundler.
 13. [Balloon help](#13-balloon-help)
 14. [Sound](#14-sound)
 15. [Analytics](#15-analytics)
-16. [Extensions, global shortcuts and Control Strip modules](#16-extensions-global-shortcuts-and-control-strip-modules)
-17. [Persistence](#17-persistence)
-18. [Testing](#18-testing)
-19. [Checklist and known traps](#19-checklist-and-known-traps)
+16. [Extensions](#16-extensions)
+17. [Global shortcuts](#17-global-shortcuts)
+18. [Control Strip modules](#18-control-strip-modules)
+19. [Persistence](#19-persistence)
+20. [Testing](#20-testing)
+21. [Checklist and known traps](#21-checklist-and-known-traps)
 
 ---
 
@@ -69,8 +71,8 @@ To Classicy, an app is three things at once, tied together by one id:
 You always write the component and the manifest. You write a reducer, the
 function that changes your app's `data` in the store, only when the app
 needs to keep state that must survive a reload.
-[Section 6](#6-state-the-store-selectors-dispatch) covers the store,
-[section 7](#7-manifests-registerapp) the manifest and
+[Section 6](#6-app-state) covers the store,
+[section 7](#7-register-an-app) the manifest and
 [section 8](#8-reducers) reducers.
 
 Your app runs when you render it inside `<Classicy>`, the one root tag,
@@ -148,12 +150,12 @@ What each part is for:
 
 - `ClassicyApp` is the app. Its `id` is how code finds it, its `name` is
   what people read, and its `icon` is what they open. `defaultWindow` names
-  the app's main window. [Section 4](#4-classicyapp-reference) has every
+  the app's main window. [Section 4](#4-apps) has every
   prop.
 - `ClassicyWindow` is one window. Its `id` must be unique across the whole
   desktop, and `appId` ties it to its app. `initialSize` and
   `initialPosition` say where it first opens.
-  [Section 5](#5-classicywindow-reference) has every prop.
+  [Section 5](#5-windows) has every prop.
 - `ClassicyButton` is an ordinary control. Anything you render inside the
   window is its content.
 
@@ -167,7 +169,7 @@ With nothing more written, that app already has:
 
 An entry in the system menu, which Platinum and System 7 draw as the Apple
 menu, is not automatic. Pass `addSystemMenu` for one
-([section 4](#4-classicyapp-reference)).
+([section 4](#4-apps)).
 
 ### App id and app name
 
@@ -182,7 +184,7 @@ from them.
   the active Appearance Package says otherwise. It is also load-bearing,
   because Classicy builds action types from it. (An action type is the
   string that names a change to the store;
-  [section 6](#6-state-the-store-selectors-dispatch) explains them.)
+  [section 6](#6-app-state) explains them.)
   - Finder builds the generic action type
     `` `ClassicyApp${app.name}OpenFile` `` from the stored name, verbatim,
     to ask your app to open a file. An OpenFile your manifest declares is
@@ -241,7 +243,7 @@ falls through.
 
 ---
 
-## 4. `ClassicyApp` reference
+## 4. Apps
 
 `ClassicyApp` is the container every app is wrapped in. It draws nothing of
 its own. Its job is to tell the desktop that the app exists: it registers
@@ -290,7 +292,7 @@ including the few this guide leaves to later sections.
 | `showInApplicationsFolder` | `true` | List the app in the derived Applications folder. Independent of the above. |
 | `desktopIconBalloonHelp` | manifest `description` | The help text shown for the desktop icon. See the note below. |
 | `addSystemMenu` | — | Add the app to the system menu. Forced off for extensions. See the note below. |
-| `extension` | `false` | Background app: always open, no icon, no focus, no system-menu entry ([section 16](#16-extensions-global-shortcuts-and-control-strip-modules)). |
+| `extension` | `false` | Background app: always open, no icon, no focus, no system-menu entry ([section 16](#16-extensions)). |
 | `globalShortcuts` | — | Honored **only** when `extension` is set. |
 | `bootIcon` | — | Show an icon in the startup parade, the icons drawn while the desktop starts. `true` uses the app icon; a string uses that icon. An `extension` parades already; `false` keeps it out. |
 | `debug` | `false` | Render a JSON-tree debugger window over the app's store entry. |
@@ -317,7 +319,7 @@ Notes on the table:
   icon shows. Pass it only for copy of your own. Given, it beats a
   package's `description`. Omitted, the icon shows the package's
   `description`, else the manifest's
-  ([section 7](#7-manifests-registerapp)), resolved at render.
+  ([section 7](#7-register-an-app)), resolved at render.
   [Section 13](#13-balloon-help) explains balloon help.
 - **`addSystemMenu`.** The system menu is the desktop's own menu, where
   things that are always at hand are listed. Platinum and System 7 draw it
@@ -362,7 +364,7 @@ menu, under Platinum and System 7):
 
 **Background extension**: no window, no icon, runs from boot. This is code
 that works unseen, such as a bridge, a listener or a poller
-([section 16](#16-extensions-global-shortcuts-and-control-strip-modules)):
+([section 16](#16-extensions)):
 
 ```tsx
 <ClassicyApp id={appId} name={appName} icon={appIcon} extension addSystemMenu={false}>
@@ -373,7 +375,7 @@ that works unseen, such as a bridge, a listener or a poller
 You rarely need this list. It is here for when you are working out why an
 icon or a menu entry did or did not appear. `ClassicyApp` tells the desktop
 about the app by dispatching actions, which are messages to the store
-([section 6](#6-state-the-store-selectors-dispatch)). On mount, `ClassicyApp`
+([section 6](#6-app-state)). On mount, `ClassicyApp`
 dispatches, in order:
 
 1. `ClassicyAppLoad`: creates or refreshes `apps[id]`, storing `contextMenu`
@@ -445,7 +447,7 @@ Your app has work to do only where it draws or builds from its own name:
 
 ---
 
-## 5. `ClassicyWindow` reference
+## 5. Windows
 
 `ClassicyWindow` draws one window: its title bar and the controls on it,
 its scroll bars, and your content inside. The active Appearance Package,
@@ -662,7 +664,7 @@ has the rest.
 ### Window ids must be unique per instance
 
 A window's id is its key in the store
-([section 6](#6-state-the-store-selectors-dispatch)), and the store has one
+([section 6](#6-app-state)), and the store has one
 record per id across the whole desktop. If a component that renders a window is itself
 rendered more than once, derive the window id from the instance. A shared id
 lets two instances collide in the store, and the first to unmount destroys
@@ -674,12 +676,12 @@ id={`myapp_rename_${documentId}`}   // not "myapp_rename"
 
 ---
 
-## 6. State: the store, selectors, dispatch
+## 6. App State
 
 Classicy keeps everything the desktop knows in one place, the store: which
 apps are open, where their windows are, which one is in front, and each
 app's own data. The store is saved between visits, so what is in it
-survives a reload ([section 17](#17-persistence)).
+survives a reload ([section 19](#19-persistence)).
 
 Your app works with the store in two ways:
 
@@ -860,7 +862,7 @@ last `seq` it ran, so re-rendering does not run the command again.
 
 ---
 
-## 7. Manifests: `registerApp`
+## 7. Register an App
 
 A manifest is what your app tells the rest of the system about itself. The
 desktop uses it to describe your app's icon. The store uses it to send your
@@ -1576,7 +1578,7 @@ When the user opens a matching file, Finder hands it to your app. How it
 arrives depends on your manifest:
 
 - If your manifest declares `<prefix>OpenFile` in `actions`
-  ([section 7](#7-manifests-registerapp)), your reducer's own case receives
+  ([section 7](#7-register-an-app)), your reducer's own case receives
   `{ type, app: { id }, path }`, reduced by the kernel under the trust
   Finder's own action arrived with.
 - Otherwise Finder builds `` `ClassicyApp${name}OpenFile` `` and the generic
@@ -2087,7 +2089,7 @@ Three more things are worth knowing:
   switchable with
   `dispatch({ type: 'ClassicyDesktopSetBalloonHelp', disableBalloonHelp: true })`.
 - For the app's desktop icon, do nothing: the manifest `description`
-  ([section 7](#7-manifests-registerapp)) is the balloon.
+  ([section 7](#7-register-an-app)) is the balloon.
 - A menu item takes its help as data
   (["Balloon help on menu items"](#balloon-help-on-menu-items), in section 9).
 
@@ -2166,7 +2168,7 @@ deliberate trade for readable content reports; the path is what stays clean.
 
 ---
 
-## 16. Extensions, global shortcuts and Control Strip modules
+## 16. Extensions
 
 Some code belongs to the desktop but has nothing to show: a connection to a
 server, a listener for a keyboard shortcut, a job that checks for updates.
@@ -2194,9 +2196,24 @@ care about:
 const isRunning = useAppManager((s) => appId in (s.System.Manager.Applications.apps ?? {}))
 ```
 
-A global keyboard shortcut works whichever app is in front. Global keyboard
-shortcuts are honored **only** for extensions. Each names the keys and the
-action ([section 6](#6-state-the-store-selectors-dispatch)) to dispatch when they are pressed:
+An extension is also the only kind of app that can register a global
+keyboard shortcut ([section 17](#17-global-shortcuts)), and it can own a
+Control Strip module ([section 18](#18-control-strip-modules)).
+
+---
+
+## 17. Global shortcuts
+
+A global keyboard shortcut works whichever app is in front. Use one for a
+command a person wants from anywhere on the desktop, such as switching to
+the next application. A shortcut that belongs to one app's menu goes on the
+menu item instead ([section 9](#9-menus)), and works while that app is in
+front.
+
+Global keyboard shortcuts are honored **only** for extensions
+([section 16](#16-extensions)). You list them in the extension's
+`globalShortcuts` prop. Each names the keys and the
+action ([section 6](#6-app-state)) to dispatch when they are pressed:
 
 ```tsx
 <ClassicyApp
@@ -2207,10 +2224,20 @@ action ([section 6](#6-state-the-store-selectors-dispatch)) to dispatch when the
 >
 ```
 
+What each part is for:
+
+- `shortcut` is the keys, written as a menu item's `keyboardShortcut` is.
+- `event` is the type of the action to dispatch.
+- `eventData` holds any other fields of that action.
+- `title` says what the shortcut does, in a few words. It is optional, and
+  it is shown beside the keys in Help ▸ Keyboard Shortcuts.
+
 Each is canonicalized and registered on mount (first registrant wins) and
 unregistered on unmount.
 
-### Control Strip modules
+---
+
+## 18. Control Strip modules
 
 The Control Strip is a row of small buttons for things a person changes
 often, such as the sound volume. Each button is a module, and pressing it
@@ -2295,13 +2322,13 @@ and a command that opens its control panel. How modules behave:
 
 ---
 
-## 17. Persistence
+## 19. Persistence
 
 Classicy saves the desktop as the person uses it, in the browser's
 `localStorage`. When they come back, their windows are where they left
 them and their files are still there. You do nothing to get this, but it
 shapes what your app may put in the store
-([section 6](#6-state-the-store-selectors-dispatch)).
+([section 6](#6-app-state)).
 
 The store is written to `localStorage["classicyDesktopState"]`, debounced 500 ms,
 on every change. The file system is written to `localStorage["classicyStorage"]`.
@@ -2330,7 +2357,7 @@ Consequences for an app author:
 
 ---
 
-## 18. Testing
+## 20. Testing
 
 An app is tested like any React code, with two things particular to
 Classicy. Your app registers itself as a side effect of importing its
@@ -2357,7 +2384,7 @@ it("registers a description", () => {
 
 A table-driven test over `[appId, prefixes, action types, hasState]` catches a
 renamed action or a dropped schema cheaply. Add the prefix-overlap guard from
-[§7](#7-manifests-registerapp).
+[§7](#7-register-an-app).
 
 ### Prefer partial mocks
 
@@ -2416,7 +2443,7 @@ the vitest setup file, because Classicy uses all three.
 
 ---
 
-## 19. Checklist and known traps
+## 21. Checklist and known traps
 
 This section gathers the rules from the rest of the guide in one place:
 first as a list to run through before you ship, then as a table to search
