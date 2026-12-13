@@ -8,8 +8,8 @@ import {
 // Rulings round 2, track clock, finding 2: under the default "offset" clock
 // persistence a running clock is saved as `DateAndTime.clockOffsetMs`, with
 // no `dateTime`, so the saved state (and every desktop state adapter's
-// snapshot) changed shape. The adapter contract, CLAUDE.md's adapter
-// paragraph and the release notes' upgrading notes must say so.
+// snapshot) changed shape. The adapter contract, the architecture docs'
+// adapter paragraph and the release notes' upgrading notes must say so.
 
 const read = (file: string) => readFileSync(file, "utf8");
 
@@ -35,7 +35,7 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 		expect(bullet).not.toMatch(/leaves\s+`dateTime` out/);
 	});
 
-	it("CLAUDE.md's Desktop State Sync Adapters paragraph names clockOffsetMs in the key", () => {
+	it("docs/architecture's Desktop State Sync Adapters paragraph names clockOffsetMs in the key", () => {
 		const paragraph = section(
 			readClassicyArchitectureDocs(),
 			"### Desktop State Sync Adapters",

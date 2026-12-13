@@ -831,8 +831,7 @@ registerClassicyFindSource({
   Find's Named history and Look in folders (`ClassicyComboBox`'s
   `analyticsPrivate`); Find File's window
   titles are fixed. Opening or revealing a result sends the opened window's
-  title, as a Finder double-click does (the repo-wide trade-off, CLAUDE.md
-  "Analytics").
+  title, as a Finder double-click does (the repo-wide trade-off, §9).
 
 ### Logging & diagnostics
 

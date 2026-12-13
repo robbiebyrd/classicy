@@ -37,7 +37,7 @@ const WORDS: Record<number, string> = {
 	48: "forty-eight",
 };
 
-describe("Platinum's knob counts in CLAUDE.md and AGENT-REFERENCE §8 (finding 5)", () => {
+describe("Platinum's knob counts in docs/architecture and AGENT-REFERENCE §8 (finding 5)", () => {
 	const CORE = ["window", "control", "button", "groupBox", "layout"];
 	const measurements = platinum.defaults.measurements as Record<
 		string,
@@ -72,7 +72,7 @@ describe("Platinum's knob counts in CLAUDE.md and AGENT-REFERENCE §8 (finding 5
 		expect(structural.every((key) => keys.includes(key))).toBe(true);
 	});
 
-	it("CLAUDE.md states them", () => {
+	it("docs/architecture states them", () => {
 		expect(CLAUDE).toContain(
 			`holds ${families.length} knob families (${keys.length} keys) beside the core five`,
 		);
@@ -111,7 +111,7 @@ describe("Platinum's knob counts in CLAUDE.md and AGENT-REFERENCE §8 (finding 5
 	it("names every one of Platinum's own knobs' families in both", () => {
 		for (const family of new Set(own.map((key) => key.split(".")[0])))
 			for (const [doc, text] of [
-				["CLAUDE.md", CLAUDE],
+				["docs/architecture", CLAUDE],
 				["AGENT-REFERENCE", REFERENCE],
 			])
 				expect(text, `${doc} names ${family}`).toContain(`\`${family}`);
@@ -153,7 +153,7 @@ describe("0234-exp's font wording (finding 11)", () => {
 		expect(REFERENCE).not.toContain("UI sizes 10 and 11");
 	});
 
-	it("CLAUDE.md and §4.1 keep Easy Open in Geneva 10, as its stylesheet draws it", () => {
+	it("docs/architecture and §4.1 keep Easy Open in Geneva 10, as its stylesheet draws it", () => {
 		const sheet = foldSource(
 			read("packages/appearance/platinum/src/styles/components/_EasyOpen.scss"),
 		);

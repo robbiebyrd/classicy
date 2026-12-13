@@ -3,7 +3,7 @@ import * as sass from "sass";
 import { describe, expect, it } from "vitest";
 
 /**
- * Base SCSS is structure only (CLAUDE.md, "Theming"): the looks of these
+ * Base SCSS is structure only (docs/architecture/theming.md, "Theming"): the looks of these
  * controls live in Platinum's partials, so a second package never has to fight
  * them. Each compiled base sheet may declare only the structural properties
  * below (an allow-list: any other property, a new look property included,
