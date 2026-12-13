@@ -1,18 +1,31 @@
 # Building a Classicy App
 
-This guide shows how to write an application for a Classicy desktop. It starts
-with the smallest app that runs, then documents every feature an app can use.
+This guide teaches you to write an application for a Classicy desktop. It is
+written for a person building their first one. You need to know React and
+TypeScript; you do not need to know how Classicy works inside.
 
-For a flat, machine-oriented dump of the whole public API, see
-[`AGENT-REFERENCE.md`](AGENT-REFERENCE.md). This document is the narrative
-version, aimed at a person writing an app for the first time.
+Sections 1 to 3 get you to a running app: what an app is, the smallest one
+that works, and how a real one is laid out on disk. Sections 4 to 17 take
+one feature each (windows, menus, files, sound and so on). Each says what
+the feature is and when you would use it before it shows the code. Sections
+18 and 19 cover testing and a checklist to run before you ship.
 
-**Starting from nothing?** `npm create classicy@latest my-app` makes a Vite +
-React + TypeScript app with Classicy, the looks you choose and a starter app
-(`src/HelloApp/`) laid out as this guide describes; every option is in
-[create-classicy's README](https://github.com/robbiebyrd/classicy/blob/main/packages/create-classicy/README.md).
-To add Classicy to an app you already have, see
-[Hosting Classicy](HOSTING.md).
+This document is the narrative version. When you want every prop and every
+export in one flat list, use the
+[API reference, `AGENT-REFERENCE.md`](AGENT-REFERENCE.md). It is written
+for coding agents, so it is complete rather than gentle; this guide links
+into it wherever it holds more detail.
+
+**Starting from nothing?** Run `npm create classicy@latest my-app`. It makes
+a Vite, React and TypeScript project with Classicy installed, the looks you
+choose, and a starter app in `src/HelloApp/` laid out as this guide
+describes.
+[create-classicy's README](https://github.com/robbiebyrd/classicy/blob/main/packages/create-classicy/README.md)
+lists every option.
+
+**Adding Classicy to an app you already have?** Read
+[Hosting Classicy](HOSTING.md) first. It covers installing the packages and
+setting up your bundler.
 
 **Contents**
 
@@ -40,20 +53,28 @@ To add Classicy to an app you already have, see
 
 ## 1. What an app is
 
-A Classicy app is three things at once:
+To the person using a Classicy desktop, an app is a program: it has an icon
+they can open, one or more windows, and menus that appear while it is in
+front. Finder, SimpleText and the control panels that ship with Classicy
+are all apps, built the same way yours will be.
+
+To Classicy, an app is three things at once, tied together by one id:
 
 | Layer | What it is | Where it lives |
 |---|---|---|
-| **Component** | A React component that renders `<ClassicyApp>` and some `<ClassicyWindow>` children. | `MyApp.tsx` |
-| **Store entry** | A record at `System.Manager.Applications.apps["MyApp.app"]` holding window list, open/focus flags, and a free-form `data` bag. | Zustand store |
-| **Manifest** | A `registerApp({ … })` call that declares the app's description, its action prefix, its reducer, its actions, and the schema of its `data`. | `MyAppContext.ts` |
+| **Component** | A React component that renders `<ClassicyApp>` and some `<ClassicyWindow>` children. This is what you see. | `MyApp.tsx` |
+| **Store entry** | The app's record in the store, the one place Classicy keeps what the desktop knows. The record is at `System.Manager.Applications.apps["MyApp.app"]` and holds the window list, open/focus flags, and a free-form `data` bag for your own state. | Zustand store |
+| **Manifest** | A `registerApp({ … })` call that tells the rest of the system about the app: its description, its action prefix, its reducer, its actions, and the schema of its `data`. | `MyAppContext.ts` |
 
-You always write the component and the manifest. You write a reducer only when
-the app needs to keep state that must survive a reload.
+You always write the component and the manifest. You write a reducer, the
+function that changes your app's `data` in the store, only when the app
+needs to keep state that must survive a reload.
+[Section 6](#6-state-the-store-selectors-dispatch) covers the store,
+[section 7](#7-manifests-registerapp) the manifest and
+[section 8](#8-reducers) reducers.
 
-An app mounts as a child of `<Classicy>`, the one root tag: it is
-`<ClassicyAppManagerProvider>` (store, sound, analytics) with
-`<ClassicyDesktop>` inside it, and takes both components' props.
+Your app runs when you render it inside `<Classicy>`, the one root tag,
+which draws the desktop:
 
 ```tsx
 <Classicy>
@@ -61,32 +82,45 @@ An app mounts as a child of `<Classicy>`, the one root tag: it is
 </Classicy>
 ```
 
+`<Classicy>` is two components in one tag. The outer one is
+`<ClassicyAppManagerProvider>`, which holds the store, sound and analytics.
+Inside it is `<ClassicyDesktop>`, which draws the desktop. `<Classicy>`
+takes both components' props.
+
 The two components are still exported, and nesting them yourself is the same
-thing written out; do that only when something must sit between them.
+thing written out. Do that only when something of your own must sit between
+them.
 
-`ClassicyDesktop` renders your children after the menu bar, the bundled apps,
-and the desktop icons. Nothing else is required to make the app appear — mounting
-`<ClassicyApp>` registers the app, adds its desktop icon, and adds it to the
-Applications folder.
+`ClassicyDesktop` renders your children after its own parts: the menu bar,
+the bundled apps, and the desktop icons. Nothing else is required to make
+the app appear. Mounting `<ClassicyApp>` registers the app, adds its desktop
+icon, and adds it to the Applications folder.
 
-> **Import an Appearance Package at your app's entry.** The core draws no
-> desktop without one: with none registered, `ClassicyDesktop` shows a "No
-> Appearance Package is loaded" message and mounts none of its children, your
-> app included. Add `import '@classicy/appearance-platinum'` once, before you
-> render (and in your test setup file, for tests that render a desktop). The
-> entry is in AGENT-REFERENCE §1.
+Two rules apply to that root tag:
+
+> **Import an Appearance Package at your app's entry.** An Appearance
+> Package is a look the desktop is drawn in. Three ship with Classicy:
+> Platinum (Mac OS 8), System 7 and Windows 98. The core draws no desktop
+> without one. With none registered, `ClassicyDesktop` shows a "No
+> Appearance Package is loaded" message and mounts none of its children,
+> your app included. Import at least one, once, before you render: for
+> example, `import '@classicy/appearance-platinum'`. Tests that render a
+> desktop need the same import in their setup file.
+> [The installation reference](reference/01-installation-and-setup.md) has
+> the whole setup.
 
 > **Mount `ClassicyDesktop` eagerly** (`Classicy` always does).
-> Lazy-loading it so that it mounts a tick
-> after `ClassicyAppManagerProvider` corrupts manager state: early dispatches
-> reach a reducer whose state the desktop has not seeded yet, and every later
-> dispatch throws.
+> Do not lazy-load it. A desktop that mounts a tick after
+> `ClassicyAppManagerProvider` corrupts the manager's state: early
+> dispatches reach a reducer whose state the desktop has not seeded yet,
+> and every later dispatch throws.
 
 ---
 
 ## 2. Hello, world
 
-Four things: an id, a name, an icon, and a window.
+The smallest app is one component. It needs four things: an id, a name, an
+icon, and a window.
 
 ```tsx
 import { ClassicyApp, ClassicyWindow, ClassicyButton } from '@classicy/classicy'
@@ -110,34 +144,72 @@ export default function MyApp() {
 }
 ```
 
-That app already has: a desktop icon, an Applications-folder entry, an Apple-menu
-entry, a draggable and resizable window with close/zoom/collapse boxes, window
-sounds, theming, and persistence of its window position across reloads.
+What each part is for:
+
+- `ClassicyApp` is the app. Its `id` is how code finds it, its `name` is
+  what people read, and its `icon` is what they open. `defaultWindow` names
+  the app's main window. [Section 4](#4-classicyapp-reference) has every
+  prop.
+- `ClassicyWindow` is one window. Its `id` must be unique across the whole
+  desktop, and `appId` ties it to its app. `initialSize` and
+  `initialPosition` say where it first opens.
+  [Section 5](#5-classicywindow-reference) has every prop.
+- `ClassicyButton` is an ordinary control. Anything you render inside the
+  window is its content.
+
+With nothing more written, that app already has:
+
+- a desktop icon and an entry in the Applications folder;
+- a window the person can drag and resize, with close, zoom and collapse
+  controls (Windows 98 draws them as Close, Maximize and Minimize);
+- window sounds and theming, both from the active Appearance Package;
+- persistence of its window position across reloads.
+
+An entry in the system menu, which Platinum and System 7 draw as the Apple
+menu, is not automatic. Pass `addSystemMenu` for one
+([section 4](#4-classicyapp-reference)).
 
 ### App id and app name
 
+An app has two names for itself. The id is how code finds it, and the name
+is what people read. Both have rules, because Classicy builds other things
+from them.
+
 - **The id ends in `.app`.** Every bundled app follows this (`Finder.app`,
-  `SimpleText.app`), a test pins it, and `"Finder.app"` is hard-coded as the
-  menu-bar fallback.
+  `SimpleText.app`), and a test pins it. One id is special: `"Finder.app"`
+  is hard-coded as the menu-bar fallback.
 - **The name is the internal name.** It is the app's own name, shown unless
-  the active Appearance Package says otherwise, and it is load-bearing: Finder
-  builds the generic action type `` `ClassicyApp${app.name}OpenFile` `` from the
-  stored name, verbatim (an OpenFile your manifest declares is used instead),
-  and `ClassicyApp` builds `` `ClassicyApp${name}CloseFile` `` from the prop.
-  A name with a space produces an action type with a space in it, which will
-  not match your registered prefix. **Prefer a single word for `name`.**
-- **A package may display another name.** An Appearance Package can show your
-  app under another name or icon, by its id (`apps["MyApp.app"]`;
-  AGENT-REFERENCE §8, "App display overrides"). Your action types, Finder's
-  OpenFile routing and every store record keep this one; only what is drawn
-  changes. You need do nothing for it, unless your app draws its own name
-  (below) or builds something from a name.
+  the active Appearance Package says otherwise. It is also load-bearing,
+  because Classicy builds action types from it. (An action type is the
+  string that names a change to the store;
+  [section 6](#6-state-the-store-selectors-dispatch) explains them.)
+  - Finder builds the generic action type
+    `` `ClassicyApp${app.name}OpenFile` `` from the stored name, verbatim,
+    to ask your app to open a file. An OpenFile your manifest declares is
+    used instead.
+  - `ClassicyApp` builds `` `ClassicyApp${name}CloseFile` `` from the prop.
+
+  A name with a space produces an action type with a space in it, which
+  will not match your registered prefix. **Prefer a single word for
+  `name`.**
+- **A package may display another name.** An Appearance Package can show
+  your app under another name or icon, by its id (`apps["MyApp.app"]`).
+  Windows 98, for example, shows HyperCard as ToolBook. Your action types,
+  Finder's OpenFile routing and every store record keep this one; only what
+  is drawn changes. You need do nothing for it, unless your app draws its
+  own name
+  ([section 4, "Display overrides: what your app must do"](#display-overrides-what-your-app-must-do))
+  or builds something from a name. The full
+  rules are in
+  [AGENT-REFERENCE §8, "App display overrides"](reference/08-02-appearance-packages.md#app-display-overrides).
 
 ---
 
 ## 3. The four-file pattern
 
-A non-trivial app is normally four files:
+An app with state of its own, or more than a window or two, outgrows one
+file. Splitting it the same way every time keeps each file to one job. A
+non-trivial app is normally four files:
 
 ```
 src/Applications/MyApp/
@@ -147,16 +219,25 @@ src/Applications/MyApp/
 └── my-app.png         # icon
 ```
 
+The component file draws the app. The context file holds everything the
+rest of the system needs to know about it: its reducer, the schemas of its
+data (written with zod, a validation library) and the `registerApp` call
+that is its manifest.
+
 `MyApp.tsx` imports `MyAppContext.ts` for its side effect:
 
 ```tsx
 import './MyAppContext'   // runs registerApp() at module load
 ```
 
-**Register the manifest at module load, not at mount.** `registerApp` must run
-as a module side effect. If the module is never pulled into the import graph,
-`dispatchToPlugin` logs `No handler registered for prefix` and every action for
-the app silently falls through.
+One rule comes with the pattern:
+
+**Register the manifest at module load, not at mount.** `registerApp` must
+run as a module side effect, which is why the import above has no names:
+loading the file is what registers the app. If the module is never pulled
+into the import graph, nothing is registered. `dispatchToPlugin` then logs
+`No handler registered for prefix`, and every action for the app silently
+falls through.
 
 ---
 
