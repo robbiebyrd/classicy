@@ -519,7 +519,11 @@ describe("citations of a section's named part", () => {
 // and a pointer to a numbered section is a link that says what is there.
 // A file joins the list when it has been rewritten to that shape.
 
-const READABLE_GUIDES: string[] = ["docs/BUILDING-APPS.md", "docs/HOSTING.md"];
+const READABLE_GUIDES: string[] = [
+	"docs/BUILDING-APPS.md",
+	"docs/HOSTING.md",
+	"docs/APPEARANCE-PACKAGES.md",
+];
 
 /** The headings whose next non-blank line is a code fence or a table row: a section that opens with no prose. */
 function bareHeadings(text: string): string[] {
