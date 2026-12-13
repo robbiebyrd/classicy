@@ -27,7 +27,8 @@
 	"main": "index.js",
 	"files": [
 		"index.js",
-		"templates"
+		"templates",
+		"LICENSE"
 	],
 	"engines": {
 		"node": "^20.19.0 || >=22.12.0"
