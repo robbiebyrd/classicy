@@ -4,6 +4,7 @@
 // stylesheets and components read, and Platinum renders as it did.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { readClassicyReferenceDocs } from "@/__tests__/classicyDocsText";
 import "@classicy/appearance-platinum";
 import { platinumJson } from "@classicy/appearance-platinum";
 import {
@@ -116,7 +117,7 @@ const leaf = (measurements: object, path: string): unknown => {
 
 /** The knob-families table in AGENT-REFERENCE §8: `family.key` → structural. */
 const documentedKnobs = (): Map<string, boolean> => {
-	const doc = readFileSync("docs/AGENT-REFERENCE.md", "utf8");
+	const doc = readClassicyReferenceDocs();
 	const rows = new Map<string, boolean>();
 	for (const line of doc.split("\n")) {
 		const cells = line.split("|").map((cell) => cell.trim());

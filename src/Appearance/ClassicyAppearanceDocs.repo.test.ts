@@ -1,6 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+	readClassicyArchitectureDocs,
+	readClassicyReferenceDocs,
+} from "@/__tests__/classicyDocsText";
 import { CLASSICY_CORE_MEASUREMENT_DEFAULTS } from "@/Appearance/ClassicyCoreTheme";
 import { classicyChromeTextSmallFontSize } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeDerivations";
 import platinum from "../../packages/appearance/platinum/src/platinum.json";
@@ -22,8 +26,8 @@ const fold = (text: string) => text.replace(/\s+/g, " ");
 /** A source file's comments as prose: each line's `//` or ` * ` dropped. */
 const foldSource = (text: string) =>
 	fold(text.replace(/^\s*(\/\/|\*)\s?/gm, ""));
-const CLAUDE = fold(read("CLAUDE.md"));
-const REFERENCE = fold(read("docs/AGENT-REFERENCE.md"));
+const CLAUDE = fold(readClassicyArchitectureDocs());
+const REFERENCE = fold(readClassicyReferenceDocs());
 
 const WORDS: Record<number, string> = {
 	18: "eighteen",

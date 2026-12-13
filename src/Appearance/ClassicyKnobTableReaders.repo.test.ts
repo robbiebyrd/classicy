@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readClassicyReferenceDocs } from "@/__tests__/classicyDocsText";
 
 // Review of round 3 (shell), finding 21: a knob that stopped being read went
 // unflagged (the guide's `--pager-*` overrides, its line pitch and its
@@ -16,7 +17,7 @@ const TABLE_HEAD =
 type Row = { variable: string; readers: string[] };
 
 const rows = (): Row[] => {
-	const lines = readFileSync("docs/AGENT-REFERENCE.md", "utf8").split("\n");
+	const lines = readClassicyReferenceDocs().split("\n");
 	const start = lines.indexOf(TABLE_HEAD);
 	if (start === -1) throw new Error("no knob-families table");
 	const out: Row[] = [];
