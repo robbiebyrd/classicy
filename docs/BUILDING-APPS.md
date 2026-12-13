@@ -674,8 +674,26 @@ id={`myapp_rename_${documentId}`}   // not "myapp_rename"
 
 ## 6. State: the store, selectors, dispatch
 
+Classicy keeps everything the desktop knows in one place, the store: which
+apps are open, where their windows are, which one is in front, and each
+app's own data. The store is saved between visits, so what is in it
+survives a reload ([section 17](#17-persistence)).
+
+Your app works with the store in two ways:
+
+- It **reads** the part it needs with a selector, a small function that
+  picks a value out of the store. The component re-renders when that value
+  changes.
+- It **changes** the store by dispatching an action, an object whose `type`
+  says what should happen. A reducer ([section 8](#8-reducers)) receives the
+  action and makes the change.
+
+Use the store for state that must survive a reload, or that the desktop or
+another app needs to see. Ordinary React state is still right for
+everything else, such as which tab of a dialog is showing.
+
 The store is Zustand. The app slice is **`System.Manager.Applications`** — not
-`.App`.
+`.App`. Each app's record there has this shape:
 
 ```ts
 interface ClassicyStoreSystemApp {
@@ -696,10 +714,17 @@ interface ClassicyStoreSystemApp {
 }
 ```
 
+Most of the record is Classicy's to manage. The field that is yours is
+`data`.
+
 ### Reading
 
-Always read through a selector. Selecting the whole app record makes the
-component re-render on every window interaction.
+To read from the store, call `useAppManager` with a selector. Always read
+through a selector, and select as little as you can. Selecting the whole app
+record makes the component re-render on every window interaction.
+
+These selectors all read the same app. The comment on each says when it is
+the right one:
 
 ```tsx
 // whole record — use only when you genuinely need windows + data + flags
@@ -715,7 +740,7 @@ const isOpen = useAppManager((s) => s.System.Manager.Applications.apps[appId]?.o
 const isRunning = useAppManager((s) => appId in (s.System.Manager.Applications.apps ?? {}))
 ```
 
-Other useful slices:
+The store holds more than apps. Other useful slices:
 
 ```tsx
 useAppManager((s) => s.System.Manager.Applications.focusedAppId === appId)
@@ -728,10 +753,13 @@ Outside React, read imperatively with `useAppManager.getState()`.
 
 ### Windows
 
+Each app's record lists its windows, and you will sometimes want to ask
+about one: is the inspector open, is any window open at all.
+
 `apps[id].windows` is a record keyed by window id
 (`ClassicyStoreSystemAppWindows = Record<string, ClassicyStoreSystemAppWindow>`;
-each entry's `id` equals its key). Go through the helpers rather than indexing
-it yourself — they accept a missing app, so a selector can pass
+each entry's `id` equals its key). Go through the helpers rather than
+indexing it yourself. They accept a missing app, so a selector can pass
 `apps[appId]` straight in:
 
 ```tsx
@@ -748,6 +776,8 @@ const anyOpen = useAppManager((s) =>
 )
 ```
 
+The helpers are:
+
 | Helper | Does |
 |---|---|
 | `getAppWindow(app, id)` | the window, or `undefined` |
@@ -759,11 +789,18 @@ const anyOpen = useAppManager((s) =>
 | `updateAppWindow(app, id, patch \| (w) => void)` | merge a patch or run a mutator (reducers only) |
 | `mostRecentAppWindow(windows)` | highest `zOrder` of a list |
 
-The write helpers mutate, so call them on the immer draft inside your event
-handler. Decide on window data (`zOrder`, `default`, `closed`), never on list
-position: JavaScript lists integer-like keys (`"2"`) before all others.
+Two things to watch for:
+
+- The write helpers mutate, so call them on the immer draft inside your
+  event handler (your reducer).
+- Decide on window data (`zOrder`, `default`, `closed`), never on list
+  position: JavaScript lists integer-like keys (`"2"`) before all others.
 
 ### Dispatching
+
+To change the store, get the dispatch function and call it with an action.
+The action's `type` names the change, and its other fields carry the
+details:
 
 ```tsx
 const dispatch = useAppManagerDispatch()
@@ -775,14 +812,17 @@ stable and safe in dependency arrays. Outside React, import `dispatch` directly
 from `@classicy/classicy`.
 
 Dispatch takes an optional second argument, the trust level
-(`"trusted"` by default). See
+(`"trusted"` by default). Trust matters only when the action came from
+somewhere you do not control, such as a script inside a document. See
 [AGENT-REFERENCE §6](reference/06-untrusted-actions.md#6-untrusted-actions-hypercard-script-safety)
 for the untrusted-action rules.
 
 ### Action creators
 
-Export action creators next to the reducer. They keep action types in one place
-and give the call site a typed signature.
+An action creator is a function that builds an action for you. Export action
+creators next to the reducer. They keep action types in one place and give
+the call site a typed signature, so a misspelled `type` is caught when you
+compile.
 
 ```ts
 export const myAppSetMode = (mode: string): ActionMessage =>
@@ -791,10 +831,14 @@ export const myAppSetMode = (mode: string): ActionMessage =>
 
 ### The one-shot command idiom
 
-To let one app drive another (a remote control, a deep link), do not dispatch a
-transient event — the receiving app may not be mounted yet. Write a command with
-a monotonic sequence number into `data`, and have the receiver run it once per
-new `seq`:
+Sometimes one app needs to tell another to do something once: a remote
+control changing the station on a player, or a deep link opening a
+particular item. The obvious way, dispatching an event for the other app to
+hear, fails when the receiving app is not mounted yet: nothing hears it.
+
+Write the command into the store instead, where it waits. Put a command
+with a monotonic sequence number into `data`, and have the receiver run it
+once per new `seq`:
 
 ```ts
 const nextSeq = (d: Record<string, unknown>) =>
@@ -808,11 +852,22 @@ case "ClassicyAppMyAppTune":
     return ds
 ```
 
+The sequence number is what makes it one-shot. The receiver remembers the
+last `seq` it ran, so re-rendering does not run the command again.
+
 ---
 
 ## 7. Manifests: `registerApp`
 
-One call declares everything the rest of the system needs to know about the app.
+A manifest is what your app tells the rest of the system about itself. The
+desktop uses it to describe your app's icon. The store uses it to send your
+app's actions to your reducer. Tools and scripts use it to find out what
+your app can do.
+
+You write it as one `registerApp` call, in the context file from
+[section 3](#3-the-four-file-pattern), and it runs when that file loads.
+One call declares everything the rest of the system needs to know about the
+app:
 
 ```ts
 registerApp({
@@ -825,6 +880,8 @@ registerApp({
 })
 ```
 
+What each field is for:
+
 | Field | Required | Purpose |
 |---|---|---|
 | `id` | yes | The app id. |
@@ -834,13 +891,20 @@ registerApp({
 | `actions` | no | Per-type `{ description, params?, scriptable? }`. |
 | `state` | no | Zod schema of `apps[id].data`. Must be `z.looseObject`. |
 
-Declaring `prefix` without `handler` (or the reverse) logs a dev warning and
-registers **no** routing.
+Every app needs the first two. An app that keeps state adds `prefix` and
+`handler` together, which route its actions to its reducer
+([section 8](#8-reducers)). `actions` and `state` describe those actions and
+that state, so that others can read them.
+
+One thing to watch for: declaring `prefix` without `handler` (or the
+reverse) logs a dev warning and registers **no** routing.
 
 ### Description-only manifests
 
-An app with no reducer still registers a manifest. The description is the balloon
-help for its desktop icon, and there is no other place to put it:
+An app with no reducer still registers a manifest. The description is the
+balloon help for its desktop icon, the short text a person sees when they
+ask what the icon is ([section 13](#13-balloon-help)), and there is no other
+place to put it:
 
 ```ts
 import { registerApp } from '@classicy/classicy'
@@ -852,6 +916,11 @@ registerApp({
 ```
 
 ### Actions
+
+The `actions` field lists the actions your app accepts, each with a
+sentence saying what it does and, when it carries data, the shape of that
+data. Nothing breaks if you leave an action out. Listing it is what lets a
+tool or a script discover it and check what it sends.
 
 ```ts
 actions: {
@@ -867,14 +936,22 @@ actions: {
 }
 ```
 
-- `params` is a zod schema for everything except `type`. It is optional — an
+- `params` is a zod schema for everything except `type`. (zod is the
+  validation library Classicy uses to describe data.) It is optional: an
   action with no payload just omits it.
 - `.describe()` on each field is what makes the action self-documenting.
-- `scriptable: true` exposes the action to HyperCard stack scripts. It delegates
-  to the untrusted-action allowlist and can never grant access past the kernel's
-  guarded-route floor.
+- `scriptable: true` exposes the action to HyperCard stack scripts. A stack
+  is a document that can carry scripts, and a script is code you did not
+  write, so by default it may dispatch almost nothing. `scriptable`
+  delegates to the untrusted-action allowlist and can never grant access
+  past the kernel's guarded-route floor, the set of actions no script may
+  ever dispatch.
 
 ### State schema
+
+The `state` field describes your app's `data`: which fields it has and what
+each means. Classicy uses it to check your data while you develop, and to
+describe your app's state to tools.
 
 ```ts
 export const MyAppDataSchema = z.looseObject({
@@ -886,9 +963,9 @@ export type MyAppData = z.infer<typeof MyAppDataSchema>
 
 Two hard rules:
 
-- **`z.looseObject`, never `z.object`.** The kernel writes undeclared keys into
-  `data` — the `openFiles` queue, for one — and a strict schema would reject
-  legitimate state.
+- **`z.looseObject`, never `z.object`.** The kernel writes undeclared keys
+  into `data` (the `openFiles` queue, for one), and a strict schema would
+  reject legitimate state.
 - **Every top-level field `.optional()`.** `data` is legitimately empty before
   the app's first action.
 
@@ -897,6 +974,9 @@ logs a warning on failure. It is **warn-only**: state is never rejected or rolle
 back.
 
 ### Reading the registry
+
+Everything you register can be read back. These functions are how the
+desktop, a tool or your own code asks what an app is and what it accepts:
 
 ```ts
 getAppManifest(appId)                    // the merged manifest, or undefined
@@ -908,7 +988,9 @@ describeAppState(appId, "settings.skip") // dot-path into the state schema
 parseAppData<MyAppData>(appId, raw)      // typed guard; undefined on failure
 ```
 
-`parseAppData` replaces hand-rolled `isMyAppData()` functions:
+The one you will use most is `parseAppData`. It checks raw `data` against
+your schema and hands it back typed, so `parseAppData` replaces hand-rolled
+`isMyAppData()` functions:
 
 ```ts
 const data = parseAppData<MyAppData>(appId, appState?.data) ?? {}
@@ -916,11 +998,17 @@ const data = parseAppData<MyAppData>(appId, appState?.data) ?? {}
 
 ### Merging and prefix collisions
 
-Re-registering the same id **merges additively**: a new prefix and handler are
-appended, the same prefix twice is a no-op, actions merge first-wins, and the
-first `state` schema wins. This is how one app can span two modules.
+You may call `registerApp` more than once for the same app. Re-registering
+the same id **merges additively**:
 
-> **The prefix trap.** Classicy routes an action to exactly one handler — the
+- a new prefix and handler are appended;
+- the same prefix twice is a no-op;
+- actions merge first-wins;
+- the first `state` schema wins.
+
+This is how one app can span two modules.
+
+> **The prefix trap.** Classicy routes an action to exactly one handler: the
 > **first registered prefix** that `action.type.startsWith()`. If module A
 > registers `ClassicyAppPlaylist` and module B registers
 > `ClassicyAppPlaylistEditor`, every `ClassicyAppPlaylistEditor…` action goes to
@@ -952,17 +1040,27 @@ registerApp({
 })
 ```
 
-`registerApp` is the only registration: 4.0 removed `registerAppEventHandler`
-(pass `prefix` and `handler` to `registerApp`) and
-`registerClassicyUntrustedActionAllowlist` (declare the action with
-`scriptable: true`). See `docs/RELEASE-NOTES-4.0.md, "Removed deprecated APIs"`.
+`registerApp` is the only registration. 4.0 removed two older functions:
+
+- `registerAppEventHandler`: pass `prefix` and `handler` to `registerApp`.
+- `registerClassicyUntrustedActionAllowlist`: declare the action with
+  `scriptable: true`.
+
+The [4.0 release notes](RELEASE-NOTES-4.0.md#removed-deprecated-apis) list
+everything that release removed.
 
 ---
 
 ## 8. Reducers
 
-A reducer takes the store and an action and returns the store. It runs inside
-Immer, so mutate the draft in place.
+A reducer is the function that changes your app's part of the store. Every
+action whose type starts with your manifest's `prefix` is sent to it. You
+need one only when your app keeps state in the store; an app with a
+description-only manifest has none.
+
+A reducer takes the store and an action and returns the store. It runs
+inside Immer, a library that lets you write changes as plain assignments,
+so mutate the draft in place.
 
 ```ts
 import type { ActionMessage, ClassicyStore } from '@classicy/classicy'
@@ -987,20 +1085,28 @@ export const classicyMyAppEventHandler = (ds: ClassicyStore, action: ActionMessa
 }
 ```
 
-Notes:
+The reducer above handles two actions. Each `case` changes
+`apps[appId].data` and returns the store.
+
+What to watch for:
 
 - **Return `ds` from every branch,** including `default`. A reducer that returns
   nothing wipes the store.
-- **Guard on the app existing.** The reducer can run before the component mounts.
-  A reducer that must work before mount can call `loadApp(ds, id, name, icon)`
-  itself — that is what the bundled Picture Viewer does.
+- **Guard on the app existing.** The reducer can run before the component
+  mounts. A reducer that must work before mount can call
+  `loadApp(ds, id, name, icon)` itself. That is what the bundled Picture
+  Viewer does.
 - A reducer may write into **another** app's `data`. That is a legitimate way to
   build a cross-app bridge; just omit `state` from that manifest, since the
   handler does not own its own app's data.
 
 ### Action routing order
 
-`classicyDesktopStateEventReducer` routes by prefix, in this order:
+Every action passes through one function,
+`classicyDesktopStateEventReducer`, which decides who handles it. You need
+this list when an action of yours never reaches your reducer: something
+earlier in the order took it. `classicyDesktopStateEventReducer` routes by
+prefix, in this order:
 
 1. Trust gate (untrusted actions are filtered here)
 2. `ClassicyWindow*`
@@ -1009,10 +1115,13 @@ Notes:
 5. `ClassicyBootParadeIcon*`
 6. `ClassicyManagerDateTime*`
 7. `ClassicyShortcut*`
-8. **First registered plugin prefix** that the type starts with — your reducer
+8. **First registered plugin prefix** that the type starts with: your reducer
 9. The generic `ClassicyApp*` handler (app open/close/focus, and the
    `…OpenFile` / `…CloseFile` fallbacks)
 10. A `Unhandled action type` warning
+
+An action type that starts with a prefix higher in the list, such as
+`ClassicyWindow` or `ClassicyDesktop`, never reaches your reducer.
 
 ---
 
