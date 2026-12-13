@@ -220,8 +220,9 @@ Beep to check the render against), indexed in
 ### Evidence
 
 [`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/system7/EVIDENCE.md)
-lists the measured values one row each, with their source and the theme value
-that holds them, checked by a test.
+records where each value the package draws came from. Each has one row: the
+System 7.5 capture or resource it was read from, and the theme value that
+holds it. A test fails when a row and the package disagree.
 
 ## Developing
 

@@ -1,67 +1,93 @@
 # System 7.5 reference screenshots
 
-Reference captures of real System 7.5 for the System 7 Appearance Package
-(plan 0018-dbd, section 3.1; story 0212-rce). They settle what the HIG
-figures do not show, chiefly the 1-bit look and the pressed states. This
-index says what each one shows and how to make them again. The set is made
-by a script, `packages/appearance/system7/bin/capture-references.mjs`
-("How to reproduce", below), and committed in
-[`packages/appearance/system7/resources/screenshots/7.5/`](../packages/appearance/system7/resources/screenshots/7.5/).
-System 7.5 is the package's reference release: a value is measured on 7.5.
+This file indexes the reference captures of real System 7.5 that the System 7
+Appearance Package is measured against. It is for anyone who checks or
+changes the package's look. It says what each capture shows, what the
+captures settled, and how to make them again.
 
-A second set, System 7.5.5's (the files with `755` in their names), backed
-what 7.5 cannot show (the Control Strip, which the 7.5 disk's Quadra 650
-lacks). It was removed from the tree and is kept in the git tag
-`archive/system7-7.5.5-screenshots`; every `755` file named below is in that
-tag. Restore it with
-`git checkout archive/system7-7.5.5-screenshots -- packages/appearance/system7/resources/screenshots/7.5.5`.
+The captures settle what the figures in Apple's _Macintosh Human Interface
+Guidelines_ (the HIG, below) do not show, chiefly the 1-bit look and the
+pressed states. System 7.5 is the package's reference release: a value is
+measured on 7.5. The work was plan 0018-dbd, section 3.1, and story
+0212-rce.
+
+A script makes the set:
+`packages/appearance/system7/bin/capture-references.mjs`, described under
+[How to reproduce](#how-to-reproduce). The files are committed in
+[`packages/appearance/system7/resources/screenshots/7.5/`](../packages/appearance/system7/resources/screenshots/7.5/).
+
+A second set was made on System 7.5.5, for what 7.5 cannot show: the
+Control Strip, which the 7.5 disk's Quadra 650 lacks. Its files have `755`
+in their names. The set was removed from the tree and is kept in the git
+tag `archive/system7-7.5.5-screenshots`, so every `755` file named below is
+in that tag. Restore it with:
+
+```sh
+git checkout archive/system7-7.5.5-screenshots -- packages/appearance/system7/resources/screenshots/7.5.5
+```
 
 ## Source and method
 
-- **Emulator:** Infinite Mac (https://infinitemac.org), embed mode, disk
-  "System 7.5" (7.5, 1994) on its default machine, a Quadra 650 under
-  Basilisk II, 640x480, RAM at the disk's default. URL:
-  `https://infinitemac.org/embed?disk=System+7.5&machine=Quadra+650&infinite_hd=false&saved_hd=true&screen_update_messages=true&screen_update_interval=100&screenSize=640x480`
-- **Pixels:** every file is the emulator's own framebuffer, not a browser
+Every capture was taken the same way:
+
+- **Emulator.** [Infinite Mac](https://infinitemac.org) in embed mode, with
+  its "System 7.5" disk (7.5, 1994). The machine is the disk's default, a
+  Quadra 650 under Basilisk II, at 640x480 with RAM at the disk's default.
+  The URL is
+  `https://infinitemac.org/embed?disk=System+7.5&machine=Quadra+650&infinite_hd=false&saved_hd=true&screen_update_messages=true&screen_update_interval=100&screenSize=640x480`.
+- **Pixels.** Every file is the emulator's own framebuffer, not a browser
   screenshot. With `screen_update_messages=true` the embed posts
-  `emulator_screen` messages (`{data, width, height}`, RGBA) to its parent; at
-  top level the parent is the page itself, so a listener keeps the latest
-  frame and writes it out through an `OffscreenCanvas` as PNG. So every file
-  is 640x480 at 1x, with no browser scaling, smoothing or color management.
-- **Depths:** the Monitors control panel (v7.5) set to "256" colors for the
-  `color-` files and to "Black & White" for the `bw-` files. The 1-bit files
-  hold only `#000000` and `#FFFFFF`. The panel also offers 4, 16 and
+  `emulator_screen` messages to its parent, each holding
+  `{data, width, height}` as RGBA. At top level the parent is the page
+  itself, so a listener keeps the latest frame and writes it out through an
+  `OffscreenCanvas` as PNG. So every file is 640x480 at 1x, with no browser
+  scaling, smoothing or color management.
+- **Depths.** The Monitors control panel (v7.5) is set to "256" colors for
+  the `color-` files and to "Black & White" for the `bw-` files. The 1-bit
+  files hold only `#000000` and `#FFFFFF`. The panel also offers 4, 16 and
   Thousands, in grays and in colors: `depth-*` shows each.
-- **Input:** Playwright (`playwright` 1.57 from the repo, headless Chromium
-  1200, viewport 700x620, device scale factor 1) moves and presses the real
-  mouse over the emulator canvas. The canvas sits at an offset in the page,
-  so each coordinate is translated by the canvas's bounding rectangle. Menus
-  in System 7 stay open only while the button is down, so menus and pressed
-  states were shot with the button held (`mouse.down()`, shoot, then move off
-  the control and release, so nothing fires).
-- **Pointer:** the pointer is part of the framebuffer. It was parked in the
+- **Input.** Playwright moves and presses the real mouse over the emulator
+  canvas. It is `playwright` 1.57 from the repo, driving headless Chromium
+  1200 with a 700x620 viewport and a device scale factor of 1. The canvas
+  sits at an offset in the page, so each coordinate is translated by the
+  canvas's bounding rectangle.
+- **Held button.** Menus in System 7 stay open only while the button is
+  down, so menus and pressed states were shot with the button held. The
+  script calls `mouse.down()` and shoots. It then moves off the control and
+  releases, so nothing fires.
+- **Pointer.** The pointer is part of the framebuffer. It was parked in the
   bottom-right corner for still captures. In pressed-state captures it sits
-  on the control; presses were made at a control's bottom-right pixel so the
+  on the control. Presses were made at a control's bottom-right pixel so the
   arrow, which extends down and right, covers as little as possible.
-- **Crop:** none. Every file is the full 640x480 frame. The "Region" column
-  gives the element's approximate bounding box in that frame (`x,y,w,h`), to
-  crop with `convert <file> -crop WxH+X+Y +repage`.
+- **Crop.** None: every file is the full 640x480 frame. The Region column
+  gives the element's approximate bounding box in that frame, as `x,y,w,h`.
+  Crop to it with `convert <file> -crop WxH+X+Y +repage`.
 
 ## Index
 
-"Region" is where the element lies in the 640 x 480 frame, as `x,y,w,h`
-(the box to crop: `convert <file> -crop WxH+X+Y +repage`); the values are
-approximate (to a few pixels), so measure from the file before pinning a
-value. "Q" names the open question a capture answers: **MWD n** is
-question n in the Open questions of
-`docs/superpowers/specs/2026-11-11-system7-hig-menus-windows-dialogs.md`;
-**CIC "…"** names a bullet in the Open questions of
-`docs/superpowers/specs/2026-11-11-system7-hig-controls-icons-color.md`;
-**HIG p.n** a page of the System 7 HIG whose figure the capture backs. A —
-means the capture answers no open question: it is the reference for the
-look its Element names.
+Each table below lists the captures of one part of the interface, one row
+for each file. Two of the columns need explaining.
+
+**Region** is where the element lies in the 640 x 480 frame, as `x,y,w,h`.
+It is the box to crop with `convert <file> -crop WxH+X+Y +repage`. The
+values are approximate, to a few pixels, so measure from the file before
+pinning a value.
+
+**Q** names the open question a capture answers. The questions come from
+the two design documents that compared the package with the HIG:
+
+- **MWD n** is question n in the Open questions of
+  [the menus, windows and dialogs comparison](superpowers/specs/2026-11-11-system7-hig-menus-windows-dialogs.md#open-questions-the-hig-is-silent-or-ambiguous).
+- **CIC "…"** names a bullet in the Open questions of
+  [the controls, icons and color comparison](superpowers/specs/2026-11-11-system7-hig-controls-icons-color.md#open-questions-hig-silent-or-ambiguous).
+- **HIG p.n** is a page of the System 7 HIG whose figure the capture backs.
+- A dash means the capture answers no open question: it is the reference
+  for the look its Element names.
 
 ### Desktop and menus
+
+The desktop with its menu bar and icons, and menus held open: the Finder's,
+the Apple menu with a submenu, the Help menu and SimpleText's File menu.
 
 | File | Element | Depth | Source | Region | Q |
 | --- | --- | --- | --- | --- | --- |
@@ -92,6 +118,10 @@ look its Element names.
 | `bw-menu-help-and-selected-icon.png` | Same | 1-bit | Finder | same | — |
 
 ### Windows and scroll bars
+
+Document windows, active and inactive, in icon and list views, with their
+scroll bars. Also the pressed close and zoom boxes, the pressed scroll
+arrows, a scroll box mid-drag and a floating window.
 
 | File | Element | Depth | Source | Region | Q |
 | --- | --- | --- | --- | --- | --- |
@@ -135,6 +165,9 @@ look its Element names.
 
 ### Dialogs and alerts
 
+Fixed and movable modal dialogs, a modeless dialog, and the stop and caution
+alerts.
+
 | File | Element | Depth | Source | Region | Q |
 | --- | --- | --- | --- | --- | --- |
 | `color-dialog-standardfile-open.png` | Fixed modal dialog (Standard File Open): pop-up menu closed, scrolling list, default button ring, dimmed buttons, checkbox, divider | color | SimpleText, File > Open… | 90,104,461,196 | CIC "dimmed button frame" |
@@ -160,6 +193,10 @@ look its Element names.
 | `color-chooser-dimmed-default-button.png` | Dimmed default button (OK keeps its ring), icon list with selection | color | Chooser, AppleShare | 88,58,464,312 | CIC "dimmed button frame" |
 
 ### Controls
+
+Buttons, checkboxes, radio buttons, text fields, pop-up menus, sliders,
+little arrows and disclosure triangles, pressed and at rest. Also the Color
+and Monitors control panels.
 
 | File | Element | Depth | Source | Region | Q |
 | --- | --- | --- | --- | --- | --- |
@@ -201,21 +238,24 @@ look its Element names.
 | `color-controlpanel-monitors-opened-icon.png` | Same, with the opened Monitors icon in the Finder window behind | color | Monitors | same | CIC "opened-icon pattern" |
 | `bw-controlpanel-monitors-bw.png` | Monitors after switching to Black & White | 1-bit | Monitors | same | — |
 
-Disclosure triangles: the color triangle's checker fill is `#9999FF` in these
-captures, which no palette slot holds (theme-03 is the Standard wctb's tinge,
-`#9999CC`). The package draws it in its own color `outlineTriangle.checker`
-(`--package-color-outline-triangle-checker`, `#9999FF` in color, white in
-1-bit; plan 0018-dbd Batch F-b), so against the disclosure captures a
-triangle is AE 0 at both depths (`_Triangle.scss`).
+A note on the disclosure triangles. In these captures the color triangle's
+checker fill is `#9999FF`, which no palette slot holds: theme-03 is
+`#9999CC`, the tinge of the Standard window color table (`wctb`). The
+package draws the fill in its own color, `outlineTriangle.checker`, which is
+the custom property `--package-color-outline-triangle-checker`. It is
+`#9999FF` in color and white in 1-bit (plan 0018-dbd Batch F-b). So against
+the disclosure captures a triangle is AE 0, no pixel different, at both
+depths (`_Triangle.scss`).
 
 ### System 7.5, the scenes first shot on 7.5.5
 
-The scenes `SCENES_75` later took over from SCENES, 7.5.5's recipe
-(`appmenu`, `appmenuhidden`, `viewlist`, `clockoptions`, `memory`,
-`stickies`, `menublink`, `tints`, `lockedgetinfo`, `textfieldtail`, then
-the depths from Monitors), under 7.5.5's names without `755`. Each was
-compared with its 7.5.5 twin (in the tag; "7.5 against 7.5.5", under What the captures
-settle).
+These are the scenes that `SCENES_75`, the 7.5 recipe, later took over from
+`SCENES`, 7.5.5's recipe. They are `appmenu`, `appmenuhidden`, `viewlist`,
+`clockoptions`, `memory`, `stickies`, `menublink`, `tints`, `lockedgetinfo`
+and `textfieldtail`, then the depths from Monitors. Their files have 7.5.5's
+names without `755`. Each was compared with its 7.5.5 twin in the tag: see
+"7.5 against 7.5.5" under
+[What the captures settle](#what-the-captures-settle).
 
 | File | Element | Depth | Source | Region | Q |
 | --- | --- | --- | --- | --- | --- |
@@ -238,22 +278,31 @@ settle).
 
 ### System 7.5.5 (story 0212-rce)
 
-The 7.5.5 set (98 files: `color-755-*` at 256 colors, `bw-755-*` at Black &
-White, `755-depth-*` at the other depths, and `755-simple-beep-recording.wav`,
-each PNG the full 640 x 480 frame) was removed from the tree. It is kept in
-the git tag `archive/system7-7.5.5-screenshots`; see the top of this file for
-the restore command. The scenes it covered that 7.5 also shows are indexed
-above, under their names without `755`; the rest (the Control Strip in its
-rest, pressed, collapsed and docked-right states) are described under What
-the captures settle.
+The 7.5.5 set was removed from the tree. It is kept in the git tag
+`archive/system7-7.5.5-screenshots`, and the restore command is at the top
+of this file. It held 98 files, each PNG the full 640 x 480 frame:
+
+- `color-755-*` at 256 colors
+- `bw-755-*` at Black & White
+- `755-depth-*` at the other depths
+- `755-simple-beep-recording.wav`
+
+The scenes it covered that 7.5 also shows are indexed above, under their
+names without `755`. The rest show the Control Strip in its rest, pressed,
+collapsed and docked-right states. They are described under
+[What the captures settle](#what-the-captures-settle).
 
 ## What the captures settle
 
-Measured from the framebuffer files (exact pixels). The values these
-settle are also listed one row each, with the theme value that holds them,
-in [packages/appearance/system7/EVIDENCE.md](../packages/appearance/system7/EVIDENCE.md).
-The findings that name a `755` file rest on a capture that is now only in
-the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
+The findings below were measured from the framebuffer files, so they are
+exact pixels. Each is named for the open question it settled or for the
+element it describes. The values they settle are also listed one row each,
+with the theme value that holds them, in
+[the package's `EVIDENCE.md`](../packages/appearance/system7/EVIDENCE.md).
+
+A finding that names a `755` file rests on a capture that is now only in the
+git tag `archive/system7-7.5.5-screenshots`. The restore command is at the
+top of this file.
 
 - **MWD 1, inactive windows in 1-bit:** the frame stays solid black (1 px),
   the title bar is white with no stripes and no boxes, and the title text is
@@ -264,15 +313,19 @@ the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
   (eight short rays from the center) inside the box; in color the box fill
   turns dark. The floating window's small close box draws a smaller
   starburst.
-- **MWD 4, color values, measured with the Color control panel's Window
-  color set to "Standard"** (with Highlight color "Black & White", the
-  7.5 defaults, `color-controlpanel-color-standard.png`). At 256 colors the
-  7.5 Standard window colors are: title bar `#EEEEEE` with stripes `#777777`
-  (six stripes on every other row), top highlight `#CCCCFF`, bottom shade
-  `#9999CC`, box frame `#333366`, inner shade `#666699`; scroll track
-  `#DDDDDD`; dimmed menu text `#888888`; desktop `#666666`/`#AAAAAA`
-  checkerboard. The Standard tinge is this lavender-gray ramp, not a neutral
-  gray (Gray is a separate choice in the pop-up).
+- **MWD 4, color values.** These were measured with the Color control
+  panel's Window color set to "Standard" and its Highlight color to "Black &
+  White", the 7.5 defaults (`color-controlpanel-color-standard.png`). At 256
+  colors the 7.5 Standard window colors are:
+  - title bar `#EEEEEE`, with six `#777777` stripes on every other row
+  - top highlight `#CCCCFF` and bottom shade `#9999CC`
+  - box frame `#333366` and inner shade `#666699`
+  - scroll track `#DDDDDD`
+  - dimmed menu text `#888888`
+  - desktop, a `#666666`/`#AAAAAA` checkerboard
+
+  The Standard tinge is this lavender-gray ramp, not a neutral gray: Gray is
+  a separate choice in the pop-up.
 - **MWD 12, window tints:** the Color control panel offers Standard, Gold,
   Green, Turquoise, Red, Pink, Blue, Gray and Black & White
   (`color-popup-open-window-color.png`); only Standard was captured.
@@ -280,17 +333,17 @@ the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
   White" (black selection, white text).
 - **MWD 5, scroll box:** the 7.5 color box has horizontal grip ridges. The
   1-bit box is a plain white box with a black frame, no ridges.
-- **MWD 6, utility (floating) window:** the close box is 9x9 px including its
-  frame (the document window's is 11x11); the drag area is three rows of
-  single dots, one pixel in every 3x3 (rows 4, 7 and 10 counting the frame
-  line as row 0), `#333333` on `#EEEEEE` in color and black on white in
-  1-bit, not stripes. The bar has 13 rows between the frame line and the line
-  under it (15 with both).
-- **MWD 8, menu shadows:** pull-downs and hierarchical submenus are alike: the
-  shadow column (right) starts 3 rows below the menu's top border and the
-  shadow row (bottom) starts 3 px right of its left border. A window's shadow
-  starts 1 row below its top. Pop-up menus are in the captures too but were
-  not measured.
+- **MWD 6, utility (floating) window:** the close box is 9x9 px including
+  its frame, where the document window's is 11x11. The drag area is not
+  stripes but three rows of single dots, one pixel in every 3x3. The dots
+  are on rows 4, 7 and 10, counting the frame line as row 0. They are
+  `#333333` on `#EEEEEE` in color and black on white in 1-bit. The bar has
+  13 rows between the frame line and the line under it, or 15 with both.
+- **MWD 8, menu shadows:** pull-downs and hierarchical submenus are alike.
+  The shadow column, on the right, starts 3 rows below the menu's top
+  border. The shadow row, at the bottom, starts 3 px right of its left
+  border. A window's shadow starts 1 row below its top. Pop-up menus are in
+  the captures too but were not measured.
 - **MWD 11, menu-bar corners:** the rounded screen corners are a 5 px radius
   (black runs of 5, 3, 2, 1, 1 px on the top five rows).
 - **CIC "dimmed button frame":** in 1-bit the dimmed button's frame stays solid
@@ -311,78 +364,92 @@ the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
 - **CIC "4-bit color variant":** Monitors offers Black & White, 4, 16, 256
   and Thousands, color or gray; 7.5.5's Control Strip lists all of them, and
   each is captured (`depth-*.png`, and 7.5.5's `755-depth-*.png`).
-- **Alert layout (HIG p.196, figure 6-21)**
-  (`*-755-alert-caution-savechanges.png`): measured from the inside of the
-  inner black line, which both depths draw in the same place (color: black,
-  `#CCCCFF`, `#BBBBBB`, `#666699`, black; 1-bit: black, two white, two
-  black), the 32 x 32 icon is 13 rows down and 23 columns in; the message's
-  first ink is column 77, 22 columns past the icon, and its capitals start
-  on row 16, three below the icon's top; the default button's frame is 13
-  pixels from the right and the bottom, Cancel 13 to its left, and Don't
-  Save's frame starts at column 73. The two depths are identical, and every
-  figure matches figure 6-21's A = 13 and B = 23.
-- **Note alert (HIG p.194):** Energy Saver on a machine it does not
-  support puts up a note alert (`*-755-alert-note-energysaver.png`): the
-  talking-face icon in the stop and caution alerts' frame and layout.
+- **Alert layout (HIG p.196, figure 6-21).** In
+  `*-755-alert-caution-savechanges.png`, positions are measured from the
+  inside of the inner black line, which both depths draw in the same place.
+  The frame's lines are black, `#CCCCFF`, `#BBBBBB`, `#666699` and black in
+  color, and black, two white and two black in 1-bit.
+  - The 32 x 32 icon is 13 rows down and 23 columns in.
+  - The message's first ink is column 77, 22 columns past the icon. Its
+    capitals start on row 16, three below the icon's top.
+  - The default button's frame is 13 pixels from the right and the bottom,
+    and Cancel is 13 to its left.
+  - Don't Save's frame starts at column 73.
+
+  The two depths are identical, and every figure matches figure 6-21's
+  A = 13 and B = 23.
+- **Note alert (HIG p.194).** Energy Saver puts up a note alert on a machine
+  it does not support, captured as `*-755-alert-note-energysaver.png`. It
+  draws the talking-face icon in the stop and caution alerts' frame and
+  layout.
 - **Control Strip docked right** (`*-755-controlstrip-right.png`): Control
   Strip 1.3.1 moves to the right edge when its tab is Option-dragged there.
-  Its parts keep their own art and light (top left), in reverse order: the
-  tab, slanted the other way, at the left end, the collapse box at the
-  right. The strip is a pixel wider than docked left: a black line past the
-  collapse box's frame, at the screen's last column, and the rounded corner
-  counted from that line (the frame's lowest two pixels and one inside it).
-- **Pressed Control Strip cell** (`*-755-controlstrip-*-pressed.png`): two
-  pixels of #444444 on the top and left, two of the face (#CCCCCC) on the
-  bottom and right, a #888888 fill, the two off corners the fill; in 1-bit
-  the dark edge is the 50% checker and the rest white, its inner row a
-  pixel longer than in color (to the face's outer column, where color's
-  face takes that pixel). At rest, the 1-bit
-  strip's shadows (#AAAAAA and #888888 in color) and a dimmed arrow's dark
-  side are the checker too, its inner shadow starting a pixel sooner than in
-  color (its right column a row higher, its bottom row a column further
-  left, seen where a cell starts on an even x, at x 60); the strip's outer
-  lower corner is rounded off by three black pixels; and the collapse box's
-  inner square is shaded #444444. The checker is in the screen's phase,
-  black where the screen's x + y is even, not each cell's: the cells start
-  at x 29, 60 and 91 (a pitch of 31), so every other cell starts on an odd
-  x + y. A pressed collapse box also redraws its glyph a pixel down and
-  right, darkened in color (#555555 and #444444 to #222222, #CCCCFF to
-  #333366, #888888 to #444444, white to #777777) and inverted in 1-bit (the
-  ring's inside a solid 6 x 6 black square).
+  Its parts keep their own art and their light from the top left, in reverse
+  order: the tab, slanted the other way, is at the left end and the collapse
+  box at the right. The strip is a pixel wider than when docked left. The
+  extra pixel is a black line past the collapse box's frame, at the screen's
+  last column. The rounded corner is counted from that line: the frame's
+  lowest two pixels and one inside it.
+- **Pressed Control Strip cell** (`*-755-controlstrip-*-pressed.png`):
+  - **In color,** a pressed cell has two pixels of #444444 on the top and
+    left, and two of the face, #CCCCCC, on the bottom and right. Its fill is
+    #888888, and the two off corners are the fill.
+  - **In 1-bit,** the dark edge is the 50% checker and the rest is white.
+    Its inner row is a pixel longer than in color: it runs to the face's
+    outer column, where color's face takes that pixel.
+  - **At rest, in 1-bit,** the strip's shadows and a dimmed arrow's dark
+    side are the checker too. In color those shadows are #AAAAAA and
+    #888888. The inner shadow starts a pixel sooner than in color: its right
+    column is a row higher and its bottom row a column further left. This is
+    seen where a cell starts on an even x, at x 60.
+  - **At rest,** the strip's outer lower corner is rounded off by three
+    black pixels, and the collapse box's inner square is shaded #444444.
+  - **The checker's phase** is the screen's, not each cell's: it is black
+    where the screen's x + y is even. The cells start at x 29, 60 and 91, a
+    pitch of 31, so every other cell starts on an odd x + y.
+  - **A pressed collapse box** also redraws its glyph a pixel down and
+    right. In color the glyph is darkened: #555555 and #444444 to #222222,
+    #CCCCFF to #333366, #888888 to #444444 and white to #777777. In 1-bit it
+    is inverted, the ring's inside a solid 6 x 6 black square.
 - **Opened icon, unselected** (`*-755-icon-opened-unselected.png`): the
-  outline and the 25% pattern as selected, the fill #CCCCFF (the window
-  color's light lavender) in color, white in 1-bit.
-- **Finder list view, selected row** (`*-755-finder-list-row-selected.png`;
-  7.5's `*-finder-list-row-selected.png` draws the name the same): the icon
-  darkened in color (inverted in 1-bit) and only the name inverted, white on
-  black at both depths. 7.5.5's rows are 18 px apart, with its larger list
-  icon; 7.5's disk lists small icons, 16 px apart.
+  outline and the 25% pattern are as when selected. The fill is #CCCCFF in
+  color, the window color's light lavender, and white in 1-bit.
+- **Finder list view, selected row**
+  (`*-755-finder-list-row-selected.png`): the icon is darkened in color and
+  inverted in 1-bit. Only the name is inverted, white on black at both
+  depths. The name is drawn the same in 7.5's
+  `*-finder-list-row-selected.png`.
+  7.5.5's rows are 18 px apart, with its larger list icon; 7.5's disk lists
+  small icons, 16 px apart.
 - **Scroll-box snap-back** (`*-755-scrollbox-drag-*.png`, and 7.5's
   `*-scrollbox-drag-*.png`, which agree): the outline follows the pointer up
   to 24 px past the bar's own pixels, on either side, and snaps back over
   the box at 25.
 - **Simple Beep** (`755-simple-beep-recording.wav`): an 8-bit square, half
   of each cycle at 127 + amplitude / 8 and half at 127 - amplitude / 8,
-  whatever the timbre; docs/system7-asset-inventory.md has the comparison.
+  whatever the timbre.
+  [The asset inventory](system7-asset-inventory.md) has the comparison.
 - **Standard File layout** (`*-755-dialog-standardfile-layout.png`, 7.5's
-  `*-dialog-standardfile-open.png`): the folder pop-up centered over the
-  list, the disk's name with its small icon at the top right, then the
-  button column at the right: Eject, Desktop, a line, Cancel and the
-  default Open.
+  `*-dialog-standardfile-open.png`): the folder pop-up is centered over the
+  list, and the disk's name with its small icon is at the top right. Then
+  comes the button column at the right: Eject, Desktop, a line, Cancel and
+  the default Open.
 - **A tail selection in a text field** (`*-textfield-tail-selection*.png`,
-  and 7.5.5's `*-755-textfield-tail-selection*.png`, beside
-  `*-dialog-standardfile-save.png`'s whole name): the whole line's
-  highlight starts a pixel left of the text's pen position (3 px in from
-  the frame's outer edge, the text at 4), but a selection that starts
-  mid-text is highlighted from its first character's own pen position: the
-  column after the one TextEdit draws its caret in for that offset (the
-  "i" of "untitled" at 26, the caret at 25; the "n" at 12). Both run to 198,
-  inside the two white columns and the frame (199 to 201), and are the same
-  at both depths. The rule is the selection's kind, not its offset: a tail
-  scrolled so its first character sits at the field's left edge (a browser
-  field scrolls sideways; TextEdit's dialog fields wrap instead) starts at
-  that character's pen position (4), not at the whole line's 3, which the
-  package keys on the core's `data-classicy-selection="tail"`.
+  and 7.5.5's `*-755-textfield-tail-selection*.png`). Compare
+  `*-dialog-standardfile-save.png`, which selects the whole name.
+  - The whole line's highlight starts a pixel left of the text's pen
+    position: 3 px in from the frame's outer edge, with the text at 4.
+  - A selection that starts mid-text is highlighted from its first
+    character's own pen position. That is the column after the one TextEdit
+    draws its caret in for that offset: the "i" of "untitled" is at 26 and
+    the caret at 25, and the "n" is at 12.
+  - Both run to 198, inside the two white columns and the frame at 199 to
+    201, and are the same at both depths.
+  - The rule is the selection's kind, not its offset. A tail can be scrolled
+    so that its first character sits at the field's left edge: a browser
+    field scrolls sideways, where TextEdit's dialog fields wrap. That tail
+    starts at the character's pen position, 4, not at the whole line's 3.
+    The package keys this on the core's `data-classicy-selection="tail"`.
 - **Application menu title** (`*-appmenu-*.png`, as 7.5.5's
   `*-755-appmenu-*.png`): the front
   application's small icon alone, in a title 34 px wide whose right edge is
@@ -396,70 +463,91 @@ the git tag `archive/system7-7.5.5-screenshots` (restore command at the top).
   same pixels in the element's region at both depths, except where a
   disk's state differs:
   - 0 px: the Application menu's title and menu (closed, open, and a
-    hidden application in color), the View menu's checkmark, Clock
-    Options, the slider mid-drag, the selected row's name highlight, the
-    menu blink's frames (color, the menu closed), and every window tint and
-    depth (the title bar's ends, the size box corner, the vertical scroll
-    bar, the desktop, the menu bar and the desktop icons).
-  - Text alone: Memory ("Available on disk" and the version, 54 px), Get
-    Info (the dates, sizes and versions; its title bar, Comments box,
-    memory sizes and Locked box 0 px), the tail selection ("untitled 1",
-    19 px), the blink's first two frames in color (Erase Disk enabled on
-    7.5.5, with a disk selected, 41 px).
+    hidden application in color), the View menu's checkmark, Clock Options,
+    the slider mid-drag and the selected row's name highlight. Also the
+    menu blink's frames (color, the menu closed). Also every window tint and
+    depth, compared at the title bar's ends, the size box corner, the
+    vertical scroll bar, the desktop, the menu bar and the desktop icons.
+  - Text alone, in four scenes:
+    - Memory: "Available on disk" and the version, 54 px.
+    - Get Info: the dates, sizes and versions. Its title bar, Comments box,
+      memory sizes and Locked box are 0 px.
+    - The tail selection: "untitled 1", 19 px.
+    - The blink's first two frames in color: Erase Disk is enabled on
+      7.5.5, with a disk selected, 41 px.
   - The list view's icons: small icons on 7.5's disk, 16 px rows; larger
     ones on 7.5.5's, 18 px rows.
   - 7.5.5's 1-bit pass opened the wrong Apple menu items once Recent
-    Documents had joined the menu (the color pass's last scene opens a
-    document): `bw-755-scrapbook-*.png` show the Recent Documents folder,
-    `bw-755-appmenu-hidden-app.png` the Finder alone (no hidden
-    application), and `bw-755-stickies-notes.png` and
-    `bw-755-menu-blink-*.png` SimpleSound's Alert Sounds window (no blink).
-    7.5's 1-bit captures of those scenes are the first that show them.
+    Documents had joined the menu, because the color pass's last scene opens
+    a document. So `bw-755-scrapbook-*.png` show the Recent Documents
+    folder, and `bw-755-appmenu-hidden-app.png` shows the Finder alone, with
+    no hidden application. `bw-755-stickies-notes.png` and
+    `bw-755-menu-blink-*.png` show SimpleSound's Alert Sounds window, with
+    no blink. 7.5's 1-bit captures of those scenes are the first that show
+    them.
 
 ## Not captured
 
-- A dimmed checked checkbox. None of 7.5.5's panels tried shows one:
-  Clock Options clears a dimmed sub-option's check (its "…same number of
-  times as current hour" box, checked, reads unchecked once "Chime on the
-  hour" is cleared); General Controls, Easy Access, Memory, Get Info (the
-  System file's, the Finder's) and Energy Saver dim none that is checked.
-  Nor does Get Info on a locked application while it runs (SimpleText) or
-  on a locked item in the Trash (CPU Energy Saver): both draw the Locked box
-  checked and enabled, in black, at both depths
-  (`*-755-getinfo-locked-*.png`, the script's `lockedgetinfo` scene).
+These were looked for and not captured:
+
+- **A dimmed checked checkbox.** None of 7.5.5's panels tried shows one:
+  - Clock Options clears a dimmed sub-option's check. Its "…same number of
+    times as current hour" box, checked, reads unchecked once "Chime on the
+    hour" is cleared.
+  - General Controls, Easy Access, Memory, Energy Saver and Get Info dim
+    none that is checked. Get Info was tried on the System file and on the
+    Finder.
+  - Get Info does not dim the Locked box either, on a locked application
+    while it runs or on a locked item in the Trash. These were SimpleText
+    and CPU Energy Saver. Both draw the Locked box checked and enabled, in
+    black, at both depths: `*-755-getinfo-locked-*.png`, from the script's
+    `lockedgetinfo` scene.
+
   The package's dotted dimmed X rests on the HIG's "dithered to 50 percent
   gray" (p.207).
-- Menu blinking (MWD 10) at its own rate: the emulator posts a frame every
-  100 ms, so the eight frames show the item on and off but not every phase.
-- The Control Strip on 7.5: its Quadra 650 does not run it, so
-  `*-755-controlstrip*.png` (in the tag) stay the only captures.
-- Title clipping and truncation (MWD 9); the title gap can be measured from
-  the window captures.
+- **Menu blinking at its own rate** (MWD 10). The emulator posts a frame
+  every 100 ms, so the eight frames show the item on and off but not every
+  phase.
+- **The Control Strip on 7.5.** Its Quadra 650 does not run it, so
+  `*-755-controlstrip*.png`, in the tag, stay the only captures.
+- **Title clipping and truncation** (MWD 9). The title gap can be measured
+  from the window captures.
 
 ## How to reproduce
 
-The 7.5.5 set (removed; restore it from the tag, or make it again): from the repository root,
+One script makes both sets. Run it from the repository root.
+
+**The 7.5.5 set.** It was removed from the tree. Restore it from the tag, or
+make it again with:
 
 ```sh
 node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5.5
 node packages/appearance/system7/bin/capture-references.mjs beep packages/appearance/system7/resources/screenshots/7.5.5
 ```
 
-`run` boots Infinite Mac's "System 7.5.5" disk in the repo's Playwright
-Chromium (headless, 700 x 620, device scale factor 1), quits Stickies, and
-plays the recipe (`SCENES` in the script: each scene starts and ends on the
-bare desktop, so `--only <names>` runs the scenes whose `<depth>-755-<scene>`
-name contains one of its comma-separated names) at
-256 colors, then Black & White, then the other depths. `beep` records
-Simple Beep from SimpleSound and compares it with the package's WAV.
-`serve <port> <out>` boots the emulator and takes steps over HTTP (POST
-`/do` a JSON list of steps, a `["record"]` step then GET `/audio`, GET
-`/frame`, `/scene/<name>/<depth>` and `/quit`), to work out a new scene. It
-answers a script (curl, node) or a URL typed in the browser only: a request
-a web page sends (an `Origin` header, or `Sec-Fetch-Site` other than `none`)
-gets a 403 (`bin/captureSafety.mjs`), and a capture's name is letters,
-digits, `_`, `.` and `-` only, so `<name>.png` stays in `<out>`. How it
-works:
+The script has three commands:
+
+- **`run`** boots Infinite Mac's "System 7.5.5" disk in the repo's
+  Playwright Chromium, headless at 700 x 620 with a device scale factor of
+  1. It quits Stickies and plays the recipe, `SCENES` in the script, at 256
+  colors, then Black & White, then the other depths. Each scene starts and
+  ends on the bare desktop, so scenes can be run alone: `--only <names>`
+  runs those whose `<depth>-755-<scene>` name contains one of its
+  comma-separated names.
+- **`beep`** records Simple Beep from SimpleSound and compares it with the
+  package's WAV.
+- **`serve <port> <out>`** boots the emulator and takes steps over HTTP, to
+  work out a new scene. Its routes are POST `/do` with a JSON list of steps,
+  GET `/audio` after a `["record"]` step, GET `/frame`,
+  `/scene/<name>/<depth>` and `/quit`.
+
+`serve` answers only a script, such as curl or node, or a URL typed in the
+browser. A request a web page sends gets a 403 (`bin/captureSafety.mjs`):
+that is one with an `Origin` header, or with a `Sec-Fetch-Site` other than
+`none`. A capture's name is letters, digits, `_`, `.` and `-` only, so
+`<name>.png` stays in `<out>`.
+
+How it works:
 
 1. An init script keeps the latest `emulator_screen` message (with
    `screen_update_messages=true` the embed posts its framebuffer, RGBA) and
@@ -473,28 +561,35 @@ works:
 3. A capture waits for a frame drawn after the last input and writes it out
    through an `OffscreenCanvas` as PNG: the emulator's own 640 x 480 pixels.
 
-The 7.5 set, on the "System 7.5" disk (about 40 minutes):
+**The 7.5 set.** On the "System 7.5" disk, a run takes about 40 minutes:
 
 ```sh
 node packages/appearance/system7/bin/capture-references.mjs run packages/appearance/system7/resources/screenshots/7.5 --disk "System 7.5"
 ```
 
-It was first made by hand, following the Source column; the script
-(`SCENES_75`) now plays the same recipe. Before its scenes it moves and
-sizes Macintosh HD's window to where the captures show it (48,81, 381 x
-217). The 7.5 disk's Quadra 650 has no Control Strip, so the depth is set
-in Monitors, and Monitors is never closed: the emulator crashes
-(`do_get_mem_* out of bounds`, then the tab dies) when it is, even without a
-depth change. The color pass opens Monitors last and drags it almost off
-the screen's bottom right (a drag past the screen's inset edge snaps it
-back, so it stops at 620,465); the Black & White pass drags it back,
-chooses Black & White, takes the Monitors captures and drags it away
-again, so a 48 x 24 corner of Monitors shows at 592,456 in every 1-bit
-capture (no Region above includes it). Then each other depth (`DEPTHS_75`)
-is set the same way, Monitors dragged back, its depth row and its Grays
-or Colors button clicked and dragged away again, before Macintosh HD's
-window is shot (`depth-*.png`). A run starts from a fresh disk
-state, so window positions are deterministic and the regions above repeat.
-The Region values were checked against the scripted run; the 1-bit Label
-menus, the Apple menu, the Empty Trash alert and the Copy dialog's Stop
-button were corrected from it.
+It was first made by hand, following the Source column. The script's
+`SCENES_75` now plays the same recipe. Before its scenes it moves and sizes
+Macintosh HD's window to where the captures show it: 48,81, 381 x 217.
+
+Monitors stays open through the whole run. The 7.5 disk's Quadra 650 has no
+Control Strip, so the depth is set in Monitors. And Monitors is never
+closed, because the emulator crashes when it is, even without a depth
+change: it logs `do_get_mem_* out of bounds`, then the tab dies. The script
+works around that in three passes:
+
+1. **Color.** The pass opens Monitors last and drags it almost off the
+   screen's bottom right. A drag past the screen's inset edge snaps it
+   back, so it stops at 620,465.
+2. **Black & White.** The pass drags Monitors back, chooses Black & White,
+   takes the Monitors captures and drags it away again. So a 48 x 24 corner
+   of Monitors shows at 592,456 in every 1-bit capture. No Region above
+   includes it.
+3. **The other depths.** Each depth in `DEPTHS_75` is set the same way:
+   Monitors is dragged back, its depth row and its Grays or Colors button
+   are clicked, and it is dragged away again. Then Macintosh HD's window is
+   shot, as `depth-*.png`.
+
+A run starts from a fresh disk state, so window positions are deterministic
+and the regions above repeat. The Region values were checked against the
+scripted run. The 1-bit Label menus, the Apple menu, the Empty Trash alert
+and the Copy dialog's Stop button were corrected from it.

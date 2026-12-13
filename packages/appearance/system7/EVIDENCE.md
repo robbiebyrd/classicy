@@ -1,10 +1,22 @@
 # System 7 evidence
 
-One row per value the System 7 Appearance Package draws: what the value is,
-where it came from, and the theme value or stylesheet constant that holds it.
-"System 7 Color" is the `system7-color` theme (256 colors, the Color control
-panel's Standard window color and Black & White highlight, 7.5's defaults);
-"System 7" is the 1-bit `system7` theme.
+This file records where each value the System 7 Appearance Package draws
+came from. It is for anyone who changes the package's look, or who wants to
+check it against System 7.5. Each value has one row, and a test fails when a
+row and the package disagree.
+
+A row gives the value, how it was established, the theme value or stylesheet
+text that holds it, and its source.
+
+The Theme column says which of the package's two themes a row covers:
+
+- **System 7 Color** is the `system7-color` theme: 256 colors, with the
+  Color control panel's Standard window color and Black & White highlight.
+  Those are 7.5's defaults.
+- **System 7** is the 1-bit `system7` theme.
+- **both** means the two of them.
+
+The Status column says how a value was established:
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
@@ -15,42 +27,59 @@ panel's Standard window color and Black & White highlight, 7.5's defaults);
 
 ## Sources
 
-- **Captures:** Infinite Mac's own framebuffer (`emulator_screen` messages),
-  640 x 480 at 1x, no browser scaling or color management, made by
-  `bin/capture-references.mjs` and committed in
-  [`resources/screenshots/`](resources/screenshots/): System 7.5, the
-  package's reference release, in `7.5/`. A System 7.5.5 set (every file
-  with `755` in its name) was made for what 7.5 cannot show, since the
-  7.5 disk's Quadra 650 has no Control Strip. It is no longer in the
-  tree and is kept in the git tag
-  `archive/system7-7.5.5-screenshots`; restore it with
+The Source column names where a value came from. These are its sources, with
+the short names the rows use for them:
+
+- **Captures.** System 7.5 is the package's reference release. Its captures
+  are Infinite Mac's own framebuffer, read from `emulator_screen` messages:
+  640 x 480 at 1x, with no browser scaling or color management.
+  `bin/capture-references.mjs` makes them, and they are committed in
+  [`resources/screenshots/`](resources/screenshots/), under `7.5/`.
+  [The capture index](../../../docs/system7-reference-screenshots.md) lists
+  each file, the region of each element, and how to make them again. A row
+  cites a capture by its file name. A name like `*-menu-pulldown-edit.png`
+  means both the `color-` and the `bw-` file.
+- **The 7.5.5 captures.** A System 7.5.5 set was made for what 7.5 cannot
+  show, since the 7.5 disk's Quadra 650 has no Control Strip. Every file in
+  it has `755` in its name. The set is no longer in the tree: it is kept in
+  the git tag `archive/system7-7.5.5-screenshots`, so a file named `755`
+  below is in that tag. Restore the set with
   `git checkout archive/system7-7.5.5-screenshots -- packages/appearance/system7/resources/screenshots/7.5.5`.
-  A file named `755` below is in that tag. Each file in `7.5/` is
-  indexed, with the region of each element and how to make them again, in
-  [docs/system7-reference-screenshots.md](../../../docs/system7-reference-screenshots.md).
-  A name like `*-menu-pulldown-edit.png` means both the `color-` and the
-  `bw-` file; **MWD n** and **CIC "…"** name the open question a capture
-  settled ("What the captures settle" in that file).
-- **Resources:** the System file's window and control color tables (`wctb`
-  0, `cctb` 0), the desktop pattern and the Control Strip control panel's
-  pictures, decoded by `bin/export-assets.mjs` and `bin/export-pixel-art.mjs`
-  ([docs/system7-asset-inventory.md](../../../docs/system7-asset-inventory.md),
-  "Window colors" and "Desktop pattern and Control Strip").
-- **HIG:** _Macintosh Human Interface Guidelines_ (1992), cited by printed
-  page.
+- **MWD n and CIC "…".** Each names an open question that a capture
+  settled. The questions came from comparing the package with Apple's
+  guidelines: the MWD ones are numbered, and cover menus, windows and
+  dialogs; the CIC ones are quoted, and cover controls, icons and color.
+  [What the captures settle](../../../docs/system7-reference-screenshots.md#what-the-captures-settle)
+  gives each answer.
+- **Resources.** The System file's window and control color tables, `wctb`
+  0 and `cctb` 0, with the desktop pattern and the Control Strip control
+  panel's pictures. `bin/export-assets.mjs` and `bin/export-pixel-art.mjs`
+  decode them.
+  [The asset inventory](../../../docs/system7-asset-inventory.md) describes
+  them under "Window colors" and "Desktop pattern and Control Strip".
+- **HIG.** The _Macintosh Human Interface Guidelines_ (1992), cited by
+  printed page.
 
 ## Checked values
 
-The Pinned column is checked by `src/System7Evidence.test.ts` on every test
-run: `<theme>:<path>=<value>` must equal `system7.json`'s preset at that
-path (colors compared as hex), and `scss:<file>:<text>` must appear in
-`src/styles/components/<file>` (a `$name` or `--name` it defines must also
-be used there). A row pins each theme its Theme column names, and only those:
-a "both" row at least one value of each, unless it is pinned by stylesheet
-text alone. A row whose value moves fails the test until this file moves with
-it.
+The Pinned column is what the test reads. `src/System7Evidence.test.ts`
+checks every pin on every test run. A pin takes one of two forms:
+
+- `<theme>:<path>=<value>` must equal the value at that path in the theme's
+  preset in `system7.json`. Colors are compared as hex.
+- `scss:<file>:<text>` must appear in `src/styles/components/<file>`. A
+  `$name` or `--name` that the text defines must also be used there.
+
+A row pins each theme its Theme column names, and only those. A "both" row
+pins at least one value of each theme, unless it is pinned by stylesheet
+text alone.
+
+A row whose value moves fails the test until this file moves with it.
 
 ## Windows
+
+The title bar and its bevel, the window's tinge, and the close and zoom
+boxes at rest and pressed. Also the inactive window and the floating window.
 
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
@@ -66,6 +95,9 @@ it.
 
 ## Menus and the menu bar
 
+The menu bar, the screen's rounded corners, a menu's frame, shadow, items
+and highlight, and the pop-up menu.
+
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | Menu bar | both | 20 px tall at the default control size (11 plus 9 of borders), its last row a black line | Measured | `system7-color:measurements.window.controlSize=11`<br>`system7-color:measurements.menuBar.bandBorders=9`<br>`system7:measurements.menuBar.bandBorders=9`<br>`system7:measurements.window.controlSize=11` | 7.5 `*-desktop-menubar-icons.png`; HIG pp.52-55 |
@@ -79,6 +111,9 @@ it.
 
 ## Scroll bars
 
+The bar with its track, arrows and scroll box, and the scroll box while it
+is dragged.
+
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | Bar and scroll box | both | 16 px across with its outline; the box a fixed 16 px long | Measured | `system7-color:measurements.window.scrollbarSize=16`<br>`system7-color:measurements.scrollBar.boxLength=16`<br>`system7:measurements.scrollBar.boxLength=16`<br>`system7:measurements.window.scrollbarSize=16` | 7.5 `*-finder-list-scrollable-active.png` |
@@ -91,6 +126,9 @@ it.
 
 ## Dialogs and alerts
 
+The modal dialog's frame, the alert's layout, the progress bar and the
+Standard File list.
+
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | Modal frame | System 7 Color | from the outside: 1 px black, a raised `#CCCCFF`/`#666699` ring, a `#BBBBBB` band, a sunken ring, 1 px black | Measured | `system7-color:measurements.dialogFrame.bevel=1`<br>`system7-color:measurements.dialogFrame.band=1`<br>`system7-color:measurements.dialogFrame.line=1`<br>`system7-color:color.system.1=#BBBBBB`<br>`system7-color:color.theme.3=#666699` | 7.5 `color-alert-caution-savechanges.png`; `wctb` 0 part 9 |
@@ -101,6 +139,9 @@ it.
 
 ## Controls
 
+Check boxes and radio buttons, the text field, the list box and the
+disclosure triangle.
+
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | Check box and radio button | both | 12 px; pressed, a 2 px outline | Measured | `system7-color:measurements.checkBox.size=12`<br>`system7-color:measurements.radioButton.size=12`<br>`system7:measurements.checkBox.size=12`<br>`system7:measurements.radioButton.size=12` | 7.5 `*-checkbox-pressed.png`, `*-radio-pressed.png`; CIC "checkbox and radio pressed state" |
@@ -110,6 +151,9 @@ it.
 | Disclosure triangle | System 7 | a hollow outline, closed and open | Measured | `system7:color.families.outlineTriangle.checker=#FFFFFF` | 7.5 `bw-disclosure-expanded.png`; CIC "outline-triangle fill in B&W" |
 
 ## Desktop, icons and the Control Strip
+
+The desktop pattern, icon labels, an opened icon, and the Control Strip's
+cells.
 
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
@@ -122,6 +166,8 @@ it.
 
 ## Adapted
 
+Two values depart from System 7.5 on purpose, for the web.
+
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
 | System font | both | ChicagoFLF, a free recreation of Chicago, at 12 px in place of Apple's bitmap Chicago 12, which is not redistributable | Adapted | `system7-color:typography.uiSize=12`<br>`system7-color:typography.ui="ChicagoFLF", "Geneva", sans-serif`<br>`system7:typography.uiSize=12`<br>`system7:typography.ui="ChicagoFLF", "Geneva", sans-serif` | `src/assets/fonts/README.md` |
@@ -130,12 +176,15 @@ it.
 ## Differences from clio.css
 
 [clio.css](https://github.com/surfine/clio.css) measured System 7.5.3 in
-Infinite Mac independently; its
-[EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md)
-(linked at the commit compared) agrees with the values above except where
-listed here. Its positions are in content coordinates; the Standard File
-knobs count from the inside of the dialog's inner line, which puts each of
-ours 3 px further down and, where the two boxes match, 3 px further right.
+Infinite Mac independently. Its
+[EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md),
+linked at the commit compared, agrees with the values above except in the
+rows below.
+
+The two files count positions from different places. clio.css gives its
+positions in content coordinates. The Standard File knobs here count from
+the inside of the dialog's inner line. That puts each of ours 3 px further
+down and, where the two boxes match, 3 px further right.
 
 | Element | Classicy (7.5, 7.5.5) | clio.css (7.5.3) |
 | --- | --- | --- |
