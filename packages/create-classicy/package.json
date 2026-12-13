@@ -1,6 +1,6 @@
 {
 	"name": "create-classicy",
-	"version": "4.7.1",
+	"version": "4.7.3",
 	"description": "Create a new Classicy application: npm create classicy@latest",
 	"keywords": [
 		"classicy",
@@ -27,7 +27,8 @@
 	"main": "index.js",
 	"files": [
 		"index.js",
-		"templates"
+		"templates",
+		"LICENSE"
 	],
 	"engines": {
 		"node": "^20.19.0 || >=22.12.0"

@@ -10,8 +10,15 @@
 //   arrow button at each end (Windows never groups them: the base sheet's
 //   split arrangement is kept), the track between them and the thumb over
 //   the track; the bar's own face is ButtonFace.
-// - Each arrow button is a raised ButtonFace box in the two-ring bevel
-//   (`b.raised`) with a WindowText triangle 7 wide and 4 tall (the Marlett
+// - Each arrow button is a raised ButtonFace box in the window's two-ring
+//   edge (`b.window-frame`: ButtonLight outside and ButtonHilight inside at
+//   the top and left, ButtonDkShadow outside and ButtonShadow inside at the
+//   bottom and right; DrawFrameControl's DFC_SCROLL draws EDGE_RAISED
+//   without BF_SOFT, where a push button's DFCS_BUTTONPUSH passes BF_SOFT
+//   and gets ButtonHilight outside, Wine's `UITOOLS95_DrawFrameScroll` and
+//   `UITOOLS95_DFC_ButtonPush`; Windows 98 SE measured: Notepad's up arrow,
+//   ButtonLight at its outer corner and ButtonHilight a pixel in) with a
+//   WindowText triangle 7 wide and 4 tall (the Marlett
 //   scroll glyphs at 16 pixels), its wide row toward the track, set one
 //   pixel left of (or above) center as Windows sets its arrows: at (4, 6) in
 //   the 16 x 16 box for the up and down arrows, at (6, 4) for the left and
@@ -39,7 +46,10 @@
 //   interlock whatever the stretch's offset; over a solid track the
 //   `::before` is the Scrollbar color and a `::after` above it inverts it
 //   (white in `difference`, DSTINVERT exactly).
-// - The thumb is a raised ButtonFace box (`b.raised`) with no grip, as long
+// - The thumb is a raised ButtonFace box in the same edge (`b.window-frame`:
+//   Wine's `scroll.c` draws it with DrawEdge's EDGE_RAISED, BF_RECT |
+//   BF_MIDDLE, no BF_SOFT; measured on both of Notepad's thumbs) with no
+//   grip, as long
 //   as the core computes it and never shorter than 8 pixels (half an arrow
 //   button, the proportional thumb's minimum); dragged, Windows redraws it
 //   where it is, so `dragging` changes nothing.
@@ -73,9 +83,9 @@
 //
 //   Windows color     token
 //   ButtonFace        --color-system-03        the faces, the checker's dark
-//   ButtonHilight     --color-system-01        the outer top-left ring, the
+//   ButtonHilight     --color-system-01        the inner top-left ring, the
 //                                              checker's light, the emboss
-//   ButtonLight       --color-system-02        the inner top-left ring
+//   ButtonLight       --color-system-02        the outer top-left ring
 //   ButtonShadow      --color-system-05        the inner bottom-right ring,
 //                                              the embossed triangles, the
 //                                              pressed ring
@@ -162,7 +172,7 @@ $thumb-min: px(8);
 // Nothing to scroll: the triangle embossed on the raised face, pressed or
 // not.
 @mixin arrow-glyph-disabled($art) {
-  @include b.raised;
+  @include b.window-frame;
 
   &::before {
     translate: none;
@@ -175,11 +185,12 @@ $thumb-min: px(8);
     background: b.$face;
   }
 
-  // The arrow buttons: raised ButtonFace, the triangle on top.
+  // The arrow buttons: raised ButtonFace in the window edge, the triangle
+  // on top.
   .classicyScrollBarArrow {
     position: relative;
     background: b.$face;
-    @include b.raised;
+    @include b.window-frame;
   }
 
   .classicyScrollBarVertical .classicyScrollBarArrowStart {
@@ -243,10 +254,14 @@ $thumb-min: px(8);
 
   // The thumb: raised ButtonFace, no grip, never shorter than half an arrow
   // button along its bar (the core reads the limit from the stylesheet).
+  // Over the track: the track is positioned (its held page's pseudo-elements
+  // are laid from it) and the base orders it after the thumb (`order` 20),
+  // so without a z-index Chromium and Firefox paint the track over it.
   .classicyScrollBarThumb {
+    z-index: 1;
     border: 0;
     background: b.$face;
-    @include b.raised;
+    @include b.window-frame;
   }
 
   .classicyScrollBarVertical .classicyScrollBarThumb {

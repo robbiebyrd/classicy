@@ -22,7 +22,7 @@ pnpm add @classicy/classicy @classicy/appearance-system7
 A host may load System 7 alone or beside Platinum
 (`@classicy/appearance-platinum`); the Appearance Manager switches between
 them. A host that loads both installs all three packages at
-one version and bumps them together (see "Beside Platinum", below). The
+one version and bumps them together (see "Beside other packages", below). The
 package ships its type declarations (`bundler`, `node16` and `nodenext`
 resolution).
 
@@ -172,7 +172,7 @@ your own bundler: Vite inlines the small Monaco font as a `data:` URL, which
 recommended; otherwise set `build.assetsInlineLimit: 0` or allow
 `font-src data:`.
 
-## Beside Platinum
+## Beside other packages
 
 Both packages register the same twelve screen savers from one module, which
 offers each under `platinum` and `system7`, and share one registry of Logo
@@ -197,7 +197,7 @@ Platinum's `registerClassicyScreenSaverLogo` may never show.
   System 7's sheet ends with its own reduced-motion pause rule for the
   savers, as Platinum's does.
 
-## Where the assets come from
+## References and asset sources
 
 Every icon, piece of art, cursor, the desktop pattern and the alert sounds
 were extracted from a Mac OS 7.5.5 install, read straight from its resource

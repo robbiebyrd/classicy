@@ -139,8 +139,11 @@ zooms and collapses, and its place saved across reloads.
   writing your own.
 - [Upgrading](docs/UPGRADING.md): every release's notes, in order.
 - [Contributing](CONTRIBUTING.md): building the repository, the tests, CI.
+- [All the docs](docs/README.md), grouped; for coding agents working in this
+  repository, [`AGENTS.md`](AGENTS.md).
 
-`BUILDING-APPS.md`, `AGENT-REFERENCE.md`, `HOSTING.md`, `UPGRADING.md` and
+`BUILDING-APPS.md`, `AGENT-REFERENCE.md` (with its sections in `reference/`),
+`HOSTING.md`, `UPGRADING.md` (with its migration guides in `upgrading/`) and
 the 4.0 release notes ship in the package, under
 `node_modules/@classicy/classicy/docs/`: point your coding agent there.
 
@@ -153,6 +156,8 @@ the migration checklist; [`docs/UPGRADING.md`](docs/UPGRADING.md) lists
 every earlier release's notes.
 
 ## Acknowledgments
+
+[`HISTORY.md`](HISTORY.md) is the story of how Classicy came to be.
 
 - New Dawn by [`Nathanael Gentry`](https://github.com/npjg)
 - Scrollbars of the Classic Mac OS by [`Jessica Stokes (@ticky)`](https://github.com/ticky)

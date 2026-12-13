@@ -3,7 +3,8 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 
 /**
  * Classicy's Quit chord under Mac OS packages: ⌥Q, standing in for Mac OS 8's
- * ⌘Q, which the browser keeps (CLAUDE.md "Keyboard Equivalents").
+ * ⌘Q, which the browser keeps (docs/architecture/menus-and-keyboard.md,
+ * "Keyboard Equivalents").
  */
 export const CLASSICY_APP_QUIT_SHORTCUT = "⌥Q";
 

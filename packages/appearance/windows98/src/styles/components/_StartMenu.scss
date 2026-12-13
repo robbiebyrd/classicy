@@ -32,8 +32,11 @@
 //   are the same in every scheme, as the bitmap was.
 // - The first level: rows `--start-menu-item-height` (32) tall, each with
 //   its `--start-menu-icon-size` (32) icon `--start-menu-icon-inset` (2) in
-//   from the banner, `--start-menu-icon-gap` (4) before the label (ReactOS
-//   sets the large-icon band's buttons no vertical padding). The tracked
+//   from the banner, `--start-menu-icon-gap` (9) before the label's box
+//   (Windows 98 SE measured: `start-menu.png`, the icon x 28-59 and
+//   "Programs" from x 69, its access key's underline at the box's first
+//   column and the P's stem a pixel after, as MS Sans Serif's P stands;
+//   ReactOS sets the large-icon band's buttons no vertical padding). The tracked
 //   row's Hilight band, the submenu triangles, the separators and every
 //   submenu (16 px icons, 17 px rows: Programs, Settings, Control Panel)
 //   are _Menu.scss's. Under Taskbar Properties' "Show small icons in Start

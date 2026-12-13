@@ -5,8 +5,8 @@
 	"module": "./dist/classicy.es.js",
 	"types": "./dist/types/src/index.d.ts",
 	"name": "@classicy/classicy",
-	"version": "4.7.1",
-	"release": "Cutlass",
+	"version": "4.7.3",
+	"release": "Magellan",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/robbiebyrd/classicy"
@@ -61,6 +61,8 @@
 	"files": [
 		"dist",
 		"docs/AGENT-REFERENCE.md",
+		"docs/reference",
+		"docs/upgrading",
 		"docs/BUILDING-APPS.md",
 		"docs/HOSTING.md",
 		"docs/RELEASE-NOTES-4.0.md",

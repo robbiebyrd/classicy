@@ -318,7 +318,24 @@ describe.each(PACKERS)("the tarball, as $name packs it", (packer) => {
 			"docs/HOSTING.md",
 			"docs/UPGRADING.md",
 			"docs/RELEASE-NOTES-4.0.md",
+			// The reference split by section and the migration guides
+			// (plan 0021-wkg), every file of each folder.
+			...execFileSync(
+				"git",
+				[
+					"ls-files",
+					"--cached",
+					"--others",
+					"--exclude-standard",
+					"docs/reference",
+					"docs/upgrading",
+				],
+				{ cwd: root, encoding: "utf8" },
+			)
+				.split("\n")
+				.filter((file) => file.endsWith(".md")),
 		];
+		expect(docs.length).toBeGreaterThan(40);
 		expect(docs.filter((doc) => !shipped.has(doc))).toEqual([]);
 		const dead = docs
 			.filter((doc) => doc !== "README.md")
@@ -502,7 +519,8 @@ describe("the rename to @classicy/classicy", () => {
 	// (The README held a copy of the 3.0 migration until 4.0; it now links
 	// the release notes, so it is scanned like any other file.)
 	const HISTORICAL_DOCS = [
-		"docs/AGENT-REFERENCE.md",
+		"docs/upgrading/appearance-packages.md",
+		"docs/upgrading/scoped-packages.md",
 		"docs/RELEASE-NOTES-APPEARANCE-PACKAGES.md",
 	];
 	const HISTORICAL_PATHS = [
@@ -530,7 +548,8 @@ describe("the rename to @classicy/classicy", () => {
 	];
 	const RENAME_SECTIONS = [
 		{
-			file: "docs/AGENT-REFERENCE.md",
+			// The whole guide, from its heading to the end of the file.
+			file: "docs/upgrading/scoped-packages.md",
 			start: /^### Migrating to the scoped packages/,
 			end: /^### /,
 		},
@@ -618,7 +637,9 @@ describe("the rename to @classicy/classicy", () => {
 
 	it("keeps 2.x history only in the docs that describe it", () => {
 		const line = `@use "${OLD_NAME}/scss/appearance";`;
-		expect(leftovers("docs/AGENT-REFERENCE.md", line)).toEqual([]);
+		expect(leftovers("docs/upgrading/appearance-packages.md", line)).toEqual(
+			[],
+		);
 		expect(leftovers("example/src/app.scss", line)).toHaveLength(1);
 	});
 
@@ -639,8 +660,8 @@ describe("the rename to @classicy/classicy", () => {
 		`vi.mock("${OLD_NAME}", () => ({}))`,
 	];
 	it.each(
-		["README.md", "docs/AGENT-REFERENCE.md"].flatMap((file) =>
-			STALE.map((line) => ({ file, line })),
+		["README.md", "docs/reference/01-installation-and-setup.md"].flatMap(
+			(file) => STALE.map((line) => ({ file, line })),
 		),
 	)("rejects $line outside the rename section of $file", ({ file, line }) => {
 		expect(leftovers(file, `${read(file)}\n${line}`)).toHaveLength(1);
@@ -656,7 +677,9 @@ describe("the rename to @classicy/classicy", () => {
 			"### next",
 			`vi.mock("${OLD_NAME}"`,
 		].join("\n");
-		expect(leftovers("docs/AGENT-REFERENCE.md", text)).toHaveLength(1);
+		expect(leftovers("docs/upgrading/scoped-packages.md", text)).toHaveLength(
+			1,
+		);
 	});
 
 	it("leaves no tracked file on the old name", () => {

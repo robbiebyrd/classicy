@@ -1,6 +1,9 @@
 .classicyButton {
   font-family: var(--ui-font);
   font-size: calc(var(--ui-font-size));
+  // The text around it, not the browser's button color: iOS Safari's is blue.
+  // A package's own color still wins.
+  color: inherit;
 
   align-self: center;
 

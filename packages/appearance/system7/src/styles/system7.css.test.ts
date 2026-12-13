@@ -1138,7 +1138,7 @@ describe("system7.scss (compiled)", () => {
 		// HIG p.201: "Place the Save button in the lower-right corner with the
 		// Cancel button to its left. Place the Don't Save button left-aligned
 		// with the message text." Arranged with `order` on the buttons' roles
-		// (CLAUDE.md, Arrangement): every other button (Don't Save) before the
+		// (docs/architecture/theming.md, Arrangement): every other button (Don't Save) before the
 		// cancel and default ones, the first of them `alertLayout.
 		// otherButtonInset` (73) from the inner line, as in SimpleText's
 		// save-changes alert, the last pushing the safe buttons right.

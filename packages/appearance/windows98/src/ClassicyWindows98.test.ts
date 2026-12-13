@@ -1352,8 +1352,8 @@ describe("the Windows 98 appearance package", () => {
 	// Figure 3.1; Ch.10 "Taskbar Integration", pp.211-212, Figure 10.2), the
 	// package's `taskbar` knobs in every theme, which the stylesheet alone
 	// reads (the core reads no knob for the taskbar: its band is measured):
-	// the bar 28 px tall, its buttons and status area 22 (SM_CYSIZE 18 plus
-	// two edges), 2 px under its two-row edge and 2 px above the bottom; the
+	// the bar 27 px tall, its buttons and status area 22 (SM_CYSIZE 18 plus
+	// two edges), 2 px under its one-row edge and 2 px above the bottom; the
 	// Start button at least 54 wide, then the 4 px of SM_CXSIZEFRAME before
 	// the window buttons (ReactOS `traywnd.cpp`); a window button at most 160
 	// (SM_CXMINIMIZED) and at least 22 (SM_CXSIZE plus two edges) wide, 3 px
@@ -1369,7 +1369,7 @@ describe("the Windows 98 appearance package", () => {
 	// after its toolbar.
 	it("sizes the taskbar from its knobs in every theme", async () => {
 		const taskbar = {
-			height: 28,
+			height: 27,
 			buttonHeight: 22,
 			startButtonWidth: 54,
 			startGap: 4,
@@ -1419,12 +1419,14 @@ describe("the Windows 98 appearance package", () => {
 			"windows98ExtraLarge",
 			"windows98Large",
 		]);
-		// The bar is the buttons and the rows around them, whole pixels only.
-		expect(taskbar.height).toBe(2 + 2 + taskbar.buttonHeight + 2);
+		// The bar is the buttons and the rows around them, whole pixels only:
+		// one row of edge and two of face above them, two below (Windows 98
+		// SE measured: `desktop.png`, the bar y 453-479).
+		expect(taskbar.height).toBe(1 + 2 + taskbar.buttonHeight + 2);
 		await import("./index");
 		for (const theme of getAllThemes())
 			expect(getThemeVars(theme), theme.id).toMatchObject({
-				"--taskbar-height": "28px",
+				"--taskbar-height": "27px",
 				"--taskbar-button-height": "22px",
 				"--taskbar-start-button-width": "54px",
 				"--taskbar-start-gap": "4px",
@@ -1454,7 +1456,10 @@ describe("the Windows 98 appearance package", () => {
 	// `startMenu` colors, the same in every scheme as the bitmap was: blue
 	// (`banner`) near the foot, navy (`bannerGradient`, the bitmap's top row)
 	// above, the text white; its first level 32 px rows of 32 px icons, 2 px
-	// in and 4 px before the label. The stylesheet alone reads the knobs.
+	// in and 9 px before the label's box (Windows 98 SE measured:
+	// `start-menu.png`, the icon x 28-59, "Programs" from x 69, its access
+	// key's underline there and the P's stem a pixel after). The stylesheet
+	// alone reads the knobs.
 	it("sizes the Start menu from its knobs and colors its banner from its family in every theme", async () => {
 		const startMenu = {
 			bannerWidth: 21,
@@ -1463,7 +1468,7 @@ describe("the Windows 98 appearance package", () => {
 			itemHeight: 32,
 			iconSize: 32,
 			iconInset: 2,
-			iconGap: 4,
+			iconGap: 9,
 		};
 		const family = {
 			banner: 0x0000ff,
@@ -1493,7 +1498,7 @@ describe("the Windows 98 appearance package", () => {
 				"--start-menu-item-height": "32px",
 				"--start-menu-icon-size": "32px",
 				"--start-menu-icon-inset": "2px",
-				"--start-menu-icon-gap": "4px",
+				"--start-menu-icon-gap": "9px",
 				"--package-color-start-menu-banner": "#0000ff",
 				"--package-color-start-menu-banner-gradient": "#000080",
 				"--package-color-start-menu-banner-text": "#ffffff",
