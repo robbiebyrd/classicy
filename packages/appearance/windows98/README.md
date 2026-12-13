@@ -1,15 +1,21 @@
 # @classicy/appearance-windows98
 
 Windows 95 and 98, the classic Windows look and shell, as an Appearance
-Package for [Classicy](https://github.com/robbiebyrd/classicy). In place of
-the Mac OS menu bar and Control Strip it gives the desktop Windows' own
-shell: a taskbar along the bottom of the screen with the Start button, a
-button for each open window and the clock, and a menu bar in each window.
-It draws Windows 98's chrome: gradient title bars with Minimize, Maximize
-and Close at the right, two-pixel bevels from the system colors, dithered
-scroll-bar tracks with an arrow at each end, raised menus and rectangular
-controls, in every color scheme of Windows 98's Display control panel,
-High Contrast included.
+Package for [Classicy](https://github.com/robbiebyrd/classicy). An
+Appearance Package is a look for the Classicy desktop; this one makes it
+Windows.
+
+It changes two things:
+
+- **The shell.** In place of the screen menu bar and Control Strip that
+  Platinum and System 7 draw, it gives the desktop Windows' own shell: a
+  taskbar along the bottom of the screen with the Start button, a button
+  for each open window and the clock, and a menu bar in each window.
+- **The chrome.** It draws Windows 98's own: gradient title bars with
+  Minimize, Maximize and Close at the right, two-pixel bevels from the
+  system colors, dithered scroll-bar tracks with an arrow at each end,
+  raised menus and rectangular controls. It comes in every color scheme of
+  Windows 98's Display control panel, High Contrast included.
 
 The core, `@classicy/classicy`, registers no Appearance Package. Without one,
 `ClassicyDesktop` shows a message telling you to load one instead of the
@@ -27,14 +33,17 @@ pnpm add @classicy/classicy @classicy/appearance-windows98
 
 A host may load Windows 98 alone or beside Platinum
 (`@classicy/appearance-platinum`) and System 7
-(`@classicy/appearance-system7`); the Appearance Manager switches between
-them. A host that loads several installs them all at one version and bumps
-them together. The package ships its type declarations (`bundler`, `node16`
-and `nodenext` resolution).
+(`@classicy/appearance-system7`). The person at the desktop switches
+between them in the Appearance Manager. A host that loads several installs
+them all at one version and bumps them together.
+
+The package ships its type declarations (`bundler`, `node16` and `nodenext`
+resolution).
 
 ## What it ships
 
-In brief; each item is described in full, with its sources, in
+This is the short list of what you get. Each item is described in full,
+with its sources, in
 [`DESIGN.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/windows98/DESIGN.md#what-it-ships-in-detail).
 
 - **Thirty-four themes**: the thirty-three color schemes of Windows 98 SE's
@@ -44,7 +53,8 @@ In brief; each item is described in full, with its sources, in
   and the Control Strip, a menu bar in each window, the status area and the
   shell's dialogs.
 - **Its layout**: Windows' window, menu, keyboard, mouse and selection
-  behavior, each through a layout flag, so Mac OS packages are unchanged.
+  behavior, each through a layout flag, so the other packages are
+  unchanged.
 - **Its windows**: Minimize to the taskbar, Maximize, sizing from any edge,
   the window pop-up menu and titled dialogs.
 - **Its desktop**, which works as Explorer's did, and **its folder
@@ -69,52 +79,71 @@ In brief; each item is described in full, with its sources, in
   **wallpapers and desktop patterns**, read from its CD.
 - **Windows 98's names** for the bundled apps, the Trash and the startup
   disk.
-- **Windows 98's fatal-exception screen** in place of the Sad Mac.
+- **Windows 98's fatal-exception screen** as its crash screen, in place of
+  the Sad Mac.
 - **Windows 98's screen savers**, offered under Windows 98 only.
 
 ## Exports
 
-- `.`: the package entry, with types: the ES bundle for `import`, and the
-  UMD bundle under two names, `dist/appearance-windows98.umd.cjs` for Node's
-  `require()` (and `main`) and `dist/appearance-windows98.umd.js` for a
-  `<script>` tag or a CDN (`unpkg`, `jsdelivr`). It registers itself when
-  it runs, so under Next.js's App Router import it from a client module
-  ([Hosting](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#nextjs-app-router)). Importing it
-  registers Windows 98, its icons, system art, cursors, wallpapers, desktop
-  patterns and fonts, its sound pack (Windows 98's sounds) and its screen
-  savers. It also exports
-  `WINDOWS98_APPEARANCE_PACKAGE_ID`, `windows98Json` (the themes, layout,
-  knobs, color families and font labels, deep-frozen and typed with the
-  core's types, as `Windows98Json`), `windows98SoundPack`,
-  `windows98AppearanceHooks` (its one hook, a chosen menu item's, deeply
-  frozen), `readWindows98ThemeFile` (the `.theme` reader Load Theme…
-  uses), `WINDOWS98_SYSTEM_ART` (the system art it
-  registers), `WINDOWS98_CURSORS` (its cursors by role, each with its
-  hotspot) and `WINDOWS98_CURSOR_ADDITIONS` (the Unavailable and Working
-  in Background pointers), `WINDOWS98_FILE_TYPE_ICON_FILES` (the document
-  icon files it registers by file type), `WINDOWS98_APPS` and `WINDOWS98_DESKTOP_ICONS` (its `apps` and
-  `desktopIcons`), `WINDOWS98_WALLPAPERS` and `WINDOWS98_DESKTOP_PATTERNS`
-  (each wallpaper's and pattern's label and identity filename, and a
-  wallpaper's CD bitmap and size or a pattern's eight bytes), and each
-  screen saver's component and options schema
-  (`ClassicyScreenSaverFlyingWindows` and `FlyingWindowsConfigSchema`, and
-  so on), with `WINDOWS98_SCREEN_SAVER_IDS` and
-  `WINDOWS98_DEFAULT_SCREEN_SAVER`, so a host can offer one under another
-  package by registering it again with that package's id added.
-- `./scss/*`: the package's SCSS: `bevels`, `pixel`, `screenSavers` and
-  the `components/*` partials, and `windows98`, the whole sheet, which a
-  host may compile through `pkg:@classicy/classicy/scss/*` (the package
-  loads nothing of another package's; the screen savers' index,
+The package has three entry points. Most hosts need only the first, and
+only for its side effect: importing it registers the look.
+
+- `.`: the package entry, with types. It comes as the ES bundle for
+  `import`, and as the UMD bundle under two names:
+  `dist/appearance-windows98.umd.cjs` for Node's `require()` (and `main`)
+  and `dist/appearance-windows98.umd.js` for a `<script>` tag or a CDN
+  (`unpkg`, `jsdelivr`).
+  - It registers itself when it runs, so under Next.js's App Router import
+    it from a client module
+    ([Hosting](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#nextjs-app-router)).
+  - Importing it registers Windows 98, its icons, system art, cursors,
+    wallpapers, desktop patterns and fonts, its sound pack (Windows 98's
+    sounds) and its screen savers.
+  - It also exports the names listed below.
+- `./scss/*`: the package's SCSS, for a host that compiles the look
+  itself: `bevels`, `pixel`, `screenSavers` and the `components/*`
+  partials, and `windows98`, the whole sheet. A host may compile it through
+  `pkg:@classicy/classicy/scss/*`. The package loads nothing of another
+  package's, and the screen savers' index,
   `src/screenSavers/_windows98ScreenSavers.scss`, ships beside the SCSS for
-  it).
+  it.
 - `./classicy-windows98.css` and `./classicy-windows98.fonts.css`: the look
   and the fonts as stylesheets, for hosts whose Content-Security-Policy
   blocks inline `<style>` (below).
 
-The fonts, the art, the icons, the cursors, the wallpapers, 3D Pipes'
-texture and the sound sheet are files in `dist/assets/`, loaded as
-`new URL("assets/…", import.meta.url)`. A Vite host keeps the packages out
-of the dev server's dependency pre-bundle, which would break those URLs:
+The names the package entry exports, for a host that wants to read or reuse
+part of the package:
+
+- `WINDOWS98_APPEARANCE_PACKAGE_ID`: the package's id.
+- `windows98Json`: the themes, layout, knobs, color families and font
+  labels, deep-frozen and typed with the core's types, as `Windows98Json`.
+- `windows98SoundPack`: the sound pack.
+- `windows98AppearanceHooks`: its one hook, a chosen menu item's, deeply
+  frozen.
+- `readWindows98ThemeFile`: the `.theme` reader Load Theme… uses.
+- `WINDOWS98_SYSTEM_ART`: the system art it registers.
+- `WINDOWS98_CURSORS`: its cursors by role, each with its hotspot.
+- `WINDOWS98_CURSOR_ADDITIONS`: the Unavailable and Working in Background
+  pointers.
+- `WINDOWS98_FILE_TYPE_ICON_FILES`: the document icon files it registers by
+  file type.
+- `WINDOWS98_APPS` and `WINDOWS98_DESKTOP_ICONS`: its `apps` and
+  `desktopIcons`.
+- `WINDOWS98_WALLPAPERS` and `WINDOWS98_DESKTOP_PATTERNS`: each wallpaper's
+  and pattern's label and identity filename, and a wallpaper's CD bitmap
+  and size or a pattern's eight bytes.
+- Each screen saver's component and options schema
+  (`ClassicyScreenSaverFlyingWindows` and `FlyingWindowsConfigSchema`, and
+  so on), with `WINDOWS98_SCREEN_SAVER_IDS` and
+  `WINDOWS98_DEFAULT_SCREEN_SAVER`. With these a host can offer a saver
+  under another package by registering it again with that package's id
+  added.
+
+One setting matters for a Vite host. The fonts, the art, the icons, the
+cursors, the wallpapers, 3D Pipes' texture and the sound sheet are files in
+`dist/assets/`, loaded as `new URL("assets/…", import.meta.url)`. A Vite
+host keeps the packages out of the dev server's dependency pre-bundle,
+which would break those URLs:
 
 ```ts
 // vite.config.ts
@@ -130,6 +159,7 @@ there too when the host loads them.
 
 ## Strict CSP
 
+Read this if your site's Content Security Policy forbids inline styles.
 The package injects its look as `<style id="classicy-appearance-windows98">`
 and its fonts as `<style id="classicy-fonts-windows98">`. Under a policy that
 blocks inline `<style>`, link the stylesheets first in `<head>`, in this
@@ -142,52 +172,68 @@ order: the core's, then this package's look, then its fonts.
 ```
 
 Serve this package's `dist/assets/` beside them. Allow `data:` in `img-src`
-as well: a dimmed icon (a hidden application's in the Application menu) is
-drawn on a canvas and shown from a `data:` URL.
+as well: a dimmed icon (a disabled list row's, for one) is drawn on a canvas
+and shown from a `data:` URL.
 
 ## Design notes
+
+These notes explain three decisions behind the package: what it takes from
+Windows and what stays Classicy's, how it draws, and where its colors come
+from.
 
 - **Windows structure, through the layout.** The package's layout asks
   Classicy for Windows' shell and window behavior: menu bars in windows,
   the taskbar and its Start menu, Minimize to the taskbar, Maximize, sizing
-  from any edge, the window pop-up menu and titled dialogs. The rest is
-  Classicy's, shared by every package: the desktop keeps its icons, the
-  Trash and the startup disk; a dialog blocks the whole desktop, the
-  taskbar included, where Windows leaves the taskbar usable under an
-  application's dialog; and ALT+TAB, ALT+ESC and the Windows key belong to
-  the browser and the computer, as does CTRL+ESC on a Windows computer.
-  A window's state travels between packages: a window minimized here is
+  from any edge, the window pop-up menu and titled dialogs.
+
+  The rest is Classicy's, shared by every package:
+
+  - The desktop keeps its icons, the Trash and the startup disk.
+  - A dialog blocks the whole desktop, the taskbar included, where Windows
+    leaves the taskbar usable under an application's dialog.
+  - ALT+TAB, ALT+ESC and the Windows key belong to the browser and the
+    computer, as does CTRL+ESC on a Windows computer.
+
+  A window's state travels between packages. A window minimized here is
   collapsed (window-shaded) under Platinum and System 7, a shaded document
-  window minimized here, and a maximized one zoomed there.
+  window is minimized here, and a maximized one is zoomed there.
 - **Windows' bitmaps where Windows drew bitmaps, tokens where it drew in
   the scheme's colors.** The icons, the Start flag, the Recycle Bin, the
   shortcut overlay, the Windows logo, the wallpapers and the cursors are
-  Windows 98's own images, and the desktop patterns its own bytes. The
-  title-bar buttons' marks, the scroll
-  arrows, the checkmark, the radio ring, the pop-up and menu arrows and the
-  slider's thumb, which Windows drew with Marlett in the scheme's colors,
-  are one-pixel rectangles placed on a grid
-  (`--pixel-unit`), inked in theme tokens, so each color scheme draws them
-  in its own colors; the scroll track's checker is a two-color
-  `repeating-conic-gradient` of the face and highlight tokens.
+  Windows 98's own images, and the desktop patterns its own bytes.
+
+  Other marks Windows drew with the Marlett font in the scheme's colors:
+  the title-bar buttons' marks, the scroll arrows, the checkmark, the radio
+  ring, the pop-up and menu arrows and the slider's thumb. Here those are
+  one-pixel rectangles placed on a grid (`--pixel-unit`), inked in theme
+  tokens, so each color scheme draws them in its own colors. The scroll
+  track's checker is a two-color `repeating-conic-gradient` of the face and
+  highlight tokens.
 - **Where the schemes come from.** Windows 98 Second Edition's own
   `SHELL2.INF` (in `PRECOPY2.CAB` of the Windows 98 SE CD, "Copyright (c)
-  1994-1998 Microsoft Corporation"): its `[schemes.reg]` section writes all
+  1994-1998 Microsoft Corporation"). Its `[schemes.reg]` section writes all
   thirty-three schemes under `HKCU\Control Panel\Appearance\Schemes`, each
-  a 520-byte blob (a NONCLIENTMETRICS, the icon font and 29 COLORREFs),
-  decoded and mapped onto Classicy's palette: ButtonHilight, ButtonLight,
-  ButtonFace, ButtonShadow and ButtonDkShadow are `system` 1, 2, 3, 5 and 7
-  (4 and 6 the grays between), Window the document color, WindowText the
-  ink, WindowFrame the outline, Hilight the highlight, Background the
-  desktop color, and the title-bar, HilightText, InfoWindow, ButtonText,
-  GrayText, Scrollbar and border colors the package's color families; the
-  sizes are knobs, the fonts the theme's font rows. Two departures, both
-  Windows 98 as it runs: Windows Standard keeps USER's built-in caption
-  gradients (the INF stores the scheme flat), and an MS Sans Serif size is
-  the one GDI draws (MS Sans Serif is a bitmap face of 11, 13, 16, 18, 24
-  and 32 px, a request between two drawn in the smaller, one below 11 in
-  the 11 px face). The 3.7 schemes came from a third-party Windows 8 pack
-  and differed in gradients, palettes, Hilight colors and every font.
+  a 520-byte blob (a NONCLIENTMETRICS, the icon font and 29 COLORREFs).
+  Each is decoded and mapped onto Classicy's palette:
+
+  - ButtonHilight, ButtonLight, ButtonFace, ButtonShadow and ButtonDkShadow
+    are `system` 1, 2, 3, 5 and 7 (4 and 6 the grays between).
+  - Window is the document color, WindowText the ink, WindowFrame the
+    outline, Hilight the highlight and Background the desktop color.
+  - The title-bar, HilightText, InfoWindow, ButtonText, GrayText, Scrollbar
+    and border colors are the package's color families.
+  - The sizes are knobs, and the fonts the theme's font rows.
+
+  Two departures, both Windows 98 as it runs:
+
+  - Windows Standard keeps USER's built-in caption gradients (the INF
+    stores the scheme flat).
+  - An MS Sans Serif size is the one GDI draws. MS Sans Serif is a bitmap
+    face of 11, 13, 16, 18, 24 and 32 px; a request between two is drawn in
+    the smaller, and one below 11 in the 11 px face.
+
+  The 3.7 schemes came from a third-party Windows 8 pack and differed in
+  gradients, palettes, Hilight colors and every font.
 
 ## References and asset sources
 
@@ -223,21 +269,27 @@ package.
 
 ### Asset sources
 
+This part records where each shipped file came from, one table per
+folder, so that anyone can check a file against its original.
+
 Every image (but the package's own icon, `windows98.svg`), cursor, sound
 and screen saver the package ships is Windows 98 Second Edition's own, read
 from the English Windows 98 SE CD (archive.org item
-`windows-98-second-edition_202103`): its install cabinets (`WIN98_21.CAB` to
-`WIN98_74.CAB`, `BASE4` to `BASE6`, `PRECOPY1` and `PRECOPY2`), unpacked
-with `cabextract`, its sounds taken as they are and each binary's
-`RT_GROUP_ICON`, `RT_GROUP_CURSOR` and `RT_BITMAP` resources written out
-unchanged. An icon file is the group's 32 px or 16 px
-image at the group's highest color depth (256 colors where the group has
-one), its AND mask made alpha; every file is a lossless WebP of those pixels
-(`bin/classicyWebp.ts`), with no color profile. The clones of
-[98.js](https://github.com/1j01/98) (1j01), wieslawsoltes/win98 and
-lolstring/window98-html-css-js, and alexh's vintage-icons set behind
-win98icons.alexmeub.com, were read to find and cross-check them; where one
-carries a re-encoded copy, the CD's bytes were taken.
+`windows-98-second-edition_202103`). How they were read:
+
+- The CD's install cabinets (`WIN98_21.CAB` to `WIN98_74.CAB`, `BASE4` to
+  `BASE6`, `PRECOPY1` and `PRECOPY2`) were unpacked with `cabextract`.
+- Its sounds were taken as they are, and each binary's `RT_GROUP_ICON`,
+  `RT_GROUP_CURSOR` and `RT_BITMAP` resources written out unchanged.
+- An icon file is the group's 32 px or 16 px image at the group's highest
+  color depth (256 colors where the group has one), its AND mask made
+  alpha. Every file is a lossless WebP of those pixels
+  (`bin/classicyWebp.ts`), with no color profile.
+- The clones of [98.js](https://github.com/1j01/98) (1j01),
+  wieslawsoltes/win98 and lolstring/window98-html-css-js, and alexh's
+  vintage-icons set behind win98icons.alexmeub.com, were read to find and
+  cross-check them. Where one carries a re-encoded copy, the CD's bytes
+  were taken.
 
 `src/assets/icons/`:
 
@@ -486,12 +538,14 @@ each, its source and the theme value that holds it, checked by a test.
 
 ## Developing
 
-This package lives in the Classicy repository, at
-`packages/appearance/windows98`. Its tests run against the workspace core's
-source. Its build needs the core's built declarations, so build the core
-first (the root `pnpm build:source` builds the core, Platinum, System 7 and
-Windows 98, in order); `build` runs the package's dist check,
-`bin/verify-dist.mjs`, after `vite build`:
+This section is for working on the package itself. It lives in the
+Classicy repository, at `packages/appearance/windows98`.
+
+Its tests run against the workspace core's source. Its build needs the
+core's built declarations, so build the core first. (The root
+`pnpm build:source` builds the core, Platinum, System 7 and Windows 98, in
+order.) `build` runs the package's dist check, `bin/verify-dist.mjs`, after
+`vite build`:
 
 ```sh
 pnpm --filter @classicy/appearance-windows98 exec vitest run
@@ -502,29 +556,34 @@ pnpm --filter @classicy/appearance-windows98 build
 `src/assets/sounds/windows98/sprites/` (Windows 98's WAVs, one per sprite,
 named by its id).
 
-`pnpm storybook` shows the package under **Appearance/Windows 98**: its
-schemes and controls, and **Shell**, the Windows shell on a desktop (the
-taskbar, the Start menu, the status area, window menu bars, maximized and
-minimized windows, the system menu, message boxes, Shut Down, Run, Taskbar
-Properties and a docked taskbar), each opened as a user would open it.
+There are two ways to see the package running:
 
-`pnpm preview` runs the example app, which loads this package beside
-Platinum and System 7: choose Windows 98 in the Appearance control panel's
-Packages tab to drive the shell with real apps. Its Demo app has a Quick
-Launch button (`showInQuickLaunch`), its Demo Extension a status indicator
-in the notification area (a `ClassicyMenuBarExtension`), and its desktop a
-`userName`, so the Start menu offers Log Off Guest....
+- `pnpm storybook` shows the package under **Appearance/Windows 98**: its
+  schemes and controls, and **Shell**, the Windows shell on a desktop. The
+  Shell stories cover the taskbar, the Start menu, the status area, window
+  menu bars, maximized and minimized windows, the system menu, message
+  boxes, Shut Down, Run, Taskbar Properties and a docked taskbar, each
+  opened as a user would open it.
+- `pnpm preview` runs the example app, which loads this package beside
+  Platinum and System 7. Choose Windows 98 in the Appearance control
+  panel's Packages tab to drive the shell with real apps. Its Demo app has
+  a Quick Launch button (`showInQuickLaunch`), its Demo Extension a status
+  indicator in the notification area (a `ClassicyMenuBarExtension`), and
+  its desktop a `userName`, so the Start menu offers Log Off Guest....
 
 ## License
 
-The package's code and stylesheets are provided free and in the public
-domain under [The Unlicense](https://unlicense.org/). See [LICENSE](LICENSE).
-Microsoft maintains the copyright on the Windows 95 and 98 icons, bitmaps,
-cursors, sounds, wallpapers, screen savers, the Wingdings outline and the
-interface the package reproduces (under "Asset
-sources" above), which Classicy uses under the fair use doctrine, as it uses
-Apple's Mac OS art under Platinum and System 7; they are not covered by the
-Unlicense. The two
-font faces in `src/assets/fonts/` are lou's FontStruct recreations of MS Sans
-Serif, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-(their readme and license files ship with them), not the Unlicense.
+Three licenses apply, to three kinds of thing:
+
+- **The code and stylesheets** are provided free and in the public domain
+  under [The Unlicense](https://unlicense.org/). See [LICENSE](LICENSE).
+- **Microsoft's work.** Microsoft maintains the copyright on the Windows 95
+  and 98 icons, bitmaps, cursors, sounds, wallpapers, screen savers, the
+  Wingdings outline and the interface the package reproduces (under "Asset
+  sources" above). Classicy uses them under the fair use doctrine, as it
+  uses Apple's Mac OS art under Platinum and System 7. They are not covered
+  by the Unlicense.
+- **Two fonts.** The two font faces in `src/assets/fonts/` are lou's
+  FontStruct recreations of MS Sans Serif, licensed
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), not the
+  Unlicense. Their readme and license files ship with them.
