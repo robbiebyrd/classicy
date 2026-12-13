@@ -7,6 +7,13 @@ import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 import { ClassicyCheckbox } from "./ClassicyCheckbox";
 
+/**
+ * A checkbox: a setting that is on or off, whatever the settings around it
+ * are. Use it in place of `<input type="checkbox">`, which it renders.
+ *
+ * It has a third, mixed state for a setting that is on for only part of a
+ * selection. Clicking the box or its label toggles it.
+ */
 const meta = {
 	title: "Controls/Checkbox",
 	component: ClassicyCheckbox,
@@ -41,7 +48,7 @@ export const Disabled: Story = {
 
 /**
  * `isDefault` rings the box in the theme accent color while it is on or
- * pressed — the same emphasis a default radio button gets.
+ * pressed: the same emphasis a default radio button gets.
  */
 export const Default: Story = {
 	args: {
@@ -53,7 +60,7 @@ export const Default: Story = {
 };
 
 /**
- * `mark="x"` swaps the checkmark for an "x" — the HIG's localization opt-in
+ * `mark="x"` swaps the checkmark for an "x": the HIG's localization opt-in
  * (p.28) for locales where a checkmark is not culturally acceptable.
  */
 export const XMark: Story = {

@@ -6,6 +6,13 @@ import { ClassicyOutput } from "@/SystemFolder/SystemResources/Output/ClassicyOu
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyColorPicker } from "./ClassicyColorPicker";
 
+/**
+ * A swatch that shows a color and opens the Color Picker dialog when clicked.
+ * Use it in place of `<input type="color">`.
+ *
+ * The color changes only when the person clicks OK in the dialog; Cancel
+ * leaves it as it was. Colors are 24-bit integers (`0xRRGGBB`).
+ */
 const meta = {
 	title: "Controls/ColorPicker",
 	component: ClassicyColorPicker,

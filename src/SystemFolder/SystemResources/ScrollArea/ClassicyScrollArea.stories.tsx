@@ -5,6 +5,14 @@ import { useAppManagerDispatch } from "@/SystemFolder/ControlPanels/AppManager/C
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyScrollArea } from "./ClassicyScrollArea";
 
+/**
+ * An area that scrolls, with Classicy's own scroll bars. Use it around content
+ * taller or wider than the space it has.
+ *
+ * The content scrolls as the browser scrolls it, so the wheel, the keyboard
+ * and touch all work. Only the bars are drawn by the Appearance Package, each
+ * in its own style.
+ */
 const meta = {
 	title: "Controls/ScrollArea",
 	component: ClassicyScrollArea,
@@ -110,6 +118,11 @@ const States = () => (
 	</StoryApp>
 );
 
+/**
+ * Every state a package draws, in one window: both bars and their corner, one
+ * bar alone, bars kept though the content fits, and the bars of a window
+ * behind the active one.
+ */
 export const Default: Story = { render: () => <States /> };
 
 /** Turns Smart Scrolling off for the story: the arrows at either end. */

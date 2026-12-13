@@ -7,6 +7,14 @@ import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 import { ClassicyPlacard } from "./ClassicyPlacard";
 
+/**
+ * A small information panel at the bottom-left corner of a document window,
+ * beside the horizontal scroll bar. Use it for a short status, such as an item
+ * count or the magnification.
+ *
+ * Pass it as `ClassicyWindow`'s `placard` prop. It can be plain text, a button
+ * or a pop-up menu.
+ */
 const meta = {
 	title: "Controls/Placard",
 	component: ClassicyPlacard,

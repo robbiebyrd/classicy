@@ -67,6 +67,13 @@ const SchemaFormStory = () => {
 	);
 };
 
+/**
+ * A form built for you from a zod schema. A number becomes a spinner, a
+ * boolean a checkbox, an enum a pop-up menu and a string a text field. Use it
+ * for a settings panel whose fields a schema already describes.
+ *
+ * A field's `.describe()` text is its label.
+ */
 const meta = {
 	title: "Controls/SchemaForm",
 	component: ClassicySchemaForm,
@@ -77,11 +84,12 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * A form derived from a zod object: number → spinner, enum → pop-up menu,
- * boolean → checkbox, string → text field, and the nested `trail` object →
- * a titled group ("Trail", the humanized key) on a full-width row, laying
- * out its own fields as a form. Labels are the fields' `.describe()` text.
- * The Screen Saver options and the Appearance Manager's Options tab are
- * built on it. The form has no root of its own: it renders the rows of the
+ * boolean → checkbox, string → text field. The nested `trail` object becomes a
+ * titled group ("Trail", the humanized key) on a full-width row, laying out
+ * its own fields as a form. Labels are the fields' `.describe()` text.
+ *
+ * The Screen Saver options and the Appearance Manager's Options tab are built
+ * on it. The form has no root of its own: it renders the rows of the
  * `ClassicyControlGroup layout="form"` around it.
  */
 export const Nested: Story = {

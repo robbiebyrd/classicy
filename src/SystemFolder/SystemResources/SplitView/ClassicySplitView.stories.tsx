@@ -7,6 +7,13 @@ import {
 	type ClassicySplitViewPane,
 } from "./ClassicySplitView";
 
+/**
+ * A container that divides its space between two or three panes, with a
+ * divider the person drags between them. Use it for a sidebar beside its
+ * content, or a list above a preview.
+ *
+ * Nest one inside a pane to mix directions.
+ */
 const meta = {
 	title: "Controls/SplitView",
 	component: ClassicySplitView,
@@ -144,9 +151,9 @@ const CommitDemo = () => {
 
 /**
  * The persistence round trip: `onResize` fires on every drag step, while
- * `onResizeCommit` fires once per gesture (mouse release or arrow-key
- * release) with the final sizes — save those to app state and pass them back
- * as `defaultSizes` on the next mount to restore the user's split.
+ * `onResizeCommit` fires once per gesture (mouse release or arrow-key release)
+ * with the final sizes. Save those to app state and pass them back as
+ * `defaultSizes` on the next mount to restore the user's split.
  */
 export const CommitOnRelease: RenderStory = {
 	render: () => <CommitDemo />,
@@ -199,13 +206,17 @@ const SplittableDemo = () => {
 
 /**
  * A view the user splits (WIG Ch.6 "Splitting Windows", pp.92-95; HIG7
- * pp.170-172): it opens unsplit, the split box at the top of the scroll
- * bar. Drag the box down to split the view; drag the divider back to the
- * top or bottom (or double-click it) to close the split, which leaves a
- * split box where the closed pane was; double-click a split box to reopen
- * where the split last was. Split (a window's command, here a button)
- * splits in the middle and moves the split from the keyboard: the arrow
- * keys move it, Enter sets it, Escape puts it back.
+ * pp.170-172). It opens unsplit, with the split box at the top of the scroll
+ * bar.
+ *
+ * - Drag the box down to split the view.
+ * - Drag the divider back to the top or bottom, or double-click it, to close
+ *   the split. That leaves a split box where the closed pane was.
+ * - Double-click a split box to reopen the split where it last was.
+ *
+ * Split (a window's command, here a button) splits in the middle and moves the
+ * split from the keyboard: the arrow keys move it, Enter sets it, Escape puts
+ * it back.
  */
 export const Splittable: RenderStory = {
 	render: () => <SplittableDemo />,

@@ -8,6 +8,15 @@ import { keyboardEquivalentsInUse } from "./ClassicyKeyboardEquivalentRules";
 
 const APP_ID = "storybook.app";
 
+/**
+ * A field that shows a command's keyboard shortcut, with a button to change
+ * it. Use it in a preferences window to let a person choose their own
+ * shortcut.
+ *
+ * The button opens a dialog that records the new keys. The dialog refuses a
+ * combination with no command key, and one that a command listed in `inUse`
+ * already has.
+ */
 const meta = {
 	title: "Controls/KeyboardEquivalentField",
 	component: ClassicyKeyboardEquivalentField,

@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyKbd } from "./ClassicyKbd";
 
+/**
+ * A keyboard shortcut or a key, written as the system writes it. Use it in
+ * place of `<kbd>`, which it renders.
+ *
+ * Give `shortcut` in any common spelling ("Cmd+Shift+S", "⌘N") and it is put
+ * in the standard order. Platinum and System 7 show the modifier glyphs
+ * (⌃⌥⇧⌘); Windows 98 spells the keys out, as in Ctrl+Shift+S.
+ */
 const meta = {
 	title: "Controls/Kbd",
 	component: ClassicyKbd,

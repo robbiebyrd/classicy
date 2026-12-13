@@ -2,6 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicyTimePicker } from "./ClassicyTimePicker";
 
+/**
+ * A time field: hour, minute and second on a 12-hour clock, with an am/pm
+ * menu. Use it in place of `<input type="time">`.
+ *
+ * Click a part to select it, then use the little arrows or the Up and Down
+ * keys to step it.
+ */
 const meta = {
 	title: "Controls/TimePicker",
 	component: ClassicyTimePicker,

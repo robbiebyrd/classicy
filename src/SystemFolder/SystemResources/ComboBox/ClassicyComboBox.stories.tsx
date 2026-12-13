@@ -7,6 +7,13 @@ import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 import { ClassicyComboBox } from "./ClassicyComboBox";
 
+/**
+ * A text field with a menu of suggestions that narrows as you type. Use it
+ * when a person may either pick a known value or type one of their own.
+ *
+ * Set `freeText={false}` to allow only the listed values. For a fixed list
+ * with no typing, use `ClassicyPopUpMenu`.
+ */
 const meta = {
 	title: "Controls/ComboBox",
 	component: ClassicyComboBox,

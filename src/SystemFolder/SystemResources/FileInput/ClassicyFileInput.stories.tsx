@@ -12,6 +12,13 @@ import {
 	type ClassicyFileInputHandle,
 } from "./ClassicyFileInput";
 
+/**
+ * A Choose File… button followed by the list of files chosen. Use it in place
+ * of `<input type="file">` to pick files from the person's own computer.
+ *
+ * To pick a file from the Classicy file system, use `ClassicyFileOpenDialog`
+ * or `ClassicyFileSaveDialog` instead.
+ */
 const meta = {
 	title: "Controls/FileInput",
 	component: ClassicyFileInput,
@@ -42,7 +49,7 @@ export const MultipleImages: Story = {
 };
 
 /**
- * Files added from code through the ref's `addFiles` — how a drop target feeds
+ * Files added from code through the ref's `addFiles`: how a drop target feeds
  * the list. The same `maxFiles` check applies, so the fourth click is refused.
  */
 export const AddFilesFromCode: Story = {

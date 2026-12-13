@@ -624,7 +624,7 @@ describe("readable guides", () => {
 // story says what it shows. A sidebar group joins the list when its story
 // files have been written to that shape.
 
-const READABLE_STORY_GROUPS: string[] = [];
+const READABLE_STORY_GROUPS: string[] = ["Controls"];
 
 type ClassicyStoryDocs = {
 	title: string | null;

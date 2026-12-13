@@ -2,6 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicySpinner } from "./ClassicySpinner";
 
+/**
+ * A number field with little arrows that step the value up and down. Use it in
+ * place of `<input type="number">`.
+ *
+ * A typed or stepped value is kept within `minValue` and `maxValue`.
+ */
 const meta = {
 	title: "Controls/Spinner",
 	component: ClassicySpinner,
