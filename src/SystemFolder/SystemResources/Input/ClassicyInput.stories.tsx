@@ -7,6 +7,12 @@ import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 import { ClassicyInput } from "./ClassicyInput";
 
+/**
+ * A one-line text field, with an optional label. Use it wherever you would use
+ * a text, password, email or URL `<input>`.
+ *
+ * `type` passes straight through to the real `<input>` it renders.
+ */
 const meta = {
 	title: "Controls/Input",
 	component: ClassicyInput,
@@ -16,7 +22,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** An empty edit text field with its label above — the default layout. */
+/** An empty edit text field with its label above: the default layout. */
 export const Default: Story = {
 	args: { id: "input-default", labelTitle: "Computer Name" },
 };

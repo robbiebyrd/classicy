@@ -17,10 +17,21 @@ import {
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyApp } from "./ClassicyApp";
 
+/**
+ * One application on the desktop. `ClassicyApp` is the container for an app's
+ * windows. Mounting it tells the desktop the app exists, and gives it a
+ * desktop icon and an entry in the Applications folder.
+ *
+ * Every app you write starts with one.
+ */
 const meta = {
 	title: "Desktop/App",
 	component: ClassicyApp,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyApp>;
 
 export default meta;
@@ -63,7 +74,7 @@ export const TwoWindows: Story = {
 
 /**
  * A closed app as it first appears: only its desktop icon, an `app_shortcut`
- * drawn with the alias arrow and an italic label. Rest the pointer on it for
+ * drawn with the package's alias badge. Rest the pointer on it for
  * the `desktopIconBalloonHelp` balloon; double-click it to open the app, which
  * renders its children.
  */
@@ -136,7 +147,7 @@ const AppWithContextMenu = () => {
 
 /**
  * The app-level `contextMenu` is the fallback for windows without their own:
- * right-click each window to compare. Resolution is innermost-first — control
+ * right-click each window to compare. Resolution is innermost-first: control
  * target, then window, then app.
  */
 export const AppContextMenu: Story = {
@@ -257,11 +268,12 @@ const RenamedByPackageDesktop = () => {
  * Movie Player has a document open and focused, so the Apple menu offers
  * "About Media Player" and its About box; its desktop icon's balloon is the
  * package's description. The TV window titles itself with
- * `useClassicyAppIdentity`, as the bundled control panels do, so its title
- * and proxy icon follow the package too, and TV.app's Control Strip module
- * is labeled "Television" in the strip and its control panel. Persisted
- * state never changes: records, menus and the file system keep the apps'
- * own names.
+ * `useClassicyAppIdentity`, as the bundled control panels do, so its title and
+ * proxy icon follow the package too. TV.app's Control Strip module is labeled
+ * "Television" in the strip and its control panel.
+ *
+ * Persisted state never changes: records, menus and the file system keep the
+ * apps' own names.
  */
 export const RenamedByPackage: Story = {
 	parameters: renamedParameters,

@@ -34,9 +34,21 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
+/**
+ * The Windows shell: the taskbar, the Start menu, the status area and the
+ * shell's own dialogs. The Windows 98 package draws them where Platinum and
+ * System 7 have a menu bar across the screen and a Control Strip.
+ *
+ * A person starts apps from the Start menu and switches windows with the
+ * taskbar's buttons. Each window carries its own menu bar.
+ */
 const meta = {
 	title: "Appearance/Windows 98/Shell",
-	parameters: windows98Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...windows98Parameters, docs: { ...windows98Parameters.docs } },
 } satisfies Meta;
 
 export default meta;

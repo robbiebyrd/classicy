@@ -8,10 +8,23 @@ import { keyboardEquivalentsInUse } from "./ClassicyKeyboardEquivalentRules";
 
 const APP_ID = "storybook.app";
 
+/**
+ * A field that shows a command's keyboard shortcut, with a button to change
+ * it. Use it in a preferences window to let a person choose their own
+ * shortcut.
+ *
+ * The button opens a dialog that records the new keys. The dialog refuses a
+ * combination with no command key, and one that a command listed in `inUse`
+ * already has.
+ */
 const meta = {
 	title: "Controls/KeyboardEquivalentField",
 	component: ClassicyKeyboardEquivalentField,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 	args: { id: "kbd-equivalent", appId: APP_ID, onChange: fn() },
 } satisfies Meta<typeof ClassicyKeyboardEquivalentField>;
 

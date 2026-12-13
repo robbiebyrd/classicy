@@ -12,6 +12,13 @@ const footerBand = {
 	"--classicy-pager-band": "var(--color-system-03)",
 } as CSSProperties;
 
+/**
+ * A page control: a back arrow, the page number and a forward arrow. Use it to
+ * step through a short run of pages, as an Apple Guide window does.
+ *
+ * It keeps no page of its own. It reports the page asked for through
+ * `onPageChange`, and dims an arrow at either end.
+ */
 const meta = {
 	title: "Controls/Pager",
 	component: ClassicyPager,
@@ -44,7 +51,7 @@ export const Interactive: Story = {
 
 /**
  * Mid-way through a topic, both arrows are enabled. Being controlled, the
- * pager only reports the requested page (see the Actions panel) — with a
+ * pager only reports the requested page (see the Actions panel): with a
  * fixed `page` nothing moves.
  */
 export const MiddlePage: Story = {

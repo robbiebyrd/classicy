@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyProgressBar } from "./ClassicyProgressBar";
 
+/**
+ * A bar that shows how far a task has come. Use it in place of `<progress>`.
+ *
+ * A determinate bar fills as `value` nears `max`. An `indeterminate` bar
+ * animates for work whose length is unknown, and `chasingArrows` shows a small
+ * spinning pair of arrows for work in the background.
+ */
 const meta = {
 	title: "Controls/ProgressBar",
 	component: ClassicyProgressBar,
@@ -41,8 +48,9 @@ export const ChasingArrows: Story = {
 };
 
 /**
- * `autoSwitch`: the `indeterminate` flag stays set, but a known `value` flips it
- * to a filling determinate bar — the HIG's switch once a task's scope is known.
+ * `autoSwitch`: the `indeterminate` flag stays set, but a known `value` flips
+ * it to a filling determinate bar. This is the HIG's switch once a task's
+ * scope is known.
  */
 export const AutoSwitchToDeterminate: Story = {
 	args: {

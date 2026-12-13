@@ -8,10 +8,22 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyDesktop } from "./ClassicyDesktop";
 
+/**
+ * The desktop: the surface every Classicy app is drawn on. Mount it once
+ * inside `ClassicyAppManagerProvider`, with your apps as its children. Or
+ * mount `Classicy`, which is the two in one tag.
+ *
+ * It brings the whole shell with it: the menu bar or taskbar the package
+ * draws, the desktop's icons, the Finder and the bundled apps.
+ */
 const meta = {
 	title: "Desktop/Desktop",
 	component: ClassicyDesktop,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyDesktop>;
 
 export default meta;

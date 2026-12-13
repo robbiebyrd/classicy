@@ -364,7 +364,7 @@ describe("Finder folder-window menus' editable shortcuts (layout.keyboard.editab
 			act(() => {
 				dispatch({
 					type: "ClassicyDesktopSetShortcutOverride",
-					itemId: "finder_edit_select_all",
+					itemId: "global_select_all",
 					shortcut: "⌃⌘A",
 				});
 			});
@@ -374,7 +374,7 @@ describe("Finder folder-window menus' editable shortcuts (layout.keyboard.editab
 			act(() => {
 				dispatch({
 					type: "ClassicyDesktopSetShortcutOverride",
-					itemId: "finder_file_open",
+					itemId: "global_open",
 					shortcut: "⌘K",
 				});
 			});
@@ -393,7 +393,7 @@ describe("Finder folder-window menus' editable shortcuts (layout.keyboard.editab
 	});
 
 	it("ignores a stored chord without the key (Platinum)", async () => {
-		setOverrides({ finder_edit_select_all: "control+command+a" });
+		setOverrides({ global_select_all: "control+command+a" });
 		await openDocuments();
 		expect(editItem("Select All")?.keyboardShortcut).toBe("⌘A");
 	});

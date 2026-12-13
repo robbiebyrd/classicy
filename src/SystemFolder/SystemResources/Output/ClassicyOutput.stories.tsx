@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyOutput } from "./ClassicyOutput";
 
+/**
+ * A read-only result worked out from other controls, such as a total or a
+ * converted value. Use it in place of `<output>`, which it renders.
+ *
+ * It is plain text by default. `variant="inset"` draws it in a white well,
+ * like a calculator's display.
+ */
 const meta = {
 	title: "Controls/Output",
 	component: ClassicyOutput,
@@ -9,7 +16,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Plain static text with its label to the left — a "Total: 42 items" row. */
+/** Plain static text with its label to the left: a "Total: 42 items" row. */
 export const Plain: Story = {
 	args: {
 		id: "total",
@@ -41,7 +48,7 @@ export const MonoResult: Story = {
 	decorators: [(Story) => <div style={{ width: 260 }}>{<Story />}</div>],
 };
 
-/** `disabled` dims the field and its label — the HIG's inactive static text. */
+/** `disabled` dims the field and its label: the HIG's inactive static text. */
 export const Disabled: Story = {
 	args: {
 		id: "estimate",

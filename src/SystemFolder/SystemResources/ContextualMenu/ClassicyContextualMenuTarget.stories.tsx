@@ -10,6 +10,14 @@ const MENU_ITEMS = [
 	{ id: "paste", title: "Paste", keyboardShortcut: "⌘V", onClickFunc: fn() },
 ];
 
+/**
+ * Gives its children a contextual menu: the menu that opens on a right-click.
+ * Wrap any element in it and pass `menuItems`. The keyboard opens the menu
+ * too, with Shift+F10 or the Application key.
+ *
+ * Contextual menus resolve innermost first: a target wins over its window's
+ * `contextMenu`, which wins over the app's, then the desktop's.
+ */
 const meta = {
 	title: "Controls/ContextualMenuTarget",
 	component: ClassicyContextualMenuTarget,

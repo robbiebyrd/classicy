@@ -457,6 +457,14 @@ const AppearancePanel: FC = () => {
 	return null;
 };
 
+/**
+ * The Appearance control panel: where a person switches Appearance Packages
+ * and themes, and edits the desktop picture, colors, fonts, sizes and sounds.
+ * Each tab has a story.
+ *
+ * The first edit to a built-in theme makes a Custom copy of it, so the
+ * built-in themes never change.
+ */
 const meta = {
 	title: "System/AppearanceManager",
 	component: ClassicyAppearanceManager,
@@ -484,12 +492,13 @@ export const Panel: Story = {
 /**
  * Themes: the active Appearance Package's presets and custom themes, the
  * scrolling options, Save Theme… / Load Theme…, and Copy Theme Link (the
- * story's desktop opens theme links: open the copied link, this story's
- * iframe address, to be asked to add the theme). Load Theme… with a file
- * for a package that is not installed, or one that does not parse, is
- * refused before anything is dispatched, with the reason in a stop alert; a
- * file for another installed package (Test Pack, say) switches to that
- * package before the theme is imported.
+ * story's desktop opens theme links: open the copied link, this story's iframe
+ * address, to be asked to add the theme).
+ *
+ * Load Theme… with a file for a package that is not installed, or one that
+ * does not parse, is refused before anything is dispatched, with the reason in
+ * a stop alert. A file for another installed package (Test Pack, say) switches
+ * to that package before the theme is imported.
  */
 export const Themes: Story = {
 	render: () => <ThemesTabStory />,

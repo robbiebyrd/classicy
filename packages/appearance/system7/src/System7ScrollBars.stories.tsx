@@ -14,9 +14,18 @@ import { inColor, system7Parameters } from "@sb/system7";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, useEffect, useRef } from "react";
 
+/**
+ * Scroll bars as System 7 draws them, in windows and in scroll areas: active,
+ * scrolled, with nothing to scroll, and inactive. Each is shown in black and
+ * white and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7 Scroll Bars",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
@@ -93,7 +102,12 @@ const list = (scrolledDown = 0) => (
 	</StoryApp>
 );
 
+/**
+ * The Finder's list window, its contents overflowing both ways: both scroll
+ * bars are active, each box at the start of its track.
+ */
 export const List: Story = { render: () => list() };
+/** `List` under System 7 Color. */
 export const ListColor = inColor(() => list());
 
 /**
@@ -104,6 +118,7 @@ export const ListColor = inColor(() => list());
  * color one has it.
  */
 export const Scrolled: Story = { render: () => list(38) };
+/** `Scrolled` under System 7 Color. */
 export const ScrolledColor = inColor(() => list(72));
 
 /**
@@ -126,7 +141,13 @@ const fits = () => (
 	</StoryApp>
 );
 
+/**
+ * A document window whose contents are wider than the window but not as tall.
+ * The vertical bar has nothing to scroll, so it shows hollow arrows, a plain
+ * track and no box.
+ */
 export const Fits: Story = { render: fits };
+/** `Fits` under System 7 Color. */
 export const FitsColor = inColor(fits);
 
 /**
@@ -157,7 +178,12 @@ const inactive = () => (
 	</StoryApp>
 );
 
+/**
+ * The list window inactive, behind another window: its scroll bars are
+ * outlines alone.
+ */
 export const Inactive: Story = { render: inactive };
+/** `Inactive` under System 7 Color. */
 export const InactiveColor = inColor(inactive);
 
 /**
@@ -250,5 +276,11 @@ const areas = () => (
 	</StoryApp>
 );
 
+/**
+ * Scroll areas outside a window's own bars: both bars and their corner, one
+ * bar, a bar with nothing to scroll, an inactive one, and a list whose bar
+ * shares its frame. System 7's arrows are always at the bar's two ends.
+ */
 export const ScrollAreas: Story = { render: areas };
+/** `ScrollAreas` under System 7 Color. */
 export const ScrollAreasColor = inColor(areas);

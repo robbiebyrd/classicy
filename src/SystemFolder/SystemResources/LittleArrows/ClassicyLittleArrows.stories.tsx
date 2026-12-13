@@ -3,6 +3,13 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { ClassicyLittleArrows } from "./ClassicyLittleArrows";
 
+/**
+ * A stacked pair of up and down arrows that steps a value shown beside them. A
+ * click steps once, and holding an arrow repeats.
+ *
+ * `ClassicySpinner` and the date and time pickers are built on it. Use it
+ * directly to step a value of your own.
+ */
 const meta = {
 	title: "Controls/LittleArrows",
 	component: ClassicyLittleArrows,

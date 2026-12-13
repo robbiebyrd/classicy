@@ -5,10 +5,21 @@ import { ClassicyInputDialog } from "./ClassicyInputDialog";
 
 const APP_ID = "storybook.app";
 
+/**
+ * A dialog that asks for one line of text, with OK and Cancel. Use it for a
+ * quick question, such as a new folder's name.
+ *
+ * A `validate` function dims OK until the text is acceptable. By default, any
+ * text that is not blank is.
+ */
 const meta = {
 	title: "Dialogs/InputDialog",
 	component: ClassicyInputDialog,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 	args: { appId: APP_ID, onConfirm: fn(), onCancel: fn() },
 	render: (args) => (
 		<StoryApp id={APP_ID} name="Storybook">

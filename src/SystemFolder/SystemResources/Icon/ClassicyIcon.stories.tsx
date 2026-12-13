@@ -9,6 +9,14 @@ import { fn } from "storybook/test";
 import { ClassicyIcons } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { ClassicyIcon } from "./ClassicyIcon";
 
+/**
+ * An icon with a caption that can be selected, dragged and opened. Use it
+ * wherever a picture stands for something a person can open, such as a file in
+ * a folder's window.
+ *
+ * Icons on the desktop are a different component, `ClassicyDesktopIcon`, which
+ * `ClassicyApp` normally creates for you.
+ */
 const meta = {
 	title: "Controls/Icon",
 	component: ClassicyIcon,

@@ -14,10 +14,22 @@ import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWi
 import { ClassicyFileBrowser } from "./ClassicyFileBrowser";
 import { useClassicyFileSystem } from "./ClassicyFileSystemContext";
 
+/**
+ * A view of one folder of the file system, as icons or as a list. It is what
+ * the Finder's windows are made of. Put it in a `ClassicyWindow` to show a
+ * folder's contents in your own app.
+ *
+ * It does not navigate by itself: a double-click calls `dirOnClickFunc` or
+ * `fileOnClickFunc` with the path.
+ */
 const meta = {
 	title: "Desktop/FileBrowser",
 	component: ClassicyFileBrowser,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyFileBrowser>;
 
 export default meta;
@@ -66,7 +78,7 @@ const BrowserWindow = ({
 /**
  * The icon view (the default `display`): draggable icons laid out on the
  * theme's grid. Double-clicking an icon calls `dirOnClickFunc` /
- * `fileOnClickFunc` with its path — the browser itself never navigates.
+ * `fileOnClickFunc` with its path: the browser itself never navigates.
  */
 export const IconView: Story = {
 	render: () => <BrowserWindow display="icons" />,

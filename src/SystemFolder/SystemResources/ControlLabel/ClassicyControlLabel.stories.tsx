@@ -2,6 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ClassicyIcons } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyIcons";
 import { ClassicyControlLabel } from "./ClassicyControlLabel";
 
+/**
+ * The text that names a control. Use it in place of `<label>`, which it
+ * renders.
+ *
+ * Classicy's own controls already draw one from their `label` or `labelTitle`
+ * props, so reach for it only to label a control of your own.
+ */
 const meta = {
 	title: "Controls/ControlLabel",
 	component: ClassicyControlLabel,
@@ -23,7 +30,7 @@ export const WithIcon: Story = {
 	},
 };
 
-/** `labelSize="large"` — double-size text. */
+/** `labelSize="large"`: double-size text. */
 export const Large: Story = {
 	args: { label: "Section Heading", labelSize: "large" },
 };
@@ -33,7 +40,7 @@ export const Disabled: Story = {
 	args: { label: "Unavailable Option", disabled: true },
 };
 
-/** `labelSize="small"` — text at 80% of the UI font size. */
+/** `labelSize="small"`: text at 80% of the UI font size. */
 export const Small: Story = {
 	args: { label: "Caption", labelSize: "small" },
 };

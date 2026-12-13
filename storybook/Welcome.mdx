@@ -4,21 +4,34 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Classicy
 
-A React/TypeScript UI framework that replicates the Mac OS 8 **Platinum**
-interface, from single controls up to a complete desktop with windows, menus,
-a Finder and control panels. Classicy follows Apple's _Mac OS 8 Human Interface
-Guidelines_ (HIGOS8) closely, and its components cite the page or figure they
-reproduce.
+Classicy draws the classic desktops in React: Mac OS 8 (Platinum), System 7
+and Windows 98. You write apps as React components, and Classicy gives them
+the desktop: windows, menus, a Finder, dialogs, balloon help, sound, a
+virtual file system and saved state.
+
+Each look is an **Appearance Package** over one framework. The framework
+holds the behavior, and a package draws it and may rearrange it. Under
+Windows 98, for one, each window has its own menu bar and a taskbar takes
+the place of the menu bar at the top of the screen. Every component in this
+Storybook runs under all three packages.
+
+Each package follows its system's own interface guidelines closely, and the
+components cite the page or figure they reproduce. Platinum follows Apple's
+_Mac OS 8 Human Interface Guidelines_ (HIGOS8), and Windows 98 follows
+Microsoft's _Windows Interface Guidelines_ (WIG).
 
 [Website](https://classicy.ing) ·
 [Live demo](https://robbiebyrd.github.io/classicy/) ·
 [GitHub](https://github.com/robbiebyrd/classicy) ·
-[npm](https://www.npmjs.com/package/classicy)
+[npm](https://www.npmjs.com/package/@classicy/classicy)
 
 ## Using this Storybook
 
-Each component has a **Docs** page with a description, every story, and a
-props table you can edit through **Controls**. The sidebar groups them:
+Each component has a **Docs** page. It opens with what the component is and
+when you would use it. Below that is every story, each with a line on what
+it shows, and a props table you can edit through **Controls**.
+
+The sidebar groups the pages:
 
 - **Controls**: standalone widgets, such as buttons, inputs, pop-up menus,
   sliders, pickers, tabs, tables, trees and editors.
@@ -28,32 +41,52 @@ props table you can edit through **Controls**. The sidebar groups them:
   Control Strip, and apps.
 - **System**: startup and crash screens, cursors, and pixel art.
 - **Extensions**: Apple Guide and the screen savers.
+- **Appearance**: scenes that belong to one package, such as System 7's
+  windows and Windows 98's taskbar and Start menu.
 
 While you browse:
 
-- **Themes.** The **Theme** menu in the toolbar (the paintbrush) switches every
-  story between Classicy's 21 appearance themes, from _Default_ (Platinum) and
-  _Bondi_ to _Sunny_.
+- **Packages.** The **Package** menu in the toolbar switches every story
+  between Platinum, System 7 and Windows 98. A story made for one package
+  keeps that package whatever the menu says.
+- **Themes.** The **Theme** menu in the toolbar (the paintbrush) lists every
+  package's themes, each labeled with its package: Platinum's 21, from
+  _Default_ and _Bondi_ to _Sunny_, System 7's two, and Windows 98's 34
+  color schemes. Choose a theme of the package you are looking at. A theme
+  of another package is ignored, and the story draws its package's default
+  look.
 - **Desktop stories.** Stories under **Desktop** render inside a real
-  `ClassicyDesktop`, with its store, sounds and menu bar. On their Docs pages
-  they show in a framed preview.
-- **State persists.** Like a real Classicy desktop, the store saves to
-  `localStorage` (key `classicyDesktopState`). If a story looks stuck in an
-  odd state, clear that key and reload.
+  `ClassicyDesktop`, with its store, its sounds and the package's shell. On
+  their Docs pages they show in a framed preview.
+- **Nothing is saved.** A real Classicy desktop saves its state to
+  `localStorage` (key `classicyDesktopState`). A story does not: it starts
+  from the default state every time, so reloading the page resets it. The
+  one story that keeps its state across a reload, to show that a host's
+  page does, says so in its description.
 
 ## Install
 
+A host installs the framework and at least one Appearance Package, at the
+same version:
+
 ```sh
-npm install @classicy/classicy
-# peer dependencies
-npm install react react-dom zustand immer @tanstack/react-table react-player
+npm install @classicy/classicy @classicy/appearance-platinum
 ```
+
+React 18 or 19 (`react` and `react-dom`) is the only peer dependency.
 
 Importing `@classicy/classicy` brings its styles with it: the bundle adds its stylesheet
 to the page's `<head>` the first time it loads, so there is no CSS file to
-import or loader to configure. The bundled fonts (ChicagoFLF, Charcoal,
+import or loader to configure. Importing an Appearance Package registers its
+look the same way. The bundled fonts (ChicagoFLF, Charcoal,
 Geneva, Monaco and more) are files that the Platinum appearance package
 registers at runtime, so there is nothing to import for them either.
+
+A Vite host also has to keep the packages out of the dev server's
+dependency pre-bundle.
+[Hosting Classicy](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md)
+shows how, and covers other bundlers, a strict Content Security Policy and
+server rendering.
 
 ## Quick start
 
@@ -62,7 +95,11 @@ analytics provider (`ClassicyAppManagerProvider`) with the desktop
 (`ClassicyDesktop`) inside it. Apps are its children, and each app is a
 `ClassicyApp` holding `ClassicyWindow`s.
 
+This is a whole page: the look is imported once, `MyApp` is one app with one
+window, and `Root` puts it on the desktop.
+
 ```tsx
+import "@classicy/appearance-platinum";
 import {
   ClassicyApp,
   ClassicyButton,
@@ -93,15 +130,25 @@ export const Root = () => (
 );
 ```
 
-That app already has a desktop icon, an entry in the Applications folder and
-the Apple menu, and a draggable, resizable window with close, zoom and collapse
-boxes. It also has window sounds, theming, and a window position that survives
-a reload. Mount `ClassicyDesktop` eagerly, not lazily: it seeds the store that
+That app already has a desktop icon, an entry in the Applications folder,
+and a window that moves, resizes, zooms and collapses. It also has window
+sounds, theming, and a window position that survives a reload.
+
+Without the first line the desktop does not draw: the framework registers
+no look of its own, and shows a message asking for one instead.
+
+Mount `ClassicyDesktop` eagerly, not lazily: it seeds the store that
 every later dispatch relies on.
 
 ## Core concepts
 
+A few ideas explain most of what the stories show: how apps keep their
+state, what the desktop gives every app, and how a look is themed.
+
 ### Apps, windows and state
+
+Everything on the desktop is state in one store, and an app changes it by
+dispatching actions.
 
 - **One store.** App and desktop state lives in a single Zustand store. Read it
   with `useAppManager(selector)`, always through a selector, and change it by
@@ -114,12 +161,16 @@ every later dispatch relies on.
 - **Actions route by prefix.** `ClassicyWindow*` actions go to windows,
   `ClassicyDesktop*` to the desktop, `ClassicyApp*` to app lifecycle. An app
   claims its own prefix through its manifest.
-- **Manifests.** `registerApp({ … })` declares an app's description, its reducer,
+- **Manifests.** A manifest tells the desktop about an app before it runs.
+  `registerApp({ … })` declares an app's description, its reducer,
   its actions (as zod schemas), and the shape of its `data`. The description
   doubles as the app icon's balloon help. Actions marked `scriptable` are
   available to HyperCard stack scripts.
-- **Persistence.** State saves to `localStorage` on every change. Saved state
-  from older versions is migrated automatically when it loads.
+- **Persistence.** State saves to `localStorage` half a second after each
+  change. Saved state from older versions is migrated automatically when it
+  loads.
+
+Reading one app's state and opening an app look like this:
 
 ```tsx
 const appState = useAppManager((s) => s.System.Manager.Applications.apps["MyApp.app"]);
@@ -129,20 +180,33 @@ dispatch({ type: "ClassicyAppOpen", app: { id: "MyApp.app", name: "MyApp", icon 
 
 ### The desktop
 
-- **Menus.** The menu bar shows the focused window's `appMenu`, with the Apple
-  menu, the Help menu and the app switcher. Right-click menus resolve innermost
-  first: a `ClassicyContextualMenuTarget`, then the window's `contextMenu`, then
-  the app's, then the desktop's. Every menu draws the Platinum menu frame,
-  matched to the open menu in HIGOS8 Figure 6-15.
-- **Balloon Help.** Wrap any element in `ClassicyBalloonHelp`, or use the
+The desktop gives every app the parts below. What each does is the same
+under every package; where it is drawn depends on the package.
+
+- **Menus.** Each window names its menus in `appMenu`. A package with a
+  menu bar on the screen, as Platinum and System 7 have, shows the focused
+  window's menus there, with the system menu, the Help menu and the
+  application switcher. A package with a menu bar in each window, as
+  Windows 98 has, shows them in the window. Right-click menus resolve
+  innermost first: a `ClassicyContextualMenuTarget`, then the window's
+  `contextMenu`, then the app's, then the desktop's. Each package draws its
+  own menu frame; Platinum's is matched to the open menu in HIGOS8
+  Figure 6-15.
+- **Balloon Help.** A short explanation that appears when the pointer rests
+  on something. Platinum and System 7 draw it as a balloon, and Windows 98
+  as a ToolTip. Wrap any element in `ClassicyBalloonHelp`, or use the
   `useClassicyBalloonHelp` hook on an element you already own. The user can
   turn balloons off globally.
-- **Control Strip.** The floating strip at the lower left holds small module
-  buttons: Sound and Screen Saver are built in, and apps add more with
-  `registerClassicyControlStripModule`. Users show, hide and reorder modules in
-  its control panel.
-- **Screen savers.** Twelve After Dark-style savers start after an idle timeout.
-  Register your own with `registerClassicyScreenSaver`.
+- **Control Strip.** A row of small module buttons for things a person
+  changes often. Sound and Screen Saver are built in, and apps add more with
+  `registerClassicyControlStripModule`. Platinum and System 7 draw it as a
+  strip floating at the edge of the desktop; under Windows 98 the modules
+  are icons in the taskbar's status area. Users show, hide and reorder
+  modules in its control panel.
+- **Screen savers.** A saver starts after an idle timeout. Each package
+  brings its own: Platinum and System 7 share twelve After Dark-style
+  savers, and Windows 98 has Windows' own. Register yours with
+  `registerClassicyScreenSaver`.
 - **Files.** `ClassicyFileSystem` is a browser-local file tree behind Finder,
   the Open and Save dialogs, and `ClassicyFileBrowser`. A registered adapter
   can mirror it to a backend.
@@ -151,13 +215,17 @@ dispatch({ type: "ClassicyAppOpen", app: { id: "MyApp.app", name: "MyApp", icon 
 
 ### Theming
 
-Themes are JSON and set typography, the system palette, accent colors and the
-desktop pattern or picture. The **Appearance** control panel switches themes
-and edits colors, fonts and the desktop. The first edit to a built-in theme
+A theme belongs to one Appearance Package and sets its typography, system
+palette, accent colors and desktop pattern or picture. Themes are JSON.
+
+The **Appearance** control panel switches packages and themes, and edits
+colors, fonts and the desktop. The first edit to a built-in theme
 forks it into a _Custom_ theme, so built-ins never change. Themes save to and
 load from `.json` theme files.
 
 ### Diagnostics and safety
+
+Three things a host should know about before it ships:
 
 - **Logging.** Internal diagnostics go through `classicyLog`. Host apps receive
   logs, errors and crash reports, in production too, with
@@ -173,16 +241,20 @@ load from `.json` theme files.
 
 ## Developing Classicy
 
-The repository is a pnpm workspace: the library at its root, plus an `example/`
-app that consumes it.
+The repository is a pnpm workspace of five packages: the framework at its
+root, the three Appearance Packages and `create-classicy`. An `example/`
+app consumes them. These commands cover the usual loop:
 
 ```sh
 pnpm install           # library + example workspace
 pnpm build:source      # build the library (fastest)
 pnpm preview           # build, then run the example desktop
 pnpm storybook         # this component showcase
-pnpm lint && pnpm exec tsc --noEmit -p . && pnpm test   # what CI runs
+pnpm lint && pnpm exec tsc --noEmit -p . && pnpm test   # three of the checks CI runs
 ```
+
+CI also type-checks these stories (`pnpm storybook:typecheck`) and builds
+the example app.
 
 ## Further reading
 
@@ -191,8 +263,10 @@ pnpm lint && pnpm exec tsc --noEmit -p . && pnpm test   # what CI runs
   dialogs, sound, persistence and testing, with the traps that cost the most
   time. It also ships in the package at
   `node_modules/@classicy/classicy/docs/BUILDING-APPS.md`.
+- [Appearance Packages](https://github.com/robbiebyrd/classicy/blob/main/docs/APPEARANCE-PACKAGES.md):
+  the three looks compared, and how a host loads several.
 - [Agent Reference](https://github.com/robbiebyrd/classicy/blob/main/docs/AGENT-REFERENCE.md):
   every public component, prop, action and registry in one flat, searchable
   reference, written for AI coding agents and handy for people too.
-- [README](https://github.com/robbiebyrd/classicy#readme): the feature list,
-  the full component table, and acknowledgments.
+- [README](https://github.com/robbiebyrd/classicy#readme): what Classicy
+  ships, its packages, the quick start and acknowledgments.
