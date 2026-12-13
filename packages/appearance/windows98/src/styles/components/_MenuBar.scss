@@ -12,17 +12,20 @@
 //
 // A menu bar runs across the top of a window directly below its title bar
 // (WIG Ch.7 "The Menu Bar and Drop-down Menus", p.97, Figure 7.1), drawn as
-// Windows 98's menu code draws it (Wine's `MENU_MenuBarCalcSize`,
-// `MENU_DrawMenuItem` and `DrawMenuBarTemp`; `NC_DoNCPaint` sets the client
-// area one row below the bar):
+// Windows 98's menu code draws it (ReactOS's `MENU_MenuBarCalcSize`,
+// `MENU_DrawMenuItem` and `IntDrawMenuBarTemp`):
 //
-// - The band: ButtonFace, one row above the titles, the titles
-//   `--menu-bar-title-height` tall (the scheme's iMenuHeight: 18 in Windows
-//   Standard, up to 38), `SM_CYMENU` (iMenuHeight plus one) in all, 19 px in
-//   Windows Standard. Wine's `calc_menu_bar_size` starts the bar with that
-//   row and the client area starts at the bar's height, so the ButtonFace
-//   line `DrawMenuBarTemp` draws at its bottom lies under the client edge.
-//   The band's height is _Window.scss's (`with-menu-bar`); a screen bar
+// - The band: ButtonFace, the titles `--menu-bar-title-height` tall (the
+//   scheme's iMenuHeight: 18 in Windows Standard, up to 38) directly under
+//   the caption, then one row of ButtonFace below them, `SM_CYMENU`
+//   (iMenuHeight plus one) in all, 19 px in Windows Standard. ReactOS's
+//   `MENU_MenuBarCalcSize` ends the bar a row below its items
+//   (`lprect->bottom = maxY + 1`) and `IntDrawMenuBarTemp` draws that last
+//   row in COLOR_3DFACE (`Rect->bottom - 1`), as Windows 98 SE does: Notepad's
+//   open Edit title is sunken at y 67-84, under the caption's last row
+//   (y 66), with the face row at y 85 (`notepad-edit-menu.png`). Wine starts
+//   its bar with that row instead (`calc_menu_bar_size`), which Windows does
+//   not. The band's height is _Window.scss's (`with-menu-bar`); a screen bar
 //   takes it here.
 // - A title: its text in the scheme's menu font (`--package-font-menu*`:
 //   MS Sans Serif 8 in Windows Standard, Arial 18 in the large High
@@ -44,19 +47,27 @@
 //   shell addendum B8, recorded). Windows 98 draws no Hilight band on its
 //   menu bar, and no focus rectangle (the sunken ring marks the keyboard's
 //   title).
-// - In an inactive window the bar is drawn as an active one's (WIG Ch.9
-//   "Display Layout", p.187, Figure 9.6; Ch.6 "Activating and Deactivating
-//   Windows", p.80): the titles stay MenuText (no GrayText, no dimming: the
-//   base's inactive-window filter is _Window.scss's to undo), the access
-//   keys stay underlined, nothing hot-tracks; only the caption shows that a
-//   window is not in front, and no rule here reads `inactive`.
+// - In an inactive window (another window is active: Notepad under its
+//   modeless Find dialog, `notepad-inactive.png`) the titles are GrayText
+//   with no emboss, their access keys' underlines with them (Windows 98 SE
+//   measured: "File" `#808080` at (63, 75), where the active window draws
+//   `#000000`, and no ButtonHilight copy beside it). Windows 98 gave menus
+//   an inactive state (DRAWITEMSTRUCT's ODS_INACTIVE, WINVER 0x0500: "the
+//   window associated with the menu is inactive"); ReactOS passes it only
+//   to owner-drawn items (MNF_INACTIVE) and Wine not at all, so neither
+//   draws a text title so. GrayText is the role taken: Windows
+//   Standard's GrayText and ButtonShadow are one color, and no capture
+//   holds a scheme where they differ. An unavailable title keeps its
+//   emboss; nothing else on the bar changes (the base's inactive-window
+//   filter is _Window.scss's to undo), and nothing hot-tracks.
 // - Unavailable (every item of its menu is): GrayText embossed by a
 //   ButtonHilight copy one pixel down and right, as an unavailable menu item
 //   is; sunken, when the keyboard reaches it, in GrayText alone (Wine draws a
 //   highlighted grayed title without the emboss).
 // - The pull-down hangs from the title's bottom edge, its left side under
 //   the title's left side (Wine's `MENU_ShowSubPopup`: the popup at the
-//   item rectangle's bottom left), over the band's last row; one the core
+//   item rectangle's bottom left), over the band's last row, the face row
+//   below the titles (Notepad's Edit menu from y 85); one the core
 //   flipped (no room on the right) hangs with its right side under the
 //   title's right side instead.
 //
@@ -86,7 +97,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
 // `:focus-visible` for it (a title reached by F10 after a click).
 $keyed-title: ".classicyDesktopMenu.focused > .classicyMenuItem:focus, .classicyDesktopMenu.focused > .classicyMenuItemBalloonAnchor > .classicyMenuItem:focus";
 
-// The band, SM_CYMENU: a row above the titles and the titles.
+// The band, SM_CYMENU: the titles and a row below them.
 $band: calc(var(--menu-bar-title-height) + #{b.$b});
 
 @mixin menu-bar {
@@ -102,13 +113,13 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
   }
 
   // The list: ButtonFace with no bevel, rounding or side padding (the base
-  // gives the bar Mac OS 8's), one row of face above the titles. A window's
+  // gives the bar Mac OS 8's), one row of face below the titles. A window's
   // list fills its bar; a screen bar's is the band, since the layout's
   // window placement zeroes `--menu-bar-height`.
   :is(#{$bars}) .classicyDesktopMenu {
     box-sizing: border-box;
     height: 100%;
-    padding: b.$b 0 0;
+    padding: 0 0 b.$b;
     border-radius: 0;
     color: b.$button-text;
     background-color: b.$face;
@@ -126,7 +137,11 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
   }
 
   // A title: the menu font in MenuText with one average character each
-  // side, centered on the titles' row; plain under the pointer (the base
+  // side, centered on the titles' row as DrawText's DT_VCENTER centers it,
+  // an odd pixel left below: the bottom border width keeps a browser from
+  // rounding a half-pixel offset down a row (R95 Sans Serif's 13-row line
+  // in the 18-row title: Windows 98 SE's "File" from the title's fifth
+  // row, `notepad-active.png` y 71); plain under the pointer (the base
   // highlights a hovered title). A title drawn as art (the Help balloon the
   // default package registers, the Apple menu's mark on a forced screen
   // bar) is a small icon.
@@ -136,7 +151,7 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
     align-items: center;
     height: 100%;
     margin: 0;
-    padding: 0 var(--menu-item-padding-x);
+    padding: 0 var(--menu-item-padding-x) b.$b;
     font-family: b.$menu-font;
     font-size: b.$menu-font-size;
     font-weight: b.$menu-font-weight;
@@ -220,6 +235,12 @@ $band: calc(var(--menu-bar-title-height) + #{b.$b});
         margin: 0;
       }
     }
+  }
+
+  // An inactive window's bar: its available titles in GrayText, no emboss
+  // (the header); an unavailable one keeps its emboss.
+  .classicyWindow.inactive > .classicyWindowMenuBar :is(#{$titles}):not(.disabled) {
+    color: b.$gray-text;
   }
 
   // A forced screen bar's Application menu: a plain title, its icon before

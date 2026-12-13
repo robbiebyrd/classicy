@@ -3475,9 +3475,11 @@ Normative checklist (WIG Ch.13) and surface mapping:
   ButtonLight), `window-frame` (ButtonLight, ButtonHilight / ButtonDkShadow,
   ButtonShadow: the window style), `etched` (the grouping style), `raised-thin`
   (one ring, the status style reversed) and `disabled-text`; Windows 98's
-  scroll-arrow buttons take the button style (`DrawFrameControl`'s `BF_SOFT`,
-  which 98.css reproduces), where the 1995 text names the window style for them:
-  the OS as shipped is matched.
+  scroll-arrow buttons and thumb take the window style, as the 1995 text names
+  for them (`DrawFrameControl`'s DFC_SCROLL and the scroll bar's thumb draw
+  EDGE_RAISED without `BF_SOFT`; Windows 98 SE's captures show ButtonLight
+  outside, EVIDENCE.md's "Arrow buttons and thumb"; 98.css's button style was
+  not Windows').
 - ✅ "Pressed", "Option-Set", "Unavailable", "Input Focus" (pp.303–308): the
   check box's and radio button's inside turns ButtonFace while pressed and shows
   its mark in GrayText when disabled; a latched bevel button, an open Control
@@ -4102,7 +4104,7 @@ preview, icon labels cut to the lines that fit in the large schemes) and
 | 9.1 | 🔧 Fixed | 11d0b9502, f21282e6c | Each open primary window has its own task button, laid out as Figure 9.6 (steps 4 and 18). Confirmed at integration (shell addendum section A). |
 | 9.2 | 🔧 Fixed | 3ee697577 | Same fix as 5.24, the PDF Viewer's and Picture Viewer's own window keys included (and the Movie Player's). |
 | 9.3 | 🔧 Fixed | c1ab2bf24 | An extension's Properties is its first command and its double-click, opening its control panel. |
-| 9.4 | 🔧 Fixed | e5aff48a9 | Addendum B12: an inactive window's bar is drawn as an active one's (no `inactive` rule reaches the bar, its titles or access keys; only disabled titles use GrayText). The code already met it; pins in `windows98.css.test.ts` hold it. |
+| 9.4 | 🔧 Fixed | e5aff48a9 | Addendum B12: an inactive window's bar is drawn as an active one's (no `inactive` rule reaches the bar, its titles or access keys; only disabled titles use GrayText). The code already met it; pins in `windows98.css.test.ts` hold it. Superseded by Windows 98 SE's captures: an inactive window's available titles are GrayText with no emboss (`notepad-inactive.png`; EVIDENCE.md's "Inactive caption"). |
 | 10.1 | 🔧 Fixed | 57ae34974 | Under `files.unregisteredOpen: "openWith"`, a type only Finder opens shows shell32's Open With dialog, with "Always use this program". |
 | 10.2 | 🔧 Fixed | 57ae34974 | The package's `fileTypeNames` give the Kind column and the Properties sheet Windows 98's type names (File Folder, Text Document, …). |
 | 10.3 | 🔧 Fixed | c1ab2bf24 | `registerApp` `creates`, SimpleText's Text Document, New ▸ lists the mounted apps' types, Rename on the menus and F2. |

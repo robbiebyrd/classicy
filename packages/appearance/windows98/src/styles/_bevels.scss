@@ -67,7 +67,8 @@ $gray-text: var(--package-color-text-gray, var(--color-system-05));
 $highlight: var(--color-highlight);
 $highlight-text: var(--package-color-selection-text, var(--color-white));
 
-// Push buttons, scroll-bar arrows and thumbs, tabs, title-bar buttons.
+// Push buttons, tabs, title-bar buttons (DrawEdge's BF_SOFT: ButtonHilight
+// outside).
 @mixin raised {
   box-shadow:
     inset $neg-b $neg-b $dkshadow,
@@ -100,9 +101,9 @@ $highlight-text: var(--package-color-selection-text, var(--color-white));
     inset $b2 $b2 $dkshadow;
 }
 
-// Window frames and menus: ButtonLight, not ButtonHilight, on the outer
-// ring's top and left, which is what makes a window edge read softer than a
-// button's.
+// Window frames, menus, and scroll-bar arrows and thumbs (EDGE_RAISED
+// without BF_SOFT): ButtonLight, not ButtonHilight, on the outer ring's top
+// and left, which is what makes a window edge read softer than a button's.
 @mixin window-frame {
   box-shadow:
     inset $neg-b $neg-b $dkshadow,

@@ -212,7 +212,7 @@
 				"titleHeight": 18
 			},
 			"taskbar": {
-				"height": 28,
+				"height": 27,
 				"buttonHeight": 22,
 				"startButtonWidth": 54,
 				"startGap": 4,
@@ -239,7 +239,7 @@
 				"itemHeight": 32,
 				"iconSize": 32,
 				"iconInset": 2,
-				"iconGap": 4
+				"iconGap": 9
 			},
 			"shellDialog": {
 				"top": 7,
@@ -546,7 +546,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -573,7 +573,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -870,7 +870,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -897,7 +897,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1195,7 +1195,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1222,7 +1222,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1520,7 +1520,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1547,7 +1547,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -1845,7 +1845,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -1872,7 +1872,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2211,7 +2211,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2238,7 +2238,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2534,7 +2534,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2561,7 +2561,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -2857,7 +2857,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -2884,7 +2884,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3180,7 +3180,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3207,7 +3207,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3503,7 +3503,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3530,7 +3530,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -3826,7 +3826,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -3853,7 +3853,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4151,7 +4151,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4178,7 +4178,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4476,7 +4476,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4503,7 +4503,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -4801,7 +4801,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -4828,7 +4828,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5124,7 +5124,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5151,7 +5151,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5447,7 +5447,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5474,7 +5474,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -5770,7 +5770,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -5797,7 +5797,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6052,7 +6052,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6079,7 +6079,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6420,7 +6420,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6447,7 +6447,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -6704,7 +6704,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -6731,7 +6731,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7027,7 +7027,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7054,7 +7054,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7352,7 +7352,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7379,7 +7379,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -7679,7 +7679,7 @@
 					"titleHeight": 22
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -7706,7 +7706,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8004,7 +8004,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8031,7 +8031,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8329,7 +8329,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8356,7 +8356,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -8656,7 +8656,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -8683,7 +8683,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9026,7 +9026,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9053,7 +9053,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9308,7 +9308,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9335,7 +9335,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9633,7 +9633,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9660,7 +9660,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -9958,7 +9958,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -9985,7 +9985,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -10281,7 +10281,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -10308,7 +10308,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -10608,7 +10608,7 @@
 					"titleHeight": 18
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -10635,7 +10635,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -10974,7 +10974,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -11001,7 +11001,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,
@@ -11297,7 +11297,7 @@
 					"columnGap": 43
 				},
 				"taskbar": {
-					"height": 28,
+					"height": 27,
 					"buttonHeight": 22,
 					"startButtonWidth": 54,
 					"startGap": 4,
@@ -11324,7 +11324,7 @@
 					"itemHeight": 32,
 					"iconSize": 32,
 					"iconInset": 2,
-					"iconGap": 4
+					"iconGap": 9
 				},
 				"shellDialog": {
 					"top": 7,

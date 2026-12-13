@@ -236,8 +236,9 @@ describe("Find File and analytics", { timeout: 30_000 }, () => {
 			],
 		]);
 		// A window's title reaches its pageview (the repo-wide trade-off,
-		// CLAUDE.md "Analytics"): only the opened document's, which a Finder
-		// double-click sends the same way, never one of Find File's own.
+		// docs/architecture/state-and-events.md, "Analytics"): only the opened
+		// document's, which a Finder double-click sends the same way, never one
+		// of Find File's own.
 		const titled = analytics.page.filter(([, title]) =>
 			String(title).includes("Quarterly"),
 		);

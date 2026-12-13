@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+	readClassicyArchitectureDocs,
+	readClassicyReferenceDocs,
+} from "@/__tests__/classicyDocsText";
 
 // Rulings round 2, track clock, finding 2: under the default "offset" clock
 // persistence a running clock is saved as `DateAndTime.clockOffsetMs`, with
 // no `dateTime`, so the saved state (and every desktop state adapter's
-// snapshot) changed shape. The adapter contract, CLAUDE.md's adapter
-// paragraph and the release notes' upgrading notes must say so.
+// snapshot) changed shape. The adapter contract, the architecture docs'
+// adapter paragraph and the release notes' upgrading notes must say so.
 
 const read = (file: string) => readFileSync(file, "utf8");
 
@@ -21,7 +25,7 @@ const section = (text: string, start: string, end: RegExp): string => {
 describe("the saved clock's two shapes are documented for adapters", () => {
 	it("AGENT-REFERENCE's 'What counts as a change' names both fields, and the key leaves both out", () => {
 		const bullet = section(
-			read("docs/AGENT-REFERENCE.md"),
+			readClassicyReferenceDocs(),
 			"- **What counts as a change.**",
 			/\n- \*\*/,
 		);
@@ -31,9 +35,9 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 		expect(bullet).not.toMatch(/leaves\s+`dateTime` out/);
 	});
 
-	it("CLAUDE.md's Desktop State Sync Adapters paragraph names clockOffsetMs in the key", () => {
+	it("docs/architecture's Desktop State Sync Adapters paragraph names clockOffsetMs in the key", () => {
 		const paragraph = section(
-			read("CLAUDE.md"),
+			readClassicyArchitectureDocs(),
 			"### Desktop State Sync Adapters",
 			/\n### /,
 		);
@@ -72,7 +76,7 @@ describe("the saved clock's two shapes are documented for adapters", () => {
 
 	it("the Reset PRAM bullet promises a clockOffsetMs of about 0, never exactly 0 (final review round 2, 2)", () => {
 		const bullet = section(
-			read("docs/AGENT-REFERENCE.md"),
+			readClassicyReferenceDocs(),
 			"hands every such adapter a snapshot of a first session's state",
 			/\n- /,
 		).replace(/\s+/g, " ");

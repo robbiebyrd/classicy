@@ -67,12 +67,12 @@
 // - A header strip (the Finder's) as a flat ButtonFace band with an etched
 //   line under it. A window's own menu bar (each window has one under the
 //   shell's window placement, plan 0020-w98) is the SM_CYMENU band Windows
-//   98 draws under the caption, a row of ButtonFace above
-//   `--menu-bar-title-height` (18, iMenuHeight) of titles, 19 px in Windows
-//   Standard (Wine's `calc_menu_bar_size` starts the bar with that row, and
-//   the client area starts below the titles: the bottom line it draws is
-//   under the client edge); its titles are _MenuBar.scss's, and the contents
-//   below it give up its height.
+//   98 draws under the caption, `--menu-bar-title-height` (18, iMenuHeight)
+//   of titles over a row of ButtonFace, 19 px in Windows Standard (ReactOS's
+//   `MENU_MenuBarCalcSize` ends the bar a row below its items, and
+//   `IntDrawMenuBarTemp` draws that row in COLOR_3DFACE; measured on Windows
+//   98 SE); its titles are _MenuBar.scss's, and the contents below it give
+//   up its height.
 // - A dialog (modal), and any window that cannot be sized (the root's
 //   `classicyWindowNoResize`, `resizable={false}`: the control panels, the
 //   About windows, the Calculator), in the same edge and caption but the
@@ -146,8 +146,8 @@ $border-inactive: var(--package-color-sizing-border-inactive, var(--color-system
 // The frame of ButtonFace below the caption; the client edge (two rings);
 // the header strip's height (the core's); a window menu bar's height, a
 // host's `--classicy-window-menu-bar-height` (read as the base sheet reads
-// it) else Windows 98's band, SM_CYMENU: a row of ButtonFace above the
-// titles' `--menu-bar-title-height` (18), 19 px in all, where the core's
+// it) else Windows 98's band, SM_CYMENU: the titles' `--menu-bar-title-height`
+// (18) over a row of ButtonFace, 19 px in all, where the core's
 // derived `--window-menu-bar-height` is 21.
 $title-gap: var(--title-bar-gap);
 $client-edge: b.$b2;
@@ -562,7 +562,7 @@ $grip-shadow: runs($grip, "s");
 // The bar's band and the contents' heights in a window `$root` that holds
 // its own menu bar (menu-bar placement `window`, which this package's
 // layout asks for: each window carries its own bar under the shell, plan
-// 0020-w98): the bar Windows 98's 20 px band, and the contents each less
+// 0020-w98): the bar Windows 98's SM_CYMENU band, and the contents each less
 // it, as the base sheet's (ClassicyWindowMenuBar.scss) are less the core's
 // 21, which the rules in `window` outrank from this layer.
 @mixin with-menu-bar($root) {

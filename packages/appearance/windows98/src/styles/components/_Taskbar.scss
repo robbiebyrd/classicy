@@ -8,13 +8,14 @@
 // explorer's `systray.c`, and ReactOS's explorer (`taskswnd.cpp`,
 // `traywnd.cpp`, `trayclock.cpp`) record them:
 //
-// - The bar: `--taskbar-height` (28) of ButtonFace with the raised edge on
-//   the side facing the desktop, its top: a ButtonLight row over a
-//   ButtonHilight row (DrawEdge EDGE_RAISED, BF_TOP, the outer ring
-//   ButtonLight). Everything in it is `--taskbar-button-height` (22,
-//   SM_CYSIZE 18 plus two edges) tall, 2 px above the bottom and so 2 px
-//   under the edge (the bar's other edges lie off the screen), on whole
-//   pixels, never centered on a half one.
+// - The bar: `--taskbar-height` (27) of ButtonFace with one ring of edge on
+//   the side facing the desktop, its top: a single ButtonHilight row, the
+//   desktop right above it (the inner ring of EDGE_RAISED alone, its outer
+//   ButtonLight ring not drawn; Windows 98 SE measured: y 453 `#FFFFFF`,
+//   y 452 the desktop, `desktop.png`). Everything in it is
+//   `--taskbar-button-height` (22, SM_CYSIZE 18 plus two edges) tall, 2 px
+//   above the bottom and 2 px under the edge (the bar's other edges lie off
+//   the screen), on whole pixels, never centered on a half one.
 // - The Start button, 2 px from the left: a raised push button (the soft
 //   EDGE_RAISED of `b.raised`) at least `--taskbar-start-button-width` (54)
 //   wide, its 16 px glyph `--taskbar-button-padding-x` (3) in, then
@@ -110,12 +111,11 @@
 //   Windows color     token
 //   ButtonFace        --color-system-03   the bar, every face, the checker's
 //                                         dark pixels, the glyph's frame
-//   ButtonHilight     --color-system-01   the bar's inner edge row, the
+//   ButtonHilight     --color-system-01   the bar's edge row, the
 //                                         buttons' outer top-left ring, the
 //                                         pane's bottom-right ring, the
 //                                         checker's light pixels
-//   ButtonLight       --color-system-02   the bar's outer edge row, the
-//                                         buttons' inner top-left ring
+//   ButtonLight       --color-system-02   the buttons' inner top-left ring
 //   ButtonShadow      --color-system-05   the buttons' inner bottom-right
 //                                         ring, the pane's top-left ring
 //   ButtonDkShadow    --color-system-07   the buttons' outer bottom-right
@@ -196,9 +196,11 @@ $checker: repeating-conic-gradient(b.$hilight 0 25%, b.$face 0 50%) 0 0 / px(2) 
 $active-solid: calc(var(--taskbar-solid-active) * 10000);
 $active-solid-face: var(--package-color-scroll-bar-track, var(--color-system-03));
 
-// The bar's raised edge on its top: a ButtonLight row over a ButtonHilight
-// row (DrawEdge EDGE_RAISED, BF_TOP).
-$edge: b.$b2;
+// The bar's edge on the side facing the desktop: one ring, ButtonHilight
+// on its top (or left), ButtonShadow on its bottom (or right), as Windows 98
+// SE draws its top (one `#FFFFFF` row, no ButtonLight row above it).
+$edge: b.$b;
+$neg-edge: b.$neg-b;
 
 // A taskbar button (the Start button, a window button): a raised ButtonFace
 // box the buttons' height, its contents in a row from its left, the dotted
@@ -259,9 +261,7 @@ $edge: b.$b2;
     background: b.$face;
     font-family: var(--ui-font);
     font-size: var(--ui-font-size);
-    box-shadow:
-      inset 0 b.$b b.$light,
-      inset 0 $edge b.$hilight;
+    box-shadow: inset 0 $edge b.$hilight;
   }
 
   // The inner edge (the shell addendum's B5): the bar's margin on the side
@@ -635,16 +635,13 @@ $edge: b.$b2;
   }
 
   // --- Docked to another edge (plan 0020-w98 E4) -------------------------------
-  // The raised edge lies on the side facing the desktop, DrawEdge's
-  // EDGE_RAISED on that side (ReactOS `CTrayWindow::DrawEdge`): its bottom
-  // and right rows the dark ones (ButtonDkShadow outside, ButtonShadow
-  // inside), its top and left the light ones; the contents keep 2 px from
-  // the other sides and from the edge.
+  // The edge lies on the side facing the desktop, the same one ring the
+  // bottom bar shows on its top (the inner ring of EDGE_RAISED): ButtonShadow
+  // on a bottom or right side, ButtonHilight on a top or left one; the
+  // contents keep 2 px from the other sides and from the edge.
   .classicyTaskbar.classicyTaskbarEdgeTop {
     padding: b.$b2 b.$b2 calc(var(--taskbar-height) - var(--taskbar-button-height) - #{b.$b2});
-    box-shadow:
-      inset 0 b.$neg-b b.$dkshadow,
-      inset 0 b.$neg-b2 b.$shadow;
+    box-shadow: inset 0 $neg-edge b.$shadow;
   }
 
   // At a side: as wide as the Start button and the bar's edge and margins,
@@ -658,16 +655,12 @@ $edge: b.$b2;
 
   .classicyTaskbar.classicyTaskbarEdgeLeft {
     padding: b.$b2 calc(var(--taskbar-height) - var(--taskbar-button-height) - #{b.$b2}) b.$b2 b.$b2;
-    box-shadow:
-      inset b.$neg-b 0 b.$dkshadow,
-      inset b.$neg-b2 0 b.$shadow;
+    box-shadow: inset $neg-edge 0 b.$shadow;
   }
 
   .classicyTaskbar.classicyTaskbarEdgeRight {
     padding: b.$b2 b.$b2 b.$b2 calc(var(--taskbar-height) - var(--taskbar-button-height) - #{b.$b2});
-    box-shadow:
-      inset b.$b 0 b.$light,
-      inset b.$b2 0 b.$hilight;
+    box-shadow: inset $edge 0 b.$hilight;
   }
 
   // Down a side every region takes the bar's width: the Start button and

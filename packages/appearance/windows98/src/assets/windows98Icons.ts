@@ -33,7 +33,8 @@ export const WINDOWS98_ICON_FILES: Readonly<
 > = {
 	// calc.exe #SC: Calculator.
 	"applications.calculator.app": { src: "calc-SC-32", small: "calc-SC-16" },
-	// iexplore.exe #32528: Internet Explorer (the program, desktop icon).
+	// iexplore.exe #32528: Internet Explorer (the program: Start > Programs,
+	// Quick Launch, its windows).
 	"applications.internetExplorer.app": {
 		src: "iexplore-32528-32",
 		small: "iexplore-32528-16",
@@ -260,6 +261,10 @@ export const WINDOWS98_ICON_FILES: Readonly<
 	"system.shutDown": { src: "shell32-136-32", small: "shell32-136-16" },
 	// user.exe #104: Information (MB_ICONINFORMATION), 32 px; its 16 px image comctl32.dll #20481.
 	"system.info": { src: "user-104-32", small: "comctl32-20481-16" },
+	// mshtml.dll #2660: The Internet, the desktop's Internet Explorer (the
+	// shell folder's DefaultIcon), not iexplore.exe's #32528: 7 pixels differ
+	// at 32 px, 1 at 16 px.
+	"system.internet": { src: "mshtml-2660-32", small: "mshtml-2660-16" },
 	// explorer.exe #100: My Computer (CLSID DefaultIcon Explorer.exe,0).
 	"system.mac": { src: "explorer-100-32", small: "explorer-100-16" },
 	// user.exe #105: Windows logo (IDI_WINLOGO): 32, 22, 16, 14, 12 and 10 px.
@@ -440,8 +445,6 @@ export const WINDOWS98_ICON_REUSE: Readonly<Record<string, string>> = {
 	"system.folders.textEncodings": "system.folders.directory",
 	// Accessories / System Tools: program groups.
 	"system.folders.utilities": "system.folders.appleMenuItem",
-	// Windows 98's "The Internet" desktop icon was IE's.
-	"system.internet": "applications.internetExplorer.app",
 	"system.macClassic": "system.mac",
 	"system.macWink": "system.mac",
 	"system.macosSvg": "system.macos",

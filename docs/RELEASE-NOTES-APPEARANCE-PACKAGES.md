@@ -221,7 +221,7 @@ Start with [Install and build](#install-and-build).
 
   Adding a second Preflight import beside the shorthand does not help: the
   shorthand still loads its own copy into `base`. Details:
-  [§1, "Cascade layers"](AGENT-REFERENCE.md#cascade-layers-overriding-classicy-styles).
+  [§1, "Cascade layers"](reference/01-installation-and-setup.md#cascade-layers-overriding-classicy-styles).
 - **Classicy ships no `!important`.** The screen saver's hidden-cursor rule is
   a layered rule now, so an unlayered host `* { cursor: … }` shows a pointer
   over a running screen saver. *Migrate:* scope host cursor rules, or put them
@@ -282,7 +282,7 @@ Start with [Install and build](#install-and-build).
 
   *Who:* host CSS, end-to-end selectors and tests that name Classicy classes.
   *Migrate:* use the full old-to-new table in
-  [§5, "Migrating to the shared vocabulary"](AGENT-REFERENCE.md#migrating-to-the-shared-vocabulary-breaking-change).
+  [§5, "Migrating to the shared vocabulary"](upgrading/shared-vocabulary.md#migrating-to-the-shared-vocabulary-breaking-change).
 - **No `data-state`.** `ClassicyBevelButton`, `ClassicyPlacard` and
   `ClassicyImageWell` no longer set it, and the exported type
   `ClassicyBevelButtonState` is deleted. *Migrate:* select the state classes
@@ -299,7 +299,7 @@ Start with [Install and build](#install-and-build).
   desktop-root attributes, under
   [Components outside a desktop](#components-outside-a-desktop)). The
   vocabulary is in
-  [§4.0.1](AGENT-REFERENCE.md#401-vocabulary-state-classes-part-attributes-passthrough-layers).
+  [§4.0.1](reference/04-components.md#401-vocabulary-state-classes-part-attributes-passthrough-layers).
 - **Generic state names can collide with host CSS.** The 15 states are
   `active`, `inactive`, `disabled`, `selected`, `pressed`, `focused`, `hover`,
   `collapsed`, `open`, `dragging`, `error`, `default`, `checked`, `mixed` and
@@ -315,7 +315,7 @@ Start with [Install and build](#install-and-build).
 - **A `zIndex` in `style` is dropped** on `ClassicyWindow`, `ClassicyIcon` and
   `ClassicyDesktopIcon`, whose states own stacking. Every other `className`
   and `style` you pass is now merged onto the component's root
-  ([§4.0.1](AGENT-REFERENCE.md#401-vocabulary-state-classes-part-attributes-passthrough-layers)).
+  ([§4.0.1](reference/04-components.md#401-vocabulary-state-classes-part-attributes-passthrough-layers)).
 - **Radio groups default to rows.** `ClassicyRadioInput`'s `align` defaults
   to `"rows"`, which is how every group already rendered: the documented
   `"columns"` default never applied. An explicit `align="columns"` now really
@@ -393,7 +393,7 @@ Start with [Install and build](#install-and-build).
   ```
 
   The full rename table is in
-  [§5, "Migrating to Appearance Packages"](AGENT-REFERENCE.md#migrating-to-appearance-packages-breaking-change).
+  [§5, "Migrating to Appearance Packages"](upgrading/appearance-packages.md#migrating-to-appearance-packages-breaking-change).
   Platinum's partials reach the vocabulary as `pkg:@classicy/classicy/scss/*`,
   so a host that `@use`s them compiles with Sass's `NodePackageImporter`. Take
   it from the Sass package your build compiles with, because the two are not
@@ -509,7 +509,7 @@ Start with [Install and build](#install-and-build).
   The screen saver's built-in logos copy `classicy.logo` and
   `system.macosSvg` too; replace those with
   `registerClassicyScreenSaverLogo`. Details:
-  [§5, "Migrating icon overrides"](AGENT-REFERENCE.md#migrating-icon-overrides-breaking-change).
+  [§5, "Migrating icon overrides"](upgrading/icon-overrides.md#migrating-icon-overrides-breaking-change).
 - **The Control Strip and pop-up slider pixel-art constants are no longer
   exported.** These are `controlStripTab`, `controlStripCollapseGlyph`,
   `controlStripScrollLeft`, `controlStripScrollLeftDisabled`,
@@ -633,7 +633,7 @@ Start with [Install and build](#install-and-build).
 
   Persisted state with `sound.name` is healed on load. A theme file that
   still uses `sound.name`, or names a pack that is not registered, is
-  refused. Details: [§10](AGENT-REFERENCE.md#10-sound).
+  refused. Details: [§10](reference/10-sound.md#10-sound).
 - **Feedback sounds belong to the package.** Control clicks, window sounds,
   menu sounds and the menu-item flash are Platinum's package hooks now, not
   component code. The error beep and the boot sound stay in the components.
@@ -655,7 +655,7 @@ Start with [Install and build](#install-and-build).
   *Migrate:* change the theme's measurement, or override the derived variable
   itself. AGENT-REFERENCE has a per-input table: §8, "Overriding sizes from
   a host", under
-  [CSS custom properties](AGENT-REFERENCE.md#css-custom-properties).
+  [CSS custom properties](reference/08-07-css-custom-properties.md#css-custom-properties).
 - **Error title bars are `#ffcccc`**, `classicy-tint("--color-error", 80%)`,
   instead of `#f7cecd`, so they follow a theme's error color. This is the one
   intended color change under Platinum.
@@ -723,7 +723,7 @@ Start with [Install and build](#install-and-build).
   `ClassicyDesktopChangeAppearancePackage { packageId: "platinum" }` is a
   logged no-op. A file that still uses `sound.name` is
   refused too (see [Sound](#sound)). Details:
-  [Theme files](AGENT-REFERENCE.md#theme-files-save--load).
+  [Theme files](reference/08-04-theme-files.md#theme-files-save--load).
 - **One Custom theme slot per package.** The first edit of a built-in forks
   it into its package's slot, `classicyCustomThemeSlotId(packageId)`:
   `"custom"` for Platinum and `custom-<packageId>` for any other.
@@ -734,7 +734,7 @@ Start with [Install and build](#install-and-build).
     so an id that two packages share resolves to the active package's theme.
 
   Details:
-  [Custom themes and color edits](AGENT-REFERENCE.md#custom-themes-and-color-edits).
+  [Custom themes and color edits](reference/08-01-custom-themes-and-color-edits.md#custom-themes-and-color-edits).
 - **Package measurements cannot take reserved names.** Classicy skips a
   package measurement (with a warning) and refuses it as a knob when its
   variable would be one of these:
@@ -832,9 +832,9 @@ Start with [Install and build](#install-and-build).
     (HyperCard) actions** must also allowlist each target app's OpenFile
     type, plus `ClassicyAppMoviePlayerOpenDocument` for legacy QuickTime
     documents. A URL shortcut never opens from an untrusted action. Details:
-    [§6](AGENT-REFERENCE.md#6-untrusted-actions-hypercard-script-safety)
+    [§6](reference/06-untrusted-actions.md#6-untrusted-actions-hypercard-script-safety)
     and
-    [`registerApp`](AGENT-REFERENCE.md#app-manifest-registration--registerapp).
+    [`registerApp`](reference/03-building-an-app.md#app-manifest-registration--registerapp).
 - **Movie Player, Picture Viewer and PDF Viewer come forward** when asked to
   open a file, a file already open included.
 - **Two Appearance Manager tab hooks take new props.**
@@ -933,7 +933,7 @@ full reference.
     one, a generic package glyph is.
   - `ClassicyAppearancePackageSchema` validates the package, and
     `classicyKnobsToSchema` builds `options` from `knobs`.
-  - [§8, "Appearance Packages"](AGENT-REFERENCE.md#appearance-packages).
+  - [§8, "Appearance Packages"](reference/08-02-appearance-packages.md#appearance-packages).
 - The active package is the persisted `System.Manager.Appearance.packageId`
   (default `CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID`, `"platinum"`), switched
   by the new action
@@ -984,7 +984,7 @@ full reference.
   `ClassicyMenuItem` takes `part` to set it.
 - `className` and `style` pass through to the root of every exported
   component that has one.
-- [§4.0.1](AGENT-REFERENCE.md#401-vocabulary-state-classes-part-attributes-passthrough-layers).
+- [§4.0.1](reference/04-components.md#401-vocabulary-state-classes-part-attributes-passthrough-layers).
 
 ### Assets
 
@@ -1018,8 +1018,8 @@ full reference.
   key's variable name.
 - Pixel art: `encodeClassicyPixelArtRows`, `decodeClassicyPixelArtRows`,
   `useClassicyPixelArtRows` and `<ClassicyPixelArt art={key} />`.
-- [§5, "Asset registries"](AGENT-REFERENCE.md#5-asset-registries) and
-  [System art](AGENT-REFERENCE.md#system-art).
+- [§5, "Asset registries"](reference/05-asset-registries.md#5-asset-registries) and
+  [System art](reference/05-asset-registries.md#system-art).
 
 ### Sound packs
 
@@ -1033,7 +1033,7 @@ full reference.
 - The type `ClassicySoundPack`, and `CLASSICY_DEFAULT_SOUND_PACK_ID`
   (`"platinum"`).
 - `pnpm build:audio` writes pack JSON with `id`, `name` and relative `src`.
-- [§10](AGENT-REFERENCE.md#10-sound).
+- [§10](reference/10-sound.md#10-sound).
 
 ### Package hooks and events
 
@@ -1072,7 +1072,7 @@ full reference.
   `onCommitFunc` take the same `{ lost }` (`ClassicyGestureEnd`) as a
   trailing argument; one-argument handlers keep working.
 - Handlers play sounds with `playClassicyAppearanceSound(sound, { interrupt? })`.
-- [Package hooks](AGENT-REFERENCE.md#package-hooks).
+- [Package hooks](reference/08-02-appearance-packages.md#package-hooks).
 
 ### Layout
 
@@ -1098,7 +1098,7 @@ full reference.
   takes `stripPosition: "top" | "bottom"`.
 - `classicyDesktopIconGridPosition(metrics, col, row, origin?)` places an
   icon on the grid from any origin.
-- [Layout declarations](AGENT-REFERENCE.md#layout-declarations).
+- [Layout declarations](reference/08-03-layout-declarations.md#layout-declarations).
 
 ### Metrics, knobs and derivations
 
@@ -1148,8 +1148,8 @@ full reference.
   `readClassicyDesktopIconMetrics`.
 - `ClassicyBevelButton`'s `popupAnchorInset` also accepts a function of the
   button, called each time the surface opens.
-- [Upgrading: package knobs](AGENT-REFERENCE.md#upgrading-package-knobs-and-the-pixel-literal-purge-part-h)
-  and [CSS custom properties](AGENT-REFERENCE.md#css-custom-properties).
+- [Upgrading: package knobs](upgrading/package-knobs-part-h.md#upgrading-package-knobs-and-the-pixel-literal-purge-part-h)
+  and [CSS custom properties](reference/08-07-css-custom-properties.md#css-custom-properties).
 
 ### SCSS helpers
 
@@ -1192,7 +1192,7 @@ full reference.
 - Registration stores a frozen copy of `apps`, so
   `getClassicyAppearancePackage(id)` returns a copy for a package that
   declares them. Compare packages by `id`.
-- [App display overrides](AGENT-REFERENCE.md#app-display-overrides).
+- [App display overrides](reference/08-02-appearance-packages.md#app-display-overrides).
 
 ### Appearance Manager
 
@@ -1209,7 +1209,7 @@ full reference.
 - Tab hooks: `usePackagesTab`, `useOptionsTab`, `useMetricsTab`.
   `useThemesTab` and `useSoundTab` take new props (see
   [State, actions and behavior](#state-actions-and-behavior)).
-- [Appearance Manager tabs](AGENT-REFERENCE.md#appearance-manager-tabs).
+- [Appearance Manager tabs](reference/08-06-appearance-manager-tabs.md#appearance-manager-tabs).
 
 ### Forms, routing and other additions
 
@@ -1382,6 +1382,6 @@ None of this changes the published package's behavior.
   size differences, which `compare -metric AE` alone misses, and with
   `shoot --mid` shoots animated stories mid-animation too (`<id>@mid.png`).
   It adds the dev dependency `playwright@1.57.0`. See
-  [§15](AGENT-REFERENCE.md#15-visual-parity-checks-repository-tooling).
+  [§15](reference/15-visual-parity-checks.md#15-visual-parity-checks-repository-tooling).
 - **Repository helper.** `bin/git-clear-stale-lock.sh` safely clears an
   empty, abandoned `index.lock`.

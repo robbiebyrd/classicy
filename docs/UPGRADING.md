@@ -39,3 +39,19 @@ From 0.x: `apps[id].windows` became a record keyed by window id in 1.0.
 Saved state is converted on load (`migrateClassicyState`), but code that
 treated it as an array moves to `getAppWindow`, `listAppWindows` and the
 other helpers (AGENT-REFERENCE §2, "Upgrading from 0.x").
+
+## Migration guides
+
+The step-by-step guides for the breaking changes of 2.x to 3.0, which the
+3.0 notes link to. Each ships beside this file, in `upgrading/`:
+
+- [Migrating to the scoped packages](upgrading/scoped-packages.md): the
+  package `classicy` became `@classicy/classicy`.
+- [Migrating to Appearance Packages](upgrading/appearance-packages.md): the
+  look moved to `@classicy/appearance-platinum`, which a host imports.
+- [Migrating to the shared vocabulary](upgrading/shared-vocabulary.md):
+  state classes and part attributes.
+- [Migrating icon overrides](upgrading/icon-overrides.md): the per-package
+  asset registry.
+- [Package knobs and the pixel-literal purge (Part H)](upgrading/package-knobs-part-h.md):
+  theme knobs that replaced fixed sizes.

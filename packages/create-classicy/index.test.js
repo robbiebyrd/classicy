@@ -277,7 +277,7 @@ describe("the package", () => {
 	});
 
 	it("ships the templates it copies in at pack time", () => {
-		expect(manifest.files).toEqual(["index.js", "templates"]);
+		expect(manifest.files).toEqual(["index.js", "templates", "LICENSE"]);
 		expect(manifest.scripts.prepack).toBe("node scripts/copyTemplates.js");
 	});
 });
