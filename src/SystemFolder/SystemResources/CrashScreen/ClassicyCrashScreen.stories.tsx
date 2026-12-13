@@ -26,11 +26,13 @@ const Bomb = (): never => {
 };
 
 /**
- * A child that throws on render, so the boundary shows the Sad Mac at once.
+ * A child that throws on render, so the boundary shows the crash screen at
+ * once.
  * Clicking it or pressing any key reloads the iframe.
  *
  * In dev mode React logs the caught error to the console and Vite may flash an
- * overlay. Dismiss it; the built static Storybook shows only the Sad Mac.
+ * overlay. Dismiss it; the built static Storybook shows only the crash
+ * screen.
  */
 export const Crashed: Story = {
 	render: () => (
@@ -66,7 +68,7 @@ const CrashButton = () => {
 
 /**
  * A crash triggered after mount: the button sets state that renders a
- * throwing child, and the boundary swaps the tree for the Sad Mac. (Throwing
+ * throwing child, and the boundary swaps the tree for the crash screen. (Throwing
  * directly inside the click handler would not be caught: error boundaries
  * only catch render and lifecycle errors.)
  */

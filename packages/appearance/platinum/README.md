@@ -59,7 +59,7 @@ that go with them.
 
 ## Exports
 
-The package has three entry points. Most hosts need only the first, and
+The package has three kinds of entry point. Most hosts need only the first, and
 only for its side effect: importing it registers the look.
 
 - `.`: the package entry, with types. It comes as the ES bundle for

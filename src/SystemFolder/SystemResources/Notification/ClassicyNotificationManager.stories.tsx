@@ -20,6 +20,10 @@ import {
  * in the menu bar, a sound at the alert volume, and an alert. `onResponse` is
  * called after OK.
  *
+ * The mark and the blinking icon need a menu bar across the screen, as
+ * Platinum and System 7 have. Under a package that puts the menus in each
+ * window, such as Windows 98, only the sound and the alert are given.
+ *
  * The design follows Inside Macintosh: Processes, chapter 5.
  */
 const meta = {

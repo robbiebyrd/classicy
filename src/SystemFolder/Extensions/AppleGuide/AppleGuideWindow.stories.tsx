@@ -28,7 +28,8 @@ registerAppleGuideTopic({
 /**
  * Apple Guide: step-by-step help in a small window of its own, opened from the
  * Help menu. A topic has a title and one or more pages, turned with the arrows
- * at the bottom.
+ * at the bottom. Windows 98 shows the same topics in its own Help window
+ * (Appearance/Windows 98/Help).
  *
  * An app adds its own topics with `registerAppleGuideTopic`, and opens one by
  * dispatching `APPLE_GUIDE_SHOW_TOPIC_EVENT`.

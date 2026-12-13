@@ -92,7 +92,7 @@ const AddAliasIcon = () => {
 /**
  * Alias badging: an `app_shortcut` icon, which is what every `ClassicyApp`
  * registers, draws the alias badge over its bottom-left corner and sets its
- * label in italics. The badge follows the selected and open states with the
+ * label in italics. (Windows 98 leaves the label upright.) The badge follows the selected and open states with the
  * icon.
  */
 export const Alias: Story = {

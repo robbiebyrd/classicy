@@ -826,8 +826,8 @@ for the untrusted-action rules.
 
 An action creator is a function that builds an action for you. Export action
 creators next to the reducer. They keep action types in one place and give
-the call site a typed signature, so a misspelled `type` is caught when you
-compile.
+the call site a typed signature: the type string is written once, and a
+wrong argument is caught when you compile.
 
 ```ts
 export const myAppSetMode = (mode: string): ActionMessage =>
@@ -1886,7 +1886,8 @@ this section takes them in turn:
 
 An alert is a small window that interrupts with a message and waits for an
 answer: "Discard changes?", with Cancel and Discard. The active Appearance
-Package draws it, with the icon and sound that suit the kind of alert.
+Package draws it with the icon for the kind of alert, and plays the alert
+sound.
 
 An alert contains **only** an icon, text, and buttons. Anything with a text field
 or a control is a window, not an alert.
@@ -2132,9 +2133,10 @@ sound pack's for its `alertType` when the pack maps them
 
 Analytics tells whoever hosts the desktop how it is used: which windows
 people open, and which things they do in your app. Classicy sends nothing
-by itself. The host switches analytics on by wrapping the desktop in an
-`AnalyticsProvider` that says where the events go. Your app reports
-through one hook, and it works whether or not the host has done that:
+by itself. The host switches analytics on by passing `gaMeasurementIds` or
+`gtmContainerId` to `<Classicy>`; with neither set, nothing is sent. Your
+app reports through one hook, and it works whether or not the host has done
+that:
 
 ```tsx
 const { track, page } = useClassicyAnalytics()
@@ -2272,7 +2274,7 @@ registerClassicyControlStripModule({
         return [
             { id: 'vpn-status', title: connected ? 'Connected' : 'Not Connected', disabled: true, className: 'classicyControlStripStatus' },
             { id: 'spacer' },
-            { id: 'vpn-toggle', title: connected ? 'Disconnect' : 'Connect', event: 'ClassicyAppMyBridgeToggle' },
+            { id: 'vpn-toggle', title: connected ? 'Disconnect' : 'Connect', event: 'ClassicyAppMyBridgeToggle', eventData: {} },
             { id: 'spacer' },
             classicyControlStripOpenControlPanelItem(dispatch, 'VPN', { id: 'VPNPanel.app', name: 'VPN', icon: panelIcon }),
         ]

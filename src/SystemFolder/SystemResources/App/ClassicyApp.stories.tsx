@@ -70,7 +70,7 @@ export const TwoWindows: Story = {
 
 /**
  * A closed app as it first appears: only its desktop icon, an `app_shortcut`
- * drawn with the alias arrow and an italic label. Rest the pointer on it for
+ * drawn with the package's alias badge. Rest the pointer on it for
  * the `desktopIconBalloonHelp` balloon; double-click it to open the app, which
  * renders its children.
  */

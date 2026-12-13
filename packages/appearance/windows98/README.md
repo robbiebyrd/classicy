@@ -85,7 +85,7 @@ with its sources, in
 
 ## Exports
 
-The package has three entry points. Most hosts need only the first, and
+The package has three kinds of entry point. Most hosts need only the first, and
 only for its side effect: importing it registers the look.
 
 - `.`: the package entry, with types. It comes as the ES bundle for
@@ -573,7 +573,7 @@ There are two ways to see the package running:
 
 ## License
 
-Three licenses apply, to three kinds of thing:
+Three sets of terms apply, to three kinds of thing:
 
 - **The code and stylesheets** are provided free and in the public domain
   under [The Unlicense](https://unlicense.org/). See [LICENSE](LICENSE).

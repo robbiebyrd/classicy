@@ -31,7 +31,7 @@ import { fireEvent, waitFor } from "storybook/test";
 /**
  * The System 7 desktop and what is on it: the desktop pattern, the Control
  * Strip, the tab control, Finder windows and their icons, the selection
- * rectangle, the Appearance control panel and the startup screen. Each is
+ * rectangle, the Appearance control panel and the startup screen. Most are
  * shown in black and white and under System 7 Color.
  */
 const meta = {

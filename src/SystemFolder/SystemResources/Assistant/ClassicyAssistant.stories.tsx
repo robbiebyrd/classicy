@@ -14,6 +14,9 @@ import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWi
  * A paged assistant: a window that walks a person through a task one page at a
  * time. The page's title is at the top, and a pager and up to three buttons
  * are at the bottom. Use it for setup and other step-by-step tasks.
+ *
+ * A package may page with buttons in place of the pager: Windows 98 draws
+ * Back and Next, as its wizards do.
  */
 const meta = {
 	title: "Dialogs/Assistant",

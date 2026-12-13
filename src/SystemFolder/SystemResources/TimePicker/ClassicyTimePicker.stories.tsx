@@ -3,8 +3,9 @@ import { fn } from "storybook/test";
 import { ClassicyTimePicker } from "./ClassicyTimePicker";
 
 /**
- * A time field: hour, minute and second on a 12-hour clock, with an am/pm
- * menu. Use it in place of `<input type="time">`.
+ * A time field: hour, minute and second. By default it is a 12-hour clock
+ * with an am/pm menu, and `hourCycle` makes it a 24-hour clock. Use it in
+ * place of `<input type="time">`.
  *
  * Click a part to select it, then use the little arrows or the Up and Down
  * keys to step it.

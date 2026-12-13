@@ -7,7 +7,8 @@ import { ClassicyKbd } from "./ClassicyKbd";
  *
  * Give `shortcut` in any common spelling ("Cmd+Shift+S", "⌘N") and it is put
  * in the standard order. Platinum and System 7 show the modifier glyphs
- * (⌃⌥⇧⌘); Windows 98 spells the keys out, as in Ctrl+Shift+S.
+ * (⌃⌥⇧⌘); in running text, Windows 98 spells the keys out, as in
+ * Ctrl+Shift+S.
  */
 const meta = {
 	title: "Controls/Kbd",
