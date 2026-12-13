@@ -21,6 +21,13 @@ has one of its own. The docs test
   it, and how the packages draw it where they differ. Storybook shows it in
   place of the component's own source comment, which stays written for
   maintainers.
+  Where the meta has `parameters`, write them as an object literal with a
+  `docs` literal inside, as in
+  `parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } }`.
+  Storybook writes the comment into `parameters.docs.description`, and a
+  `parameters` or `docs` that is a reference is replaced, not merged: the
+  story then loses its desktop (`src/__tests__/StoryMetaParameters.repo.test.ts`
+  fails for it).
 - **A story's description** is a JSDoc comment above its `export const`. It
   says what the story shows, starting with what the person sees.
 - Both follow the docs' wording rules: plain sentences, no em dash, and an

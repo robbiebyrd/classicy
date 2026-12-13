@@ -52,7 +52,11 @@ const flakyVolume: ClassicyFileDialogVolume = {
 const meta = {
 	title: "Dialogs/FileOpenDialog",
 	component: ClassicyFileOpenDialog,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 	args: { appId: APP_ID, open: true, onOpenFunc: fn(), onCancelFunc: fn() },
 	render: (args) => (
 		<StoryApp id={APP_ID} name="Storybook">

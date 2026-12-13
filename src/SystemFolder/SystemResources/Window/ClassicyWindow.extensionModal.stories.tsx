@@ -80,7 +80,11 @@ const ExtensionModal = () => {
  */
 const meta = {
 	title: "Desktop/Extension modal",
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 	// Not an `extension` app's usual job: it shows that a modal window or alert
 	// of an extension (no menus) keeps its modal bands above its own scrim,
 	// clickable, as an ordinary app's does (they never float like Apple Guide's

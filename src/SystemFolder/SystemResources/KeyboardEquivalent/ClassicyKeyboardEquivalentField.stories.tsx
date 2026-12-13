@@ -20,7 +20,11 @@ const APP_ID = "storybook.app";
 const meta = {
 	title: "Controls/KeyboardEquivalentField",
 	component: ClassicyKeyboardEquivalentField,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 	args: { id: "kbd-equivalent", appId: APP_ID, onChange: fn() },
 } satisfies Meta<typeof ClassicyKeyboardEquivalentField>;
 

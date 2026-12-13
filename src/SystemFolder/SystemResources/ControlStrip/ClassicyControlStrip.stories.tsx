@@ -33,6 +33,10 @@ const meta = {
 		...desktopParameters,
 		// Each story mounts its own strip in place of the desktop's.
 		classicy: { desktop: true, controlStrip: false },
+		// A `docs` literal: Storybook writes the comment above the meta into
+		// `parameters.docs.description`, and without one its `docs` replaces
+		// the spread's (StoryMetaParameters.repo.test.ts).
+		docs: { ...desktopParameters.docs },
 	},
 } satisfies Meta<typeof ClassicyControlStrip>;
 
