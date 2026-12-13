@@ -28,6 +28,27 @@ resolution), so a named import type-checks:
 import { platinumAppearanceHooks } from "@classicy/appearance-platinum";
 ```
 
+## What it ships
+
+- **Twenty-one themes**: the presets of `src/platinum.json`, each completed
+  from Platinum's defaults and registered at import.
+- **Its stylesheet**: one `@layer classicy.package` block scoped to
+  Platinum, holding every bevel, border, gradient and piece of art the
+  components draw (`src/styles/`, one partial per component).
+- **Its fonts**: twenty-three `.woff2` faces, among them Mac OS 8.5's own
+  pixel strikes, Charcoal 12, Geneva 10 and Geneva 9, each plain and bold,
+  and Classicy Schoolbook 12 for Apple Guide (see
+  [`src/assets/fonts/README.md`](src/assets/fonts/README.md) for each
+  face's origin and rights).
+- **Its art**: title-bar stripes, control boxes, grips, arrows, the alias
+  badge and the rest of the system art, as SVG and WebP; its cursors (PNG)
+  and its forty-seven wallpapers (WebP).
+- **Its sound pack**: Mac OS 8's interface sounds as one audio sprite (ogg
+  and m4a), with Platinum's feedback sounds and menu flash as package hooks.
+- **Twelve screen savers**, ported from After Dark (offered under Platinum
+  and System 7), and the Logo saver's registry
+  (`registerClassicyScreenSaverLogo`).
+
 ## Exports
 
 - `.`: the package entry, with types: the ES bundle for `import`, and the
@@ -113,6 +134,50 @@ own bundler: Vite inlines the small Monaco font as a `data:` URL, which
 `font-src 'self'` blocks. Linking (copied, or served from `node_modules`) is
 recommended; otherwise set `build.assetsInlineLimit: 0` or allow
 `font-src data:`.
+
+## Design notes
+
+Platinum draws Mac OS 8.5 where 8.5 has the part, and Mac OS 8.1 where it
+does not, pixel for pixel against captures of both and against the Human
+Interface Guidelines (HIGOS8) figures:
+
+- **Window chrome**: 8.5's title bar (ridged stripes, 8.1's control boxes,
+  the proxy icon only for a window that stands for an item), a whole-pixel
+  frame and a one-border-width drop shadow; inactive windows draw 8.1's
+  flat frame. Floating windows are 8.5's windoids.
+- **Menus and the menu bar**: 8.5's twenty-row bar with its rounded screen
+  corners, titles boxed from x 9, rows 16 px, and the theme's accent ramp
+  for a title held open.
+- **Type**: Charcoal 12 for titles, menus and dialogs and Geneva 10 for a
+  floating window's title, drawn as one-pixel strikes of 8.5's own fonts
+  unless the theme turns on "Smooth all fonts on screen".
+- **Metrics**: Mac OS 8's control sizes (UI type 12, push buttons and pop-up
+  menus 20 px tall), each a theme knob, so the Appearance Manager's Fonts and
+  Metrics tabs move them.
+- **Feedback**: dragging a window draws its outline, and the first click in
+  an inactive window only brings it forward.
+
+The full account, with every measurement, is in the repository's
+architecture docs:
+[theming](https://github.com/robbiebyrd/classicy/blob/main/docs/architecture/theming.md),
+[windows](https://github.com/robbiebyrd/classicy/blob/main/docs/architecture/windows.md)
+and
+[menus](https://github.com/robbiebyrd/classicy/blob/main/docs/architecture/menus-and-keyboard.md).
+
+## References and asset sources
+
+- The Apple Human Interface Guidelines (System 7, 1995; Mac OS 8, 1996 and
+  1997) and the reference captures of Mac OS 8.1 and 8.5 the look is
+  measured against are in the repository's
+  [`resources/`](https://github.com/robbiebyrd/classicy/tree/main/packages/appearance/platinum/resources)
+  folder (never published), described in its
+  [`README.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/platinum/resources/README.md).
+- The fonts' origins and rights:
+  [`src/assets/fonts/README.md`](src/assets/fonts/README.md), shipped with
+  the package.
+- The screen savers' CSS is ported from
+  [after-dark-css](https://github.com/bryanbraun/after-dark-css) (MIT); their
+  sprite art is © Berkeley Systems.
 
 ## Developing
 
