@@ -6,10 +6,21 @@ import { ClassicyOutput } from "@/SystemFolder/SystemResources/Output/ClassicyOu
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyColorPicker } from "./ClassicyColorPicker";
 
+/**
+ * A swatch that shows a color and opens the Color Picker dialog when clicked.
+ * Use it in place of `<input type="color">`.
+ *
+ * The color changes only when the person clicks OK in the dialog; Cancel
+ * leaves it as it was. Colors are 24-bit integers (`0xRRGGBB`).
+ */
 const meta = {
 	title: "Controls/ColorPicker",
 	component: ClassicyColorPicker,
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof ClassicyColorPicker>;
 
 export default meta;

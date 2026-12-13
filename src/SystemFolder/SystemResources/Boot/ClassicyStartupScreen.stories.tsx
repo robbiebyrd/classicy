@@ -4,6 +4,13 @@ import { dispatch } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppMan
 import { ClassicyStartupScreen } from "./ClassicyStartupScreen";
 import { resetStartupScreenSession } from "./ClassicyStartupScreenSession";
 
+/**
+ * The startup screen: it covers the desktop while it loads, plays the startup
+ * sound and fills a progress bar, then removes itself. Along the bottom it
+ * shows the icons of the extensions as they load.
+ *
+ * A host sets its picture and name with `startupLogo` and `startupWordmark`.
+ */
 const meta = {
 	title: "System/StartupScreen",
 	component: ClassicyStartupScreen,
@@ -69,8 +76,9 @@ export const WithExtensions: Story = {
 
 /**
  * Rebranded via `logo` and `wordmark` (on a desktop: `startupLogo` /
- * `startupWordmark`), with parade icons injected by `ClassicyBootParadeIconAdd`
- * — no extension app needed. Injected icons lead the parade.
+ * `startupWordmark`), with parade icons injected by
+ * `ClassicyBootParadeIconAdd`, which needs no extension app. Injected icons
+ * lead the parade.
  */
 export const CustomBranding: Story = {
 	render: () => {

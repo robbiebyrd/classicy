@@ -3,6 +3,13 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { ClassicyTriangle } from "./ClassicyTriangle";
 
+/**
+ * A disclosure triangle: the small marker that turns to show that more detail
+ * is open below it. This is the bare marker.
+ *
+ * For a labeled section that opens, use `ClassicyDisclosure`. For an outline,
+ * use `ClassicyTree`. Both draw it.
+ */
 const meta = {
 	title: "Controls/Triangle",
 	component: ClassicyTriangle,

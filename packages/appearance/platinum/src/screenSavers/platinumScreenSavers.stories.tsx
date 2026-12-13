@@ -55,23 +55,26 @@ const ScreenSaverPreview: FC<ScreenSaverPreviewProps> = ({
 };
 
 /**
- * `ScreenSaver.app` — an extension `ClassicyDesktop` mounts automatically.
- * After `timeoutMinutes` (default 5) of real-world inactivity (wall clock,
- * independent of the Date & Time virtual clock) it covers the desktop with
- * the selected saver; any input wakes it, and the waking keystroke or click
- * is swallowed. Users pick a saver, timeout and options in the Screen Saver
- * control panel; the Control Strip module offers Sleep Now and an on/off
- * toggle. Apps can dispatch
- * `ClassicyAppScreenSaverActivate`, `…SetSaver { saverId }`,
- * `…SetTimeout { minutes }`, `…SetEnabled { enabled }` and
- * `…SetConfig { saverId, config }`.
+ * The screen saver: after a few minutes without input it covers the desktop
+ * with a moving picture, and any key or click wakes it. The person picks a
+ * saver, the delay and its options in the Screen Saver control panel, and the
+ * Control Strip module offers Sleep Now and an on/off switch. These stories
+ * show the savers Platinum ships, in a box in place of the full-screen
+ * overlay.
+ *
+ * `ScreenSaver.app` is an extension `ClassicyDesktop` mounts automatically. It
+ * starts after `timeoutMinutes` (default 5) of real-world inactivity (wall
+ * clock, independent of the Date & Time virtual clock), and the waking
+ * keystroke or click is swallowed. Apps can dispatch
+ * `ClassicyAppScreenSaverActivate`, `…SetSaver { saverId }`, `…SetTimeout {
+ * minutes }`, `…SetEnabled { enabled }` and `…SetConfig { saverId, config }`.
  *
  * Savers are plain components registered at module scope with
  * `registerClassicyScreenSaver({ id, name, component, configSchema?,
- * defaultConfig?, configComponent?, transparentBackground? })`;
- * re-registering an id replaces it. These stories render the savers Platinum
- * ships (ported from bryanbraun/after-dark-css) in a box rather than the real
- * full-viewport overlay, which also pauses animation for reduced-motion users.
+ * defaultConfig?, configComponent?, transparentBackground? })`; re-registering
+ * an id replaces it. The savers here are ported from
+ * bryanbraun/after-dark-css. The real overlay also pauses animation for
+ * reduced-motion users.
  */
 const meta = {
 	title: "Extensions/ScreenSaver",
@@ -89,7 +92,7 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The default saver (`bouncing-ball`). Its `balls` option (1–12, default 3)
- * is edited through a custom `configComponent` — the reference example for
+ * is edited through a custom `configComponent`: the reference example for
  * saver authors.
  */
 export const BouncingBall: Story = {

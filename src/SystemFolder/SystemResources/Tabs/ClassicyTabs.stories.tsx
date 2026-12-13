@@ -10,6 +10,13 @@ import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/Classi
 import { ClassicyInput } from "@/SystemFolder/SystemResources/Input/ClassicyInput";
 import { ClassicyTabs } from "./ClassicyTabs";
 
+/**
+ * A row of tabs along the top of a panel, each showing a different page of
+ * controls. Use it to split a control panel or a dialog into pages.
+ *
+ * The arrow keys move between tabs, and scroll arrows appear when the tabs do
+ * not all fit.
+ */
 const meta = {
 	title: "Controls/Tabs",
 	component: ClassicyTabs,

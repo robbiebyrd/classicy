@@ -2,6 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { ClassicyTextEditor } from "./ClassicyTextEditor";
 
+/**
+ * A plain-text field of many lines. Use it in place of `<textarea>`, which it
+ * renders.
+ *
+ * By default it fills its parent, as a document's editor does. Inside a form,
+ * turn on `border`, and usually `autoHeight`.
+ */
 const meta = {
 	title: "Controls/TextEditor",
 	component: ClassicyTextEditor,

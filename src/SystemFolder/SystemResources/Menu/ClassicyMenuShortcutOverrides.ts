@@ -16,6 +16,60 @@ import {
  */
 export type ClassicyShortcutOverrides = Readonly<Record<string, string>>;
 
+/**
+ * The stable ids of the shortcuts every app shares (#402): Quit, Close
+ * Window, Open, Save, Select All and Info. Each is one entry of
+ * `Desktop.shortcutOverrides`, set once in the Keyboard control panel's
+ * Global group and followed by every app's matching menu item; no app's
+ * own id for one of them is ever stored or read.
+ */
+export const CLASSICY_GLOBAL_SHORTCUT_IDS = Object.freeze({
+	quit: "global_quit",
+	closeWindow: "global_close_window",
+	open: "global_open",
+	save: "global_save",
+	selectAll: "global_select_all",
+	info: "global_info",
+} as const);
+
+/** One of `CLASSICY_GLOBAL_SHORTCUT_IDS`' ids. */
+export type ClassicyGlobalShortcutId =
+	(typeof CLASSICY_GLOBAL_SHORTCUT_IDS)[keyof typeof CLASSICY_GLOBAL_SHORTCUT_IDS];
+
+const GLOBAL_IDS: ReadonlySet<string> = new Set(
+	Object.values(CLASSICY_GLOBAL_SHORTCUT_IDS),
+);
+
+/**
+ * The global shortcut a menu item's shortcut id stands for, or `undefined`
+ * for a command of its app's own. Every app's automatic Quit
+ * (`${appId}_quit`) and the bundled Close Window (`${appId}_close_window`),
+ * Open (`finder_file_open`, `${appId}_file_open`), Save (`${appId}_file_save`),
+ * Select All (`finder_edit_select_all`) and Info (`view_hypercard_inspector`)
+ * items follow the global entry; a global id maps to itself.
+ */
+export const classicyGlobalShortcutId = (
+	itemId: string,
+): ClassicyGlobalShortcutId | undefined => {
+	if (GLOBAL_IDS.has(itemId)) return itemId as ClassicyGlobalShortcutId;
+	const ids = CLASSICY_GLOBAL_SHORTCUT_IDS;
+	if (itemId.endsWith("_quit")) return ids.quit;
+	if (itemId.endsWith("_close_window")) return ids.closeWindow;
+	if (itemId.endsWith("_file_open")) return ids.open;
+	if (itemId.endsWith("_file_save")) return ids.save;
+	if (itemId.endsWith("_edit_select_all")) return ids.selectAll;
+	if (itemId === "view_hypercard_inspector") return ids.info;
+	return undefined;
+};
+
+/**
+ * Whether `itemId` is an app's own id for a global command, which no app
+ * edits on its own: the store refuses an override for it and the load
+ * drops one (moved to the global entry when they all agree).
+ */
+export const isClassicyAppGlobalShortcutId = (itemId: string): boolean =>
+	!GLOBAL_IDS.has(itemId) && classicyGlobalShortcutId(itemId) !== undefined;
+
 /** The longest shortcut id the store keeps. */
 export const CLASSICY_SHORTCUT_OVERRIDE_ID_MAX = 128;
 
@@ -99,14 +153,29 @@ export const validClassicyShortcutOverrides = (
 	const entries = Object.entries(value as Record<string, unknown>);
 	const kept: Record<string, string> = {};
 	let changed = Object.getPrototypeOf(value) !== Object.prototype;
+	// An app's own override of a global command (saved before #402): each
+	// global entry takes its apps' chord when they all agree and it has none.
+	const legacy = new Map<string, Set<string>>();
 	for (const [id, shortcut] of entries) {
 		const chord = classicyShortcutOverrideChord(shortcut);
 		if (!isClassicyShortcutOverrideId(id) || !chord) {
 			changed = true;
 			continue;
 		}
+		if (isClassicyAppGlobalShortcutId(id)) {
+			changed = true;
+			const globalId = classicyGlobalShortcutId(id) as string;
+			const chords = legacy.get(globalId) ?? new Set<string>();
+			chords.add(chord);
+			legacy.set(globalId, chords);
+			continue;
+		}
 		if (chord !== shortcut) changed = true;
 		kept[id] = chord;
+	}
+	for (const [globalId, chords] of legacy) {
+		if (chords.size === 1 && !Object.hasOwn(kept, globalId))
+			kept[globalId] = [...chords][0];
 	}
 	if (Object.keys(kept).length === 0) return undefined;
 	return changed ? kept : (value as ClassicyShortcutOverrides);
@@ -115,13 +184,17 @@ export const validClassicyShortcutOverrides = (
 /**
  * The chord a bundled menu item carries: the user's override for
  * `itemId`, in a menu item's form, when `overrides` (given only while
- * `classicyEditableShortcuts`) holds one, else the app's own `chord`.
+ * `classicyEditableShortcuts`) holds one, else the app's own `chord`. An
+ * item of a global command (`classicyGlobalShortcutId`: Quit, Close Window,
+ * Open, Save, Select All, Info) reads the global entry instead, so one
+ * setting changes it in every app (#402).
  */
 export const resolveClassicyMenuItemShortcut = (
 	overrides: ClassicyShortcutOverrides | undefined,
 	itemId: string,
 	chord: string,
 ): string => {
-	if (!overrides || !Object.hasOwn(overrides, itemId)) return chord;
-	return classicyShortcutFromChord(overrides[itemId]) || chord;
+	const id = classicyGlobalShortcutId(itemId) ?? itemId;
+	if (!overrides || !Object.hasOwn(overrides, id)) return chord;
+	return classicyShortcutFromChord(overrides[id]) || chord;
 };

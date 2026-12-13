@@ -10,6 +10,13 @@ import {
 	ClassicyControlGroupStack,
 } from "./ClassicyControlGroup";
 
+/**
+ * A frame that gathers related controls, with an optional title on its top
+ * edge. Use it in place of `<fieldset>` and `<legend>`, which it renders.
+ *
+ * The title can be text, a checkbox or a pop-up menu. `layout="form"` lines
+ * the labels and fields inside it up in two columns.
+ */
 const meta = {
 	title: "Controls/ControlGroup",
 	component: ClassicyControlGroup,
@@ -31,7 +38,7 @@ export const Default: Story = {
 	},
 };
 
-/** `variant="primary"`: the 2px etched frame — the default look. */
+/** `variant="primary"`: the 2px etched frame, and the default look. */
 export const Primary: Story = {
 	args: {
 		label: "File Sharing",
@@ -141,7 +148,7 @@ export const Columns: Story = {
 
 /**
  * `backgroundColor` must match the surface the group sits on, because the
- * title paints it to mask the frame line — here a white surface.
+ * title paints it to mask the frame line: here a white surface.
  */
 export const CustomBackground: Story = {
 	args: {
@@ -186,10 +193,10 @@ export const FormLayout: Story = {
 };
 
 /**
- * Rows that are not a label/control pair — a checkbox, a push button — go in a
- * `ClassicyControlGroupFormRow`, which spans both columns; `justify="end"`
- * puts a button at the group's lower right (HIGOS8 p.72). Mixed controls
- * (pop-up, spinner, text field) share one control column.
+ * Rows that are not a label and a control, such as a checkbox or a push
+ * button, go in a `ClassicyControlGroupFormRow`, which spans both columns.
+ * `justify="end"` puts a button at the group's lower right (HIGOS8 p.72).
+ * Mixed controls (pop-up, spinner, text field) share one control column.
  */
 export const FormLayoutWithRows: Story = {
 	args: {
@@ -262,7 +269,7 @@ export const Stacked: Story = {
 	),
 };
 
-/** `title` takes any node — here a bold run — when plain text is not enough. */
+/** `title` takes any node, here a bold run, when plain text is not enough. */
 export const RichTitle: Story = {
 	args: {
 		title: <strong>Startup Disk</strong>,

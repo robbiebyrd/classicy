@@ -18,9 +18,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { fn } from "storybook/test";
 
+/**
+ * Menus as System 7 draws them: pull-down and hierarchical menus, checkmarks,
+ * the Help and Application menus at the right end of the menu bar, pop-up
+ * menus, and menus opened low on the screen. Each is shown in black and white
+ * and under System 7 Color.
+ */
 const meta = {
 	title: "Appearance/System 7 Menus",
-	parameters: system7Parameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...system7Parameters, docs: { ...system7Parameters.docs } },
 } satisfies Meta;
 
 export default meta;
@@ -168,6 +178,7 @@ const title = (id: string) => `[id="storybook.app_${id}"]`;
  * Command-key column. As `*-menu-pulldown-edit.png`.
  */
 export const PullDown: Story = { render: menuScene([title("edit")]) };
+/** `PullDown` under System 7 Color. */
 export const PullDownColor = inColor(menuScene([title("edit")]));
 
 /**
@@ -178,6 +189,7 @@ export const PullDownColor = inColor(menuScene([title("edit")]));
 export const Hierarchical: Story = {
 	render: menuScene([title("file"), title("recent")]),
 };
+/** `Hierarchical` under System 7 Color. */
 export const HierarchicalColor = inColor(
 	menuScene([title("file"), title("recent")]),
 );
@@ -187,6 +199,7 @@ export const HierarchicalColor = inColor(
  * Size menus (`color-menu-pulldown-checkmark-outline-sizes.png`).
  */
 export const Checkmarks: Story = { render: menuScene([title("style")]) };
+/** `Checkmarks` under System 7 Color. */
 export const CheckmarksColor = inColor(menuScene([title("style")]));
 
 /**
@@ -204,7 +217,14 @@ const helpMenuScene = () => (
 	</StoryApp>
 );
 
+/**
+ * The Help menu open at the right end of the menu bar, between the clock and
+ * the Application menu. With no room to its right, it hangs with its right
+ * side under its title's right edge, so its frame and shadow stay whole on the
+ * screen.
+ */
 export const HelpMenu: Story = { render: helpMenuScene };
+/** `HelpMenu` under System 7 Color. */
 export const HelpMenuColor = inColor(helpMenuScene);
 
 const fonts = [
@@ -257,6 +277,7 @@ const popUpScene = (open: boolean) => () => (
  * 11 x 6 down triangle, its title beside it. As `*-controlpanel-views.png`.
  */
 export const PopUp: Story = { render: popUpScene(false) };
+/** `PopUp` under System 7 Color. */
 export const PopUpColor = inColor(popUpScene(false));
 
 /**
@@ -265,6 +286,7 @@ export const PopUpColor = inColor(popUpScene(false));
  * `*-popup-open-views-font.png`.
  */
 export const PopUpOpen: Story = { render: popUpScene(true) };
+/** `PopUpOpen` under System 7 Color. */
 export const PopUpOpenColor = inColor(popUpScene(true));
 
 /**
@@ -296,7 +318,13 @@ const lowMenusScene = () => (
 	</StoryApp>
 );
 
+/**
+ * Menus opened low on the screen: a contextual menu near the bottom flips up
+ * above the point, and the Control Strip's Screen Saver menu flips up above
+ * the strip. All of each menu's items show, with no scroll indicators.
+ */
 export const LowMenus: Story = { render: lowMenusScene };
+/** `LowMenus` under System 7 Color. */
 export const LowMenusColor = inColor(lowMenusScene);
 
 /**
@@ -344,11 +372,22 @@ const applicationMenuScene =
 		</StoryApp>
 	);
 
+/**
+ * The Application menu closed, with the Finder in front: its title is the
+ * Finder's small icon alone, at the right end of the menu bar.
+ */
 export const ApplicationMenu: Story = { render: applicationMenuScene(false) };
+/** `ApplicationMenu` under System 7 Color. */
 export const ApplicationMenuColor = inColor(applicationMenuScene(false));
+/**
+ * The Application menu open, with the Finder in front: Hide Finder, Hide
+ * Others and Show All, a divider, then each open application by its small
+ * icon, the Finder checked.
+ */
 export const ApplicationMenuOpen: Story = {
 	render: applicationMenuScene(true),
 };
+/** `ApplicationMenuOpen` under System 7 Color. */
 export const ApplicationMenuOpenColor = inColor(applicationMenuScene(true));
 
 /**
@@ -359,6 +398,7 @@ export const ApplicationMenuOpenColor = inColor(applicationMenuScene(true));
 export const ApplicationMenuOpenFinderAlone: Story = {
 	render: applicationMenuScene(true, true),
 };
+/** `ApplicationMenuOpenFinderAlone` under System 7 Color. */
 export const ApplicationMenuOpenFinderAloneColor = inColor(
 	applicationMenuScene(true, true),
 );
@@ -391,5 +431,10 @@ const hiddenAppScene = () => (
 	</StoryApp>
 );
 
+/**
+ * The Application menu after Hide Others, with the Storybook app in front: the
+ * hidden Finder's icon is dimmed.
+ */
 export const ApplicationMenuHiddenApp: Story = { render: hiddenAppScene };
+/** `ApplicationMenuHiddenApp` under System 7 Color. */
 export const ApplicationMenuHiddenAppColor = inColor(hiddenAppScene);

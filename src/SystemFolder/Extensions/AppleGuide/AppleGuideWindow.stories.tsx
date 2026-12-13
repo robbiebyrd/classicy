@@ -25,20 +25,33 @@ registerAppleGuideTopic({
 	],
 });
 
+/**
+ * Apple Guide: step-by-step help in a small window of its own, opened from the
+ * Help menu. A topic has a title and one or more pages, turned with the arrows
+ * at the bottom. Windows 98 shows the same topics in its own Help window
+ * (Appearance/Windows 98/Help).
+ *
+ * An app adds its own topics with `registerAppleGuideTopic`, and opens one by
+ * dispatching `APPLE_GUIDE_SHOW_TOPIC_EVENT`.
+ */
 const meta = {
 	title: "Extensions/AppleGuide",
 	component: AppleGuideWindow,
 	// Render inside a real ClassicyDesktop: AppleGuideWindow wraps itself in a
 	// ClassicyWindow, which needs the AppManager store and sound providers,
 	// and paging writes to the AppleGuide.app record the desktop mounts.
-	parameters: desktopParameters,
+	// An object literal with a `docs` literal: Storybook writes the comment
+	// above into `parameters.docs.description`, and a `parameters` or a
+	// `docs` that is not a literal is replaced, not merged
+	// (StoryMetaParameters.repo.test.ts).
+	parameters: { ...desktopParameters, docs: { ...desktopParameters.docs } },
 } satisfies Meta<typeof AppleGuideWindow>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The built-in "About Balloon Help…" topic the desktop's Help menu opens — the
+ * The built-in "About Balloon Help…" topic the desktop's Help menu opens: the
  * canonical About Help implementation (an Apple Guide topic, not the generic
  * paged wizard in Dialogs/Assistant). One page, so both arrows are
  * disabled and the page ends with "- End -".

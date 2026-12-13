@@ -27,6 +27,13 @@ const LiveSlider = (args: ComponentProps<typeof ClassicySlider>) => {
 	);
 };
 
+/**
+ * A track with a thumb the person drags to choose a value in a range. Use it
+ * in place of `<input type="range">`, which it renders.
+ *
+ * It runs across or up, and can show tick marks. Its thumb can point at one
+ * side of the track or be a plain knob.
+ */
 const meta = {
 	title: "Controls/Slider",
 	component: ClassicySlider,
@@ -101,7 +108,7 @@ export const TickedVertical: Story = {
 };
 
 /**
- * A nondirectional (unpointed) knob with a single center tick — the HIG choice
+ * A nondirectional (unpointed) knob with a single center tick: the HIG choice
  * when direction carries no meaning, as in a balance control.
  */
 export const NondirectionalKnob: Story = {
@@ -141,10 +148,10 @@ export const UpwardIndicator: Story = {
 };
 
 /**
- * `ghost`: drag the thumb to see the Mac OS 8 ghost indicator, a translucent
- * copy that follows the pointer. Under Platinum (`layout.slider.thumbDrag:
- * "onRelease"`) the indicator stays put meanwhile and the value changes on
- * release; under a package that drags live, both follow the pointer.
+ * `ghost`: drag the thumb to see the ghost indicator, a translucent copy that
+ * follows the pointer. Under Platinum (`layout.slider.thumbDrag: "onRelease"`)
+ * the indicator stays put meanwhile and the value changes on release. Under a
+ * package that drags live, both follow the pointer.
  */
 export const GhostIndicator: Story = {
 	args: {

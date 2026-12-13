@@ -8,6 +8,13 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { ClassicyListBox } from "./ClassicyListBox";
 
+/**
+ * A scrolling list of rows to select from. Use it in place of `<select
+ * multiple>` or `<select size>`.
+ *
+ * It selects one row or many. With many, a click replaces the selection, a
+ * ⌘-click or Ctrl-click toggles one row, and a Shift-click extends a range.
+ */
 const meta = {
 	title: "Controls/ListBox",
 	component: ClassicyListBox,

@@ -36,6 +36,13 @@ const columns: ClassicyTableColumn<Process>[] = [
 	},
 ];
 
+/**
+ * A table of rows and columns, drawn as a list view. Use it in place of
+ * `<table>` for data a person sorts, selects or opens.
+ *
+ * Its columns sort and resize. Its rows select one or many, and can nest as a
+ * folder's list view does.
+ */
 const meta = {
 	title: "Controls/Table",
 	component: ClassicyTable,
