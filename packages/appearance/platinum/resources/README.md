@@ -1,24 +1,40 @@
 # About this directory
 
-Files in the "Resources" folder are additional sources that may be used as part of a build process, or added for optional use by other developers.
+Reference material for the Platinum Appearance Package: captures of Mac OS
+8.1 and 8.5, icons read from an 8.5 disk, and figures from Apple's
+guidelines. It is kept in the repository and is not published with the
+package.
+
+Each section below is one folder. It says what the folder holds and how it
+was made, then lists each file with what it shows.
+[`EVIDENCE.md`](../EVIDENCE.md) cites these files by name.
 
 ## `screenshots/mac-os-8.1/`
 
-Mac OS 8.1 as Infinite Mac runs it (its "Mac OS 8.1" disk, 640 x 480),
-captured from the emulator's own framebuffer with
+Mac OS 8.1 as Infinite Mac runs it, from its "Mac OS 8.1" disk at 640 x 480.
+The captures are read from the emulator's own framebuffer with
 `packages/appearance/system7/bin/capture-references.mjs serve` (story
-0225-ci7). Mac OS 8.5's set (`screenshots/mac-os-8.5/`, below) is
-Platinum's reference; these are kept for what 8.5 has no capture of (the
-pressed checkboxes, Apple Guide's About Help, a fixed alert with nothing
-over it, the window drag bounds and keyboard focus) and for the tests and
-notes that pin how 8.1 drew a part otherwise. The emulator shows #DDDDDD as
-#E7E7E7, #888888 as #A5A5A5, #AAAAAA as #C0C0C0, #999999 as #B3B3B3,
-#777777 as #969696, #555555 as #777777 and #444444 as #666666 (and #EEEEEE
-as #F3F3F3, #CCCCCC as #DADADA, #BBBBBB as #CDCDCD and #222222 as #3F3F3F:
-about v^0.69); in the alert
-boxes' red rings, the light red #FF9999 as #FFB3B3 (each channel as the
-grays) and the dark red as #FF8787, which HIGOS8 Figures 3-6 and 3-8 print
-#FF6666.
+0225-ci7).
+
+Mac OS 8.5's set, [`screenshots/mac-os-8.5/`](#screenshotsmac-os-85), is
+Platinum's reference. These captures are kept for two reasons:
+
+- They show what 8.5 has no capture of: the pressed checkboxes, Apple
+  Guide's About Help, a fixed alert with nothing over it, the window drag
+  bounds and keyboard focus.
+- Tests and notes use them to pin how 8.1 drew a part differently.
+
+This emulator shows grays lighter than they are, about v^0.69. Read a color
+off these captures through this mapping:
+
+- #EEEEEE shows as #F3F3F3, #DDDDDD as #E7E7E7, #CCCCCC as #DADADA and
+  #BBBBBB as #CDCDCD.
+- #AAAAAA shows as #C0C0C0, #999999 as #B3B3B3, #888888 as #A5A5A5 and
+  #777777 as #969696.
+- #555555 shows as #777777, #444444 as #666666 and #222222 as #3F3F3F.
+- In the alert boxes' red rings, the light red #FF9999 shows as #FFB3B3,
+  each channel mapped as the grays are. The dark red shows as #FF8787;
+  HIGOS8 Figures 3-6 and 3-8 print it #FF6666.
 
 | File | Shows |
 | --- | --- |
@@ -57,33 +73,41 @@ grays) and the dark red as #FF8787, which HIGOS8 Figures 3-6 and 3-8 print
 
 ## `screenshots/mac-os-8.5/`
 
-Mac OS 8.5 as Infinite Mac runs it (its "Mac OS 8.5" disk on the Power
-Macintosh 9500, 640 x 480, and 512 x 384 or 1024 x 768 where a file's name
-says so), read from the emulator's framebuffer. This emulator shows true
-color: #DDDDDD as #DDDDDD, with no display curve. These captures are
-Platinum's reference (owner, 2026-12-11): its window chrome, menus,
-dialogs, icons, Application Switcher (`docs/AGENT-REFERENCE.md` §4.12) and
-control panels are measured against them, and `EVIDENCE.md` cites them.
+Mac OS 8.5 as Infinite Mac runs it, from its "Mac OS 8.5" disk on a Power
+Macintosh 9500. The captures are 640 x 480, or 512 x 384 or 1024 x 768 where
+a file's name says so, and are read from the emulator's framebuffer. This
+emulator shows true color: #DDDDDD as #DDDDDD, with no display curve.
 
-Every file here, `date-time/` and `../zoom-rects/mac-os-8.5/` included, is
-scripted: the scenes are recreated from boot with
+These captures are Platinum's reference (owner, 2026-12-11). Its window
+chrome, menus, dialogs, icons, control panels and
+[Application Switcher](../../../../docs/reference/04-12-application-switcher.md)
+are measured against them, and [`EVIDENCE.md`](../EVIDENCE.md) cites them.
+
+Every file here is scripted, `date-time/` and `../zoom-rects/mac-os-8.5/`
+included. This command recreates the scenes from a fresh boot:
 
 ```sh
 node packages/appearance/system7/bin/capture-references.mjs run \
   packages/appearance/platinum/resources/screenshots --disk "Mac OS 8.5"
 ```
 
-Each group of scenes starts from a fresh boot. A group that fails prints a
-`capture again: --scenes …` line; run the same command with that
-`--scenes a,b` to take those groups again without the rest; a retake
-rewrites those groups' files in place, so one that stops partway leaves a
-group part old, part new: check `git status`, then take the group again
-or restore it with `git checkout`. Run one capture at a time. The exceptions are the hand-made
-files marked so in their rows below, which the scripted run did not rewrite
-and which keep their old bytes: `platinum-81-85-stop-icon-sheet.png`,
-`platinum-85-icons-color-picker.png`, `platinum-85-icons-color-picker-2.png`,
-`platinum-85-icons-documents.png`, `platinum-85-icons-documents-desktop.png`
-and `date-time/81-date-time.png`.
+Each group of scenes starts from a fresh boot. Run one capture at a time.
+
+If a group fails, the run prints a `capture again: --scenes …` line. Run the
+same command with that `--scenes a,b` to take those groups again without the
+rest. A retake rewrites those groups' files in place, so one that stops
+partway leaves a group part old and part new. Check `git status`, then take
+the group again or restore it with `git checkout`.
+
+Six files are hand-made, and are marked so in their rows below. The scripted
+run did not rewrite them, and they keep their old bytes:
+
+- `platinum-81-85-stop-icon-sheet.png`
+- `platinum-85-icons-color-picker.png`
+- `platinum-85-icons-color-picker-2.png`
+- `platinum-85-icons-documents.png`
+- `platinum-85-icons-documents-desktop.png`
+- `date-time/81-date-time.png`
 
 | File | Shows |
 | --- | --- |
@@ -164,28 +188,40 @@ and `date-time/81-date-time.png`.
 | `platinum-85-menu-bar-crowded-512x384.png` | Graphing Calculator at 512×384: its titles at the Finder's places, not condensed, and the Application menu's title its icon alone, its name dropped where the bar has no room for it (W19) |
 | `platinum-85-menu-bar-simpletext-512x384.png` | SimpleText at 512×384: seven titles at the Finder's places and the Application menu's icon and name, which fit |
 
-The rows from `platinum-85-finder-putaway-alert-640x480.png` on recreate the scenes of the Mac OS 8.5 audit of the shell track (feature review, 2026-11-25). Platinum follows 8.5 where 8.5 has the feature and 8.1 where it does not (owner, 2026-11-25).
+The rows from `platinum-85-finder-putaway-alert-640x480.png` on recreate the
+scenes of the Mac OS 8.5 audit of the shell track (feature review,
+2026-11-25). Platinum follows 8.5 where 8.5 has the feature, and 8.1 where it
+does not (owner, 2026-11-25).
 
 ## `mac-os-8.5-icons/`
 
-Mac OS 8.5's own icon resources, read from Infinite Mac's "Mac OS 8.5 HD"
-disk (the 200 MB HFS image its emulator boots, fetched as the site serves
-it, 256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and
-read with machfs 1.3 and macresources 1.2), not captured from the
-emulator, which presents no CD, floppy or file server (integration review
-G round 7). Each is a 32 x 32 RGBA PNG decoded as 8.5's Icon Services
-draws it: an `icns` family's `il32` image (RLE, per channel) with its 8-bit
-`l8mk` mask where the family has one, else its `icl8` image in the 8-bit
-system palette with its `ICN#` mask. The generic icons live in System
-Resources (new in 8.5) as `icns` under the System file's IDs; the System
-file keeps 8.1's `ICN#`/`icl8` of the same ID, which the core's old CD-ROM,
-floppy, RAM disk and file server art matched pixel for pixel. The special
-folders' old art was not their 8.1 resource but other art in 8.5's colors;
-the 1-bit rows below come from the files the Resource column names. Every
-resource fork on the disk was searched for the core's other 1-bit icons
-(`ICN#`/`icl8` and `icns`). `platinumIconShadows.test.ts`'s
-`FROM_RESOURCES` compares each file below with the core art it names, and
-its `NO_85_CAPTURE` lists the icons with no match on the disk.
+Mac OS 8.5's own icon resources. They were read from a disk image, not
+captured from the emulator, which presents no CD, floppy or file server
+(integration review G round 7).
+
+**Where they came from.** Infinite Mac's "Mac OS 8.5 HD" disk is the 200 MB
+HFS image its emulator boots. It was fetched as the site serves it, in
+256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and read
+with machfs 1.3 and macresources 1.2.
+
+**How each is decoded.** Each file is a 32 x 32 RGBA PNG, decoded as 8.5's
+Icon Services draws it. Where the icon has an `icns` family, it is that
+family's `il32` image (RLE, per channel) with its 8-bit `l8mk` mask.
+Otherwise it is the `icl8` image in the 8-bit system palette, with its
+`ICN#` mask.
+
+**Where 8.5 keeps them.** The generic icons live in System Resources, new in
+8.5, as `icns` under the System file's IDs. The System file keeps 8.1's
+`ICN#`/`icl8` of the same ID, which the core's old CD-ROM, floppy, RAM disk
+and file server art matched pixel for pixel. The special folders' old art
+was not their 8.1 resource but other art in 8.5's colors. The 1-bit rows
+below come from the files the Resource column names.
+
+**How they are checked.** Every resource fork on the disk was searched for
+the core's other 1-bit icons, as `ICN#`/`icl8` and as `icns`. In
+`platinumIconShadows.test.ts`, `FROM_RESOURCES` compares each file below with
+the core art it names, and `NO_85_CAPTURE` lists the icons with no match on
+the disk.
 
 | File | Resource (System Folder) | Core art |
 | --- | --- | --- |
@@ -240,14 +276,18 @@ its `NO_85_CAPTURE` lists the icons with no match on the disk.
 
 ## `screenshots/zoom-rects/mac-os-8.5/`
 
-Mac OS 8.5's Finder zooming (the same emulator as `mac-os-8.5/`), frames
-read off the canvas with their times in ms (`frames.txt`), scripted by the
-same `capture-references.mjs run … --disk "Mac OS 8.5"` command as
-`mac-os-8.5/` (its `--scenes` retake included); each folder holds exactly
-the frames its `frames.txt` lists. The references
-for where the zoom rectangles end and begin (`ClassicyZoomRects.ts`'s
-`classicyWindowZoomRect`, `docs/AGENT-REFERENCE.md` §4.1, "Zoom
-rectangles"; the window-core report, round 3).
+Mac OS 8.5's Finder zooming a window, on the same emulator as `mac-os-8.5/`.
+The frames are read off the canvas. Each folder's `frames.txt` lists them
+with their times in milliseconds, and the folder holds exactly those frames.
+
+The same `capture-references.mjs run … --disk "Mac OS 8.5"` command as
+[`mac-os-8.5/`](#screenshotsmac-os-85) scripts them, its `--scenes` retake
+included.
+
+They are the references for where the zoom rectangles begin and end:
+`classicyWindowZoomRect` in `ClassicyZoomRects.ts`, described in
+[AGENT-REFERENCE §4.1, "Zoom rectangles"](../../../../docs/reference/04-01-windows.md#zoom-rectangles)
+(the window-core report, round 3).
 
 | Folder | Shows |
 | --- | --- |
@@ -256,16 +296,23 @@ rectangles"; the window-core report, round 3).
 
 ## `screenshots/higos8/`
 
-Figures of the Mac OS 8 Human Interface Guidelines
-(`Apple_HIGOS8_1997_Guidelines.pdf`, and its 1996 draft,
-`Apple_HIGOS8_1996_Guidelines.pdf`) as the PDFs embed them: 1:1 screen
-bitmaps, extracted with `pdfimages -png`. The 1997 PDF prints some figures in
-the screen's own palette (Figures 3-2, 3-6 and 3-8: the window's face #DDDDDD,
-the colors Mac OS 8.1 draws) and others in a palette lifted from it, about
-v^0.81 (Figures 3-3, 3-4, 3-5 and 3-7: #DDDDDD printed #E3E4E4, #CCCCCC #D5D5D6,
-#999999 #A9A9A9, #FF6666 #FC7D78); the draft prints its own lifted palette
-(the face #E4E4E4). So a lifted figure gives the pixels' places, and a
-screen figure their colors.
+Figures of the Mac OS 8 Human Interface Guidelines as the PDFs embed them:
+1:1 screen bitmaps, extracted with `pdfimages -png`. The PDFs are
+`Apple_HIGOS8_1997_Guidelines.pdf` and its 1996 draft,
+`Apple_HIGOS8_1996_Guidelines.pdf`.
+
+The figures are not all printed in the same colors:
+
+- **Screen palette.** The 1997 PDF prints Figures 3-2, 3-6 and 3-8 in the
+  screen's own palette: the window's face is #DDDDDD, the colors Mac OS 8.1
+  draws.
+- **Lifted palette.** It prints Figures 3-3, 3-4, 3-5 and 3-7 in a palette
+  lifted from the screen's, about v^0.81: #DDDDDD is printed #E3E4E4,
+  #CCCCCC #D5D5D6, #999999 #A9A9A9 and #FF6666 #FC7D78.
+- **The draft** prints its own lifted palette, with the face #E4E4E4.
+
+So a lifted figure gives the pixels' places, and a screen figure gives their
+colors.
 
 | File | Shows |
 | --- | --- |
@@ -284,12 +331,16 @@ screen figure their colors.
 
 ## `screenshots/easy-open/`
 
-Mac OS Easy Open's dialog on Mac OS 8.1 (Infinite Mac, 640 x 480, the same
-capture method and color mapping as above): what the Finder shows for a
-document no application opens (Apple Menu Options Prefs, from Find File's
-Open Item or a Finder window). The references for `FinderOpenWith.internal.tsx`
-(the feature-review integration's finder track, fix rounds 3 and 4).
-This install's Highlight Color is Black & White.
+Mac OS Easy Open's dialog on Mac OS 8.1: what the Finder shows for a
+document no application opens. Here the document is Apple Menu Options
+Prefs, opened from Find File's Open Item or from a Finder window.
+
+The captures are from Infinite Mac at 640 x 480, with the same capture
+method and color mapping as [`mac-os-8.1/`](#screenshotsmac-os-81). This
+install's Highlight Color is Black & White.
+
+They are the references for `FinderOpenWith.internal.tsx` (the
+feature-review integration's finder track, fix rounds 3 and 4).
 
 | File | Shows |
 | --- | --- |
@@ -315,19 +366,22 @@ This install's Highlight Color is Black & White.
 | `81-easy-open-no-application-alert.png` | Easy Open on, no application left to offer: Easy Open's own stop alert, 380 x 170 at (129, 74), white, the 1-bit stop sign, "The document “Apple Menu Options Prefs” could not be opened, because the application program that created it could not be found." and, in the same bold system font, "Could not find a translation extension with appropriate translators.", OK |
 | `81-standard-file-list.png` | Standard File's list with three rows keeps its dimmed vertical scroll bar |
 
-`screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png`: the
-Apple menu's Find File with Find File running, its Find window closed and
-Items Found open: Find File comes forward with Items Found alone.
+`screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png` shows
+Find File chosen from the Apple menu while Find File is running, with its
+Find window closed and Items Found open. Find File comes forward with Items
+Found alone.
 
 ## `screenshots/mac-os-8.5/date-time/`
 
-Mac OS 8.5's Date & Time control panel and its dialogs as Infinite Mac runs
-them (its "Mac OS 8.5" disk, 640 x 480), scripted with the rest of
-`mac-os-8.5/` (the scenes of the feature-review 8.5 audit's
-`audit-85/dialogs-time/`), with one hand-made Mac OS 8.1 capture for
-comparison: the references for `ClassicyDateAndTimeManager.tsx` and
+Mac OS 8.5's Date & Time control panel and its dialogs, as Infinite Mac runs
+them from its "Mac OS 8.5" disk at 640 x 480. They are scripted with the
+rest of `mac-os-8.5/`, and recreate the scenes of the feature-review 8.5
+audit's `audit-85/dialogs-time/`. One hand-made Mac OS 8.1 capture is kept
+for comparison.
+
+They are the references for `ClassicyDateAndTimeManager.tsx` and
 `ClassicyDateAndTimeDialogs.internal.tsx` (finder round 3, the audit's D16
-to D23). The disk's city is Montréal and its Highlight Color Purple
+to D23). The disk's city is Montréal, and its Highlight Color is Purple
 (#CCCCFF).
 
 | File | Shows |

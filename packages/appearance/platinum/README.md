@@ -182,9 +182,10 @@ and
 ### Evidence
 
 [`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/platinum/EVIDENCE.md)
-lists the values the package draws one row each, with the Mac OS 8.1 or 8.5
-capture or HIGOS8 figure it came from and the theme value that holds it,
-checked by a test.
+records where each value the package draws came from. Every size and color
+has one row: the Mac OS 8.5 or 8.1 capture, or the figure in Apple's
+guidelines, that it was read from, and the theme value that holds it. A test
+fails when a row and the package disagree.
 
 ## Developing
 
