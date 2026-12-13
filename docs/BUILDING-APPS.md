@@ -1127,7 +1127,16 @@ An action type that starts with a prefix higher in the list, such as
 
 ## 9. Menus
 
-Menu items are **plain data**, not components.
+Every app has menus: the lists of commands a person pulls down to work with
+it, such as File and Edit. Where they are drawn depends on the Appearance
+Package. Platinum and System 7 draw one menu bar across the top of the
+screen, which shows the menus of whichever window is in front. Windows 98
+draws a menu bar inside each window. You write your menus once, and
+Classicy draws them in the right place.
+
+You give a window its menus through its `appMenu` prop, as a list of menu
+items. Menu items are **plain data**, not components. Each one is an object
+of this shape:
 
 ```ts
 interface ClassicyMenuItem {
@@ -1151,9 +1160,26 @@ interface ClassicyMenuItem {
 }
 ```
 
-`{ id: "spacer" }` is the separator.
+Only `id` is required. The fields you will use most:
+
+- `title` is the text shown, and `disabled` dims the item.
+- `onClickFunc` runs when the item is chosen. Or give `event` and
+  `eventData`, and choosing the item dispatches that action.
+- `menuChildren` makes the item a menu of its own. At the top level that is
+  a menu in the bar; lower down it is a submenu.
+- `keyboardShortcut` is the key combination that chooses the item without
+  opening the menu. Use Control (⌃) or Option (⌥) as the modifier, never
+  Command: the browser keeps Command for itself.
+- `checked` draws a check mark beside the item, for a setting that is on.
+
+`{ id: "spacer" }` is the separator, the dividing line between groups of
+items.
 
 ### An app menu
+
+Here is a File menu with an About item, a Save command that is dimmed until
+there is something to save, and a Status submenu with a check mark on the
+current choice:
 
 ```tsx
 const appMenu = useMemo(() => [{
@@ -1186,6 +1212,9 @@ const appMenu = useMemo(() => [{
 <ClassicyWindow appMenu={appMenu} /* … */ >
 ```
 
+The menu is rebuilt when `dirty` or `status` changes, which is how Save
+dims and the check mark moves. Two rules come with it:
+
 > **Memoize `appMenu`.** `ClassicyWindow` writes it to the store behind a
 > structural signature guard. An inline array literal defeats the guard and has
 > previously caused render loops. The same applies to `contextMenu` and
@@ -1197,18 +1226,26 @@ const appMenu = useMemo(() => [{
 
 ### Quitting
 
-Every app gets a **File ▸ Quit** item without writing one. `ClassicyApp`
-adds it to each of its non-modal windows' `appMenu` and to its
-`windowlessMenu`: the last command of the menu titled File (found by an id
-ending `_file` or the title "File"), after a divider, or, when the menus
-have no File menu, a File menu holding Quit alone, placed first. Its id is
-`${appId}_quit`, so the shortcut registry, the Keyboard Shortcuts topic and
-the Keyboard control panel find it like a bundled app's.
+Quitting closes an app and all its windows. Every app gets a
+**File ▸ Quit** item without writing one, titled and placed as the active
+package expects.
+
+`ClassicyApp` adds the item to each of its non-modal windows' `appMenu` and
+to its `windowlessMenu`. It becomes the last command of the menu titled
+File, after a divider. (Classicy finds that menu by an id ending `_file` or
+by the title "File".) When the menus have no File menu, it adds a File menu
+holding Quit alone, placed first. The item's id is `${appId}_quit`, so the
+shortcut registry, the Keyboard Shortcuts topic and the Keyboard control
+panel find it like a bundled app's.
+
+Each package titles the item in its own way:
 
 | Package | Title | Keyboard equivalent | Access key |
 |---|---|---|---|
 | Platinum, System 7 | Quit | ⌥Q (Classicy's stand-in for ⌘Q, which the browser keeps) | none |
 | Windows 98 | Exit (the window bar retitles it, at the end of File) | none (`layout.menu.quitShortcut: "none"`; Alt+F4 closes the window) | X |
+
+You can change what you get:
 
 - **Opting out.** `quitMenuItem={false}` adds nothing; the Finder does, since
   the Finder never quits. Extensions get none.
@@ -1224,9 +1261,11 @@ the Keyboard control panel find it like a bundled app's.
   `[{ id: `${appId}_file`, title: "File", menuChildren: [] }]` for a File menu
   holding Quit alone.
 
-The item quits through `requestClassicyAppQuit(appId)` (`ClassicyAppQuit.ts`),
-never by dispatching `ClassicyAppClose` itself. An app with unsaved work
-registers a **quit guard** from an effect, and the guard asks the user:
+**Asking before quitting.** An app with unsaved work should ask before it
+goes. The item quits through `requestClassicyAppQuit(appId)`
+(`ClassicyAppQuit.ts`), never by dispatching `ClassicyAppClose` itself, and
+that function first runs your app's **quit guard** if it has one. Register
+the guard from an effect, and have it ask the user:
 
 ```tsx
 useEffect(
@@ -1238,6 +1277,8 @@ useEffect(
     [dirty],
 )
 ```
+
+How the guard and the functions around it behave:
 
 - The guard resolves `true` to quit, `false` to keep running (the user chose
   Cancel). One that throws or rejects is a refusal, logged. It must always
@@ -1261,6 +1302,9 @@ unsaved stack.
 
 ### Menu helpers
 
+These functions build the standard items for you, so they are titled and
+wired the same way in every app:
+
 ```ts
 quitAppHelper(appId, appName, appIcon)                    // → ActionMessage (quits at once, no guard)
 quitMenuItemHelper(appId, appName, appIcon, accessKey?)   // → ClassicyMenuItem (quits through the guard)
@@ -1268,7 +1312,14 @@ closeWindowMenuItemHelper(id, onClickFunc)
 closeAllWindowsMenuItemHelper(id, onClickFunc)
 ```
 
+The two quit helpers differ in one way that matters: only
+`quitMenuItemHelper` runs the quit guard described above.
+
 ### Menu hooks
+
+These hooks build the menus and behavior that most apps share: an About
+item and its window, closing a window, the Help menu and a standard Edit
+menu.
 
 ```ts
 useClassicyAboutMenu(appId, appName, appIcon)  // → { aboutMenuItem, aboutWindow }
@@ -1277,12 +1328,37 @@ useClassicyHelpMenu(appId, items)              // items MUST be memoized
 useClassicyEditMenu(idPrefix)                  // → a standard Edit menu item
 ```
 
-`useClassicyHelpMenu` is the way to add help items: they join the one standard Help menu (About, Show/Hide Balloons, Keyboard Shortcuts, then yours). A top-level "Help" menu in your `appMenu` is folded into that same menu, right after Keyboard Shortcuts, so the bar never draws two; prefer the hook.
+The rest of this section takes them in turn.
 
-`ClassicyApp`'s optional `windowlessMenu` prop holds the menus shown while the app is the front application with no open window (File ▸ New, Open, Quit: the Mac keeps an application's menu bar with every window closed); it is not `ClassicyWindow`'s `appMenu`, and an open document window (About included) keeps it out, while a dialog, an alert or a palette does not, so these menus are the bar's under them (dimmed under a modal). Memoize it. Its `onReopen` prop is called when the app, running with no window open, is opened again (its icon, the Apple menu, Recent Applications), as Finder 8 sends a running application the reopen Apple event: show a window as on launch, as SimpleText opens an untitled one.
+**Help.** `useClassicyHelpMenu` is the way to add help items. They join
+the one standard Help menu, after the system's own items such as
+Show/Hide Balloons and Keyboard Shortcuts. A top-level "Help" menu in your
+`appMenu` is folded into that same menu, after the items you registered, so
+the bar never draws two. Prefer the hook.
 
-`useClassicyAboutMenu` returns both a menu item and the window that renders it.
-Put the item in your File menu and render `aboutWindow` as a `ClassicyApp` child:
+**Menus with no window open.** `ClassicyApp`'s optional `windowlessMenu`
+prop holds the menus shown while the app is the front application with no
+open window, for example File ▸ New, Open and Quit. It applies where the
+menu bar belongs to the screen, as under Platinum and System 7: there, an
+application keeps its menu bar with every window closed. Under a package
+that draws menus inside windows, such as Windows 98, there is no bar to
+show them in, and only their keyboard shortcuts act.
+
+- It is not `ClassicyWindow`'s `appMenu`. An open document window, About
+  included, keeps it out.
+- A dialog, an alert or a palette does not keep it out, so these menus are
+  the bar's under them (dimmed under a modal).
+- Memoize it.
+
+**Opening an app that is already running.** `ClassicyApp`'s `onReopen` prop
+is called when the app, running with no window open, is opened again: from
+its icon, from the system menu or from Recent Applications. Show a window
+as on launch, as SimpleText opens an untitled one. (Mac OS 8's Finder sends
+a running application the reopen Apple event for the same purpose.)
+
+**About.** `useClassicyAboutMenu` returns both a menu item and the window
+that the item opens. Put the item in your File menu and render
+`aboutWindow` as a `ClassicyApp` child:
 
 ```tsx
 const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(appId, appName, appIcon)
@@ -1293,26 +1369,40 @@ const { aboutMenuItem, aboutWindow } = useClassicyAboutMenu(appId, appName, appI
 </ClassicyApp>
 ```
 
-`ClassicyDesktopMenuBar` hoists the About entry into the Apple menu and strips it
-from your File menu before rendering, so listing it in File is correct. Keep the
-item's id, `${appId}_about`: it is how both menu bars find it and title it with
-a package's display name (§4, "Display overrides: what your app must do").
+Listing the About item in File is correct in every package, even though it
+is not always drawn there. Under a screen menu bar, `ClassicyDesktopMenuBar`
+hoists the About entry into the system menu (the Apple menu, under Platinum
+and System 7) and strips it from your File menu before rendering. Keep the
+item's id, `${appId}_about`: it is how both menu bars find it and title it
+with a package's display name
+([§4, "Display overrides: what your app must do"](#display-overrides-what-your-app-must-do)).
 
-Help has one menu, the system's, in every package. Put your help commands
-there with `useClassicyHelpMenu(appId, items)`, which publishes them for your
-app (`Desktop.helpMenu[appId]`): the menu bar shows them while your app is
-focused, after About Balloon Help… and Show/Hide Balloons and a divider. A
-top-level Help menu in your `appMenu` (an item with `menuChildren` titled
-"Help", with an id ending in `_help`, or with `part: "help"`) is not drawn as
-a second "Help" title either: its items are merged into the system Help
-menu, after a divider and the registered items, and an item that repeats the
-balloon toggle (`event: "ClassicyDesktopSetBalloonHelp"`) is dropped. Under a
-package with a taskbar (the Windows 98 shell) there is no screen menu bar, so
-each of your windows' own menu bars ends with that same Help menu, your About
-item last in it as "About <your app's name>". Keyboard equivalents of your
-Help items stay yours: they fire only while your app is focused.
+**Where the Help menu is drawn.** Help has one menu, the system's, in every
+package. Put your help commands there with
+`useClassicyHelpMenu(appId, items)`, which publishes them for your app
+(`Desktop.helpMenu[appId]`). The menu bar shows them while your app is
+focused, after the system's own items and a divider.
+
+A top-level Help menu in your `appMenu` is not drawn as a second "Help"
+title either. Classicy recognizes one as an item with `menuChildren` that
+is titled "Help", has an id ending in `_help`, or has `part: "help"`. Its
+items are merged into the system Help menu, after a divider and the
+registered items. An item that repeats the balloon toggle
+(`event: "ClassicyDesktopSetBalloonHelp"`) is dropped.
+
+Under a package with a taskbar (the Windows 98 shell) there is no screen
+menu bar. There, each of your windows' own menu bars ends with that same
+Help menu, your About item last in it as "About <your app's name>".
+
+Keyboard equivalents of your Help items stay yours: they fire only while
+your app is focused.
 
 ### Balloon help on menu items
+
+Balloon help is the short description a person sees when they point at
+something and ask what it is ([section 13](#13-balloon-help)). A menu item
+can carry one, which is most useful on a dimmed item: it can say why the
+command is unavailable.
 
 Menu items are data, so balloon help rides along as the `balloon` field rather
 than a `<ClassicyBalloonHelp>` wrapper. Wrappers are for JSX controls.
@@ -1338,10 +1428,9 @@ const quitMenuItem = {
 
 ### Contextual menus
 
-Right-click menus resolve innermost-first:
-
-`ClassicyContextualMenuTarget` → window `contextMenu` → app `contextMenu` →
-desktop default (empty desktop only).
+A contextual menu opens at the pointer when a person right-clicks, and
+holds the commands for the thing they clicked. To give an element one, wrap
+it in `ClassicyContextualMenuTarget`:
 
 ```tsx
 <ClassicyContextualMenuTarget menuItems={[{ id: "copy", title: "Copy" }]}>
@@ -1349,11 +1438,18 @@ desktop default (empty desktop only).
 </ClassicyContextualMenuTarget>
 ```
 
+A window and an app can each have a `contextMenu` too. When several apply,
+right-click menus resolve innermost-first:
+
+`ClassicyContextualMenuTarget` → window `contextMenu` → app `contextMenu` →
+desktop default (empty desktop only).
+
 Every layer checks `e.defaultPrevented`, so a control with its own right-click
 behavior calls `e.preventDefault()` and stays silent. Right-clicking a window
 focuses it first, so the menu always tracks focus.
 
-To open a menu at an arbitrary point yourself:
+To open a menu at an arbitrary point yourself, for a drop-down of your own
+say, render `ClassicyContextualMenu` with the position:
 
 ```tsx
 <ClassicyContextualMenu
@@ -1366,7 +1462,14 @@ To open a menu at an arbitrary point yourself:
 
 ### Menu bar extensions
 
-Put an icon in the right-hand menu-bar tray:
+A menu bar extension is a small item that stays on screen whichever app is
+in front, as the clock does. Use one for something a person should always
+be able to reach, such as a status indicator with a menu.
+
+Where it is drawn depends on the package. Under a screen menu bar it sits
+at the right-hand end of the bar. Under a package with a taskbar, such as
+Windows 98, it sits in the taskbar's status area as an icon. This one
+shows the app's icon and opens a menu:
 
 ```tsx
 <ClassicyMenuBarExtension id="myapp_menu" order={1} title={appName} menuItems={items}>
@@ -1381,7 +1484,15 @@ Props: `id`, `order` (default `0`), `icon`, `title`, `menuItems`, `onClick`,
 
 ## 10. Icons
 
-Register icons **once, at module scope**, before anything renders.
+Classicy keeps every icon in one registry, under a dotted path such as
+`applications.myApp.app`. Your app adds its icons to the registry and then
+asks for them by path. The indirection is what lets an Appearance Package
+swap the art: the same path gives a Platinum folder under Platinum and a
+Windows 98 folder under Windows 98.
+
+So there are two steps, registering and reading. Register icons **once, at
+module scope**, before anything renders. Read them inside a component, at
+render:
 
 ```tsx
 import { registerClassicyIcons, useClassicyAsset } from '@classicy/classicy'
@@ -1404,8 +1515,9 @@ Outside a component, read at call time with
 in a module-scope constant; a later registration or appearance-package switch
 would not reach it.
 
-Bundled icons are read the same way, by dotted path (the `ClassicyIcons`
-constant is only the tree Platinum ships and misses later registrations):
+Bundled icons are read the same way, by dotted path. (The `ClassicyIcons`
+constant is only the tree Platinum ships and misses later registrations, so
+do not read from it.)
 
 ```ts
 useClassicyAsset('icons', 'system.files.document')
@@ -1415,12 +1527,18 @@ useClassicyAsset('icons', 'system.macos')
 ```
 
 An Appearance Package can also replace your app's icon by id
-(`apps["MyApp.app"].icon`), separately from the icon registry: the registry
-swaps the art behind a key for every user of that key, while `apps[id].icon`
-changes only how your app is shown, wherever its icon is drawn. Your `icon`
-prop stays the app's own icon in the store.
+(`apps["MyApp.app"].icon`), separately from the icon registry. The two do
+different things:
 
-Override the alias-badge artwork with `registerClassicySystemArt("platinum", { aliasBadge })`. Cursors, wallpapers, fonts and the rest of the system art register the same way; see AGENT-REFERENCE §5 (Asset registries).
+- The registry swaps the art behind a key for every user of that key.
+- `apps[id].icon` changes only how your app is shown, wherever its icon is
+  drawn. Your `icon` prop stays the app's own icon in the store.
+
+Icons are one kind of art among several. Override the alias-badge artwork
+with `registerClassicySystemArt("platinum", { aliasBadge })`. Cursors,
+wallpapers, fonts and the rest of the system art register the same way; the
+[asset registries reference](reference/05-asset-registries.md) lists them
+all.
 
 ---
 
