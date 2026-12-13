@@ -34,24 +34,24 @@ describe("useClassicyMenuItemShortcut", () => {
 		restore = activateTestWindowsKeysPackage({
 			keyboard: { contextMenuKey: true, editableShortcuts: true },
 		});
-		store({ finder_file_open: "command+k" });
+		store({ global_open: "command+k" });
 		const { result } = renderHook(() =>
 			useClassicyMenuItemShortcut("finder_file_open", "⌘O"),
 		);
 		expect(result.current).toBe("⌘K");
-		store({ finder_file_open: "control+command+j" });
+		store({ global_open: "control+command+j" });
 		expect(result.current).toBe("⌃⌘J");
 		store(undefined);
 		expect(result.current).toBe("⌘O");
 	});
 
 	it("gives the app's own chord without the key, whatever is stored", () => {
-		store({ finder_file_open: "command+k" });
+		store({ global_open: "command+k" });
 		const { result } = renderHook(() => useClassicyMenuItemShortcuts());
 		expect(result.current("finder_file_open", "⌘O")).toBe("⌘O");
 		// One identity without the key, so a builder's memo keeps.
 		const first = result.current;
-		store({ finder_file_open: "command+j" });
+		store({ global_open: "command+j" });
 		expect(result.current).toBe(first);
 	});
 });

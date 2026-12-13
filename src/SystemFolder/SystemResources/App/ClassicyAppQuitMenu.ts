@@ -15,7 +15,8 @@ export const CLASSICY_APP_QUIT_SHORTCUT = "⌥Q";
 export type ClassicyAppQuitMenuItemOptions = {
 	/**
 	 * The item's keyboard equivalent, in a menu item's form (`"⌥Q"`),
-	 * resolved through the editable shortcut registry under `${appId}_quit`;
+	 * resolved through the editable shortcut registry under the global
+	 * `global_quit`, shared by every app (#402);
 	 * `false` for none. A package that drops the Quit chord
 	 * (`layout.menu.quitShortcut` `"none"`, Windows 98, where Exit takes no
 	 * shortcut) wins over this, so bundled apps match the host's there (#371);
