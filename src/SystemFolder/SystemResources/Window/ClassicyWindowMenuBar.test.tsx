@@ -815,6 +815,14 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 		fireEvent.click(item);
 		dispatchAnimationEnd(item);
 		await waitFor(() => expect(item).not.toHaveClass("pressed"));
+		// The item's command runs a frame after its flash ends
+		// (`finishFlash`); wait that frame, so it has run, here, before the
+		// test moves on: left pending, it ran whenever the frame came, after a
+		// later activation or before it, as the machine's load had it.
+		await act(
+			() =>
+				new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+		);
 	};
 
 	beforeEach(() => {
@@ -873,15 +881,20 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 			a.setSelectionRange(0, 0);
 		});
 		// Window b becomes the active one: its Select All leaves a's field be.
+		// Window a gives its field's focus up, as a ClassicyWindow that stops
+		// being active does (ClassicyWindowKeyboardFocus), so taking it back
+		// below is a real focus change the Edit menu hears.
 		rerender(
 			<>
 				<Window windowId="a" active={false} />
 				<Window windowId="b" active />
 			</>,
 		);
+		act(() => a.blur());
 		await choose("b", "select_all");
 		expect([a.selectionStart, a.selectionEnd]).toEqual([0, 0]);
-		// Window a active again: its own Select All selects its field.
+		// Window a active again, its field focused: its own Select All
+		// selects its field.
 		rerender(
 			<>
 				<Window windowId="a" active />
@@ -890,10 +903,7 @@ describe("a window bar's Edit menu under Windows 98's layout (C9)", () => {
 		);
 		act(() => a.focus());
 		await choose("a", "select_all");
-		// The item's command may run after its flash ends; wait for it.
-		await waitFor(() =>
-			expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]),
-		);
+		expect([a.selectionStart, a.selectionEnd]).toEqual([0, 11]);
 	});
 
 	// A window that stops being active gives its focus up a moment later,
