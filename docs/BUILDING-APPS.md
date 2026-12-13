@@ -290,7 +290,7 @@ including the few this guide leaves to later sections.
 | `showInApplicationsFolder` | `true` | List the app in the derived Applications folder. Independent of the above. |
 | `desktopIconBalloonHelp` | manifest `description` | The help text shown for the desktop icon. See the note below. |
 | `addSystemMenu` | — | Add the app to the system menu. Forced off for extensions. See the note below. |
-| `extension` | `false` | Background app: always open, no icon, no focus, no system-menu entry. |
+| `extension` | `false` | Background app: always open, no icon, no focus, no system-menu entry ([section 16](#16-extensions-global-shortcuts-and-control-strip-modules)). |
 | `globalShortcuts` | — | Honored **only** when `extension` is set. |
 | `bootIcon` | — | Show an icon in the startup parade, the icons drawn while the desktop starts. `true` uses the app icon; a string uses that icon. An `extension` parades already; `false` keeps it out. |
 | `debug` | `false` | Render a JSON-tree debugger window over the app's store entry. |
@@ -316,7 +316,8 @@ Notes on the table:
 - **`desktopIconBalloonHelp`.** A bare string is titled with the name the
   icon shows. Pass it only for copy of your own. Given, it beats a
   package's `description`. Omitted, the icon shows the package's
-  `description`, else the manifest's, resolved at render.
+  `description`, else the manifest's
+  ([section 7](#7-manifests-registerapp)), resolved at render.
   [Section 13](#13-balloon-help) explains balloon help.
 - **`addSystemMenu`.** The system menu is the desktop's own menu, where
   things that are always at hand are listed. Platinum and System 7 draw it
@@ -447,8 +448,8 @@ Your app has work to do only where it draws or builds from its own name:
 ## 5. `ClassicyWindow` reference
 
 `ClassicyWindow` draws one window: its title bar and the controls on it,
-its scroll bars, and your content inside. The active Appearance Package
-decides how each of those is drawn, so the same window looks at home on
+its scroll bars, and your content inside. The active Appearance Package,
+the look the host loaded, decides how each of those is drawn, so the same window looks at home on
 every desktop. Classicy also keeps track of the window for you: where it
 is, whether it is open, and which window is in front.
 
@@ -522,9 +523,9 @@ Notes on the table:
   window smaller. About This Computer uses it.
 - **`initialPosition`.** Each of x and y is a `number`, or a named place:
   `"left"`/`"center"`/`"right"` for x and `"top"`/`"center"`/`"bottom"` for
-  y, measured against the desktop the window opens in. y also takes the
-  places Mac OS gives its dialogs, `"alert"`, `"finderAlert"` and
-  `"standardFile"`, and `{ bottom: n }`. The
+  y, measured against the desktop the window opens in. y also takes
+  `{ bottom: n }` and three places named for dialogs: `"alert"`,
+  `"finderAlert"` and `"standardFile"`. The
   [windows reference](reference/04-01-windows.md) says where each one puts
   the window.
 - **`windowType`.** A tool palette floats beside the document windows it
@@ -556,10 +557,10 @@ initialPosition={["center", "center"]}
 Those are only where the window starts. After that, the person using the
 desktop decides, and Classicy remembers:
 
-- A window is drawn where it was left, past an edge of the desktop or under
-  the menu bar included, as far as a drag could have put it. (Mac OS 8.1
-  keeps a window where it is let go.) Under a package with a taskbar, such
-  as Windows 98, a window also stays above the taskbar.
+- A window is drawn where it was left, as far as a drag could have put it.
+  That includes past an edge of the desktop and under the menu bar. (Mac OS
+  8.1 keeps a window where it is let go.) Under a package with a taskbar,
+  such as Windows 98, a window also stays above the taskbar.
 - A window out of the pointer's reach, saved off the edge of a large screen
   say, is brought back into view on load and whenever the desktop resizes,
   so it comes back on a small one.
@@ -660,8 +661,9 @@ has the rest.
 
 ### Window ids must be unique per instance
 
-A window's id is its key in the store, and the store has one record per id
-across the whole desktop. If a component that renders a window is itself
+A window's id is its key in the store
+([section 6](#6-state-the-store-selectors-dispatch)), and the store has one
+record per id across the whole desktop. If a component that renders a window is itself
 rendered more than once, derive the window id from the instance. A shared id
 lets two instances collide in the store, and the first to unmount destroys
 the other's entry.
@@ -692,8 +694,9 @@ Use the store for state that must survive a reload, or that the desktop or
 another app needs to see. Ordinary React state is still right for
 everything else, such as which tab of a dialog is showing.
 
-The store is Zustand. The app slice is **`System.Manager.Applications`** — not
-`.App`. Each app's record there has this shape:
+The store is built on Zustand. The app slice is
+**`System.Manager.Applications`** (not `.App`, a common slip). Each app's
+record there has this shape:
 
 ```ts
 interface ClassicyStoreSystemApp {
@@ -1234,7 +1237,9 @@ package expects.
 to its `windowlessMenu`. It becomes the last command of the menu titled
 File, after a divider. (Classicy finds that menu by an id ending `_file` or
 by the title "File".) When the menus have no File menu, it adds a File menu
-holding Quit alone, placed first. The item's id is `${appId}_quit`, so the
+holding Quit alone, placed first.
+
+The item's id is `${appId}_quit`, so the
 shortcut registry, the Keyboard Shortcuts topic and the Keyboard control
 panel find it like a bundled app's.
 
@@ -1577,13 +1582,16 @@ arrives depends on your manifest:
 - Otherwise Finder builds `` `ClassicyApp${name}OpenFile` `` and the generic
   handler appends the path to `apps[id].data.openFiles` and opens the app.
   `name` here is always the internal name (the record's), never a package's
-  display name, so the type does not change with the Appearance Package.
+  display name
+  (["Display overrides: what your app must do"](#display-overrides-what-your-app-must-do)),
+  so the type does not change with the Appearance Package.
 
 Your app may also be handed a document of **any** type. When the user opens
 a document no application registered its type for, the Finder asks which
 application should open it. Platinum and System 7 ask as Mac OS 8.1's Easy
-Open did, and Windows 98 shows an Open With dialog. Under Easy Open the
-Finder may not ask at all: it opens the document in the application chosen
+Open did, and Windows 98 shows an Open With dialog.
+
+Under Easy Open the Finder may not ask at all: it opens the document in the application chosen
 for that kind of document before, or in the one application offered. (The
 Mac OS Easy Open control panel sets which.)
 
@@ -1865,10 +1873,12 @@ sources"](reference/11-extension-seams.md#find-file-and-search-sources).
 
 Sometimes an app has to stop and ask the person something, or tell them
 something they must not miss. Classicy gives you four tools for that, and
-this section takes them in turn: an alert for a short message with buttons,
-a notification for when your app is in the background, the standard file
-dialogs for choosing and saving files, and forms for laying out a dialog of
-your own.
+this section takes them in turn:
+
+- an alert, for a short message with buttons;
+- a notification, for when your app is in the background;
+- the standard file dialogs, for choosing and saving files;
+- forms, for laying out a dialog of your own.
 
 ### Alerts
 
@@ -2076,8 +2086,8 @@ Three more things are worth knowing:
 - Your app can switch balloon help itself. Balloon help is globally
   switchable with
   `dispatch({ type: 'ClassicyDesktopSetBalloonHelp', disableBalloonHelp: true })`.
-- For the app's desktop icon, do nothing: the manifest `description` is the
-  balloon.
+- For the app's desktop icon, do nothing: the manifest `description`
+  ([section 7](#7-manifests-registerapp)) is the balloon.
 - A menu item takes its help as data
   (["Balloon help on menu items"](#balloon-help-on-menu-items), in section 9).
 
@@ -2186,7 +2196,7 @@ const isRunning = useAppManager((s) => appId in (s.System.Manager.Applications.a
 
 A global keyboard shortcut works whichever app is in front. Global keyboard
 shortcuts are honored **only** for extensions. Each names the keys and the
-action to dispatch when they are pressed:
+action ([section 6](#6-state-the-store-selectors-dispatch)) to dispatch when they are pressed:
 
 ```tsx
 <ClassicyApp
@@ -2248,7 +2258,7 @@ and a command that opens its control panel. How modules behave:
 
 - **A menu or a surface.** `menuItems` (an array, or a hook returning one) pops
   up a menu; a disabled item with class `classicyControlStripStatus` is the
-  italic status line. `content` (a component) pops up anything else — the Sound
+  italic status line. `content` (a component) pops up anything else; the Sound
   module's slider is one. `content` is ignored when `menuItems` is set.
 - **Hooks.** Each module renders as its own component, so the function forms of
   `icon` and `menuItems`, and `content`, may call hooks. Keep their hook calls
@@ -2290,7 +2300,8 @@ and a command that opens its control panel. How modules behave:
 Classicy saves the desktop as the person uses it, in the browser's
 `localStorage`. When they come back, their windows are where they left
 them and their files are still there. You do nothing to get this, but it
-shapes what your app may put in the store.
+shapes what your app may put in the store
+([section 6](#6-state-the-store-selectors-dispatch)).
 
 The store is written to `localStorage["classicyDesktopState"]`, debounced 500 ms,
 on every change. The file system is written to `localStorage["classicyStorage"]`.
