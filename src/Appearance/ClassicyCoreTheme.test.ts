@@ -29,7 +29,8 @@ import {
 
 const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 
-// The knobs off the floor (AGENT-REFERENCE §8, "Structural: no"): only the
+// The knobs off the floor (AGENT-REFERENCE §8, "Package knob families",
+// the table's "Structural: no" rows): only the
 // optional ones, read with a fallback: the file browser's list view's (HIGOS8
 // Figure 2-24), since a floor value would size every package's list, and the
 // zoom rectangles' opt-in, a package's own (ClassicyZoomRects.ts reads it

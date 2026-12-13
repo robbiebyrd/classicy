@@ -127,9 +127,10 @@ describe("the docs structure guard's helpers", () => {
 const ROOT = path.resolve(__dirname, "../..");
 const at = (file: string) => path.join(ROOT, file);
 
-/** Tracked and new (unignored) files, repo-relative. */
+/** Tracked and new (unignored) files, repo-relative (listed once per run). */
+let repoFileList: string[] | undefined;
 const repoFiles = (): string[] =>
-	execFileSync(
+	(repoFileList ??= execFileSync(
 		"git",
 		["ls-files", "--cached", "--others", "--exclude-standard"],
 		{
@@ -139,7 +140,7 @@ const repoFiles = (): string[] =>
 		},
 	)
 		.split("\n")
-		.filter((file) => file && existsSync(at(file)));
+		.filter((file) => file && existsSync(at(file))));
 
 const ARCHITECTURE = "docs/architecture";
 const REFERENCE_DIR = "docs/reference";
@@ -341,5 +342,175 @@ describe("the documentation structure (plan 0021-wkg)", () => {
 			);
 			expect(headings, file).toEqual(expected);
 		}
+	});
+});
+
+// A citation names a part of a numbered section: `§8, "Icon dimming"`.
+// Which document's § it is follows from the words before it: a plan's
+// (`plan 0020-w98 §5, "…"`, and a § after it in the same clause; not
+// checked here), BUILDING-APPS' own numbered
+// sections (cited there, or after "BUILDING-APPS"), else the public
+// reference, whose parts the index lists by name.
+
+type ClassicyDocCitation = {
+	file: string;
+	section: string;
+	name: string;
+	doc: "reference" | "building-apps";
+};
+
+/** A part's name as cited and as written: no code or emphasis marks, one kind of quote, no trailing stop. */
+const partKey = (text: string) =>
+	text
+		.replace(/[`*]/g, "")
+		.replace(/[‘’]/g, "'")
+		.replace(/\s+/g, " ")
+		.trim()
+		.replace(/[.:]$/, "")
+		.toLowerCase();
+
+/** Every `§N, "Name"` citation outside the plans, stories and specs, comment markers joining wrapped lines. */
+function classicyDocCitations(): ClassicyDocCitation[] {
+	const out: ClassicyDocCitation[] = [];
+	const files = repoFiles().filter(
+		(file) =>
+			!/^docs\/(plans|stories|superpowers)\//.test(file) &&
+			/\.(md|ts|tsx|mjs|js|scss)$/.test(file),
+	);
+	for (const file of files) {
+		const text = read(at(file)).replace(/\n\s*(?:\/\/+|\*|#+)?\s*/g, " ");
+		for (const match of text.matchAll(/§(\d+(?:\.\d+)*),?\s+"([^"]{2,80})"/g)) {
+			const before = text.slice(Math.max(0, match.index - 60), match.index);
+			if (/\bplan \d{4}-[a-z0-9]{3}\b[^.;()]{0,50}$/i.test(before)) continue;
+			const building =
+				/BUILDING-APPS[^§]{0,30}$/.test(before) ||
+				(file === "docs/BUILDING-APPS.md" &&
+					!/AGENT-REFERENCE[^§]{0,30}$/.test(before));
+			out.push({
+				file,
+				section: match[1],
+				name: match[2],
+				doc: building ? "building-apps" : "reference",
+			});
+		}
+	}
+	return out;
+}
+
+/** The parts a text names: its headings (less a leading number), bold leads, `Name:` paragraph leads and table rows' first cells. */
+function namedParts(text: string): string[] {
+	const parts: string[] = [];
+	let blank = true;
+	for (const { text: line } of proseLines(text)) {
+		const heading = /^#{1,6}\s+(?:\d+(?:\.\d+)*\.?\s+)?(.*?)\s*$/.exec(line);
+		if (heading) parts.push(partKey(heading[1]));
+		const bold = /^(?:[-*]\s+)?\*\*([^*]+)\*\*/.exec(line);
+		if (bold) parts.push(partKey(bold[1]));
+		const lead = blank ? /^([A-Z][^:]{1,60}):\s/.exec(line) : null;
+		if (lead) parts.push(partKey(lead[1]));
+		const cell = /^\|\s*([^|]+?)\s*\|/.exec(line);
+		if (cell) parts.push(partKey(cell[1]));
+		blank = line.trim() === "";
+	}
+	return parts;
+}
+
+const namesPart = (parts: string[], name: string) => {
+	const key = partKey(name);
+	return parts.some(
+		(part) =>
+			part === key || part.startsWith(`${key} (`) || part.startsWith(`${key}:`),
+	);
+};
+
+/** The index's section table: § to file. */
+const referenceSections = (): { section: string; file: string }[] =>
+	[
+		...read(at("docs/AGENT-REFERENCE.md")).matchAll(
+			/^\| ([\d.]+) \| .*?\]\((reference\/[^)#]+)\)/gm,
+		),
+	].map((m) => ({ section: m[1], file: `docs/${m[2]}` }));
+
+/** The files that hold §N: its own and its parts' (§5's moved guides too). */
+const filesOfSection = (section: string): string[] => {
+	const files = referenceSections()
+		.filter(
+			(row) => row.section === section || row.section.startsWith(`${section}.`),
+		)
+		.map((row) => row.file);
+	return section === "5" ? [...files, ...filesIn(UPGRADING_DIR)] : files;
+};
+
+/** BUILDING-APPS' section N: from its `## N.` heading to the next `## `. */
+const buildingAppsSection = (section: string): string => {
+	const text = read(at("docs/BUILDING-APPS.md"));
+	const start = text.search(new RegExp(`^## ${section}\\. `, "m"));
+	if (start === -1) return "";
+	const next = text.slice(start + 3).search(/^## /m);
+	return next === -1 ? text.slice(start) : text.slice(start, start + 3 + next);
+};
+
+/** The index's Named parts table: name and § to the file its link names. */
+const indexedParts = (): Map<string, string> => {
+	const text = read(at("docs/AGENT-REFERENCE.md"));
+	const start = text.indexOf("\n## Named parts");
+	const rows = new Map<string, string>();
+	if (start === -1) return rows;
+	const end = text.indexOf("\n## ", start + 1);
+	const table = text.slice(start, end === -1 ? undefined : end);
+	for (const m of table.matchAll(
+		/^\| (.+?) \| §([\d.]+) \| \[[^\]]*\]\(([^)#]+)(?:#[^)]*)?\) \|$/gm,
+	)) {
+		rows.set(`${m[2]}|${partKey(m[1])}`, `docs/${m[3]}`);
+	}
+	return rows;
+};
+
+describe("citations of a section's named part", () => {
+	it("reads citations, skipping a plan's", () => {
+		const cites = classicyDocCitations();
+		expect(cites.length).toBeGreaterThan(50);
+		expect(
+			cites.some((cite) => cite.name === "Shared plumbing"),
+			"plan 0020-w98's §5 is the plan's",
+		).toBe(false);
+		expect(
+			cites.find((cite) => cite.name === "Quitting" && cite.section === "9")
+				?.doc,
+		).toBe("building-apps");
+	});
+
+	it("names a part of the cited section, wherever it is cited", () => {
+		const unresolved = classicyDocCitations()
+			.filter((cite) =>
+				cite.doc === "building-apps"
+					? !namesPart(namedParts(buildingAppsSection(cite.section)), cite.name)
+					: !filesOfSection(cite.section).some((file) =>
+							namesPart(namedParts(read(at(file))), cite.name),
+						),
+			)
+			.map(
+				(cite) => `${cite.file}: §${cite.section} "${cite.name}" (${cite.doc})`,
+			);
+		expect([...new Set(unresolved)]).toEqual([]);
+	});
+
+	it("lists every cited reference part in the index, linked to the file that holds it", () => {
+		const indexed = indexedParts();
+		const problems: string[] = [];
+		for (const cite of classicyDocCitations()) {
+			if (cite.doc !== "reference") continue;
+			const key = `${cite.section}|${partKey(cite.name)}`;
+			const file =
+				indexed.get(key) ??
+				[...indexed].find(([row]) => row.startsWith(`${key} (`))?.[1];
+			if (!file) {
+				problems.push(`§${cite.section} "${cite.name}" is not listed`);
+				continue;
+			}
+			if (!namesPart(namedParts(read(at(file))), cite.name))
+				problems.push(`§${cite.section} "${cite.name}" links ${file}`);
+		}
+		expect([...new Set(problems)]).toEqual([]);
 	});
 });

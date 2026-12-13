@@ -2103,7 +2103,7 @@ README lists what it ships and every asset's source.
   5.16 and 5.17, Ch.4 Table 4.1; the host's own `no-drop`, `copy` and
   `alias` until the package registers Windows 98's), the pressed side of a
   scroll-bar track inverted from
-  the track's `--classicy-scroll-page-start`/`-length` (§4.4 "Scroll bars"),
+  the track's `--classicy-scroll-page-start`/`-length` (§4.4, "ClassicyScrollArea"),
   and a scroll arrow at the end of its travel embossed as a fitting bar's
   are (the core's `disabled` on the arrow, §4.0.1; WIG Ch.6 "Scroll
   Arrows", p.87), a split view's split box (`classicySplitViewSplitBox`, a

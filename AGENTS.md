@@ -133,6 +133,9 @@ mind-palace tools, not edited as files.
   linking to its full text.
 - Package-specific → that package's `AGENTS.md` or README.
 - A release's changes → its release notes, linked from `UPGRADING.md`.
+- A citation of a reference part is `§N, "Name"`, the name as its heading
+  or bold lead has it; a name cited for the first time gets a row in
+  `AGENT-REFERENCE.md`'s Named parts (the docs guard checks both).
 
 ## Path aliases
 

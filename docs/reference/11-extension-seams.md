@@ -354,7 +354,7 @@ untitled window only.
   no window had no menu bar to quit it from; re-review 3's N4, done when
   windowless menus arrived.)
 - `ClassicyAppClose` is the immediate quit: it discards what the app has
-  not saved. `requestClassicyAppQuit(appId)` (§2, "Quitting with unsaved
+  not saved. `requestClassicyAppQuit(appId)` (§3, "Quitting with unsaved
   work") quits as the app's File > Quit does, asking first.
 - **SimpleText asks before it discards text** (Mac OS 8.1's SimpleText,
   observed): closing a window, or quitting (its File > Quit, or
