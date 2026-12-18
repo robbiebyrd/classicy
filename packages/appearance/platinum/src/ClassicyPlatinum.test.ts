@@ -221,12 +221,17 @@ describe("the Platinum appearance package", () => {
 			},
 			controlStrip: {
 				label: "Control Strip",
-				colors: { face: { label: "Face" }, shadow: { label: "Shadow" } },
+				colors: {
+					face: { label: "Face" },
+					shadow: { label: "Shadow" },
+					darkEdge: { label: "Dark Edge" },
+				},
 			},
 		});
-		// Mac OS 8.5's strip (platinum-85-control-strip-panel.png): colors
-		// the gray ramp does not hold.
-		const strip = { face: 0xc0c0c0, shadow: 0xa0a0a0 };
+		// Mac OS 8.5's strip (platinum-85-control-strip-panel.png, and a
+		// held cell's dark edge in platinum-85-control-strip-collapse-pressed.png):
+		// colors the gray ramp does not hold.
+		const strip = { face: 0xc0c0c0, shadow: 0xa0a0a0, darkEdge: 0x404040 };
 		expect(platinumJson.defaults.color.families?.controlStrip).toEqual(strip);
 		for (const theme of getAllThemes()) {
 			expect(theme.color.families?.grayRamp, theme.id).toEqual(ramp);

@@ -15,7 +15,9 @@
 // Platinum falls back to the core palette token nearest the step.
 $platinum-gray-fallbacks: (
   "2": "--color-system-07",
+  "4": "--color-system-06",
   "5": "--color-system-06",
+  "6": "--color-system-05",
   "7": "--color-system-05",
   "8": "--color-system-05",
   "9": "--color-system-04",
@@ -386,41 +388,65 @@ $platinum-gray-fallbacks: (
   border-radius: var(--window-padding-size);
 }
 
+// A held push button's face, inside its black frame, as Mac OS 8.5 draws it
+// (platinum-85-push-button-pressed.png, Date & Time's Set Time Zone at x
+// 360-478, y 220-239): #444444 then #555555 along the top and left, #777777
+// then #888888 along the bottom and right. The face between them is
+// #666666 and the title white.
+@function platinum-held-bevel() {
+  @return (
+    inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) platinum-gray("8"),
+    inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) platinum-gray("7"),
+    inset var(--window-border-size) var(--window-border-size) platinum-gray("4"),
+    inset var(--control-frame-width) var(--control-frame-width) platinum-gray("5")
+  );
+}
+
 @mixin platinum-window-depressable {
   @include platinum-window-undepressable;
   &:active {
-    box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05),
-    inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-    inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-    inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-    background-color: var(--color-system-05);
+    box-shadow: platinum-held-bevel();
+    background-color: platinum-gray("6");
     color: var(--color-white);
   }
 
   // A disabled push button keeps its #DDDDDD face and loses its bevel, its
-  // frame and title #888888 (HIGOS8 p.23, Figure 2-3): the face is the
+  // frame #888888 and its title #777777 (Mac OS 8.5's dimmed Server Options
+  // button, date-time/85-date-time.png at x 359-477, y 286-305; HIGOS8
+  // p.23, Figure 2-3 prints the title #888888 too): the face is the
   // button's own, not the window's, so it reads the same on a dialog box's
   // #DDDDDD as on a window's #CCCCCC.
   &:disabled {
     box-shadow: none;
     background-color: var(--color-system-02);
     border-color: platinum-gray("8");
-    color: platinum-gray("8");
+    color: platinum-gray("7");
 
     * {
-      color: platinum-gray("8");
+      color: platinum-gray("7");
     }
   }
 }
 
 @mixin platinum-window-depressed {
   border-radius: var(--window-padding-size);
-  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-  inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-  inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-  background-color: var(--color-system-05);
+  box-shadow: platinum-held-bevel();
+  background-color: platinum-gray("6");
   color: var(--color-white);
+}
+
+// The default button's ring (8.1's and 8.5's OK button): a black line
+// outside, its reach --button-default-ring (3 px, the HIG token), and inside
+// it two rows, #DDDDDD then #AAAAAA along the top and left, #777777 then
+// #AAAAAA along the bottom and right (the #777777 layer is the ring's outer
+// row shifted a border width down and right, under the #AAAAAA one).
+@function platinum-default-ring() {
+  @return (
+    0 0 0 var(--window-border-size) var(--color-system-04),
+    var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) platinum-gray("7"),
+    0 0 0 var(--control-frame-width) var(--color-system-02),
+    0 0 0 var(--button-default-ring) var(--color-black)
+  );
 }
 
 @mixin platinum-depressable-default {
@@ -436,15 +462,11 @@ $platinum-gray-fallbacks: (
   }
 }
 
+// A held default button (Mac OS 8.5's OK in Date Formats,
+// platinum-85-default-button-pressed.png): its ring as at rest, and inside
+// the frame a held push button's face.
 @mixin platinum-depressable-box-shadow-active {
-  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-07),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-  inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-  inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06),
-  0 0 0 var(--window-border-size) var(--color-system-04),
-  0 0 0 var(--control-frame-width) var(--color-black),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-05),
-  inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+  box-shadow: list.join(platinum-default-ring(), platinum-held-bevel());
 }
 
 // The halftone dither, painted with the color token `$token` through the dot

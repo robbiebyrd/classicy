@@ -45,15 +45,7 @@ $push-bevel: (
     // #AAAAAA along the bottom and right (the #777777 layer is the ring's
     // outer row shifted a border width down and right, under the #AAAAAA
     // one); the button's own bevel inside the border, as a push button's.
-    box-shadow: list.join(
-      (
-        0 0 0 var(--window-border-size) var(--color-system-04),
-        var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) mixins.platinum-gray("7"),
-        0 0 0 var(--control-frame-width) var(--color-system-02),
-        0 0 0 var(--button-default-ring) var(--color-black)
-      ),
-      $push-bevel
-    );
+    box-shadow: list.join(mixins.platinum-default-ring(), $push-bevel);
 
     &:active:disabled {
       box-shadow: none;

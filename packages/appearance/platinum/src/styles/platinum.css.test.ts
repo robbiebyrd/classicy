@@ -2037,6 +2037,8 @@ describe("platinum.scss (compiled)", () => {
 			// the strip drew with before.
 			"--package-color-control-strip-face": "--color-system-03",
 			"--package-color-control-strip-shadow": "--color-system-04",
+			// A held cell's dark edge (8.5's #404040).
+			"--package-color-control-strip-dark-edge": "--color-system-06",
 		};
 		const withoutFallbacks = (background: string): string =>
 			background.replace(
@@ -2858,11 +2860,12 @@ describe("platinum.scss (compiled)", () => {
 			flatAfterFace(".quickTimePlayerVideoControlsProgressBarHolder", [
 				"border-radius",
 			]);
+			// A held cell is a held push button's face (8.5's #666666).
 			expect(
 				rule(`${P} .quickTimePlayerVideoControlsButton:active`).props[
 					"background-color"
 				],
-			).toBe("var(--color-system-05)");
+			).toBe("var(--package-color-gray-ramp-step6, var(--color-system-05))");
 			expect(
 				rule(`${P} .quickTimePlayerVideoControlsVolumeBar`).props["box-shadow"],
 			).toMatch(/var\(--color-window-border-outset\)$/);
@@ -2989,7 +2992,7 @@ describe("platinum.scss (compiled)", () => {
 			expect(button["border-radius"]).toBe("var(--window-padding-size)");
 			expect(button["box-shadow"]).toBeDefined();
 			expect(rules(".classicyButton:active").props["background-color"]).toBe(
-				"var(--color-system-05)",
+				"var(--package-color-gray-ramp-step6, var(--color-system-05))",
 			);
 			expect(
 				rules(":where(.classicyButton).pressed").props["box-shadow"],
@@ -3002,6 +3005,59 @@ describe("platinum.scss (compiled)", () => {
 					"box-shadow"
 				],
 			).toBeDefined();
+		});
+
+		// Mac OS 8.5's held push button (`platinum-85-push-button-pressed.png`,
+		// Date & Time's Set Time Zone at x 360-478, y 220-239): inside the
+		// black frame #444444 then #555555 along the top and left, #777777
+		// then #888888 along the bottom and right, a #666666 face and a white
+		// title. A held default button (`platinum-85-default-button-pressed.png`,
+		// Date Formats' OK) draws the same inside its ring, the ring as at rest.
+		it("draws a held push button in Mac OS 8.5's grays", () => {
+			const g = (step: number, fallback: string) =>
+				`var(--package-color-gray-ramp-step${step}, var(--color-system-${fallback}))`;
+			const one = "var(--window-border-size)";
+			const two = "var(--control-frame-width)";
+			const HELD = `inset calc(${one} * -1) calc(${one} * -1) ${g(8, "05")}, inset calc(${two} * -1) calc(${two} * -1) ${g(7, "05")}, inset ${one} ${one} ${g(4, "06")}, inset ${two} ${two} ${g(5, "06")}`;
+			for (const selector of [
+				".classicyButton:active",
+				":where(.classicyButton).pressed",
+				".classicyButtonKeyActive",
+			]) {
+				const held = rules(selector).props;
+				expect(held["box-shadow"], selector).toBe(HELD);
+				expect(held["background-color"], selector).toBe(g(6, "05"));
+				expect(held.color, selector).toBe("var(--color-white)");
+			}
+			const RING = `0 0 0 ${one} var(--color-system-04), ${one} ${one} 0 ${one} ${g(7, "05")}, 0 0 0 ${two} var(--color-system-02), 0 0 0 var(--button-default-ring) var(--color-black)`;
+			expect(
+				rules(":where(.classicyButton).default").props["box-shadow"],
+			).toMatch(new RegExp(`^${RING.replace(/[()*+]/g, "\\$&")}, `));
+			for (const selector of [
+				":where(.classicyButton).default:active",
+				":where(.classicyButton).default.classicyButtonKeyActive",
+			])
+				expect(rules(selector).props["box-shadow"], selector).toBe(
+					`${RING}, ${HELD}`,
+				);
+		});
+
+		// Mac OS 8.5's dimmed push button (`date-time/85-date-time.png`,
+		// Server Options at x 359-477, y 286-305): a #888888 frame, the flat
+		// #DDDDDD face and a #777777 title.
+		it("draws a dimmed push button's title #777777 in a #888888 frame", () => {
+			const dimmed = rules(".classicyButton:disabled").props;
+			expect(dimmed["border-color"]).toBe(
+				"var(--package-color-gray-ramp-step8, var(--color-system-05))",
+			);
+			expect(dimmed.color).toBe(
+				"var(--package-color-gray-ramp-step7, var(--color-system-05))",
+			);
+			expect(dimmed["background-color"]).toBe("var(--color-system-02)");
+			expect(dimmed["box-shadow"]).toBe("none");
+			expect(rules(".classicyButton:disabled *").props.color).toBe(
+				"var(--package-color-gray-ramp-step7, var(--color-system-05))",
+			);
 		});
 
 		it("keeps the push button overrides after the bevels they override (P8, P8b)", () => {
@@ -3263,8 +3319,12 @@ describe("the moved Platinum mixin files", () => {
 			"function platinum-zoom-glyph",
 			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
+			// Mac OS 8.5's held push button and the default button's ring,
+			// each drawn by more than one rule.
+			"function platinum-held-bevel",
 			"mixin platinum-window-depressable",
 			"mixin platinum-window-depressed",
+			"function platinum-default-ring",
 			"mixin platinum-depressable-default",
 			"mixin platinum-depressable-box-shadow-active",
 			"mixin platinum-halftone",
@@ -3574,18 +3634,18 @@ describe("the moved Platinum mixin files", () => {
 			  border-radius: var(--window-padding-size);
 			}
 			.x:active {
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06), inset var(--window-border-size) var(--window-border-size) var(--color-system-07), inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-			  background-color: var(--color-system-05);
+			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step8, var(--color-system-05)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--package-color-gray-ramp-step7, var(--color-system-05)), inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step4, var(--color-system-06)), inset var(--control-frame-width) var(--control-frame-width) var(--package-color-gray-ramp-step5, var(--color-system-06));
+			  background-color: var(--package-color-gray-ramp-step6, var(--color-system-05));
 			  color: var(--color-white);
 			}
 			.x:disabled {
 			  box-shadow: none;
 			  background-color: var(--color-system-02);
 			  border-color: var(--package-color-gray-ramp-step8, var(--color-system-05));
-			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step7, var(--color-system-05));
 			}
 			.x:disabled * {
-			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step7, var(--color-system-05));
 			}"
 		`));
 
@@ -3593,8 +3653,8 @@ describe("the moved Platinum mixin files", () => {
 		expect(mixin("platinum-window-depressed")).toMatchInlineSnapshot(`
 			".x {
 			  border-radius: var(--window-padding-size);
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06), inset var(--window-border-size) var(--window-border-size) var(--color-system-07), inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-			  background-color: var(--color-system-05);
+			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step8, var(--color-system-05)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--package-color-gray-ramp-step7, var(--color-system-05)), inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step4, var(--color-system-06)), inset var(--control-frame-width) var(--control-frame-width) var(--package-color-gray-ramp-step5, var(--color-system-06));
+			  background-color: var(--package-color-gray-ramp-step6, var(--color-system-05));
 			  color: var(--color-white);
 			}"
 		`));
@@ -3608,24 +3668,24 @@ describe("the moved Platinum mixin files", () => {
 			  border-radius: var(--window-padding-size);
 			}
 			.x:active {
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06), inset var(--window-border-size) var(--window-border-size) var(--color-system-07), inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-			  background-color: var(--color-system-05);
+			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step8, var(--color-system-05)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--package-color-gray-ramp-step7, var(--color-system-05)), inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step4, var(--color-system-06)), inset var(--control-frame-width) var(--control-frame-width) var(--package-color-gray-ramp-step5, var(--color-system-06));
+			  background-color: var(--package-color-gray-ramp-step6, var(--color-system-05));
 			  color: var(--color-white);
 			}
 			.x:disabled {
 			  box-shadow: none;
 			  background-color: var(--color-system-02);
 			  border-color: var(--package-color-gray-ramp-step8, var(--color-system-05));
-			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step7, var(--color-system-05));
 			}
 			.x:disabled * {
-			  color: var(--package-color-gray-ramp-step8, var(--color-system-05));
+			  color: var(--package-color-gray-ramp-step7, var(--color-system-05));
 			}
 			.x {
 			  box-shadow: 0 0 0 var(--window-border-size) var(--color-system-04), 0 0 0 var(--control-frame-width) var(--color-system-02), 0 0 0 var(--control-bevel-md) var(--color-black), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 var(--color-system-05), inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
 			}
 			.x:active {
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-07), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06), inset var(--window-border-size) var(--window-border-size) var(--color-system-07), inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06), 0 0 0 var(--window-border-size) var(--color-system-04), 0 0 0 var(--control-frame-width) var(--color-black), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-05), inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+			  box-shadow: 0 0 0 var(--window-border-size) var(--color-system-04), var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) var(--package-color-gray-ramp-step7, var(--color-system-05)), 0 0 0 var(--control-frame-width) var(--color-system-02), 0 0 0 var(--button-default-ring) var(--color-black), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step8, var(--color-system-05)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--package-color-gray-ramp-step7, var(--color-system-05)), inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step4, var(--color-system-06)), inset var(--control-frame-width) var(--control-frame-width) var(--package-color-gray-ramp-step5, var(--color-system-06));
 			}"
 		`));
 
@@ -3634,7 +3694,7 @@ describe("the moved Platinum mixin files", () => {
 			mixin("platinum-depressable-box-shadow-active"),
 		).toMatchInlineSnapshot(`
 			".x {
-			  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-07), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06), inset var(--window-border-size) var(--window-border-size) var(--color-system-07), inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06), 0 0 0 var(--window-border-size) var(--color-system-04), 0 0 0 var(--control-frame-width) var(--color-black), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-05), inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+			  box-shadow: 0 0 0 var(--window-border-size) var(--color-system-04), var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) var(--package-color-gray-ramp-step7, var(--color-system-05)), 0 0 0 var(--control-frame-width) var(--color-system-02), 0 0 0 var(--button-default-ring) var(--color-black), inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--package-color-gray-ramp-step8, var(--color-system-05)), inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--package-color-gray-ramp-step7, var(--color-system-05)), inset var(--window-border-size) var(--window-border-size) var(--package-color-gray-ramp-step4, var(--color-system-06)), inset var(--control-frame-width) var(--control-frame-width) var(--package-color-gray-ramp-step5, var(--color-system-06));
 			}"
 		`));
 
@@ -3935,7 +3995,7 @@ describe("the moved Platinum mixin files", () => {
 			controlStripMixin("platinum-control-strip-bevel-pressed"),
 		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(var(--color-system-06), var(--color-system-06)) 0 0/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) 0 var(--control-strip-bevel-width)/calc(100% - var(--control-strip-bevel-width) * 2) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) 0 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-06), var(--color-system-06)) var(--control-strip-bevel-width) 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 2) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width))/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-03), var(--color-system-03)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--color-system-05);
+			  background: linear-gradient(var(--package-color-control-strip-dark-edge, var(--color-system-06)), var(--package-color-control-strip-dark-edge, var(--color-system-06))) 0 0/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--package-color-control-strip-dark-edge, var(--color-system-06)), var(--package-color-control-strip-dark-edge, var(--color-system-06))) 0 var(--control-strip-bevel-width)/calc(100% - var(--control-strip-bevel-width) * 2) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--package-color-control-strip-dark-edge, var(--color-system-06)), var(--package-color-control-strip-dark-edge, var(--color-system-06))) 0 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--package-color-control-strip-dark-edge, var(--color-system-06)), var(--package-color-control-strip-dark-edge, var(--color-system-06))) var(--control-strip-bevel-width) 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 2) no-repeat, linear-gradient(var(--package-color-control-strip-face, var(--color-system-03)), var(--package-color-control-strip-face, var(--color-system-03))) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--package-color-control-strip-face, var(--color-system-03)), var(--package-color-control-strip-face, var(--color-system-03))) calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--package-color-control-strip-face, var(--color-system-03)), var(--package-color-control-strip-face, var(--color-system-03))) var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width))/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--package-color-control-strip-face, var(--color-system-03)), var(--package-color-control-strip-face, var(--color-system-03))) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--color-system-05);
 			}"
 		`));
 });

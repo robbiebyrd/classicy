@@ -44,7 +44,8 @@
 				},
 				"controlStrip": {
 					"face": 12632256,
-					"shadow": 10526880
+					"shadow": 10526880,
+					"darkEdge": 4210752
 				}
 			}
 		},
@@ -2576,6 +2577,9 @@
 				},
 				"shadow": {
 					"label": "Shadow"
+				},
+				"darkEdge": {
+					"label": "Dark Edge"
 				}
 			}
 		}

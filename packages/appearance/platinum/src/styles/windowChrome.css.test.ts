@@ -1992,19 +1992,20 @@ describe("Platinum's dialog items and title-bar parts (the review's untested par
 		expect(at(89, 87)).toBe("DDDDDD");
 	});
 
-	it("draws a dimmed push button as HIGOS8 Figure 2-3 does", () => {
-		// The #DDDDDD face with no bevel, the frame and the title #888888
-		// (p.23, the dimmed button).
+	it("draws a dimmed push button as Mac OS 8.5 does", () => {
+		// The #DDDDDD face with no bevel, the frame #888888 and the title
+		// #777777: Date & Time's dimmed Server Options button, at x 359-477,
+		// y 286-305 (HIGOS8 p.23, Figure 2-3 prints the title #888888 too).
 		const dimmed = rule(".classicyButton:disabled");
 		expect(dimmed["box-shadow"]).toBe("none");
-		const at = image("higos8/figure-2-3-push-button-dimmed.png");
-		expect(paint(dimmed["background-color"])).toBe(at(10, 5));
-		expect(paint(dimmed["border-color"])).toBe(at(1, 10));
-		expect(paint(dimmed.color)).toBe(at(12, 10));
-		expect([at(10, 5), at(1, 10), at(12, 10)]).toEqual([
+		const at = image("mac-os-8.5/date-time/85-date-time.png");
+		expect(paint(dimmed["background-color"])).toBe(at(400, 290));
+		expect(paint(dimmed["border-color"])).toBe(at(359, 295));
+		expect(paint(dimmed.color)).toBe(at(421, 300));
+		expect([at(400, 290), at(359, 295), at(421, 300)]).toEqual([
 			"DDDDDD",
 			"888888",
-			"888888",
+			"777777",
 		]);
 	});
 
