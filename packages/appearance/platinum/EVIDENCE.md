@@ -200,16 +200,17 @@ Guide's text and monospaced text.
 independently, on Mac OS 9.0. Its
 [EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md),
 linked at the commit compared, agrees with the values above except in these
-rows:
+two rows:
 
-| Element | Classicy (8.5, HIGOS8) | clio.css (9.0) |
+| Element | Classicy (8.5) | clio.css (9.0) |
 | --- | --- | --- |
-| Menu frame inner shade | `#AAAAAA` along the bottom and right (HIGOS8 Figure 6-15) | `#999` (GUIdebook 9.0 Apple menu) |
-| Menu drop shadow | `#202020` (system-07; HIGOS8 Figure 6-15) | `#222` |
-| Menu divider line | `#808080` over white (HIGOS8 Figure 6-15; same 6-px slot, line on its third row) | `#888` over white (9.0 `file-menu` capture) |
 | Menu check mark | 9 x 8, 1-bit (8.5 `platinum-85-views-font-popup.png`) | 10 x 8, antialiased (9.0 `popup-open` capture) |
-| Dimmed push button title | `#888888`, as its frame (HIGOS8 p.23, Figure 2-3) | `#777`, frame `#888` (GUIdebook 9.0 Open dialog's Eject) |
-| Control Strip raised cell | face `#CCCCCC`, shade `#AAAAAA` then `#808080` (HIGOS8 Figure 6-15's `#C6C6C6`, `#A5A5A5`, `#848484`, quantized to tokens) | face `#C0C0C0`, shade `#A0A0A0` then `#808080` (9.0 `strip-expanded` capture) |
-| Held Control Strip module | 2 px `#393939` top and left, 2 px `#CCCCCC` bottom and right, `#808080` face (Figure 6-15's `#424242` quantized) | 2 px `#404040`, 2 px `#C0C0C0`, `#808080` face (9.0 `strip-slider` capture) |
 | Navigation Services Location pop-up | 200 x 20 (8.5 `platinum-85-nav-save.png`) | 199 x 20 (9.0 Navigation Services Open) |
-| Pressed push button | `#808080` face, `#202020` then `#393939` top and left, `#808080` then `#393939` bottom and right (provenance not recorded) | `#666` face, `#444`/`#555` top and left, `#888`/`#777` bottom and right (9.0 capture) |
+
+The check mark changed between the two releases. The pop-up's one pixel may
+be a change too, or a difference in where each file reads the control's edge.
+
+The menu frame, the menu divider, the Control Strip's cells and the held and
+dimmed push buttons measure the same on 8.5's screen as clio.css measured
+them on 9.0. HIGOS8's figures print some of them in a lifted palette, so the
+rows above cite the captures and name the figure's color beside them.
