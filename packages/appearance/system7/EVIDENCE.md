@@ -178,16 +178,25 @@ Two values depart from System 7.5 on purpose, for the web.
 [clio.css](https://github.com/surfine/clio.css) measured System 7.5.3 in
 Infinite Mac independently. Its
 [EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md),
-linked at the commit compared, agrees with the values above except in the
-rows below.
+linked at the commit compared, agrees with every value above that both files
+measured. Three things read differently in the two files, and none of them is
+a disagreement between measurements.
 
-The two files count positions from different places. clio.css gives its
-positions in content coordinates. The Standard File knobs here count from
-the inside of the dialog's inner line. That puts each of ours 3 px further
-down and, where the two boxes match, 3 px further right.
+**The held Control Strip cell.** The row above gives `#444444` for the cell's
+top and left edge, measured in 7.5.5
+(`color-755-controlstrip-module-pressed.png`, in the tag
+`archive/system7-7.5.5-screenshots`). clio.css gives `#555` and marks it
+Inferred: it took the color from Mac OS 9's held module and did not capture
+the cell in 7.5.3.
 
-| Element | Classicy (7.5, 7.5.5) | clio.css (7.5.3) |
-| --- | --- | --- |
-| Held Control Strip cell | top and left edge `#444444` (7.5.5 `color-755-controlstrip-module-pressed.png`, in the tag `archive/system7-7.5.5-screenshots`) | `#555` |
-| Standard File Open box, across | 355 wide; the list at 15, the disk icon at 237, the buttons at 252 | 360 wide; the list at 12, the disk icon at 235, the buttons at 252 |
-| Standard File Save box | 358 x 252, the list 146 tall (7.5 SimpleText's Save) | 360 x 227, the list 92 tall, with a Save As Stationery check box (Stickies' Export Text) |
+**The Standard File boxes.** The two files measured different applications'
+dialogs, and an application lays out its own Standard File box. The rows
+above are SimpleText's: its Open box is 355 wide and its Save box 358 x 252
+with a list 146 tall. clio.css measured Stickies' Import Text box (360 x 182)
+and Export Text box (360 x 227, a list 92 tall and a Save As Stationery check
+box). The sizes are not comparable.
+
+**Where positions count from.** clio.css gives its positions in content
+coordinates. The Standard File knobs here count from the inside of the
+dialog's inner line, which puts each of ours 3 px further down and, where
+the two boxes are laid out alike, 3 px further right.
