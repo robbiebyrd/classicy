@@ -3865,7 +3865,9 @@ export const SCENES_85 = {
 	// arrow hides none of it, and let go off the box; Date & Time opened
 	// from the Control Panels submenu (the panel at 131,38) and its Set
 	// Time Zone button held, the pointer's tip in the button's bottom
-	// right corner, let go off the button; the panel closed.
+	// right corner, let go off the button; its Date Formats box opened and
+	// the default button, OK, held the same way, let go off it, and the
+	// box cancelled; the panel closed.
 	pressed: () => [
 		["seek", 44, 468],
 		["down"],
@@ -3891,6 +3893,17 @@ export const SCENES_85 = {
 		["seek", 560, 400],
 		["up"],
 		["settle", 800, 8_000],
+		...tap85(232, 132),
+		["wait", 2_000],
+		["settle", 1_500, 20_000],
+		["seek", 519, 340],
+		["down"],
+		["wait", 800],
+		["shot", "platinum-85-default-button-pressed"],
+		["seek", 300, 440],
+		["up"],
+		["settle", 800, 8_000],
+		...tap85(495, 302),
 		...tap85(141, 47),
 	],
 };
