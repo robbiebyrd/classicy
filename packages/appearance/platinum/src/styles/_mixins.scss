@@ -34,11 +34,12 @@ $platinum-gray-fallbacks: (
   @return var(#{$name}, var(#{map.get($platinum-gray-fallbacks, $step)}));
 }
 
-// The Platinum menu frame, pixel-for-pixel from HIGOS8 Figure 6-15: a 1 px
-// black border; inside it a white highlight on the top and left and a
-// system-04 edge on the bottom and right, meeting at face-colored corners;
-// outside it a 1 px system-07 shadow on the right and bottom that starts 2 px
-// in from the corner (measurements.menuFrame, platinum.json). The shadow is
+// The Platinum menu frame. Its layout is HIGOS8 Figure 6-15's and its colors
+// are Mac OS 8.5's (platinum-85-edit-menu.png; the figure prints a lifted
+// palette): a 1 px black border; inside it a white highlight on the top and
+// left and a #999999 edge on the bottom and right, meeting at face-colored
+// corners; outside it a 1 px #222222 shadow on the right and bottom that
+// starts 2 px in from the corner (measurements.menuFrame, platinum.json). The shadow is
 // drawn by ::before/::after, so the element must be positioned (menus are
 // absolute; give a static one `relative`).
 @mixin platinum-menu-frame {
@@ -50,7 +51,7 @@ $platinum-gray-fallbacks: (
 }
 
 // The frame's inner bevel, as background layers inside the padding edge:
-// white along the top and left, system-04 along the right and bottom. The
+// white along the top and left, #999999 along the right and bottom. The
 // frame lays them over its face; a scrolling menu's rows scroll over its
 // padding, where the bevel is, so ClassicyMenu's sibling over the list
 // (`.classicyMenuScrollShadow`, _Menu.scss) lays the same layers, and no
@@ -59,8 +60,8 @@ $platinum-gray-fallbacks: (
   @return (
     layout.classicy-px-rect(var(--color-white), 0, 0, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width)),
     layout.classicy-px-rect(var(--color-white), 0, 0, var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
-    layout.classicy-px-rect(var(--color-system-04), 100%, var(--menu-frame-bevel-width), var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
-    layout.classicy-px-rect(var(--color-system-04), var(--menu-frame-bevel-width), 100%, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width))
+    layout.classicy-px-rect(platinum-gray("9"), 100%, var(--menu-frame-bevel-width), var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
+    layout.classicy-px-rect(platinum-gray("9"), var(--menu-frame-bevel-width), 100%, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width))
   );
 }
 
@@ -83,7 +84,7 @@ $platinum-gray-fallbacks: (
   &::after {
     content: "";
     position: absolute;
-    background-color: var(--color-system-07);
+    background-color: platinum-gray("2");
     pointer-events: none;
   }
 
@@ -106,11 +107,11 @@ $platinum-gray-fallbacks: (
   }
 }
 
-// A divider inside a Platinum menu (Figure 6-15): a system-05 line over a
-// white one. Its sizing (the menu's full inner width, across the frame's
+// A divider inside a Platinum menu: a #888888 line over a white one, as
+// Mac OS 8.5 draws it (platinum-85-edit-menu.png, rows 38-39 and 140-141). Its sizing (the menu's full inner width, across the frame's
 // highlight and edge) is structure, in ClassicyMenu.scss.
 @mixin platinum-menu-divider {
-  border-top-color: var(--color-system-05);
+  border-top-color: platinum-gray("8");
   border-bottom-color: var(--color-white);
 }
 

@@ -1930,7 +1930,8 @@ describe("platinum.scss (compiled)", () => {
 				rule(`${P} .classicyPopUpMenuList > .classicySeparatorHorizontal`)
 					.props,
 			).toEqual({
-				"border-top-color": "var(--color-system-05)",
+				"border-top-color":
+					"var(--package-color-gray-ramp-step8, var(--color-system-05))",
 				"border-bottom-color": "var(--color-white)",
 			}));
 
@@ -3348,12 +3349,12 @@ describe("the moved Platinum mixin files", () => {
 			".x {
 			  border: var(--menu-frame-border-width) solid var(--color-black);
 			  box-shadow: none;
-			  background: linear-gradient(var(--color-white), var(--color-white)) 0 0/calc(100% - var(--menu-frame-bevel-width)) var(--menu-frame-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) 0 0/var(--menu-frame-bevel-width) calc(100% - var(--menu-frame-bevel-width)) no-repeat, linear-gradient(var(--color-system-04), var(--color-system-04)) 100% var(--menu-frame-bevel-width)/var(--menu-frame-bevel-width) calc(100% - var(--menu-frame-bevel-width)) no-repeat, linear-gradient(var(--color-system-04), var(--color-system-04)) var(--menu-frame-bevel-width) 100%/calc(100% - var(--menu-frame-bevel-width)) var(--menu-frame-bevel-width) no-repeat, var(--color-system-02);
+			  background: linear-gradient(var(--color-white), var(--color-white)) 0 0/calc(100% - var(--menu-frame-bevel-width)) var(--menu-frame-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) 0 0/var(--menu-frame-bevel-width) calc(100% - var(--menu-frame-bevel-width)) no-repeat, linear-gradient(var(--package-color-gray-ramp-step9, var(--color-system-04)), var(--package-color-gray-ramp-step9, var(--color-system-04))) 100% var(--menu-frame-bevel-width)/var(--menu-frame-bevel-width) calc(100% - var(--menu-frame-bevel-width)) no-repeat, linear-gradient(var(--package-color-gray-ramp-step9, var(--color-system-04)), var(--package-color-gray-ramp-step9, var(--color-system-04))) var(--menu-frame-bevel-width) 100%/calc(100% - var(--menu-frame-bevel-width)) var(--menu-frame-bevel-width) no-repeat, var(--color-system-02);
 			}
 			.x::before, .x::after {
 			  content: "";
 			  position: absolute;
-			  background-color: var(--color-system-07);
+			  background-color: var(--package-color-gray-ramp-step2, var(--color-system-07));
 			  pointer-events: none;
 			}
 			.x::after {
@@ -3373,7 +3374,7 @@ describe("the moved Platinum mixin files", () => {
 	it("platinum-menu-divider compiles to its pinned output", () =>
 		expect(mixin("platinum-menu-divider")).toMatchInlineSnapshot(`
 			".x {
-			  border-top-color: var(--color-system-05);
+			  border-top-color: var(--package-color-gray-ramp-step8, var(--color-system-05));
 			  border-bottom-color: var(--color-white);
 			}"
 		`));
