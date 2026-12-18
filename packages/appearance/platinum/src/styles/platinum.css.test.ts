@@ -3030,9 +3030,13 @@ describe("platinum.scss (compiled)", () => {
 				expect(held.color, selector).toBe("var(--color-white)");
 			}
 			const RING = `0 0 0 ${one} var(--color-system-04), ${one} ${one} 0 ${one} ${g(7, "05")}, 0 0 0 ${two} var(--color-system-02), 0 0 0 var(--button-default-ring) var(--color-black)`;
+			// At rest the ring comes first, the button's own bevel after it.
 			expect(
-				rules(":where(.classicyButton).default").props["box-shadow"],
-			).toMatch(new RegExp(`^${RING.replace(/[()*+]/g, "\\$&")}, `));
+				rules(":where(.classicyButton).default").props["box-shadow"].slice(
+					0,
+					RING.length + 2,
+				),
+			).toBe(`${RING}, `);
 			for (const selector of [
 				":where(.classicyButton).default:active",
 				":where(.classicyButton).default.classicyButtonKeyActive",
