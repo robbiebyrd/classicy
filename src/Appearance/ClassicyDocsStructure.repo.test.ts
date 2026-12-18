@@ -527,6 +527,9 @@ const READABLE_GUIDES: string[] = [
 	"docs/UPGRADING.md",
 	"packages/appearance/windows98/README.md",
 	"packages/appearance/system7/README.md",
+	"packages/appearance/system7/EVIDENCE.md",
+	"packages/appearance/system7/resources/README.md",
+	"docs/system7-reference-screenshots.md",
 	"packages/appearance/platinum/README.md",
 	"packages/create-classicy/README.md",
 ];
