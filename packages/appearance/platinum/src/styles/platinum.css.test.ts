@@ -2032,6 +2032,11 @@ describe("platinum.scss (compiled)", () => {
 			// window-chrome pass, `platinum-gray` in _mixins.scss), Apple
 			// Guide's windoid's light side among them.
 			"--package-color-gray-ramp-step-e": "--color-system-01",
+			// The Control Strip's own face and inner shade (Mac OS 8.5's
+			// #C0C0C0 and #A0A0A0, _ControlStrip.scss), with the core tokens
+			// the strip drew with before.
+			"--package-color-control-strip-face": "--color-system-03",
+			"--package-color-control-strip-shadow": "--color-system-04",
 		};
 		const withoutFallbacks = (background: string): string =>
 			background.replace(
@@ -2866,7 +2871,9 @@ describe("platinum.scss (compiled)", () => {
 		it("scopes the control strip bevels", () => {
 			const raised = rule(`${P} .classicyControlStripCell`).props.background;
 			expect(raised).toMatch(/^linear-gradient\(/);
-			expect(raised).toMatch(/var\(--color-system-03\)$/);
+			expect(raised).toMatch(
+				/var\(--package-color-control-strip-face, var\(--color-system-03\)\)$/,
+			);
 			const pressed = rule(
 				`${P} .classicyControlStripCell:active:not(:disabled)`,
 			).props.background;
@@ -3910,7 +3917,7 @@ describe("the moved Platinum mixin files", () => {
 			controlStripMixin("platinum-control-strip-bevel-raised"),
 		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) var(--control-strip-bevel-width)/calc(100% - var(--control-strip-bevel-width) * 3) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 3) no-repeat, linear-gradient(var(--color-system-04), var(--color-system-04)) calc(100% - var(--control-strip-bevel-width)) calc(var(--control-strip-bevel-width) * 2)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 4) no-repeat, linear-gradient(var(--color-system-04), var(--color-system-04)) calc(var(--control-strip-bevel-width) * 2) calc(100% - var(--control-strip-bevel-width))/calc(100% - var(--control-strip-bevel-width) * 3) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--color-system-03);
+			  background: linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) var(--control-strip-bevel-width)/calc(100% - var(--control-strip-bevel-width) * 3) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 3) no-repeat, linear-gradient(var(--package-color-control-strip-shadow, var(--color-system-04)), var(--package-color-control-strip-shadow, var(--color-system-04))) calc(100% - var(--control-strip-bevel-width)) calc(var(--control-strip-bevel-width) * 2)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width) * 4) no-repeat, linear-gradient(var(--package-color-control-strip-shadow, var(--color-system-04)), var(--package-color-control-strip-shadow, var(--color-system-04))) calc(var(--control-strip-bevel-width) * 2) calc(100% - var(--control-strip-bevel-width))/calc(100% - var(--control-strip-bevel-width) * 3) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--package-color-control-strip-face, var(--color-system-03));
 			}"
 		`));
 
@@ -3919,7 +3926,7 @@ describe("the moved Platinum mixin files", () => {
 			controlStripMixin("platinum-control-strip-bevel-recessed"),
 		).toMatchInlineSnapshot(`
 			".x {
-			  background: linear-gradient(var(--color-system-05), var(--color-system-05)) 0 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) 0 0/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--color-system-03);
+			  background: linear-gradient(var(--color-system-05), var(--color-system-05)) 0 0/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-system-05), var(--color-system-05)) 0 0/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, linear-gradient(var(--color-white), var(--color-white)) 100% var(--control-strip-bevel-width)/var(--control-strip-bevel-width) calc(100% - var(--control-strip-bevel-width)) no-repeat, linear-gradient(var(--color-white), var(--color-white)) var(--control-strip-bevel-width) 100%/calc(100% - var(--control-strip-bevel-width)) var(--control-strip-bevel-width) no-repeat, var(--package-color-control-strip-face, var(--color-system-03));
 			}"
 		`));
 

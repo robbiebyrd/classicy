@@ -1,6 +1,8 @@
-// The Platinum Control Strip look (from ClassicyControlStrip.scss), pixel for
-// pixel from HIGOS8 Figure 6-15: the raised, recessed and pressed cell bevels,
-// drawn as px-rect background layers. The cells' size, black separators and
+// The Platinum Control Strip look (from ClassicyControlStrip.scss): the
+// raised, recessed and pressed cell bevels, drawn as px-rect background
+// layers. Their layout is HIGOS8 Figure 6-15's. The raised and recessed
+// cells' colors are Mac OS 8.5's (platinum-85-control-strip-panel.png, y
+// 456-479; the figure prints a lifted palette). The cells' size, black separators and
 // glyph positions are structure and stay in the base sheet.
 //
 // The art is drawn on a grid of --control-strip-bevel-width pixels
@@ -9,8 +11,15 @@
 // grid, not theme proportions.
 @use "pkg:@classicy/classicy/scss/layout";
 
+// The strip's own colors, Platinum's `controlStrip` color family, which no
+// palette slot holds: the face #C0C0C0 and the inner shade #A0A0A0. A theme
+// of another package drawn under Platinum falls back to the nearest palette
+// token.
+$face: var(--package-color-control-strip-face, var(--color-system-03));
+$shadow: var(--package-color-control-strip-shadow, var(--color-system-04));
+
 // Raised (normal) cell: face ring, white highlight 1 px in on the top and left,
-// #a5a5a5 then #848484 on the bottom and right.
+// the shade then #808080 on the bottom and right.
 @mixin platinum-control-strip-bevel-raised {
   background:
     layout.classicy-px-rect(
@@ -28,14 +37,14 @@
       calc(100% - var(--control-strip-bevel-width) * 3)
     ),
     layout.classicy-px-rect(
-      var(--color-system-04),
+      $shadow,
       calc(100% - var(--control-strip-bevel-width)),
       calc(var(--control-strip-bevel-width) * 2),
       var(--control-strip-bevel-width),
       calc(100% - var(--control-strip-bevel-width) * 4)
     ),
     layout.classicy-px-rect(
-      var(--color-system-04),
+      $shadow,
       calc(var(--control-strip-bevel-width) * 2),
       calc(100% - var(--control-strip-bevel-width)),
       calc(100% - var(--control-strip-bevel-width) * 3),
@@ -55,7 +64,7 @@
       calc(100% - var(--control-strip-bevel-width)),
       var(--control-strip-bevel-width)
     ),
-    var(--color-system-03);
+    $face;
 }
 
 // Recessed (the disabled scroll arrow cell): dark top and left, white bottom
@@ -90,7 +99,7 @@
       calc(100% - var(--control-strip-bevel-width)),
       var(--control-strip-bevel-width)
     ),
-    var(--color-system-03);
+    $face;
 }
 
 // Pressed (a module with its menu open): 2 px dark top and left, 2 px light

@@ -114,7 +114,10 @@ change), the way it declares measurement families. They are additive, 3.5.
   it draws Figs. 2-18 and 2-19 at rest, and Fig. 2-17's ghost in the figure's own grays;
   so does its checkbox (Fig. 2-8's #444444, #555555, #777777, #888888,
   #999999 and #AAAAAA, the new steps 5, 7 and 9 falling back to
-  `--color-system-06`, `-05` and `-04`). **System 7** declares
+  `--color-system-06`, `-05` and `-04`). It also declares
+  `controlStrip.face` / `shadow` (#C0C0C0 / #A0A0A0), the grays of Mac OS
+  8.5's Control Strip, which the ramp does not hold; they fall back to
+  `--color-system-03` and `-04`. **System 7** declares
   `outlineTriangle.checker` (#9999FF in color, white in 1-bit) and
   `controlStrip.face` / `darkEdge` / `shadow` / `pressedFace` (#CCCCCC /
   #444444 / #AAAAAA / #888888; white / black / black / white, the 1-bit
