@@ -51,9 +51,10 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
   (the values the package draws, with their sources) and its
   [`resources/README.md`](../packages/appearance/windows98/resources/README.md)
   (the reference captures and guidelines).
-- Platinum's
-  [`resources/README.md`](../packages/appearance/platinum/resources/README.md):
-  the Mac OS 8.1 and 8.5 reference captures.
+- Platinum's [`EVIDENCE.md`](../packages/appearance/platinum/EVIDENCE.md)
+  (the values the package draws, with their sources) and its
+  [`resources/README.md`](../packages/appearance/platinum/resources/README.md)
+  (the Mac OS 8.1 and 8.5 reference captures).
 - [`plans/hig-audit.md`](plans/hig-audit.md) and
   [`plans/windows-guidelines-audit.md`](plans/windows-guidelines-audit.md):
   the audits against Apple's and Microsoft's guidelines.

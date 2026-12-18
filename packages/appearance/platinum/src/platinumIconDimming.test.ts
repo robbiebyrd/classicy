@@ -83,11 +83,6 @@ describe("Platinum's icon dimming (Mac OS 8.5)", () => {
 			"mac-os-8.5/platinum-85-apple-title.png",
 			"mac-os-8.5/platinum-85-apple-title-dimmed.png",
 		],
-		[
-			"8.1 (the same 9500)",
-			"mac-os-8.1/platinum-81-9500-apple-title.png",
-			"mac-os-8.1/platinum-81-9500-apple-title-dimmed.png",
-		],
 	] as const)
 		it(`draws every pixel of ${release}'s Apple title dimmed under an alert`, () => {
 			const pairs = dimmedPixels(read(rest), read(dimmed));

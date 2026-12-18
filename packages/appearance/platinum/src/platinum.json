@@ -41,6 +41,11 @@
 					"stepC": 13421772,
 					"stepD": 14540253,
 					"stepE": 15658734
+				},
+				"controlStrip": {
+					"face": 12632256,
+					"shadow": 10526880,
+					"darkEdge": 4210752
 				}
 			}
 		},
@@ -2561,6 +2566,20 @@
 				},
 				"stepE": {
 					"label": "E"
+				}
+			}
+		},
+		"controlStrip": {
+			"label": "Control Strip",
+			"colors": {
+				"face": {
+					"label": "Face"
+				},
+				"shadow": {
+					"label": "Shadow"
+				},
+				"darkEdge": {
+					"label": "Dark Edge"
 				}
 			}
 		}

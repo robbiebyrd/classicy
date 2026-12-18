@@ -109,15 +109,12 @@ describe("Platinum's small icons", () => {
 		expect(opaque).toBeGreaterThan(80);
 	});
 
-	it("draws the Apple menu's apple as 8.1 and 8.5 do, at its own size", async () => {
+	it("draws the Apple menu's apple as 8.5 does, at its own size", async () => {
 		// The menu bar's title (`appleMenu`, _MenuBar.scss): 12 x 15, columns
-		// 17 to 28 and rows 2 to 16 of both captures, the bar's face clear.
+		// 17 to 28 and rows 2 to 16 of the capture, the bar's face clear.
 		const apple = await rgba("../art/apple.webp");
 		expect([apple.width, apple.height]).toEqual([12, 15]);
-		for (const file of [
-			"mac-os-8.5/platinum-85-finder-document-window.png",
-			"mac-os-8.1/platinum-81-finder-document-window-9500.png",
-		]) {
+		for (const file of ["mac-os-8.5/platinum-85-finder-document-window.png"]) {
 			const shot = PNG.sync.read(readFileSync(path.join(SHOTS, file)));
 			for (let y = 0; y < 15; y++)
 				for (let x = 0; x < 12; x++) {

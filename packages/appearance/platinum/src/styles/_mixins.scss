@@ -15,7 +15,9 @@
 // Platinum falls back to the core palette token nearest the step.
 $platinum-gray-fallbacks: (
   "2": "--color-system-07",
+  "4": "--color-system-06",
   "5": "--color-system-06",
+  "6": "--color-system-05",
   "7": "--color-system-05",
   "8": "--color-system-05",
   "9": "--color-system-04",
@@ -34,11 +36,12 @@ $platinum-gray-fallbacks: (
   @return var(#{$name}, var(#{map.get($platinum-gray-fallbacks, $step)}));
 }
 
-// The Platinum menu frame, pixel-for-pixel from HIGOS8 Figure 6-15: a 1 px
-// black border; inside it a white highlight on the top and left and a
-// system-04 edge on the bottom and right, meeting at face-colored corners;
-// outside it a 1 px system-07 shadow on the right and bottom that starts 2 px
-// in from the corner (measurements.menuFrame, platinum.json). The shadow is
+// The Platinum menu frame. Its layout is HIGOS8 Figure 6-15's and its colors
+// are Mac OS 8.5's (platinum-85-edit-menu.png; the figure prints a lifted
+// palette): a 1 px black border; inside it a white highlight on the top and
+// left and a #999999 edge on the bottom and right, meeting at face-colored
+// corners; outside it a 1 px #222222 shadow on the right and bottom that
+// starts 2 px in from the corner (measurements.menuFrame, platinum.json). The shadow is
 // drawn by ::before/::after, so the element must be positioned (menus are
 // absolute; give a static one `relative`).
 @mixin platinum-menu-frame {
@@ -50,7 +53,7 @@ $platinum-gray-fallbacks: (
 }
 
 // The frame's inner bevel, as background layers inside the padding edge:
-// white along the top and left, system-04 along the right and bottom. The
+// white along the top and left, #999999 along the right and bottom. The
 // frame lays them over its face; a scrolling menu's rows scroll over its
 // padding, where the bevel is, so ClassicyMenu's sibling over the list
 // (`.classicyMenuScrollShadow`, _Menu.scss) lays the same layers, and no
@@ -59,8 +62,8 @@ $platinum-gray-fallbacks: (
   @return (
     layout.classicy-px-rect(var(--color-white), 0, 0, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width)),
     layout.classicy-px-rect(var(--color-white), 0, 0, var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
-    layout.classicy-px-rect(var(--color-system-04), 100%, var(--menu-frame-bevel-width), var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
-    layout.classicy-px-rect(var(--color-system-04), var(--menu-frame-bevel-width), 100%, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width))
+    layout.classicy-px-rect(platinum-gray("9"), 100%, var(--menu-frame-bevel-width), var(--menu-frame-bevel-width), calc(100% - var(--menu-frame-bevel-width))),
+    layout.classicy-px-rect(platinum-gray("9"), var(--menu-frame-bevel-width), 100%, calc(100% - var(--menu-frame-bevel-width)), var(--menu-frame-bevel-width))
   );
 }
 
@@ -83,7 +86,7 @@ $platinum-gray-fallbacks: (
   &::after {
     content: "";
     position: absolute;
-    background-color: var(--color-system-07);
+    background-color: platinum-gray("2");
     pointer-events: none;
   }
 
@@ -106,11 +109,11 @@ $platinum-gray-fallbacks: (
   }
 }
 
-// A divider inside a Platinum menu (Figure 6-15): a system-05 line over a
-// white one. Its sizing (the menu's full inner width, across the frame's
+// A divider inside a Platinum menu: a #888888 line over a white one, as
+// Mac OS 8.5 draws it (platinum-85-edit-menu.png, rows 38-39 and 140-141). Its sizing (the menu's full inner width, across the frame's
 // highlight and edge) is structure, in ClassicyMenu.scss.
 @mixin platinum-menu-divider {
-  border-top-color: var(--color-system-05);
+  border-top-color: platinum-gray("8");
   border-bottom-color: var(--color-white);
 }
 
@@ -385,41 +388,65 @@ $platinum-gray-fallbacks: (
   border-radius: var(--window-padding-size);
 }
 
+// A held push button's face, inside its black frame, as Mac OS 8.5 draws it
+// (platinum-85-push-button-pressed.png, Date & Time's Set Time Zone at x
+// 360-478, y 220-239): #444444 then #555555 along the top and left, #777777
+// then #888888 along the bottom and right. The face between them is
+// #666666 and the title white.
+@function platinum-held-bevel() {
+  @return (
+    inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) platinum-gray("8"),
+    inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) platinum-gray("7"),
+    inset var(--window-border-size) var(--window-border-size) platinum-gray("4"),
+    inset var(--control-frame-width) var(--control-frame-width) platinum-gray("5")
+  );
+}
+
 @mixin platinum-window-depressable {
   @include platinum-window-undepressable;
   &:active {
-    box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05),
-    inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-    inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-    inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-    background-color: var(--color-system-05);
+    box-shadow: platinum-held-bevel();
+    background-color: platinum-gray("6");
     color: var(--color-white);
   }
 
   // A disabled push button keeps its #DDDDDD face and loses its bevel, its
-  // frame and title #888888 (HIGOS8 p.23, Figure 2-3): the face is the
+  // frame #888888 and its title #777777 (Mac OS 8.5's dimmed Server Options
+  // button, date-time/85-date-time.png at x 359-477, y 286-305; HIGOS8
+  // p.23, Figure 2-3 prints the title #888888 too): the face is the
   // button's own, not the window's, so it reads the same on a dialog box's
   // #DDDDDD as on a window's #CCCCCC.
   &:disabled {
     box-shadow: none;
     background-color: var(--color-system-02);
     border-color: platinum-gray("8");
-    color: platinum-gray("8");
+    color: platinum-gray("7");
 
     * {
-      color: platinum-gray("8");
+      color: platinum-gray("7");
     }
   }
 }
 
 @mixin platinum-window-depressed {
   border-radius: var(--window-padding-size);
-  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-05),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-  inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-  inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06);
-  background-color: var(--color-system-05);
+  box-shadow: platinum-held-bevel();
+  background-color: platinum-gray("6");
   color: var(--color-white);
+}
+
+// The default button's ring (8.1's and 8.5's OK button): a black line
+// outside, its reach --button-default-ring (3 px, the HIG token), and inside
+// it two rows, #DDDDDD then #AAAAAA along the top and left, #777777 then
+// #AAAAAA along the bottom and right (the #777777 layer is the ring's outer
+// row shifted a border width down and right, under the #AAAAAA one).
+@function platinum-default-ring() {
+  @return (
+    0 0 0 var(--window-border-size) var(--color-system-04),
+    var(--window-border-size) var(--window-border-size) 0 var(--window-border-size) platinum-gray("7"),
+    0 0 0 var(--control-frame-width) var(--color-system-02),
+    0 0 0 var(--button-default-ring) var(--color-black)
+  );
 }
 
 @mixin platinum-depressable-default {
@@ -435,15 +462,11 @@ $platinum-gray-fallbacks: (
   }
 }
 
+// A held default button (Mac OS 8.5's OK in Date Formats,
+// platinum-85-default-button-pressed.png): its ring as at rest, and inside
+// the frame a held push button's face.
 @mixin platinum-depressable-box-shadow-active {
-  box-shadow: inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) var(--color-system-07),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) var(--color-system-06),
-  inset var(--window-border-size) var(--window-border-size) var(--color-system-07),
-  inset var(--control-frame-width) var(--control-frame-width) var(--color-system-06),
-  0 0 0 var(--window-border-size) var(--color-system-04),
-  0 0 0 var(--control-frame-width) var(--color-black),
-  inset calc(var(--control-frame-width) * -1) calc(var(--control-frame-width) * -1) 0 0 var(--color-system-05),
-  inset var(--window-border-size) var(--window-border-size) 0 0 var(--color-system-06);
+  box-shadow: list.join(platinum-default-ring(), platinum-held-bevel());
 }
 
 // The halftone dither, painted with the color token `$token` through the dot

@@ -166,7 +166,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 72],
 			"system-folder-buttons",
 			"CCCCCC",
-			[463, 80],
+			[478, 80],
 			"graded",
 		],
 		[
@@ -177,7 +177,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 340],
 			"system-folder-buttons-2",
 			"CCCCCC",
-			[463, 362],
+			[478, 362],
 			"graded",
 		],
 		[
@@ -188,7 +188,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 340],
 			"system-folder-buttons-2",
 			"CCCCCC",
-			[463, 362],
+			[478, 362],
 			"graded",
 		],
 		[
@@ -199,7 +199,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[350, 404],
 			"system-folder-buttons-3",
 			"CCCCCC",
-			[335, 394],
+			[350, 394],
 			"graded",
 		],
 		[
@@ -210,7 +210,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[222, 72],
 			"system-folder-buttons",
 			"CCCCCC",
-			[207, 80],
+			[222, 80],
 			"graded",
 		],
 		[
@@ -221,7 +221,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 200],
 			"system-folder-buttons",
 			"CCCCCC",
-			[463, 251],
+			[478, 251],
 			"graded",
 		],
 		[
@@ -232,7 +232,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 264],
 			"system-folder-buttons",
 			"CCCCCC",
-			[463, 336],
+			[478, 336],
 			"graded",
 		],
 		[
@@ -243,7 +243,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[350, 392],
 			"system-folder-buttons-2",
 			"CCCCCC",
-			[335, 193],
+			[350, 193],
 			"graded",
 		],
 		[
@@ -254,7 +254,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[478, 392],
 			"system-folder-buttons-2",
 			"CCCCCC",
-			[463, 193],
+			[478, 193],
 			"graded",
 		],
 		// Macintosh HD.
@@ -266,7 +266,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[179, 136],
 			"hd-buttons",
 			"CCCCCC",
-			[179, 104],
+			[286, 104],
 			"graded",
 		],
 		[
@@ -277,7 +277,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[179, 200],
 			"hd-buttons",
 			"CCCCCC",
-			[179, 190],
+			[158, 190],
 			"graded",
 		],
 		// A preferences file, over white and, copied, over the desktop.
@@ -286,7 +286,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			"Apple Menu Options Prefs",
 			"preferences",
 			"FFFFFF",
-			[65, 72],
+			[62, 72],
 			"preferences-desktop",
 			"9999CC",
 			[585, 248],
@@ -345,7 +345,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[457, 214],
 			"extensions-buttons-2",
 			"CCCCCC",
-			[457, 303],
+			[457, 305],
 			"1-bit",
 		],
 		[
@@ -356,7 +356,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[73, 212],
 			"extensions-buttons-3",
 			"CCCCCC",
-			[73, 211],
+			[73, 138],
 			"1-bit",
 		],
 		[
@@ -367,7 +367,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[457, 212],
 			"extensions-buttons-3",
 			"CCCCCC",
-			[457, 211],
+			[457, 138],
 			"1-bit",
 		],
 		[
@@ -375,10 +375,10 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			"Sherlock",
 			"apple-menu-items",
 			"FFFFFF",
-			[43, 392],
+			[427, 328],
 			"apple-menu-items-buttons",
 			"CCCCCC",
-			[43, 367],
+			[427, 281],
 			"1-bit",
 		],
 		[
@@ -400,7 +400,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[434, 392],
 			"control-panels-buttons",
 			"CCCCCC",
-			[434, 364],
+			[434, 363],
 			"1-bit",
 		],
 		[
@@ -411,7 +411,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[306, 264],
 			"control-panels-buttons",
 			"CCCCCC",
-			[306, 193],
+			[306, 192],
 			"1-bit",
 		],
 		// Round 6: the rest of the Extensions folder, the Fonts folder, the
@@ -481,7 +481,7 @@ describe("Platinum's system icons' shadows (Mac OS 8.5)", () => {
 			[159, 136],
 			"fonts-buttons",
 			"CCCCCC",
-			[31, 70],
+			[159, 164],
 			"graded",
 		],
 		[

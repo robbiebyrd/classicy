@@ -1,24 +1,40 @@
 # About this directory
 
-Files in the "Resources" folder are additional sources that may be used as part of a build process, or added for optional use by other developers.
+Reference material for the Platinum Appearance Package: captures of Mac OS
+8.1 and 8.5, icons read from an 8.5 disk, and figures from Apple's
+guidelines. It is kept in the repository and is not published with the
+package.
+
+Each section below is one folder. It says what the folder holds and how it
+was made, then lists each file with what it shows.
+[`EVIDENCE.md`](../EVIDENCE.md) cites these files by name.
 
 ## `screenshots/mac-os-8.1/`
 
-Mac OS 8.1 as Infinite Mac runs it (its "Mac OS 8.1" disk, 640 x 480),
-captured from the emulator's own framebuffer with
+Mac OS 8.1 as Infinite Mac runs it, from its "Mac OS 8.1" disk at 640 x 480.
+The captures are read from the emulator's own framebuffer with
 `packages/appearance/system7/bin/capture-references.mjs serve` (story
-0225-ci7). They are the references for Platinum's menu marks and checkbox
-check (`src/styles/_marks.scss`) and for the Notification Manager's menu
-bar (`docs/AGENT-REFERENCE.md` §4.11), and, with HIGOS8's figures below,
-for Platinum's window chrome (§4.1, "Platinum's window chrome";
-`src/styles/windowChrome.css.test.ts`). The emulator shows #DDDDDD as
-#E7E7E7, #888888 as #A5A5A5, #AAAAAA as #C0C0C0, #999999 as #B3B3B3,
-#777777 as #969696, #555555 as #777777 and #444444 as #666666 (and #EEEEEE
-as #F3F3F3, #CCCCCC as #DADADA, #BBBBBB as #CDCDCD and #222222 as #3F3F3F:
-about v^0.69); in the alert
-boxes' red rings, the light red #FF9999 as #FFB3B3 (each channel as the
-grays) and the dark red as #FF8787, which HIGOS8 Figures 3-6 and 3-8 print
-#FF6666.
+0225-ci7).
+
+Mac OS 8.5's set, [`screenshots/mac-os-8.5/`](#screenshotsmac-os-85), is
+Platinum's reference. These captures are kept for two reasons:
+
+- They show what 8.5 has no capture of: the pressed checkboxes, Apple
+  Guide's About Help, a fixed alert with nothing over it, the window drag
+  bounds and keyboard focus.
+- Tests and notes use them to pin how 8.1 drew a part differently.
+
+This emulator shows grays lighter than they are, about v^0.69. Read a color
+off these captures through this mapping:
+
+- #EEEEEE shows as #F3F3F3, #DDDDDD as #E7E7E7, #CCCCCC as #DADADA and
+  #BBBBBB as #CDCDCD.
+- #AAAAAA shows as #C0C0C0, #999999 as #B3B3B3, #888888 as #A5A5A5 and
+  #777777 as #969696.
+- #555555 shows as #777777, #444444 as #666666 and #222222 as #3F3F3F.
+- In the alert boxes' red rings, the light red #FF9999 shows as #FFB3B3,
+  each channel mapped as the grays are. The dark red shows as #FF8787;
+  HIGOS8 Figures 3-6 and 3-8 print it #FF6666.
 
 | File | Shows |
 | --- | --- |
@@ -57,14 +73,41 @@ grays) and the dark red as #FF8787, which HIGOS8 Figures 3-6 and 3-8 print
 
 ## `screenshots/mac-os-8.5/`
 
-Mac OS 8.5 as Infinite Mac runs it (its "Mac OS 8.5" disk on the Power
-Macintosh 9500, 640 x 480), captured from the emulator's framebuffer with a
-copy of `packages/appearance/system7/bin/capture-references.mjs serve` whose
-embed URL names that machine (story 0231-8c6). This emulator shows #DDDDDD
-as #DDDDDD. They are the references for the Application Switcher
-(`docs/AGENT-REFERENCE.md` §4.12) and, where 8.5 draws a part of the window
-chrome differently from 8.1, for Platinum's window chrome (§4.1; the 8.5
-audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
+Mac OS 8.5 as Infinite Mac runs it, from its "Mac OS 8.5" disk on a Power
+Macintosh 9500. The captures are 640 x 480, or 512 x 384 or 1024 x 768 where
+a file's name says so, and are read from the emulator's framebuffer. This
+emulator shows true color: #DDDDDD as #DDDDDD, with no display curve.
+
+These captures are Platinum's reference (owner, 2026-12-11). Its window
+chrome, menus, dialogs, icons, control panels and
+[Application Switcher](../../../../docs/reference/04-12-application-switcher.md)
+are measured against them, and [`EVIDENCE.md`](../EVIDENCE.md) cites them.
+
+Every file here is scripted, `date-time/` and `../zoom-rects/mac-os-8.5/`
+included. This command recreates the scenes from a fresh boot:
+
+```sh
+node packages/appearance/system7/bin/capture-references.mjs run \
+  packages/appearance/platinum/resources/screenshots --disk "Mac OS 8.5"
+```
+
+Each group of scenes starts from a fresh boot. Run one capture at a time.
+
+If a group fails, the run prints a `capture again: --scenes …` line. Run the
+same command with that `--scenes a,b` to take those groups again without the
+rest. A retake rewrites those groups' files in place, so one that stops
+partway leaves a group part old and part new. Check `git status`, then take
+the group again or restore it with `git checkout`.
+
+Six files are hand-made, and are marked so in their rows below. The scripted
+run did not rewrite them, and they keep their old bytes:
+
+- `platinum-81-85-stop-icon-sheet.png`
+- `platinum-85-icons-color-picker.png`
+- `platinum-85-icons-color-picker-2.png`
+- `platinum-85-icons-documents.png`
+- `platinum-85-icons-documents-desktop.png`
+- `date-time/81-date-time.png`
 
 | File | Shows |
 | --- | --- |
@@ -74,11 +117,11 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-tearoff-outline.png`, `…-outline-2.png` | Dragging past the menu's bottom: a dotted outline of the menu, centered on the pointer, its bottom at the pointer, the menu still drawn |
 | `platinum-85-tearoff-palette.png` | Let go: the palette where the outline was |
 | `platinum-85-switcher-palette.png` | The palette: a utility window titled "Applications", close box, zoom and collapse boxes, a bevel button per application with its small icon and name, the front application's held down |
-| `platinum-85-finder-document-window.png` | The Finder's Macintosh HD window, active, "Smooth all fonts on screen" off (the Mac OS Default theme), its border box at x 7-422, y 25-270: the control boxes as 8.1 draws them, the proxy icon (16 x 16, bar rows 3-18, four pixels after the left band's dark row, the title three after it), the header strip inside the contents' frame and groove (rows 21 black, 22 white, 23-40 #DDDDDD, 41 #AAAAAA, 42 black; its bevel's top right and bottom left corners the face, 8.1's top right white), the groove's bottom left corner the face (8.1's white) (the 8.5 audit's `v85-11-hd-active.png`) |
-| `platinum-85-finder-inactive-window.png` | The Macintosh HD window active over an inactive Applications window (border x 7, y 25): the inactive frame as 8.1's, the header strip flat #EEEEEE (8.1's #DDDDDD) between #555555 lines, the title and the header's text #777777, the folder's proxy icon drawn half way to white (each channel (c + 255) / 2), an inactive disk window's none (the 8.5 audit's `v85-14-hd-active-apps-inactive.png`) |
-| `platinum-85-guide-floating-window.png` | Apple Video Player's Apple Guide window, a floating window (border box x 89-549, y 94-394): 8.1's About Help window but for three pixels' colors, the dots' shade #777777 (8.1 #555555), the bevel's top right corner the face (8.1 white), the groove's light side white and its bottom left corner the face (8.1 #EEEEEE); a close box and a collapse box, each a 10-pixel footprint with an 8-pixel #222222 frame around a six-pixel stepped face (the 8.5 audit's `v85-17-guide.png`). Platinum's floating window draws it pixel for pixel (`windowChrome.css.test.ts`) |
-| `platinum-85-finder-long-title.png` | The Applications window resized narrower than its title: the title drawn condensed (each glyph's advance a pixel tighter) and truncated with an ellipsis, "Applicatio...", the proxy icon kept (TN1142: "Window titles are now drawn using condensed and truncated text"; the 8.5 audit's `v85-20-apps-mid.png`) |
-| `platinum-85-general-controls-1024x768.png` | The General Controls control panel at 1024 × 768 (the 8.5 audit's `13-general-controls.png`): its labels in Geneva 9 and its group box titles in Geneva 9 in QuickDraw's bold, with 8.5's revised glyphs, a V-shaped "y" ("system", "improperly") and plain "i" and "l" (8.1 draws a u-shaped "y" and a pixel left of the "i"'s and "l"'s stem tops). Platinum's Geneva 9 strike draws every label and title pixel for pixel (`src/assets/platinumPixelStrikes.test.ts`; the 8.5 audit's A6 and A7) |
+| `platinum-85-finder-document-window.png` | The Finder's Macintosh HD window, active, "Smooth all fonts on screen" off (the Mac OS Default theme), its border box at x 7-422, y 25-270: the control boxes as 8.1 draws them, the proxy icon (16 x 16, bar rows 3-18, four pixels after the left band's dark row, the title three after it), the header strip inside the contents' frame and groove (rows 21 black, 22 white, 23-40 #DDDDDD, 41 #AAAAAA, 42 black; its bevel's top right and bottom left corners the face, 8.1's top right white), the groove's bottom left corner the face (8.1's white) (the scene of the 8.5 audit's `v85-11-hd-active.png`) |
+| `platinum-85-finder-inactive-window.png` | The Macintosh HD window active over an inactive Applications window (border x 7, y 25): the inactive frame as 8.1's, the header strip flat #EEEEEE (8.1's #DDDDDD) between #555555 lines, the title and the header's text #777777, the folder's proxy icon drawn half way to white (each channel (c + 255) / 2), an inactive disk window's none (the scene of the 8.5 audit's `v85-14-hd-active-apps-inactive.png`) |
+| `platinum-85-guide-floating-window.png` | Apple Video Player's Apple Guide window, a floating window (border box x 89-549, y 94-394): 8.1's About Help window but for three pixels' colors, the dots' shade #777777 (8.1 #555555), the bevel's top right corner the face (8.1 white), the groove's light side white and its bottom left corner the face (8.1 #EEEEEE); a close box and a collapse box, each a 10-pixel footprint with an 8-pixel #222222 frame around a six-pixel stepped face (the scene of the 8.5 audit's `v85-17-guide.png`). Platinum's floating window draws it pixel for pixel (`windowChrome.css.test.ts`) |
+| `platinum-85-finder-long-title.png` | The Applications window resized narrower than its title: the title drawn condensed (each glyph's advance a pixel tighter) and truncated with an ellipsis, "Applicatio...", the proxy icon kept (TN1142: "Window titles are now drawn using condensed and truncated text"; the scene of the 8.5 audit's `v85-20-apps-mid.png`) |
+| `platinum-85-general-controls-1024x768.png` | The General Controls control panel at 1024 × 768 (the scene of the 8.5 audit's `13-general-controls.png`): its labels in Geneva 9 and its group box titles in Geneva 9 in QuickDraw's bold, with 8.5's revised glyphs, a V-shaped "y" ("system", "improperly") and plain "i" and "l" (8.1 draws a u-shaped "y" and a pixel left of the "i"'s and "l"'s stem tops). Platinum's Geneva 9 strike draws every label and title pixel for pixel (`src/assets/platinumPixelStrikes.test.ts`; the 8.5 audit's A6 and A7) |
 | `platinum-85-switcher-click.png` | A click on Stickies: Stickies in front, its button held down |
 | `platinum-85-switcher-no-names.png` | Zoom box: names hidden, no title and no collapse box |
 | `platinum-85-switcher-large-icons.png` | Option-click on the zoom box: large icons |
@@ -90,6 +133,10 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-tearoff-reopened.png` | Torn off again after its close box: the options kept |
 | `platinum-85-apple-title.png`, `platinum-85-apple-title-dimmed.png` | The Finder at rest, then its Page Setup stop alert: the Apple menu's and Application menu's titles dimmed under it. Every changed pixel of the rainbow Apple (x 17-28, 120 pixels in 29 colors, #444444 to #A2A2A2, #00BB00 to #7FDD7F) is the high byte of (c * 257 + 65535) / 2, halfway to white on QuickDraw's 16-bit components, Platinum's dimming rule (`platinumIconDimming.ts`; the 8.5 audit's M10) |
 | `platinum-85-control-strip-panel.png` | Control Strip 2.0, an application in 8.5 (TN1142): the same controls and words as 8.1's, its frame x 166-472, y 56-331 (307 x 276), its contents on white #FFFFFF (group lines at x 182 and 454), under its own File, Edit and Help menus with the Application menu titled "Control Strip". Classicy's Control Strip panel draws its contents on the window's document face, white (the 8.5 audit's F13) |
+| `platinum-85-control-strip-module-pressed.png` | The Control Strip's first module held, its menu open and the pointer moved off the menu. The cell is at x 29-58, y 457-478, and the menu covers its top three rows. Two pixels of #404040 on the left, two of #C0C0C0 on the right and the bottom, a #808080 face; the module's icon is unchanged |
+| `platinum-85-control-strip-collapse-pressed.png` | The strip's collapse box held, the pointer's tip on the box's last pixel (13, 478) so that the arrow hides none of it. The cell is at x 1-13, y 457-478: two pixels of #404040 on the top and left, two of #C0C0C0 on the right and bottom, a #808080 face, and the face color in the top right and bottom left corners. The box's glyph is drawn darker |
+| `platinum-85-push-button-pressed.png` | Date & Time's Set Time Zone button held, the pointer's tip in its bottom right corner. The button is at x 360-478, y 220-239. Inside the black frame: #444444 then #555555 along the top and left, #777777 then #888888 along the bottom and right, a #666666 face and a white title |
+| `platinum-85-default-button-pressed.png` | Date Formats' default button, OK, held the same way. Its ring is as at rest: a black line, then #DDDDDD and #AAAAAA along the top and left and #AAAAAA and #777777 along the bottom and right. Inside the frame it is a held push button: #444444 then #555555, #777777 then #888888, a #666666 face and a white title |
 | `platinum-85-trash-empty.png`, `platinum-85-trash-full.png` | The Trash, empty and full, on the desktop's #9999CC (x 576-607, y 412-443): the can drawn as 8.1's, its shadow translucent (an 8-bit mask, TN1142's Icon Services), the desktop under it darkened to #757599, #8484AE, #3F3F4C and so on. Platinum's `art/trash-empty.webp` and `trash-full.webp` carry 8.5's alpha, solved per pixel from these and the `platinum-85-icons-desktop*` captures below (`platinumIconShadows.test.ts`; the 8.5 audit's F10) |
 | `platinum-85-folder-icon-view.png`, `platinum-85-folder-list-view.png` | The generic folder ("Web Pages") at 32 px in an icon view over white (x 179-210, y 200-231) and at 16 px in a list view over the sorted column's #DDDDDD (x 35-50, y 223-238): a navy outline, shaded faces and a soft graded shadow. The core's `folders/directory.png` and Platinum's `art/folder-small.webp` are these icons, their alpha solved per pixel from the `platinum-85-icons-hd*` captures below, over two backgrounds each (the 8.5 audit's F10) |
 | `platinum-85-icons-system-folder.png`, `-system-folder-2.png`, `-system-folder-buttons.png`, `-system-folder-buttons-2.png`, `-system-folder-buttons-3.png` | The System Folder in icon view over a Finder window's white, top and bottom, and in button view, each icon on the buttons' flat #CCCCCC face: Clipboard, System, System Resources (the Finder's icon too), Apple Menu Items, Extensions, Fonts, Preferences and PrintMonitor Documents. With two flat backgrounds a pixel's alpha and color are solved, not inferred: each of these icons has an 8-bit mask and a graded shadow (inks near #222222 for the folders and System Resources, #444444 for the Clipboard and the System suitcase), and the core's `clipboard.png`, `folders/suitcase-system.png` (and its `suitecase-system.png` twin), `system-resources.png` and the six `folders/folder-*.png` are 8.5's, solved from these (integration review G round 5, findings 4 and 5) |
@@ -97,11 +144,11 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-icons-preferences.png`, `-preferences-desktop.png` | The Preferences folder in icon view over white, and a copy of "Apple Menu Options Prefs" on the desktop's #9999CC (x 585-616, y 248-279): 8.5's generic preferences document, its shadow graded (`files/preferences.png`) |
 | `platinum-85-icons-desktop.png`, `-desktop-buttons.png`, `-desktop-trash-full.png`, `-desktop-trash-full-buttons.png` | The desktop in icon view (#9999CC) and button view (#CCCCCC), the Trash empty and then full: the Trash's alpha over two backgrounds (`art/trash-empty.webp`, `art/trash-full.webp`) |
 | `platinum-85-icons-extensions.png`, `-extensions-2.png`, `-extensions-3.png`, `-extensions-buttons.png`, `-extensions-buttons-2.png`, `-extensions-buttons-3.png`, `-apple-menu-items.png`, `-apple-menu-items-buttons.png`, `-applications.png`, `-applications-buttons.png`, `-control-panels.png`, `-control-panels-buttons.png` | Extensions, Apple Menu Items, Applications and Control Panels in icon and button views: AppleShare, Apple Guide, Apple Built-In Ethernet, Contextual Menu Extension, FM Radio Extension, SystemAV, Time Synchronizer, Sherlock, Network Browser, QuickTime Settings and Internet still have 1-bit masks in 8.5, their dark pixels their own opaque shadow: the core's art is 8.5's, pixel for pixel over both backgrounds (AppleShare's mask gains one white pixel at 29,2) |
-| `platinum-85-icons-empty-trash-alert.png`, `-color-picker.png`, `-color-picker-2.png` | The Empty Trash caution alert (its icon at x 156-187, y 100-131 on #DDDDDD) and the Color Picker's list of pickers on white (Crayon Picker at 100,151; HTML Picker at 100,210): 1-bit, as the core's `warn.png`, `colors/picker-crayon.png` and `colors/picker-hex.png` draw them |
+| `platinum-85-icons-empty-trash-alert.png`, `-color-picker.png`, `-color-picker-2.png` | The Empty Trash caution alert (its icon at x 156-187, y 100-131 on #DDDDDD) and the Color Picker's list of pickers on white (Crayon Picker at 100,151; HTML Picker at 100,210; the two Color Picker files are hand-made, captured before the scripted set and kept as they were): 1-bit, as the core's `warn.png`, `colors/picker-crayon.png` and `colors/picker-hex.png` draw them |
 | `platinum-85-icons-extensions-generic.png`, `-extensions-generic-buttons.png`, `-extensions-printinglib.png`, `-extensions-quicktime.png`, `-extensions-quicktime-buttons.png`, `-extensions-sound-manager.png`, `-extensions-sound-manager-buttons.png` | The Extensions folder, the rest of it, in icon view over white and button view over #CCCCCC (integration review G round 6): the generic extension (Apple CMM 2 at 56,264 over white; the same art at 312,80 in button view), PrintingLib (56,398; 56,155), QuickDraw 3D (56,92; 56,241), QuickTime (184,156; 184,326), QuickTime MPEG Extension (312,156; 312,326) and Sound Manager (312,106; 312,125). All six have 1-bit masks in 8.5. The core's `extension.png`, `extensions/quickdraw.png`, `extensions/quicktime.png`, `extensions/quicktime-mpeg.png` and `extensions/sound-manager.png` drew later or other art (Mac OS 9's blue QuickTime Q, a 3D speaker, a taller puzzle piece) and are now 8.5's, solved from these; `printer.png` is PrintingLib's art without its LIB label (x 5-12, y 15-19), every other pixel 8.5's |
-| `platinum-85-icons-fonts.png`, `-fonts-buttons.png` | The Fonts folder in icon view over white (Chicago at 159,136) and button view over #CCCCCC (31,70): every item is a TrueType font suitcase, its "A" on the suitcase and its shadow graded. The core's `folders/suitcase.png` (the plain suitcase, 8.1's art, which 8.5's Fonts folder does not show) is now this icon |
+| `platinum-85-icons-fonts.png`, `-fonts-buttons.png` | The Fonts folder in icon view over white (Chicago at 159,136) and button view over #CCCCCC (Chicago at 159,164): every item is a TrueType font suitcase, its "A" on the suitcase and its shadow graded. The core's `folders/suitcase.png` (the plain suitcase, 8.1's art, which 8.5's Fonts folder does not show) is now this icon |
 | `platinum-85-icons-system-suitcase.png`, `-system-suitcase-buttons.png` | The System suitcase opened, in icon view over white (the sound Droplet at 174,200) and button view over #CCCCCC (174,251): 8.5's sound file, its shadow graded (`files/sound.png`) |
-| `platinum-85-icons-documents.png`, `-documents-desktop.png` | A new ResEdit file with no icon of its own (the Finder's generic document) and a duplicate marked Stationery Pad in Get Info (the generic stationery), in Macintosh HD's icon view over white (309,212 and 367,129) and on the desktop's #9999CC (468,290 and 472,387): 8.5 draws both with a gradient fill and a graded shadow (`files/file.png`, `files/stationary-black.png`) |
+| `platinum-85-icons-documents.png`, `-documents-desktop.png` | A new ResEdit file with no icon of its own (the Finder's generic document) and a duplicate marked Stationery Pad in Get Info (the generic stationery), in Macintosh HD's icon view over white (309,212 and 367,129) and on the desktop's #9999CC (468,290 and 472,387); both files are hand-made, captured before the scripted set and kept as they were: 8.5 draws both with a gradient fill and a graded shadow (`files/file.png`, `files/stationary-black.png`) |
 | `platinum-85-appmenu-blink-name.png`, `platinum-85-appmenu-blink-request.png` | A background Script Editor's Notification Manager request (`display dialog` after `tell application "Finder" to activate`) blinking over the Application menu's title, two consecutive frames: the Finder's icon (x 561-576) and name (ink 582-620) in its 555-628 title, then Script Editor's 1-bit icon alone at x 584-599, centered in the unchanged title; outside x 561-620 the two frames are the same, so the grip and the clock do not move (the 8.5 audit's F1) |
 | `platinum-85-appmenu-modal.png` | A modal dialog up in Script Editor (`display dialog`): the Application menu's title dimmed, and a press on it opens nothing to tear off |
 | `platinum-85-command-tab-modal.png` | The same dialog: Command-Tab switches nothing |
@@ -110,15 +157,15 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-help-shortcut-on.png`, `…-modifier.png`, `…-key.png` | Its "Help me modify the keyboard shortcuts" script: use a shortcut at all, then the modifier (Command, Control or Option), then any single key; the palette drawn over the script's dialog |
 | `platinum-85-window-drag-outline.png` | Note Pad's window dragged (from where a drag by its bottom frame edge had left it, under the menu bar): its outline is a band two pixels wide of the 50% checker in XOR (rows 29-30, columns 29-30 and 260-261 for the frame (29,29)-(260,326) with its shadow), lit where x + y is odd, the window itself drawn where it was. 8.1 drew one pixel (`../mac-os-8.1/platinum-81-window-drag-outline-bottom.png`). The reference for the drag outline's pen (`src/styles/components/_Window.scss`, knobs `dragOutline.width`/`tileSize`; the window-core report, round 3) |
 | `platinum-85-window-drag-outline-under-menu-bar.png` | The outline held with its top at y 14, under the menu bar: it is cut at the bar's underside (y 20), never drawn over the bar (`ClassicyWindowOutline.scss`'s layer order, under the menu bar) |
-| `platinum-85-window-grow-image.png` | Note Pad's grow box held at (400, 305): the window keeps its size, drawn, while GrowWindow's grow image follows the pointer, one pixel of the checker in XOR: the frame with its shadow, and the content region notched around the 15-px grow box (inner lines at x 404 and y 302, the notch from (389, 287)). The reference for the grow image (`grow-outline` and its parts) |
+| `platinum-85-window-grow-image.png` | Note Pad's grow box held, the pointer at (400, 305): the window keeps its size, drawn, while GrowWindow's grow image follows the pointer, one pixel of the checker in XOR: the frame with its shadow (outer lines at x 410 and y 315), and the content region notched around the 15-px grow box (inner lines at x 404 and y 309, the notch from (389, 294)). The reference for the grow image (`grow-outline` and its parts) |
 | `platinum-85-first-click-finder-front.png`, `platinum-85-first-click-text.png`, `platinum-85-first-click-typed.png` | Note Pad reading "abcdefghijklmnop", the Finder brought forward (its window active, Note Pad's not); one click in Note Pad's text after "abc": the window comes forward with its insertion point still at the end; "x" typed: "abcdefghijklmnopx". The first click in an inactive window only activates it (HIG7 p.139; `ClassicyWindowFirstClick.internal.ts` in the core) |
-| `platinum-85-first-click-icon-before.png`, `platinum-85-first-click-icon.png` | The Finder's exception: with the Applications window inactive, one click on its Utilities icon activates the window and selects the icon (`clickThrough`, which Finder's windows pass for their icon views) |
+| `platinum-85-first-click-icon-before.png`, `platinum-85-first-click-icon.png` | The Finder's exception: with the Macintosh HD window inactive (the Applications window in front), one click on its Utilities icon activates the window and selects the icon (`clickThrough`, which Finder's windows pass for their icon views) |
 | `platinum-85-window-zoomed.png` | Note Pad zoomed by its zoom box: frame (3,23)-(635,475), its shadow at x 636 and y 476, three pixels from every edge of the screen and under the 20-row menu bar: the Window Manager's default standard state, "the entire gray region on the main screen, minus a three-pixel border on all sides" (Inside Macintosh: Macintosh Toolbox Essentials, "The Window State Data Record"). 8.1's Note Pad zoomed to (3,29)-(636,476). The reference for `--window-zoom-margin` and the zoom's room (`ClassicyWindow.tsx`) |
-| `platinum-85-finder-putaway-alert-640x480.png` | The Finder's Put Away of the startup disk at 640×480: a movable alert box with no title, its red striped title bar and line above the content, window 374 × 125 at (133, 66), the content's black line at y 87 where 8.1's fixed box sits (`layout.window.finderAlerts: "finderMovable"`) |
+| `platinum-85-finder-putaway-alert-640x480.png` | The Finder's Put Away of the startup disk at 640×480: a movable alert box with no title, its red striped title bar and line above the content, window 374 × 125 at (133, 66), the content's black line at y 87 where 8.1's fixed box sits (`layout.window.finderAlerts: "finderMovable"`); under it Figure 3-5's two rings around the contents, #FF9999 (top and left, both far corners) and #FF6666, then white and #999999 (far corners #FF9999), on the #DDDDDD face; OK the default button, its column x 443 rows 155-180 (`windowChrome.css.test.ts`) |
 | `platinum-85-finder-putaway-alert-1024x768.png` | The same at 1024×768: window at (325, 138), the content's line at y 159 |
 | `platinum-85-finder-empty-trash-alert-640x480.png` | Special ▸ Empty Trash…: the same movable alert box |
 | `platinum-85-finder-empty-trash-alert-dragged.png` | The same alert dragged by its title bar to (160, 171): it moves |
-| `platinum-81-85-stop-icon-sheet.png` | The stop icon, 8.1 (left) and 8.5 (right), enlarged: 8.5 draws the 16 pixels outside its lower diagonal edges transparent, the face showing through (`assets/img/icons/system/error.png`) |
+| `platinum-81-85-stop-icon-sheet.png` | Hand-made (a sheet cut from 8.1 and 8.5 captures, kept as it was): the stop icon, 8.1 (left) and 8.5 (right), enlarged: 8.5 draws the 16 pixels outside its lower diagonal edges transparent, the face showing through (`assets/img/icons/system/error.png`) |
 | `platinum-85-pagesetup-alert.png` | Page Setup with no printer: the Finder's movable alert box at y 66, the menu bar under it |
 | `platinum-85-pagesetup-alert-apple-menu.png` | Under it, the Apple menu held open: the title and every item dimmed |
 | `platinum-85-pagesetup-alert-help-menu.png` | Under it, the Help menu held open: Help Center and Mac OS Help dimmed, the balloon toggle enabled |
@@ -130,7 +177,7 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-control-panels-submenu.png` | The Control Panels submenu, too long for the screen: its ▼ indicator, 11 × 6, its base at border+19..+29, rows 6-11 above the bottom border (`menu.scrollArrowInset`, `scrollArrowEdge`) |
 | `platinum-85-control-panels-submenu-scrolled.png` | The same, scrolled: its ▲ on rows 6-11 below the top border |
 | `platinum-85-views-font-popup.png` | Views control panel's Font pop-up, open: its rows and indicator as the pull-downs' (titles at border+22) |
-| `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert: the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
+| `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert (its border box x 136-501, y 86-214, the menu over its top left): the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
 | `platinum-85-nav-save.png` | Navigation Services' Save (Sherlock's Save: Find): 429 × 293 at (105, 103), centered under the menu bar; the Location pop-up, the Shortcuts, Favorites and Recent buttons, the list (Name, Date Modified), Name:, New, the message, the divider, Help, Cancel and Save; the source of Platinum's `nav-*.webp` button art (`fileDialog.kind: "navigation"`, `navDialog` knobs) |
 | `platinum-85-nav-open.png` | Navigation Services' Open (Sherlock's Open: Find): 429 × 287 at (105, 106); disclosure triangles, the first row selected, Show: and the message; the source of the grip art (`nav-grip.webp`) |
 | `platinum-85-nav-choose-file.png` | Appearance's Choose a File (Place Picture): Show Preview, no Show pop-up |
@@ -145,28 +192,40 @@ audit's captures, `platinum-85-finder-*` and `platinum-85-guide-*`).
 | `platinum-85-menu-bar-crowded-512x384.png` | Graphing Calculator at 512×384: its titles at the Finder's places, not condensed, and the Application menu's title its icon alone, its name dropped where the bar has no room for it (W19) |
 | `platinum-85-menu-bar-simpletext-512x384.png` | SimpleText at 512×384: seven titles at the Finder's places and the Application menu's icon and name, which fit |
 
-The rows from `platinum-85-finder-putaway-alert-640x480.png` on were captured by the Mac OS 8.5 audit of the shell track (feature review, 2026-11-25; Power Macintosh 9500, true color). Platinum follows 8.5 where 8.5 has the feature and 8.1 where it does not (owner, 2026-11-25).
+The rows from `platinum-85-finder-putaway-alert-640x480.png` on recreate the
+scenes of the Mac OS 8.5 audit of the shell track (feature review,
+2026-11-25). Platinum follows 8.5 where 8.5 has the feature, and 8.1 where it
+does not (owner, 2026-11-25).
 
 ## `mac-os-8.5-icons/`
 
-Mac OS 8.5's own icon resources, read from Infinite Mac's "Mac OS 8.5 HD"
-disk (the 200 MB HFS image its emulator boots, fetched as the site serves
-it, 256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and
-read with machfs 1.3 and macresources 1.2), not captured from the
-emulator, which presents no CD, floppy or file server (integration review
-G round 7). Each is a 32 x 32 RGBA PNG decoded as 8.5's Icon Services
-draws it: an `icns` family's `il32` image (RLE, per channel) with its 8-bit
-`l8mk` mask where the family has one, else its `icl8` image in the 8-bit
-system palette with its `ICN#` mask. The generic icons live in System
-Resources (new in 8.5) as `icns` under the System file's IDs; the System
-file keeps 8.1's `ICN#`/`icl8` of the same ID, which the core's old CD-ROM,
-floppy, RAM disk and file server art matched pixel for pixel. The special
-folders' old art was not their 8.1 resource but other art in 8.5's colors;
-the 1-bit rows below come from the files the Resource column names. Every
-resource fork on the disk was searched for the core's other 1-bit icons
-(`ICN#`/`icl8` and `icns`). `platinumIconShadows.test.ts`'s
-`FROM_RESOURCES` compares each file below with the core art it names, and
-its `NO_85_CAPTURE` lists the icons with no match on the disk.
+Mac OS 8.5's own icon resources. They were read from a disk image, not
+captured from the emulator, which presents no CD, floppy or file server
+(integration review G round 7).
+
+**Where they came from.** Infinite Mac's "Mac OS 8.5 HD" disk is the 200 MB
+HFS image its emulator boots. It was fetched as the site serves it, in
+256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and read
+with machfs 1.3 and macresources 1.2.
+
+**How each is decoded.** Each file is a 32 x 32 RGBA PNG, decoded as 8.5's
+Icon Services draws it. Where the icon has an `icns` family, it is that
+family's `il32` image (RLE, per channel) with its 8-bit `l8mk` mask.
+Otherwise it is the `icl8` image in the 8-bit system palette, with its
+`ICN#` mask.
+
+**Where 8.5 keeps them.** The generic icons live in System Resources, new in
+8.5, as `icns` under the System file's IDs. The System file keeps 8.1's
+`ICN#`/`icl8` of the same ID, which the core's old CD-ROM, floppy, RAM disk
+and file server art matched pixel for pixel. The special folders' old art
+was not their 8.1 resource but other art in 8.5's colors. The 1-bit rows
+below come from the files the Resource column names.
+
+**How they are checked.** Every resource fork on the disk was searched for
+the core's other 1-bit icons, as `ICN#`/`icl8` and as `icns`. In
+`platinumIconShadows.test.ts`, `FROM_RESOURCES` compares each file below with
+the core art it names, and `NO_85_CAPTURE` lists the icons with no match on
+the disk.
 
 | File | Resource (System Folder) | Core art |
 | --- | --- | --- |
@@ -221,29 +280,43 @@ its `NO_85_CAPTURE` lists the icons with no match on the disk.
 
 ## `screenshots/zoom-rects/mac-os-8.5/`
 
-Mac OS 8.5's Finder zooming (the same emulator as `mac-os-8.5/`), frames
-read off the canvas with their times in ms (`frames.txt`). The references
-for where the zoom rectangles end and begin (`ClassicyZoomRects.ts`'s
-`classicyWindowZoomRect`, `docs/AGENT-REFERENCE.md` §4.1, "Zoom
-rectangles"; the window-core report, round 3).
+Mac OS 8.5's Finder zooming a window, on the same emulator as `mac-os-8.5/`.
+The frames are read off the canvas. Each folder's `frames.txt` lists them
+with their times in milliseconds, and the folder holds exactly those frames.
+
+The same `capture-references.mjs run … --disk "Mac OS 8.5"` command as
+[`mac-os-8.5/`](#screenshotsmac-os-85) scripts them, its `--scenes` retake
+included.
+
+They are the references for where the zoom rectangles begin and end:
+`classicyWindowZoomRect` in `ClassicyZoomRects.ts`, described in
+[AGENT-REFERENCE §4.1, "Zoom rectangles"](../../../../docs/reference/04-01-windows.md#zoom-rectangles)
+(the window-core report, round 3).
 
 | Folder | Shows |
 | --- | --- |
-| `open-from-desktop/` | Macintosh HD opened from its desktop icon: six rectangles, (500,28)-(583,87), (470,27)-(573,98), (428,27)-(559,114), (369,27)-(540,136), (286,26)-(513,167) and (170,26)-(476,210), heading to the window's whole box, the frame (7,25)-(422,270) with its shadow at x 423 and y 271, not to its content box as 8.1's did (`../mac-os-8.1/open-from-desktop/`) |
-| `close-to-desktop-icon/` | The same window closed: the first rectangle is that whole box, (7,25)-(423,271) (frame-006), then the open's rectangles in reverse |
+| `open-from-desktop/` | Macintosh HD opened from its desktop icon (the File menu's Open, frames 005-018): six rectangles (frames 020-022), (500,28)-(583,87), (470,27)-(573,98), (428,27)-(559,114), (369,27)-(540,136), (286,26)-(513,167) and (170,26)-(476,210), heading to the window's whole box, the frame (7,25)-(422,270) with its shadow at x 423 and y 271, not to its content box as 8.1's did (`../mac-os-8.1/open-from-desktop/`) |
+| `close-to-desktop-icon/` | The same window closed: the first rectangle is that whole box, (7,25)-(423,271) (frame-002), then the open's rectangles in reverse (frames 003-004) |
 
 ## `screenshots/higos8/`
 
-Figures of the Mac OS 8 Human Interface Guidelines
-(`Apple_HIGOS8_1997_Guidelines.pdf`, and its 1996 draft,
-`Apple_HIGOS8_1996_Guidelines.pdf`) as the PDFs embed them: 1:1 screen
-bitmaps, extracted with `pdfimages -png`. The 1997 PDF prints some figures in
-the screen's own palette (Figures 3-2, 3-6 and 3-8: the window's face #DDDDDD,
-the colors Mac OS 8.1 draws) and others in a palette lifted from it, about
-v^0.81 (Figures 3-3, 3-4, 3-5 and 3-7: #DDDDDD printed #E3E4E4, #CCCCCC #D5D5D6,
-#999999 #A9A9A9, #FF6666 #FC7D78); the draft prints its own lifted palette
-(the face #E4E4E4). So a lifted figure gives the pixels' places, and a
-screen figure their colors.
+Figures of the Mac OS 8 Human Interface Guidelines as the PDFs embed them:
+1:1 screen bitmaps, extracted with `pdfimages -png`. The PDFs are
+`Apple_HIGOS8_1997_Guidelines.pdf` and its 1996 draft,
+`Apple_HIGOS8_1996_Guidelines.pdf`.
+
+The figures are not all printed in the same colors:
+
+- **Screen palette.** The 1997 PDF prints Figures 3-2, 3-6 and 3-8 in the
+  screen's own palette: the window's face is #DDDDDD, the colors Mac OS 8.1
+  draws.
+- **Lifted palette.** It prints Figures 3-3, 3-4, 3-5 and 3-7 in a palette
+  lifted from the screen's, about v^0.81: #DDDDDD is printed #E3E4E4,
+  #CCCCCC #D5D5D6, #999999 #A9A9A9 and #FF6666 #FC7D78.
+- **The draft** prints its own lifted palette, with the face #E4E4E4.
+
+So a lifted figure gives the pixels' places, and a screen figure gives their
+colors.
 
 | File | Shows |
 | --- | --- |
@@ -262,12 +335,16 @@ screen figure their colors.
 
 ## `screenshots/easy-open/`
 
-Mac OS Easy Open's dialog on Mac OS 8.1 (Infinite Mac, 640 x 480, the same
-capture method and color mapping as above): what the Finder shows for a
-document no application opens (Apple Menu Options Prefs, from Find File's
-Open Item or a Finder window). The references for `FinderOpenWith.internal.tsx`
-(the feature-review integration's finder track, fix rounds 3 and 4).
-This install's Highlight Color is Black & White.
+Mac OS Easy Open's dialog on Mac OS 8.1: what the Finder shows for a
+document no application opens. Here the document is Apple Menu Options
+Prefs, opened from Find File's Open Item or from a Finder window.
+
+The captures are from Infinite Mac at 640 x 480, with the same capture
+method and color mapping as [`mac-os-8.1/`](#screenshotsmac-os-81). This
+install's Highlight Color is Black & White.
+
+They are the references for `FinderOpenWith.internal.tsx` (the
+feature-review integration's finder track, fix rounds 3 and 4).
 
 | File | Shows |
 | --- | --- |
@@ -293,30 +370,34 @@ This install's Highlight Color is Black & White.
 | `81-easy-open-no-application-alert.png` | Easy Open on, no application left to offer: Easy Open's own stop alert, 380 x 170 at (129, 74), white, the 1-bit stop sign, "The document “Apple Menu Options Prefs” could not be opened, because the application program that created it could not be found." and, in the same bold system font, "Could not find a translation extension with appropriate translators.", OK |
 | `81-standard-file-list.png` | Standard File's list with three rows keeps its dimmed vertical scroll bar |
 
-`screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png`: the
-Apple menu's Find File with Find File running, its Find window closed and
-Items Found open: Find File comes forward with Items Found alone.
+`screenshots/find-file/81-apple-menu-find-file-keeps-find-closed.png` shows
+Find File chosen from the Apple menu while Find File is running, with its
+Find window closed and Items Found open. Find File comes forward with Items
+Found alone.
 
 ## `screenshots/mac-os-8.5/date-time/`
 
-Mac OS 8.5's Date & Time control panel and its dialogs as Infinite Mac runs
-them (its "Mac OS 8.5" disk, 640 x 480; the feature-review 8.5 audit's
-captures, `audit-85/dialogs-time/`), with one Mac OS 8.1 capture for
-comparison: the references for `ClassicyDateAndTimeManager.tsx` and
+Mac OS 8.5's Date & Time control panel and its dialogs, as Infinite Mac runs
+them from its "Mac OS 8.5" disk at 640 x 480. They are scripted with the
+rest of `mac-os-8.5/`, and recreate the scenes of the feature-review 8.5
+audit's `audit-85/dialogs-time/`. One hand-made Mac OS 8.1 capture is kept
+for comparison.
+
+They are the references for `ClassicyDateAndTimeManager.tsx` and
 `ClassicyDateAndTimeDialogs.internal.tsx` (finder round 3, the audit's D16
-to D23). The disk's city is Montréal and its Highlight Color Purple
+to D23). The disk's city is Montréal, and its Highlight Color is Purple
 (#CCCCFF).
 
 | File | Shows |
 | --- | --- |
-| `85-date-time.png` | The panel, 376 x 369 at (131, 38), content 364 x 341: Current Date (11/25/26) and Current Time (6:15:31 AM) boxes with Date Formats… and Time Formats…; Time Zone with "Set Daylight-Saving Time Automatically" checked, "Daylight-Saving Time is in effect" dimmed, "Montréal is a city in the current time zone." and Set Time Zone…; "Use a Network Time Server" off, "Time server: Apple Americas/…", "Clock has not been synchronized.", Server Options… dimmed; Menu Bar Clock On / Off and Clock Options…; the Help button, 21 x 20 at x 147-167, rows 371-390 (#666666 and #333333 frame, the face #CCCCCC, a question mark in a circle: Platinum's `helpButton` art, cut from here; `.classicyHelpButton`, `_BevelButton.scss`); the On button's circle at x 197 (`controlPanel.dateTimeClockIndent`) |
-| `85-help-button-pressed.png` | The same panel (Mac OS 8.5 on Infinite Mac, 2026-12-03) with the Help button held down, the pointer on its bottom right corner (165-167, 388-390): #111111 and #444444 outside, #444444 and #BBBBBB, #666666 and #999999, the face #888888, the icon darkened (Platinum's `helpButtonPressed` art, x 150-164, rows 374-387) |
-| `81-date-time.png` | Mac OS 8.1's panel for comparison: icon headings, the 'Menubar Clock' heading, no network time, one daylight-saving checkbox |
+| `85-date-time.png` | The panel, 376 x 369 at (131, 38), content 364 x 341: Current Date and Current Time boxes (the run's date and time: 12/12/26, 12:44:47 AM) with Date Formats… and Time Formats…; Time Zone with "Set Daylight-Saving Time Automatically" checked, "Daylight-Saving Time is in effect" dimmed, "Montréal is a city in the current time zone." and Set Time Zone…; "Use a Network Time Server" off, "Time server: Apple Americas/…", "Clock has not been synchronized.", Server Options… dimmed (x 359-477, y 286-305: a #888888 frame, the flat #DDDDDD face, no bevel, its title #777777); Menu Bar Clock On / Off and Clock Options…; the Help button, 21 x 20 at x 147-167, rows 371-390 (#666666 and #333333 frame, the face #CCCCCC, a question mark in a circle: Platinum's `helpButton` art, cut from here; `.classicyHelpButton`, `_BevelButton.scss`); the On button's circle at x 197 (`controlPanel.dateTimeClockIndent`) |
+| `85-help-button-pressed.png` | The same panel with the Help button held down, the pointer on its bottom right corner (165-167, 388-390): #111111 and #444444 outside, #444444 and #BBBBBB, #666666 and #999999, the face #888888, the icon darkened (Platinum's `helpButtonPressed` art, x 150-164, rows 374-387) |
+| `81-date-time.png` | Hand-made (Mac OS 8.1 on Infinite Mac, kept as it was): Mac OS 8.1's panel for comparison: icon headings, the 'Menubar Clock' heading, no network time, one daylight-saving checkbox |
 | `85-date-formats.png` | Date Formats, a titled movable modal, 438 x 307: Region U.S.; Long Date (Prefix, Weekday ",", Month, Day ",", Year, Leading zero for day); Short Date (Month/Day/Year, Separator "/", Leading zero for day, for month, Show century); Samples "Thursday, January 2, 1992", "Thu, Jan 2, 1992", "1/2/92" |
 | `85-time-formats.png` | Time Formats, 346 x 256: Region U.S.; Clock 24 hour / 12 hour (12 hour), Noon & midnight 0:00 / 12:00 (12:00); Format Before noon "AM", After noon "PM", Separator ":"; Use leading zero for hour (off); Samples "12:34 AM", "4:56 PM" |
 | `85-set-time-zone.png` | Set Time Zone, 381 x 250: "Select the closest city in your current time zone:", the City (sorted) and Country columns, Montréal selected in the Highlight Color |
-| `85-clock-options.png` | Clock Options, 506 x 312: Menu Bar Display Format (seconds off, AM/PM on, day of the week off, flash off, battery level dimmed, custom clock color off), Chime Settings, Sample, Font Settings (Charcoal 12) |
-| `85-menu-bar-clock-date.png` | A click on the menu bar's clock: the short date, 11/25/26 |
+| `85-clock-options.png` | Clock Options, 506 x 312: Menu Bar Display Format (seconds off, AM/PM on, day of the week off, flash off, battery level dimmed, custom clock color off; the check boxes' frames at x 84, seconds' at y 100, AM/PM's at 120, the dimmed battery level's, a #888888 frame, at 180), Chime Settings, Sample, Font Settings (Charcoal 12) |
+| `85-menu-bar-clock-date.png` | A click on the menu bar's clock: the short date (12/12/26 in this run) |
 | `85-network-time-on.png` | "Use a Network Time Server" checked: Server Options… enabled |
 | `85-server-options.png` | Server Options: Network Time Server (Apple Americas/U…), Update the time: automatically / every 24 hours / manually, Set Time Now, Cancel, OK |
 | `85-standard-file-highlight.png` | SimpleText's Open: Standard File's selected row in the Highlight Color (#CCCCFF) across the list, black text |

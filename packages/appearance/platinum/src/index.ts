@@ -73,7 +73,8 @@ export type PlatinumJson = {
 	readonly presets: ReadonlyArray<Readonly<ClassicyTheme>>;
 	readonly layout: Readonly<ClassicyAppearanceLayout>;
 	readonly knobs: Readonly<ClassicyAppearanceKnobs>;
-	/** Labels for Platinum's own colors: HIGOS8's gray ramp (`grayRamp`). */
+	/** Labels for Platinum's own colors: HIGOS8's gray ramp (`grayRamp`) and
+	 * the Control Strip's grays (`controlStrip`). */
 	readonly colorFamilies: Readonly<ClassicyAppearanceColorFamilies>;
 };
 
@@ -99,8 +100,9 @@ export const PLATINUM_APPEARANCE_PACKAGE_ID = "platinum";
 // registered (the core floor under these values, which hold every floor key).
 const platinumMeasurements = platinumJsonSource.defaults.measurements;
 
-// Platinum's own colors (`grayRamp`, HIGOS8's 16-step gray ramp: the
-// slider's grays) are in `defaults.color.families` alone too, filled the
+// Platinum's own colors (`grayRamp`, HIGOS8's 16-step gray ramp, and
+// `controlStrip`, the grays of Mac OS 8.5's Control Strip that the ramp
+// does not hold) are in `defaults.color.families` alone too, filled the
 // same way.
 const platinumColorFamilies = platinumJsonSource.defaults.color.families;
 
