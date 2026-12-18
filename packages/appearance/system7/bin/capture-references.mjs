@@ -3858,6 +3858,41 @@ export const SCENES_85 = {
 		["wait", 2_000],
 		["settle", 1_000, 10_000],
 	],
+	// Held controls, from the bare desktop: the Control Strip's first
+	// module held (its menu open over the cell's top three rows, the
+	// pointer moved off the menu) and let go outside it; the strip's
+	// collapse box held, the pointer's tip on the box's last pixel so the
+	// arrow hides none of it, and let go off the box; Date & Time opened
+	// from the Control Panels submenu (the panel at 131,38) and its Set
+	// Time Zone button held, the pointer's tip in the button's bottom
+	// right corner, let go off the button; the panel closed.
+	pressed: () => [
+		["seek", 44, 468],
+		["down"],
+		["wait", 1_000],
+		["seek", 250, 300],
+		["settle", 500, 5_000],
+		["shot", "platinum-85-control-strip-module-pressed"],
+		["seek", 400, 250],
+		["up"],
+		["settle", 800, 8_000],
+		["seek", 13, 478],
+		["down"],
+		["wait", 800],
+		["shot", "platinum-85-control-strip-collapse-pressed"],
+		["seek", 300, 250],
+		["up"],
+		["settle", 800, 8_000],
+		...controlPanel85(139),
+		["seek", 474, 236],
+		["down"],
+		["wait", 800],
+		["shot", "platinum-85-push-button-pressed"],
+		["seek", 560, 400],
+		["up"],
+		["settle", 800, 8_000],
+		...tap85(141, 47),
+	],
 };
 
 /** The 8.5 recipe's groups, each played on its own boot: a group's scenes
@@ -3878,6 +3913,7 @@ export const GROUPS_85 = [
 	["icons"],
 	["zoomrects"],
 	["smoothingoff"],
+	["pressed"],
 ];
 /** Every 640 x 480 scene, in the order `run` plays them. */
 export const ORDER_85 = GROUPS_85.flat();
