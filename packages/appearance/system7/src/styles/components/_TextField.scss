@@ -77,7 +77,7 @@ $fields: ".classicyInput, .classicySpinner";
   // from the text's left edge), the text before it on the field's own
   // ground. TextEdit's whole line starts a pixel left of the text's pen
   // position, a tail at its first character's pen position, a pixel further
-  // right (`*-755-textfield-tail-selection*.png`: the highlight on the
+  // right (`*-textfield-tail-selection*.png`: the highlight on the
   // column after the caret's). Which it is comes from the core's
   // `data-classicy-selection` ("tail": the selection starts after the
   // text's first character), not from the offset, which is 0 for a tail

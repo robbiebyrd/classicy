@@ -45,6 +45,10 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
 - [`system7-asset-inventory.md`](system7-asset-inventory.md) and
   [`system7-reference-screenshots.md`](system7-reference-screenshots.md):
   where System 7's art and its reference captures come from.
+- System 7's [`EVIDENCE.md`](../packages/appearance/system7/EVIDENCE.md)
+  (the values the package draws, with their sources) and its
+  [`resources/README.md`](../packages/appearance/system7/resources/README.md)
+  (the System 7.5 reference captures).
 - [`windows98-asset-inventory.md`](windows98-asset-inventory.md): every
   Windows 98 asset key and the CD file it was read from.
 - Windows 98's [`EVIDENCE.md`](../packages/appearance/windows98/EVIDENCE.md)
