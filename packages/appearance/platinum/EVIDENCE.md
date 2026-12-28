@@ -22,7 +22,7 @@ The Status column says how a value was established:
 
 | Status | Meaning | Rows |
 | --- | --- | ---: |
-| Measured | read from the pixels of a Mac OS 8.5 framebuffer capture (Mac OS 8.1's where 8.5 has none) | 42 |
+| Measured | read from the pixels of a Mac OS 8.5 framebuffer capture (Mac OS 8.1's where 8.5 has none) | 43 |
 | Read | decoded from a Mac OS 8.5 resource (a font suitcase's bitmap strikes) | 2 |
 | Documented | from a figure or the text of the Mac OS 8 Human Interface Guidelines, not measured from a screen | 9 |
 | Adapted | a deliberate departure for the web | 2 |
@@ -151,7 +151,8 @@ button.
 
 | Element | Theme | Value | Status | Pinned | Source |
 | --- | --- | --- | --- | --- | --- |
-| Push button size | all | 20 rows tall; OK and Cancel at least 58 wide; text at least 8 px from the edges | Documented | `*:measurements.control.height=20`<br>`*:measurements.button.minWidth=58`<br>`*:measurements.button.textPadding=8` | HIGOS8 Ch.2 "Push Buttons" (p.21): HA, the Push Buttons row; 20 rows also 8.5's OK, Cancel and Formats… (`components/_Button.scss:24-29`) |
+| Push button size | all | 20 rows tall; OK and Cancel at least 58 wide; text at least 8 px from the edges | Documented | `*:measurements.control.height=20`<br>`*:measurements.button.minWidth=58`<br>`*:measurements.button.textPadding=8` | HIGOS8 Ch.2 "Push Buttons" (p.21): HA, the Push Buttons row; 20 rows also 8.5's OK, Cancel and Formats… (`components/_Button.scss:30-35`) |
+| Push button title | all | its capitals in the middle of the button's height: at 20 rows they take rows 5 to 13, five rows above them and six below | Measured | `scss:_Button.scss:text-box: trim-both cap alphabetic;`<br>`scss:_Button.scss:$title-lift: 0.01lh;` | 8.5 `date-time/85-date-time.png`: Date & Time's Set Time Zone… button at x 360-478, y 220-239, its title's capitals in rows 225 to 233 (`components/_Button.scss:45-83`) |
 | Push button bevel | all | inside the black border: the face then white along the top and left, #777777 (beside the border) then #AAAAAA along the bottom and right | Measured | `scss:_Button.scss:inset calc(var(--window-border-size) * -1) calc(var(--window-border-size) * -1) 0 0 mixins.platinum-gray("7"),`<br>`*:color.system.3=#AAAAAA`<br>`*:color.system.1=#DDDDDD` | 8.5 Put Away alert's OK (`platinum-85-finder-putaway-alert-640x480.png`; `components/_Button.scss:10-21`); [AR §4.1, "Platinum's window chrome"](../../../docs/reference/04-01-windows.md#platinums-window-chrome-mac-os-85-else-81): Modal dialog boxes |
 | Default button ring | all | a black line 3 px out; inside it #DDDDDD then #AAAAAA along the top and left, #777777 then #AAAAAA along the bottom and right; unchanged while the button is held | Measured | `scss:_mixins.scss:0 0 0 var(--button-default-ring) var(--color-black)`<br>`*:color.families.grayRamp.step7=#777777` | 8.5 Put Away alert's OK (`platinum-85-finder-putaway-alert-640x480.png`) and Date Formats' OK held (`platinum-85-default-button-pressed.png`); `_mixins.scss`, `platinum-default-ring`; HIGOS8 p.21 "outset 3px" (HA, the Push Buttons row); [AR §4.1, "Platinum's window chrome"](../../../docs/reference/04-01-windows.md#platinums-window-chrome-mac-os-85-else-81): Modal dialog boxes |
 | Dimmed push button | all | the #DDDDDD face, no bevel, a #888888 frame and a #777777 title | Measured | `scss:_mixins.scss:border-color: platinum-gray("8");`<br>`scss:_mixins.scss:color: platinum-gray("7");`<br>`*:color.families.grayRamp.step8=#888888`<br>`*:color.families.grayRamp.step7=#777777` | 8.5 `date-time/85-date-time.png`: Date & Time's dimmed Server Options button at x 359-477, y 286-305. HIGOS8 p.23, Figure 2-3 prints the title #888888 |

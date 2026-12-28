@@ -766,7 +766,13 @@ compiled sheet on each reference's box and compares the pixels).
   #777777 along the bottom and right), the default ring #DDDDDD and
   #AAAAAA along its top and left, #777777 and #AAAAAA along its bottom and
   right, inside the black; a disabled push button keeps its own #DDDDDD
-  face, its frame and title #888888 (HIGOS8 Figure 2-3). A focus ring is
+  face, its frame and title #888888 (HIGOS8 Figure 2-3). A push button's
+  title has its capitals in the middle of the button's height, in a window
+  and a dialog alike: at 20 rows they take rows 5 to 13, as 8.5's do (the
+  odd row under them), and a screen of two device pixels to the pixel
+  draws eleven of its rows above them and eleven below. The line is cut to
+  the capitals (`text-box`) where the browser has it and the title is text
+  alone; elsewhere the whole line stays. A focus ring is
   drawn only for the keyboard's focus (`:focus-visible`; a dialog opened by
   the mouse draws none).
 - **Floating windows** (`windowType="utility"`; 8.5's floating windows,

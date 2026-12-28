@@ -141,6 +141,24 @@ const HAS_FALLBACKS: HasFallback[] = [
 		},
 	},
 	{
+		selector: /^\.classicyButton:not\(:has\(\*\)\)$/,
+		reason:
+			"its rule is under @supports (text-box-trim: trim-both), and every browser with `text-box` reads :has() too; one without keeps the push button's whole line, which the plain .classicyButton rule lays",
+		fallback: {
+			present: (rules) => {
+				const titles = rules.filter((rule) =>
+					rule.selector.includes(".classicyButton:not(:has(*))"),
+				);
+				return (
+					titles.length > 0 &&
+					titles.every((rule) =>
+						rule.context.includes("@supports (text-box-trim: trim-both)"),
+					)
+				);
+			},
+		},
+	},
+	{
 		selector: /^:where\((html|body)(:has| > \*)/,
 		reason:
 			"@supports not selector(:has(*)) gives the desktop the window's height itself",
