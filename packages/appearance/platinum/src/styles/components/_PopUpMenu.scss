@@ -206,6 +206,20 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
     color: var(--package-color-gray-ramp-step7, var(--color-system-05));
   }
 
+  // It is a row like an item's, as a dimmed item is in a Mac OS menu: at
+  // the labels' size (the list is a portal into the desktop, whose larger
+  // size it would otherwise take, as a label would), a menu row tall at
+  // least, with no room above or below its line, and the line centered in
+  // the row as an item's label is. At the desktop's size and with the base
+  // sheet's padding it stood 25 pixels tall over rows of 16.
+  .classicyPopUpMenuGroupHeader {
+    display: flex;
+    align-items: center;
+    min-height: max(var(--menu-row-height), var(--ui-font-line-height));
+    padding-block: 0;
+    font-size: .75em;
+  }
+
   // A dimmed item (Find File's "in the Finder selection" with nothing to
   // search), grayed as a disabled menu item's text is.
   .classicyPopUpMenuListItem.disabled {

@@ -285,6 +285,23 @@ describe("Platinum's menu rows, as Mac OS 8.5 draws them (M1)", () => {
 			declarations(`${SCOPE} .classicyPopUpMenuListItemLabel`)["font-size"],
 		);
 	});
+
+	it("gives a group's title an item's row: the labels' size, its line centered, no room above or below", () => {
+		const title = declarations(`${SCOPE} .classicyPopUpMenuGroupHeader`);
+		const row = declarations(`${SCOPE} .classicyPopUpMenuListItem`);
+		expect(title["min-height"]).toBe(row["min-height"]);
+		expect(title["padding-block"]).toBe("0");
+		// The labels' size, not the desktop's, which the list (a portal
+		// into the desktop) would hand it: at 16 px its line alone is
+		// taller than a menu row.
+		expect(title["font-size"]).toBe(
+			declarations(`${SCOPE} .classicyPopUpMenuListItemLabel`)["font-size"],
+		);
+		// Centered in the row as an item's label is in its flex row (the
+		// base sheet's `align-items: center`).
+		expect(title.display).toBe("flex");
+		expect(title["align-items"]).toBe("center");
+	});
 });
 
 // Mac OS 8.1's Find File, its location pop-up open
