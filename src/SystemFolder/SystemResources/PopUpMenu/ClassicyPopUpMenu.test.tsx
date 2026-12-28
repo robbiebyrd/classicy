@@ -509,6 +509,21 @@ describe("ClassicyPopUpMenu", () => {
 			expect(maxHeight).toBeGreaterThan(0);
 			expect(maxHeight).toBeLessThanOrEqual(window.innerHeight);
 		});
+
+		// The list's least width is the sheet's, from the button's width the
+		// component names: an inline min-width would beat any package's rule
+		// (Platinum's open menu stops short of the indicator).
+		it("names the button's width for the sheet and sets no inline min-width", async () => {
+			const user = userEvent.setup();
+			layout({ top: 100, viewportHeight: 800, contentHeight: 200 });
+			render(<ClassicyPopUpMenu id="fruit" options={many} selected="opt-0" />);
+			await user.click(screen.getByRole("combobox"));
+			const listbox = screen.getByRole("listbox");
+			expect(
+				listbox.style.getPropertyValue("--classicy-pop-up-menu-button-width"),
+			).toBe("200px");
+			expect(listbox.style.minWidth).toBe("");
+		});
 	});
 });
 

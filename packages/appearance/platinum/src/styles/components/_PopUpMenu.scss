@@ -87,6 +87,36 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
     box-shadow: none;
   }
 
+  // While its menu is open the control is held and the menu leaves its tab
+  // showing (the list's least width, below), inverted: a held push button's
+  // face and bevel (`platinum-held-bevel`, 8.5's) under white arrows, as
+  // Mac OS 8.1 draws Find File's location pop-up
+  // (resources/screenshots/find-file/81-location-popup.png, the tab at x
+  // 303-322, y 33-52: two darker rows along the top, two lighter columns and
+  // rows along the right and bottom, which that capture shows as #666666,
+  // #777777, #969696 and #A5A5A5 around a #878787 face, the held bevel's
+  // five grays as it brightens them). The arrows are the same art in a
+  // layer of its own, which alone is inverted. After the mini pop-up's
+  // rule, so a held mini pop-up has the bevel too.
+  .classicyPopUpMenuIndicator.open {
+    position: relative;
+    border-left-color: mixins.platinum-gray("4");
+    background-color: mixins.platinum-gray("6");
+    background-image: none;
+    box-shadow: mixins.platinum-held-bevel();
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--classicy-art-popup-arrows);
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 45%;
+      filter: invert(1);
+    }
+  }
+
   // A long open menu scrolls by its indicators (HIG7 p.78; ClassicyPopUpMenu
   // places them over the first or last row): a black triangle on the menu's
   // face. The list's native bar stays hidden: the desktop's Firefox fallback
@@ -103,6 +133,18 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
       var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-black);
   }
 
+  // The open menu stops short of the tab, so it never covers the indicator
+  // (8.1's Find File, 81-location-popup.png: the menu's frame ends where the
+  // tab starts): at least the button's width less two control sizes and two
+  // border widths, the tab and its divider with the list's own border and
+  // padding. A menu whose items are wider still covers it, as 8.1's does.
+  .classicyPopUpMenuList {
+    min-width: calc(
+      var(--classicy-pop-up-menu-button-width) -
+        (var(--window-control-size) + var(--window-control-size) + var(--window-border-size) + var(--window-border-size))
+    );
+  }
+
   .classicyPopUpMenuListItem {
     color: var(--color-black);
   }
@@ -113,10 +155,16 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
   // `menu.textInset` (21, its ink at 22), an icon at `menu.imageInset` (19)
   // with the title at `menu.imageTextInset` (39) after it, and the widest
   // title's pen end `menu.textEnd` (12) from the right border. The list's
-  // border and the padding inside it are `$row-start`.
+  // border and the padding inside it are `$row-start`. A row is its line
+  // alone, with no room above or below it: a pull-down's row,
+  // `menu.rowHeight` (16), at least, where a host's type makes the line
+  // shorter.
   .classicyPopUpMenuListItem {
     position: relative;
     gap: 0;
+    min-height: max(var(--menu-row-height), var(--ui-font-line-height));
+    margin-block: 0;
+    padding-block: 0;
     padding-left: calc(var(--menu-text-inset) - #{$row-start});
     padding-right: calc(var(--menu-text-end) - #{$row-start});
   }
@@ -209,10 +257,14 @@ $scroll-arrow-down: (0 0 11 1) (1 1 9 1) (2 2 7 1) (3 3 5 1) (4 4 3 1) (5 5 1 1)
   // The HIG checkmark against the current selection: Charcoal 12's check
   // (_marks.scss), on the title's baseline at the gutter's left edge, as
   // Mac OS 8.1's pop-up menus draw it (`platinum-81-popup-font.png` in
-  // resources/screenshots/mac-os-8.1/). The gutter takes the label's font,
-  // so its line, centered like the label's, has the label's baseline.
+  // resources/screenshots/mac-os-8.1/). The gutter takes the label's font
+  // and its size, so its line, centered like the label's, has the label's
+  // baseline and is no taller: at the list's own size its line made the
+  // current item's row five pixels taller than the others, and set the
+  // check a pixel under the baseline.
   .classicyPopUpMenuCheck {
     font-family: var(--ui-font);
+    font-size: .75em;
     text-align: left;
   }
 
