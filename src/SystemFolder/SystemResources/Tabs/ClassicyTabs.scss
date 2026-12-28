@@ -1,14 +1,15 @@
 // ── Tab geometry ──────────────────────────────────────────────────────────────
-// Trapezoid approximating the original SVG path (viewBox 75.31 × 23.44 px).
-// The original has ~3 px bezier curves at the top corners; straight lines are
-// indistinguishable at screen size.
-// Top-left x offset: 10.32 / 75.31 ≈ 13.70%   Top-right: 64.98 / 75.31 ≈ 86.30%
+// The base tab is a plain trapezoid, the shape a package's tab has until the
+// package draws its own; it is no system's tab. Its top edge starts a share of
+// the tab's width in from each end (10.32 / 75.31 ≈ 13.70% and
+// 64.98 / 75.31 ≈ 86.30%), so the slant holds its character across all three
+// sizes and stays aligned with an outline a package stretches over the wrapper
+// as its background image.
 //
-// The slant is proportional rather than a fixed pixel run, so it holds its
-// character across all three sizes: on a `small` tab it works out to roughly
-// the 5 px-over-14 px rise of the reference art, and it stays aligned with the
-// stretched outline art (the appearance package's `tabOutline`, the wrapper's
-// background image), which a fixed-px slant would not.
+// A package whose tab has another shape turns the clip off (`clip-path: none`)
+// and draws the tab itself, as every bundled package does: a slant that is a
+// share of the width cannot draw ends that are the same pixels at every width
+// (Platinum's rounded corners), nor a box (System 7's, Windows 98's).
 $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
 
 .classicyTabContainer {
@@ -90,8 +91,8 @@ $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
   // square at every shipped default.
   height: max(var(--control-square-size), calc(var(--ui-font-size) + var(--control-padding) + var(--window-padding-size)));
   clip-path: $tab-shape;
-  // The appearance package's outline art (Platinum: `tabOutline`) is this
-  // wrapper's background image, stretched to fill it above the fill.
+  // A package's outline art (the system art `tabOutline`, for one) set as this
+  // wrapper's background image is stretched to fill it, above the fill.
   background-size: 100% 100%;
   background-repeat: no-repeat;
   // The fill — overridden to the active color below.
@@ -143,8 +144,8 @@ $tab-shape: polygon(13.70% 0%, 86.30% 0%, 100% 100%, 0% 100%);
 
 // ── Scroll arrows ─────────────────────────────────────────────────────────────
 // Drawn as tabs themselves (they reuse .classicyTabButtonWrapper for the
-// trapezoid and fill) but they are never selectable, so they never pick up the
-// active fill and sit permanently in the inactive color.
+// tab's shape and fill) but they are never selectable, so they never pick up
+// the active fill and sit permanently in the inactive color.
 .classicyTabScrollButton {
   min-width: var(--tab-scroll-button-min-width);
   padding-inline: var(--window-padding-size);

@@ -2012,6 +2012,10 @@ describe("platinum.scss (compiled)", () => {
 		// checked and then dropped, so the decoders read the ramp's name.
 		const RAMP_FALLBACK: Record<string, string> = {
 			"--package-color-gray-ramp-step2": "--color-system-07",
+			// The softened steps down an unchosen tab's right side (Mac OS
+			// 8.5's #333333, _Tabs.scss), a new read, with the core token
+			// nearest it.
+			"--package-color-gray-ramp-step3": "--color-system-06",
 			"--package-color-gray-ramp-step4": "--color-system-06",
 			// The checkbox check's shading (story 0225-ci7, _marks.scss), new
 			// reads, with the core token nearest each.

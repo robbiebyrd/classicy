@@ -603,7 +603,7 @@ Every `ClassicySystemArtKey` (`src/Appearance/ClassicyAssetRegistry.ts`; Platinu
 | [x] | `sliderThumb` | Slider thumb | crop | No Toolbox slider (HIG p.214); crop the thumb of the Sound control panel's volume slider in a 1x screenshot. Cropped at 163,112 (23 × 11) from `color-controlpanel-sound-slider.png`, the white outside its outline made transparent | `art/color/slider-thumb.webp` | same as color |
 | — | `sliderThumbRect` | Rectangular slider thumb | reuse | `sliderThumb` (System 7 has one slider look) | — | — |
 | — | `sliderStrikes` | Grip strikes on a slider thumb | draw | System 7 thumbs have no strikes: a transparent 2×2 SVG (implementer) | — | — |
-| — | `tabOutline` | Tab control outline | draw | System 7 has no tab control: a flat 1 px black outline in Platinum's tab geometry, as an SVG (implementer) | — | — |
+| — | `tabOutline` | Tab control outline | draw | System 7 has no tab control: a flat 1 px black outline of the base sheet's trapezoid, as an SVG (implementer) | — | — |
 | — | `halftone` | Open-icon fill pattern (a mask) | draw | Fig 8-1's 1-in-4 dot dither as an 8×8 `currentColor` SVG, as Platinum's `halftone.svg` (implementer) | — | — |
 | — | `halftoneLarge` | Pre-boot screen dither | core | `ui.halftoneLarge`, as Platinum registers it | — | — |
 | — | `quickTimeThumbSlider` | QuickTime controller seek thumb | core | `system.quicktime.thumbSlider` (QuickTime draws its own controller) | — | — |

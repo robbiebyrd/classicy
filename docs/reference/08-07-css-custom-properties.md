@@ -952,14 +952,14 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--control-glyph-size` | `controlSize × 1.25` | 15 | ClassicyAssistant.scss, ClassicyFileBrowserViewTable.scss, ClassicyLittleArrows.scss, ClassicyProgressBar.scss, QuickTimeMovieEmbed.scss |
 | `--control-square-size` | `controlSize × 2` | 24 | ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicySpinner.scss, ClassicyTabs.scss, ClassicyWindowTitleBar.scss |
 | `--button-square-width` | `controlSize × 4` | 48 | ClassicyBevelButton.scss, ClassicyButton.scss |
-| `--control-padding` | `paddingSize × 0.5` | 3 | ClassicyAssistant.scss, ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyDatePicker.scss, ClassicyFileInput.scss, ClassicyFileOpenDialog.scss, ClassicyKbd.scss, ClassicyListBox.scss, ClassicyMenu.scss, ClassicyMeter.scss, ClassicyOutput.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicySeparator.scss, ClassicySpinner.scss, ClassicyTabs.scss, ClassicyTree.scss, ClassicyWindow.scss, ClassicyWindowTitleBar.scss, QuickTimeMovieEmbed.scss, _Button.scss |
+| `--control-padding` | `paddingSize × 0.5` | 3 | ClassicyAssistant.scss, ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyDatePicker.scss, ClassicyFileInput.scss, ClassicyFileOpenDialog.scss, ClassicyKbd.scss, ClassicyListBox.scss, ClassicyMenu.scss, ClassicyMeter.scss, ClassicyOutput.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicySeparator.scss, ClassicySpinner.scss, ClassicyTabs.scss, ClassicyTree.scss, ClassicyWindow.scss, ClassicyWindowTitleBar.scss, QuickTimeMovieEmbed.scss, _Button.scss, _Tabs.scss (Platinum) |
 | `--control-padding-tight` | `paddingSize / 4` | 1.5 | ClassicyButtonToolbar.scss, ClassicyWindow.scss, _Window.scss |
-| `--control-padding-narrow` | `paddingSize / 3` | 2 | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
-| `--control-padding-loose` | `paddingSize / 1.5` | 4 | ClassicyButtonToolbar.scss, ClassicyListBox.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss |
-| `--control-padding-wide` | `paddingSize × 1.5` | 9 | ClassicyPopUpMenu.scss, ClassicyStartupScreen.scss, ClassicyTabs.scss |
+| `--control-padding-narrow` | `paddingSize / 3` | 2 | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss, _Tabs.scss (Platinum) |
+| `--control-padding-loose` | `paddingSize / 1.5` | 4 | ClassicyButtonToolbar.scss, ClassicyListBox.scss, ClassicyPlacard.scss, ClassicyPopUpMenu.scss, ClassicyTabs.scss, _Tabs.scss (Platinum) |
+| `--control-padding-wide` | `paddingSize × 1.5` | 9 | ClassicyPopUpMenu.scss, ClassicyStartupScreen.scss, ClassicyTabs.scss, _Tabs.scss (Platinum) |
 | `--ui-font-size-small` | `uiText.smallFontSize`, else round(`uiSize × uiText.smallFontNumerator / smallFontDenominator`), else `uiSize × 0.8` | 10 (unrounded) | ClassicyColorPicker.scss, ClassicyControlGroup.scss, ClassicyControlLabel.scss, ClassicyPopUpMenu.scss, ClassicySlider.scss, ClassicyTable.scss, ClassicyTextEditor.scss |
 | `--ui-font-size-caption` | `uiSize × 0.75` | 9 (unrounded) | _Checkbox.scss, ClassicyControlGroup.scss, ClassicyKbd.scss, ClassicyMenu.scss, ClassicyMeter.scss |
-| `--ui-font-size-compact` | `uiSize × 10 / 12` | 10 (unrounded) | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyTabs.scss |
+| `--ui-font-size-compact` | `uiSize × 10 / 12` | 10 (unrounded) | ClassicyButtonToolbar.scss, ClassicyPlacard.scss, ClassicyTabs.scss, _Tabs.scss (Platinum) |
 | `--ui-font-size-mini` | `uiSize / 1.5` | 8 (unrounded) | ClassicyBevelButton.scss, ClassicyButton.scss, ClassicyButtonToolbar.scss, ClassicyPlacard.scss |
 | `--ui-font-size-large` | `uiSize × 1.5` | 18 (unrounded) | ClassicyTabs.scss |
 | `--tab-height` | `controlSize × 4 / 2.5` | 19.2 | ClassicyTabs.scss |
@@ -1005,7 +1005,7 @@ full precision, and a rounded `9.333px` moves the computed `font-size`
 | `--tab-scroll-arrow-size-large` | `controlSize / 2.25` | 5.333 | ClassicyTabs.scss |
 | `--tab-min-width-medium` | `controlSize × 7` | 84 | ClassicyTabs.scss |
 | `--tab-height-large` | `controlSize × 3` | 36 | ClassicyTabs.scss |
-| `--tab-large-padding-top` | `paddingSize × 0.75` | 4.5 | ClassicyTabs.scss |
+| `--tab-large-padding-top` | `paddingSize × 0.75` | 4.5 | ClassicyTabs.scss, _Tabs.scss (Platinum) |
 | `--assistant-header-gap` | `controlSize × 0.5` | 6 | ClassicyAssistant.scss |
 | `--assistant-accessory-icon-medium` | `controlSize × 1.75` | 21 | ClassicyAssistant.scss |
 | `--assistant-accessory-icon-large` | `controlSize × 2.5` | 30 | ClassicyAssistant.scss |
@@ -1438,7 +1438,7 @@ group, so the reasons describe a file's kept sites but are not matched to
 them site by site. The list is edited by hand, since
 every group needs its reason; `node bin/check-pixel-literals.ts
 --list-multipliers` prints every site. Every other multiplier is named, so
-the list ends at these 53 sites over 19 files, the sites kept on purpose
+the list ends at these 55 sites over 20 files, the sites kept on purpose
 (Part G), the H-R7 and H-R21 geometry, two on/off switches and the button
 spacing scale:
 
@@ -1467,6 +1467,13 @@ spacing scale:
   `corner-layers()` helper: the screen's rounded corners over the menu
   bar's ends, Mac OS 8.5's pixels, one-pixel runs placed and sized on the
   border's grid inside `classicy-px-rect` (H-R7), as System 7's corners.
+- Platinum's `_Tabs.scss`, the two `window-border-size × n`, one in its
+  `px()` helper and one in `from-end()` (the same length from the far
+  edge): the tab and its pane drawn pixel for pixel from Mac OS 8.5's
+  Appearance control panel, the rounded corners, the sides' steps (a column
+  out every three rows), the bevel inside them and the rows that lap the
+  pane one-pixel runs on the border's grid (H-R7), as the menu bar's screen
+  corners.
 - Platinum's `_ProgressBar.scss`, the one `progress-bar-pixel × n` in its
   `px()` helper: the determinate bar drawn pixel for pixel from Mac OS
   8.5's startup screen (the 8.5 audit's F12), the end line and the

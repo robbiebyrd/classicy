@@ -79,7 +79,7 @@ a file's name says so, and are read from the emulator's framebuffer. This
 emulator shows true color: #DDDDDD as #DDDDDD, with no display curve.
 
 These captures are Platinum's reference (owner, 2026-12-11). Its window
-chrome, menus, dialogs, icons, control panels and
+chrome, menus, dialogs, icons, tabs, control panels and
 [Application Switcher](../../../../docs/reference/04-12-application-switcher.md)
 are measured against them, and [`EVIDENCE.md`](../EVIDENCE.md) cites them.
 
@@ -176,6 +176,7 @@ run did not rewrite them, and they keep their old bytes:
 | `platinum-85-apple-menu.png` | The Apple menu: small icons at border+19..+34, titles after them at +40/41, the submenu triangle 6 × 11 with its apex 7 px from the right border (`menu.imageInset`, `imageTextInset`, `arrowEnd`); rows with an icon 18 px apart, the icon a row in (`menu.imageRowHeight`) |
 | `platinum-85-control-panels-submenu.png` | The Control Panels submenu, too long for the screen: its ▼ indicator, 11 × 6, its base at border+19..+29, rows 6-11 above the bottom border (`menu.scrollArrowInset`, `scrollArrowEdge`) |
 | `platinum-85-control-panels-submenu-scrolled.png` | The same, scrolled: its ▲ on rows 6-11 below the top border |
+| `platinum-85-appearance-themes.png`, `platinum-85-appearance-fonts.png` | The Appearance control panel (its window at (161, 68)) with Themes chosen, then Fonts: its six tabs foot to foot from x 171 to 607 (72, 101, 57, 74, 62 and 71 wide), their top line on row 100 and the pane's frame on row 121. A tab's outline is black: its top line starts ten columns in from each end whatever the tab's width, the corners are rounded and the sides lean out a column every three rows. The first pixel of each step is #222222 on the left, and on the right #222222 on the chosen tab and #333333 on the others; the left foot is #222222 on the chosen tab alone. Inside the outline the chosen tab is #EEEEEE in #CCCCCC and white rings and runs into the pane; the others are #CCCCCC in #CCCCCC and #DDDDDD rings, the frame's black line under them. The pane's frame is the box x 166-631, y 121-400 (its side and bottom lines are the black line inside the window's frame): inside it #CCCCCC then white along the top and left, #999999 then #BBBBBB along the right and bottom, on a #EEEEEE face. The window's face around the control is #DDDDDD (Platinum's `components/_Tabs.scss` and `_AppearanceManager.scss`; `styles/tabs85.css.test.ts` compares every pixel of the tabs outside their labels, and the pane's rings, with both) |
 | `platinum-85-views-font-popup.png` | Views control panel's Font pop-up, open: its rows and indicator as the pull-downs' (titles at border+22) |
 | `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert (its border box x 136-501, y 86-214, the menu over its top left): the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
 | `platinum-85-nav-save.png` | Navigation Services' Save (Sherlock's Save: Find): 429 × 293 at (105, 103), centered under the menu bar; the Location pop-up, the Shortcuts, Favorites and Recent buttons, the list (Name, Date Modified), Name:, New, the message, the divider, Help, Cancel and Save; the source of Platinum's `nav-*.webp` button art (`fileDialog.kind: "navigation"`, `navDialog` knobs) |
@@ -314,6 +315,9 @@ The figures are not all printed in the same colors:
   lifted from the screen's, about v^0.81: #DDDDDD is printed #E3E4E4,
   #CCCCCC #D5D5D6, #999999 #A9A9A9 and #FF6666 #FC7D78.
 - **The draft** prints its own lifted palette, with the face #E4E4E4.
+- **Five bits a channel.** Figures 2-30 and 2-31 hold the screen's colors as
+  a screen set to thousands of colors stores them: #EEEEEE is #EFEFEF,
+  #CCCCCC #CECECE and #888888 #8C8C8C. They give both places and colors.
 
 So a lifted figure gives the pixels' places, and a screen figure gives their
 colors.
@@ -321,6 +325,8 @@ colors.
 | File | Shows |
 | --- | --- |
 | `figure-2-3-push-button-dimmed.png` | p.23, Figure 2-3, "Push buttons", the dimmed button (titled Eject) as the 1997 PDF embeds it (`pdfimages -png`), in the screen's palette: 55 x 25, the page's white around it. Its rounded frame and its title #888888 on the #DDDDDD face, with no bevel: Platinum's `.classicyButton:disabled` |
+| `figure-2-30-tab-control.png` | p.43, Figure 2-30, "Tab control with 12-point font labels": 303 x 47, the page's white around it, in the screen's colors at five bits a channel (#EEEEEE stored #EFEFEF, #CCCCCC #CECECE, #BBBBBB #BDBDBD, #222222 #212121). Three large tabs, the first chosen, their top line on row 1 and the pane's frame on row 22 (x 1-300): 21 rows above the frame. The outline is the one Mac OS 8.5 draws (`../mac-os-8.5/platinum-85-appearance-themes.png`). It is Mac OS 8.0's tab, and differs from 8.5's in a few places: a label lies 18 pixels in from each foot (8.5: 12), the first tab stands 4 pixels in from the frame (8.5: 5), and an unchosen tab's inner light is white (8.5: #DDDDDD) |
+| `figure-2-31-tab-control-small.png` | p.43, Figure 2-31, "Tab control with 10-point font labels", the small tab, in the same colors: 288 x 45. Three tabs at x 5-86, 87-183 and 184-257, the first chosen, their top line on row 1 and the pane's frame on row 17 (x 1-285): 16 rows above the frame. The top line starts ten columns in and the corner is the large tab's five rows; below it the sides lean out a column every two rows, to the foot on the sixteenth. Mac OS 8.5 ships no window with small tabs, so this figure is the reference for the outline of Platinum's small tab (`components/_Tabs.scss`, compared in `styles/tabs85.css.test.ts`), which takes its inks from 8.5's large tab |
 | `figure-3-2-movable-modal-dialog.png` | p.59, Figure 3-2, "A movable modal dialog box", in the screen's palette: 302 x 201, the window 301 x 200 with its drop shadow (from two pixels in). The title bar is rows 1-20: white along its top and left, #999999 along its bottom and right, its two far corners the face (#CCCCCC); the stripes on rows 4-15, white rows x 5-79 and 220-294, #777777 rows x 6-80 and 221-295 (the right border at x 300). A black line (row 21), then two rings around the contents: #DDDDDD along the top and left (both far corners included) and #555555 along the right and bottom, then white and #999999, that ring's two far corners #DDDDDD; the face #DDDDDD. Platinum's movable modal dialog box draws it (`src/styles/components/_Window.scss`, `windowChrome.css.test.ts`) |
 | `figure-3-3-modal-dialog.png` | p.60, Figure 3-3, "A modal dialog box" (fixed), in the lifted palette: 364 x 117, the window 363 x 116. No title bar: right inside the black border the same two rings, the outer one's light side #C7C7C7 (#BBBBBB on the screen, as #686868 is #555555 and #E3E4E4 #DDDDDD) |
 | `figure-5-4-utility-window.png` | p.102, Figure 5-4, "Utility window" (Apple Guide's About Help), in a 16-gray palette: 355 x 169, the window at x 2-350, y 2-165. Mac OS 8.1 draws it pixel for pixel (`../mac-os-8.1/platinum-81-about-help-floating-window.png`); the reference for Platinum's floating window (`platinum-windoid`, `src/styles/_mixins.scss`) |
