@@ -13,16 +13,22 @@ import {
  * sheet keeps a plain trapezoid clip, the fills and the geometry of an
  * outline image a package may stretch over the wrapper.
  *
- * Platinum draws its tab itself, Mac OS 8.5's rounded tab, as background
- * layers on the border's pixel grid (its pixels are checked against 8.5's
- * capture in the package's `styles/tabs85.css.test.ts`). It was the
+ * Platinum draws its tab itself, Mac OS 8.5's rounded tab with its bevel,
+ * as background layers on the border's pixel grid (its pixels are checked
+ * against 8.5's captures in the package's `styles/tabs85.css.test.ts`). It
+ * was the
  * registered art `tabOutline` stretched over the base trapezoid (Part E
  * 3.1), which gave every tab straight sides whose slant grew with its
  * width; 8.5's tab has rounded corners and the same ten columns at each end
  * at any width, which neither a stretched image nor a clip in percentages
  * can draw. So Platinum's wrapper turns the base clip off and reads no art;
- * the layers carry the face too, so nothing is clipped at all.
+ * the layers carry the face too, so nothing is clipped at all. The rows a
+ * chosen tab draws over its pane are layers of their own, held in a custom
+ * property (`--platinum-tab-seam`) that only the chosen tab fills.
  */
+
+/** A tab's layers: the chosen tab's rows over its pane, then its bands. */
+const LAYERS = /^var\(--platinum-tab-seam\), linear-gradient\(/;
 
 const css = compile(`${PLATINUM_STYLES_DIR}/platinum.scss`, {
 	...platinumSassOptions(),
@@ -42,7 +48,8 @@ describe("tab shape (Platinum package)", () => {
 		expect(w["clip-path"]).toBe("none");
 		// Layers alone: the shorthand also clears the base sheet's fill, which
 		// would show outside the rounded corners.
-		expect(w.background).toMatch(/^linear-gradient\(/);
+		expect(w.background).toMatch(LAYERS);
+		expect(w["--platinum-tab-seam"]).toBe("none");
 		expect(w["background-color"]).toBeUndefined();
 		expect(w["background-image"]).toBeUndefined();
 		expect(w["mask-image"]).toBeUndefined();
@@ -58,8 +65,7 @@ describe("tab shape (Platinum package)", () => {
 			".classicyTabsSizeLarge .classicyTabButtonWrapper",
 		).background;
 		expect(new Set([medium, small, large]).size).toBe(3);
-		for (const layers of [medium, small, large])
-			expect(layers).toMatch(/^linear-gradient\(/);
+		for (const layers of [medium, small, large]) expect(layers).toMatch(LAYERS);
 		const chosen = parseCssRules(css).find((r) =>
 			r.selectors.includes(
 				`${PLATINUM_ROOT} .classicyTabButtonWrapper.selected`,
@@ -70,11 +76,10 @@ describe("tab shape (Platinum package)", () => {
 			.split(";\n")
 			.map((line) => line.split(":")[0].trim())
 			.filter(Boolean);
-		expect(names).toEqual([
-			"--platinum-tab-face",
-			"--platinum-tab-step",
-			"--platinum-tab-foot",
-		]);
+		expect(names.length).toBeGreaterThan(0);
+		for (const name of names) expect(name).toMatch(/^--platinum-tab-/);
+		expect(names).toContain("--platinum-tab-face");
+		expect(names).toContain("--platinum-tab-seam");
 	});
 
 	it("the base wrapper keeps its trapezoid, the image's geometry and the fills, and embeds no outline", () => {

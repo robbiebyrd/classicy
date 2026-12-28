@@ -1,40 +1,76 @@
-// The Platinum tab look kept in the package: Mac OS 8.5's tab, drawn pixel
-// for pixel, and the tab strip's hidden scroll bar.
+// The Platinum tab control kept in the package: Mac OS 8.5's tabs and their
+// pane, drawn pixel for pixel, and the tab strip's hidden scroll bar.
 //
-// The tab is the Appearance Manager's, as Mac OS 8.5's Appearance control
-// panel draws its six (`resources/screenshots/mac-os-8.5/
+// The standard tab is the Appearance Manager's large tab, as Mac OS 8.5's
+// Appearance control panel draws its six (`resources/screenshots/mac-os-8.5/
 // platinum-85-appearance-themes.png` and `-fonts.png`, the tabs' top line
-// on row 100, their pane's frame on row 121): a one-pixel black outline
-// around the face, open at the bottom, its top corners rounded and its
-// sides leaning out a column every three rows. Every tab there has the same
-// ten columns at each end, whatever its width (Themes 72 wide, Appearance
-// 101, Fonts 57), so the ends are drawn on the border's pixel grid from the
-// tab's top corners and only the top line between them stretches. A row at
-// a time, from the top:
+// on row 100, their pane's frame on row 121). A tab stands 21 rows above
+// its pane's frame, and the chosen one runs three rows further, over the
+// frame and the pane's two bevel rows (Appearance.h: `kThemeLargeTabHeight`
+// 21, `kThemeTabPaneOverlap` 3). Every tab there has the same ten columns
+// at each end, whatever its width (Themes 72 wide, Appearance 101, Fonts
+// 57), so the ends are drawn on the border's pixel grid from the tab's top
+// corners and only what lies between them stretches.
 //
-// - the top line, `$inset` columns in from each end (ten in 8.5);
+// The outline is one black pixel around the face, open at the bottom. A
+// row at a time, from the top:
+//
+// - the top line, `$inset` columns in from each end (ten);
 // - a row two columns further out, its outline two pixels wide; a row one
 //   more column out; two rows one more;
-// - then a column further out every three rows, down to the tab's own
-//   edge, which runs straight down from there (the foot).
+// - then a column further out every `$rise` rows (three), down to the
+//   tab's own edge on its last row above the frame (the foot).
 //
 // Where the outline steps a column out, 8.5 softens the step's first
 // pixel: #222222 down the left side and at the top line's first pixel; on
 // the right #222222 on the chosen tab and #333333 on the others, on the
 // leaning side alone (the right corner's three rows and the right foot are
 // black). The left foot is #222222 on the chosen tab and black on the
-// others, the first tab's too.
+// others.
 //
-// 8.5's tab is 24 rows, 21 above its pane and three over the pane's frame;
-// the standard tab here is as tall (`--control-square-size`, 24) and laps
-// the pane's one-pixel border, so its foot is three rows where 8.5's is one.
-// A small tab, five rows shorter, takes a column less at each end, so its
-// foot still reaches its edge and neighbors still meet (8.5's small tab has
-// no capture: the same corner and lean, not a measurement). The large tab
-// is Classicy's own size: the same corner and lean carried down its rows.
+// Inside the outline is a bevel, lit from the top left. The chosen tab's
+// face is #EEEEEE: under the top line a #CCCCCC row and a white one, down
+// the left side a #CCCCCC pixel (#BBBBBB on a step's row) and a white one,
+// down the right #DDDDDD and #888888 (#BBBBBB and #444444 on a step's
+// row). An unchosen tab's face is #CCCCCC: its top rows #CCCCCC and
+// #DDDDDD, its left side #CCCCCC (#AAAAAA on a step's row) and #DDDDDD,
+// its right side one pixel, #888888 on the row under a step and #AAAAAA on
+// the row above the next (#BBBBBB and #444444 on a step's row).
+//
+// The pane: a black frame, then #CCCCCC and white along the top and left,
+// #999999 and #BBBBBB along the right and bottom, the far corners #DDDDDD
+// and #EEEEEE, on a #EEEEEE face. Its frame runs on under the unchosen
+// tabs; the chosen tab's sides cross it and its face covers the frame and
+// both bevel rows, which joins tab and pane. The strip therefore laps the
+// pane by three rows; an unchosen tab paints nothing there.
+//
+// Tabs stand foot to foot, the first five pixels in from the pane's frame
+// (8.5: the frame on x 166, Themes from 171), and a label lies twelve
+// pixels in from each foot (Themes 72 wide around 48 pixels of text).
+//
+// The small tab is the Appearance Manager's small tab, 16 rows above the
+// frame (`kThemeSmallTabHeight`) and three over it. 8.5 ships no window
+// that uses one, so its outline is HIGOS8 Figure 2-31's ("Tab control with
+// 10-point font labels", p.43; `resources/screenshots/higos8/
+// figure-2-31-tab-control-small.png`): the same ten columns and the same
+// corner, then a column every two rows. Its inks are 8.5's large tab's:
+// the figure is Mac OS 8.0's, whose two sizes share their inks (Figure
+// 2-30 is its large tab), and 8.5 changed a few of them (an unchosen tab's
+// inner light is white there, #DDDDDD in 8.5). Its right side's one pixel
+// is the large tab's "row above the next step", which each of its rows is.
+// The large tab is Classicy's own size (the Appearance Manager has two):
+// the standard corner and lean carried down its 33 rows.
+//
+// A strip below the pane (`stripPosition="bottom"`; the Appearance
+// Manager's south-facing tab, `kThemeTabSouth`) is the same tab upside
+// down, hung from the pane's bottom frame. 8.5 ships no window with one
+// either, so it is derived: the outline mirrored, the sides lit as they
+// were (light on the left), and the two rows inside the outline's far
+// edge, now the tab's bottom, in the right side's shade in place of the
+// top's light.
 //
 // Each band (a row, or the rows a column is held for) is one background
-// layer, a horizontal run of its left ink, the face and its right ink,
+// layer, a horizontal run of its left pixels, a fill and its right pixels,
 // inset by its column at both ends. The face is in the layers too, so the
 // tab needs no `clip-path` (the base sheet's trapezoid is turned off): a
 // clip follows the tab's box to a fraction of a pixel and would shave the
@@ -42,7 +78,7 @@
 // background layer is drawn on whole pixels.
 //
 // The registered system art `tabOutline` (assets/art/tab-outline.svg) is
-// this outline as a picture; the stylesheet does not read it.
+// the standard tab's outline as a picture; the stylesheet does not read it.
 //
 // The tab strip's scroll bar, hidden over the Platinum desktop's.
 // ClassicyTabs.scss hides it (the arrow tabs are its scroll affordance) and
@@ -53,29 +89,70 @@
 // (0,2,0), so it wins on specificity; platinum.scss also includes this
 // partial after the desktop's.
 @use "sass:list";
+@use "pkg:@classicy/classicy/scss/layout";
 @use "../mixins";
 
 // One pixel of the tab's art: the border's width, which its outline is.
 $b: var(--window-border-size);
 
-// The inks: the outline, its softened step, and the three a tab's state
-// sets (the face, the right side's softened step and the left foot's
-// pixel).
-$ink: var(--color-black);
-$soft: mixins.platinum-gray("2");
+// The inks every tab and the pane share, set once on the control (`tabs`
+// below): the outline and its softened step, the ring inside it, the right
+// side's shades, and the pane's face and edge.
+$ink: var(--platinum-tab-ink);
+$soft: var(--platinum-tab-soft);
+$ring: var(--platinum-tab-ring);
+$shade: var(--platinum-tab-shade);
+$shade-step: var(--platinum-tab-shade-step);
+$shade-step-in: var(--platinum-tab-shade-step-in);
+$shade-top: var(--platinum-tab-shade-top);
+$pane-face: var(--platinum-tab-pane-face);
+$pane-light: var(--platinum-tab-pane-light);
+$pane-edge: var(--platinum-tab-pane-edge);
+
+// The inks a tab's state sets (`tabs` below lists each with its two
+// values).
 $face: var(--platinum-tab-face);
+$light: var(--platinum-tab-light);
+$ring-step: var(--platinum-tab-ring-step);
+$corner: var(--platinum-tab-corner);
+$top-end: var(--platinum-tab-top-end);
 $step: var(--platinum-tab-step);
 $foot: var(--platinum-tab-foot);
+$shade-in: var(--platinum-tab-shade-in);
+$shade-low: var(--platinum-tab-shade-low);
+// The two rows under the top line, which a strip below the pane shades.
+$cap-outer: var(--platinum-tab-cap-outer);
+$cap-inner: var(--platinum-tab-cap-inner);
 
-// How far in the top line starts at each end, in pixels, by the tab's size:
-// Mac OS 8.5's ten for the standard tab; a small tab's nine and a large
-// tab's fourteen bring the same lean down to the foot of their heights.
+// The rows a tab laps its pane by: the frame and the pane's two bevel rows.
+$overlap: 3;
+// How far in the top line starts at each end, in pixels, and the rows a
+// column of the lean is held for, by the tab's size: the Appearance
+// Manager's large tab (ten, three), its small tab (ten, two), and
+// Classicy's large tab, the standard lean down 33 rows.
 $inset: 10;
-$inset-small: 9;
+$rise: 3;
+$inset-small: 10;
+$rise-small: 2;
 $inset-large: 14;
+$rise-large: 3;
+// A tab's rows by size, the overlap included: the standard tab's 21 above
+// the frame, the small tab's 16, and the 33 of Classicy's large tab.
+$rows: 24;
+$rows-small: 19;
+$rows-large: 36;
+// The least a scroll arrow's tab is wide: its two corners and four pixels
+// of top line between them.
+$arrow: $inset + $inset + 4;
+$arrow-large: $inset-large + $inset-large + 4;
+// The first tab's foot, from the pane's frame, and a label from its tab's
+// foot (half again for the large tab, as its type is).
+$indent: 5;
+$label-inset: 12;
+$label-inset-large: 18;
 
-// A length of `$n` pixels of the art (the one multiplier site the allowlist
-// names).
+// A length of `$n` pixels of the art (one of the two multiplier sites the
+// allowlist names).
 @function px($n) {
   @if $n == 0 {
     @return 0;
@@ -86,16 +163,21 @@ $inset-large: 14;
   @return calc(#{$b} * #{$n});
 }
 
-// `$n` pixels short of the far edge.
+// `$n` pixels short of the far edge (the other site).
 @function from-end($n) {
-  @return calc(100% - #{px($n)});
+  @if $n == 0 {
+    @return 100%;
+  }
+  @if $n == 1 {
+    @return calc(100% - #{$b});
+  }
+  @return calc(100% - #{$b} * #{$n});
 }
 
-// A band of the tab as one background layer: `$rows` rows from row `$row`
-// (`rest`: down to the tab's bottom), `$col` columns in at both ends.
-// `$left` and `$right` are its end pixels' inks from the outside in (one a
-// pixel; no `$right` runs `$fill` to the end), `$fill` what lies between.
-@function band($col, $row, $rows, $left, $right, $fill: $face) {
+// A horizontal run as a gradient's hard stops: `$left` and `$right` are its
+// end pixels' inks from the outside in (one a pixel; no `$right` runs
+// `$fill` to the end), `$fill` what lies between.
+@function run($left, $right, $fill) {
   $stops: ();
   @for $i from 1 through list.length($left) {
     @if $i == 1 {
@@ -117,58 +199,260 @@ $inset-large: 14;
       }
     }
   }
-  $width: 100%;
-  @if $col > 0 {
-    $width: from-end($col + $col);
-  }
+  @return linear-gradient(to right, $stops);
+}
+
+// A band of the tab as one background layer: `$rows` rows from row `$row`
+// (`rest`: down to the rows that lap the pane), `$col` columns in at both
+// ends.
+@function band($col, $row, $rows, $left, $right, $fill: $face) {
   $height: px($rows);
   @if $rows == rest {
-    $height: from-end($row);
+    $height: from-end($row + $overlap);
   }
-  @return linear-gradient(to right, $stops) #{px($col)} #{px($row)} / #{$width} #{$height} no-repeat;
+  @return run($left, $right, $fill) #{px($col)} #{px($row)} / #{from-end($col + $col)} #{$height} no-repeat;
+}
+
+// One row of the chosen tab over its pane, `$up` rows above the tab's last.
+@function seam($col, $up, $left, $right) {
+  @return run($left, $right, $face) #{px($col)} #{from-end($up)} / #{from-end($col + $col)} #{px(1)} no-repeat;
 }
 
 // The tab's bands, its top line `$inset` columns in: the corner's five
-// rows, a column every three rows after them, then the foot.
-@function tab($inset) {
+// rows, a column every `$rise` rows after them, then the foot. The rows
+// that lap the pane are the chosen tab's alone (`--platinum-tab-seam`).
+@function tab($inset, $rise) {
+  $side: $ink $ring $light;
   $layers: (
     band($inset, 0, 1, $soft, (), $ink),
-    band($inset - 2, 1, 1, $soft $ink, $ink $ink),
-    band($inset - 3, 2, 1, $soft, $ink),
-    band($inset - 4, 3, 1, $soft, $step),
-    band($inset - 4, 4, 1, $ink, $ink)
+    band($inset - 2, 1, 1, $soft $ink $ring-step, $ink $ink $ring-step $top-end, $cap-outer),
+    band($inset - 3, 2, 1, $soft $ring-step $ring, $ink $shade $shade-top, $cap-inner),
+    band($inset - 4, 3, 1, $soft $ring-step $corner $light, $step $shade-step $shade-step-in),
+    band($inset - 4, 4, 1, $side, $ink $shade-low $shade-in)
   );
   $row: 5;
   @for $col from $inset - 5 through 1 {
-    $layers: list.join($layers, (band($col, $row, 1, $soft, $step), band($col, $row + 1, 2, $ink, $ink)), comma);
-    $row: $row + 3;
+    $layers: list.append($layers, band($col, $row, 1, $soft $ring-step $light, $step $shade-step $shade-step-in), comma);
+    @if $rise > 2 {
+      $layers: list.append($layers, band($col, $row + 1, $rise - 2, $side, $ink $shade $shade-in), comma);
+    }
+    $layers: list.append($layers, band($col, $row + $rise - 1, 1, $side, $ink $shade-low $shade-in), comma);
+    $row: $row + $rise;
   }
-  @return list.join($layers, (band(0, $row, 1, $foot, $ink), band(0, $row + 1, rest, $ink, $ink)), comma);
+  @return list.join(
+    $layers,
+    (
+      band(0, $row, 1, $foot $ring-step $light, $ink $shade-step $shade-step-in),
+      band(0, $row + 1, rest, $side, $ink $shade $shade-in)
+    ),
+    comma
+  );
+}
+
+// The chosen tab over its pane: its sides across the frame's row, then its
+// face over the pane's ring (two columns in) and highlight (one).
+@function tab-seam() {
+  @return (
+    seam(0, 2, $ink $ring $light, $ink $shade-step-in $shade-top),
+    seam(2, 1, $face, ()),
+    seam(1, 0, $face, ())
+  );
+}
+
+// The pane's bevel inside its frame, over its face: the four corner pixels
+// that are neither side's, then the ring and the shade, then the highlight
+// and the inner shade a pixel in.
+@function pane() {
+  @return (
+    layout.classicy-px-rect($shade-top, 100%, 0, px(1), px(1)),
+    layout.classicy-px-rect($shade-top, 0, 100%, px(1), px(1)),
+    layout.classicy-px-rect($pane-face, from-end(1), px(1), px(1), px(1)),
+    layout.classicy-px-rect($pane-face, px(1), from-end(1), px(1), px(1)),
+    layout.classicy-px-rect($ring, 0, 0, 100%, px(1)),
+    layout.classicy-px-rect($ring, 0, 0, px(1), 100%),
+    layout.classicy-px-rect($pane-edge, 100%, 0, px(1), 100%),
+    layout.classicy-px-rect($pane-edge, 0, 100%, 100%, px(1)),
+    layout.classicy-px-rect($pane-light, 0, px(1), 100%, px(1)),
+    layout.classicy-px-rect($pane-light, px(1), 0, px(1), 100%),
+    layout.classicy-px-rect($shade-step-in, from-end(1), 0, px(1), 100%),
+    layout.classicy-px-rect($shade-step-in, 0, from-end(1), 100%, px(1)),
+    $pane-face
+  );
 }
 
 @mixin tabs {
+  // The shared inks: black and #222222; the #CCCCCC ring; the right side's
+  // #888888, a step's #444444 and #BBBBBB, and the top corner's #DDDDDD;
+  // the pane's #EEEEEE face, white highlight and #999999 edge.
+  .classicyTabContainer {
+    --platinum-tab-ink: var(--color-black);
+    --platinum-tab-soft: #{mixins.platinum-gray("2")};
+    --platinum-tab-ring: var(--color-system-03);
+    --platinum-tab-shade: #{mixins.platinum-gray("8")};
+    --platinum-tab-shade-step: #{mixins.platinum-gray("4")};
+    --platinum-tab-shade-step-in: #{mixins.platinum-gray("-b")};
+    --platinum-tab-shade-top: var(--color-system-02);
+    --platinum-tab-pane-face: var(--color-system-01);
+    --platinum-tab-pane-light: var(--color-white);
+    --platinum-tab-pane-edge: #{mixins.platinum-gray("9")};
+  }
+
+  // The strip laps the pane's frame and its two bevel rows, and starts five
+  // pixels in from the frame.
+  .classicyTabButtonsRow {
+    margin-bottom: px(-$overlap);
+    margin-left: px($indent);
+  }
+
+  // Foot to foot.
+  .classicyButtonsHolder {
+    gap: 0;
+  }
+
   .classicyTabButtonWrapper {
-    --platinum-tab-face: var(--color-system-04);
+    // The unchosen tab's inks: its face and the light inside its ring; the
+    // ring's pixel on a step's row, the corner's third pixel and the top
+    // row's last; the right side's softened step and the left foot; the
+    // pixel inside the right side's shade, and that shade on the row above
+    // a step.
+    --platinum-tab-face: var(--color-system-03);
+    --platinum-tab-light: var(--color-system-02);
+    --platinum-tab-ring-step: var(--color-system-04);
+    --platinum-tab-corner: #{$ring};
+    --platinum-tab-top-end: #{$shade-step-in};
     --platinum-tab-step: #{mixins.platinum-gray("3")};
     --platinum-tab-foot: #{$ink};
+    --platinum-tab-shade-in: var(--color-system-03);
+    --platinum-tab-shade-low: var(--color-system-04);
+    --platinum-tab-cap-outer: #{$ring};
+    --platinum-tab-cap-inner: #{$light};
+    --platinum-tab-seam: none;
+    // The button fills the tab as a flex item. As the base's inline box it
+    // sits on the wrapper's text baseline, lower than the tab by a few
+    // pixels at a large desktop type size; the strip can then scroll
+    // downward, and does when a tab takes the focus, which lifts the tabs
+    // off their pane.
+    display: flex;
     clip-path: none;
-    background: tab($inset);
+    background: var(--platinum-tab-seam), #{tab($inset, $rise)};
 
     // The chosen tab, by the state ClassicyTabs sets on its wrapper (no
     // `:has()`, which Firefox 113-120 lacks).
     &.selected {
-      --platinum-tab-face: var(--color-system-02);
+      --platinum-tab-face: var(--color-system-01);
+      --platinum-tab-light: var(--color-white);
+      --platinum-tab-ring-step: #{$shade-step-in};
+      --platinum-tab-corner: var(--color-white);
+      --platinum-tab-top-end: #{$ring};
       --platinum-tab-step: #{$soft};
       --platinum-tab-foot: #{$soft};
+      --platinum-tab-shade-in: var(--color-system-02);
+      --platinum-tab-shade-low: #{$shade};
+      --platinum-tab-seam: #{tab-seam()};
     }
   }
 
+  // A tab is as tall as its art, whose rows are the border's pixels, so a
+  // theme with a wider border still draws the whole tab; taller only when
+  // the base's measure is (a raised UI size). At Platinum's border these
+  // are the base's 24 and 36 rows and the small tab's 19.
+  .classicyTabButtonWrapper,
+  .classicyTabButton {
+    height: max(#{px($rows)}, var(--control-square-size), calc(var(--ui-font-size) + var(--control-padding) + var(--window-padding-size)));
+  }
+
+  // A label twelve pixels in from each foot, the tab no wider than that
+  // makes it. A scroll arrow keeps the base's width, and is never narrower
+  // than a tab's two corners.
+  .classicyTabButton:not(.classicyTabScrollButton) {
+    min-width: 0;
+    padding-inline: px($label-inset);
+  }
+
+  .classicyTabScrollButton {
+    min-width: max(#{px($arrow)}, var(--tab-scroll-button-min-width));
+  }
+
+  // The small tab: 19 rows at the small label's size.
   .classicyTabsSizeSmall .classicyTabButtonWrapper {
-    background: tab($inset-small);
+    background: var(--platinum-tab-seam), #{tab($inset-small, $rise-small)};
+  }
+
+  .classicyTabsSizeSmall .classicyTabButtonWrapper,
+  .classicyTabsSizeSmall .classicyTabButton {
+    height: max(#{px($rows-small)}, calc(var(--ui-font-size-compact) + var(--control-padding-narrow) + var(--control-padding-loose)));
+  }
+
+  .classicyTabsSizeSmall .classicyTabButtonsRow {
+    margin-left: px($indent);
+  }
+
+  .classicyTabsSizeSmall .classicyTabScrollButton {
+    min-width: max(#{px($arrow)}, var(--control-square-size));
   }
 
   .classicyTabsSizeLarge .classicyTabButtonWrapper {
-    background: tab($inset-large);
+    background: var(--platinum-tab-seam), #{tab($inset-large, $rise-large)};
+  }
+
+  .classicyTabsSizeLarge .classicyTabButtonWrapper,
+  .classicyTabsSizeLarge .classicyTabButton {
+    height: max(#{px($rows-large)}, var(--tab-height-large));
+  }
+
+  .classicyTabsSizeLarge .classicyTabButton:not(.classicyTabScrollButton) {
+    min-width: 0;
+    padding-inline: px($label-inset-large);
+  }
+
+  .classicyTabsSizeLarge .classicyTabScrollButton {
+    min-width: max(#{px($arrow-large)}, var(--tab-min-width));
+  }
+
+  // The pane: its bevel and face on the holder, inside the base's black
+  // frame, so they fill the pane whatever the shown page's height; the
+  // page itself paints nothing over them.
+  .classicyTabsHolder {
+    background: pane();
+  }
+
+  .classicyTabActiveContent {
+    background-color: transparent;
+  }
+
+  // A group box's title on the pane masks the box's frame with the pane's
+  // face, where elsewhere it is the window's (_ControlGroup.scss).
+  .classicyTabsHolder .classicyControlGroupLegend {
+    background-color: #{$pane-face};
+  }
+
+  // A strip below the pane: the tab upside down, its label turned back and
+  // set as far from the pane as a top strip's (the base's block padding,
+  // exchanged), and its bottom two rows in the right side's shade.
+  .classicyTabStripBottom {
+    .classicyTabButtonsRow {
+      margin-top: px(-$overlap);
+      margin-bottom: 0;
+    }
+
+    .classicyTabButtonWrapper {
+      --platinum-tab-cap-outer: #{$shade};
+      --platinum-tab-cap-inner: #{$shade-in};
+      transform: scaleY(-1);
+    }
+
+    .classicyTabButton {
+      padding-block: var(--window-padding-size) var(--control-padding);
+      transform: scaleY(-1);
+    }
+
+    &.classicyTabsSizeSmall .classicyTabButton {
+      padding-block: var(--control-padding-loose) var(--control-padding-narrow);
+    }
+
+    &.classicyTabsSizeLarge .classicyTabButton {
+      padding-block: var(--control-padding-wide) var(--tab-large-padding-top);
+    }
   }
 
   .classicyTabScroller {

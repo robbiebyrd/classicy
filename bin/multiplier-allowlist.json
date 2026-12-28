@@ -41,8 +41,8 @@
 	],
 	"packages/appearance/platinum/src/styles/components/_Tabs.scss": [
 		{
-			"count": 1,
-			"reason": "Platinum's tab, Mac OS 8.5's pixel for pixel (the Appearance control panel's, platinum-85-appearance-themes.png): the rounded corners and the sides' steps, a column out every three rows, are one-pixel runs placed and sized in multiples of the border width (one site in the px() helper); coordinates in the art, not theme proportions (H-R7, as the menu bar's screen corners)."
+			"count": 2,
+			"reason": "Platinum's tab and its pane, Mac OS 8.5's pixel for pixel (the Appearance control panel's, platinum-85-appearance-themes.png): the rounded corners, the sides' steps, the bevel inside them and the rows that lap the pane are one-pixel runs placed and sized in multiples of the border width (two sites: the px() helper and from-end(), the same length from the far edge); coordinates in the art, not theme proportions (H-R7, as the menu bar's screen corners)."
 		}
 	],
 	"packages/appearance/system7/src/styles/_pixel.scss": [

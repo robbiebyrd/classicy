@@ -7,6 +7,15 @@
 @use "../mixins";
 
 @mixin appearanceManager {
+  // The panel's face is #DDDDDD, as Mac OS 8.5's Appearance control panel
+  // draws it around its tabs (`resources/screenshots/mac-os-8.5/
+  // platinum-85-appearance-themes.png`): one gray lighter than a tab that
+  // is not chosen. The base sheet's face here is that tab's own #CCCCCC, on
+  // which it would show as an outline alone.
+  .classicyAppearanceManagerContent {
+    background-color: var(--color-system-02);
+  }
+
   // Whole-pixel lines, so the panel is the same size in every browser
   // (chrome-round4 finding 2: Firefox laid the Themes tab's break, a line
   // of the tab's inherited `normal` height, a pixel taller than Chromium,
