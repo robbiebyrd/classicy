@@ -500,7 +500,15 @@ agrees). Every package, no declaration needed:
   it is placed (`width: max-content` on `.classicyContextMenuWrapper`,
   `.classicyPopUpMenuList` and a bevel button's menu, so a fixed surface
   near the right edge is not shrunk to the room left, which wrapped its
-  items).
+  items). A pop-up menu's list is its button's width at least: the
+  component names that width on the list, inline, as
+  `--classicy-pop-up-menu-button-width`, and the base sheet makes it the
+  list's `min-width`, so an Appearance Package can set a least width of
+  its own from it. Platinum, for one, takes two control sizes and two
+  border widths off, so its open menu ends where the indicator starts and
+  leaves it showing, drawn held (a pressed face under white arrows) while
+  the menu is open; a menu whose items are wider still covers it. A combo
+  box's list names no such width and keeps an inline `min-width`.
 - Every pull-down (screen or window bar) and every submenu is as wide as
   its widest item too (`width: max-content` on `.classicySubMenu` and
   `.classicyContextSubMenu`), as Mac OS sizes a menu: an absolute list with

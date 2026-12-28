@@ -20,6 +20,12 @@ $push-bevel: (
   inset var(--control-frame-width) var(--control-frame-width) 0 0 var(--color-white)
 );
 
+// How far a push button's title sits above the middle of its button: a
+// hundredth of its line, 0.12 px at the UI size 12. It only says which way
+// a tie falls (the button's title, below): under half a device pixel on any
+// screen, over the 1/64 px a browser's layout keeps.
+$title-lift: 0.01lh;
+
 @mixin button {
   // A push button is Mac OS 8.x's 20 rows at the default metrics (the
   // owner's ruling of 2026-11-25; 8.5's OK, Cancel and Formats… buttons):
@@ -34,6 +40,46 @@ $push-bevel: (
     line-height: var(--ui-font-size);
     // One line: a Mac OS push button's title never wraps (HIGOS8 p.20).
     white-space: nowrap;
+  }
+
+  // A push button's title has its capitals in the middle of the button's
+  // height, in every face and every browser. The line is cut down to the
+  // capitals (`text-box`: the cap height above, the baseline below), and the
+  // browser centers it as it centers any button's content. The least height
+  // is the one the whole line gave the button (the line, the base's padding
+  // twice and the border twice), so no button changes size. Uncut, the line
+  // placed the capitals by the face's ascent and descent and by how a
+  // browser rounds half of a negative leading: a dialog's Charcoal 12
+  // strike (descent 2) drew them a row lower than a window's Charcoal
+  // (descent 3), and Firefox a row lower than Chromium in a window.
+  //
+  // Twenty rows hold a capital's nine and eleven more, which a screen of one
+  // device pixel to the pixel cannot halve. `$title-lift` goes from the top
+  // padding to the bottom, so the odd row falls under the title, where Mac
+  // OS 8.5 has it (Date & Time's Set Time Zone…: the capitals in rows 5 to
+  // 13 of the button's 20, resources/screenshots/mac-os-8.5/date-time/
+  // 85-date-time.png at x 360-478, y 220-239). A screen of two device
+  // pixels to the pixel has the half pixel, and draws eleven of its rows
+  // above the capitals and eleven below.
+  //
+  // Only a title that is text alone: an image in the line (an icon button's)
+  // stands taller than a capital and would spill out of the cut line. A flex
+  // or grid button's line is not cut (`text-box` is a block container's),
+  // and it keeps its height. A browser without `text-box` keeps the uncut
+  // line.
+  @supports (text-box-trim: trim-both) {
+    .classicyButton:not(:has(*)) {
+      text-box: trim-both cap alphabetic;
+      min-height: max(
+        var(--button-height),
+        calc(
+          1lh + var(--classicy-button-padding-block, 0px) + var(--classicy-button-padding-block, 0px) +
+            var(--window-border-size) + var(--window-border-size)
+        )
+      );
+      padding-block: calc(var(--classicy-button-padding-block, 0px) - #{$title-lift})
+        calc(var(--classicy-button-padding-block, 0px) + #{$title-lift});
+    }
   }
 
   :where(.classicyButton).default {
