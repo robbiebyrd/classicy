@@ -485,8 +485,10 @@ describe("Platinum's tab control (Mac OS 8.5)", () => {
 		// them too; at Platinum's border these are the base sheet's sizes.
 		const both = (scope: string) =>
 			`${P} ${scope}.classicyTabButtonWrapper, ${P} ${scope}.classicyTabButton`;
-		expect(rule(both("")).height).toMatch(
-			new RegExp(`^max\\(${calc(HEIGHT).replace(/[()*]/g, "\\$&")}, `),
+		// (Sass writes the base's inner `calc()` as the bare sum, which a math
+		// function takes as it stands.)
+		expect(rule(both("")).height).toBe(
+			`max(${calc(HEIGHT)}, var(--control-square-size), var(--ui-font-size) + var(--control-padding) + var(--window-padding-size))`,
 		);
 		expect(rule(both(".classicyTabsSizeLarge ")).height).toBe(
 			`max(${calc(36)}, var(--tab-height-large))`,
