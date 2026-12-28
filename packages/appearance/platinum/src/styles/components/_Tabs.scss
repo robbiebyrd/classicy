@@ -1,18 +1,48 @@
-// The Platinum tab look kept in the package: the tab outline and the tab
-// strip's hidden scroll bar.
+// The Platinum tab look kept in the package: Mac OS 8.5's tab, drawn pixel
+// for pixel, and the tab strip's hidden scroll bar.
 //
-// The outline is the registered system art `tabOutline` (Platinum:
-// assets/art/tab-outline.svg), drawn as the wrapper's background image over
-// its fill; the base sheet keeps the image's size and repeat. The art draws
-// only the three visible sides (left diagonal, top, right diagonal) as a 2 px
-// centered stroke; the wrapper's clip-path crops its outer half, leaving a
-// 1 px line. It stretches to fill the wrapper (`preserveAspectRatio="none"`,
-// `100% 100%`), and its stroke is non-scaling, so the line stays 1 px at every
-// tab size. Its `currentColor` stroke draws black in an image.
+// The tab is the Appearance Manager's, as Mac OS 8.5's Appearance control
+// panel draws its six (`resources/screenshots/mac-os-8.5/
+// platinum-85-appearance-themes.png` and `-fonts.png`, the tabs' top line
+// on row 100, their pane's frame on row 121): a one-pixel black outline
+// around the face, open at the bottom, its top corners rounded and its
+// sides leaning out a column every three rows. Every tab there has the same
+// ten columns at each end, whatever its width (Themes 72 wide, Appearance
+// 101, Fonts 57), so the ends are drawn on the border's pixel grid from the
+// tab's top corners and only the top line between them stretches. A row at
+// a time, from the top:
 //
-// An image, not a mask (as ruling E21 drew the pop-up arrows): a black
-// `::before` masked by the same art differs from the old raster by up to 5
-// levels along the outline, while the same art as an image is exact.
+// - the top line, `$inset` columns in from each end (ten in 8.5);
+// - a row two columns further out, its outline two pixels wide; a row one
+//   more column out; two rows one more;
+// - then a column further out every three rows, down to the tab's own
+//   edge, which runs straight down from there (the foot).
+//
+// Where the outline steps a column out, 8.5 softens the step's first
+// pixel: #222222 down the left side and at the top line's first pixel; on
+// the right #222222 on the chosen tab and #333333 on the others, on the
+// leaning side alone (the right corner's three rows and the right foot are
+// black). The left foot is #222222 on the chosen tab and black on the
+// others, the first tab's too.
+//
+// 8.5's tab is 24 rows, 21 above its pane and three over the pane's frame;
+// the standard tab here is as tall (`--control-square-size`, 24) and laps
+// the pane's one-pixel border, so its foot is three rows where 8.5's is one.
+// A small tab, five rows shorter, takes a column less at each end, so its
+// foot still reaches its edge and neighbors still meet (8.5's small tab has
+// no capture: the same corner and lean, not a measurement). The large tab
+// is Classicy's own size: the same corner and lean carried down its rows.
+//
+// Each band (a row, or the rows a column is held for) is one background
+// layer, a horizontal run of its left ink, the face and its right ink,
+// inset by its column at both ends. The face is in the layers too, so the
+// tab needs no `clip-path` (the base sheet's trapezoid is turned off): a
+// clip follows the tab's box to a fraction of a pixel and would shave the
+// outline of a tab whose label gives it a fractional width, while a
+// background layer is drawn on whole pixels.
+//
+// The registered system art `tabOutline` (assets/art/tab-outline.svg) is
+// this outline as a picture; the stylesheet does not read it.
 //
 // The tab strip's scroll bar, hidden over the Platinum desktop's.
 // ClassicyTabs.scss hides it (the arrow tabs are its scroll affordance) and
@@ -22,10 +52,123 @@
 // Scoped, it is one class higher than the fallback's `& *`, (0,3,0) vs
 // (0,2,0), so it wins on specificity; platinum.scss also includes this
 // partial after the desktop's.
+@use "sass:list";
+@use "../mixins";
+
+// One pixel of the tab's art: the border's width, which its outline is.
+$b: var(--window-border-size);
+
+// The inks: the outline, its softened step, and the three a tab's state
+// sets (the face, the right side's softened step and the left foot's
+// pixel).
+$ink: var(--color-black);
+$soft: mixins.platinum-gray("2");
+$face: var(--platinum-tab-face);
+$step: var(--platinum-tab-step);
+$foot: var(--platinum-tab-foot);
+
+// How far in the top line starts at each end, in pixels, by the tab's size:
+// Mac OS 8.5's ten for the standard tab; a small tab's nine and a large
+// tab's fourteen bring the same lean down to the foot of their heights.
+$inset: 10;
+$inset-small: 9;
+$inset-large: 14;
+
+// A length of `$n` pixels of the art (the one multiplier site the allowlist
+// names).
+@function px($n) {
+  @if $n == 0 {
+    @return 0;
+  }
+  @if $n == 1 {
+    @return $b;
+  }
+  @return calc(#{$b} * #{$n});
+}
+
+// `$n` pixels short of the far edge.
+@function from-end($n) {
+  @return calc(100% - #{px($n)});
+}
+
+// A band of the tab as one background layer: `$rows` rows from row `$row`
+// (`rest`: down to the tab's bottom), `$col` columns in at both ends.
+// `$left` and `$right` are its end pixels' inks from the outside in (one a
+// pixel; no `$right` runs `$fill` to the end), `$fill` what lies between.
+@function band($col, $row, $rows, $left, $right, $fill: $face) {
+  $stops: ();
+  @for $i from 1 through list.length($left) {
+    @if $i == 1 {
+      $stops: list.append($stops, list.nth($left, $i) px(1), comma);
+    } @else {
+      $stops: list.append($stops, list.nth($left, $i) 0 px($i), comma);
+    }
+  }
+  $pixels: list.length($right);
+  @if $pixels == 0 {
+    $stops: list.append($stops, $fill 0, comma);
+  } @else {
+    $stops: list.append($stops, $fill 0 from-end($pixels), comma);
+    @for $i from $pixels through 1 {
+      @if $i == 1 {
+        $stops: list.append($stops, list.nth($right, $i) 0, comma);
+      } @else {
+        $stops: list.append($stops, list.nth($right, $i) 0 from-end($i - 1), comma);
+      }
+    }
+  }
+  $width: 100%;
+  @if $col > 0 {
+    $width: from-end($col + $col);
+  }
+  $height: px($rows);
+  @if $rows == rest {
+    $height: from-end($row);
+  }
+  @return linear-gradient(to right, $stops) #{px($col)} #{px($row)} / #{$width} #{$height} no-repeat;
+}
+
+// The tab's bands, its top line `$inset` columns in: the corner's five
+// rows, a column every three rows after them, then the foot.
+@function tab($inset) {
+  $layers: (
+    band($inset, 0, 1, $soft, (), $ink),
+    band($inset - 2, 1, 1, $soft $ink, $ink $ink),
+    band($inset - 3, 2, 1, $soft, $ink),
+    band($inset - 4, 3, 1, $soft, $step),
+    band($inset - 4, 4, 1, $ink, $ink)
+  );
+  $row: 5;
+  @for $col from $inset - 5 through 1 {
+    $layers: list.join($layers, (band($col, $row, 1, $soft, $step), band($col, $row + 1, 2, $ink, $ink)), comma);
+    $row: $row + 3;
+  }
+  @return list.join($layers, (band(0, $row, 1, $foot, $ink), band(0, $row + 1, rest, $ink, $ink)), comma);
+}
 
 @mixin tabs {
   .classicyTabButtonWrapper {
-    background-image: var(--classicy-art-tab-outline);
+    --platinum-tab-face: var(--color-system-04);
+    --platinum-tab-step: #{mixins.platinum-gray("3")};
+    --platinum-tab-foot: #{$ink};
+    clip-path: none;
+    background: tab($inset);
+
+    // The chosen tab, by the state ClassicyTabs sets on its wrapper (no
+    // `:has()`, which Firefox 113-120 lacks).
+    &.selected {
+      --platinum-tab-face: var(--color-system-02);
+      --platinum-tab-step: #{$soft};
+      --platinum-tab-foot: #{$soft};
+    }
+  }
+
+  .classicyTabsSizeSmall .classicyTabButtonWrapper {
+    background: tab($inset-small);
+  }
+
+  .classicyTabsSizeLarge .classicyTabButtonWrapper {
+    background: tab($inset-large);
   }
 
   .classicyTabScroller {

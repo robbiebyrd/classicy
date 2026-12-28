@@ -1438,7 +1438,7 @@ group, so the reasons describe a file's kept sites but are not matched to
 them site by site. The list is edited by hand, since
 every group needs its reason; `node bin/check-pixel-literals.ts
 --list-multipliers` prints every site. Every other multiplier is named, so
-the list ends at these 53 sites over 19 files, the sites kept on purpose
+the list ends at these 54 sites over 20 files, the sites kept on purpose
 (Part G), the H-R7 and H-R21 geometry, two on/off switches and the button
 spacing scale:
 
@@ -1467,6 +1467,11 @@ spacing scale:
   `corner-layers()` helper: the screen's rounded corners over the menu
   bar's ends, Mac OS 8.5's pixels, one-pixel runs placed and sized on the
   border's grid inside `classicy-px-rect` (H-R7), as System 7's corners.
+- Platinum's `_Tabs.scss`, the one `window-border-size × n` in its `px()`
+  helper: the tab drawn pixel for pixel from Mac OS 8.5's Appearance
+  control panel, its rounded corners and its sides' steps (a column out
+  every three rows) one-pixel runs on the border's grid (H-R7), as the menu
+  bar's screen corners.
 - Platinum's `_ProgressBar.scss`, the one `progress-bar-pixel × n` in its
   `px()` helper: the determinate bar drawn pixel for pixel from Mac OS
   8.5's startup screen (the 8.5 audit's F12), the end line and the

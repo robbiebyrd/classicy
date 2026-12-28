@@ -3347,8 +3347,9 @@ export const SCENES_85 = {
 		["key", "Enter"],
 		["settle", 1_000, 8_000],
 	],
-	// Font smoothing off (Appearance, from the Control Panels submenu, its
-	// Fonts tab), the Views Font pop-up held open; the window closed and
+	// The Appearance control panel (from the Control Panels submenu) with
+	// Themes chosen, then Fonts; font smoothing off there (its Fonts tab),
+	// the Views Font pop-up held open; the window closed and
 	// Stickies brought forward (its notes). Then, smoothing off, the
 	// Finder at rest, its Apple menu, Control Panels submenu (and scrolled)
 	// and Edit menu held open; Macintosh HD's window; moved down and the
@@ -3357,8 +3358,29 @@ export const SCENES_85 = {
 	// Applications window made narrower than its title.
 	smoothingoff: () => [
 		...controlPanel85(43),
+		// The Appearance control panel's tab control, the reference for
+		// Platinum's components/_Tabs.scss: with Themes chosen (the first
+		// tab), then with Fonts chosen (a tab between two others). Its
+		// window can draw after the screen first settles (a click on a tab
+		// made before it did chose nothing), so the scene waits for the
+		// pane's frame (row 121) under the window's body.
+		[
+			"ensure",
+			[
+				[300, 95, 0xdddddd],
+				[300, 121, 0x000000],
+			],
+			[["wait", 1_000]],
+			[],
+			30,
+		],
+		...tap85(205, 110),
+		["seek", 560, 420],
+		["shot", "platinum-85-appearance-themes"],
 		...tap85(373, 110),
 		["wait", 1_000],
+		["seek", 560, 420],
+		["shot", "platinum-85-appearance-fonts"],
 		...tap85(219, 315),
 		["seek", 414, 244],
 		["down"],

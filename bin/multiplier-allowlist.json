@@ -39,6 +39,12 @@
 			"reason": "The thumb's centering across the channel (one site in the half() helper): Chromium places a vertical thumb's box from the channel's edge and the quarter turn swings it about its center, so its margin is the knobs' sum or difference halved ((across +/- along) / 2); Firefox centers the box, so its translation is half the box's overhang of the channel; geometry, not a role (H-R21)."
 		}
 	],
+	"packages/appearance/platinum/src/styles/components/_Tabs.scss": [
+		{
+			"count": 1,
+			"reason": "Platinum's tab, Mac OS 8.5's pixel for pixel (the Appearance control panel's, platinum-85-appearance-themes.png): the rounded corners and the sides' steps, a column out every three rows, are one-pixel runs placed and sized in multiples of the border width (one site in the px() helper); coordinates in the art, not theme proportions (H-R7, as the menu bar's screen corners)."
+		}
+	],
 	"packages/appearance/system7/src/styles/_pixel.scss": [
 		{
 			"count": 1,

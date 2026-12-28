@@ -79,7 +79,7 @@ a file's name says so, and are read from the emulator's framebuffer. This
 emulator shows true color: #DDDDDD as #DDDDDD, with no display curve.
 
 These captures are Platinum's reference (owner, 2026-12-11). Its window
-chrome, menus, dialogs, icons, control panels and
+chrome, menus, dialogs, icons, tabs, control panels and
 [Application Switcher](../../../../docs/reference/04-12-application-switcher.md)
 are measured against them, and [`EVIDENCE.md`](../EVIDENCE.md) cites them.
 
@@ -176,6 +176,7 @@ run did not rewrite them, and they keep their old bytes:
 | `platinum-85-apple-menu.png` | The Apple menu: small icons at border+19..+34, titles after them at +40/41, the submenu triangle 6 × 11 with its apex 7 px from the right border (`menu.imageInset`, `imageTextInset`, `arrowEnd`); rows with an icon 18 px apart, the icon a row in (`menu.imageRowHeight`) |
 | `platinum-85-control-panels-submenu.png` | The Control Panels submenu, too long for the screen: its ▼ indicator, 11 × 6, its base at border+19..+29, rows 6-11 above the bottom border (`menu.scrollArrowInset`, `scrollArrowEdge`) |
 | `platinum-85-control-panels-submenu-scrolled.png` | The same, scrolled: its ▲ on rows 6-11 below the top border |
+| `platinum-85-appearance-themes.png`, `platinum-85-appearance-fonts.png` | The Appearance control panel (its window at (161, 68)) with Themes chosen, then Fonts: its six tabs foot to foot from x 171 to 607 (72, 101, 57, 74, 62 and 71 wide), their top line on row 100 and the pane's frame on row 121. A tab's outline is black: its top line starts ten columns in from each end whatever the tab's width, the corners are rounded and the sides lean out a column every three rows. The first pixel of each step is #222222 on the left, and on the right #222222 on the chosen tab and #333333 on the others; the left foot is #222222 on the chosen tab alone. Inside the outline the chosen tab is #EEEEEE in #CCCCCC and white rings and runs into the pane; the others are #CCCCCC in #CCCCCC and #DDDDDD rings, the frame's black line under them (Platinum's `components/_Tabs.scss`, checked by `styles/tabs85.css.test.ts`) |
 | `platinum-85-views-font-popup.png` | Views control panel's Font pop-up, open: its rows and indicator as the pull-downs' (titles at border+22) |
 | `platinum-85-edit-title-open-under-alert.png` | Edit pulled down under Stickies' fixed alert (its border box x 136-501, y 86-214, the menu over its top left): the dimmed title's text white on the highlight (8.1 drew it #9999FF) |
 | `platinum-85-nav-save.png` | Navigation Services' Save (Sherlock's Save: Find): 429 × 293 at (105, 103), centered under the menu bar; the Location pop-up, the Shortcuts, Favorites and Recent buttons, the list (Name, Date Modified), Name:, New, the message, the divider, Help, Cancel and Save; the source of Platinum's `nav-*.webp` button art (`fileDialog.kind: "navigation"`, `navDialog` knobs) |
