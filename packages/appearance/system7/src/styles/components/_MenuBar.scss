@@ -182,7 +182,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
 
   // Help between the clock and the Application menu, its box over the
   // Application title's by `menuBar.titleOverlap`, as the application's
-  // titles overlap (`*-755-appmenu-closed.png`: Help x 572-604, the
+  // titles overlap (`*-appmenu-closed.png`: Help x 572-604, the
   // Application title from 600). The Application title, after it in flex
   // order, paints over Help's open highlight there, clear but for its icon,
   // as 7.5's (`*-menu-help-and-selected-icon.png`). Two rules, plain
@@ -198,7 +198,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   }
 
   // The clock, a title too (ClassicyDesktopMenuWidgetTime), ends its last
-  // ink two pixels before the Help title's box (`*-755-appmenu-closed.png`:
+  // ink two pixels before the Help title's box (`*-appmenu-closed.png`:
   // ink to x 569, Help from 572): no margin after it (the base sheet's is a
   // control's width) and `menuBar.clockEnd` (1) of padding, in place of a
   // title's, the face's side bearing the other.
@@ -227,7 +227,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   }
 
   // A hidden application's icon in the Application menu is dimmed, as
-  // 7.5.5 draws it (`*-755-appmenu-hidden-app.png`): in 1-bit through the
+  // 7.5 draws it (`*-appmenu-hidden-app.png`): in 1-bit through the
   // 50% checker (`dither.tileSize`, none in color); in color the core draws
   // it with System 7's dimming rule (`iconDimming`, system7IconDimming.ts),
   // marked `classicyIconDimmedImage`, and these rules stand down. For an
@@ -260,7 +260,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
   // Its title is the front application's small icon alone, at its own size,
   // `menuBar.switcherTitleStart` (9) and `switcherTitleEnd` (9) either side
   // of it: a title 34 px wide whose right edge is `menuBar.endInset` (6)
-  // from the screen's (`*-755-appmenu-closed.png`). The name stays in the
+  // from the screen's (`*-appmenu-closed.png`). The name stays in the
   // title for screen readers, at no size.
   :is(#{$titles}).classicyDesktopMenuAppSwitcher {
     padding: 0 var(--menu-bar-switcher-title-end) 0 var(--menu-bar-switcher-title-start);
@@ -276,7 +276,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
     }
 
     // Open, its icon inverts with the highlight in 1-bit (QuickDraw inverts
-    // the title's rectangle: `*-755-appmenu-open.png` is the closed title
+    // the title's rectangle: `*-appmenu-open.png` is the closed title
     // negated) and draws as it is in color, by `menuBar.titleArtInvert` as a
     // number (1 or 0), as a selected icon's filter is (_Icon.scss).
     @supports #{"(filter: invert(tan(atan2(1em, 1em))))"} {
@@ -286,7 +286,7 @@ $titles: ".classicyDesktopMenu > .classicyMenuItem, .classicyDesktopMenu > .clas
     }
 
     // Its menu hangs from the bar's line with its right side under the
-    // title's right edge (`*-755-appmenu-open.png`), not its left.
+    // title's right edge (`*-appmenu-open.png`), not its left.
     // (A hidden application's row is below, outside the titles.)
     > .classicyMenuWrapper > .classicySubMenu {
       right: 0;

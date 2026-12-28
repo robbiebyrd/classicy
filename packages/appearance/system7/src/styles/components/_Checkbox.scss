@@ -10,8 +10,8 @@
 //   (the Control Manager's highlight, `*-checkbox-pressed.png`).
 // - Radio button: the circle QuickDraw drew for a 12 x 12 oval; on, a 6 x 6
 //   dot three pixels in; pressed, a two-pixel ring (`*-radio-pressed.png`).
-// - Dimmed: the frame and the circle stay black at both depths, as 7.5.5
-//   draws a dimmed checkbox (`*-755-dialog-clockoptions.png`, "Show the
+// - Dimmed: the frame and the circle stay black at both depths, as 7.5
+//   draws a dimmed checkbox (`*-dialog-clockoptions.png`, "Show the
 //   battery level"; story 0218-ll9); the mark and the label take the dimmed
 //   ink through the dither (HIG p.207: 50% gray in 1-bit, true gray in
 //   color).
@@ -144,7 +144,7 @@ $frame-sides: ((0 0) (100% $px)) ((0 100%) (100% $px)) ((0 0) ($px 100%)) ((100%
     }
   }
 
-  // Dimmed (HIG p.207; `*-755-dialog-clockoptions.png`): the frame stays
+  // Dimmed (HIG p.207; `*-dialog-clockoptions.png`): the frame stays
   // black and the face white; the mark takes the dimmed ink, through the
   // dither, and the label dims by the label's rule.
   .classicyCheckbox:disabled {

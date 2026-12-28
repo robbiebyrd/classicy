@@ -365,7 +365,7 @@ describe("the System 7 appearance package", () => {
 				"--menu-bar-height": "20px",
 				"--menu-bar-inset": "9px",
 				// The Application menu's title ends 6 px from the screen's
-				// right edge (`*-755-appmenu-closed.png`, story 0214-c61).
+				// right edge (`*-appmenu-closed.png`, story 0214-c61).
 				"--menu-bar-end-inset": "6px",
 				"--menu-bar-switcher-title-start": "9px",
 				"--menu-bar-switcher-title-end": "9px",
@@ -380,7 +380,7 @@ describe("the System 7 appearance package", () => {
 				"--menu-bar-help-title-end": "9px",
 				"--menu-bar-help-title-drop": "1px",
 				// The clock's padding before the Help title: its last ink two
-				// pixels before Help's box (`*-755-appmenu-closed.png`, story
+				// pixels before Help's box (`*-appmenu-closed.png`, story
 				// 0216-1im F2).
 				"--menu-bar-clock-end": "1px",
 				"--menu-frame-shadow-start": "2px",
@@ -420,8 +420,8 @@ describe("the System 7 appearance package", () => {
 		}
 	});
 
-	// 7.5.5 draws its small UI text in Geneva 9 under Chicago 12 (the Memory
-	// control panel's slider ticks and labels, `*-755-slider-dragging.png`):
+	// 7.5 draws its small UI text in Geneva 9 under Chicago 12 (the Memory
+	// control panel's slider ticks and labels, `*-slider-dragging.png`):
 	// the optional `typography.uiSmall` (story 0214-c61).
 	it("draws small UI text in Geneva in both themes and the defaults", async () => {
 		await import("./index");
@@ -809,9 +809,9 @@ describe("the System 7 appearance package", () => {
 		expect(floor.dither.tileSize).toBe(2);
 	});
 
-	// 7.5.5's Application menu title is the Finder's small icon, the System
+	// 7.5's Application menu title is the Finder's small icon, the System
 	// file's Macintosh (`system.mac`): the 16 px image found at AE 0 in
-	// `*-755-appmenu-closed.png` (review r0 Important 7).
+	// `*-appmenu-closed.png` (review r0 Important 7).
 	it("shows the Finder by the Macintosh icon", async () => {
 		await import("./index");
 		expect(getClassicyAppearancePackage("system7")?.apps).toEqual({

@@ -637,7 +637,7 @@ describe("system7.scss (compiled)", () => {
 		// In an 18-row item with a small icon (the Application menu's), 7.5
 		// draws the icon from the item's top and the mark a row lower than in
 		// a 16-row item, on the title's baseline
-		// (`*-755-appmenu-open.png`, the Finder row: icon art rows 85-99, the
+		// (`*-appmenu-open.png`, the Finder row: icon art rows 85-99, the
 		// check 89-96; story 0216-1im F6).
 		// Keyed on the class ClassicyMenu sets on an item drawn with an image,
 		// not `:has()`, which Firefox 113-120 lacks.
@@ -758,8 +758,8 @@ describe("system7.scss (compiled)", () => {
 			).toMatch(/margin: var\(--window-border-size\) 0 0;/);
 		});
 
-		// 7.5.5's Application menu title has no grip before it (Mac OS 8.5's
-		// is Platinum's; `*-755-appmenu-closed.png`): the core draws the grip
+		// 7.5's Application menu title has no grip before it (Mac OS 8.5's
+		// is Platinum's; `*-appmenu-closed.png`): the core draws the grip
 		// part for every package, so System 7 hides it. Integration review G
 		// round 6, finding 4.
 		it("draws no grip before the Application menu's title", () => {
@@ -768,8 +768,8 @@ describe("system7.scss (compiled)", () => {
 			);
 		});
 
-		// 7.5.5's Application menu title is the front application's small
-		// icon alone, in a title 34 px wide (`*-755-appmenu-closed.png`,
+		// 7.5's Application menu title is the front application's small
+		// icon alone, in a title 34 px wide (`*-appmenu-closed.png`,
 		// story 0214-c61): the name is kept for screen readers, at no size.
 		it("draws the Application menu's title as the front app's icon alone", () => {
 			const switcher = rule(`${TITLES}.classicyDesktopMenuAppSwitcher`);
@@ -819,7 +819,7 @@ describe("system7.scss (compiled)", () => {
 
 		// 7.5's Help title overlaps the Application title as the
 		// application's titles overlap each other: its box ends 5 px into the
-		// Application title's (`*-755-appmenu-closed.png`, Help x 572-604,
+		// Application title's (`*-appmenu-closed.png`, Help x 572-604,
 		// the Application title from x 600; story 0216-1im F1). Both forms,
 		// as for the order.
 		it("overlaps the Help title with the Application title", () => {
@@ -833,7 +833,7 @@ describe("system7.scss (compiled)", () => {
 		});
 
 		// The clock's last ink sits two pixels before the Help title's box
-		// (`*-755-appmenu-closed.png`: ink to x 569, Help from 572): no
+		// (`*-appmenu-closed.png`: ink to x 569, Help from 572): no
 		// margin after it, and `menuBar.clockEnd` (1) for its padding, in
 		// place of a title's (story 0216-1im F2).
 		it("ends the clock a pixel from the Help title", () => {
@@ -1401,8 +1401,8 @@ describe("system7.scss (compiled)", () => {
 			).toEqual([]);
 		});
 
-		// 7.5.5 keeps a dimmed checkbox's frame solid black at both depths
-		// and dims only its label (`*-755-dialog-clockoptions.png`, "Show the
+		// 7.5 keeps a dimmed checkbox's frame solid black at both depths
+		// and dims only its label (`*-dialog-clockoptions.png`, "Show the
 		// battery level" and the Chime boxes; story 0218-ll9); a dimmed radio
 		// button keeps its circle by the same Control Manager rule, and only
 		// its mark takes the dimmed ink.
@@ -1595,8 +1595,8 @@ describe("system7.scss (compiled)", () => {
 			);
 		});
 
-		// Story 0218-ll9: 7.5.5's only dimmed slider, Memory's RAM Disk
-		// slider (`*-755-controlpanel-memory.png`), keeps its outline and its
+		// Story 0218-ll9: the captures' only dimmed slider, Memory's RAM Disk
+		// slider (`*-controlpanel-memory.png`), keeps its outline and its
 		// indicator in black 50% dots, its channel empty, and is the same at
 		// both depths: the slider's art is black and white in color too.
 		it("dims a slider to its outline and indicator, black through a 50% checker at both depths", () => {
@@ -1978,7 +1978,7 @@ describe("system7.scss (compiled)", () => {
 		// it opens, its whole text: black from three pixels in). Review M-1:
 		// the start is the core's `--classicy-input-selection-start`, so a
 		// tail selection highlights from its first character. Review r1,
-		// observation 2 (`*-755-textfield-tail-selection*.png`): the whole
+		// observation 2 (`*-textfield-tail-selection*.png`): the whole
 		// line's highlight starts a pixel left of the text's pen position,
 		// but a tail's starts at its first character's pen position, a pixel
 		// further right. Review r2, N-2: that pixel is keyed on the core's
@@ -2049,10 +2049,10 @@ describe("system7.scss (compiled)", () => {
 		});
 
 		// Story 0196-1i1: the base sheet no longer dims the box with a
-		// gradient, so there is nothing to drop. Story 0218-ll9: 7.5.5 dims
+		// gradient, so there is nothing to drop. Story 0218-ll9: 7.5 dims
 		// the frame, its drop shadow and the triangle too
-		// (`bw-755-controlpanel-memory.png` and
-		// `color-755-controlpanel-memory.png`: the black 50% checker at both
+		// (`bw-controlpanel-memory.png` and
+		// `color-controlpanel-memory.png`: the black 50% checker at both
 		// depths; round 2).
 		it("dims a pop-up's text, frame, shadow and triangle", () => {
 			expect(rule(":where(.classicyPopUpMenu).disabled")).toBe("");
@@ -2637,6 +2637,8 @@ describe("system7.scss (compiled)", () => {
 			expect(autoSelectors.filter((s) => icon.matches(s))).toEqual([]);
 		});
 
+		// The `755` captures cited here are System 7.5.5's, kept in the git tag
+		// `archive/system7-7.5.5-screenshots`, not in the tree.
 		// The screen's bottom corners, rounded in black as its top ones are
 		// (runs of 5, 3, 2, 1 and 1 pixels; `*-755-controlstrip.png` bottom
 		// right, `*-755-controlstrip-right.png` bottom left; story 0216-1im

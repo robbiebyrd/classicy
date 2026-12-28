@@ -272,6 +272,13 @@ replays the capture recipe, and records Simple Beep to check the render
 against. The screenshots are indexed in
 [`docs/system7-reference-screenshots.md`](../../../docs/system7-reference-screenshots.md).
 
+### Evidence
+
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/system7/EVIDENCE.md)
+records where each value the package draws came from. Each has one row: the
+System 7.5 capture or resource it was read from, and the theme value that
+holds it. A test fails when a row and the package disagree.
+
 ## Developing
 
 This package lives in the Classicy repository, at
