@@ -198,17 +198,14 @@ Guide's text and monospaced text.
 
 [clio.css](https://github.com/surfine/clio.css) measured Platinum
 independently, on Mac OS 9.0. Its
-[EVIDENCE.md](https://github.com/surfine/clio.css/blob/d647edb7bd01b9db8539fe616fb9188d2bb5d14f/EVIDENCE.md),
-linked at the commit compared, agrees with the values above except in these
-two rows:
+[EVIDENCE.md](https://github.com/surfine/clio.css/blob/a6dacbb8a01c06fa65f0d611eaab2c5481dd3248/EVIDENCE.md),
+linked at the commit compared, agrees with the values above except in one:
+the menu check mark.
 
-| Element | Classicy (8.5) | clio.css (9.0) |
-| --- | --- | --- |
-| Menu check mark | 9 x 8, 1-bit (8.5 `platinum-85-views-font-popup.png`) | 10 x 8, antialiased (9.0 `popup-open` capture) |
-| Navigation Services Location pop-up | 200 x 20 (8.5 `platinum-85-nav-save.png`) | 199 x 20 (9.0 Navigation Services Open) |
-
-The check mark changed between the two releases. The pop-up's one pixel may
-be a change too, or a difference in where each file reads the control's edge.
+**The menu check mark.** Mac OS 8.5 draws it 9 x 8 in one bit
+(`platinum-85-views-font-popup.png`). clio.css measured it 10 x 8 and
+antialiased on 9.0 (its `popup-open` capture). The mark changed between the
+two releases.
 
 The menu frame, the menu divider, the Control Strip's cells and the held and
 dimmed push buttons measure the same on 8.5's screen as clio.css measured
