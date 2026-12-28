@@ -138,12 +138,13 @@ describe("Appearance Manager — Colors tab and Custom theme", {
 		expect(gap).toHaveValue(builtInGap + 7);
 	});
 
-	it("shows the 28 core swatches, then Platinum's gray ramp, carrying the active theme's colors", async () => {
+	it("shows the 28 core swatches, then Platinum's gray ramp and Control Strip colors, carrying the active theme's colors", async () => {
 		const win = await openAppearanceManager();
 		showTab(win, "Colors");
 		const panel = within(win).getByRole("tabpanel");
 		const swatches = within(panel).getAllByTestId("color-picker-swatch");
-		expect(swatches).toHaveLength(28 + 14);
+		// The core's 28, the gray ramp's 14 steps, the Control Strip's 3.
+		expect(swatches).toHaveLength(28 + 14 + 3);
 		const select = panel.querySelector("#appearance_color_select");
 		expect(select?.getAttribute("aria-label")).toBe(
 			"Color: #dddddd. Click to open color picker.",
@@ -154,6 +155,12 @@ describe("Appearance Manager — Colors tab and Custom theme", {
 				.querySelector("#appearance_color_family_grayRamp_step2")
 				?.getAttribute("aria-label"),
 		).toBe("Color: #222222. Click to open color picker.");
+		expect(within(panel).getByText("Control Strip")).toBeInTheDocument();
+		expect(
+			panel
+				.querySelector("#appearance_color_family_controlStrip_darkEdge")
+				?.getAttribute("aria-label"),
+		).toBe("Color: #404040. Click to open color picker.");
 	});
 
 	it("picking a color forks Custom and lists it on the Themes tab", async () => {

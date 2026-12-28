@@ -41,12 +41,13 @@ Read this when you touch a menu, a pop-up, a shortcut, an access key, or a right
 Every menu — menu bar dropdowns, contextual menus, submenus, pop-up bevel
 menus — draws the Platinum frame from the `platinum-menu-frame` mixin
 (`packages/appearance/platinum/src/styles/_mixins.scss`). HIGOS8 Ch.4 (p.91)
-describes it only in words ("beveled edges", "etched" dividers); the pixels are matched to the open Control Strip
-menu in Figure 6-15 (p.126), so the same figure is cited here and for the
-Control Strip. The frame: 1 px black border, white/system-04 inner bevel with
-face-colored corners, and a 1 px `system-07` shadow on the right and bottom
+describes it only in words ("beveled edges", "etched" dividers); the layout is matched to the open Control Strip
+menu in Figure 6-15 (p.126). The figure prints a lifted palette, so the
+colors are read from Mac OS 8.5's screen (`platinum-85-edit-menu.png`). The
+frame: 1 px black border, a white and #999999 inner bevel with
+face-colored corners, and a 1 px #222222 shadow on the right and bottom
 starting 2 px in, drawn by `::before`/`::after` (so the menu list must be
-positioned). Dividers are system-05 over white (`platinum-menu-divider`, the
+positioned). Dividers are #888888 over white (`platinum-menu-divider`, the
 look) across the full inner width (`ClassicyMenu.scss`, base structure, story
 0088-sz9). Bevel-button panels (`popupContent`) reuse the frame. Inside
 it, Platinum lays its rows and its menu bar out as Mac OS 8.5 does

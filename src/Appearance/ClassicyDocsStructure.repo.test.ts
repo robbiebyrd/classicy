@@ -532,6 +532,8 @@ const READABLE_GUIDES: string[] = [
 	"docs/system7-reference-screenshots.md",
 	"packages/appearance/platinum/README.md",
 	"packages/create-classicy/README.md",
+	"packages/appearance/platinum/EVIDENCE.md",
+	"packages/appearance/platinum/resources/README.md",
 ];
 
 /** The headings whose next non-blank line is a code fence or a table row: a section that opens with no prose. */

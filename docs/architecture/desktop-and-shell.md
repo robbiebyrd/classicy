@@ -186,7 +186,9 @@ the control panel and the file system follow registrations made after mount.
 HIG p.125: a module for a control panel must include an "Open … Control Panel"
 command (`classicyControlStripOpenControlPanelItem`).
 
-The strip is pixel-matched to HIGOS8 Figure 6-15: bevels are background
+The strip's layout is HIGOS8 Figure 6-15's. Under Platinum its cells'
+colors are Mac OS 8.5's, held in the package's `controlStrip` color family,
+because the figure prints a lifted palette. Bevels are background
 layers drawn with the `classicy-px-rect` function
 (`src/Appearance/vocabulary/_layout.scss`), and the tab, arrows and slider are
 `ClassicyPixelArt` (rows of theme tokens rendered as SVG runs), so every pixel

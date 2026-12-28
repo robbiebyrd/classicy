@@ -220,6 +220,14 @@ and screen savers come from.
   [after-dark-css](https://github.com/bryanbraun/after-dark-css) (MIT); their
   sprite art is © Berkeley Systems.
 
+### Evidence
+
+[`EVIDENCE.md`](https://github.com/robbiebyrd/classicy/blob/main/packages/appearance/platinum/EVIDENCE.md)
+records where each value the package draws came from. Every size and color
+has one row: the Mac OS 8.5 or 8.1 capture, or the figure in Apple's
+guidelines, that it was read from, and the theme value that holds it. A test
+fails when a row and the package disagree.
+
 ## Developing
 
 This package lives in the Classicy repository, at

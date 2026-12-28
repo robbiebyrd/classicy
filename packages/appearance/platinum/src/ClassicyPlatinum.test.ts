@@ -173,7 +173,7 @@ describe("the Platinum appearance package", () => {
 		} = platinumJson.presets[0];
 		expect(rest).toEqual(presetRest);
 		expect(color).toEqual(presetColor);
-		expect(Object.keys(families ?? {})).toEqual(["grayRamp"]);
+		expect(Object.keys(families ?? {})).toEqual(["grayRamp", "controlStrip"]);
 		for (const preset of platinumJson.presets) {
 			expect(preset.color, preset.id).not.toHaveProperty("families");
 		}
@@ -204,7 +204,7 @@ describe("the Platinum appearance package", () => {
 
 	// HIGOS8's 16-step gray ramp (0x11 steps), steps 1 to E (0 and F are
 	// black and white): the slider's grays, Platinum's color family.
-	it("declares the gray ramp, and fills every built-in theme with it", () => {
+	it("declares the gray ramp and the Control Strip's colors, and fills every built-in theme with them", () => {
 		const ramp = platinumJson.defaults.color.families?.grayRamp ?? {};
 		const steps = [..."123456789ABCDE"];
 		expect(ramp).toEqual(
@@ -219,9 +219,23 @@ describe("the Platinum appearance package", () => {
 					steps.map((c) => [`step${c}`, { label: c }]),
 				),
 			},
+			controlStrip: {
+				label: "Control Strip",
+				colors: {
+					face: { label: "Face" },
+					shadow: { label: "Shadow" },
+					darkEdge: { label: "Dark Edge" },
+				},
+			},
 		});
+		// Mac OS 8.5's strip (platinum-85-control-strip-panel.png, and a
+		// held cell's dark edge in platinum-85-control-strip-collapse-pressed.png):
+		// colors the gray ramp does not hold.
+		const strip = { face: 0xc0c0c0, shadow: 0xa0a0a0, darkEdge: 0x404040 };
+		expect(platinumJson.defaults.color.families?.controlStrip).toEqual(strip);
 		for (const theme of getAllThemes()) {
 			expect(theme.color.families?.grayRamp, theme.id).toEqual(ramp);
+			expect(theme.color.families?.controlStrip, theme.id).toEqual(strip);
 		}
 		expect(getClassicyAppearancePackage("platinum")?.colorFamilies).toEqual(
 			platinumJson.colorFamilies,

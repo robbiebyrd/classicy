@@ -279,24 +279,25 @@ describe("Platinum's pixel strikes against Mac OS 8.1's and 8.5's text", () => {
 		expect(line(geneva)).toBe(12);
 	});
 
-	it('draws 8.1\'s Finder window title, "Macintosh HD", pixel for pixel and as wide', () => {
-		// The 8.1 window's title, its caps on rows 31 to 39 (baseline row 40).
+	it('draws 8.5\'s Finder window title, "Macintosh HD", pixel for pixel and as wide', () => {
+		// The 8.5 window's title, its caps on rows 31 to 39 (baseline row
+		// 40), after the proxy icon (x 163-178).
 		const title = draw(charcoal, "Macintosh HD");
 		expect(title.advance).toBe(85);
 		const ink = inkOf(
-			"mac-os-8.1/platinum-81-finder-document-window-9500.png",
-			[140, 28, 232, 44],
+			"mac-os-8.5/platinum-85-finder-document-window.png",
+			[182, 28, 274, 44],
 			39,
 		);
 		expect(sorted(shifted(title.rows, 0))).toEqual(sorted(ink));
-		// 84 columns of ink, 141 to 224, as the review measured.
+		// 84 columns of ink, 183 to 266.
 		const columns = new Set([...ink.values()].flatMap((xs) => [...xs]));
 		expect(Math.max(...columns) - Math.min(...columns) + 1).toBe(84);
 	});
 
-	it("draws the screen menu bar's titles as 8.1 does, each stride its width and 13", () => {
-		const shot = "mac-os-8.1/platinum-81-finder-document-window-9500.png";
-		let pen = 42;
+	it("draws the screen menu bar's titles as 8.5 does, each stride its width and 13", () => {
+		const shot = "mac-os-8.5/platinum-85-finder-document-window.png";
+		let pen = 43;
 		for (const title of ["File", "Edit", "View", "Special", "Help"]) {
 			const drawn = draw(charcoal, title);
 			const ink = inkOf(shot, [pen, 3, pen + drawn.advance, 17], 13);
