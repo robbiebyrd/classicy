@@ -104,16 +104,20 @@
 
 // ----- The floating menu ---------------------------------------------------
 .classicyPopUpMenuList {
-  // Position, min-width and z-index are applied inline by the portal
+  // Position and z-index are applied inline by the portal
   // (see ClassicyPopUpMenu.tsx) so the menu escapes the window's overflow.
   // So is max-height, once the menu has been measured: the value below
   // (measurements.menu.popUpMaxHeight, platinum.json) governs only the single
   // measuring pass; the placement policy (ClassicyPopUpMenuPlacement.ts) caps
   // the open menu at the same variable, read when the menu opens.
-  // As wide as its items (its button's width at least, inline) wherever it
-  // is placed: a fixed box is otherwise shrunk to the room right of its
-  // `left`, so near the right edge its items wrapped.
+  // As wide as its items, and its button's width at least, wherever it is
+  // placed: a fixed box is otherwise shrunk to the room right of its
+  // `left`, so near the right edge its items wrapped. The button's width
+  // comes inline as `--classicy-pop-up-menu-button-width`, so an Appearance
+  // Package can set a least width of its own from it. The combo box's list
+  // names none and keeps its inline min-width.
   width: max-content;
+  min-width: var(--classicy-pop-up-menu-button-width);
   margin: 0;
   padding: var(--window-border-size);
   list-style: none;

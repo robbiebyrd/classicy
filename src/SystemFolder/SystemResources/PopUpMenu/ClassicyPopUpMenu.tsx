@@ -754,7 +754,13 @@ export const ClassicyPopUpMenu: FunctionalComponent<classicyPopUpMenuProps> = ({
 									// pixels: the frame and shadow placed a fraction across
 									// blend their one-pixel columns.
 									left: `${lay(menuLeft ?? Math.round(menuRect.left))}px`,
-									minWidth: `${lay(menuRect.width)}px`,
+									// The button's width, named for the sheet, which makes it
+									// the list's least width (ClassicyPopUpMenu.scss): an
+									// Appearance Package may take some of it off, as an inline
+									// min-width would not let it.
+									...({
+										"--classicy-pop-up-menu-button-width": `${lay(menuRect.width)}px`,
+									} as CSSProperties),
 									zIndex: 5000,
 									// Aligned placement gives an explicit top (the selected item
 									// sits over the button). Otherwise anchor the edge the menu

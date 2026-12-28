@@ -261,6 +261,76 @@ describe("the push button's label line (finding 5)", () => {
 	});
 });
 
+describe("the push button's title, its capitals centered (the owner's ruling of 2026-12-28)", () => {
+	// A push button whose title is text alone.
+	const TITLE = ".classicyButton:not(:has(*))";
+	// 8.5's Set Time Zone… button in the capture: its black frame.
+	const BUTTON = { left: 360, right: 478, top: 220, bottom: 239 };
+	const BLOCK_PADDING = "var(--classicy-button-padding-block, 0px)";
+
+	it("8.5 draws a title's capitals in rows 5 to 13 of the button's 20: the odd row under them", () => {
+		expect(hex(BUTTON.left + 10, BUTTON.top)).toBe("000000");
+		expect(hex(BUTTON.left + 10, BUTTON.bottom)).toBe("000000");
+		expect(BUTTON.bottom - BUTTON.top + 1).toBe(20);
+		const ink: number[] = [];
+		for (let y = BUTTON.top + 3; y <= BUTTON.bottom - 3; y++)
+			if (columns(y, "000000", BUTTON.left + 4, BUTTON.right - 3).length > 0)
+				ink.push(y - BUTTON.top);
+		expect(ink).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13]);
+		// Five rows above the capitals and six below: no whole row halves
+		// the eleven, so the sheet's lift says where the odd one goes.
+		expect(ink[0]).toBe(5);
+		expect(20 - 1 - (ink.at(-1) ?? 0)).toBe(6);
+	});
+
+	it("cuts the line to the capitals, where the browser can and the title is text alone", () => {
+		expect(platinum(TITLE)["text-box"]).toBe("trim-both cap alphabetic");
+		expect(platinumCss).toContain(
+			`@supports (text-box-trim: trim-both) { ${SCOPE} ${TITLE} {`,
+		);
+		// The uncut line stays for a browser without `text-box`.
+		expect(platinum(".classicyButton")["text-box"]).toBeUndefined();
+	});
+
+	it.each([
+		["Sm", 0.5, 20],
+		["Md", 1, 20],
+		["Lg", 1.5, 23],
+		["Xl", 2, 26],
+	])("keeps the height the whole line gave a %s button", (_suffix, mult, height) => {
+		const vars = varsAt(12);
+		// The line is one UI size (`1lh`, the push button's label line above).
+		expect(platinum(".classicyButton")["line-height"]).toBe(
+			"var(--ui-font-size)",
+		);
+		const padding = vars["--control-padding"] * mult;
+		const least = platinum(TITLE)
+			["min-height"].replaceAll("1lh", "var(--ui-font-size)")
+			.replaceAll(BLOCK_PADDING, `${padding}px`);
+		expect(platinum(TITLE)["min-height"]).toContain("1lh");
+		expect(least).not.toContain("lh");
+		// The uncut button: its line, the base's padding twice and its
+		// border twice, the control's height at least.
+		const uncut = Math.max(
+			vars["--button-height"],
+			vars["--ui-font-size"] + 2 * padding + 2 * vars["--window-border-size"],
+		);
+		expect(px(least, vars)).toBe(uncut);
+		expect(uncut).toBe(height);
+	});
+
+	it("lifts the title a hundredth of its line: off the top padding, onto the bottom", () => {
+		expect(platinum(TITLE)["padding-block"]).toBe(
+			`calc(${BLOCK_PADDING} - 0.01lh) calc(${BLOCK_PADDING} + 0.01lh)`,
+		);
+		// At the UI size 12 the lift is 0.12 px: under the quarter pixel
+		// that is half a device pixel at 2x, over a layout's 1/64 px.
+		const lift = 0.01 * varsAt(12)["--ui-font-size"];
+		expect(lift).toBeLessThan(0.25);
+		expect(lift).toBeGreaterThan(1 / 64);
+	});
+});
+
 describe("the medium pop-up menu (findings 5 and 6)", () => {
 	const popUp = () =>
 		platinum(".classicyPopUpMenu.classicyPopUpMenuSizeMedium");

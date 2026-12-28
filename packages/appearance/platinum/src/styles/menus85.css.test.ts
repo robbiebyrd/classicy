@@ -266,6 +266,91 @@ describe("Platinum's menu rows, as Mac OS 8.5 draws them (M1)", () => {
 		const check = declarations(`${SCOPE} .classicyPopUpMenuCheck`);
 		expect(start + px(row["padding-left"]) + px(check["margin-left"])).toBe(4);
 	});
+
+	// The owner's ruling of 2026-12-28: a row is its line alone. Measured in
+	// the example app, the current item's row was 25 px and the others 20;
+	// each is now a pull-down's 16.
+	it("gives a pop-up list's rows no room above or below their line, a menu row tall at least", () => {
+		const row = declarations(`${SCOPE} .classicyPopUpMenuListItem`);
+		expect(row["margin-block"]).toBe("0");
+		expect(row["padding-block"]).toBe("0");
+		expect(row["min-height"]).toBe(
+			"max(var(--menu-row-height), var(--ui-font-line-height))",
+		);
+		expect(knobs.menu.rowHeight).toBe(16);
+	});
+
+	it("sets the check's gutter at the label's size, so the current item's row is no taller", () => {
+		expect(declarations(`${SCOPE} .classicyPopUpMenuCheck`)["font-size"]).toBe(
+			declarations(`${SCOPE} .classicyPopUpMenuListItemLabel`)["font-size"],
+		);
+	});
+
+	it("gives a group's title an item's row: the labels' size, its line centered, no room above or below", () => {
+		const title = declarations(`${SCOPE} .classicyPopUpMenuGroupHeader`);
+		const row = declarations(`${SCOPE} .classicyPopUpMenuListItem`);
+		expect(title["min-height"]).toBe(row["min-height"]);
+		expect(title["padding-block"]).toBe("0");
+		// The labels' size, not the desktop's, which the list (a portal
+		// into the desktop) would hand it: at 16 px its line alone is
+		// taller than a menu row.
+		expect(title["font-size"]).toBe(
+			declarations(`${SCOPE} .classicyPopUpMenuListItemLabel`)["font-size"],
+		);
+		// Centered in the row as an item's label is in its flex row (the
+		// base sheet's `align-items: center`).
+		expect(title.display).toBe("flex");
+		expect(title["align-items"]).toBe("center");
+	});
+});
+
+// Mac OS 8.1's Find File, its location pop-up open
+// (`resources/screenshots/find-file/81-location-popup.png`): the menu's
+// frame ends at x 301 and its shadow at 302, and the control's tab shows
+// from 303 to its border at 322, held, its arrows white: two darker rows
+// along the top, two lighter columns and rows along the right and bottom
+// (#666666, #777777, #969696 and #A5A5A5 around a #878787 face in that
+// capture, which brightens a held push button's five grays).
+describe("the open pop-up menu and its tab (the owner's ruling of 2026-12-28)", () => {
+	it("ends where the tab starts: the button's width less two control sizes and two border widths", () => {
+		expect(declarations(`${SCOPE} .classicyPopUpMenuList`)["min-width"]).toBe(
+			"calc(var(--classicy-pop-up-menu-button-width) - (var(--window-control-size) + var(--window-control-size) + var(--window-border-size) + var(--window-border-size)))",
+		);
+		// At the default metrics that is the tab (`--popup-arrow-width`, 21),
+		// its divider, and the list's own border and padding on each side.
+		const border = knobs.window.borderSize;
+		expect(2 * knobs.window.controlSize + 2 * border).toBe(
+			knobs.window.controlSize * 1.75 + border + 4 * border,
+		);
+	});
+
+	it("draws the tab held while the menu is open: a held push button's face and bevel", () => {
+		const open = declarations(`${SCOPE} .classicyPopUpMenuIndicator.open`);
+		expect(open["background-color"]).toBe(
+			"var(--package-color-gray-ramp-step6, var(--color-system-05))",
+		);
+		expect(open["box-shadow"]).toBe(
+			declarations(`${SCOPE} .classicyButton:active`)["box-shadow"],
+		);
+		// The arrows are not on the face, which the filter would invert too.
+		expect(open["background-image"]).toBe("none");
+	});
+
+	it("inverts the arrows alone, the same art at the same size and place", () => {
+		const closed = declarations(`${SCOPE} .classicyPopUpMenuIndicator`);
+		const arrows = declarations(
+			`${SCOPE} .classicyPopUpMenuIndicator.open::before`,
+		);
+		for (const p of [
+			"background-image",
+			"background-repeat",
+			"background-position",
+			"background-size",
+		])
+			expect(arrows[p]).toBe(closed[p]);
+		expect(arrows.filter).toBe("invert(1)");
+		expect(arrows.inset).toBe("0");
+	});
 });
 
 describe("dimmed menu text (M2, M3)", () => {
