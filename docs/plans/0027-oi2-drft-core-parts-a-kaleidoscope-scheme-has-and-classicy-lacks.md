@@ -5,7 +5,7 @@ type: drft
 status: pending
 priority: "3"
 created: "2026-12-29T01:43:14.617Z"
-updated: "2026-12-29T01:43:26.638Z"
+updated: "2026-12-29T03:28:30.291Z"
 tags:
   - appearance
   - kaleidoscope
@@ -38,20 +38,23 @@ links:
 
 ## Current State
 
-Read on 2026-12-29, on `main` at `a51b31bba`.
+Read on 2026-12-29, on `main` at `a51b31bba`; the file model was read again that day at `e4d8e4074`.
 
 - **Side-titled utility window.** A scheme has the window types `side-floating-utility-window` and `collapsed-side-utility`. The core's utility window has its title bar on top only: the `utilityTitle` prop gives `.classicyWindowUtilityTitled`. A utility window is always drawn active.
 - **Pop-up window.** A scheme has the window type `popup-window`. The core has no window docked to an edge of the screen.
 - **Small scroll bars.** A scheme has 22 small forms (ids -8270 to -8249). The core draws one thickness, from the theme's scroll bar knob.
 - **Double-headed scroll bars.** A scheme has four forms for each direction (ids -8284 to -8281 and -8276 to -8273). The core draws one arrow at each end.
 - **Alternate zoom box.** A scheme has "Alternate Zoom Box Widgets" (id -14329, and -14297 for a utility window). Scriptoscope 0.11.0 does not draw them, and when Kaleidoscope shows them is not established. The core marks a zoomed window.
-- **Badges.** The core has one badge, the `aliasBadge` system art: an 8 by 8 picture in Platinum, drawn at a quarter of the icon's size in its bottom-left corner, on the desktop, and in windows under `layout.icon.aliasBadge: "everywhere"`. Mac OS 8.5 has four more badges of the same kind (shared -20788, mounted -20787, locked -20786, script -20740), each a 32-pixel picture that is empty but for one corner. The file model has a `_badge` field that nothing draws, and no field that says an entry is locked, shared, mounted or a script.
-- **What the converter does meanwhile.** Plan 0026-dxy reports the two window types as not converted and the scroll bar forms as unused, does not read the alternate zoom box, and registers the four badge pictures under the package's own key.
+- **Badges.** The core has one badge, the `aliasBadge` system art: an 8 by 8 picture in Platinum, drawn at a quarter of the icon's size in its bottom-left corner, on the desktop, and in windows under `layout.icon.aliasBadge: "everywhere"`. Mac OS 8.5 has four more badges of the same kind (shared -20788, mounted -20787, locked -20786, script -20740), each a 32-pixel picture that is empty but for one corner. The file model has a `_badge` field that nothing draws.
+- **The states behind the four badges.** A file entry records one of them: `_readOnly` is the lock. Find File's lock criterion reads it as locked, and the Properties window's Read-only check box sets it. The core also sets `_readOnly` itself, on four generated folders and on every entry in them (Applications, Extensions, Control Strip Modules, Recent Items), where it means that the list is generated, not that a person locked the file. An entry records no sharing, no mounting and no attached script: Find File's code says that no folder is shared or mounted.
+- **What the converter does meanwhile.** Plan 0026-dxy reports the two window types as not converted and the scroll bar forms as unused, does not read the alternate zoom box, and registers the four badge pictures as system art, under four keys its section 1.8 adds to the core (`sharedBadge`, `mountedBadge`, `lockedBadge`, `scriptBadge`), which nothing draws.
 
 ## Decisions
 
 - **The side-titled utility window, the pop-up window, small scroll bars, double-headed scroll bars and the alternate zoom box are built.** — The owner's ruling on 2026-12-29, after seeing what each takes.
-- **The four other badges are drawn by the same mechanism as the alias badge.** — The owner's suggestion on 2026-12-29. Mac OS 8.5 itself keeps the five as badges of one kind.
+- **A badge is registered, and drawn only where a file entry records its state.** — The owner's ruling on 2026-12-29. Plan 0026-dxy does the registering (its sections 1.8 and 7.2): four system art keys beside `aliasBadge`.
+- **The shared, mounted and script badges are not drawn, and this design adds no state for them.** — The owner's ruling on 2026-12-29: a file entry records none of the three, so their pictures stay registered and unused. Assumed: file sharing, mounting and folder scripts are features of their own, and the design of one of them draws its badge.
+- **A badge that is drawn is drawn as the alias badge is: system art laid over a corner of the icon.** — The owner's suggestion on 2026-12-29. Mac OS 8.5 itself keeps the five as badges of one kind.
 - **The privilege signs and the user signs are not built.** — The owner's ruling on 2026-12-29: skip them.
 - **The nine small signs (sort order, grid, keep arranged, padlocks, arrows, help) are a later update.** — The owner's ruling on 2026-12-29. Story 0266-u86 holds them.
 
@@ -62,5 +65,6 @@ Read on 2026-12-29, on `main` at `a51b31bba`.
 - [ ] Small scroll bars: which windows get them (a prop on the scroll area, utility windows by default), and what do System 7 and Windows 98 draw? — Owner
 - [ ] Double-headed scroll bars: a layout key a package sets, or also a setting a person changes in the Appearance control panel? — Owner
 - [ ] Alternate zoom box: when does Kaleidoscope show it? A source is needed before it can be designed; if it is the box of a zoomed window, the converter can draw it with CSS alone. — Claude
-- [ ] Badges: which field of a file entry asks for each badge, and are the four new pictures system art keys beside `aliasBadge`? — Owner
+- [ ] Locked badge: a file entry records the lock (`_readOnly`), so by the ruling its badge may be drawn. On which entries? Every `_readOnly` entry would put a padlock on each icon of Applications, Extensions, Control Strip Modules and Recent Items, which the core locks itself. — Owner
+- [ ] Locked badge: does Mac OS 8.5's Finder draw it on a locked file's icon, and where? To be read from Mac OS 8.5 before Platinum registers the picture. — Claude
 - [ ] One implementation plan for all of these, or one for each part, and in which order? — Owner
