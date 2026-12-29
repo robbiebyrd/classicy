@@ -58,3 +58,7 @@ docs/superpowers
 .codex/**
 .mdkb/**
 .wiz/**
+
+# The converter's fetched files, and its compiled `inherited` layer
+packages/kaleidoscope-converter/.work
+packages/kaleidoscope-converter/src/inherited.css
