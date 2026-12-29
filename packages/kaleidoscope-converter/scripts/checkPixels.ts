@@ -26,7 +26,6 @@ import {
 	REFERENCE_SCHEME,
 	requireBuiltCore,
 	shoot,
-	VIEWPORT,
 	WINDOW_STATES,
 	WORK,
 	windowQuery,
@@ -412,6 +411,67 @@ function isWhole(control: Element): boolean {
 	);
 }
 
+/**
+ * One state of a control against its model. The count that is wrong. With
+ * `press`, the control is held down, or what `press` selects in it: the page
+ * is of no more use then.
+ */
+async function checkControl(
+	page: Page,
+	model: Conversion["models"][number],
+	state: string,
+	press: string | null,
+	status: string,
+	keep: boolean,
+): Promise<number> {
+	const { part } = model;
+	const name = `${part}|${state}`;
+	const element = page.locator(checkOf(name)).first();
+	const box = await boxOf(page, checkOf(name));
+	// What is past the window's contents is under its frame, and the shot
+	// would be of that.
+	if (!(await element.evaluate(isWhole)))
+		throw new Error(
+			`${part} ${state} does not fit in the page's window: make it larger`,
+		);
+	const drawn = model.draw(state, box.w, box.h);
+	if (!drawn) {
+		say(`${part} ${state}: no drawing at ${box.w} by ${box.h}, not compared`);
+		return 0;
+	}
+	let reference = drawn;
+	const onGround = await element.evaluate(
+		(shot) => shot.closest("[data-check-ground]") !== null,
+	);
+	if (onGround) {
+		reference = createImage(drawn.width, drawn.height);
+		for (let i = 0; i < reference.data.length; i += 4)
+			reference.data.set(GROUND, i);
+		layOver(reference, drawn, 0, 0);
+	}
+	if (press !== null) {
+		const pressed = press === "" ? element : element.locator(press).first();
+		await pressed.hover();
+		await page.mouse.down();
+	}
+	const shown = await shoot(page, box);
+	const size = `${box.w}x${box.h}`;
+	const result = compare(
+		{ name: `${part}-${state}-${size}`, shown, reference },
+		keep,
+	);
+	const different = sayState(`${part} ${state}`, status, [size], [result]);
+	// The desktop's parts and a window's have no ground.
+	if (!onGround && result.leftOut > 0)
+		say(
+			`  ${name}: ${result.leftOut} pixels that the model leaves clear are not compared`,
+		);
+	if (status !== "exact") return 0;
+	if (result.compared > 0) return different;
+	say(`  ${name}: exact, and nothing of it was compared`);
+	return different + 1;
+}
+
 /** The states of the converted controls, each against its model. */
 async function checkControls(
 	host: Host,
@@ -423,87 +483,29 @@ async function checkControls(
 	const page = await host.page("show=controls");
 	let wrong = 0;
 	try {
-		// Those under a press last: a press can move the page on.
-		const states = models.flatMap((model) =>
-			model.states.map((state) => ({ model, state })),
-		);
-		const found = [];
-		for (const each of states) {
-			const element = page
-				.locator(checkOf(`${each.model.part}|${each.state}`))
-				.first();
-			if ((await element.count()) === 0) {
-				say(`${each.model.part} ${each.state}: not on the page, not compared`);
-				continue;
-			}
-			const press = await element.getAttribute("data-check-press");
-			found.push({ ...each, element, press });
-		}
-		found.sort((a, b) => Number(a.press !== null) - Number(b.press !== null));
-		for (const { model, state, element, press } of found) {
-			const { part } = model;
-			const name = `${part}|${state}`;
-			const box = await boxOf(page, checkOf(name));
-			// What is past the window's contents is under its frame, and the shot
-			// would be of that.
-			if (!(await element.evaluate(isWhole)))
-				throw new Error(
-					`${part} ${state} does not fit in the page's window: make it larger`,
-				);
-			const drawn = model.draw(state, box.w, box.h);
-			if (!drawn) {
-				say(
-					`${part} ${state}: no drawing at ${box.w} by ${box.h}, not compared`,
-				);
-				continue;
-			}
-			let reference = drawn;
-			const onGround = await element.evaluate(
-				(shot) => shot.closest("[data-check-ground]") !== null,
-			);
-			if (onGround) {
-				reference = createImage(drawn.width, drawn.height);
-				for (let i = 0; i < reference.data.length; i += 4)
-					reference.data.set(GROUND, i);
-				layOver(reference, drawn, 0, 0);
-			}
-			if (press !== null) {
-				const pressed = press === "" ? element : element.locator(press).first();
-				await pressed.hover();
-				await page.mouse.down();
-			}
-			let shown: Image;
-			try {
-				shown = await shoot(page, box);
-			} finally {
-				if (press !== null) {
-					// Let go beside the page's windows, so that nothing is clicked.
-					await page.mouse.move(2, VIEWPORT.height - 10);
-					await page.mouse.up();
+		for (const model of models)
+			for (const state of model.states) {
+				const { part } = model;
+				const element = page.locator(checkOf(`${part}|${state}`)).first();
+				if ((await element.count()) === 0) {
+					say(`${part} ${state}: not on the page, not compared`);
+					continue;
+				}
+				const press = await element.getAttribute("data-check-press");
+				const status = statusOf(part);
+				if (press === null) {
+					wrong += await checkControl(page, model, state, null, status, keep);
+					continue;
+				}
+				// Each press has a page of its own: under Playwright, Firefox gives
+				// `:active` to no element for some presses after a page's first.
+				const own = await host.page("show=controls");
+				try {
+					wrong += await checkControl(own, model, state, press, status, keep);
+				} finally {
+					await own.context().close();
 				}
 			}
-			const size = `${box.w}x${box.h}`;
-			const result = compare(
-				{ name: `${part}-${state}-${size}`, shown, reference },
-				keep,
-			);
-			const different = sayState(
-				`${part} ${state}`,
-				statusOf(part),
-				[size],
-				[result],
-			);
-			// The desktop's parts and a window's have no ground.
-			if (!onGround && result.leftOut > 0)
-				say(
-					`  ${name}: ${result.leftOut} pixels that the model leaves clear are not compared`,
-				);
-			if (statusOf(part) !== "exact") continue;
-			wrong += different;
-			if (result.compared > 0) continue;
-			say(`  ${name}: exact, and nothing of it was compared`);
-			wrong++;
-		}
 	} finally {
 		await page.context().close();
 	}
