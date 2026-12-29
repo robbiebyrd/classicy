@@ -125,7 +125,11 @@ describe("the Platinum appearance package", () => {
 			slider: { thumbDrag: "onRelease" },
 			// Mac OS 8.5's Navigation Services file dialogs.
 			fileDialog: { kind: "navigation" },
-			scrollBar: { listFitsBars: "shown", small: true },
+			scrollBar: {
+				listFitsBars: "shown",
+				small: true,
+				arrows: ["together", "single"],
+			},
 		});
 	});
 
@@ -325,7 +329,11 @@ describe("the Platinum appearance package", () => {
 			fileDialog: { kind: "navigation" },
 			// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows
 			// fit; its document windows draw none (finder fix round, finding 11).
-			scrollBar: { listFitsBars: "shown", small: true },
+			scrollBar: {
+				listFitsBars: "shown",
+				small: true,
+				arrows: ["together", "single"],
+			},
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;

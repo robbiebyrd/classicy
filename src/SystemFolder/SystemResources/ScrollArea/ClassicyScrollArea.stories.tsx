@@ -142,8 +142,9 @@ function SplitArrowsScene() {
 }
 
 /**
- * The same areas with Smart Scrolling off (the Appearance Manager's Themes
- * tab): each bar's arrows split to its ends, as the browser drew them.
+ * The same areas with Smart Scrolling off ("One at each end" in the
+ * Appearance Manager's Themes tab): each bar's arrows split to its ends, as
+ * the browser drew them.
  */
 export const SplitArrows: Story = { render: () => <SplitArrowsScene /> };
 
@@ -184,3 +185,21 @@ export const SmallBars: Story = {
 		</StoryApp>
 	),
 };
+
+/** Chooses a pair of scroll arrows at each end for the story. */
+function DoubleArrowsScene() {
+	const dispatch = useAppManagerDispatch();
+	useEffect(() => {
+		dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows: "double" });
+	}, [dispatch]);
+	return <States />;
+}
+
+/**
+ * The same areas with a pair of arrows chosen for each end of a bar. Only a
+ * package whose `scrollBar.arrows` lists `double` draws the pair, and none of
+ * the three shipped packages does; each draws the first layout it has
+ * instead, and the choice stays stored. So Platinum shows both arrows at one
+ * end, and System 7 and Windows 98 show one arrow at each end.
+ */
+export const DoubleArrows: Story = { render: () => <DoubleArrowsScene /> };

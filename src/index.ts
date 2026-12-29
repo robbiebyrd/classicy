@@ -341,6 +341,7 @@ export * from "./SystemFolder/SystemResources/SchemaForm/ClassicySchemaForm";
 export * from "./SystemFolder/SystemResources/SchemaForm/ClassicySchemaFormFields";
 export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaMetrics";
+export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 export * from "./SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 export * from "./SystemFolder/SystemResources/Separator/ClassicySeparator";
 export * from "./SystemFolder/SystemResources/Session/ClassicySessionElsewhere";

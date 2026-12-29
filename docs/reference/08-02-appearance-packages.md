@@ -109,6 +109,30 @@ and `platinum-menu-divider` mixins therefore carry no sizes: included on an
 element of your own, they draw the look, and the element's size is yours to
 set.
 
+**Scroll arrow layouts.** A package lists the arrow layouts it draws in
+`scrollBar.arrows` (§8, "Layout declarations"), and its stylesheet draws each
+from two classes the core writes on the desktop's root:
+
+| Class | On the root while | What the package draws |
+|---|---|---|
+| `classicyDesktopSplitArrows` | `smartScrolling` is `false`, which is the choice `single` | one arrow at each end. The base sheet orders the arrows so; a package that groups them puts its start arrow back at the start (`order: 10`), with the divider an arrow has there |
+| `classicyDesktopDoubleArrows` | the layout drawn is `double`, so only under a package that lists it | a pair at each end: the look of the two twins, `scroll-arrow-end-twin` (ordered 12) and `scroll-arrow-start-twin` (28), and, in a package that groups the arrows, its start arrow back at `order: 10` |
+
+With neither class the package draws its own arrangement: both arrows at one
+end under Platinum, one at each end under a package that leaves the base
+sheet's order alone.
+
+The two classes do not follow the same thing. `classicyDesktopDoubleArrows`
+follows the layout drawn; `classicyDesktopSplitArrows` follows the stored
+`smartScrolling` and is written under every package, whatever it lists. A
+stored choice the package does not list gives the first layout of its list,
+and for `double` neither class is there then. So a package that draws
+`together` with no class lists `together` first, or the Themes tab would name
+a layout that is not on the screen. In the same way, a package that does not
+list `single` draws nothing different under `classicyDesktopSplitArrows`; one
+that lists `double` first may have both classes at once, and its rules for
+`double` must win.
+
 **Glyphs and colors a package supplies.** Some text glyphs are look, so the
 components render an empty span and the package draws the glyph as `::before`
 content: the menu check and mixed dash (`.classicyMenuItemCheck.checked`,

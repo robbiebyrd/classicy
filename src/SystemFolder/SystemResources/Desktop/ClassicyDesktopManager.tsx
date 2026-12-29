@@ -70,6 +70,7 @@ import {
 	hasModuleOrder,
 	hasMouseEvent,
 	hasPackageId,
+	hasScrollArrows,
 	hasShowName,
 	hasSmartScrolling,
 	hasStripPosition,
@@ -938,6 +939,16 @@ export const classicyDesktopEventHandler = (
 		case "ClassicyDesktopSetSmartScrolling": {
 			if (!hasSmartScrolling(action)) break;
 			ds.System.Manager.Appearance.smartScrolling = action.smartScrolling;
+			ds.System.Manager.Appearance.scrollArrows = action.smartScrolling
+				? "together"
+				: "single";
+			break;
+		}
+		case "ClassicyDesktopSetScrollArrows": {
+			if (!hasScrollArrows(action)) break;
+			ds.System.Manager.Appearance.scrollArrows = action.arrows;
+			// A host that reads the boolean sees split arrows only for "single".
+			ds.System.Manager.Appearance.smartScrolling = action.arrows !== "single";
 			break;
 		}
 		case "ClassicyDesktopChangeFont": {

@@ -2256,7 +2256,8 @@
 		},
 		"scrollBar": {
 			"listFitsBars": "shown",
-			"small": true
+			"small": true,
+			"arrows": ["together", "single"]
 		}
 	},
 	"knobs": {

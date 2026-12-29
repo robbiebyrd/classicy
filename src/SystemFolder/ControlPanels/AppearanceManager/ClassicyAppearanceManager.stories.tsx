@@ -21,6 +21,7 @@ import {
 import { getClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import type { ClassicyThemeTypography } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import { ClassicyAppearanceManager } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager";
 import { useColorsTab } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Colors";
@@ -63,6 +64,7 @@ import {
 } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import { ClassicyApp } from "@/SystemFolder/SystemResources/App/ClassicyApp";
+import { resolveClassicyScrollArrows } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 import type { TabIndividual } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
@@ -139,6 +141,7 @@ const ThemesTabStory = () => {
 	);
 	const dispatch = useAppManagerDispatch();
 	const activePackage = useActiveClassicyAppearancePackage();
+	const layout = useClassicyAppearanceLayout();
 	// As the panel builds it: the active theme is listed even when it belongs
 	// to another package, so the pop-up is never blank (J-R22).
 	const themesList = useMemo(() => {
@@ -214,9 +217,10 @@ const ThemesTabStory = () => {
 				activeTheme: e.currentTarget.value,
 			}),
 		activeThemeId: appearance.activeTheme.id,
-		smartScrolling: appearance.smartScrolling !== false,
-		toggleSmartScrolling: (smartScrolling: boolean) =>
-			dispatch({ type: "ClassicyDesktopSetSmartScrolling", smartScrolling }),
+		scrollArrows: resolveClassicyScrollArrows(appearance, layout),
+		scrollArrowLayouts: layout.scrollBar?.arrows ?? ["single"],
+		setScrollArrows: (arrows) =>
+			dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows }),
 		doubleClickTitleToCollapse: doubleClickTitleToCollapse !== false,
 		toggleDoubleClickTitleToCollapse: (checked: boolean) =>
 			dispatch({

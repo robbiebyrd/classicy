@@ -386,6 +386,7 @@ describe("Platinum's lists keep their bar (finding 11)", () => {
 		expect(platinumJson.layout.scrollBar).toEqual({
 			listFitsBars: "shown",
 			small: true,
+			arrows: ["together", "single"],
 		});
 	});
 });
