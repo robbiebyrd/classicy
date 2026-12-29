@@ -16,6 +16,7 @@
 # becomes <out>/<file name>/<type>/<id>.bin, the layout `readResources` in
 # packages/appearance/system7/bin/macResources.mjs reads. A resource the system
 # keeps compressed is written expanded.
+import struct
 import sys
 from pathlib import Path
 
@@ -37,6 +38,10 @@ def expanded(resource):
             return bytes(method.unpack(bytes(resource)))
         except method.WrongFormatError:
             continue
+        except (ValueError, IndexError, struct.error):
+            # Its header is this method's, and its data uses a coding that
+            # macresources has not implemented, or ends too soon.
+            return None
     return None
 
 
