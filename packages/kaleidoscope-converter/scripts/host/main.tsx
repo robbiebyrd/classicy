@@ -602,38 +602,76 @@ const SLIDERS = [
 	["slider.left", "vertical", "left"],
 ] as const;
 
+/**
+ * Odd lengths, which have the thumb's fifteen pixels in their middle. The core
+ * lets no horizontal slider be narrower than the browser's own: 129 pixels in
+ * Chromium and 160 in Firefox.
+ */
+const SLIDER_LENGTHS = { horizontal: 175, vertical: 135 };
+const SLIDER_VALUES: Readonly<Record<string, number>> = {
+	minimum: 0,
+	maximum: 100,
+};
+
+/** What the scheme's theme sets of its sliders, and no readout to the side. */
+const SLIDER_STYLE = {
+	...AT_CORNER,
+	alignItems: "flex-start",
+	gap: 0,
+	"--slider-channel": "8px",
+	"--slider-thumb-along": "15px",
+	"--slider-thumb-across": "16px",
+	"--slider-thumb-rise": "4px",
+	"--slider-tick-width": "1px",
+	"--slider-tick-height": "4px",
+	"--slider-vertical-min-height": `${SLIDER_LENGTHS.vertical}px`,
+} as CSSProperties;
+
 function Sliders() {
-	return SLIDERS.flatMap(([part, orientation, indicatorDirection]) =>
-		["normal", "pressed", "disabled"].map((state) => (
-			<Check
-				key={part + state}
-				part={part}
-				state={state}
-				size={orientation === "horizontal" ? [120, 30] : [30, 120]}
-				find=".classicySlider"
-				press={state === "pressed" ? "" : undefined}
-			>
-				<ClassicySlider
-					id={`${part}-${state}`}
-					ariaLabel={part}
-					value={50}
-					orientation={orientation}
-					indicatorDirection={indicatorDirection}
-					disabled={state === "disabled"}
-					tickInterval={
-						indicatorDirection === "nondirectional" ? undefined : 25
-					}
-				/>
-			</Check>
-		)),
-	);
+	return SLIDERS.flatMap(([part, orientation, indicatorDirection]) => {
+		const across = orientation === "horizontal";
+		const length = SLIDER_LENGTHS[orientation];
+		return ["normal", "minimum", "maximum", "pressed", "disabled", "ghost"].map(
+			(state) => (
+				<Check
+					key={part + state}
+					part={part}
+					state={state}
+					size={across ? [length, 16] : [16, length]}
+					press={state === "pressed" ? "" : undefined}
+				>
+					<ClassicySlider
+						id={`${part}-${state}`}
+						ariaLabel={part}
+						value={SLIDER_VALUES[state] ?? 50}
+						valueLabel=""
+						orientation={orientation}
+						indicatorDirection={indicatorDirection}
+						disabled={state === "disabled"}
+						ghost={state === "ghost"}
+						tickInterval={
+							indicatorDirection === "nondirectional" ? undefined : 25
+						}
+						style={{
+							...SLIDER_STYLE,
+							...(across ? { width: length } : { height: length }),
+						}}
+					/>
+				</Check>
+			),
+		);
+	});
 }
 
-/** The bars at both ends of their range, and the one with no value. */
+/**
+ * The bars at both ends of their range, and the one with no value, which is
+ * stopped at its first step.
+ */
 function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 	const ending = inactive ? "Inactive" : "";
 	return (
 		<>
+			<style>{".hostStopped progress { animation-play-state: paused }"}</style>
 			{[0, 1].map((value) => (
 				<Check
 					key={value}
@@ -651,7 +689,11 @@ function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 				size={[160, 14]}
 				find="progress"
 			>
-				<ClassicyProgressBar indeterminate style={{ width: 160 }} />
+				<ClassicyProgressBar
+					indeterminate
+					className="hostStopped"
+					style={{ width: 160 }}
+				/>
 			</Check>
 		</>
 	);
