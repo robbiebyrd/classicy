@@ -508,6 +508,18 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		expect([padTop, padLeft]).toEqual([239 - TAB.top, 316 - TAB.left]);
 		const icon = rule(`${TITLE} > .classicyWindowIcon`);
 		expect(icon.margin).toBe("0");
+		// Nothing else moves them: the title bar's snap is the tab's alone, and
+		// the two bands beside the title take no width.
+		expect(icon.left).toBe("0");
+		expect(rule(`${TITLE} > .classicyWindowTitleText`).left).toBe("0");
+		const bands = rule(
+			[
+				`${TITLE} .classicyWindowTitleCenter`,
+				`${TITLE} .classicyWindowTitleLeft`,
+				`${TITLE} .classicyWindowTitleRight`,
+			].join(`, ${P} `),
+		);
+		expect([bands.flex, bands.width, bands.margin]).toEqual(["none", "0", "0"]);
 	});
 
 	it("draws the frame from the capture", () => {
@@ -553,7 +565,7 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 			expect(ours, `x ${BOX.left + x}`).toEqual(theirs);
 		};
 		part(0, TAB.left - BOX.left);
-		part(TAB.left - BOX.left + TAB.width + 1, 147);
+		part(TAB.left - BOX.left + TAB.width + 1, 148);
 		// Both sides down to the screen's last row, where the scroll bar's black
 		// line runs the window's whole width: there is no frame under it.
 		for (const [x, w] of [
@@ -572,6 +584,40 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		expect(shown(plain, WIDTH - 4, top, 5, HEIGHT - top)).toEqual(
 			shown(model, WIDTH - 4, top, 5, HEIGHT - top),
 		);
+	});
+
+	it("takes presses on the drawn frame and not beside the tab", () => {
+		// The core lets presses through the root and the bar, on which the frame
+		// is drawn: an open window has a clear layer of its own over the window's
+		// box from the frame's top line (row 255 of
+		// platinum-85-popup-window-open.png) to its foot, under all it holds.
+		const frame = `${HANDLES}:not(.collapsed)::before`;
+		const layer = rule(frame);
+		expect(layer["pointer-events"]).toBe("auto");
+		expect(layer.content).toBe('""');
+		expect(layer.position).toBe("absolute");
+		expect(sides(layer.inset)).toEqual([BOX.top - TAB.top, 0, 0, 0]);
+		// The corner pixel it is in any other window has a size and a color.
+		expect([layer.width, layer.height]).toEqual(["auto", "auto"]);
+		expect(layer.background).toBe("none");
+		expect(layer["z-index"]).toBe("-1");
+		// As specific as the inactive window's rule, which takes the
+		// pseudo-element away, and after it.
+		const inactive = ".classicyWindow.classicyWindow.classicyWindow.inactive";
+		expect(rule(`${inactive}::before, ${P} ${inactive}::after`).content).toBe(
+			"none",
+		);
+		expect(placeOf(frame)).toBeGreaterThan(
+			placeOf(`${inactive}::before, ${P} ${inactive}::after`),
+		);
+		// No other rule of the kind takes presses back: a closed window has no
+		// such layer.
+		const takesPresses = flat
+			.split("}")
+			.filter((text) => text.includes("pointer-events: auto"))
+			.map((text) => text.slice(0, text.lastIndexOf("{")).trim())
+			.filter((selector) => selector.includes("classicyWindowPopup"));
+		expect(takesPresses).toEqual([`${P} ${frame}`]);
 	});
 
 	it("draws a handle in each top corner", () => {
@@ -653,6 +699,20 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		expect(rule(`${INACTIVE} > .classicyWindowHeader`)["box-shadow"]).toBe(
 			rule(`${POPUP} > .classicyWindowHeader`)["box-shadow"],
 		);
+		// Each other thing the inactive window's rules change, put back: the
+		// icon undimmed with its volume mark, the black lines, and the header
+		// strip's face, text and corners.
+		const bar = `${INACTIVE} > .classicyWindowTitleBar`;
+		expect(rule(`${bar} .classicyWindowIcon img`).filter).toBe("none");
+		expect(rule(`${bar} .classicyWindowIconVolume`).visibility).toBe("visible");
+		const contents = rule(`${INACTIVE} > .classicyWindowContents`);
+		expect(paint(contents["border-color"])).toBe("000000");
+		const strip = `${INACTIVE} > .classicyWindowHeader`;
+		const header = rule(strip);
+		expect(paint(header["border-color"])).toBe("000000");
+		expect(paint(header["background-color"])).toBe("DDDDDD");
+		expect(header.color).toBe("inherit");
+		expect(rule(`${strip}::before, ${P} ${strip}::after`).content).toBe('""');
 	});
 
 	it("places the tab where the capture has it", () => {

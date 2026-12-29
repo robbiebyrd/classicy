@@ -267,6 +267,24 @@ $handle-inks: (
     }
   }
 
+  // The frame takes presses, as a document window's does. It is drawn on the
+  // bar and beyond the contents' sides, and the core lets presses through both
+  // the bar and the root, so that they reach the desktop beside the tab: a
+  // clear layer over the window's box, from the frame's top line down and
+  // under everything the window holds, takes them for the root. A closed
+  // window draws no frame and has none. The class repeated to stay in a window
+  // that is not the active one, whose own rule takes its pseudo-elements away.
+  .classicyWindow.classicyWindow.classicyWindowPopup:not(.collapsed)::before {
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--window-title-bar-rows) - var(--window-border-size)) 0 0;
+    width: auto;
+    height: auto;
+    content: "";
+    background: none;
+    pointer-events: auto;
+  }
+
   // The two corner handles, in the header strip: six pixels in from the
   // window's sides and three rows under the line over the strip. They draw
   // their own face where a window has no strip. The class repeated to stay

@@ -52,8 +52,10 @@ pnpm --filter @classicy/appearance-platinum build             # vite build + ver
 - The pop-up window (`layout.window.popup`) is
   `components/_WindowPopup.scss`, included last in `_Window.scss`'s own
   mixin: its root draws nothing, the bar draws the tab and the frame's top,
-  and the contents and the header strip draw the sides as shadows. Every line
-  is measured from the captures `platinum-85-popup-*.png` and pinned in
+  and the contents and the header strip draw the sides as shadows. The core
+  lets presses through the root and the bar, so an open window's `::before`, a
+  clear layer from the frame's top line down, takes them on the frame. Every
+  line is measured from the captures `platinum-85-popup-*.png` and pinned in
   `popupWindow.css.test.ts`; a rule of the document window's chrome leaves
   the class out.
 
