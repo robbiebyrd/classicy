@@ -3,3 +3,4 @@ packages:
   - 'storybook'
   - 'packages/*/*'
   - 'packages/create-classicy'
+  - 'packages/kaleidoscope-converter'

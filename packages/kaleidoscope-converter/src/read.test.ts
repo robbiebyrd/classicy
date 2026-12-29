@@ -1,0 +1,250 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import type { ArchiveEntry } from "../vendor/stuffit-wasm/index.mjs";
+import {
+	chooseSchemeEntry,
+	MAX_INPUT_BYTES,
+	readScheme,
+	SchemeReadError,
+} from "./read.ts";
+import { macBinary } from "./testing/macBinary.ts";
+
+const bytes = new Uint8Array(
+	readFileSync(
+		new URL(
+			"../test/fixtures/scriptoscope-reference/scheme.rsrc",
+			import.meta.url,
+		),
+	),
+);
+
+const SHA256 =
+	"7a56bf429f21f26dc63ce19c7bf1ac19787dcd317a2f1398e7b58b033fc89eb7";
+
+/** What `run` throws or rejects with; fails when it does neither. */
+async function errorOf(run: () => unknown): Promise<unknown> {
+	try {
+		await run();
+	} catch (error) {
+		return error;
+	}
+	throw new Error("nothing was thrown");
+}
+
+/** The same, for an error that must be the read stage's own. */
+async function readErrorOf(run: () => unknown): Promise<SchemeReadError> {
+	const error = await errorOf(run);
+	expect(error).toBeInstanceOf(SchemeReadError);
+	return error as SchemeReadError;
+}
+
+/** A resource fork that holds one resource. */
+function resourceFork(type: string, id: number, data: Uint8Array): Uint8Array {
+	const map = 256 + 4 + data.length;
+	const fork = new Uint8Array(map + 50);
+	const view = new DataView(fork.buffer);
+	view.setUint32(0, 256);
+	view.setUint32(4, map);
+	view.setUint32(8, 4 + data.length);
+	view.setUint32(12, 50);
+	view.setUint32(256, data.length);
+	fork.set(data, 260);
+	fork.copyWithin(map, 0, 16);
+	view.setUint16(map + 24, 28); // the type list, from the map's start
+	view.setUint16(map + 26, 50); // the name list, which is empty
+	fork.set(new TextEncoder().encode(type), map + 30);
+	view.setUint16(map + 36, 10); // the type's resources, from the type list
+	view.setInt16(map + 38, id);
+	view.setUint16(map + 40, 0xffff); // no name
+	return fork;
+}
+
+/** A black color icon (`cicn`) of one bit a pixel. */
+function colorIcon(width: number, height: number): Uint8Array {
+	const rowBytes = Math.ceil(width / 16) * 2;
+	const plane = rowBytes * height;
+	const icon = new Uint8Array(82 + 3 * plane + 16);
+	const view = new DataView(icon.buffer);
+	// The pixel map, then the mask's and the bitmap's headers.
+	for (const [at, flag] of [
+		[4, 0x8000],
+		[54, 0],
+		[68, 0],
+	]) {
+		view.setUint16(at, rowBytes | flag);
+		view.setUint16(at + 6, height);
+		view.setUint16(at + 8, width);
+	}
+	view.setUint16(32, 1); // the pixel size
+	view.setUint16(34, 1); // the component count
+	view.setUint16(36, 1); // the component size
+	icon.fill(255, 82, 82 + plane); // the mask
+	view.setUint16(82 + 2 * plane + 6, 0); // a color table of one color, black
+	return icon;
+}
+
+describe("readScheme", () => {
+	it("reads a raw resource fork", async () => {
+		const source = await readScheme(bytes, { fileName: "scheme.rsrc" });
+		expect(source.name).toBe("scheme");
+		expect(source.sha256).toBe(SHA256);
+		expect(Object.keys(source.loaded.manifest.windowTypes)).toContain(
+			"document-window",
+		);
+		expect(source.fork).toEqual(bytes);
+	});
+
+	it.each([
+		["/home/me/My Scheme.rsrc", "My Scheme"],
+		["C:\\Schemes\\My Scheme.rsrc", "My Scheme"],
+		["My Scheme", "My Scheme"],
+		["", "scheme"],
+		[undefined, "scheme"],
+	])("names a raw resource fork from the file name %j", async (fileName, name) => {
+		expect((await readScheme(bytes, { fileName })).name).toBe(name);
+	});
+
+	it("finds an element by Kaleidoscope's resource id", async () => {
+		const source = await readScheme(bytes);
+		const found = source.element(-10239);
+		expect(found?.key).toBe("push-button");
+		expect(found?.element.sourceCicnId).toBe(-10239);
+		expect([found?.image.width, found?.image.height]).toEqual([20, 20]);
+		expect(source.element(-1)).toBeNull();
+	});
+
+	it("gives an asset by its path, as a copy", async () => {
+		const source = await readScheme(bytes);
+		const path = "cicns/cicn-n14335-active-document-window.png";
+		const image = source.asset(path);
+		expect([image?.width, image?.height]).toEqual([171, 51]);
+		const before = image?.data.slice();
+		image?.data.fill(0);
+		expect(source.asset(path)?.data).toEqual(before);
+		expect(source.asset("cicns/none.png")).toBeNull();
+	});
+
+	it("reads a scheme inside a MacBinary file", async () => {
+		const source = await readScheme(
+			macBinary("Reference Scheme", "Colr", "Acid", bytes),
+			{ fileName: "download.bin" },
+		);
+		expect(source.name).toBe("Reference Scheme");
+		expect(source.fork).toEqual(bytes);
+	});
+
+	it("disposes the owned theme", async () => {
+		const source = await readScheme(bytes);
+		const dispose = vi.spyOn(source.owned, "dispose");
+		source.dispose();
+		expect(dispose).toHaveBeenCalledTimes(1);
+	});
+
+	it("refuses bytes that are no scheme", async () => {
+		for (const bad of [
+			new Uint8Array(4096).fill(7),
+			bytes.slice(0, 1000),
+			new Uint8Array(0),
+		]) {
+			const error = await readErrorOf(() => readScheme(bad));
+			expect(error.code).toBe("not-a-scheme");
+			expect(error.cause).toBeInstanceOf(Error);
+		}
+	});
+
+	it("refuses a resource fork that holds no part of a scheme", async () => {
+		const fork = resourceFork("STR ", 128, new Uint8Array([2, 65, 66]));
+		const error = await readErrorOf(() => readScheme(fork));
+		expect(error.code).toBe("not-a-scheme");
+	});
+
+	it("gives a scheme without windows an empty list of window types", async () => {
+		const source = await readScheme(
+			resourceFork("cicn", -10239, colorIcon(20, 10)),
+		);
+		expect(source.loaded.manifest.windowTypes).toEqual({});
+		const image = source.element(-10239)?.image;
+		expect([image?.width, image?.height]).toEqual([20, 10]);
+	});
+
+	it("refuses a file over the size cap before decoding it", async () => {
+		const error = await readErrorOf(() =>
+			readScheme(new Uint8Array(MAX_INPUT_BYTES + 1)),
+		);
+		expect(error.code).toBe("too-large");
+	});
+
+	it("refuses a picture over the pixel cap", async () => {
+		const error = await readErrorOf(() =>
+			readScheme(resourceFork("cicn", -10239, colorIcon(2049, 2048))),
+		);
+		expect(error.code).toBe("too-large");
+	});
+});
+
+describe("chooseSchemeEntry", () => {
+	const COLR = 0x436f6c72;
+	const fork = (name: string, type = 0, forkType: 0 | 1 = 1): ArchiveEntry => ({
+		name,
+		type,
+		creator: 0,
+		forkType,
+		bytes: new Uint8Array([1]),
+	});
+	const one = fork("Schemes/Scheme One", COLR);
+	const two = fork("Schemes/Scheme Two", COLR);
+
+	it("gives null for bytes that were no archive", () => {
+		expect(chooseSchemeEntry([fork("", 0, 0)])).toBeNull();
+	});
+
+	it("takes the one scheme, whatever is beside it", () => {
+		expect(
+			chooseSchemeEntry([fork("Read Me"), one, fork("Scheme One", COLR, 0)]),
+		).toBe(one);
+	});
+
+	it("refuses several schemes and names them", async () => {
+		const error = await readErrorOf(() => chooseSchemeEntry([one, two]));
+		expect(error.code).toBe("several-schemes");
+		expect(error.entries).toEqual(["Schemes/Scheme One", "Schemes/Scheme Two"]);
+	});
+
+	it.each([
+		"Scheme Two",
+		"Schemes/Scheme Two",
+	])("takes the entry named %s", (name) => {
+		expect(chooseSchemeEntry([one, two], name)).toBe(two);
+	});
+
+	it("refuses a name that two entries end in, and takes the whole name", async () => {
+		const other = fork("Old/Scheme Two", COLR);
+		const error = await readErrorOf(() =>
+			chooseSchemeEntry([one, two, other], "Scheme Two"),
+		);
+		expect(error.code).toBe("several-schemes");
+		expect(error.entries).toEqual(["Schemes/Scheme Two", "Old/Scheme Two"]);
+		expect(chooseSchemeEntry([one, two, other], "Old/Scheme Two")).toBe(other);
+	});
+
+	it("refuses a name no entry has", async () => {
+		const error = await readErrorOf(() =>
+			chooseSchemeEntry([one, two], "Nope"),
+		);
+		expect(error.code).toBe("no-such-entry");
+		expect(error.entries).toEqual(["Schemes/Scheme One", "Schemes/Scheme Two"]);
+	});
+
+	it("leaves a folder's icon out when no entry has the scheme type", () => {
+		const untyped = fork("Folder/Scheme");
+		expect(chooseSchemeEntry([fork("Folder/Icon\r"), untyped])).toBe(untyped);
+	});
+
+	it("refuses an archive of data forks alone", async () => {
+		const error = await readErrorOf(() =>
+			chooseSchemeEntry([fork("Read Me", 0, 0), fork("Scheme", COLR, 0)]),
+		);
+		expect(error.code).toBe("not-a-scheme");
+		expect(error.entries).toEqual([]);
+	});
+});
