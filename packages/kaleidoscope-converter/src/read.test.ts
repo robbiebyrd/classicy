@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ArchiveEntry } from "../vendor/stuffit-wasm/index.mjs";
@@ -125,12 +126,13 @@ describe("readScheme", () => {
 	});
 
 	it("reads a scheme inside a MacBinary file", async () => {
-		const source = await readScheme(
-			macBinary("Reference Scheme", "Colr", "Acid", bytes),
-			{ fileName: "download.bin" },
-		);
+		const file = macBinary("Reference Scheme", "Colr", "Acid", bytes);
+		const source = await readScheme(file, { fileName: "download.bin" });
 		expect(source.name).toBe("Reference Scheme");
 		expect(source.fork).toEqual(bytes);
+		// The file's hash, not the fork's.
+		expect(source.sha256).toBe(createHash("sha256").update(file).digest("hex"));
+		expect(source.sha256).not.toBe(SHA256);
 	});
 
 	it("disposes the owned theme", async () => {
@@ -150,6 +152,14 @@ describe("readScheme", () => {
 			expect(error.code).toBe("not-a-scheme");
 			expect(error.cause).toBeInstanceOf(Error);
 		}
+	});
+
+	it("refuses a file the archive decoder fails on", async () => {
+		const error = await readErrorOf(() =>
+			readScheme(new Uint8Array(MAX_INPUT_BYTES)),
+		);
+		expect(error.code).toBe("not-a-scheme");
+		expect((error.cause as Error).message).toMatch(/^decodeArchive: /);
 	});
 
 	it("refuses a resource fork that holds no part of a scheme", async () => {
