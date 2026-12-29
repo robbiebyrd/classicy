@@ -35,7 +35,13 @@ import {
 	unusedReports,
 	WINDOW_ROWS,
 } from "../parts.ts";
-import { createImage, crop, type Image, paste } from "../pixels.ts";
+import {
+	createImage,
+	crop,
+	equalImages,
+	type Image,
+	paste,
+} from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
 
@@ -111,6 +117,9 @@ export const TAB_AND_LIST_ROWS: readonly ElementRow[] = [
 
 const NO_ART = "the scheme has no art for it";
 const NO_COLOR = "the scheme has no color for it";
+/** Why a part with a tiled form and rounded corners is `approximate`. */
+export const TILES_REASON =
+	"the tiles of the art show through its clear pixels";
 
 const notConverted = (
 	part: string,
@@ -172,8 +181,18 @@ function statesOf(
 }
 
 /**
+ * Whether tiles show through the art's clear pixels. A layer of tiles runs on
+ * under the corners, so the slice does not draw its own art at the art's size.
+ */
+const showsTiles = ({ slice }: State) => {
+	const { image } = slice;
+	return !equalImages(drawNineSlice(slice, image.width, image.height), image);
+};
+
+/**
  * Approximate when a form is borrowed, when one has a pattern in its body, which
- * is not drawn, or when a drawing differs from Scriptoscope's.
+ * is not drawn, when tiles show where the art is clear, or when a drawing
+ * differs from Scriptoscope's.
  * Nothing vouches for all of a part here, so it is never exact.
  */
 function reportOf(
@@ -193,6 +212,8 @@ function reportOf(
 	if ([...states.values()].some(({ form }) => form.element.bodyPattern))
 		return { part, status: "approximate", reason: BODY_PATTERN_REASON };
 	const report = partReport(part, checks);
+	if ([...states.values()].some(showsTiles))
+		return { ...report, status: "approximate", reason: TILES_REASON };
 	return report.status === "approximate"
 		? report
 		: { part, status: "unchecked", reason: UNCHECKED_REASON };

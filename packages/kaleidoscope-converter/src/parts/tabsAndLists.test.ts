@@ -1,16 +1,37 @@
 import { readFileSync } from "node:fs";
-import { composeTab } from "@khawkins98/scriptoscope";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { composeListHeader, composeTab } from "@khawkins98/scriptoscope";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNCHECKED_REASON } from "../check.ts";
 import { KEEP_BOX } from "../emit/controlCss.ts";
 import { ArtStore, type Rules, scopeOf } from "../emit/sheet.ts";
 import { BODY_PATTERN_REASON } from "../models/face.ts";
-import { type Converted, WINDOW_ROWS } from "../parts.ts";
-import { crop, fromPixels, type Image } from "../pixels.ts";
+import { type Converted, type Form, WINDOW_ROWS } from "../parts.ts";
+import {
+	createImage,
+	crop,
+	dataUri,
+	fromPixels,
+	type Image,
+	paste,
+} from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
-import { convertTabsAndLists, TAB_AND_LIST_ROWS } from "./tabsAndLists.ts";
+import {
+	convertTabsAndLists,
+	TAB_AND_LIST_ROWS,
+	TILES_REASON,
+} from "./tabsAndLists.ts";
+
+// The real compositor, wrapped so that a test can see how it is called.
+vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
+	const original =
+		await importOriginal<typeof import("@khawkins98/scriptoscope")>();
+	return {
+		...original,
+		composeListHeader: vi.fn(original.composeListHeader),
+	};
+});
 
 const SCOPE = scopeOf("test");
 const WRAPPER = ".classicyTabButtonWrapper";
@@ -86,6 +107,23 @@ const pixelAt = (image: Image | null, x: number, y: number) => [
 ];
 const allRules = ({ reset, scheme }: Rules) => reset + scheme;
 
+/** The source with another form of one element. */
+const withForm = (id: number, change: (form: Form) => Form): SchemeSource => ({
+	...source,
+	element: (each) => {
+		const form = source.element(each);
+		return form && each === id ? { ...form, ...change(form) } : form;
+	},
+});
+/** An image with the pixels at `at` in one color. */
+function painted(image: Image, at: [number, number][], color: number[]): Image {
+	const pixel = createImage(1, 1);
+	pixel.data.set(color);
+	const copy = crop(image, { x: 0, y: 0, w: image.width, h: image.height });
+	for (const [x, y] of at) paste(copy, pixel, x, y);
+	return copy;
+}
+
 describe("the tabs, their pane and the header band", () => {
 	it("reports the tabs, their pane and the header band as unchecked", () => {
 		for (const part of [
@@ -159,6 +197,165 @@ describe("the tabs, their pane and the header band", () => {
 		expect(order.indexOf(`${SMALL} ${WRAPPER}`)).toBeGreaterThan(
 			order.indexOf(`${WRAPPER}.selected${DISABLED}`),
 		);
+	});
+
+	const DIM = ".classicyWindowContentsDimmed";
+	it.each([
+		[-9983, "tabs.large", "rear", WRAPPER],
+		[-9982, "tabs.large", "rearPressed", `${WRAPPER}:active`],
+		[-9984, "tabs.large", "rearDisabled", `${WRAPPER}${DISABLED}`],
+		[-9980, "tabs.large", "front", `${WRAPPER}.selected`],
+		[-9979, "tabs.large", "frontPressed", `${WRAPPER}.selected:active`],
+		[-9981, "tabs.large", "frontDisabled", `${WRAPPER}.selected${DISABLED}`],
+		[-9975, "tabs.small", "rear", `${SMALL} ${WRAPPER}`],
+		[-9974, "tabs.small", "rearPressed", `${SMALL} ${WRAPPER}:active`],
+		[-9976, "tabs.small", "rearDisabled", `${SMALL} ${WRAPPER}${DISABLED}`],
+		[-9972, "tabs.small", "front", `${SMALL} ${WRAPPER}.selected`],
+		[
+			-9971,
+			"tabs.small",
+			"frontPressed",
+			`${SMALL} ${WRAPPER}.selected:active`,
+		],
+		[
+			-9973,
+			"tabs.small",
+			"frontDisabled",
+			`${SMALL} ${WRAPPER}.selected${DISABLED}`,
+		],
+		[-9977, "tabs.pane", "large", PANE],
+		[-9969, "tabs.pane", "small", `${SMALL} ${PANE}`],
+		[-9978, "tabs.pane", "largeDisabled", `${DIM} ${PANE}`],
+		[-9970, "tabs.pane", "smallDisabled", `${DIM} ${SMALL} ${PANE}`],
+		[-9567, "window.header", "normal", HEADER],
+		[-9568, "window.header", "dimmed", `${HEADER}Dimmed`],
+	])("draws the art %i as %s %s alone", async (id, part, state, selector) => {
+		// Some of the fixture's forms look the same, so one is marked at a time.
+		const mark = [255, 0, 255, 255];
+		const marked = await convert(
+			withForm(id, (form) => ({
+				...form,
+				image: painted(form.image, [[0, 0]], mark),
+			})),
+		);
+		const changed = rulesIn(converted.rules.scheme)
+			.map((each) => each.selector)
+			.filter(
+				(each) =>
+					schemeOf(each, "background", marked) !== schemeOf(each, "background"),
+			);
+		expect(changed).toEqual([selector]);
+		const drawn = marked.models.flatMap((model) =>
+			model.states
+				.filter((each) => {
+					const corner = pixelAt(model.draw(each, 40, 24), 0, 0);
+					return corner.join() === mark.join();
+				})
+				.map((each) => [model.part, each]),
+		);
+		expect(drawn).toEqual([[part, state]]);
+	});
+
+	describe("a tab whose record says to tile it", () => {
+		// The columns of the middle, 5 to 9, differ in the top row.
+		const tiled = (corner: number, ends = (image: Image) => image) =>
+			withForm(-9983, ({ image, element }) => {
+				let art = ends(image);
+				for (let x = 5; x < 10; x++)
+					art = painted(art, [[x, 0]], [x, 0, 0, 255]);
+				return {
+					image: art,
+					element: {
+						...element,
+						slice: element.slice && { ...element.slice, corner, tile: true },
+					},
+				};
+			});
+
+		it("repeats the art's whole middle", async () => {
+			const from = tiled(5);
+			const result = await convert(from);
+			const layers = layersOf(schemeOf(WRAPPER, "background", result));
+			expect(layers).toHaveLength(3);
+			const art = from.element(-9983)?.image as Image;
+			const middle = createImage(5, 23);
+			paste(middle, crop(art, { x: 5, y: 0, w: 5, h: 23 }), 0, 0);
+			const face = createImage(5, 9);
+			for (let i = 0; i < face.data.length; i += 4)
+				face.data.set([244, 240, 230, 255], i);
+			paste(middle, face, 0, 7);
+			expect(layers[2]).toBe(`url("${dataUri(middle)}") 5px 0 repeat`);
+
+			const drawn = modelOf(result, "tabs.large").draw("rear", 22, 23);
+			for (let x = 5; x < 17; x++)
+				expect(pixelAt(drawn, x, 0)).toEqual([5 + ((x - 5) % 5), 0, 0, 255]);
+		});
+
+		it("says that the tiles show through its rounded corners", async () => {
+			const result = await convert(tiled(5));
+			expect(pixelAt(source.element(-9983)?.image ?? null, 0, 0)[3]).toBe(0);
+			expect(
+				pixelAt(modelOf(result, "tabs.large").draw("rear", 15, 23), 0, 0),
+			).toEqual([5, 0, 0, 255]);
+			expect(reportOf(result, "tabs.large")).toEqual({
+				part: "tabs.large",
+				status: "approximate",
+				reason: TILES_REASON,
+			});
+		});
+
+		it("counts the pixels where Scriptoscope draws the tab", async () => {
+			const result = await convert(
+				withForm(-9975, ({ image, element }) => ({
+					image,
+					element: {
+						...element,
+						slice: element.slice && { ...element.slice, tile: true },
+					},
+				})),
+			);
+			expect(reportOf(result, "tabs.small")).toEqual({
+				part: "tabs.small",
+				status: "approximate",
+				reason: TILES_REASON,
+				differingPixels: 6,
+				checkedSizes: ["18x21", "18x22"],
+			});
+		});
+
+		it("has nothing to say of square corners", async () => {
+			const square = (image: Image) =>
+				painted(
+					image,
+					[0, 1, 13, 14].flatMap((x): [number, number][] =>
+						[0, 1].map((y) => [x, y]),
+					),
+					[39, 37, 30, 255],
+				);
+			const result = await convert(tiled(5, square));
+			expect(reportOf(result, "tabs.large")).toEqual({
+				part: "tabs.large",
+				status: "unchecked",
+				reason: UNCHECKED_REASON,
+			});
+		});
+	});
+
+	it("says so of a pane whose tiled edge shows through its corners", async () => {
+		const result = await convert(
+			withForm(-9977, ({ image, element }) => ({
+				image: painted(image, [[5, 0]], [1, 2, 3, 255]),
+				element: {
+					...element,
+					slice: element.slice && { ...element.slice, tile: true },
+				},
+			})),
+		);
+		expect(reportOf(result, "tabs.pane")).toEqual({
+			part: "tabs.pane",
+			status: "approximate",
+			reason: TILES_REASON,
+		});
 	});
 
 	it("gives a scroll arrow's glyph the color of its tab's text", () => {
@@ -241,7 +438,6 @@ describe("the tabs, their pane and the header band", () => {
 	});
 
 	it("draws the pane and the header band from their records", () => {
-		const DIM = ".classicyWindowContentsDimmed";
 		expect(resetOf(PANE)).toEqual(KEEP_BOX);
 		expect(resetOf(".classicyTabActiveContent")).toEqual([
 			"background-color: transparent",
@@ -376,7 +572,6 @@ describe("the lists", () => {
 		});
 		expect(resetOf(COLUMN)).toEqual(KEEP_BOX);
 		expect(resetOf(".classicyTableHeaderGroup")).toEqual(["background: none"]);
-		expect(layersOf(schemeOf(COLUMN, "background")).length).toBeGreaterThan(0);
 		expect(schemeOf(COLUMN, "color")).toBe("rgb(39 37 30)");
 		// The sorted column's header has no art of its own.
 		expect(allRules(converted.rules)).not.toMatch(/ColumnHeader\S*\.selected/);
@@ -388,6 +583,37 @@ describe("the lists", () => {
 			reason: NO_ART,
 		});
 		expect(allRules(bare.rules)).not.toContain("classicyTableColumnHeader");
+	});
+
+	it("fits the list header to Scriptoscope's drawings, not to its record", async () => {
+		// The record's corner is 2. The drawings have one line at three sides,
+		// none at the left, and no cells there.
+		const layers = layersOf(schemeOf(COLUMN, "background"));
+		expect(
+			layers.map((layer) => layer.replace(/^url\("[^"]*"\) /, "")),
+		).toEqual([
+			"100% 0 no-repeat",
+			"100% 100% no-repeat",
+			"0 0 / calc(100% - 1px) 1px no-repeat",
+			"100% 1px / 1px calc(100% - 2px) no-repeat",
+			"0 100% / calc(100% - 1px) 1px no-repeat",
+			"0 1px / calc(100% - 1px) calc(100% - 2px) no-repeat",
+		]);
+
+		const compose = vi.mocked(composeListHeader);
+		compose.mockClear();
+		await convert(source);
+		expect(
+			compose.mock.calls.map(([, options]) => [
+				options?.columns?.map(({ width }) => width),
+				options?.height,
+			]),
+		).toEqual([
+			[[100], 18],
+			[[157], 18],
+			[[100], 23],
+			[[131], 21],
+		]);
 	});
 
 	it("writes the list's colors", () => {
