@@ -33,18 +33,94 @@ const windowTypes = (from: SchemeSource) => from.loaded.manifest.windowTypes;
 
 describe("WINDOW_ROWS", () => {
 	it("lists the nine window rows in the table's order", () => {
-		expect(WINDOW_ROWS.map((row) => [row.part, row.kind?.titleBar])).toEqual([
-			["window.document", true],
-			["window.movable-modal", true],
-			["window.dialog", false],
-			["window.alert", false],
-			["window.movable-alert", true],
-			["window.utility-titled", true],
-			["window.utility-untitled", true],
-			["window.utility-side", undefined],
-			["window.popup", undefined],
-		]);
-		expect(WINDOW_ROWS.slice(-2).map((row) => row.kind)).toEqual([null, null]);
+		// Each: the part, its type, its collapsed type, its selector, whether it
+		// has a title bar, and its grow box. The Reference scheme lacks some of
+		// the types and grow boxes, so no conversion of it shows a wrong one.
+		const table: [
+			string,
+			string,
+			string | null,
+			string | null,
+			boolean | null,
+			[number, number] | null,
+		][] = [
+			[
+				"window.document",
+				"document-window",
+				"collapsed-document-window",
+				".classicyWindow.classicyWindowDocument:not(.classicyWindowModal)",
+				true,
+				[-14334, -14333],
+			],
+			[
+				"window.movable-modal",
+				"movable-modal",
+				null,
+				".classicyWindow.classicyWindowModal:not(.classicyWindowModalFixed, .classicyAlertMovableWindow)",
+				true,
+				[-14310, -14309],
+			],
+			[
+				"window.dialog",
+				"dialog",
+				null,
+				".classicyWindow.classicyWindowModal.classicyWindowModalFixed:not(.classicyWindowRed)",
+				false,
+				null,
+			],
+			[
+				"window.alert",
+				"alert",
+				null,
+				".classicyWindow.classicyWindowModal.classicyWindowModalFixed.classicyWindowRed",
+				false,
+				null,
+			],
+			[
+				"window.movable-alert",
+				"movable-alert",
+				null,
+				".classicyWindow.classicyWindowModal.classicyAlertMovableWindow",
+				true,
+				null,
+			],
+			[
+				"window.utility-titled",
+				"titled-utility-window",
+				"collapsed-titled-utility",
+				".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled",
+				true,
+				[-14302, -14301],
+			],
+			[
+				"window.utility-untitled",
+				"no-title-utility-window",
+				"collapsed-no-title-utility",
+				".classicyWindow.classicyWindowUtility:not(.classicyWindowUtilityTitled)",
+				true,
+				[-14286, -14285],
+			],
+			[
+				"window.utility-side",
+				"side-floating-utility-window",
+				"collapsed-side-utility",
+				null,
+				null,
+				null,
+			],
+			["window.popup", "popup-window", null, null, null, null],
+		];
+		expect(WINDOW_ROWS).toEqual(
+			table.map(
+				([part, windowType, collapsedType, selector, titleBar, growBox]) => ({
+					part,
+					windowType,
+					collapsedType,
+					kind: selector === null ? null : { selector, titleBar },
+					growBox,
+				}),
+			),
+		);
 	});
 
 	it("names every part once", () => {

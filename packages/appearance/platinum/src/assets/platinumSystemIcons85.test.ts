@@ -49,8 +49,8 @@ describe("the system icons read from Mac OS 8.5", () => {
 		}));
 		for (const { key, file } of declared) {
 			const url = at(key);
-			expect(typeof url, key).toBe("string");
-			expect(url, key).not.toBe("");
+			// The key's own file, and not another icon's.
+			expect(String(url).endsWith(`/${file}`), `${key}: ${url}`).toBe(true);
 			const bytes = readFileSync(path.join(CORE, file));
 			const { width, height } = PNG.sync.read(bytes);
 			expect([width, height], file).toEqual([32, 32]);

@@ -293,4 +293,49 @@ describe("drawNineSlice", () => {
 	it("draws its first corners over the others where they meet", () => {
 		expect(reds(drawNineSlice(bar(false), 3, 7))).toEqual([10, 20, 70]);
 	});
+
+	it("fills its center downwards, too", () => {
+		// The rows 10, 20 ... 90, of which the center has 30 to 70.
+		const image = draw(9, 9, (_, y) => [(y + 1) * 10, 0, 0, 255]);
+		const slice = sliceFromRecord(image, { corner: 2, tile: false });
+		const column = (center: NineSlice["center"]) => {
+			const drawn = drawNineSlice({ ...slice, center }, 12, 13);
+			return Array.from({ length: 13 }, (_, y) => pixel(drawn, 6, y)[0]);
+		};
+		expect(column("tile")).toEqual([
+			10, 20, 30, 40, 50, 60, 70, 30, 40, 50, 60, 80, 90,
+		]);
+		expect(column("tile-end")).toEqual([
+			10, 20, 40, 50, 60, 70, 30, 40, 50, 60, 70, 80, 90,
+		]);
+		expect(column("stretch")).toEqual([
+			10, 20, 30, 30, 40, 40, 50, 60, 60, 70, 70, 80, 90,
+		]);
+	});
+
+	it("shows the top edge, then the right, the bottom and the left, under a clear corner", () => {
+		// Every corner is clear, and each edge's tiles have a color of their own.
+		const [TOP, RIGHT, BOTTOM, LEFT] = [10, 20, 30, 40];
+		const image = draw(8, 8, (x, y) => {
+			const isEnd = (at: number) => at < 2 || at > 5;
+			if (isEnd(x) === isEnd(y)) return CLEAR;
+			const edge = y < 2 ? TOP : y > 5 ? BOTTOM : x < 2 ? LEFT : RIGHT;
+			// Two shades that take turns, so that the edge is not one color.
+			return [edge + ((isEnd(y) ? x : y) % 2), 0, 0, 255];
+		});
+		const slice = sliceFromRecord(image, { corner: 2, tile: true });
+		expect(slice.edges).toEqual({
+			top: "tile",
+			right: "tile",
+			bottom: "tile",
+			left: "tile",
+		});
+		const drawn = drawNineSlice(slice, 12, 12);
+		const edgeAt = (x: number, y: number) =>
+			Math.floor(pixel(drawn, x, y)[0] / 10) * 10;
+		expect(edgeAt(0, 0)).toBe(TOP);
+		expect(edgeAt(11, 0)).toBe(TOP);
+		expect(edgeAt(11, 11)).toBe(RIGHT);
+		expect(edgeAt(0, 11)).toBe(BOTTOM);
+	});
 });

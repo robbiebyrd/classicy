@@ -473,6 +473,16 @@ describe("computeClassicyWindowGrabOffset", () => {
 				),
 			).size,
 		).toEqual([345, 231]));
+
+	it("counts a pointer past the anchored corner as on it", () =>
+		expect(
+			computeClassicyWindowGrabOffset(
+				"bottom-right",
+				thickRect,
+				[90, 90],
+				size,
+			),
+		).toEqual([300, 200]));
 });
 
 // Plan 0020-w98 §5 "Frame-edge sizing" (`layout.window.frameEdges:

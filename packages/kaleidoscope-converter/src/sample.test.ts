@@ -164,6 +164,8 @@ describe("sampleWindow", () => {
 			),
 		).toBe(true);
 		expect(equalImages(inactive.a.image, active.a.image)).toBe(false);
+		// An inactive window shows no control box.
+		expect(inactive.a.widgets).toEqual([]);
 	});
 
 	it.each([
@@ -223,13 +225,19 @@ describe("sampleWindow", () => {
 		).toEqual({ builtIn: true });
 	});
 
-	it("refuses a cell list that changes with the window size", () => {
+	it.each<
+		[string, (...args: Parameters<typeof composeWindowChrome>) => boolean]
+	>([
+		["the large size", (_buffer, _type, width) => width === 520],
+		["the wide title", (...args) => args[4]?.titleWidthPx === 90],
+		["the odd size", (_buffer, _type, width) => width === 301],
+	])("refuses a cell list that is another at %s", (_, isChanged) => {
 		const compose = vi.mocked(composeWindowChrome);
 		const original = compose.getMockImplementation();
 		if (!original) throw new Error("no compositor");
 		compose.mockImplementation((...args) => {
 			const chrome = original(...args);
-			return args[2] === 520
+			return isChanged(...args)
 				? { ...chrome, placement: chrome.placement.slice(1) }
 				: chrome;
 		});
@@ -240,5 +248,27 @@ describe("sampleWindow", () => {
 		} finally {
 			compose.mockImplementation(original);
 		}
+	});
+
+	it.each([
+		["document-window", "active", false, 200],
+		["document-window", "inactive", false, 200],
+		["titled-utility-window", "active", false, 200],
+		["collapsed-document-window", "active", true, 0],
+	] as const)("tells the compositor what window it draws: %s, %s", (typeName, state, collapsed, height) => {
+		const compose = vi.mocked(composeWindowChrome);
+		compose.mockClear();
+		samplesOf(source, typeName, state, collapsed);
+		const type = source.loaded.manifest.windowTypes[typeName];
+		expect(compose).toHaveBeenCalledTimes(4);
+		const [, drawn, width, contentHeight, options] = compose.mock.calls[0];
+		expect(drawn).toBe(type);
+		expect([width, contentHeight]).toEqual([300, height]);
+		expect(options).toMatchObject({
+			active: state === "active",
+			collapsed,
+			altWidgets: typeName === "titled-utility-window",
+			cinf: type.cinf ?? null,
+		});
 	});
 });
