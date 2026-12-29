@@ -477,6 +477,8 @@ function SmallControls() {
 								mixed: state.startsWith("mixed"),
 								disabled: state.endsWith("Disabled"),
 							},
+							// A group has one button on, and turns the only one on.
+							{ id: `radio-${state}-other`, checked: !state.startsWith("on") },
 						]}
 					/>
 				</Check>
