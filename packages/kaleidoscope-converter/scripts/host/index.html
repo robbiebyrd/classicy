@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>The check host</title>
+		<link rel="icon" href="data:," />
+		<style>
+			html,
+			body,
+			#root {
+				height: 100%;
+				margin: 0;
+			}
+			/* What a model leaves clear shows this color, which no scheme has. */
+			[data-check-ground] {
+				background: rgb(255 0 254);
+			}
+			/* The core shows a pull-down menu's list under an open title only. */
+			.hostMenu > .classicySubMenu {
+				display: flex;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="./main.tsx"></script>
+	</body>
+</html>
