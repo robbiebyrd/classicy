@@ -45,6 +45,12 @@ const arrowsLength = (track: Element) =>
 	(track.parentElement?.querySelectorAll(".classicyScrollBarArrow").length ??
 		0) * BAR;
 
+// Half the arrows lie before the track, or none, where a package's sheet puts
+// both at the bar's end (the arrow layout "together").
+let arrowsAtEnd = false;
+const trackStart = (track: Element) =>
+	arrowsAtEnd ? 0 : arrowsLength(track) / 2;
+
 const geometry: Record<string, (el: HTMLElement) => number> = {
 	scrollWidth: (el) =>
 		has(el, "classicyScrollAreaViewport") ? viewportBox.scrollWidth : 0,
@@ -76,13 +82,13 @@ const geometry: Record<string, (el: HTMLElement) => number> = {
 						: 0,
 	offsetTop: (el) =>
 		has(el, "classicyScrollBarTrack")
-			? arrowsLength(el) / 2
+			? trackStart(el)
 			: has(el, "classicyScrollBarThumb")
 				? px(el, "--classicy-scroll-thumb-offset")
 				: 0,
 	offsetLeft: (el) =>
 		has(el, "classicyScrollBarTrack")
-			? arrowsLength(el) / 2
+			? trackStart(el)
 			: has(el, "classicyScrollBarThumb")
 				? px(el, "--classicy-scroll-thumb-offset")
 				: 0,
@@ -90,6 +96,7 @@ const geometry: Record<string, (el: HTMLElement) => number> = {
 
 const originals = new Map<string, PropertyDescriptor | undefined>();
 beforeEach(() => {
+	arrowsAtEnd = false;
 	viewportBox = {
 		scrollWidth: 300,
 		scrollHeight: 200,
@@ -286,6 +293,24 @@ describe("ClassicyScrollArea with a pair of arrows at each end", () => {
 		expect(thumb()).toEqual(["34px", "26px"]);
 		act(() => store("single"));
 		expect(thumb()).toEqual(["17px", "33px"]);
+	});
+
+	// The same two arrows, moved by the package's sheet alone.
+	it("moves the thumb with the track between one arrow at each end and both at one", () => {
+		registerArrows(["together", "single"]);
+		store("single");
+		const { container } = renderTall();
+		const offset = () =>
+			part(container, "scroll-thumb").style.getPropertyValue(
+				"--classicy-scroll-thumb-offset",
+			);
+		expect(offset()).toBe("17px");
+		arrowsAtEnd = true;
+		act(() => store("together"));
+		expect(offset()).toBe("0px");
+		arrowsAtEnd = false;
+		act(() => store("single"));
+		expect(offset()).toBe("17px");
 	});
 
 	it("scrolls back with the start arrow's twin", () => {
