@@ -4972,13 +4972,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// Everything in the window's content box around the inner
 				// scroller (title bar, headers, scroll bars), measured against the
 				// same layout pass as inner.clientWidth/Height.
-				// Rounded: the extents are whole pixels, and the measurement
-				// carries the layout's sub-pixel error (649.994 for 650).
+				// Up to whole pixels: a size a fraction under the contents'
+				// wraps their last word or brings scroll bars. Less than a
+				// layout unit (a 64th) over a whole pixel is the measurement's
+				// own error (650.006 for 650), not a part of the contents.
+				const wholeFit = (length: number) => Math.ceil(length - 0.01);
 				const [drawnW, drawnH] = classicyWindowContentSize(el);
-				const fitW = Math.round(
-					inner.scrollWidth + (drawnW - inner.clientWidth),
-				);
-				const fitH = Math.round(
+				const fitW = wholeFit(inner.scrollWidth + (drawnW - inner.clientWidth));
+				const fitH = wholeFit(
 					inner.scrollHeight + (drawnH - inner.clientHeight),
 				);
 				if (Number.isFinite(fitW) && fitW > 0) {

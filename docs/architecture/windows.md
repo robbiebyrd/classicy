@@ -255,7 +255,9 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   and `scroll` lengths are in the desktop's own. Code that uses one as the
   other divides by `classicyActiveUiScale()`, as `classicyWindowContentSize`
   and `classicyWindowSmallestSize` do; what counts in the viewport
-  (`classicyWindowContentRect`) multiplies.
+  (`classicyWindowContentRect`) multiplies. The quotient is often not whole, so
+  a zoom that fits the contents rounds it up: a fraction less wraps the last
+  word or brings scroll bars.
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].session` is session state too (kept when the app
