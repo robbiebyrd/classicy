@@ -19,8 +19,10 @@ import {
 } from "../testing/syntheticFrame.ts";
 import { drawFrameState } from "./drawFrame.ts";
 import {
+	asPageDraws,
 	classifyCells,
 	type FillMode,
+	type FrameState,
 	fillLengths,
 	fillMode,
 	fitFrameState,
@@ -1066,6 +1068,45 @@ describe("fitWindow", () => {
 		expect(model.inactive?.widgets).toEqual([]);
 	});
 
+	it("keeps the color of the title in each state", () => {
+		const { active, inactive } = fitWindow(source, "document-window", null);
+		expect(active?.titleColor).toEqual([39, 37, 30]);
+		expect(inactive?.titleColor).toEqual([96, 92, 81]);
+		const plain = withWindow("document-window", () => ({
+			titleSamples: undefined,
+		}));
+		expect(fitWindow(plain, "document-window", null).active).not.toHaveProperty(
+			"titleColor",
+		);
+	});
+
+	it("does not call a frame exact that the page cannot draw as it is", () => {
+		// The bottom side's tiles twice, with a fixed piece between them: each
+		// entry says what the pixels up to its place are.
+		const twice = withWindow("document-window", ({ edges }) => ({
+			edges: edges && {
+				...edges,
+				bottom: [
+					{ at: 0, part: "part-0" },
+					{ at: 8, part: "part-1" },
+					{ at: 24, part: "part-8" },
+					{ at: 30, part: "part-1" },
+					{ at: 46, part: "part-8" },
+					{ at: 153, part: "part-0" },
+					{ at: 171, part: "part-1" },
+				],
+			},
+		}));
+		const { active, checks } = fitWindow(twice, "document-window", null);
+		expect(active?.bottom?.fills.map(({ mode }) => mode)).toEqual([
+			"stretch",
+			"stretch",
+		]);
+		expect(checks[0].status).toBe("approximate");
+		expect(checks[0].reason).toBe("its tiled fills are drawn stretched");
+		expect(checks[0].differingPixels).toBeGreaterThan(0);
+	});
+
 	it("leaves out a collapsed form the scheme does not have", () => {
 		for (const collapsedTypeName of [null, "collapsed-side-utility"]) {
 			const model = fitWindow(source, "dialog", collapsedTypeName);
@@ -1206,5 +1247,121 @@ describe("fitWindow", () => {
 			EXACT,
 			note("Kaleidoscope's built-in frame, collapsed"),
 		]);
+	});
+});
+
+describe("asPageDraws", () => {
+	const picture = (width: number, height: number, alpha = 255): Image => {
+		const image = createImage(width, height);
+		image.data.fill(alpha);
+		return image;
+	};
+	const run = (length: number, alpha?: number) => ({
+		image: picture(length, 4, alpha),
+		length,
+	});
+	const side = (modes: FillMode[], rest: Partial<Side> = {}): Side => ({
+		lead: null,
+		trail: null,
+		between: modes.slice(1).map(() => run(2)),
+		...rest,
+		fills: modes.map((mode) => ({ image: picture(4, 4), mode, period: 4 })),
+	});
+	const plain = side(["solid"]);
+	const frame = (change: Partial<FrameState>): FrameState => ({
+		insets: { top: 4, right: 4, bottom: 4, left: 4 },
+		barHeight: 4,
+		titleRect: { x: 0, y: 0, w: 0, h: 0 },
+		top: { lead: null, trail: null, before: plain, after: null, title: null },
+		bottom: plain,
+		left: plain,
+		right: plain,
+		widgets: [],
+		...change,
+	});
+	const reasons = (change: Partial<FrameState>) => {
+		const { top, bottom, left, right } = asPageDraws(frame(change));
+		return [top, bottom, left, right].map((each) => each?.approximate);
+	};
+	const NONE = undefined;
+
+	it("leaves a frame alone that the page draws as it is", () => {
+		const state = frame({
+			bottom: side(["tile"], { lead: run(3), trail: run(5) }),
+			left: side(["stretch", "solid"]),
+		});
+		expect(asPageDraws(state)).toEqual(state);
+	});
+
+	it("stretches a tiled fill that shares its side", () => {
+		const reason = "its tiled fills are drawn stretched";
+		const both = side(["tile", "tile-end", "solid"]);
+		const state = asPageDraws(
+			frame({
+				top: {
+					lead: null,
+					trail: null,
+					before: plain,
+					after: both,
+					title: null,
+				},
+				bottom: both,
+				left: both,
+				right: { ...both, approximate: "it said so before" },
+			}),
+		);
+		for (const each of [state.top.after, state.bottom, state.left, state.right])
+			expect(each?.fills.map(({ mode }) => mode)).toEqual([
+				"stretch",
+				"stretch",
+				"solid",
+			]);
+		expect(state.top.approximate).toBe(reason);
+		expect(state.bottom?.approximate).toBe(reason);
+		expect(state.left?.approximate).toBe(reason);
+		expect(state.right?.approximate).toBe("it said so before");
+	});
+
+	it("says so when tiles run past the end the other side has", () => {
+		const reason = "its tiles do not meet its shorter end";
+		const tiled = (mode: FillMode, lead: number, trail: number) =>
+			side([mode], { lead: run(lead), trail: run(trail) });
+		// The pixels before a shorter end depend on the window's height.
+		expect(
+			reasons({ left: tiled("tile", 2, 3), right: tiled("tile", 9, 5) }),
+		).toEqual([NONE, NONE, reason, NONE]);
+		expect(
+			reasons({
+				left: tiled("tile-end", 9, 3),
+				right: tiled("tile-end", 2, 5),
+			}),
+		).toEqual([NONE, NONE, NONE, reason]);
+		// A side that is not tiled has no part in it.
+		expect(
+			reasons({
+				left: tiled("tile", 2, 3),
+				right: { ...plain, trail: run(5) },
+			}),
+		).toEqual([NONE, NONE, NONE, NONE]);
+	});
+
+	it("says so when a tiled top side shows through its ends", () => {
+		const reason = "its tiles show through its ends";
+		const topOf = (alpha: number) => ({
+			lead: run(3, alpha),
+			trail: run(3),
+			before: side(["tile"]),
+			after: null,
+			title: null,
+		});
+		const left = side(["tile"]);
+		expect(reasons({ top: topOf(0), left })).toEqual([
+			reason,
+			NONE,
+			NONE,
+			NONE,
+		]);
+		for (const change of [{ top: topOf(255), left }, { top: topOf(0) }])
+			expect(reasons(change)).toEqual([NONE, NONE, NONE, NONE]);
 	});
 });

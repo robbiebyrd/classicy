@@ -104,6 +104,8 @@ export interface FrameState {
 	left: Side | null;
 	right: Side | null;
 	widgets: Widget[];
+	/** The scheme's color for the title's text, where it has one. */
+	titleColor?: readonly [number, number, number];
 }
 
 /** A window type's frame in each state the scheme has art for. */
@@ -566,9 +568,11 @@ function isEmpty({ cells, a }: FrameSamples, edge: Cell["edge"]): boolean {
 	return equalImages(side, createImage(side.width, side.height));
 }
 
+const lengthOfRun = (run: Run | null | undefined) => run?.length ?? 0;
+
 const endsOf = ({ lead, trail }: Pick<Side, "lead" | "trail">): Ends => ({
-	lead: lead?.length ?? 0,
-	trail: trail?.length ?? 0,
+	lead: lengthOfRun(lead),
+	trail: lengthOfRun(trail),
 });
 
 function fitSide(samples: FrameSamples, edge: Cell["edge"]): Side | null {
@@ -692,6 +696,92 @@ export function fitFrameState(samples: FrameSamples): FrameState {
 	};
 }
 
+/** The fill of a side, or of a stretch of one, that is tiled alone. */
+export function tiledFill(side: Side | null): Fill | null {
+	const [fill, another] = side?.fills ?? [];
+	return fill && !another && isTiled(fill) ? fill : null;
+}
+
+const isTiled = ({ mode }: Fill) => mode === "tile" || mode === "tile-end";
+
+const isOpaque = ({ data }: Image) => {
+	for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return false;
+	return true;
+};
+
+/**
+ * The frame as its CSS can draw it. A page clips tiles to one of an element's
+ * boxes only, which three frames ask too much of:
+ * - Tiles that share a side with another fill. They are drawn stretched.
+ * - Tiles down a side whose end is shorter than the other side's, where the
+ *   pixels between the two ends depend on the window's height.
+ * - Tiles along a top side with no title, over a side that is tiled too: they
+ *   run on under the top side's ends, and show through their clear pixels.
+ * Each such side is approximate, and says why.
+ */
+export function asPageDraws(state: FrameState): FrameState {
+	const stretched = (side: Side | null): Side | null =>
+		side && side.fills.length > 1 && side.fills.some(isTiled)
+			? {
+					...side,
+					fills: side.fills.map((fill) =>
+						isTiled(fill) ? { ...fill, mode: "stretch" } : fill,
+					),
+				}
+			: side;
+	const flagged = <T extends Side | TopSide>(
+		side: T,
+		reason: string | false | undefined,
+	): T =>
+		reason ? { ...side, approximate: side.approximate ?? reason } : side;
+	const STRETCHED = "its tiled fills are drawn stretched";
+
+	const plain = (side: Side | null) => {
+		const drawn = stretched(side);
+		return drawn && flagged(drawn, drawn !== side && STRETCHED);
+	};
+	/** Whether a side's tiles run into an end shorter than the other side's. */
+	const outOfStep = (side: Side, other: Side | null) => {
+		const end = tiledFill(side)?.mode === "tile" ? "trail" : "lead";
+		return (
+			tiledFill(side) !== null &&
+			tiledFill(other) !== null &&
+			lengthOfRun(side[end]) < lengthOfRun(other?.[end])
+		);
+	};
+	const upright = (side: Side | null, other: Side | null) => {
+		const drawn = plain(side);
+		return (
+			drawn &&
+			flagged(
+				drawn,
+				outOfStep(drawn, other) && "its tiles do not meet its shorter end",
+			)
+		);
+	};
+
+	const { top, bottom, left, right } = state;
+	const before = stretched(top.before);
+	const after = stretched(top.after);
+	const showsThrough =
+		top.title === null &&
+		tiledFill(before) !== null &&
+		(tiledFill(left) !== null || tiledFill(right) !== null) &&
+		[top.lead, top.trail].some((run) => run && !isOpaque(run.image));
+	return {
+		...state,
+		top: flagged(
+			{ ...top, before, after },
+			before !== top.before || after !== top.after
+				? STRETCHED
+				: showsThrough && "its tiles show through its ends",
+		),
+		bottom: plain(bottom),
+		left: upright(left, right),
+		right: upright(right, left),
+	};
+}
+
 /** A check that says something no count of pixels does. */
 const note = (reason: string): Check => ({
 	status: "approximate",
@@ -708,13 +798,15 @@ function fitType(
 	form: string,
 ): Pick<WindowModel, "builtIn" | "active" | "inactive" | "checks"> {
 	const checks: Check[] = [];
+	const { titleSamples } = source.loaded.manifest.windowTypes[typeName] ?? {};
 	const fit = (state: WindowStateName) => {
 		const sampled = sampleAnyWindow(source, typeName, state, collapsed);
 		if (!sampled || "builtIn" in sampled) return sampled;
 		const { samples } = sampled;
-		const model = fitFrameState(samples);
+		const model = asPageDraws(fitFrameState(samples));
 		checks.push(checkFrameState(model, samples));
-		return model;
+		const titleColor = titleSamples?.[state]?.text?.displayRgb;
+		return titleColor ? { ...model, titleColor } : model;
 	};
 	const active = fit("active");
 	const inactive = fit("inactive");
