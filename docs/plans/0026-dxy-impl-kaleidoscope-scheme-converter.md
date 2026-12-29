@@ -6,7 +6,7 @@ status: pending
 priority: "3"
 effort: XL
 created: "2026-12-28T20:40:19.357Z"
-updated: "2026-12-29T03:32:20.197Z"
+updated: "2026-12-29T04:01:55.423Z"
 tags:
   - appearance
   - kaleidoscope
@@ -1543,7 +1543,7 @@ Platinum's bevel button selector is `button.classicyBevelButton:not(.classicyHel
 3. Owner, before the merge: set up npm trusted publishing for `@classicy/kaleidoscope-converter`. Section 8.3 adds the package to the bootstrap script, but only the owner runs it.
 4. Owner: release this as a minor version, and rename `docs/RELEASE-NOTES-4.8.md` if the minor released is another.
 5. Owner: send, change or drop the three requests drafted in `packages/kaleidoscope-converter/.work/scriptoscope-requests.md`.
-6. Create one story for each section as work starts, and link it to its section, so progress shows outside this plan.
+6. Each section has a story, created on 2026-12-29: `0267-nmt` (section 1.1) to `0309-syw` (section 8.5), in the plan's order. A story is linked to its section and depends on the stories of the sections its section depends on. Move a story and its section together as work goes on, so progress shows outside this plan. A section added later gets a story the same way.
 7. After the merge: when Scriptoscope exports the built-in frame's function or a compositor that runs without a browser, a short plan moves the parts concerned from `approximate` or `unchecked` to checked.
 8. After the merge: System 7's and Windows 98's own pictures for the new keys (this plan has them reuse a generic icon), each a story of its own.
 9. Draft design `0027-oi2` holds the parts a scheme has and the core lacks, which the owner approved on 2026-12-29: the side-titled utility window, the pop-up window, small scroll bars, double-headed scroll bars and the alternate zoom box. When the core has one of them, a short plan adds its rows to the part table here; until then this plan reports them as it did.

@@ -1,0 +1,88 @@
+---
+id: 0286-rvv
+title: 'Kaleidoscope 3.6: The CSS of one window kind'
+purpose: The rules of one window kind are written from its model, under the package scope.
+type: feat
+status: pending
+priority: "3"
+effort: L
+created: "2026-12-29T03:59:33.026Z"
+updated: "2026-12-29T03:59:33.026Z"
+tags:
+  - kaleidoscope
+  - windows
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 20
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - packages/kaleidoscope-converter/src/emit/frameCss.ts
+      - packages/kaleidoscope-converter/src/emit/frameCss.test.ts
+  stories:
+    - ["0285-pv9", "depends"]
+    - ["0280-885", "depends"]
+  plans:
+    - ["0026-dxy", "included", ["3.6"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+---
+
+# Kaleidoscope 3.6: The CSS of one window kind
+
+## Problem Statement
+
+A fitted model is not yet CSS. `frameRules` writes a window kind's rules from its `WindowModel`, every selector starting with the package scope and the kind's selector. A model of the built-in frame gives no rules: its window keeps Platinum's frame, which the theme of section 7.1 colors.
+
+This story is section 3.6 of implementation plan `0026-dxy` ("The CSS of one window kind"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
+
+**Impact:** No converted package could draw a window.
+
+## Steps
+
+### 1: Write the failing tests
+
+On the fixture, with `scope = scopeOf("kaleidoscope-test")`. The full text is Step 1 of plan `0026-dxy`, section 3.6.
+
+### 2: Run them and see them fail
+
+Expected: FAIL, `frameRules` is not exported. The full text is Step 2 of plan `0026-dxy`, section 3.6. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/frameCss.test.ts`
+
+### 3: Implement `frameRules`
+
+Layout, as the spike proved it for the document window. The full text is Step 3 of plan `0026-dxy`, section 3.6.
+
+### 4: Run them and see them pass
+
+Expected: PASS. The full text is Step 4 of plan `0026-dxy`, section 3.6. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/frameCss.test.ts`
+
+### 5: Commit
+
+Message: `feat(kaleidoscope): the CSS of a converted window frame`. The full text is Step 5 of plan `0026-dxy`, section 3.6. Command: `git add packages/kaleidoscope-converter/src/emit/frameCss.ts packages/kaleidoscope-converter/src/emit/frameCss.test.ts`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/frameCss.test.ts
+- [ ] The rules of one window kind are written from its model, under the package scope.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 3.6 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `packages/kaleidoscope-converter/src/emit/frameCss.ts` - New: The rules of one window kind and its grow box
+- `packages/kaleidoscope-converter/src/emit/frameCss.test.ts` - Tests
+
+## Work Log

@@ -1,0 +1,105 @@
+---
+id: 0268-myw
+title: 'Kaleidoscope 1.2: The `resizeOffset` layout key'
+purpose: A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
+type: feat
+status: pending
+priority: "3"
+effort: M
+created: "2026-12-29T03:59:08.701Z"
+updated: "2026-12-29T03:59:08.701Z"
+tags:
+  - kaleidoscope
+  - core
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 2
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - src/Appearance/ClassicyAppearancePackage.ts
+      - src/Appearance/ClassicyAppearancePackageSchema.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
+      - src/Appearance/ClassicyAppearancePackageSchema.test.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx
+  stories:
+    - ["0267-nmt", "depends"]
+  plans:
+    - ["0026-dxy", "included", ["1.2"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+  "6":
+    status: pending
+  "7":
+    status: pending
+---
+
+# Kaleidoscope 1.2: The `resizeOffset` layout key
+
+## Problem Statement
+
+A package has no way to ask for a resize that follows the place where the grow box was pressed. The layout type and its strict schema need the optional key `resizeOffset` (`"inset"` or `"grab"`), and `ClassicyWindow.tsx` needs to read it when a grow box is pressed.
+
+This story is section 1.2 of implementation plan `0026-dxy` ("The `resizeOffset` layout key"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
+
+**Impact:** A converted package's windows jump when a resize starts. Absent, the key keeps today's behavior, so Platinum, System 7 and Windows 98 do not change.
+
+## Steps
+
+### 1: Write the failing tests
+
+Schema, in `ClassicyAppearancePackageSchema.test.ts`, on the file's own smallest valid package: `it("accepts window.resizeOffset and refuses another value")`: `"grab"` and `"inset"` parse and keep the key; `"pointer"` fails with an issue whose path is `["layout", "window", "resizeOffset"]`. The full text is Step 1 of plan `0026-dxy`, section 1.2.
+
+### 2: Run them and see them fail
+
+Expected: FAIL: the schema drops the unknown key, and the grab test stores the size plus the inset. The full text is Step 2 of plan `0026-dxy`, section 1.2. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx`
+
+### 3: Add the key to the type and the schema
+
+In `ClassicyAppearancePackage.ts`, after `dragFeedback`, with a doc comment that says what each value does and that an absent key is `"inset"`. The full text is Step 3 of plan `0026-dxy`, section 1.2.
+
+### 4: Read the key in the window
+
+Beside the line that reads `layout.window.centering`, read `layout.window.resizeOffset ?? "inset"`. The full text is Step 4 of plan `0026-dxy`, section 1.2.
+
+### 5: Run them and see them pass
+
+Expected: PASS, with the other resize files unchanged and green. The full text is Step 5 of plan `0026-dxy`, section 1.2. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.geometry.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.geometry.store.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.dragBounds.test.tsx`
+
+### 6: Type-check
+
+Expected: no error. The full text is Step 6 of plan `0026-dxy`, section 1.2. Command: `pnpm exec tsc --noEmit -p .`
+
+### 7: Commit
+
+Message: `feat(appearance): layout.window.resizeOffset, a resize that follows the grab`. The full text is Step 7 of plan `0026-dxy`, section 1.2. Command: `git add src/Appearance/ClassicyAppearancePackage.ts src/Appearance/ClassicyAppearancePackageSchema.ts src/Appearance/ClassicyAppearancePackageSchema.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm exec vitest run src/Appearance src/SystemFolder/SystemResources/Window
+- [ ] A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 1.2 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `src/Appearance/ClassicyAppearancePackage.ts` - Changed: The `resizeOffset` key in the layout type
+- `src/Appearance/ClassicyAppearancePackageSchema.ts` - Changed: The key in the strict layout schema
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: Reads `resizeOffset` when a grow box is pressed
+- `src/Appearance/ClassicyAppearancePackageSchema.test.ts` - Tests
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx` - Tests
+
+## Work Log

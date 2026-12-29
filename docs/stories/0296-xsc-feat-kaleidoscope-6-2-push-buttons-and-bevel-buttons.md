@@ -1,0 +1,105 @@
+---
+id: 0296-xsc
+title: 'Kaleidoscope 6.2: Push buttons and bevel buttons'
+purpose: Push buttons, the default ring and bevel buttons take the scheme's art.
+type: feat
+status: pending
+priority: "3"
+effort: M
+created: "2026-12-29T03:59:48.378Z"
+updated: "2026-12-29T03:59:48.378Z"
+tags:
+  - kaleidoscope
+  - controls
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 30
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - packages/kaleidoscope-converter/src/parts/buttons.ts
+      - packages/kaleidoscope-converter/src/parts/index.ts
+      - packages/kaleidoscope-converter/scripts/host/main.tsx
+      - packages/kaleidoscope-converter/src/parts/buttons.test.ts
+      - packages/kaleidoscope-converter/src/parts/buttons.fallback.test.ts
+  stories:
+    - ["0295-nkc", "depends"]
+  plans:
+    - ["0026-dxy", "included", ["6.2"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+  "6":
+    status: pending
+  "7":
+    status: pending
+---
+
+# Kaleidoscope 6.2: Push buttons and bevel buttons
+
+## Problem Statement
+
+The rows `button.push`, `button.default-ring` and the three sizes of bevel button need their converter, added to `PARTS`. The section was written before the push button changed on `main`, so it starts with a step that reads the current files again.
+
+This story is section 6.2 of implementation plan `0026-dxy` ("Push buttons and bevel buttons"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
+
+**Impact:** A converted package would show Platinum's buttons in the scheme's windows.
+
+## Steps
+
+### 1: Write the failing tests
+
+On the fixture. The full text is Step 1 of plan `0026-dxy`, section 6.2.
+
+### 2: Run them and see them fail
+
+Expected: FAIL, `convertButtons` is not exported. The full text is Step 2 of plan `0026-dxy`, section 6.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/buttons.test.ts src/parts/buttons.fallback.test.ts`
+
+### 3: Implement the push button and its ring
+
+Compose each state at 80 by 20, 121 by 20 and 80 by 33, and check at 97 by 27. The full text is Step 3 of plan `0026-dxy`, section 6.2.
+
+### 4: Implement the bevel buttons
+
+The base selector is Platinum's: `button.classicyBevelButton:not(.classicyHelpButton, .classicyApplicationSwitcherButton, .classicyControlStripModule)`. The full text is Step 4 of plan `0026-dxy`, section 6.2.
+
+### 5: Run the tests and see them pass
+
+Expected: PASS. The full text is Step 5 of plan `0026-dxy`, section 6.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/buttons.test.ts src/parts/buttons.fallback.test.ts`
+
+### 6: Show the part on the host's controls page and run the pixel check
+
+Add each state the rows list to the controls page, with its `data-check`. The full text is Step 6 of plan `0026-dxy`, section 6.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --part button.push --part button.default-ring --part bevel-button.small --part bevel-button.normal --part bevel-button.large`
+
+### 7: Commit
+
+Message: `feat(kaleidoscope): push buttons, the default ring and bevel buttons`. The full text is Step 7 of plan `0026-dxy`, section 6.2. Command: `git add packages/kaleidoscope-converter/src/parts/buttons.ts packages/kaleidoscope-converter/src/parts/buttons.test.ts packages/kaleidoscope-converter/src/parts/buttons.fallback.test.ts packages/kaleidoscope-converter/src/parts/index.ts packages/kaleidoscope-converter/scripts/host/main.tsx`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/buttons.test.ts src/parts/buttons.fallback.test.ts
+- [ ] Push buttons, the default ring and bevel buttons take the scheme's art.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 6.2 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `packages/kaleidoscope-converter/src/parts/buttons.ts` - New: Push buttons, the default ring and bevel buttons
+- `packages/kaleidoscope-converter/src/parts/index.ts` - Changed: `PARTS`: every converter, in report order
+- `packages/kaleidoscope-converter/scripts/host/main.tsx` - Changed: The small host the browser checks shoot
+- `packages/kaleidoscope-converter/src/parts/buttons.test.ts` - Tests
+- `packages/kaleidoscope-converter/src/parts/buttons.fallback.test.ts` - Tests
+
+## Work Log
