@@ -334,7 +334,7 @@ async function checkWindow(
 }
 
 /** The titles that a pop-up window is shot with, each on a tab as wide. */
-const TAB_TITLES = ["Untitled", EVEN_TITLE, "i"];
+const TAB_TITLES = [...TITLES, "i"];
 
 /**
  * A pop-up window at every check size. Scriptoscope draws its tab at one width,

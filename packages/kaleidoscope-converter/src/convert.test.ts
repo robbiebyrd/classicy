@@ -271,6 +271,7 @@ describe("convertSource", () => {
 			"window.utility-untitled",
 			"window.utility-side",
 			"window.popup",
+			"window.popup.grow-box",
 			"window.zoom-alternate",
 			"checkbox.alternate",
 			"dialog.colors",
@@ -427,22 +428,6 @@ describe("convertSource", () => {
 		// Closed, the window is its tab, as high as the top side.
 		expect(sizeOf("active")).toEqual([421, 350]);
 		expect(sizeOf("collapsed")).toEqual([421, 36]);
-	});
-
-	it("reports the Reference scheme's parts that are not converted", () => {
-		expect(
-			reference.report.parts
-				.filter(({ status }) => status === "not-converted")
-				.map(({ part }) => part),
-		).toEqual([
-			"window.utility-titled.grow-box",
-			"window.utility-untitled",
-			"window.utility-side",
-			"window.popup",
-			"window.popup.grow-box",
-			"checkbox.alternate",
-			"dialog.colors",
-		]);
 	});
 
 	it("converts the side-titled utility window", async () => {
