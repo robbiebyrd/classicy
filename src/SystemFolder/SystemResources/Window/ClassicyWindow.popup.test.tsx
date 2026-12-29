@@ -278,8 +278,8 @@ let offsetParent: PropertyDescriptor | undefined;
 const stubDesktop = (
 	boxOf: (win: HTMLElement) => DOMRect,
 	at: [number, number] = [0, 0],
-	// The box of a window's tab, where a test needs one.
-	tabOf?: (win: HTMLElement) => DOMRect,
+	// The box of a part of a window, where a test needs one.
+	partOf?: (part: Element, win: HTMLElement) => DOMRect | undefined,
 ) => {
 	desktopSize = [800, 600];
 	desktop = document.createElement("div");
@@ -299,9 +299,7 @@ const stubDesktop = (
 			if (this.classList.contains("classicyWindow"))
 				return boxOf(this as HTMLElement);
 			const win = this.closest<HTMLElement>(".classicyWindow");
-			if (tabOf && win && this.classList.contains("classicyWindowTitle"))
-				return tabOf(win);
-			return new DOMRect(0, 0, 0, 0);
+			return (win && partOf?.(this, win)) ?? new DOMRect(0, 0, 0, 0);
 		},
 	);
 	// The window's containing block is the desktop.
@@ -890,6 +888,17 @@ describe("dragging a pop-up window's tab", () => {
 		...POPUP_LAYOUT,
 		window: { ...POPUP_LAYOUT.window, dragFeedback: "outline" },
 	};
+	// The parts of a window's bar, each with its left in the window and its
+	// width: a pop-up window's tab, and a document window's title area, which
+	// is as wide as the bar, with an icon and a title that span 120.
+	const PARTS: Record<"popup" | "document", [string, number, number][]> = {
+		popup: [["classicyWindowTitle", 20, 120]],
+		document: [
+			["classicyWindowTitle", 2, 196],
+			["classicyWindowIcon", 40, 16],
+			["classicyWindowTitleText", 60, 100],
+		],
+	};
 	let store: Awaited<ReturnType<typeof startRealStore>>["useAppManager"];
 
 	// Where the desktop is in the page, and how large it is drawn.
@@ -921,9 +930,14 @@ describe("dragging a pop-up window's tab", () => {
 		stubDesktop(
 			(win) => inPage(boxOf(win)),
 			[0, 0],
-			(win) => {
+			(part, win) => {
 				const { left, top } = boxOf(win);
-				return inPage(new DOMRect(left + 20, top, 120, 19));
+				const across = PARTS[
+					win.classList.contains("classicyWindowPopup") ? "popup" : "document"
+				].find(([name]) => part.classList.contains(name));
+				if (!across) return undefined;
+				const [, inset, width] = across;
+				return inPage(new DOMRect(left + inset, top, width, 19));
 			},
 		);
 		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
@@ -1009,6 +1023,15 @@ describe("dragging a pop-up window's tab", () => {
 	};
 	const OPENED = "ClassicyWindowExpand";
 	const COLLAPSED = "ClassicyWindowCollapse";
+	const part = (name: string) => {
+		const el = desktop.querySelector<HTMLElement>(
+			`[data-classicy-part="${name}"]`,
+		);
+		if (!el || el.hidden) return null;
+		const { left, top, width, height } = el.style;
+		return [left, top, width, height].map((v) => Number.parseFloat(v));
+	};
+	const outline = () => [part("drag-outline"), part("drag-outline-tab")];
 
 	it("slides a closed tab along the edge", async () => {
 		const onPopupChange = vi.fn();
@@ -1295,16 +1318,6 @@ describe("dragging a pop-up window's tab", () => {
 	});
 
 	describe("the outline", () => {
-		const part = (name: string) => {
-			const el = desktop.querySelector<HTMLElement>(
-				`[data-classicy-part="${name}"]`,
-			);
-			if (!el || el.hidden) return null;
-			const { left, top, width, height } = el.style;
-			return [left, top, width, height].map((v) => Number.parseFloat(v));
-		};
-		const outline = () => [part("drag-outline"), part("drag-outline-tab")];
-
 		it("draws the outline of the tab, the pop-up window and the window", async () => {
 			await renderPopup(CLOSED, { onPopupChange: vi.fn() }, OUTLINE_LAYOUT);
 			press(150, 590);
@@ -1394,5 +1407,264 @@ describe("dragging a pop-up window's tab", () => {
 		expect(root().classList.contains("classicyWindowNoScroll")).toBe(true);
 		drag([150, 410], [150, 500]);
 		expect(root().classList.contains("classicyWindowNoScroll")).toBe(false);
+	});
+
+	// A document window 200 by 200 at (110, 110) on a desktop 600 high: the
+	// band in which it docks starts at 580.
+	describe("docking a document window", () => {
+		const DOCUMENT: WindowProps = {
+			windowType: "document",
+			icon: "folder.png",
+			title: "Folder",
+		};
+		const renderDocument = async (
+			props: WindowProps = {},
+			layout: ClassicyAppearanceLayout = POPUP_LAYOUT,
+			collapsed = false,
+		) => {
+			const onPopupChange = vi.fn();
+			await renderPopup(
+				{ collapsed },
+				{ ...DOCUMENT, onPopupChange, ...props },
+				layout,
+			);
+			return onPopupChange;
+		};
+		/** Renders one whose app changes the kind, as the Finder does. */
+		const renderHosted = async (layout = POPUP_LAYOUT) => {
+			const Host = () => {
+				const [popup, setPopup] = useState(false);
+				return windowOf({
+					...DOCUMENT,
+					windowType: popup ? "popup" : "document",
+					initialSize: [200, 200],
+					onPopupChange: setPopup,
+				});
+			};
+			registerLayout(layout);
+			({ useAppManager: store } = await startRealStore());
+			render(<Host />, { container: desktop });
+		};
+
+		it.each([
+			585, 700,
+		])("docks a window let go near the bottom edge (at %i)", async (y) => {
+			const onPopupChange = await renderDocument();
+			drag([150, 120], [400, y]);
+			expect(onPopupChange.mock.calls).toEqual([[true]]);
+			expect(endedAt()).toEqual([300, 110]);
+			expect(toggles()).toEqual([COLLAPSED]);
+		});
+
+		it("docks 20 pixels from the edge and no higher", async () => {
+			const onPopupChange = await renderDocument();
+			drag([150, 120], [400, 579]);
+			expect(endedAt()).toEqual([360, 569]);
+			expect(onPopupChange).not.toHaveBeenCalled();
+			expect(toggles()).toEqual([]);
+			// Far enough to be a drag.
+			drag([380, 579], [400, 580]);
+			expect(endedAt()).toEqual([300, 569]);
+			expect(onPopupChange.mock.calls).toEqual([[true]]);
+			expect(toggles()).toEqual([COLLAPSED]);
+		});
+
+		it.each([
+			798, 2,
+		])("does not dock past the desktop's sides (at %i)", async (x) => {
+			const onPopupChange = await renderDocument();
+			drag([150, 120], [x, 590]);
+			expect(endedAt()).toEqual([110, 110]);
+			expect(onPopupChange).not.toHaveBeenCalled();
+			expect(toggles()).toEqual([]);
+		});
+
+		it("lands by the pointer, not by the grab", async () => {
+			await renderDocument();
+			drag([290, 125], [400, 585]);
+			expect(endedAt()).toEqual([300, 110]);
+		});
+
+		it("lands on a whole pixel", async () => {
+			await renderDocument();
+			drag([150, 120], [400.25, 585]);
+			expect(endedAt()).toEqual([300, 110]);
+		});
+
+		it.each([
+			["left", 10, -22, -2],
+			["right", 794, 656, 676],
+		])("holds the docked tab on the desktop (at its %s)", async (_, x, left, tabLeft) => {
+			await renderHosted();
+			drag([150, 120], [x, 590]);
+			expect(record()).toMatchObject({
+				position: [left, 110],
+				windowType: "popup",
+				collapsed: true,
+			});
+			expect(drawn()).toEqual([left, 581, 200, 19]);
+			expect(tab().getBoundingClientRect().left).toBe(tabLeft);
+		});
+
+		it("is a pop-up window, closed, once its app changes the kind", async () => {
+			await renderHosted();
+			drag([150, 120], [400, 585]);
+			expect(root().classList.contains("classicyWindowPopup")).toBe(true);
+			expect(drawn()).toEqual([300, 581, 200, 19]);
+			// Opened, it has the size it had.
+			click();
+			expect(drawn()).toEqual([300, 400, 200, 200]);
+			// It comes off again as the document window it was.
+			drag([400, 410], [400, 300]);
+			expect(root().classList.contains("classicyWindowDocument")).toBe(true);
+			expect(drawn()).toEqual([300, 290, 200, 200]);
+		});
+
+		it("clears the zoom of a window that docks", async () => {
+			await renderDocument();
+			act(() => {
+				store.setState((state) => {
+					const next = structuredClone(state);
+					const win = getAppWindow(
+						next.System.Manager.Applications.apps.TestApp,
+						"TestWindow",
+					);
+					if (win) win.zoomed = true;
+					return next;
+				});
+			});
+			drag([150, 120], [400, 585]);
+			const cleared = mockDispatch.mock.calls
+				.map(([action]) => action)
+				.filter(
+					({ type }) => type === "ClassicyWindowZoom" || type === COLLAPSED,
+				)
+				.map(({ type, zoomed }) => [type, zoomed]);
+			expect(cleared).toEqual([
+				["ClassicyWindowZoom", false],
+				[COLLAPSED, undefined],
+			]);
+		});
+
+		it("does not collapse a window that is collapsed already", async () => {
+			const onPopupChange = await renderDocument({}, POPUP_LAYOUT, true);
+			drag([150, 120], [400, 585]);
+			expect(onPopupChange.mock.calls).toEqual([[true]]);
+			expect(endedAt()).toEqual([300, 110]);
+			expect(toggles()).toEqual([]);
+		});
+
+		/** The drags that dock a window, of one that may not. */
+		const expectNoDock = () => {
+			drag([150, 120], [400, 598]);
+			expect(endedAt()).toEqual([110, 110]);
+			drag([150, 120], [400, 585]);
+			expect(endedAt()).toEqual([360, 575]);
+			expect(toggles()).toEqual([]);
+		};
+
+		it("does not dock without the handler", async () => {
+			await renderDocument({ onPopupChange: undefined });
+			expectNoDock();
+		});
+
+		it("does not dock under a package without the key", async () => {
+			const onPopupChange = await renderDocument(
+				{},
+				CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+			);
+			expectNoDock();
+			expect(onPopupChange).not.toHaveBeenCalled();
+		});
+
+		it("does not dock a modal window", async () => {
+			const onPopupChange = await renderDocument({ modal: true });
+			expectNoDock();
+			expect(onPopupChange).not.toHaveBeenCalled();
+		});
+
+		it("draws the pop-up window's outline in the band", async () => {
+			await renderDocument({}, OUTLINE_LAYOUT);
+			press(150, 120);
+			moveTo(400, 585);
+			expect(outline()).toEqual([
+				[360, 594, 200, 6],
+				[340, 575, 120, 19],
+			]);
+			// The tab's top is 588: no height is left for the body.
+			moveTo(400, 598);
+			expect(outline()).toEqual([[340, 588, 120, 19], null]);
+			moveTo(400, 300);
+			expect(outline()).toEqual([[360, 290, 200, 200], null]);
+			// The window itself has not moved.
+			expect(drawn()).toEqual([110, 110, 200, 200]);
+			release(400, 300);
+			expect(outline()).toEqual([null, null]);
+		});
+
+		it("keeps the outline in sight with the pointer under the desktop", async () => {
+			await renderDocument({}, OUTLINE_LAYOUT);
+			press(150, 120);
+			moveTo(400, 700);
+			// As with the pointer on the desktop's last row, 599.
+			expect(outline()).toEqual([[340, 589, 120, 19], null]);
+		});
+
+		it("draws a tab of the title alone for a window without an icon", async () => {
+			await renderDocument({ icon: undefined }, OUTLINE_LAYOUT);
+			press(150, 120);
+			moveTo(400, 585);
+			expect(part("drag-outline-tab")).toEqual([350, 575, 100, 19]);
+		});
+
+		it("follows the pointer into the band under live feedback", async () => {
+			const onPopupChange = await renderDocument();
+			press(150, 120);
+			moveTo(400, 585);
+			expect(drawn()).toEqual([360, 575, 200, 200]);
+			moveTo(400, 598);
+			expect(drawn()).toEqual([360, 588, 200, 200]);
+			expect(onPopupChange).not.toHaveBeenCalled();
+			release(400, 598);
+			expect(onPopupChange.mock.calls).toEqual([[true]]);
+			expect(endedAt()).toEqual([300, 110]);
+		});
+
+		it("does not dock when the pointer is lost", async () => {
+			const onPopupChange = await renderDocument({}, OUTLINE_LAYOUT);
+			press(150, 120);
+			moveTo(400, 585);
+			fireEvent.blur(window);
+			expect(onPopupChange).not.toHaveBeenCalled();
+			expect(toggles()).toEqual([]);
+			expect(outline()).toEqual([null, null]);
+		});
+
+		it("counts in the desktop's own pixels", async () => {
+			const onPopupChange = await renderDocument({}, OUTLINE_LAYOUT);
+			act(() => {
+				store.setState((state) => {
+					const next = structuredClone(state);
+					next.System.Manager.Desktop.uiScale = 1.5;
+					return next;
+				});
+			});
+			// The desktop is embedded at (120, 90) and drawn half as large again.
+			view = { at: [120, 90], scale: 1.5 };
+			desktop.getBoundingClientRect = () => new DOMRect(120, 90, 1200, 900);
+			const inView = (x: number, y: number): [number, number] => [
+				120 + x * 1.5,
+				90 + y * 1.5,
+			];
+			press(...inView(150, 120));
+			moveTo(...inView(400, 580));
+			expect(outline()).toEqual([
+				[360, 589, 200, 11],
+				[340, 570, 120, 19],
+			]);
+			release(...inView(400, 580));
+			expect(onPopupChange.mock.calls).toEqual([[true]]);
+			expect(endedAt()).toEqual([300, 110]);
+		});
 	});
 });

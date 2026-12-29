@@ -348,6 +348,27 @@ const popupTabBox = (el: HTMLElement | null, scale: number) => {
 	};
 };
 
+// The tab a document window's title makes, for the outline of a drag that would
+// dock it: from its icon, or its title where it has none, to the title's end,
+// and as high as the title area, which is itself as wide as the bar.
+const dockedTabSize = (el: HTMLElement, scale: number) => {
+	const area = el.querySelector(
+		":scope > .classicyWindowTitleBar > .classicyWindowTitle",
+	);
+	const title = (
+		area?.querySelector(":scope > .classicyWindowTitleText") ?? area
+	)?.getBoundingClientRect();
+	const start =
+		area
+			?.querySelector(":scope > .classicyWindowIcon")
+			?.getBoundingClientRect() ?? title;
+	if (!area || !title || !start) return { width: 0, height: 0 };
+	return {
+		width: (title.right - start.left) / scale,
+		height: area.getBoundingClientRect().height / scale,
+	};
+};
+
 // The most a pop-up window's content may be high, its top under the menu bar:
 // `frame` is its frame's height. Its shadow is not counted: that lies under
 // the desktop's bottom edge, and a resize, which stops at the menu bar, would
@@ -372,6 +393,20 @@ type ClassicyWindowPopupGesture = {
 	fullHeight: number;
 	fullContentHeight: number;
 	tabInset: number;
+};
+
+// What docks a document window at the desktop's bottom edge, measured at the
+// press in the desktop's own (layout) pixels (`armDocking`).
+type ClassicyWindowDockGesture = {
+	bounds: ClassicyWindowDragBounds;
+	// Where the desktop's corner is, in the viewport's pixels over the scale.
+	corner: [number, number];
+	// The desktop's bottom.
+	bottom: number;
+	// The pressed point's place in the window.
+	grab: [number, number];
+	width: number;
+	tab: { width: number; height: number };
 };
 
 // Where a pop-up window's move has it: on the desktop's bottom edge
@@ -1315,6 +1350,12 @@ interface ClassicyWindowProps {
 	 * go off the desktop's bottom edge. The window's record then holds the
 	 * place it was let go at; the app draws it there by changing `windowType`.
 	 * Without it a lifted tab stops at the window's full height.
+	 *
+	 * Called with `true` when a drag docks a document window: it was let go
+	 * with the pointer within 20 pixels of the desktop's bottom, under a
+	 * package that draws pop-up windows. The record is then collapsed, centered
+	 * on the pointer, and keeps its top. Without it, and on a modal, no drag
+	 * docks the window.
 	 */
 	onPopupChange?: (popup: boolean) => void;
 	/**
@@ -1928,6 +1969,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// A press on a pop-up window's tab that a release on the tab turns into a
 	// click, which opens or closes the window (`stopChangeWindow`).
 	const tabPressRef = useRef(false);
+	// Whether a drag has just docked the window, whose place its tab, not drawn
+	// yet, has still to hold on the desktop.
+	const justDockedRef = useRef(false);
 	const dragStartPointRef = useRef<[number, number]>([0, 0]);
 	// A move gesture, from the press that arms it to its end: where the window
 	// was (`origin`, its own left/top), what turns a pointer position into a
@@ -1949,6 +1993,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		scale: number;
 		// A pop-up window's move, which has rules of its own.
 		popup?: ClassicyWindowPopupGesture;
+		// A document window's that docks at the desktop's bottom edge.
+		dock?: ClassicyWindowDockGesture;
 	} | null>(null);
 	const wsPositionRef = useRef<[number, number]>([0, 0]);
 	// A resize gesture's anchor: the rect and chrome measured on grow-box press.
@@ -2278,6 +2324,23 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			classicyScreenMenuBarUnderside(el, menuBarHeight * scale) / scale,
 		);
 	};
+	// The left, `left` or the nearest to it, that keeps a pop-up window's tab on
+	// the desktop; null where no tab is laid out.
+	const popupLeftHeldByTab = (
+		el: HTMLElement | null,
+		left: number,
+	): number | null => {
+		const scale = classicyActiveUiScale();
+		const tab = popupTabBox(el, scale);
+		if (!(tab.width > 0)) return null;
+		return (
+			classicyPopupHeldLeft(
+				left + tab.left,
+				tab.width,
+				popupBounds(el, scale),
+			) - tab.left
+		);
+	};
 	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and popupWidth are triggers: the desktop's box and the window's width are read when they change
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
@@ -2330,18 +2393,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// again.
 			if (kind === "popup") {
 				const [left, top] = currentWindow.position;
-				const scale = classicyActiveUiScale();
-				const tab = currentWindow.collapsed
-					? popupTabBox(windowNode, scale)
+				const held = currentWindow.collapsed
+					? popupLeftHeldByTab(windowNode, left)
 					: null;
-				if (tab && tab.width > 0) {
-					const held = classicyPopupHeldLeft(
-						left + tab.left,
-						tab.width,
-						popupBounds(windowNode, scale),
-					);
-					return { ...currentWindow, position: [held - tab.left, top] };
-				}
+				if (held !== null) return { ...currentWindow, position: [held, top] };
 				const width = windowNode?.offsetWidth || currentWindow.size[0];
 				return {
 					...currentWindow,
@@ -3304,6 +3359,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			return;
 		}
 		const gesture = moveGestureRef.current;
+		const docking = docksHere(gesture?.dock, clientX, clientY);
+		if (docking) {
+			// A pop-up window's there: its tab centered on the pointer, its top
+			// the dragged window's, and its body from the dragged left.
+			const { dock, pointer } = docking;
+			placePopupOutline(
+				outline,
+				position[0],
+				dock.width,
+				position[1],
+				pointer[0] - dock.tab.width / 2,
+				dock.tab,
+			);
+			return;
+		}
 		outline.place(
 			gesture &&
 				isClassicyPointInWindowDragBounds([clientX, clientY], gesture.bounds)
@@ -3412,8 +3482,50 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	};
 
+	// What the move of a document window that may dock needs; undefined for any
+	// other window: one whose app does not take the change of kind, a modal, a
+	// palette, and every window under a package that draws no pop-up window.
+	const armDocking = (
+		el: HTMLElement,
+		clientX: number,
+		clientY: number,
+		scale: number,
+	): ClassicyWindowDockGesture | undefined => {
+		if (
+			kind !== "document" ||
+			modal ||
+			layout.window.popup !== true ||
+			!onPopupChange
+		)
+			return undefined;
+		const box = el.getBoundingClientRect();
+		const [originX, originY] = classicyContainingBlockOrigin(el);
+		return {
+			bounds: popupBounds(el, scale),
+			corner: [originX / scale, originY / scale],
+			bottom: classicyDesktopBox(el).height,
+			grab: [(clientX - box.left) / scale, (clientY - box.top) / scale],
+			width: box.width / scale,
+			tab: dockedTabSize(el, scale),
+		};
+	};
+
+	// Whether a move let go there docks its window, and if so, where the
+	// pointer is on the desktop; else null.
+	const docksHere = (
+		dock: ClassicyWindowDockGesture | undefined,
+		clientX: number,
+		clientY: number,
+	) => {
+		if (!dock) return null;
+		const pointer = popupPointer(dock, clientX, clientY);
+		return classicyPopupInDockBand(pointer, dock.bounds)
+			? { dock, pointer }
+			: null;
+	};
+
 	const popupPointer = (
-		{ corner }: ClassicyWindowPopupGesture,
+		{ corner }: { corner: [number, number] },
 		clientX: number,
 		clientY: number,
 	): [number, number] => {
@@ -3483,6 +3595,28 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		};
 	};
 
+	// Draws the outline of a pop-up window with its tab's top at `tabTop`: the
+	// tab and the body under it, down to the desktop's bottom edge, or the tab
+	// alone where the body has no height left.
+	const placePopupOutline = (
+		outline: ClassicyWindowOutlineHandle,
+		left: number,
+		width: number,
+		tabTop: number,
+		tabLeft: number,
+		tab: { width: number; height: number },
+	) => {
+		const bodyTop = tabTop + tab.height;
+		const bodyHeight = classicyDesktopBox(windowRef.current).height - bodyTop;
+		if (bodyHeight > 0)
+			outline.place([left, bodyTop], [width, bodyHeight], {
+				left: tabLeft,
+				width: tab.width,
+				height: tab.height,
+			});
+		else outline.place([tabLeft, tabTop], [tab.width, tab.height]);
+	};
+
 	// The move's feedback for a pop-up window: the outline of its tab, of the
 	// open pop-up window or of the document window it has become, or, live,
 	// the window drawn so.
@@ -3517,15 +3651,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			outline.place([left, tabTop - tabInset], [width, fullHeight]);
 			return;
 		}
-		const bodyTop = tabTop + tab.height;
-		const bodyHeight = classicyDesktopBox(windowRef.current).height - bodyTop;
-		if (bodyHeight > 0)
-			outline.place([left, bodyTop], [width, bodyHeight], {
-				left: left + tab.left,
-				width: tab.width,
-				height: tab.height,
-			});
-		else outline.place([left + tab.left, tabTop], [tab.width, tab.height]);
+		placePopupOutline(outline, left, width, tabTop, left + tab.left, tab);
 	};
 
 	// Carries out what letting a pop-up window's tab go at `point` does
@@ -3631,20 +3757,34 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				kind === "popup" && el && pressed
 					? armPopupMove(el, clientX, clientY, scale)
 					: undefined,
+			dock: el && pressed ? armDocking(el, clientX, clientY, scale) : undefined,
 		};
+		justDockedRef.current = false;
 		moveGestureRef.current = gesture;
 		return gesture;
 	};
 
 	// Where the move puts the window with the pointer at this point: with it
 	// inside the drag's bounds, and back where the move found it outside them
-	// (Mac OS 8.1's DragWindow, `ClassicyWindowDrag.internal.ts`).
+	// (Mac OS 8.1's DragWindow, `ClassicyWindowDrag.internal.ts`). Where a
+	// release docks the window it is at the pointer, below the bounds too, and
+	// at the desktop's last row for a pointer under the desktop, so that it
+	// stays in sight.
 	const draggedPosition = (
 		clientX: number,
 		clientY: number,
 	): [number, number] => {
 		const gesture =
 			moveGestureRef.current ?? armMoveGesture(clientX, clientY, false);
+		const docking = docksHere(gesture.dock, clientX, clientY);
+		if (docking) {
+			const { dock, pointer } = docking;
+			gesture.last = [
+				pointer[0] - dock.grab[0],
+				Math.min(pointer[1], dock.bottom - 1) - dock.grab[1],
+			];
+			return gesture.last;
+		}
 		const raw = classicyDraggedWindowPosition(
 			[clientX, clientY],
 			gesture.grab,
@@ -3661,11 +3801,24 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		return gesture.last;
 	};
 
+	// Docks a document window let go at the desktop's bottom edge, closed to its
+	// tab, and returns the place to store: as Mac OS 8.5 does, by the pointer
+	// and not by the grab, on a whole pixel (a window may be an odd number of
+	// them wide), and with the top it had, for the day it is a document window
+	// again.
+	const dockWindow = (left: number, top: number): [number, number] => {
+		justDockedRef.current = true;
+		onPopupChange?.(true);
+		// Of a collapsed window it would clear the zoom by expanding it.
+		if (!ws.collapsed) setCollapse(true);
+		return [Math.round(left), top];
+	};
+
 	// Ends the move: the window stays where the pointer was let go, by the
 	// same rule (let go outside the bounds, it is back where the move found
 	// it), or, with no point (the pointer stream lost), where the move last
 	// put it. A pop-up window's opens, closes, docks or comes free
-	// (`endPopupMove`).
+	// (`endPopupMove`), and a document window's may dock it (`dockWindow`).
 	const endMoveGesture = (point?: [number, number]): [number, number] => {
 		const gesture = moveGestureRef.current;
 		if (gesture?.popup) {
@@ -3674,7 +3827,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			moveGestureRef.current = null;
 			return endPopupMove(popup, pointer);
 		}
+		const docking = point && docksHere(gesture?.dock, ...point);
 		moveGestureRef.current = null;
+		if (gesture && docking)
+			return dockWindow(
+				docking.pointer[0] - docking.dock.width / 2,
+				gesture.origin[1] / gesture.scale,
+			);
 		if (!gesture) return drawnPosition(wsPositionRef.current);
 		if (!point) return gesture.last;
 		const raw = classicyDraggedWindowPosition(
@@ -4499,6 +4658,18 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	useEffect(() => {
 		if (leftFront && !isDraggingRef.current) setCollapse(true);
 	}, [leftFront, ws.dragging]);
+
+	// A window that has just docked lies by the pointer, and only now is its
+	// tab, whose place on it is the package's, in the page: the place that
+	// keeps the tab on the desktop is the one it keeps.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the docked window's tab is first drawn; the rest is read as it is then
+	useLayoutEffect(() => {
+		if (!justDockedRef.current || kind !== "popup" || !ws.collapsed) return;
+		justDockedRef.current = false;
+		const [left, top] = recordPosition();
+		const held = popupLeftHeldByTab(windowRef.current, left);
+		if (held !== null && held !== left) setMoving(false, [held, top]);
+	}, [kind, ws.collapsed]);
 
 	const toggleZoom = () => {
 		setActive();
