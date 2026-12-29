@@ -91,8 +91,8 @@ the JavaScript, so there is nothing else to copy or serve.
 | `art/` | The pictures as PNG files, for you to look at. Nothing loads them |
 
 `styles.js` holds a copy of Platinum's rules beside the scheme's, so it is
-large: 1.5 MB for the Reference scheme this tool is tested with, or about
-120 KB compressed with gzip.
+large: 1.7 MB for the Reference scheme this tool is tested with, or about
+130 KB compressed with gzip.
 
 ## Options
 
@@ -146,11 +146,13 @@ statuses:
 reads Kaleidoscope schemes and draws them. A part that is a plain picture or a
 color is taken from the scheme as it is, and counts as exact.
 
-**What "unchecked" means for you.** Scriptoscope cannot draw some parts
-outside a browser, so the tool has no drawing to compare its own with. They
-are the large bevel button, tabs and the pane under them, the strip at the
-top of a window, the menu bar, menus and pop-up menus. They may be right, but
-only you can tell: look at them in the running desktop.
+**What "unchecked" means for you.** For some parts the tool has no drawing of
+Scriptoscope's to compare its own with. Scriptoscope cannot draw the large
+bevel button, tabs and the pane under them, the strip at the top of a window,
+the menu bar, menus and pop-up menus outside a browser. The pop-up window,
+small scroll bars and pairs of scroll arrows are unchecked
+[for a reason of their own](#five-parts-a-window-can-ask-for). All of these may
+be right, but only you can tell: look at them in the running desktop.
 
 **When to use `--strict`.** Expect approximate parts: a real scheme often has
 [many of them](#limits). Some differ by a few pixels, and others lack a state
@@ -164,9 +166,7 @@ a scheme.
 
 **Not converted.** The converter does not draw these from a scheme:
 
-- the pop-up window, and the utility window with its title down the side;
-- small scroll bars, a pair of arrows at each end of a scroll bar, and the
-  scroll bar's ghost thumb;
+- the scroll bar's ghost thumb;
 - the colors of a dialog that is not in front;
 - a pattern behind a control or a menu: its background color is used.
 
@@ -184,6 +184,43 @@ a few things Classicy draws, and those are not counted as a difference:
 **Kaleidoscope's own frame.** Some schemes have no window art and used a frame
 built into Kaleidoscope. Their windows keep Platinum's frame, in the scheme's
 window colors, and are `approximate`.
+
+### Five parts a window can ask for
+
+Classicy draws these only where an app, or the person at the desktop, asks for
+them, and many schemes lack the art for some. The report has a line for each,
+so read it before you rely on one:
+
+- **The pop-up window**, which rests on the desktop's bottom edge behind a
+  tab, needs the scheme's pop-up window frame. Without it, the whole window is
+  Platinum's. The grow boxes in its two top corners are a part of their own:
+  where the scheme has no pictures for them, they are Platinum's.
+- **The utility window with its title bar down the left side** needs the
+  scheme's frame for that window. Without it, the window is Platinum's. Its
+  grow box needs a picture that few schemes have, and is Platinum's otherwise.
+- **Small scroll bars** need the scheme's small bar and small thumb, both
+  across and down. Without them there are none: a utility window keeps
+  Platinum's narrow bars, and anything else that asks for small bars gets the
+  scheme's normal ones.
+- **A pair of arrows at each end of a scroll bar** needs the scheme's
+  double-headed arrows. Without them, each of its single arrows is drawn at
+  both ends. A converted look starts with one arrow at each end; the person
+  chooses the pair in the Appearance control panel's Themes tab, as "Both at
+  each end".
+- **The zoom box of a window that zooms one way** needs the scheme's alternate
+  zoom boxes, one for each direction. Without them, such a window shows the
+  scheme's plain zoom box. The example schemes do not agree on which of the
+  two comes first, so look at yours: each may show the line meant for the
+  other direction.
+
+Small bars and pairs of arrows also need the scheme's normal scroll bars. When
+neither of those is converted, every bar is Platinum's.
+
+**Three of them are unchecked.** Scriptoscope draws no small scroll bar and no
+pair of arrows. It draws a pop-up window with a tab of one width, and never
+closed. The tool can compare that window's frame, but not its tab at every
+width. So the pop-up window is `unchecked` when its frame matches and its tab
+could be read, and `approximate` otherwise.
 
 ## Icons
 
