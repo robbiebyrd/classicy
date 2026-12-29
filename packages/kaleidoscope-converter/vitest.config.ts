@@ -12,6 +12,8 @@ export default defineConfig({
 		silent: process.env.CI ? "passed-only" : false,
 		environment: "node",
 		testTimeout: 30000,
+		// Compiles src/inherited.css, which the tests read, before any test runs.
+		globalSetup: ["./test/globalSetup.ts"],
 		// Node loads the StuffIt decoder itself, so that it finds its `.wasm`
 		// file as it does outside the tests.
 		server: { deps: { external: [/\/vendor\/stuffit-wasm\//] } },
