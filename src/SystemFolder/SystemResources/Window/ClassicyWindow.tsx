@@ -3467,7 +3467,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		);
 		// Under "grab" the press's own offset takes the inset's place, its
 		// pointer in layout px and on the desktop as `applyResize` has it, so
-		// a pointer that has not moved gives `startSize` back.
+		// a pointer that has not moved gives the size the window is drawn at.
+		// That is `startSize`, or the minimum windowStyle draws where the size
+		// stored is smaller (a resize past the minimum stores the raw size):
+		// an offset from the smaller size would leave the grow box still until
+		// the pointer had made up the difference.
 		if (resizeOffset === "grab")
 			resizeInsetRef.current = computeClassicyWindowGrabOffset(
 				layout.window.growBoxCorner,
@@ -3476,7 +3480,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					[e.clientX / scale, e.clientY / scale],
 					resizeBoundsRef.current,
 				),
-				startSize,
+				[
+					Math.max(startSize[0], drawnMinimumSize[0]),
+					Math.max(
+						startSize[1],
+						collapsedOrMinimized ? 0 : drawnMinimumSize[1],
+					),
+				],
 			);
 		isResizingRef.current = true;
 		resizePositionRef.current = null;

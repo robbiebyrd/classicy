@@ -17,6 +17,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackage";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { getTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { setClassicyTaskbarBand } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarBand.internal";
 import {
 	ClassicyWindow,
@@ -328,6 +329,7 @@ describe("ClassicyWindow stored size (#291)", () => {
 		});
 
 		afterEach(() => {
+			setClassicyUiScaleReader(() => 1);
 			activePackage.id = "platinum";
 			resetClassicyAppearancePackagesForTests();
 			if (platinum) registerClassicyAppearancePackage(platinum);
@@ -398,6 +400,95 @@ describe("ClassicyWindow stored size (#291)", () => {
 			expect(moved?.resizing).toBe(false);
 			expect(moved?.size?.[0]).toBeCloseTo(425 + 45);
 			expect(moved?.size?.[1]).toBeCloseTo(300 + 31);
+		});
+
+		// The window's rect as a browser gives it: never under the minimum
+		// size CSS draws, `left` where the window is, and every length in the
+		// scaled viewport's pixels.
+		const layOutWindow = ({ left = 110, scale = 1 } = {}) => {
+			rectSpy.mockImplementation(function (this: HTMLElement) {
+				const px = (value: string) => Number.parseFloat(value) || 0;
+				const { width, height, minWidth, minHeight } = this.style;
+				return new DOMRect(
+					left * scale,
+					110 * scale,
+					(Math.max(px(width), px(minWidth)) + CHROME) * scale,
+					(Math.max(px(height), px(minHeight)) + CHROME) * scale,
+				);
+			});
+		};
+
+		// A size stored under the minimum is drawn at the minimum, so that is
+		// the size the pointer grabs.
+		it.each([
+			"bottom-right",
+			"top-left",
+		] as const)("follows a %s grab from the drawn minimum when the stored size is smaller", (growBoxCorner) => {
+			layOutWindow();
+			activatePackage({ growBoxCorner, resizeOffset: "grab" });
+			const { container, root } = renderWindow({ minimumSize: [300, 200] });
+			const out = growBoxCorner === "top-left" ? -1 : 1;
+			const pressPoint = (): [number, number] => {
+				const rect = root.getBoundingClientRect();
+				return out < 0
+					? [rect.left + 6, rect.top + 6]
+					: [rect.right - 6, rect.bottom - 6];
+			};
+
+			const press = pressPoint();
+			const shrunk = dragGrowBox(container, press, [
+				press[0] - 225 * out,
+				press[1] - 200 * out,
+			]);
+			expect(shrunk?.size?.[0]).toBeCloseTo(200);
+			expect(shrunk?.size?.[1]).toBeCloseTo(100);
+
+			// A press that does not move keeps the size stored.
+			const still = dragGrowBox(container, pressPoint());
+			expect(still?.resizing).toBe(false);
+			expect(still?.size).toEqual(shrunk?.size);
+
+			const again = pressPoint();
+			const grown = dragGrowBox(container, again, [
+				again[0] + 45 * out,
+				again[1] + 31 * out,
+			]);
+			expect(grown?.size?.[0]).toBeCloseTo(300 + 45);
+			expect(grown?.size?.[1]).toBeCloseTo(200 + 31);
+		});
+
+		it("divides a grab's travel by the interface scale", () => {
+			setClassicyUiScaleReader(() => 1.5);
+			layOutWindow({ scale: 1.5 });
+			activatePackage({ growBoxCorner: "bottom-right", resizeOffset: "grab" });
+			const { container, root } = renderWindow();
+			const { right, bottom } = root.getBoundingClientRect();
+
+			const moved = dragGrowBox(
+				container,
+				[right - 6, bottom - 6],
+				[right - 6 + 45, bottom - 6 + 31],
+			);
+			expect(moved?.size?.[0]).toBeCloseTo(425 + 45 / 1.5);
+			expect(moved?.size?.[1]).toBeCloseTo(300 + 31 / 1.5);
+		});
+
+		// The moves hold the pointer to the desktop's last pixel, so the press
+		// is held to it too: jsdom's viewport is 1024 px wide.
+		it("counts a grab past the desktop's edge from the edge", () => {
+			layOutWindow({ left: 610 });
+			activatePackage({ growBoxCorner: "bottom-right", resizeOffset: "grab" });
+			const { container, root } = renderWindow();
+			const { right, bottom } = root.getBoundingClientRect();
+			expect(right - 6).toBeGreaterThan(1023);
+
+			const moved = dragGrowBox(
+				container,
+				[right - 6, bottom - 6],
+				[1000, bottom - 6],
+			);
+			expect(moved?.size?.[0]).toBeCloseTo(425 - (1023 - 1000));
+			expect(moved?.size?.[1]).toBeCloseTo(300);
 		});
 
 		it("adds --window-resize-inset when the key is absent", () => {

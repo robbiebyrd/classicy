@@ -357,7 +357,8 @@ report holds the captures):
   difference and it jumps. `"grab"` is the press's own offset on each axis,
   the content size less that distance (`computeClassicyWindowGrabOffset`),
   so a pointer that has not moved gives the size back and the corner then
-  follows it. The offset is measured once, at the press
+  follows it. That size is the one drawn: the minimum, where a resize past
+  it stored a smaller one. The offset is measured once, at the press
   (`startResizeWindow`), from the pointer as the moves have it: in layout
   pixels and held to the desktop's box. The key exists for packages whose
   frame is not a thin even border: one thick on some sides, or different
