@@ -2252,7 +2252,8 @@
 			"kind": "navigation"
 		},
 		"scrollBar": {
-			"listFitsBars": "shown"
+			"listFitsBars": "shown",
+			"arrows": ["together", "single"]
 		}
 	},
 	"knobs": {

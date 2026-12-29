@@ -383,6 +383,9 @@ describe("the system font throughout (finding 12)", () => {
 
 describe("Platinum's lists keep their bar (finding 11)", () => {
 	it("declares a list's bars kept, the windows' left as they were", () => {
-		expect(platinumJson.layout.scrollBar).toEqual({ listFitsBars: "shown" });
+		expect(platinumJson.layout.scrollBar).toEqual({
+			listFitsBars: "shown",
+			arrows: ["together", "single"],
+		});
 	});
 });

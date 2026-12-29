@@ -1,18 +1,35 @@
-import { describe, expect, it, vi } from "vitest";
+// The core registers no Appearance Package: the panel's tests draw Platinum.
+import "@/__tests__/withPlatinum";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	act,
 	fireEvent,
 	render,
 	renderHook,
 	screen,
 	userEvent,
+	within,
 } from "@/__tests__/test-utils";
+import { registerClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { resolveClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
-import type { ClassicyTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
+import {
+	type ClassicyTheme,
+	getTheme,
+} from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import { ClassicyAppearanceManager } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager";
 import { useThemesTab } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes";
+import { APPEARANCE_MANAGER_APP_ID } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManagerManifest";
 import {
 	listClassicyPackageThemes,
 	listClassicyThemes,
 } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyCustomTheme";
+import { DefaultAppManagerState } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import { ClassicyAppManagerProvider } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext";
+import {
+	dispatch,
+	useAppManager,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 
 const baseProps: Parameters<typeof useThemesTab>[0] = {
 	packageIcon: "/platinum-icon.png",
@@ -20,8 +37,9 @@ const baseProps: Parameters<typeof useThemesTab>[0] = {
 	themesList: [{ value: "default", label: "Platinum" }],
 	switchTheme: vi.fn(),
 	activeThemeId: "default",
-	smartScrolling: true,
-	toggleSmartScrolling: vi.fn(),
+	scrollArrows: "together",
+	scrollArrowLayouts: ["together", "single"],
+	setScrollArrows: vi.fn(),
 	doubleClickTitleToCollapse: true,
 	toggleDoubleClickTitleToCollapse: vi.fn(),
 	uiScale: 1,
@@ -35,53 +53,155 @@ const Host = (props: Partial<typeof baseProps>) => {
 	return <div>{tab.children}</div>;
 };
 
-const smartScrollingBox = () =>
-	screen.getByRole("checkbox", { name: /Smart Scrolling/ });
+const scrollArrowsMenu = () =>
+	screen.getByRole("combobox", { name: "Scroll arrows:" });
 const doubleClickBox = () =>
 	screen.getByRole("checkbox", {
 		name: "Double-click title bar to collapse windows",
 	});
 
-describe("useThemesTab — Smart Scrolling", () => {
+describe("useThemesTab — scroll arrows", () => {
+	// The menu's rows, which exist only while it is open.
+	const openedLayouts = async () => {
+		await userEvent.setup().click(scrollArrowsMenu());
+		return screen.getAllByRole("option").map((row) => row.textContent);
+	};
+
 	it("is titled 'Themes'", () => {
 		const { result } = renderHook(() => useThemesTab(baseProps));
 		expect(result.current.title).toBe("Themes");
 	});
 
-	it("renders the Smart Scrolling checkbox checked when on", () => {
-		render(<Host smartScrolling={true} />);
-		expect(smartScrollingBox()).toBeChecked();
+	it("lists the package's layouts in its order", async () => {
+		render(<Host scrollArrowLayouts={["together", "single"]} />);
+		expect(await openedLayouts()).toEqual([
+			"Both at one end (Smart Scrolling)",
+			"One at each end",
+		]);
 	});
 
-	it("renders the Smart Scrolling checkbox unchecked when off", () => {
-		render(<Host smartScrolling={false} />);
-		expect(smartScrollingBox()).not.toBeChecked();
+	it("shows the layout drawn", () => {
+		render(<Host scrollArrows="single" />);
+		expect(scrollArrowsMenu()).toHaveTextContent(/^One at each end$/);
 	});
 
-	it("fires toggleSmartScrolling(false) when unchecked", async () => {
-		const toggleSmartScrolling = vi.fn();
+	it("stores the layout chosen", async () => {
+		const setScrollArrows = vi.fn();
 		const user = userEvent.setup();
-		render(
-			<Host
-				smartScrolling={true}
-				toggleSmartScrolling={toggleSmartScrolling}
-			/>,
-		);
-		await user.click(smartScrollingBox());
-		expect(toggleSmartScrolling).toHaveBeenCalledWith(false);
+		render(<Host setScrollArrows={setScrollArrows} />);
+		await user.click(scrollArrowsMenu());
+		await user.click(screen.getByRole("option", { name: "One at each end" }));
+		expect(setScrollArrows.mock.calls).toEqual([["single"]]);
 	});
 
-	it("fires toggleSmartScrolling(true) when checked", async () => {
-		const toggleSmartScrolling = vi.fn();
-		const user = userEvent.setup();
+	it("offers the third layout when the package has it", async () => {
 		render(
-			<Host
-				smartScrolling={false}
-				toggleSmartScrolling={toggleSmartScrolling}
-			/>,
+			<Host scrollArrows="single" scrollArrowLayouts={["single", "double"]} />,
 		);
-		await user.click(smartScrollingBox());
-		expect(toggleSmartScrolling).toHaveBeenCalledWith(true);
+		expect(await openedLayouts()).toEqual([
+			"One at each end",
+			"Both at each end",
+		]);
+	});
+
+	it("shows no choice under a package with one layout", () => {
+		render(<Host scrollArrows="single" scrollArrowLayouts={["single"]} />);
+		expect(screen.queryByLabelText("Scroll arrows:")).toBeNull();
+		expect(screen.queryByText("Scroll arrows:")).toBeNull();
+	});
+
+	it("has no Smart Scrolling check box", () => {
+		render(<Host />);
+		expect(
+			screen.queryByRole("checkbox", { name: /Smart Scrolling/ }),
+		).toBeNull();
+	});
+});
+
+// The panel hands the tab the active package's list and the layout drawn, and
+// stores a choice. Its own window alone: no desktop is needed.
+describe("Appearance Manager — scroll arrows", { timeout: 15_000 }, () => {
+	const ONE_LAYOUT = "test-one-arrow-layout";
+	const appearance = () => useAppManager.getState().System.Manager.Appearance;
+
+	beforeEach(() => {
+		localStorage.clear();
+		sessionStorage.clear();
+		useAppManager.setState(structuredClone(DefaultAppManagerState), true);
+	});
+
+	// By id: a role query over the whole panel costs seconds in jsdom.
+	const menuIn = (panel: HTMLElement) =>
+		panel.querySelector<HTMLElement>("#appearance_scroll_arrows");
+
+	const openPanel = async () => {
+		render(
+			<ClassicyAppManagerProvider>
+				<ClassicyAppearanceManager />
+			</ClassicyAppManagerProvider>,
+		);
+		act(() =>
+			dispatch({
+				type: "ClassicyAppOpen",
+				app: {
+					id: APPEARANCE_MANAGER_APP_ID,
+					name: "Appearance Manager",
+					icon: "",
+				},
+			}),
+		);
+		return screen.findByRole("application", { name: "Appearance Manager" });
+	};
+
+	it("draws the active package's choice and stores a new one", async () => {
+		const user = userEvent.setup();
+		const panel = await openPanel();
+		const menu = menuIn(panel) as HTMLElement;
+		expect(menu).toHaveTextContent("Both at one end (Smart Scrolling)");
+		await user.click(menu);
+		await user.click(screen.getByRole("option", { name: "One at each end" }));
+		expect(appearance().scrollArrows).toBe("single");
+		expect(appearance().smartScrolling).toBe(false);
+		expect(menu).toHaveTextContent("One at each end");
+	});
+
+	it("shows the layout drawn for a stored one the package lacks", async () => {
+		const panel = await openPanel();
+		act(() =>
+			dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows: "double" }),
+		);
+		expect(menuIn(panel)).toHaveTextContent(
+			"Both at one end (Smart Scrolling)",
+		);
+		expect(appearance().scrollArrows).toBe("double");
+	});
+
+	it("has no menu under a package without the key", async () => {
+		registerClassicyAppearancePackage({
+			id: ONE_LAYOUT,
+			name: "One Arrow Layout",
+			css: "",
+			defaults: {
+				...getTheme("default"),
+				id: `${ONE_LAYOUT}-default`,
+				package: ONE_LAYOUT,
+			},
+			layout: CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+		});
+		const panel = await openPanel();
+		act(() =>
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: ONE_LAYOUT,
+			}),
+		);
+		expect(
+			within(panel).getByText(
+				"The current Appearance Package is One Arrow Layout",
+			),
+		).toBeInTheDocument();
+		expect(menuIn(panel)).toBeNull();
+		expect(within(panel).queryByText("Scroll arrows:")).toBeNull();
 	});
 });
 
@@ -265,28 +385,28 @@ describe("useThemesTab — Double-click title bar to collapse", () => {
 		expect(doubleClickBox()).not.toBeChecked();
 	});
 
-	it("sits directly after the Smart Scrolling checkbox", () => {
-		render(<Host />);
-		const boxes = screen.getAllByRole("checkbox");
-		expect(boxes.indexOf(doubleClickBox())).toBe(
-			boxes.indexOf(smartScrollingBox()) + 1,
+	it("sits directly after the scroll arrow menu", () => {
+		const { container } = render(<Host />);
+		const controls = [
+			...container.querySelectorAll('[role="combobox"], [type="checkbox"]'),
+		];
+		expect(controls.indexOf(scrollArrowsMenu())).toBeGreaterThan(-1);
+		expect(controls.indexOf(doubleClickBox())).toBe(
+			controls.indexOf(scrollArrowsMenu()) + 1,
 		);
 	});
 
 	it("fires toggleDoubleClickTitleToCollapse(false) when unchecked", async () => {
 		const toggleDoubleClickTitleToCollapse = vi.fn();
-		const toggleSmartScrolling = vi.fn();
 		const user = userEvent.setup();
 		render(
 			<Host
 				doubleClickTitleToCollapse={true}
 				toggleDoubleClickTitleToCollapse={toggleDoubleClickTitleToCollapse}
-				toggleSmartScrolling={toggleSmartScrolling}
 			/>,
 		);
 		await user.click(doubleClickBox());
 		expect(toggleDoubleClickTitleToCollapse).toHaveBeenCalledWith(false);
-		expect(toggleSmartScrolling).not.toHaveBeenCalled();
 	});
 
 	it("fires toggleDoubleClickTitleToCollapse(true) when checked", async () => {
