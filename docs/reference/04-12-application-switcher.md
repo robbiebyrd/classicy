@@ -140,7 +140,10 @@ bottom, as 8.5's does). Collapsed across with its bar down the side, it
 keeps its height and shows that bar alone, as every side-titled utility
 window does, so its close, zoom and collapse boxes stay in reach; with its
 bar on top, and down a column, it collapses to its bar, as 8.5's column
-does (`platinum-85-switcher-collapsed.png`).
+does (`platinum-85-switcher-collapsed.png`). That is where a utility window
+collapses at all (`window.collapse: "shade"`, §8, "Layout declarations"):
+under `"minimize"`, Windows 98's, the palette has no collapse box and does
+not collapse, in either orientation.
 `node bin/check-app-switcher-palette.ts --port <n> [--browser
 chromium|firefox]` checks it in a browser, in a served static Storybook's
 `ManyApplications` story (jsdom lays nothing out: the unit tests run on a

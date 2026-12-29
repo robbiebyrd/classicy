@@ -292,9 +292,12 @@ with `layout.window.sideTitleBar`, it keeps its height and shows its side
 bar alone, so its three boxes stay in reach (Platinum's `_Window.scss`
 restates that height over its floating window's collapsed one, which the
 package layer would otherwise apply); without the key its bar is across the
-top (Windows 98, whose palette is a tool window), and it collapses to that
-bar, as a column does; more apps than a column the desktop can hold wrap
-into another column (`classicyAppSwitcherPaletteLines`, from the desktop's
+top, and where the package's collapse is `shade` it collapses to that bar,
+as a column does (under Windows 98, whose palette is a tool window and whose
+`layout.window.collapse` is `minimize`, the palette has no collapse box and
+does not collapse, in either orientation); more apps than a column the
+desktop can hold wrap into another column
+(`classicyAppSwitcherPaletteLines`, from the desktop's
 capacity, no more than the window's maximum height (its computed
 `max-height`, a `calc()` in a browser, resolved by `classicyCssLengthPx`),
 filled by the buttons' natural sizes: their copies' sizes along the line in

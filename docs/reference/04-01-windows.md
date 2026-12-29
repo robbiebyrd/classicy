@@ -807,7 +807,9 @@ compiled sheet on each reference's box and compares the pixels).
   grow box beside it. A side-titled window does not support `header`, which
   would stand as a column beside the contents. Under a package without the
   key the prop changes nothing: the bar is on top, the class is absent, and
-  the window collapses to its bar. The form is that of Mac OS 8.5's
+  the window collapses to its bar where a utility window collapses at all
+  (`window.collapse: "shade"`; under `"minimize"`, Windows 98's, it has no
+  collapse box and does not collapse). The form is that of Mac OS 8.5's
   Application Switcher set to run across (§4.12), and Platinum draws the bar
   as 8.5 does: ten columns wide, the boxes against its ends, the dots
   between them, and the collapse box's two lines running down the box
