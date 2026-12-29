@@ -1,3 +1,4 @@
+import { type Check, checkFrameState } from "../check.ts";
 import {
 	createImage,
 	crop,
@@ -6,11 +7,14 @@ import {
 	paste,
 	type Rect,
 } from "../pixels.ts";
+import type { SchemeSource } from "../read.ts";
 import {
 	type Cell,
 	type Composition,
 	FRAME_SIZES,
 	type FrameSamples,
+	sampleAnyWindow,
+	type WindowStateName,
 } from "../sample.ts";
 
 /**
@@ -102,6 +106,24 @@ export interface FrameState {
 	widgets: Widget[];
 }
 
+/** A window type's frame in each state the scheme has art for. */
+export interface WindowModel {
+	typeName: string;
+	/** The window has Kaleidoscope's own frame, which has no art to model. */
+	builtIn: boolean;
+	/**
+	 * `null` with no art at all. A window with art for one state only has that
+	 * art here, active or not.
+	 */
+	active: FrameState | null;
+	/** `null` when an inactive window is drawn as `active` is. */
+	inactive: FrameState | null;
+	/** `null` when the scheme has no art for the window's collapsed form. */
+	collapsed: { active: FrameState; inactive: FrameState | null } | null;
+	/** One for each state fitted, and one for each that has no art. */
+	checks: Check[];
+}
+
 /** What moves a piece of a side, or changes its length. */
 export type CellKind = "lead" | "trail" | "grow" | "plate" | "float";
 
@@ -117,6 +139,7 @@ const SIZES = ["a", "b", "odd"] as const;
 type Size = (typeof SIZES)[number];
 const BAD_ORDER = "its pieces are in an order the model does not have";
 const UNEVEN = "its fills do not share the space equally";
+const NO_PIECES = "its pieces change with the window's size";
 
 const lengthOf = (rect: Rect, axis: Axis) => (axis === "x" ? rect.w : rect.h);
 const endOf = (rect: Rect, axis: Axis) => rect[axis] + lengthOf(rect, axis);
@@ -193,6 +216,8 @@ function matchingModes(
 ): FillMode[] {
 	const length = lengthOf(at, axis);
 	const period = axis === "x" ? art.width : art.height;
+	// A piece outside the template has no pixels.
+	if (period === 0) return [];
 	const target = crop(drawn, at);
 	const whole = { x: 0, y: 0, w: art.width, h: art.height };
 	const steps = Array.from({ length: period }, (_, step) =>
@@ -250,9 +275,12 @@ const intersect = (rect: Rect, box: Rect): Rect => {
 	};
 };
 
+const axisOf = (edge: Cell["edge"]): Axis =>
+	edge === "top" || edge === "bottom" ? "x" : "y";
+
 /** The pieces of one side, and the runs and fills cut from its strip. */
 function readSide(samples: FrameSamples, edge: Cell["edge"]) {
-	const axis: Axis = edge === "top" || edge === "bottom" ? "x" : "y";
+	const axis = axisOf(edge);
 	const strips = {
 		a: stripOf(edge, samples.a),
 		b: stripOf(edge, samples.b),
@@ -367,44 +395,219 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 			lengthOf(strips[sample], axis) -
 			(lead?.length ?? 0) -
 			(trail?.length ?? 0),
-		/** The reason in the shape a side holds it: no key when there is none. */
-		reason: () => (approximate === undefined ? {} : { approximate }),
+		/** Why the side does not fit; `undefined` when it does. */
+		reason: () => approximate,
 	};
 }
+
+/** The steps of a picture along the axis, equal where they look the same. */
+function stepsOf(image: Image, axis: Axis): string[] {
+	const { width, height, data } = image;
+	const [length, thickness] = axis === "x" ? [width, height] : [height, width];
+	return Array.from({ length }, (_, at) => {
+		let step = "";
+		for (let across = 0; across < thickness; across++) {
+			const [x, y] = axis === "x" ? [at, across] : [across, at];
+			const i = (y * width + x) * 4;
+			step += data[i + 3] === 0 ? "-," : `${data.subarray(i, i + 4)},`;
+		}
+		return step;
+	});
+}
+
+/** How many steps two sides have in common from their starts. */
+function commonLength(a: string[], b: string[]): number {
+	let length = 0;
+	while (length < a.length && a[length] === b[length]) length++;
+	return length;
+}
+
+/**
+ * How many steps are left without the pattern they end in: a fill looks the
+ * same in two windows for as long as the shorter one goes on. A pattern shows
+ * at least twice.
+ */
+function withoutPattern(steps: string[]): number {
+	const { length } = steps;
+	let left = length;
+	for (let period = 1; period * 2 <= length; period++) {
+		let from = length - period;
+		while (from > 0 && steps[from - 1] === steps[from - 1 + period]) from--;
+		if (length - from >= period * 2) left = Math.min(left, from);
+	}
+	return left;
+}
+
+/** The lengths of a side's two ends. */
+interface Ends {
+	lead: number;
+	trail: number;
+}
+
+/**
+ * How much of a side's ends stays when the window grows, by its pixels: up to
+ * the ends its pieces give, or up to its fills where no piece is known.
+ */
+function pinnedEnds(
+	samples: FrameSamples,
+	edge: Cell["edge"],
+	pieces: Ends | null,
+): Ends {
+	const steps = (composition: Composition) =>
+		stepsOf(crop(composition.image, stripOf(edge, composition)), axisOf(edge));
+	const a = steps(samples.a);
+	const b = steps(samples.b);
+	const pinned = (inA: string[], inB: string[], limit?: number) => {
+		const length = commonLength(inA, inB);
+		return limit === undefined
+			? withoutPattern(inA.slice(0, length))
+			: Math.min(length, limit);
+	};
+	const lead = pinned(a, b, pieces?.lead);
+	const trail = pinned(a.toReversed(), b.toReversed(), pieces?.trail);
+	return { lead, trail: Math.min(trail, a.length - lead) };
+}
+
+/** Cuts runs and tiles from a side as the composition `a` has it. */
+function cutter({ a }: FrameSamples, edge: Cell["edge"]) {
+	const axis = axisOf(edge);
+	const strip = stripOf(edge, a);
+	const start = strip[axis];
+	const cut = (from: number, to: number) =>
+		crop(a.image, along(strip, axis, start + from, to - from));
+	return {
+		length: lengthOf(strip, axis),
+		run: (from: number, to: number): Run | null =>
+			to > from ? { image: cut(from, to), length: to - from } : null,
+		/** A stretch of the side as one tile, with no runs. */
+		tile: (from: number, to: number): Side | null =>
+			to > from
+				? {
+						lead: null,
+						trail: null,
+						fills: [{ image: cut(from, to), mode: "tile", period: to - from }],
+						between: [],
+					}
+				: null,
+	};
+}
+
+/** A side that does not fit: its ends, and its middle in `a` as one tile. */
+function approximateSide(
+	samples: FrameSamples,
+	edge: Cell["edge"],
+	pieces: Ends | null,
+	approximate: string,
+): Side {
+	const { lead, trail } = pinnedEnds(samples, edge, pieces);
+	const { length, run, tile } = cutter(samples, edge);
+	return {
+		lead: run(0, lead),
+		trail: run(length - trail, length),
+		fills: tile(lead, length - trail)?.fills ?? [],
+		between: [],
+		approximate,
+	};
+}
+
+/**
+ * A top side that does not fit: its ends, and what is on each side of the
+ * title in `a` as one tile. The caps are in those tiles, and the plate is what
+ * a bar with an empty title has in the title's place.
+ */
+function approximateTopSide(
+	samples: FrameSamples,
+	pieces: Ends | null,
+	approximate: string,
+): TopSide {
+	const { a, b, wide, odd } = samples;
+	const ends = pinnedEnds(samples, "top", pieces);
+	const { length, run, tile } = cutter(samples, "top");
+	const sideOf = (lead: number, trail: number) => ({
+		lead: run(0, lead),
+		trail: run(length - trail, length),
+		approximate,
+	});
+	const { x, w } = a.titleRect;
+	if (w === 0)
+		return {
+			...sideOf(ends.lead, ends.trail),
+			before: tile(ends.lead, length - ends.trail),
+			after: null,
+			title: null,
+		};
+
+	// Before a title that never moves there is nothing but the lead.
+	const atStart = x === b.titleRect.x && x === wide.titleRect.x;
+	const lead = atStart ? x : Math.min(ends.lead, x);
+	const trail = Math.min(ends.trail, length - x - w);
+	const leanIn = ({ titleRect, fullWidth }: Composition) =>
+		titleRect.x - lead - (fullWidth - trail - titleRect.x - titleRect.w);
+	const untitled = samples.compose(...FRAME_SIZES.a, { titleWidthPx: 0 });
+	const plate = { x, y: 0, w, h: a.insets.top };
+	return {
+		...sideOf(lead, trail),
+		before: tile(lead, x),
+		after: tile(x + w, length - trail),
+		title: {
+			anchor: atStart ? "start" : "center",
+			lean: atStart ? 0 : Math.max(leanIn(a), leanIn(odd)),
+			capBefore: null,
+			capAfter: null,
+			plate: { image: crop(untitled.image, plate), mode: "tile", period: w },
+		},
+	};
+}
+
+/** Whether a side with no known piece has none: nothing is drawn on it. */
+function isEmpty({ cells, a }: FrameSamples, edge: Cell["edge"]): boolean {
+	if (cells.length > 0) return true;
+	const side = crop(a.image, stripOf(edge, a));
+	return equalImages(side, createImage(side.width, side.height));
+}
+
+const endsOf = ({ lead, trail }: Pick<Side, "lead" | "trail">): Ends => ({
+	lead: lead?.length ?? 0,
+	trail: trail?.length ?? 0,
+});
 
 function fitSide(samples: FrameSamples, edge: Cell["edge"]): Side | null {
 	const side = readSide(samples, edge);
 	const { cells, middle, lead, trail } = side;
-	if (cells.length === 0) return null;
+	if (cells.length === 0)
+		return isEmpty(samples, edge)
+			? null
+			: approximateSide(samples, edge, null, NO_PIECES);
 	const fitted = side.fitFills(middle, side.middleIn);
-	if (!fitted) side.flag(BAD_ORDER);
-	const { fills, between } = fitted ?? { fills: [], between: [] };
-	return { lead, trail, fills, between, ...side.reason() };
+	const reason = side.reason();
+	return fitted && reason === undefined
+		? { ...fitted, lead, trail }
+		: approximateSide(samples, edge, endsOf(side), reason ?? BAD_ORDER);
 }
 
 function fitTopSide(samples: FrameSamples): TopSide {
 	const side = readSide(samples, "top");
+	if (side.cells.length === 0)
+		return isEmpty(samples, "top")
+			? { lead: null, trail: null, before: null, after: null, title: null }
+			: approximateTopSide(samples, null, NO_PIECES);
+	const fitted = fitTitleBar(side);
+	const reason = side.reason();
+	return fitted && reason === undefined
+		? fitted
+		: approximateTopSide(samples, endsOf(side), reason ?? BAD_ORDER);
+}
+
+/** Fits the pieces of a top side; `null` for an order the model lacks. */
+function fitTitleBar(side: ReturnType<typeof readSide>): TopSide | null {
 	const { axis, middle, middleIn, run, fill, fitFills, flag, lead, trail } =
 		side;
-	const unfit = (reason: string): TopSide => {
-		flag(reason);
-		return {
-			lead,
-			trail,
-			before: null,
-			after: null,
-			title: null,
-			...side.reason(),
-		};
-	};
-	if (side.cells.length === 0)
-		return { lead, trail, before: null, after: null, title: null };
 
 	const plateAt = middle.findIndex((cell) => cell.kind === "plate");
 	if (plateAt < 0) {
 		const before = fitFills(middle, middleIn);
-		if (!before) return unfit(BAD_ORDER);
-		return { lead, trail, before, after: null, title: null, ...side.reason() };
+		if (!before) return null;
+		return { lead, trail, before, after: null, title: null };
 	}
 
 	// The fixed pieces between the plate and the nearest fills are its caps.
@@ -415,8 +618,10 @@ function fitTopSide(samples: FrameSamples): TopSide {
 	while (middle[to]?.kind === "float") to++;
 	const cellsBefore = middle.slice(0, from);
 	const cellsAfter = middle.slice(to);
-	if (cellsBefore.length > 0 && cellsAfter.length === 0)
-		return unfit("its title follows the end of the bar");
+	if (cellsBefore.length > 0 && cellsAfter.length === 0) {
+		flag("its title follows the end of the bar");
+		return null;
+	}
 
 	const groupStart = middle[from];
 	const groupEnd = middle[to - 1];
@@ -438,8 +643,7 @@ function fitTopSide(samples: FrameSamples): TopSide {
 		cellsAfter,
 		(sample) => freeIn(sample) - beforeIn(sample),
 	);
-	if ((centered && !before) || (cellsAfter.length > 0 && !after))
-		return unfit(BAD_ORDER);
+	if ((centered && !before) || (cellsAfter.length > 0 && !after)) return null;
 
 	const title: TitleGroup = {
 		anchor: centered ? "center" : "start",
@@ -448,12 +652,13 @@ function fitTopSide(samples: FrameSamples): TopSide {
 		capAfter: run(cellEnd(plate), cellEnd(groupEnd), endOf(plate.b, axis)),
 		plate: fill(plate),
 	};
-	return { lead, trail, before, after, title, ...side.reason() };
+	return { lead, trail, before, after, title };
 }
 
 /**
  * Fits the model of a frame to the samples of it. A side that does not fit
- * says why in its `approximate`.
+ * keeps its two ends with one tile between them, and says why in its
+ * `approximate`.
  */
 export function fitFrameState(samples: FrameSamples): FrameState {
 	const { a, b } = samples;
@@ -484,5 +689,81 @@ export function fitFrameState(samples: FrameSamples): FrameState {
 		left: fitSide(samples, "left"),
 		right: fitSide(samples, "right"),
 		widgets,
+	};
+}
+
+/** A check that says something no count of pixels does. */
+const note = (reason: string): Check => ({
+	status: "approximate",
+	differingPixels: 0,
+	checkedSizes: [],
+	reason,
+});
+
+/** Fits and checks one window type; `form` ends each reason about its art. */
+function fitType(
+	source: SchemeSource,
+	typeName: string,
+	collapsed: boolean,
+	form: string,
+): Pick<WindowModel, "builtIn" | "active" | "inactive" | "checks"> {
+	const checks: Check[] = [];
+	const fit = (state: WindowStateName) => {
+		const sampled = sampleAnyWindow(source, typeName, state, collapsed);
+		if (!sampled || "builtIn" in sampled) return sampled;
+		const { samples } = sampled;
+		const model = fitFrameState(samples);
+		checks.push(checkFrameState(model, samples));
+		return model;
+	};
+	const active = fit("active");
+	const inactive = fit("inactive");
+	if ((active && "builtIn" in active) || (inactive && "builtIn" in inactive))
+		return {
+			builtIn: true,
+			active: null,
+			inactive: null,
+			checks: [note(`Kaleidoscope's built-in frame${form}`)],
+		};
+	if (!active || !inactive) {
+		const missing = active ? "inactive " : inactive ? "active " : "";
+		checks.push(note(`the scheme has no ${missing}art for this window${form}`));
+	}
+	return {
+		builtIn: false,
+		active: active ?? inactive,
+		inactive: active && inactive,
+		checks,
+	};
+}
+
+/**
+ * Fits a window type whole: active, inactive and, where the scheme has the
+ * type that `collapsedTypeName` names, collapsed. The checks say how close
+ * each state is to Scriptoscope's drawing, and which states have no art.
+ */
+export function fitWindow(
+	source: SchemeSource,
+	typeName: string,
+	collapsedTypeName: string | null,
+): WindowModel {
+	const open = fitType(source, typeName, false, "");
+	const model = { typeName, ...open, collapsed: null };
+	if (
+		open.builtIn ||
+		collapsedTypeName === null ||
+		!source.loaded.manifest.windowTypes[collapsedTypeName]
+	)
+		return model;
+	const { active, inactive, checks } = fitType(
+		source,
+		collapsedTypeName,
+		true,
+		", collapsed",
+	);
+	return {
+		...model,
+		collapsed: active && { active, inactive },
+		checks: [...open.checks, ...checks],
 	};
 }
