@@ -1,4 +1,5 @@
 import type { ConvertPart, ElementRow } from "../parts.ts";
+import { convertScrollBars, SCROLL_BAR_ROWS } from "./scrollBars.ts";
 import { convertWindows } from "./windows.ts";
 
 /**
@@ -8,4 +9,7 @@ import { convertWindows } from "./windows.ts";
 export const PARTS: readonly {
 	rows: readonly ElementRow[];
 	convert: ConvertPart;
-}[] = [{ rows: [], convert: convertWindows }];
+}[] = [
+	{ rows: [], convert: convertWindows },
+	{ rows: SCROLL_BAR_ROWS, convert: convertScrollBars },
+];
