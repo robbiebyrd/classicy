@@ -3,11 +3,12 @@ id: 0306-r6o
 title: 'Kaleidoscope 8.2: The build, the published files and a fresh host'
 purpose: The package's build fails when `dist/` or the tarball is wrong, and a new host can install and build a converted package.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:03.229Z"
-updated: "2026-12-29T04:00:03.229Z"
+updated: "2026-12-29T22:47:33.237Z"
+started: "2026-12-29T20:57:24.401Z"
 tags:
   - kaleidoscope
   - release
@@ -32,17 +33,19 @@ links:
     - ["0026-dxy", "included", ["8.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 8.2: The build, the published files and a fresh host
@@ -83,9 +86,9 @@ Message: `build(kaleidoscope): check the built tool, its tarball and a fresh hos
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm build:source
-- [ ] The package's build fails when `dist/` or the tarball is wrong, and a new host can install and build a converted package.
-- [ ] The work is committed with the message section 8.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm build:source
+- [x] The package's build fails when `dist/` or the tarball is wrong, and a new host can install and build a converted package.
+- [x] The work is committed with the message section 8.2 gives, and the commit holds only the files this story names.
 
 ## Files
 

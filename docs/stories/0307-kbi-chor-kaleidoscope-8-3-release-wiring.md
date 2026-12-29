@@ -3,11 +3,12 @@ id: 0307-kbi
 title: 'Kaleidoscope 8.3: Release wiring'
 purpose: The converter is released with the other packages, at the shared version.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T04:00:05.358Z"
-updated: "2026-12-29T04:00:05.358Z"
+updated: "2026-12-29T22:47:44.618Z"
+started: "2026-12-29T21:23:49.409Z"
 tags:
   - kaleidoscope
   - release
@@ -33,13 +34,15 @@ links:
     - ["0026-dxy", "included", ["8.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 8.3: Release wiring
@@ -72,9 +75,9 @@ Message: `ci: release @classicy/kaleidoscope-converter with the other packages`.
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run bin/syncPackageVersions.test.ts bin/classicyReleaseWorkflow.test.ts bin/npmBootstrapTrustedPublishing.test.ts
-- [ ] The converter is released with the other packages, at the shared version.
-- [ ] The work is committed with the message section 8.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run bin/syncPackageVersions.test.ts bin/classicyReleaseWorkflow.test.ts bin/npmBootstrapTrustedPublishing.test.ts
+- [x] The converter is released with the other packages, at the shared version.
+- [x] The work is committed with the message section 8.3 gives, and the commit holds only the files this story names.
 
 ## Files
 

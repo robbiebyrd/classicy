@@ -3,12 +3,13 @@ id: 0300-9c4
 title: 'Kaleidoscope 6.6: Tabs, the window header and lists'
 purpose: Tabs, the tab pane, the window header and lists take the scheme's art and colors.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:53.371Z"
-updated: "2026-12-29T19:15:08.188Z"
+updated: "2026-12-29T20:58:30.520Z"
 started: "2026-12-29T19:15:08.188Z"
+completed: "2026-12-29T20:58:29.624Z"
 tags:
   - kaleidoscope
   - controls
@@ -32,19 +33,19 @@ links:
     - ["0026-dxy", "included", ["6.6"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -91,10 +92,10 @@ Message: `feat(kaleidoscope): tabs, the window header and list colors`. The full
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/tabsAndLists.test.ts
-- [ ] Tabs, the tab pane, the window header and lists take the scheme's art and colors.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.6 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/tabsAndLists.test.ts
+- [x] Tabs, the tab pane, the window header and lists take the scheme's art and colors.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.6 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -104,3 +105,5 @@ Message: `feat(kaleidoscope): tabs, the window header and list colors`. The full
 - `packages/kaleidoscope-converter/src/parts/tabsAndLists.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:58:30.519Z - 6.6 built in 642381a145: tabs, pane, window header, list header, list colors, desktop text and dialog colors in src/parts/tabsAndLists.ts, with their host page states; 24 section tests and 366 package tests pass, tsc clean; pixel check 0 different in 23 states in Chromium and Firefox. Measured: small tabs 21/22 px high, large 23/24 (the plan's 21/22 are the small set's), front tab laps the pane by 1 px, list header fitted exactly at 131x21. Deviations: models/face.ts and its test copied from the menus branch (5605102026) to hide the text sample pixel and report undrawn body patterns; only the small resting tabs can be compared with composeTab, so tabs stay unchecked; tab row aligned for the scroll arrows; glyph, text color and smoothing rules added; active tab content made transparent (leak finder); icon view color also on the scroll viewport (found in the example app); selected list rows, disabled list boxes and group titles in dialogs scoped to the core's behavior; header box-shadow cleared without header art; one set of tabs serves both sizes when the other is missing. After review: 6.6 review fixes, commit b769d89627: tiles that show through a tab's or pane's clear pixels are now reported `approximate` with `TILES_REASON` (a small tiled tab on the fixture: 6 pixels differ with one form tiled, 12 with all), the drawing itself unchanged; each of the 18 tab, pane and header art ids is tied by a test to its one rule and model state; the list header's fit is pinned by its six layers and its sizes (100x18, 157x18, 100x23, checked at 131x21). Ten mutations all caught. Section tests 48 passed, tsc and biome clean. Deviation: the tiles check also covers the pane and the window header. The pixel check was not rerun, as no rule or drawing changed.

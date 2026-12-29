@@ -3,11 +3,12 @@ id: 0336-r4w
 title: 'Core parts 8.2: The converter: the pop-up window'
 purpose: 'The converter turns a scheme''s pop-up window into rules for `classicyWindowPopup`: its frame, its tab and its two corner pictures.'
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:08.387Z"
-updated: "2026-12-29T07:11:20.265Z"
+updated: "2026-12-29T22:16:02.590Z"
+started: "2026-12-29T22:16:02.590Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -58,6 +59,8 @@ progress:
     status: pending
   "8":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 8.2: The converter: the pop-up window

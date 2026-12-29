@@ -3,11 +3,13 @@ id: 0338-xs4
 title: 'Core parts 8.4: The converter: the alternate zoom box'
 purpose: The converter draws a scheme's alternate zoom boxes on a zoom box that has a direction.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:13.585Z"
-updated: "2026-12-29T06:51:55.561Z"
+updated: "2026-12-29T22:42:10.360Z"
+started: "2026-12-29T21:47:27.943Z"
+completed: "2026-12-29T22:42:08.775Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -34,17 +36,19 @@ links:
     - ["0028-rsw", "included", ["8.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 8.4: The converter: the alternate zoom box
@@ -85,10 +89,10 @@ Message: `feat(kaleidoscope-converter): the alternate zoom box`. The full text i
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/zoomBoxes.test.ts test/fixtureReport.test.ts
-- [ ] The converter draws a scheme's alternate zoom boxes on a zoom box that has a direction.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 8.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/zoomBoxes.test.ts test/fixtureReport.test.ts
+- [x] The converter draws a scheme's alternate zoom boxes on a zoom box that has a direction.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 8.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -99,3 +103,5 @@ Message: `feat(kaleidoscope-converter): the alternate zoom box`. The full text i
 - `packages/kaleidoscope-converter/test/fixtureReport.test.ts` - Changed: The Reference scheme's pinned report.
 
 ## Work Log
+
+### 2026-12-29T22:42:10.359Z - Built the converter's alternate zoom box in commit 863a88f654: part window.zoom-alternate (-14329 document, -14297 utility, -14289 side-titled, else -14297), left column for a vertical zoom, right for a horizontal one, pressed cells below, active windows only. Measured on 1138: three 16x16 pictures, cells 8x8, left cells with the line across; its document window's zoom box is 8x9. Browser check on 1138: 12 shots, 64 pixels each, 0 different; side-titled states not compared (8.1 not merged). Package tests: 699 and 16 passed. Deviations: the fixtureReport assertion is in convert.test.ts; checkPixels.ts was also changed; an extra rule clears the box at rest while pressed; a small reset covers windows that keep Platinum's frame.

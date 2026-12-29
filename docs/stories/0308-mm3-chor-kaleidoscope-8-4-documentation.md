@@ -3,11 +3,12 @@ id: 0308-mm3
 title: 'Kaleidoscope 8.4: Documentation'
 purpose: The converter has its README and its agent guide, and the repository's documents name it.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:07.510Z"
-updated: "2026-12-29T04:00:07.510Z"
+updated: "2026-12-29T22:46:17.528Z"
+started: "2026-12-29T21:24:00.918Z"
 tags:
   - kaleidoscope
   - docs
@@ -41,19 +42,21 @@ links:
     - ["0026-dxy", "included", ["8.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 8.4: Documentation
@@ -98,9 +101,9 @@ Message: `docs: the Kaleidoscope scheme converter`. The full text is Step 7 of p
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
-- [ ] The converter has its README and its agent guide, and the repository's documents name it.
-- [ ] The work is committed with the message section 8.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
+- [x] The converter has its README and its agent guide, and the repository's documents name it.
+- [x] The work is committed with the message section 8.4 gives, and the commit holds only the files this story names.
 
 ## Files
 

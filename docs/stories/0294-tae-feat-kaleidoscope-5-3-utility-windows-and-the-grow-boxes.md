@@ -3,12 +3,13 @@ id: 0294-tae
 title: 'Kaleidoscope 5.3: Utility windows and the grow boxes'
 purpose: Utility windows and every window kind's grow box convert on the fixture.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:45.324Z"
-updated: "2026-12-29T20:20:21.101Z"
+updated: "2026-12-29T21:54:19.719Z"
 started: "2026-12-29T20:20:21.101Z"
+completed: "2026-12-29T21:54:17.844Z"
 tags:
   - kaleidoscope
   - windows
@@ -32,15 +33,15 @@ links:
     - ["0026-dxy", "included", ["5.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -79,10 +80,10 @@ Message: `feat(kaleidoscope): utility window frames and grow boxes`. The full te
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/frameCss.test.ts src/convert.test.ts
-- [ ] Utility windows and every window kind's grow box convert on the fixture.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 5.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/frameCss.test.ts src/convert.test.ts
+- [x] Utility windows and every window kind's grow box convert on the fixture.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 5.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -92,3 +93,5 @@ Message: `feat(kaleidoscope): utility window frames and grow boxes`. The full te
 - `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T21:54:19.719Z - Built growBoxRules, a `<part>.grow-box` report part per converted row with a grow box, and the utility kinds' contents, bar and title rules; commit 83c775ada1b22c01468b777e306d007aa22f483c. Tests: 11 failed first, then 68 passed (340 in the package). Chromium pixel check: utility-titled active went from 24612 different pixels to 0, all window parts 0, the grow by (45, 31) exact; Firefox not run. Grow box art 16x16 at right 8px, bottom 14px on the fixture. Deviations: checkPixels.ts also changed; the utility shots use the even title "Untitled folder", since "Untitled" (47px) shows 5.2's open odd-title defect (426 pixels at 200 and 640 wide); Platinum's box is moved to the content's corner where a scheme has none; small system font and top alignment for the utility title; min-height and min-width 0 on the utility bar; a height for contents under a header; approximate reasons for missing active art and for a built-in frame. After review: Review fix 73e67b2334: convert.test.ts now checks that the grow box rules of window.document and window.movable-modal reach the converted package's reset and scheme layers with the scheme's art (right 8px, bottom 14px, 16x16). With the growBoxRules call removed: 2 failed, 70 passed; as committed: 72 passed. Tests only, no library change, no deviations.

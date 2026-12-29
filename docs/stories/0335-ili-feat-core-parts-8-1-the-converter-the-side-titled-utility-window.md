@@ -3,11 +3,13 @@ id: 0335-ili
 title: 'Core parts 8.1: The converter: the side-titled utility window'
 purpose: The converter turns a scheme's side-titled utility window, open and collapsed, into rules for `classicyWindowUtilitySide`.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:06.182Z"
-updated: "2026-12-29T06:51:28.902Z"
+updated: "2026-12-29T22:19:48.446Z"
+started: "2026-12-29T20:57:43.252Z"
+completed: "2026-12-29T22:19:47.325Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -45,23 +47,25 @@ links:
     - ["0028-rsw", "included", ["8.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
   "9":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 8.1: The converter: the side-titled utility window
@@ -114,10 +118,10 @@ Message: `feat(kaleidoscope-converter): the side-titled utility window`. The ful
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts.test.ts src/sample.test.ts src/models/frame.test.ts src/models/drawFrame.test.ts src/check.test.ts src/emit/frameCss.test.ts src/convert.test.ts
-- [ ] The converter turns a scheme's side-titled utility window, open and collapsed, into rules for `classicyWindowUtilitySide`.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 8.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts.test.ts src/sample.test.ts src/models/frame.test.ts src/models/drawFrame.test.ts src/check.test.ts src/emit/frameCss.test.ts src/convert.test.ts
+- [x] The converter turns a scheme's side-titled utility window, open and collapsed, into rules for `classicyWindowUtilitySide`.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 8.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -140,3 +144,5 @@ Message: `feat(kaleidoscope-converter): the side-titled utility window`. The ful
 - `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T22:19:48.446Z - Built the side-titled utility window in the converter, commit 4ffe84b224. Read on 1138 (724796 bytes, SHA-256 2b14d10e0907e058474b980df57713191a9e1bf1b39c4ed7df8f82ba3ac1fcdb) with Scriptoscope 0.11.0: open insets left 13, top 5, right 5, bottom 5; collapsed 13, 5, 0, 5, 13 wide, the left side alone and as high as the frame (210 at content height 200, 350 at 340). Boxes 8 by 8 at x 4: close 6 from the top (y 6), zoom 18 from the bottom (y 184 and 324), collapse 7 from the bottom (y 195 and 335), the same open and collapsed, listed only with a pressed strip and only when active; no title group on any side. Browser check on 1138 in Chromium: exact, 0 different of 38684 pixels open and 15184 collapsed; leak finder 0 listed. Deviations: findLeaks.ts already had --scheme and is unchanged; no data-check, since the page shows one window per query; checkSchemes.ts is not on the branch, so checkPixels.ts converted the scheme; drawFrame.ts changed (the sides alone at content width 0); new helper contentSize; margins on the title area keep the boxes apart in a short window; with no collapsed type the whole open frame is drawn at no content width.

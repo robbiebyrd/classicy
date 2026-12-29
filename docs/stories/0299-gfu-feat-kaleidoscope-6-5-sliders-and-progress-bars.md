@@ -3,12 +3,13 @@ id: 0299-gfu
 title: 'Kaleidoscope 6.5: Sliders and progress bars'
 purpose: Sliders and progress bars take the scheme's art, with the inactive progress bar.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:51.176Z"
-updated: "2026-12-29T19:18:23.014Z"
+updated: "2026-12-29T21:39:57.319Z"
 started: "2026-12-29T19:18:23.014Z"
+completed: "2026-12-29T21:39:55.435Z"
 tags:
   - kaleidoscope
   - controls
@@ -34,21 +35,21 @@ links:
     - ["0026-dxy", "included", ["6.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -99,10 +100,10 @@ Message: `feat(kaleidoscope): sliders and progress bars`. The full text is Step 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/sliders.test.ts src/parts/progress.test.ts
-- [ ] Sliders and progress bars take the scheme's art, with the inactive progress bar.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/sliders.test.ts src/parts/progress.test.ts
+- [x] Sliders and progress bars take the scheme's art, with the inactive progress bar.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -114,3 +115,5 @@ Message: `feat(kaleidoscope): sliders and progress bars`. The full text is Step 
 - `packages/kaleidoscope-converter/src/parts/progress.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T21:39:57.319Z - 6.5 built: src/parts/sliders.ts (six sliders) and src/parts/progress.ts (progress, progress.indeterminate), both in PARTS; commits 9908e083e9 (parts and tests) and 14c7ed5dd7 (host page). Fixture: all eight parts exact, 0 different (sliders at 120 and 201; bars at 160 and 233, values 0 and 1, active and inactive, every step). Measured: thumb 15 along by 16 across, channel 8, rise 4, tick 1 by 4; bar 14 high, inset 3, fill tile 216 active and 6 inactive; indeterminate 8 steps in 1 s, inactive 2 steps in 0.25 s. checkPixels.ts for the eight parts: 0 different in Chromium and Firefox 1555, thumb on the channel at 0, 0.5 and 1. The startup bar lies in the package's scope and keeps 160 by 12 (probed with injected markup). Deviations: input 16 thick instead of Platinum's 19; vertical thumb box set to 16 by 15; channel ends stretched, not tiled; nondirectional sliders use the down or right ticks; pressed-track art not drawn; inset is the smaller of opposite sides over several lengths; bar height rule leaves out the startup bar; frame's middle row repeated for other bar heights, unchecked; both-states test mocks one composed pixel; host sliders 175 and 135 long with minimum, maximum and ghost states, and slider sizes set by the host until 7.1. After review: Review fixes for 6.5 in 05d96b989c: the sliders' pressed track is drawn under a press and on a highlighted slider, with or without a ghost; the input is channel + 2 x max(rise, 16 - channel - rise) thick (fixture 16, beos-r503 and 1984 slider.down 23), so the thumb is clear of the ticks; thumbRise is no longer compared between sliders; a progress frame that no one picture fits is drawn without its center, with the track on it (crayon-os 5021 to 0 different). Also fixed: Firefox drew the thumb one pixel off on odd channels. Deviations: the track lies on the frame, not under it, as Kaleidoscope draws it; sliceLayers added to src/emit/controlCss.ts. Page against model in Chromium and Firefox on five schemes: 0 different, but for 8 pixels of a pressed vertical windows-31 slider with a ghost (the core's rounding, not changed). checkPixels.ts on the fixture ran out of time (rc 124) with 0 different until then. Tests 46 passed, package 388 passed, tsc clean.

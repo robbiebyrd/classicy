@@ -3,12 +3,13 @@ id: 0298-5og
 title: 'Kaleidoscope 6.4: Scroll bars'
 purpose: Scroll bars take the scheme's art and thickness.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:49.620Z"
-updated: "2026-12-29T18:17:02.582Z"
+updated: "2026-12-29T20:58:03.681Z"
 started: "2026-12-29T18:17:02.582Z"
+completed: "2026-12-29T20:58:00.932Z"
 tags:
   - kaleidoscope
   - controls
@@ -32,17 +33,17 @@ links:
     - ["0026-dxy", "included", ["6.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -85,10 +86,10 @@ Message: `feat(kaleidoscope): scroll bars`. The full text is Step 6 of plan `002
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/scrollBars.test.ts
-- [ ] Scroll bars take the scheme's art and thickness.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/scrollBars.test.ts
+- [x] Scroll bars take the scheme's art and thickness.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -98,3 +99,5 @@ Message: `feat(kaleidoscope): scroll bars`. The full text is Step 6 of plan `002
 - `packages/kaleidoscope-converter/src/parts/scrollBars.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:58:03.681Z - Built src/parts/scrollBars.ts (SCROLL_BAR_ROWS, convertScrollBars, in PARTS) in 92653feafb and the pixel check states in 345813ee95. Fixture: both bars exact, 0 different pixels in 8 compositions at 120 and 201; scrollbarSize 16, thumb fixed at 23px; the ghost, double-headed and small forms the scheme has are reported as unused. checkPixels in Chromium: 6 states of each bar, 1920 pixels each, 0 different; findLeaks lists 0. Deviations: the fixture's track middle is one pixel, so its fill is solid, and tiling is tested on a changed art; the states are named pressedUp and pressedDown, with no separate thumb state; the host page sets the 16px thickness itself until 7.1; the page rests the thumb one pixel inside Kaleidoscope's place at each end (16 and 81, not 15 and 82, at length 120); a bar without a normal strip or a thumb is not converted. After review: 6.4 review fix, 74f4fe9149: scroll bar art shorter than two arrows and a middle (31 or 32 pixels) was reported exact but drawn with 15-pixel arrows in 16-pixel boxes, up to 150 different pixels in a state; the arrows are now cut as squares from the drawn strip, and the rules, the model and the check share the pieces. Browser check: 0 different in 6 states of both bars for 30, 31, 32 and 33 pixel art; 31 and 32 are exact. Tests now protect the compositions' values and the ids of the unused forms. Section tests 28 passed, package 383 passed, tsc clean. Limit: an even-length short art with two unlike middle columns is reported approximate.

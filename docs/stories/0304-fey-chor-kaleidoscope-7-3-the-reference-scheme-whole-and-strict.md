@@ -3,11 +3,12 @@ id: 0304-fey
 title: 'Kaleidoscope 7.3: The Reference scheme, whole and strict'
 purpose: One test pins what the converter makes of the Reference scheme, converted whole and strict.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T04:00:00.694Z"
-updated: "2026-12-29T04:00:00.694Z"
+updated: "2026-12-29T22:19:10.361Z"
+started: "2026-12-29T22:19:10.361Z"
 tags:
   - kaleidoscope
   - testing
@@ -36,6 +37,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 7.3: The Reference scheme, whole and strict
