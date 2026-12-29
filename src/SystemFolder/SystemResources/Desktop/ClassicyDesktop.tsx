@@ -169,6 +169,7 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import { ClassicyNotificationController } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationController.internal";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
+import { resolveClassicyScrollArrows } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 import { ClassicySessionElsewhere } from "@/SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
 import {
 	getClassicySessionStatus,
@@ -449,6 +450,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	// overrides the theme variables the layout changes (window placement's
 	// 0px `--menu-bar-height`), so it is spread after the theme's.
 	const layout = useClassicyAppearanceLayout();
+	// Whether a scroll bar has a pair of arrows at each end: the choice stored,
+	// where the package draws it (`layout.scrollBar.arrows`).
+	const doubleArrows = useAppManager(
+		(s) =>
+			resolveClassicyScrollArrows(s.System.Manager.Appearance, layout) ===
+			"double",
+	);
 	// The Finder Special menu's Restart and Shut Down: the Mac packages (no
 	// taskbar — Windows 98 uses its Start menu), unless the host opts out.
 	const shutdownCommands = useClassicyShutdownCommands();
@@ -1077,7 +1085,10 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			style={rootStyle}
 			className={classNames(
 				"classicyDesktop",
-				{ classicyDesktopSplitArrows: smartScrolling === false },
+				{
+					classicyDesktopSplitArrows: smartScrolling === false,
+					classicyDesktopDoubleArrows: doubleArrows,
+				},
 				className,
 			)}
 			onContextMenu={toggleDesktopContextMenu}
