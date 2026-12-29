@@ -3,11 +3,12 @@ id: 0313-nph
 title: 'Core parts 2.2: A pop-up window''s place and its tab'
 purpose: A pop-up window rests on the desktop's bottom edge, inside its width and under the menu bar, with no boxes in its bar and its title area as a tab that takes presses.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:33.691Z"
-updated: "2026-12-29T06:06:33.691Z"
+updated: "2026-12-29T13:54:43.146Z"
+started: "2026-12-29T13:54:43.146Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,6 +44,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.2: A pop-up window's place and its tab

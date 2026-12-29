@@ -3,11 +3,12 @@ id: 0329-vkb
 title: 'Core parts 6.1: The scroll arrow preference and the layout drawn'
 purpose: The person's scroll arrow choice is one of three layouts, kept in step with Smart Scrolling in both directions, and one function gives the layout drawn under a package.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:58.257Z"
-updated: "2026-12-29T06:49:10.301Z"
+updated: "2026-12-29T13:21:48.564Z"
+started: "2026-12-29T13:21:48.564Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -49,6 +50,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 6.1: The scroll arrow preference and the layout drawn

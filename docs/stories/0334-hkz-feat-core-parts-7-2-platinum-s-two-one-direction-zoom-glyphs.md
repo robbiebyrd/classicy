@@ -3,11 +3,12 @@ id: 0334-hkz
 title: 'Core parts 7.2: Platinum''s two one-direction zoom glyphs'
 purpose: Platinum draws the zoom box of a window that zooms one way as Figure 2 of the 1996 draft of the Mac OS 8 guidelines shows it, with the figure in the repository as evidence.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:04.651Z"
-updated: "2026-12-29T06:49:45.826Z"
+updated: "2026-12-29T13:45:48.507Z"
+started: "2026-12-29T13:45:48.507Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -54,6 +55,8 @@ progress:
     status: pending
   "8":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 7.2: Platinum's two one-direction zoom glyphs

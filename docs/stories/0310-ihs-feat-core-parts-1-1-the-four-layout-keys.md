@@ -3,11 +3,13 @@ id: 0310-ihs
 title: 'Core parts 1.1: The four layout keys'
 purpose: A package can declare, with four optional layout keys, that it draws pop-up windows, side title bars, small scroll bars and a set of scroll arrow layouts; absent, each key keeps what the core does today.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:30.197Z"
-updated: "2026-12-29T06:47:36.684Z"
+updated: "2026-12-29T13:29:54.600Z"
+started: "2026-12-29T13:08:41.212Z"
+completed: "2026-12-29T13:29:54.600Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -30,15 +32,17 @@ links:
     - ["0028-rsw", "included", ["1.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 1.1: The four layout keys
@@ -75,10 +79,10 @@ Message: `feat(appearance): layout keys for pop-up windows, side title bars, sma
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts
-- [ ] A package can declare, with four optional layout keys, that it draws pop-up windows, side title bars, small scroll bars and a set of scroll arrow layouts; absent, each key keeps what the core does today.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts
+- [x] A package can declare, with four optional layout keys, that it draws pop-up windows, side title bars, small scroll bars and a set of scroll arrow layouts; absent, each key keeps what the core does today.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -88,3 +92,5 @@ Message: `feat(appearance): layout keys for pop-up windows, side title bars, sma
 - `src/Appearance/ClassicyAppearancePackageSchema.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T13:29:53.638Z - Built the four optional layout keys (window.popup, window.sideTitleBar, scrollBar.small, scrollBar.arrows) in the type and schema, with CLASSICY_SCROLL_ARROWS and ClassicyScrollArrows exported from the defaults leaf and the package module; commit 151abad25. New tests seen failing first (5 failed, 277 passed), then 282 passed; tsc clean; all of src/Appearance 2536 passed. In the running example app a Platinum copy with all four keys registered, and copies with a repeated arrow name, an empty list and popup "yes" were refused by path. No deviations.

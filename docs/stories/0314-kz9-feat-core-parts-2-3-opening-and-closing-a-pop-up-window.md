@@ -3,11 +3,12 @@ id: 0314-kz9
 title: 'Core parts 2.3: Opening and closing a pop-up window'
 purpose: A click on a pop-up window's tab opens and closes it, and an open one closes by itself when it is no longer the front window of the front app.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:35.111Z"
-updated: "2026-12-29T06:47:50.921Z"
+updated: "2026-12-29T14:26:04.058Z"
+started: "2026-12-29T14:26:04.058Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -41,6 +42,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.3: Opening and closing a pop-up window

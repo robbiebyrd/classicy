@@ -3,11 +3,12 @@ id: 0327-bcc
 title: 'Core parts 5.2: Platinum''s small bars'
 purpose: Platinum draws small scroll bars 11 pixels thick, with a knob for the thickness and for the small thumb's grip.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:55.763Z"
-updated: "2026-12-29T06:51:09.307Z"
+updated: "2026-12-29T14:18:05.125Z"
+started: "2026-12-29T14:18:05.125Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -55,6 +56,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 5.2: Platinum's small bars

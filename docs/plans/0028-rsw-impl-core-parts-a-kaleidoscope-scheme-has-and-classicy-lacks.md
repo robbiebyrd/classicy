@@ -2,11 +2,11 @@
 id: 0028-rsw
 title: 'Core parts a Kaleidoscope scheme has and Classicy lacks: implementation'
 type: impl
-status: pending
+status: in_progress
 priority: "3"
 effort: XL
 created: "2026-12-29T06:04:25.596Z"
-updated: "2026-12-29T12:39:09.524Z"
+updated: "2026-12-29T14:38:46.505Z"
 tags:
   - appearance
   - kaleidoscope
@@ -30,17 +30,17 @@ progress:
   "1":
     status: pending
   "1.1":
-    status: pending
+    status: complete
   "1.2":
-    status: pending
+    status: complete
   "2":
     status: pending
   "2.1":
-    status: pending
+    status: complete
   "2.2":
-    status: pending
+    status: in_progress
   "2.3":
-    status: pending
+    status: in_progress
   "2.4":
     status: pending
   "2.5":
@@ -60,27 +60,27 @@ progress:
   "4":
     status: pending
   "4.1":
-    status: pending
+    status: in_progress
   "4.2":
-    status: pending
+    status: in_progress
   "4.3":
-    status: pending
+    status: in_progress
   "4.4":
     status: pending
   "5":
     status: pending
   "5.1":
-    status: pending
+    status: in_progress
   "5.2":
-    status: pending
+    status: in_progress
   "5.3":
     status: pending
   "6":
     status: pending
   "6.1":
-    status: pending
+    status: in_progress
   "6.2":
-    status: pending
+    status: in_progress
   "6.3":
     status: pending
   "6.4":
@@ -88,9 +88,9 @@ progress:
   "7":
     status: pending
   "7.1":
-    status: pending
+    status: complete
   "7.2":
-    status: pending
+    status: in_progress
   "8":
     status: pending
   "8.1":
@@ -109,6 +109,8 @@ progress:
     status: pending
   "9.2":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts a Kaleidoscope scheme has and Classicy lacks: implementation

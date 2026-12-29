@@ -3,11 +3,12 @@ id: 0323-fka
 title: 'Core parts 4.2: The measures of a side-titled window'
 purpose: A side-titled window's smallest size, title bar depth and content rectangle are measured for a bar on the left.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:48.891Z"
-updated: "2026-12-29T06:48:33.206Z"
+updated: "2026-12-29T13:43:02.362Z"
+started: "2026-12-29T13:43:02.362Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -45,6 +46,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 4.2: The measures of a side-titled window

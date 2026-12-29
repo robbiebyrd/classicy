@@ -3,11 +3,13 @@ id: 0312-yd1
 title: 'Core parts 2.1: The pop-up window kind'
 purpose: 'A window can be of the kind pop-up: it has the class `classicyWindowPopup` under a package that draws one, is a document window under any other, and its record in the store says which.'
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:31.987Z"
-updated: "2026-12-29T06:47:48.235Z"
+updated: "2026-12-29T14:18:39.598Z"
+started: "2026-12-29T13:21:18.024Z"
+completed: "2026-12-29T14:18:39.598Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -40,17 +42,19 @@ links:
     - ["0028-rsw", "included", ["2.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.1: The pop-up window kind
@@ -91,10 +95,10 @@ Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts
-- [ ] A window can be of the kind pop-up: it has the class `classicyWindowPopup` under a package that draws one, is a document window under any other, and its record in the store says which.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts
+- [x] A window can be of the kind pop-up: it has the class `classicyWindowPopup` under a package that draws one, is a document window under any other, and its record in the store says which.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -112,3 +116,5 @@ Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan
 - `src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:18:37.008Z - Built the pop-up window kind in commit 8cc919860109995b709af124558b7ce4876f74b6 (feat/core-parts-popup, 12 files): ClassicyWindowKind.ts, the widened types, the effective kind in ClassicyWindow with the class classicyWindowPopup, the record written again when the kind changes, collapse-all skipping pop-up windows, and the vocabulary part Popup. Failing first: 4 files failed, 7 tests failed and 104 passed; after: 113 passed in the same files, 1906 passed in step 5's run, tsc and the vocabulary check exit 0. Deviations: one effect does both the first and the repeated registration; the popup test finds the root in the document because a modal is drawn in a portal, so its modal test first failed on a null root. Checked in the example app in headless Chromium with a copy of Platinum that sets window.popup and the prop added to the Finder's window in the served module only; collapse-all was not driven in the browser.

@@ -3,11 +3,12 @@ id: 0326-4o4
 title: 'Core parts 5.1: Small scroll bars in the core'
 purpose: A utility window's scroll bars are small by default, any window or scroll area can ask for small bars, and small is inherited by what is inside, under a package that draws them.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:53.909Z"
-updated: "2026-12-29T06:48:48.431Z"
+updated: "2026-12-29T13:21:37.729Z"
+started: "2026-12-29T13:21:37.729Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -47,6 +48,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 5.1: Small scroll bars in the core

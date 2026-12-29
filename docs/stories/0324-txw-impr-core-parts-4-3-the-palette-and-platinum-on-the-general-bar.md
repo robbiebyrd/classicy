@@ -3,11 +3,12 @@ id: 0324-txw
 title: 'Core parts 4.3: The palette and Platinum on the general bar'
 purpose: The Application Switcher's horizontal palette is a side-titled utility window, and Platinum's rules for its bar are on the general class, with every drawn value unchanged.
 type: impr
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:50.798Z"
-updated: "2026-12-29T06:48:39.727Z"
+updated: "2026-12-29T14:33:05.516Z"
+started: "2026-12-29T14:33:05.516Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -53,6 +54,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 4.3: The palette and Platinum on the general bar

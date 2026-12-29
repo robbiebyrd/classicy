@@ -2,11 +2,11 @@
 id: 0026-dxy
 title: 'Kaleidoscope scheme converter: implementation'
 type: impl
-status: pending
+status: in_progress
 priority: "3"
 effort: XL
 created: "2026-12-28T20:40:19.357Z"
-updated: "2026-12-29T06:55:40.867Z"
+updated: "2026-12-29T14:37:27.110Z"
 tags:
   - appearance
   - kaleidoscope
@@ -29,13 +29,13 @@ progress:
   "1":
     status: pending
   "1.1":
-    status: pending
+    status: complete
   "1.2":
-    status: pending
+    status: in_progress
   "1.3":
-    status: pending
+    status: in_progress
   "1.4":
-    status: pending
+    status: in_progress
   "1.5":
     status: pending
   "1.6":
@@ -128,6 +128,8 @@ progress:
     status: pending
   "8.5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope scheme converter: implementation

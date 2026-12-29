@@ -3,11 +3,12 @@ id: 0268-myw
 title: 'Kaleidoscope 1.2: The `resizeOffset` layout key'
 purpose: A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:08.701Z"
-updated: "2026-12-29T05:17:11.870Z"
+updated: "2026-12-29T13:21:11.099Z"
+started: "2026-12-29T13:21:11.099Z"
 tags:
   - kaleidoscope
   - core
@@ -45,6 +46,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.2: The `resizeOffset` layout key

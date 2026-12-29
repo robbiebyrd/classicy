@@ -3,11 +3,13 @@ id: 0333-shw
 title: 'Core parts 7.1: The zoom direction on the zoom box'
 purpose: A zoom box says which way its window zooms, with an attribute a package can draw from; it says nothing for a full zoom or where the zoom maximizes.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:03.926Z"
-updated: "2026-12-29T06:49:32.727Z"
+updated: "2026-12-29T14:01:29.451Z"
+started: "2026-12-29T13:21:58.798Z"
+completed: "2026-12-29T14:01:29.450Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -31,15 +33,17 @@ links:
     - ["0028-rsw", "included", ["7.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 7.1: The zoom direction on the zoom box
@@ -76,10 +80,10 @@ Message: `feat(window): a zoom box says which way it zooms`. The full text is St
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.titlebar.test.tsx
-- [ ] A zoom box says which way its window zooms, with an attribute a package can draw from; it says nothing for a full zoom or where the zoom maximizes.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 7.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBar.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.titlebar.test.tsx
+- [x] A zoom box says which way its window zooms, with an attribute a package can draw from; it says nothing for a full zoom or where the zoom maximizes.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 7.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -90,3 +94,5 @@ Message: `feat(window): a zoom box says which way it zooms`. The full text is St
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.titlebar.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:01:27.366Z - Built section 7.1 in 5121797e0 (feat/core-parts-zoom): the title bar's `zoomMode` prop writes `data-classicy-zoom-mode` on the zoom box's wrapper, left out for "full" and where the zoom maximizes; attribute added to ClassicyVocabulary.json, generated files unchanged. Tests first: 2 failed | 53 passed, then 55 passed; the two tests of the attribute's absence passed before the change too. The wider Window and vocabulary run had 3 timeouts in 1431 tests at server load 39; those three files pass (50 of 50) with a 60 s limit on the command line. Checked in the example app with the Finder's windows patched in the browser to zoom one way: vertical took a 435x306 window to 435x873, horizontal to 1273x306, each with its attribute; under Windows 98 the box is Restore with no attribute; no console errors. No deviation in the code.

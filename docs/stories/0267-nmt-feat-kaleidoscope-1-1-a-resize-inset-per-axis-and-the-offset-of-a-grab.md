@@ -3,11 +3,13 @@ id: 0267-nmt
 title: 'Kaleidoscope 1.1: A resize inset per axis, and the offset of a grab'
 purpose: A resize can keep a different inset on each axis, and the core can compute how far the pointer was from a window's corner when its grow box was pressed.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:58:44.351Z"
-updated: "2026-12-29T05:17:08.662Z"
+updated: "2026-12-29T13:29:38.256Z"
+started: "2026-12-29T13:08:08.162Z"
+completed: "2026-12-29T13:29:38.256Z"
 tags:
   - kaleidoscope
   - core
@@ -27,15 +29,17 @@ links:
     - ["0026-dxy", "included", ["1.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.1: A resize inset per axis, and the offset of a grab
@@ -72,10 +76,10 @@ Message: `feat(window): a resize inset per axis and the offset of a grab`. The f
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowResize.test.ts
-- [ ] A resize can keep a different inset on each axis, and the core can compute how far the pointer was from a window's corner when its grow box was pressed.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowResize.test.ts
+- [x] A resize can keep a different inset on each axis, and the core can compute how far the pointer was from a window's corner when its grow box was pressed.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -83,3 +87,5 @@ Message: `feat(window): a resize inset per axis and the offset of a grab`. The f
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowResize.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T13:29:36.002Z - Built section 1.1 in f3b69f2fd: `computeClassicyWindowResize` takes one inset or a pair `[x, y]`, and the new exported `computeClassicyWindowGrabOffset` gives the offset of a grab. Tests: 8 failed first (function not exported, NaN for a pair), then 71 of 71 passed with the 63 existing ones unchanged; tsc and build:source pass. Measured: offset [-2, -39] and size [345, 231], as the plan gives; in the example app a Platinum window's grow by (-40, -30) went from 425 x 300 to 387 x 268, so the default inset of 5 is unchanged. No plan value was corrected; the corner logic is shared through an unexported helper, `growBoxFlips`.

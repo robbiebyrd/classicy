@@ -3,11 +3,12 @@ id: 0269-rlz
 title: 'Kaleidoscope 1.3: The key in the reference and the architecture notes'
 purpose: The reference and the architecture notes describe the `resizeOffset` layout key.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: XS
 created: "2026-12-29T03:59:10.595Z"
-updated: "2026-12-29T03:59:10.595Z"
+updated: "2026-12-29T13:50:59.017Z"
+started: "2026-12-29T13:50:59.017Z"
 tags:
   - kaleidoscope
   - docs
@@ -40,6 +41,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.3: The key in the reference and the architecture notes

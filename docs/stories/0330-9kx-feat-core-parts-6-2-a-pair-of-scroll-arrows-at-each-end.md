@@ -3,11 +3,12 @@ id: 0330-9kx
 title: 'Core parts 6.2: A pair of scroll arrows at each end'
 purpose: Under the layout `double` a scroll bar has a pair of arrows at each end, each twin scrolling, pressing and dimming with its arrow, and the desktop's root says so with a class.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:00.572Z"
-updated: "2026-12-29T06:49:16.592Z"
+updated: "2026-12-29T14:18:15.396Z"
+started: "2026-12-29T14:18:15.396Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -46,6 +47,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 6.2: A pair of scroll arrows at each end

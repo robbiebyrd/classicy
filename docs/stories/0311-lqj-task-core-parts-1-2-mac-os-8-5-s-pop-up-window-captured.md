@@ -3,11 +3,13 @@ id: 0311-lqj
 title: 'Core parts 1.2: Mac OS 8.5''s pop-up window, captured'
 purpose: Mac OS 8.5's pop-up window is captured in five reference pictures, indexed, and four open facts about it are answered from them.
 type: task
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:31.279Z"
-updated: "2026-12-29T06:47:39.866Z"
+updated: "2026-12-29T14:38:45.166Z"
+started: "2026-12-29T13:08:51.351Z"
+completed: "2026-12-29T14:38:45.166Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -33,15 +35,17 @@ links:
     - ["0028-rsw", "included", ["1.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 1.2: Mac OS 8.5's pop-up window, captured
@@ -78,9 +82,9 @@ Message: `docs(platinum): Mac OS 8.5 captures of the Finder's pop-up window`. Th
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run
-- [ ] Mac OS 8.5's pop-up window is captured in five reference pictures, indexed, and four open facts about it are answered from them.
-- [ ] The work is committed with the message section 1.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run
+- [x] Mac OS 8.5's pop-up window is captured in five reference pictures, indexed, and four open facts about it are answered from them.
+- [x] The work is committed with the message section 1.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -93,3 +97,5 @@ Message: `docs(platinum): Mac OS 8.5 captures of the Finder's pop-up window`. Th
 - `packages/appearance/platinum/resources/README.md` - Changed: The capture index: rows for the five captures and for the draft's Figure 2.
 
 ## Work Log
+
+### 2026-12-29T14:38:42.437Z - Built the `popup` scene in capture-references.mjs (own group) and five Mac OS 8.5 captures with index rows, commit affc89cf6. Answers: (1) the View menu reads "as Window" and "as Pop-up Window", in a group between dividers, the current one checked, no command key. (2) A window docked by a drop is closed. (3) The tab is centered on its window less 4 px (140 px from the left of a 412 px window with a 124 px tab; 134 from the left of a 395 px one with a 118 px tab); near a screen edge the tab keeps its place and the window is held so its contents stay on screen; the tab's width follows the icon and title. (4) Tab 124 wide, 19 rows above the window's top line, fill #CCCCCC, black line, white top and left, #999999 right and foot, #444444 shadow. Frame from outside in: top #000000 #FFFFFF #CCCCCC #CCCCCC #AAAAAA #000000, left #000000 #FFFFFF #AAAAAA #000000, right #000000 #999999 #EEEEEE #000000 with a #444444 shadow, no bottom frame. Corner handles 12 x 12 in the header strip, diagonals #555555, white, #777777, white, #777777, white on #DDDDDD. Deviation: the window is freed and dropped before the open and closed shots, because the menu command docks it partly off the screen's left edge and its closed tab under the Control Strip. Platinum's tests: 48 files, 1190 tests passed. After review: Review fixes, commit 6e947514d. Correction to answer 3 (what sets the tab's width): after the title's last ink come 13 px for "Macintosh HD" (last ink x 419, outline x 432) and 14 px for "Applications" (last ink x 370, outline x 384), counting the #999999 and #000000 lines at the right, so 11 or 12 px of fill and then the two lines; the earlier 12 and 13 were one short. The dragged tab outline is x 303-448, not 303-447 (index row corrected). At the drop the pointer was at (375, 479), not x 366: the scene seeks (366, 478), but a seek cannot check a pointer below y 470 and overshot (comment added in the script). The docked tab's center (370.5) is 4.5 px left of the pointer. Captures unchanged. Platinum tests 1190 passed; System 7 bin tests 118 passed.

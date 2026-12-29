@@ -3,11 +3,13 @@ id: 0322-ewi
 title: 'Core parts 4.1: The side title bar'
 purpose: A utility window can have its title bar down its left side, with the layout the Application Switcher's horizontal palette has, under a package that draws one.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:47.084Z"
-updated: "2026-12-29T06:48:29.440Z"
+updated: "2026-12-29T14:38:56.254Z"
+started: "2026-12-29T13:21:28.120Z"
+completed: "2026-12-29T14:38:56.254Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -34,17 +36,19 @@ links:
     - ["0028-rsw", "included", ["4.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 4.1: The side title bar
@@ -85,10 +89,10 @@ Message: `feat(window): a utility window with its title bar down the left side`.
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.scss.test.ts
-- [ ] A utility window can have its title bar down its left side, with the layout the Application Switcher's horizontal palette has, under a package that draws one.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.scss.test.ts
+- [x] A utility window can have its title bar down its left side, with the layout the Application Switcher's horizontal palette has, under a package that draws one.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -100,3 +104,5 @@ Message: `feat(window): a utility window with its title bar down the left side`.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.scss.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:38:55.329Z - 4.1 built in 24e8be761: ClassicyWindow's titleBarSide prop, the class classicyWindowUtilitySide under window.sideTitleBar, its layout and collapsed state in ClassicyWindow.scss, UtilitySide in the vocabulary and four ties in the cascade guard. New tests: 8 failed and 4 passed before, 12 passed after. Window folder and vocabulary: 1436 passed and 3 timed out under server load; the two files concerned pass with 60 s timeouts (30 of 30). src/Appearance, the Application Switcher and the repo guards: 3946 passed, with the same longer timeouts. Measured in Chromium on a 300x200 window: core sheet alone, bar 11x200 and contents 289x200; collapsed under Platinum, root 18x204, expanded again from its collapse box. Under Platinum the bar is 10x10 until 4.3 moves its rules. Deviations: copied comments reworded; collapsed rule placed with the sheet's other states. After review: 4.1 review fixes, commit 68b15305b: a collapsed side-titled window keeps the height it has open. A content-sized one measures its open height when it is shaded (browser: 400x78 open, 18x78 collapsed, was 18x402; the same after a reload while collapsed). The height cap stays while collapsed and only the width cap goes ([300, 600] at y 292 in a 700 viewport: bottom 876 open and collapsed; after a reload 404 high, bottom 696, both). Deviations: the frame reach is also measured for a window first drawn collapsed, and the whole-pixel fraction is added to the measured height. Six tests added; section validation 20 passed, Window folder and vocabulary 1456 passed at 60 s timeouts.

@@ -3,11 +3,12 @@ id: 0270-4by
 title: 'Kaleidoscope 1.4: Reading Mac OS 8.5''s icon families'
 purpose: A tool in the Platinum package reads Mac OS 8.5's icon families and writes the picture of each new system icon.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:12.571Z"
-updated: "2026-12-29T03:59:12.571Z"
+updated: "2026-12-29T14:37:25.913Z"
+started: "2026-12-29T14:37:25.913Z"
 tags:
   - kaleidoscope
   - icons
@@ -48,6 +49,8 @@ progress:
     status: pending
   "9":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.4: Reading Mac OS 8.5's icon families
