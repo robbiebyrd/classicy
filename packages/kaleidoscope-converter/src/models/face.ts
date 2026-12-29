@@ -1,6 +1,10 @@
 import type { Form } from "../parts.ts";
 import { crop, type Image, paste } from "../pixels.ts";
 
+/** Why a part drawn from the face of a form with a body pattern is `approximate`. */
+export const BODY_PATTERN_REASON =
+	"the body pattern is not drawn; the background color is used";
+
 /**
  * An element's art as Kaleidoscope paints it, for `sliceFromRecord` to cut: the
  * corners whole, the edges between them as thick as the record's `side`, and
@@ -10,7 +14,8 @@ import { crop, type Image, paste } from "../pixels.ts";
  * art's, stretched.
  *
  * Art with no record, or whose background is clear, is given as it is. A body
- * pattern (`element.bodyPattern`) is not drawn: its background color is.
+ * pattern (`element.bodyPattern`) is not drawn: its background color is, and
+ * the caller reports `BODY_PATTERN_REASON`.
  */
 export function faceOf({ image, element }: Form): Image {
 	const { slice, bgAnchor, colorSamples } = element;

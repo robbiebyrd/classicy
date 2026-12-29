@@ -9,7 +9,7 @@ import {
 	textColor,
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules, type Rules } from "../emit/sheet.ts";
-import { faceOf } from "../models/face.ts";
+import { BODY_PATTERN_REASON, faceOf } from "../models/face.ts";
 import { layOver } from "../models/fills.ts";
 import {
 	drawNineSlice,
@@ -115,7 +115,10 @@ class PartRules {
 	}
 }
 
-/** Picks a part's forms, and keeps the first reason why one was borrowed. */
+/**
+ * Picks a part's forms and cuts them, and keeps the first reason why the part
+ * is not the scheme's drawing: a form was borrowed, or has a body pattern.
+ */
 class Picker {
 	reason: string | undefined;
 	readonly #forms: Forms;
@@ -128,6 +131,11 @@ class Picker {
 		const { form, borrowed } = pickForm(this.#forms, wanted, nearest);
 		if (borrowed) this.reason ??= BORROWED_REASON(wanted, nearest);
 		return form;
+	}
+
+	slice(form: Form): NineSlice {
+		if (form.element.bodyPattern) this.reason ??= BODY_PATTERN_REASON;
+		return sliceOf(form);
 	}
 
 	report(part: string): PartReport {
@@ -208,7 +216,7 @@ function convertMenuBar(forms: Forms, scope: string, art: ArtStore): Converted {
 			: null;
 	const draw = (selector: string, form: Form, name: string) =>
 		css.scheme(selector, [
-			...sliceDeclarations(sliceOf(form), art, `menu-bar-${name}`),
+			...sliceDeclarations(picker.slice(form), art, `menu-bar-${name}`),
 			...colorOf(form),
 		]);
 
@@ -216,6 +224,10 @@ function convertMenuBar(forms: Forms, scope: string, art: ArtStore): Converted {
 		// Platinum's black bottom row is a border: without it the titles and the
 		// grip, as the scheme's art for them, are as tall as the bar.
 		css.reset(BAR, [...KEEP_BOX, "border-bottom-width: 0"]);
+		// A pull-down still hangs over the bar's last row, as Platinum has it.
+		css.reset(each(TITLES, [" > .classicyMenuWrapper > .classicySubMenu"]), [
+			"margin-top: calc(var(--window-border-size) * -1)",
+		]);
 		draw(BAR, background, "background");
 	}
 	if (item)
@@ -312,12 +324,17 @@ function convertLists(
 	art: ArtStore,
 ): Converted {
 	if (hasNone(forms)) return notConverted(part);
+	const picker = new Picker(forms);
 	const css = new PartRules(scope);
 	const { background, selected, divider } = forms;
 	const lists = [...framed, ...popUp];
 	const hasPopUp = popUp.length > 0;
 	const slice = (form: Form, name: string) =>
-		sliceDeclarations(sliceOf(form), art, `${part.replace(".", "-")}-${name}`);
+		sliceDeclarations(
+			picker.slice(form),
+			art,
+			`${part.replace(".", "-")}-${name}`,
+		);
 
 	if (background) {
 		const color = colorOf(background);
@@ -366,7 +383,7 @@ function convertLists(
 		]);
 	return {
 		rules: css.rules,
-		reports: [new Picker(forms).report(part)],
+		reports: [picker.report(part)],
 		models: [
 			modelOf(part, {
 				background: drawForm(background),
@@ -436,6 +453,7 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
 	css.reset(POPUP, KEEP_BOX);
 	css.reset(INDICATOR, KEEP_BOX);
 	css.reset(`${INDICATOR}.open::before`, CLEAR_PSEUDO);
+	css.scheme(`${POPUP} img`, SMOOTH);
 
 	const url = (glyph: Form, name: string) =>
 		`${art.add(`popup-menu-${name}`, glyph.image)} center no-repeat`;
@@ -447,7 +465,7 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
 		glyphName: string,
 	) => {
 		const [background, ...rest] = sliceDeclarations(
-			sliceOf(arrow),
+			picker.slice(arrow),
 			art,
 			`popup-menu-${name}`,
 		);
@@ -471,7 +489,7 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
 		const only = forms.only
 			? picker.pick(`only${form}`, "only")
 			: picker.pick("only", "arrow") && arrow;
-		const textSlice = openEnd(sliceOf(text));
+		const textSlice = openEnd(picker.slice(text));
 
 		css.scheme(`${POPUP}${root}`, [
 			...sliceDeclarations(textSlice, art, `popup-menu-text-${state}`),
@@ -494,7 +512,7 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
 		if (only)
 			css.scheme(
 				`${POPUP}${MINI}${root}`,
-				sliceDeclarations(sliceOf(only), art, `popup-menu-only-${state}`),
+				sliceDeclarations(picker.slice(only), art, `popup-menu-only-${state}`),
 			);
 		css.scheme(`${MINI}${indicator}`, [
 			`background: ${smallGlyph ? url(smallGlyph, smallName) : "none"}`,

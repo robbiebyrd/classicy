@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { composeButton } from "@khawkins98/scriptoscope";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { composeBevelButton, composeButton } from "@khawkins98/scriptoscope";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNCHECKED_REASON } from "../check.ts";
 import { KEEP_BOX } from "../emit/controlCss.ts";
 import { ArtStore, type Rules, scopeOf } from "../emit/sheet.ts";
@@ -11,6 +11,16 @@ import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
 import { PARTS } from "./index.ts";
+
+// The real compositor, wrapped so that a test can see how it is called.
+vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
+	const original =
+		await importOriginal<typeof import("@khawkins98/scriptoscope")>();
+	return {
+		...original,
+		composeBevelButton: vi.fn(original.composeBevelButton),
+	};
+});
 
 const SCOPE = scopeOf("test");
 const BEVEL =
@@ -69,6 +79,16 @@ const propertyOf = (declarations: string[], property: string) =>
 		.find((each) => each.startsWith(`${property}: `))
 		?.slice(property.length + 2);
 
+/** The selectors of the scheme's rules that lose their art, or get other art. */
+const changedRules = (bare: Converted) =>
+	rulesIn(converted.rules.scheme)
+		.filter(
+			({ selector, declarations }) =>
+				declarationsOf(bare.rules.scheme, selector).join() !==
+				declarations.join(),
+		)
+		.map(({ selector }) => selector);
+
 const bothOf = ({ reset, scheme }: Rules) => [
 	...rulesIn(reset),
 	...rulesIn(scheme),
@@ -95,6 +115,14 @@ describe("the push button", () => {
 		expect(new Set(backgrounds).size).toBe(3);
 		for (const background of backgrounds)
 			expect(background).toMatch(/^url\("data:image\/png;base64,/);
+	});
+
+	it.each([
+		["pressed", -10238, PRESSED],
+		["disabled", -10240, ".classicyButton:disabled"],
+	])("draws the %s button with that form's art", async (_, id, selector) => {
+		const bare = await convert(withoutElements(source, [id]));
+		expect(changedRules(bare)).toEqual([selector]);
 	});
 
 	it("keeps the button's box", () => {
@@ -265,6 +293,8 @@ describe("the default ring", () => {
 			reason: "no disabled art; the normal art is used",
 		});
 		expect(reportOf(bare, "button.push")?.status).toBe("exact");
+		// Only the dimmed ring was drawn with it.
+		expect(changedRules(bare)).toEqual([DIMMED_RING]);
 	});
 
 	it("keeps Platinum's ring around the scheme's button when it has none", async () => {
@@ -336,6 +366,67 @@ describe("the bevel buttons", () => {
 			"rgb(255 253 245)",
 		);
 		expect(colorOf(`${NORMAL}.disabled`)).toBe("rgb(118 110 96)");
+	});
+
+	// `off` is not here: a button without it is not converted. Six rules have six
+	// backgrounds, so its art is on the rule that none of these change.
+	it.each([
+		["offPressed", [-10174, -10165, -10156], ".pressed"],
+		["offDisabled", [-10176, -10167, -10158], ".disabled"],
+		["on", [-10172, -10163, -10154], ".checked"],
+		["onPressed", [-10171, -10162, -10153], ".checked.pressed"],
+		["onDisabled", [-10173, -10164, -10155], ".checked.disabled"],
+	])("draws the state %s with that form's art", async (_, ids, classes) => {
+		const bare = await convert(withoutElements(source, ids));
+		expect(changedRules(bare)).toEqual(
+			[SMALL, NORMAL, LARGE].map((base) =>
+				classes === ".checked"
+					? `${base}.checked, ${base}.mixed`
+					: `${base}${classes}`,
+			),
+		);
+	});
+
+	it.each([
+		["off", { on: false, pressed: false, disabled: false }],
+		["offPressed", { on: false, pressed: true, disabled: false }],
+		["offDisabled", { on: false, pressed: false, disabled: true }],
+		["on", { on: true, pressed: false, disabled: false }],
+		["onPressed", { on: true, pressed: true, disabled: false }],
+		["onDisabled", { on: true, pressed: false, disabled: true }],
+	])("draws the model's state %s as Scriptoscope does", async (state, options) => {
+		for (const [part, small] of [
+			["bevel-button.small", true],
+			["bevel-button.normal", false],
+		] as const) {
+			const composed = await composeBevelButton(source.owned, {
+				minWidth: 83,
+				height: 33,
+				small,
+				...options,
+			});
+			if (!composed) throw new Error("no composition");
+			const model = converted.models.find((each) => each.part === part);
+			expect(model?.draw(state, 83, 33), part).toEqual(fromPixels(composed));
+		}
+	});
+
+	it("takes each size from Scriptoscope's set of that size", async () => {
+		// The fixture's two sets have the same pixels: only the calls differ.
+		const smallIds = [-10175, -10174, -10176, -10172, -10171, -10173];
+		const normalIds = [-10166, -10165, -10167, -10163, -10162, -10164];
+		const compose = vi.mocked(composeBevelButton);
+		for (const [others, small] of [
+			[normalIds, true],
+			[smallIds, false],
+		] as const) {
+			compose.mockClear();
+			await convert(withoutElements(source, [...others]));
+			// Six states, at three sizes to fit the slice and one to check it.
+			expect(compose).toHaveBeenCalledTimes(24);
+			for (const [, options] of compose.mock.calls)
+				expect(options?.small).toBe(small);
+		}
 	});
 
 	it("gives a dimmed button that is on the last word", () => {

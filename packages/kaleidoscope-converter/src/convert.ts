@@ -1,4 +1,4 @@
-import { EMPTY_THEME, packageFiles } from "./emit/packageFiles.ts";
+import { packageFiles } from "./emit/packageFiles.ts";
 import {
 	ArtStore,
 	assembleSheet,
@@ -8,7 +8,9 @@ import {
 } from "./emit/sheet.ts";
 import { loadInheritedCss } from "./inherited.ts";
 import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
+import { aliasBadgeRule, convertIcons } from "./parts/icons.ts";
 import { PARTS } from "./parts/index.ts";
+import { convertTheme } from "./parts/theme.ts";
 import {
 	type Converted,
 	guarded,
@@ -59,6 +61,8 @@ function validateOptions({ id, name }: ConvertOptions): void {
 /**
  * Converts a scheme that `readScheme` gave, and leaves it open. Rejects with a
  * `ConversionError`; a part that fails is in the report, and does not reject.
+ * Art that would give the theme a measurement the core refuses rejects with a
+ * plain `Error`.
  */
 export async function convertSource(
 	source: SchemeSource,
@@ -81,7 +85,23 @@ export async function convertSource(
 				() => convert(source, scope, art),
 			),
 		);
-	const rules = mergeRules(converted.map((each) => each.rules));
+	const {
+		icons,
+		systemArt,
+		aliasBadgeBox,
+		report: placed,
+	} = convertIcons(source);
+	const rules = mergeRules([
+		...converted.map((each) => each.rules),
+		{
+			reset: "",
+			scheme: aliasBadgeBox ? aliasBadgeRule(scope, aliasBadgeBox) : "",
+		},
+	]);
+	const { theme, reports } = convertTheme(
+		source,
+		converted.map((each) => each.measurements),
+	);
 	const report: Report = {
 		generator: REPORT_GENERATOR,
 		versions: { tool: TOOL_VERSION, scriptoscope: SCRIPTOSCOPE_VERSION },
@@ -92,8 +112,8 @@ export async function convertSource(
 			sha256: source.sha256,
 		},
 		package: { id, name },
-		parts: converted.flatMap((each) => each.reports),
-		icons: { declared: [], own: [], controlArt: [] },
+		parts: [...converted.flatMap((each) => each.reports), ...reports],
+		icons: placed,
 	};
 	if (options.strict) {
 		const parts = approximateParts(report).map(({ part }) => part);
@@ -111,10 +131,10 @@ export async function convertSource(
 		slug,
 		sheet: assembleSheet(loadInheritedCss(), id, rules),
 		art,
-		theme: EMPTY_THEME,
+		theme,
 		layout: mergeLayouts(converted),
-		icons: [],
-		systemArt: {},
+		icons,
+		systemArt,
 		report,
 	});
 	const models = converted.flatMap((each) => each.models);

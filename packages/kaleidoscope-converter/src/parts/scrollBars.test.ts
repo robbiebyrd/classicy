@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import * as scriptoscope from "@khawkins98/scriptoscope";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
 import { drawStrip, stripFromArt } from "../models/strip.ts";
 import type { Converted } from "../parts.ts";
@@ -16,6 +17,9 @@ import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import { convertScrollBars, SCROLL_BAR_ROWS } from "./scrollBars.ts";
+
+// Scriptoscope as it is, with its calls on record.
+vi.mock("@khawkins98/scriptoscope", { spy: true });
 
 const scope = scopeOf("kaleidoscope-test");
 /** Takes away Platinum's paint, and the thumb's grip, which is a picture. */
@@ -146,6 +150,35 @@ const shorter = (image: Image): Image => {
 const convertWithout = (ids: number[]) =>
 	convertScrollBars(withoutElements(source, ids), scope, new ArtStore());
 
+/** The type `cicn`, a color icon. */
+const CICN = 0x6369636e;
+
+/** The scheme's fork with only the first `length` columns of some pictures. */
+function shortened(ids: number[], length: number): Uint8Array {
+	const fork = source.fork.slice();
+	const view = new DataView(fork.buffer);
+	const map = view.getUint32(4);
+	const types = map + view.getUint16(map + 24);
+	for (let type = 0; type <= view.getUint16(types); type++) {
+		const typeAt = types + 2 + 8 * type;
+		if (view.getUint32(typeAt) !== CICN) continue;
+		const list = types + view.getUint16(typeAt + 6);
+		for (let i = 0; i <= view.getUint16(typeAt + 4); i++) {
+			const at = list + 12 * i;
+			if (!ids.includes(view.getInt16(at))) continue;
+			const picture =
+				view.getUint32(0) + (view.getUint32(at + 4) & 0xffffff) + 4;
+			// The bounds of its pixels, its mask and its bitmap.
+			for (const bounds of [6, 56, 70])
+				view.setInt16(
+					picture + bounds + 6,
+					view.getInt16(picture + bounds + 2) + length,
+				);
+		}
+	}
+	return fork;
+}
+
 const reportsOf = async (changed: SchemeSource) =>
 	(await convertScrollBars(changed, scope, new ArtStore())).reports;
 
@@ -181,6 +214,28 @@ describe("convertScrollBars", () => {
 				checkedSizes: ["16x120", "16x201"],
 			},
 		]);
+	});
+
+	it("checks each state at both lengths, and the thumb at three places", async () => {
+		const compose = vi.mocked(scriptoscope.composeScrollbar);
+		compose.mockClear();
+		await convertScrollBars(source, scope, new ArtStore());
+		expect(compose.mock.calls.map(([, options]) => options)).toEqual(
+			(["horizontal", "vertical"] as const).flatMap((orientation) =>
+				[120, 201].flatMap((length) =>
+					[
+						{ state: "disabled" },
+						{ state: "inactive" },
+						{ state: "normal", value: 0 },
+						{ state: "normal", value: 0.5 },
+						{ state: "normal", value: 1 },
+						{ state: "pressed", pressedPart: "up", value: 0.5 },
+						{ state: "pressed", pressedPart: "down", value: 0.5 },
+						{ state: "pressed", pressedPart: "thumb", value: 0.5 },
+					].map((options) => ({ orientation, length, ...options })),
+				),
+			),
+		);
 	});
 
 	// One pixel of one form is changed, and Scriptoscope still draws the
@@ -269,6 +324,78 @@ describe("convertScrollBars", () => {
 		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, tiled)).toBe(
 			`background: ${urlOf(middle)} 0 0 repeat-x; ${BOX}`,
 		);
+	});
+
+	// The ends of so short an art are 15 pixels long, and the core's arrows 16.
+	it.each([
+		31, 32,
+	])("fills the arrows' boxes from an art of %i pixels", async (length) => {
+		const short = await readScheme(
+			shortened([-8285, -8286, -8287, -8288], length),
+		);
+		try {
+			const art = short.element(-8286)?.image as Image;
+			expect([art.width, art.height]).toEqual([length, 16]);
+			const bars = await convertScrollBars(short, scope, new ArtStore());
+			expect(bars.reports[0]).toEqual({
+				part: "scroll-bar.horizontal",
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: ["120x16", "201x16"],
+			});
+			const whole = drawStrip(stripFromArt(art, "x"), 120);
+			expect(bodyOf(`${HORIZONTAL} ${START}`, bars)).toBe(
+				`order: 10; ${sprite(urlOf(crop(whole, FIRST)))}`,
+			);
+			expect(bodyOf(`${HORIZONTAL} ${END}`, bars)).toBe(
+				sprite(urlOf(crop(whole, { ...FIRST, x: 104 }))),
+			);
+			// The thumb is where the core rests it, after the arrow's box.
+			paste(whole, artOf(-10206), 16, 0);
+			const drawn = bars.models[0].draw("normal", 120, 16);
+			expect(drawn && differingPixels(drawn, whole)).toBe(0);
+		} finally {
+			short.dispose();
+		}
+	});
+
+	it("goes on with the middle's tiles where a short art's arrow stops", async () => {
+		// Every column is another color: the middle is columns 15 and 16.
+		const art = createImage(32, 16);
+		for (let i = 0; i < 32 * 16; i++)
+			art.data.set([(i % 32) * 8, 0, 0, 255], i * 4);
+		const columns = (...from: number[]) => {
+			const image = createImage(from.length, 16);
+			for (const [at, x] of from.entries())
+				paste(image, crop(art, { x, y: 0, w: 1, h: 16 }), at, 0);
+			return image;
+		};
+		const run = (from: number, to: number) =>
+			Array.from({ length: to - from }, (_, i) => from + i);
+		const bars = await convertScrollBars(
+			withArt(-8286, () => art),
+			scope,
+			new ArtStore(),
+		);
+		expect(bodyOf(`${HORIZONTAL} ${START}`, bars)).toBe(
+			`order: 10; ${sprite(urlOf(columns(...run(0, 16))))}`,
+		);
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, bars)).toContain(
+			`${urlOf(columns(16, 15))} 0 0 repeat-x`,
+		);
+		expect(bodyOf(`${HORIZONTAL} ${END}`, bars)).toBe(
+			sprite(urlOf(columns(...run(16, 32)))),
+		);
+		// The end arrow's picture is one, so its first column is the tile's next
+		// in a bar of an even length only. The model shows what the page does.
+		const odd = bars.models[0].draw("normal", 121, 16);
+		expect(
+			odd &&
+				differingPixels(
+					crop(odd, { x: 104, y: 0, w: 17, h: 16 }),
+					columns(16, ...run(16, 32)),
+				),
+		).toBe(0);
 	});
 
 	it("fixes the thumb's length", () => {
