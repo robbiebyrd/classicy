@@ -1,6 +1,7 @@
 import type { ConvertPart, ElementRow } from "../parts.ts";
 import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
 import { convertMenus, MENU_ROWS } from "./menus.ts";
+import { convertSmallControls, SMALL_CONTROL_ROWS } from "./smallControls.ts";
 import { convertWindows } from "./windows.ts";
 
 /**
@@ -13,5 +14,6 @@ export const PARTS: readonly {
 }[] = [
 	{ rows: [], convert: convertWindows },
 	{ rows: BUTTON_ROWS, convert: convertButtons },
+	{ rows: SMALL_CONTROL_ROWS, convert: convertSmallControls },
 	{ rows: MENU_ROWS, convert: convertMenus },
 ];
