@@ -1,7 +1,7 @@
-import { createImage, crop, type Image, paste, type Rect } from "../pixels.ts";
+import { createImage, type Image, paste } from "../pixels.ts";
+import { drawFill } from "./fills.ts";
 import {
 	type Fill,
-	type FillMode,
 	type FrameState,
 	fillLengths,
 	type Run,
@@ -18,21 +18,6 @@ interface Piece {
 
 const lengthOf = (run: Run | null) => run?.length ?? 0;
 const atLeastZero = (length: number) => Math.max(0, length);
-
-/**
- * Which step of a fill's picture shows at `at`, as CSS draws it. A stretched
- * picture is sampled at the centers of the page's pixels, which is where a
- * browser samples a pixelated image and Scriptoscope does not.
- */
-const SOURCE: Record<
-	FillMode,
-	(at: number, period: number, length: number) => number
-> = {
-	solid: () => 0,
-	tile: (at, period) => at % period,
-	"tile-end": (at, period, length) => period - 1 - ((length - 1 - at) % period),
-	stretch: (at, period, length) => Math.floor(((at + 0.5) * period) / length),
-};
 
 /** The fills that share a stretch of a side, and the fixed pieces between. */
 function layOutFills(side: Side, start: number, length: number): Piece[] {
@@ -132,21 +117,18 @@ function drawPieces(
 	x: number,
 	y: number,
 ): void {
-	const pasteAt = (image: Image, at: number) =>
-		paste(frame, image, vertical ? x : x + at, vertical ? y + at : y);
 	for (const { art, start, length } of pieces) {
-		if (!("mode" in art)) {
-			pasteAt(art.image, start);
-			continue;
-		}
-		const { image, mode, period } = art;
-		for (let at = 0; at < length; at++) {
-			const step = SOURCE[mode](at, period, length);
-			const line: Rect = vertical
-				? { x: 0, y: step, w: image.width, h: 1 }
-				: { x: step, y: 0, w: 1, h: image.height };
-			pasteAt(crop(image, line), start + at);
-		}
+		const { image } = art;
+		const drawn =
+			"mode" in art
+				? drawFill(
+						art,
+						length,
+						vertical ? image.width : image.height,
+						vertical ? "y" : "x",
+					)
+				: image;
+		paste(frame, drawn, vertical ? x : x + start, vertical ? y + start : y);
 	}
 }
 

@@ -1,4 +1,5 @@
 import type { Check } from "../check.ts";
+import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
 	type Fill,
 	type FrameState,
@@ -52,8 +53,20 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
+const MODAL_BAR = " > .classicyWindowTitleBarModal";
+const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const withPseudo = (parts: string[]) =>
 	parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
+
+/** Whether a kind is a modal window, which the core gives parts of its own. */
+const isModal = ({ selector }: WindowKind) =>
+	selector.startsWith(".classicyWindow.classicyWindowModal");
+
+/**
+ * The padding above and below a modal window's contents, two border widths
+ * each, which stays as the inner margin of the dialog.
+ */
+const MODAL_PADDING = 4;
 
 /** The side of a proxy icon, and the pixels between it and the title's text. */
 const ICON_SIZE = 16;
@@ -103,68 +116,73 @@ function sideLayers(
 	name: string,
 	keep: Keep,
 ): string[] {
+	/** A piece's layer, unless its picture has no pixels. */
 	const layer = (
 		piece: string,
-		image: Image,
-		along: string,
-		rest: string,
-		size?: string,
+		{ image }: Run | Fill,
+		layerOf: (url: string, across: string) => string,
 	) => {
 		const url = keep(`${name}-${piece}`, image);
-		if (!url) return [];
 		const thickness = axis === "x" ? image.height : image.width;
-		const inOrder = (a: string, b: string) =>
-			axis === "x" ? `${a} ${b}` : `${b} ${a}`;
-		const position = inOrder(along, across(thickness));
-		const sized = size ? ` / ${inOrder(size, `${thickness}px`)}` : "";
-		return [`${url} ${position}${sized} ${rest}`];
+		return url ? [layerOf(url, across(thickness))] : [];
 	};
+	const runLayer = (piece: string, run: Run, along: string, clip: string) =>
+		layer(piece, run, (url, across) => {
+			const place = axis === "x" ? `${along} ${across}` : `${across} ${along}`;
+			return `${url} ${place} no-repeat ${clip}`;
+		});
+	const placeFill = (
+		piece: string,
+		fill: Fill,
+		place: Omit<FillPlace, "across">,
+	) =>
+		layer(
+			piece,
+			fill,
+			(url, across) =>
+				`${fillLayer(fill, url, axis, { ...place, across })} ${box}`,
+		);
+
 	const { lead, trail, between, fills } = side;
 	const ends = [
-		...(lead
-			? layer("lead", lead.image, pixels(offset), "no-repeat border-box")
-			: []),
-		...(trail
-			? layer("trail", trail.image, "100%", "no-repeat border-box")
-			: []),
+		...(lead ? runLayer("lead", lead, pixels(offset), "border-box") : []),
+		...(trail ? runLayer("trail", trail, "100%", "border-box") : []),
 	];
-
-	const tiled = tiledFill(side);
-	if (tiled)
-		return [
-			...ends,
-			...layer(
-				"fill",
-				tiled.image,
-				tiled.mode === "tile" ? pixels(start) : allBut(end),
-				`repeat-${axis} ${box}`,
-			),
-		];
-
 	// A percentage of a place is of the box less the piece that it is for. So
 	// each place is counted from the room that the other pieces share.
 	const fixed = start + end + total(between);
 	const count = fills.length;
+	if (count === 1)
+		return [
+			...ends,
+			...placeFill("fill", fills[0], {
+				start: pixels(start),
+				end: allBut(end),
+				length: allBut(fixed),
+			}),
+		];
+
 	const before = (i: number) => start + total(between.slice(0, i));
 	return [
 		...ends,
 		...between.flatMap((run, i) =>
-			layer(
+			runLayer(
 				`between-${i + 1}`,
-				run.image,
+				run,
 				after(fixed - run.length, count, i + 1, before(i)),
-				`no-repeat ${box}`,
+				box,
 			),
 		),
-		...fills.flatMap(({ image }, i) =>
-			layer(
-				count === 1 ? "fill" : `fill-${i + 1}`,
-				image,
-				after(fixed, count - 1, i, before(i)),
-				`no-repeat ${box}`,
-				count === 1 ? allBut(fixed) : share(fixed, count, i),
-			),
-		),
+		// Tiles would run over the whole box. Beside other fills they are drawn
+		// stretched, as `asPageDraws` has them.
+		...fills.flatMap((fill, i) => {
+			const place = after(fixed, count - 1, i, before(i));
+			return placeFill(
+				`fill-${i + 1}`,
+				fill.mode === "solid" ? fill : { ...fill, mode: "stretch" },
+				{ start: place, end: place, length: share(fixed, count, i) },
+			);
+		}),
 	];
 }
 
@@ -371,9 +389,10 @@ function windowRules(
 	window: string,
 	state: FrameState,
 	collapsed: boolean,
-	titleBar: boolean,
+	kind: WindowKind,
 	keep: Keep,
 ): string[] {
+	const { titleBar } = kind;
 	const { top, right, bottom, left } = state.insets;
 	const height = `${top + bottom}px`;
 	return [
@@ -393,6 +412,17 @@ function windowRules(
 					`--window-contents-chrome-height: ${titleBar ? top : 0}px`,
 					`--window-contents-header-chrome-height: calc(${titleBar ? top : 0}px + ${HEADER_HEIGHT})`,
 				),
+		// Platinum sizes these contents without the property above. Its height
+		// for a window with no title bar fits as it is.
+		...(isModal(kind) && titleBar && !collapsed
+			? [
+					rule(
+						window,
+						[MODAL_CONTENTS],
+						`height: calc(100% - ${top}px - ${MODAL_PADDING}px)`,
+					),
+				]
+			: []),
 		bottomRule(window, state, keep),
 		uprightRule(
 			window,
@@ -542,7 +572,10 @@ function titleBarRules(
 			window,
 			[TEXT],
 			"box-sizing: border-box",
-			"flex: 0 1 auto",
+			// The areas beside it give up their room first, and only then is the
+			// text cut: shrinking all three together would cut it too early.
+			"flex: 0 0 auto",
+			"max-width: 100%",
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
 			"font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif",
@@ -623,8 +656,16 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 				rule(window, [LEFT, RIGHT], "background: none"),
 				rule(window, [TEXT], "will-change: auto"),
 			]
-		: []),
+		: [rule(window, [BAR], "display: none")]),
 	rule(window, [" > .classicyWindowContents"], "border: 0", "box-shadow: none"),
+];
+
+/** Takes away what Platinum paints on the parts of a modal window only. */
+const modalResetRules = (window: string): string[] => [
+	rule(window, [""], "background: none"),
+	rule(window, [MODAL_BAR], "background: none", "box-shadow: none"),
+	rule(window, [MODAL_CONTENTS], "border-top: 0", "box-shadow: none"),
+	rule(window, withPseudo([MODAL_BAR, MODAL_CONTENTS]), "content: none"),
 ];
 
 /**
@@ -671,7 +712,7 @@ export function frameRules(
 		if (!state) return;
 		const collapsed = classes.startsWith(".collapsed");
 		rules.push(
-			...windowRules(window + classes, state, collapsed, titleBar, keep(form)),
+			...windowRules(window + classes, state, collapsed, kind, keep(form)),
 		);
 		// A window with no collapsed form keeps the bar it has open.
 		if (titleBar && (!collapsed || model.collapsed))
@@ -694,7 +735,10 @@ export function frameRules(
 		add(".collapsed.inactive", "inactive", model.inactive);
 	}
 	return {
-		reset: resetRules(window, titleBar).join("\n"),
+		reset: [
+			...resetRules(window, titleBar),
+			...(isModal(kind) ? modalResetRules(window) : []),
+		].join("\n"),
 		scheme: rules.join("\n"),
 	};
 }

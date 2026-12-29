@@ -1,4 +1,4 @@
-import { frameRules } from "../emit/frameCss.ts";
+import { checksOf, frameRules } from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
 import { fitWindow, type WindowModel } from "../models/frame.ts";
@@ -57,7 +57,7 @@ function convertWindow(
 	if (!model.active && !model.builtIn) return noArt();
 	return {
 		rules: frameRules(model, scope, kind, art),
-		reports: [partReport(part, model.checks)],
+		reports: [partReport(part, checksOf(model, kind))],
 		// Kaleidoscope's built-in frame is Platinum's here: no model draws it.
 		models: model.builtIn ? [] : [partModel(part, model)],
 		measurements: {},

@@ -24,11 +24,23 @@ const DIALOG: WindowKind = {
 		".classicyWindow.classicyWindowModal.classicyWindowModalFixed:not(.classicyWindowRed)",
 	titleBar: false,
 };
+const ALERT: WindowKind = {
+	selector:
+		".classicyWindow.classicyWindowModal.classicyWindowModalFixed.classicyWindowRed",
+	titleBar: false,
+};
+const MOVABLE_MODAL: WindowKind = {
+	selector:
+		".classicyWindow.classicyWindowModal:not(.classicyWindowModalFixed, .classicyAlertMovableWindow)",
+	titleBar: true,
+};
 
 const BAR = " > .classicyWindowTitleBar";
 const TEXT = `${BAR} .classicyWindowTitleText`;
 const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
+const MODAL_BAR = " > .classicyWindowTitleBarModal";
+const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
 const ICON = `${BAR} .classicyWindowIcon`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
@@ -461,7 +473,9 @@ describe("frameRules on a document window", () => {
 			}
 			expect(read(TEXT)).toMatchObject({
 				"box-sizing": ["border-box"],
-				flex: ["0 1 auto"],
+				// It gives way only once the areas beside it have no room left.
+				flex: ["0 0 auto"],
+				"max-width": ["100%"],
 				height: ["36px"],
 				padding: ["0 5px 0 5px"],
 				"font-family": ["var(--ui-font-chrome, var(--ui-font)), sans-serif"],
@@ -654,6 +668,79 @@ describe("frameRules on a frame with no title", () => {
 		expect(reader(scheme, DIALOG)("::after")?.background[0]).toContain(
 			`${url(top.after?.fills[0].image)} 0 0 repeat-x content-box`,
 		);
+	});
+});
+
+describe("frameRules on a modal window", () => {
+	const rulesOf = (typeName: string, kind: WindowKind) => {
+		const { reset, scheme } = frameRules(
+			fitWindow(source, typeName, null),
+			SCOPE,
+			kind,
+			new ArtStore(),
+		);
+		return {
+			reset,
+			scheme,
+			resetRule: reader(reset, kind),
+			rule: reader(scheme, kind),
+		};
+	};
+
+	it("clears what Platinum paints on a modal window", () => {
+		for (const [typeName, kind] of [
+			["dialog", DIALOG],
+			["movable-modal", MOVABLE_MODAL],
+		] as const) {
+			const { resetRule } = rulesOf(typeName, kind);
+			expect(resetRule("")).toEqual({
+				border: ["0"],
+				"box-shadow": ["none"],
+				background: ["none"],
+			});
+			for (const part of [MODAL_BAR, MODAL_CONTENTS])
+				for (const pseudo of ["::before", "::after"])
+					expect(resetRule(`${part}${pseudo}`)).toEqual({ content: ["none"] });
+			expect(resetRule(MODAL_BAR)).toEqual({
+				background: ["none"],
+				"box-shadow": ["none"],
+			});
+			expect(resetRule(MODAL_CONTENTS)).toEqual({
+				"border-top": ["0"],
+				"box-shadow": ["none"],
+			});
+		}
+	});
+
+	it("leaves a document window without the modal reset", () => {
+		expect(rules.reset).not.toMatch(/(TitleBar|Contents)Modal/);
+	});
+
+	it("shows no title bar for a kind that hides it, whatever Platinum does", () => {
+		expect(rulesOf("dialog", DIALOG).resetRule(BAR)).toEqual({
+			display: ["none"],
+		});
+		const { resetRule } = rulesOf("movable-modal", MOVABLE_MODAL);
+		expect(resetRule(BAR)).toBeUndefined();
+	});
+
+	it("writes no control box rule for a kind whose title bar is hidden", () => {
+		const { reset, scheme } = rulesOf("alert", ALERT);
+		expect(scheme).toContain(ALERT.selector);
+		for (const css of [reset, scheme]) {
+			expect(css).not.toContain("[data-classicy-control");
+			expect(css).not.toContain("classicyWindowControlBox");
+		}
+	});
+
+	it("sizes a modal window's contents under a shown title bar", () => {
+		const { rule } = rulesOf("movable-modal", MOVABLE_MODAL);
+		expect(rule(MODAL_CONTENTS)).toEqual({
+			height: ["calc(100% - 36px - 4px)"],
+		});
+		// Platinum's own height fits a kind with no title bar.
+		expect(rulesOf("dialog", DIALOG).rule(MODAL_CONTENTS)).toBeUndefined();
+		expect(rules.scheme).not.toContain("classicyWindowContentsModal");
 	});
 });
 

@@ -92,6 +92,21 @@ describe("convertKaleidoscopeScheme", () => {
 		});
 	});
 
+	it("converts the four modal kinds of the fixture exactly", () => {
+		for (const part of [
+			"window.movable-modal",
+			"window.dialog",
+			"window.alert",
+			"window.movable-alert",
+		])
+			expect(partOf(reference, part)).toEqual({
+				part,
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+			});
+	});
+
 	it("takes the name from the file when none is given", async () => {
 		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
 			fileName: "/a/directory/scheme.rsrc",
@@ -213,6 +228,18 @@ describe("convertSource", () => {
 		// The scheme's other rules are all there is.
 		expect(conversion.rules).toEqual(reference.rules);
 		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+	});
+
+	it("calls a window approximate that hides the title its frame has", async () => {
+		const titled = withAddedWindowType(source, "dialog", "document-window");
+		const conversion = await convertSource(titled, OPTIONS);
+		expect(partOf(conversion, "window.dialog")).toMatchObject({
+			status: "approximate",
+			reason: "it has a title, and its window shows none",
+		});
+		expect(partOf(conversion, "window.alert")).toEqual(
+			partOf(reference, "window.alert"),
+		);
 	});
 
 	it("keeps Platinum's look where a window type has no art", async () => {
