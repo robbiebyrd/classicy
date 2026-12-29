@@ -15,7 +15,11 @@ name: CI
 # duplicate to remove.
 #
 # No `paths` filter: this is meant to be a required status check, and a required
-# check skipped by a path filter stays "pending" and blocks the merge.
+# check skipped by a path filter stays "pending" and blocks the merge. Instead
+# the `changes` job looks at what the push or pull request changed, and when
+# that is only Markdown under docs/plans/ or docs/stories/ (dated records no
+# test reads; the rest of docs/ is checked by tests) the checks, tests and
+# build are skipped and `CI passed` still reports success.
 #
 # No ffmpeg / audio sprite build: the generated sprites
 # (packages/appearance/platinum/src/assets/sounds/platinum/platinum.*) are
@@ -38,8 +42,55 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      # "true" when anything other than Markdown under docs/plans/ or
+      # docs/stories/ changed.
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare with the base
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE"
+            range="$base...HEAD"
+          else
+            base="$PUSH_BEFORE"
+            range="$base..HEAD"
+          fi
+          # A new branch, a force push or a missing base: run everything.
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "No base to compare with; running every job."
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$range")
+          echo "Changed files:"
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^docs/(plans|stories)/.*\.md$'; then
+            echo "Only Markdown under docs/plans/ or docs/stories/ changed; skipping checks, tests and build."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   checks:
     name: Lint and type check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Pinned with push/pages/pr-preview, whose distro ffmpeg and audio sprites must not change with ubuntu-latest; revisit them together.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -78,6 +129,8 @@ jobs:
     # Vitest splits the test files evenly across the shards; each runner runs
     # its share with every core it has. Change the count in both places below.
     name: Test (shard ${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -107,6 +160,8 @@ jobs:
 
   build:
     name: Build library and example app
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
 
@@ -138,18 +193,27 @@ jobs:
 
   ci:
     # One stable status for branch protection: green only when every job above
-    # succeeded (a skipped or cancelled job counts as a failure).
+    # succeeded (a skipped or cancelled job counts as a failure), except that
+    # the checks, tests and build may be skipped when `changes` found only
+    # Markdown under docs/plans/ or docs/stories/.
     name: CI passed
     if: always()
-    needs: [checks, test, build]
+    needs: [changes, checks, test, build]
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
       - name: Check job results
         env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
+          [ "$CHANGES" = "success" ] || { echo "::error::Change detection did not succeed ($CHANGES)."; exit 1; }
+          if [ "$CODE" != "true" ]; then
+            echo "Only Markdown under docs/plans/ or docs/stories/ changed; nothing else to check."
+            exit 0
+          fi
           for r in $RESULTS; do
             [ "$r" = "success" ] || { echo "::error::A CI job did not succeed ($r)."; exit 1; }
           done
