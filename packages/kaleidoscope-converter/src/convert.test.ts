@@ -1,0 +1,299 @@
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+	type Conversion,
+	ConversionError,
+	convertKaleidoscopeScheme,
+	convertSource,
+} from "./convert.ts";
+import * as converter from "./index.ts";
+import { WINDOW_ROWS } from "./parts.ts";
+import * as reading from "./read.ts";
+import { readScheme, type SchemeSource } from "./read.ts";
+import { FRAME_SIZES, sampleWindow } from "./sample.ts";
+import { withAddedWindowType, withWindowType } from "./testing/sources.ts";
+import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
+
+const SHA256 =
+	"7a56bf429f21f26dc63ce19c7bf1ac19787dcd317a2f1398e7b58b033fc89eb7";
+const OPTIONS = { fileName: "scheme.rsrc", name: "Scriptoscope Reference" };
+const NO_ART = "the scheme has no art for it";
+const NO_SUCH_WINDOW = "Classicy has no such window";
+
+const bytes = new Uint8Array(
+	readFileSync(
+		new URL(
+			"../test/fixtures/scriptoscope-reference/scheme.rsrc",
+			import.meta.url,
+		),
+	),
+);
+
+let source: SchemeSource;
+let reference: Conversion;
+beforeAll(async () => {
+	source = await readScheme(bytes);
+	reference = await convertKaleidoscopeScheme(bytes, OPTIONS);
+});
+afterAll(() => source.dispose());
+
+const partOf = ({ report }: Pick<Conversion, "report">, part: string) =>
+	report.parts.find((each) => each.part === part);
+
+/** What `run` rejects with. */
+async function errorOf(run: Promise<unknown>): Promise<ConversionError> {
+	const error = await run.then(
+		() => new Error("it resolved"),
+		(reason: unknown) => reason,
+	);
+	if (!(error instanceof ConversionError)) throw error;
+	return error;
+}
+
+/** The default export of the package's `styles.js`. */
+async function sheetOf({ files }: Conversion): Promise<string> {
+	const module = Buffer.from(files.get("styles.js") as string);
+	const url = `data:text/javascript;base64,${module.toString("base64")}`;
+	return ((await import(/* @vite-ignore */ url)) as { default: string })
+		.default;
+}
+
+describe("convertKaleidoscopeScheme", () => {
+	it("converts the document window exactly", () => {
+		const { id, name, slug, report } = reference;
+		expect({ id, name, slug }).toEqual({
+			id: "kaleidoscope-scriptoscope-reference",
+			name: "Scriptoscope Reference",
+			slug: "scriptoscope-reference",
+		});
+		expect(partOf(reference, "window.document")).toEqual({
+			part: "window.document",
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+		});
+		expect(report.scheme).toEqual({
+			name: "scheme",
+			file: "scheme.rsrc",
+			sha256: SHA256,
+		});
+		expect(report.package).toEqual({ id, name });
+		expect(report.versions).toEqual({
+			tool: TOOL_VERSION,
+			scriptoscope: SCRIPTOSCOPE_VERSION,
+		});
+	});
+
+	it("takes the name from the file when none is given", async () => {
+		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
+			fileName: "/a/directory/scheme.rsrc",
+		});
+		expect({ id, name }).toEqual({ id: "kaleidoscope-scheme", name: "scheme" });
+		// The report is written into the package: it names no directory.
+		expect(report.scheme.file).toBe("scheme.rsrc");
+	});
+
+	it("gives the same files twice", async () => {
+		const again = await convertKaleidoscopeScheme(bytes, OPTIONS);
+		expect([...again.files.keys()]).toEqual([...reference.files.keys()]);
+		for (const [key, file] of reference.files)
+			expect(
+				Buffer.from(again.files.get(key) ?? "").equals(Buffer.from(file)),
+				key,
+			).toBe(true);
+	});
+
+	it("refuses an id before any work", async () => {
+		// Bytes that are no scheme: reading them would be another error.
+		const garbage = new Uint8Array(16);
+		const codeFor = async (options: converter.ConvertOptions) =>
+			(await errorOf(convertKaleidoscopeScheme(garbage, options))).code;
+		expect(await codeFor({ id: "platinum" })).toBe("reserved-id");
+		expect(await codeFor({ id: "Bad Id" })).toBe("invalid-id");
+		expect(await codeFor({ name: " " })).toBe("invalid-name");
+	});
+
+	it("disposes of the source, also when the conversion fails", async () => {
+		const read = vi.spyOn(reading, "readScheme");
+		const dispose = vi.fn();
+		read.mockImplementation(async () => ({ ...source, name: "", dispose }));
+		try {
+			const { code } = await errorOf(convertKaleidoscopeScheme(bytes));
+			expect(code).toBe("invalid-name");
+			expect(dispose).toHaveBeenCalledTimes(1);
+		} finally {
+			read.mockRestore();
+		}
+	});
+});
+
+describe("convertSource", () => {
+	it("reports every window row", () => {
+		const parts = reference.report.parts.map(({ part }) => part);
+		expect(
+			parts.filter((part) => WINDOW_ROWS.some((row) => row.part === part)),
+		).toEqual([
+			"window.document",
+			"window.movable-modal",
+			"window.dialog",
+			"window.alert",
+			"window.movable-alert",
+			"window.utility-titled",
+			"window.utility-untitled",
+			"window.utility-side",
+			"window.popup",
+		]);
+		for (const part of [
+			"window.utility-untitled",
+			"window.utility-side",
+			"window.popup",
+		])
+			expect(partOf(reference, part)).toEqual({
+				part,
+				status: "not-converted",
+				reason: NO_ART,
+			});
+	});
+
+	it("says so when Classicy has no such window", async () => {
+		const added = withAddedWindowType(
+			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
+			"popup-window",
+			"dialog",
+		);
+		const conversion = await convertSource(added, OPTIONS);
+		for (const part of ["window.utility-side", "window.popup"])
+			expect(partOf(conversion, part)).toEqual({
+				part,
+				status: "not-converted",
+				reason: NO_SUCH_WINDOW,
+			});
+		// The scheme's other rules are all there is.
+		expect(conversion.rules).toEqual(reference.rules);
+		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+	});
+
+	it("keeps Platinum's look where a window type has no art", async () => {
+		const bare = withWindowType(source, "dialog", (type) => ({
+			...type,
+			chrome: {},
+		}));
+		const conversion = await convertSource(bare, OPTIONS);
+		expect(partOf(conversion, "window.dialog")).toEqual({
+			part: "window.dialog",
+			status: "not-converted",
+			reason: NO_ART,
+		});
+		expect(conversion.models.map(({ part }) => part)).not.toContain(
+			"window.dialog",
+		);
+	});
+
+	it("goes on when one window cannot be converted", async () => {
+		const broken = withWindowType(source, "document-window", (type) => ({
+			...type,
+			parts: {},
+		}));
+		const conversion = await convertSource(broken, OPTIONS);
+		expect(partOf(conversion, "window.document")).toMatchObject({
+			status: "not-converted",
+			reason: expect.stringMatching(/^could not be converted: ./),
+		});
+		expect(partOf(conversion, "window.dialog")).toEqual(
+			partOf(reference, "window.dialog"),
+		);
+	});
+
+	it("writes a sheet with three sub-layers under the quoted scope", async () => {
+		const sheet = await sheetOf(reference);
+		expect(sheet.split("@layer classicy.package {")).toHaveLength(2);
+		const layers = ["inherited", "reset", "scheme"].map((layer) =>
+			sheet.indexOf(`@layer ${layer} {`),
+		);
+		expect(layers).not.toContain(-1);
+		expect(layers).toEqual(layers.toSorted((a, b) => a - b));
+		expect(sheet).toContain(
+			'[data-classicy-appearance="kaleidoscope-scriptoscope-reference"]',
+		);
+		expect(sheet).not.toContain("kaleidoscope-placeholder");
+		expect(sheet).not.toMatch(/!\s*important/i);
+		expect(sheet).not.toMatch(/\P{ASCII}/u);
+	});
+
+	it("refuses a strict conversion with an approximate part", async () => {
+		const builtIn = withWindowType(source, "document-window", (type) => ({
+			...type,
+			model: "corner-sprite",
+		}));
+		const expected = {
+			part: "window.document",
+			status: "approximate",
+			reason: "Kaleidoscope's built-in frame",
+		};
+		const { code, report } = await errorOf(
+			convertSource(builtIn, { strict: true }),
+		);
+		expect(code).toBe("strict");
+		expect(report && partOf({ report }, "window.document")).toEqual(expected);
+
+		const conversion = await convertSource(builtIn);
+		expect(partOf(conversion, "window.document")).toEqual(expected);
+		// Platinum draws the window: there is no model to compare it with.
+		expect(conversion.models.map(({ part }) => part)).not.toContain(
+			"window.document",
+		);
+	});
+
+	it("keeps one model for each converted window", () => {
+		const converted = reference.report.parts
+			.filter(
+				({ part, status }) =>
+					status !== "not-converted" &&
+					WINDOW_ROWS.some((row) => row.part === part),
+			)
+			.map(({ part }) => part);
+		expect(
+			reference.models
+				.map(({ part }) => part)
+				.filter((part) => part.startsWith("window.")),
+		).toEqual(expect.arrayContaining(converted));
+
+		const model = reference.models.find(
+			({ part }) => part === "window.document",
+		);
+		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
+		const image = model?.draw("active", 405, 300);
+		const samples = sampleWindow(source, "document-window", "active", false);
+		if (!image || !samples || "builtIn" in samples) throw new Error("no image");
+		const { insets, fullWidth, fullHeight } = samples.compose(405, 300);
+		expect([image.width, image.height]).toEqual([fullWidth, fullHeight]);
+		expect(model?.draw("inactive", 405, 300)).not.toEqual(image);
+		expect(model?.draw("collapsed", 405, 300)?.height).toBeLessThan(
+			insets.top + 300,
+		);
+		expect(model?.draw("pressed", 405, 300)).toBeNull();
+		expect(FRAME_SIZES.title).toBe(60);
+	});
+
+	it("draws an inactive window from the active art where it has no other", async () => {
+		const activeOnly = withWindowType(source, "dialog", (type) => ({
+			...type,
+			chrome: { active: type.chrome.active },
+		}));
+		const { models } = await convertSource(activeOnly);
+		const dialog = models.find(({ part }) => part === "window.dialog");
+		const active = dialog?.draw("active", 405, 300);
+		expect(active).toBeTruthy();
+		expect(dialog?.draw("inactive", 405, 300)).toEqual(active);
+	});
+});
+
+it("exports the conversion, its errors and the version, and nothing else", () => {
+	expect(Object.keys(converter).sort()).toEqual([
+		"ConversionError",
+		"SchemeReadError",
+		"TOOL_VERSION",
+		"convertKaleidoscopeScheme",
+		"convertSource",
+	]);
+});
