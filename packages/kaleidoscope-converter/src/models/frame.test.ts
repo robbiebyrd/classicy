@@ -1,27 +1,112 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { composeWindowChrome } from "@khawkins98/scriptoscope";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	createImage,
 	crop,
+	differingPixels,
 	equalImages,
 	type Image,
 	paste,
 	type Rect,
 } from "../pixels.ts";
-import { readScheme } from "../read.ts";
-import { type FrameSamples, sampleWindow } from "../sample.ts";
+import { readScheme, type SchemeSource } from "../read.ts";
+import { FRAME_SIZES, type FrameSamples, sampleWindow } from "../sample.ts";
 import {
 	type SyntheticCell,
 	type SyntheticSpec,
 	syntheticSamples,
 } from "../testing/syntheticFrame.ts";
+import { drawFrameState } from "./drawFrame.ts";
 import {
+	asPageDraws,
 	classifyCells,
 	type FillMode,
+	type FrameState,
 	fillLengths,
 	fillMode,
 	fitFrameState,
+	fitWindow,
+	type Side,
 } from "./frame.ts";
+
+// The real compositor, wrapped so that a test can change what it returns.
+vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
+	const original =
+		await importOriginal<typeof import("@khawkins98/scriptoscope")>();
+	return {
+		...original,
+		composeWindowChrome: vi.fn(original.composeWindowChrome),
+	};
+});
+
+let source: SchemeSource;
+beforeAll(async () => {
+	source = await readScheme(
+		new Uint8Array(
+			readFileSync(
+				new URL(
+					"../../test/fixtures/scriptoscope-reference/scheme.rsrc",
+					import.meta.url,
+				),
+			),
+		),
+	);
+});
+
+type WindowType = SchemeSource["loaded"]["manifest"]["windowTypes"][string];
+
+/** The scheme with the record of one of its windows changed. */
+function withWindow(
+	typeName: string,
+	change: (type: WindowType) => Partial<WindowType>,
+): SchemeSource {
+	const { loaded } = source;
+	const { manifest } = loaded;
+	const type = manifest.windowTypes[typeName];
+	const windowTypes = {
+		...manifest.windowTypes,
+		[typeName]: { ...type, ...change(type) },
+	};
+	return {
+		...source,
+		loaded: { ...loaded, manifest: { ...manifest, windowTypes } },
+	};
+}
+
+/** The scheme with a window's art for one state left out. */
+const withoutArt = (typeName: string, state: "active" | "inactive") =>
+	withWindow(typeName, ({ chrome }) => ({
+		chrome: { ...chrome, [state]: undefined },
+	}));
+
+const EXACT = {
+	status: "exact",
+	differingPixels: 0,
+	checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+};
+/** A check that says something no count of pixels does. */
+const note = (reason: string) => ({
+	status: "approximate",
+	differingPixels: 0,
+	checkedSizes: [],
+	reason,
+});
+
+/** A share of the free space that breaks the equal-share rule. */
+const twoThirds: SyntheticSpec["share"] = (free, count) => {
+	const first = count === 2 ? Math.floor((free * 2) / 3) : free;
+	return [first, free - first].slice(0, count);
+};
+
+/** A side's lengths: its two ends, its fills and what is between them. */
+const shapeOf = (side: Side | null) =>
+	side && {
+		lead: side.lead?.length ?? 0,
+		trail: side.trail?.length ?? 0,
+		fills: side.fills.map(({ mode, period }) => [mode, period]),
+		between: side.between.length,
+	};
 
 const cell = (
 	kind: SyntheticCell["kind"],
@@ -536,13 +621,7 @@ describe("fitFrameState", () => {
 	});
 
 	it.each<[string, SyntheticSpec["share"]]>([
-		[
-			"takes two thirds",
-			(free, count) => {
-				const first = count === 2 ? Math.floor((free * 2) / 3) : free;
-				return [first, free - first].slice(0, count);
-			},
-		],
+		["takes two thirds", twoThirds],
 		[
 			"takes the remainder",
 			(free, count) => [...fillLengths(free, count)].reverse(),
@@ -558,10 +637,7 @@ describe("fitFrameState", () => {
 			}),
 		);
 		expect(bottom?.approximate).toBe(reason);
-		expect(bottom?.fills).toHaveLength(2);
-		expect(bottom?.between).toMatchObject([{ length: 6 }]);
 		expect(top.approximate).toBe(reason);
-		expect(top.after?.fills).toHaveLength(2);
 	});
 
 	it("marks a title that does not keep to the middle of the bar", () => {
@@ -582,7 +658,7 @@ describe("fitFrameState", () => {
 		const plain = syntheticSamples({ bottom: [cell("lead", 6), ...adjacent] });
 		expect(fitFrameState(plain).bottom).toMatchObject({
 			lead: { length: 6 },
-			fills: [],
+			fills: [{ mode: "tile", period: 305 }],
 			between: [],
 			approximate: reason,
 		});
@@ -590,22 +666,16 @@ describe("fitFrameState", () => {
 		// The first piece follows neither end, and no fill is before it.
 		const loose = syntheticSamples({ bottom: [cell("lead", 6), adjacent[0]] });
 		loose.cells[0].b.x += 1;
-		expect(fitFrameState(loose).bottom).toMatchObject({
-			fills: [],
-			approximate: reason,
-		});
+		expect(fitFrameState(loose).bottom?.approximate).toBe(reason);
 
 		const plate = cell("plate", 1);
 		for (const top of [
 			[...adjacent, plate, adjacent[0]],
 			[adjacent[0], plate, ...adjacent],
 		])
-			expect(fitFrameState(syntheticSamples({ top })).top).toMatchObject({
-				before: null,
-				after: null,
-				title: null,
-				approximate: reason,
-			});
+			expect(fitFrameState(syntheticSamples({ top })).top.approximate).toBe(
+				reason,
+			);
 	});
 
 	it.each<[string, SyntheticSpec, string]>([
@@ -621,12 +691,7 @@ describe("fitFrameState", () => {
 		],
 	])("says why a top side that %s does not fit", (_, spec, reason) => {
 		const { top } = fitFrameState(syntheticSamples(spec));
-		expect(top).toMatchObject({
-			before: null,
-			after: null,
-			title: null,
-			approximate: reason,
-		});
+		expect(top.approximate).toBe(reason);
 		expect(top.trail?.length).toBe(12);
 	});
 
@@ -641,7 +706,7 @@ describe("fitFrameState", () => {
 		expect(fitFrameState(shape).bottom).toMatchObject({
 			lead: { length: 6 },
 			trail: { length: 9 },
-			fills: [],
+			fills: [{ mode: "tile", period: 296 }],
 			between: [],
 			approximate: "its pieces are in an order the model does not have",
 		});
@@ -650,7 +715,7 @@ describe("fitFrameState", () => {
 		fill.a.image.data[at(fill, 100)] ^= 1;
 		expect(fitFrameState(fill).bottom).toMatchObject({
 			lead: { length: 6 },
-			fills: [{ mode: "tile", period: 7 }],
+			fills: [{ mode: "tile", period: 296 }],
 			approximate: "its fill is neither tiled nor stretched",
 		});
 
@@ -717,17 +782,215 @@ describe("fitFrameState", () => {
 		expect(widgets[0]).toMatchObject({ pinned: "start" });
 	});
 
-	it("fits every window of the Reference scheme", async () => {
-		const source = await readScheme(
-			new Uint8Array(
-				readFileSync(
-					new URL(
-						"../../test/fixtures/scriptoscope-reference/scheme.rsrc",
-						import.meta.url,
-					),
-				),
+	it("keeps the ends of a side it cannot fit and tiles its middle", () => {
+		const samples = syntheticSamples({
+			share: twoThirds,
+			bottom: [
+				cell("lead", 10),
+				cell("grow", 4, "tile"),
+				cell("float", 5),
+				cell("grow", 7, "stretch"),
+				cell("trail", 10),
+			],
+		});
+		const state = fitFrameState(samples);
+		const { bottom } = state;
+		if (!bottom) throw new Error("no bottom side");
+		// 311 less the two ends.
+		expect(shapeOf(bottom)).toEqual({
+			lead: 10,
+			trail: 10,
+			fills: [["tile", 291]],
+			between: 0,
+		});
+		expect(bottom.approximate).toBe("its fills do not share the space equally");
+		const inA = (x: number, w: number) =>
+			crop(samples.a.image, { x, y: 220, w, h: 8 });
+		expect(equalImages(bottom.lead?.image as Image, inA(0, 10))).toBe(true);
+		expect(equalImages(bottom.trail?.image as Image, inA(301, 10))).toBe(true);
+		expect(equalImages(bottom.fills[0].image, inA(10, 291))).toBe(true);
+	});
+
+	it("keeps only the pixels of an end that stay when the window grows", () => {
+		const samples = syntheticSamples({
+			bottom: [cell("lead", 6), cell("grow", 7), cell("trail", 9)],
+		});
+		// The lead's fifth column and the trail's third from its end.
+		for (const x of [4, 308])
+			samples.a.image.data[(220 * samples.a.fullWidth + x) * 4] ^= 1;
+		expect(shapeOf(fitFrameState(samples).bottom)).toEqual({
+			lead: 4,
+			trail: 2,
+			fills: [["tile", 305]],
+			between: 0,
+		});
+	});
+
+	it("keeps the title bar's ends when its middle does not fit", () => {
+		const samples = syntheticSamples({
+			share: twoThirds,
+			top: [
+				cell("lead", 10),
+				cell("grow", 4),
+				cell("float", 3),
+				cell("plate", 1),
+				cell("float", 5),
+				cell("grow", 4),
+				cell("float", 6),
+				cell("grow", 7),
+				cell("trail", 12),
+			],
+		});
+		const state = fitFrameState(samples);
+		const { top } = state;
+		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
+		expect(top.approximate).toBe("its fills do not share the space equally");
+		// 215 free pixels, 107 of them before the title, and the caps.
+		expect(samples.a.titleRect).toMatchObject({ x: 120, w: 60 });
+		expect(shapeOf(top.before)).toEqual({
+			lead: 0,
+			trail: 0,
+			fills: [["tile", 110]],
+			between: 0,
+		});
+		expect(shapeOf(top.after)).toEqual({
+			lead: 0,
+			trail: 0,
+			fills: [["tile", 119]],
+			between: 0,
+		});
+		const { title } = top;
+		expect(title).toMatchObject({
+			anchor: "center",
+			lean: -8,
+			capBefore: null,
+			capAfter: null,
+			plate: { mode: "tile", period: 60 },
+		});
+		const untitled = samples.compose(...FRAME_SIZES.a, { titleWidthPx: 0 });
+		expect(
+			equalImages(
+				title?.plate.image as Image,
+				crop(untitled.image, { x: 120, y: 0, w: 60, h: 20 }),
 			),
+		).toBe(true);
+		// At the size it was cut from, only the plate is not Scriptoscope's.
+		const plate = { x: 120, y: 0, w: 60, h: 20 };
+		expect(
+			differingPixels(drawFrameState(state, 300, 200, 60), samples.a.image, [
+				plate,
+			]),
+		).toBe(0);
+	});
+
+	it("keeps the place of a title at the start of a bar that does not fit", () => {
+		const samples = syntheticSamples({
+			share: twoThirds,
+			top: [
+				cell("lead", 10),
+				cell("plate", 1),
+				cell("grow", 1),
+				cell("float", 6),
+				cell("grow", 1),
+				cell("trail", 12),
+			],
+		});
+		// The lead changes with the size, and the title still starts after it.
+		samples.a.image.data[4 * 4] ^= 1;
+		const { top } = fitFrameState(samples);
+		expect(top).toMatchObject({
+			lead: { length: 10 },
+			trail: { length: 12 },
+			before: null,
+			after: { fills: [{ mode: "tile", period: 229 }] },
+			title: { anchor: "start", lean: 0, capBefore: null },
+		});
+	});
+
+	it("tiles the middle of a bar with no title that does not fit", () => {
+		const { top } = fitFrameState(
+			syntheticSamples({ top: [cell("lead", 10), cell("trail", 12)] }),
 		);
+		expect(shapeOf(top.before)).toEqual({
+			lead: 0,
+			trail: 0,
+			fills: [["tile", 289]],
+			between: 0,
+		});
+		expect([top.after, top.title]).toEqual([null, null]);
+	});
+
+	it("does not throw for a fill the scheme's picture has no pixels for", () => {
+		const samples = syntheticSamples({
+			bottom: [cell("lead", 6), cell("grow", 7), cell("trail", 9)],
+		});
+		samples.cells[1].src = { ...samples.cells[1].src, x: 1000 };
+		expect(fitFrameState(samples).bottom).toMatchObject({
+			lead: { length: 6 },
+			trail: { length: 9 },
+			fills: [{ mode: "tile", period: 296 }],
+			approximate: "its fill is neither tiled nor stretched",
+		});
+	});
+
+	it("finds the ends of the sides by their pixels when no piece is known", () => {
+		const reason = "its pieces change with the window's size";
+		const samples = syntheticSamples({
+			top: CAPPED,
+			bottom: [cell("lead", 10), cell("grow", 4), cell("trail", 10)],
+			left: [cell("grow", 1)],
+		});
+		const { top, bottom, left, right } = fitFrameState({
+			...samples,
+			cells: [],
+		});
+		expect([top, bottom, left].map((side) => side?.approximate)).toEqual([
+			reason,
+			reason,
+			reason,
+		]);
+		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
+		expect(shapeOf(bottom)).toEqual({
+			lead: 10,
+			trail: 10,
+			fills: [["tile", 291]],
+			between: 0,
+		});
+		// Every pixel of a side of one color stays, and it is still a fill.
+		expect(shapeOf(left)).toEqual({
+			lead: 0,
+			trail: 0,
+			fills: [["tile", 200]],
+			between: 0,
+		});
+		// A side with nothing drawn on it is no side.
+		expect(right).toBeNull();
+	});
+
+	it("does not let the ends found by their pixels overlap", () => {
+		const samples = syntheticSamples({});
+		// The left side of `b` starts as that of `a` does and ends in all of it.
+		const paint = ({ image }: { image: Image }, y: number, step: number) => {
+			for (let x = 0; x < 5; x++)
+				image.data.set([step, 99, 0, 255], ((20 + y) * image.width + x) * 4);
+		};
+		for (let y = 0; y < 200; y++) paint(samples.a, y, y);
+		for (let y = 0; y < 340; y++) paint(samples.b, y, y < 140 ? y : y - 140);
+		expect(shapeOf(fitFrameState(samples).left)).toEqual({
+			lead: 140,
+			trail: 60,
+			fills: [],
+			between: 0,
+		});
+	});
+
+	it("leaves out a side with no pieces, whatever is drawn there", () => {
+		const samples = syntheticSamples({ bottom: [cell("grow", 1)] });
+		samples.a.image.data.set([9, 9, 9, 255], 50 * samples.a.fullWidth * 4);
+		expect(fitFrameState(samples).left).toBeNull();
+	});
+
+	it("fits every window of the Reference scheme", () => {
 		const fit = (typeName: string, state: "active" | "inactive") => {
 			const samples = sampleWindow(
 				source,
@@ -779,5 +1042,326 @@ describe("fitFrameState", () => {
 			["zoom", "end", 38],
 			["collapse", "end", 12],
 		]);
+	});
+});
+
+describe("fitWindow", () => {
+	it("fits and checks a window in its states, collapsed or not", () => {
+		const model = fitWindow(
+			source,
+			"document-window",
+			"collapsed-document-window",
+		);
+		expect(model).toMatchObject({
+			typeName: "document-window",
+			builtIn: false,
+			active: { insets: { top: 36, right: 8, bottom: 14, left: 8 } },
+			inactive: { insets: { top: 36 } },
+			collapsed: {
+				active: { insets: { bottom: 0 }, left: null, right: null },
+				inactive: { insets: { bottom: 0 } },
+			},
+		});
+		expect(model.checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
+		// Only an active window's boxes can be pressed.
+		expect(model.active?.widgets).toHaveLength(3);
+		expect(model.inactive?.widgets).toEqual([]);
+	});
+
+	it("keeps the color of the title in each state", () => {
+		const { active, inactive } = fitWindow(source, "document-window", null);
+		expect(active?.titleColor).toEqual([39, 37, 30]);
+		expect(inactive?.titleColor).toEqual([96, 92, 81]);
+		const plain = withWindow("document-window", () => ({
+			titleSamples: undefined,
+		}));
+		expect(fitWindow(plain, "document-window", null).active).not.toHaveProperty(
+			"titleColor",
+		);
+	});
+
+	it("does not call a frame exact that the page cannot draw as it is", () => {
+		// The bottom side's tiles twice, with a fixed piece between them: each
+		// entry says what the pixels up to its place are.
+		const twice = withWindow("document-window", ({ edges }) => ({
+			edges: edges && {
+				...edges,
+				bottom: [
+					{ at: 0, part: "part-0" },
+					{ at: 8, part: "part-1" },
+					{ at: 24, part: "part-8" },
+					{ at: 30, part: "part-1" },
+					{ at: 46, part: "part-8" },
+					{ at: 153, part: "part-0" },
+					{ at: 171, part: "part-1" },
+				],
+			},
+		}));
+		const { active, checks } = fitWindow(twice, "document-window", null);
+		expect(active?.bottom?.fills.map(({ mode }) => mode)).toEqual([
+			"stretch",
+			"stretch",
+		]);
+		expect(checks[0].status).toBe("approximate");
+		expect(checks[0].reason).toBe("its tiled fills are drawn stretched");
+		expect(checks[0].differingPixels).toBeGreaterThan(0);
+	});
+
+	it("leaves out a collapsed form the scheme does not have", () => {
+		for (const collapsedTypeName of [null, "collapsed-side-utility"]) {
+			const model = fitWindow(source, "dialog", collapsedTypeName);
+			expect(model.collapsed).toBeNull();
+			expect(model.checks).toEqual([EXACT, EXACT]);
+		}
+	});
+
+	it("falls back when the cell list changes with the size", () => {
+		const compose = vi.mocked(composeWindowChrome);
+		const original = compose.getMockImplementation();
+		if (!original) throw new Error("no compositor");
+		compose.mockImplementation((...args) => {
+			const chrome = original(...args);
+			return args[2] === 520
+				? { ...chrome, placement: chrome.placement.slice(1) }
+				: chrome;
+		});
+		try {
+			expect(() =>
+				sampleWindow(source, "document-window", "active", false),
+			).toThrow("the cell list changes with the window size");
+			const { active, inactive, checks } = fitWindow(
+				source,
+				"document-window",
+				null,
+			);
+			const reason = "its pieces change with the window's size";
+			for (const state of [active, inactive]) {
+				if (!state) throw new Error("no model");
+				const { top, bottom, left, right } = state;
+				for (const side of [top, bottom, left, right])
+					expect(side?.approximate).toBe(reason);
+				for (const side of [top.before, top.after, bottom, left, right]) {
+					expect(side?.fills).toHaveLength(1);
+					expect(side?.fills[0].mode).toBe("tile");
+					expect(side?.between).toEqual([]);
+				}
+				expect(top.title).toMatchObject({ capBefore: null, capAfter: null });
+			}
+			expect(checks).toMatchObject([
+				{ status: "approximate", reason },
+				{ status: "approximate", reason },
+			]);
+		} finally {
+			compose.mockImplementation(original);
+		}
+	});
+
+	it("does not hide another error of the compositor", () => {
+		const broken = withWindow("document-window", () => ({ parts: {} }));
+		expect(() => fitWindow(broken, "document-window", null)).toThrow();
+	});
+
+	it("uses the active art for a state the scheme has no art for", () => {
+		const whole = fitWindow(source, "document-window", null);
+		const model = fitWindow(
+			withoutArt("document-window", "inactive"),
+			"document-window",
+			null,
+		);
+		expect(model.inactive).toBeNull();
+		expect(model.active).toEqual(whole.active);
+		expect(model.checks).toEqual([
+			EXACT,
+			note("the scheme has no inactive art for this window"),
+		]);
+	});
+
+	it("uses the inactive art where the scheme has no active art", () => {
+		const whole = fitWindow(source, "dialog", null);
+		const model = fitWindow(withoutArt("dialog", "active"), "dialog", null);
+		expect(model.active).toEqual(whole.inactive);
+		expect(model.inactive).toBeNull();
+		expect(model.checks).toEqual([
+			EXACT,
+			note("the scheme has no active art for this window"),
+		]);
+	});
+
+	it("uses the active art for a collapsed window with no inactive art", () => {
+		const collapsed = "collapsed-document-window";
+		const model = fitWindow(
+			withoutArt(collapsed, "inactive"),
+			"document-window",
+			collapsed,
+		);
+		expect(model.collapsed?.active.insets.bottom).toBe(0);
+		expect(model.collapsed?.inactive).toBeNull();
+		expect(model.checks).toEqual([
+			EXACT,
+			EXACT,
+			EXACT,
+			note("the scheme has no inactive art for this window, collapsed"),
+		]);
+	});
+
+	it("says so when the scheme has no art for the window at all", () => {
+		const bare = withWindow("dialog", () => ({ chrome: {} }));
+		expect(fitWindow(bare, "dialog", null)).toEqual({
+			typeName: "dialog",
+			builtIn: false,
+			active: null,
+			inactive: null,
+			collapsed: null,
+			checks: [note("the scheme has no art for this window")],
+		});
+	});
+
+	it("models a built-in frame as no frame", () => {
+		const builtIn = withWindow("document-window", () => ({
+			model: "corner-sprite",
+		}));
+		expect(
+			fitWindow(builtIn, "document-window", "collapsed-document-window"),
+		).toEqual({
+			typeName: "document-window",
+			builtIn: true,
+			active: null,
+			inactive: null,
+			collapsed: null,
+			checks: [note("Kaleidoscope's built-in frame")],
+		});
+	});
+
+	it("keeps a window's own frame when its collapsed form is built in", () => {
+		const collapsed = "collapsed-document-window";
+		const model = fitWindow(
+			withWindow(collapsed, () => ({ model: "corner-sprite" })),
+			"document-window",
+			collapsed,
+		);
+		expect(model.builtIn).toBe(false);
+		expect(model.active).not.toBeNull();
+		expect(model.collapsed).toBeNull();
+		expect(model.checks).toEqual([
+			EXACT,
+			EXACT,
+			note("Kaleidoscope's built-in frame, collapsed"),
+		]);
+	});
+});
+
+describe("asPageDraws", () => {
+	const picture = (width: number, height: number, alpha = 255): Image => {
+		const image = createImage(width, height);
+		image.data.fill(alpha);
+		return image;
+	};
+	const run = (length: number, alpha?: number) => ({
+		image: picture(length, 4, alpha),
+		length,
+	});
+	const side = (modes: FillMode[], rest: Partial<Side> = {}): Side => ({
+		lead: null,
+		trail: null,
+		between: modes.slice(1).map(() => run(2)),
+		...rest,
+		fills: modes.map((mode) => ({ image: picture(4, 4), mode, period: 4 })),
+	});
+	const plain = side(["solid"]);
+	const frame = (change: Partial<FrameState>): FrameState => ({
+		insets: { top: 4, right: 4, bottom: 4, left: 4 },
+		barHeight: 4,
+		titleRect: { x: 0, y: 0, w: 0, h: 0 },
+		top: { lead: null, trail: null, before: plain, after: null, title: null },
+		bottom: plain,
+		left: plain,
+		right: plain,
+		widgets: [],
+		...change,
+	});
+	const reasons = (change: Partial<FrameState>) => {
+		const { top, bottom, left, right } = asPageDraws(frame(change));
+		return [top, bottom, left, right].map((each) => each?.approximate);
+	};
+	const NONE = undefined;
+
+	it("leaves a frame alone that the page draws as it is", () => {
+		const state = frame({
+			bottom: side(["tile"], { lead: run(3), trail: run(5) }),
+			left: side(["stretch", "solid"]),
+		});
+		expect(asPageDraws(state)).toEqual(state);
+	});
+
+	it("stretches a tiled fill that shares its side", () => {
+		const reason = "its tiled fills are drawn stretched";
+		const both = side(["tile", "tile-end", "solid"]);
+		const state = asPageDraws(
+			frame({
+				top: {
+					lead: null,
+					trail: null,
+					before: plain,
+					after: both,
+					title: null,
+				},
+				bottom: both,
+				left: both,
+				right: { ...both, approximate: "it said so before" },
+			}),
+		);
+		for (const each of [state.top.after, state.bottom, state.left, state.right])
+			expect(each?.fills.map(({ mode }) => mode)).toEqual([
+				"stretch",
+				"stretch",
+				"solid",
+			]);
+		expect(state.top.approximate).toBe(reason);
+		expect(state.bottom?.approximate).toBe(reason);
+		expect(state.left?.approximate).toBe(reason);
+		expect(state.right?.approximate).toBe("it said so before");
+	});
+
+	it("says so when tiles run past the end the other side has", () => {
+		const reason = "its tiles do not meet its shorter end";
+		const tiled = (mode: FillMode, lead: number, trail: number) =>
+			side([mode], { lead: run(lead), trail: run(trail) });
+		// The pixels before a shorter end depend on the window's height.
+		expect(
+			reasons({ left: tiled("tile", 2, 3), right: tiled("tile", 9, 5) }),
+		).toEqual([NONE, NONE, reason, NONE]);
+		expect(
+			reasons({
+				left: tiled("tile-end", 9, 3),
+				right: tiled("tile-end", 2, 5),
+			}),
+		).toEqual([NONE, NONE, NONE, reason]);
+		// A side that is not tiled has no part in it.
+		expect(
+			reasons({
+				left: tiled("tile", 2, 3),
+				right: { ...plain, trail: run(5) },
+			}),
+		).toEqual([NONE, NONE, NONE, NONE]);
+	});
+
+	it("says so when a tiled top side shows through its ends", () => {
+		const reason = "its tiles show through its ends";
+		const topOf = (alpha: number) => ({
+			lead: run(3, alpha),
+			trail: run(3),
+			before: side(["tile"]),
+			after: null,
+			title: null,
+		});
+		const left = side(["tile"]);
+		expect(reasons({ top: topOf(0), left })).toEqual([
+			reason,
+			NONE,
+			NONE,
+			NONE,
+		]);
+		for (const change of [{ top: topOf(255), left }, { top: topOf(0) }])
+			expect(reasons(change)).toEqual([NONE, NONE, NONE, NONE]);
 	});
 });
