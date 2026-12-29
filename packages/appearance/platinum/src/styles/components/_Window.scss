@@ -105,6 +105,25 @@
         );
       }
 
+      // The zoom box of a window that zooms one way (`zoomMode`): one line
+      // across it for a vertical zoom, one down it for a horizontal one (the
+      // 1996 draft's Figure 2).
+      [data-classicy-zoom-mode="vertical"] > .classicyWindowZoomBox {
+        @include mixins.platinum-window-control-box(
+          var(--classicy-art-window-dither),
+          var(--classicy-art-window-control-box-pressed),
+          mixins.platinum-zoom-glyph-vertical(var(--window-control-box-glyph-inset))
+        );
+      }
+
+      [data-classicy-zoom-mode="horizontal"] > .classicyWindowZoomBox {
+        @include mixins.platinum-window-control-box(
+          var(--classicy-art-window-dither),
+          var(--classicy-art-window-control-box-pressed),
+          mixins.platinum-zoom-glyph-horizontal(var(--window-control-box-glyph-inset))
+        );
+      }
+
       .classicyWindowCollapseBox {
         @include mixins.platinum-window-control-box(
           var(--classicy-art-window-dither),
