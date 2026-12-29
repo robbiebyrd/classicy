@@ -111,14 +111,39 @@ describe("main", () => {
 	});
 
 	it("replaces a converted package under --force", async () => {
-		await mkdir(inCwd("old"));
-		await writeFile(inCwd("old/report.json"), JSON.stringify(STRICT_REPORT));
-		await writeFile(inCwd("old/gone.txt"), "old");
+		await run([SCHEME, "--out", "old", "--name", "Old"]);
 		const { code } = await run([SCHEME, "--out", "old", "--force"]);
 		expect(code).toBe(0);
-		const files = await readdir(inCwd("old"));
-		expect(files).toContain("index.js");
-		expect(files).not.toContain("gone.txt");
+		expect(await text("old/index.js")).toContain('"Reference"');
+	});
+
+	it("keeps under --force a folder that a saved report was put in", async () => {
+		const { stdout } = await run([SCHEME, "--report"]);
+		await writeFile(inCwd("report.json"), stdout);
+		await writeFile(inCwd("package.json"), '{"name":"my-host"}');
+		const before = await listing();
+		const { code, stderr } = await run([SCHEME, "--out", ".", "--force"]);
+		expect(code).toBe(1);
+		expect(stderr).toContain("is not a converted package");
+		expect(await listing()).toEqual(before);
+	});
+
+	it("keeps under --force a converted package that the scheme was put in", async () => {
+		await run([SCHEME, "--out", "old"]);
+		await copyFile(FIXTURE, inCwd("old/scheme.rsrc"));
+		const { code, stderr } = await run([
+			"old/scheme.rsrc",
+			"--out",
+			"old",
+			"--force",
+		]);
+		expect(code).toBe(1);
+		expect(stderr).toBe(
+			`"${inCwd("old")}" is not replaced: it holds "scheme.rsrc", which this tool did not write or which has changed since.\n`,
+		);
+		expect(await readFile(inCwd("old/scheme.rsrc"))).toEqual(
+			await readFile(FIXTURE),
+		);
 	});
 
 	it("passes --entry, --strict and the file's base name to the conversion", async () => {

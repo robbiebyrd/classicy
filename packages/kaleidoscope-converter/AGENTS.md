@@ -41,7 +41,7 @@ them all.
 | 4 Fit | `src/models/{frame,slice,strip,face}.ts` | A model of the part |
 | 5 Check | `src/check.ts`, `src/models/{drawFrame,fills}.ts` | The model drawn at a size it was not fitted with, compared with Scriptoscope |
 | 6 Emit | `src/emit/`, `src/parts/{theme,icons}.ts`, `src/report.ts` | The sheet, theme, icons, report and package files |
-| 7 Write | `src/write.ts` | A new directory, renamed into place when it is whole |
+| 7 Write | `src/write.ts` | A new directory, renamed into place when it is whole, and the list of files that `--force` checks |
 
 ## Rules
 

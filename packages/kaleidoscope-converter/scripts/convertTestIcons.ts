@@ -10,5 +10,5 @@ const [file, id, out] = process.argv.slice(2);
 const source = await readScheme(new Uint8Array(readFileSync(file)));
 const icons = withIcons(source, REGISTRATION_ICONS);
 const { files } = await convertSource(icons, { id, name: "Test Icons" });
-await writePackage(files, out, { force: true });
+await writePackage(files, out, { force: false });
 source.dispose();

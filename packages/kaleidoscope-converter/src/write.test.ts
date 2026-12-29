@@ -1,15 +1,21 @@
+import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isConverterReport, REPORT_GENERATOR } from "./report.ts";
-import { WriteError, writePackage } from "./write.ts";
+import { FILE_LIST, WriteError, writePackage } from "./write.ts";
 
 // The real functions, which a test can make fail once.
 vi.mock("node:fs/promises", async (importOriginal) => {
 	const real = await importOriginal<typeof import("node:fs/promises")>();
-	return { ...real, rename: vi.fn(real.rename), rm: vi.fn(real.rm) };
+	return {
+		...real,
+		rename: vi.fn(real.rename),
+		rm: vi.fn(real.rm),
+		writeFile: vi.fn(real.writeFile),
+	};
 });
 
 const REPORT = JSON.stringify({ generator: REPORT_GENERATOR });
@@ -61,8 +67,40 @@ async function errorOf(run: Promise<void>): Promise<WriteError> {
 	return error;
 }
 
+const sha256 = (content: string | Uint8Array) =>
+	createHash("sha256").update(content).digest("hex");
+
+/** The list that `writePackage` adds to a package. */
+const listOf = (files: Map<string, string | Uint8Array>) =>
+	`${JSON.stringify(
+		{
+			generator: REPORT_GENERATOR,
+			files: Object.fromEntries(
+				[...files].map(([key, content]) => [key, sha256(content)]),
+			),
+		},
+		null,
+		2,
+	)}\n`;
+
+const OLD_FILES = new Map<string, string | Uint8Array>([
+	["report.json", REPORT],
+	["index.js", "old"],
+	["art/old.png", "o"],
+]);
+const writeOld = () => writePackage(OLD_FILES, target, { force: false });
+const OLD = {
+	package: "<directory>",
+	"package/report.json": REPORT,
+	"package/index.js": "old",
+	"package/art": "<directory>",
+	"package/art/old.png": "o",
+	"package/files.json": listOf(OLD_FILES),
+};
+
 const WRITTEN = {
 	package: "<directory>",
+	"package/files.json": listOf(FILES),
 	"package/report.json": REPORT,
 	"package/index.js": "new",
 	"package/art": "<directory>",
@@ -104,8 +142,17 @@ describe("writePackage", () => {
 	});
 
 	it("replaces a converted package under force", async () => {
-		await put({ "report.json": REPORT, "index.js": "old", "art/old.png": "o" });
+		await writeOld();
+		expect(await contents()).toEqual(OLD);
 		expect(isConverterReport(JSON.parse(REPORT))).toBe(true);
+		await writePackage(FILES, target, { force: true });
+		expect(await contents()).toEqual(WRITTEN);
+	});
+
+	it("replaces under force a converted package that lacks some of its files", async () => {
+		await writeOld();
+		await rm(path.join(target, "art"), { recursive: true });
+		await rm(path.join(target, "index.js"));
 		await writePackage(FILES, target, { force: true });
 		expect(await contents()).toEqual(WRITTEN);
 	});
@@ -137,8 +184,111 @@ describe("writePackage", () => {
 		}
 	});
 
+	it("refuses under force a directory that holds a saved report", async () => {
+		// What `--report > report.json` leaves in a host's directory.
+		await put({
+			"report.json": REPORT,
+			"package.json": '{"name":"my-host"}',
+			"index.js": "mine",
+		});
+		const before = await contents();
+		const { code } = await errorOf(
+			writePackage(FILES, target, { force: true }),
+		);
+		expect(code).toBe("not-a-converted-package");
+		expect(await contents()).toEqual(before);
+	});
+
+	it.each<[string, string, () => Promise<unknown>]>([
+		["a file", "notes.txt", () => put({ "notes.txt": "mine" })],
+		["a file in art/", "art/mine.png", () => put({ "art/mine.png": "mine" })],
+		["a changed file", "index.js", () => put({ "index.js": "mine" })],
+		["a hidden file", ".env", () => put({ ".env": "mine" })],
+		["a directory", "src", () => mkdir(path.join(target, "src"))],
+		[
+			"a directory in the place of a file",
+			"index.js",
+			async () => {
+				await rm(path.join(target, "index.js"));
+				await put({ "index.js/mine.txt": "mine" });
+			},
+		],
+		[
+			"a file in the place of a directory",
+			"art",
+			async () => {
+				await rm(path.join(target, "art"), { recursive: true });
+				await put({ art: "mine" });
+			},
+		],
+		[
+			"a link in the place of a file with the same text",
+			"index.js",
+			async () => {
+				await fs.writeFile(path.join(parent, "elsewhere.js"), "old");
+				await rm(path.join(target, "index.js"));
+				await fs.symlink("../elsewhere.js", path.join(target, "index.js"));
+			},
+		],
+		[
+			"a link in the place of a directory with the same files",
+			"art",
+			async () => {
+				const elsewhere = path.join(parent, "elsewhere");
+				await fs.rename(path.join(target, "art"), elsewhere);
+				await fs.symlink(elsewhere, path.join(target, "art"));
+			},
+		],
+	])("refuses under force a converted package to which the user added %s", async (_, name, change) => {
+		await writeOld();
+		await change();
+		const before = await contents();
+		const { code, message } = await errorOf(
+			writePackage(FILES, target, { force: true }),
+		);
+		expect(code).toBe("holds-other-files");
+		expect(message).toContain(JSON.stringify(name));
+		expect(await contents()).toEqual(before);
+	});
+
+	it.each([
+		["no list, as a run that was stopped leaves it", null],
+		["a list that is not JSON", "not JSON"],
+		["a list of another tool", '{"generator":"x","files":{}}'],
+		["a list without files", JSON.stringify({ generator: REPORT_GENERATOR })],
+		["a saved report as its list", REPORT],
+		[
+			"a list whose files have no digests",
+			JSON.stringify({ generator: REPORT_GENERATOR, files: { a: 1 } }),
+		],
+	])("refuses under force a package with %s", async (_, list) => {
+		await writeOld();
+		if (list === null) await rm(path.join(target, FILE_LIST));
+		else await put({ [FILE_LIST]: list });
+		const before = await contents();
+		const { code } = await errorOf(
+			writePackage(FILES, target, { force: true }),
+		);
+		expect(code).toBe("not-a-converted-package");
+		expect(await contents()).toEqual(before);
+	});
+
+	it("writes the list last, so that part of a package never has one", async () => {
+		await writePackage(
+			new Map([...FILES, ["index.js/a.txt", "fails"]]),
+			target,
+			{ force: false },
+		).catch(() => {});
+		expect(await contents()).toEqual({});
+		const written: string[] = [];
+		await writePackage(FILES, target, { force: false });
+		for (const [file] of vi.mocked(fs.writeFile).mock.calls)
+			written.push(path.basename(String(file)));
+		expect(written.at(-1)).toBe(FILE_LIST);
+	});
+
 	it("refuses under force a file, and a link to a converted package", async () => {
-		await put({ "report.json": REPORT });
+		await writeOld();
 		const file = path.join(parent, "file");
 		const link = path.join(parent, "link");
 		await fs.writeFile(file, "mine");
@@ -153,12 +303,10 @@ describe("writePackage", () => {
 	});
 
 	describe("leaves the target as it was when a write fails", () => {
-		const OLD = {
-			package: "<directory>",
-			"package/report.json": REPORT,
-			"package/index.js": "old",
-		};
-		beforeEach(() => put({ "report.json": REPORT, "index.js": "old" }));
+		beforeEach(async () => {
+			await writeOld();
+			vi.mocked(fs.rename).mockClear();
+		});
 
 		it.each([
 			["a path that leaves the package", "../escape.txt"],
@@ -197,7 +345,7 @@ describe("writePackage", () => {
 	});
 
 	it("keeps the new package, and says where the old one is, when that cannot be removed", async () => {
-		await put({ "report.json": REPORT, "index.js": "old" });
+		await writeOld();
 		vi.mocked(fs.rm).mockRejectedValueOnce(new Error("EBUSY"));
 		const { code, message } = await errorOf(
 			writePackage(FILES, target, { force: true }),

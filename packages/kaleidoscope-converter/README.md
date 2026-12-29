@@ -88,6 +88,7 @@ the JavaScript, so there is nothing else to copy or serve.
 | `styles.js` | The stylesheet |
 | `report.json` | What became of each part, as data |
 | `README.md` | The same report in words, and where each icon went |
+| `files.json` | The list of the other files, which [`--force`](#options) reads before it replaces the folder |
 | `art/` | The pictures as PNG files, for you to look at. Nothing loads them |
 
 `styles.js` holds a copy of Platinum's rules beside the scheme's, so it is
@@ -115,10 +116,17 @@ The `<slug>` is the look's name in lowercase letters and digits, with a hyphen
 in place of anything else: "Crayon OS" becomes `crayon-os`. An id you give has
 the same form.
 
-**`--force` replaces the whole old folder, and everything in it is deleted.**
-Files you added are lost, and so is the scheme file itself if you kept it in
-there. It replaces only a folder that holds this tool's `report.json`, so a
-mistyped `--out` does not delete some other folder.
+**`--force` replaces only what this tool wrote.** The old folder must be a
+converted package, with nothing in it but the files the tool wrote, as it
+wrote them. If you added a file or changed one, the command refuses, names the
+file, and deletes nothing. Move your file away, or delete the folder
+yourself, and run it again. A `node_modules` folder in there, or a file your
+system adds, counts as an added one.
+
+The old folder is replaced only when the new one is whole. If you stop the
+command while it writes, it can leave a folder beside the package whose name
+starts with a period, such as `.classicy-appearance-1138-x7Kq2a`. If the
+package itself is missing, run the command again. Then delete the leftover.
 
 The command's exit code says how it ended:
 
@@ -256,8 +264,8 @@ version it was made with, and a newer Classicy may have parts those rules do
 not cover. Its `package.json` accepts only the minor version it was made for,
 so your package manager can warn you.
 
-Convert with `--force` to replace the old package. Mind what
-[`--force` deletes](#options).
+Convert with `--force` to replace the old package. It refuses if you
+[added or changed a file](#options) in there.
 
 ## Whose art it is
 
