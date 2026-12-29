@@ -3949,6 +3949,9 @@ export const SCENES_85 = {
 		["seek", 300, 95],
 		["down"],
 		["wait", 600],
+		// A seek cannot check a pointer below y 470: the finder needs the
+		// arrow's first rows on the screen. This one overshoots; the capture
+		// has the pointer at (375, 479).
 		["seek", 366, 478],
 		["wait", 800],
 		["shot", "platinum-85-popup-window-drag"],
