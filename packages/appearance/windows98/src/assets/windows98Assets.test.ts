@@ -243,7 +243,7 @@ describe("Windows 98's assets", () => {
 			const core = ICON_KEYS.filter(
 				(key) => !withFiles.includes(key) && !reused.includes(key),
 			);
-			expect(core.length).toBe(102);
+			expect(core.length).toBe(104);
 			for (const key of core)
 				expect(resolveClassicyAsset("icons", key, WINDOWS98), key).toBe(
 					coreIcon(key),

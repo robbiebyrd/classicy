@@ -22,16 +22,16 @@ Windows 95 and 98's icons, bitmaps, cursors, sounds, wallpapers, screen savers a
 
 ## Icons
 
-Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: where Windows 98 would show its own generic for a thing it lacked, the key reuses that generic (an unknown file the Windows-logo page, a document `shell32.dll`'s document, a program its application window, a Mac extension a system file, a system folder a plain folder, a DVD the CD-ROM drive). The core image stays only for Classicy's own glyphs and brands and for glyphs with no file meaning ("core": the key is not registered, so it draws the default package's image).
+Each of the core icon tree's 356 keys, in the tree's order. **Fallback rule**: where Windows 98 would show its own generic for a thing it lacked, the key reuses that generic (an unknown file the Windows-logo page, a document `shell32.dll`'s document, a program its application window, a Mac extension a system file, a system folder a plain folder, a DVD the CD-ROM drive). The core image stays only for Classicy's own glyphs and brands and for glyphs with no file meaning ("core": the key is not registered, so it draws the default package's image).
 
 | Decision | Keys | Meaning |
 | --- | --- | --- |
-| export | 67 | an icon group's 32 px image, with its own 16 px one where the group has one |
+| export | 69 | an icon group's 32 px image, with its own 16 px one where the group has one |
 | export (16 px) | 7 | a 16 px image alone (the tray's volume icons) |
 | crop | 11 | a cell of IE 5's toolbar |
 | picture | 1 | Web View's sky |
-| reuse | 109 | another key's image (the Source column names it) |
-| core | 101 | the default package's image (34 of them the rich text editor's toolbar glyphs, read by no code) |
+| reuse | 164 | another key's image (the Source column names it) |
+| core | 104 | the default package's image (34 of them the rich text editor's toolbar glyphs, read by no code) |
 
 | Key | Decision | Source | Files | Note |
 | --- | --- | --- | --- | --- |
@@ -176,6 +176,10 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.drives.networkDrive` | export | `shell32.dll` #10: Network drive | `shell32-10-32.webp`, `shell32-10-16.webp` |  |
 | `system.drives.raid` | reuse | `system.drives.disk` | — |  |
 | `system.drives.rom` | reuse | `system.drives.disk` | — |  |
+| `system.drives.floppyAppleII` | reuse | `system.drives.floppy` | — |  |
+| `system.drives.removable` | reuse | `system.drives.disk` | — |  |
+| `system.drives.diskImage` | reuse | `system.drives.floppy` | — |  |
+| `system.drives.pcCard` | reuse | `system.drives.disk` | — |  |
 | `system.extensions.appleGuide` | reuse | `system.help` | — | Windows Help |
 | `system.extensions.appleShare` | reuse | `system.network.networkLocal` | — |  |
 | `system.extensions.appleVision` | reuse | `controlPanels.appearanceManager.app` | — | a display |
@@ -206,6 +210,18 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.files.slideshow` | reuse | `system.files.document` | — |  |
 | `system.files.sound` | export | `sndrec32.exe` #15: Wave sound document (.wav; SoundRec DefaultIcon sndrec32.exe,1) | `sndrec32-15-32.webp`, `sndrec32-15-16.webp` | Wave sound |
 | `system.files.stationaryBlack` | reuse | `system.files.document` | — |  |
+| `system.files.deskAccessory` | reuse | `system.files.application` | — | a small program |
+| `system.files.moverObject` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.sharedLibrary` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.component` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.controlPanel` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.fontTrueType` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.fontBitmap` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.keyboardLayout` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.clippingSound` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.clippingText` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.clippingPicture` | reuse | `system.files.file` | — | an unknown file type |
+| `system.files.clipping` | reuse | `system.files.file` | — | an unknown file type |
 | `system.folders.appleMenuItem` | export | `shell32.dll` #37: Program group folder (Start menu folders) | `shell32-37-32.webp`, `shell32-37-16.webp` | the Start Menu folder's program groups |
 | `system.folders.applicationSupport` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.applications` | reuse | `system.folders.appleMenuItem` | — | Programs: a program group folder |
@@ -244,6 +260,33 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.folders.system` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.textEncodings` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
 | `system.folders.utilities` | reuse | `system.folders.appleMenuItem` | — | Accessories / System Tools: program groups |
+| `system.folders.private` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.owned` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.dropBox` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.shared` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.printMonitor` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.recentServers` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.readMe` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.sounds` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.scriptingAdditions` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.internetPlugIns` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.languageSupport` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.sharedLibraries` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.printerDrivers` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.printerDescriptions` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.voices` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.controlPanelsDisabled` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.extensionsDisabled` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.startupItemsDisabled` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.shutdownItemsDisabled` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.systemExtensionsDisabled` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.workgroup` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.user` | reuse | `system.folders.directory` | — | a plain folder |
+| `system.folders.applicationsProtected` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.speakableItems` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.appearance` | reuse | `system.folders.directory` | — | Windows drew its system folders (Windows, System, …) as plain folders |
+| `system.folders.suitcaseDeskAccessory` | reuse | `system.folders.suitcase` | — |  |
+| `system.folders.suitcaseFont` | reuse | `system.folders.suitcase` | — |  |
 | `system.network.chooser` | reuse | `system.folders.folderPrinters` | — | Windows chose printers in the Printers folder |
 | `system.network.controlpanelInternet` | reuse | `applications.internetExplorer.preferences` | — |  |
 | `system.network.crypto` | export | `password.cpl` #1000: Passwords (Control Panel) | `password-1000-32.webp`, `password-1000-16.webp` | Passwords |
@@ -263,6 +306,18 @@ Each of the core icon tree's 296 keys, in the tree's order. **Fallback rule**: w
 | `system.network.terminal` | export | `pifmgr.dll` #1: MS-DOS Prompt / MS-DOS program | `pifmgr-1-32.webp` | MS-DOS Prompt |
 | `system.network.usenet` | core | — | — | Classicy's Usenet reader (brand) |
 | `system.network.userDirectory` | export | `inetcpl.cpl` #1323: Users (Control Panel) | `inetcpl-1323-32.webp`, `inetcpl-1323-16.webp` | Users |
+| `system.network.appleTalkZone` | core | — | — | a concept glyph: Windows 98 has no icon for AppleTalk |
+| `system.network.ftpServer` | reuse | `system.drives.networkDrive` | — |  |
+| `system.network.afpServer` | reuse | `system.drives.networkDrive` | — |  |
+| `system.network.ipFileServer` | reuse | `system.drives.networkDrive` | — |  |
+| `system.network.appleTalk` | core | — | — | a concept glyph: Windows 98 has no icon for AppleTalk |
+| `system.network.locationGeneric` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationNews` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationMail` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationFile` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationAppleShare` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationFtp` | reuse | `system.files.file` | — | an unknown file type |
+| `system.network.locationHttp` | reuse | `system.files.file` | — | an unknown file type |
 | `system.quicktime.backwardButton` | core | — | — | the QuickTime controller's own UI glyphs |
 | `system.quicktime.cc` | core | — | — | the QuickTime controller's own UI glyphs |
 | `system.quicktime.controlPanel` | export | `mmsys.cpl` #99: Multimedia (Control Panel) | `mmsys-99-32.webp`, `mmsys-99-16.webp` | Multimedia (Control Panel) |

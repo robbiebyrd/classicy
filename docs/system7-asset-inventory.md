@@ -10,7 +10,7 @@ Every icon, system-art key, cursor, alert sound and window color the System 7 Ap
 
 | Section | Rows | Your work |
 | --- | --- | --- |
-| Icons | 298 keys | 64 export (up to 4 WebP files each; the Map control panel's world map is a picture, one file at both depths); 91 reuse and 143 core need nothing. Every ID is settled (each row's Source); five exports became reuses, their files not in the 7.5.5 install |
+| Icons | 356 keys | 66 export (up to 4 WebP files each; the Map control panel's world map is a picture, one file at both depths); 143 reuse and 147 core need nothing. Every ID is settled (each row's Source); five exports became reuses, their files not in the 7.5.5 install |
 | System art | 54 keys | the export and crop rows |
 | Cursors | 13 roles | 3 exports (`CURS` 1, 2, 4) |
 | Sounds | 6 alerts | Done: 5 sampled `snd ` written as WAV, Simple Beep rendered from its synthesizer commands, and one copy (plan 0018-dbd §4.2) |
@@ -331,6 +331,10 @@ Every leaf of the core icon tree (`src/SystemFolder/ControlPanels/AppearanceMana
 | [x] | `system.drives.networkDrive` | Network (AppleShare) volume | export | System, ID -3972 (`kGenericFileServerIconResource`), small family only: the 32 px files are the file server icon from `color-desktop-menubar-icons.png`, the 32 × 32 cell at 584,80, the gray desktop made transparent (1-bit, the same in both themes) | crop (32 px), `ics#` `ics8` | `system-drives-network-drive.webp` |
 | — | `system.drives.raid` | RAID volume | reuse | `system.drives.disk` (System 7's hard disk) | — | — |
 | — | `system.drives.rom` | ROM disk | reuse | `system.drives.disk` (System 7's hard disk) | — | — |
+| — | `system.drives.floppyAppleII` | Apple II floppy disk | reuse | `system.drives.floppy` (System 7's floppy disk) | — | — |
+| — | `system.drives.removable` | Removable disk | reuse | `system.drives.disk` (System 7's hard disk) | — | — |
+| — | `system.drives.diskImage` | Disk image | reuse | `system.drives.floppy` (System 7's floppy disk) | — | — |
+| — | `system.drives.pcCard` | PC Card | reuse | `system.drives.disk` (System 7's hard disk) | — | — |
 
 ### System: extensions
 
@@ -371,6 +375,18 @@ Every leaf of the core icon tree (`src/SystemFolder/ControlPanels/AppearanceMana
 | — | `system.files.slideshow` | Slide show document | reuse | `system.files.document` (System 7 shows the generic document) | — | — |
 | [x] | `system.files.sound` | Sound file | export | Finder, ID 14000, the sound file (`sfil`) icon; the System's own `BNDL` has no `sfil` | `ICN#` `icl8` `ics#` `ics8` | `system-files-sound.webp` |
 | [x] | `system.files.stationaryBlack` | Generic stationery | export | System, ID -3985 (`kGenericStationeryIconResource`) | `ICN#` `icl8` `ics#` `ics8` | `system-files-stationary-black.webp` |
+| — | `system.files.deskAccessory` | Desk accessory | reuse | `system.files.application` (System 7's generic application) | — | — |
+| — | `system.files.moverObject` | Object in a suitcase | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.sharedLibrary` | Shared library | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.component` | Component | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.controlPanel` | Control panel | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.fontTrueType` | TrueType font | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.fontBitmap` | Bitmap font | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.keyboardLayout` | Keyboard layout | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.clippingSound` | Sound clipping | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.clippingText` | Text clipping | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.clippingPicture` | Picture clipping | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.files.clipping` | Clipping | reuse | `system.files.document` (System 7's generic document) | — | — |
 
 ### System: folders
 
@@ -414,6 +430,33 @@ Every leaf of the core icon tree (`src/SystemFolder/ControlPanels/AppearanceMana
 | [x] | `system.folders.system` | System Folder | export | System, ID -3983 (`kSystemFolderIconResource`) | `ICN#` `icl8` `ics#` `ics8` | `system-folders-system.webp` |
 | — | `system.folders.textEncodings` | Text Encodings folder | reuse | `system.folders.directory` (generic folder) | — | — |
 | — | `system.folders.utilities` | Utilities folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.private` | Private folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.owned` | Folder the user owns | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.dropBox` | Drop box folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.shared` | Shared folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.printMonitor` | PrintMonitor Documents folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.recentServers` | Recent Servers folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.readMe` | Read Me folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.sounds` | Sounds folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.scriptingAdditions` | Scripting Additions folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.internetPlugIns` | Internet Plug-Ins folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.languageSupport` | Language support folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.sharedLibraries` | Shared libraries folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.printerDrivers` | Printer drivers folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.printerDescriptions` | Printer Descriptions folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.voices` | Voices folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.controlPanelsDisabled` | Control Panels (Disabled) folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.extensionsDisabled` | Extensions (Disabled) folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.startupItemsDisabled` | Startup Items (Disabled) folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.shutdownItemsDisabled` | Shutdown Items (Disabled) folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.systemExtensionsDisabled` | System Extensions (Disabled) folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.workgroup` | Workgroup folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.user` | User folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.applicationsProtected` | Locked Applications folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.speakableItems` | Speakable Items folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.appearance` | Appearance folder | reuse | `system.folders.directory` (generic folder) | — | — |
+| — | `system.folders.suitcaseDeskAccessory` | Desk accessory suitcase | reuse | `system.folders.suitcase` (System 7's suitcase) | — | — |
+| — | `system.folders.suitcaseFont` | Font suitcase | reuse | `system.folders.suitcase` (System 7's suitcase) | — | — |
 
 ### System: network
 
@@ -438,6 +481,18 @@ Every leaf of the core icon tree (`src/SystemFolder/ControlPanels/AppearanceMana
 | — | `system.network.terminal` | Terminal | core | Concept glyph with no file-kind meaning | — | — |
 | — | `system.network.usenet` | Usenet | core | Concept glyph with no file-kind meaning | — | — |
 | [x] | `system.network.userDirectory` | User directory (person with a folder) | export | Users & Groups control panel, ID 128 (`cdev`) | `ICN#` `icl8` `ics#` `ics8` | `system-network-user-directory.webp` |
+| — | `system.network.appleTalkZone` | AppleTalk zone | core | Concept glyph with no file-kind meaning | — | — |
+| — | `system.network.ftpServer` | FTP server | reuse | `system.drives.networkDrive` (System 7's file server) | — | — |
+| — | `system.network.afpServer` | AppleShare (AFP) server | reuse | `system.drives.networkDrive` (System 7's file server) | — | — |
+| — | `system.network.ipFileServer` | File server reached over IP | reuse | `system.drives.networkDrive` (System 7's file server) | — | — |
+| — | `system.network.appleTalk` | AppleTalk | core | Concept glyph with no file-kind meaning | — | — |
+| — | `system.network.locationGeneric` | Internet location | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationNews` | Internet location: news | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationMail` | Internet location: mail | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationFile` | Internet location: a file | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationAppleShare` | Internet location: an AppleShare server | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationFtp` | Internet location: FTP | reuse | `system.files.document` (System 7's generic document) | — | — |
+| — | `system.network.locationHttp` | Internet location: a web page | reuse | `system.files.document` (System 7's generic document) | — | — |
 
 ### System: QuickTime
 

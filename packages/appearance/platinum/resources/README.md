@@ -209,11 +209,18 @@ HFS image its emulator boots. It was fetched as the site serves it, in
 256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and read
 with machfs 1.3 and macresources 1.2.
 
+**How its chunks are listed.** The emulator page's main script imports a
+module named `Mac OS 8.5 HD.dsk-<hash>.js`. It holds the disk's size, its
+chunk size and one string of 800 chunk names in disk order, separated by
+periods. An empty name is a chunk of zeros, which the site does not serve: 345
+of the 800 are.
+
 **How each is decoded.** Each file is a 32 x 32 RGBA PNG, decoded as 8.5's
 Icon Services draws it. Where the icon has an `icns` family, it is that
 family's `il32` image (RLE, per channel) with its 8-bit `l8mk` mask.
 Otherwise it is the `icl8` image in the 8-bit system palette, with its
-`ICN#` mask.
+`ICN#` mask: the family's own two where it has no `il32`, as with many in
+System Resources, else the two resources of that ID.
 
 **Where 8.5 keeps them.** The generic icons live in System Resources, new in
 8.5, as `icns` under the System file's IDs. The System file keeps 8.1's
@@ -226,7 +233,11 @@ below come from the files the Resource column names.
 the core's other 1-bit icons, as `ICN#`/`icl8` and as `icns`. In
 `platinumIconShadows.test.ts`, `FROM_RESOURCES` compares each file below with
 the core art it names, and `NO_85_CAPTURE` lists the icons with no match on
-the disk.
+the disk. The files `bin/systemIcons85.ts` lists (`SYSTEM_ICONS_85`, the last
+55 rows below) are written by two scripts: `bin/dump-85-resources.py` reads the
+disk image, and `bin/export-85-icons.mjs` writes each picture as the core's file
+and as the reference here. With `--check` the second writes nothing and
+verifies both files of each of those rows against the disk.
 
 | File | Resource (System Folder) | Core art |
 | --- | --- | --- |
@@ -278,6 +289,61 @@ the disk.
 | `system-resources-icns-3983.png` | `System Resources`, `icns` -3983 | `assets/img/icons/system/folders/system.png` |
 | `system-resources-icns-3955.png` | `System Resources`, `icns` -3955 | `assets/img/icons/system/folders/text_encodings.png` |
 | `system-resources-icns-3945.png` | `System Resources`, `icns` -3945 | `assets/img/icons/system/folders/utilities.png` |
+| `system-resources-icns-3994.png` | `System Resources`, `icns` -3994 | `assets/img/icons/system/folders/private.png` |
+| `system-resources-icns-3980.png` | `System Resources`, `icns` -3980 | `assets/img/icons/system/folders/owned.png` |
+| `system-resources-icns-3979.png` | `System Resources`, `icns` -3979 | `assets/img/icons/system/folders/drop-box.png` |
+| `system-resources-icns-3978.png` | `System Resources`, `icns` -3978 | `assets/img/icons/system/folders/shared.png` |
+| `system-resources-icns-3975.png` | `System Resources`, `icns` -3975 | `assets/img/icons/system/folders/print-monitor.png` |
+| `system-resources-icns-3964.png` | `System Resources`, `icns` -3964 | `assets/img/icons/system/folders/recent-servers.png` |
+| `system-resources-icns-3963.png` | `System Resources`, `icns` -3963 | `assets/img/icons/system/folders/read-me.png` |
+| `system-resources-icns-3961.png` | `System Resources`, `icns` -3961 | `assets/img/icons/system/folders/sounds.png` |
+| `system-resources-icns-3959.png` | `System Resources`, `icns` -3959 | `assets/img/icons/system/folders/scripting-additions.png` |
+| `system-resources-icns-3958.png` | `System Resources`, `icns` -3958 | `assets/img/icons/system/folders/internet-plug-ins.png` |
+| `system-resources-icns-3957.png` | `System Resources`, `icns` -3957 | `assets/img/icons/system/folders/language-support.png` |
+| `system-resources-icns-3956.png` | `System Resources`, `icns` -3956 | `assets/img/icons/system/folders/shared-libraries.png` |
+| `system-resources-icns-3954.png` | `System Resources`, `icns` -3954 | `assets/img/icons/system/folders/printer-drivers.png` |
+| `system-resources-icns-3953.png` | `System Resources`, `icns` -3953 | `assets/img/icons/system/folders/printer-descriptions.png` |
+| `system-resources-icns-3952.png` | `System Resources`, `icns` -3952 | `assets/img/icons/system/folders/voices.png` |
+| `system-resources-icns-3951.png` | `System Resources`, `icns` -3951 | `assets/img/icons/system/folders/control-panels-disabled.png` |
+| `system-resources-icns-3950.png` | `System Resources`, `icns` -3950 | `assets/img/icons/system/folders/extensions-disabled.png` |
+| `system-resources-icns-3949.png` | `System Resources`, `icns` -3949 | `assets/img/icons/system/folders/startup-items-disabled.png` |
+| `system-resources-icns-3948.png` | `System Resources`, `icns` -3948 | `assets/img/icons/system/folders/shutdown-items-disabled.png` |
+| `system-resources-icns-3947.png` | `System Resources`, `icns` -3947 | `assets/img/icons/system/folders/system-extensions-disabled.png` |
+| `system-resources-icns-3812.png` | `System Resources`, `icns` -3812 | `assets/img/icons/system/folders/workgroup.png` |
+| `system-resources-icns-3811.png` | `System Resources`, `icns` -3811 | `assets/img/icons/system/folders/user.png` |
+| `system-icns-3773.png` | `System`, `icns` -3773 | `assets/img/icons/system/folders/applications-protected.png` |
+| `system-resources-icns-20724.png` | `System Resources`, `icns` -20724 | `assets/img/icons/system/folders/speakable-items.png` |
+| `system-resources-icns-20723.png` | `System Resources`, `icns` -20723 | `assets/img/icons/system/folders/appearance.png` |
+| `system-resources-icns-3805.png` | `System Resources`, `icns` -3805 | `assets/img/icons/system/folders/suitcase-desk-accessory.png` |
+| `system-resources-icns-3804.png` | `System Resources`, `icns` -3804 | `assets/img/icons/system/folders/suitcase-font.png` |
+| `system-resources-icns-3991.png` | `System Resources`, `icns` -3991 | `assets/img/icons/system/files/desk-accessory.png` |
+| `system-resources-icns-3969.png` | `System Resources`, `icns` -3969 | `assets/img/icons/system/files/mover-object.png` |
+| `system-resources-icns-3967.png` | `System Resources`, `icns` -3967 | `assets/img/icons/system/files/shared-library.png` |
+| `system-resources-icns-3850.png` | `System Resources`, `icns` -3850 | `assets/img/icons/system/files/component.png` |
+| `system-resources-icns-3824.png` | `System Resources`, `icns` -3824 | `assets/img/icons/system/files/control-panel.png` |
+| `system-resources-icns-3808.png` | `System Resources`, `icns` -3808 | `assets/img/icons/system/files/font-true-type.png` |
+| `system-resources-icns-3807.png` | `System Resources`, `icns` -3807 | `assets/img/icons/system/files/font-bitmap.png` |
+| `system-resources-icns-3806.png` | `System Resources`, `icns` -3806 | `assets/img/icons/system/files/keyboard-layout.png` |
+| `system-resources-icns-3803.png` | `System Resources`, `icns` -3803 | `assets/img/icons/system/files/clipping-sound.png` |
+| `system-resources-icns-3802.png` | `System Resources`, `icns` -3802 | `assets/img/icons/system/files/clipping-text.png` |
+| `system-resources-icns-3801.png` | `System Resources`, `icns` -3801 | `assets/img/icons/system/files/clipping-picture.png` |
+| `system-resources-icns-3800.png` | `System Resources`, `icns` -3800 | `assets/img/icons/system/files/clipping.png` |
+| `system-resources-icns-3831.png` | `System Resources`, `icns` -3831 | `assets/img/icons/system/drives/floppy-apple-ii.png` |
+| `system-resources-icns-3817.png` | `System Resources`, `icns` -3817 | `assets/img/icons/system/drives/removable.png` |
+| `system-resources-icns-20800.png` | `System Resources`, `icns` -20800 | `assets/img/icons/system/drives/disk-image.png` |
+| `system-resources-icns-20799.png` | `System Resources`, `icns` -20799 | `assets/img/icons/system/drives/pc-card.png` |
+| `system-resources-icns-20727.png` | `System Resources`, `icns` -20727 | `assets/img/icons/system/network/apple-talk-zone.png` |
+| `system-resources-icns-20795.png` | `System Resources`, `icns` -20795 | `assets/img/icons/system/network/ftp-server.png` |
+| `system-resources-icns-20793.png` | `System Resources`, `icns` -20793 | `assets/img/icons/system/network/afp-server.png` |
+| `system-resources-icns-20731.png` | `System Resources`, `icns` -20731 | `assets/img/icons/system/network/ip-file-server.png` |
+| `system-resources-icns-20726.png` | `System Resources`, `icns` -20726 | `assets/img/icons/system/network/apple-talk.png` |
+| `system-resources-icns-20739.png` | `System Resources`, `icns` -20739 | `assets/img/icons/system/network/location-generic.png` |
+| `system-resources-icns-20738.png` | `System Resources`, `icns` -20738 | `assets/img/icons/system/network/location-news.png` |
+| `system-resources-icns-20737.png` | `System Resources`, `icns` -20737 | `assets/img/icons/system/network/location-mail.png` |
+| `system-resources-icns-20736.png` | `System Resources`, `icns` -20736 | `assets/img/icons/system/network/location-file.png` |
+| `system-resources-icns-20735.png` | `System Resources`, `icns` -20735 | `assets/img/icons/system/network/location-apple-share.png` |
+| `system-resources-icns-20734.png` | `System Resources`, `icns` -20734 | `assets/img/icons/system/network/location-ftp.png` |
+| `system-resources-icns-20733.png` | `System Resources`, `icns` -20733 | `assets/img/icons/system/network/location-http.png` |
 
 ## `screenshots/zoom-rects/mac-os-8.5/`
 

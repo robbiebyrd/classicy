@@ -53,18 +53,30 @@ const forks = Object.fromEntries(
 	]),
 );
 
-/** The `icns` family's image, or null. */
+/** An `icl8` image under its `ICN#` mask, or null when either is missing. */
+const icon8 = (icon, list) =>
+	icon && list ? decodeIcon8(icon, list, clut, 32) : null;
+
+/**
+ * The `icns` family's image, or null: its 32-bit image with its 8-bit mask,
+ * else, in the many families that hold no such pair, its own 8-bit icon.
+ */
 const fromFamily = (file, id) => {
 	const family = findResource(forks[file], "icns", id);
-	return family ? decodeIcnsImage(readIcnsElements(family.data)) : null;
+	if (!family) return null;
+	const elements = readIcnsElements(family.data);
+	return (
+		decodeIcnsImage(elements) ??
+		icon8(elements.get("icl8"), elements.get("ICN#"))
+	);
 };
 
-/** The `icl8` image under its `ICN#` mask, or null. */
-const fromIcon8 = (file, id) => {
-	const icon = findResource(forks[file], "icl8", id);
-	const list = findResource(forks[file], "ICN#", id);
-	return icon && list ? decodeIcon8(icon.data, list.data, clut, 32) : null;
-};
+/** The `icl8` and `ICN#` resources' image, or null. */
+const fromIcon8 = (file, id) =>
+	icon8(
+		findResource(forks[file], "icl8", id)?.data,
+		findResource(forks[file], "ICN#", id)?.data,
+	);
 
 /** Where a picture is looked for, in order of preference. */
 const SOURCES = [

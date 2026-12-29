@@ -70,7 +70,9 @@ const GROUPS: Record<string, Record<string, readonly number[]>> = {
 		pcCard: [-20799],
 	},
 	network: {
-		appleTalkZone: [-20796],
+		// The System's own table of icon types and ids (`isrv` 128) gives the zone
+		// -20727. -20796 is an internet location's page with the zone's picture.
+		appleTalkZone: [-20727],
 		ftpServer: [-20795],
 		afpServer: [-20793],
 		ipFileServer: [-20731],
@@ -99,7 +101,10 @@ export const SYSTEM_ICONS_85: readonly SystemIcon85[] = Object.entries(
 	})),
 );
 
-/** The keys of the rows whose icon Mac OS 8.5's disk does not hold. */
+/**
+ * The keys of the rows whose icon Mac OS 8.5's disk does not hold. The disk was
+ * searched, and it holds all of them.
+ */
 export const NOT_IN_MAC_OS_85: readonly string[] = [];
 
 /**
