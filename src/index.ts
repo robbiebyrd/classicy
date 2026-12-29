@@ -371,6 +371,7 @@ export * from "./SystemFolder/SystemResources/Window/ClassicyWindowActiveContext
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowContext";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowFrame";
+export * from "./SystemFolder/SystemResources/Window/ClassicyWindowKind";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowMaximize";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowMenuBar";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowOutline";

@@ -963,6 +963,33 @@ describe("ClassicyWindowOpen persists windowType", () => {
 		);
 		expect(win?.windowType).toBeUndefined();
 	});
+
+	it("writes the kind of a window that registers again", () => {
+		const reopenAs = (windowType: string) => {
+			const ds = makeStoreWithWindows();
+			const record = () =>
+				getAppWindow(ds.System.Manager.Applications.apps.TestApp, "w1");
+			const before = record();
+			if (!before) throw new Error("w1 is not in the store");
+			before.windowType = "document";
+			classicyWindowEventHandler(ds, {
+				type: "ClassicyWindowOpen",
+				app: { id: "TestApp" },
+				window: {
+					id: "w1",
+					minimumSize: [100, 100],
+					size: [400, 300],
+					position: [100, 100],
+					windowType,
+				},
+			});
+			return record();
+		};
+		const popup = reopenAs("popup");
+		expect(popup?.windowType).toBe("popup");
+		expect(popup?.focused).toBe(false);
+		expect(reopenAs("tab")?.windowType).toBe("document");
+	});
 });
 
 // #278: collapse-all reads these flags off the store record.

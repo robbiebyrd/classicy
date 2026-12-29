@@ -36,6 +36,7 @@ import {
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import { useClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { ClassicyIconImage } from "@/SystemFolder/SystemResources/Icon/ClassicyIconImage.internal";
+import type { ClassicyWindowType } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKind";
 import {
 	type ClassicyWindowCommand,
 	type ClassicyWindowEntry,
@@ -113,7 +114,7 @@ const ownApp = (
 // modeless secondary window that says so (`taskbarButton={false}`).
 const isSecondary = (window: {
 	modal?: boolean;
-	windowType?: "document" | "utility";
+	windowType?: ClassicyWindowType;
 	taskbarButton?: boolean;
 }): boolean =>
 	window.modal === true ||

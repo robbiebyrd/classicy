@@ -488,7 +488,7 @@ with each package's behavior in full.
 | `placard` | `ReactNode` | — | Status region at the bottom-left, left of the horizontal scroll bar. |
 | `appMenu` | `ClassicyMenuItem[]` | — | The menus shown while this window is focused ([section 9](#9-menus)). **Memoize it.** |
 | `contextMenu` | `ClassicyMenuItem[]` | app's menu | Right-click menu for this window. |
-| `windowType` | `"document" \| "utility"` | `"document"` | `"utility"` makes the window a tool palette. See the note below. |
+| `windowType` | `"document" \| "utility" \| "popup"` | `"document"` | `"utility"` makes the window a tool palette, `"popup"` a pop-up window. See the note below. |
 | `alwaysOnTop` | `boolean` | `false` | Utility only. Float above every app's windows. |
 | `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` | Which axes the zoom control affects. |
 | `contentFrame` | `boolean` | `false` | A 2px frame around the contents, drawn active or inactive. It marks a modeless dialog. |
@@ -537,6 +537,10 @@ Notes on the table:
   such as Platinum, a palette gets them unless you pass
   `scrollBarSize="normal"` (the [windows reference](reference/04-01-windows.md)
   has the prop).
+  `"popup"` docks the window at the desktop's bottom edge behind a tab,
+  under a package that draws pop-up windows
+  ([AGENT-REFERENCE §4.1, "Pop-up windows"](reference/04-01-windows.md#pop-up-windows)
+  also says how to let a person free and dock it).
 - **`dimContents`.** It picks which class an inactive window's contents
   carry, `classicyWindowContentsDimmed` or
   `classicyWindowContentsNotDimmed`, for a package to style. No shipped

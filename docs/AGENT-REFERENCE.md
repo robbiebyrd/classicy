@@ -110,6 +110,7 @@ file that holds it, linked to the heading it is under.
 | Maximize and restore | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Minimize | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Platinum's window chrome (Mac OS 8.5, else 8.1) | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#platinums-window-chrome-mac-os-85-else-81) |
+| Pop-up windows | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#pop-up-windows) |
 | The caption's double-click | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | The window pop-up (system) menu | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Zoom rectangles | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |

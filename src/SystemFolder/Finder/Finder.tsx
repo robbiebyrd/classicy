@@ -197,6 +197,8 @@ type FinderWindowProps = {
 	closeAllFolders: (from?: string) => void;
 	closeWindow: (windowId: string, appCleanupAction: ActionMessage) => void;
 	setFolderView: (path: string, viewType: "icons" | "list") => void;
+	/** Makes the folder's window a pop-up window, or a document window again. */
+	setFolderPopup: (path: string, popup: boolean) => void;
 	openFolder: (path: string, origin?: ClassicyZoomOrigin) => void;
 	openFile: (path: string, origin?: ClassicyZoomOrigin) => void;
 	/** Opens every item given, as a double-click on each does. */
@@ -206,6 +208,8 @@ type FinderWindowProps = {
 	aboutMenuItem: ClassicyMenuItem;
 	openPreferences: () => void;
 	viewType: "icons" | "list";
+	/** Whether the folder's window is a pop-up window. */
+	popup: boolean;
 	iconViewOptions: FinderIconViewOptions;
 	listViewOptions: FinderListViewOptions;
 	now: Date;
@@ -295,6 +299,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	closeAllFolders,
 	closeWindow,
 	setFolderView,
+	setFolderPopup,
 	openFolder,
 	openFile,
 	openItems,
@@ -303,6 +308,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	aboutMenuItem,
 	openPreferences,
 	viewType,
+	popup,
 	iconViewOptions,
 	listViewOptions,
 	now,
@@ -474,6 +480,27 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 	const shutdownCommands = useClassicyShutdownCommands();
 	const hasTaskbar = useClassicyAppearanceLayout().taskbar !== undefined;
 	const macShutdown = !windowsCommands && shutdownCommands && !hasTaskbar;
+	// The View menu offers the pop-up window only where the package draws one;
+	// elsewhere a pop-up folder's window is a document window.
+	const drawsPopups = useClassicyAppearanceLayout().window.popup === true;
+	const changePopup = useCallback(
+		(next: boolean) => setFolderPopup(op, next),
+		[setFolderPopup, op],
+	);
+	// The menu's two commands leave the window open, a rolled-up one or a
+	// closed tab included. A drag does not go through here: ClassicyWindow
+	// opens or closes the window it moved itself.
+	const viewAsPopup = useCallback(
+		(next: boolean) => {
+			changePopup(next);
+			desktopEventDispatch({
+				type: "ClassicyWindowExpand",
+				app: { id: appId },
+				window: { id: op },
+			});
+		},
+		[changePopup, desktopEventDispatch, appId, op],
+	);
 	const canPaste =
 		windowsCommands && clipboard !== null && classicyCanPaste(fs, op);
 	const canPasteShortcut =
@@ -808,6 +835,27 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 								mark: "bullet" as const,
 								onClickFunc: () => setFolderView(op, "list"),
 							},
+							// The window's kind, a group of its own as in 8.5's menu
+							// (platinum-85-view-menu.png).
+							...(drawsPopups
+								? [
+										{ id: "spacer" },
+										{
+											id: `${appId}_${op}_view_as_window`,
+											title: "View as Window",
+											checked: !popup,
+											mark: "bullet" as const,
+											onClickFunc: () => viewAsPopup(false),
+										},
+										{
+											id: `${appId}_${op}_view_as_popup`,
+											title: "View as Pop-up Window",
+											checked: popup,
+											mark: "bullet" as const,
+											onClickFunc: () => viewAsPopup(true),
+										},
+									]
+								: []),
 							{ id: "spacer" },
 							// Mac OS 8.5's: always in the menu, dimmed in icon view
 							// (the 8.5 audit's F8).
@@ -848,6 +896,9 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			aboutMenuItem,
 			openPreferences,
 			viewType,
+			popup,
+			viewAsPopup,
+			drawsPopups,
 			inTrash,
 			trashItems,
 			restoreItems,
@@ -896,6 +947,10 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 				// 8.5 draws no proxy for an inactive disk window.
 				iconVolume={dir._type === "drive"}
 				appId={appId}
+				windowType={popup ? "popup" : "document"}
+				// A drag docks the window at the desktop's bottom edge, or takes
+				// it off.
+				onPopupChange={changePopup}
 				defaultWindow={false}
 				hidden={false}
 				initialSize={[425, 300]}
@@ -1238,6 +1293,17 @@ export const Finder = () => {
 				type: "ClassicyAppFinderSetFolderView",
 				path,
 				viewType,
+			});
+		},
+		[desktopEventDispatch],
+	);
+
+	const setFolderPopup = useCallback(
+		(path: string, popup: boolean) => {
+			desktopEventDispatch({
+				type: "ClassicyAppFinderSetFolderPopup",
+				path,
+				popup,
 			});
 		},
 		[desktopEventDispatch],
@@ -2128,6 +2194,7 @@ export const Finder = () => {
 							closeAllFolders={closeAllFolders}
 							closeWindow={closeWindow}
 							setFolderView={setFolderView}
+							setFolderPopup={setFolderPopup}
 							openFolder={openFolder}
 							openFile={openFile}
 							openItems={openItems}
@@ -2141,6 +2208,7 @@ export const Finder = () => {
 							// new window opens in. A default-view-type preference is an
 							// explicit non-goal of this design.
 							viewType={finderData.folderViews?.[p] ?? "list"}
+							popup={finderData.folderPopups?.[p] === true}
 							iconViewOptions={standardViews.icons}
 							listViewOptions={standardViews.list}
 							now={now}

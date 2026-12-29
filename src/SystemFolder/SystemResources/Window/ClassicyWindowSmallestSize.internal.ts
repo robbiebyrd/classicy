@@ -143,10 +143,12 @@ function sideTitledSmallestSize(
  *   the grow box's reach from the window's bottom edge, so the grow box sits
  *   wholly below them. A grow box in a top corner shares the title bar's band
  *   and cannot be moved off it by a size: the window then keeps its title bar
- *   and grow box whole above its bottom frame.
+ *   and grow box whole above its bottom frame. A pop-up window's two are
+ *   told by their corner, being under the bar, past the middle of a low one.
  * - Width: the title bar's boxes nearest each side (close on the left; zoom
  *   and collapse on the right under Platinum), side by side, and the grow box
- *   with the frame on its other side.
+ *   with the frame on its other side. A pop-up window's two grow boxes are
+ *   side by side.
  *
  * With its title bar down its left side (`hasClassicySideTitleBar`) the two
  * axes change places:
@@ -199,17 +201,27 @@ export function classicyWindowSmallestSize(
 	const centerY = (win.top + win.bottom) / 2;
 
 	let height = topEnd + frame.bottom;
-	let width = 0;
-	if (grow) {
+	// How far the grow boxes reach in from the window's left and right edges.
+	let growLeft = 0;
+	let growRight = 0;
+	for (const growEl of own(el, ".classicyWindowResizer")) {
+		const grow = growEl.getBoundingClientRect();
+		if (!drawn(grow)) continue;
+		const corner = growEl.getAttribute("data-classicy-corner");
 		height =
-			(grow.top + grow.bottom) / 2 > centerY
+			!corner && (grow.top + grow.bottom) / 2 > centerY
 				? Math.max(height, topEnd + (win.bottom - grow.top))
 				: Math.max(height, grow.bottom - win.top + frame.bottom);
-		width =
-			(grow.left + grow.right) / 2 > centerX
-				? win.right - grow.left + frame.left
-				: grow.right - win.left + frame.right;
+		if (
+			corner ? corner.endsWith("right") : (grow.left + grow.right) / 2 > centerX
+		)
+			growRight = win.right - grow.left;
+		else growLeft = grow.right - win.left;
 	}
+	let width =
+		growLeft || growRight
+			? (growLeft || frame.left) + (growRight || frame.right)
+			: 0;
 
 	// The boxes on each side of the title bar, by the side they are nearer.
 	let leftEnd = 0;
