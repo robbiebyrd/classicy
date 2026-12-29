@@ -146,3 +146,41 @@ function SplitArrowsScene() {
  * tab): each bar's arrows split to its ends, as the browser drew them.
  */
 export const SplitArrows: Story = { render: () => <SplitArrowsScene /> };
+
+/**
+ * Small bars (`smallBars`) beside normal ones, both areas overflowing both
+ * ways. A utility window's bars are small by default, with every area inside
+ * it, and any window sets its own with `scrollBarSize`. A package without
+ * `scrollBar.small` in its layout draws the bars it always drew, so there the
+ * two areas look the same.
+ */
+export const SmallBars: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="small-scroll-bars"
+				appId="storybook.app"
+				title="Small Scroll Bars"
+				initialSize={[470, 180]}
+				initialPosition={[40, 40]}
+				scrollable={false}
+			>
+				<div
+					style={{
+						display: "grid",
+						gridTemplateColumns: "auto auto",
+						gap: 16,
+						padding: 12,
+					}}
+				>
+					<Area caption="Small bars" smallBars middle>
+						<Sheet width={420} height={320} />
+					</Area>
+					<Area caption="Normal bars" middle>
+						<Sheet width={420} height={320} />
+					</Area>
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};

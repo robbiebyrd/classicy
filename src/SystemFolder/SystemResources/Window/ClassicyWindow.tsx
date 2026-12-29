@@ -90,6 +90,7 @@ import { onClassicyEscapeCancel } from "@/SystemFolder/SystemResources/Keyboard/
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
 import { ClassicyScrollArea } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
+import { ClassicySmallScrollBarsContext } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollBarSize.internal";
 import { useClassicyFitsScrollBars } from "@/SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 import {
 	type ClassicyTaskbarBandArg,
@@ -1060,6 +1061,13 @@ interface ClassicyWindowProps {
 	 */
 	fitsScrollBars?: boolean;
 	/**
+	 * How thick the scroll bars are, the window's own and those of every
+	 * `ClassicyScrollArea` inside it: `"small"` or `"normal"`. Unset, they
+	 * are small in a utility window (`windowType="utility"`) and normal in
+	 * any other. A package without `layout.scrollBar.small` ignores it.
+	 */
+	scrollBarSize?: "normal" | "small";
+	/**
 	 * Whether the Windows taskbar gives this window a button (plan 0020-w98
 	 * §2; WIG Ch.10 "Taskbar Window Buttons", p.211: "secondary windows ...
 	 * do not appear on the taskbar"; Ch.8 p.145). Read only by the taskbar's
@@ -1421,6 +1429,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	resizable = true,
 	scrollable = true,
 	fitsScrollBars,
+	scrollBarSize,
 	taskbarButton = true,
 	modal = false,
 	movable = true,
@@ -1522,6 +1531,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// (`layout.patternOrigin.elements`): this window's.
 	useClassicyPatternOriginElements(nodeKeyedRef);
 	const layout = useClassicyAppearanceLayout();
+	// Small scroll bars (`layout.scrollBar.small`): on request, and by default
+	// in a utility window; one whose app asked for normal bars is marked too,
+	// so the core's own narrowing of a windoid's bars leaves it out.
+	const drawsSmallScrollBars = layout.scrollBar?.small === true;
+	const smallScrollBars =
+		drawsSmallScrollBars &&
+		(scrollBarSize ?? (windowType === "utility" ? "small" : "normal")) ===
+			"small";
+	const fullScrollBars =
+		drawsSmallScrollBars && windowType === "utility" && !smallScrollBars;
 	// The window's scroll position, kept on its record and put back when it
 	// opens again (`window.restoreViewState`, WIG Ch.2 "Persistence", p.12);
 	// both members undefined without the key.
@@ -5603,6 +5622,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// cursors and thickness. No other package emits it.
 				sizingBorder ? "classicyWindowSizingBorder" : "",
 				scrolls && !showScrollBars ? "classicyWindowScrollBarsHidden" : "",
+				// Under `scrollBar.small` only: a window whose bars are small,
+				// and a utility window that keeps normal ones.
+				smallScrollBars ? "classicyWindowSmallScrollBars" : "",
+				fullScrollBars ? "classicyWindowFullScrollBars" : "",
 				showsMenuBar ? "classicyWindowWithMenuBar" : "",
 				zoomHidden ? "classicyWindowZoomHidden" : "",
 				// Under `window.collapse: "minimize"` only: a minimized window,
@@ -5763,32 +5786,37 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			{/* A modal's contents never scroll (a dialog is laid out to fit);
 			    every other window scrolls in a ClassicyScrollArea, which draws
 			    Classicy's own bars: both, or none (see showScrollBars). */}
-			{modal === true ? (
-				<div
-					ref={contentsRef}
-					className={classNames(contentsClasses)}
-					style={contentsStyle}
-				>
-					{contentsInner}
-				</div>
-			) : (
-				<ClassicyWindowActiveContext.Provider value={isActive()}>
-					<ClassicyScrollArea
+			{/* The window's own answer, in both branches: a modal window, portaled
+			    out of the window it was opened from, still inherits that one's
+			    contexts. */}
+			<ClassicySmallScrollBarsContext.Provider value={smallScrollBars}>
+				{modal === true ? (
+					<div
+						ref={contentsRef}
 						className={classNames(contentsClasses)}
 						style={contentsStyle}
-						viewportRef={contentsRef}
-						scrollable={scrolls}
-						vertical={showScrollBars ? "always" : "never"}
-						horizontal={showScrollBars ? "always" : "never"}
-						onOverflowChange={onContentOverflow}
-						onHeadChange={setContentsHasHead}
-						initialScroll={viewState.initialScroll}
-						onScrollSettled={viewState.onScrollSettled}
 					>
 						{contentsInner}
-					</ClassicyScrollArea>
-				</ClassicyWindowActiveContext.Provider>
-			)}
+					</div>
+				) : (
+					<ClassicyWindowActiveContext.Provider value={isActive()}>
+						<ClassicyScrollArea
+							className={classNames(contentsClasses)}
+							style={contentsStyle}
+							viewportRef={contentsRef}
+							scrollable={scrolls}
+							vertical={showScrollBars ? "always" : "never"}
+							horizontal={showScrollBars ? "always" : "never"}
+							onOverflowChange={onContentOverflow}
+							onHeadChange={setContentsHasHead}
+							initialScroll={viewState.initialScroll}
+							onScrollSettled={viewState.onScrollSettled}
+						>
+							{contentsInner}
+						</ClassicyScrollArea>
+					</ClassicyWindowActiveContext.Provider>
+				)}
+			</ClassicySmallScrollBarsContext.Provider>
 			{/* A status bar (`headerVariant` "status"): the header, under the
 			    contents. */}
 			{header && !shaded && headerVariant === "status" && (

@@ -443,15 +443,6 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 // #205: utility (tool-palette) window — a crosshatch/pinstripe top drag region
 // instead of the pinstriped document title bar.
 .classicyWindowUtility {
-  // Windoid scrollbars are narrower than a document window's. These custom
-  // properties inherit, so the override cascades to every scrollbar
-  // pseudo-element inside the palette — and to .classicyWindowResizer, which
-  // sizes itself to --window-scrollbar-size and so shrinks to match without a
-  // rule of its own. The arrow glyph derives from the scrollbar size (the theme
-  // uses size / 4), so it scales down proportionally too.
-  --window-scrollbar-size: calc(var(--window-padding-size) + var(--window-border-size));
-  --window-scrollbar-arrow-size: calc(var(--window-scrollbar-size) / 4);
-
   .classicyWindowContents {
     height: calc(100% - var(--window-utility-contents-chrome-height))
   }
@@ -504,6 +495,20 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
       padding: 0 var(--control-padding);
     }
   }
+}
+
+// Windoid scrollbars are narrower than a document window's. These custom
+// properties inherit, so the override cascades to every scrollbar
+// pseudo-element inside the palette — and to .classicyWindowResizer, which
+// sizes itself to --window-scrollbar-size and so shrinks to match without a
+// rule of its own. The arrow glyph derives from the scrollbar size (the theme
+// uses size / 4), so it scales down proportionally too. A windoid whose app
+// asked for normal bars is left out: only a package that draws small bars
+// (`layout.scrollBar.small`) emits its class. The `:where()` keeps the rule at
+// one class, so a host's or a package's own rule outranks it.
+.classicyWindowUtility:where(:not(.classicyWindowFullScrollBars)) {
+  --window-scrollbar-size: calc(var(--window-padding-size) + var(--window-border-size));
+  --window-scrollbar-arrow-size: calc(var(--window-scrollbar-size) / 4);
 }
 
 // The windoid's title-bar band. Named down to `.classicyWindowTitle` so it

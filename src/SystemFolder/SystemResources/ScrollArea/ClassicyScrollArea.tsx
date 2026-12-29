@@ -43,6 +43,7 @@ import {
 	computeClassicyScrollBars,
 	computeClassicyScrollThumb,
 } from "./ClassicyScrollAreaMetrics";
+import { ClassicySmallScrollBarsContext } from "./ClassicyScrollBarSize.internal";
 import { useClassicyScrollPatternOrigin } from "./ClassicyScrollPatternOrigin.internal";
 import { registerClassicyScrollViewport } from "./ClassicyScrollViewportRegistry.internal";
 
@@ -80,6 +81,14 @@ export interface ClassicyScrollAreaProps
 	 * empty track (Mac OS 8's document window). Defaults to `false`.
 	 */
 	pairBars?: boolean;
+	/**
+	 * Draw small bars, in this area and in every one inside it. It can ask
+	 * for small bars and cannot ask for normal ones: an area inside a small
+	 * window (`scrollBarSize`) or a small area is small whatever this says.
+	 * A package without `layout.scrollBar.small` ignores it. Defaults to
+	 * `false`.
+	 */
+	smallBars?: boolean;
 	/**
 	 * `false` clips the content instead of scrolling it, with no bars.
 	 * Defaults to `true`.
@@ -377,6 +386,7 @@ export const ClassicyScrollArea = forwardRef<
 		vertical = "auto",
 		horizontal = "auto",
 		pairBars = false,
+		smallBars = false,
 		scrollable = true,
 		inactive,
 		lineStep = DEFAULT_LINE_STEP,
@@ -407,6 +417,10 @@ export const ClassicyScrollArea = forwardRef<
 		along: scrollBarLayout?.snapBackScale?.along ?? 1,
 	};
 	const isInactive = inactive ?? windowActive === false;
+	// Small bars, under a package that draws them: asked for here, or the
+	// answer of the window or area this one is in.
+	const insideSmall = useContext(ClassicySmallScrollBarsContext);
+	const small = scrollBarLayout?.small === true && (smallBars || insideSmall);
 	const verticalPolicy = scrollable ? vertical : "never";
 	const horizontalPolicy = scrollable ? horizontal : "never";
 
@@ -897,76 +911,79 @@ export const ClassicyScrollArea = forwardRef<
 
 	return (
 		<ClassicyScrollAreaHeadContext.Provider value={headSlot}>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: the keys only reach a root its caller made focusable (with its role); the area adds none */}
-			<div
-				{...rootProps}
-				ref={rootRefCallback}
-				onKeyDown={onRootKeyDown}
-				className={classNames(
-					"classicyScrollArea",
-					classicyStateClasses({ inactive: isInactive }),
-					className,
-				)}
-				style={style}
-			>
-				{showHead && (
-					<div ref={headRefCallback} className="classicyScrollAreaHead">
-						{head}
-					</div>
-				)}
-				<div className="classicyScrollAreaBody">
-					{renderViewport ? (
-						renderViewport({
-							ref: viewportRefCallback,
-							className: classNames(
-								"classicyScrollAreaViewport",
-								scrollable ? "" : "classicyScrollAreaViewportClipped",
-							),
-							onScroll: (e) => {
-								update();
-								onViewportScrolled(e.currentTarget);
-								onScroll?.(e as UIEvent<HTMLDivElement>);
-							},
-						})
-					) : (
-						<div
-							{...viewportProps}
-							ref={viewportRefCallback}
-							className={classNames(
-								"classicyScrollAreaViewport",
-								scrollable ? "" : "classicyScrollAreaViewportClipped",
-								viewportClassName,
-								viewportProps?.className,
-							)}
-							onScroll={(e) => {
-								update();
-								onViewportScrolled(e.currentTarget);
-								onScroll?.(e);
-								viewportProps?.onScroll?.(e);
-							}}
-						>
-							{children}
+			<ClassicySmallScrollBarsContext.Provider value={small}>
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: the keys only reach a root its caller made focusable (with its role); the area adds none */}
+				<div
+					{...rootProps}
+					ref={rootRefCallback}
+					onKeyDown={onRootKeyDown}
+					className={classNames(
+						"classicyScrollArea",
+						small ? "classicyScrollAreaSmall" : "",
+						classicyStateClasses({ inactive: isInactive }),
+						className,
+					)}
+					style={style}
+				>
+					{showHead && (
+						<div ref={headRefCallback} className="classicyScrollAreaHead">
+							{head}
 						</div>
 					)}
-					{shown.vertical && bar("vertical")}
-				</div>
-				{shown.horizontal && (
-					<div className="classicyScrollAreaFoot">
-						{bar("horizontal")}
-						{shown.vertical && (
+					<div className="classicyScrollAreaBody">
+						{renderViewport ? (
+							renderViewport({
+								ref: viewportRefCallback,
+								className: classNames(
+									"classicyScrollAreaViewport",
+									scrollable ? "" : "classicyScrollAreaViewportClipped",
+								),
+								onScroll: (e) => {
+									update();
+									onViewportScrolled(e.currentTarget);
+									onScroll?.(e as UIEvent<HTMLDivElement>);
+								},
+							})
+						) : (
 							<div
-								ref={cornerRef}
+								{...viewportProps}
+								ref={viewportRefCallback}
 								className={classNames(
-									"classicyScrollAreaCorner",
-									classicyStateClasses({ inactive: isInactive }),
+									"classicyScrollAreaViewport",
+									scrollable ? "" : "classicyScrollAreaViewportClipped",
+									viewportClassName,
+									viewportProps?.className,
 								)}
-								data-classicy-part="scroll-corner"
-								aria-hidden="true"
-							/>
+								onScroll={(e) => {
+									update();
+									onViewportScrolled(e.currentTarget);
+									onScroll?.(e);
+									viewportProps?.onScroll?.(e);
+								}}
+							>
+								{children}
+							</div>
 						)}
+						{shown.vertical && bar("vertical")}
 					</div>
-				)}
-			</div>
+					{shown.horizontal && (
+						<div className="classicyScrollAreaFoot">
+							{bar("horizontal")}
+							{shown.vertical && (
+								<div
+									ref={cornerRef}
+									className={classNames(
+										"classicyScrollAreaCorner",
+										classicyStateClasses({ inactive: isInactive }),
+									)}
+									data-classicy-part="scroll-corner"
+									aria-hidden="true"
+								/>
+							)}
+						</div>
+					)}
+				</div>
+			</ClassicySmallScrollBarsContext.Provider>
 		</ClassicyScrollAreaHeadContext.Provider>
 	);
 });

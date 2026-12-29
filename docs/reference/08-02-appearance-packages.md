@@ -168,6 +168,34 @@ and the color wheel's `--classicy-color-picker-crosshair` (white when unset);
 a package that declares none leaves the crayons unshaded (each tint falls
 back to `transparent`).
 
+**Small scroll bars.** Under a layout with `scrollBar.small: true` (§8,
+"Layout declarations") the core marks what has small bars, and the package
+gives them their size. Without the key none of these classes is written:
+
+| Class | On the root of |
+|---|---|
+| `classicyWindowSmallScrollBars` | a `ClassicyWindow` with small bars: `scrollBarSize="small"`, or a utility window that sets no `scrollBarSize` |
+| `classicyWindowFullScrollBars` | a utility window with `scrollBarSize="normal"`; it keeps the theme's normal bars, so a package has nothing to set on it |
+| `classicyScrollAreaSmall` | a `ClassicyScrollArea` with small bars: `smallBars`, or one inside a small window or a small area |
+
+On the two small classes a package sets `--window-scrollbar-size`, the bar's
+thickness, and `--window-scrollbar-arrow-size`, the unit an arrow glyph may
+be drawn from (a theme emits a quarter of the thickness). Rules that read the
+two variables then draw the small bar, and the core's grow box takes the
+window's thickness. Write the rule for both classes: a small area may be in a
+normal window. Platinum's rule, which also gives the small thumb a grip of
+its own:
+
+```scss
+.classicyWindow.classicyWindowSmallScrollBars,
+.classicyScrollArea.classicyScrollAreaSmall {
+  --window-scrollbar-size: var(--scrollbar-small-size);
+  --window-scrollbar-arrow-size: calc(var(--scrollbar-small-size) / 4);
+  --scrollbar-thumb-grip-width: var(--scrollbar-small-thumb-grip-width);
+  --scrollbar-thumb-grip-height: var(--scrollbar-small-thumb-grip-height);
+}
+```
+
 **The active package.** `System.Manager.Appearance.packageId` (persisted,
 default `CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID`, `"platinum"`; state saved
 before packages existed loads as Platinum) names it. It resolves to that
