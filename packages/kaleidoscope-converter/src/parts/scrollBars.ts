@@ -8,12 +8,14 @@ import {
 	spriteDeclarations,
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
-import { fillLayer, layOver } from "../models/fills.ts";
+import { drawFill, fillLayer, fillOf, layOver } from "../models/fills.ts";
 import {
+	cutAlong,
 	drawStrip,
+	joined,
+	lengthAlong,
 	placeSprite,
 	type Strip,
-	stripFromArt,
 } from "../models/strip.ts";
 import {
 	type Converted,
@@ -23,7 +25,7 @@ import {
 	guarded,
 	unusedReports,
 } from "../parts.ts";
-import { createImage, type Image } from "../pixels.ts";
+import { createImage, equalImages, type Image } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
 
@@ -124,19 +126,104 @@ type StateName =
 	| "fits"
 	| "inactive";
 
+const across = (axis: "x" | "y") => (axis === "x" ? "y" : "x");
+
+/** The art of a track: what is at each end, and the line between. */
+interface Track {
+	start: Image;
+	line: Image;
+	end: Image;
+}
+
+/** What one form of a bar is drawn from, an arrow empty where it has none. */
+interface BarArt {
+	start: Image;
+	track: Track;
+	end: Image;
+}
+
+/**
+ * Cuts a track's art as Kaleidoscope does: a half of it at each end of the
+ * track, and the first line of the second half for all that is between them.
+ */
+function trackFrom(art: Image, axis: "x" | "y"): Track {
+	const length = lengthAlong(art, axis);
+	const middle = length >> 1;
+	return {
+		start: cutAlong(art, axis, 0, middle),
+		line: cutAlong(art, axis, middle, middle + 1),
+		end: cutAlong(art, axis, middle, length),
+	};
+}
+
+/** A bar's art is over this many pixels long, or thick, to hold its arrows. */
+const ARROWLESS = 16;
+
+/**
+ * Cuts the art of a bar's form. An arrow's cell is a line shorter than the bar
+ * is thick. What is between the two cells is the track's; in an art too short
+ * to have anything there it is the line after the first cell. The bar of an
+ * inactive window is all track.
+ */
+function cutBar(art: Image, axis: "x" | "y", arrows: boolean): BarArt {
+	const length = lengthAlong(art, axis);
+	const thickness = lengthAlong(art, across(axis));
+	const cell =
+		arrows && Math.max(length, thickness) > ARROWLESS ? thickness - 1 : 0;
+	const cut = (from: number, to: number) => cutAlong(art, axis, from, to);
+	const from = Math.min(cell, length - 1);
+	return {
+		start: cut(0, from),
+		track: trackFrom(cut(from, Math.max(from + 1, length - cell)), axis),
+		end: cut(Math.max(length - cell, 0), length),
+	};
+}
+
+/** A cap without the lines next to the fill that look like the fill. */
+function trimmed(cap: Image, line: Image, axis: "x" | "y", fillFirst: boolean) {
+	let [from, to] = [0, lengthAlong(cap, axis)];
+	const isLine = (at: number) =>
+		equalImages(cutAlong(cap, axis, at, at + 1), line);
+	if (fillFirst) while (from < to && isLine(from)) from++;
+	else while (from < to && isLine(to - 1)) to--;
+	return cutAlong(cap, axis, from, to);
+}
+
 /**
  * A bar's strip, its ends as long as the core's arrows: squares of the bar's
- * thickness. The ends of a short art are shorter, and the middle's tiles go on
- * in the rest of the square. Where those tiles are not all alike, the end
- * arrow's one picture fits every second length, and the check counts it.
+ * thickness. An arrow's cell is shorter, and the track goes on in the rest.
  */
-function barStrip(image: Image, axis: "x" | "y"): Strip {
-	const strip = stripFromArt(image, axis);
-	const thickness = axis === "x" ? image.height : image.width;
-	return stripFromArt(
-		drawStrip(strip, 2 * thickness + strip.fill.period),
+function barStrip({ start, track, end }: BarArt, axis: "x" | "y"): Strip {
+	const { line } = track;
+	const thickness = lengthAlong(line, across(axis));
+	const fill = fillOf(line, "tile", axis);
+	const filler = (image: Image) =>
+		drawFill(
+			fill,
+			Math.max(0, thickness - lengthAlong(image, axis)),
+			thickness,
+			axis,
+		);
+	const first = joined(start, track.start, axis);
+	const last = joined(track.end, end, axis);
+	const lead = joined(first, filler(first), axis);
+	const trail = joined(filler(last), last, axis);
+	const inner = lengthAlong(trail, axis) - thickness;
+	return {
+		lead: cutAlong(lead, axis, 0, thickness),
+		trail: cutAlong(trail, axis, inner, inner + thickness),
+		fill,
 		axis,
-	);
+		caps: {
+			lead: trimmed(
+				cutAlong(lead, axis, thickness, lengthAlong(lead, axis)),
+				line,
+				axis,
+				false,
+			),
+			trail: trimmed(cutAlong(trail, axis, 0, inner), line, axis, true),
+		},
+	};
 }
 
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
@@ -228,6 +315,35 @@ function drawBar(
 
 const PIXELATED = "image-rendering: pixelated";
 
+/** The layers of a track's `background`: its caps, and the fill between. */
+function trackLayers(
+	{ fill, axis, caps }: Strip,
+	art: ArtStore,
+	name: string,
+): string {
+	const lengthOf = (cap?: Image) => (cap ? lengthAlong(cap, axis) : 0);
+	const [lead, trail] = [lengthOf(caps?.lead), lengthOf(caps?.trail)];
+	const layers: string[] = [];
+	if (caps && lead > 0)
+		layers.push(`${art.add(`${name}-lead`, caps.lead)} 0 0 no-repeat`);
+	if (caps && trail > 0) {
+		const place = axis === "x" ? "100% 0" : "0 100%";
+		layers.push(`${art.add(`${name}-trail`, caps.trail)} ${place} no-repeat`);
+	}
+	const url = art.add(name, fill.image);
+	layers.push(
+		lead + trail > 0
+			? fillLayer(fill, url, axis, {
+					start: lead > 0 ? `${lead}px` : "0",
+					end: `calc(100% - ${trail}px)`,
+					length: `calc(100% - ${lead + trail}px)`,
+					across: "0",
+				})
+			: fillLayer(fill, url, axis),
+	);
+	return layers.join(", ");
+}
+
 function barRules(
 	{ row, axis, selector, along }: Bar,
 	looks: Record<StateName, Look>,
@@ -242,8 +358,8 @@ function barRules(
 		...spriteDeclarations(image, art, `${name}-${piece}`, { size: false }),
 		PIXELATED,
 	];
-	const track = ({ fill }: Strip, piece: string) => [
-		`background: ${fillLayer(fill, art.add(`${name}-${piece}`, fill.image), axis)}`,
+	const track = (strip: Strip, piece: string) => [
+		`background: ${trackLayers(strip, art, `${name}-${piece}`)}`,
 		"background-origin: border-box",
 		PIXELATED,
 	];
@@ -344,8 +460,10 @@ async function convertBar(
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
 		return (form ?? normal).image;
 	};
-	const strip = barStrip(normal.image, axis);
-	const pressed = barStrip(artOf("pressed", "normal"), axis);
+	const stripOf = (image: Image, arrows = true) =>
+		barStrip(cutBar(image, axis, arrows), axis);
+	const strip = stripOf(normal.image);
+	const pressed = stripOf(artOf("pressed", "normal"));
 	const thumbs = {
 		normal: thumb.image,
 		pressed: artOf("thumbPressed", "thumb"),
@@ -361,9 +479,10 @@ async function convertBar(
 			thumb: thumbs.normal,
 		},
 		thumbPressed: { strip, thumb: thumbs.pressed },
-		fits: { strip: barStrip(artOf("fits", "normal"), axis), thumb: null },
+		fits: { strip: stripOf(artOf("fits", "normal")), thumb: null },
+		// The bar of an inactive window is all track.
 		inactive: {
-			strip: barStrip(artOf("inactive", "normal"), axis),
+			strip: stripOf(artOf("inactive", "normal"), false),
 			thumb: null,
 		},
 	};

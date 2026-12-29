@@ -98,31 +98,99 @@ const withArt = (
 /** The type `cicn`, a color icon. */
 const CICN = 0x6369636e;
 
-/** The scheme's fork with only the first `length` columns of some pictures. */
-function shortened(ids: number[], length: number): Uint8Array {
+/** One resource of a fork, and where the fork has its record and its data. */
+interface Resource {
+	type: number;
+	id: number;
+	recordAt: number;
+	dataAt: number;
+}
+
+/** A copy of the scheme's fork, changed at each of its resources. */
+function changedFork(
+	change: (view: DataView, resource: Resource) => void,
+): Uint8Array {
 	const fork = source.fork.slice();
 	const view = new DataView(fork.buffer);
 	const map = view.getUint32(4);
 	const types = map + view.getUint16(map + 24);
-	for (let type = 0; type <= view.getUint16(types); type++) {
-		const typeAt = types + 2 + 8 * type;
-		if (view.getUint32(typeAt) !== CICN) continue;
+	for (let i = 0; i <= view.getUint16(types); i++) {
+		const typeAt = types + 2 + 8 * i;
+		const type = view.getUint32(typeAt);
 		const list = types + view.getUint16(typeAt + 6);
-		for (let i = 0; i <= view.getUint16(typeAt + 4); i++) {
-			const at = list + 12 * i;
-			if (!ids.includes(view.getInt16(at))) continue;
-			const picture =
-				view.getUint32(0) + (view.getUint32(at + 4) & 0xffffff) + 4;
-			// The bounds of its pixels, its mask and its bitmap.
-			for (const bounds of [6, 56, 70])
-				view.setInt16(
-					picture + bounds + 6,
-					view.getInt16(picture + bounds + 2) + length,
-				);
+		for (let each = 0; each <= view.getUint16(typeAt + 4); each++) {
+			const recordAt = list + 12 * each;
+			const data = view.getUint32(recordAt + 4) & 0xffffff;
+			const id = view.getInt16(recordAt);
+			change(view, {
+				type,
+				id,
+				recordAt,
+				dataAt: view.getUint32(0) + data + 4,
+			});
 		}
 	}
 	return fork;
 }
+
+/** The scheme's fork with only the first `length` columns of some pictures. */
+const shortened = (ids: number[], length: number): Uint8Array =>
+	changedFork((view, { type, id, dataAt }) => {
+		if (type !== CICN || !ids.includes(id)) return;
+		// The bounds of its pixels, its mask and its bitmap.
+		for (const bounds of [6, 56, 70])
+			view.setInt16(
+				dataAt + bounds + 6,
+				view.getInt16(dataAt + bounds + 2) + length,
+			);
+	});
+
+/** The scheme's fork with the picture of one element also drawn for others. */
+function sharing(id: number, others: number[]): Uint8Array {
+	let shared = 0;
+	changedFork((view, resource) => {
+		if (resource.type === CICN && resource.id === id)
+			shared = view.getUint32(resource.recordAt + 4);
+	});
+	return changedFork((view, { type, id: each, recordAt }) => {
+		if (type === CICN && others.includes(each))
+			view.setUint32(recordAt + 4, shared);
+	});
+}
+
+/** What a changed fork's bars are converted to. Scriptoscope reads it too. */
+async function convertFork(
+	fork: Uint8Array,
+): Promise<{ bars: Converted; artOf: (id: number) => Image }> {
+	const changed = await readScheme(fork);
+	try {
+		return {
+			bars: await convertScrollBars(changed, scope, new ArtStore()),
+			artOf: (id) => changed.element(id)?.image as Image,
+		};
+	} finally {
+		changed.dispose();
+	}
+}
+
+/** Some columns of a picture that is 16 pixels high, one after the other. */
+function columnsOf(image: Image, ...from: number[]): Image {
+	const columns = createImage(from.length, 16);
+	for (const [at, x] of from.entries())
+		paste(columns, crop(image, { x, y: 0, w: 1, h: 16 }), at, 0);
+	return columns;
+}
+const run = (from: number, to: number) =>
+	Array.from({ length: to - from }, (_, i) => from + i);
+
+const exact = (part: string, checkedSizes: string[]) => ({
+	part,
+	status: "exact",
+	differingPixels: 0,
+	checkedSizes,
+});
+const ACROSS = exact("scroll-bar.horizontal", ["120x16", "201x16"]);
+const DOWN = exact("scroll-bar.vertical", ["16x120", "16x201"]);
 
 const reportsOf = async (changed: SchemeSource) =>
 	(await convertScrollBars(changed, scope, new ArtStore())).reports;
@@ -231,9 +299,9 @@ describe("convertScrollBars", () => {
 		);
 	});
 
-	it("tiles the track", async () => {
+	it("stretches the line at the middle of the track's art", async () => {
 		const BOX = "background-origin: border-box; image-rendering: pixelated";
-		// The fixture's middle is one pixel long.
+		// All that is between the fixture's arrows is one line.
 		expect(bodyOf(`${HORIZONTAL} ${TRACK}`)).toBe(
 			`background: ${pieceOf(-8286, MIDDLE_ACROSS)} 0 0 / 100% 16px no-repeat; ${BOX}`,
 		);
@@ -241,92 +309,68 @@ describe("convertScrollBars", () => {
 			`background: ${pieceOf(-8278, MIDDLE_DOWN)} 0 0 / 16px 100% no-repeat; ${BOX}`,
 		);
 
-		// A middle of two pixels, which are not alike.
-		const middle = createImage(2, 16);
-		for (let i = 0; i < 32; i++) middle.data.set([i, 0, 0, 255], i * 4);
-		const longer = withArt(-8286, (image) => {
-			const art = createImage(34, 16);
-			paste(art, image, 0, 0);
-			paste(art, crop(image, LAST_ACROSS), 18, 0);
-			paste(art, middle, 16, 0);
-			return art;
-		});
-		const tiled = await convertScrollBars(longer, scope, new ArtStore());
-		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, tiled)).toBe(
-			`background: ${urlOf(middle)} 0 0 repeat-x; ${BOX}`,
-		);
-	});
-
-	// The ends of so short an art are 15 pixels long, and the core's arrows 16.
-	it.each([
-		31, 32,
-	])("fills the arrows' boxes from an art of %i pixels", async (length) => {
-		const short = await readScheme(
-			shortened([-8285, -8286, -8287, -8288], length),
-		);
-		try {
-			const art = short.element(-8286)?.image as Image;
-			expect([art.width, art.height]).toEqual([length, 16]);
-			const bars = await convertScrollBars(short, scope, new ArtStore());
-			expect(bars.reports[0]).toEqual({
-				part: "scroll-bar.horizontal",
-				status: "exact",
-				differingPixels: 0,
-				checkedSizes: ["120x16", "201x16"],
-			});
-			const whole = drawStrip(stripFromArt(art, "x"), 120);
-			expect(bodyOf(`${HORIZONTAL} ${START}`, bars)).toBe(
-				`order: 10; ${sprite(urlOf(crop(whole, FIRST)))}`,
-			);
-			expect(bodyOf(`${HORIZONTAL} ${END}`, bars)).toBe(
-				sprite(urlOf(crop(whole, { ...FIRST, x: 104 }))),
-			);
-			// The thumb is where the core rests it, after the arrow's box.
-			paste(whole, artOf(-10206), 16, 0);
-			const drawn = bars.models[0].draw("normal", 120, 16);
-			expect(drawn && differingPixels(drawn, whole)).toBe(0);
-		} finally {
-			short.dispose();
-		}
-	});
-
-	it("goes on with the middle's tiles where a short art's arrow stops", async () => {
-		// Every column is another color: the middle is columns 15 and 16.
-		const art = createImage(32, 16);
-		for (let i = 0; i < 32 * 16; i++)
-			art.data.set([(i % 32) * 8, 0, 0, 255], i * 4);
-		const columns = (...from: number[]) => {
-			const image = createImage(from.length, 16);
-			for (const [at, x] of from.entries())
-				paste(image, crop(art, { x, y: 0, w: 1, h: 16 }), at, 0);
-			return image;
-		};
-		const run = (from: number, to: number) =>
-			Array.from({ length: to - from }, (_, i) => from + i);
+		// Every column is another color. An arrow's cell has 15 of them, and the
+		// track's art is columns 15 to 20: three for each end of the track, the
+		// first of the second half for all that is between them.
+		const art = createImage(36, 16);
+		for (let i = 0; i < 36 * 16; i++)
+			art.data.set([(i % 36) * 7, 0, 0, 255], i * 4);
 		const bars = await convertScrollBars(
 			withArt(-8286, () => art),
 			scope,
 			new ArtStore(),
 		);
+		const urlOfColumns = (...from: number[]) => urlOf(columnsOf(art, ...from));
 		expect(bodyOf(`${HORIZONTAL} ${START}`, bars)).toBe(
-			`order: 10; ${sprite(urlOf(columns(...run(0, 16))))}`,
+			`order: 10; ${sprite(urlOfColumns(...run(0, 16)))}`,
 		);
-		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, bars)).toContain(
-			`${urlOf(columns(16, 15))} 0 0 repeat-x`,
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, bars)).toBe(
+			`background: ${urlOfColumns(16, 17)} 0 0 no-repeat, ${urlOfColumns(19)} 100% 0 no-repeat, ${urlOfColumns(18)} 2px 0 / calc(100% - 3px) 16px no-repeat; ${BOX}`,
 		);
 		expect(bodyOf(`${HORIZONTAL} ${END}`, bars)).toBe(
-			sprite(urlOf(columns(...run(16, 32)))),
+			sprite(urlOfColumns(...run(20, 36))),
 		);
-		// The end arrow's picture is one, so its first column is the tile's next
-		// in a bar of an even length only. The model shows what the page does.
-		const odd = bars.models[0].draw("normal", 121, 16);
+	});
+
+	// The double-headed bars' art is 63 pixels long. As a single bar's, its inner
+	// arrows are at the ends of the track, whose middle is one line.
+	it.each([
+		["with nothing to scroll", -8283, -8287, -8275, -8279],
+		["that is inactive", -8283, -8288, -8275, -8280],
+	])("draws the ends of a long track of a bar %s", async (_, across, asAcross, down, asDown) => {
+		const horizontal = await convertFork(sharing(across, [asAcross]));
+		expect(horizontal.bars.reports[0]).toEqual(ACROSS);
+		const vertical = await convertFork(sharing(down, [asDown]));
+		expect(vertical.artOf(asDown).height).toBe(63);
 		expect(
-			odd &&
-				differingPixels(
-					crop(odd, { x: 104, y: 0, w: 17, h: 16 }),
-					columns(16, ...run(16, 32)),
-				),
-		).toBe(0);
+			vertical.bars.reports.find(({ part }) => part === DOWN.part),
+		).toEqual(DOWN);
+	});
+
+	// The ends of so short an art are 15 pixels long, and the core's arrows 16.
+	it.each([
+		30, 31, 32,
+	])("fills the arrows' boxes from an art of %i pixels", async (length) => {
+		const { bars, artOf: shortArt } = await convertFork(
+			shortened([-8285, -8286, -8287, -8288], length),
+		);
+		const art = shortArt(-8286);
+		expect([art.width, art.height]).toEqual([length, 16]);
+		expect(bars.reports[0]).toEqual(ACROSS);
+		const start = columnsOf(art, ...run(0, 16));
+		const end = columnsOf(art, 15, ...run(length - 15, length));
+		expect(bodyOf(`${HORIZONTAL} ${START}`, bars)).toBe(
+			`order: 10; ${sprite(urlOf(start))}`,
+		);
+		expect(bodyOf(`${HORIZONTAL} ${END}`, bars)).toBe(sprite(urlOf(end)));
+		// The thumb is where the core rests it, after the arrow's box.
+		const whole = createImage(120, 16);
+		for (const x of run(16, 104)) paste(whole, columnsOf(art, 15), x, 0);
+		paste(whole, start, 0, 0);
+		paste(whole, end, 104, 0);
+		paste(whole, artOf(-10206), 16, 0);
+		const drawn = bars.models[0].draw("normal", 120, 16);
+		expect(drawn && differingPixels(drawn, whole)).toBe(0);
 	});
 
 	it("fixes the thumb's length", () => {
