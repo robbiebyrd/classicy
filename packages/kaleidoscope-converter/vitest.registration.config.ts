@@ -24,6 +24,8 @@ export default defineConfig({
 		// vitest.config.ts). The root reporter still applies to the whole run.
 		silent: process.env.CI ? "passed-only" : false,
 		environment: "jsdom",
+		// Converts the scheme that the tests import as a package, before any runs.
+		globalSetup: ["./test/registration/globalSetup.ts"],
 		setupFiles: [path.join(repoRoot, "src/__tests__/setup.ts")],
 		// A deflated file under node_modules goes through the plugin, not Node.
 		server: { deps: { inline: [CLASSICY_DEFLATE_ID_RE] } },
