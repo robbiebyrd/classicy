@@ -6,6 +6,7 @@ import {
 	type Run,
 	type Side,
 	tiledFill,
+	type Widget,
 	type WindowModel,
 } from "../models/frame.ts";
 import type { WindowRow } from "../parts.ts";
@@ -23,6 +24,12 @@ export interface WindowKind {
 	 * moved.
 	 */
 	titleBar: boolean;
+	/**
+	 * Where its title bar is: on top when it is not given, or down its left
+	 * side. The bar is then a clear column over the frame's left side, and the
+	 * window gives up its width when it is collapsed.
+	 */
+	titleSide?: "top" | "left";
 }
 
 /** Keeps a picture under its name; `null` for one with no pixels. */
@@ -69,6 +76,8 @@ const isModal = ({ selector }: WindowKind) =>
 /** Whether a kind is a utility window, whose bar and contents have sizes of their own. */
 const isUtility = ({ selector }: WindowKind) =>
 	selector.startsWith(".classicyWindow.classicyWindowUtility");
+
+const isSideTitled = ({ titleSide }: WindowKind) => titleSide === "left";
 
 /**
  * The padding above and below a modal window's contents, two border widths
@@ -246,19 +255,30 @@ const plainTop = ({ top }: FrameState): Side => {
 	};
 };
 
+/** What the window's `::after` draws of its frame. */
+interface Upright {
+	/** The top side, on the window itself and not on its title bar. */
+	top: boolean;
+	/**
+	 * The left and right sides between the top one and the bottom one, or over
+	 * the whole height of a window that is nothing else.
+	 */
+	sides: "none" | "between" | "whole";
+}
+
 /** The window's `::after`: its two sides, and a top side with no title. */
 function uprightRule(
 	window: string,
 	state: FrameState,
-	collapsed: boolean,
-	onWindow: boolean,
+	draws: Upright,
 	keep: Keep,
 ): string {
 	const { insets } = state;
-	const above = onWindow ? insets.top : 0;
-	const top = onWindow ? plainTop(state) : null;
+	const whole = draws.sides === "whole";
+	const above = draws.top ? insets.top : 0;
+	const top = draws.top ? plainTop(state) : null;
 	const sides = (["left", "right"] as const).flatMap((edge) => {
-		const side = collapsed ? null : state[edge];
+		const side = draws.sides === "none" ? null : state[edge];
 		return side ? [{ edge, side, tiled: tiledFill(side) }] : [];
 	});
 
@@ -333,8 +353,8 @@ function uprightRule(
 		window,
 		"::after",
 		[
-			`top: ${onWindow ? "0" : `${insets.top}px`}`,
-			`bottom: ${insets.bottom}px`,
+			`top: ${draws.top || whole ? "0" : `${insets.top}px`}`,
+			`bottom: ${whole ? "0" : `${insets.bottom}px`}`,
 			`padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px`,
 		],
 		[...topLayers, ...sides.flatMap(sideLayersOf)],
@@ -391,6 +411,52 @@ const pseudoRule = (
 				...place,
 				...background(layers),
 			);
+
+/**
+ * The box of a window whose title bar is down its left side, and the frame,
+ * which is all on the window itself. `sidesAlone` is a collapsed window with
+ * art of its own, which is nothing but its left and right sides.
+ */
+function sideTitledRules(
+	window: string,
+	state: FrameState,
+	collapsed: boolean,
+	sidesAlone: boolean,
+	keep: Keep,
+): string[] {
+	const { top, right, bottom, left } = state.insets;
+	return [
+		...(collapsed
+			? [
+					rule(
+						window,
+						[""],
+						`width: ${left + right}px`,
+						`padding: ${top}px 0 ${bottom}px 0`,
+					),
+				]
+			: [
+					rule(
+						window,
+						[""],
+						`padding: ${top}px ${right}px ${bottom}px 0`,
+						"background: none",
+						"--window-contents-chrome-height: 0px",
+						`--window-contents-header-chrome-height: calc(0px + ${HEADER_HEIGHT})`,
+					),
+					rule(window, [CONTENTS], "margin: 0", "border: 0", "height: auto"),
+				]),
+		bottomRule(window, state, keep),
+		uprightRule(
+			window,
+			state,
+			sidesAlone
+				? { top: false, sides: "whole" }
+				: { top: true, sides: "between" },
+			keep,
+		),
+	];
+}
 
 /** The window's own box, and the sides that it draws itself. */
 function windowRules(
@@ -451,8 +517,10 @@ function windowRules(
 		uprightRule(
 			window,
 			state,
-			collapsed,
-			!titleBar || state.top.title === null,
+			{
+				top: !titleBar || state.top.title === null,
+				sides: collapsed ? "none" : "between",
+			},
 			keep,
 		),
 	];
@@ -504,7 +572,7 @@ function titleBarRules(
 	kind: WindowKind,
 	keep: Keep,
 ): string[] {
-	const { insets, titleRect, top, widgets, titleColor } = state;
+	const { insets, titleRect, top, titleColor } = state;
 	const utility = isUtility(kind);
 	const { title } = top;
 	const height = `height: ${insets.top}px`;
@@ -634,6 +702,89 @@ function titleBarRules(
 			`line-height: ${titleRect.h}px`,
 		),
 		...iconRules(window, state),
+		...controlRules(window, pressed, state, kind, keep),
+	];
+}
+
+/**
+ * The title bar of a window that has it down its left side: a clear column
+ * over the frame's left side. The core lays its parts out as one, with the
+ * area the window is dragged by between the boxes, which are placed here.
+ */
+function sideBarRules(
+	window: string,
+	pressed: string | null,
+	state: FrameState,
+	kind: WindowKind,
+	keep: Keep,
+): string[] {
+	const { insets, widgets } = state;
+	/** How far the boxes that follow one end of the bar reach from it. */
+	const reach = (end: Widget["pinnedY"]) =>
+		Math.max(
+			0,
+			...widgets
+				.filter(({ pinnedY }) => pinnedY === end)
+				.map(({ rect, fromBottom }) =>
+					end === "start" ? rect.y + rect.h : fromBottom + rect.h,
+				),
+		);
+	return [
+		rule(
+			window,
+			[BAR],
+			"box-sizing: border-box",
+			"position: relative",
+			"display: flex",
+			"row-gap: 0",
+			"top: 0",
+			"left: 0",
+			`width: ${insets.left}px`,
+			`min-width: ${insets.left}px`,
+			"height: auto",
+			"min-height: 0",
+			"padding: 0",
+			`margin: -${insets.top}px 0 -${insets.bottom}px 0`,
+			"background: none",
+		),
+		rule(
+			window,
+			[TITLE],
+			"align-self: stretch",
+			"width: auto",
+			"height: auto",
+			// A box's height is left to drag a short window by.
+			"min-height: var(--window-control-size)",
+			`margin: ${pixels(reach("start"))} 0 ${pixels(reach("end"))}`,
+		),
+		rule(
+			window,
+			[CENTER],
+			"width: auto",
+			"min-width: 0",
+			"height: auto",
+			"margin: 0",
+			"background: none",
+		),
+		...controlRules(window, pressed, state, kind, keep),
+	];
+}
+
+/** The control boxes, each at its own place on the bar, and as it is pressed. */
+function controlRules(
+	window: string,
+	pressed: string | null,
+	{ widgets }: FrameState,
+	kind: WindowKind,
+	keep: Keep,
+): string[] {
+	const down = ({ rect, pinnedY, fromBottom }: Widget) => {
+		if (!isSideTitled(kind)) return [`top: ${rect.y}px`];
+		return pinnedY === "end"
+			? ["top: auto", `bottom: ${fromBottom}px`]
+			: [`top: ${rect.y}px`, "bottom: auto"];
+	};
+	return [
 		rule(
 			window,
 			[CONTROL_BOX],
@@ -645,14 +796,15 @@ function titleBarRules(
 		),
 		rule(window, BOXES, "width: 100%", "height: 100%"),
 		rule(window, withPseudo(BOXES), "content: none"),
-		...widgets.flatMap(({ role, rect, pinned, fromEnd, pressed: image }) => {
+		...widgets.flatMap((widget) => {
+			const { role, rect, pinned, fromEnd, pressed: image } = widget;
 			const control = `${BAR} [data-classicy-control="${role}"]`;
 			const url = pressed && keep(`${role}-pressed`, image);
 			return [
 				rule(
 					window,
 					[control],
-					`top: ${rect.y}px`,
+					...down(widget),
 					...(pinned === "end"
 						? ["left: auto", `right: ${fromEnd}px`]
 						: [`left: ${rect.x}px`, "right: auto"]),
@@ -735,6 +887,8 @@ export function frameRules(
 	if (model.builtIn || !model.active) return { reset: "", scheme: "" };
 	const window = `${scope} ${kind.selector}`;
 	const { titleBar } = kind;
+	const sideTitled = isSideTitled(kind);
+	const barRules = sideTitled ? sideBarRules : titleBarRules;
 	const keep =
 		(form: string): Keep =>
 		(name, image) =>
@@ -747,12 +901,20 @@ export function frameRules(
 		if (!state) return;
 		const collapsed = classes.startsWith(".collapsed");
 		rules.push(
-			...windowRules(window + classes, state, collapsed, kind, keep(form)),
+			...(sideTitled
+				? sideTitledRules(
+						window + classes,
+						state,
+						collapsed,
+						collapsed && model.collapsed !== null,
+						keep(form),
+					)
+				: windowRules(window + classes, state, collapsed, kind, keep(form))),
 		);
 		// A window with no collapsed form keeps the bar it has open.
 		if (titleBar && (!collapsed || model.collapsed))
 			rules.push(
-				...titleBarRules(
+				...barRules(
 					window + classes,
 					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
 					state,

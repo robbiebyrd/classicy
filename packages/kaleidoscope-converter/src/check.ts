@@ -1,7 +1,7 @@
 import { drawFrameState } from "./models/drawFrame.ts";
 import type { FrameState } from "./models/frame.ts";
 import { differingPixels, fromPixels, type Image } from "./pixels.ts";
-import { FRAME_SIZES, type FrameSamples } from "./sample.ts";
+import { contentSize, FRAME_SIZES, type FrameSamples } from "./sample.ts";
 
 /**
  * The content sizes a frame is checked at. No model is fitted at any of them.
@@ -35,20 +35,10 @@ export function checkFrameState(
 ): Check {
 	let differing = 0;
 	for (const [width, height] of CHECK_SIZES) {
-		const { image, insets, titleRect } = samples.compose(width, height);
-		const contentHeight = samples.collapsed ? 0 : height;
-		const content = {
-			x: insets.left,
-			y: insets.top,
-			w: width,
-			h: contentHeight,
-		};
-		const drawn = drawFrameState(
-			state,
-			width,
-			contentHeight,
-			FRAME_SIZES.title,
-		);
+		const [w, h] = contentSize(samples, width, height);
+		const { image, insets, titleRect } = samples.compose(w, h);
+		const content = { x: insets.left, y: insets.top, w, h };
+		const drawn = drawFrameState(state, w, h, FRAME_SIZES.title);
 		differing += differingPixels(drawn, image, [content, titleRect]);
 	}
 	const reason = [state.top, state.bottom, state.left, state.right].find(

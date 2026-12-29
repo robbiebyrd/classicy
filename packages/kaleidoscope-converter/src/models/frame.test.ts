@@ -119,6 +119,23 @@ const cell = (
 	mode,
 });
 
+/** The insets of the example scheme `1138`'s window with its bar at the side. */
+const SIDE_INSETS = { top: 5, right: 5, bottom: 5, left: 13 };
+/** The left side of such a window: a box near its top and one near its bottom. */
+const SIDE_BAR: SyntheticSpec = {
+	left: [
+		cell("lead", 10),
+		cell("grow", 1),
+		cell("float", 10),
+		cell("grow", 1),
+		cell("trail", 12),
+	],
+	widgets: [
+		{ role: "close", from: "top", at: 6, size: 8 },
+		{ role: "collapse", from: "bottom", at: 7, size: 8 },
+	],
+};
+
 /** A title bar with a cap on each side of its title. */
 const CAPPED: SyntheticCell[] = [
 	cell("lead", 10),
@@ -501,6 +518,86 @@ describe("fitFrameState", () => {
 			expect(pixel(pressed, 0, 0)).toEqual([0, 0, 255, 255]);
 			expect(pixel(pressed, 11, 11)).toEqual([0, 0, 255, 255]);
 		}
+	});
+
+	it("pins a widget to the bottom when it follows the height", () => {
+		const open = syntheticSamples({
+			...SIDE_BAR,
+			insets: SIDE_INSETS,
+			top: [cell("lead", 13), cell("grow", 1), cell("trail", 6)],
+			bottom: [cell("lead", 13), cell("grow", 1), cell("trail", 6)],
+			right: [cell("grow", 1)],
+		});
+		const collapsed = syntheticSamples({
+			...SIDE_BAR,
+			insets: { ...SIDE_INSETS, right: 0 },
+			collapses: "width",
+		});
+		expect([open.a.fullWidth, open.a.fullHeight]).toEqual([318, 210]);
+		expect([collapsed.a.fullWidth, collapsed.a.fullHeight]).toEqual([13, 210]);
+		for (const samples of [open, collapsed]) {
+			const { widgets, top, bottom, left, right } = fitFrameState(samples);
+			expect(widgets).toMatchObject([
+				{
+					role: "close",
+					rect: { x: 4, y: 6, w: 8, h: 8 },
+					pinned: "start",
+					pinnedY: "start",
+					fromBottom: 196,
+				},
+				{
+					role: "collapse",
+					rect: { x: 4, y: 195, w: 8, h: 8 },
+					pinned: "start",
+					pinnedY: "end",
+					fromBottom: 7,
+				},
+			]);
+			expect(top.title).toBeNull();
+			for (const side of [top, bottom, left, right])
+				expect(side?.approximate).toBeUndefined();
+			expect(shapeOf(left)).toEqual({
+				lead: 10,
+				trail: 12,
+				fills: [
+					["solid", 1],
+					["solid", 1],
+				],
+				between: 1,
+			});
+		}
+		// Collapsed, the left side is all there is.
+		const { top, bottom, right } = fitFrameState(collapsed);
+		expect([top.lead, top.trail, top.before, bottom, right]).toEqual([
+			null,
+			null,
+			null,
+			null,
+			null,
+		]);
+	});
+
+	it("keeps a box in a bar on top at the start of the height", () => {
+		const { widgets } = fitFrameState(
+			syntheticSamples({
+				top: CAPPED,
+				widgets: [{ role: "zoom", from: "end", at: 24 }],
+			}),
+		);
+		expect(widgets).toMatchObject([
+			{ pinned: "end", pinnedY: "start", fromBottom: 212 },
+		]);
+	});
+
+	it("says so when a box in a side bar follows neither its top nor its bottom", () => {
+		const samples = syntheticSamples({ ...SIDE_BAR, insets: SIDE_INSETS });
+		const [close, collapse] = samples.b.widgets;
+		const moved = { ...close, rect: { ...close.rect, y: close.rect.y + 9 } };
+		const state = fitFrameState({
+			...samples,
+			b: { ...samples.b, widgets: [moved, collapse] },
+		});
+		expect(state.top.approximate).toBe("its close box follows neither end");
 	});
 
 	it("fits a side with two fills and a fixed piece between", () => {

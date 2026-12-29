@@ -39,16 +39,31 @@ export interface SyntheticSpec {
 	 * not given, with the remainder on the last ones.
 	 */
 	share?: (free: number, count: number) => number[];
-	/** The control boxes, `at` pixels from the end they follow. */
+	/**
+	 * The control boxes, `at` pixels from the end they follow: one of the bar's
+	 * two ends, or the frame's top or bottom for a bar down the side. Each is 12
+	 * pixels long and wide when `size` is not given.
+	 */
 	widgets?: {
 		role: Composition["widgets"][number]["role"];
-		from: "start" | "end";
+		from: "start" | "end" | "top" | "bottom";
 		at: number;
+		size?: number;
 	}[];
+	/** The frame's thickness; `INSETS` when it is not given. */
+	insets?: Composition["insets"];
+	/**
+	 * What the window gives up: it is then collapsed, and only the two sides
+	 * along the other dimension are drawn. The left and right sides of one with
+	 * no content width are as high as the frame.
+	 */
+	collapses?: FrameSamples["collapses"];
 }
 
 const INSETS = { top: 20, right: 6, bottom: 8, left: 5 };
 const WIDGET_SIZE = 12;
+/** The pixels from the frame's edge to a control box, across the bar. */
+const WIDGET_ACROSS = 4;
 const EDGES = ["top", "bottom", "left", "right"] as const;
 
 /** Red and green of each piece, by its index; blue is the step along it. */
@@ -143,7 +158,15 @@ function layOut(
  * no Scriptoscope. No two pieces share a color.
  */
 export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
-	const pieces = EDGES.flatMap((edge) => {
+	const { insets = INSETS, collapses } = spec;
+	const alone = collapses === "width";
+	const edges = EDGES.filter((edge) => {
+		const upright = edge === "left" || edge === "right";
+		return collapses === undefined || upright === alone;
+	});
+	/** Where the left and right sides start, and where they end. */
+	const [above, below] = alone ? [0, 0] : [insets.top, insets.bottom];
+	const pieces = edges.flatMap((edge) => {
 		const cells = spec[edge] ?? [];
 		return cells.map((cell, i) => ({
 			edge,
@@ -158,8 +181,8 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 	const lengthOf = (edge: Edge) =>
 		sum((spec[edge] ?? []).map((cell) => cell.length));
 	const template = createImage(
-		Math.max(lengthOf("top"), lengthOf("bottom"), INSETS.left + INSETS.right),
-		INSETS.top + Math.max(lengthOf("left"), lengthOf("right")) + INSETS.bottom,
+		Math.max(lengthOf("top"), lengthOf("bottom"), insets.left + insets.right),
+		insets.top + Math.max(lengthOf("left"), lengthOf("right")) + insets.bottom,
 	);
 	/** A stretch of a side, in a picture of the frame. */
 	const strip = (
@@ -169,18 +192,18 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 		size: { width: number; height: number },
 	): Rect =>
 		({
-			top: { x: start, y: 0, w: length, h: INSETS.top },
+			top: { x: start, y: 0, w: length, h: insets.top },
 			bottom: {
 				x: start,
-				y: size.height - INSETS.bottom,
+				y: size.height - insets.bottom,
 				w: length,
-				h: INSETS.bottom,
+				h: insets.bottom,
 			},
-			left: { x: 0, y: INSETS.top + start, w: INSETS.left, h: length },
+			left: { x: 0, y: above + start, w: insets.left, h: length },
 			right: {
-				x: size.width - INSETS.right,
-				y: INSETS.top + start,
-				w: INSETS.right,
+				x: size.width - insets.right,
+				y: above + start,
+				w: insets.right,
 				h: length,
 			},
 		})[edge];
@@ -199,21 +222,23 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 	});
 
 	const draw = (
-		contentW: number,
-		contentH: number,
+		askedW: number,
+		askedH: number,
 		extra: Parameters<FrameSamples["compose"]>[2] = {},
 	): { composition: Composition; rects: Rect[] } => {
 		const titleWidth = extra.titleWidthPx ?? FRAME_SIZES.title;
-		const fullWidth = INSETS.left + contentW + INSETS.right;
-		const fullHeight = INSETS.top + contentH + INSETS.bottom;
+		const contentW = alone ? 0 : askedW;
+		const contentH = collapses === "height" ? 0 : askedH;
+		const fullWidth = insets.left + contentW + insets.right;
+		const fullHeight = insets.top + contentH + insets.bottom;
 		const image = createImage(fullWidth, fullHeight);
 
-		const rects = EDGES.flatMap((edge) => {
+		const rects = edges.flatMap((edge) => {
 			const horizontal = edge === "top" || edge === "bottom";
 			return layOut(
 				spec[edge] ?? [],
 				edge === "top" ? (spec.topStart ?? 0) : 0,
-				horizontal ? fullWidth : contentH,
+				horizontal ? fullWidth : fullHeight - above - below,
 				titleWidth,
 				spec,
 			).map(({ start, length }) => strip(edge, start, length, image));
@@ -236,15 +261,18 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 				}
 		});
 
-		const widgets = (spec.widgets ?? []).map(({ role, from, at }) => ({
-			role,
-			rect: {
-				x: from === "start" ? at : fullWidth - at - WIDGET_SIZE,
-				y: 4,
-				w: WIDGET_SIZE,
-				h: WIDGET_SIZE,
+		const widgets = (spec.widgets ?? []).map(
+			({ role, from, at, size = WIDGET_SIZE }) => {
+				const across = WIDGET_ACROSS;
+				const [x, y] = {
+					start: [at, across],
+					end: [fullWidth - at - size, across],
+					top: [across, at],
+					bottom: [across, fullHeight - at - size],
+				}[from];
+				return { role, rect: { x, y, w: size, h: size } };
 			},
-		}));
+		);
 		for (const { role, rect } of widgets) {
 			if (role !== extra.pressedWidget) continue;
 			for (let y = rect.y; y < rect.y + rect.h; y++)
@@ -256,11 +284,11 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 		return {
 			composition: {
 				image,
-				insets: INSETS,
+				insets,
 				fullWidth,
 				fullHeight,
 				titleRect: plate
-					? { x: plate.x, y: 3, w: plate.w, h: INSETS.top - 6 }
+					? { x: plate.x, y: 3, w: plate.w, h: insets.top - 6 }
 					: { x: 0, y: 0, w: 0, h: 0 },
 				widgets,
 			},
@@ -275,7 +303,8 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 	return {
 		typeName: "synthetic-window",
 		state: "active",
-		collapsed: false,
+		collapsed: collapses !== undefined,
+		collapses: collapses ?? "height",
 		template,
 		a: a.composition,
 		b: b.composition,

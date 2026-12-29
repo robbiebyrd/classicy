@@ -128,6 +128,7 @@ const WINDOW_KINDS: Record<string, WindowProps | "alert"> = {
 	"window.movable-alert": "alert",
 	"window.utility-titled": { windowType: "utility", utilityTitle: true },
 	"window.utility-untitled": { windowType: "utility" },
+	"window.utility-side": { windowType: "utility", titleBarSide: "left" },
 };
 
 const PLACE: [number, number] = [40, 60];
@@ -135,7 +136,8 @@ const PLACE: [number, number] = [40, 60];
 /**
  * One window whose content area is `w` by `h`, whatever its frame. The core's
  * size of a window holds the title bar too, whose height the package's sheet
- * gives: a first window is measured for it, and a second one replaces it.
+ * gives, or its width where it is down the side: a first window is measured
+ * for it, and a second one replaces it.
  */
 function WindowPage({ packageId }: { packageId: string }) {
 	const part = query.get("part") ?? "window.document";
@@ -148,6 +150,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 	const kind = WINDOW_KINDS[part];
 	if (!kind) throw new Error(`there is no window kind for ${part}`);
 
+	const sideTitled = kind !== "alert" && kind.titleBarSide === "left";
 	const [bar, setBar] = useState<number | null>(null);
 	useEffect(() => {
 		let stopped = false;
@@ -161,8 +164,10 @@ function WindowPage({ packageId }: { packageId: string }) {
 			await atRest(target);
 			if (stopped) return;
 			if (bar === null) {
-				const titleBar = target.querySelector(".classicyWindowTitleBar");
-				setBar(titleBar?.getBoundingClientRect().height ?? 0);
+				const box = target
+					.querySelector(".classicyWindowTitleBar")
+					?.getBoundingClientRect();
+				setBar((sideTitled ? box?.width : box?.height) ?? 0);
 				return;
 			}
 			if (kind === "alert") {
@@ -185,10 +190,12 @@ function WindowPage({ packageId }: { packageId: string }) {
 		return () => {
 			stopped = true;
 		};
-	}, [bar, state, kind, width, height]);
+	}, [bar, state, kind, sideTitled, width, height]);
 
 	const id = bar === null ? "measured" : "target";
-	const outer: [number, number] = [width, height + (bar ?? 0)];
+	const outer: [number, number] = sideTitled
+		? [width + (bar ?? 0), height]
+		: [width, height + (bar ?? 0)];
 	const target =
 		kind === "alert" ? (
 			<ClassicyAlert

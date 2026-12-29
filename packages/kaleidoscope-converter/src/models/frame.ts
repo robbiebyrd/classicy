@@ -89,6 +89,10 @@ export interface Widget {
 	pinned: "start" | "end";
 	/** The pixels between the box and the bar's right end. */
 	fromEnd: number;
+	/** The end of the window's height it stays with: the bottom only in a bar at the side. */
+	pinnedY: "start" | "end";
+	/** The pixels between the box and the frame's bottom. */
+	fromBottom: number;
 	pressed: Image;
 }
 
@@ -251,12 +255,18 @@ export function fillMode(
 	return matchingModes(composition, art, cell.a, axis)[0] ?? null;
 }
 
-/** The part of a composition that a side is drawn in. */
+/**
+ * The part of a composition that a side is drawn in. A window that is
+ * collapsed in its width is its left and right sides alone, as high as it is.
+ */
 function stripOf(
 	edge: Cell["edge"],
 	{ insets, fullWidth, fullHeight }: Composition,
+	{ collapsed, collapses }: FrameSamples,
 ): Rect {
-	const { top, right, bottom, left } = insets;
+	const { right, left } = insets;
+	const { top, bottom } =
+		collapsed && collapses === "width" ? { top: 0, bottom: 0 } : insets;
 	const h = fullHeight - top - bottom;
 	return {
 		top: { x: 0, y: 0, w: fullWidth, h: top },
@@ -284,10 +294,10 @@ const axisOf = (edge: Cell["edge"]): Axis =>
 function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 	const axis = axisOf(edge);
 	const strips = {
-		a: stripOf(edge, samples.a),
-		b: stripOf(edge, samples.b),
-		wide: stripOf(edge, samples.wide),
-		odd: stripOf(edge, samples.odd),
+		a: stripOf(edge, samples.a, samples),
+		b: stripOf(edge, samples.b, samples),
+		wide: stripOf(edge, samples.wide, samples),
+		odd: stripOf(edge, samples.odd, samples),
 	};
 	// A piece can reach over the frame's corner, which is another side's.
 	const inside = samples.cells
@@ -456,7 +466,10 @@ function pinnedEnds(
 	pieces: Ends | null,
 ): Ends {
 	const steps = (composition: Composition) =>
-		stepsOf(crop(composition.image, stripOf(edge, composition)), axisOf(edge));
+		stepsOf(
+			crop(composition.image, stripOf(edge, composition, samples)),
+			axisOf(edge),
+		);
 	const a = steps(samples.a);
 	const b = steps(samples.b);
 	const pinned = (inA: string[], inB: string[], limit?: number) => {
@@ -471,9 +484,10 @@ function pinnedEnds(
 }
 
 /** Cuts runs and tiles from a side as the composition `a` has it. */
-function cutter({ a }: FrameSamples, edge: Cell["edge"]) {
+function cutter(samples: FrameSamples, edge: Cell["edge"]) {
+	const { a } = samples;
 	const axis = axisOf(edge);
-	const strip = stripOf(edge, a);
+	const strip = stripOf(edge, a, samples);
 	const start = strip[axis];
 	const cut = (from: number, to: number) =>
 		crop(a.image, along(strip, axis, start + from, to - from));
@@ -562,9 +576,9 @@ function approximateTopSide(
 }
 
 /** Whether a side with no known piece has none: nothing is drawn on it. */
-function isEmpty({ cells, a }: FrameSamples, edge: Cell["edge"]): boolean {
-	if (cells.length > 0) return true;
-	const side = crop(a.image, stripOf(edge, a));
+function isEmpty(samples: FrameSamples, edge: Cell["edge"]): boolean {
+	if (samples.cells.length > 0) return true;
+	const side = crop(samples.a.image, stripOf(edge, samples.a, samples));
 	return equalImages(side, createImage(side.width, side.height));
 }
 
@@ -672,7 +686,15 @@ export function fitFrameState(samples: FrameSamples): FrameState {
 		const fromEnd = a.fullWidth - endOf(rect, "x");
 		const atStart = inB?.x === rect.x;
 		const atEnd = inB && b.fullWidth - endOf(inB, "x") === fromEnd;
-		if (inB?.w !== rect.w || (!atStart && !atEnd))
+		const fromBottom = a.fullHeight - endOf(rect, "y");
+		const atTop = inB?.y === rect.y;
+		const atBottom = inB && b.fullHeight - endOf(inB, "y") === fromBottom;
+		if (
+			inB?.w !== rect.w ||
+			(!atStart && !atEnd) ||
+			inB.h !== rect.h ||
+			(!atTop && !atBottom)
+		)
 			top.approximate ??= `its ${role} box follows neither end`;
 		const [width, height] = FRAME_SIZES.a;
 		const { image } = samples.compose(width, height, { pressedWidget: role });
@@ -681,6 +703,8 @@ export function fitFrameState(samples: FrameSamples): FrameState {
 			rect,
 			pinned: atEnd && !atStart ? "end" : "start",
 			fromEnd,
+			pinnedY: atBottom && !atTop ? "end" : "start",
+			fromBottom,
 			pressed: crop(image, rect),
 		};
 	});

@@ -4,6 +4,7 @@ import {
 	type Fill,
 	type FillMode,
 	type FrameState,
+	fitFrameState,
 	fitWindow,
 	type Run,
 	type Side,
@@ -13,6 +14,10 @@ import { WINDOW_ROWS, type WindowRow } from "../parts.ts";
 import { createImage, dataUri, type Image } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { withAddedWindowType, withoutElements } from "../testing/sources.ts";
+import {
+	type SyntheticSpec,
+	syntheticSamples,
+} from "../testing/syntheticFrame.ts";
 import {
 	checksOf,
 	frameRules,
@@ -838,6 +843,185 @@ describe("frameRules on a utility window", () => {
 		expect(
 			other.rule(`.active${control("close")}:active`)?.background,
 		).not.toEqual([`${url(box)} 0 0 no-repeat`]);
+	});
+});
+
+describe("frameRules on a side-titled window", () => {
+	const CONTENTS = " > .classicyWindowContents";
+	const TITLE = `${BAR} .classicyWindowTitle`;
+	const { kind } = rowOf("window.utility-side");
+	const end = (length: number, trail = length): SyntheticSpec["top"] => [
+		{ kind: "lead", length, pixels: "ramp" },
+		{ kind: "grow", length: 1, pixels: "solid" },
+		{ kind: "trail", length: trail, pixels: "ramp" },
+	];
+	const SPEC: SyntheticSpec = {
+		insets: { top: 5, right: 4, bottom: 6, left: 13 },
+		left: end(10, 12),
+		widgets: [
+			{ role: "close", from: "top", at: 6, size: 8 },
+			{ role: "zoom", from: "bottom", at: 18, size: 8 },
+			{ role: "collapse", from: "bottom", at: 7, size: 8 },
+		],
+	};
+	const openFrame = fitFrameState(
+		syntheticSamples({
+			...SPEC,
+			top: end(13, 6),
+			bottom: end(13, 6),
+			right: end(3),
+		}),
+	);
+	const shutFrame = fitFrameState(
+		syntheticSamples({
+			...SPEC,
+			insets: { top: 7, right: 2, bottom: 9, left: 11 },
+			left: end(20, 21),
+			right: end(5),
+			collapses: "width",
+		}),
+	);
+	const side: WindowModel = {
+		typeName: "side-floating-utility-window",
+		builtIn: false,
+		active: openFrame,
+		inactive: null,
+		collapsed: { active: shutFrame, inactive: null },
+		checks: [],
+	};
+	const rulesOf = (window: WindowModel) => {
+		const texts = frameRules(window, SCOPE, kind, new ArtStore());
+		return {
+			...texts,
+			rule: reader(texts.scheme, kind),
+			resetRule: reader(texts.reset, kind),
+		};
+	};
+	const runs = (frame: FrameState, edge: "left" | "right") => {
+		const { lead, trail, fills } = frame[edge] ?? sideOf([]);
+		return [lead?.image, trail?.image, fills[0]?.image].map(url);
+	};
+
+	it("writes a side-titled kind with its bar down the left", () => {
+		const { reset, scheme, rule } = rulesOf(side);
+		for (const selector of [...parse(reset).keys(), ...parse(scheme).keys()])
+			expect(selector.startsWith(`${SCOPE} ${kind.selector}`)).toBe(true);
+		expect(scheme).not.toContain("flex-direction");
+
+		expect(rule("")).toMatchObject({
+			padding: ["5px 4px 6px 0"],
+			background: ["none"],
+		});
+		expect(rule(BAR)).toMatchObject({
+			position: ["relative"],
+			top: ["0"],
+			left: ["0"],
+			width: ["13px"],
+			"min-width": ["13px"],
+			height: ["auto"],
+			"min-height": ["0"],
+			padding: ["0"],
+			margin: ["-5px 0 -6px 0"],
+			background: ["none"],
+		});
+		expect(rule(CONTENTS)).toEqual({
+			margin: ["0"],
+			border: ["0"],
+			height: ["auto"],
+		});
+		// The drag area is between the boxes, whose reach its margins are.
+		expect(rule(TITLE)).toMatchObject({
+			margin: ["14px 0 26px"],
+			width: ["auto"],
+			height: ["auto"],
+		});
+		expect(rule(CENTER)).toMatchObject({
+			margin: ["0"],
+			height: ["auto"],
+			background: ["none"],
+		});
+
+		const box = { left: ["4px"], width: ["8px"], height: ["8px"] };
+		expect(rule(control("close"))).toEqual({
+			...box,
+			right: ["auto"],
+			top: ["6px"],
+			bottom: ["auto"],
+		});
+		expect(rule(control("zoom"))).toEqual({
+			...box,
+			right: ["auto"],
+			top: ["auto"],
+			bottom: ["18px"],
+		});
+		expect(rule(control("collapse"))).toEqual({
+			...box,
+			right: ["auto"],
+			top: ["auto"],
+			bottom: ["7px"],
+		});
+		for (const { role, pressed } of openFrame.widgets)
+			expect(rule(`.active${control(role)}:active`)?.background).toEqual([
+				`${url(pressed)} 0 0 no-repeat`,
+			]);
+	});
+
+	it("draws the frame of a side-titled window on the window itself", () => {
+		const { rule } = rulesOf(side);
+		const [lead, trail, fill] = runs(openFrame, "left");
+		expect(rule("::before")).toMatchObject({
+			bottom: ["0"],
+			height: ["6px"],
+		});
+		// The padding, which the fill is clipped to, is what the ends take up.
+		expect(rule("::after")).toMatchObject({
+			top: ["0"],
+			bottom: ["6px"],
+			padding: ["15px 0px 12px 0px"],
+		});
+		const layers = rule("::after")?.background.at(-1);
+		expect(layers).toContain(
+			`${url(openFrame.top.lead?.image)} 0 0 no-repeat border-box`,
+		);
+		expect(layers).toContain(`${lead} 0 5px no-repeat border-box`);
+		expect(layers).toContain(`${trail} 0 100% no-repeat border-box`);
+		expect(layers).toContain(`${fill} 0 0 / 13px 100% no-repeat content-box`);
+	});
+
+	it("draws the collapsed side-titled window from its own type", () => {
+		const { rule } = rulesOf(side);
+		const shut = rule(".collapsed");
+		expect(shut).toEqual({ width: ["13px"], padding: ["7px 0 9px 0"] });
+		expect(rule(`.collapsed${BAR}`)).toMatchObject({
+			width: ["11px"],
+			margin: ["-7px 0 -9px 0"],
+		});
+		// The two sides, from the frame's top to its bottom, and nothing else.
+		expect(rule(".collapsed::before")).toEqual({ content: ["none"] });
+		expect(rule(".collapsed::after")).toMatchObject({
+			top: ["0"],
+			bottom: ["0"],
+			padding: ["20px 0px 21px 0px"],
+		});
+		const [lead, trail, fill] = runs(shutFrame, "left");
+		const [rightLead] = runs(shutFrame, "right");
+		const layers = rule(".collapsed::after")?.background.at(-1);
+		expect(layers?.startsWith(`${lead} 0 0 no-repeat border-box`)).toBe(true);
+		expect(layers).toContain(`${trail} 0 100% no-repeat border-box`);
+		expect(layers).toContain(`${fill} 0 0 / 11px 100% no-repeat content-box`);
+		expect(layers).toContain(`${rightLead} 100% 0 no-repeat border-box`);
+	});
+
+	it("collapses to the whole open frame at no width where the scheme has no collapsed form", () => {
+		const { rule } = rulesOf({ ...side, collapsed: null });
+		expect(rule(".collapsed")).toEqual({
+			width: ["17px"],
+			padding: ["5px 0 6px 0"],
+		});
+		for (const part of ["::before", "::after"])
+			expect(rule(`.collapsed${part}`)).toEqual(rule(part));
+		// The bar and its boxes stay as they are open.
+		expect(rule(`.collapsed${BAR}`)).toBeUndefined();
 	});
 });
 

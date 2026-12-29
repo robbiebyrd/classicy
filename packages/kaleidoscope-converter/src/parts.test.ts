@@ -88,7 +88,7 @@ describe("WINDOW_ROWS", () => {
 				"window.utility-titled",
 				"titled-utility-window",
 				"collapsed-titled-utility",
-				".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled",
+				".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled:not(.classicyWindowUtilitySide)",
 				true,
 				[-14302, -14301],
 			],
@@ -96,7 +96,7 @@ describe("WINDOW_ROWS", () => {
 				"window.utility-untitled",
 				"no-title-utility-window",
 				"collapsed-no-title-utility",
-				".classicyWindow.classicyWindowUtility:not(.classicyWindowUtilityTitled)",
+				".classicyWindow.classicyWindowUtility:not(.classicyWindowUtilityTitled):not(.classicyWindowUtilitySide)",
 				true,
 				[-14286, -14285],
 			],
@@ -104,23 +104,36 @@ describe("WINDOW_ROWS", () => {
 				"window.utility-side",
 				"side-floating-utility-window",
 				"collapsed-side-utility",
-				null,
-				null,
+				".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide",
+				true,
 				null,
 			],
 			["window.popup", "popup-window", null, null, null, null],
 		];
+		/** One window alone has its title bar down its side. */
+		const side = (part: string) =>
+			part === "window.utility-side" ? { titleSide: "left" } : {};
 		expect(WINDOW_ROWS).toEqual(
 			table.map(
 				([part, windowType, collapsedType, selector, titleBar, growBox]) => ({
 					part,
 					windowType,
 					collapsedType,
-					kind: selector === null ? null : { selector, titleBar },
+					kind:
+						selector === null ? null : { selector, titleBar, ...side(part) },
 					growBox,
 				}),
 			),
 		);
+	});
+
+	it("keeps the top-titled utility rules off a side-titled window", () => {
+		// The Reference scheme has no untitled utility window, and so no rules
+		// for one: the rows are asked.
+		for (const part of ["window.utility-titled", "window.utility-untitled"]) {
+			const row = WINDOW_ROWS.find((each) => each.part === part);
+			expect(row?.kind?.selector).toContain(":not(.classicyWindowUtilitySide)");
+		}
 	});
 
 	it("names every part once", () => {

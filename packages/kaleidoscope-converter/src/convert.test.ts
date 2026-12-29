@@ -323,21 +323,56 @@ describe("convertSource", () => {
 	});
 
 	it("says so when Classicy has no such window", async () => {
-		const added = withAddedWindowType(
-			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
-			"popup-window",
-			"dialog",
-		);
+		const added = withAddedWindowType(source, "popup-window", "dialog");
 		const conversion = await convertSource(added, OPTIONS);
-		for (const part of ["window.utility-side", "window.popup"])
-			expect(partOf(conversion, part)).toEqual({
-				part,
-				status: "not-converted",
-				reason: NO_SUCH_WINDOW,
-			});
+		expect(partOf(conversion, "window.popup")).toEqual({
+			part: "window.popup",
+			status: "not-converted",
+			reason: NO_SUCH_WINDOW,
+		});
 		// The scheme's other rules are all there is.
 		expect(conversion.rules).toEqual(reference.rules);
 		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+	});
+
+	it("converts the side-titled utility window", async () => {
+		const SIDE =
+			".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide";
+		const added = withAddedWindowType(
+			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
+			"collapsed-side-utility",
+			"dialog",
+		);
+		const conversion = await convertSource(added, OPTIONS);
+		expect(partOf(conversion, "window.utility-side")).toEqual({
+			part: "window.utility-side",
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+		});
+		for (const state of ["", ".collapsed"])
+			expect(conversion.rules.scheme).toContain(`"] ${SIDE}${state} {`);
+
+		const model = conversion.models.find(
+			({ part }) => part === "window.utility-side",
+		);
+		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
+		// The dialog's insets are 8, 8, 14 and 8. Collapsed, the window keeps
+		// its height and gives up its width.
+		const sizeOf = (state: string) => {
+			const drawn = model?.draw(state, 405, 300);
+			return [drawn?.width, drawn?.height];
+		};
+		expect(sizeOf("active")).toEqual([421, 322]);
+		expect(sizeOf("collapsed")).toEqual([16, 322]);
+
+		expect(partOf(reference, "window.utility-side")).toEqual({
+			part: "window.utility-side",
+			status: "not-converted",
+			reason: NO_ART,
+		});
+		const { reset, scheme } = reference.rules;
+		expect(reset + scheme).not.toContain(`"] ${SIDE}`);
 	});
 
 	it("calls a window approximate that hides the title its frame has", async () => {

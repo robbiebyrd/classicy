@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { composeWindowChrome } from "@khawkins98/scriptoscope";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { crop, differingPixels, equalImages } from "./pixels.ts";
+import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { type FrameSamples, sampleWindow } from "./sample.ts";
+import { withAddedWindowType, withoutElements } from "./testing/sources.ts";
 
 // The real compositor, wrapped so that a test can change what it returns.
 vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
@@ -149,6 +150,95 @@ describe("sampleWindow", () => {
 		expect(a.fullHeight).toBe(36);
 		expect(b.fullWidth - a.fullWidth).toBe(220);
 		expect(cells.map((cell) => cell.edge)).toEqual(Array(8).fill("top"));
+	});
+
+	it("samples a side type with its bar down the side", () => {
+		// The fixture has neither side type, and no strip of their own.
+		const strip = createImage(24, 8);
+		const added = withAddedWindowType(
+			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
+			"collapsed-side-utility",
+			"dialog",
+		);
+		const own = source.element(-14298);
+		const withStrip: SchemeSource = {
+			...added,
+			element: (id) =>
+				id === -14290 && own ? { ...own, image: strip } : added.element(id),
+		};
+		const compose = vi.mocked(composeWindowChrome);
+		const optionsFor = (from: SchemeSource, typeName: string) => {
+			compose.mockClear();
+			const samples = samplesOf(
+				from,
+				typeName,
+				"active",
+				typeName === "collapsed-side-utility",
+			);
+			samples.compose(405, 300);
+			return { samples, calls: compose.mock.calls };
+		};
+
+		for (const [typeName, collapses, sizes] of [
+			[
+				"side-floating-utility-window",
+				"height",
+				[
+					[300, 200],
+					[520, 340],
+					[300, 200],
+					[301, 200],
+					[405, 300],
+				],
+			],
+			[
+				"collapsed-side-utility",
+				"width",
+				[
+					[0, 200],
+					[0, 340],
+					[0, 200],
+					[0, 200],
+					[0, 300],
+				],
+			],
+		] as const) {
+			const { samples, calls } = optionsFor(withStrip, typeName);
+			expect(samples.collapses).toBe(collapses);
+			expect(calls.map(([, , width, height]) => [width, height])).toEqual(
+				sizes,
+			);
+			for (const [, , , , options] of calls) {
+				expect(options).toMatchObject({ sideTitle: true, altWidgets: true });
+				expect(options?.widgetCicn).toBe(strip);
+			}
+			for (const [, , , , options] of optionsFor(added, typeName).calls)
+				expect(options?.widgetCicn).toEqual(own?.image);
+			const none = withoutElements(added, [-14298]);
+			for (const [, , , , options] of optionsFor(none, typeName).calls)
+				expect(options?.widgetCicn).toBeNull();
+		}
+
+		const { samples } = optionsFor(added, "collapsed-side-utility");
+		const { insets, fullWidth, fullHeight } = samples.a;
+		expect(fullWidth).toBe(insets.left + insets.right);
+		expect(fullHeight).toBe(insets.top + 200 + insets.bottom);
+	});
+
+	it("samples every other type with its bar on top", () => {
+		for (const typeName of [
+			"titled-utility-window",
+			"collapsed-titled-utility",
+			"collapsed-document-window",
+		]) {
+			const compose = vi.mocked(composeWindowChrome);
+			compose.mockClear();
+			const collapsed = typeName.startsWith("collapsed");
+			const { collapses } = samplesOf(source, typeName, "active", collapsed);
+			expect(collapses).toBe("height");
+			for (const [, , , , options] of compose.mock.calls)
+				expect(options?.sideTitle).toBe(false);
+		}
 	});
 
 	it("samples the inactive state from its own art", () => {

@@ -135,7 +135,9 @@ function drawPieces(
 /**
  * Draws a frame's model in memory by the rules its CSS follows, at any size.
  * The content area and the title's text are left clear, and no control box is
- * pressed. A collapsed window's content height is 0.
+ * pressed. A collapsed window's content height is 0, or its content width where
+ * it is that which it gives up: its left and right sides alone are then drawn,
+ * over the whole height.
  */
 export function drawFrameState(
 	state: FrameState,
@@ -147,6 +149,22 @@ export function drawFrameState(
 	const fullWidth = insets.left + contentWidth + insets.right;
 	const belowContent = insets.top + contentHeight;
 	const frame = createImage(fullWidth, belowContent + insets.bottom);
+	const drawUpright = (y: number, length: number) => {
+		if (state.left)
+			drawPieces(frame, layOutSide(state.left, length), true, 0, y);
+		if (state.right)
+			drawPieces(
+				frame,
+				layOutSide(state.right, length),
+				true,
+				insets.left + contentWidth,
+				y,
+			);
+	};
+	if (contentWidth === 0) {
+		drawUpright(0, frame.height);
+		return frame;
+	}
 
 	const top = layOutTop(state.top, fullWidth, titleWidth);
 	drawPieces(frame, top.pieces, false, 0, 0);
@@ -158,22 +176,7 @@ export function drawFrameState(
 			titleRect.y,
 		);
 
-	if (state.left)
-		drawPieces(
-			frame,
-			layOutSide(state.left, contentHeight),
-			true,
-			0,
-			insets.top,
-		);
-	if (state.right)
-		drawPieces(
-			frame,
-			layOutSide(state.right, contentHeight),
-			true,
-			insets.left + contentWidth,
-			insets.top,
-		);
+	drawUpright(insets.top, contentHeight);
 	if (state.bottom)
 		drawPieces(
 			frame,

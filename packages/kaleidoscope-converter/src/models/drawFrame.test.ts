@@ -147,6 +147,34 @@ describe("drawFrameState", () => {
 		}
 	});
 
+	it("draws a frame of no content width as its sides at full height", () => {
+		const samples = syntheticSamples({
+			insets: { top: 5, right: 4, bottom: 6, left: 13 },
+			collapses: "width",
+			left: [
+				cell("lead", 10),
+				cell("grow", 1),
+				cell("float", 10),
+				cell("grow", 1),
+				cell("trail", 12),
+			],
+			right: [cell("lead", 3), cell("grow", 5, "tile"), cell("trail", 7)],
+		});
+		const state = fitFrameState(samples);
+		for (const [height, composed] of [
+			[200, samples.a],
+			[340, samples.b],
+			[301, samples.compose(405, 301)],
+		] as const) {
+			const drawn = drawFrameState(state, 0, height, 60);
+			expect([drawn.width, drawn.height]).toEqual([13 + 4, 5 + height + 6]);
+			expect(equalImages(drawn, composed.image)).toBe(true);
+			// The sides start and end with the frame.
+			expect(pixel(drawn, 0, 0)[3]).toBe(255);
+			expect(pixel(drawn, 16, drawn.height - 1)[3]).toBe(255);
+		}
+	});
+
 	it("leaves the content area and the title's text clear", () => {
 		const samples = syntheticSamples(SPEC);
 		const drawn = drawFrameState(fitFrameState(samples), 300, 200, 60);
