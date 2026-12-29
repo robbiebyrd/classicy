@@ -8,9 +8,10 @@ import {
 } from "./convert.ts";
 import * as converter from "./index.ts";
 import { WINDOW_ROWS } from "./parts.ts";
+import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
-import { FRAME_SIZES, sampleWindow } from "./sample.ts";
+import { sampleWindow, type WindowStateName } from "./sample.ts";
 import { withAddedWindowType, withWindowType } from "./testing/sources.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
 
@@ -39,6 +40,13 @@ afterAll(() => source.dispose());
 
 const partOf = ({ report }: Pick<Conversion, "report">, part: string) =>
 	report.parts.find((each) => each.part === part);
+
+/** Scriptoscope's drawing of a window with 405 by 300 pixels of content. */
+function composed(type: string, state: WindowStateName, collapsed: boolean) {
+	const samples = sampleWindow(source, type, state, collapsed);
+	if (!samples || "builtIn" in samples) throw new Error(`no art for ${type}`);
+	return samples.compose(405, 300);
+}
 
 /** What `run` rejects with. */
 async function errorOf(run: Promise<unknown>): Promise<ConversionError> {
@@ -93,6 +101,26 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(report.scheme.file).toBe("scheme.rsrc");
 	});
 
+	it("trims the name", async () => {
+		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
+			name: " Reference ",
+		});
+		expect({ id, name }).toEqual({
+			id: "kaleidoscope-reference",
+			name: "Reference",
+		});
+		expect(report.package).toEqual({ id, name });
+	});
+
+	it("writes the package under its slug, with the scheme's art", () => {
+		const { files } = reference;
+		expect(JSON.parse(files.get("package.json") as string).name).toBe(
+			"classicy-appearance-scriptoscope-reference",
+		);
+		const art = [...files.keys()].filter((path) => /^art\/.+\.png$/.test(path));
+		expect(art).not.toEqual([]);
+	});
+
 	it("gives the same files twice", async () => {
 		const again = await convertKaleidoscopeScheme(bytes, OPTIONS);
 		expect([...again.files.keys()]).toEqual([...reference.files.keys()]);
@@ -111,6 +139,20 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(await codeFor({ id: "platinum" })).toBe("reserved-id");
 		expect(await codeFor({ id: "Bad Id" })).toBe("invalid-id");
 		expect(await codeFor({ name: " " })).toBe("invalid-name");
+	});
+
+	it("reads the entry it is given", async () => {
+		const read = vi.spyOn(reading, "readScheme");
+		read.mockRejectedValue(new Error("not read"));
+		try {
+			const options = { entry: "Folder/Scheme", fileName: "schemes.sit" };
+			await expect(convertKaleidoscopeScheme(bytes, options)).rejects.toThrow(
+				"not read",
+			);
+			expect(read).toHaveBeenCalledExactlyOnceWith(bytes, options);
+		} finally {
+			read.mockRestore();
+		}
 	});
 
 	it("disposes of the source, also when the conversion fails", async () => {
@@ -245,34 +287,46 @@ describe("convertSource", () => {
 	});
 
 	it("keeps one model for each converted window", () => {
-		const converted = reference.report.parts
-			.filter(
-				({ part, status }) =>
-					status !== "not-converted" &&
-					WINDOW_ROWS.some((row) => row.part === part),
-			)
-			.map(({ part }) => part);
-		expect(
-			reference.models
+		const windows = (parts: { part: string }[]) =>
+			parts
 				.map(({ part }) => part)
-				.filter((part) => part.startsWith("window.")),
-		).toEqual(expect.arrayContaining(converted));
+				.filter((part) => WINDOW_ROWS.some((row) => row.part === part));
+		const converted = reference.report.parts.filter(
+			({ status }) => status !== "not-converted",
+		);
+		expect(windows(reference.models)).toEqual(windows(converted));
 
 		const model = reference.models.find(
 			({ part }) => part === "window.document",
 		);
 		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
-		const image = model?.draw("active", 405, 300);
-		const samples = sampleWindow(source, "document-window", "active", false);
-		if (!image || !samples || "builtIn" in samples) throw new Error("no image");
-		const { insets, fullWidth, fullHeight } = samples.compose(405, 300);
-		expect([image.width, image.height]).toEqual([fullWidth, fullHeight]);
-		expect(model?.draw("inactive", 405, 300)).not.toEqual(image);
-		expect(model?.draw("collapsed", 405, 300)?.height).toBeLessThan(
-			insets.top + 300,
-		);
 		expect(model?.draw("pressed", 405, 300)).toBeNull();
-		expect(FRAME_SIZES.title).toBe(60);
+	});
+
+	it.each([
+		["active", () => composed("document-window", "active", false)],
+		["inactive", () => composed("document-window", "inactive", false)],
+		["collapsed", () => composed("collapsed-document-window", "active", true)],
+	])("draws the document window's %s model as Scriptoscope does", (state, expected) => {
+		const { image, insets, fullHeight, titleRect } = expected();
+		const drawn = reference.models
+			.find(({ part }) => part === "window.document")
+			?.draw(state, 405, 300);
+		if (!drawn) throw new Error("no image");
+		const content = {
+			x: insets.left,
+			y: insets.top,
+			w: 405,
+			h: fullHeight - insets.top - insets.bottom,
+		};
+		expect(differingPixels(drawn, image, [content, titleRect])).toBe(0);
+		// The gap for the title's text is as wide as Scriptoscope's.
+		const title = crop(drawn, titleRect);
+		expect([title.width, title.height]).toEqual([titleRect.w, titleRect.h]);
+		expect(titleRect.w).toBe(60);
+		expect(equalImages(title, createImage(title.width, title.height))).toBe(
+			true,
+		);
 	});
 
 	it("draws an inactive window from the active art where it has no other", async () => {
