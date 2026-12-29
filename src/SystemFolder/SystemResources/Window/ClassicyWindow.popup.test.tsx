@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Registers Platinum's sound pack, which the core default theme names.
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
-import { fireEvent, render } from "@/__tests__/test-utils";
+import { act, fireEvent, render } from "@/__tests__/test-utils";
 import { windowsRecord } from "@/__tests__/windowsRecord";
 import {
 	type ClassicyAppearanceLayout,
@@ -10,6 +10,12 @@ import {
 } from "@/Appearance/ClassicyAppearancePackage";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
+import {
+	type ClassicyStoreSystemApp,
+	DefaultAppManagerState,
+} from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
+import type * as AppManagerUtils from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
@@ -24,51 +30,70 @@ const mockRecord = vi.hoisted(() => ({
 		collapsed?: boolean;
 		focused?: boolean;
 		resizing?: boolean;
+		dragging?: boolean;
 	},
 	// Whether the window has a record: without one it has yet to register.
 	exists: true,
+	// Whether its app is in front.
+	appFocused: true,
+	// Whether the window reads the real store, for the test that needs it.
+	realStore: false,
 }));
 
 vi.mock(
 	"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils",
-	() => ({
-		useAppManager: (selector: (state: unknown) => unknown) =>
-			selector({
-				System: {
-					Manager: {
-						Desktop: { doubleClickTitleToCollapse: true },
-						Applications: {
-							apps: {
-								TestApp: {
-									id: "TestApp",
-									focused: true,
-									windows: mockRecord.exists
-										? windowsRecord({
-												id: "TestWindow",
-												appId: "TestApp",
-												collapsed: false,
-												focused: false,
-												dragging: false,
-												moving: false,
-												resizing: false,
-												zoomed: false,
-												closed: false,
-												size: [350, 200] as [number, number],
-												position: [110, 110] as [number, number],
-												minimumSize: [0, 0] as [number, number],
-												menuBar: [] as unknown[],
-												default: false,
-												...mockRecord.value,
-											})
-										: {},
-								},
+	async (importOriginal) => {
+		const actual = await importOriginal<typeof AppManagerUtils>();
+		const mockState = () => ({
+			System: {
+				Manager: {
+					Desktop: { doubleClickTitleToCollapse: true },
+					Applications: {
+						apps: {
+							TestApp: {
+								id: "TestApp",
+								focused: mockRecord.appFocused,
+								windows: mockRecord.exists
+									? windowsRecord({
+											id: "TestWindow",
+											appId: "TestApp",
+											collapsed: false,
+											focused: false,
+											dragging: false,
+											moving: false,
+											resizing: false,
+											zoomed: false,
+											closed: false,
+											size: [350, 200] as [number, number],
+											position: [110, 110] as [number, number],
+											minimumSize: [0, 0] as [number, number],
+											menuBar: [] as unknown[],
+											default: false,
+											...mockRecord.value,
+										})
+									: {},
 							},
 						},
 					},
 				},
+			},
+		});
+		const mockStore = (selector: (state: unknown) => unknown) =>
+			selector(mockState());
+		const useAppManager = (selector: (state: unknown) => unknown) => {
+			const read = mockRecord.realStore ? actual.useAppManager : mockStore;
+			return read(selector);
+		};
+		return {
+			// Loading the real module makes the active package come from the
+			// real store, which is asked for it by `getState`.
+			useAppManager: Object.assign(useAppManager, {
+				getState: actual.useAppManager.getState,
 			}),
-		useAppManagerDispatch: () => mockDispatch,
-	}),
+			useAppManagerDispatch: () =>
+				mockRecord.realStore ? actual.dispatch : mockDispatch,
+		};
+	},
 );
 
 vi.mock(
@@ -141,6 +166,8 @@ beforeEach(() => {
 	mockDispatch.mockClear();
 	mockRecord.value = {};
 	mockRecord.exists = true;
+	mockRecord.appFocused = true;
+	mockRecord.realStore = false;
 });
 afterEach(() => resetClassicyAppearancePackagesForTests());
 
@@ -350,5 +377,231 @@ describe("a pop-up window's place", () => {
 		const { style } = renderPopup({ windowType: "document" }).root();
 		expect(style.top).toBe("110px");
 		expect(style.bottom).toBe("");
+	});
+});
+
+describe("opening and closing a pop-up window", () => {
+	beforeEach(() => registerLayout(POPUP_LAYOUT));
+
+	/** The windows opened and closed to their tabs so far, in order. */
+	const toggles = () =>
+		mockDispatch.mock.calls
+			.map(([action]) => action)
+			.filter((action) =>
+				["ClassicyWindowCollapse", "ClassicyWindowExpand"].includes(
+					action.type,
+				),
+			)
+			.map((action) => [action.type, action.window.id]);
+	const OPENED = ["ClassicyWindowExpand", "TestWindow"];
+	const CLOSED = ["ClassicyWindowCollapse", "TestWindow"];
+
+	/** A pop-up window whose record holds `record`, and its tab. */
+	const renderPopup = (
+		record: typeof mockRecord.value,
+		props: WindowProps = {},
+	) => {
+		mockRecord.value = record;
+		const rendered = renderWindow({ windowType: "popup", ...props });
+		return {
+			again: (next: WindowProps = {}) =>
+				rendered.again({ windowType: "popup", ...props, ...next }),
+			tab: rendered.root().querySelector(".classicyWindowTitle") as HTMLElement,
+		};
+	};
+	const press = (tab: HTMLElement, init: MouseEventInit = {}) => {
+		fireEvent.mouseDown(tab, init);
+		fireEvent.mouseUp(tab, init);
+	};
+
+	it("opens a closed pop-up window at a click on its tab", () => {
+		press(renderPopup({ collapsed: true }).tab);
+		expect(toggles()).toEqual([OPENED]);
+	});
+
+	it("closes an open one at a click on its tab", () => {
+		press(renderPopup({ collapsed: false, focused: true }).tab);
+		expect(toggles()).toEqual([CLOSED]);
+	});
+
+	it.each([
+		["opens", { collapsed: true }, OPENED],
+		["closes", { collapsed: false, focused: true }, CLOSED],
+	])("opens and closes whatever collapsable says (%s)", (_, record, expected) => {
+		press(renderPopup(record, { collapsable: false }).tab);
+		expect(toggles()).toEqual([expected]);
+	});
+
+	it("does not toggle after a drag of the tab", () => {
+		const { tab } = renderPopup({ collapsed: true });
+		fireEvent.mouseDown(tab, { clientX: 150, clientY: 590 });
+		fireEvent.mouseMove(tab, { clientX: 170, clientY: 590, buttons: 1 });
+		fireEvent.mouseUp(tab, { clientX: 170, clientY: 590 });
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not toggle at a press of another button", () => {
+		const { tab } = renderPopup({ collapsed: true });
+		press(tab, { button: 2 });
+		press(tab, { ctrlKey: true });
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not toggle at a press that ends off the tab", () => {
+		const { tab } = renderPopup({ collapsed: false, focused: true });
+		fireEvent.mouseDown(tab);
+		fireEvent.mouseUp(
+			document.querySelector(".classicyWindowContents") as HTMLElement,
+		);
+		// Nor does the next release on it, which has no press of its own.
+		fireEvent.mouseUp(tab);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not toggle at a press let go outside the window", () => {
+		const { tab } = renderPopup({ collapsed: true });
+		fireEvent.mouseDown(tab);
+		fireEvent.mouseUp(document.body);
+		fireEvent.mouseUp(tab);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not toggle at the release of a press Escape canceled", () => {
+		registerLayout({ ...POPUP_LAYOUT, input: { escapeCancels: true } });
+		const { tab } = renderPopup({ collapsed: true });
+		fireEvent.mouseDown(tab);
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		fireEvent.mouseUp(tab);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does nothing more at a double click", () => {
+		const { tab } = renderPopup({ collapsed: true });
+		fireEvent.dblClick(tab);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not toggle a document window at a click on its title", () => {
+		press(
+			renderPopup(
+				{ collapsed: false, focused: true },
+				{ windowType: "document" },
+			).tab,
+		);
+		expect(toggles()).toEqual([]);
+	});
+
+	it.each([
+		[
+			"another window in front",
+			() => {
+				mockRecord.value = { collapsed: false, focused: false };
+			},
+		],
+		[
+			"another app in front",
+			() => {
+				mockRecord.appFocused = false;
+			},
+		],
+	])("closes when it is no longer in front (%s)", (_, leaveFront) => {
+		const { again } = renderPopup({ collapsed: false, focused: true });
+		expect(toggles()).toEqual([]);
+		leaveFront();
+		again();
+		expect(toggles()).toEqual([CLOSED]);
+	});
+
+	it("closes one found open and not in front", () => {
+		renderPopup({ collapsed: false, focused: false });
+		expect(toggles()).toEqual([CLOSED]);
+	});
+
+	it("does not close a window that has no record yet", () => {
+		mockRecord.exists = false;
+		renderPopup({});
+		expect(kindsSent()).toEqual(["popup"]);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("does not close a window that is closed", () => {
+		// Rendered bare: a closed window draws no tab.
+		mockRecord.value = { closed: true, collapsed: false, focused: false };
+		renderWindow({ windowType: "popup" });
+		expect(kindsSent()).toEqual(["popup"]);
+		expect(toggles()).toEqual([]);
+	});
+
+	it("waits for the end of a move to close", () => {
+		const { tab, again } = renderPopup({ collapsed: false, focused: true });
+		fireEvent.mouseDown(tab, { clientX: 150, clientY: 590 });
+		fireEvent.mouseMove(tab, { clientX: 170, clientY: 590, buttons: 1 });
+		mockRecord.value = { collapsed: false, focused: false, dragging: true };
+		again();
+		expect(toggles()).toEqual([]);
+		fireEvent.mouseUp(document.body, { clientX: 170, clientY: 590 });
+		mockRecord.value = { collapsed: false, focused: false, dragging: false };
+		again();
+		expect(toggles()).toEqual([CLOSED]);
+	});
+
+	it("stays open while it is in front", () => {
+		const { again } = renderPopup({ collapsed: false, focused: true });
+		again();
+		expect(toggles()).toEqual([]);
+	});
+
+	it("leaves a document window open when it loses the front", () => {
+		const { again } = renderPopup(
+			{ collapsed: false, focused: true },
+			{ windowType: "document" },
+		);
+		mockRecord.value = { collapsed: false, focused: false };
+		again();
+		expect(toggles()).toEqual([]);
+	});
+
+	it("opens a new pop-up window open", async () => {
+		const { dispatch, useAppManager } = await vi.importActual<
+			typeof AppManagerUtils
+		>("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils");
+		mockRecord.realStore = true;
+		const app: ClassicyStoreSystemApp = {
+			id: "TestApp",
+			name: "Test",
+			icon: "",
+			open: true,
+			focused: true,
+			windows: {},
+		};
+		useAppManager.setState(DefaultAppManagerState, true);
+		useAppManager.setState((state) => {
+			const manager = state.System.Manager;
+			const apps = { ...manager.Applications.apps, TestApp: app };
+			return {
+				...state,
+				System: {
+					...state.System,
+					Manager: {
+						...manager,
+						Applications: { ...manager.Applications, apps },
+					},
+				},
+			};
+		});
+		act(() =>
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: "test-popup",
+			}),
+		);
+		const { root } = renderWindow({ windowType: "popup" });
+		const record = getAppWindow(
+			useAppManager.getState().System.Manager.Applications.apps.TestApp,
+			"TestWindow",
+		);
+		expect(root().classList.contains("classicyWindowPopup")).toBe(true);
+		expect(record?.focused).toBe(true);
+		expect(record?.collapsed).toBe(false);
 	});
 });

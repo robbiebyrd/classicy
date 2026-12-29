@@ -1850,6 +1850,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// move.
 	const userRepositionedRef = useRef(false);
 	const pendingDragRef = useRef(false);
+	// A press on a pop-up window's tab that a release on the tab turns into a
+	// click, which opens or closes the window (`stopChangeWindow`).
+	const tabPressRef = useRef(false);
 	const dragStartPointRef = useRef<[number, number]>([0, 0]);
 	// A move gesture, from the press that arms it to its end: where the window
 	// was (`origin`, its own left/top), what turns a pointer position into a
@@ -3091,6 +3094,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		stopWatchingPointerStream();
 		stopEscapeCancel();
 		pendingDragRef.current = false;
+		tabPressRef.current = false;
 		if (!isDraggingRef.current && !isResizingRef.current) {
 			moveGestureRef.current = null;
 			return;
@@ -3284,6 +3288,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const start = gestureStartRef.current;
 		gestureStartRef.current = null;
 		pendingDragRef.current = false;
+		tabPressRef.current = false;
 		if (!start || (!isDraggingRef.current && !isResizingRef.current)) return;
 		const wasResizing = isResizingRef.current;
 		isDraggingRef.current = false;
@@ -3620,6 +3625,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			e.target.closest(".classicyWindowIcon")
 		)
 			return;
+		// Every button's press comes here; only a plain one is the tab's.
+		tabPressRef.current = kind === "popup" && e.button === 0 && !e.ctrlKey;
 		startMoveWindow(e);
 		if (ws.focused && !modal) restoreKeyboardFocus();
 		// An inactive window comes forward at the press on its title bar, and
@@ -3717,10 +3724,18 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		}
 		const wasResizing = isResizingRef.current;
 		const wasDragging = isDraggingRef.current;
+		// A press on a pop-up window's tab let go on the tab, no drag between.
+		const tabClicked =
+			tabPressRef.current &&
+			!wasDragging &&
+			!wasResizing &&
+			e.target instanceof Element &&
+			e.target.closest(".classicyWindowTitle") !== null;
 		// Clear refs so the document-level mouseup handler knows this event
 		// was already handled by the element and skips double-processing.
 		stopEscapeCancel();
 		pendingDragRef.current = false;
+		tabPressRef.current = false;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
 		endOutline();
@@ -3752,6 +3767,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					: ((currentWindow?.position ?? ws.position) as [number, number]),
 			);
 		}
+		// After the focus (`setActive`, above), so the window comes forward
+		// and opens in one pass. `collapsable` is about the collapse box, which
+		// a pop-up window does not have.
+		if (tabClicked) setCollapse(!ws.collapsed);
 	};
 
 	const setDragging = (toDrag: boolean) => {
@@ -3997,6 +4016,22 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			});
 		}
 	};
+
+	// An open pop-up window that is not the focused window of the front
+	// application closes to its tab, one found so when the page loads
+	// included. It waits for its record: until the open reaches the store, `ws`
+	// is a made-up state that is open and not focused. A move under way is
+	// waited for too, and `ws.dragging` runs this again as it ends.
+	const leftFront =
+		kind === "popup" &&
+		currentWindow !== undefined &&
+		!ws.closed &&
+		!ws.collapsed &&
+		!(ws.focused && isFrontApp);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the window leaves the front or a move of it ends; setCollapse is read as it is then
+	useEffect(() => {
+		if (leftFront && !isDraggingRef.current) setCollapse(true);
+	}, [leftFront, ws.dragging]);
 
 	const toggleZoom = () => {
 		setActive();

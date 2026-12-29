@@ -361,6 +361,17 @@ describe("Option-click beside a pop-up window (window.popup)", () => {
 			</>,
 		);
 		expect(windowRecord("tab")?.windowType).toBe("popup");
+		// The click then brings its own window forward, and a pop-up window
+		// that leaves the front closes: what collapse-all did to it is read as
+		// the focus changes, before that.
+		const atFocus: (boolean | undefined)[] = [];
+		const stop = useAppManager.subscribe(() => {
+			if (windowRecord("clicked")?.focused && atFocus.length === 0)
+				atFocus.push(
+					windowRecord("clicked")?.collapsed,
+					windowRecord("tab")?.collapsed,
+				);
+		});
 
 		fireEvent.click(
 			container.querySelector(
@@ -368,8 +379,10 @@ describe("Option-click beside a pop-up window (window.popup)", () => {
 			) as HTMLElement,
 			{ altKey: true },
 		);
+		stop();
 
+		expect(atFocus).toEqual([true, false]);
 		expect(windowRecord("clicked")?.collapsed).toBe(true);
-		expect(windowRecord("tab")?.collapsed).toBe(false);
+		expect(windowRecord("tab")?.collapsed).toBe(true);
 	});
 });
