@@ -124,6 +124,21 @@ type StateName =
 	| "fits"
 	| "inactive";
 
+/**
+ * A bar's strip, its ends as long as the core's arrows: squares of the bar's
+ * thickness. The ends of a short art are shorter, and the middle's tiles go on
+ * in the rest of the square. Where those tiles are not all alike, the end
+ * arrow's one picture fits every second length, and the check counts it.
+ */
+function barStrip(image: Image, axis: "x" | "y"): Strip {
+	const strip = stripFromArt(image, axis);
+	const thickness = axis === "x" ? image.height : image.width;
+	return stripFromArt(
+		drawStrip(strip, 2 * thickness + strip.fill.period),
+		axis,
+	);
+}
+
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
 interface Look {
 	strip: Strip;
@@ -329,8 +344,8 @@ async function convertBar(
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
 		return (form ?? normal).image;
 	};
-	const strip = stripFromArt(normal.image, axis);
-	const pressed = stripFromArt(artOf("pressed", "normal"), axis);
+	const strip = barStrip(normal.image, axis);
+	const pressed = barStrip(artOf("pressed", "normal"), axis);
 	const thumbs = {
 		normal: thumb.image,
 		pressed: artOf("thumbPressed", "thumb"),
@@ -346,9 +361,9 @@ async function convertBar(
 			thumb: thumbs.normal,
 		},
 		thumbPressed: { strip, thumb: thumbs.pressed },
-		fits: { strip: stripFromArt(artOf("fits", "normal"), axis), thumb: null },
+		fits: { strip: barStrip(artOf("fits", "normal"), axis), thumb: null },
 		inactive: {
-			strip: stripFromArt(artOf("inactive", "normal"), axis),
+			strip: barStrip(artOf("inactive", "normal"), axis),
 			thumb: null,
 		},
 	};
