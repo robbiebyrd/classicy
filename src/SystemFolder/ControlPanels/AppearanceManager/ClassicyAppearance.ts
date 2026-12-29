@@ -92,8 +92,9 @@ export interface ClassicyStoreSystemAppearanceManager
 	 * The person's scroll arrow layout: one arrow at each end of a scroll bar
 	 * (`"single"`), the pair at one end (`"together"`) or a pair at each end
 	 * (`"double"`). Absent in a state saved before the preference existed,
-	 * when `smartScrolling` decides (`classicyScrollArrowsChoice`); each of
-	 * the two actions that set one keeps the other in step. A package that
+	 * when `smartScrolling` decides (`classicyScrollArrowsChoice`), as it does
+	 * where an older version changed it alone; each of the two actions that
+	 * set one keeps the other in step. A package that
 	 * does not draw the choice draws its own first layout
 	 * (`resolveClassicyScrollArrows`). A global preference, not a per-theme
 	 * setting.
