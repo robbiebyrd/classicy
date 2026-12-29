@@ -7,6 +7,7 @@ import {
 	dispatch,
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import type { FinderData } from "@/SystemFolder/Finder/FinderContext";
 
 type WindowProps = ComponentProps<
@@ -75,11 +76,37 @@ const openDocuments = async () => {
 	await waitFor(() => expect(propsByWindow[DOCUMENTS_PATH]).toBeDefined());
 };
 
+/** Chooses a command of the folder window's View menu. */
+const chooseView = (title: string) => {
+	const view = propsByWindow[DOCUMENTS_PATH]?.appMenu?.find(
+		(menu) => menu.title === "View",
+	);
+	const item = view?.menuChildren?.find((child) => child.title === title);
+	expect(item?.onClickFunc).toBeTypeOf("function");
+	act(() => item?.onClickFunc?.());
+};
+
+const setCollapsed = (collapsed: boolean) =>
+	act(() =>
+		dispatch({
+			type: collapsed ? "ClassicyWindowCollapse" : "ClassicyWindowExpand",
+			app: { id: "Finder.app" },
+			window: { id: DOCUMENTS_PATH },
+		}),
+	);
+
+const windowCollapsed = () =>
+	getAppWindow(
+		useAppManager.getState().System.Manager.Applications.apps["Finder.app"],
+		DOCUMENTS_PATH,
+	)?.collapsed;
+
 const windowRoot = () =>
 	document.getElementById(`Finder.app_${DOCUMENTS_PATH}`) as HTMLElement;
 
 afterEach(() => {
 	setPopup(false);
+	setCollapsed(false);
 	act(() =>
 		dispatch({ type: "ClassicyAppFinderCloseFolder", path: DOCUMENTS_PATH }),
 	);
@@ -124,6 +151,54 @@ describe("a Finder folder's pop-up window", () => {
 			act(() => propsByWindow[DOCUMENTS_PATH]?.onPopupChange?.(false));
 			expect(folderPopups()).not.toHaveProperty([DOCUMENTS_PATH]);
 			expect(windowRoot()).toHaveClass("classicyWindowDocument");
+		} finally {
+			restore();
+		}
+	});
+
+	it("leaves a rolled-up window open as View as Pop-up Window docks it", async () => {
+		const restore = activatePopupLayout();
+		try {
+			await openDocuments();
+			setCollapsed(true);
+			expect(windowRoot()).toHaveClass("classicyWindowDocument", "collapsed");
+			chooseView("View as Pop-up Window");
+			expect(folderPopups()).toEqual({ [DOCUMENTS_PATH]: true });
+			expect(windowCollapsed()).toBe(false);
+			expect(windowRoot()).toHaveClass("classicyWindowPopup");
+			expect(windowRoot()).not.toHaveClass("collapsed");
+		} finally {
+			restore();
+		}
+	});
+
+	it("leaves a closed tab's window open as View as Window frees it", async () => {
+		setPopup(true);
+		const restore = activatePopupLayout();
+		try {
+			await openDocuments();
+			setCollapsed(true);
+			expect(windowRoot()).toHaveClass("classicyWindowPopup", "collapsed");
+			chooseView("View as Window");
+			expect(folderPopups()).toEqual({});
+			expect(windowCollapsed()).toBe(false);
+			expect(windowRoot()).toHaveClass("classicyWindowDocument");
+			expect(windowRoot()).not.toHaveClass("collapsed");
+		} finally {
+			restore();
+		}
+	});
+
+	// A window dropped at the bottom edge docks closed, and one rolled up
+	// before the drag is not collapsed again: the handler must leave it so.
+	it("leaves a rolled-up window closed as a drag docks it", async () => {
+		const restore = activatePopupLayout();
+		try {
+			await openDocuments();
+			setCollapsed(true);
+			act(() => propsByWindow[DOCUMENTS_PATH]?.onPopupChange?.(true));
+			expect(windowCollapsed()).toBe(true);
+			expect(windowRoot()).toHaveClass("classicyWindowPopup", "collapsed");
 		} finally {
 			restore();
 		}

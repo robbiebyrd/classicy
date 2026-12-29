@@ -260,7 +260,10 @@ let go at the bottom edge, or a tab lifted off it, stores the new kind. And
 under `window.popup` the folder window's View menu holds View as Window and
 View as Pop-up Window, a group of their own between the two views and Reset
 Column Positions, the current kind marked. Mac OS 8.5's menu has them there
-("as Window", "as Pop-up Window", with no keyboard equivalent). Explorer's
+("as Window", "as Pop-up Window", with no keyboard equivalent). Either command
+leaves the window open: it also expands one rolled up to its title bar or
+closed to its tab. `onPopupChange` does not expand, since a window dropped at
+the bottom edge docks closed. Explorer's
 commands (`finder.commands: "windows"`) replace the whole View menu, so it
 holds neither, whatever the layout says of `window.popup`.
 

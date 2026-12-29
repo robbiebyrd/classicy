@@ -487,6 +487,20 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 		(next: boolean) => setFolderPopup(op, next),
 		[setFolderPopup, op],
 	);
+	// The menu's two commands leave the window open, a rolled-up one or a
+	// closed tab included. A drag does not go through here: ClassicyWindow
+	// opens or closes the window it moved itself.
+	const viewAsPopup = useCallback(
+		(next: boolean) => {
+			changePopup(next);
+			desktopEventDispatch({
+				type: "ClassicyWindowExpand",
+				app: { id: appId },
+				window: { id: op },
+			});
+		},
+		[changePopup, desktopEventDispatch, appId, op],
+	);
 	const canPaste =
 		windowsCommands && clipboard !== null && classicyCanPaste(fs, op);
 	const canPasteShortcut =
@@ -831,14 +845,14 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 											title: "View as Window",
 											checked: !popup,
 											mark: "bullet" as const,
-											onClickFunc: () => changePopup(false),
+											onClickFunc: () => viewAsPopup(false),
 										},
 										{
 											id: `${appId}_${op}_view_as_popup`,
 											title: "View as Pop-up Window",
 											checked: popup,
 											mark: "bullet" as const,
-											onClickFunc: () => changePopup(true),
+											onClickFunc: () => viewAsPopup(true),
 										},
 									]
 								: []),
@@ -883,7 +897,7 @@ const FinderWindow: FunctionalComponent<FinderWindowProps> = ({
 			openPreferences,
 			viewType,
 			popup,
-			changePopup,
+			viewAsPopup,
 			drawsPopups,
 			inTrash,
 			trashItems,
