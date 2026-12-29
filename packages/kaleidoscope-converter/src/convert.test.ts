@@ -6,9 +6,16 @@ import {
 	convertKaleidoscopeScheme,
 	convertSource,
 } from "./convert.ts";
+import { scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
 import { WINDOW_ROWS } from "./parts.ts";
-import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
+import {
+	createImage,
+	crop,
+	dataUri,
+	differingPixels,
+	equalImages,
+} from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { sampleWindow, type WindowStateName } from "./sample.ts";
@@ -272,6 +279,33 @@ describe("convertSource", () => {
 		]);
 	});
 
+	it.each([
+		["window.document", -14334, -14333],
+		["window.movable-modal", -14310, -14309],
+	])("draws the grow box of %s from its art", async (part, dimmed, lit) => {
+		const { rules } = reference;
+		const kind = WINDOW_ROWS.find((row) => row.part === part)?.kind;
+		const box = `${scopeOf(reference.id)} ${kind?.selector} > .classicyWindowResizer`;
+		const drawn = (id: number) => {
+			const image = source.element(id)?.image;
+			if (!image) throw new Error(`no art ${id}`);
+			return `right: 8px; bottom: 14px; width: 16px; height: 16px; background: url("${dataUri(image)}") 0 0 no-repeat; image-rendering: pixelated;`;
+		};
+		const boxRules = (css: string) =>
+			css.split("\n").filter((line) => line.startsWith(box));
+		expect(boxRules(rules.reset)).toEqual([
+			`${box}::before { content: none; }`,
+		]);
+		expect(boxRules(rules.scheme)).toEqual([
+			`${box} { ${drawn(lit)} }`,
+			`${box}.classicyWindowResizerDimmed { ${drawn(dimmed)} }`,
+		]);
+
+		const sheet = await sheetOf(reference);
+		for (const layer of ["reset", "scheme"] as const)
+			expect(sheet).toContain(`@layer ${layer} {\n${rules[layer]}\n`);
+	});
+
 	it("uses the active grow box where the inactive one is missing", async () => {
 		const reportWithout = async (id: number) =>
 			partOf(
@@ -506,6 +540,10 @@ describe("the converter's README", () => {
 		const names: [selector: RegExp, name: string][] = [
 			[/classicyRadioInput\.mixed/, "a mixed radio button"],
 			[/classicyLittleArrowsButton/, "a pressed little arrow"],
+			[
+				/> \.classicySliderHighlighted/,
+				"a highlighted slider that has a ghost",
+			],
 			[/classicyTabButton:disabled/, "a tab row's scroll arrow"],
 			[/> \.classicyFileBrowserFill/, "icons in a Finder window run past"],
 		];
