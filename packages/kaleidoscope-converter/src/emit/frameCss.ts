@@ -1,3 +1,4 @@
+import type { Check } from "../check.ts";
 import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
 	type Fill,
@@ -47,12 +48,24 @@ const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
+const ICON = `${BAR} .classicyWindowIcon`;
 const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
 const withPseudo = (parts: string[]) =>
 	parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
+
+/** The side of a proxy icon, and the pixels between it and the title's text. */
+const ICON_SIZE = 16;
+const ICON_GAP = 3;
+
+/**
+ * The height of a window's header strip, as Platinum lays it out: a control row
+ * with a line of padding and a border line above it, and the same below.
+ */
+const HEADER_HEIGHT =
+	"var(--control-row-height) + 4 * var(--window-border-size)";
 
 /** One rule for the given parts of a window. */
 const rule = (window: string, parts: string[], ...declarations: string[]) =>
@@ -384,6 +397,7 @@ function windowRules(
 					`padding: ${titleBar ? "0" : `${top}px`} ${right}px ${bottom}px ${left}px`,
 					"background: none",
 					`--window-contents-chrome-height: ${titleBar ? top : 0}px`,
+					`--window-contents-header-chrome-height: calc(${titleBar ? top : 0}px + ${HEADER_HEIGHT})`,
 				),
 		bottomRule(window, state, keep),
 		uprightRule(
@@ -396,10 +410,48 @@ function windowRules(
 	];
 }
 
-/** The title bar and its parts. `pressed` is the window while it is active. */
+/**
+ * The title's proxy icon, which the core renders between the area before the
+ * title and its text. It takes no room of its own: the title's art is drawn
+ * once, on the text's box, and the icon lies on it before the text.
+ */
+function iconRules(
+	window: string,
+	{ insets, titleRect, top }: FrameState,
+): string[] {
+	// The text of a bar with no place for a title does not show either.
+	if (!top.title) return [rule(window, [ICON], "display: none")];
+	const size = Math.min(ICON_SIZE, insets.top);
+	const centered = titleRect.y + Math.floor((titleRect.h - size) / 2);
+	const above = Math.min(Math.max(0, centered), insets.top - size);
+	const before = lengthOf(top.title.capBefore);
+	return [
+		rule(
+			window,
+			[ICON],
+			"z-index: 1",
+			"box-sizing: border-box",
+			"flex: none",
+			`width: ${size}px`,
+			`height: ${size}px`,
+			`margin: ${above}px -${before + size}px 0 ${before}px`,
+			"padding: 0",
+		),
+		rule(
+			window,
+			[`${ICON} + .classicyWindowTitleText > p`],
+			`margin-left: ${size + ICON_GAP}px`,
+		),
+	];
+}
+
+/**
+ * The title bar and its parts. `pressed` is the window while it is active, or
+ * `null` for the rules of an inactive one, whose boxes cannot be held down.
+ */
 function titleBarRules(
 	window: string,
-	pressed: string,
+	pressed: string | null,
 	state: FrameState,
 	keep: Keep,
 ): string[] {
@@ -519,6 +571,7 @@ function titleBarRules(
 			`height: ${titleRect.h}px`,
 			`line-height: ${titleRect.h}px`,
 		),
+		...iconRules(window, state),
 		rule(
 			window,
 			[CONTROL_BOX],
@@ -532,7 +585,7 @@ function titleBarRules(
 		rule(window, withPseudo(BOXES), "content: none"),
 		...widgets.flatMap(({ role, rect, pinned, fromEnd, pressed: image }) => {
 			const control = `${BAR} [data-classicy-control="${role}"]`;
-			const url = keep(`${role}-pressed`, image);
+			const url = pressed && keep(`${role}-pressed`, image);
 			return [
 				rule(
 					window,
@@ -581,6 +634,23 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 ];
 
 /**
+ * The model's checks for one kind of window. They compare the whole model with
+ * Scriptoscope's drawing. A window that hides the title its frame has is drawn
+ * without the title's art, so none of them holds for its page as exact.
+ */
+export function checksOf(model: WindowModel, kind: WindowKind): Check[] {
+	const titled = [model.active, model.inactive].some(
+		(state) => state?.top.title,
+	);
+	if (kind.titleBar || !titled) return model.checks;
+	return model.checks.map((check) => ({
+		reason: "it has a title, and its window shows none",
+		...check,
+		status: "approximate",
+	}));
+}
+
+/**
  * The rules that draw one kind of window from its model, each under
  * `<scope> <kind.selector>`. `scope` is `scopeOf(id)`, and the pictures go into
  * `art`. A window with Kaleidoscope's built-in frame, or with no art, gives two
@@ -614,7 +684,7 @@ export function frameRules(
 			rules.push(
 				...titleBarRules(
 					window + classes,
-					`${window}${classes}.active`,
+					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
 					state,
 					keep(form),
 				),
