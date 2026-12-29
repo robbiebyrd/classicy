@@ -317,6 +317,9 @@ const windowWorkAreaCeiling = (
 	return [box.left + box.width - right, box.top + box.height - bottom];
 };
 
+// The corners of a pop-up window's two grow boxes.
+const POPUP_GROW_BOX_CORNERS = ["top-left", "top-right"] as const;
+
 // The eight corner arms of a sizing border (`layout.window.frameEdges:
 // "resize"`), each `[corner, arm]`: `h` lies along the top or bottom edge,
 // `v` along a side. Each sizes both edges of its corner, as Windows' corner
@@ -1886,6 +1889,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// grow-box press: the gesture measures in the viewport, the window's
 	// left/top count from there.
 	const resizeOriginRef = useRef<[number, number]>([0, 0]);
+	// The corner of the grow box pressed: the package's, or, on a pop-up
+	// window, which has one in each top corner, that one's.
+	const resizeCornerRef = useRef(layout.window.growBoxCorner);
+	// How far the press was from the pointer that gives the drawn size
+	// (`computeClassicyWindowResize`), taken off a pop-up window's pointer:
+	// its grow boxes are drawn below the corner they move. [0, 0] for others.
+	const resizeGrabRef = useRef<[number, number]>([0, 0]);
 	// A frame-edge sizing gesture's own inputs (`startEdgeResize`), beside
 	// the rect and chrome above: the edges it moves, the press's pointer, and
 	// the content sizes the caps draw at most; null for a grow-box resize and
@@ -2161,7 +2171,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// The desktop resizing is when a window may fall out of the pointer's
 	// reach: it is held again then (below), at once.
 	const desktopEpoch = useClassicyDesktopResizeEpoch(windowNode);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch is a trigger: the desktop's box is read when it changes
+	// The width a pop-up window is laid out at, which holds its left inside the
+	// desktop (`ws`, below): a release changes both in one render, before the
+	// new width is in the page, so the left is held again once it is.
+	const [popupWidth, setPopupWidth] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and popupWidth are triggers: the desktop's box and the window's width are read when they change
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
 			collapsed: false,
@@ -2258,6 +2272,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		taskbarBand,
 		kind,
 		desktopEpoch,
+		popupWidth,
 	]);
 
 	// The minimum the window is drawn at: its own (`minimumSize`), and never
@@ -2392,6 +2407,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		],
 		[resolvedMinimumSize, resizable, smallestSize],
 	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the sizes are triggers: the width is read when what draws it changes
+	useLayoutEffect(() => {
+		if (kind === "popup") setPopupWidth(windowRef.current?.offsetWidth ?? 0);
+	}, [kind, size[0], drawnMinimumSize[0]]);
 
 	useEffect(() => {
 		wsPositionRef.current = ws.position as [number, number];
@@ -3130,8 +3149,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const resizedPosition = (fallback: [number, number]): [number, number] => {
 		const position = resizePositionRef.current;
 		resizePositionRef.current = null;
-		return position ?? drawnPosition(fallback);
+		return resizeStoredPosition(position ?? drawnPosition(fallback));
 	};
+
+	// The position a resize stores for a window drawn at `position`: a pop-up
+	// window's stored top is not where it is drawn, and is kept for the day it
+	// is a document window.
+	const resizeStoredPosition = (
+		position: [number, number],
+	): [number, number] =>
+		kind === "popup" ? [position[0], ws.position[1]] : position;
 
 	// The move's feedback with the pointer at this point: the window itself
 	// carried there, or, under the outline feedback, its outline, drawn while
@@ -3326,19 +3353,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			applyEdgeResize(edgeResize, clientX, clientY);
 			return;
 		}
-		const corner = layout.window.growBoxCorner;
+		const corner = resizeCornerRef.current;
 		// The gesture's rect, origin, bounds and limit were captured in layout
 		// px; the pointer is in the scaled viewport's space, so divide it by the
 		// gesture's scale before clamping it to the (layout) bounds (#365). A
 		// no-op at life size.
 		const scale = resizeScaleRef.current || 1;
+		const pointer = classicyPointWithinDesktop(
+			[clientX / scale, clientY / scale],
+			resizeBoundsRef.current,
+		);
+		const grab = resizeGrabRef.current;
 		const { size, position } = computeClassicyWindowResize(
 			corner,
 			resizeRectRef.current,
-			classicyPointWithinDesktop(
-				[clientX / scale, clientY / scale],
-				resizeBoundsRef.current,
-			),
+			[pointer[0] - grab[0], pointer[1] - grab[1]],
 			chromeRef.current,
 			resizeInsetRef.current ??
 				readClassicyThemeVar(
@@ -3393,6 +3422,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.height = `${size[1]}px`;
 		if (corner !== "bottom-right") {
 			el.style.left = `${position[0] - resizeOriginRef.current[0]}px`;
+			// A pop-up window rests on the desktop's bottom edge.
 			if (kind !== "popup")
 				el.style.top = `${position[1] - resizeOriginRef.current[1]}px`;
 		}
@@ -3434,12 +3464,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (edgeResize.edges.startsWith("top")) el.style.top = `${position[1]}px`;
 	};
 
-	const startResizeWindow = (e: MouseEvent<HTMLDivElement>) => {
+	const startResizeWindow = (
+		e: MouseEvent<HTMLDivElement>,
+		corner = layout.window.growBoxCorner,
+	) => {
 		e.preventDefault();
 		// Under `layout.mouse` "windows" only button 1 sizes (WIG Ch.4
 		// "Mouse Actions", pp.24-25); absent the key, every button, as before.
 		if (!isClassicyGestureButton(e, layout)) return;
 		edgeResizeRef.current = null;
+		resizeCornerRef.current = corner;
 		capturePressPointer(e);
 		track("resize", { type: "ClassicyWindow", ...analyticsArgs });
 		// Under a whole-interface scale (#365) the window's own rect comes back
@@ -3497,6 +3531,19 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			undefined,
 			windowRef.current,
 		);
+		resizeGrabRef.current = [0, 0];
+		if (kind === "popup") {
+			const { left, right, top } = resizeRectRef.current;
+			const [chromeX, chromeY] = chromeRef.current;
+			const inset = resizeInsetRef.current;
+			resizeGrabRef.current = [
+				e.clientX / scale -
+					(corner.endsWith("left")
+						? left + chromeX + inset
+						: right - chromeX - inset),
+				e.clientY / scale - (top + chromeY + inset),
+			];
+		}
 		isResizingRef.current = true;
 		resizePositionRef.current = null;
 		endOutline();
@@ -3504,7 +3551,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			outlineRef.current = startClassicyWindowOutline(
 				windowRef.current,
 				"grow",
-				layout.window.growBoxCorner,
+				corner,
 			);
 		watchPointerStream();
 		desktopEventDispatch({
@@ -3513,7 +3560,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				id: appId,
 			},
 			window: ws,
-			position: startPosition,
+			position: resizeStoredPosition(startPosition),
 		});
 		// Seed the gesture with the size the window is drawn at, in the same
 		// (content) box its inline width/height use — clientWidth would add the
@@ -5935,21 +5982,30 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					{placard}
 				</div>
 			)}
-			{/* No grow box while maximized: Windows hides the size grip. */}
-			{resizable && !shaded && !maximized && (
-				// biome-ignore lint/a11y/noStaticElementInteractions: resize handle is mouse-only drag target
-				<div
-					className={classNames(
-						"classicyWindowResizer",
-						isActive() ? "" : "classicyWindowResizerDimmed",
-					)}
-					role="presentation"
-					onMouseDown={startResizeWindow}
-					// stopChangeWindow is bound once, on the root classicyWindow
-					// element; mouseup here bubbles to it (see comment there). Its
-					// resize cursor is CSS (ClassicyWindow.scss).
-				></div>
-			)}
+			{/* No grow box while maximized: Windows hides the size grip. A
+					    pop-up window, whose bottom edge is the desktop's, has one
+					    in each top corner instead of the package's. */}
+			{resizable &&
+				!shaded &&
+				!maximized &&
+				(kind === "popup" ? POPUP_GROW_BOX_CORNERS : [undefined]).map(
+					(corner) => (
+						// biome-ignore lint/a11y/noStaticElementInteractions: resize handle is mouse-only drag target
+						<div
+							key={corner ?? "package"}
+							className={classNames(
+								"classicyWindowResizer",
+								isActive() ? "" : "classicyWindowResizerDimmed",
+							)}
+							data-classicy-corner={corner}
+							role="presentation"
+							onMouseDown={(e) => startResizeWindow(e, corner)}
+							// stopChangeWindow is bound once, on the root classicyWindow
+							// element; mouseup here bubbles to it (see comment there). Its
+							// resize cursor is CSS (ClassicyWindow.scss).
+						></div>
+					),
+				)}
 		</div>
 	);
 

@@ -35,4 +35,71 @@ describe("a pop-up window's sheet", () => {
 			.filter((selector) => selector.includes("classicyWindowPopup"));
 		expect(takesPresses).toEqual([TAB, CONTENTS]);
 	});
+
+	const growBox = (corner: string) =>
+		`${ROOT} > .classicyWindowResizer[data-classicy-corner=${corner}]`;
+	const LINE = "var(--window-border-size) solid var(--color-black)";
+	const NUDGED = "calc(var(--window-border-size) * -1)";
+
+	it("puts the two grow boxes in the top corners", () => {
+		const top = "var(--window-title-bar-height)";
+		expect(cssDeclarations(rules, growBox("top-left"))).toEqual({
+			top,
+			bottom: "auto",
+			left: "0",
+			right: "auto",
+		});
+		expect(cssDeclarations(rules, growBox("top-right"))).toEqual({
+			top,
+			bottom: "auto",
+			right: "0",
+			left: "auto",
+		});
+	});
+
+	it.each([
+		["top-left", "nwse-resize"],
+		["top-right", "nesw-resize"],
+	])("keeps the package's resize cursor (%s, %s)", (corner, keyword) => {
+		const base = ".classicyWindow .classicyWindowResizer";
+		// The base rule's image, then the corner's own diagonal.
+		const [image] = cssDeclarations(rules, base).cursor.split(
+			/, (?=nwse-resize$)/,
+		);
+		const selector = `.classicyWindow > .classicyWindowResizer:where([data-classicy-corner=${corner}])`;
+		expect(cssDeclarations(rules, selector)).toEqual({
+			cursor: `${image}, ${keyword}`,
+		});
+		// As specific as the base rule and as the one of a resize under way,
+		// and between them, so the grabbing hand still shows.
+		const place = (s: string) =>
+			rules.findIndex(({ selectors }) => selectors.includes(s));
+		expect(place(selector)).toBeGreaterThan(place(base));
+		expect(place(selector)).toBeLessThan(
+			place(".classicyWindowResizing .classicyWindowResizer"),
+		);
+	});
+
+	it("draws each grip's edges toward the content", () => {
+		expect(cssDeclarations(rules, `${growBox("top-left")}::before`)).toEqual({
+			top: "auto",
+			bottom: "0",
+			left: "auto",
+			right: NUDGED,
+			"border-top": "none",
+			"border-bottom": LINE,
+			"border-left": "none",
+			"border-right": LINE,
+		});
+		expect(cssDeclarations(rules, `${growBox("top-right")}::before`)).toEqual({
+			top: "auto",
+			bottom: "0",
+			left: NUDGED,
+			right: "auto",
+			"border-top": "none",
+			"border-bottom": LINE,
+			"border-left": LINE,
+			"border-right": "none",
+		});
+	});
 });

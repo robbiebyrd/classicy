@@ -166,6 +166,21 @@ describe("classicyWindowSmallestSize", () => {
 		expect(classicyWindowSmallestSize(win, chrome(4))[1]).toBe(31 + 5 - 10);
 	});
 
+	it("a pop-up window's grow box is a top one however low the window is", () => {
+		const win = windowWith({
+			win: [0, 0, 300, 48],
+			pad: 2,
+			title: [3, 20],
+			grow: [1, 20, 21, 21],
+		});
+		// Its middle (30.5) is under the window's (24).
+		win
+			.querySelector(".classicyWindowResizer")
+			?.setAttribute("data-classicy-corner", "top-left");
+		// The grow box's bottom (41), then the bottom frame (3).
+		expect(classicyWindowSmallestSize(win, chrome(2))[1]).toBe(41 + 3 - 6);
+	});
+
 	it("passes over a box a package hides and the parts of a window inside it", () => {
 		const win = windowWith({
 			win: [0, 0, 300, 200],

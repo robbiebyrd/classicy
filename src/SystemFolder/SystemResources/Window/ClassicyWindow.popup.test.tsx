@@ -162,6 +162,44 @@ const kindsSent = () =>
 		.filter((action) => action.type === "ClassicyWindowOpen")
 		.map((action) => action.window.windowType);
 
+/** Has the window read the real store, with its app open and in front. */
+const startRealStore = async () => {
+	const { dispatch, useAppManager } = await vi.importActual<
+		typeof AppManagerUtils
+	>("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils");
+	mockRecord.realStore = true;
+	const app: ClassicyStoreSystemApp = {
+		id: "TestApp",
+		name: "Test",
+		icon: "",
+		open: true,
+		focused: true,
+		windows: {},
+	};
+	useAppManager.setState(DefaultAppManagerState, true);
+	useAppManager.setState((state) => {
+		const manager = state.System.Manager;
+		const apps = { ...manager.Applications.apps, TestApp: app };
+		return {
+			...state,
+			System: {
+				...state.System,
+				Manager: {
+					...manager,
+					Applications: { ...manager.Applications, apps },
+				},
+			},
+		};
+	});
+	act(() =>
+		dispatch({
+			type: "ClassicyDesktopChangeAppearancePackage",
+			packageId: "test-popup",
+		}),
+	);
+	return { dispatch, useAppManager };
+};
+
 beforeEach(() => {
 	mockDispatch.mockClear();
 	mockRecord.value = {};
@@ -222,58 +260,63 @@ describe("ClassicyWindow's pop-up kind", () => {
 
 // jsdom runs no layout: the desktop's box is stubbed as
 // `ClassicyWindow.dragBounds.test.tsx` stubs it, 800 by 600 with a menu bar 20
-// high, and each window's by its stored size.
+// high, and each window's box is what `boxOf` gives.
 const MENU_BAR_HEIGHT = 20;
 
-describe("a pop-up window's place", () => {
-	let desktopSize: [number, number];
-	let desktop: HTMLElement;
-	let offsetParent: PropertyDescriptor | undefined;
+let desktopSize: [number, number];
+let desktop: HTMLElement;
+let offsetParent: PropertyDescriptor | undefined;
 
+/** Puts a desktop in the page, its corner at `at`. */
+const stubDesktop = (
+	boxOf: (win: HTMLElement) => DOMRect,
+	at: [number, number] = [0, 0],
+) => {
+	desktopSize = [800, 600];
+	desktop = document.createElement("div");
+	desktop.id = "classicyDesktop";
+	desktop.className = "classicyDesktop";
+	desktop.style.setProperty("--menu-bar-height", `${MENU_BAR_HEIGHT}px`);
+	Object.defineProperty(desktop, "clientWidth", {
+		get: () => desktopSize[0],
+	});
+	Object.defineProperty(desktop, "clientHeight", {
+		get: () => desktopSize[1],
+	});
+	document.body.append(desktop);
+	vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+		function (this: Element) {
+			if (this === desktop) return new DOMRect(...at, ...desktopSize);
+			if (this.classList.contains("classicyWindow"))
+				return boxOf(this as HTMLElement);
+			return new DOMRect(0, 0, 0, 0);
+		},
+	);
+	// The window's containing block is the desktop.
+	offsetParent = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetParent",
+	);
+	Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+		configurable: true,
+		get(this: HTMLElement) {
+			return this.classList.contains("classicyWindow") ? desktop : null;
+		},
+	});
+};
+const removeDesktop = () => {
+	if (offsetParent)
+		Object.defineProperty(HTMLElement.prototype, "offsetParent", offsetParent);
+	desktop.remove();
+	vi.restoreAllMocks();
+};
+
+describe("a pop-up window's place", () => {
 	beforeEach(() => {
 		registerLayout(POPUP_LAYOUT);
-		desktopSize = [800, 600];
-		desktop = document.createElement("div");
-		desktop.id = "classicyDesktop";
-		desktop.className = "classicyDesktop";
-		desktop.style.setProperty("--menu-bar-height", `${MENU_BAR_HEIGHT}px`);
-		Object.defineProperty(desktop, "clientWidth", {
-			get: () => desktopSize[0],
-		});
-		Object.defineProperty(desktop, "clientHeight", {
-			get: () => desktopSize[1],
-		});
-		document.body.append(desktop);
-		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-			function (this: Element) {
-				if (this === desktop) return new DOMRect(0, 0, ...desktopSize);
-				if (this.classList.contains("classicyWindow"))
-					return new DOMRect(110, 110, 350, 200);
-				return new DOMRect(0, 0, 0, 0);
-			},
-		);
-		// The window's containing block is the desktop.
-		offsetParent = Object.getOwnPropertyDescriptor(
-			HTMLElement.prototype,
-			"offsetParent",
-		);
-		Object.defineProperty(HTMLElement.prototype, "offsetParent", {
-			configurable: true,
-			get(this: HTMLElement) {
-				return this.classList.contains("classicyWindow") ? desktop : null;
-			},
-		});
+		stubDesktop(() => new DOMRect(110, 110, 350, 200));
 	});
-	afterEach(() => {
-		if (offsetParent)
-			Object.defineProperty(
-				HTMLElement.prototype,
-				"offsetParent",
-				offsetParent,
-			);
-		desktop.remove();
-		vi.restoreAllMocks();
-	});
+	afterEach(removeDesktop);
 
 	const renderPopup = (props: WindowProps = {}) => {
 		const element = (next: WindowProps) =>
@@ -562,39 +605,7 @@ describe("opening and closing a pop-up window", () => {
 	});
 
 	it("opens a new pop-up window open", async () => {
-		const { dispatch, useAppManager } = await vi.importActual<
-			typeof AppManagerUtils
-		>("@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils");
-		mockRecord.realStore = true;
-		const app: ClassicyStoreSystemApp = {
-			id: "TestApp",
-			name: "Test",
-			icon: "",
-			open: true,
-			focused: true,
-			windows: {},
-		};
-		useAppManager.setState(DefaultAppManagerState, true);
-		useAppManager.setState((state) => {
-			const manager = state.System.Manager;
-			const apps = { ...manager.Applications.apps, TestApp: app };
-			return {
-				...state,
-				System: {
-					...state.System,
-					Manager: {
-						...manager,
-						Applications: { ...manager.Applications, apps },
-					},
-				},
-			};
-		});
-		act(() =>
-			dispatch({
-				type: "ClassicyDesktopChangeAppearancePackage",
-				packageId: "test-popup",
-			}),
-		);
+		const { useAppManager } = await startRealStore();
 		const { root } = renderWindow({ windowType: "popup" });
 		const record = getAppWindow(
 			useAppManager.getState().System.Manager.Applications.apps.TestApp,
@@ -603,5 +614,211 @@ describe("opening and closing a pop-up window", () => {
 		expect(root().classList.contains("classicyWindowPopup")).toBe(true);
 		expect(record?.focused).toBe(true);
 		expect(record?.collapsed).toBe(false);
+	});
+});
+
+describe("resizing a pop-up window", () => {
+	// The record the window opens with, and where its desktop is in the page.
+	const PLACE: [number, number] = [110, 110];
+	const SIZE: [number, number] = [350, 200];
+	const DESKTOP: [number, number] = [120, 90];
+	const OUTLINE_LAYOUT: ClassicyAppearanceLayout = {
+		...POPUP_LAYOUT,
+		window: { ...POPUP_LAYOUT.window, dragFeedback: "outline" },
+	};
+	type Corner = "top-left" | "top-right";
+	// Where each grow box is drawn, counted from the desktop's corner: below
+	// the bar (20 high), at the window's sides. The window's top is 400.
+	const GRIP: Record<Corner, [number, number]> = {
+		"top-left": [118, 428],
+		"top-right": [452, 428],
+	};
+	let store: Awaited<ReturnType<typeof startRealStore>>["useAppManager"];
+
+	beforeEach(() => {
+		registerLayout(POPUP_LAYOUT);
+		// Each window's box, by its inline style: a pop-up window's bottom edge
+		// is the desktop's.
+		stubDesktop(({ classList, style }) => {
+			const [left, top, width, height] = [
+				style.left,
+				style.top,
+				style.width,
+				style.height,
+			].map((v) => Number.parseFloat(v) || 0);
+			return new DOMRect(
+				DESKTOP[0] + left,
+				DESKTOP[1] +
+					(classList.contains("classicyWindowPopup")
+						? desktopSize[1] - height
+						: top),
+				width,
+				height,
+			);
+		}, DESKTOP);
+	});
+	afterEach(removeDesktop);
+
+	const root = () => desktop.querySelector(".classicyWindow") as HTMLElement;
+	const growBoxes = () => [
+		...root().querySelectorAll<HTMLElement>(".classicyWindowResizer"),
+	];
+	const growBox = (corner: Corner) =>
+		growBoxes().find((el) => el.dataset.classicyCorner === corner) as Element;
+	const renderPopup = async (
+		layout: ClassicyAppearanceLayout = POPUP_LAYOUT,
+		initialPosition = PLACE,
+	) => {
+		registerLayout(layout);
+		({ useAppManager: store } = await startRealStore());
+		render(
+			windowOf({ windowType: "popup", initialPosition, initialSize: SIZE }),
+			{ container: desktop },
+		);
+	};
+	const stored = () => {
+		const record = getAppWindow(
+			store.getState().System.Manager.Applications.apps.TestApp,
+			"TestWindow",
+		);
+		return { position: record?.position, size: record?.size };
+	};
+	const drawnSize = () => [root().style.width, root().style.height];
+	/** The pointer at a grip's middle, `by` from it. */
+	const at = (corner: Corner, by: [number, number] = [0, 0]) => ({
+		clientX: DESKTOP[0] + GRIP[corner][0] + by[0],
+		clientY: DESKTOP[1] + GRIP[corner][1] + by[1],
+	});
+	const press = (corner: Corner) =>
+		fireEvent.mouseDown(growBox(corner), at(corner));
+	const drag = (corner: Corner, by: [number, number]) => {
+		press(corner);
+		fireEvent.mouseMove(document.body, at(corner, by));
+		fireEvent.mouseUp(document.body, at(corner, by));
+	};
+
+	it("has a grow box in each top corner", () => {
+		const boxes = [
+			...renderWindow({ windowType: "popup" })
+				.root()
+				.querySelectorAll<HTMLElement>(".classicyWindowResizer"),
+		];
+		expect(boxes.map((el) => el.getAttribute("data-classicy-corner"))).toEqual([
+			"top-left",
+			"top-right",
+		]);
+	});
+
+	it("has none while closed", () => {
+		mockRecord.value = { collapsed: true };
+		const { root: closed } = renderWindow({ windowType: "popup" });
+		expect(closed().querySelector(".classicyWindowResizer")).toBeNull();
+	});
+
+	it("has none when it cannot be resized", () => {
+		const { root: fixed } = renderWindow({
+			windowType: "popup",
+			resizable: false,
+		});
+		expect(fixed().querySelector(".classicyWindowResizer")).toBeNull();
+	});
+
+	it("grows from the top right corner", async () => {
+		await renderPopup();
+		expect(stored()).toEqual({ position: PLACE, size: SIZE });
+		drag("top-right", [40, -30]);
+		expect(stored()).toEqual({ position: [110, 110], size: [390, 230] });
+	});
+
+	it("grows from the top left corner", async () => {
+		await renderPopup();
+		drag("top-left", [-40, -30]);
+		expect(stored()).toEqual({ position: [70, 110], size: [390, 230] });
+		expect(root().style.left).toBe("70px");
+	});
+
+	// Let go over the window, the release is the window's own handler's.
+	it("stores the same when it is let go over the window", async () => {
+		await renderPopup();
+		press("top-left");
+		fireEvent.mouseMove(document.body, at("top-left", [-40, -30]));
+		fireEvent.mouseUp(growBox("top-left"), at("top-left", [-40, -30]));
+		expect(stored()).toEqual({ position: [70, 110], size: [390, 230] });
+	});
+
+	it("keeps the stored top from the press on", async () => {
+		await renderPopup();
+		press("top-left");
+		expect(stored().position).toEqual([110, 110]);
+	});
+
+	it.each<Corner>([
+		"top-left",
+		"top-right",
+	])("does not jump at the first move (%s)", async (corner) => {
+		await renderPopup();
+		press(corner);
+		fireEvent.mouseMove(document.body, at(corner));
+		expect(drawnSize()).toEqual(["350px", "200px"]);
+		expect(root().style.left).toBe("110px");
+	});
+
+	it("stays on the bottom edge while it is resized", async () => {
+		await renderPopup();
+		press("top-left");
+		fireEvent.mouseMove(document.body, at("top-left", [-40, -30]));
+		expect(drawnSize()).toEqual(["390px", "230px"]);
+		expect(root().style.top).toBe("auto");
+		fireEvent.mouseUp(document.body, at("top-left", [-40, -30]));
+		expect(root().style.top).toBe("auto");
+	});
+
+	it.each<[Corner, [number, number], [number, number]]>([
+		["top-left", [-40, -30], [70, 110]],
+		["top-right", [40, -30], [110, 110]],
+	])("draws the grow image from the pressed corner (%s)", async (corner, by, position) => {
+		await renderPopup(OUTLINE_LAYOUT);
+		press(corner);
+		fireEvent.mouseMove(document.body, at(corner, by));
+		const image = desktop.querySelector<HTMLElement>(
+			'[data-classicy-part="grow-outline"]',
+		);
+		const { left, top, width, height } = image?.style ?? {};
+		// The window's bottom edge stays at 600: its top is 370.
+		expect([left, top, width, height]).toEqual([
+			`${position[0]}px`,
+			"370px",
+			"390px",
+			"230px",
+		]);
+		expect(drawnSize()).toEqual(["350px", "200px"]);
+		fireEvent.mouseUp(document.body, at(corner, by));
+		expect(stored()).toEqual({ position, size: [390, 230] });
+		expect(root().style.top).toBe("auto");
+	});
+
+	// Under the outline feedback the window is drawn at its old width until
+	// the release, and its left is held by the width it is drawn at.
+	it("takes its new left when it shrinks at the desktop's right edge", async () => {
+		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+			function (this: HTMLElement) {
+				return Number.parseFloat(this.style.width) || 0;
+			},
+		);
+		await renderPopup(OUTLINE_LAYOUT, [440, 110]);
+		expect(root().style.left).toBe("440px");
+		fireEvent.mouseDown(growBox("top-left"), at("top-left", [330, 0]));
+		fireEvent.mouseMove(document.body, at("top-left", [370, 0]));
+		fireEvent.mouseUp(document.body, at("top-left", [370, 0]));
+		expect(stored()).toEqual({ position: [480, 110], size: [310, 200] });
+		expect(drawnSize()).toEqual(["310px", "200px"]);
+		expect(root().style.left).toBe("480px");
+	});
+
+	it("keeps a document window's one grow box", () => {
+		const { root: document_ } = renderWindow({ windowType: "document" });
+		const boxes = document_().querySelectorAll(".classicyWindowResizer");
+		expect(boxes).toHaveLength(1);
+		expect(boxes[0].hasAttribute("data-classicy-corner")).toBe(false);
 	});
 });
