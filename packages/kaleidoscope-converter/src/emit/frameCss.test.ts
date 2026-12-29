@@ -11,7 +11,7 @@ import {
 } from "../models/frame.ts";
 import { createImage, dataUri, type Image } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
-import { frameRules, type WindowKind } from "./frameCss.ts";
+import { checksOf, frameRules, type WindowKind } from "./frameCss.ts";
 import { ArtStore, type Rules, scopeOf } from "./sheet.ts";
 
 const SCOPE = scopeOf("kaleidoscope-test");
@@ -30,6 +30,7 @@ const TEXT = `${BAR} .classicyWindowTitleText`;
 const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
+const ICON = `${BAR} .classicyWindowIcon`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
@@ -109,6 +110,18 @@ describe("frameRules on a document window", () => {
 		expect(rule("")?.["--window-contents-chrome-height"]).toEqual(["36px"]);
 	});
 
+	it("publishes the height above contents that have a header", () => {
+		// Platinum's strip is a control row with two lines above and two below.
+		const strip = "var(--control-row-height) + 4 * var(--window-border-size)";
+		expect(rule("")?.["--window-contents-header-chrome-height"]).toEqual([
+			`calc(36px + ${strip})`,
+		]);
+		const { scheme } = frameRules(dialog, SCOPE, DIALOG, new ArtStore());
+		expect(
+			reader(scheme, DIALOG)("")?.["--window-contents-header-chrome-height"],
+		).toEqual([`calc(0px + ${strip})`]);
+	});
+
 	it("turns the core's title rounding into a floor", () => {
 		expect(rule(`${BAR} .classicyWindowTitle`)?.left).toEqual(["-0.25px"]);
 		for (const area of [LEFT, RIGHT])
@@ -166,6 +179,48 @@ describe("frameRules on a document window", () => {
 		]);
 	});
 
+	it("lays the proxy icon on the title's own art, before its text", () => {
+		for (const state of [
+			"",
+			".inactive",
+			".collapsed",
+			".collapsed.inactive",
+		]) {
+			// The icon takes no room: the art of the title's text runs on
+			// behind it, and the text starts after it and a gap.
+			expect(rule(`${state}${ICON}`)).toEqual({
+				"z-index": ["1"],
+				"box-sizing": ["border-box"],
+				flex: ["none"],
+				width: ["16px"],
+				height: ["16px"],
+				margin: ["10px -21px 0 5px"],
+				padding: ["0"],
+			});
+			expect(rule(`${state}${ICON} + .classicyWindowTitleText > p`)).toEqual({
+				"margin-left": ["19px"],
+			});
+		}
+	});
+
+	it("keeps the proxy icon inside a low title bar", () => {
+		const low = (top: number, y: number, h: number) =>
+			withFrame({
+				insets: { ...active().insets, top },
+				titleRect: { ...active().titleRect, y, h },
+			})(ICON);
+		expect(low(20, 1, 10)).toMatchObject({
+			height: ["16px"],
+			margin: ["0px -21px 0 5px"],
+		});
+		expect(low(20, 9, 11)).toMatchObject({ margin: ["4px -21px 0 5px"] });
+		expect(low(12, 1, 10)).toMatchObject({
+			width: ["12px"],
+			height: ["12px"],
+			margin: ["0px -17px 0 5px"],
+		});
+	});
+
 	it("draws the bottom and the sides on the window's two pseudo-elements", () => {
 		const { bottom, left, right } = active();
 		const shared = {
@@ -206,9 +261,14 @@ describe("frameRules on a document window", () => {
 			[".collapsed", collapsed?.active],
 			[".collapsed.inactive", collapsed?.inactive],
 		] as const)
-			expect(rule(`${state}${BAR}`)?.background[0]).toContain(
-				url(art?.top.lead?.image),
-			);
+			for (const [part, image] of [
+				[BAR, art?.top.lead?.image],
+				[`${LEFT}::before`, art?.top.before?.fills[0].image],
+				[`${RIGHT}::before`, art?.top.after?.fills[0].image],
+				[TEXT, art?.top.title?.capBefore?.image],
+				[TEXT, art?.top.title?.plate.image],
+			] as const)
+				expect(rule(`${state}${part}`)?.background[0]).toContain(url(image));
 		expect(rule(".inactive::before")?.background[0]).toContain(
 			url(inactive?.bottom?.lead?.image),
 		);
@@ -219,6 +279,36 @@ describe("frameRules on a document window", () => {
 				padding: ["0 8px 0 8px"],
 			});
 		expect(rule(`.collapsed.active${control("zoom")}:active`)).toBeDefined();
+	});
+
+	it("writes no pressed box for an inactive window, which has none", () => {
+		const { inactive } = model;
+		if (!inactive) throw new Error("no model");
+		const { widgets } = active();
+		const art = new ArtStore();
+		const { scheme } = frameRules(
+			{
+				...model,
+				inactive: { ...inactive, widgets },
+				collapsed: {
+					active: { ...inactive, widgets },
+					inactive: { ...inactive, widgets },
+				},
+			},
+			SCOPE,
+			DOCUMENT,
+			art,
+		);
+		const read = reader(scheme, DOCUMENT);
+		for (const { role } of widgets) {
+			expect(read(`.inactive${control(role)}`)).toBeDefined();
+			expect(read(`.active${control(role)}:active`)).toBeDefined();
+			expect(read(`.collapsed.active${control(role)}:active`)).toBeDefined();
+		}
+		expect(scheme).not.toMatch(/\.inactive[^{]*:active/);
+		expect(
+			[...art.files().keys()].filter((name) => name.includes("pressed")),
+		).toHaveLength(6);
 	});
 
 	it("keeps a collapsed frame's bottom side and drops its sides", () => {
@@ -468,15 +558,17 @@ describe("frameRules on a document window", () => {
 
 	it("gives a built-in frame, and a window with no art, no rules", () => {
 		const none = { active: null, inactive: null, collapsed: null };
-		for (const builtIn of [true, false])
-			expect(
-				frameRules(
-					{ ...model, ...none, builtIn },
-					SCOPE,
-					DOCUMENT,
-					new ArtStore(),
-				),
-			).toEqual({ reset: "", scheme: "" });
+		for (const plain of [
+			{ ...model, builtIn: true },
+			{ ...model, ...none },
+		]) {
+			const art = new ArtStore();
+			expect(frameRules(plain, SCOPE, DOCUMENT, art)).toEqual({
+				reset: "",
+				scheme: "",
+			});
+			expect(art.files().size).toBe(0);
+		}
 	});
 });
 
@@ -489,6 +581,7 @@ describe("frameRules on a frame with no title", () => {
 			"--window-contents-chrome-height": ["0px"],
 		});
 		expect(scheme).not.toContain("classicyWindowTitleBar");
+		expect(scheme).not.toContain(".collapsed");
 		const { top, left, right } = dialog.active ?? {};
 		expect(read("::after")).toMatchObject({
 			top: ["0"],
@@ -530,6 +623,8 @@ describe("frameRules on a frame with no title", () => {
 		});
 		for (const part of [`${LEFT}::before`, `${RIGHT}::before`, CENTER, TEXT])
 			expect(read(part)?.background).toEqual(["none"]);
+		// The text has no line to show on, and the icon none to stand on.
+		expect(read(ICON)).toEqual({ display: ["none"] });
 		expect(read(control("close"))).toMatchObject({ left: ["49px"] });
 		expect(read(`.active${control("close")}:active`)).toBeDefined();
 	});
@@ -547,6 +642,46 @@ describe("frameRules on a frame with no title", () => {
 			].join(", "),
 		);
 		expect(read("::after")?.padding).toEqual(["0px 66px 0px 78px"]);
+	});
+
+	it("runs the fill after a title it hides where there is none before it", () => {
+		const { top } = active();
+		const atStart = {
+			...model,
+			active: { ...active(), top: { ...top, before: null } },
+		};
+		const { scheme } = frameRules(atStart, SCOPE, DIALOG, new ArtStore());
+		expect(reader(scheme, DIALOG)("::after")?.background[0]).toContain(
+			`${url(top.after?.fills[0].image)} 0 0 repeat-x content-box`,
+		);
+	});
+});
+
+describe("checksOf", () => {
+	const reason = "it has a title, and its window shows none";
+
+	it("calls a frame approximate where its window hides its title", () => {
+		expect(model.checks.map(({ status }) => status)).toEqual(
+			Array(4).fill("exact"),
+		);
+		expect(checksOf(model, DIALOG)).toEqual(
+			model.checks.map((check) => ({
+				...check,
+				status: "approximate",
+				reason,
+			})),
+		);
+		const known = { ...model.checks[0], reason: "it said so before" };
+		expect(checksOf({ ...model, checks: [known] }, DIALOG)).toEqual([
+			{ ...known, status: "approximate" },
+		]);
+	});
+
+	it("leaves the checks of any other frame as they are", () => {
+		expect(checksOf(model, DOCUMENT)).toEqual(model.checks);
+		expect(checksOf(dialog, DIALOG)).toEqual(dialog.checks);
+		const none = { ...model, active: null, inactive: null, collapsed: null };
+		expect(checksOf(none, DIALOG)).toEqual(model.checks);
 	});
 });
 

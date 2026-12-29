@@ -1347,20 +1347,16 @@ describe("asPageDraws", () => {
 
 	it("says so when a tiled top side shows through its ends", () => {
 		const reason = "its tiles show through its ends";
-		const topOf = (alpha: number) => ({
-			lead: run(3, alpha),
-			trail: run(3),
+		const topOf = (lead: number, trail = 255) => ({
+			lead: run(3, lead),
+			trail: run(3, trail),
 			before: side(["tile"]),
 			after: null,
 			title: null,
 		});
 		const left = side(["tile"]);
-		expect(reasons({ top: topOf(0), left })).toEqual([
-			reason,
-			NONE,
-			NONE,
-			NONE,
-		]);
+		for (const top of [topOf(0), topOf(255, 0)])
+			expect(reasons({ top, left })).toEqual([reason, NONE, NONE, NONE]);
 		for (const change of [{ top: topOf(255), left }, { top: topOf(0) }])
 			expect(reasons(change)).toEqual([NONE, NONE, NONE, NONE]);
 	});
