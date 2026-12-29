@@ -140,6 +140,10 @@ import {
 	startClassicyWindowKeyboardMode,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKeyboardMove.internal";
 import {
+	type ClassicyWindowType,
+	classicyWindowKind,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowKind";
+import {
 	type ClassicyWindowChromeEdges,
 	classicyMaximizedWindowRect,
 	classicyWindowChromeEdges,
@@ -1233,10 +1237,12 @@ interface ClassicyWindowProps {
 	 * Platinum window class (#205). `"document"` (default) uses the standard
 	 * 19px HIG title bar; `"utility"` renders a tool-palette style crosshatch
 	 * top drag region with no title. A utility window always draws its active
-	 * chrome, even while a document window has focus. Defaults to
-	 * `"document"`.
+	 * chrome, even while a document window has focus. `"popup"` is a window
+	 * that rests on the desktop's bottom edge behind a tab, under a package
+	 * that draws one (`layout.window.popup`); under any other package, and on
+	 * a modal, it is a document window. Defaults to `"document"`.
 	 */
-	windowType?: "document" | "utility";
+	windowType?: ClassicyWindowType;
 	/**
 	 * Utility-only. When true, a `windowType="utility"` palette floats above
 	 * every app's windows — even when its own app is backgrounded — instead of
@@ -1522,6 +1528,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// (`layout.patternOrigin.elements`): this window's.
 	useClassicyPatternOriginElements(nodeKeyedRef);
 	const layout = useClassicyAppearanceLayout();
+	// The kind it is drawn as, which everything below reads: a pop-up window
+	// only under a package that draws one, and never a modal.
+	const kind = classicyWindowKind(
+		modal && windowType === "popup" ? "document" : windowType,
+		layout,
+	);
 	// The window's scroll position, kept on its record and put back when it
 	// opens again (`window.restoreViewState`, WIG Ch.2 "Persistence", p.12);
 	// both members undefined without the key.
@@ -1543,7 +1555,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// is ignored there (`zoomIgnored`), as their collapse is under minimize.
 	const maximizes = layout.window.zoom === "maximize";
 	const zoomIgnored =
-		maximizes && !isClassicyPrimaryWindow({ modal, windowType });
+		maximizes && !isClassicyPrimaryWindow({ modal, windowType: kind });
 	const maximizable = maximizes && !zoomIgnored;
 	// The margin a window's size caps (windowStyle), its opening place
 	// (`placeInRoom`) and a grow-box resize keep clear of the desktop's right
@@ -2163,7 +2175,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			id: id,
 			appId: appId,
 			minimumSize: [0, 0],
-			windowType: windowType,
+			windowType: kind,
 		};
 
 		if (currentWindow) {
@@ -2229,7 +2241,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		resolvedMinimumSize,
 		windowNode,
 		taskbarBand,
-		windowType,
+		kind,
 		desktopEpoch,
 	]);
 
@@ -2256,7 +2268,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		activeTheme,
 		packageId,
 		menuBarPlacement,
-		windowType,
+		kind,
 		closable,
 		zoomable,
 		collapsable,
@@ -2284,7 +2296,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		activeTheme,
 		packageId,
 		menuBarPlacement,
-		windowType,
+		kind,
 		modal,
 	]);
 	// Where the window's size caps (windowStyle) count the room from: its
@@ -2382,7 +2394,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// drawn at its size read `collapsedOrMinimized`.
 	const minimizes = layout.window.collapse === "minimize";
 	const collapseIgnored =
-		minimizes && !isClassicyPrimaryWindow({ modal, windowType });
+		minimizes && !isClassicyPrimaryWindow({ modal, windowType: kind });
 	const minimized = ws.collapsed === true && minimizes && !collapseIgnored;
 	const shaded = ws.collapsed === true && !minimizes;
 	const collapsedOrMinimized = shaded || minimized;
@@ -2404,7 +2416,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// minimize, a palette is hidden while its app has an open primary window
 	// and every one is minimized, read from the app record already subscribed.
 	const hiddenWithApp =
-		minimizes && windowType === "utility" && !modal
+		minimizes && kind === "utility" && !modal
 			? classicyAppPalettesHidden(currentApp)
 			: false;
 
@@ -2599,8 +2611,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// overrides either way (a movie or a card is not a document).
 	const packageKeepsFitsBars = useClassicyFitsScrollBars();
 	const keepsFitsBars =
-		fitsScrollBars ??
-		(packageKeepsFitsBars && resizable && windowType !== "utility");
+		fitsScrollBars ?? (packageKeepsFitsBars && resizable && kind !== "utility");
 	const showScrollBars =
 		scrolls && (contentOverflows || Boolean(placard) || keepsFitsBars);
 
@@ -2835,15 +2846,24 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	}, [opensInBackground, modal, ws.closed, ws.focused, initialFocusRef]);
 
 	const windowRegistered = useRef(false);
+	// The kind last sent with `ClassicyWindowOpen`.
+	const sentKindRef = useRef(kind);
 	const lastMenuBarSignatureRef = useRef<string | undefined>(undefined);
 	useEffect(() => {
-		if (!windowRegistered.current) {
+		// It registers once, and again when its kind has changed (its prop, or
+		// the active package), so the record says what is drawn. A closed one
+		// waits until it is next open: the reducer reopens a window that
+		// registers.
+		const kindChanged = sentKindRef.current !== kind && !ws.closed;
+		if (!windowRegistered.current || kindChanged) {
 			windowRegistered.current = true;
+			sentKindRef.current = kind;
 			// A genuinely new window is focused by the ClassicyWindowOpen handler;
 			// a persisted window re-registering must not steal focus. Menu-closure
 			// refresh for the focused window happens in the ws.focused effect below.
 			// #278: collapsable/modal come from props, not `ws` — a persisted
-			// record restored into `ws` may predate them or be stale.
+			// record restored into `ws` may predate them or be stale. The
+			// kind is `kind` for the same reason: `ws` holds the record's.
 			// G18: the window always supplies a position (`initialPosition`,
 			// default [110, 110], resolved and clamped), so it never asks the
 			// reducer for the cascade (`autoPosition`); [0, 0] opens at [0, 0].
@@ -2859,6 +2879,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					collapsable,
 					modal,
 					fixedModal,
+					windowType: kind,
 					...(opensInBackground ? { background: true } : {}),
 				},
 				app: {
@@ -2873,6 +2894,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		collapsable,
 		modal,
 		fixedModal,
+		kind,
 		opensInBackground,
 		desktopEventDispatch,
 	]);
@@ -3744,8 +3766,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// (ws.focused, menu-bar ownership, ClassicyWindowFocus) is left untouched, so
 	// a palette is never programmatically the focused window.
 	const isActive = useCallback(() => {
-		return windowType === "utility" || ws.focused;
-	}, [ws.focused, windowType]);
+		return kind === "utility" || ws.focused;
+	}, [ws.focused, kind]);
 
 	const front = modal || isActive();
 
@@ -3842,7 +3864,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		inactive:
 			!ws.closed &&
 			!modal &&
-			windowType !== "utility" &&
+			kind !== "utility" &&
 			!isFloatingWindow &&
 			!(ws.focused && isFrontApp),
 		activate: activateAtPress,
@@ -3889,6 +3911,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		Object.entries(apps).forEach(([appKey, app]) => {
 			listAppWindows(app).forEach((w) => {
 				if (w.closed) return;
+				// A pop-up window has no collapse box: its `collapsed` is
+				// whether it is closed to its tab.
+				if (w.windowType === "popup") return;
 				if (w.collapsed === toCollapse) return;
 				// #278: other windows that opted out of collapsing (no collapse
 				// box to undo it) and modal dialogs are left as they are. The
@@ -4842,7 +4867,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// layout a box is drawn only when the window has it, as always.
 	const pairsCaptionBoxes =
 		maximizes &&
-		isClassicyPrimaryWindow({ modal, windowType }) &&
+		isClassicyPrimaryWindow({ modal, windowType: kind }) &&
 		zoomsByBox !== collapsesByBox;
 	const zoomBoxDisabled = pairsCaptionBoxes && !zoomsByBox;
 	const collapseBoxDisabled = pairsCaptionBoxes && !collapsesByBox;
@@ -4923,11 +4948,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			{
 				appId,
 				windowId: id,
-				kind: modal
-					? "modal"
-					: windowType === "utility"
-						? "utility"
-						: "document",
+				kind: modal ? "modal" : kind === "utility" ? "utility" : "document",
 				minimized: collapsedOrMinimized,
 				// A window minimized while maximized is not maximized: Windows
 				// clears WS_MAXIMIZE as it minimizes (keeping
@@ -5272,7 +5293,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// else a document's.
 			icon: captionIcon || genericFileIcon,
 			modal,
-			windowType,
+			windowType: kind,
 			// Whether its Close closes it (a titled caption's non-closable
 			// modal: through `onCaptionClose`).
 			closable: closesByCaption,
@@ -5296,7 +5317,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		captionIcon,
 		genericFileIcon,
 		modal,
-		windowType,
+		kind,
 		closesByCaption,
 		zoomsByBox,
 		collapsesByBox,
@@ -5482,7 +5503,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const showsMenuBar =
 		layout.menuBar.placement === "window" &&
 		(appMenu?.length ?? 0) > 0 &&
-		windowType !== "utility" &&
+		kind !== "utility" &&
 		!modal &&
 		!shaded;
 
@@ -5553,18 +5574,20 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			}}
 			className={classNames(
 				"classicyWindow",
-				windowType === "utility"
+				kind === "utility"
 					? "classicyWindowUtility"
-					: "classicyWindowDocument",
+					: kind === "popup"
+						? "classicyWindowPopup"
+						: "classicyWindowDocument",
 				// A utility window whose bar draws its title (`utilityTitle`):
 				// a package may give that bar a height of its own, and the
 				// window's collapsed height with it.
-				windowType === "utility" && utilityTitle && title !== ""
+				kind === "utility" && utilityTitle && title !== ""
 					? "classicyWindowUtilityTitled"
 					: "",
 				appearance.className,
 				isFrontApp && !isActive() ? "classicyWindowActiveApp" : "",
-				windowType === "utility"
+				kind === "utility"
 					? alwaysOnTop || isFrontApp
 						? "classicyWindowFloating"
 						: "classicyWindowBackgrounded"
@@ -5685,7 +5708,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				icon={captionIcon}
 				hideIcon={hideIcon}
 				iconVolume={iconVolume}
-				variant={windowType === "utility" ? "utility" : "document"}
+				variant={kind === "utility" ? "utility" : "document"}
 				// A palette's bar shows its title: by the window's own prop (Mac OS
 				// 8.5's Application Switcher palette, between two bands), or
 				// under `layout.window.utilityTitle` (a Windows tool window's
