@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:47.084Z"
-updated: "2026-12-29T06:06:47.084Z"
+updated: "2026-12-29T06:48:29.440Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -25,10 +25,9 @@ links:
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.scss
       - src/Appearance/vocabulary/ClassicyVocabulary.json
-      - src/Appearance/vocabulary/ClassicyVocabulary.ts
-      - src/Appearance/vocabulary/_vocabulary.scss
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.scss.test.ts
+      - src/Appearance/vocabulary/ClassicyCascade.repo.test.ts
   stories:
     - ["0310-ihs", "depends"]
   plans:
@@ -62,7 +61,7 @@ This story is section 4.1 of implementation plan `0028-rsw` ("The side title bar
 
 ### 1: Write the failing tests
 
-`ClassicyWindow.sideTitleBar.test.tsx`, a new file with the mocks of `ClassicyWindow.utility.test.tsx` and the layout set as `ClassicyWindow.scrollbars.test.tsx` sets one (the default layout with `window.sideTitleBar: true` added). The full text is Step 1 of plan `0028-rsw`, section 4.1.
+`ClassicyWindow.sideTitleBar.test.tsx`, a new file with the mocks of `ClassicyWindow.utility.test.tsx` and the layout set as `ClassicyWindow.scrollbars.test.tsx` sets one (the default layout with `window.sideTitleBar: true` added; import Platinum's sound pack as that file does, and look for a modal window in `document`, not in the render's container: it is portaled). The full text is Step 1 of plan `0028-rsw`, section 4.1.
 
 ### 2: Run them and see them fail
 
@@ -74,7 +73,7 @@ The prop with its doc comment (what it is, that only a utility window reads it, 
 
 ### 4: Write the rules and list the class
 
-In `ClassicyWindow.scss`, after the utility window's rules: the declarations `ClassicyApplicationSwitcher.scss` has under `.classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal` and under that selector's collapsed state, copied with their comments under the new selector. The full text is Step 4 of plan `0028-rsw`, section 4.1. Command: `node bin/generate-vocabulary.ts`
+In `ClassicyWindow.scss`, after the utility window's rules: the declarations `ClassicyApplicationSwitcher.scss` has under `.classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal` and under that selector's collapsed state, copied with their comments under the new selector. The full text is Step 4 of plan `0028-rsw`, section 4.1. Command: `node bin/generate-vocabulary.ts --check`
 
 ### 5: Run the tests
 
@@ -96,8 +95,7 @@ Message: `feat(window): a utility window with its title bar down the left side`.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.scss` - Changed: The window's sheet: the tab and corner rules, the side bar's layout, the narrowing rule's exclusion.
 - `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
-- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
-- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
+- `src/Appearance/vocabulary/ClassicyCascade.repo.test.ts` - Changed: The cascade guard's list of ties that never meet: the side bar's in, the palette's out.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.scss.test.ts` - Tests
 

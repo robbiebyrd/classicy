@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:44.996Z"
-updated: "2026-12-29T06:06:44.996Z"
+updated: "2026-12-29T06:48:17.115Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,6 +26,8 @@ links:
       - src/SystemFolder/Finder/Finder.tsx
       - docs/architecture/finder-and-files.md
       - src/SystemFolder/Finder/Finder.menus.test.tsx
+      - docs/reference/02-store-dispatch-events.md
+      - docs/reference/08-03-layout-declarations.md
   stories:
     - ["0317-w69", "depends"]
     - ["0319-n1o", "depends"]
@@ -50,7 +52,7 @@ progress:
 
 ## Problem Statement
 
-The Finder's folder window is always a document window, and its View menu has no command for a pop-up window. The window needs the kind and the handler, the menu the two commands of Mac OS 8, and opening a folder has to open its closed pop-up window.
+The Finder's folder window is always a document window, and its View menu has no command for a pop-up window. The window needs the kind and the handler, and the menu the two commands of Mac OS 8.
 
 This story is section 3.2 of implementation plan `0028-rsw` ("The Finder's windows and its View menu"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
 
@@ -60,7 +62,7 @@ This story is section 3.2 of implementation plan `0028-rsw` ("The Finder's windo
 
 ### 1: Write the failing tests
 
-`Finder.popupWindow.test.tsx`, rendered as `Finder.folderView.test.tsx` renders the Finder with one folder open, the layout set as in 2.1. The full text is Step 1 of plan `0028-rsw`, section 3.2.
+`Finder.popupWindow.test.tsx`, rendered as `Finder.folderView.test.tsx` renders the Finder with one folder open: on the real store, with the real `ClassicyWindow` wrapped by a mock (`vi.importActual`) that keeps each window's props by its `id`. The full text is Step 1 of plan `0028-rsw`, section 3.2.
 
 ### 2: Run them and see them fail
 
@@ -74,13 +76,13 @@ In `Finder.tsx`. The full text is Step 3 of plan `0028-rsw`, section 3.2.
 
 Expected: PASS, the new tests and every existing one, with the existing View menu pins unchanged. The full text is Step 4 of plan `0028-rsw`, section 3.2. Command: `pnpm exec vitest run src/SystemFolder/Finder`
 
-### 5: Write the architecture part
+### 5: Write the architecture part and the reference rows
 
-In `docs/architecture/finder-and-files.md` add a part "Pop-up Folders" after "Finder Icon View Selection": the map and its action, the carry on a move, the two commands and when the menu holds them, that opening a folder opens its closed pop-up window, and what is not there: tabs are not lined up, and a dragged icon does not open a closed tab (design `0027-oi2`, "Out of scope"). The full text is Step 5 of plan `0028-rsw`, section 3.2. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm exec biome check docs/architecture/finder-and-files.md`
+In `docs/architecture/finder-and-files.md` add a part "Pop-up Folders" after "Finder Icon View Selection": the map and its action, the carry on a move, the two commands and when the menu holds them, that opening a folder opens its closed pop-up window, and what is not there: tabs are not lined up, and a dragged icon does not open a closed tab (design `0027-oi2`, "Out of scope"). The full text is Step 5 of plan `0028-rsw`, section 3.2. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts`
 
 ### 6: Commit
 
-Message: `feat(finder): View as Window and View as Pop-up Window`. The full text is Step 6 of plan `0028-rsw`, section 3.2. Command: `git add src/SystemFolder/Finder/Finder.tsx src/SystemFolder/Finder/Finder.popupWindow.test.tsx src/SystemFolder/Finder/Finder.menus.test.tsx docs/architecture/finder-and-files.md`
+Message: `feat(finder): View as Window and View as Pop-up Window`. The full text is Step 6 of plan `0028-rsw`, section 3.2. Command: `git add src/SystemFolder/Finder/Finder.tsx src/SystemFolder/Finder/Finder.popupWindow.test.tsx src/SystemFolder/Finder/Finder.menus.test.tsx docs/architecture/finder-and-files.md docs/reference/02-store-dispatch-events.md docs/reference/08-03-layout-declarations.md`
 
 ## Acceptance Criteria
 
@@ -92,8 +94,10 @@ Message: `feat(finder): View as Window and View as Pop-up Window`. The full text
 ## Files
 
 - `src/SystemFolder/Finder/Finder.popupWindow.test.tsx` - New: The tests of section 3.2.
-- `src/SystemFolder/Finder/Finder.tsx` - Changed: The folder window's kind, the two View menu commands, opening a closed pop-up folder.
+- `src/SystemFolder/Finder/Finder.tsx` - Changed: The folder window's kind and the two View menu commands.
 - `docs/architecture/finder-and-files.md` - Changed: The Finder's pop-up folders.
+- `docs/reference/02-store-dispatch-events.md` - Changed: The two scroll arrow actions and the Finder's pop-up folder action.
+- `docs/reference/08-03-layout-declarations.md` - Changed: The four layout keys.
 - `src/SystemFolder/Finder/Finder.menus.test.tsx` - Tests
 
 ## Work Log

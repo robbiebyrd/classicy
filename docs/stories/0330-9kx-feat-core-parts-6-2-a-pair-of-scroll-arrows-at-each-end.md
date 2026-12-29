@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:00.572Z"
-updated: "2026-12-29T06:07:00.572Z"
+updated: "2026-12-29T06:49:16.592Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,8 +26,6 @@ links:
       - src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.scss
       - src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.tsx
       - src/Appearance/vocabulary/ClassicyVocabulary.json
-      - src/Appearance/vocabulary/ClassicyVocabulary.ts
-      - src/Appearance/vocabulary/_vocabulary.scss
       - src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.doubleArrows.test.tsx
       - src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.test.tsx
       - src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scrollArrows.test.tsx
@@ -64,7 +62,7 @@ This story is section 6.2 of implementation plan `0028-rsw` ("A pair of scroll a
 
 ### 1: Write the failing tests
 
-`ClassicyScrollArea.doubleArrows.test.tsx`, with the geometry stubs of `ClassicyScrollArea.test.tsx`, the layout set to `scrollBar.arrows: ["single", "double"]` and the mocked store's `Appearance` holding `scrollArrows: "double"`. The full text is Step 1 of plan `0028-rsw`, section 6.2.
+`ClassicyScrollArea.doubleArrows.test.tsx`, with the geometry stubs of `ClassicyScrollArea.test.tsx`. The full text is Step 1 of plan `0028-rsw`, section 6.2.
 
 ### 2: Run them and see them fail
 
@@ -72,15 +70,15 @@ Expected: FAIL: a bar holds two arrows whatever is stored, and the desktop has n
 
 ### 3: Render the twins
 
-In `ClassicyScrollBar`, read the layout drawn once (the store's `Appearance` through `useAppManager`, the layout the component already reads, and `resolveClassicyScrollArrows`). The full text is Step 3 of plan `0028-rsw`, section 6.2.
+In `ClassicyScrollBar`, read the layout drawn once. The full text is Step 3 of plan `0028-rsw`, section 6.2.
 
 ### 4: Mark the desktop and list the parts
 
-In `ClassicyDesktop.tsx`, where `classicyDesktopSplitArrows` is added: `classicyDesktopDoubleArrows` when `resolveClassicyScrollArrows` gives `"double"`, from the whole `Appearance` slice and the layout the desktop already reads. The full text is Step 4 of plan `0028-rsw`, section 6.2. Command: `node bin/generate-vocabulary.ts`
+In `ClassicyDesktop.tsx`, where `classicyDesktopSplitArrows` is added: `classicyDesktopDoubleArrows` when `resolveClassicyScrollArrows` gives `"double"`, from the whole `Appearance` slice and the layout the desktop already reads. The full text is Step 4 of plan `0028-rsw`, section 6.2. Command: `node bin/generate-vocabulary.ts --check`
 
 ### 5: Run the tests
 
-Expected: PASS, with every other test of the two folders and of the vocabulary; every existing test of a bar with two arrows passes unchanged. The full text is Step 5 of plan `0028-rsw`, section 6.2. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea src/SystemFolder/SystemResources/Desktop src/Appearance/vocabulary && pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run`
+Expected: PASS, with every other test of the two folders, of the window's and the Finder's (their tests draw bars under mocked stores) and of the vocabulary; every existing test of a bar with two arrows passes unchanged. The full text is Step 5 of plan `0028-rsw`, section 6.2. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea src/SystemFolder/SystemResources/Desktop src/SystemFolder/SystemResources/Window src/SystemFolder/Finder src/Appearance/vocabulary && pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run`
 
 ### 6: Commit
 
@@ -99,8 +97,6 @@ Message: `feat(scroll-area): a pair of arrows at each end of a scroll bar`. The 
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.scss` - Changed: The twins' order in a bar.
 - `src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.tsx` - Changed: The desktop's root class for a pair of arrows at each end.
 - `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
-- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
-- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.doubleArrows.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scrollArrows.test.tsx` - Tests

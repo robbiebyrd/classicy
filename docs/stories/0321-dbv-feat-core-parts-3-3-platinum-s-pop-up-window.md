@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T06:06:45.643Z"
-updated: "2026-12-29T06:06:45.643Z"
+updated: "2026-12-29T06:48:22.344Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,11 +26,12 @@ links:
       - packages/appearance/platinum/src/styles/popupWindow.css.test.ts
       - src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx
       - packages/appearance/platinum/src/platinum.json
-      - packages/appearance/platinum/src/styles/platinum.scss
       - packages/appearance/platinum/src/styles/components/_Window.scss
       - packages/appearance/platinum/src/ClassicyPlatinum.test.ts
       - packages/appearance/platinum/EVIDENCE.md
       - packages/appearance/platinum/AGENTS.md
+      - packages/appearance/platinum/src/styles/windowChrome.css.test.ts
+      - src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx
   stories:
     - ["0311-lqj", "depends"]
     - ["0315-3l5", "depends"]
@@ -70,7 +71,7 @@ This story is section 3.3 of implementation plan `0028-rsw` ("Platinum's pop-up 
 
 ### 1: Write the failing tests
 
-In `ClassicyPlatinum.test.ts`, the test that pins the whole layout gains `popup: true` in its `window` object, with a comment naming the capture. The full text is Step 1 of plan `0028-rsw`, section 3.3.
+In `ClassicyPlatinum.test.ts`, each test that pins the whole layout gains `popup: true` in its `window` object, with a comment naming the capture; so does `it("publishes the layout on the desktop root")` in the core's `ClassicyDesktop.layout.test.tsx`, which pins Platinum's layout too. The full text is Step 1 of plan `0028-rsw`, section 3.3.
 
 ### 2: Run them and see them fail
 
@@ -82,15 +83,15 @@ In `platinum.json`'s layout add `"popup": true` to `window`. The full text is St
 
 ### 4: Record the evidence
 
-In `EVIDENCE.md` add a row for each value the tests pin, under the windows table: Element, Theme `all`, Value, Status `Measured`, the pin, and the capture's file name as Source. The full text is Step 4 of plan `0028-rsw`, section 3.3.
+In `EVIDENCE.md` add a row for each value the tests pin, under the windows table: Element, Theme `all`, Value, Status `Measured`, Pinned (a pin of a form `src/__tests__/evidenceTable.ts` reads: `layout:path=value`, `scss:<file>:<text>` or a knob's `path=value`), and the capture's file name as Source. The full text is Step 4 of plan `0028-rsw`, section 3.3.
 
 ### 5: Add the story
 
 `ClassicyWindowPopup.stories.tsx`, beside the window's stories and in their form: an open pop-up window, a closed one, and one that can be freed and docked (its story keeps the kind in state and passes `onPopupChange`). The full text is Step 5 of plan `0028-rsw`, section 3.3.
 
-### 6: Run the package's tests and the story type check
+### 6: Run the package's tests, the core's pins and the type checks
 
-Expected: PASS, with `PlatinumEvidence.test.ts`, `platinum.css.test.ts`, `windowChrome.css.test.ts` and `pixelLiterals.test.ts` unchanged; the story type check prints nothing. The full text is Step 6 of plan `0028-rsw`, section 3.3. Command: `pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm storybook:typecheck`
+Expected: PASS, with `PlatinumEvidence.test.ts`, `platinum.css.test.ts` and `pixelLiterals.test.ts` unchanged; the core's tests that pin Platinum's layout, its variables and the story descriptions pass; the pixel check, which scans the new partial where the package's own test does not, prints no finding; `tsc` and the story type check print nothing. The full text is Step 6 of plan `0028-rsw`, section 3.3. Command: `pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm exec vitest run src/Appearance src/SystemFolder/ControlPanels/AppearanceManager src/SystemFolder/SystemResources/Desktop src/SystemFolder/Finder src/__tests__ storybook/.storybook && node bin/check-pixel-literals.ts && pnpm exec tsc --noEmit -p . && pnpm storybook:typecheck`
 
 ### 7: Compare with the capture in a browser
 
@@ -98,7 +99,7 @@ Start Storybook's dev server on a free port, open the open and the closed story 
 
 ### 8: Commit
 
-Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 3.3. Command: `git add packages/appearance/platinum/src/styles/components/_WindowPopup.scss packages/appearance/platinum/src/styles/components/_Window.scss packages/appearance/platinum/src/styles/platinum.scss packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/styles/popupWindow.css.test.ts packages/appearance/platinum/src/ClassicyPlatinum.test.ts packages/appearance/platinum/EVIDENCE.md packages/appearance/platinum/AGENTS.md src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx`
+Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 3.3. Command: `git add packages/appearance/platinum/src/styles/components/_WindowPopup.scss packages/appearance/platinum/src/styles/components/_Window.scss packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/styles/popupWindow.css.test.ts packages/appearance/platinum/src/ClassicyPlatinum.test.ts packages/appearance/platinum/EVIDENCE.md packages/appearance/platinum/AGENTS.md src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx packages/appearance/platinum/src/styles/windowChrome.css.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx`
 
 ## Acceptance Criteria
 
@@ -113,10 +114,11 @@ Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 o
 - `packages/appearance/platinum/src/styles/popupWindow.css.test.ts` - New: The tests of section 3.3.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx` - New: Stories of the pop-up window.
 - `packages/appearance/platinum/src/platinum.json` - Changed: Platinum's layout keys and its small bar knobs.
-- `packages/appearance/platinum/src/styles/platinum.scss` - Changed: Includes the pop-up window's mixin.
-- `packages/appearance/platinum/src/styles/components/_Window.scss` - Changed: The document rules kept off a pop-up window, the side bar's rules, the zoom glyph rules.
+- `packages/appearance/platinum/src/styles/components/_Window.scss` - Changed: The document rules kept off a pop-up window, the pop-up partial included at the end of the window's mixin, the side bar's rules, the zoom glyph rules.
+- `packages/appearance/platinum/src/styles/windowChrome.css.test.ts` - Changed: Its tests follow the change of section 3.3.
 - `packages/appearance/platinum/src/ClassicyPlatinum.test.ts` - Changed: Its tests follow the change of section 3.3.
-- `packages/appearance/platinum/EVIDENCE.md` - Changed: Rows for the pop-up window's measurements and the two zoom glyphs; the side bar's pins renamed.
+- `src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx` - Changed: Its tests follow the change of section 3.3.
+- `packages/appearance/platinum/EVIDENCE.md` - Changed: Rows for the pop-up window's measurements and the two zoom glyphs.
 - `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
 
 ## Work Log

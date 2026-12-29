@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:51.959Z"
-updated: "2026-12-29T06:06:51.959Z"
+updated: "2026-12-29T06:48:44.254Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -29,6 +29,7 @@ links:
       - docs/reference/08-02-appearance-packages.md
       - docs/architecture/windows.md
       - packages/appearance/platinum/AGENTS.md
+      - docs/architecture/desktop-and-shell.md
   stories:
     - ["0324-txw", "depends"]
   plans:
@@ -60,11 +61,11 @@ This story is section 4.4 of implementation plan `0028-rsw` ("The side title bar
 
 ### 1: Add the story
 
-In `ClassicyWindow.stories.tsx`, after the story `Utility` and in its form: a utility window with `titleBarSide="left"`, a close box, a zoom box and a collapse box, and content of a few controls. The full text is Step 1 of plan `0028-rsw`, section 4.4.
+In `ClassicyWindow.stories.tsx`, after the story `Utility` and in its form, without its `zoomable={false}`: a utility window with `titleBarSide="left"`, a close box, a zoom box and a collapse box, and content of a few controls. The full text is Step 1 of plan `0028-rsw`, section 4.4.
 
 ### 2: Write the reference
 
-In `04-01-windows.md`: a row for `titleBarSide` in the props table, and in "Floating windows" a paragraph on the side bar: no title text, the boxes' order down the bar, the collapsed form, and what a package without the key draws. The full text is Step 2 of plan `0028-rsw`, section 4.4.
+In `04-01-windows.md`: a row for `titleBarSide` in the props table, and in "Floating windows" a paragraph on the side bar: no title text, the boxes' order down the bar, the collapsed form, that it does not support `header`, and what a package without the key draws. The full text is Step 2 of plan `0028-rsw`, section 4.4.
 
 ### 3: Write the architecture note and the package guide
 
@@ -72,11 +73,11 @@ In `docs/architecture/windows.md`, in the part on utility windows: where the lay
 
 ### 4: Run the checks
 
-Expected: PASS; the story type check prints nothing. The full text is Step 4 of plan `0028-rsw`, section 4.4. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check docs src/SystemFolder/SystemResources/Window/ClassicyWindow.stories.tsx`
+Expected: PASS; the story type check prints nothing. The full text is Step 4 of plan `0028-rsw`, section 4.4. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check src/SystemFolder/SystemResources/Window/ClassicyWindow.stories.tsx`
 
 ### 5: Commit
 
-Message: `docs(window): the side-titled utility window`. The full text is Step 5 of plan `0028-rsw`, section 4.4. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindow.stories.tsx docs/reference/04-01-windows.md docs/reference/04-12-application-switcher.md docs/reference/08-03-layout-declarations.md docs/reference/08-02-appearance-packages.md docs/architecture/windows.md packages/appearance/platinum/AGENTS.md`
+Message: `docs(window): the side-titled utility window`. The full text is Step 5 of plan `0028-rsw`, section 4.4. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindow.stories.tsx docs/reference/04-01-windows.md docs/reference/04-12-application-switcher.md docs/reference/08-03-layout-declarations.md docs/reference/08-02-appearance-packages.md docs/architecture/windows.md packages/appearance/platinum/AGENTS.md docs/architecture/desktop-and-shell.md`
 
 ## Acceptance Criteria
 
@@ -92,6 +93,7 @@ Message: `docs(window): the side-titled utility window`. The full text is Step 5
 - `docs/reference/08-03-layout-declarations.md` - Changed: The four layout keys.
 - `docs/reference/08-02-appearance-packages.md` - Changed: The classes and attributes a package may draw.
 - `docs/architecture/windows.md` - Changed: How the pop-up window and the side bar work.
+- `docs/architecture/desktop-and-shell.md` - Changed: The horizontal palette's bar, down the side only under a package with the key.
 - `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
 
 ## Work Log

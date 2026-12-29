@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:40.220Z"
-updated: "2026-12-29T06:06:40.220Z"
+updated: "2026-12-29T06:48:01.305Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -55,7 +55,7 @@ This story is section 2.6 of implementation plan `0028-rsw` ("Docking a window a
 
 ### 1: Write the failing tests
 
-In `ClassicyWindow.popup.test.tsx`, with `windowType="document"`, the record at `[110, 110]`, the desktop stubbed 800 by 600 and the rects stubbed as in 2.5 (the window drawn at its stored place, its `.classicyWindowTitle` 120 by 19). The full text is Step 1 of plan `0028-rsw`, section 2.6.
+In `ClassicyWindow.popup.test.tsx`, with `windowType="document"`, the record at `[110, 110]`, the desktop stubbed 800 by 600 and the rects stubbed as in 2.5 (the window drawn at its stored place; its `.classicyWindowIcon` and `.classicyWindowTitleText` stubbed to span 120 pixels together, and its `.classicyWindowTitle` 19 high). The full text is Step 1 of plan `0028-rsw`, section 2.6.
 
 ### 2: Run them and see them fail
 

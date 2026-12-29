@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:31.987Z"
-updated: "2026-12-29T06:06:31.987Z"
+updated: "2026-12-29T06:47:48.235Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,15 +26,14 @@ links:
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts
       - src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts
-      - src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts
       - src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx
       - src/Appearance/vocabulary/ClassicyVocabulary.json
-      - src/Appearance/vocabulary/ClassicyVocabulary.ts
-      - src/Appearance/vocabulary/_vocabulary.scss
       - src/index.ts
       - src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
       - src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts
+      - src/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarTasks.internal.tsx
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.collapseAll.test.tsx
   stories:
     - ["0310-ihs", "depends"]
   plans:
@@ -84,11 +83,11 @@ In the reducer's `ClassicyWindowOpen`, the branch for a record that exists write
 
 ### 5: Run the tests and the type check
 
-Expected: PASS; `tsc` prints nothing. The full text is Step 5 of plan `0028-rsw`, section 2.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/Appearance/vocabulary && pnpm exec tsc --noEmit -p . && node bin/generate-vocabulary.ts --check`
+Expected: PASS; `tsc` prints nothing; the generator's check exits 0. The full text is Step 5 of plan `0028-rsw`, section 2.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/SystemFolder/SystemResources/Taskbar src/Appearance/vocabulary && pnpm exec tsc --noEmit -p . && node bin/generate-vocabulary.ts --check`
 
 ### 6: Commit
 
-Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan `0028-rsw`, section 2.1. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindowKind.ts src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/Appearance/vocabulary src/index.ts`
+Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan `0028-rsw`, section 2.1. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindowKind.ts src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/Appearance/vocabulary src/index.ts src/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarTasks.internal.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.collapseAll.test.tsx`
 
 ## Acceptance Criteria
 
@@ -103,14 +102,13 @@ Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts` - Changed: The registry entry's kind, widened.
 - `src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts` - Changed: The store record's window kind, widened.
-- `src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts` - Changed: Helpers that take a window kind, widened.
+- `src/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarTasks.internal.tsx` - Changed: The taskbar's question whether a window is secondary: its kind parameter, widened.
 - `src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx` - Changed: The window reducer: a window that registers again writes its kind.
 - `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
-- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
-- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
 - `src/index.ts` - Changed: The package's barrel, generated.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.collapseAll.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts` - Tests
 
 ## Work Log

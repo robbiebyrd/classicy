@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:10.939Z"
-updated: "2026-12-29T06:07:10.939Z"
+updated: "2026-12-29T06:51:48.661Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -28,6 +28,12 @@ links:
       - packages/kaleidoscope-converter/test/fixtureReport.test.ts
       - packages/kaleidoscope-converter/src/parts/scrollBars.test.ts
       - packages/kaleidoscope-converter/src/emit/packageFiles.test.ts
+      - packages/kaleidoscope-converter/src/parts.ts
+      - packages/kaleidoscope-converter/src/convert.ts
+      - packages/kaleidoscope-converter/src/models/strip.ts
+      - packages/kaleidoscope-converter/test/registration/registers.test.ts
+      - packages/kaleidoscope-converter/src/models/strip.test.ts
+      - packages/kaleidoscope-converter/src/convert.test.ts
   stories:
     - ["0327-bcc", "depends"]
     - ["0330-9kx", "depends"]
@@ -47,15 +53,13 @@ progress:
     status: pending
   "6":
     status: pending
-  "7":
-    status: pending
 ---
 
 # Core parts 8.3: The converter: small bars and a pair of arrows at each end
 
 ## Problem Statement
 
-Plan `0026-dxy` lists a scheme's small and double-headed scroll bar forms as unused and leaves a utility window's bars to Platinum. With phases 5 and 6 built, the forms have parts to be drawn on, and a converted package has to say which layouts it draws.
+Plan `0026-dxy` lists a scheme's small and double-headed scroll bar forms as unused and leaves a utility window's bars to Platinum. With phases 5 and 6 built, the forms have parts to be drawn on, and a converted package has to say which layouts it draws. Scriptoscope draws neither form, so both new parts are reported unchecked.
 
 This story is section 8.3 of implementation plan `0028-rsw` ("The converter: small bars and a pair of arrows at each end"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
 
@@ -63,48 +67,50 @@ This story is section 8.3 of implementation plan `0028-rsw` ("The converter: sma
 
 ## Steps
 
-### 1: Read the forms
+### 1: Write the failing tests
 
-In the Reference fixture and in Scriptoscope's manifest: which of the small ids and of the double-headed ids the fixture has, the size of each picture, and whether `composeScrollbar` takes an option that draws a small or a double-headed bar. The full text is Step 1 of plan `0028-rsw`, section 8.3.
+The ids, from Scriptoscope's scroll bar notes and the fixture's resource map. The full text is Step 1 of plan `0028-rsw`, section 8.3.
 
-### 2: Write the failing tests
+### 2: Run them and see them fail
 
-In `scrollBars.test.ts`, on the fixture and on a source without the small forms. The full text is Step 2 of plan `0028-rsw`, section 8.3.
+Expected: FAIL: the small and the double-headed forms are reported unused and the result has no `layout`. The full text is Step 2 of plan `0028-rsw`, section 8.3. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/strip.test.ts src/parts/scrollBars.test.ts src/convert.test.ts src/emit/packageFiles.test.ts test/fixtureReport.test.ts`
 
-### 3: Run them and see them fail
+### 3: Convert the small bars and the pair
 
-Expected: FAIL: the small and the double-headed forms are reported unused and the layout has no `arrows`. The full text is Step 3 of plan `0028-rsw`, section 8.3. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/scrollBars.test.ts src/emit/packageFiles.test.ts test/fixtureReport.test.ts`
+In `strip.ts`, the count of squares per end. The full text is Step 3 of plan `0028-rsw`, section 8.3.
 
-### 4: Convert the small bars and the pair
+### 4: Check it in the browser
 
-In `scrollBars.ts`: move the small and the double-headed ids from the rows' `unused` maps to `forms` (a row `scroll-bar.double` for the second); build the small strips with the helpers the normal ones use; choose the guard by whether the scheme has the small forms; write the twins' rules under `.classicyDesktopDoubleArrows`, with `order: 12` and `order: 28` left to the core. The full text is Step 4 of plan `0028-rsw`, section 8.3.
+The host's controls page gains a utility window whose content overflows, and a switch that dispatches `ClassicyDesktopSetScrollArrows` with `"double"`; each new state has its `data-check`. The full text is Step 4 of plan `0028-rsw`, section 8.3. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --part scroll-bar.small --part scroll-bar.double --keep`
 
-### 5: Check it in the browser
+### 5: Run the package's tests
 
-The host page gains a utility window whose content overflows, and a switch that dispatches `ClassicyDesktopSetScrollArrows` with `"double"`. The full text is Step 5 of plan `0028-rsw`, section 8.3. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter run check:pixels`
+Expected: PASS, both vitest projects: the registration project converts the fixture anew and reads the layout it registers. The full text is Step 5 of plan `0028-rsw`, section 8.3. Command: `pnpm --filter @classicy/kaleidoscope-converter run test`
 
-### 6: Run the package's tests
+### 6: Commit
 
-Expected: PASS. The full text is Step 6 of plan `0028-rsw`, section 8.3. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run`
-
-### 7: Commit
-
-Message: `feat(kaleidoscope-converter): small scroll bars and a pair of arrows at each end`. The full text is Step 7 of plan `0028-rsw`, section 8.3. Command: `git add packages/kaleidoscope-converter/src/parts/scrollBars.ts packages/kaleidoscope-converter/src/parts/scrollBars.test.ts packages/kaleidoscope-converter/src/emit/packageFiles.ts packages/kaleidoscope-converter/src/emit/packageFiles.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/test/fixtureReport.test.ts`
+Message: `feat(kaleidoscope-converter): small scroll bars and a pair of arrows at each end`. The full text is Step 6 of plan `0028-rsw`, section 8.3. Command: `git add packages/kaleidoscope-converter/src/parts.ts packages/kaleidoscope-converter/src/convert.ts packages/kaleidoscope-converter/src/convert.test.ts packages/kaleidoscope-converter/src/models/strip.ts packages/kaleidoscope-converter/src/models/strip.test.ts packages/kaleidoscope-converter/src/parts/scrollBars.ts packages/kaleidoscope-converter/src/parts/scrollBars.test.ts packages/kaleidoscope-converter/src/emit/packageFiles.ts packages/kaleidoscope-converter/src/emit/packageFiles.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/test/fixtureReport.test.ts packages/kaleidoscope-converter/test/registration/registers.test.ts`
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/scrollBars.test.ts src/emit/packageFiles.test.ts test/fixtureReport.test.ts
+- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter run test
 - [ ] The converter draws a scheme's small scroll bars and a pair of arrows at each end, and a converted package offers the layouts `single` and `double`.
 - [ ] The section's new tests were seen to fail before the implementation was written.
 - [ ] The work is committed with the message section 8.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
+- `packages/kaleidoscope-converter/src/parts.ts` - Changed: The converter's part table: the two window rows get their kinds, and a part's result may carry layout keys.
+- `packages/kaleidoscope-converter/src/convert.ts` - Changed: The conversion: the parts' layout keys merged for the package.
+- `packages/kaleidoscope-converter/src/models/strip.ts` - Changed: The converter's strip: two squares at each end of a double-headed one.
 - `packages/kaleidoscope-converter/src/parts/scrollBars.ts` - Changed: The converter's scroll bars: the small forms and the pair of arrows.
 - `packages/kaleidoscope-converter/src/emit/packageFiles.ts` - Changed: A converted package's registration: a part's layout merged in.
 - `packages/kaleidoscope-converter/scripts/host/main.tsx` - Changed: The converter's browser check page: the five parts.
 - `packages/kaleidoscope-converter/test/fixtureReport.test.ts` - Changed: The Reference scheme's pinned report.
+- `packages/kaleidoscope-converter/test/registration/registers.test.ts` - Changed: Its tests follow the change of section 8.3.
+- `packages/kaleidoscope-converter/src/models/strip.test.ts` - Tests
 - `packages/kaleidoscope-converter/src/parts/scrollBars.test.ts` - Tests
+- `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 - `packages/kaleidoscope-converter/src/emit/packageFiles.test.ts` - Tests
 
 ## Work Log

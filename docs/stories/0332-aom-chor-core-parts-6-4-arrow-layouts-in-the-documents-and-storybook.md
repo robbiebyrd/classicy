@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:02.919Z"
-updated: "2026-12-29T06:07:02.919Z"
+updated: "2026-12-29T06:49:24.901Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -67,7 +67,7 @@ In `04-components.md`, where it gives the bar's parts and their `order` values: 
 
 ### 3: Run the checks
 
-Expected: PASS; the story type check prints nothing. The full text is Step 3 of plan `0028-rsw`, section 6.4. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check docs src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.stories.tsx`
+Expected: PASS; the story type check prints nothing. The full text is Step 3 of plan `0028-rsw`, section 6.4. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.stories.tsx`
 
 ### 4: Commit
 
@@ -82,11 +82,11 @@ Message: `docs(scroll-area): the three arrow layouts`. The full text is Step 4 o
 ## Files
 
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.stories.tsx` - Changed: Stories of small bars and of the pair of arrows.
-- `docs/reference/04-components.md` - Changed: The bar's twin arrows and their order.
+- `docs/reference/04-components.md` - Changed: The bar's twin arrows and their order; the part attributes `data-classicy-corner` and `data-classicy-zoom-mode`.
 - `docs/reference/08-03-layout-declarations.md` - Changed: The four layout keys.
 - `docs/reference/08-06-appearance-manager-tabs.md` - Changed: The Themes tab's scroll arrow menu.
 - `docs/reference/08-02-appearance-packages.md` - Changed: The classes and attributes a package may draw.
-- `docs/reference/02-store-dispatch-events.md` - Changed: The scroll arrow action.
+- `docs/reference/02-store-dispatch-events.md` - Changed: The two scroll arrow actions and the Finder's pop-up folder action.
 - `docs/architecture/controls.md` - Changed: How small bars and the arrow layouts work.
 
 ## Work Log

@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:08.387Z"
-updated: "2026-12-29T06:07:08.387Z"
+updated: "2026-12-29T06:51:34.634Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,11 +26,14 @@ links:
       - packages/kaleidoscope-converter/src/parts/popupWindow.test.ts
       - packages/kaleidoscope-converter/src/parts.ts
       - packages/kaleidoscope-converter/src/sample.ts
-      - packages/kaleidoscope-converter/src/emit/frameCss.ts
       - packages/kaleidoscope-converter/src/parts/windows.ts
       - packages/kaleidoscope-converter/scripts/host/main.tsx
       - packages/kaleidoscope-converter/test/fixtureReport.test.ts
       - packages/kaleidoscope-converter/src/convert.test.ts
+      - packages/kaleidoscope-converter/src/testing/syntheticFrame.ts
+      - packages/kaleidoscope-converter/scripts/checkPixels.ts
+      - packages/kaleidoscope-converter/src/parts.test.ts
+      - packages/kaleidoscope-converter/src/sample.test.ts
   stories:
     - ["0318-jgl", "depends"]
     - ["0321-dbv", "depends"]
@@ -52,13 +55,15 @@ progress:
     status: pending
   "7":
     status: pending
+  "8":
+    status: pending
 ---
 
 # Core parts 8.2: The converter: the pop-up window
 
 ## Problem Statement
 
-Plan `0026-dxy` reports `window.popup` as not converted and leaves the tab's cells out of the sampling. With phase 2 built, the row needs its kind, the tab has to be read, and the scheme's two corner pictures have to go to the two grow boxes.
+Plan `0026-dxy` reports `window.popup` as not converted. With phase 2 built, the row needs its kind, the tab has to be read from the top side's cells and drawn as wide as its title, and the scheme's two corner pictures have to go to the two grow boxes. Scriptoscope draws the tab at one width and never closed, so the part is reported unchecked; the Reference scheme has no pop-up window, so the tests use synthetic samples and the browser check uses the example scheme `1138`.
 
 This story is section 8.2 of implementation plan `0028-rsw` ("The converter: the pop-up window"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
 
@@ -68,35 +73,39 @@ This story is section 8.2 of implementation plan `0028-rsw` ("The converter: the
 
 ### 1: Read what Scriptoscope draws
 
-In the installed package's types and on the Reference fixture: whether `composeWindowChrome` draws `popup-window` with its tab (and with which options: the tab's title width, `pdX`, `pdLen`), what `sampleWindow` returns for the type, which cells have the edge `popup`, and what `popupRawBlits` gives for the two corner pictures. The full text is Step 1 of plan `0028-rsw`, section 8.2.
+On `1138` (fetched in 8.1. The full text is Step 1 of plan `0028-rsw`, section 8.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkSchemes.ts --only 1138`
 
 ### 2: Write the failing tests
 
-`popupWindow.test.ts`, on the fixture. The full text is Step 2 of plan `0028-rsw`, section 8.2.
+`popupWindow.test.ts`, on `syntheticSamples` of a frame whose top side has a fixed cell, a cell of code 5 and a fixed cell, then a fill, as Step 1 found them (a cell of the synthetic spec gains an optional `code`), and, for the corner pictures, on a source given the type by `withAddedWindowType(source, "popup-window", "dialog", ...)` with the two part rectangles set. The full text is Step 2 of plan `0028-rsw`, section 8.2.
 
 ### 3: Run them and see them fail
 
-Expected: FAIL, `popupWindow.ts` does not exist. The full text is Step 3 of plan `0028-rsw`, section 8.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/popupWindow.test.ts src/convert.test.ts test/fixtureReport.test.ts`
+Expected: FAIL, `popupWindow.ts` does not exist. The full text is Step 3 of plan `0028-rsw`, section 8.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/popupWindow.test.ts src/parts.test.ts src/sample.test.ts src/convert.test.ts test/fixtureReport.test.ts`
 
 ### 4: Sample the tab and convert the kind
 
-In `sample.ts`, the file of plan `0026-dxy`'s section 3.1, keep the cells with the edge `popup` in a list of their own, `tabCells`, beside the frame's cells, which stay as they are. The full text is Step 4 of plan `0028-rsw`, section 8.2.
+In `sample.ts`: `Cell` keeps the placement's code; `popup-window` is composed with `popupFamily: true`. The full text is Step 4 of plan `0028-rsw`, section 8.2.
 
-### 5: Check it in the browser
+### 5: Clear what Platinum still paints
 
-The host page gains an open pop-up window and a closed one. The full text is Step 5 of plan `0028-rsw`, section 8.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter run check:pixels`
+Run the leak finder on `1138` for the part and move what it lists into the kind's reset, as in 8.1. The full text is Step 5 of plan `0028-rsw`, section 8.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/findLeaks.ts --scheme .work/schemes/1138/scheme.rsrc --part window.popup`
 
-### 6: Run the package's tests
+### 6: Check it in the browser
 
-Expected: PASS. The full text is Step 6 of plan `0028-rsw`, section 8.2. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run`
+The host page gains an open pop-up window and a closed one. The full text is Step 6 of plan `0028-rsw`, section 8.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --scheme .work/schemes/1138/scheme.rsrc --part window.popup --keep`
 
-### 7: Commit
+### 7: Run the package's tests
 
-Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Step 7 of plan `0028-rsw`, section 8.2. Command: `git add packages/kaleidoscope-converter/src/parts/popupWindow.ts packages/kaleidoscope-converter/src/parts/popupWindow.test.ts packages/kaleidoscope-converter/src/parts.ts packages/kaleidoscope-converter/src/sample.ts packages/kaleidoscope-converter/src/emit/frameCss.ts packages/kaleidoscope-converter/src/parts/windows.ts packages/kaleidoscope-converter/src/convert.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/test/fixtureReport.test.ts`
+Expected: PASS, both vitest projects. The full text is Step 7 of plan `0028-rsw`, section 8.2. Command: `pnpm --filter @classicy/kaleidoscope-converter run test`
+
+### 8: Commit
+
+Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 8.2. Command: `git add packages/kaleidoscope-converter/src/parts/popupWindow.ts packages/kaleidoscope-converter/src/parts/popupWindow.test.ts packages/kaleidoscope-converter/src/parts.ts packages/kaleidoscope-converter/src/parts.test.ts packages/kaleidoscope-converter/src/sample.ts packages/kaleidoscope-converter/src/sample.test.ts packages/kaleidoscope-converter/src/testing/syntheticFrame.ts packages/kaleidoscope-converter/src/parts/windows.ts packages/kaleidoscope-converter/src/convert.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/scripts/checkPixels.ts packages/kaleidoscope-converter/test/fixtureReport.test.ts`
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/popupWindow.test.ts src/convert.test.ts test/fixtureReport.test.ts
+- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/popupWindow.test.ts src/parts.test.ts src/sample.test.ts src/convert.test.ts test/fixtureReport.test.ts
 - [ ] The converter turns a scheme's pop-up window into rules for `classicyWindowPopup`: its frame, its tab and its two corner pictures.
 - [ ] The section's new tests were seen to fail before the implementation was written.
 - [ ] The work is committed with the message section 8.2 gives, and the commit holds only the files this story names.
@@ -105,12 +114,15 @@ Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Ste
 
 - `packages/kaleidoscope-converter/src/parts/popupWindow.ts` - New: The converter's pop-up window: the tab and the two corners.
 - `packages/kaleidoscope-converter/src/parts/popupWindow.test.ts` - New: The tests of section 8.2.
-- `packages/kaleidoscope-converter/src/parts.ts` - Changed: The converter's part table: the two window rows get their kinds.
-- `packages/kaleidoscope-converter/src/sample.ts` - Changed: The converter's window sampling: the tab's cells kept.
-- `packages/kaleidoscope-converter/src/emit/frameCss.ts` - Changed: The converter's frame rules: a kind titled down the left.
+- `packages/kaleidoscope-converter/src/parts.ts` - Changed: The converter's part table: the two window rows get their kinds, and a part's result may carry layout keys.
+- `packages/kaleidoscope-converter/src/sample.ts` - Changed: The converter's window sampling: the side types and the pop-up family, a cell's code, the dimension a collapsed type gives up.
+- `packages/kaleidoscope-converter/src/testing/syntheticFrame.ts` - Changed: The converter's synthetic frames: widgets, a cell's code, the dimension that collapses.
 - `packages/kaleidoscope-converter/src/parts/windows.ts` - Changed: The converter's windows: the two new kinds.
 - `packages/kaleidoscope-converter/scripts/host/main.tsx` - Changed: The converter's browser check page: the five parts.
+- `packages/kaleidoscope-converter/scripts/checkPixels.ts` - Changed: The pixel check: the pop-up window's frame with its tab masked.
 - `packages/kaleidoscope-converter/test/fixtureReport.test.ts` - Changed: The Reference scheme's pinned report.
+- `packages/kaleidoscope-converter/src/parts.test.ts` - Tests
+- `packages/kaleidoscope-converter/src/sample.test.ts` - Tests
 - `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 
 ## Work Log

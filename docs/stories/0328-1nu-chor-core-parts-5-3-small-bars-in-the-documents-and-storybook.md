@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:56.922Z"
-updated: "2026-12-29T06:06:56.922Z"
+updated: "2026-12-29T06:49:06.718Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -62,11 +62,11 @@ In `ClassicyScrollArea.stories.tsx`, in the form of its stories: a scroll area w
 
 ### 2: Write the reference and the notes
 
-In `04-01-windows.md` the row for `scrollBarSize`; in `04-04-labels-grouping-display.md`, where the scroll area's props are, the row for `smallBars`; in `08-03-layout-declarations.md` the row for `scrollBar.small`; in `08-02-appearance-packages.md` the three classes and what a package sets on them (`--window-scrollbar-size` and `--window-scrollbar-arrow-size`). The full text is Step 2 of plan `0028-rsw`, section 5.3.
+In `04-01-windows.md` the row for `scrollBarSize`. The full text is Step 2 of plan `0028-rsw`, section 5.3.
 
 ### 3: Run the checks
 
-Expected: PASS; the story type check prints nothing. The full text is Step 3 of plan `0028-rsw`, section 5.3. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check docs src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.stories.tsx`
+Expected: PASS; the story type check prints nothing. The full text is Step 3 of plan `0028-rsw`, section 5.3. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck && pnpm exec biome check src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.stories.tsx`
 
 ### 4: Commit
 

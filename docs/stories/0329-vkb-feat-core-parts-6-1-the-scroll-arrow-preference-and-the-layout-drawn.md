@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:58.257Z"
-updated: "2026-12-29T06:06:58.257Z"
+updated: "2026-12-29T06:49:10.301Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -31,6 +31,7 @@ links:
       - src/index.ts
       - src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts
       - src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts
+      - src/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust.test.ts
   stories:
     - ["0310-ihs", "depends"]
   plans:
@@ -68,7 +69,7 @@ This story is section 6.1 of implementation plan `0028-rsw` ("The scroll arrow p
 
 ### 2: Run them and see them fail
 
-Expected: FAIL, `ClassicyScrollArrows.ts` does not exist and the reducer has no case for the action. The full text is Step 2 of plan `0028-rsw`, section 6.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts`
+Expected: FAIL, `ClassicyScrollArrows.ts` does not exist and the reducer has no case for the action. The full text is Step 2 of plan `0028-rsw`, section 6.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust.test.ts`
 
 ### 3: Add the field, the predicate and the action
 
@@ -84,7 +85,7 @@ Expected: PASS; `tsc` prints nothing. The full text is Step 5 of plan `0028-rsw`
 
 ### 6: Commit
 
-Message: `feat(desktop): a scroll arrow preference of three layouts`. The full text is Step 6 of plan `0028-rsw`, section 6.1. Command: `git add src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.ts src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.tsx src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts src/index.ts`
+Message: `feat(desktop): a scroll arrow preference of three layouts`. The full text is Step 6 of plan `0028-rsw`, section 6.1. Command: `git add src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.ts src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.tsx src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts src/index.ts src/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust.test.ts`
 
 ## Acceptance Criteria
 
@@ -104,5 +105,6 @@ Message: `feat(desktop): a scroll arrow preference of three layouts`. The full t
 - `src/index.ts` - Changed: The package's barrel, generated.
 - `src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts` - Tests
 - `src/SystemFolder/ControlPanels/AppManager/ClassicyActionPredicates.test.ts` - Tests
+- `src/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust.test.ts` - Tests
 
 ## Work Log

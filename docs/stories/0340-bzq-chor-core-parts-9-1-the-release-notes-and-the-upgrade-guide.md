@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:15.823Z"
-updated: "2026-12-29T06:07:15.823Z"
+updated: "2026-12-29T06:52:02.152Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -25,6 +25,7 @@ links:
       - docs/RELEASE-NOTES-4.8.md
       - docs/UPGRADING.md
       - docs/AGENT-REFERENCE.md
+      - docs/README.md
   stories:
     - ["0318-jgl", "depends"]
     - ["0320-hb5", "depends"]
@@ -68,11 +69,11 @@ Run the documentation guard: where it says that a citation names a part with no 
 
 ### 3: Run the checks
 
-Expected: PASS. The full text is Step 3 of plan `0028-rsw`, section 9.1. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm exec biome check docs`
+Expected: PASS. The full text is Step 3 of plan `0028-rsw`, section 9.1. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyPackageExports.test.ts`
 
 ### 4: Commit
 
-Message: `docs: release notes for pop-up windows, side title bars, small scroll bars, arrow layouts and zoom directions`. The full text is Step 4 of plan `0028-rsw`, section 9.1. Command: `git add docs/RELEASE-NOTES-4.8.md docs/UPGRADING.md docs/AGENT-REFERENCE.md`
+Message: `docs: release notes for pop-up windows, side title bars, small scroll bars, arrow layouts and zoom directions`. The full text is Step 4 of plan `0028-rsw`, section 9.1. Command: `git add docs/RELEASE-NOTES-4.8.md docs/UPGRADING.md docs/AGENT-REFERENCE.md docs/README.md`
 
 ## Acceptance Criteria
 
@@ -83,7 +84,8 @@ Message: `docs: release notes for pop-up windows, side title bars, small scroll 
 ## Files
 
 - `docs/RELEASE-NOTES-4.8.md` - Changed: The release notes.
-- `docs/UPGRADING.md` - Changed: The link to the release notes.
+- `docs/UPGRADING.md` - Changed: The link to the release notes, by its GitHub URL, and their row in the table of releases.
+- `docs/README.md` - Changed: The list of release notes.
 - `docs/AGENT-REFERENCE.md` - Changed: Named parts cited for the first time.
 
 ## Work Log

@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:14.748Z"
-updated: "2026-12-29T06:07:14.748Z"
+updated: "2026-12-29T06:51:58.095Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -56,15 +56,15 @@ This story is section 8.5 of implementation plan `0028-rsw` ("The converter: the
 
 ### 1: Convert the 18 example schemes
 
-Expected: each scheme matches its locked SHA-256 and converts without a throw. The full text is Step 1 of plan `0028-rsw`, section 8.5. Command: `pnpm --filter @classicy/kaleidoscope-converter run check:schemes`
+Expected: each scheme matches its locked SHA-256 and converts without a throw. The full text is Step 1 of plan `0028-rsw`, section 8.5. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkSchemes.ts`
 
 ### 2: Write the documents
 
-In the package's README, the table of parts: the five rows change from "not converted" or "unused" to what the conversion gives, each with one sentence on what a scheme without the art gets (Platinum's part, or the scheme's plain part). The full text is Step 2 of plan `0028-rsw`, section 8.5.
+In the package's README. The full text is Step 2 of plan `0028-rsw`, section 8.5.
 
 ### 3: Run the checks
 
-Expected: PASS. The full text is Step 3 of plan `0028-rsw`, section 8.5. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm exec biome check packages/kaleidoscope-converter docs/APPEARANCE-PACKAGES.md`
+Expected: PASS. The full text is Step 3 of plan `0028-rsw`, section 8.5. Command: `pnpm --filter @classicy/kaleidoscope-converter run test && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm exec biome check packages/kaleidoscope-converter`
 
 ### 4: Commit
 
@@ -72,13 +72,13 @@ Message: `docs(kaleidoscope-converter): the five parts it now converts`. The ful
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
+- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter run test && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
 - [ ] The 18 example schemes convert with the five parts, and the converter's documents list them as converted.
 - [ ] The work is committed with the message section 8.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
-- `packages/kaleidoscope-converter/README.md` - Changed: The converter's table of parts.
+- `packages/kaleidoscope-converter/README.md` - Changed: The converter's README: what is not converted, and the five parts that now are.
 - `packages/kaleidoscope-converter/AGENTS.md` - Changed: The converter's guide.
 - `docs/APPEARANCE-PACKAGES.md` - Changed: The five parts a converted package draws.
 

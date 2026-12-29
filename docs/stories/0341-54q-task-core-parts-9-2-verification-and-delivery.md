@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:17.690Z"
-updated: "2026-12-29T06:07:17.690Z"
+updated: "2026-12-29T06:52:06.562Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -62,7 +62,7 @@ Expected: PASS, and each package's `verify:dist` passes. The full text is Step 2
 
 ### 3: Confirm the other two packages are unchanged
 
-Expected: no output. The full text is Step 3 of plan `0028-rsw`, section 9.2. Command: `git diff --stat origin/main -- packages/appearance/system7/src packages/appearance/windows98/src packages/appearance/system7/package.json packages/appearance/windows98/package.json`
+Expected: no output. The full text is Step 3 of plan `0028-rsw`, section 9.2. Command: `git diff --stat origin/main...HEAD -- packages/appearance/system7/src packages/appearance/windows98/src packages/appearance/system7/package.json packages/appearance/windows98/package.json`
 
 ### 4: Look at each part under Platinum
 
@@ -70,7 +70,7 @@ With the example app running, one browser, under Platinum. The full text is Step
 
 ### 5: Run the parity checks that exist for the parts touched
 
-Follow `bin/parity/README.md`: shoot the window and scroll area stories under Platinum and compare them with the branch point's. The full text is Step 5 of plan `0028-rsw`, section 9.2. Command: `nice -n 15 pnpm parity:shoot`
+Follow `bin/parity/README.md`, which needs a served static Storybook and a set to compare with. The full text is Step 5 of plan `0028-rsw`, section 9.2. Command: `nice -n 15 pnpm parity:compare .playwright-mcp/parity/core-parts/before .playwright-mcp/parity/core-parts/after`
 
 ### 6: Draft the pull request
 

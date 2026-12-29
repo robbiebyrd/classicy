@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:30.197Z"
-updated: "2026-12-29T06:06:30.197Z"
+updated: "2026-12-29T06:47:36.684Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -25,6 +25,7 @@ links:
       - src/Appearance/ClassicyAppearancePackage.ts
       - src/Appearance/ClassicyAppearancePackageSchema.ts
       - src/Appearance/ClassicyAppearancePackageSchema.test.ts
+      - src/Appearance/ClassicyAppearanceDefaults.ts
   plans:
     - ["0028-rsw", "included", ["1.1"]]
 progress:
@@ -66,11 +67,11 @@ In the type, each key gets a doc comment of the kind its neighbors have: what a 
 
 ### 4: Run the tests and the type check
 
-Expected: PASS, the new tests and every test the file already had, among them `the shipped layouts` parsing to themselves; `tsc` prints nothing. The full text is Step 4 of plan `0028-rsw`, section 1.1. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts && pnpm exec tsc --noEmit -p .`
+Expected: PASS, the new tests and every test the file already had, among them `the shipped layouts` parsing to themselves; `ClassicyAppearanceDefaults.test.ts` still finds no runtime import in the leaf; `tsc` prints nothing. The full text is Step 4 of plan `0028-rsw`, section 1.1. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts src/Appearance/ClassicyAppearanceDefaults.test.ts && pnpm exec tsc --noEmit -p .`
 
 ### 5: Commit
 
-Message: `feat(appearance): layout keys for pop-up windows, side title bars, small scroll bars and arrow layouts`. The full text is Step 5 of plan `0028-rsw`, section 1.1. Command: `git add src/Appearance/ClassicyAppearancePackage.ts src/Appearance/ClassicyAppearancePackageSchema.ts src/Appearance/ClassicyAppearancePackageSchema.test.ts`
+Message: `feat(appearance): layout keys for pop-up windows, side title bars, small scroll bars and arrow layouts`. The full text is Step 5 of plan `0028-rsw`, section 1.1. Command: `git add src/Appearance/ClassicyAppearancePackage.ts src/Appearance/ClassicyAppearancePackageSchema.ts src/Appearance/ClassicyAppearancePackageSchema.test.ts src/Appearance/ClassicyAppearanceDefaults.ts`
 
 ## Acceptance Criteria
 
@@ -81,6 +82,7 @@ Message: `feat(appearance): layout keys for pop-up windows, side title bars, sma
 
 ## Files
 
+- `src/Appearance/ClassicyAppearanceDefaults.ts` - Changed: The leaf module of defaults: the names of the three arrow layouts, which the schema reads at load.
 - `src/Appearance/ClassicyAppearancePackage.ts` - Changed: The layout type: the four optional keys and the names of the three arrow layouts.
 - `src/Appearance/ClassicyAppearancePackageSchema.ts` - Changed: The layout's schema: the four keys and their bad values.
 - `src/Appearance/ClassicyAppearancePackageSchema.test.ts` - Tests

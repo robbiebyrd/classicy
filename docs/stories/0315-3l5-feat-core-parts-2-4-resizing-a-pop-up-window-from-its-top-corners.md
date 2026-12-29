@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:36.461Z"
-updated: "2026-12-29T06:06:36.461Z"
+updated: "2026-12-29T06:47:56.617Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -25,8 +25,6 @@ links:
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.scss
       - src/Appearance/vocabulary/ClassicyVocabulary.json
-      - src/Appearance/vocabulary/ClassicyVocabulary.ts
-      - src/Appearance/vocabulary/_vocabulary.scss
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts
   stories:
@@ -60,7 +58,7 @@ This story is section 2.4 of implementation plan `0028-rsw` ("Resizing a pop-up 
 
 ### 1: Write the failing tests
 
-In `ClassicyWindow.popup.test.tsx`, with the stubbed rects of `ClassicyWindow.resizeSize.test.tsx`. The full text is Step 1 of plan `0028-rsw`, section 2.4.
+In `ClassicyWindow.popup.test.tsx`, with the harness of `ClassicyWindow.dragBounds.test.tsx`'s describe `in another corner, on an embedded desktop`, whose rect stub reads the element's inline style (for a pop-up window it gives a top of the desktop's height less the drawn height). The full text is Step 1 of plan `0028-rsw`, section 2.4.
 
 ### 2: Run them and see them fail
 
@@ -68,7 +66,7 @@ Expected: FAIL: the root holds one grow box, with no corner attribute. The full 
 
 ### 3: Render the two grow boxes and resize from the pressed one
 
-Where the root renders its one grow box, `kind === "popup"` renders two under the same conditions, each with its `data-classicy-corner` and `onMouseDown={(e) => startResizeWindow(e, corner)}`. The full text is Step 3 of plan `0028-rsw`, section 2.4. Command: `node bin/generate-vocabulary.ts`
+Where the root renders its one grow box, `kind === "popup"` renders two under the same conditions, each with its `data-classicy-corner` and `onMouseDown={(e) => startResizeWindow(e, corner)}`. The full text is Step 3 of plan `0028-rsw`, section 2.4. Command: `node bin/generate-vocabulary.ts --check`
 
 ### 4: Run the tests
 
@@ -90,8 +88,6 @@ Message: `feat(window): a pop-up window resizes from its two top corners`. The f
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.scss` - Changed: The window's sheet: the tab and corner rules, the side bar's layout, the narrowing rule's exclusion.
 - `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
-- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
-- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts` - Tests
 

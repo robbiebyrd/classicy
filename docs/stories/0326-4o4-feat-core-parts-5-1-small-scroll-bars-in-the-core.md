@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:53.909Z"
-updated: "2026-12-29T06:06:53.909Z"
+updated: "2026-12-29T06:48:48.431Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -27,8 +27,6 @@ links:
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.scss
       - src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.tsx
       - src/Appearance/vocabulary/ClassicyVocabulary.json
-      - src/Appearance/vocabulary/ClassicyVocabulary.ts
-      - src/Appearance/vocabulary/_vocabulary.scss
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.smallBars.test.tsx
       - src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.smallBars.test.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindow.resizer.test.ts
@@ -77,11 +75,11 @@ Write the context's file. The full text is Step 3 of plan `0028-rsw`, section 5.
 
 ### 4: Change the core's rule and list the classes
 
-In `ClassicyWindow.scss`, the two declarations that narrow a utility window's bars (`--window-scrollbar-size` and `--window-scrollbar-arrow-size`) move from the utility window's rule into a rule of their own, on the same selector with `:not(.classicyWindowFullScrollBars)` added, placed directly after the rule they came from; the other declarations of that rule stay. The full text is Step 4 of plan `0028-rsw`, section 5.1. Command: `node bin/generate-vocabulary.ts`
+The full text is Step 4 of plan `0028-rsw`, section 5.1. Command: `node bin/generate-vocabulary.ts --check`
 
 ### 5: Run the tests
 
-Expected: PASS, with every other test of the two folders and of the vocabulary; the existing test of the windoid's narrower gutter passes with its assertion unchanged. The full text is Step 5 of plan `0028-rsw`, section 5.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/ScrollArea src/Appearance/vocabulary && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run`
+Expected: PASS, with every other test of the two folders and of the vocabulary; the existing test of the windoid's narrower gutter passes with its two expectations unchanged, on the new selector. The full text is Step 5 of plan `0028-rsw`, section 5.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/ScrollArea src/Appearance/vocabulary && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run`
 
 ### 6: Commit
 
@@ -101,8 +99,6 @@ Message: `feat(scroll-area): small scroll bars for utility windows and on reques
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.scss` - Changed: The window's sheet: the tab and corner rules, the side bar's layout, the narrowing rule's exclusion.
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.tsx` - Changed: The scroll area: `smallBars`, its class, and the twin arrows.
 - `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
-- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
-- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.smallBars.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.smallBars.test.tsx` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.resizer.test.ts` - Tests

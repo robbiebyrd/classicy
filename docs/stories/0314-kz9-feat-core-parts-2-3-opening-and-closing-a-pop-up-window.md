@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:35.111Z"
-updated: "2026-12-29T06:06:35.111Z"
+updated: "2026-12-29T06:47:50.921Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -65,11 +65,11 @@ Expected: FAIL: a click on the title dispatches neither action, and losing the f
 
 ### 3: Toggle on a click of the tab
 
-A ref, `tabPressRef`, is set in `onTitleMouseDown` for `kind === "popup"` and cleared in both release paths (`stopChangeWindow` and the document's release handler). The full text is Step 3 of plan `0028-rsw`, section 2.3.
+A ref, `tabPressRef`, is set in `onTitleMouseDown` for `kind === "popup"`, only for `e.button === 0` without `ctrlKey` (the handler runs for every button), and cleared in both release paths (`stopChangeWindow` and the document's release handler). The full text is Step 3 of plan `0028-rsw`, section 2.3.
 
 ### 4: Close when it leaves the front
 
-An effect on `kind`, `ws.collapsed`, `ws.focused` and the app's front state (the value the root's `classicyWindowActiveApp` class is drawn from): when `kind === "popup"`, the window is not collapsed, a move of it is not under way, and it is not the focused window of the front app, call `setCollapse(true)`. The full text is Step 4 of plan `0028-rsw`, section 2.3.
+The full text is Step 4 of plan `0028-rsw`, section 2.3.
 
 ### 5: Run the tests
 

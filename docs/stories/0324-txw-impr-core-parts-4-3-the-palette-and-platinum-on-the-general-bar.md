@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:50.798Z"
-updated: "2026-12-29T06:06:50.798Z"
+updated: "2026-12-29T06:48:39.727Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -28,12 +28,12 @@ links:
       - packages/appearance/platinum/src/styles/components/_ApplicationSwitcher.scss
       - packages/appearance/platinum/src/styles/components/_Window.scss
       - packages/appearance/platinum/src/ClassicyPlatinum.test.ts
-      - packages/appearance/platinum/EVIDENCE.md
       - src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher.scss.test.ts
       - src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher.test.tsx
       - packages/appearance/platinum/src/styles/windowChrome.css.test.ts
       - packages/appearance/platinum/src/styles/platinum.css.test.ts
       - src/Appearance/vocabulary/ClassicyCascade.repo.test.ts
+      - src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx
   stories:
     - ["0323-fka", "depends"]
   plans:
@@ -69,7 +69,7 @@ This story is section 4.3 of implementation plan `0028-rsw` ("The palette and Pl
 
 ### 1: Change the tests first
 
-In `ClassicyPlatinum.test.ts`, the test that pins the whole layout gains `sideTitleBar: true` in its `window` object. The full text is Step 1 of plan `0028-rsw`, section 4.3.
+In `ClassicyPlatinum.test.ts`, each test that pins the whole layout gains `sideTitleBar: true` in its `window` object, and so does `it("publishes the layout on the desktop root")` in the core's `ClassicyDesktop.layout.test.tsx`. The full text is Step 1 of plan `0028-rsw`, section 4.3.
 
 ### 2: Run them and see them fail
 
@@ -83,17 +83,17 @@ In the palette, pass `titleBarSide`. The full text is Step 3 of plan `0028-rsw`,
 
 In `platinum.json`'s layout add `"sideTitleBar": true` to `window`. The full text is Step 4 of plan `0028-rsw`, section 4.3.
 
-### 5: Follow the cascade guard and the evidence
+### 5: Follow the cascade guard
 
-`ClassicyCascade.repo.test.ts` pins the selectors that tie between the core's title bar rules and a package's: where it fails, replace the palette's selector in its list with the new one, and change nothing else in it. The full text is Step 5 of plan `0028-rsw`, section 4.3.
+In `ClassicyCascade.repo.test.ts`, delete `HORIZONTAL` and its four entries of `TIES_THAT_NEVER_MEET`: the switcher's rule they named is gone, and the guard fails on a listed tie that no longer exists. The full text is Step 5 of plan `0028-rsw`, section 4.3.
 
 ### 6: Run the tests of every package
 
-Expected: PASS everywhere. The full text is Step 6 of plan `0028-rsw`, section 4.3. Command: `pnpm exec vitest run src/SystemFolder/Extensions/ApplicationSwitcher src/SystemFolder/SystemResources/Window src/Appearance/vocabulary && pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run && git status --short packages/appearance/system7/src packages/appearance/windows98/src`
+Expected: PASS everywhere. The full text is Step 6 of plan `0028-rsw`, section 4.3. Command: `pnpm exec vitest run src/SystemFolder/Extensions/ApplicationSwitcher src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx src/Appearance/vocabulary storybook/.storybook && pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm --filter @classicy/appearance-system7 exec vitest run && pnpm --filter @classicy/appearance-windows98 exec vitest run && git status --short packages/appearance/system7/src packages/appearance/windows98/src`
 
 ### 7: Commit
 
-Message: `refactor(switcher): the horizontal palette is a side-titled utility window`. The full text is Step 7 of plan `0028-rsw`, section 4.3. Command: `git add src/SystemFolder/Extensions/ApplicationSwitcher packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/styles packages/appearance/platinum/src/ClassicyPlatinum.test.ts packages/appearance/platinum/EVIDENCE.md src/Appearance/vocabulary/ClassicyCascade.repo.test.ts`
+Message: `refactor(switcher): the horizontal palette is a side-titled utility window`. The full text is Step 7 of plan `0028-rsw`, section 4.3. Command: `git add src/SystemFolder/Extensions/ApplicationSwitcher packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/styles packages/appearance/platinum/src/ClassicyPlatinum.test.ts src/Appearance/vocabulary/ClassicyCascade.repo.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx`
 
 ## Acceptance Criteria
 
@@ -108,9 +108,9 @@ Message: `refactor(switcher): the horizontal palette is a side-titled utility wi
 - `src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher.scss` - Changed: The palette's sheet, without the side bar's layout.
 - `packages/appearance/platinum/src/platinum.json` - Changed: Platinum's layout keys and its small bar knobs.
 - `packages/appearance/platinum/src/styles/components/_ApplicationSwitcher.scss` - Changed: The palette's own rules, without the side bar's.
-- `packages/appearance/platinum/src/styles/components/_Window.scss` - Changed: The document rules kept off a pop-up window, the side bar's rules, the zoom glyph rules.
+- `packages/appearance/platinum/src/styles/components/_Window.scss` - Changed: The document rules kept off a pop-up window, the pop-up partial included at the end of the window's mixin, the side bar's rules, the zoom glyph rules.
 - `packages/appearance/platinum/src/ClassicyPlatinum.test.ts` - Changed: Its tests follow the change of section 3.3.
-- `packages/appearance/platinum/EVIDENCE.md` - Changed: Rows for the pop-up window's measurements and the two zoom glyphs; the side bar's pins renamed.
+- `src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.layout.test.tsx` - Changed: Its tests follow the change of section 3.3.
 - `src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher.scss.test.ts` - Tests
 - `src/SystemFolder/Extensions/ApplicationSwitcher/ClassicyApplicationSwitcher.test.tsx` - Tests
 - `packages/appearance/platinum/src/styles/windowChrome.css.test.ts` - Tests

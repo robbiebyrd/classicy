@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:31.279Z"
-updated: "2026-12-29T06:06:31.279Z"
+updated: "2026-12-29T06:47:39.866Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -90,6 +90,6 @@ Message: `docs(platinum): Mac OS 8.5 captures of the Finder's pop-up window`. Th
 - `packages/appearance/platinum/resources/screenshots/mac-os-8.5/platinum-85-popup-window-drag.png` - New: A Mac OS 8.5 reference capture, taken in section 1.2.
 - `packages/appearance/platinum/resources/screenshots/mac-os-8.5/platinum-85-popup-window-dropped.png` - New: A Mac OS 8.5 reference capture, taken in section 1.2.
 - `packages/appearance/system7/bin/capture-references.mjs` - Changed: The repository's capture script: the Mac OS 8.5 scene of the pop-up window.
-- `packages/appearance/platinum/resources/README.md` - Changed: The capture index: rows for the five captures and for Figure 5-8.
+- `packages/appearance/platinum/resources/README.md` - Changed: The capture index: rows for the five captures and for the draft's Figure 2.
 
 ## Work Log

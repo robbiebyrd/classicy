@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:13.585Z"
-updated: "2026-12-29T06:07:13.585Z"
+updated: "2026-12-29T06:51:55.561Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,6 +43,8 @@ progress:
     status: pending
   "5":
     status: pending
+  "6":
+    status: pending
 ---
 
 # Core parts 8.4: The converter: the alternate zoom box
@@ -59,7 +61,7 @@ This story is section 8.4 of implementation plan `0028-rsw` ("The converter: the
 
 ### 1: Write the failing tests
 
-`zoomBoxes.test.ts`, on the fixture and on a source given a 2 by 2 picture of four cells of the fixture's widget size under the id -14329, each cell one flat color, as plan `0026-dxy`'s section 6.3 gives a source its alternate check box forms. The full text is Step 1 of plan `0028-rsw`, section 8.4.
+`zoomBoxes.test.ts`, on the fixture, which has none of the three pictures, and on a source given a 2 by 2 picture of four cells of the fixture's widget size under the id -14329, each cell one flat color, as plan `0026-dxy`'s section 6.3 gives a source its alternate check box forms. The full text is Step 1 of plan `0028-rsw`, section 8.4.
 
 ### 2: Run them and see them fail
 
@@ -67,15 +69,19 @@ Expected: FAIL, `zoomBoxes.ts` does not exist. The full text is Step 2 of plan `
 
 ### 3: Convert the cells
 
-Write the rows and the converter with the sprite helper, and add it to `PARTS` after the windows. The full text is Step 3 of plan `0028-rsw`, section 8.4.
+Write the rows and the converter: cut the four cells with `crop` and write each with `spriteDeclarations` and `rule`. The full text is Step 3 of plan `0028-rsw`, section 8.4.
 
-### 4: Run the package's tests
+### 4: Show it on the host page and check it
 
-Expected: PASS. The full text is Step 4 of plan `0028-rsw`, section 8.4. Command: `pnpm --filter @classicy/kaleidoscope-converter exec vitest run`
+The host's page of windows takes `&zoom=vertical|horizontal`, which sets `zoomMode` on its document and utility windows. The full text is Step 4 of plan `0028-rsw`, section 8.4. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --scheme .work/schemes/1138/scheme.rsrc --part window.zoom-alternate --keep`
 
-### 5: Commit
+### 5: Run the package's tests
 
-Message: `feat(kaleidoscope-converter): the alternate zoom box`. The full text is Step 5 of plan `0028-rsw`, section 8.4. Command: `git add packages/kaleidoscope-converter/src/parts/zoomBoxes.ts packages/kaleidoscope-converter/src/parts/zoomBoxes.test.ts packages/kaleidoscope-converter/src/parts/index.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/test/fixtureReport.test.ts`
+Expected: PASS, both vitest projects. The full text is Step 5 of plan `0028-rsw`, section 8.4. Command: `pnpm --filter @classicy/kaleidoscope-converter run test`
+
+### 6: Commit
+
+Message: `feat(kaleidoscope-converter): the alternate zoom box`. The full text is Step 6 of plan `0028-rsw`, section 8.4. Command: `git add packages/kaleidoscope-converter/src/parts/zoomBoxes.ts packages/kaleidoscope-converter/src/parts/zoomBoxes.test.ts packages/kaleidoscope-converter/src/parts/index.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/test/fixtureReport.test.ts`
 
 ## Acceptance Criteria
 

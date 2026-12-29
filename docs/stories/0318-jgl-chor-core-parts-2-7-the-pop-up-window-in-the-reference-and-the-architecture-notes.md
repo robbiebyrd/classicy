@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:41.605Z"
-updated: "2026-12-29T06:06:41.605Z"
+updated: "2026-12-29T06:48:08.602Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -24,10 +24,11 @@ links:
     files:
       - docs/reference/04-01-windows.md
       - docs/reference/08-03-layout-declarations.md
-      - docs/reference/08-02-appearance-packages.md
       - docs/architecture/windows.md
       - docs/BUILDING-APPS.md
       - docs/AGENT-REFERENCE.md
+      - docs/reference/04-components.md
+      - docs/architecture/theming.md
   stories:
     - ["0315-3l5", "depends"]
     - ["0317-w69", "depends"]
@@ -66,11 +67,11 @@ In `docs/architecture/windows.md` add a part "Pop-up Windows" after the part on 
 
 ### 3: Run the documentation checks
 
-Expected: PASS. The full text is Step 3 of plan `0028-rsw`, section 2.7. Command: `pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm exec biome check docs`
+Expected: PASS, every test that reads the documents: the structure guard, the knob tables and the counts. The full text is Step 3 of plan `0028-rsw`, section 2.7. Command: `pnpm exec vitest run src/Appearance src/__tests__/classicyDocsText.test.ts`
 
 ### 4: Commit
 
-Message: `docs(window): the pop-up window in the reference and the architecture notes`. The full text is Step 4 of plan `0028-rsw`, section 2.7. Command: `git add docs/reference/04-01-windows.md docs/reference/08-03-layout-declarations.md docs/reference/08-02-appearance-packages.md docs/architecture/windows.md docs/BUILDING-APPS.md docs/AGENT-REFERENCE.md`
+Message: `docs(window): the pop-up window in the reference and the architecture notes`. The full text is Step 4 of plan `0028-rsw`, section 2.7. Command: `git add docs/reference/04-01-windows.md docs/reference/08-03-layout-declarations.md docs/architecture/windows.md docs/BUILDING-APPS.md docs/AGENT-REFERENCE.md docs/reference/04-components.md docs/architecture/theming.md`
 
 ## Acceptance Criteria
 
@@ -82,8 +83,9 @@ Message: `docs(window): the pop-up window in the reference and the architecture 
 
 - `docs/reference/04-01-windows.md` - Changed: The window's new props and the parts "Pop-up windows" and the side bar.
 - `docs/reference/08-03-layout-declarations.md` - Changed: The four layout keys.
-- `docs/reference/08-02-appearance-packages.md` - Changed: The classes and attributes a package may draw.
+- `docs/reference/04-components.md` - Changed: The bar's twin arrows and their order; the part attributes `data-classicy-corner` and `data-classicy-zoom-mode`.
 - `docs/architecture/windows.md` - Changed: How the pop-up window and the side bar work.
+- `docs/architecture/theming.md` - Changed: The part attributes and Platinum's knob counts.
 - `docs/BUILDING-APPS.md` - Changed: The pop-up window and small bars for an app's author.
 - `docs/AGENT-REFERENCE.md` - Changed: Named parts cited for the first time.
 

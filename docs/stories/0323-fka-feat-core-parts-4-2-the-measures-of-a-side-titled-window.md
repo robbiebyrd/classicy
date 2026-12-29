@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:48.891Z"
-updated: "2026-12-29T06:06:48.891Z"
+updated: "2026-12-29T06:48:33.206Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -26,10 +26,10 @@ links:
       - src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal.ts
       - src/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal.ts
       - src/SystemFolder/SystemResources/Window/ClassicyZoomRects.ts
-      - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
       - src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts
       - src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts
       - src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx
   stories:
     - ["0322-ewi", "depends"]
   plans:
@@ -61,7 +61,7 @@ This story is section 4.2 of implementation plan `0028-rsw` ("The measures of a 
 
 ### 1: Write the failing tests
 
-Each in the describe and with the rect stubs its file already has, on a window element that has the class. The full text is Step 1 of plan `0028-rsw`, section 4.2.
+Each in the describe and with the rect stubs its file already has, on a window element that has the class; `windowWith` in `ClassicyWindowSmallestSize.test.ts` builds only a bar across the top, so build the side bar's stub with that file's `at` and `part`. The full text is Step 1 of plan `0028-rsw`, section 4.2.
 
 ### 2: Run them and see them fail
 
@@ -77,7 +77,7 @@ Expected: PASS, the three files and every other test of the folder. The full tex
 
 ### 5: Commit
 
-Message: `feat(window): a side-titled window's smallest size, title bar depth and content rectangle`. The full text is Step 5 of plan `0028-rsw`, section 4.2. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx`
+Message: `feat(window): a side-titled window's smallest size, title bar depth and content rectangle`. The full text is Step 5 of plan `0028-rsw`, section 4.2. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx`
 
 ## Acceptance Criteria
 
@@ -92,9 +92,9 @@ Message: `feat(window): a side-titled window's smallest size, title bar depth an
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal.ts` - Changed: The smallest size of a side-titled window.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal.ts` - Changed: The title bar's depth: none for a side bar.
 - `src/SystemFolder/SystemResources/Window/ClassicyZoomRects.ts` - Changed: The content rectangle's fallback beside a side bar.
-- `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts` - Tests
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx` - Tests
 
 ## Work Log
