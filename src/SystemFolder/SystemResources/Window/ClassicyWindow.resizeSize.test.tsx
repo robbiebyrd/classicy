@@ -316,6 +316,102 @@ describe("ClassicyWindow stored size (#291)", () => {
 		});
 	});
 
+	// Plan 0026-dxy 1.2: `"grab"` holds the pointer's own distance from the
+	// corner it pressed; absent, the size is the pointer's distance from the
+	// anchored corner plus `--window-resize-inset`. Only a press that moves
+	// tells the two apart.
+	describe("layout.window.resizeOffset", () => {
+		let platinum: ClassicyAppearancePackage | undefined;
+
+		beforeEach(() => {
+			platinum = getClassicyAppearancePackage("platinum");
+		});
+
+		afterEach(() => {
+			activePackage.id = "platinum";
+			resetClassicyAppearancePackagesForTests();
+			if (platinum) registerClassicyAppearancePackage(platinum);
+		});
+
+		const activatePackage = (
+			window: ClassicyAppearancePackage["layout"]["window"],
+		) => {
+			registerClassicyAppearancePackage({
+				id: "test-offset",
+				name: "Offset",
+				css: "",
+				defaults: {
+					...getTheme("default"),
+					id: "test-offset-default",
+					package: "test-offset",
+				},
+				layout: {
+					window,
+					menuBar: { placement: "screen" },
+					desktop: { iconGridOrigin: "top-right" },
+				},
+			});
+			activePackage.id = "test-offset";
+		};
+
+		// A press at `from`, a move to `to` when it differs, and the release.
+		const dragGrowBox = (
+			container: HTMLElement,
+			from: [number, number],
+			to: [number, number] = from,
+		) => {
+			const resizer = container.querySelector(
+				".classicyWindowResizer",
+			) as HTMLElement;
+			fireEvent.mouseDown(resizer, { clientX: from[0], clientY: from[1] });
+			const end = { clientX: to[0], clientY: to[1] };
+			if (to !== from) fireEvent.mouseMove(document.body, end);
+			fireEvent.mouseUp(document.body, end);
+			return resizeDispatches().at(-1);
+		};
+
+		it.each([
+			"bottom-right",
+			"bottom-left",
+			"top-right",
+			"top-left",
+		] as const)("keeps the %s corner under the pointer under resizeOffset grab", (growBoxCorner) => {
+			activatePackage({ growBoxCorner, resizeOffset: "grab" });
+			const { container, root } = renderWindow();
+			const rect = root.getBoundingClientRect();
+			// Away from the anchored corner, per axis.
+			const outX = growBoxCorner.endsWith("left") ? -1 : 1;
+			const outY = growBoxCorner.startsWith("top") ? -1 : 1;
+			const press: [number, number] = [
+				(outX < 0 ? rect.left : rect.right) - 6 * outX,
+				(outY < 0 ? rect.top : rect.bottom) - 6 * outY,
+			];
+
+			const still = dragGrowBox(container, press);
+			expect(still?.resizing).toBe(false);
+			expect(still?.size).toEqual([425, 300]);
+
+			const moved = dragGrowBox(container, press, [
+				press[0] + 45 * outX,
+				press[1] + 31 * outY,
+			]);
+			expect(moved?.resizing).toBe(false);
+			expect(moved?.size?.[0]).toBeCloseTo(425 + 45);
+			expect(moved?.size?.[1]).toBeCloseTo(300 + 31);
+		});
+
+		it("adds --window-resize-inset when the key is absent", () => {
+			activatePackage({ growBoxCorner: "bottom-right" });
+			const { container, root } = renderWindow();
+			root.style.setProperty("--window-resize-inset", "9px");
+
+			const last = dragGrowBox(container, [530, 410], [575, 441]);
+			// 575 − 110 + 9 by 441 − 110 + 9.
+			expect(last?.resizing).toBe(false);
+			expect(last?.size).toEqual([474, 340]);
+		});
+	});
+
 	it("stores the drawn size when the release lands outside the window", () => {
 		const { container } = renderWindow();
 		const resizer = container.querySelector(

@@ -67,6 +67,7 @@ export const ClassicyAppearanceLayoutSchema = z
 			]),
 			centering: z.enum(["exact", "wholePixel"]).optional(),
 			dragFeedback: z.enum(["outline", "live"]).optional(),
+			resizeOffset: z.enum(["inset", "grab"]).optional(),
 			finderAlerts: z
 				.enum(["alertPosition", "finderPosition", "finderMovable"])
 				.optional(),

@@ -60,6 +60,29 @@ describe("ClassicyAppearancePackageSchema", () => {
 		);
 	});
 
+	it("accepts window.resizeOffset and refuses another value", () => {
+		const withOffset = (resizeOffset: unknown) => {
+			const input = platinumShaped();
+			(input.layout as Record<string, unknown>).window = {
+				growBoxCorner: "bottom-right",
+				resizeOffset,
+			};
+			return ClassicyAppearancePackageSchema.safeParse(input);
+		};
+		for (const resizeOffset of ["grab", "inset"]) {
+			const result = withOffset(resizeOffset);
+			expect(result.success, resizeOffset).toBe(true);
+			expect(result.data?.layout.window.resizeOffset).toBe(resizeOffset);
+		}
+		const refused = withOffset("pointer");
+		expect(refused.success).toBe(false);
+		expect(refused.error?.issues.map((i) => i.path)).toContainEqual([
+			"layout",
+			"window",
+			"resizeOffset",
+		]);
+	});
+
 	it("takes an optional scrollBar group whose keys are optional", () => {
 		for (const scrollBar of [
 			undefined,

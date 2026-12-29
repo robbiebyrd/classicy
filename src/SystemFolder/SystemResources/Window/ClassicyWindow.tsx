@@ -166,6 +166,7 @@ import {
 	type ClassicyWindowRect,
 	type ClassicyWindowSizingEdges,
 	computeClassicyWindowEdgeResize,
+	computeClassicyWindowGrabOffset,
 	computeClassicyWindowResize,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize";
 import {
@@ -1527,6 +1528,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// both members undefined without the key.
 	const viewState = useClassicyWindowViewState(appId, id);
 	const centering: ClassicyWindowCentering = layout.window.centering ?? "exact";
+	// What a grow-box resize adds to the pointer's distance from the anchored
+	// corner: `--window-resize-inset`, or the offset of the press itself
+	// (startResizeWindow).
+	const resizeOffset = layout.window.resizeOffset ?? "inset";
 	// How a move and a resize show themselves while the button is down: an
 	// outline the package draws, the window staying where it is, or the
 	// window itself (ClassicyWindowOutline.ts).
@@ -1880,9 +1885,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		startPointer: [number, number];
 		maximum: ClassicyWindowEdgeResizeCaps;
 	} | null>(null);
-	// `--window-resize-inset`, read once when a resize gesture starts
-	// (startResizeWindow); null until the first gesture.
-	const resizeInsetRef = useRef<number | null>(null);
+	// `--window-resize-inset`, or the press's offset per axis under
+	// `layout.window.resizeOffset: "grab"`, read once when a resize gesture
+	// starts (startResizeWindow); null until the first gesture.
+	const resizeInsetRef = useRef<number | readonly [number, number] | null>(
+		null,
+	);
 	// The desktop's box, read once when a resize gesture starts: the pointer
 	// a resize follows goes no further than the desktop's last pixel, as a
 	// Mac's pointer stops at the screen's edge (8.1's GrowWindow); the size
@@ -3442,6 +3450,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				bounds.top + bounds.height - capBand.bottom - shadowY - margin,
 			];
 		}
+		// Seed the gesture with the size the window is drawn at, in the same
+		// (content) box its inline width/height use — clientWidth would add the
+		// frame padding and make the window jump on mousedown (#291).
+		const applied = drawnWindowSize();
+		const startSize: [number, number] = [
+			applied?.[0] || resolvedSize[0],
+			applied?.[1] || resolvedSize[1],
+		];
 		// Read once per gesture: the mousemove handlers use the ref, so a
 		// drag never forces a style read per move.
 		resizeInsetRef.current = readClassicyThemeVar(
@@ -3449,6 +3465,19 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			undefined,
 			windowRef.current,
 		);
+		// Under "grab" the press's own offset takes the inset's place, its
+		// pointer in layout px and on the desktop as `applyResize` has it, so
+		// a pointer that has not moved gives `startSize` back.
+		if (resizeOffset === "grab")
+			resizeInsetRef.current = computeClassicyWindowGrabOffset(
+				layout.window.growBoxCorner,
+				resizeRectRef.current,
+				classicyPointWithinDesktop(
+					[e.clientX / scale, e.clientY / scale],
+					resizeBoundsRef.current,
+				),
+				startSize,
+			);
 		isResizingRef.current = true;
 		resizePositionRef.current = null;
 		endOutline();
@@ -3467,14 +3496,6 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			window: ws,
 			position: startPosition,
 		});
-		// Seed the gesture with the size the window is drawn at, in the same
-		// (content) box its inline width/height use — clientWidth would add the
-		// frame padding and make the window jump on mousedown (#291).
-		const applied = drawnWindowSize();
-		const startSize: [number, number] = [
-			applied?.[0] || resolvedSize[0],
-			applied?.[1] || resolvedSize[1],
-		];
 		setResize(true, startSize);
 		setZoom(false, true, "resize");
 		setSize(startSize);
