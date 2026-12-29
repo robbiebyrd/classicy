@@ -79,6 +79,9 @@ describe("crop", () => {
 		const left = crop(image, { x: -1, y: 0, w: 3, h: 1 });
 		expect([left.width, left.height]).toEqual([2, 1]);
 		expect(reds(left)).toEqual([1, 2]);
+		const above = crop(image, { x: 0, y: -1, w: 1, h: 2 });
+		expect([above.width, above.height]).toEqual([1, 1]);
+		expect(reds(above)).toEqual([1]);
 		const corner = crop(image, { x: 3, y: 1, w: 5, h: 5 });
 		expect([corner.width, corner.height]).toEqual([1, 1]);
 		expect(reds(corner)).toEqual([8]);
@@ -127,6 +130,25 @@ describe("differingPixels and equalImages", () => {
 		expect(equalImages(a, b)).toBe(false);
 		expect(differingPixels(a, b, [{ x: 1, y: 0, w: 1, h: 1 }])).toBe(0);
 		expect(differingPixels(a, b, [{ x: 0, y: 0, w: 1, h: 2 }])).toBe(1);
+	});
+
+	it.each([
+		["red", 0],
+		["green", 1],
+		["blue", 2],
+	])("counts a pixel whose %s alone differs", (_, channel) => {
+		const a = numbered(2, 2);
+		const b = numbered(2, 2);
+		b.data[4 + channel] = 200;
+		expect(differingPixels(a, b)).toBe(1);
+		expect(equalImages(a, b)).toBe(false);
+	});
+
+	it("leaves out a mask's own pixels and no others", () => {
+		const a = createImage(3, 3);
+		const b = numbered(3, 3);
+		expect(differingPixels(a, b)).toBe(9);
+		expect(differingPixels(a, b, [{ x: 1, y: 1, w: 1, h: 1 }])).toBe(8);
 	});
 
 	it("counts a pixel whose alpha alone differs", () => {
