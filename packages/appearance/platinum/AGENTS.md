@@ -30,6 +30,9 @@ pnpm --filter @classicy/appearance-platinum build             # vite build + ver
 - No literal `px` or color: pixel-matched surfaces read a knob from
   `src/platinum.json`'s `defaults.measurements`, emitted as
   `--<family>-<key>`.
+- Small scroll bars are the normal bar's rules at other sizes: one rule in
+  `components/_ScrollArea.scss` points the bar's four variables at the
+  `scrollbar.small*` knobs. Never write a second set of bar rules.
 - Every registration is made under `const PLATINUM = "platinum"`; assets go
   through `src/assets/platinumAssets.ts`. Art is SVG or WebP, cursors PNG
   (`art/alias.png` the one PNG art), emitted byte for byte to
