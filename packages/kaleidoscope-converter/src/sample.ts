@@ -14,6 +14,8 @@ export type WindowStateName = "active" | "inactive";
  */
 export interface Cell {
 	edge: "top" | "bottom" | "left" | "right";
+	/** What the scheme says the piece is: 5 is the plate behind the title. */
+	code: number;
 	src: Rect;
 	a: Rect;
 	b: Rect;
@@ -86,6 +88,9 @@ const PRESSED_SIDE_WIDGETS = -14290;
 const COLLAPSED_SIDE_TYPE = "collapsed-side-utility";
 const SIDE_TYPES = ["side-floating-utility-window", COLLAPSED_SIDE_TYPE];
 
+/** The window with a tab on its top side in the place of a title bar. */
+export const POPUP_TYPE = "popup-window";
+
 /** The content's size in a window that is asked for this one. */
 export function contentSize(
 	{ collapsed, collapses }: Pick<FrameSamples, "collapsed" | "collapses">,
@@ -107,8 +112,10 @@ const toComposition = (chrome: ComposedChrome): Composition => ({
 
 /** The pieces on the four sides, in the order they were drawn. */
 const sidePieces = (chrome: ComposedChrome) =>
-	chrome.placement.flatMap(({ edge, src, rects }) =>
-		edge === "widget" || edge === "popup" ? [] : [{ edge, src, at: rects[0] }],
+	chrome.placement.flatMap(({ edge, code, src, rects }) =>
+		edge === "widget" || edge === "popup"
+			? []
+			: [{ edge, code, src, at: rects[0] }],
 	);
 
 /**
@@ -154,6 +161,7 @@ export function sampleAnyWindow(
 			collapsed,
 			sideTitle,
 			altWidgets: utility,
+			popupFamily: typeName === POPUP_TYPE,
 			widgetCicn,
 			...extra,
 		});
@@ -184,8 +192,9 @@ export function sampleAnyWindow(
 	};
 	if ([inB, inWide, inOdd].some((pieces) => pieces.length !== inA.length))
 		return { samples, piecesChange: true };
-	const cells = inA.map(({ edge, src, at }, i) => ({
+	const cells = inA.map(({ edge, code, src, at }, i) => ({
 		edge,
+		code,
 		src,
 		a: at,
 		b: inB[i].at,

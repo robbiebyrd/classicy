@@ -5,7 +5,13 @@ import type { Page } from "playwright";
 import { CHECK_SIZES } from "../src/check.ts";
 import type { Conversion } from "../src/convert.ts";
 import { drawFill, layOver } from "../src/models/fills.ts";
-import type { WindowRow } from "../src/parts.ts";
+import { fitFrameState } from "../src/models/frame.ts";
+import {
+	drawPopupWindow,
+	PLATE_CODE,
+	popupTabOf,
+} from "../src/parts/popupWindow.ts";
+import { POPUP_ROW, type WindowRow } from "../src/parts.ts";
 import {
 	createImage,
 	crop,
@@ -325,6 +331,132 @@ async function checkWindow(
 	if (titled && new Set(all.map((each) => each.titleWidth % 2)).size < 2)
 		throw new Error(`the titles of ${part} are all of odd width, or all even`);
 	return wrongIn(all);
+}
+
+/** The titles that a pop-up window is shot with, each on a tab as wide. */
+const TAB_TITLES = ["Untitled", EVEN_TITLE, "i"];
+
+/**
+ * A pop-up window at every check size. Scriptoscope draws its tab at one width,
+ * so the frame is compared with its drawing beside the tab, and the tab with
+ * the model's at the width of the page's title. The two grow boxes are compared
+ * with the pictures Scriptoscope draws there, and a closed window, which it
+ * never draws, with the model. The count that is wrong.
+ */
+async function checkPopup(
+	host: Host,
+	source: SchemeSource,
+	status: string,
+	keep: boolean,
+): Promise<number> {
+	const { part } = POPUP_ROW;
+	const samples = windowSamples(source, POPUP_ROW, "active");
+	const tab = samples && popupTabOf(samples);
+	if (!tab) return 0;
+	const state = fitFrameState(samples);
+	const { insets, titleRect } = state;
+	const caps = (tab.capBefore?.length ?? 0) + (tab.capAfter?.length ?? 0);
+	const plate = samples.cells.find(({ code }) => code === PLATE_CODE)?.a.w ?? 0;
+	const tabRect = (titleWidth: number): Rect => ({
+		x: tab.left,
+		y: 0,
+		w: caps + titleWidth,
+		h: tab.height,
+	});
+
+	const results: Record<string, Compared[]> = {};
+	const shot = (kind: string, name: string, each: Omit<Shot, "name">) => {
+		const drawn = compare({ name: `${part}-${kind}-${name}`, ...each }, keep);
+		results[kind] = [...(results[kind] ?? []), drawn];
+	};
+	let wrong = 0;
+	for (const size of CHECK_SIZES)
+		for (const title of TAB_TITLES)
+			for (const icon of ["off", "on"])
+				for (const closed of [false, true]) {
+					const [width, height] = size;
+					const name = `${width}x${height}-${TAB_TITLES.indexOf(title)}-${icon}`;
+					const page = await host.page(
+						windowQuery(
+							POPUP_ROW,
+							closed ? "collapsed" : "active",
+							size,
+							samples,
+							{ title, icon },
+						),
+					);
+					try {
+						const titleWidth = Math.round(
+							await page
+								.locator(`${TITLE_TEXT} > p`)
+								.evaluate(
+									(p) =>
+										p.getBoundingClientRect().width +
+										Number.parseFloat(getComputedStyle(p).marginLeft),
+								),
+						);
+						const box = await boxOf(page, TARGET);
+						const shown = await shoot(page, box);
+						const drawn = drawPopupWindow(
+							state,
+							tab,
+							width,
+							height,
+							titleWidth,
+							closed,
+						);
+						if (closed) {
+							shot("closed", name, { shown, reference: drawn });
+							continue;
+						}
+						const own = tabRect(titleWidth);
+						shot("tab", name, {
+							shown: crop(shown, own),
+							reference: crop(drawn, own),
+						});
+						const { image } = samples.compose(width, height);
+						const content = {
+							x: insets.left,
+							y: insets.top,
+							w: width,
+							h: height,
+						};
+						shot("frame", name, {
+							shown,
+							reference: image,
+							masks: [content, own, tabRect(plate), titleRect],
+						});
+						for (const corner of ["left", "right"]) {
+							const at = await boxOf(
+								page,
+								`${TARGET} > [data-classicy-corner="top-${corner}"]`,
+							);
+							const inWindow = { ...at, x: at.x - box.x, y: at.y - box.y };
+							shot("grow-box", `${name}-${corner}`, {
+								shown: crop(shown, inWindow),
+								reference: crop(image, inWindow),
+							});
+						}
+						const end = await page
+							.locator(`${TARGET} > .classicyWindowContents`)
+							.evaluate((contents) => {
+								const { bottom = 0 } =
+									contents.parentElement?.getBoundingClientRect() ?? {};
+								return bottom - contents.getBoundingClientRect().bottom;
+							});
+						if (end === insets.bottom) continue;
+						wrong++;
+						say(
+							`  ${part}-${name}: the contents end ${end}px above the window's bottom, not ${insets.bottom}px`,
+						);
+					} finally {
+						await page.context().close();
+					}
+				}
+	const sizes = CHECK_SIZES.map(([width, height]) => `${width}x${height}`);
+	for (const [kind, each] of Object.entries(results))
+		wrong += sayState(`${part} ${kind}`, status, sizes, each);
+	return wrong;
 }
 
 /** The room that a tight title leaves beside it; less than none cuts it. */
@@ -731,6 +863,12 @@ async function main(): Promise<number> {
 				);
 		for (const { part } of models) {
 			if (!windowRow(part)) continue;
+			if (part === POPUP_ROW.part) {
+				const status = statusOf(part);
+				const different = await checkPopup(host, source, status, keep);
+				if (status !== "approximate") wrong += different;
+				continue;
+			}
 			for (const state of WINDOW_STATES) {
 				const status = statusOf(part);
 				const different = await checkWindow(

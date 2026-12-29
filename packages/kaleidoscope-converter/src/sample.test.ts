@@ -105,6 +105,7 @@ describe("sampleWindow", () => {
 		// The title's plate, and the fill after the title group.
 		expect(cells[4]).toEqual({
 			edge: "top",
+			code: 5,
 			src: { x: 91, y: 0, w: 1, h: 36 },
 			a: { x: 128, y: 0, w: 60, h: 36 },
 			b: { x: 238, y: 0, w: 60, h: 36 },
@@ -113,6 +114,7 @@ describe("sampleWindow", () => {
 		});
 		expect(cells[6]).toEqual({
 			edge: "top",
+			code: 8,
 			src: { x: 97, y: 0, w: 8, h: 36 },
 			a: { x: 193, y: 0, w: 57, h: 36 },
 			b: { x: 303, y: 0, w: 167, h: 36 },
@@ -239,6 +241,22 @@ describe("sampleWindow", () => {
 			for (const [, , , , options] of compose.mock.calls)
 				expect(options?.sideTitle).toBe(false);
 		}
+	});
+
+	it("samples a pop-up window as its family", () => {
+		const compose = vi.mocked(composeWindowChrome);
+		const familyOf = (from: SchemeSource, typeName: string) => {
+			compose.mockClear();
+			samplesOf(from, typeName, "active", false);
+			return compose.mock.calls.map(([, , , , options]) => options);
+		};
+		const added = withAddedWindowType(source, "popup-window", "dialog");
+		const popup = familyOf(added, "popup-window");
+		expect(popup).toHaveLength(4);
+		for (const options of popup)
+			expect(options).toMatchObject({ popupFamily: true });
+		for (const options of familyOf(added, "dialog"))
+			expect(options).toMatchObject({ popupFamily: false });
 	});
 
 	it("samples the inactive state from its own art", () => {

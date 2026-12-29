@@ -865,9 +865,10 @@ describe("fitFrameState", () => {
 		paste(padded, samples.template, 0, 0);
 		const cells = samples.cells.map((each) => {
 			const taller = (rect: Rect) => ({ ...rect, h: rect.h + 3 });
-			const { edge, src, a, b, wide, odd } = each;
+			const { edge, code, src, a, b, wide, odd } = each;
 			return {
 				edge,
+				code,
 				src: taller(src),
 				a: taller(a),
 				b: taller(b),
