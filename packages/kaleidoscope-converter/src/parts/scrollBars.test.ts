@@ -305,6 +305,29 @@ describe("convertScrollBars", () => {
 		).toBe("exact");
 	});
 
+	it("says when the track shows through a thumb with clear pixels", async () => {
+		const reason =
+			"the track shows through the clear pixels of the thumb, where Scriptoscope draws nothing";
+		const { bars } = await convertFork(cleared(-10206, "x", [10, 11]));
+		expect(bars.reports[0]).toEqual({
+			...ACROSS,
+			status: "approximate",
+			// Two columns of 16 pixels, in the five states that show this thumb.
+			differingPixels: 2 * 16 * 5 * 2,
+			reason,
+		});
+		expect(bars.reports).toContainEqual(DOWN);
+
+		// Not where something else differs as well: Scriptoscope draws a clear
+		// pixel of an arrow in the color it has under its mask.
+		const { bars: others } = await convertFork(
+			cleared(-10206, "x", [10, 11]),
+			cleared(-8287, "x", [8]),
+		);
+		expect(others.reports[0].status).toBe("approximate");
+		expect(others.reports[0]).not.toHaveProperty("reason");
+	});
+
 	it("sets the bar's thickness through the theme", () => {
 		expect(converted.measurements).toEqual({ window: { scrollbarSize: 16 } });
 	});

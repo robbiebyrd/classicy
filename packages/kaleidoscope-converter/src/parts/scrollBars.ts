@@ -332,20 +332,54 @@ function drawThumb(empty: Image, { strip, thumb, beside }: Look, at: number) {
 	return drawn;
 }
 
-/** The fewest pixels that differ, with the thumb at any place of the bar. */
-function leastDifferent(look: Look, composed: Image): number {
-	const { strip, thumb } = look;
-	const length = lengthAlong(composed, strip.axis);
-	const empty = drawEmpty(look, length);
-	const room = thumb ? length - lengthAlong(thumb, strip.axis) : 0;
-	let least = differingPixels(drawThumb(empty, look, 0), composed);
-	for (let at = 1; at <= room && least > 0; at++)
-		least = Math.min(
-			least,
-			differingPixels(drawThumb(empty, look, at), composed),
-		);
-	return least;
+/** A picture without its pixels under the thumb's clear ones. */
+function withoutHoles(drawn: Image, thumb: Image, x: number, y: number): Image {
+	const cut = createImage(drawn.width, drawn.height);
+	cut.data.set(drawn.data);
+	for (let i = 0; i < thumb.data.length / 4; i++) {
+		if (thumb.data[i * 4 + 3] !== 0) continue;
+		const column = x + (i % thumb.width);
+		if (column >= drawn.width) continue;
+		const row = y + Math.floor(i / thumb.width);
+		const at = (row * drawn.width + column) * 4;
+		cut.data.fill(0, at, at + 4);
+	}
+	return cut;
 }
+
+/**
+ * Compares a bar with Scriptoscope's, its thumb at the place that leaves the
+ * fewest different pixels. `inHoles` says that all of them are where the thumb
+ * is clear.
+ */
+function compareLook(
+	look: Look,
+	composed: Image,
+): { different: number; inHoles: boolean } {
+	const { strip, thumb } = look;
+	const { axis } = strip;
+	const length = lengthAlong(composed, axis);
+	const empty = drawEmpty(look, length);
+	if (!thumb)
+		return { different: differingPixels(empty, composed), inHoles: false };
+	let best = { different: Number.POSITIVE_INFINITY, at: 0, drawn: empty };
+	const room = Math.max(0, length - lengthAlong(thumb, axis));
+	for (let at = 0; at <= room && best.different > 0; at++) {
+		const drawn = drawThumb(empty, look, at);
+		const different = differingPixels(drawn, composed);
+		if (different < best.different) best = { different, at, drawn };
+	}
+	const cut = (image: Image) =>
+		withoutHoles(image, thumb, ...placeOn(axis, best.at));
+	return {
+		different: best.different,
+		inHoles: differingPixels(cut(best.drawn), cut(composed)) === 0,
+	};
+}
+
+/** Scriptoscope paints no track under the thumb, so its clear pixels stay clear. */
+const HOLES_REASON =
+	"the track shows through the clear pixels of the thumb, where Scriptoscope draws nothing";
 
 /**
  * Scriptoscope's drawings that a bar is compared with. It draws a thumb at a
@@ -373,6 +407,7 @@ async function checkBar(
 	looks: Record<StateName, Look>,
 ): Promise<Check[] | null> {
 	const checks: Check[] = [];
+	let onlyInHoles = true;
 	for (const length of CHECK_LENGTHS)
 		for (const [state, options] of COMPOSITIONS) {
 			const composed = await tryCompose(async () => {
@@ -385,14 +420,18 @@ async function checkBar(
 				return drawn;
 			});
 			if (!composed) return null;
-			const different = leastDifferent(looks[state], composed);
+			const { different, inHoles } = compareLook(looks[state], composed);
+			if (different > 0) onlyInHoles &&= inHoles;
 			checks.push({
 				status: different === 0 ? "exact" : "approximate",
 				differingPixels: different,
 				checkedSizes: [`${composed.width}x${composed.height}`],
 			});
 		}
-	return checks;
+	if (!onlyInHoles) return checks;
+	return checks.map((check) =>
+		check.status === "exact" ? check : { ...check, reason: HOLES_REASON },
+	);
 }
 
 /**
