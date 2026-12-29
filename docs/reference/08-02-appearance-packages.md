@@ -100,6 +100,14 @@ particular (Part B ruling R10, story 0088-sz9):
   `::after`, in flow after it, is pulled back up over it from the box's
   outer border edge. Platinum paints its dither on `::before` and its glyph
   art on `::after`; set `background-*` on them, not their size;
+- a utility window whose title bar runs down its left side
+  (`classicyWindowUtilitySide` on its root, written only under a layout with
+  `window.sideTitleBar`, §4.1) has its bar laid out as a column, the
+  contents beside it, and keeps its height when collapsed. A package that
+  sets the key draws the bar on that class. A rule of its own that gives
+  every utility window's bar, contents or collapsed window a height beats
+  the base sheet there, so the package sets those heights back to `auto`
+  on the class, as Platinum does;
 - a menu divider (`.classicySeparatorHorizontal` in any menu) stretches
   across the menu and is pulled out over the menu's padding to its full
   inner width; a package sets only its border colors.

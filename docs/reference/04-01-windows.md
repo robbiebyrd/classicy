@@ -27,6 +27,7 @@ manager. Must be a descendant of `ClassicyApp`.
 | `appMenu` / `contextMenu` | `ClassicyMenuItem[]` | — (under `layout.window.systemMenu` a right-click on the title bar shows the window pop-up menu instead; `contextMenu` keeps the body, "The window pop-up (system) menu", below) |
 | `alwaysOnTop` / `contentFrame` / `dimContents` | `boolean` | `false` / `false` / `true` (`dimContents` only picks the inactive contents' class, `classicyWindowContentsDimmed` or `…NotDimmed`; neither shipped package fades either, as Mac OS 8.1, 8.5 and System 7.5 draw an inactive window's contents as they are) |
 | `utilityTitle` | `boolean` | `false`: a utility window draws `title` in its drag region, between two bands of the windoid's texture, with no proxy icon (the bar gets `classicyWindowTitleBarUtilityTitle` and the window's root `classicyWindowUtilityTitled`, so a package may give that bar a height of its own and the collapsed window with it; Platinum draws its dots on both bands and the bar a row taller above and below its boxes), as the Application Switcher's palette does (§4.12) |
+| `titleBarSide` | `"top" \| "left"` | `"top"`: the side a utility window's title bar runs along. `"left"` puts it down the left side, with no title text, under a package whose layout has `window.sideTitleBar`; under any other, and on a document or `modal` window, the bar is on top (["Platinum's window chrome"](#platinums-window-chrome-mac-os-85-else-81), "Floating windows") |
 | `onZoomBox` | `(keys: { option, shift }) => boolean` | — : replaces what the zoom box does (it no longer zooms); called with the Option and Shift keys held at the press, and returns whether the window now draws larger, the `zoomed` of the `zoom` event the package hears (its zoom sound). The palette sets its options this way |
 | `analyticsPath` / `analyticsExclude` | `string` / `boolean` | derived / `false` (see §9) |
 | `onCloseFunc` | `(id: string) => void` | — |
@@ -792,6 +793,25 @@ compiled sheet on each reference's box and compares the pixels).
   (`utilityTitle`) the bar is a row taller above and below the boxes, as
   Mac OS 8.5's Application Switcher draws it, the title in the small font,
   bold. Dragged or resized, every window draws the dotted outline alone.
+
+  A utility window's title bar may run down its left side instead
+  (`titleBarSide="left"`), under any package whose layout sets
+  `window.sideTitleBar` (§8, "Layout declarations"). The window's root then
+  has the class `classicyWindowUtilitySide`. From the top the bar holds the
+  close box, the drag region, the zoom box and the collapse box, with the
+  contents beside it. It draws no title text: `utilityTitle`, and a layout's
+  `window.utilityTitle`, are ignored, and `title` still names the window to
+  assistive technology. Collapsed, the window keeps the height it has open
+  and gives up its width, so the bar alone is left, its three boxes in
+  reach. The smallest size of a resizable one holds the whole bar, with the
+  grow box beside it. A side-titled window does not support `header`, which
+  would stand as a column beside the contents. Under a package without the
+  key the prop changes nothing: the bar is on top, the class is absent, and
+  the window collapses to its bar. The form is that of Mac OS 8.5's
+  Application Switcher set to run across (§4.12), and Platinum draws the bar
+  as 8.5 does: ten columns wide, the boxes against its ends, the dots
+  between them, and the collapse box's two lines running down the box
+  (`platinum-85-switcher-horizontal.png`).
 - **Menu bar.** Mac OS 8.5's, pixel for pixel (`_MenuBar.scss`; 8.1's is
   the same but for two corner pixels): twenty rows, the face between a
   raised bevel, white along its top row and left column, #999999 along its
