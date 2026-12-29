@@ -802,11 +802,56 @@ function Lists() {
 }
 
 const MENU_ITEMS: ClassicyMenuItem[] = [
-	{ id: "one", title: "One" },
+	// Always highlighted: the pull-down list of this page shows no highlight
+	// under the pointer.
+	{ id: "one", title: "One", className: "hover" },
 	{ id: "two", title: "Two" },
 	{ id: "spacer" },
 	{ id: "three", title: "Three" },
 ];
+
+/** What a menu's own art is not: its text and its rows. */
+const MENU_CSS = `
+[data-check^="menu"] > * { visibility: hidden; }
+`;
+
+/** The small and the mini button are not on whole pixels at their own size. */
+const POP_UP_SIZES = {
+	medium: {},
+	small: { boxSizing: "border-box", height: 28 },
+	mini: { boxSizing: "border-box", width: 18, height: 18 },
+} as const;
+
+/**
+ * A pop-up button. The pressed one has the classes of an open one, and is not
+ * opened: its list would lie over it.
+ */
+function PopUp({
+	size,
+	state,
+}: {
+	size: keyof typeof POP_UP_SIZES;
+	state: string;
+}) {
+	const id = `popup-${size}-${state}`;
+	const pressed = state === "pressed";
+	useEffect(() => {
+		document
+			.getElementById(id)
+			?.querySelector(".classicyPopUpMenuIndicator")
+			?.classList.toggle("open", pressed);
+	});
+	return (
+		<ClassicyPopUpMenu
+			id={id}
+			size={size}
+			className={pressed ? "open" : undefined}
+			style={POP_UP_SIZES[size]}
+			options={[{ value: "a", label: " " }]}
+			disabled={state === "disabled"}
+		/>
+	);
+}
 
 function Menus() {
 	const surfaces = [
@@ -815,6 +860,15 @@ function Menus() {
 	] as const;
 	return (
 		<>
+			<style>{MENU_CSS}</style>
+			<Check part="menu-bar" state="background" size={[405, 20]} find="ul">
+				<ul className="classicyDesktopMenu" />
+			</Check>
+			<Check part="menu-bar" state="gripPressed" size={[40, 20]} find="li">
+				<ul className="classicyDesktopMenu">
+					<li className="classicyDesktopMenuAppSwitcherGrip pressed" />
+				</ul>
+			</Check>
 			{surfaces.flatMap(([part, list]) =>
 				["background", "selected", "divider"].map((state) => (
 					<Check
@@ -829,7 +883,6 @@ function Menus() {
 								divider: "hr",
 							}[state]
 						}
-						press={state === "selected" ? "" : undefined}
 					>
 						{part === "menu" ? (
 							<ClassicyMenu
@@ -858,14 +911,8 @@ function Menus() {
 						state={size === "medium" ? state : `${size}-${state}`}
 						size={[121, 24]}
 						find=".classicyPopUpMenu"
-						press={state === "pressed" ? "button" : undefined}
 					>
-						<ClassicyPopUpMenu
-							id={`popup-${size}-${state}`}
-							size={size}
-							options={[{ value: "a", label: " " }]}
-							disabled={state === "disabled"}
-						/>
+						<PopUp size={size} state={state} />
 					</Check>
 				)),
 			)}
@@ -879,7 +926,6 @@ const OUTSIDE: readonly (readonly [
 	selector: string,
 	press?: string,
 ])[] = [
-	["menu-bar|background", "ul.classicyDesktopMenu"],
 	[
 		"menu-bar|item",
 		"ul.classicyDesktopMenu > li.classicyMenuItem:nth-child(2)",
