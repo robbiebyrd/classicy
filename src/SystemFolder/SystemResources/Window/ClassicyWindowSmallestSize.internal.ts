@@ -17,6 +17,8 @@
  * is `[0, 0]`.
  */
 
+import { hasClassicySideTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
+
 /** `el`'s own descendants matching `selector`: none inside a nested window. */
 const own = (el: HTMLElement, selector: string): Element[] =>
 	Array.from(el.querySelectorAll(selector)).filter(
@@ -25,6 +27,60 @@ const own = (el: HTMLElement, selector: string): Element[] =>
 
 /** Laid out: a box with an area (a part a package hides has none). */
 const drawn = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
+
+/** The drawn boxes of `el`'s title bar (close, zoom, collapse, help). */
+const controlBoxes = (el: HTMLElement): DOMRect[] =>
+	own(el, ".classicyWindowTitleBar [data-classicy-control]")
+		.map((part) => part.getBoundingClientRect())
+		.filter(drawn);
+
+/** The width of a window's frame (padding plus border) on each side. */
+type Frame = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * The smallest border-box `[width, height]` of the window `el`, whose title
+ * bar runs down its left side (`hasClassicySideTitleBar`), drawn at `win`.
+ */
+function sideTitledSmallestSize(
+	el: HTMLElement,
+	win: DOMRect,
+	frame: Frame,
+	grow: DOMRect | undefined,
+): [number, number] {
+	const bar = own(el, ".classicyWindowTitleBar")[0]?.getBoundingClientRect();
+	const barEnd =
+		bar && drawn(bar) ? Math.max(frame.left, bar.right - win.left) : frame.left;
+
+	// The boxes lie above or below the title area. The window's center tells
+	// them apart only where there is none: at the smallest height the boxes at
+	// the bottom reach past it.
+	const title = own(el, ".classicyWindowTitle")[0]?.getBoundingClientRect();
+	const middle =
+		title && (title.width > 0 || title.height > 0)
+			? (title.top + title.bottom) / 2
+			: (win.top + win.bottom) / 2;
+	let topEnd = frame.top;
+	let bottomEnd = frame.bottom;
+	for (const box of controlBoxes(el)) {
+		if ((box.top + box.bottom) / 2 < middle)
+			topEnd = Math.max(topEnd, box.bottom - win.top);
+		else bottomEnd = Math.max(bottomEnd, win.bottom - box.top);
+	}
+	const height = topEnd + bottomEnd;
+	if (!grow) return [barEnd + frame.right, height];
+
+	return [
+		(grow.left + grow.right) / 2 > (win.left + win.right) / 2
+			? barEnd + (win.right - grow.left)
+			: Math.max(barEnd, grow.right - win.left) + frame.right,
+		Math.max(
+			height,
+			(grow.top + grow.bottom) / 2 > (win.top + win.bottom) / 2
+				? win.bottom - grow.top
+				: grow.bottom - win.top + frame.bottom,
+		),
+	];
+}
 
 /**
  * The smallest content-box `[width, height]` of the window `el`, whose frame
@@ -38,6 +94,16 @@ const drawn = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
  * - Width: the title bar's boxes nearest each side (close on the left; zoom
  *   and collapse on the right under Platinum), side by side, and the grow box
  *   with the frame on its other side.
+ *
+ * With its title bar down its left side (`hasClassicySideTitleBar`) the two
+ * axes change places:
+ *
+ * - Height: the boxes above the bar's title area (close) and those below it
+ *   (zoom and collapse), one group over the other, and never less than the
+ *   grow box with the frame.
+ * - Width: the bar, and the grow box clear of it; the right frame in the grow
+ *   box's place where there is none. A grow box in a left corner shares the
+ *   bar's band, as one in a top corner does above.
  */
 export function classicyWindowSmallestSize(
 	el: HTMLElement,
@@ -47,11 +113,26 @@ export function classicyWindowSmallestSize(
 	if (!drawn(win)) return [0, 0];
 	const style = getComputedStyle(el);
 	const px = (value: string) => Number.parseFloat(value) || 0;
-	const frame = {
+	const frame: Frame = {
 		left: px(style.paddingLeft) + px(style.borderLeftWidth),
 		right: px(style.paddingRight) + px(style.borderRightWidth),
+		top: px(style.paddingTop) + px(style.borderTopWidth),
 		bottom: px(style.paddingBottom) + px(style.borderBottomWidth),
 	};
+	const growRect = own(
+		el,
+		".classicyWindowResizer",
+	)[0]?.getBoundingClientRect();
+	const grow = growRect && drawn(growRect) ? growRect : undefined;
+
+	// Whole pixels, up (a thousandth of slack for the rects' float noise).
+	const content = (width: number, height: number): [number, number] => [
+		Math.max(0, Math.ceil(width - chrome[0] - 0.001)),
+		Math.max(0, Math.ceil(height - chrome[1] - 0.001)),
+	];
+
+	if (hasClassicySideTitleBar(el))
+		return content(...sideTitledSmallestSize(el, win, frame, grow));
 
 	const top = own(
 		el,
@@ -61,14 +142,12 @@ export function classicyWindowSmallestSize(
 		.filter(drawn);
 	const topEnd = Math.max(0, ...top.map((rect) => rect.bottom - win.top));
 
-	const growEl = own(el, ".classicyWindowResizer")[0];
-	const grow = growEl?.getBoundingClientRect();
 	const centerX = (win.left + win.right) / 2;
 	const centerY = (win.top + win.bottom) / 2;
 
 	let height = topEnd + frame.bottom;
 	let width = 0;
-	if (grow && drawn(grow)) {
+	if (grow) {
 		height =
 			(grow.top + grow.bottom) / 2 > centerY
 				? Math.max(height, topEnd + (win.bottom - grow.top))
@@ -82,18 +161,12 @@ export function classicyWindowSmallestSize(
 	// The boxes on each side of the title bar, by the side they are nearer.
 	let leftEnd = 0;
 	let rightEnd = 0;
-	for (const box of own(el, ".classicyWindowTitleBar [data-classicy-control]")
-		.map((part) => part.getBoundingClientRect())
-		.filter(drawn)) {
+	for (const box of controlBoxes(el)) {
 		if ((box.left + box.right) / 2 < centerX)
 			leftEnd = Math.max(leftEnd, box.right - win.left);
 		else rightEnd = Math.max(rightEnd, win.right - box.left);
 	}
 	width = Math.max(width, leftEnd + rightEnd);
 
-	// Whole pixels, up (a thousandth of slack for the rects' float noise).
-	return [
-		Math.max(0, Math.ceil(width - chrome[0] - 0.001)),
-		Math.max(0, Math.ceil(height - chrome[1] - 0.001)),
-	];
+	return content(width, height);
 }

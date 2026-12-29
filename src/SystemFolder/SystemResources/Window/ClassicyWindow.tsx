@@ -2277,6 +2277,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		packageId,
 		menuBarPlacement,
 		windowType,
+		sideBar,
 		closable,
 		zoomable,
 		collapsable,

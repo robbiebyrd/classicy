@@ -13,6 +13,10 @@ import {
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import {
+	CLASSICY_WINDOW_SIDE_TITLE_BAR_CLASS,
+	hasClassicySideTitleBar,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
 const mockPlayer = vi.hoisted(() => vi.fn());
@@ -124,7 +128,10 @@ describe("ClassicyWindow titleBarSide", () => {
 		mockCollapsed.value = false;
 		registerPackage(true);
 	});
-	afterEach(() => resetClassicyAppearancePackagesForTests());
+	afterEach(() => {
+		vi.restoreAllMocks();
+		resetClassicyAppearancePackagesForTests();
+	});
 
 	it("has the side class under a package with the key", () => {
 		const root = renderRoot({ windowType: "utility", titleBarSide: "left" });
@@ -194,6 +201,64 @@ describe("ClassicyWindow titleBarSide", () => {
 		const top = renderRoot({ windowType: "utility", titleBarSide: "top" });
 		expect(top.style.width).toBe("300px");
 		expect(top.style.height).toBe("");
+	});
+
+	// `ClassicyWindow.tsx` writes the class as a literal, for the guard of
+	// classes that occur together; the measures look for the constant.
+	it("names the class the measures look for", () => {
+		const root = renderRoot({ windowType: "utility", titleBarSide: "left" });
+		expect(
+			Array.from(root.classList).filter((name) => name.endsWith("Side")),
+		).toEqual([CLASSICY_WINDOW_SIDE_TITLE_BAR_CLASS]);
+		expect(hasClassicySideTitleBar(root)).toBe(true);
+		expect(hasClassicySideTitleBar(renderRoot({ windowType: "utility" }))).toBe(
+			false,
+		);
+	});
+
+	it("measures its smallest size again when its bar changes sides", () => {
+		const rect = (left: number, top: number, width: number, height: number) =>
+			new DOMRect(left, top, width, height);
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: Element) {
+				const side =
+					this.closest(".classicyWindow")?.classList.contains(
+						CLASSICY_WINDOW_SIDE_TITLE_BAR_CLASS,
+					) ?? false;
+				if (this.matches(".classicyWindow")) return rect(0, 0, 300, 200);
+				if (this.matches(".classicyWindowTitleBar"))
+					return side ? rect(0, 0, 10, 200) : rect(0, 0, 300, 10);
+				if (this.matches('[data-classicy-control="close"]'))
+					return rect(0, 0, 10, 10);
+				if (this.matches('[data-classicy-control="collapse"]'))
+					return side ? rect(0, 190, 10, 10) : rect(290, 0, 10, 10);
+				return rect(0, 0, 0, 0);
+			},
+		);
+		const ui = (titleBarSide: "top" | "left") => (
+			<ClassicyWindow
+				id="TestWindow"
+				appId="TestApp"
+				title="Test"
+				windowType="utility"
+				resizable
+				zoomable={false}
+				minimumSize={[0, 0]}
+				titleBarSide={titleBarSide}
+			>
+				<p>content</p>
+			</ClassicyWindow>
+		);
+		const minimum = () => {
+			const root = document.querySelector<HTMLElement>(".classicyWindow");
+			return [root?.style.minWidth, root?.style.minHeight];
+		};
+		const view = render(ui("top"));
+		// The two boxes side by side, under a bar 10 deep.
+		expect(minimum()).toEqual(["20px", "10px"]);
+		view.rerender(ui("left"));
+		// The bar's width, and the two boxes one above the other.
+		expect(minimum()).toEqual(["10px", "20px"]);
 	});
 
 	it("still names the window", () => {

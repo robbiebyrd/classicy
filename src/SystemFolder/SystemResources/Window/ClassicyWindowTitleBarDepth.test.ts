@@ -6,27 +6,27 @@ import { classicyWindowTitleBarDepth } from "@/SystemFolder/SystemResources/Wind
 // nothing out, so the rects are stubbed as Platinum draws them, the window's
 // top at 66 and its title bar's 20 rows from 67, the line under it at 87.
 
-const rect = (top: number, height: number) =>
+const rect = (top: number, height: number, width = 374) =>
 	({
 		top,
 		bottom: top + height,
 		left: 133,
-		right: 507,
-		width: 374,
+		right: 133 + width,
+		width,
 		height,
 		x: 133,
 		y: top,
 		toJSON: () => ({}),
 	}) as DOMRect;
 
-const windowWith = (bar?: { top: number; height: number }) => {
+const windowWith = (bar?: { top: number; height: number; width?: number }) => {
 	const win = document.createElement("div");
 	win.className = "classicyWindow";
 	win.getBoundingClientRect = () => rect(66, 125);
 	if (bar) {
 		const title = document.createElement("div");
 		title.className = "classicyWindowTitleBar";
-		title.getBoundingClientRect = () => rect(bar.top, bar.height);
+		title.getBoundingClientRect = () => rect(bar.top, bar.height, bar.width);
 		win.append(title);
 	}
 	document.body.append(win);
@@ -64,6 +64,13 @@ describe("classicyWindowTitleBarDepth", () => {
 		expect(
 			classicyWindowTitleBarDepth(windowWith({ top: 66, height: 0 })),
 		).toBe(0);
+	});
+
+	it("is nothing for a bar down the side", () => {
+		const win = windowWith({ top: 66, height: 60, width: 10 });
+		expect(classicyWindowTitleBarDepth(win)).toBe(60);
+		win.classList.add("classicyWindowUtility", "classicyWindowUtilitySide");
+		expect(classicyWindowTitleBarDepth(win)).toBe(0);
 	});
 
 	it("reads only the window's own title bar, never a nested window's", () => {

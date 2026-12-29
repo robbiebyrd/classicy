@@ -11,6 +11,7 @@
 
 import { classicyDesktopBox } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktopBox.internal";
 import { classicyMenuInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
+import { hasClassicySideTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
 
 /** Whether a computed `overflow-x`/`-y` value clips what the user cannot scroll to. */
 const clipsUnscrolled = (value: string) =>
@@ -155,12 +156,15 @@ export function classicyWindowStructureShadow(
  * How far down from the window `el`'s top its content region's frame
  * starts, in whole px: the rows of the title bar it draws above it (the
  * title bar's bottom edge less the window's top), 0 for a window that
- * draws none (a fixed alert's or dialog's, `display: none`). A movable
- * alert box under Platinum draws 21: Mac OS 8.5's 20-row red title bar and
- * the line under it. The Finder places such an alert's content where Mac
- * OS 8.1 placed its fixed box (`resolvePosition`'s `"finderAlert"`).
+ * draws none (a fixed alert's or dialog's, `display: none`) and for one
+ * whose bar runs down its left side (`hasClassicySideTitleBar`), whose
+ * content starts beside the bar. A movable alert box under Platinum draws
+ * 21: Mac OS 8.5's 20-row red title bar and the line under it. The Finder
+ * places such an alert's content where Mac OS 8.1 placed its fixed box
+ * (`resolvePosition`'s `"finderAlert"`).
  */
 export function classicyWindowTitleBarDepth(el: HTMLElement): number {
+	if (hasClassicySideTitleBar(el)) return 0;
 	const bar = el.querySelector<HTMLElement>(":scope > .classicyWindowTitleBar");
 	if (!bar) return 0;
 	const box = bar.getBoundingClientRect();
