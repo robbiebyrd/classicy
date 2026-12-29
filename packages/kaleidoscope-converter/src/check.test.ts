@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CHECK_SIZES, checkFrameState } from "./check.ts";
+import {
+	CHECK_SIZES,
+	checkDrawn,
+	checkFrameState,
+	tryCompose,
+	UNCHECKED_REASON,
+} from "./check.ts";
 import { type FrameState, fitFrameState } from "./models/frame.ts";
 import { createImage, type Image, paste } from "./pixels.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
@@ -167,5 +173,66 @@ describe("checkFrameState", () => {
 			differingPixels: 8 * 9,
 			checkedSizes: SIZES,
 		});
+	});
+});
+
+describe("checkDrawn", () => {
+	const blue = (width: number, height: number) =>
+		plain(width, height, [0, 0, 255, 255]);
+	const sizes = [
+		[97, 27],
+		[30, 12],
+	] as const;
+
+	it("gives nothing without a drawing to compare with", () => {
+		expect(checkDrawn(blue, () => null, sizes)).toBeNull();
+		expect(
+			checkDrawn(blue, (w, h) => (w === 97 ? blue(w, h) : null), sizes),
+		).toBeNull();
+		expect(UNCHECKED_REASON).toBe(
+			"Scriptoscope has no drawing to check it against",
+		);
+	});
+
+	it("is exact when every pixel agrees at every size", () => {
+		expect(checkDrawn(blue, blue, sizes)).toEqual({
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: ["97x27", "30x12"],
+		});
+	});
+
+	it("is approximate with the pixels that differ at all the sizes", () => {
+		const spotted = (width: number, height: number) => {
+			const image = blue(width, height);
+			image.data.set([255, 0, 0, 255], (width + 3) * 4);
+			return image;
+		};
+		expect(checkDrawn(blue, spotted, sizes)).toEqual({
+			status: "approximate",
+			differingPixels: 2,
+			checkedSizes: ["97x27", "30x12"],
+		});
+	});
+});
+
+describe("tryCompose", () => {
+	it("reads a compositor that fails as no drawing", async () => {
+		const pixels = { width: 1, height: 2, data: [1, 2, 3, 255, 5, 6, 7, 255] };
+		const image = await tryCompose(() => pixels);
+		expect(image).toEqual({
+			width: 1,
+			height: 2,
+			data: new Uint8ClampedArray(pixels.data),
+		});
+		expect(await tryCompose(async () => pixels)).toEqual(image);
+		expect(
+			await tryCompose(() => {
+				throw new Error("document is not defined");
+			}),
+		).toBeNull();
+		expect(
+			await tryCompose(() => Promise.reject(new Error("no canvas"))),
+		).toBeNull();
 	});
 });

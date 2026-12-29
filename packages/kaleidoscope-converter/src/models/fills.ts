@@ -1,4 +1,10 @@
-import { createImage, crop, type Image, paste } from "../pixels.ts";
+import {
+	createImage,
+	crop,
+	equalImages,
+	type Image,
+	paste,
+} from "../pixels.ts";
 import type { Fill, FillMode } from "./frame.ts";
 
 /**
@@ -16,6 +22,25 @@ export const FILL_STEPS: Readonly<
 	stretch: (at, period, length) =>
 		Math.floor(((2 * at + 1) * period - 1) / (2 * length)),
 };
+
+/**
+ * A picture as a fill. One that is the same all along the axis is `solid`,
+ * whatever `mode` says, and is cut to one pixel.
+ */
+export function fillOf(image: Image, mode: FillMode, axis: "x" | "y"): Fill {
+	const { width, height } = image;
+	const [period, thickness] = axis === "x" ? [width, height] : [height, width];
+	const step = crop(image, {
+		x: 0,
+		y: 0,
+		w: axis === "x" ? 1 : width,
+		h: axis === "x" ? height : 1,
+	});
+	const solid: Fill = { image: step, mode: "solid", period: 1 };
+	return equalImages(drawFill(solid, period, thickness, axis), image)
+		? solid
+		: { image, mode, period };
+}
 
 /**
  * Draws a fill in memory as `fillLayer` has the page draw it: `length` pixels
@@ -83,4 +108,29 @@ export function fillLayer(
 	const thickness = axis === "x" ? image.height : image.width;
 	const size = inOrder(place.length, `${thickness}px`);
 	return `${url} ${position} / ${size} no-repeat`;
+}
+
+/**
+ * Lays `source` over `target` with its top left corner at `x`, `y`, as the page
+ * lays one layer over another: a clear pixel leaves what is under it. A
+ * scheme's pictures have no pixel that is half clear.
+ */
+export function layOver(
+	target: Image,
+	source: Image,
+	x: number,
+	y: number,
+): void {
+	for (let row = 0; row < source.height; row++)
+		for (let column = 0; column < source.width; column++) {
+			const from = (row * source.width + column) * 4;
+			const [toX, toY] = [x + column, y + row];
+			if (source.data[from + 3] === 0) continue;
+			if (toX < 0 || toY < 0 || toX >= target.width || toY >= target.height)
+				continue;
+			target.data.set(
+				source.data.subarray(from, from + 4),
+				(toY * target.width + toX) * 4,
+			);
+		}
 }
