@@ -382,7 +382,7 @@ describe("convertScrollBars", () => {
 });
 
 describe("the models of the bars", () => {
-	it("draw each state as the page does, its thumb at the track's start", () => {
+	it("draw each state as the page does, with the thumb where it rests", () => {
 		expect(converted.models.map(({ part }) => part)).toEqual([
 			"scroll-bar.horizontal",
 			"scroll-bar.vertical",
@@ -400,6 +400,13 @@ describe("the models of the bars", () => {
 		paste(expected, artOf(-10206), 16, 0);
 		const drawn = horizontal.draw("normal", 120, 16);
 		expect(drawn && differingPixels(drawn, expected)).toBe(0);
+
+		// The arrow at the end is held until the thumb is at the track's end.
+		const held = drawStrip(stripFromArt(artOf(-8286), "x"), 120);
+		paste(held, crop(artOf(-8285), LAST_ACROSS), 104, 0);
+		paste(held, artOf(-10206), 81, 0);
+		const down = horizontal.draw("pressedDown", 120, 16);
+		expect(down && differingPixels(down, held)).toBe(0);
 
 		const fits = vertical.draw("fits", 16, 120);
 		expect(

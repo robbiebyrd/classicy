@@ -184,8 +184,12 @@ async function checkBar(
 	return checks;
 }
 
-/** A bar as the page draws it, its thumb at the track's start. */
+/**
+ * A bar as the page draws it, its thumb at the track's start. While the arrow
+ * at the end is held it is at the track's end, where that arrow leaves it.
+ */
 function drawBar(
+	state: StateName,
 	{ strip, thumb }: Look,
 	axis: "x" | "y",
 	width: number,
@@ -196,12 +200,14 @@ function drawBar(
 		axis === "x" ? [image.width, image.height] : [image.height, image.width];
 	const [lead, ownThickness] = sizeOf(strip.lead);
 	const [trail] = sizeOf(strip.trail);
-	const least = lead + trail + (thumb ? sizeOf(thumb)[0] : 0);
+	const thumbLength = thumb ? sizeOf(thumb)[0] : 0;
+	const least = lead + trail + thumbLength;
 	if (thickness !== ownThickness || length < least) return null;
 	const drawn = drawStrip(strip, length);
-	// The core places the thumb after the arrow.
+	// The core moves the thumb between the two arrows.
+	const at = state === "pressedDown" ? length - trail - thumbLength : lead;
 	if (thumb)
-		layOver(drawn, thumb, axis === "x" ? lead : 0, axis === "x" ? 0 : lead);
+		layOver(drawn, thumb, axis === "x" ? at : 0, axis === "x" ? 0 : at);
 	return drawn;
 }
 
@@ -356,7 +362,13 @@ async function convertBar(
 				states: Object.keys(looks),
 				draw: (state, width, height) =>
 					Object.hasOwn(looks, state)
-						? drawBar(looks[state as StateName], axis, width, height)
+						? drawBar(
+								state as StateName,
+								looks[state as StateName],
+								axis,
+								width,
+								height,
+							)
 						: null,
 			},
 		],
