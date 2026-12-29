@@ -5,6 +5,7 @@ import type { Page } from "playwright";
 import { CHECK_SIZES } from "../src/check.ts";
 import type { Conversion } from "../src/convert.ts";
 import { drawFill, layOver } from "../src/models/fills.ts";
+import type { WindowRow } from "../src/parts.ts";
 import {
 	createImage,
 	crop,
@@ -41,6 +42,10 @@ import {
 
 const OUT = join(WORK, "out");
 const TARGET = ".hostTarget";
+const TITLE_TEXT = `${TARGET} > .classicyWindowTitleBar .classicyWindowTitleText`;
+/** The window that is also shot with an icon, a header and a tight title. */
+const FORMS_PART = "window.document";
+const ICON_TITLE = "Untitled folder";
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
@@ -181,61 +186,187 @@ function sayState(
 	return different;
 }
 
-/** Shoots a window in one state at every check size. The count that differ. */
+type WindowState = (typeof WINDOW_STATES)[number];
+type Samples = NonNullable<ReturnType<typeof windowSamples>>;
+interface ShownWindow extends Compared {
+	/** Whether the contents end where the frame's bottom side starts. */
+	fits: boolean;
+}
+
+/** Shoots a window in one state at one size, as `extra` has its page. */
+async function checkWindowAt(
+	host: Host,
+	row: WindowRow,
+	state: WindowState,
+	samples: Samples,
+	size: readonly [width: number, height: number],
+	extra: Record<string, string>,
+	name: string,
+	keep: boolean,
+): Promise<ShownWindow> {
+	const [width, height] = size;
+	// The core's own grow box is over the frame's corner until the package
+	// places it (section 5.3 of the plan).
+	const page = await host.page(
+		windowQuery(row, state, size, samples, { grow: "off", ...extra }),
+	);
+	try {
+		const text = page.locator(`${TITLE_TEXT} > p`);
+		// A proxy icon is part of the title: the text starts after it.
+		const titleWidth = (await text.count())
+			? await text.evaluate(
+					(p) =>
+						p.getBoundingClientRect().width +
+						Number.parseFloat(getComputedStyle(p).marginLeft),
+				)
+			: 0;
+		const { image, insets, titleRect } = samples.compose(width, height, {
+			titleWidthPx: Math.round(titleWidth),
+		});
+		const box = await boxOf(page, TARGET);
+		const masks = [
+			{
+				x: insets.left,
+				y: insets.top,
+				w: width,
+				h: state === "collapsed" ? 0 : height,
+			},
+			titleRect,
+		];
+		const header = `${TARGET} > .classicyWindowHeader`;
+		if ((await page.locator(header).count()) > 0) {
+			// Platinum's strip paints a line of its shadow over the frame around
+			// it, until the scheme's strip replaces it (section 6.6).
+			const strip = await boxOf(page, header);
+			masks.push({
+				x: strip.x - box.x - 1,
+				y: strip.y - box.y - 1,
+				w: strip.w + 2,
+				h: strip.h + 2,
+			});
+		}
+		const shown = await shoot(page, box);
+		const result = compare({ name, shown, reference: image, masks }, keep);
+		if (state === "collapsed") return { ...result, fits: true };
+
+		const end = await page.locator(TARGET).evaluate((target) => {
+			const inside = target.querySelectorAll(
+				":scope > :is(.classicyWindowContents, .classicyWindowContentsModal, .classicyWindowHeader)",
+			);
+			const bottoms = [...inside].map(
+				(element) => element.getBoundingClientRect().bottom,
+			);
+			return target.getBoundingClientRect().bottom - Math.max(...bottoms);
+		});
+		const fits = end === insets.bottom;
+		if (!fits)
+			say(
+				`  ${name}: the contents end ${end}px above the window's bottom, not ${insets.bottom}px`,
+			);
+		return { ...result, fits };
+	} finally {
+		await page.context().close();
+	}
+}
+
+/** The pixels that differ, and one for each window its contents do not fit. */
+const wrongIn = (results: ShownWindow[]) =>
+	results.reduce((sum, { different, fits }) => sum + different + +!fits, 0);
+
+/** Shoots a window in one state at every check size. The count that is wrong. */
 async function checkWindow(
 	host: Host,
 	source: SchemeSource,
 	part: string,
-	state: (typeof WINDOW_STATES)[number],
+	state: WindowState,
 	status: string,
 	keep: boolean,
 ): Promise<number | null> {
 	const row = windowRow(part);
 	const samples = row && windowSamples(source, row, state);
 	if (!row || !samples) return null;
-	const results: Compared[] = [];
-	const sizes: string[] = [];
-	for (const [width, height] of CHECK_SIZES) {
-		const size = `${width}x${height}`;
-		// The core's own grow box is over the frame's corner until the package
-		// places it (section 5.3 of the plan).
-		const page = await host.page(
-			windowQuery(row, state, [width, height], samples, { grow: "off" }),
+	const results: ShownWindow[] = [];
+	const sizes = CHECK_SIZES.map(([width, height]) => `${width}x${height}`);
+	for (const [i, size] of CHECK_SIZES.entries()) {
+		const name = `${part}-${state}-${sizes[i]}`;
+		results.push(
+			await checkWindowAt(host, row, state, samples, size, {}, name, keep),
 		);
-		try {
-			const text = page.locator(
-				`${TARGET} > .classicyWindowTitleBar .classicyWindowTitleText > p`,
-			);
-			const titleWidth = (await text.count())
-				? await text.evaluate((p) => p.getBoundingClientRect().width)
-				: 0;
-			const { image, insets, titleRect } = samples.compose(width, height, {
-				titleWidthPx: Math.round(titleWidth),
-			});
-			const content = {
-				x: insets.left,
-				y: insets.top,
-				w: width,
-				h: state === "collapsed" ? 0 : height,
-			};
-			const shown = await shoot(page, await boxOf(page, TARGET));
+	}
+	sayState(`${part} ${state}`, status, sizes, results);
+	return wrongIn(results);
+}
+
+/** The room that a tight title leaves beside it; less than none cuts it. */
+const TIGHT = [20, 12, 6, 1, 0, -1, -30];
+
+/** The document window with a title's icon, a header strip and a tight title. */
+async function checkWindowForms(
+	host: Host,
+	source: SchemeSource,
+	status: string,
+	keep: boolean,
+): Promise<number> {
+	const row = windowRow(FORMS_PART);
+	if (!row) return 0;
+	let wrong = 0;
+	const check = async (
+		form: string,
+		state: WindowState,
+		sizes: readonly (readonly [number, number])[],
+		extra: Record<string, string>,
+	) => {
+		const samples = windowSamples(source, row, state);
+		if (!samples) return;
+		const results: ShownWindow[] = [];
+		const names = sizes.map(([width, height]) => `${width}x${height}`);
+		for (const [i, size] of sizes.entries()) {
+			const name = `${FORMS_PART}-${state}-${form}-${names[i]}`;
 			results.push(
-				compare(
-					{
-						name: `${part}-${state}-${size}`,
-						shown,
-						reference: image,
-						masks: [content, titleRect],
-					},
-					keep,
-				),
+				await checkWindowAt(host, row, state, samples, size, extra, name, keep),
 			);
-			sizes.push(size);
+		}
+		sayState(`${FORMS_PART} ${state}, ${form}`, status, names, results);
+		wrong += wrongIn(results);
+	};
+	// This title's width is even with the icon's room, as that of "Untitled" is
+	// alone. The model puts an odd one a pixel to the left of Scriptoscope's in a
+	// window of an even width, with an icon or without.
+	for (const state of WINDOW_STATES)
+		await check("icon", state, CHECK_SIZES, { icon: "on", title: ICON_TITLE });
+	for (const header of ["standard", "list", "status"])
+		await check(`${header} header`, "active", CHECK_SIZES.slice(0, 2), {
+			header,
+		});
+
+	const samples = windowSamples(source, row, "active");
+	if (!samples) return wrong;
+	for (const icon of ["off", "on"]) {
+		const extra = { title: "A title that only just fits", icon };
+		const [width, height] = CHECK_SIZES[3];
+		const page = await host.page(
+			windowQuery(row, "active", [width, height], samples, extra),
+		);
+		let free: number;
+		try {
+			free = await page
+				.locator(TITLE_TEXT)
+				.evaluate(
+					(text) =>
+						(text.parentElement?.clientWidth ?? 0) -
+						text.getBoundingClientRect().width,
+				);
 		} finally {
 			await page.context().close();
 		}
+		await check(
+			icon === "on" ? "tight title and icon" : "tight title",
+			"active",
+			TIGHT.map((room) => [width - Math.round(free) + room, 120]),
+			extra,
+		);
 	}
-	return sayState(`${part} ${state}`, status, sizes, results);
+	return wrong;
 }
 
 /** The states of the converted controls, each against its model. */
@@ -487,6 +618,9 @@ async function main(): Promise<number> {
 				);
 				if (status === "exact") wrong += different ?? 0;
 			}
+			if (part !== FORMS_PART) continue;
+			const forms = await checkWindowForms(host, source, statusOf(part), keep);
+			if (statusOf(part) === "exact") wrong += forms;
 		}
 		wrong += await checkControls(
 			host,

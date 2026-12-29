@@ -19,7 +19,9 @@ import {
 // It opens each page with Platinum's rules under the scheme's and without them,
 // and prints each paint property that differs. Such a property belongs in the
 // part's reset, unless the part's own rules set it. What the core's own sheet
-// paints is on both pages and is not listed, and neither is a size.
+// paints is on both pages and is not listed, and neither is a size, nor what no
+// page shows. A window is its frame: what stands in its contents, and the face
+// of a dialog's (`dialog.colors`), are other parts.
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
@@ -56,16 +58,27 @@ const PAINT = [
 /** What is also read on a pseudo-element. */
 const PSEUDO = ["content", ...SIDES, "width", "height"];
 
+/** What stands in a window's contents. */
+const IN_CONTENTS = ".classicyWindowContentsInner";
+/** The contents whose face is a part of its own. */
+const FACE = ".classicyWindowContentsModal";
+
 /** An element or a pseudo-element of a part, and its computed style. */
 interface Painted {
 	name: string;
+	/** Whether the page has a box for the element. */
+	shown: boolean;
 	style: Record<string, string>;
 }
 
 /** Reads every element under the roots, in the order of the document. */
 const paintedUnder = (page: Page, roots: string): Promise<Painted[]> =>
 	page.evaluate(
-		({ roots, paint, pseudo }) => {
+		({ roots, paint, pseudo, inContents, face }) => {
+			const isShown = (element: Element | null): boolean =>
+				!element ||
+				(getComputedStyle(element).display !== "none" &&
+					isShown(element.parentElement));
 			const nameOf = (element: Element, root: Element): string => {
 				const own = `${element.tagName.toLowerCase()}${[...element.classList].map((each) => `.${each}`).join("")}`;
 				const parent = element.parentElement;
@@ -73,22 +86,37 @@ const paintedUnder = (page: Page, roots: string): Promise<Painted[]> =>
 					? own
 					: `${nameOf(parent, root).split(" > ").slice(-1)[0]} > ${own}`;
 			};
-			return [...document.querySelectorAll(roots)].flatMap((root) =>
-				[root, ...root.querySelectorAll("*")].flatMap((element) =>
-					[null, "::before", "::after"].map((which) => {
+			return [...document.querySelectorAll(roots)].flatMap((root) => {
+				const isWindow = root.matches(".classicyWindow");
+				const elements = [root, ...root.querySelectorAll("*")].filter(
+					(element) => !isWindow || !element.closest(inContents),
+				);
+				return elements.flatMap((element) => {
+					const shown = isShown(element);
+					const hasFace = isWindow && element.matches(face);
+					return [null, "::before", "::after"].map((which) => {
 						const style = getComputedStyle(element, which);
-						const read = which ? [...paint, ...pseudo] : paint;
+						const read = which
+							? [...paint, ...pseudo]
+							: paint.filter((name) => !hasFace || name !== "background-color");
 						return {
 							name: nameOf(element, root) + (which ?? ""),
+							shown,
 							style: Object.fromEntries(
 								read.map((name) => [name, style.getPropertyValue(name)]),
 							),
 						};
-					}),
-				),
-			);
+					});
+				});
+			});
 		},
-		{ roots, paint: PAINT, pseudo: PSEUDO },
+		{
+			roots,
+			paint: PAINT,
+			pseudo: PSEUDO,
+			inContents: IN_CONTENTS,
+			face: FACE,
+		},
 	);
 
 const isAbsent = ({ content }: Painted["style"]) =>
@@ -116,8 +144,9 @@ function leaksOf(inherited: Painted[], bare: Painted[]): string[] {
 		throw new Error(
 			`the two pages hold ${inherited.length} and ${bare.length} elements`,
 		);
-	return inherited.flatMap(({ name, style }, i) => {
+	return inherited.flatMap(({ name, shown, style }, i) => {
 		const without = bare[i].style;
+		if (!shown && !bare[i].shown) return [];
 		if (isAbsent(style)) {
 			// Not drawn. That leaks too, where the scheme's own would be.
 			return style.content !== undefined && !isAbsent(without)

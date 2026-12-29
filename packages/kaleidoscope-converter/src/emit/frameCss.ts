@@ -53,8 +53,20 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
+const MODAL_BAR = " > .classicyWindowTitleBarModal";
+const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const withPseudo = (parts: string[]) =>
 	parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
+
+/** Whether a kind is a modal window, which the core gives parts of its own. */
+const isModal = ({ selector }: WindowKind) =>
+	selector.startsWith(".classicyWindow.classicyWindowModal");
+
+/**
+ * The padding above and below a modal window's contents, two border widths
+ * each, which stays as the inner margin of the dialog.
+ */
+const MODAL_PADDING = 4;
 
 /** The side of a proxy icon, and the pixels between it and the title's text. */
 const ICON_SIZE = 16;
@@ -377,9 +389,10 @@ function windowRules(
 	window: string,
 	state: FrameState,
 	collapsed: boolean,
-	titleBar: boolean,
+	kind: WindowKind,
 	keep: Keep,
 ): string[] {
+	const { titleBar } = kind;
 	const { top, right, bottom, left } = state.insets;
 	const height = `${top + bottom}px`;
 	return [
@@ -399,6 +412,17 @@ function windowRules(
 					`--window-contents-chrome-height: ${titleBar ? top : 0}px`,
 					`--window-contents-header-chrome-height: calc(${titleBar ? top : 0}px + ${HEADER_HEIGHT})`,
 				),
+		// Platinum sizes these contents without the property above. Its height
+		// for a window with no title bar fits as it is.
+		...(isModal(kind) && titleBar && !collapsed
+			? [
+					rule(
+						window,
+						[MODAL_CONTENTS],
+						`height: calc(100% - ${top}px - ${MODAL_PADDING}px)`,
+					),
+				]
+			: []),
 		bottomRule(window, state, keep),
 		uprightRule(
 			window,
@@ -548,7 +572,10 @@ function titleBarRules(
 			window,
 			[TEXT],
 			"box-sizing: border-box",
-			"flex: 0 1 auto",
+			// The areas beside it give up their room first, and only then is the
+			// text cut: shrinking all three together would cut it too early.
+			"flex: 0 0 auto",
+			"max-width: 100%",
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
 			"font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif",
@@ -629,8 +656,16 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 				rule(window, [LEFT, RIGHT], "background: none"),
 				rule(window, [TEXT], "will-change: auto"),
 			]
-		: []),
+		: [rule(window, [BAR], "display: none")]),
 	rule(window, [" > .classicyWindowContents"], "border: 0", "box-shadow: none"),
+];
+
+/** Takes away what Platinum paints on the parts of a modal window only. */
+const modalResetRules = (window: string): string[] => [
+	rule(window, [""], "background: none"),
+	rule(window, [MODAL_BAR], "background: none", "box-shadow: none"),
+	rule(window, [MODAL_CONTENTS], "border-top: 0", "box-shadow: none"),
+	rule(window, withPseudo([MODAL_BAR, MODAL_CONTENTS]), "content: none"),
 ];
 
 /**
@@ -677,7 +712,7 @@ export function frameRules(
 		if (!state) return;
 		const collapsed = classes.startsWith(".collapsed");
 		rules.push(
-			...windowRules(window + classes, state, collapsed, titleBar, keep(form)),
+			...windowRules(window + classes, state, collapsed, kind, keep(form)),
 		);
 		// A window with no collapsed form keeps the bar it has open.
 		if (titleBar && (!collapsed || model.collapsed))
@@ -700,7 +735,10 @@ export function frameRules(
 		add(".collapsed.inactive", "inactive", model.inactive);
 	}
 	return {
-		reset: resetRules(window, titleBar).join("\n"),
+		reset: [
+			...resetRules(window, titleBar),
+			...(isModal(kind) ? modalResetRules(window) : []),
+		].join("\n"),
 		scheme: rules.join("\n"),
 	};
 }

@@ -42,6 +42,8 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 //     &w=<content width>&h=<content height>&title=<text>
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
 //     &grow=off                     no grow box
+//     &icon=on                      the title's proxy icon
+//     &header=<standard|list|status>  a header strip of that form
 //   ?show=controls
 //   ?show=fills
 // `&inherited=off` loads the package's second form, without Platinum's rules.
@@ -114,6 +116,7 @@ function Desktop({
 // ---- show=window ----------------------------------------------------------
 
 type WindowProps = Partial<ComponentProps<typeof ClassicyWindow>>;
+type HeaderVariant = WindowProps["headerVariant"];
 
 /** What makes a window one of the part table's kinds. */
 const WINDOW_KINDS: Record<string, WindowProps | "alert"> = {
@@ -140,6 +143,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 	const height = Number(query.get("h") ?? 300);
 	const title = query.get("title") ?? "Untitled";
 	const boxes = (query.get("boxes") ?? "close,zoom,collapse").split(",");
+	const header = query.get("header");
 	const kind = WINDOW_KINDS[part];
 	if (!kind) throw new Error(`there is no window kind for ${part}`);
 
@@ -211,6 +215,9 @@ function WindowPage({ packageId }: { packageId: string }) {
 				zoomable={boxes.includes("zoom")}
 				collapsable={boxes.includes("collapse")}
 				resizable={query.get("grow") !== "off"}
+				icon={query.get("icon") === "on" ? ICON : undefined}
+				header={header && <span />}
+				headerVariant={(header ?? undefined) as HeaderVariant}
 				{...kind}
 			/>
 		);
