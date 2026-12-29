@@ -5,7 +5,7 @@ type: dsgn
 status: pending
 priority: "3"
 created: "2026-12-28T18:28:10.205Z"
-updated: "2026-12-29T03:28:28.913Z"
+updated: "2026-12-29T03:32:23.065Z"
 tags:
   - appearance
   - kaleidoscope
@@ -97,7 +97,7 @@ Icons, read on 2026-12-28 after the owner's ruling on them:
 - **The design covers the whole scheme: window frames, every control, menus, patterns and icons.** — The owner's choice on 2026-12-28, over a first version with frames and push buttons only. Cursors are not part of it: a scheme holds none.
 - **Every icon a scheme holds is exported as a Classicy icon and registered, and the core gains a system-level declaration for each kind of icon that had none.** — The owner's ruling on 2026-12-28. It replaces this design's first form, which listed an id with no path in the report and registered nothing for it. A converted package then shows the scheme's icon wherever a host draws that kind, and the declarations serve every package.
 - **No declaration is added for the nine small signs, the privilege signs or the user signs: the first version adds up to 55 declarations, all 32-pixel pictures in groups the tree already has.** — The owner's rulings on 2026-12-29, which narrow the ruling above: skip the privilege and user signs; and skip the small signs and file them as a later update (story `0266-u86`). A scheme's pictures for these ids go under the package's own key.
-- **The four other badges (shared, mounted, locked, script) are registered as system art beside the alias badge, and nothing draws them.** — The owner's ruling on 2026-12-29: register them, and use one only where the file system records its state. The core gains four system art keys (`sharedBadge`, `mountedBadge`, `lockedBadge`, `scriptBadge`) that no shipped package registers and nothing reads; a converted package registers its scheme's pictures under them. Read on `main` that day: a file entry records no sharing, no mounting and no attached script. It records a lock (`_readOnly`), and whether a locked entry shows its badge is a question of draft design `0027-oi2`.
+- **The four other badges (shared, mounted, locked, script) are registered as system art beside the alias badge, and nothing draws them.** — The owner's ruling on 2026-12-29: register them, and use one only where the file system records its state. The core gains four system art keys (`sharedBadge`, `mountedBadge`, `lockedBadge`, `scriptBadge`) that no shipped package registers and nothing reads; a converted package registers its scheme's pictures under them. Read on `main` that day: a file entry records no sharing, no mounting and no attached script. It records a lock (`_readOnly`), and the owner ruled the same day that the locked badge stays registered only as well.
 - **The default picture of a new declaration is Mac OS 8.5's own, read from its disk image as the repository's 48 reference icons were.** — The owner's choice on 2026-12-28, over the "Platinum 8" Kaleidoscope scheme they first named, once the comparison in Current State was shown: that scheme has 8 of the roughly 90 pictures needed, in Mac OS 8.0's style, beside a tree whose other art is Mac OS 8.5's.
 - **A declaration is added only for an icon Mac OS 8.5 holds and whose kind is known; any other icon id of a scheme is registered under the package's own key, `kaleidoscope.icons.n<digits>` or `kaleidoscope.icons.p<digits>`.** — Assumed: a declaration needs a name and a default picture, and an id nothing names has neither. The scheme's own icon and the ids of applications are such ids. The report lists each with its key.
 - **Control art that Kaleidoscope 1 kept in icon resources is counted in the report and not registered.** — Assumed: 16-pixel pictures of scroll arrows and check boxes are not icons, and registering them would add dozens of leaves no host can use. The rule is narrow: two id ranges, and a 16-pixel form only.
@@ -414,7 +414,7 @@ The pull request that lands the tool reports the results of the three on-demand 
 - Running Scriptoscope in the page — the design exists to avoid it
 - Drawing Kaleidoscope's built-in frame exactly — it waits on Scriptoscope exporting the function that draws it
 - Side-titled utility windows, pop-up windows, small scroll bars, double-headed scroll bars and the alternate zoom box — approved on 2026-12-29 and designed in `0027-oi2`, since each is a new feature of the core; the converter gains their rows when the core has them
-- Drawing the four other badges (shared, mounted, locked, script) — they are registered only, by the owner's ruling of 2026-12-29; `0027-oi2` holds the question of the locked badge, the one whose state a file entry records
+- Drawing the four other badges (shared, mounted, locked, script) — they are registered only, by the owner's rulings of 2026-12-29, the locked badge too, though a file entry records the lock
 - The nine small signs — story `0266-u86`, a later update by the owner's ruling
 - The privilege signs and the user signs — skipped by the owner's ruling of 2026-12-29
 - The inactive dialog and alert box colors — the core draws a modal window as active whatever has the focus

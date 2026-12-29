@@ -5,7 +5,7 @@ type: drft
 status: pending
 priority: "3"
 created: "2026-12-29T01:43:14.617Z"
-updated: "2026-12-29T03:28:30.291Z"
+updated: "2026-12-29T03:32:25.011Z"
 tags:
   - appearance
   - kaleidoscope
@@ -28,7 +28,7 @@ links:
 
 **Goal:** Classicy draws the parts a Kaleidoscope scheme has art for and the core has no place for today, as features any Appearance Package can use, so that the converter of design 0025-azx can convert them.
 
-**Problem:** A scheme holds art for two window kinds, two more forms of the scroll bar, a second zoom box and four more icon badges that Classicy cannot draw. The converter reports them as not converted or unused, and a host sees Platinum's look there, or nothing. The owner approved building them on 2026-12-29.
+**Problem:** A scheme holds art for two window kinds, two more forms of the scroll bar and a second zoom box that Classicy cannot draw. The converter reports them as not converted or unused, and a host sees Platinum's look there, or nothing. The owner approved building them on 2026-12-29.
 
 **Approach:** Not settled: this is a draft. Each part is a change to the core with a decision for each shipped Appearance Package, and a layout flag or prop that, absent, keeps today's behavior.
 
@@ -54,7 +54,8 @@ Read on 2026-12-29, on `main` at `a51b31bba`; the file model was read again that
 - **The side-titled utility window, the pop-up window, small scroll bars, double-headed scroll bars and the alternate zoom box are built.** — The owner's ruling on 2026-12-29, after seeing what each takes.
 - **A badge is registered, and drawn only where a file entry records its state.** — The owner's ruling on 2026-12-29. Plan 0026-dxy does the registering (its sections 1.8 and 7.2): four system art keys beside `aliasBadge`.
 - **The shared, mounted and script badges are not drawn, and this design adds no state for them.** — The owner's ruling on 2026-12-29: a file entry records none of the three, so their pictures stay registered and unused. Assumed: file sharing, mounting and folder scripts are features of their own, and the design of one of them draws its badge.
-- **A badge that is drawn is drawn as the alias badge is: system art laid over a corner of the icon.** — The owner's suggestion on 2026-12-29. Mac OS 8.5 itself keeps the five as badges of one kind.
+- **The locked badge is registered only as well, though a file entry records the lock.** — The owner's ruling on 2026-12-29, against my recommendation to draw it on the entries a person or a host locked. So this design draws no badge. Two things are known for the design that later draws it: the core sets `_readOnly` itself on four generated folders and their entries, so that design must say which locks count; and whether Mac OS 8.5's Finder draws a lock badge on a locked file was not checked.
+- **A badge that is drawn one day is drawn as the alias badge is: system art laid over a corner of the icon.** — The owner's suggestion on 2026-12-29. Mac OS 8.5 itself keeps the five as badges of one kind.
 - **The privilege signs and the user signs are not built.** — The owner's ruling on 2026-12-29: skip them.
 - **The nine small signs (sort order, grid, keep arranged, padlocks, arrows, help) are a later update.** — The owner's ruling on 2026-12-29. Story 0266-u86 holds them.
 
@@ -65,6 +66,4 @@ Read on 2026-12-29, on `main` at `a51b31bba`; the file model was read again that
 - [ ] Small scroll bars: which windows get them (a prop on the scroll area, utility windows by default), and what do System 7 and Windows 98 draw? — Owner
 - [ ] Double-headed scroll bars: a layout key a package sets, or also a setting a person changes in the Appearance control panel? — Owner
 - [ ] Alternate zoom box: when does Kaleidoscope show it? A source is needed before it can be designed; if it is the box of a zoomed window, the converter can draw it with CSS alone. — Claude
-- [ ] Locked badge: a file entry records the lock (`_readOnly`), so by the ruling its badge may be drawn. On which entries? Every `_readOnly` entry would put a padlock on each icon of Applications, Extensions, Control Strip Modules and Recent Items, which the core locks itself. — Owner
-- [ ] Locked badge: does Mac OS 8.5's Finder draw it on a locked file's icon, and where? To be read from Mac OS 8.5 before Platinum registers the picture. — Claude
 - [ ] One implementation plan for all of these, or one for each part, and in which order? — Owner
