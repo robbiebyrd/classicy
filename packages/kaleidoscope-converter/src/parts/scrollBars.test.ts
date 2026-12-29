@@ -95,8 +95,9 @@ const withArt = (
 	},
 });
 
-/** The type `cicn`, a color icon. */
+/** The types `cicn` and `ppat`: a color icon and a pattern. */
 const CICN = 0x6369636e;
+const PPAT = 0x70706174;
 
 /** One resource of a fork, and where the fork has its record and its data. */
 interface Resource {
@@ -106,10 +107,10 @@ interface Resource {
 	dataAt: number;
 }
 
+type Change = (view: DataView, resource: Resource) => void;
+
 /** A copy of the scheme's fork, changed at each of its resources. */
-function changedFork(
-	change: (view: DataView, resource: Resource) => void,
-): Uint8Array {
+function changedFork(...changes: Change[]): Uint8Array {
 	const fork = source.fork.slice();
 	const view = new DataView(fork.buffer);
 	const map = view.getUint32(4);
@@ -122,20 +123,18 @@ function changedFork(
 			const recordAt = list + 12 * each;
 			const data = view.getUint32(recordAt + 4) & 0xffffff;
 			const id = view.getInt16(recordAt);
-			change(view, {
-				type,
-				id,
-				recordAt,
-				dataAt: view.getUint32(0) + data + 4,
-			});
+			const dataAt = view.getUint32(0) + data + 4;
+			for (const change of changes)
+				change(view, { type, id, recordAt, dataAt });
 		}
 	}
 	return fork;
 }
 
-/** The scheme's fork with only the first `length` columns of some pictures. */
-const shortened = (ids: number[], length: number): Uint8Array =>
-	changedFork((view, { type, id, dataAt }) => {
+/** Leaves only the first `length` columns of some pictures. */
+const shortened =
+	(ids: number[], length: number): Change =>
+	(view, { type, id, dataAt }) => {
 		if (type !== CICN || !ids.includes(id)) return;
 		// The bounds of its pixels, its mask and its bitmap.
 		for (const bounds of [6, 56, 70])
@@ -143,34 +142,69 @@ const shortened = (ids: number[], length: number): Uint8Array =>
 				dataAt + bounds + 6,
 				view.getInt16(dataAt + bounds + 2) + length,
 			);
-	});
+	};
 
-/** The scheme's fork with the picture of one element also drawn for others. */
-function sharing(id: number, others: number[]): Uint8Array {
+/** Gives other elements the picture of one. */
+function sharing(id: number, others: number[]): Change {
 	let shared = 0;
 	changedFork((view, resource) => {
 		if (resource.type === CICN && resource.id === id)
 			shared = view.getUint32(resource.recordAt + 4);
 	});
-	return changedFork((view, { type, id: each, recordAt }) => {
+	return (view, { type, id: each, recordAt }) => {
 		if (type === CICN && others.includes(each))
 			view.setUint32(recordAt + 4, shared);
-	});
+	};
 }
+
+/** Gives the resources of a type another id each. */
+const renumbered =
+	(type: number, ids: Record<number, number>): Change =>
+	(view, resource) => {
+		if (resource.type === type && resource.id in ids)
+			view.setInt16(resource.recordAt, ids[resource.id]);
+	};
+
+/** Makes lines of a picture clear, columns along `x` and rows along `y`. */
+const cleared =
+	(wanted: number, axis: "x" | "y", lines: number[]): Change =>
+	(view, { type, id, dataAt }) => {
+		if (type !== CICN || id !== wanted) return;
+		// The mask follows the icon's record, a bit for each pixel.
+		const rowBytes = view.getUint16(dataAt + 54);
+		for (const line of lines)
+			for (let across = 0; across < 16; across++) {
+				const [x, y] = axis === "x" ? [line, across] : [across, line];
+				const at = dataAt + 82 + y * rowBytes + (x >> 3);
+				view.setUint8(at, view.getUint8(at) & ~(0x80 >> (x & 7)));
+			}
+	};
 
 /** What a changed fork's bars are converted to. Scriptoscope reads it too. */
 async function convertFork(
-	fork: Uint8Array,
-): Promise<{ bars: Converted; artOf: (id: number) => Image }> {
-	const changed = await readScheme(fork);
+	...changes: Change[]
+): Promise<{ bars: Converted; artOf: typeof artOf }> {
+	const changed = await readScheme(changedFork(...changes));
 	try {
 		return {
 			bars: await convertScrollBars(changed, scope, new ArtStore()),
+
 			artOf: (id) => changed.element(id)?.image as Image,
 		};
 	} finally {
 		changed.dispose();
 	}
+}
+
+/** The scheme's pattern with this id. */
+function patternOf(id: number): Image {
+	const { manifest } = source.loaded;
+	const found = Object.values(manifest.patterns ?? {}).find(
+		({ sourcePpatId }) => sourcePpatId === id,
+	);
+	const image = found && source.asset(found.asset);
+	if (!image) throw new Error(`the scheme has no pattern ${id}`);
+	return image;
 }
 
 /** Some columns of a picture that is 16 pixels high, one after the other. */
@@ -337,11 +371,11 @@ describe("convertScrollBars", () => {
 	it.each([
 		["with nothing to scroll", -8283, -8287, -8275, -8279],
 		["that is inactive", -8283, -8288, -8275, -8280],
-	])("draws the ends of a long track of a bar %s", async (_, across, asAcross, down, asDown) => {
-		const horizontal = await convertFork(sharing(across, [asAcross]));
+	])("draws the ends of a long track of a bar %s", async (_, wide, asWide, tall, asTall) => {
+		const horizontal = await convertFork(sharing(wide, [asWide]));
 		expect(horizontal.bars.reports[0]).toEqual(ACROSS);
-		const vertical = await convertFork(sharing(down, [asDown]));
-		expect(vertical.artOf(asDown).height).toBe(63);
+		const vertical = await convertFork(sharing(tall, [asTall]));
+		expect(vertical.artOf(asTall).height).toBe(63);
 		expect(
 			vertical.bars.reports.find(({ part }) => part === DOWN.part),
 		).toEqual(DOWN);
@@ -376,6 +410,53 @@ describe("convertScrollBars", () => {
 
 		// The fixture's own track does not change.
 		expect(converted.rules.scheme).not.toContain(":has(");
+	});
+
+	// The bar's track is clear, in the art of the bar at rest and of the held one.
+	it.each([
+		["horizontal", "x", HORIZONTAL, [-8286, -8285], ACROSS],
+		["vertical", "y", VERTICAL, [-8278, -8277], DOWN],
+	] as const)("shows the scheme's pattern through the clear pixels of a %s bar", async (_, axis, bar, [
+		normal,
+		pressed,
+	], report) => {
+		const { bars } = await convertFork(
+			cleared(normal, axis, [15, 16, 17]),
+			cleared(pressed, axis, [15, 16, 17]),
+			renumbered(PPAT, { [-10080]: normal, [-10079]: pressed }),
+		);
+		expect(bars.reports).toContainEqual(report);
+		const ground = (id: number) =>
+			`background: ${urlOf(patternOf(id))}; image-rendering: pixelated`;
+		expect(ground(-10079)).not.toBe(ground(-10080));
+		// It starts at the bar's own corner, not at the track's.
+		expect(bodyOf(bar, bars)).toBe(ground(-10080));
+		expect(bodyOf(`${bar}:has(.pressed, .dragging)`, bars)).toBe(
+			ground(-10079),
+		);
+		for (const state of ["fits", "inactive"])
+			expect(bodyOf(`.classicyScrollBar.${state}${bar}`, bars)).toBe(
+				"background: none",
+			);
+		const drawn = bars.models
+			.find(({ part }) => part === report.part)
+			?.draw(
+				"normal",
+				...((axis === "x" ? [120, 16] : [16, 120]) as [number, number]),
+			);
+		const box =
+			axis === "x"
+				? { x: 48, y: 0, w: 16, h: 16 }
+				: { x: 0, y: 48, w: 16, h: 16 };
+		expect(drawn && differingPixels(crop(drawn, box), patternOf(-10080))).toBe(
+			0,
+		);
+	});
+
+	it("draws no pattern under an art without clear pixels", async () => {
+		const { bars } = await convertFork(renumbered(PPAT, { [-10080]: -8286 }));
+		expect(bars.reports[0]).toEqual(ACROSS);
+		expect(bars.rules).toEqual(converted.rules);
 	});
 
 	// The ends of so short an art are 15 pixels long, and the core's arrows 16.

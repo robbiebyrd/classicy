@@ -1,4 +1,4 @@
-import { composeScrollbar } from "@khawkins98/scriptoscope";
+import { type ChromeElement, composeScrollbar } from "@khawkins98/scriptoscope";
 import { type Check, tryCompose, UNCHECKED_REASON } from "../check.ts";
 import {
 	BORROWED_REASON,
@@ -21,11 +21,12 @@ import {
 	type Converted,
 	type ConvertPart,
 	type ElementRow,
+	type Form,
 	formsOf,
 	guarded,
 	unusedReports,
 } from "../parts.ts";
-import { createImage, equalImages, type Image } from "../pixels.ts";
+import { createImage, equalImages, type Image, paste } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
 
@@ -140,6 +141,8 @@ interface BarArt {
 	start: Image;
 	track: Track;
 	end: Image;
+	/** The scheme's pattern under all of them, where they are clear. */
+	pattern: Image | null;
 }
 
 /**
@@ -156,6 +159,11 @@ function trackFrom(art: Image, axis: "x" | "y"): Track {
 	};
 }
 
+const isOpaque = ({ data }: Image): boolean => {
+	for (let i = 3; i < data.length; i += 4) if (data[i] === 0) return false;
+	return true;
+};
+
 /** A bar's art is over this many pixels long, or thick, to hold its arrows. */
 const ARROWLESS = 16;
 
@@ -165,7 +173,12 @@ const ARROWLESS = 16;
  * to have anything there it is the line after the first cell. The bar of an
  * inactive window is all track.
  */
-function cutBar(art: Image, axis: "x" | "y", arrows: boolean): BarArt {
+function cutBar(
+	art: Image,
+	axis: "x" | "y",
+	arrows: boolean,
+	pattern: Image | null,
+): BarArt {
 	const length = lengthAlong(art, axis);
 	const thickness = lengthAlong(art, across(axis));
 	const cell =
@@ -176,6 +189,7 @@ function cutBar(art: Image, axis: "x" | "y", arrows: boolean): BarArt {
 		start: cut(0, from),
 		track: trackFrom(cut(from, Math.max(from + 1, length - cell)), axis),
 		end: cut(Math.max(length - cell, 0), length),
+		pattern: isOpaque(art) ? null : pattern,
 	};
 }
 
@@ -231,7 +245,20 @@ function barStrip({ start, track, end }: BarArt, axis: "x" | "y"): BarStrip {
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
 interface Look {
 	strip: BarStrip;
+	pattern: Image | null;
 	thumb: Image | null;
+}
+
+/** A bar without its thumb: the pattern from the bar's own corner, the strip. */
+function drawEmpty({ strip, pattern }: Look, length: number): Image {
+	const drawn = drawStrip(strip, length);
+	if (!pattern) return drawn;
+	const { width, height } = drawn;
+	const ground = createImage(width, height);
+	for (let y = 0; y < height; y += pattern.height)
+		for (let x = 0; x < width; x += pattern.width) paste(ground, pattern, x, y);
+	layOver(ground, drawn, 0, 0);
+	return ground;
 }
 
 /**
@@ -272,9 +299,9 @@ async function checkBar(
 				return drawn;
 			});
 			if (!composed) return null;
-			const { strip, thumb } = looks[state];
+			const { thumb } = looks[state];
 			const { differingPixels } = placeSprite(
-				drawStrip(strip, length),
+				drawEmpty(looks[state], length),
 				thumb ?? createImage(0, 0),
 				composed,
 				axis,
@@ -294,11 +321,12 @@ async function checkBar(
  */
 function drawBar(
 	state: StateName,
-	{ strip, thumb }: Look,
+	look: Look,
 	axis: "x" | "y",
 	width: number,
 	height: number,
 ): Image | null {
+	const { strip, thumb } = look;
 	const [length, thickness] = axis === "x" ? [width, height] : [height, width];
 	const sizeOf = (image: Image) =>
 		axis === "x" ? [image.width, image.height] : [image.height, image.width];
@@ -307,7 +335,7 @@ function drawBar(
 	const thumbLength = thumb ? sizeOf(thumb)[0] : 0;
 	const least = lead + trail + thumbLength;
 	if (thickness !== ownThickness || length < least) return null;
-	const drawn = drawStrip(strip, length);
+	const drawn = drawEmpty(look, length);
 	// The core moves the thumb between the two arrows.
 	const at = state === "pressedDown" ? length - trail - thumbLength : lead;
 	if (thumb)
@@ -317,6 +345,8 @@ function drawBar(
 
 const PIXELATED = "image-rendering: pixelated";
 
+const samePattern = ({ pattern: a }: Look, { pattern: b }: Look) =>
+	a && b ? equalImages(a, b) : a === b;
 const sameTrack = (a: BarStrip, b: BarStrip) =>
 	equalImages(a.fill.image, b.fill.image) &&
 	equalImages(a.caps.lead, b.caps.lead) &&
@@ -374,14 +404,34 @@ function barRules(
 	const write = (element: string, declarations: string[]) =>
 		rule(scope, element, declarations);
 
-	const { strip } = looks.normal;
+	const { strip, pattern } = looks.normal;
+	/** The pattern of a state, which the bar at rest may have and it not. */
+	const ground = (selector: string, look: Look, piece: string) =>
+		look.pattern || pattern
+			? [
+					write(
+						selector,
+						look.pattern
+							? [
+									`background: ${art.add(`${name}-${piece}`, look.pattern)}`,
+									PIXELATED,
+								]
+							: ["background: none"],
+					),
+				]
+			: [];
 	// Any held part of the bar presses its whole track, and the line of the track
 	// that is in the box of an arrow which is not held.
 	const held = looks.thumbPressed.strip;
+	const heldBar = `${bar}:has(.pressed, .dragging)`;
 	const whileHeld = (element: string, declarations: string[]) =>
-		write(`${bar}:has(.pressed, .dragging) ${element}`, declarations);
+		write(`${heldBar} ${element}`, declarations);
 	const length = axis === "x" ? thumbs.normal.width : thumbs.normal.height;
 	const scheme = [
+		...ground(bar, looks.normal, "pattern"),
+		...(samePattern(looks.thumbPressed, looks.normal)
+			? []
+			: ground(heldBar, looks.thumbPressed, "held-pattern")),
 		// Platinum puts both arrows at the end of the bar.
 		write(`${bar} ${START}`, ["order: 10", ...sprite(strip.lead, "start")]),
 		write(`${bar} ${TRACK}`, track(strip, "track")),
@@ -416,6 +466,7 @@ function barRules(
 	for (const state of ["fits", "inactive"] as const) {
 		const { lead, trail } = looks[state].strip;
 		scheme.push(
+			...ground(barIn(state), looks[state], `${state}-pattern`),
 			write(`${barIn(state)} ${START}`, sprite(lead, `${state}-start`)),
 			write(
 				`${barIn(state)} ${TRACK}`,
@@ -451,6 +502,20 @@ function reportOf(
 		: { part, status: "unchecked", reason: UNCHECKED_REASON };
 }
 
+/** The pattern of an element's art, which has the element's own id. */
+function patternOf(
+	source: SchemeSource,
+	{ sourceCicnId }: ChromeElement,
+): Image | null {
+	const patterns = Object.values(source.loaded.manifest.patterns ?? {});
+	const found = patterns.find(
+		({ sourcePpatId }) => sourcePpatId === sourceCicnId,
+	);
+	const image = found ? source.asset(found.asset) : null;
+	// A picture without pixels fills nothing.
+	return image && image.data.length > 0 ? image : null;
+}
+
 async function convertBar(
 	source: SchemeSource,
 	scope: string,
@@ -477,34 +542,36 @@ async function convertBar(
 		};
 
 	const reasons: string[] = [];
-	/** The art of a form, or of the nearest one the scheme has. */
-	const artOf = (wanted: string, nearest: string): Image => {
+	/** A form, or the nearest one the scheme has. */
+	const formOf = (wanted: string, nearest: string): Form => {
 		const { form, borrowed } = pickForm(forms, wanted, nearest);
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
-		return (form ?? normal).image;
+		return form ?? normal;
 	};
-	const cut = (image: Image, arrows = true) => cutBar(image, axis, arrows);
-	const own = cut(normal.image);
-	const pressed = cut(artOf("pressed", "normal"));
-	/** Kaleidoscope draws the pressed track while any part of the bar is held. */
-	const held = (arrows: Partial<BarArt>) =>
-		barStrip({ ...own, track: pressed.track, ...arrows }, axis);
-	const strip = barStrip(own, axis);
+	const cut = ({ image, element }: Form, arrows = true) =>
+		cutBar(image, axis, arrows, patternOf(source, element));
+	const own = cut(normal);
+	const pressed = cut(formOf("pressed", "normal"));
 	const thumbs = {
 		normal: thumb.image,
-		pressed: artOf("thumbPressed", "thumb"),
+		pressed: formOf("thumbPressed", "thumb").image,
 	};
+	const lookOf = (art: BarArt, thumb: Image | null): Look => ({
+		strip: barStrip(art, axis),
+		pattern: art.pattern,
+		thumb,
+	});
+	// Kaleidoscope draws the pressed track while any part of the bar is held.
+	const { track, pattern } = pressed;
+	const held = { ...own, track, pattern };
 	const looks: Record<StateName, Look> = {
-		normal: { strip, thumb: thumbs.normal },
-		pressedUp: { strip: held({ start: pressed.start }), thumb: thumbs.normal },
-		pressedDown: { strip: held({ end: pressed.end }), thumb: thumbs.normal },
-		thumbPressed: { strip: held({}), thumb: thumbs.pressed },
-		fits: { strip: barStrip(cut(artOf("fits", "normal")), axis), thumb: null },
+		normal: lookOf(own, thumbs.normal),
+		pressedUp: lookOf({ ...held, start: pressed.start }, thumbs.normal),
+		pressedDown: lookOf({ ...held, end: pressed.end }, thumbs.normal),
+		thumbPressed: lookOf(held, thumbs.pressed),
+		fits: lookOf(cut(formOf("fits", "normal")), null),
 		// The bar of an inactive window is all track.
-		inactive: {
-			strip: barStrip(cut(artOf("inactive", "normal"), false), axis),
-			thumb: null,
-		},
+		inactive: lookOf(cut(formOf("inactive", "normal"), false), null),
 	};
 	const checks = await checkBar(source, bar, looks);
 	return {
@@ -528,7 +595,7 @@ async function convertBar(
 		],
 		measurements: {
 			window: {
-				scrollbarSize: axis === "x" ? strip.lead.height : strip.lead.width,
+				scrollbarSize: lengthAlong(own.track.line, across(axis)),
 			},
 		},
 	};
