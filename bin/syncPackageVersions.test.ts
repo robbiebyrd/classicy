@@ -9,7 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { syncClassicyPackageVersions } from "./syncPackageVersions.ts";
+import {
+	CLASSICY_LOCKSTEP_PACKAGE_DIRS,
+	syncClassicyPackageVersions,
+} from "./syncPackageVersions.ts";
 
 // Every Appearance Package ships at the core's version (push.yml syncs them
 // on each bump on main). A branch that merges main between releases carries
@@ -115,6 +118,48 @@ describe("create-classicy", () => {
 	it("is skipped when the repository has none", () => {
 		const root = repo("3.9.0", { platinum: "3.9.0" });
 		expect(syncClassicyPackageVersions(root)).toEqual([]);
+	});
+});
+
+describe("the Kaleidoscope converter", () => {
+	const FILE = "packages/kaleidoscope-converter/package.json";
+	const converterRepo = (rootVersion: string, version: string) => {
+		const root = repo(rootVersion, { platinum: rootVersion });
+		mkdirSync(join(root, "packages/kaleidoscope-converter"), {
+			recursive: true,
+		});
+		writeFileSync(
+			join(root, FILE),
+			manifest("@classicy/kaleidoscope-converter", version),
+		);
+		return root;
+	};
+
+	it("is released in lockstep, set to the root's version", () => {
+		expect(CLASSICY_LOCKSTEP_PACKAGE_DIRS).toContain(
+			"packages/kaleidoscope-converter",
+		);
+		const root = converterRepo("4.8.0", "4.7.7");
+		expect(syncClassicyPackageVersions(root)).toEqual([
+			{ file: FILE, from: "4.7.7", to: "4.8.0" },
+		]);
+		expect(readFileSync(join(root, FILE), "utf8")).toBe(
+			manifest("@classicy/kaleidoscope-converter", "4.8.0"),
+		);
+	});
+
+	it("is reported by --check when its version differs", () => {
+		const root = converterRepo("4.8.0", "4.7.7");
+		const r = spawnSync(
+			process.execPath,
+			[join(import.meta.dirname, "syncPackageVersions.ts"), "--check"],
+			{ cwd: root, encoding: "utf8" },
+		);
+		expect(r.status).toBe(1);
+		expect(r.stdout).toBe(`${FILE}: 4.7.7 -> 4.8.0\n`);
+		expect(readFileSync(join(root, FILE), "utf8")).toBe(
+			manifest("@classicy/kaleidoscope-converter", "4.7.7"),
+		);
 	});
 });
 

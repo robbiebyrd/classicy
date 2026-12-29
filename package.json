@@ -31,7 +31,7 @@
 		"generate-barrels": "node bin/generate-vocabulary.ts && barrelsby -c .ts-barrel.json",
 		"dev": "pnpm build:source",
 		"build": "pnpm build:audio && pnpm build:source",
-		"build:source": "pnpm generate-barrels && tsc -b && vite build && pnpm verify:dist && pnpm --filter @classicy/appearance-platinum build && pnpm --filter @classicy/appearance-system7 build && pnpm --filter @classicy/appearance-windows98 build && pnpm verify:host-types",
+		"build:source": "pnpm generate-barrels && tsc -b && vite build && pnpm verify:dist && pnpm --filter @classicy/appearance-platinum build && pnpm --filter @classicy/appearance-system7 build && pnpm --filter @classicy/appearance-windows98 build && pnpm --filter @classicy/kaleidoscope-converter build && pnpm verify:host-types",
 		"verify:dist": "node bin/check-dist-imports.mjs",
 		"verify:host-types": "node bin/check-host-types.ts",
 		"build:audio": "./bin/make_audio_sprites.sh && ./bin/make_audio_sprites.sh ./packages/appearance/system7/src/assets/sounds ./packages/appearance/system7/src/assets/sounds wav ogg,m4a , && ./bin/make_audio_sprites.sh ./packages/appearance/windows98/src/assets/sounds ./packages/appearance/windows98/src/assets/sounds wav ogg,m4a ,",
