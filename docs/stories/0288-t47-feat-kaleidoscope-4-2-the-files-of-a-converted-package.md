@@ -3,11 +3,12 @@ id: 0288-t47
 title: 'Kaleidoscope 4.2: The files of a converted package'
 purpose: '`packageFiles` gives the files of a converted package: manifest, module, sheet, report, README and art.'
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:36.438Z"
-updated: "2026-12-29T03:59:36.438Z"
+updated: "2026-12-29T17:17:47.960Z"
+started: "2026-12-29T17:17:47.960Z"
 tags:
   - kaleidoscope
   - tooling
@@ -38,6 +39,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 4.2: The files of a converted package

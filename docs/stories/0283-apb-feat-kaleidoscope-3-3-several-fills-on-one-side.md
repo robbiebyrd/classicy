@@ -3,12 +3,13 @@ id: 0283-apb
 title: 'Kaleidoscope 3.3: Several fills on one side'
 purpose: A frame side with several fills is fitted, each fill taking its share of the free length.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:28.636Z"
-updated: "2026-12-29T17:01:59.700Z"
+updated: "2026-12-29T17:19:20.288Z"
 started: "2026-12-29T17:01:59.700Z"
+completed: "2026-12-29T17:19:20.288Z"
 tags:
   - kaleidoscope
   - windows
@@ -31,15 +32,15 @@ links:
     - ["0026-dxy", "included", ["3.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -78,10 +79,10 @@ Message: `feat(kaleidoscope): several fills on one frame side`. The full text is
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/frame.test.ts
-- [ ] A frame side with several fills is fitted, each fill taking its share of the free length.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/frame.test.ts
+- [x] A frame side with several fills is fitted, each fill taking its share of the free length.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -90,3 +91,5 @@ Message: `feat(kaleidoscope): several fills on one frame side`. The full text is
 - `packages/kaleidoscope-converter/src/models/frame.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:19:18.236Z - Built `fillLengths` and the fit of several fills on one frame side (plain sides, a top side with no title, and each side of a title), with the reason "its fills do not share the space equally"; commit 03f2e13bd2. Before the code: 7 failed, 31 passed; after: 37 passed; tsc and Biome clean. Deviations: fixed pieces in a row between two fills become one `between` run; the equal-share check also covers sides with one fill, so an off-center title is now marked; `syntheticSamples` got a `share` option; extra tests, two of them rewritten after the code and shown to fail only against deliberate mistakes. Measured on Scriptoscope's own layout with growers added to the fixture's document window: 274 free pixels give 91, 91, 92 and 494 give 164, 165, 165, as `fillLengths` has it; no window of the fixture is approximate.

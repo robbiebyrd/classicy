@@ -3,11 +3,12 @@ id: 0287-ydg
 title: 'Kaleidoscope 4.1: The part table and the report'
 purpose: The part table says what the converter converts, and the report says what became of each part.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:35.299Z"
-updated: "2026-12-29T03:59:35.299Z"
+updated: "2026-12-29T17:29:25.240Z"
+started: "2026-12-29T17:04:46.112Z"
 tags:
   - kaleidoscope
   - tooling
@@ -32,15 +33,17 @@ links:
     - ["0026-dxy", "included", ["4.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 4.1: The part table and the report
@@ -77,10 +80,10 @@ Message: `feat(kaleidoscope): the part table and the report`. The full text is S
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts.test.ts src/report.test.ts
-- [ ] The part table says what the converter converts, and the report says what became of each part.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts.test.ts src/report.test.ts
+- [x] The part table says what the converter converts, and the report says what became of each part.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -91,3 +94,5 @@ Message: `feat(kaleidoscope): the part table and the report`. The full text is S
 - `packages/kaleidoscope-converter/src/report.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:25:39.771Z - Built the part table (WINDOW_ROWS, formsOf, unusedReports, guarded), the report (partReport, approximateParts, summarize, isConverterReport, UNDRAWN_SYSTEM_ART) and the test source helpers in c233d9cfc6; 25 tests pass, seen failing first on the missing modules. No step or interface changed. Choices made: a report has no pixel count or sizes where no size was checked, each size is named once, the summary strips control characters from scheme text, and the window type helpers throw for a type the scheme lacks. Measured on the Reference scheme: button.push has three 20 by 20 forms, scroll-bar.vertical has four of its five unused forms (not doubleInactive, -8276), and the four utility grow box ids are absent. tsc reports only the missing ./check.ts and ./emit/frameCss.ts of phase 3, so build:source fails on this branch until the two are merged.

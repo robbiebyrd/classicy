@@ -3,11 +3,12 @@ id: 0284-tg8
 title: 'Kaleidoscope 3.4: Drawing a model and checking it against Scriptoscope'
 purpose: A frame model is drawn in memory as the CSS will draw it, and compared with Scriptoscope's drawing at sizes it was not fitted from.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:30.036Z"
-updated: "2026-12-29T03:59:30.036Z"
+updated: "2026-12-29T17:13:19.205Z"
+started: "2026-12-29T17:13:19.205Z"
 tags:
   - kaleidoscope
   - windows
@@ -42,6 +43,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 3.4: Drawing a model and checking it against Scriptoscope

@@ -3,11 +3,12 @@ id: 0285-pv9
 title: 'Kaleidoscope 3.5: A side that does not fit, and the built-in frame'
 purpose: A side that fits no model is approximated instead of failing, and a scheme that uses Kaleidoscope's built-in frame is recognized.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:31.314Z"
-updated: "2026-12-29T03:59:31.314Z"
+updated: "2026-12-29T17:26:35.500Z"
+started: "2026-12-29T17:26:35.500Z"
 tags:
   - kaleidoscope
   - windows
@@ -39,6 +40,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 3.5: A side that does not fit, and the built-in frame

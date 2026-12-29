@@ -6,7 +6,7 @@ status: in_progress
 priority: "3"
 effort: XL
 created: "2026-12-28T20:40:19.357Z"
-updated: "2026-12-29T17:02:01.068Z"
+updated: "2026-12-29T17:26:35.975Z"
 tags:
   - appearance
   - kaleidoscope
@@ -63,21 +63,21 @@ progress:
   "3.1":
     status: complete
   "3.2":
-    status: in_progress
+    status: complete
   "3.3":
-    status: in_progress
+    status: complete
   "3.4":
-    status: pending
+    status: in_progress
   "3.5":
-    status: pending
+    status: in_progress
   "3.6":
     status: pending
   "4":
     status: pending
   "4.1":
-    status: pending
+    status: in_progress
   "4.2":
-    status: pending
+    status: in_progress
   "4.3":
     status: pending
   "4.4":

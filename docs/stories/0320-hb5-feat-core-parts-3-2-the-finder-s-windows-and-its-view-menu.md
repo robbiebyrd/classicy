@@ -3,12 +3,13 @@ id: 0320-hb5
 title: 'Core parts 3.2: The Finder''s windows and its View menu'
 purpose: A Finder folder opens as a pop-up window when the person chose so, from two new View menu commands or by a drop at the bottom edge, under a package that draws pop-up windows.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:44.996Z"
-updated: "2026-12-29T16:39:21.824Z"
+updated: "2026-12-29T17:06:50.609Z"
 started: "2026-12-29T16:39:21.824Z"
+completed: "2026-12-29T17:06:50.609Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -36,17 +37,17 @@ links:
     - ["0028-rsw", "included", ["3.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -89,10 +90,10 @@ Message: `feat(finder): View as Window and View as Pop-up Window`. The full text
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/Finder/Finder.popupWindow.test.tsx src/SystemFolder/Finder/Finder.menus.test.tsx
-- [ ] A Finder folder opens as a pop-up window when the person chose so, from two new View menu commands or by a drop at the bottom edge, under a package that draws pop-up windows.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/Finder/Finder.popupWindow.test.tsx src/SystemFolder/Finder/Finder.menus.test.tsx
+- [x] A Finder folder opens as a pop-up window when the person chose so, from two new View menu commands or by a drop at the bottom edge, under a package that draws pop-up windows.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -104,3 +105,5 @@ Message: `feat(finder): View as Window and View as Pop-up Window`. The full text
 - `src/SystemFolder/Finder/Finder.menus.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:06:47.574Z - Built in aad63e07fa: a Finder folder window takes its kind from `folderPopups` and stores what a drag asks for through `onPopupChange`; under `window.popup` the Mac View menu holds View as Window and View as Pop-up Window (wording confirmed by 1.2's capture); docs part "Pop-up Folders" and two reference rows. Tests: 3 of 29 failed first, then 29 passed; src/SystemFolder/Finder 432 passed; docs checks 41 passed; tsc clean. Driven in the example app with the key injected: menu, dock, free, reload and reopen work. Deviations, tests only: `importOriginal` for `vi.importActual`, props type taken from the component, one extra test, the default layout checked on the same mounted window, the whole Windows View menu pinned. Measured: a window docked at left 50 has its closed tab under the Control Strip, which takes the click, an overlap Mac OS 8.5's capture run also met. After review: Review fix 3bee8346b2: View as Window and View as Pop-up Window now also dispatch ClassicyWindowExpand, so a window rolled up to its title bar docks open and a closed tab becomes an open document window. A drop at the bottom edge still docks closed (onPopupChange unchanged). Three tests added, two of which failed before the fix. Measured in the example app at 1280 x 900: docked open at 50,594 to 485,900 from rolled up; document window at 50,50 to 485,356 from the closed tab.

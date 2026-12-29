@@ -3,12 +3,13 @@ id: 0282-mj3
 title: 'Kaleidoscope 3.2: The frame model: runs, fills and the title group'
 purpose: A window frame is described by a model of runs, fills and a title group that CSS can draw at any size.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:27.220Z"
-updated: "2026-12-29T16:51:01.715Z"
+updated: "2026-12-29T17:11:23.129Z"
 started: "2026-12-29T16:51:01.715Z"
+completed: "2026-12-29T17:11:23.129Z"
 tags:
   - kaleidoscope
   - windows
@@ -31,19 +32,19 @@ links:
     - ["0026-dxy", "included", ["3.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -90,10 +91,10 @@ Message: `feat(kaleidoscope): fit a frame model to sampled windows`. The full te
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/frame.test.ts
-- [ ] A window frame is described by a model of runs, fills and a title group that CSS can draw at any size.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/frame.test.ts
+- [x] A window frame is described by a model of runs, fills and a title group that CSS can draw at any size.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -102,3 +103,5 @@ Message: `feat(kaleidoscope): fit a frame model to sampled windows`. The full te
 - `packages/kaleidoscope-converter/src/models/frame.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:11:20.473Z - Built the frame model (fitFrameState, classifyCells, fillMode) and the synthetic frame builder, commit 2037f38536; 28 tests pass, seen failing first (module missing). Measured on the Reference scheme: every window type fits in both states with no approximate side; document window lead 78, trail 66, tile-end 8 before and tile 8 after the title, caps 5 and 5, lean -12, bottom 8 / tile 16 / 18, sides solid; titled utility window 58 and 48, lean -10; dialog and alert top 8 / tile 117 / 8 with no title. Deviations: a cap that a wider title moves is float; the fill mode must match in all four samples, not only in a; a one-pixel fill is solid only when its pixels match; a title with no grower after it is approximate; pieces are clipped to their side's strip and fills to its thickness; a control box that follows neither end makes the top side approximate.
