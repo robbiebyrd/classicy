@@ -358,6 +358,32 @@ $platinum-gray-fallbacks: (
   );
 }
 
+// The glyphs of a zoom box that zooms one way (Figure 2 of the guidelines'
+// 1996 draft, "Horizontal and vertical zoom boxes",
+// resources/screenshots/higos8/draft-1996-figure-2-zoom-boxes.png): one line
+// across the whole box for a vertical zoom, one down it for a horizontal
+// one. Each takes the full glyph's `$inset`, counted from the far edge: a
+// percentage position is taken of the box less the line, so a document
+// window's nine-pixel interior has three pixels before the line and five
+// after it (the full glyph five and three), and a utility window's six-pixel
+// one two and three, as 8.1's About Help window has its vertical zoom box
+// (mac-os-8.1/platinum-81-about-help-floating-window.png).
+@function platinum-zoom-glyph-vertical($inset) {
+  $px: var(--window-border-size);
+
+  @return (
+    layout.classicy-px-rect(platinum-gray("2"), 0, calc(100% - #{$inset}), 100%, $px),
+  );
+}
+
+@function platinum-zoom-glyph-horizontal($inset) {
+  $px: var(--window-border-size);
+
+  @return (
+    layout.classicy-px-rect(platinum-gray("2"), calc(100% - #{$inset}), 0, $px, 100%),
+  );
+}
+
 // The collapse box's glyph: two bars across the box, two rows apart, the
 // lower at `$inset` (8.1's and 8.5's windows); `$down`, two bars down it,
 // for a box whose window is laid out down the side (8.5's horizontal
@@ -820,6 +846,23 @@ $platinum-gray-fallbacks: (
         var(--classicy-art-window-utility-control-box),
         var(--classicy-art-window-utility-control-box-pressed),
         platinum-zoom-glyph(var(--window-utility-control-box-glyph-inset))
+      );
+    }
+
+    // A window that zooms one way: one line, by the same inset.
+    [data-classicy-zoom-mode="vertical"] > .classicyWindowZoomBox {
+      @include platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        platinum-zoom-glyph-vertical(var(--window-utility-control-box-glyph-inset))
+      );
+    }
+
+    [data-classicy-zoom-mode="horizontal"] > .classicyWindowZoomBox {
+      @include platinum-window-control-box(
+        var(--classicy-art-window-utility-control-box),
+        var(--classicy-art-window-utility-control-box-pressed),
+        platinum-zoom-glyph-horizontal(var(--window-utility-control-box-glyph-inset))
       );
     }
 

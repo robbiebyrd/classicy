@@ -3325,6 +3325,8 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-window-control-box-border",
 			"mixin platinum-window-control-box-depressable",
 			"function platinum-zoom-glyph",
+			"function platinum-zoom-glyph-vertical",
+			"function platinum-zoom-glyph-horizontal",
 			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
 			// Mac OS 8.5's held push button and the default button's ring,

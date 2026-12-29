@@ -388,3 +388,33 @@ describe("ClassicyWindow caption double-click under window.titleDoubleClick", ()
 		});
 	});
 });
+
+describe("ClassicyWindow zoom direction", () => {
+	beforeEach(() => {
+		mockDispatch.mockClear();
+		mockWindowState.collapsed = false;
+		mockWindowState.zoomed = false;
+	});
+
+	afterEach(() => {
+		activePackage.id = "platinum";
+		unregisterClassicyAppearancePackage(TEST_MAXIMIZE_PACKAGE_ID);
+	});
+
+	it("passes its zoom direction to the zoom box", () => {
+		const { container } = renderWindow({ zoomMode: "horizontal" });
+		expect(
+			container.querySelector('[data-classicy-control="zoom"]'),
+		).toHaveAttribute("data-classicy-zoom-mode", "horizontal");
+	});
+
+	it("leaves it out under a package whose zoom maximizes", () => {
+		registerTestTaskbarPackage(TEST_MAXIMIZE_LAYOUT, TEST_MAXIMIZE_PACKAGE_ID);
+		activePackage.id = TEST_MAXIMIZE_PACKAGE_ID;
+		const { container } = renderWindow({ zoomMode: "horizontal" });
+		const zoom = container.querySelector('[data-classicy-control="zoom"]');
+		// The box is Maximize: the layout under test is the one in use.
+		expect(zoom?.querySelector('[aria-label="Maximize"]')).not.toBeNull();
+		expect(zoom).not.toHaveAttribute("data-classicy-zoom-mode");
+	});
+});

@@ -42,6 +42,10 @@ pnpm --filter @classicy/appearance-platinum build             # vite build + ver
   `src/styles/_screenSavers.scss`.
 - Platinum draws Mac OS 8.5 where 8.5 has the part, else 8.1, measured
   against `resources/` (never published).
+- The window's controls: the zoom box draws the window's `zoomMode` from the
+  core's `data-classicy-zoom-mode`, one line across for `vertical` and one
+  down for `horizontal` (`platinum-zoom-glyph-vertical`, `-horizontal`), in a
+  document window and in a utility window.
 
 ## Where to read more
 
