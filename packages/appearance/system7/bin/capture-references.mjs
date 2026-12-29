@@ -2609,6 +2609,7 @@ const heldPress85 = (x, y, name, off = [300, 470]) => [
 const VIEW_AS_ICONS_85 = 28;
 const VIEW_AS_BUTTONS_85 = 44;
 const VIEW_AS_LIST_85 = 60;
+const VIEW_AS_POPUP_85 = 98;
 const VIEW_ARRANGE_85 = 136;
 const VIEW_OPTIONS_85 = 174;
 /** Page Down `n` times in the front window. */
@@ -3928,6 +3929,44 @@ export const SCENES_85 = {
 		...tap85(495, 302),
 		...tap85(141, 47),
 	],
+	// The Finder's pop-up window, Macintosh HD's: the View menu held open,
+	// "as Pop-up Window" chosen. The command docks the window at the
+	// screen's left edge, its left frame off the screen and its closed tab
+	// under the Control Strip, so it is not shot there: its tab is dragged
+	// up, which makes it a window again, and the window is dragged by its
+	// title bar to the bottom edge, right of the strip (shot with the
+	// button held: the outline is a tab's) and let go. The drop leaves it
+	// closed; a click on the tab opens it, and a click on the desktop
+	// closes it again.
+	popup: () => [
+		...quitStickies85,
+		...dbl85(...HD_85),
+		...heldPress85(VIEW_85, 10, "platinum-85-view-menu"),
+		...menu85(VIEW_85, VIEW_AS_POPUP_85, 150),
+		["wait", 2_000],
+		["settle", 1_000, 8_000],
+		...press85(100, 245, 300, 95),
+		["seek", 300, 95],
+		["down"],
+		["wait", 600],
+		["seek", 366, 478],
+		["wait", 800],
+		["shot", "platinum-85-popup-window-drag"],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 620, 320],
+		["shot", "platinum-85-popup-window-dropped"],
+		...tap85(366, 470),
+		["wait", 1_000],
+		["settle", 1_000, 8_000],
+		["seek", 620, 320],
+		["shot", "platinum-85-popup-window-open"],
+		...tap85(620, 320),
+		["wait", 1_500],
+		["settle", 1_000, 8_000],
+		["shot", "platinum-85-popup-window-closed"],
+	],
 };
 
 /** The 8.5 recipe's groups, each played on its own boot: a group's scenes
@@ -3949,6 +3988,7 @@ export const GROUPS_85 = [
 	["zoomrects"],
 	["smoothingoff"],
 	["pressed"],
+	["popup"],
 ];
 /** Every 640 x 480 scene, in the order `run` plays them. */
 export const ORDER_85 = GROUPS_85.flat();
