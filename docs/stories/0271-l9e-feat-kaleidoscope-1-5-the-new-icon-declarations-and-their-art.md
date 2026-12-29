@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:14.344Z"
-updated: "2026-12-29T03:59:14.344Z"
+updated: "2026-12-29T04:39:59.724Z"
 tags:
   - kaleidoscope
   - icons
@@ -72,7 +72,7 @@ Schemes hold icons for special folders, file kinds, drives and network places th
 
 This story is section 1.5 of implementation plan `0026-dxy` ("The new icon declarations and their art"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
 
-**Impact:** A scheme's icons for these kinds would sit under the package's own keys, where nothing reads them. The new keys become public API: the owner reads the list of section 1.4, Step 4, before this work starts.
+**Impact:** A scheme's icons for these kinds would sit under the package's own keys, where nothing reads them. The new keys become public API. The owner approved the 55 names of section 1.4, Step 4, on 2026-12-29; a rename still needs the owner.
 
 ## Steps
 
