@@ -98,6 +98,9 @@ const withArt = (
 /** The types `cicn` and `ppat`: a color icon and a pattern. */
 const CICN = 0x6369636e;
 const PPAT = 0x70706174;
+/** The types `ics8` and `ics#`: a 16-pixel icon in 8 bits, and its mask. */
+const ICS8 = 0x69637338;
+const ICS_MASK = 0x69637323;
 
 /** One resource of a fork, and where the fork has its record and its data. */
 interface Resource {
@@ -522,6 +525,63 @@ describe("convertScrollBars", () => {
 			);
 		expect(differingPixels(at(0, 16), cut(normal, 0, 16))).toBe(0);
 		expect(differingPixels(at(39, 54), cut(normal, 16, 31))).toBe(0);
+	});
+
+	// An art of 16 by 16 pixels is the track alone. The arrows are icons, of
+	// which the fixture has one to give another id: the others stay blank.
+	it.each([
+		["horizontal", "left", -10202, "", START, 0],
+		["horizontal", "right", -10201, "", END, 0],
+		["horizontal", "pressed left", -10198, ".pressed", START, 0],
+		["horizontal", "pressed right", -10197, ".pressed", END, 0],
+		["horizontal", "dimmed left", -10206, "fits", START, 0],
+		["horizontal", "dimmed right", -10205, "fits", END, 0],
+		["vertical", "up", -10204, "", START, 8],
+		["vertical", "down", -10203, "", END, 8],
+		["vertical", "pressed up", -10200, ".pressed", START, 8],
+		["vertical", "pressed down", -10199, ".pressed", END, 8],
+		["vertical", "dimmed up", -10208, "fits", START, 8],
+		["vertical", "dimmed down", -10207, "fits", END, 8],
+	] as const)("draws a %s bar's %s arrow from an icon", async (orientation, _, id, state, arrow, down) => {
+		const [axis, bar, report] =
+			orientation === "horizontal"
+				? (["x", HORIZONTAL, ACROSS] as const)
+				: (["y", VERTICAL, DOWN] as const);
+		const [inactive, fits, normal, pressed] = [-8288, -8287, -8286, -8285].map(
+			(each) => each + down,
+		);
+		const { bars, artOf: art } = await convertFork(
+			// The grow boxes' art, which has this size.
+			sharing(-14333, [inactive, fits, normal]),
+			sharing(-14334, [pressed]),
+			renumbered(ICS8, { [-16455]: id }),
+			renumbered(ICS_MASK, { [-16455]: id }),
+		);
+		expect([art(normal).width, art(normal).height]).toEqual([16, 16]);
+		expect(bars.reports).toContainEqual(report);
+
+		// The line of the box that is the track's lies over the icon.
+		const box = source.asset("icons/ics8-n16455.png") as Image;
+		const track = art(
+			state === "fits" ? fits : state === "" ? normal : pressed,
+		);
+		const line = arrow === START ? 0 : 15;
+		const lineOf = (at: number) =>
+			axis === "x"
+				? { x: at, y: 0, w: 1, h: 16 }
+				: { x: 0, y: at, w: 16, h: 1 };
+		paste(
+			box,
+			crop(track, lineOf(line)),
+			...((axis === "x" ? [15 - line, 0] : [0, 15 - line]) as [number, number]),
+		);
+		const selector =
+			state === "fits"
+				? `.classicyScrollBar.fits${bar} ${arrow}`
+				: `${bar} ${arrow}${state}`;
+		expect(bodyOf(selector, bars)).toBe(
+			`${selector === `${bar} ${START}` ? "order: 10; " : ""}${sprite(urlOf(box))}`,
+		);
 	});
 
 	// The ends of so short an art are 15 pixels long, and the core's arrows 16.

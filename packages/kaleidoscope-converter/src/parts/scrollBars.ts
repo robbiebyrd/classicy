@@ -98,7 +98,12 @@ interface Bar {
 	selector: string;
 	/** The size that runs along the bar. */
 	along: "width" | "height";
+	/** The icons that are the arrows of a bar whose art is the track alone. */
+	icons: Record<"normal" | "pressed" | "fits", ArrowIcons>;
 }
+
+/** The ids of the arrow at the start and of the one at the end. */
+type ArrowIcons = readonly [start: number, end: number];
 
 const BARS: readonly Bar[] = [
 	{
@@ -107,6 +112,11 @@ const BARS: readonly Bar[] = [
 		axis: "x",
 		selector: ".classicyScrollBarHorizontal",
 		along: "width",
+		icons: {
+			normal: [-10202, -10201],
+			pressed: [-10198, -10197],
+			fits: [-10206, -10205],
+		},
 	},
 	{
 		row: VERTICAL,
@@ -114,6 +124,11 @@ const BARS: readonly Bar[] = [
 		axis: "y",
 		selector: ".classicyScrollBarVertical",
 		along: "height",
+		icons: {
+			normal: [-10204, -10203],
+			pressed: [-10200, -10199],
+			fits: [-10208, -10207],
+		},
 	},
 ];
 
@@ -176,26 +191,41 @@ const ARROWLESS = 16;
 /**
  * Cuts the art of a bar's form. An arrow's cell is a line shorter than the bar
  * is thick. What is between the two cells is the track's; in an art too short
- * to have anything there it is the line after the first cell. The bar of an
- * inactive window is all track.
+ * to have anything there it is the line after the first cell. An art of the
+ * track alone takes its arrows from `icons`, and the bar of an inactive window,
+ * without `icons`, has none.
  */
 function cutBar(
 	art: Image,
 	axis: "x" | "y",
-	arrows: boolean,
 	pattern: Image | null,
+	icons: readonly [Image | null, Image | null] | null,
 ): BarArt {
+	const ground = isOpaque(art) ? null : pattern;
 	const length = lengthAlong(art, axis);
 	const thickness = lengthAlong(art, across(axis));
-	const cell =
-		arrows && Math.max(length, thickness) > ARROWLESS ? thickness - 1 : 0;
+	const cell = thickness - 1;
 	const cut = (from: number, to: number) => cutAlong(art, axis, from, to);
+	if (!icons || Math.max(length, thickness) <= ARROWLESS) {
+		const [start, end] = (icons ?? []).map((icon, i) => {
+			// Blank where the scheme has no icon.
+			const box = createImage(thickness, thickness);
+			if (icon) paste(box, icon, 0, 0);
+			return cutAlong(box, axis, i, i + cell);
+		});
+		return {
+			start: start ?? cut(0, 0),
+			track: trackFrom(art, axis),
+			end: end ?? cut(0, 0),
+			pattern: ground,
+		};
+	}
 	const from = Math.min(cell, length - 1);
 	return {
 		start: cut(0, from),
 		track: trackFrom(cut(from, Math.max(from + 1, length - cell)), axis),
 		end: cut(Math.max(length - cell, 0), length),
-		pattern: isOpaque(art) ? null : pattern,
+		pattern: ground,
 	};
 }
 
@@ -616,6 +646,14 @@ function patternOf(
 	return image && image.data.length > 0 ? image : null;
 }
 
+/** The 16-pixel form of an icon. */
+function iconOf({ loaded, asset }: SchemeSource, id: number): Image | null {
+	const formOf = (type: string) =>
+		loaded.iconIndex.find((each) => each.id === id && each.type === type);
+	const found = formOf("ics8") ?? formOf("ics4");
+	return found ? asset(`icons/${found.file}`) : null;
+}
+
 async function convertBar(
 	source: SchemeSource,
 	scope: string,
@@ -648,10 +686,15 @@ async function convertBar(
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
 		return form ?? normal;
 	};
-	const cut = ({ image, element }: Form, arrows = true) =>
-		cutBar(image, axis, arrows, patternOf(source, element));
-	const own = cut(normal);
-	const pressed = cut(formOf("pressed", "normal"));
+	const cut = ({ image, element }: Form, icons: ArrowIcons | null) =>
+		cutBar(
+			image,
+			axis,
+			patternOf(source, element),
+			icons && [iconOf(source, icons[0]), iconOf(source, icons[1])],
+		);
+	const own = cut(normal, bar.icons.normal);
+	const pressed = cut(formOf("pressed", "normal"), bar.icons.pressed);
 	const thumbs = {
 		normal: thumb.image,
 		pressed: formOf("thumbPressed", "thumb").image,
@@ -670,9 +713,9 @@ async function convertBar(
 		pressedUp: lookOf({ ...held, start: pressed.start }, thumbs.normal),
 		pressedDown: lookOf({ ...held, end: pressed.end }, thumbs.normal),
 		thumbPressed: lookOf(held, thumbs.pressed),
-		fits: lookOf(cut(formOf("fits", "normal")), null),
+		fits: lookOf(cut(formOf("fits", "normal"), bar.icons.fits), null),
 		// The bar of an inactive window is all track.
-		inactive: lookOf(cut(formOf("inactive", "normal"), false), null),
+		inactive: lookOf(cut(formOf("inactive", "normal"), null), null),
 	};
 	const checks = await checkBar(source, bar, looks);
 	return {
