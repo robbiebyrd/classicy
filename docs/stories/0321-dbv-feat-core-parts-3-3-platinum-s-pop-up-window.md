@@ -3,12 +3,13 @@ id: 0321-dbv
 title: 'Core parts 3.3: Platinum''s pop-up window'
 purpose: Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T06:06:45.643Z"
-updated: "2026-12-29T16:03:31.267Z"
+updated: "2026-12-29T17:47:35.434Z"
 started: "2026-12-29T16:03:31.267Z"
+completed: "2026-12-29T17:47:32.814Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -41,21 +42,21 @@ links:
     - ["0028-rsw", "included", ["3.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -106,10 +107,10 @@ Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 o
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/popupWindow.css.test.ts src/ClassicyPlatinum.test.ts src/PlatinumEvidence.test.ts
-- [ ] Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/popupWindow.css.test.ts src/ClassicyPlatinum.test.ts src/PlatinumEvidence.test.ts
+- [x] Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -125,3 +126,5 @@ Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 o
 - `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
 
 ## Work Log
+
+### 2026-12-29T17:47:35.434Z - Built Platinum's pop-up window (db13fbfbe5): layout.window.popup, _WindowPopup.scss, nine evidence rows, guide bullet, three stories, eight capture tests (20 of 98 tests failed first; validation now 280 passed). Measured against the 8.5 captures at 1x: window 412 x 244 with a 124 x 19 tab 140 px in; 0 px differ in the side frames, handles and header strip lines; 2 px in the frame's top and 10 px at the tab's edges differ only because the desktop's wallpaper shows there; the title differs by 8.5's smoothing and the disk icon is Platinum's own. Deviations: frame top drawn by the title bar's box, not the contents (the header strip's z-index would cover the tab's foot); existing frame and groove mixins not used (8.5 has #AAAAAA and #EEEEEE here); handle selector raised over the inactive grow box rule; tab margin 10 for 8.5's rounding (140 of 412, 134 of 395); four rows of top padding keep the contents' size; docked outline has no foot line; strip's top right pixel #EEEEEE; an open inactive window is drawn as the active one (none captured). Known differences: drag outline 1 px narrower than 8.5's with uncut tab corners, a slid tab's outline has a foot line, the grow image includes the strip beside the tab, and without a header strip the right handle covers the top of the vertical scroll bar. After review: 3.3 review fixes, a24f20f2e8: an open pop-up window's drawn frame takes presses (a clear ::before on the root from the frame's top line, row 19 of the window's box, down; the strip beside the tab and the shadow column stay see-through); tests added for the inactive form, the shadow's column beside the header strip (148 columns, was 147) and the places of the icon, title and bands, each proved by mutation (12 of 12 caught). Validation 281 passed; Platinum's src/styles with the validation files 628 passed; the open story's screenshot is byte-identical to the one before the fix. The whole Platinum suite and the core's were not run again.

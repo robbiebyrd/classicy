@@ -3,12 +3,13 @@ id: 0284-tg8
 title: 'Kaleidoscope 3.4: Drawing a model and checking it against Scriptoscope'
 purpose: A frame model is drawn in memory as the CSS will draw it, and compared with Scriptoscope's drawing at sizes it was not fitted from.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:30.036Z"
-updated: "2026-12-29T17:13:19.205Z"
+updated: "2026-12-29T17:33:30.856Z"
 started: "2026-12-29T17:13:19.205Z"
+completed: "2026-12-29T17:33:28.228Z"
 tags:
   - kaleidoscope
   - windows
@@ -32,17 +33,17 @@ links:
     - ["0026-dxy", "included", ["3.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -85,10 +86,10 @@ Message: `feat(kaleidoscope): check a frame model against Scriptoscope`. The ful
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/drawFrame.test.ts src/check.test.ts
-- [ ] A frame model is drawn in memory as the CSS will draw it, and compared with Scriptoscope's drawing at sizes it was not fitted from.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models/drawFrame.test.ts src/check.test.ts
+- [x] A frame model is drawn in memory as the CSS will draw it, and compared with Scriptoscope's drawing at sizes it was not fitted from.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -98,3 +99,5 @@ Message: `feat(kaleidoscope): check a frame model against Scriptoscope`. The ful
 - `packages/kaleidoscope-converter/src/check.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:33:30.856Z - 3.4 built: drawFrameState (src/models/drawFrame.ts) and checkFrameState, CHECK_SIZES and Check (src/check.ts), commit 94b21e0dba. All 8 fixture window types in both states are exact, 0 pixels at 405x300, 521x375, 200x120 and 640x333. 13 tests pass. Deviations: the stretch before the title is kept between 0 and the free space (the fixture at 200 wide has free 2 and lean -12); a title with no room is cut short; the plate uses its own fill mode; extra tests. Measured with extra growers written into the fixture's top side: 0 pixels at 405, 521 and 640, and 69, 26 and 47 at 200, where the title does not fit.

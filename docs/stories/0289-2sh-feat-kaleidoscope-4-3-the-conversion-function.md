@@ -3,11 +3,12 @@ id: 0289-2sh
 title: 'Kaleidoscope 4.3: The conversion function'
 purpose: '`convertKaleidoscopeScheme` converts a scheme file''s bytes into a package''s files and a report, windows first.'
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:37.006Z"
-updated: "2026-12-29T03:59:37.006Z"
+updated: "2026-12-29T17:43:07.468Z"
+started: "2026-12-29T17:43:07.468Z"
 tags:
   - kaleidoscope
   - tooling
@@ -47,6 +48,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 4.3: The conversion function

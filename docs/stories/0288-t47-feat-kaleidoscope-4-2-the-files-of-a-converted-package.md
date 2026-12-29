@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:36.438Z"
-updated: "2026-12-29T17:17:47.960Z"
+updated: "2026-12-29T17:51:28.848Z"
 started: "2026-12-29T17:17:47.960Z"
 tags:
   - kaleidoscope
@@ -30,15 +30,15 @@ links:
     - ["0026-dxy", "included", ["4.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -77,10 +77,10 @@ Message: `feat(kaleidoscope): the files of a converted package`. The full text i
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/packageFiles.test.ts
-- [ ] `packageFiles` gives the files of a converted package: manifest, module, sheet, report, README and art.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/packageFiles.test.ts
+- [x] `packageFiles` gives the files of a converted package: manifest, module, sheet, report, README and art.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.2 gives, and the commit holds only the files this story names.
 
 ## Files
 

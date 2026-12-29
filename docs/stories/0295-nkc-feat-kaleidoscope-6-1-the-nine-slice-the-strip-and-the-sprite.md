@@ -3,11 +3,12 @@ id: 0295-nkc
 title: 'Kaleidoscope 6.1: The nine-slice, the strip and the sprite'
 purpose: 'Three models draw controls: the nine-slice, the strip and the sprite, each with its drawing, its check and its CSS.'
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:47.188Z"
-updated: "2026-12-29T03:59:47.188Z"
+updated: "2026-12-29T17:32:09.344Z"
+started: "2026-12-29T17:32:09.344Z"
 tags:
   - kaleidoscope
   - controls
@@ -46,6 +47,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.1: The nine-slice, the strip and the sprite

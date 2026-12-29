@@ -3,11 +3,12 @@ id: 0286-rvv
 title: 'Kaleidoscope 3.6: The CSS of one window kind'
 purpose: The rules of one window kind are written from its model, under the package scope.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:33.026Z"
-updated: "2026-12-29T03:59:33.026Z"
+updated: "2026-12-29T17:40:59.808Z"
+started: "2026-12-29T17:40:59.808Z"
 tags:
   - kaleidoscope
   - windows
@@ -39,6 +40,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 3.6: The CSS of one window kind
