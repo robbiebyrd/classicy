@@ -9,12 +9,14 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
 - [`HOSTING.md`](HOSTING.md): putting Classicy in a host app: bundlers, a
   strict Content Security Policy, server rendering, first-visit state.
 - [`APPEARANCE-PACKAGES.md`](APPEARANCE-PACKAGES.md): what an Appearance
-  Package is and how to write one.
+  Package is, how to convert a Kaleidoscope scheme into one, and how to write
+  one.
 - The packages' own READMEs:
   [Platinum](../packages/appearance/platinum/README.md),
   [System 7](../packages/appearance/system7/README.md),
   [Windows 98](../packages/appearance/windows98/README.md),
-  [create-classicy](../packages/create-classicy/README.md).
+  [create-classicy](../packages/create-classicy/README.md),
+  [the Kaleidoscope scheme converter](../packages/kaleidoscope-converter/README.md).
 
 ## Reference
 

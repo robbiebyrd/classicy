@@ -62,6 +62,8 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
+/** The control boxes that a frame can have, as the core marks them. */
+const CONTROLS = ["close", "zoom", "collapse"] as const;
 const CONTENTS = " > .classicyWindowContents";
 const RESIZER = " > .classicyWindowResizer";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
@@ -796,14 +798,22 @@ function controlRules(
 		),
 		rule(window, BOXES, "width: 100%", "height: 100%"),
 		rule(window, withPseudo(BOXES), "content: none"),
-		...widgets.flatMap((widget) => {
-			const { role, rect, pinned, fromEnd, pressed: image } = widget;
+		...CONTROLS.flatMap((role) => {
 			const control = `${BAR} [data-classicy-control="${role}"]`;
+			const widget = widgets.find((each) => each.role === role);
+			// The core renders each box that the window's props leave on. One that
+			// the frame has no place for would be there to click, but not to see.
+			// An inactive window, whose boxes seldom show, has those of an active
+			// one, as in Platinum.
+			if (!widget)
+				return pressed ? [rule(window, [control], "display: none")] : [];
+			const { rect, pinned, fromEnd, pressed: image } = widget;
 			const url = pressed && keep(`${role}-pressed`, image);
 			return [
 				rule(
 					window,
 					[control],
+					"display: block",
 					...down(widget),
 					...(pinned === "end"
 						? ["left: auto", `right: ${fromEnd}px`]

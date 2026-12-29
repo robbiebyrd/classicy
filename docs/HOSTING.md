@@ -232,7 +232,7 @@ Windows 98 ship `classicy-system7.css`/`classicy-system7.fonts.css` and
 `classicy-windows98.css`/`classicy-windows98.fonts.css` the same way. Each
 package's README has its list.
 
-Three more things a strict policy needs:
+Four more things to know under a strict policy:
 
 - The fonts file holds the same `@font-face` rules the package writes, each
   pointing at its `.woff2` in the package's `dist/assets/`: serve that folder
@@ -241,6 +241,11 @@ Three more things a strict policy needs:
   hidden application's in the Application menu, a disabled list row's) is
   drawn on a canvas and shown from a `data:` URL, and a few masks and glyphs
   are inline `data:` images.
+- A package
+  [converted from a Kaleidoscope scheme](https://github.com/robbiebyrd/classicy/blob/main/packages/kaleidoscope-converter/README.md#content-security-policy)
+  keeps all its pictures in `data:` URLs, so it needs `data:` in `img-src`
+  too. It has no stylesheet file to link: the policy must allow its inline
+  `<style>`.
 - Link the files rather than importing them through your bundler: Vite
   inlines the small Monaco font as a `data:` URL, which `font-src 'self'`
   blocks. If you must import them, set `build.assetsInlineLimit: 0` or allow

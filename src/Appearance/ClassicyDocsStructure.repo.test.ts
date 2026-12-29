@@ -212,6 +212,7 @@ describe("the documentation structure (plan 0021-wkg)", () => {
 			"packages/appearance/system7",
 			"packages/appearance/windows98",
 			"packages/create-classicy",
+			"packages/kaleidoscope-converter",
 		]) {
 			const file = at(`${dir}/AGENTS.md`);
 			expect(existsSync(file), file).toBe(true);
@@ -532,6 +533,7 @@ const READABLE_GUIDES: string[] = [
 	"docs/system7-reference-screenshots.md",
 	"packages/appearance/platinum/README.md",
 	"packages/create-classicy/README.md",
+	"packages/kaleidoscope-converter/README.md",
 	"packages/appearance/platinum/EVIDENCE.md",
 	"packages/appearance/platinum/resources/README.md",
 ];

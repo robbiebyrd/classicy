@@ -60,6 +60,8 @@ const SYSTEM7_PKG = "packages/appearance/system7/package.json";
 const HAS_SYSTEM7 = `hashFiles('${SYSTEM7_PKG}') != ''`;
 const WINDOWS98_PKG = "packages/appearance/windows98/package.json";
 const HAS_WINDOWS98 = `hashFiles('${WINDOWS98_PKG}') != ''`;
+const CONVERTER_PKG = "packages/kaleidoscope-converter/package.json";
+const HAS_CONVERTER = `hashFiles('${CONVERTER_PKG}') != ''`;
 const HAS_PLATINUM = `hashFiles('${PLATINUM_PKG}') != ''`;
 const NO_PLATINUM = `hashFiles('${PLATINUM_PKG}') == ''`;
 const NEW_TAG = "steps.bump_version.outputs.newTag != ''";
@@ -209,6 +211,26 @@ describe("push.yml release workflow", () => {
 		expect(step(/Sync the System 7/).text).not.toContain("windows98");
 	});
 
+	it("syncs the Kaleidoscope converter's version into its own commit before the tag, only when its folder exists", () => {
+		const sync = step(/Sync the Kaleidoscope converter/);
+		expect(sync.text).toContain(
+			'npm pkg set version="$VERSION" --prefix packages/kaleidoscope-converter\n',
+		);
+		expect(sync.text).toContain(`git add ${CONVERTER_PKG}\n`);
+		expect(sync.text).toContain(
+			'git diff --cached --quiet || git commit -m "ci: set @classicy/kaleidoscope-converter to $VERSION [skip ci]"',
+		);
+		expect(sync.text).not.toContain("git push");
+		expect(sync.text).not.toContain("git tag");
+		expect(ifOf(sync)).toBe(`${NEW_TAG} && ${HAS_CONVERTER}`);
+		// The bump, then the sync, then everything that reads the version.
+		expect(sync.index).toBeGreaterThan(step(/^Bump version/).index);
+		expect(sync.index).toBeLessThan(step(/^Check trusted publishing/).index);
+		expect(step(/Sync the create-classicy/).text).not.toContain(
+			"kaleidoscope-converter",
+		);
+	});
+
 	it("pushes once, branch and tag together, after the commits are made", () => {
 		const tagStep = step(/^Push the release commit and tag/);
 		const tag = scriptOf(tagStep);
@@ -282,6 +304,26 @@ describe("push.yml release workflow", () => {
 		);
 	});
 
+	// A package the converter writes asks for the core and Platinum at the
+	// converter's own minor version, so it publishes after the same wait.
+	it("publishes the Kaleidoscope converter only after the framework is live on npm", () => {
+		const converter = step(/^Publish the Kaleidoscope converter$/);
+		expect(ifOf(converter)).toBe(`${NEW_TAG} && ${HAS_CONVERTER}`);
+		expect(converter.index).toBeGreaterThan(
+			step(/^Wait for the release to appear on npm/).index,
+		);
+		expect(converter.text).toContain(
+			"pnpm --filter @classicy/kaleidoscope-converter publish --access public --no-git-checks\n",
+		);
+		expect(step(/^Publish to npm$/).text).not.toContain(
+			"kaleidoscope-converter",
+		);
+		// The wait polls the framework's packages only.
+		expect(scriptOf(step(/^Wait for the release/))).not.toContain(
+			"kaleidoscope-converter",
+		);
+	});
+
 	// Story 0156-tx7: releases authenticate with npm trusted publishing. pnpm
 	// 10 publishes through the npm CLI, which exchanges the job's OIDC token
 	// first and falls back to the configured token only when the exchange is
@@ -297,6 +339,7 @@ describe("push.yml release workflow", () => {
 			step(/^Publish to npm$/),
 			step(/core only/),
 			step(/^Publish create-classicy$/),
+			step(/^Publish the Kaleidoscope converter$/),
 		]) {
 			// Empty, not unset: setup-node's .npmrc reads ${NODE_AUTH_TOKEN}.
 			expect(s.text, s.name).toMatch(/^ {10}NODE_AUTH_TOKEN: ''$/m);
@@ -587,6 +630,7 @@ const makeWorkspace = (
 	root: string,
 	platinum: boolean,
 	system7 = false,
+	converter = false,
 ): string => {
 	const dir = mkdtempSync(join(root, "case-"));
 	writeFileSync(
@@ -605,6 +649,15 @@ const makeWorkspace = (
 		writeFileSync(
 			join(dir, SYSTEM7_PKG),
 			JSON.stringify({ name: "@fake/system7", version: "3.0.0" }),
+		);
+	}
+	if (converter) {
+		mkdirSync(join(dir, "packages/kaleidoscope-converter"), {
+			recursive: true,
+		});
+		writeFileSync(
+			join(dir, CONVERTER_PKG),
+			JSON.stringify({ name: "@fake/converter", version: "3.0.0" }),
 		);
 	}
 	return dir;
@@ -626,10 +679,16 @@ describe("push.yml trusted-publishing check, run against a fake npm", () => {
 	const run = (opts: {
 		platinum: boolean;
 		system7?: boolean;
+		converter?: boolean;
 		trusted: string[];
 		npmVersion?: string;
 	}): { status: number | null; calls: string[]; out: string } => {
-		const dir = makeWorkspace(root, opts.platinum, opts.system7);
+		const dir = makeWorkspace(
+			root,
+			opts.platinum,
+			opts.system7,
+			opts.converter,
+		);
 		const bin = join(dir, "bin");
 		mkdirSync(bin);
 		writeFileSync(join(dir, "trusted"), `${opts.trusted.join("\n")}\n`);
@@ -694,6 +753,20 @@ exit 0
 		expect(bad.out).toMatch(
 			/::error::[^\n]*@fake\/system7\b[^\n]*bin\/npm-bootstrap-trusted-publishing\.sh --publish/,
 		);
+	});
+
+	it("dry-runs the Kaleidoscope converter in its own folder too, and fails naming it when it has no trusted publisher", () => {
+		const all = [...both, "@fake/converter"];
+		const ok = run({ platinum: true, converter: true, trusted: all });
+		expect(ok.status, ok.out).toBe(0);
+		expect(ok.calls).toHaveLength(3);
+		expect(ok.calls[2]).toMatch(
+			/^\/packages\/kaleidoscope-converter publish --dry-run /,
+		);
+		const bad = run({ platinum: true, converter: true, trusted: both });
+		expect(bad.status).toBe(1);
+		expect(bad.out).toMatch(/::error::[^\n]*@fake\/converter\b/);
+		expect(bad.out).not.toMatch(/::error::[^\n]*@fake\/platinum\b/);
 	});
 
 	it("fails, naming the package, when one package has no trusted publisher", () => {

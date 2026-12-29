@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
-import { composeSlider } from "@khawkins98/scriptoscope";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { composeSlider, type SliderOptions } from "@khawkins98/scriptoscope";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
 import { layOver } from "../models/fills.ts";
 import type { Converted } from "../parts.ts";
@@ -19,6 +27,24 @@ import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import { convertSliders, SLIDER_ROWS } from "./sliders.ts";
+
+/** Draws the sliders in Scriptoscope's place, for a scheme unlike the fixture. */
+const other = vi.hoisted(() => ({
+	draw: null as null | ((options: SliderOptions) => Image),
+}));
+vi.mock("@khawkins98/scriptoscope", async (original) => {
+	const scriptoscope =
+		await original<typeof import("@khawkins98/scriptoscope")>();
+	return {
+		...scriptoscope,
+		composeSlider: async (
+			...[theme, options = {}]: Parameters<typeof scriptoscope.composeSlider>
+		) => other.draw?.(options) ?? scriptoscope.composeSlider(theme, options),
+	};
+});
+afterEach(() => {
+	other.draw = null;
+});
 
 const scope = scopeOf("kaleidoscope-test");
 
@@ -134,6 +160,63 @@ const withDot =
 		paste(image, dot, x, y);
 		return image;
 	};
+
+const COLORS = {
+	normal: [10, 20, 30, 255],
+	pressed: [200, 0, 0, 255],
+	disabled: [150, 150, 150, 255],
+};
+type Color = readonly number[];
+const filled = (width: number, height: number, color: Color): Image => {
+	const image = createImage(width, height);
+	for (let i = 0; i < image.data.length; i += 4) image.data.set(color, i);
+	return image;
+};
+/** The picture of a channel of one color, as the rules have it. */
+const colorUrl = (state: keyof typeof COLORS) =>
+	urlOf(filled(1, 1, COLORS[state]));
+
+/**
+ * A scheme with the fixture's thumbs whose channel is of another color in each
+ * state, `channel` pixels thick and `rise` from the start of the thumb's sixteen.
+ */
+const channelAt =
+	(placeOf: (variant: string) => { rise: number; channel: number }) =>
+	({
+		orientation = "horizontal",
+		variant = "nonDirectional",
+		length = 120,
+		value = 0.5,
+		state = "normal",
+	}: SliderOptions): Image => {
+		const across = orientation === "horizontal";
+		const { rise, channel } = placeOf(variant);
+		const drawn = across ? createImage(length, 16) : createImage(16, length);
+		const track = across ? [length, channel] : [channel, length];
+		paste(
+			drawn,
+			filled(track[0], track[1], COLORS[state as keyof typeof COLORS]),
+			across ? 0 : rise,
+			across ? rise : 0,
+		);
+		const slider = SLIDERS.find(
+			([, , axis, direction]) => axis === orientation && direction === variant,
+		);
+		if (!slider) throw new Error("no such slider");
+		const cell = { disabled: 0, normal: 1, pressed: 2 }[state as string] ?? 1;
+		const at = Math.round((length - 15) * (across ? value : 1 - value));
+		layOver(
+			drawn,
+			cellOf(slider[4], cell, orientation),
+			across ? at : 0,
+			across ? 0 : at,
+		);
+		return drawn;
+	};
+const convertOther = (draw: (options: SliderOptions) => Image) => {
+	other.draw = draw;
+	return convertSliders(source, scope, new ArtStore());
+};
 
 describe("convertSliders", () => {
 	it("converts the six sliders exactly", () => {
@@ -360,11 +443,118 @@ describe("convertSliders", () => {
 		}
 	});
 
+	it("draws the pressed track with the pressed thumb", async () => {
+		const pressed = await convertOther(
+			channelAt(() => ({ rise: 4, channel: 8 })),
+		);
+		expect(pressed.reports.map(({ status }) => status)).toEqual(
+			SLIDERS.map(() => "exact"),
+		);
+		const selectors = rulesOf(pressed.rules.scheme).map(({ selector }) =>
+			selector.replaceAll(`${scope} `, ""),
+		);
+		for (const [i, [, indicator, orientation]] of SLIDERS.entries()) {
+			const input = inputOf(indicator, orientation);
+			const flat = orientation === "horizontal";
+			const layer = `${flat ? FLAT_STACK : TALL_STACK}.classicySliderStackIndicator${indicator} ${LAYER}`;
+			for (const track of TRACKS) {
+				const held = `${input}:active::${track}, ${input}.classicySliderHighlighted::${track}`;
+				const body = bodyOf(held, pressed);
+				expect(body).toContain(colorUrl("pressed"));
+				expect(bodyOf(`${input}::${track}`, pressed)).toContain(
+					colorUrl("normal"),
+				);
+				// On the layer of a slider with a ghost too.
+				const onLayer = [
+					`${layer}:active::before`,
+					`${layer}:has(> .classicySliderHighlighted)::before`,
+				];
+				for (const selector of onLayer)
+					expect(bodyOf(selector, pressed)).toBe(body);
+				// A highlighted slider can be disabled, and is then drawn so.
+				expect(
+					selectors.indexOf(`${input}.disabled::${track}`),
+				).toBeGreaterThan(selectors.indexOf(held));
+				for (const selector of onLayer)
+					expect(
+						selectors.indexOf(`${layer}.disabled::before`),
+					).toBeGreaterThan(selectors.indexOf(selector));
+			}
+			// The model: the first pixel of the channel.
+			const colorIn = (state: string) => {
+				const drawn = pressed.models[i].draw(
+					state,
+					flat ? 115 : 16,
+					flat ? 16 : 115,
+				) as Image;
+				const at = flat ? 115 * 4 : 4;
+				return [...drawn.data.slice(at * 4, at * 4 + 4)];
+			};
+			for (const state of ["normal", "pressed", "disabled"] as const)
+				expect(colorIn(state)).toEqual(COLORS[state]);
+		}
+	});
+
+	// The thumb stands two pixels past one side of the channel and nine past the
+	// other: the input has room for nine on both, for its channel is centered.
+	it.each([
+		{ rise: 2, channelTop: 9, thumbTop: 7 },
+		{ rise: 9, channelTop: 9, thumbTop: 0 },
+	])("holds a thumb that is not centered on the channel: %o", async ({
+		rise,
+		channelTop,
+		thumbTop,
+	}) => {
+		const uneven = await convertOther(channelAt(() => ({ rise, channel: 5 })));
+		const px = (length: number) => (length === 0 ? "0" : `${length}px`);
+		const flat = `${FLAT_STACK}.classicySliderStackIndicatorDown ${LAYER}`;
+		const tall = `${TALL_STACK}.classicySliderStackIndicatorLeft ${LAYER}`;
+		expect(bodyOf(DOWN, uneven)).toBe("height: 23px");
+		expect(bodyOf(LEFT, uneven)).toBe("width: 23px");
+		expect(bodyOf(`${flat}::before`, uneven)).toMatch(
+			new RegExp(`; top: ${channelTop}px$`),
+		);
+		expect(bodyOf(`${tall}::before`, uneven)).toMatch(
+			new RegExp(`; left: ${channelTop}px$`),
+		);
+		// From the channel in Chromium. From its middle in Firefox, in a box as odd
+		// as the channel: half a pixel would be rounded before the thumb is moved.
+		expect(bodyOf(`${DOWN}::-webkit-slider-thumb`, uneven)).toContain(
+			`; margin: -${rise}px 0 0;`,
+		);
+		expect(bodyOf(`${DOWN}::-moz-range-thumb`, uneven)).toContain(
+			`; height: 17px; transform: translateY(${6 - rise}px)`,
+		);
+		expect(bodyOf(`${LEFT}::-moz-range-thumb`, uneven)).toContain(
+			`; width: 17px; transform: translateX(${6 - rise}px)`,
+		);
+		expect(
+			bodyOf(
+				`${FLAT_STACK} .classicySliderGhost.classicySliderIndicatorDown`,
+				uneven,
+			),
+		).toMatch(new RegExp(`; top: ${px(thumbTop)}$`));
+		expect(
+			bodyOf(
+				`${TALL_STACK} .classicySliderGhost.classicySliderIndicatorLeft`,
+				uneven,
+			),
+		).toMatch(new RegExp(`; left: ${px(thumbTop)}$`));
+
+		expect(uneven.reports[0].status).toBe("exact");
+		const { draw } = uneven.models[0];
+		expect(draw("normal", 115, 16)).toBeNull();
+		const wanted = createImage(115, 23);
+		paste(wanted, filled(115, 5, COLORS.normal), 0, channelTop);
+		layOver(wanted, cellOf(-10141, 1, "horizontal"), 50, thumbTop);
+		expect(differingPixels(draw("normal", 115, 23) as Image, wanted)).toBe(0);
+	});
+
 	it("places the ghost where the thumb lies", () => {
 		expect(
 			bodyOf(`${FLAT_STACK} .classicySliderGhost.classicySliderIndicatorUp`),
 		).toBe(
-			`${sprite(cellOf(-10135, 3, "horizontal"))}; width: 15px; height: 16px; image-rendering: pixelated; margin: 0; transform: none`,
+			`${sprite(cellOf(-10135, 3, "horizontal"))}; width: 15px; height: 16px; image-rendering: pixelated; margin: 0; transform: none; top: 0`,
 		);
 		expect(
 			bodyOf(`${TALL_STACK} .classicySliderGhost.classicySliderIndicatorRight`),
@@ -471,6 +661,38 @@ describe("convertSliders", () => {
 			reason:
 				"its thumb or its channel has another size than the first slider's, which the theme gives to all",
 		});
+	});
+
+	it("does not mind that a thumb stands higher than the first slider's", async () => {
+		// Its place is in the slider's own rules, not in the theme.
+		const { reports, measurements } = await convertOther(
+			channelAt((variant) => ({
+				rise: variant === "pointsUpOrLeft" ? 7 : 4,
+				channel: 5,
+			})),
+		);
+		expect(measurements.slider).toMatchObject({ channel: 5, thumbRise: 4 });
+		for (const { part, status, reason } of reports)
+			expect({ part, status, reason }).toEqual({
+				part,
+				status: "exact",
+				reason: undefined,
+			});
+		// A channel of another thickness is still told.
+		const thicker = await convertOther(
+			channelAt((variant) => ({
+				rise: 4,
+				channel: variant === "pointsUpOrLeft" ? 6 : 5,
+			})),
+		);
+		expect(thicker.reports.map(({ status }) => status)).toEqual([
+			"exact",
+			"approximate",
+			"exact",
+			"exact",
+			"approximate",
+			"exact",
+		]);
 	});
 
 	it("goes on with one slider when another cannot be converted", async () => {

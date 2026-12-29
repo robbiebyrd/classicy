@@ -1,0 +1,291 @@
+# @classicy/kaleidoscope-converter
+
+This command turns a Kaleidoscope scheme into an Appearance Package for
+[Classicy](https://github.com/robbiebyrd/classicy), a React framework that
+draws classic desktops in the browser. The package draws your app's desktop
+with the scheme's window frames, controls, menus, icons and desktop pattern.
+
+Three words used on this page:
+
+- A **scheme** is a file for Kaleidoscope, a program that changed how Mac OS
+  looked in the late 1990s. It holds the pictures of every window and control.
+- An **Appearance Package** is a look for Classicy: an npm package that an
+  app imports once.
+- The **host** is your app, the one that shows the Classicy desktop.
+
+## Convert a scheme
+
+Run the command in your host's folder, and give it the scheme file:
+
+```sh
+npx @classicy/kaleidoscope-converter 1138.rsrc
+```
+
+It writes a folder, `classicy-appearance-1138`, and prints a summary of what
+it converted, then the line that imports the package.
+
+The file can be a raw resource fork (often named `.rsrc`), or a StuffIt
+(`.sit`), BinHex, MacBinary or Compact Pro file that holds one. When an
+archive holds several schemes, the command lists them and converts none until
+you name one with `--entry`. The largest file it reads is 32 MiB.
+
+Use the converter at the version of Classicy your host has. For Classicy
+4.8.0, that is `npx @classicy/kaleidoscope-converter@4.8.0`.
+
+## Use the package
+
+The folder is a small npm package. Your host also needs `@classicy/classicy`
+and `@classicy/appearance-platinum`, Classicy's Mac OS 8 look, which draws
+every part the scheme does not. Install the folder:
+
+```sh
+npm install ./classicy-appearance-1138
+```
+
+Then import it once, at your app's entry, before you render:
+
+```js
+import "classicy-appearance-1138";
+```
+
+That line registers the look, under the id `kaleidoscope-1138`, and loads
+Platinum too. A first visit draws Platinum whenever it is loaded, so to start
+in the scheme, name its id:
+
+```tsx
+import { Classicy } from "@classicy/classicy";
+import { appearancePackageId } from "classicy-appearance-1138";
+
+<Classicy
+  defaultState={{
+    System: { Manager: { Appearance: { packageId: appearancePackageId } } },
+  }}
+/>;
+```
+
+A returning visitor keeps the look they last chose. The person at the desktop
+can switch between the looks you load in the Appearance control panel.
+
+**Keep the folder inside your host's folder.** npm installs a folder as a
+link, and from outside the host a bundler may not find Platinum through that
+link. If you keep the package elsewhere, install a copy of it with
+`npm install --install-links <folder>`.
+
+A Vite host excludes `@classicy/classicy` and `@classicy/appearance-platinum`
+from `optimizeDeps`, as every Classicy host on Vite does
+([Hosting Classicy](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#bundlers)).
+The converted package needs no setting of its own.
+
+### What is in the folder
+
+Everything the package needs is in these files. All its pictures are inside
+the JavaScript, so there is nothing else to copy or serve.
+
+| File | What it holds |
+|---|---|
+| `package.json` | The package's name, and the versions of Classicy it works with |
+| `index.js`, `index.d.ts` | The code that registers the look, and its types |
+| `styles.js` | The stylesheet |
+| `report.json` | What became of each part, as data |
+| `README.md` | The same report in words, and where each icon went |
+| `art/` | The pictures as PNG files, for you to look at. Nothing loads them |
+
+`styles.js` holds a copy of Platinum's rules beside the scheme's, so it is
+large: 1.5 MB for the Reference scheme this tool is tested with, or about
+120 KB compressed with gzip.
+
+## Options
+
+The command takes one file and these options:
+
+| Option | Meaning |
+|---|---|
+| `<file>` | The scheme, or an archive that holds one |
+| `--out <dir>` | Where the package is written. Default: `./classicy-appearance-<slug>` |
+| `--id <id>` | The package's id. Default: `kaleidoscope-<slug>` |
+| `--name <name>` | The name shown for the look. Default: the scheme's name inside the archive, or the file's name without its extension |
+| `--entry <name>` | Which scheme of an archive to convert, when it holds several |
+| `--strict` | Fail if any part is approximate |
+| `--force` | Replace an existing package that this tool wrote |
+| `--report` | Print the report as JSON and write no package |
+| `--help` | Print the options |
+| `--version` | Print the version |
+
+The `<slug>` is the look's name in lowercase letters and digits, with a hyphen
+in place of anything else: "Crayon OS" becomes `crayon-os`. An id you give has
+the same form.
+
+**`--force` replaces the whole old folder, and everything in it is deleted.**
+Files you added are lost, and so is the scheme file itself if you kept it in
+there. It replaces only a folder that holds this tool's `report.json`, so a
+mistyped `--out` does not delete some other folder.
+
+The command's exit code says how it ended:
+
+- `0`: the package was written, or the report printed.
+- `1`: it refused the input or could not write the package. It says why: the
+  file is not a scheme, say, or the folder already exists.
+- `2`: `--strict` found an approximate part, and nothing was written.
+
+## Read the report
+
+A scheme can hold art that Classicy cannot draw exactly, or that it does not
+draw at all. The report says what became of each part, with one of five
+statuses:
+
+| Status | What it means | With `--strict` |
+|---|---|---|
+| `exact` | Drawn as the scheme has it, at every size checked | Passes |
+| `approximate` | Drawn from the scheme, with a difference. The report gives the reason, or how many pixels differ | Fails |
+| `unchecked` | Drawn from the scheme's art, with nothing to compare it with | Passes |
+| `not-converted` | The scheme has no art for the part, Classicy has no such part, or it could not be converted. It keeps Platinum's look | Passes |
+| `unused` | The scheme has this form of a part, and Classicy does not draw it | Passes |
+
+**What "exact" is measured against.** The tool compares its drawing with
+[Scriptoscope](https://github.com/khawkins98/scriptoscope)'s, a program that
+reads Kaleidoscope schemes and draws them. A part that is a plain picture or a
+color is taken from the scheme as it is, and counts as exact.
+
+**What "unchecked" means for you.** Scriptoscope cannot draw some parts
+outside a browser, so the tool has no drawing to compare its own with. They
+are the large bevel button, tabs and the pane under them, the strip at the
+top of a window, the menu bar, menus and pop-up menus. They may be right, but
+only you can tell: look at them in the running desktop.
+
+**When to use `--strict`.** Expect approximate parts: a real scheme often has
+[many of them](#limits). Some differ by a few pixels, and others lack a state
+the artist left out. `--strict` is for a script that must stop when a scheme
+does not convert exactly.
+
+## What is not converted
+
+Some of a scheme has no place in Classicy, and some of Classicy has no art in
+a scheme.
+
+**Not converted.** The converter does not draw these from a scheme:
+
+- the pop-up window, and the utility window with its title down the side;
+- small scroll bars, a pair of arrows at each end of a scroll bar, and the
+  scroll bar's ghost thumb;
+- the colors of a dialog that is not in front;
+- a pattern behind a control or a menu: its background color is used.
+
+**Not in a scheme.** Cursors, fonts and sounds stay Platinum's. Platinum's
+screen savers are not offered with a converted look.
+
+**Borrowed.** Where a scheme lacks one state of a part, the nearest one takes
+its place, and the part is `approximate`. Kaleidoscope had no art at all for
+a few things Classicy draws, and those are not counted as a difference:
+
+- a bevel button in its mixed state uses the art for "on";
+- the disclosure triangles that point left, up and down, and the corner where
+  two scroll bars meet, stay Platinum's.
+
+**Kaleidoscope's own frame.** Some schemes have no window art and used a frame
+built into Kaleidoscope. Their windows keep Platinum's frame, in the scheme's
+window colors, and are `approximate`.
+
+## Icons
+
+Every icon in the scheme is registered with Classicy, in one of two places:
+
+- **An icon Classicy knows** (a folder, a disk, the Trash) takes that icon's
+  place, wherever Classicy draws it.
+- **Any other icon** goes under a key of the package's own:
+  `kaleidoscope.icons.n<digits>` for a negative resource id and
+  `kaleidoscope.icons.p<digits>` for the rest. The icon with id -16455 is
+  `kaleidoscope.icons.n16455`.
+
+The report and the written package's README list every icon with its place.
+To draw one that has a key of its own, read it by that key in a component:
+
+```tsx
+const icon = useClassicyAsset("icons", "kaleidoscope.icons.n16455");
+```
+
+Classicy's own desktop does not draw every icon it knows: some are there for
+your apps and files to name. Five pictures are registered and not drawn at
+all: the open folder, and the badges for an item that is shared, mounted,
+locked or has a script.
+
+Older schemes also keep pictures of scroll arrows and check boxes among their
+icons. Those are not icons: the report lists them, and they are not
+registered.
+
+## Limits
+
+Know these before you rely on a converted look:
+
+- **Few schemes convert exactly.** A real scheme often has many approximate
+  parts, sometimes more than exact ones. Read the report, and look at the
+  desktop, before you rely on the look.
+- **Exact means at 100%.** On a high-density display, or a zoomed page, the
+  pictures are scaled with hard edges, and pixels may not line up.
+- **Stretched art can differ by a pixel.** A browser and Scriptoscope pick
+  different pixels when they stretch a picture. Such a part is `approximate`.
+- **A very narrow window overlaps its own frame.** That happens when it is
+  narrower than the fixed pieces at the two ends of its frame.
+- **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
+  a scheme differently from Kaleidoscope, so does the converted package.
+- **Firefox before version 121** shows the plain form of a few states: a mixed
+  radio button, a pressed little arrow, the track of a highlighted slider that
+  has a ghost thumb, and a tab row's scroll arrow that can go no further. Where the icons in a Finder window run past its edge, the part
+  you scroll to does not get the scheme's background color.
+
+## Content Security Policy
+
+If your site sends a Content Security Policy, it must allow two things for a
+converted package:
+
+- **An inline style element.** The package puts its stylesheet in the page as
+  a `<style>` element, and has no `.css` file to link instead.
+- **`data:` images.** The policy's `img-src` needs `data:`, as in
+  `img-src 'self' data:`, since every picture is inside the stylesheet or the
+  code.
+
+[Hosting Classicy](https://github.com/robbiebyrd/classicy/blob/main/docs/HOSTING.md#strict-content-security-policy)
+says what the rest of Classicy needs.
+
+## After you upgrade Classicy
+
+Convert the scheme again whenever you move to a new minor version of Classicy
+(from 4.8 to 4.9, say). The package holds a copy of Platinum's rules from the
+version it was made with, and a newer Classicy may have parts those rules do
+not cover. Its `package.json` accepts only the minor version it was made for,
+so your package manager can warn you.
+
+Convert with `--force` to replace the old package. Mind what
+[`--force` deletes](#options).
+
+## Whose art it is
+
+The art in a scheme belongs to the person who drew it, and so does the art in
+the package made from it. That is why a converted package is marked
+`"private": true`: npm refuses to publish it. Read the scheme's own terms
+before you put it on a public site.
+
+## Requirements
+
+The command runs on Node.js `^20.19.0 || >=22.12.0`: version 20 from 20.19 on,
+or version 22.12 and later. It needs no other program, not even one to open a
+StuffIt file.
+
+You can also call the conversion from a script. It takes the file's bytes, and
+gives the package's files and the report without writing anything:
+
+```js
+import { readFile } from "node:fs/promises";
+import { convertKaleidoscopeScheme } from "@classicy/kaleidoscope-converter";
+
+const { files, report } = await convertKaleidoscopeScheme(
+  await readFile("1138.rsrc"),
+  { fileName: "1138.rsrc" },
+);
+```
+
+## Licenses
+
+The converter is in the public domain, under the [Unlicense](LICENSE). It
+includes a StuffIt decoder made of two other people's work, both under the MIT
+license: [`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES) has their notices.
+Scriptoscope, which npm installs beside it, is under the MIT license too.

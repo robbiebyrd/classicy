@@ -34,10 +34,11 @@ only activates it, and the Apple menu is sorted.
 
 The notes are
 [`RELEASE-NOTES-4.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md).
-4.8.0 is a minor release: pop-up windows, utility windows titled down the
-left side, small scroll bars, a choice of scroll arrow layouts, and a zoom
-box that shows its direction. Read its "What changes without asking". Among
-them:
+4.8.0 is a minor release. It adds pop-up windows, utility windows titled down
+the left side, small scroll bars, a choice of scroll arrow layouts, a zoom box
+that shows its direction, a command that converts a Kaleidoscope scheme into an
+Appearance Package, and 55 more kinds of system icon. Read its "What changes
+without asking". Among them:
 
 - `windowType` has a third value, `"popup"`, which code that switches over it
   exhaustively must handle.
@@ -45,6 +46,9 @@ them:
   they were 7.
 - The Themes tab has no Smart Scrolling check box; under Platinum a menu of
   scroll arrow layouts takes its place.
+
+The converter, `@classicy/kaleidoscope-converter`, is a sixth package. You run
+it yourself, and no other package depends on it.
 
 ## Every release with notes, oldest first
 

@@ -44,4 +44,10 @@ describe("the converter's package", () => {
 			manifest.files.filter((file: string) => /^(?:test|scripts)/.test(file)),
 		).toEqual([]);
 	});
+
+	it("is built by the root's build:source", () => {
+		expect(readJson("../../../package.json").scripts["build:source"]).toContain(
+			"&& pnpm --filter @classicy/appearance-windows98 build && pnpm --filter @classicy/kaleidoscope-converter build && pnpm verify:host-types",
+		);
+	});
 });

@@ -174,6 +174,7 @@ describe("frameRules on a document window", () => {
 		};
 		for (const { role, pressed } of active().widgets) {
 			expect(rule(control(role))).toEqual({
+				display: ["block"],
 				top: ["8px"],
 				...places[role],
 				width: ["20px"],
@@ -185,6 +186,51 @@ describe("frameRules on a document window", () => {
 			});
 		}
 		expect(active().widgets).toHaveLength(3);
+	});
+
+	it("hides a control box that the frame has no place for, open or collapsed", () => {
+		const { collapsed } = model;
+		if (!collapsed?.active) throw new Error("no model");
+		const noClose = (state: FrameState): FrameState => ({
+			...state,
+			widgets: state.widgets.filter(({ role }) => role !== "close"),
+		});
+		const displays = (changed: Partial<WindowModel>, role: string) => {
+			const { scheme } = frameRules(
+				{ ...model, ...changed },
+				SCOPE,
+				DOCUMENT,
+				new ArtStore(),
+			);
+			const read = reader(scheme, DOCUMENT);
+			return ["", ".inactive", ".collapsed", ".collapsed.inactive"].map(
+				(state) => read(state + control(role))?.display?.[0],
+			);
+		};
+		// The fixture draws no box on an inactive window: what holds for the
+		// active one holds for it.
+		const open = { active: noClose(active()) };
+		expect(displays(open, "close")).toEqual([
+			"none",
+			undefined,
+			"block",
+			undefined,
+		]);
+		expect(displays(open, "zoom")).toEqual([
+			"block",
+			undefined,
+			"block",
+			undefined,
+		]);
+		const shut = {
+			collapsed: { ...collapsed, active: noClose(collapsed.active) },
+		};
+		expect(displays(shut, "close")).toEqual([
+			"block",
+			undefined,
+			"none",
+			undefined,
+		]);
 	});
 
 	it("draws the top side's runs on the bar, its fills beside the title and its plate behind it", () => {
@@ -745,6 +791,16 @@ describe("frameRules on a modal window", () => {
 		}
 	});
 
+	it("leaves no unseen control box in a title bar whose art has none", () => {
+		const { rule } = rulesOf("movable-modal", MOVABLE_MODAL);
+		for (const role of ["close", "zoom", "collapse"]) {
+			expect(rule(control(role))).toEqual({ display: ["none"] });
+			// No other state's rule shows it again.
+			for (const state of [".inactive", ".collapsed", ".collapsed.inactive"])
+				expect(rule(state + control(role))).toBeUndefined();
+		}
+	});
+
 	it("sizes a modal window's contents under a shown title bar", () => {
 		const { rule } = rulesOf("movable-modal", MOVABLE_MODAL);
 		expect(rule(MODAL_CONTENTS)).toEqual({
@@ -941,7 +997,12 @@ describe("frameRules on a side-titled window", () => {
 			background: ["none"],
 		});
 
-		const box = { left: ["4px"], width: ["8px"], height: ["8px"] };
+		const box = {
+			display: ["block"],
+			left: ["4px"],
+			width: ["8px"],
+			height: ["8px"],
+		};
 		expect(rule(control("close"))).toEqual({
 			...box,
 			right: ["auto"],
