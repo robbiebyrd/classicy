@@ -533,7 +533,10 @@ Notes on the table:
 - **`windowType`.** A tool palette floats beside the document windows it
   works on. `"utility"` renders a tool-palette crosshatch drag region in
   place of a full title bar; under Windows 98 it is a small caption that
-  carries the window's title.
+  carries the window's title. Under a package that draws small scroll bars,
+  such as Platinum, a palette gets them unless you pass
+  `scrollBarSize="normal"` (the [windows reference](reference/04-01-windows.md)
+  has the prop).
 - **`dimContents`.** It picks which class an inactive window's contents
   carry, `classicyWindowContentsDimmed` or
   `classicyWindowContentsNotDimmed`, for a package to style. No shipped

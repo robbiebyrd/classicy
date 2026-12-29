@@ -149,3 +149,27 @@ in every browser (Firefox now shows Platinum's full bars).
   pass, so a list still filling is restored; `onScrollSettled` reports the
   offsets 200 ms after the last scroll event when they changed (never the
   offsets put back), and once more on unmount while due.
+- Small bars, only under a package with `layout.scrollBar.small`: a
+  `ClassicyWindow` is small when its `scrollBarSize` says so, or when it is a
+  utility window whose app says nothing; a `ClassicyScrollArea` when it has
+  `smallBars` or when `ClassicySmallScrollBarsContext`
+  (`ClassicyScrollBarSize.internal.ts`) is `true` around it. Each provides its
+  own answer to its contents, so an area inside a small one is small without
+  asking, and none can ask for normal bars there. A window provides its
+  answer afresh, `false` included, modal or not, so a window opened from a
+  small one takes nothing from its context. Its header and placard are outside
+  the provider: an area there gets no class from its window, though it
+  inherits the variables set on the window's root. The answer is written as a
+  class (`classicyWindowSmallScrollBars`, `classicyScrollAreaSmall`), and the
+  package sets `--window-scrollbar-size` and `--window-scrollbar-arrow-size`
+  on it: the core adds no variable and no size. The core also narrows a
+  utility window's bars itself, to the window's padding and border
+  (`.classicyWindowUtility`, `ClassicyWindow.scss`), by setting the same two
+  variables on the window's root; a package without the key gets that, or
+  undoes it in its own sheet, as Windows 98 does with `inherit`. A utility
+  window whose app asked for normal bars is marked
+  `classicyWindowFullScrollBars`, and the narrowing rule leaves it out with
+  `:where(:not(.classicyWindowFullScrollBars))`: with nothing set on its root
+  it inherits the theme's normal values from the desktop, so no package has to
+  put them back. The `:where()` keeps the rule at one class, so a host's or a
+  package's own rule still outranks it.

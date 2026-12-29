@@ -109,7 +109,11 @@ import {
 // --control-panel-date-time-clock-indent (32px); chrome round 5 added
 // --ui-font-line-height (16px); the final review's submenu placement added
 // --menu-submenu-overlap (5px) after --menu-divider-top; 4.0 removed the
-// deprecated --checkbox-x-mark-font-size and --checkbox-x-mark-line-height.
+// deprecated --checkbox-x-mark-font-size and --checkbox-x-mark-line-height;
+// the small scroll bars added --scrollbar-small-size (11px),
+// --scrollbar-small-thumb-grip-width (5px) and
+// --scrollbar-small-thumb-grip-height (6px) after
+// --scrollbar-thumb-grip-height (every other key and value unchanged).
 // Regenerate it only for an intended change to the emitted variables, by
 // running getThemeVars over getAllThemes() in a throwaway vitest file:
 //   writeFileSync("src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance.themeVars.baseline.json",
@@ -166,8 +170,10 @@ import themeVarsBaseline from "./ClassicyAppearance.themeVars.baseline.json";
 // added menu.submenuOverlap, Mac OS 8.5's 5: 243 keys; theme format 4's
 // Mac OS 8.5 desktop added desktopIconGrid (3) and iconLabel (3), and
 // fileBrowserList's smallIconSize 12 and largeIconSize 32, the list view's
-// sizes when they were scaled from a 48 px icon: 39 families and 251 keys).
-const PLATINUM_KNOB_COUNT = 251;
+// sizes when they were scaled from a 48 px icon: 39 families and 251 keys;
+// the small scroll bars' scrollbar.smallSize, smallThumbGripWidth and
+// smallThumbGripHeight, Mac OS 8.5's 11 px bar: 254 keys).
+const PLATINUM_KNOB_COUNT = 254;
 
 describe("getAllThemes", () => {
 	it("returns an array", () => {

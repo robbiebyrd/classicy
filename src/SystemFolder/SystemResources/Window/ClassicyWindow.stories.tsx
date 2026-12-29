@@ -357,6 +357,9 @@ export const FixedDialog: Story = {
  * (`full`), only the width (`horizontal`), or only the height (`vertical`).
  * The user's pre-zoom rect is remembered and restored on un-zoom; click the
  * zoom box again to return to it.
+ *
+ * Under Platinum this window's zoom box shows one line down it; the other
+ * packages draw one zoom box, whatever the direction.
  */
 export const HorizontalZoom: Story = {
 	render: () => (
@@ -371,6 +374,32 @@ export const HorizontalZoom: Story = {
 			>
 				<p style={{ padding: "1em" }}>
 					Click the zoom box: this window grows horizontally only.
+				</p>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
+ * A window that zooms only in height (`zoomMode="vertical"`). Click the zoom
+ * box again to return to the size it had.
+ *
+ * Under Platinum this window's zoom box shows one line across it; the other
+ * packages draw one zoom box, whatever the direction.
+ */
+export const VerticalZoom: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="vzoom"
+				appId="storybook.app"
+				title="Tall Zoom"
+				zoomMode="vertical"
+				initialSize={[320, 220]}
+				initialPosition={[100, 90]}
+			>
+				<p style={{ padding: "1em" }}>
+					Click the zoom box: this window grows vertically only.
 				</p>
 			</ClassicyWindow>
 		</StoryApp>
