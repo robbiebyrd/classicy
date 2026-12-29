@@ -5,6 +5,9 @@ import type { PartReport } from "../report.ts";
 /** The most a measurement of the core's theme schema may be; the least is 0. */
 const MAX_MEASUREMENT = 512;
 
+/** The resource id of Mac OS's desktop pattern (`ppat`). */
+const DESKTOP_PATTERN_ID = 17;
+
 /** A window color of the theme, and the header color it is taken from. */
 const WINDOW_COLORS = [
 	["frame", "fill"],
@@ -74,7 +77,14 @@ export function convertTheme(
 	measurements: Record<string, Record<string, number>>[],
 ): { theme: ThemeOverrides; reports: PartReport[] } {
 	const { windowColors, report } = windowColorsOf(source);
-	const pattern = source.loaded.manifest.patterns?.["desktop-pattern"];
+	const patterns = source.loaded.manifest.patterns ?? {};
+	// The keys are slugs of the names the scheme's author gave the patterns, so
+	// the desktop pattern may have another one: its resource id still tells it.
+	const pattern =
+		patterns["desktop-pattern"] ??
+		Object.values(patterns).find(
+			({ sourcePpatId }) => sourcePpatId === DESKTOP_PATTERN_ID,
+		);
 	const wallpaper = pattern ? source.asset(pattern.asset) : null;
 	return {
 		theme: {

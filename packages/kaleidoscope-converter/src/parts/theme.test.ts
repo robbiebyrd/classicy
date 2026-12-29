@@ -88,8 +88,43 @@ describe("convertTheme", () => {
 		});
 	});
 
+	// Scriptoscope's key is the name the scheme's author gave the resource, or
+	// `ppat-<id>` for one with no name.
 	it.each([
-		["a pattern", { "utility-pattern": { asset: PATTERN } }],
+		["without a name", "ppat-17"],
+		["under another name", "marble-backdrop"],
+	])("finds the desktop pattern %s by its resource id", (_, key) => {
+		const converted = convertTheme(
+			withManifest({
+				patterns: {
+					"utility-pattern": { asset: "none.png", sourcePpatId: 42 },
+					[key]: { asset: PATTERN, sourcePpatId: 17 },
+				},
+			}),
+			[],
+		);
+		expect(converted.theme.wallpaper).toEqual(source.asset(PATTERN));
+		expect(reportOf(converted, "desktop.pattern")).toEqual({
+			part: "desktop.pattern",
+			status: "exact",
+		});
+	});
+
+	it("takes the pattern named the desktop pattern before the one with its id", () => {
+		const converted = convertTheme(
+			withManifest({
+				patterns: {
+					other: { asset: "none.png", sourcePpatId: 17 },
+					"desktop-pattern": { asset: PATTERN, sourcePpatId: 128 },
+				},
+			}),
+			[],
+		);
+		expect(converted.theme.wallpaper).toEqual(source.asset(PATTERN));
+	});
+
+	it.each([
+		["a pattern", { "utility-pattern": { asset: PATTERN, sourcePpatId: 42 } }],
 		["patterns", undefined],
 		["the pattern's picture", { "desktop-pattern": { asset: "none.png" } }],
 	])("keeps Platinum's wallpaper for a scheme without %s", (_, patterns) => {
