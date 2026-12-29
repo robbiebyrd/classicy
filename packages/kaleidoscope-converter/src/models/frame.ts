@@ -56,9 +56,9 @@ export interface TitleGroup {
 	anchor: "center" | "start";
 	/**
 	 * How much longer the stretch before the group is than the one after it,
-	 * each with its fills and the fixed pieces between them. The group starts
-	 * `floor((free + lean) / 2)` into the free space. 0 when the anchor is
-	 * `start`.
+	 * each with its fills and the fixed pieces between them, in a window whose
+	 * content is an odd number of pixels wide. The group starts `roomBefore`
+	 * into the free space. 0 when the anchor is `start`.
 	 */
 	lean: number;
 	capBefore: Run | null;
@@ -155,6 +155,15 @@ export function fillLengths(free: number, count: number): number[] {
 		Math.floor((free + i) / count),
 	);
 }
+
+/**
+ * How much of the `free` pixels of a bar lies before a centered title group.
+ * Scriptoscope halves the content's width and the title's each for itself, so
+ * where the odd pixel goes depends on the content's width and not on `free`
+ * alone.
+ */
+export const roomBefore = (free: number, lean: number, contentWidth: number) =>
+	Math.floor((free + lean + (contentWidth % 2 === 0 ? 1 : 0)) / 2);
 
 /** The rect with another start and length along the axis. */
 const along = (rect: Rect, axis: Axis, start: number, length: number): Rect =>
@@ -513,6 +522,19 @@ function approximateSide(
 }
 
 /**
+ * The lean of a title that has `leanInOdd` pixels more before it than after it
+ * in the sample `odd`. Scriptoscope rounds half of an odd title down where the
+ * bar's fixed pieces before the title are longer than those after it, and up
+ * in any other bar. Only a title of odd width shows which.
+ */
+function leanOf({ odd, compose }: FrameSamples, leanInOdd: number): number {
+	const { titleRect } = compose(...FRAME_SIZES.odd, {
+		titleWidthPx: FRAME_SIZES.title + 1,
+	});
+	return leanInOdd + (titleRect.x === odd.titleRect.x ? 1 : 0);
+}
+
+/**
  * A top side that does not fit: its ends, and what is on each side of the
  * title in `a` as one tile. The caps are in those tiles, and the plate is what
  * a bar with an empty title has in the title's place.
@@ -553,7 +575,7 @@ function approximateTopSide(
 		after: tile(x + w, length - trail),
 		title: {
 			anchor: atStart ? "start" : "center",
-			lean: atStart ? 0 : Math.max(leanIn(a), leanIn(odd)),
+			lean: atStart ? 0 : leanOf(samples, leanIn(odd)),
 			capBefore: null,
 			capAfter: null,
 			plate: { image: crop(untitled.image, plate), mode: "tile", period: w },
@@ -595,7 +617,7 @@ function fitTopSide(samples: FrameSamples): TopSide {
 		return isEmpty(samples, "top")
 			? { lead: null, trail: null, before: null, after: null, title: null }
 			: approximateTopSide(samples, null, NO_PIECES);
-	const fitted = fitTitleBar(side);
+	const fitted = fitTitleBar(samples, side);
 	const reason = side.reason();
 	return fitted && reason === undefined
 		? fitted
@@ -603,7 +625,10 @@ function fitTopSide(samples: FrameSamples): TopSide {
 }
 
 /** Fits the pieces of a top side; `null` for an order the model lacks. */
-function fitTitleBar(side: ReturnType<typeof readSide>): TopSide | null {
+function fitTitleBar(
+	samples: FrameSamples,
+	side: ReturnType<typeof readSide>,
+): TopSide | null {
 	const { axis, middle, middleIn, run, fill, fitFills, flag, lead, trail } =
 		side;
 
@@ -629,19 +654,18 @@ function fitTitleBar(side: ReturnType<typeof readSide>): TopSide | null {
 
 	const groupStart = middle[from];
 	const groupEnd = middle[to - 1];
-	const leanIn = (sample: "a" | "odd") =>
-		groupStart[sample].x -
-		middle[0][sample].x -
-		(endOf(middle[middle.length - 1][sample], axis) -
-			endOf(groupEnd[sample], axis));
+	const leanInOdd =
+		groupStart.odd.x -
+		middle[0].odd.x -
+		(endOf(middle[middle.length - 1].odd, axis) - endOf(groupEnd.odd, axis));
 	const centered = cellsBefore.length > 0;
-	const lean = centered ? Math.max(leanIn("a"), leanIn("odd")) : 0;
+	const lean = centered ? leanOf(samples, leanInOdd) : 0;
 
 	const freeIn = (sample: Size) =>
 		middleIn(sample) -
 		(endOf(groupEnd[sample], axis) - groupStart[sample][axis]);
 	const beforeIn = (sample: Size) =>
-		centered ? Math.floor((freeIn(sample) + lean) / 2) : 0;
+		centered ? roomBefore(freeIn(sample), lean, FRAME_SIZES[sample][0]) : 0;
 	const before = fitFills(cellsBefore, beforeIn);
 	const after = fitFills(
 		cellsAfter,

@@ -119,6 +119,28 @@ function after(taken: number, of: number, count: number, extra: number) {
 	return `calc(${[...shares, ...(extra === 0 ? [] : [`${extra}px`])].join(" + ")})`;
 }
 
+/**
+ * The `flex` of the longer of the two areas beside a centered title: the one
+ * before it, unless `lean` is negative. The browser halves the room left, and
+ * the core's rounding takes a half pixel off. A content of even width has one
+ * pixel more before the title, as `roomBefore` has it, or one less after it, so
+ * that the shorter area gets no room in a full bar.
+ *
+ * The percentage is of the bar between its ends, `narrower` pixels less than
+ * the content. Half a pixel is added and taken away again: a width that a
+ * browser has a little short would else wrap to nearly 2. The first declaration
+ * is for a browser without `mod()`, where a title of odd width can be a pixel
+ * off.
+ */
+function longerArea(lean: number, narrower: number): string[] {
+	const [least, shift] = lean < 0 ? [-lean - 1, 0] : [lean, 1];
+	const phase = 0.5 + Math.abs((narrower + shift) % 2);
+	return [
+		`flex: 1 1 ${Math.abs(lean)}px`,
+		`flex: 1 1 calc(${least - 0.5}px + mod(100% + ${phase}px, 2px))`,
+	];
+}
+
 /** A side's pieces as layers of a `background`, the ends over the fills. */
 function sideLayers(
 	side: Side,
@@ -528,8 +550,12 @@ function titleBarRules(
 	const draw = (side: Side | null, name: string, at = place) =>
 		background(side && title ? sideLayers(side, at, name, keep) : []);
 	const lean = title?.lean ?? 0;
-	const leftFlex =
-		title?.anchor === "start" ? "0 0 0px" : `1 1 ${Math.max(0, lean)}px`;
+	const narrower =
+		lengthOf(top.lead) + lengthOf(top.trail) - insets.left - insets.right;
+	const shorter = ["flex: 1 1 0px"];
+	const longer =
+		title?.anchor === "center" ? longerArea(lean, narrower) : shorter;
+	const leftFlex = title?.anchor === "start" ? ["flex: 0 0 0px"] : longer;
 
 	return [
 		rule(
@@ -557,8 +583,8 @@ function titleBarRules(
 			"position: relative",
 			"left: var(--classicy-title-snap, 0px)",
 		),
-		rule(window, [LEFT], `flex: ${leftFlex}`),
-		rule(window, [RIGHT], `flex: 1 1 ${Math.max(0, -lean)}px`),
+		rule(window, [LEFT], ...(lean < 0 ? shorter : leftFlex)),
+		rule(window, [RIGHT], ...(lean < 0 ? longer : shorter)),
 		// An area can start or end half a pixel off, where an odd width is
 		// halved. Its fill is in a box that is whole at both ends.
 		rule(
