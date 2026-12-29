@@ -349,9 +349,11 @@ const popupTabBox = (el: HTMLElement | null, scale: number) => {
 };
 
 // The most a pop-up window's content may be high, its top under the menu bar:
-// `reach` is its frame's and its shadow's height.
-const popupMaxHeight = (menuBarHeight: number, reach: number) =>
-	`calc(100% - ${menuBarHeight}px - ${reach}px)`;
+// `frame` is its frame's height. Its shadow is not counted: that lies under
+// the desktop's bottom edge, and a resize, which stops at the menu bar, would
+// store more than is drawn.
+const popupMaxHeight = (menuBarHeight: number, frame: number) =>
+	`calc(100% - ${menuBarHeight}px - ${frame}px)`;
 
 // A move of a pop-up window's tab, measured at the press in the desktop's own
 // (layout) pixels (`armPopupMove`).
@@ -2425,13 +2427,17 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// the desktop, as a zoom's standard state does. Measured once the window
 	// is laid out, again when what draws its frame or shadow may change (the
 	// theme, the package, the window's kind, its activation); it does not
-	// depend on the window's size or place.
+	// depend on the window's size or place. A pop-up window's is its frame
+	// alone (`popupMaxHeight`).
 	const [frameReach, setFrameReach] = useState<[number, number]>([0, 0]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on what draws the frame and its shadow (the theme, the package, the window's kind and activation), not on the size or place, which the measurement does not depend on
 	useLayoutEffect(() => {
 		const el = windowRef.current;
 		if (!el || ws.collapsed || ws.closed) return;
-		const next = classicyWindowFrameReach(el);
+		const next =
+			kind === "popup"
+				? classicyWindowChromeSize(el)
+				: classicyWindowFrameReach(el);
 		setFrameReach((prev) =>
 			prev[0] === next[0] && prev[1] === next[1] ? prev : next,
 		);
@@ -3353,7 +3359,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.minHeight = `${drawnMinimumSize[1]}px`;
 		el.style.maxHeight = popupMaxHeight(
 			menuBarHeight,
-			classicyWindowFrameReach(el)[1],
+			classicyWindowChromeSize(el)[1],
 		);
 		const measured = measure();
 		el.className = className;

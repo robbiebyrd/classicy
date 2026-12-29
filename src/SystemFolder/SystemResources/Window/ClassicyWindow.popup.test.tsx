@@ -682,11 +682,17 @@ describe("resizing a pop-up window", () => {
 	const renderPopup = async (
 		layout: ClassicyAppearanceLayout = POPUP_LAYOUT,
 		initialPosition = PLACE,
+		props: WindowProps = {},
 	) => {
 		registerLayout(layout);
 		({ useAppManager: store } = await startRealStore());
 		render(
-			windowOf({ windowType: "popup", initialPosition, initialSize: SIZE }),
+			windowOf({
+				windowType: "popup",
+				initialPosition,
+				initialSize: SIZE,
+				...props,
+			}),
 			{ container: desktop },
 		);
 	};
@@ -787,11 +793,24 @@ describe("resizing a pop-up window", () => {
 		expect(root().style.top).toBe("auto");
 	});
 
-	it.each<[Corner, [number, number], [number, number]]>([
-		["top-left", [-40, -30], [70, 110]],
-		["top-right", [40, -30], [110, 110]],
-	])("draws the grow image from the pressed corner (%s)", async (corner, by, position) => {
+	it.each<[Corner, [number, number], [number, number], string]>([
+		["top-left", [-40, -30], [70, 110], "0px"],
+		["top-right", [40, -30], [110, 110], "369px"],
+	])("draws the grow image from the pressed corner (%s)", async (corner, by, position, boxLeft) => {
 		await renderPopup(OUTLINE_LAYOUT);
+		// The window is 350 by 200 at (110, 400), its contents under a bar 20
+		// high, its grow boxes 21 square.
+		const contents = root().querySelector(".classicyWindowContents") as Element;
+		contents.getBoundingClientRect = () =>
+			new DOMRect(DESKTOP[0] + 110, DESKTOP[1] + 420, 350, 180);
+		for (const box of growBoxes())
+			box.getBoundingClientRect = () =>
+				new DOMRect(
+					DESKTOP[0] + (box === growBox("top-left") ? 110 : 439),
+					DESKTOP[1] + 420,
+					21,
+					21,
+				);
 		press(corner);
 		fireEvent.mouseMove(document.body, at(corner, by));
 		const image = desktop.querySelector<HTMLElement>(
@@ -805,10 +824,37 @@ describe("resizing a pop-up window", () => {
 			"390px",
 			"230px",
 		]);
+		// Its grow box is in the pressed corner of its content region.
+		const box = image?.querySelector<HTMLElement>(
+			'[data-classicy-part="grow-outline-grow-box"]',
+		)?.style;
+		expect([box?.left, box?.top, box?.width, box?.height]).toEqual([
+			boxLeft,
+			"20px",
+			"21px",
+			"21px",
+		]);
 		expect(drawnSize()).toEqual(["350px", "200px"]);
 		fireEvent.mouseUp(document.body, at(corner, by));
 		expect(stored()).toEqual({ position, size: [390, 230] });
 		expect(root().style.top).toBe("auto");
+	});
+
+	// The shadow under the frame is under the desktop's edge, so it takes
+	// nothing off the height: the resize stores what the cap draws.
+	it.each([
+		["live", POPUP_LAYOUT],
+		["outline", OUTLINE_LAYOUT],
+	])("stores the height its cap draws at the menu bar (%s feedback)", async (_, layout) => {
+		await renderPopup(layout, PLACE, {
+			scrollable: "whenCapped",
+			style: { padding: "4px", boxShadow: "1px 1px 0 black" },
+		});
+		drag("top-right", [0, -1000]);
+		// 600 less the menu bar's 20 and the frame's 8.
+		expect(stored().size?.[1]).toBe(572);
+		expect(root().style.maxHeight).toBe("calc(100% - 28px)");
+		expect(root().classList.contains("classicyWindowNoScroll")).toBe(true);
 	});
 
 	// Under the outline feedback the window is drawn at its old width until

@@ -181,6 +181,27 @@ describe("classicyWindowSmallestSize", () => {
 		expect(classicyWindowSmallestSize(win, chrome(2))[1]).toBe(41 + 3 - 6);
 	});
 
+	it.each([
+		["a wide window", 300],
+		// Narrower than one grow box: the two overlap, and the middle of each
+		// is on the wrong side of the window's.
+		["a window too narrow for them", 20],
+	])("keeps a pop-up window's two grow boxes side by side (%s)", (_, wide) => {
+		const win = windowWith({ win: [100, 0, wide, 200], pad: 2 });
+		// 1 px in from the left edge and 2 from the right.
+		for (const [corner, left] of [
+			["top-left", 101],
+			["top-right", 100 + wide - 2 - 21],
+		] as const)
+			part(win, "classicyWindowResizer", [left, 20, 21, 21], {
+				"data-classicy-corner": corner,
+			});
+		expect(classicyWindowSmallestSize(win, chrome(2))).toEqual([
+			22 + 23 - 6,
+			41 + 3 - 6,
+		]);
+	});
+
 	it("passes over a box a package hides and the parts of a window inside it", () => {
 		const win = windowWith({
 			win: [0, 0, 300, 200],
