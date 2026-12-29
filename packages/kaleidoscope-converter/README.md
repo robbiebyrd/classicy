@@ -228,9 +228,11 @@ Know these before you rely on a converted look:
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed
-  radio button, a pressed little arrow, the track of a highlighted slider that
-  has a ghost thumb, and a tab row's scroll arrow that can go no further. Where the icons in a Finder window run past its edge, the part
-  you scroll to does not get the scheme's background color.
+  radio button, a pressed little arrow, the track of a scroll bar while it is
+  held, the track of a highlighted slider that has a ghost thumb, and a tab
+  row's scroll arrow that can go no further. Where the icons in a Finder window
+  run past its edge, the part you scroll to does not get the scheme's
+  background color.
 
 ## Content Security Policy
 

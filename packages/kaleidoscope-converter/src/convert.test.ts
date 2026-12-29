@@ -564,6 +564,9 @@ describe("the converter's README", () => {
 		expect(
 			rules.filter((line) => !names.some(([selector]) => selector.test(line))),
 		).toEqual([]);
+		// Only a scheme with a track of its own for a held bar has this rule, and
+		// the Reference scheme has none.
+		expect(bullet).toContain("a scroll bar while it is held");
 	});
 
 	it("says that a real scheme has many approximate parts, and no count", () => {
