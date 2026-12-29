@@ -9,6 +9,7 @@ import { CLASSICY_MEASUREMENT_NAME } from "@/SystemFolder/ControlPanels/Appearan
 import { ClassicyPackageThemeSchema } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeSchema";
 import { ClassicySoundPackSchema } from "@/SystemFolder/ControlPanels/SoundManager/ClassicySoundPacks";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { CLASSICY_SCROLL_ARROWS } from "./ClassicyAppearanceDefaults";
 import type {
 	ClassicyAppearanceKnobs,
 	ClassicyAppearanceLayout,
@@ -78,6 +79,8 @@ export const ClassicyAppearanceLayoutSchema = z
 			systemMenu: z.boolean().optional(),
 			captionTooltips: z.boolean().optional(),
 			utilityTitle: z.boolean().optional(),
+			popup: z.boolean().optional(),
+			sideTitleBar: z.boolean().optional(),
 		}),
 		menuBar: z.object({
 			placement: z.enum(["screen", "window"]),
@@ -119,6 +122,14 @@ export const ClassicyAppearanceLayoutSchema = z
 					.object({
 						across: z.number().min(0).max(64),
 						along: z.number().min(0).max(64),
+					})
+					.optional(),
+				small: z.boolean().optional(),
+				arrows: z
+					.array(z.enum(CLASSICY_SCROLL_ARROWS))
+					.min(1)
+					.refine((names) => new Set(names).size === names.length, {
+						error: "must not name an arrow layout twice",
 					})
 					.optional(),
 			})

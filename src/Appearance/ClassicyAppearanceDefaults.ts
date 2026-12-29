@@ -54,3 +54,13 @@ export type ClassicyPatternOriginElements = {
 	readonly selector: string;
 	readonly origin: Exclude<ClassicyPatternOrigin, "element">;
 };
+
+/**
+ * The scroll arrow layouts the core draws (`ClassicyAppearanceLayout`'s
+ * `scrollBar.arrows`): `single`, one arrow at each end of a bar; `together`,
+ * the pair at one end; `double`, a pair at each end.
+ */
+export const CLASSICY_SCROLL_ARROWS = ["single", "together", "double"] as const;
+
+/** One of `CLASSICY_SCROLL_ARROWS`. */
+export type ClassicyScrollArrows = (typeof CLASSICY_SCROLL_ARROWS)[number];
