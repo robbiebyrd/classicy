@@ -184,7 +184,7 @@ describe("drawFrameState", () => {
 
 	it("samples a stretched fill at pixel centers, as a browser does", () => {
 		const state = barOf({ before: sideOf(fill("stretch", 1, 2, 3)) });
-		// By floor(x * period / length) it would be 1 1 1 2 2 3 3 3 at 8.
+		// By floor(x * period / length) it would be 1 1 1 2 2 2 3 3 at 8.
 		expect(reds(drawFrameState(state, 5, 0, 0))).toEqual([1, 1, 2, 3, 3]);
 		expect(reds(drawFrameState(state, 8, 0, 0))).toEqual([
 			1, 1, 1, 2, 2, 3, 3, 3,

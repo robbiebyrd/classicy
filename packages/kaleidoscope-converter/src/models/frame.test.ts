@@ -153,6 +153,11 @@ const bottomFill = (mode: FillMode, length: number) => {
 	const side = fitFrameState(samples).bottom;
 	expect(side?.approximate).toBeUndefined();
 	expect(side?.fills).toHaveLength(1);
+	// The runs are cut from the composition.
+	const inA = (x: number, w: number) =>
+		crop(samples.a.image, { x, y: 220, w, h: 8 });
+	expect(equalImages(side?.lead?.image as Image, inA(0, 6))).toBe(true);
+	expect(equalImages(side?.trail?.image as Image, inA(302, 9))).toBe(true);
 	return { samples, fill: side?.fills[0] };
 };
 
@@ -328,14 +333,21 @@ describe("fillMode", () => {
 		expect(left?.trail).toBeNull();
 		expect(right?.lead).toBeNull();
 		expect(right?.trail?.length).toBe(5);
+		const inA = (x: number, y: number, w: number) =>
+			crop(samples.a.image, { x, y, w, h: 5 });
+		expect(equalImages(left?.lead?.image as Image, inA(0, 20, 5))).toBe(true);
+		expect(equalImages(right?.trail?.image as Image, inA(305, 215, 6))).toBe(
+			true,
+		);
 	});
 
-	it("returns null for a cell that no way of filling draws", () => {
-		const samples = syntheticSamples({ bottom: [cell("grow", 7)] });
+	it.each([
+		[7, "tile"],
+		[1, "solid"],
+	])("returns null for a cell %i long that no way of filling draws", (length, mode) => {
+		const samples = syntheticSamples({ bottom: [cell("grow", length)] });
 		const [bottom] = samples.cells;
-		expect(fillMode(samples.a.image, samples.template, bottom, "x")).toBe(
-			"tile",
-		);
+		expect(fillMode(samples.a.image, samples.template, bottom, "x")).toBe(mode);
 		samples.a.image.data[(220 * samples.a.fullWidth + 100) * 4] ^= 1;
 		expect(fillMode(samples.a.image, samples.template, bottom, "x")).toBeNull();
 	});
@@ -1043,6 +1055,70 @@ describe("fitFrameState", () => {
 			["collapse", "end", 12],
 		]);
 	});
+
+	it("cuts the pictures of a title bar's middle, each from its own piece", () => {
+		const samples = syntheticSamples({ top: CAPPED });
+		const { before, after, title } = fitFrameState(samples).top;
+		const art = (index: number) =>
+			crop(samples.template, samples.cells[index].src);
+		const cap = crop(samples.a.image, { x: 120, y: 0, w: 3, h: 20 });
+		for (const [image, expected] of [
+			[title?.capBefore?.image, cap],
+			[title?.plate.image, art(3)],
+			[before?.fills[0].image, art(1)],
+			[after?.fills[0].image, art(5)],
+		])
+			expect(equalImages(image as Image, expected as Image)).toBe(true);
+	});
+
+	it.each([
+		["fill", 50, "its fill is neither tiled nor stretched"],
+		["cap", 121, "its fixed ends change with the window's size"],
+		["lead", 4, "its fixed ends change with the window's size"],
+	])("says why a top side does not fit whose %s changes", (_, x, reason) => {
+		const samples = syntheticSamples({ top: CAPPED });
+		samples.a.image.data[x * 4] ^= 1;
+		expect(fitFrameState(samples).top.approximate).toBe(reason);
+	});
+
+	it.each<[string, SyntheticCell[]]>([
+		// 288 free pixels in `a` and 508 in `b`: the shares are equal there.
+		["odd", [cell("trail", 9)]],
+		// 284 in `a`, and 504 and 285 in the others, which three fills share.
+		["small", [cell("float", 5), cell("grow", 1), cell("trail", 8)]],
+	])("finds a remainder on the first fill that only the %s size has", (_, rest) => {
+		const { bottom } = fitFrameState(
+			syntheticSamples({
+				share: (free, count) => fillLengths(free, count).reverse(),
+				bottom: [
+					cell("lead", 8),
+					cell("grow", 1),
+					cell("float", 6),
+					cell("grow", 1),
+					...rest,
+				],
+			}),
+		);
+		expect(bottom?.approximate).toBe(
+			"its fills do not share the space equally",
+		);
+	});
+
+	it("does not fit a plain side with a plate in it, or with a loose piece after its fills", () => {
+		const reason = "its pieces are in an order the model does not have";
+		const [lead, grow, trail] = [
+			cell("lead", 8),
+			cell("grow", 1),
+			cell("trail", 8),
+		];
+		const plated = syntheticSamples({
+			bottom: [lead, grow, cell("plate", 1), grow, trail],
+		});
+		expect(fitFrameState(plated).bottom?.approximate).toBe(reason);
+		const loose = syntheticSamples({ bottom: [lead, grow, trail] });
+		loose.cells[2].b.x -= 1;
+		expect(fitFrameState(loose).bottom?.approximate).toBe(reason);
+	});
 });
 
 describe("fitWindow", () => {
@@ -1247,6 +1323,23 @@ describe("fitWindow", () => {
 			EXACT,
 			note("Kaleidoscope's built-in frame, collapsed"),
 		]);
+	});
+
+	it("samples the collapsed form as collapsed", () => {
+		// A collapsed type with a whole window's pieces: its sides have no length.
+		const { windowTypes } = source.loaded.manifest;
+		const collapsed = "collapsed-document-window";
+		const model = fitWindow(
+			withWindow(collapsed, () => windowTypes["document-window"]),
+			"document-window",
+			collapsed,
+		);
+		expect(model.active?.left).not.toBeNull();
+		expect(model.collapsed?.active).toMatchObject({ left: null, right: null });
+		expect(model.collapsed?.inactive).toMatchObject({
+			left: null,
+			right: null,
+		});
 	});
 });
 

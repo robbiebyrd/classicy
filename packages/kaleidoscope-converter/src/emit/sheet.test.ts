@@ -17,7 +17,7 @@ import {
 
 const INHERITED = `@layer classicy.package {
   @layer inherited {
-    .classicyDesktop[data-classicy-appearance=kaleidoscope-placeholder] .classicyButton { color: black; }
+    .classicyDesktop[data-classicy-appearance=kaleidoscope-placeholder] .classicyButton, .classicyDesktop[data-classicy-appearance=kaleidoscope-placeholder] .classicyMenu { color: black; }
   }
 }`;
 
@@ -61,7 +61,7 @@ describe("assembleSheet", () => {
 		});
 		expect(sheet).toBe(`@layer classicy.package {
   @layer inherited {
-    .classicyDesktop[data-classicy-appearance="test"] .classicyButton { color: black; }
+    .classicyDesktop[data-classicy-appearance="test"] .classicyButton, .classicyDesktop[data-classicy-appearance="test"] .classicyMenu { color: black; }
   }
   @layer reset {
 .classicyDesktop[data-classicy-appearance="test"] .classicyButton { border: 0; }
@@ -100,7 +100,7 @@ describe("assembleSheet", () => {
 		expect(withScheme('a { content: "\u00e9"; }')).toThrow("U+00E9");
 		expect(() =>
 			assembleSheet(
-				INHERITED.replace("kaleidoscope-placeholder", "platinum"),
+				INHERITED.replaceAll("kaleidoscope-placeholder", "platinum"),
 				"test",
 				NO_RULES,
 			),
@@ -153,6 +153,9 @@ describe("ArtStore", () => {
 	it("refuses a picture without pixels", () => {
 		expect(() => new ArtStore().add("edge", createImage(0, 4))).toThrow(
 			"edge is 0 by 4 pixels",
+		);
+		expect(() => new ArtStore().add("edge", createImage(4, 0))).toThrow(
+			"edge is 4 by 0 pixels",
 		);
 	});
 });
