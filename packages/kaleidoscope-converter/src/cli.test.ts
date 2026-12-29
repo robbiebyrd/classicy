@@ -267,6 +267,28 @@ describe("main", () => {
 		expect(stderr).toBe("The conversion failed: x is undefined.\n");
 	});
 
+	it("keeps a period and a space in a system error's path", async () => {
+		await writeFile(inCwd("v1. old"), "a file, not a directory");
+		expect(await run(["v1. old/a.rsrc"])).toEqual({
+			code: 1,
+			stdout: "",
+			stderr: `The file "v1. old/a.rsrc" cannot be read: ENOTDIR: not a directory, open '${inCwd("v1. old/a.rsrc")}'.\n`,
+		});
+		const { stderr } = await run([SCHEME], async () => {
+			throw new Error("EACCES: permission denied, mkdir '/v1. old/a'");
+		});
+		expect(stderr).toBe(
+			"The conversion failed: EACCES: permission denied, mkdir '/v1. old/a'.\n",
+		);
+	});
+
+	it.each([
+		[["--bogus"], "Unknown option '--bogus'.\n"],
+		[["--out", "--force"], "Option '--out' argument is ambiguous.\n"],
+	])("prints the first sentence only of what is wrong with %j", async (argv, message) => {
+		expect((await run([SCHEME, ...argv])).stderr).toBe(message);
+	});
+
 	it("prints usage for --help and the version for --version", async () => {
 		const help = await run(["--help"]);
 		expect({ code: help.code, stderr: help.stderr }).toEqual({
