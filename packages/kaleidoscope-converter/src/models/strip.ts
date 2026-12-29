@@ -16,6 +16,8 @@ export interface Strip {
 	axis: "x" | "y";
 	/** The length of an end's outer arrow, where each end holds a pair. */
 	outer?: number;
+	/** Two pictures the fill lies between, inside the ends. */
+	caps?: { lead: Image; trail: Image };
 }
 
 /** A strip's arrows, each twin beside the arrow of the other direction. */
@@ -33,11 +35,11 @@ export const lengthAlong = (
 ): number => (axis === "x" ? width : height);
 
 /** An image's place on a strip, from its start. */
-const placeOn = (axis: "x" | "y", at: number): [x: number, y: number] =>
+export const placeOn = (axis: "x" | "y", at: number): [x: number, y: number] =>
 	axis === "x" ? [at, 0] : [0, at];
 
 /** The part of an image from one place along the axis to another. */
-const cutAlong = (
+export const cutAlong = (
 	image: Image,
 	axis: "x" | "y",
 	from: number,
@@ -53,32 +55,17 @@ const cutAlong = (
 /**
  * Cuts a strip from its art. The ends are squares of the strip's thickness, or
  * shorter in an art that would leave nothing between them. The middle is tiled.
- *
- * With a count of two, each end is long enough for a pair of arrows. The outer
- * one is a pixel shorter than the strip is thick, the cell Kaleidoscope cuts
- * for an arrow, and the inner one has the rest of the end. In an art too short
- * for that the outer one is half of the end, so that both have a picture.
  */
-export function stripFromArt(
-	image: Image,
-	axis: "x" | "y",
-	arrowsPerEnd: 1 | 2 = 1,
-): Strip {
+export function stripFromArt(image: Image, axis: "x" | "y"): Strip {
 	const length = lengthAlong(image, axis);
 	const thickness = lengthAlong(image, axis === "x" ? "y" : "x");
-	const end = Math.max(
-		0,
-		Math.min(arrowsPerEnd * thickness, Math.floor((length - 1) / 2)),
-	);
+	const end = Math.max(0, Math.min(thickness, Math.floor((length - 1) / 2)));
 	const cut = (from: number, to: number) => cutAlong(image, axis, from, to);
 	return {
 		lead: cut(0, end),
 		trail: cut(length - end, length),
 		fill: fillOf(cut(end, length - end), "tile", axis),
 		axis,
-		...(arrowsPerEnd === 2 && {
-			outer: Math.min(thickness - 1, Math.floor(end / 2)),
-		}),
 	};
 }
 
@@ -98,7 +85,7 @@ export function arrowsOf({ lead, trail, axis, outer }: Strip): Arrows {
 }
 
 /** Two images, one after the other along the axis. */
-function joined(first: Image, second: Image, axis: "x" | "y"): Image {
+export function joined(first: Image, second: Image, axis: "x" | "y"): Image {
 	const at = lengthAlong(first, axis);
 	const length = at + lengthAlong(second, axis);
 	const drawn =
@@ -126,7 +113,7 @@ export function withArrows(strip: Strip, arrows: Arrows): Strip {
 
 /** Draws a strip in memory, `length` pixels long. */
 export function drawStrip(strip: Strip, length: number): Image {
-	const { lead, trail, fill, axis } = strip;
+	const { lead, trail, fill, axis, caps } = strip;
 	const along = (image: Image) => lengthAlong(image, axis);
 	const thickness = axis === "x" ? lead.height : lead.width;
 	const drawn =
@@ -136,7 +123,12 @@ export function drawStrip(strip: Strip, length: number): Image {
 	const middle = Math.max(0, length - along(lead) - along(trail));
 	const pasteAt = (image: Image, at: number) =>
 		paste(drawn, image, ...placeOn(axis, at));
-	pasteAt(drawFill(fill, middle, thickness, axis), along(lead));
+	const filled = drawFill(fill, middle, thickness, axis);
+	if (caps) {
+		paste(filled, caps.trail, ...placeOn(axis, middle - along(caps.trail)));
+		paste(filled, caps.lead, 0, 0);
+	}
+	pasteAt(filled, along(lead));
 	pasteAt(trail, length - along(trail));
 	pasteAt(lead, 0);
 	return drawn;
