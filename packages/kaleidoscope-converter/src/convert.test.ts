@@ -11,9 +11,11 @@ import { WINDOW_ROWS } from "./parts.ts";
 import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
-import { FRAME_SIZES, sampleWindow, type WindowStateName } from "./sample.ts";
+import { sampleWindow, type WindowStateName } from "./sample.ts";
 import {
+	flatIcon,
 	withAddedWindowType,
+	withIcons,
 	withoutElements,
 	withWindowType,
 } from "./testing/sources.ts";
@@ -151,6 +153,30 @@ describe("convertKaleidoscopeScheme", () => {
 		);
 		const art = [...files.keys()].filter((path) => /^art\/.+\.png$/.test(path));
 		expect(art).not.toEqual([]);
+	});
+
+	it("writes the theme the parts ask for", () => {
+		const { files, report } = reference;
+		const index = files.get("index.js");
+		expect(index).toContain('"scrollbarSize": 16');
+		expect(index).toContain("desktop-pattern.png");
+		expect(report.parts.slice(-2)).toEqual([
+			{ part: "theme.colors", status: "exact" },
+			{ part: "desktop.pattern", status: "exact" },
+		]);
+	});
+
+	it("registers the scheme's own icon", () => {
+		const { files, report } = reference;
+		expect(report.icons).toEqual({
+			declared: [],
+			own: [{ id: -16455, key: "kaleidoscope.icons.n16455" }],
+			controlArt: [],
+		});
+		expect(files.get("index.js")).toContain('"n16455": {');
+		expect(files.get("README.md")).toContain(
+			"- -16455: `kaleidoscope.icons.n16455`",
+		);
 	});
 
 	it("gives the same files twice", async () => {
@@ -339,6 +365,37 @@ describe("convertSource", () => {
 		expect(sheet).not.toContain("kaleidoscope-placeholder");
 		expect(sheet).not.toMatch(/!\s*important/i);
 		expect(sheet).not.toMatch(/\P{ASCII}/u);
+	});
+
+	it("gives the badge element the box's size and place", async () => {
+		const RULE = /^.*\.classicyDesktopIconAliasBadge \{.*$/gm;
+		const box = { x: 0, y: 23, w: 9, h: 9 };
+		const image = flatIcon(32, [20, 20, 20], box);
+		const badged = await convertSource(
+			withIcons(source, [{ id: -20789, type: "icl8", image }]),
+			OPTIONS,
+		);
+		const size = (pixels: number) =>
+			`var(--desktop-icon-size) * ${pixels} / 32`;
+		const expected = [
+			`.classicyDesktop[data-classicy-appearance="${badged.id}"] .classicyDesktopIconAliasBadge {`,
+			`width: calc(${size(9)});`,
+			`height: calc(${size(9)});`,
+			// The icon's place in the box that holds it, read in the check host.
+			`left: calc(${size(0)} + var(--window-border-size) * 1.5);`,
+			`bottom: calc(${size(0)} + var(--window-border-size)) }`,
+		].join(" ");
+		expect(badged.rules.scheme.match(RULE)).toEqual([expected]);
+		expect((await sheetOf(badged)).match(RULE)).toEqual([expected]);
+		expect(badged.files.get("index.js")).toContain('"aliasBadge": ');
+		expect(badged.report.icons.declared).toEqual([
+			{ id: -20789, paths: [], systemArt: "aliasBadge" },
+		]);
+
+		// The other badges have no element, and no rule.
+		const others = withIcons(source, [{ id: -20786, type: "icl8", image }]);
+		for (const bare of [reference, await convertSource(others, OPTIONS)])
+			expect((await sheetOf(bare)).match(RULE)).toBeNull();
 	});
 
 	it("refuses a strict conversion with an approximate part", async () => {
