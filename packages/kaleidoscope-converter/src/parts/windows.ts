@@ -1,4 +1,5 @@
-import { checksOf, frameRules } from "../emit/frameCss.ts";
+import { BORROWED_REASON } from "../emit/controlCss.ts";
+import { checksOf, frameRules, growBoxRules } from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
 import { fitWindow, type WindowModel } from "../models/frame.ts";
@@ -11,8 +12,10 @@ import {
 	type WindowRow,
 } from "../parts.ts";
 import type { SchemeSource } from "../read.ts";
-import { partReport } from "../report.ts";
+import { type PartReport, partReport } from "../report.ts";
 import { FRAME_SIZES } from "../sample.ts";
+
+const NO_ART = "the scheme has no art for it";
 
 /** The window keeps Platinum's look. */
 const notConverted = (part: string, reason: string): Converted => ({
@@ -42,22 +45,52 @@ function partModel(part: string, model: WindowModel): PartModel {
 	};
 }
 
+/**
+ * What became of a converted window's grow box, where its row has one. A sprite
+ * needs no check.
+ */
+function growBoxReports(
+	{ part, growBox }: WindowRow,
+	{ builtIn }: WindowModel,
+	{ reason: frameReason }: PartReport,
+	source: SchemeSource,
+): PartReport[] {
+	if (!growBox) return [];
+	const box = `${part}.grow-box`;
+	const [dimmed, lit] = growBox.map((id) => source.element(id) !== null);
+	if (!dimmed && !lit)
+		return [{ part: box, status: "not-converted", reason: NO_ART }];
+	// Platinum's frame keeps Platinum's grow box.
+	if (builtIn)
+		return [{ part: box, status: "approximate", reason: frameReason }];
+	if (dimmed && lit) return [{ part: box, status: "exact" }];
+	const reason = lit
+		? BORROWED_REASON("inactive", "active")
+		: BORROWED_REASON("active", "inactive");
+	return [{ part: box, status: "approximate", reason }];
+}
+
 function convertWindow(
 	source: SchemeSource,
 	scope: string,
 	art: ArtStore,
-	{ part, windowType, collapsedType, kind }: WindowRow,
+	row: WindowRow,
 ): Converted {
-	const noArt = () => notConverted(part, "the scheme has no art for it");
+	const { part, windowType, collapsedType, kind } = row;
+	const noArt = () => notConverted(part, NO_ART);
 	if (!source.loaded.manifest.windowTypes[windowType]) return noArt();
 	if (!kind) return notConverted(part, "Classicy has no such window");
 
 	const model = fitWindow(source, windowType, collapsedType);
 	// A type that the scheme names and draws in no state.
 	if (!model.active && !model.builtIn) return noArt();
+	const report = partReport(part, checksOf(model, kind));
 	return {
-		rules: frameRules(model, scope, kind, art),
-		reports: [partReport(part, checksOf(model, kind))],
+		rules: mergeRules([
+			frameRules(model, scope, kind, art),
+			growBoxRules(row, model, source, scope, art),
+		]),
+		reports: [report, ...growBoxReports(row, model, report, source)],
 		// Kaleidoscope's built-in frame is Platinum's here: no model draws it.
 		models: model.builtIn ? [] : [partModel(part, model)],
 		measurements: {},

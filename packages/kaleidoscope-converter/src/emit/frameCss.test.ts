@@ -9,9 +9,16 @@ import {
 	type Side,
 	type WindowModel,
 } from "../models/frame.ts";
+import { WINDOW_ROWS, type WindowRow } from "../parts.ts";
 import { createImage, dataUri, type Image } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
-import { checksOf, frameRules, type WindowKind } from "./frameCss.ts";
+import { withAddedWindowType, withoutElements } from "../testing/sources.ts";
+import {
+	checksOf,
+	frameRules,
+	growBoxRules,
+	type WindowKind,
+} from "./frameCss.ts";
 import { ArtStore, type Rules, scopeOf } from "./sheet.ts";
 
 const SCOPE = scopeOf("kaleidoscope-test");
@@ -741,6 +748,197 @@ describe("frameRules on a modal window", () => {
 		// Platinum's own height fits a kind with no title bar.
 		expect(rulesOf("dialog", DIALOG).rule(MODAL_CONTENTS)).toBeUndefined();
 		expect(rules.scheme).not.toContain("classicyWindowContentsModal");
+	});
+});
+
+const rowOf = (part: string): WindowRow & { kind: WindowKind } => {
+	const row = WINDOW_ROWS.find((each) => each.part === part);
+	if (!row?.kind) throw new Error(`no window kind for ${part}`);
+	return { ...row, kind: row.kind };
+};
+
+describe("frameRules on a utility window", () => {
+	const CONTENTS = " > .classicyWindowContents";
+	const rulesOf = (part: string, from: SchemeSource) => {
+		const { kind, windowType } = rowOf(part);
+		const window = fitWindow(from, windowType, null);
+		const { reset, scheme } = frameRules(window, SCOPE, kind, new ArtStore());
+		return { resetRule: reader(reset, kind), rule: reader(scheme, kind) };
+	};
+	/** The fixture with a utility window that has no title, 8 pixels of top. */
+	const withUntitled = () =>
+		withAddedWindowType(source, "no-title-utility-window", "dialog");
+
+	it("sizes a utility window's contents to its frame", () => {
+		for (const [part, top] of [
+			["window.utility-titled", 36],
+			["window.utility-untitled", 8],
+		] as const) {
+			const { rule } = rulesOf(part, withUntitled());
+			for (const state of ["", ".inactive"]) {
+				expect(rule(state + CONTENTS)).toEqual({
+					margin: ["0"],
+					border: ["0"],
+					height: [`calc(100% - ${top}px)`],
+				});
+				expect(rule(`${state}${CONTENTS}WithHeader`)).toEqual({
+					height: ["calc(100% - var(--window-contents-header-chrome-height))"],
+				});
+			}
+		}
+		// Where the title's text gets no art, the core's gray is taken away too.
+		const { rule, resetRule } = rulesOf(
+			"window.utility-untitled",
+			withUntitled(),
+		);
+		expect(rule(TEXT)?.background).toEqual(["none"]);
+		expect(resetRule(TEXT)?.background).toEqual(["none"]);
+		expect(rules.scheme).not.toContain(CONTENTS);
+	});
+
+	it("lets no size of the palette's own bar into a utility frame", () => {
+		const { rule } = rulesOf("window.utility-untitled", withUntitled());
+		expect(rule(BAR)).toMatchObject({ height: ["8px"], "min-height": ["0"] });
+		for (const area of [LEFT, RIGHT, CENTER])
+			expect(rule(area)?.["min-width"]).toEqual(["0"]);
+	});
+
+	it("sets a utility window's title in the small system font, from its own place", () => {
+		const { rule } = rulesOf("window.utility-titled", source);
+		expect(rule(TEXT)).toMatchObject({
+			"font-family": [
+				"var(--ui-font-chrome-small, var(--body-font)), sans-serif",
+			],
+			"align-items": ["flex-start"],
+		});
+	});
+
+	it("draws the utility window's boxes from its own pressed strip", () => {
+		// The fixture's two strips are the same: this one is all of one color.
+		const plain: SchemeSource = {
+			...source,
+			element(id) {
+				const found = source.element(id);
+				if (id !== -14298 || !found) return found;
+				const image = createImage(found.image.width, found.image.height);
+				for (let i = 0; i < image.data.length; i += 4)
+					image.data.set([1, 2, 3, 255], i);
+				return { ...found, image };
+			},
+		};
+		const box = createImage(20, 20);
+		for (let i = 0; i < box.data.length; i += 4)
+			box.data.set([1, 2, 3, 255], i);
+		const { rule } = rulesOf("window.utility-titled", plain);
+		for (const role of ["close", "zoom", "collapse"])
+			expect(rule(`.active${control(role)}:active`)?.background).toEqual([
+				`${url(box)} 0 0 no-repeat`,
+			]);
+		const other = rulesOf("window.document", plain);
+		expect(
+			other.rule(`.active${control("close")}:active`)?.background,
+		).not.toEqual([`${url(box)} 0 0 no-repeat`]);
+	});
+});
+
+describe("growBoxRules", () => {
+	const RESIZER = " > .classicyWindowResizer";
+	const DIMMED = `${RESIZER}.classicyWindowResizerDimmed`;
+	const rulesOf = (
+		part: string,
+		from = source,
+		change: Partial<WindowModel> = {},
+	) => {
+		const row = rowOf(part);
+		const window = {
+			...fitWindow(from, row.windowType, row.collapsedType),
+			...change,
+		};
+		const { reset, scheme } = growBoxRules(
+			row,
+			window,
+			from,
+			SCOPE,
+			new ArtStore(),
+		);
+		return {
+			reset,
+			scheme,
+			resetRule: reader(reset, row.kind),
+			rule: reader(scheme, row.kind),
+		};
+	};
+	const drawn = (id: number) => ({
+		right: ["8px"],
+		bottom: ["14px"],
+		width: ["16px"],
+		height: ["16px"],
+		background: [`${url(source.element(id)?.image)} 0 0 no-repeat`],
+		"image-rendering": ["pixelated"],
+	});
+
+	it("places the grow box on the content area's corner", () => {
+		for (const [part, dimmed, lit] of [
+			["window.document", -14334, -14333],
+			["window.movable-modal", -14310, -14309],
+		] as const) {
+			const { rule, resetRule } = rulesOf(part);
+			expect(rule(RESIZER)).toEqual(drawn(lit));
+			expect(rule(DIMMED)).toEqual(drawn(dimmed));
+			expect(resetRule(`${RESIZER}::before`)).toEqual({ content: ["none"] });
+		}
+	});
+
+	it("follows the inactive frame's own insets", () => {
+		const { inactive } = model;
+		if (!inactive) throw new Error("no model");
+		const { rule } = rulesOf("window.document", source, {
+			inactive: {
+				...inactive,
+				insets: { ...inactive.insets, right: 3, bottom: 0 },
+			},
+		});
+		expect(rule(RESIZER)).toMatchObject({ right: ["8px"], bottom: ["14px"] });
+		expect(rule(DIMMED)).toMatchObject({ right: ["3px"], bottom: ["0"] });
+	});
+
+	it("draws a state with no art from the other state's", () => {
+		const noInactive = rulesOf(
+			"window.document",
+			withoutElements(source, [-14334]),
+		);
+		const noActive = rulesOf(
+			"window.document",
+			withoutElements(source, [-14333]),
+		);
+		for (const part of [RESIZER, DIMMED]) {
+			expect(noInactive.rule(part)).toEqual(drawn(-14333));
+			expect(noActive.rule(part)).toEqual(drawn(-14334));
+		}
+	});
+
+	it("moves Platinum's grow box off the frame where the scheme has none", () => {
+		for (const part of ["window.utility-titled", "window.dialog"]) {
+			const { reset, rule } = rulesOf(part);
+			expect(reset).toBe("");
+			for (const box of [RESIZER, DIMMED])
+				expect(rule(box)).toEqual({
+					right: ["8px"],
+					bottom: ["14px"],
+					width: ["var(--window-scrollbar-size)"],
+					height: ["var(--window-scrollbar-size)"],
+				});
+		}
+	});
+
+	it("leaves the grow box of a built-in frame", () => {
+		const { reset, scheme } = rulesOf("window.document", source, {
+			builtIn: true,
+			active: null,
+			inactive: null,
+			collapsed: null,
+		});
+		expect({ reset, scheme }).toEqual({ reset: "", scheme: "" });
 	});
 });
 

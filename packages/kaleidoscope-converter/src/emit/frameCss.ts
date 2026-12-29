@@ -8,7 +8,9 @@ import {
 	tiledFill,
 	type WindowModel,
 } from "../models/frame.ts";
+import type { WindowRow } from "../parts.ts";
 import { createImage, type Image, paste } from "../pixels.ts";
+import type { SchemeSource } from "../read.ts";
 import type { ArtStore, Rules } from "./sheet.ts";
 
 /** One kind of window, as the core marks it. */
@@ -53,6 +55,8 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
+const CONTENTS = " > .classicyWindowContents";
+const RESIZER = " > .classicyWindowResizer";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
 const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const withPseudo = (parts: string[]) =>
@@ -61,6 +65,10 @@ const withPseudo = (parts: string[]) =>
 /** Whether a kind is a modal window, which the core gives parts of its own. */
 const isModal = ({ selector }: WindowKind) =>
 	selector.startsWith(".classicyWindow.classicyWindowModal");
+
+/** Whether a kind is a utility window, whose bar and contents have sizes of their own. */
+const isUtility = ({ selector }: WindowKind) =>
+	selector.startsWith(".classicyWindow.classicyWindowUtility");
 
 /**
  * The padding above and below a modal window's contents, two border widths
@@ -423,6 +431,22 @@ function windowRules(
 					),
 				]
 			: []),
+		...(isUtility(kind) && !collapsed
+			? [
+					rule(
+						window,
+						[CONTENTS],
+						"margin: 0",
+						"border: 0",
+						`height: calc(100% - ${titleBar ? top : 0}px)`,
+					),
+					rule(
+						window,
+						[`${CONTENTS}WithHeader`],
+						"height: calc(100% - var(--window-contents-header-chrome-height))",
+					),
+				]
+			: []),
 		bottomRule(window, state, keep),
 		uprightRule(
 			window,
@@ -477,9 +501,11 @@ function titleBarRules(
 	window: string,
 	pressed: string | null,
 	state: FrameState,
+	kind: WindowKind,
 	keep: Keep,
 ): string[] {
 	const { insets, titleRect, top, widgets, titleColor } = state;
+	const utility = isUtility(kind);
 	const { title } = top;
 	const height = `height: ${insets.top}px`;
 	const place: Place = {
@@ -514,8 +540,11 @@ function titleBarRules(
 			height,
 			`padding: 0 ${lengthOf(top.trail)}px 0 ${lengthOf(top.lead)}px`,
 			`margin: 0 -${insets.right}px 0 -${insets.left}px`,
+			// The least height of Platinum's own bar can be over the frame's.
+			...(utility ? ["min-height: 0"] : []),
 			...draw(sideOf({ lead: top.lead, trail: top.trail }), "top"),
 		),
+		...(utility ? [rule(window, [LEFT, RIGHT, CENTER], "min-width: 0")] : []),
 		// The core moves the title to the nearest whole pixel, and half a pixel
 		// up. Kaleidoscope takes it down: a quarter less rounds as it does.
 		rule(window, [TITLE], height, "margin: 0", "left: -0.25px"),
@@ -578,7 +607,13 @@ function titleBarRules(
 			"max-width: 100%",
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
-			"font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif",
+			// Each stack is led by a face drawn for the size of the kind's title.
+			...(utility
+				? [
+						"align-items: flex-start",
+						"font-family: var(--ui-font-chrome-small, var(--body-font)), sans-serif",
+					]
+				: ["font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif"]),
 			...(titleColor ? [`color: rgb(${titleColor.join(", ")})`] : []),
 			...draw(
 				title &&
@@ -657,7 +692,7 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 				rule(window, [TEXT], "will-change: auto"),
 			]
 		: [rule(window, [BAR], "display: none")]),
-	rule(window, [" > .classicyWindowContents"], "border: 0", "box-shadow: none"),
+	rule(window, [CONTENTS], "border: 0", "box-shadow: none"),
 ];
 
 /** Takes away what Platinum paints on the parts of a modal window only. */
@@ -721,6 +756,7 @@ export function frameRules(
 					window + classes,
 					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
 					state,
+					kind,
 					keep(form),
 				),
 			);
@@ -738,7 +774,67 @@ export function frameRules(
 		reset: [
 			...resetRules(window, titleBar),
 			...(isModal(kind) ? modalResetRules(window) : []),
+			// The core's gray behind the title of a utility window.
+			...(isUtility(kind) ? [rule(window, [TEXT], "background: none")] : []),
 		].join("\n"),
 		scheme: rules.join("\n"),
+	};
+}
+
+/**
+ * The rules of one kind's grow box, which lies on the corner of the content
+ * area, in the bottom right as Platinum has it. A state the scheme has no art
+ * for is drawn from the other state's. A kind with no art keeps Platinum's box,
+ * moved to the same corner: where Platinum has it, it would cover the scheme's
+ * frame. A window that keeps Platinum's frame gives two empty texts.
+ */
+export function growBoxRules(
+	{ kind, growBox }: WindowRow,
+	{ typeName, active, inactive }: WindowModel,
+	source: SchemeSource,
+	scope: string,
+	art: ArtStore,
+): Rules {
+	if (!kind || !active) return { reset: "", scheme: "" };
+	const window = `${scope} ${kind.selector}`;
+	const [dimmed, lit] = (["inactive", "active"] as const).map((state, i) => {
+		const image = growBox && source.element(growBox[i])?.image;
+		return image ? { image, name: `${typeName}-${state}-grow-box` } : null;
+	});
+	const boxRule = (
+		part: string,
+		{ insets }: FrameState,
+		box: { image: Image; name: string } | null,
+	) =>
+		rule(
+			window,
+			[part],
+			`right: ${pixels(insets.right)}`,
+			`bottom: ${pixels(insets.bottom)}`,
+			...(box
+				? [
+						`width: ${box.image.width}px`,
+						`height: ${box.image.height}px`,
+						`background: ${art.add(box.name, box.image)} 0 0 no-repeat`,
+						"image-rendering: pixelated",
+					]
+				: [
+						"width: var(--window-scrollbar-size)",
+						"height: var(--window-scrollbar-size)",
+					]),
+		);
+	return {
+		reset:
+			lit || dimmed
+				? rule(window, [`${RESIZER}::before`], "content: none")
+				: "",
+		scheme: [
+			boxRule(RESIZER, active, lit ?? dimmed),
+			boxRule(
+				`${RESIZER}.classicyWindowResizerDimmed`,
+				inactive ?? active,
+				dimmed ?? lit,
+			),
+		].join("\n"),
 	};
 }

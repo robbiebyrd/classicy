@@ -11,7 +11,11 @@ import { WINDOW_ROWS } from "./parts.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { FRAME_SIZES, sampleWindow } from "./sample.ts";
-import { withAddedWindowType, withWindowType } from "./testing/sources.ts";
+import {
+	withAddedWindowType,
+	withoutElements,
+	withWindowType,
+} from "./testing/sources.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
 
 const SHA256 =
@@ -99,6 +103,19 @@ describe("convertKaleidoscopeScheme", () => {
 			});
 	});
 
+	it("converts the titled utility window exactly", () => {
+		expect(partOf(reference, "window.utility-titled")).toEqual({
+			part: "window.utility-titled",
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+		});
+		const model = reference.models.find(
+			({ part }) => part === "window.utility-titled",
+		);
+		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
+	});
+
 	it("takes the name from the file when none is given", async () => {
 		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
 			fileName: "/a/directory/scheme.rsrc",
@@ -168,6 +185,41 @@ describe("convertSource", () => {
 				status: "not-converted",
 				reason: NO_ART,
 			});
+	});
+
+	it("reports each grow box the scheme has", () => {
+		const boxes = reference.report.parts.filter(({ part }) =>
+			part.endsWith(".grow-box"),
+		);
+		// A window that is not converted, as the untitled utility window here, has
+		// none.
+		expect(boxes).toEqual([
+			{ part: "window.document.grow-box", status: "exact" },
+			{ part: "window.movable-modal.grow-box", status: "exact" },
+			{
+				part: "window.utility-titled.grow-box",
+				status: "not-converted",
+				reason: NO_ART,
+			},
+		]);
+	});
+
+	it("uses the active grow box where the inactive one is missing", async () => {
+		const reportWithout = async (id: number) =>
+			partOf(
+				await convertSource(withoutElements(source, [id]), OPTIONS),
+				"window.document.grow-box",
+			);
+		expect(await reportWithout(-14334)).toEqual({
+			part: "window.document.grow-box",
+			status: "approximate",
+			reason: "no inactive art; the active art is used",
+		});
+		expect(await reportWithout(-14333)).toEqual({
+			part: "window.document.grow-box",
+			status: "approximate",
+			reason: "no active art; the inactive art is used",
+		});
 	});
 
 	it("says so when Classicy has no such window", async () => {
@@ -265,6 +317,11 @@ describe("convertSource", () => {
 
 		const conversion = await convertSource(builtIn);
 		expect(partOf(conversion, "window.document")).toEqual(expected);
+		// Its grow box stays Platinum's, though the scheme has art for one.
+		expect(partOf(conversion, "window.document.grow-box")).toEqual({
+			...expected,
+			part: "window.document.grow-box",
+		});
 		// Platinum draws the window: there is no model to compare it with.
 		expect(conversion.models.map(({ part }) => part)).not.toContain(
 			"window.document",
