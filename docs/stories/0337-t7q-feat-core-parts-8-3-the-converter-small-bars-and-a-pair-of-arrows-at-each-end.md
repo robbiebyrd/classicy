@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:10.939Z"
-updated: "2026-12-29T06:51:48.661Z"
+updated: "2026-12-29T07:11:22.176Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -77,7 +77,7 @@ Expected: FAIL: the small and the double-headed forms are reported unused and th
 
 ### 3: Convert the small bars and the pair
 
-In `strip.ts`, the count of squares per end. The full text is Step 3 of plan `0028-rsw`, section 8.3.
+In `strip.ts`, the count of arrows per end and where an end divides. The full text is Step 3 of plan `0028-rsw`, section 8.3.
 
 ### 4: Check it in the browser
 
@@ -102,7 +102,7 @@ Message: `feat(kaleidoscope-converter): small scroll bars and a pair of arrows a
 
 - `packages/kaleidoscope-converter/src/parts.ts` - Changed: The converter's part table: the two window rows get their kinds, and a part's result may carry layout keys.
 - `packages/kaleidoscope-converter/src/convert.ts` - Changed: The conversion: the parts' layout keys merged for the package.
-- `packages/kaleidoscope-converter/src/models/strip.ts` - Changed: The converter's strip: two squares at each end of a double-headed one.
+- `packages/kaleidoscope-converter/src/models/strip.ts` - Changed: The converter's strip: two arrows at each end of a double-headed one.
 - `packages/kaleidoscope-converter/src/parts/scrollBars.ts` - Changed: The converter's scroll bars: the small forms and the pair of arrows.
 - `packages/kaleidoscope-converter/src/emit/packageFiles.ts` - Changed: A converted package's registration: a part's layout merged in.
 - `packages/kaleidoscope-converter/scripts/host/main.tsx` - Changed: The converter's browser check page: the five parts.

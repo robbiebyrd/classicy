@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:08.387Z"
-updated: "2026-12-29T06:51:34.634Z"
+updated: "2026-12-29T07:11:20.265Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -34,6 +34,7 @@ links:
       - packages/kaleidoscope-converter/scripts/checkPixels.ts
       - packages/kaleidoscope-converter/src/parts.test.ts
       - packages/kaleidoscope-converter/src/sample.test.ts
+      - packages/kaleidoscope-converter/src/models/frame.ts
   stories:
     - ["0318-jgl", "depends"]
     - ["0321-dbv", "depends"]
@@ -77,7 +78,7 @@ On `1138` (fetched in 8.1. The full text is Step 1 of plan `0028-rsw`, section 8
 
 ### 2: Write the failing tests
 
-`popupWindow.test.ts`, on `syntheticSamples` of a frame whose top side has a fixed cell, a cell of code 5 and a fixed cell, then a fill, as Step 1 found them (a cell of the synthetic spec gains an optional `code`), and, for the corner pictures, on a source given the type by `withAddedWindowType(source, "popup-window", "dialog", ...)` with the two part rectangles set. The full text is Step 2 of plan `0028-rsw`, section 8.2.
+`popupWindow.test.ts`, on `syntheticSamples` of a frame whose top side is the one of Step 1. The full text is Step 2 of plan `0028-rsw`, section 8.2.
 
 ### 3: Run them and see them fail
 
@@ -101,7 +102,7 @@ Expected: PASS, both vitest projects. The full text is Step 7 of plan `0028-rsw`
 
 ### 8: Commit
 
-Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 8.2. Command: `git add packages/kaleidoscope-converter/src/parts/popupWindow.ts packages/kaleidoscope-converter/src/parts/popupWindow.test.ts packages/kaleidoscope-converter/src/parts.ts packages/kaleidoscope-converter/src/parts.test.ts packages/kaleidoscope-converter/src/sample.ts packages/kaleidoscope-converter/src/sample.test.ts packages/kaleidoscope-converter/src/testing/syntheticFrame.ts packages/kaleidoscope-converter/src/parts/windows.ts packages/kaleidoscope-converter/src/convert.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/scripts/checkPixels.ts packages/kaleidoscope-converter/test/fixtureReport.test.ts`
+Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 8.2. Command: `git add packages/kaleidoscope-converter/src/parts/popupWindow.ts packages/kaleidoscope-converter/src/parts/popupWindow.test.ts packages/kaleidoscope-converter/src/parts.ts packages/kaleidoscope-converter/src/parts.test.ts packages/kaleidoscope-converter/src/sample.ts packages/kaleidoscope-converter/src/sample.test.ts packages/kaleidoscope-converter/src/models/frame.ts packages/kaleidoscope-converter/src/testing/syntheticFrame.ts packages/kaleidoscope-converter/src/parts/windows.ts packages/kaleidoscope-converter/src/convert.test.ts packages/kaleidoscope-converter/scripts/host/main.tsx packages/kaleidoscope-converter/scripts/checkPixels.ts packages/kaleidoscope-converter/test/fixtureReport.test.ts`
 
 ## Acceptance Criteria
 
@@ -116,6 +117,7 @@ Message: `feat(kaleidoscope-converter): the pop-up window`. The full text is Ste
 - `packages/kaleidoscope-converter/src/parts/popupWindow.test.ts` - New: The tests of section 8.2.
 - `packages/kaleidoscope-converter/src/parts.ts` - Changed: The converter's part table: the two window rows get their kinds, and a part's result may carry layout keys.
 - `packages/kaleidoscope-converter/src/sample.ts` - Changed: The converter's window sampling: the side types and the pop-up family, a cell's code, the dimension a collapsed type gives up.
+- `packages/kaleidoscope-converter/src/models/frame.ts` - Changed: The converter's frame model: a widget pinned to the top or the bottom.
 - `packages/kaleidoscope-converter/src/testing/syntheticFrame.ts` - Changed: The converter's synthetic frames: widgets, a cell's code, the dimension that collapses.
 - `packages/kaleidoscope-converter/src/parts/windows.ts` - Changed: The converter's windows: the two new kinds.
 - `packages/kaleidoscope-converter/scripts/host/main.tsx` - Changed: The converter's browser check page: the five parts.
