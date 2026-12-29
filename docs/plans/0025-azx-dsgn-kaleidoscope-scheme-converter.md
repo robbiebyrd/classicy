@@ -5,7 +5,7 @@ type: dsgn
 status: pending
 priority: "3"
 created: "2026-12-28T18:28:10.205Z"
-updated: "2026-12-28T22:09:24.803Z"
+updated: "2026-12-29T01:52:27.203Z"
 tags:
   - appearance
   - kaleidoscope
@@ -96,12 +96,18 @@ Icons, read on 2026-12-28 after the owner's ruling on them:
 - **One Appearance Package per scheme.** — The owner's choice on 2026-12-28, over one shared package whose schemes are themes. It is what the spike built and it works today; the cost is Platinum's sheet repeated in each package.
 - **The design covers the whole scheme: window frames, every control, menus, patterns and icons.** — The owner's choice on 2026-12-28, over a first version with frames and push buttons only. Cursors are not part of it: a scheme holds none.
 - **Every icon a scheme holds is exported as a Classicy icon and registered, and the core gains a system-level declaration for each kind of icon that had none.** — The owner's ruling on 2026-12-28. It replaces this design's first form, which listed an id with no path in the report and registered nothing for it. A converted package then shows the scheme's icon wherever a host draws that kind, and the declarations serve every package.
+- **No declaration is added for the four other badges, the nine small signs, the privilege signs or the user signs: the first version adds up to 55 declarations, all 32-pixel pictures in groups the tree already has.** — The owner's rulings on 2026-12-29, which narrow the ruling above: skip the privilege and user signs; skip the small signs and file them as a later update (story `0266-u86`); and the badges are of one kind with the alias badge and may be drawn as it is, which draft design `0027-oi2` settles. Until then a scheme's pictures for these ids go under the package's own key.
 - **The default picture of a new declaration is Mac OS 8.5's own, read from its disk image as the repository's 48 reference icons were.** — The owner's choice on 2026-12-28, over the "Platinum 8" Kaleidoscope scheme they first named, once the comparison in Current State was shown: that scheme has 8 of the roughly 90 pictures needed, in Mac OS 8.0's style, beside a tree whose other art is Mac OS 8.5's.
 - **A declaration is added only for an icon Mac OS 8.5 holds and whose kind is known; any other icon id of a scheme is registered under the package's own key, `kaleidoscope.icons.n<digits>` or `kaleidoscope.icons.p<digits>`.** — Assumed: a declaration needs a name and a default picture, and an id nothing names has neither. The scheme's own icon and the ids of applications are such ids. The report lists each with its key.
 - **Control art that Kaleidoscope 1 kept in icon resources is counted in the report and not registered.** — Assumed: 16-pixel pictures of scroll arrows and check boxes are not icons, and registering them would add dozens of leaves no host can use. The rule is narrow: two id ranges, and a 16-pixel form only.
 - **An icon's 16-pixel form is its leaf's small image, on every leaf; a 16-pixel picture alone never fills a 32-pixel declaration.** — Assumed: the registry takes a small image on any leaf, so the first form's "only where the tree has a small-icon entry" has no reason left; and a small picture scaled up would look worse than the default one, so it goes under the package's own key.
-- **The new pictures live in the core's icon tree, with the declarations.** — Assumed from "system-level": the core's own test refuses a leaf without a file, and a declaration with no default picture would draw nothing under any package that does not register it. The cost is about 85 KB more art in every host's bundle.
+- **The new pictures live in the core's icon tree, with the declarations.** — Assumed from "system-level": the core's own test refuses a leaf without a file, and a declaration with no default picture would draw nothing under any package that does not register it. The cost is about 75 KB more art in every host's bundle.
 - **System 7 and Windows 98 reuse their own generic icon of the kind for a new key, and keep the core's picture for a concept glyph.** — Assumed: it is the Fallback rule both inventories already state. Their own pictures for these kinds are left for later.
+- **Storybook gains a page that lists every icon key with the picture each shipped package draws.** — The owner's request on 2026-12-29. It is where a person sees the new declarations, and it shows for each key whether the package supplies the picture or takes the default package's.
+- **A scheme's alias badge is cut to the box of its opaque pixels, and one rule gives the core's badge element that box's size and place.** — Assumed: Mac OS keeps a badge as a 32-pixel picture that is empty but for one corner, and the core draws its badge picture whole, at a quarter of the icon's size. Measured on the 1138 scheme, the arrow is 9 by 9 pixels of a 32 by 32 picture, so uncut it would be drawn at about a quarter of its size.
+- **The forms a scheme has for an inactive window are drawn: the progress bar, the disclosure triangles and the tab pane.** — The owner's approval on 2026-12-29. The core already marks the contents of a window that is not the active one, so these are rules of the converted sheet and need no change to the core.
+- **A disclosure triangle steps through the scheme's turning frames when it opens and closes.** — The owner's approval on 2026-12-29. Assumed: a transition of a registered custom property that lasts 150 milliseconds, so that a triangle first drawn open does not play it; an engine without `@property` shows the end state at once.
+- **The side-titled utility window, the pop-up window, small scroll bars, double-headed scroll bars and the alternate zoom box are built in the core, under a design of their own (`0027-oi2`).** — The owner's approval on 2026-12-29. Assumed for the split: each is a feature of the core that every shipped package must answer for, with choices this design does not hold. Until one lands, the converter reports its art as not converted or unused.
 - **The tool is a new package in this workspace, beside `packages/create-classicy`, released at the shared version.** — The owner's choice on 2026-12-28, over a repository of its own and over Scriptoscope's demo repository. The converter writes CSS for Classicy's own markup and copies Platinum's rules, so here its tests break in the same pull request that changes either.
 - **A part the tool cannot reproduce exactly is drawn from the scheme's own art as closely as CSS allows, and listed in the report.** — The owner's choice on 2026-12-28, over keeping Platinum's look for that part and over refusing the scheme. A converted package then looks like its scheme everywhere; the cost is parts that can be subtly wrong, so the report must say which ones and by how much.
 - **The core gains one optional window layout key that makes a resize follow the pointer from where the grow box was grabbed; converted packages set it.** — The owner's choice on 2026-12-28, over leaving the core alone and over changing the resize for every package. Absent, the core keeps today's fixed inset, so Platinum, System 7 and Windows 98 do not change, which is the repository's rule for a layout flag. One number cannot fix it from CSS: the Reference scheme would need 0 px across and 8 px down, 1138 would need -2 and 9, and both change with the point of the grab.
@@ -192,20 +198,20 @@ One table in the tool says which part of a scheme lands on which part of Classic
 | Check boxes and radio buttons | Checkbox, RadioInput | Sprite |
 | Scroll bar tracks, arrows and thumbs | ScrollArea (its `data-classicy-part` elements) | Sprite and nine-slice |
 | Slider track and thumb | Slider | Sprite and nine-slice |
-| Progress frame, full section and track; the indeterminate steps | ProgressBar | Nine-slice; the steps as animation frames |
-| Tabs, front and rear, and the pane | Tabs | Nine-slice |
+| Progress frame, full section and track; the indeterminate steps; each active and inactive | ProgressBar | Nine-slice; the steps as animation frames |
+| Tabs, front and rear, and the pane with its disabled form | Tabs | Nine-slice |
 | Little arrows | LittleArrows | Sprite |
-| Disclosure triangles | The disclosure control | Sprite |
+| Disclosure triangles, with their inactive forms and turning frames | The disclosure control | Sprite; the frames as a sheet stepped by a transition |
 | Pop-up arrow glyphs | PopUpMenu | Sprite |
 | Menu bar, menu item, selected item, menu backgrounds, divider line, the Application menu's grip | MenuBar, Menu, the menu separator, the grip | Nine-slice, sprite and colors |
 | List view background and text, sort column, separator, list header | Table, ListBox | Colors and nine-slice |
 | Finder header | The window header band | Nine-slice |
 | Dialog and alert box colors, icon view background, desktop text color | The modal window's contents, the icon view, the desktop icons' labels | Colors |
-| Side-titled utility window, pop-up window | None: Classicy has no such window | Not converted, reported |
+| Side-titled utility window, pop-up window | None yet: design `0027-oi2` adds them to the core | Not converted, reported |
 
 The implementation plan lists each row's selectors. A row whose part turns out to have no element in the core's markup becomes `not-converted`.
 
-A scheme often has more forms of a part than Classicy draws (small scroll bars, arrows at both ends). The tool converts the forms Classicy's layout draws and lists the others as unused.
+A scheme often has more forms of a part than Classicy draws (small scroll bars, arrows at both ends). The tool converts the forms Classicy's layout draws and lists the others as unused, until the core draws them (design `0027-oi2`).
 
 Text on a converted part takes its color from the element's own sampled text color.
 
@@ -231,9 +237,11 @@ A scheme with Kaleidoscope's built-in frame has no frame art. Its windows keep P
 - **A part with one size** (a check box, a scroll arrow, a little arrow) is a sprite per state, read from the element's art. Where a theme knob sets that part's size, the converted theme sets the knob to the art's size, so the layout around it follows.
 - **A part Classicy sizes from its content** (a push button, a tab, a menu) is a nine-slice. The tool composes it at two sizes, takes the corners and edges from the first and checks the second.
 - **States.** Each state Classicy draws (pressed, disabled, inactive, on, mixed) takes the scheme's art for that state. A state the scheme lacks takes its nearest one (the normal art for a missing pressed or disabled form) and is reported as approximate. A state Kaleidoscope itself has no art for (a mixed bevel button) takes the nearest art too, and is not an approximation: the package's README lists these.
+- **Inactive windows.** The core gives the contents of a window that is not the active one the class `.classicyWindowContentsDimmed`, unless the window asks not to be dimmed. The scheme's inactive art for the progress bar (its frame, fill and track, and its indeterminate steps), for the disclosure triangles and for the tab pane are rules under that class; the tab pane's disabled art also serves a tab control none of whose tabs can be chosen. One inactive form has no place: the core draws a modal window as active whatever has the focus, so the inactive dialog and alert box colors are listed as unused.
+- **The triangle's turn.** A scheme has three frames between the closed and the open triangle, for each direction. The closed and the open state each get a sheet of five cells and a transition that steps through them, driven by one registered custom property; the pressed and the inactive forms show one picture. A transition runs only when the state changes, so nothing plays when a triangle is first drawn. A scheme that lacks any of the six frames gets the two pictures alone.
 - **A compositor that fails or needs a browser.** The tool builds the nine-slice from the element's own art and slice record and reports the part as unchecked, unless the part is a sprite, which needs no compositor and stays exact.
 - **Menus** take the menu bar's and the menu's backgrounds, the selected item's art and the divider line; their text keeps Platinum's font.
-- **Scroll bars** take the scheme's single-arrow forms: one arrow at each end, a thumb of the art's fixed length, and the bar's thickness through the theme's scroll bar knob. The double-headed and the small forms are unused.
+- **Scroll bars** take the scheme's single-arrow forms: one arrow at each end, a thumb of the art's fixed length, and the bar's thickness through the theme's scroll bar knob. The double-headed and the small forms are unused until the core draws them (design `0027-oi2`).
 
 ### The stylesheet
 
@@ -253,7 +261,7 @@ In a browser without CSS `round()` the fills that use it fall back to plain perc
 
 - **Theme.** The package's one theme is Platinum's default theme with: the scheme's header colors as the window colors; the desktop pattern as its wallpaper, tiled from the top left; and the measurement knobs the converted sprites set. The dialog, list, icon view and desktop text colors are rules in the sheet and not theme colors: the theme's system colors also color menus.
 - **Pattern.** The desktop pattern is registered as the package's wallpaper. A scheme without one keeps Platinum's.
-- **Icons.** Every icon the scheme holds is registered under the package id. A table in the tool gives Mac OS's icon ids their paths in the core's icon tree, on the declarations the core had and on the ones this design adds (below). An icon's 32-pixel form (8-bit, else 4-bit), cut by its mask, is the leaf's image, and its 16-pixel form the leaf's small image. A 16-pixel declaration takes either form; a 32-pixel declaration is never given a 16-pixel picture alone. Where Mac OS used two ids for one kind over the years, the newer system's id wins. The Trash, the open folder, the alias badge and the Apple menu are registered as system art. An id the table has no row for, or whose row could not take it, is registered under the package's own key, `kaleidoscope.icons.n<digits>` for a negative id and `kaleidoscope.icons.p<digits>` otherwise. Control art kept in icon resources (16-pixel forms only, in two id ranges) is counted and not registered.
+- **Icons.** Every icon the scheme holds is registered under the package id. A table in the tool gives Mac OS's icon ids their paths in the core's icon tree, on the declarations the core had and on the ones this design adds (below). An icon's 32-pixel form (8-bit, else 4-bit), cut by its mask, is the leaf's image, and its 16-pixel form the leaf's small image. A 32-pixel declaration is never given a 16-pixel picture alone. Where Mac OS used two ids for one kind over the years, the newer system's id wins. The Trash, the open folder, the alias badge and the Apple menu are registered as system art; the alias badge is first cut to the box of its opaque pixels, and one rule of the sheet gives the core's badge element that box's size and place, in proportion to the icon's size. An id the table has no row for, or whose row could not take it, is registered under the package's own key (the four other badges, the small signs, the privilege signs and the user signs are such ids), `kaleidoscope.icons.n<digits>` for a negative id and `kaleidoscope.icons.p<digits>` otherwise. Control art kept in icon resources (16-pixel forms only, in two id ranges) is counted and not registered.
 - **Fonts, cursors and sounds** are Platinum's, through the registries' fallback.
 
 ### The package the tool writes
@@ -294,12 +302,15 @@ It also lists where each icon id went (on a declaration or as system art, under 
 
 ### The core's icon declarations
 
-The core's icon tree gains a leaf for each kind of system icon that schemes hold and it lacked, up to 80: 27 under `system.folders` (special folders such as the drop box, the shared folder, the sounds folder and the disabled-items folders, and the font and desk accessory suitcases), 12 under `system.files` (the desk accessory, the control panel, the shared library, fonts, the keyboard layout, clippings), 4 under `system.drives`, 12 under `system.network` (servers, the AppleTalk zone, internet locations), and four new groups: `system.badges` (4, drawn over another icon), `system.marks` (9, 16-pixel signs such as the lock and the sort direction), `system.privileges` (8) and `system.users` (4), the 16-pixel signs of a sharing window. The implementation plan lists every key with Mac OS's id.
+The core's icon tree gains a leaf for each kind of system icon that schemes hold and it lacked, up to 55: 27 under `system.folders` (special folders such as the drop box, the shared folder, the sounds folder and the disabled-items folders, and the font and desk accessory suitcases), 12 under `system.files` (the desk accessory, the control panel, the shared library, fonts, the keyboard layout, clippings), 4 under `system.drives` and 12 under `system.network` (servers, the AppleTalk zone, internet locations). Each is a 32-pixel picture in a group the tree already had; no group is added. The implementation plan lists every key with Mac OS's id.
+
+Schemes also hold 25 pictures this design declares nothing for, by the owner's rulings of 2026-12-29: four badges (shared, mounted, locked, script), nine small signs (the sort order, the grid, keep arranged, the padlocks, two arrows, help), eight privilege signs and four user signs.
 
 - **Only what Mac OS 8.5 holds.** A key is declared only when Mac OS 8.5's own files hold its icon. What each id stands for was read from the schemes; each picture is checked against its key when it is read, and one that does not match is left out and reported to the owner.
 - **Where the pictures come from.** A small tool in the Platinum package reads Mac OS 8.5's disk image outside the repository and decodes each icon as Mac OS 8.5 draws it: an icon family's 32-bit image with its 8-bit mask, else the 8-bit icon with its 1-bit mask. It writes each picture twice, as the core's file and as a reference copy beside the 48 the repository already holds, and a test keeps the two equal. The disk image is never committed. No picture comes from another system release, from a scheme or from the web.
-- **What the other packages draw.** The core registers its tree for the default package, so Platinum draws the new pictures as they are. System 7 and Windows 98 each record a decision for every key: a folder, file, suitcase, drive or server reuses that package's generic icon of the kind, and a concept glyph (a badge, a mark, a privilege or user sign, an AppleTalk zone) keeps the core's picture.
-- **What draws them.** Nothing in the core draws a key of the four new groups yet. They are there for packages to register and for hosts and apps to read.
+- **What the other packages draw.** The core registers its tree for the default package, so Platinum draws the new pictures as they are. System 7 and Windows 98 each record a decision for every key: a folder, file, suitcase, drive or server reuses that package's generic icon of the kind, and the two concept glyphs (the AppleTalk zone and AppleTalk itself) keep the core's picture.
+- **What draws them.** Nothing in the core's own desktop reads the new keys yet. They are there for packages to register and for hosts, apps and file entries to name.
+- **Where a person sees them.** Storybook gains a page, "Appearance/Icons", that lists every icon key in its group with the picture the active package draws, the small picture where the leaf has one, and whether the package supplies the picture or takes the default package's. One story follows the toolbar's package and three are pinned to Platinum, System 7 and Windows 98. The list is built from the registry at render, so a package's own keys (Windows 98's under `windows98.`) show under that package.
 - **The names** follow what each icon stands for in Mac OS's Icon Services and become public API of the core.
 
 ### Workspace, release and documentation
@@ -349,7 +360,7 @@ Three requests are drafted for the owner to send to its author. The tool works w
 ## Considerations
 
 - **Security:** A scheme file is untrusted input. It is parsed by Scriptoscope and, for an archive, by the bundled WebAssembly decoder, inside the tool's own process; the tool caps the size of the file and of any decoded image before it allocates. Nothing from the scheme reaches the output as code: its name is written with `JSON.stringify`, the id is validated, and every piece of art is encoded again as a PNG by the tool, so no string from the file becomes a URL or a selector. The tool writes only inside `--out` and makes no network request. The on-demand 18-scheme check downloads from Scriptoscope's repository at a pinned commit and compares each file with a SHA-256 committed here.
-- **Performance:** A conversion composes each part a handful of times and has not been timed for a whole scheme; the spike's one window kind took seconds. A converted sheet is about 1 MB parsed, of which all but the scheme's own rules and art is Platinum's copy, and a host that loads Platinum and one converted package holds both. The art inlined as base64 is a third larger than its files. The new declarations add up to 80 pictures to the core's bundle, about 85 KB as files, for every host, whichever package it loads.
+- **Performance:** A conversion composes each part a handful of times and has not been timed for a whole scheme; the spike's one window kind took seconds. A converted sheet is about 1 MB parsed, of which all but the scheme's own rules and art is Platinum's copy, and a host that loads Platinum and one converted package holds both. The art inlined as base64 is a third larger than its files. The new declarations add up to 55 pictures to the core's bundle, roughly 75 KB as files, for every host, whichever package it loads.
 - **Compatibility:** A converted package runs where Classicy does. Under a Content Security Policy it needs an inline style element, as any package registered with `css` does, and `img-src data:` for its art. The new icon keys are additions: a package or host that registers none of them is unchanged, and no existing key is renamed.
 - **Licensing:** The tool ships no scheme and no scheme art. A converted package holds its scheme author's art, which is why it is written as private and why its README says whose it is. The new default pictures are Apple's, read from Mac OS 8.5 as the icons already in the core were.
 
@@ -364,13 +375,15 @@ Tests that always run (vitest, Node, part of `pnpm test`):
 - **The written package.** Its module registers under jsdom, the package passes `ClassicyAppearancePackageSchema`, the theme passes the theme schema, the wallpaper and the icons (on a declaration, on a new declaration, and under the package's own key) are in the registries, and the same input gives the same bytes twice.
 - **Icons.** The Reference scheme has one icon, its own, which goes under the package's own key, so the other icon tests build their icons in code: each rule of the Icons paragraph, and that the report places every icon id once. A test keeps the tool's table and the Platinum package's list of Mac OS 8.5 icons the same. The 18-scheme check is the first to convert real icons, and prints how many of each scheme's went where.
 - **The core's icon declarations.** The decoder of icon families is tested on families built in code. Each new file equals its reference copy from Mac OS 8.5; the core's asset test, System 7's inventory test and Windows 98's inventory test hold with the new keys.
+- **The icon list.** The functions that turn the registry's tree into the page's rows are tested on trees built in code, among them an icon with a small image, which the registry keeps as an object; the page itself is covered by Storybook's type check and build and by the check that every story has a description.
+- **Inactive forms and the triangle's turn.** The rules for an inactive window and the triangle's two sheets are pinned on the fixture, which holds every such form; a scheme built in code without the turning frames gets two pictures and no transition.
 - **The command.** Each case under Error Handling, the options, and that a failed run leaves the target untouched.
 - **Archives.** A MacBinary file built in the test around the fixture's resource fork, and a file that is no archive and no scheme. No StuffIt writer exists to build a `.sit` from the fixture, so real `.sit` files are covered by the 18-scheme check below, 13 of whose schemes are `.sit`.
 - **The core's resize key.** With `"grab"` the corner stays under the pointer on both axes from every grow-box corner; absent, every existing resize test gives the numbers it gives today; the schema accepts the key and refuses another value.
 
 Checks run on demand:
 
-- **Pixels in a browser.** A script converts the fixture, builds a small host, and in Chromium (with the parity checks' flags) shoots each converted part in each state at several sizes, comparing with Scriptoscope's composition pixel by pixel. Exact parts must show no different pixel. An unchecked part is compared with the model's own drawing, which proves the page draws the model and not that the model is right; its shots are kept for a person to look at. It also moves, resizes, zooms, collapses and closes a window, and asserts that the resize follows the pointer with no jump. It runs in Firefox where one is installed.
+- **Pixels in a browser.** A script converts the fixture, builds a small host, and in Chromium (with the parity checks' flags) shoots each converted part in each state at several sizes, the inactive forms in a window that is not the active one, comparing with Scriptoscope's composition pixel by pixel. Exact parts must show no different pixel. An unchecked part is compared with the model's own drawing, which proves the page draws the model and not that the model is right; its shots are kept for a person to look at. It also moves, resizes, zooms, collapses and closes a window, and asserts that the resize follows the pointer with no jump. It runs in Firefox where one is installed.
 - **The 18 example schemes.** A script downloads them at the pinned commit into an ignored folder, converts each, and prints how many parts were exact, approximate and not converted per scheme. Nothing it downloads is committed.
 - **A fresh host.** A script installs a converted package and the packed workspace packages into a new Vite app and builds it, as `create-classicy`'s `check:template` does for a template.
 
@@ -382,7 +395,9 @@ The pull request that lands the tool reports the results of the three on-demand 
 
 - The `@classicy/kaleidoscope-converter` package and its `classicy-kaleidoscope-converter` command
 - Conversion of window frames, controls, menus, the desktop pattern, colors and icons, with the report
-- New declarations in the core's icon tree for the kinds of system icon it lacked, with Mac OS 8.5's pictures, the tool that reads them, and System 7's and Windows 98's decisions for each
+- New declarations in the core's icon tree for up to 55 kinds of system icon it lacked, with Mac OS 8.5's pictures, the tool that reads them, and System 7's and Windows 98's decisions for each
+- A Storybook page that lists the icons each shipped package draws
+- The inactive forms of the progress bar, the disclosure triangles and the tab pane, and the triangle's turning frames
 - StuffIt, BinHex, MacBinary and Compact Pro input through the bundled decoder
 - The core's resize layout key, with its tests and reference
 - The fixture, the always-run tests and the three on-demand checks
@@ -393,9 +408,13 @@ The pull request that lands the tool reports the results of the three on-demand 
 
 - Running Scriptoscope in the page — the design exists to avoid it
 - Drawing Kaleidoscope's built-in frame exactly — it waits on Scriptoscope exporting the function that draws it
-- Side-titled utility windows and pop-up windows — Classicy has no such window kinds
+- Side-titled utility windows, pop-up windows, small scroll bars, double-headed scroll bars and the alternate zoom box — approved on 2026-12-29 and designed in `0027-oi2`, since each is a new feature of the core; the converter gains their rows when the core has them
+- The four other badges (shared, mounted, locked, script) — `0027-oi2` settles how the core draws a badge other than the alias badge
+- The nine small signs — story `0266-u86`, a later update by the owner's ruling
+- The privilege signs and the user signs — skipped by the owner's ruling of 2026-12-29
+- The inactive dialog and alert box colors — the core draws a modal window as active whatever has the focus
 - System 7's and Windows 98's own pictures for the new icon keys — they reuse a generic icon until someone exports theirs
-- Components that draw the keys of the four new groups (badges, marks, privilege and user signs) — the declarations come first
+- Components of the core's own desktop that read the new keys — the declarations come first
 - A declaration for an icon id nothing names — it goes under the package's own key
 - Cursors, fonts and sounds — a scheme holds none
 - Publishing converted packages, or a gallery of them — the art is each scheme author's
@@ -410,4 +429,4 @@ The pull request that lands the tool reports the results of the three on-demand 
 ## Open Questions
 
 - [ ] Should `--strict` also fail on an `unchecked` part? It would then fail for every scheme today, the Reference scheme included, until Scriptoscope can draw menus, tabs and the pop-up button under Node. — Owner
-- [ ] Are the names of the new icon keys and of the four new groups right? They are listed in the implementation plan (1.4) and become public API once merged. — Owner
+- [ ] Are the names of the 55 new icon keys right? They are listed in the implementation plan (1.4) and become public API once merged. — Owner
