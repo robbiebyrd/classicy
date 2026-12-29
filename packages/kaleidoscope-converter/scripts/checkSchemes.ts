@@ -26,7 +26,7 @@ const STATUSES: readonly PartStatus[] = [
 	"not-converted",
 	"unused",
 ];
-/** An own icon that this many schemes hold may deserve a declaration. */
+/** An icon under its own key in this many schemes may need a declaration. */
 const OFTEN = 5;
 
 /** One scheme of `schemes.lock.json`. */
@@ -120,7 +120,7 @@ function sayTotals(reports: Report[]): void {
 		);
 		for (const [reason, count] of reasons) say(`  ${count}  ${reason}`);
 	}
-	say(`\nicons that ${OFTEN} or more schemes hold and no declaration names:`);
+	say(`\nicons under their own keys in ${OFTEN} or more schemes:`);
 	const own = tally(reports, ({ icons }) => icons.own.map(({ id }) => id));
 	for (const [id, count] of own) if (count >= OFTEN) say(`  ${count}  ${id}`);
 }
