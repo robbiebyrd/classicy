@@ -649,6 +649,14 @@ function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 const TAB_SIZES = ["large", "small"] as const;
 
 /**
+ * What no model draws, on the parts it lies over: the arrow on a scroll arrow's
+ * tab, and the strip, whose front tab covers a row of the pane.
+ */
+const UNSEEN = `
+[data-check*="rearDisabled"] .classicyTabScrollGlyph,
+.hostPane > .classicyTabButtonsRow { visibility: hidden }`;
+
+/**
  * Tabs without a label. The core has no disabled tab: what is disabled is the
  * scroll arrow at the end of its travel, in a strip too long for its box.
  */
@@ -662,7 +670,7 @@ function Tabs() {
 					part={`tabs.${size}`}
 					state={state}
 					size={[120, 60]}
-					find={`.classicyTabButtonWrapper:${at}-child`}
+					find={`[role="tablist"] > :${at}-child`}
 					press={state.endsWith("Pressed") ? "" : undefined}
 				>
 					<ClassicyTabs
@@ -676,7 +684,7 @@ function Tabs() {
 			key={`${size}disabled`}
 			part={`tabs.${size}`}
 			state="rearDisabled"
-			size={[120, 60]}
+			size={[size === "large" ? 240 : 120, 60]}
 			find=".classicyTabScrollWrapper:has(:disabled)"
 		>
 			<ClassicyTabs
@@ -705,41 +713,80 @@ const TabPane = ({
 		find=".classicyTabsHolder"
 	>
 		<ClassicyTabs
+			className="hostPane"
 			size={size}
 			tabs={[{ children: <div style={{ height: 30 }} /> }]}
 		/>
 	</Check>
 );
 
-const ROWS = ["One", "Two"].map((name) => ({ name }));
+const ROWS = ["one", "two", "three"].map((id) => ({ id }));
+
+const LINE: CSSProperties = { top: 15, width: 119, height: 1 };
+
+/** A place in a list without a word on it, whose ground is what is shot. */
+const BLANK_COLUMN = {
+	id: "blank",
+	title: "",
+	accessor: () => "",
+	render: () => (
+		<div className="hostBlank" style={{ position: "relative", height: 14 }}>
+			{/* Over the line between this row and the next. */}
+			<div className="hostLine" style={{ ...AT_CORNER, ...LINE }} />
+		</div>
+	),
+	// 131 pixels with the cell's padding.
+	width: 119,
+};
+
+function List({ find, state }: { find: string; state: string }) {
+	return (
+		<Check
+			part={state === "header" ? "list.header" : "list.colors"}
+			state={state === "header" ? "normal" : state}
+			size={[131, 60]}
+			find={find}
+		>
+			<ClassicyTable
+				columns={[BLANK_COLUMN]}
+				rows={ROWS}
+				getRowId={({ id }) => id}
+				// The Finder's list alone draws its sorted column in a color.
+				className={
+					state === "sort" ? "classicyFileBrowserViewTableContainer" : undefined
+				}
+				defaultSort={state === "sort" ? { columnId: "blank" } : undefined}
+			/>
+		</Check>
+	);
+}
 
 function Lists() {
 	return (
 		<>
-			<Check
-				part="list.header"
-				state="normal"
-				size={[131, 80]}
-				find="th.classicyTableColumnHeader"
-			>
-				<ClassicyTable
-					columns={[
-						{ id: "name", title: "", accessor: (row) => row.name, width: 131 },
-					]}
-					rows={ROWS}
-					getRowId={(row: { name: string }) => row.name}
-				/>
-			</Check>
+			<List state="header" find="th.classicyTableColumnHeader" />
+			<List state="background" find=".hostBlank" />
+			<List state="sort" find=".hostBlank" />
+			<List state="divider" find=".hostLine" />
 			<Check
 				part="list.colors"
 				state="listBox"
 				size={[131, 80]}
-				find=".classicyListBox"
+				// The box's bevel shows through the first row and the last.
+				find=".classicyListBoxOption:nth-child(2) > .classicyListBoxOptionLabel"
 			>
 				<ClassicyListBox
 					id="list-colors"
-					options={ROWS.map(({ name }) => ({ value: name, label: name }))}
+					options={ROWS.map(({ id }) => ({ value: id, label: "\u00a0" }))}
 				/>
+			</Check>
+			<Check part="list.colors" state="iconView" size={[60, 30]}>
+				<div className="classicyFileBrowserFill" />
+			</Check>
+			<Check part="desktop.text" state="text" size={[60, 30]} find="p">
+				<div className="classicyDesktopIcon" style={{ position: "static" }}>
+					<p style={{ width: 40 }} />
+				</div>
 			</Check>
 		</>
 	);
@@ -836,7 +883,6 @@ const OUTSIDE: readonly (readonly [
 	["menu-bar|grip", ".classicyDesktopMenuAppSwitcherGrip"],
 	["window.header|normal", "#Host\\.app_controls .classicyWindowHeader"],
 	["window.header|dimmed", "#Host\\.app_inactive .classicyWindowHeader"],
-	["desktop.text|text", ".classicyDesktopIcon:not(.selected) p"],
 ];
 
 const SHEET: CSSProperties = {
@@ -905,6 +951,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 					<ScrollBars />
 					<Sliders />
 					<ProgressBars />
+					<style>{UNSEEN}</style>
 					<Tabs />
 					<Lists />
 					<Menus />

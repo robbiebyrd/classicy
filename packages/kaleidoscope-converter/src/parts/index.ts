@@ -1,5 +1,6 @@
 import type { ConvertPart, ElementRow } from "../parts.ts";
 import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
+import { convertTabsAndLists, TAB_AND_LIST_ROWS } from "./tabsAndLists.ts";
 import { convertWindows } from "./windows.ts";
 
 /**
@@ -12,4 +13,5 @@ export const PARTS: readonly {
 }[] = [
 	{ rows: [], convert: convertWindows },
 	{ rows: BUTTON_ROWS, convert: convertButtons },
+	{ rows: TAB_AND_LIST_ROWS, convert: convertTabsAndLists },
 ];
