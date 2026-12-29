@@ -225,17 +225,9 @@ export function startClassicyWindowOutline(
 				);
 	outline.hidden = true;
 	layer.append(outline);
+	// A pop-up window's tab, made when a drag outline is first given one, so
+	// that no other window's outline has the part.
 	let dragTab: HTMLElement | null = null;
-	if (kind === "drag") {
-		// Beside the outline, not in it, so a package may mask either.
-		dragTab = part(
-			doc,
-			CLASSICY_DRAG_OUTLINE_TAB_CLASS,
-			CLASSICY_WINDOW_OUTLINE_PARTS.dragTab,
-		);
-		dragTab.hidden = true;
-		layer.append(dragTab);
-	}
 	const [boxWidth, boxHeight] = geometry.growBox;
 	let content: HTMLElement | null = null;
 	let growBox: HTMLElement | null = null;
@@ -271,13 +263,23 @@ export function startClassicyWindowOutline(
 		left: number,
 		top: number,
 	) => {
-		if (!dragTab) return;
-		dragTab.hidden = !tab;
+		if (kind !== "drag") return;
 		if (!tab) {
+			if (dragTab) dragTab.hidden = true;
 			outline.style.removeProperty("--classicy-drag-outline-tab-left");
 			outline.style.removeProperty("--classicy-drag-outline-tab-width");
 			return;
 		}
+		if (!dragTab) {
+			dragTab = part(
+				doc,
+				CLASSICY_DRAG_OUTLINE_TAB_CLASS,
+				CLASSICY_WINDOW_OUTLINE_PARTS.dragTab,
+			);
+			// Beside the outline, not in it, so a package may mask either.
+			layer.append(dragTab);
+		}
+		dragTab.hidden = false;
 		const tabLeft = whole(tab.left + offset[0]);
 		const [width, height] = [whole(tab.width), whole(tab.height)];
 		place(dragTab, tabLeft, top - height, width, height);

@@ -912,11 +912,30 @@ describe("dragging a pop-up window's tab", () => {
 		);
 
 	// A window's box by its inline style: at its own top when it has one, else
-	// on the desktop's bottom edge.
-	const boxOf = ({ classList, style }: HTMLElement) => {
-		const height = classList.contains("collapsed")
+	// on the desktop's bottom edge. One without a height of its own is 200 high
+	// and its header; an open pop-up window's is held by its smallest and
+	// greatest heights.
+	const HEADER_HEIGHT = 22;
+	const boxOf = (win: HTMLElement) => {
+		const { classList, style } = win;
+		const header = win.querySelector<HTMLElement>(
+			":scope > .classicyWindowHeader",
+		);
+		const headerHeight =
+			header && header.style.display !== "none" ? HEADER_HEIGHT : 0;
+		let height = classList.contains("collapsed")
 			? 19
-			: Number.parseFloat(style.height) || 200;
+			: Number.parseFloat(style.height) || 200 + headerHeight;
+		if (
+			classList.contains("classicyWindowPopup") &&
+			!classList.contains("collapsed")
+		) {
+			const reserve = /^calc\(100% - ([\d.]+)px\)$/.exec(style.maxHeight);
+			height = Math.max(
+				Number.parseFloat(style.minHeight) || 0,
+				Math.min(height, desktopSize[1] - Number(reserve?.[1] ?? 0)),
+			);
+		}
 		const top = Number.parseFloat(style.top);
 		return new DOMRect(
 			Number.parseFloat(style.left) || 0,
@@ -1182,6 +1201,8 @@ describe("dragging a pop-up window's tab", () => {
 		drag([150, 410], [250, 300]);
 		expect(root().classList.contains("classicyWindowDocument")).toBe(true);
 		expect(drawn()).toEqual([210, 290, 200, 200]);
+		// Its size is capped from the desktop's top left, not from its place.
+		expect(root().style.maxHeight).toMatch(/^calc\(100% - 20px - 0px - /);
 		expect(record()).toMatchObject({
 			position: [210, 290],
 			windowType: "document",
@@ -1294,6 +1315,28 @@ describe("dragging a pop-up window's tab", () => {
 		expect([root().className, root().style.cssText]).toEqual(before);
 	});
 
+	it("puts back what the measurement at the press scrolls", async () => {
+		await renderPopup({ collapsed: false });
+		drag([150, 410], [150, 500]);
+		const scrolled = root().querySelector("p") as HTMLElement;
+		scrolled.scrollTop = 30;
+		scrolled.scrollLeft = 7;
+		// At its full height the window's contents have nowhere to scroll.
+		let fullHeights = 0;
+		vi.spyOn(root(), "getBoundingClientRect").mockImplementation(() => {
+			const box = boxOf(root());
+			if (box.height === 200) {
+				fullHeights++;
+				scrolled.scrollTop = 0;
+				scrolled.scrollLeft = 0;
+			}
+			return box;
+		});
+		press(150, 500);
+		expect(fullHeights).toBeGreaterThan(0);
+		expect([scrolled.scrollTop, scrolled.scrollLeft]).toEqual([30, 7]);
+	});
+
 	it("counts in the desktop's own pixels", async () => {
 		const onPopupChange = vi.fn();
 		await renderPopup(CLOSED, { onPopupChange });
@@ -1364,6 +1407,105 @@ describe("dragging a pop-up window's tab", () => {
 			release(798, 300);
 			expect(outline()).toEqual([null, null]);
 		});
+
+		// A closed window draws no header, which is part of the height of one
+		// with no height of its own: open it is 222 high, its tab's top at 378.
+		it.each<[string, WindowProps]>([
+			["above its contents", {}],
+			["as a status bar", { headerVariant: "status" }],
+		])("counts the header in the full height (%s)", async (_, props) => {
+			await renderPopup(
+				CLOSED,
+				{
+					initialSize: [200, 0],
+					header: <span>5 items</span>,
+					onPopupChange: vi.fn(),
+					...props,
+				},
+				OUTLINE_LAYOUT,
+			);
+			const header = () =>
+				root().querySelector<HTMLElement>(".classicyWindowHeader");
+			expect(header()?.style.display).toBe("none");
+			press(150, 590);
+			expect(header()?.style.display).toBe("none");
+			moveTo(150, 388);
+			expect(outline()).toEqual([
+				[110, 398, 200, 202],
+				[130, 379, 120, 19],
+			]);
+			moveTo(150, 387);
+			expect(outline()).toEqual([[110, 378, 200, 222], null]);
+			release(150, 387);
+			expect(header()?.style.display).toBe("");
+			expect(drawn()).toEqual([110, 378, 200, 222]);
+		});
+
+		it.each<[string, [number, number], number]>([
+			["under the menu bar", [200, 590], 580],
+			["at its smallest height", [200, 100], 150],
+		])("measures the full height %s", async (_, initialSize, height) => {
+			await renderPopup(
+				CLOSED,
+				{ initialSize, onPopupChange: vi.fn() },
+				OUTLINE_LAYOUT,
+			);
+			press(150, 590);
+			// The pointer that has the tab's top at its full-height place.
+			const y = 609 - height;
+			moveTo(150, y + 1);
+			expect(outline()[1]).toEqual([130, 601 - height, 120, 19]);
+			moveTo(150, y);
+			expect(outline()).toEqual([[110, 600 - height, 200, height], null]);
+		});
+
+		it("draws a lift where the window opens", async () => {
+			await renderPopup(CLOSED, {}, OUTLINE_LAYOUT);
+			drag([150, 590], [790, 590]);
+			expect(drawn()).toEqual([656, 581, 200, 19]);
+			press(700, 590);
+			moveTo(700, 500);
+			// Open, the whole window is held on the desktop.
+			expect(outline()).toEqual([
+				[600, 510, 200, 90],
+				[620, 491, 120, 19],
+			]);
+			expect(drawn()).toEqual([656, 581, 200, 19]);
+			release(700, 500);
+			expect(drawn()).toEqual([600, 491, 200, 109]);
+		});
+
+		it("leaves an open window where it is held during a move", async () => {
+			await renderPopup(CLOSED, {}, OUTLINE_LAYOUT);
+			drag([150, 590], [790, 590]);
+			click();
+			expect(drawn()).toEqual([600, 400, 200, 200]);
+			press(640, 410);
+			moveTo(640, 500);
+			expect(record()?.dragging).toBe(true);
+			expect(drawn()).toEqual([600, 400, 200, 200]);
+		});
+
+		it("stops the tab at the desktop's foot", async () => {
+			await renderPopup(CLOSED, {}, OUTLINE_LAYOUT);
+			press(150, 590);
+			moveTo(150, 900);
+			expect(outline()).toEqual([[130, 586, 120, 19], null]);
+		});
+
+		it("has no tab for a document window", async () => {
+			await renderPopup(
+				{ collapsed: false },
+				{ windowType: "document" },
+				OUTLINE_LAYOUT,
+			);
+			press(150, 120);
+			moveTo(170, 150);
+			expect(part("drag-outline")).toEqual([130, 140, 200, 200]);
+			expect(
+				desktop.querySelector('[data-classicy-part="drag-outline-tab"]'),
+			).toBeNull();
+		});
 	});
 
 	it("follows the pointer under live feedback", async () => {
@@ -1403,7 +1545,11 @@ describe("dragging a pop-up window's tab", () => {
 	});
 
 	it("scrolls capped contents when it is lowered", async () => {
-		await renderPopup({ collapsed: false }, { scrollable: "whenCapped" });
+		// Its smallest height, here its own, does not hold a lowered window.
+		await renderPopup(
+			{ collapsed: false },
+			{ scrollable: "whenCapped", minimumSize: [0, 200] },
+		);
 		expect(root().classList.contains("classicyWindowNoScroll")).toBe(true);
 		drag([150, 410], [150, 500]);
 		expect(root().classList.contains("classicyWindowNoScroll")).toBe(false);

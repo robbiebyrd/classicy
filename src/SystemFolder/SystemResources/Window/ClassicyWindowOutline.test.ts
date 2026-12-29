@@ -136,18 +136,20 @@ describe("startClassicyWindowOutline", () => {
 		const { desktop, el } = windowOnDesktop();
 		const outline = startClassicyWindowOutline(el, "drag");
 		const body = partOf(CLASSICY_WINDOW_OUTLINE_PARTS.drag) as HTMLElement;
-		const tab = partOf("drag-outline-tab") as HTMLElement;
-		// Beside the body in the layer, so a package may mask either.
-		expect(tab.parentElement).toBe(
-			desktop.querySelector(`.${CLASSICY_WINDOW_OUTLINES_CLASS}`),
-		);
-		expect(tab.hidden).toBe(true);
+		// A window with no tab has no such part.
+		outline?.place([170, 100], [412, 250]);
+		expect(partOf("drag-outline-tab")).toBeNull();
 
 		outline?.place([170, 360], [412, 120], {
 			left: 310,
 			width: 124,
 			height: 19,
 		});
+		const tab = partOf("drag-outline-tab") as HTMLElement;
+		// Beside the body in the layer, so a package may mask either.
+		expect(tab.parentElement).toBe(
+			desktop.querySelector(`.${CLASSICY_WINDOW_OUTLINES_CLASS}`),
+		);
 		expect(box(body)).toEqual([170, 360, 413, 121]);
 		expect(tab.hidden).toBe(false);
 		expect(box(tab)).toEqual([310, 341, 124, 19]);

@@ -3424,6 +3424,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			.map((part) => [part, part.scrollTop, part.scrollLeft] as const);
 		const { className } = el;
 		const { height, minHeight, maxHeight } = el.style;
+		// A closed window has its header in the page, not displayed.
+		const header = el.querySelector<HTMLElement>(
+			":scope > .classicyWindowHeader",
+		);
+		const headerDisplay = header?.style.display ?? "";
+		if (header) header.style.display = "";
 		el.classList.remove("collapsed");
 		el.style.height = size[1] === 0 ? "auto" : `${size[1]}px`;
 		el.style.minHeight = `${drawnMinimumSize[1]}px`;
@@ -3434,6 +3440,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const measured = measure();
 		el.className = className;
 		Object.assign(el.style, { height, minHeight, maxHeight });
+		if (header) header.style.display = headerDisplay;
 		for (const [part, top, left] of scrolled) {
 			part.scrollTop = top;
 			part.scrollLeft = left;
@@ -6246,6 +6253,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		!modal &&
 		!shaded;
 
+	// A collapsed window draws no header. A pop-up window keeps its own in the
+	// page all the same, not displayed: a press on its closed tab measures the
+	// height it opens at (`measurePopupAtFullHeight`).
+	const headerMounted = !!header && (!shaded || kind === "popup");
+	const headerStyle = shaded ? { display: "none" } : undefined;
+
 	// An array literal, so the class co-occurrence guard reads its classes.
 	const contentsClasses = [
 		!modal && !isActive()
@@ -6522,8 +6535,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					menuItems={appMenu}
 				/>
 			)}
-			{header && !shaded && headerVariant !== "status" && (
+			{headerMounted && headerVariant !== "status" && (
 				<div
+					style={headerStyle}
 					className={classNames(
 						"classicyWindowHeader",
 						headerVariant === "list" ? "classicyWindowHeaderList" : "",
@@ -6565,8 +6579,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			)}
 			{/* A status bar (`headerVariant` "status"): the header, under the
 			    contents. */}
-			{header && !shaded && headerVariant === "status" && (
+			{headerMounted && headerVariant === "status" && (
 				<div
+					style={headerStyle}
 					className={classNames(
 						"classicyWindowHeader",
 						"classicyWindowHeaderStatus",
