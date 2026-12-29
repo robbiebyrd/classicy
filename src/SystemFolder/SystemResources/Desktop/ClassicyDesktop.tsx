@@ -169,7 +169,10 @@ import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/Class
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
 import { ClassicyNotificationController } from "@/SystemFolder/SystemResources/Notification/ClassicyNotificationController.internal";
 import { useClassicyPatternOriginElements } from "@/SystemFolder/SystemResources/PatternOrigin/ClassicyPatternOrigin.internal";
-import { resolveClassicyScrollArrows } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
+import {
+	classicyScrollArrowsChoice,
+	resolveClassicyScrollArrows,
+} from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 import { ClassicySessionElsewhere } from "@/SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
 import {
 	getClassicySessionStatus,
@@ -331,12 +334,13 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 	const activeTheme = useAppManager(
 		(s) => s.System.Manager.Appearance.activeTheme,
 	);
-	// Mac OS 8 Smart Scrolling (Appearance control panel). Defaults to on when
-	// unset (persisted stores from before this setting existed). Off adds the
-	// split-arrows modifier class, which cascades scrollbar styling to every
-	// scrollable surface below the desktop root.
-	const smartScrolling = useAppManager(
-		(s) => s.System.Manager.Appearance.smartScrolling,
+	// The choice of one scroll arrow at each end (Appearance control panel),
+	// which is Smart Scrolling off. It adds the split-arrows modifier class,
+	// which cascades scrollbar styling to every scrollable surface below the
+	// desktop root. Read as the Themes tab's menu reads it, so the two agree
+	// for a state in which one of the stored fields is behind the other.
+	const splitArrows = useAppManager(
+		(s) => classicyScrollArrowsChoice(s.System.Manager.Appearance) === "single",
 	);
 	// The icons but not where they are: an icon dragged across the desktop
 	// writes its place every frame, and the desktop (every application, the
@@ -1086,7 +1090,7 @@ const ClassicyDesktopInner: FunctionalComponent<ClassicyDesktopProps> = ({
 			className={classNames(
 				"classicyDesktop",
 				{
-					classicyDesktopSplitArrows: smartScrolling === false,
+					classicyDesktopSplitArrows: splitArrows,
 					classicyDesktopDoubleArrows: doubleArrows,
 				},
 				className,

@@ -172,6 +172,20 @@ describe("classicyWindowContentSize", () => {
 		expect(h).toBeCloseTo(300);
 	});
 
+	it("counts in layout pixels under an interface scale", () => {
+		setClassicyUiScaleReader(() => 1.5);
+		const el = document.createElement("div");
+		applyChrome(el);
+		vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
+			width: (425 + CHROME) * 1.5,
+			height: (300 + CHROME) * 1.5,
+		} as DOMRect);
+		const [w, h] = classicyWindowContentSize(el);
+		setClassicyUiScaleReader(() => 1);
+		expect(w).toBeCloseTo(425);
+		expect(h).toBeCloseTo(300);
+	});
+
 	it("never returns a negative size", () => {
 		const el = document.createElement("div");
 		applyChrome(el);
@@ -625,6 +639,43 @@ describe("ClassicyWindow stored size (#291)", () => {
 			// 600 + (425 − 400) by 280 + (300 − 250).
 			expect(root.style.width).toBe("625px");
 			expect(root.style.height).toBe("330px");
+		});
+
+		// A window sized by its contents can be drawn a fraction of a pixel over
+		// a whole one, at an interface scale above all. A size below that wraps
+		// its last word, or gives it scroll bars.
+		it.each([
+			["a fraction over", 1.25, [480.016, 26.4], ["481px", "27px"]],
+			["a fraction over, unscaled", 1, [480.016, 26.4], ["481px", "27px"]],
+			// The measurement's own error is not a fraction of the window's.
+			["the error under", 1.25, [649.994, 279.994], ["650px", "280px"]],
+			["the error over", 1.25, [650.006, 280.006], ["650px", "280px"]],
+		])("is never smaller than the contents it fits: %s (scale %f)", (_, scale, [
+			width,
+			height,
+		], zoomed) => {
+			setClassicyUiScaleReader(() => scale);
+			const { container, root } = renderWindow();
+			rectSpy.mockImplementation(function (this: HTMLElement) {
+				return this === root
+					? new DOMRect(
+							110,
+							110,
+							(width + CHROME) * scale,
+							(height + CHROME) * scale,
+						)
+					: new DOMRect(0, 0, 0, 0);
+			});
+			// Nothing overflows: the scroller's extents are its own, rounded.
+			setInnerExtent(container, {
+				clientWidth: Math.round(width),
+				clientHeight: Math.round(height),
+				scrollWidth: Math.round(width),
+				scrollHeight: Math.round(height),
+			});
+			zoom(container);
+			setClassicyUiScaleReader(() => 1);
+			expect([root.style.width, root.style.height]).toEqual(zoomed);
 		});
 	});
 });

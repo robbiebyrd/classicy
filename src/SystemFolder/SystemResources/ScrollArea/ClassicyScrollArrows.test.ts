@@ -33,6 +33,27 @@ describe("classicyScrollArrowsChoice", () => {
 			}),
 		).toBe("single");
 	});
+
+	// An older version knows only the boolean and leaves the choice as it was.
+	it("reads Smart Scrolling when the stored choice disagrees with it", () => {
+		expect(
+			classicyScrollArrowsChoice({
+				scrollArrows: "single",
+				smartScrolling: true,
+			}),
+		).toBe("together");
+		for (const scrollArrows of ["together", "double"]) {
+			expect(
+				classicyScrollArrowsChoice({ scrollArrows, smartScrolling: false }),
+			).toBe("single");
+		}
+	});
+
+	it("reads the choice alone when there is no Smart Scrolling", () => {
+		for (const scrollArrows of CLASSICY_SCROLL_ARROWS) {
+			expect(classicyScrollArrowsChoice({ scrollArrows })).toBe(scrollArrows);
+		}
+	});
 });
 
 describe("resolveClassicyScrollArrows", () => {

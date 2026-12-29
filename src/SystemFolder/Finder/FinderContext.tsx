@@ -732,6 +732,12 @@ export const classicyFinderEventHandler = (
 				}
 				return { key, paths };
 			});
+			// A move never replaces an entry, so what is still stored at or
+			// under a new path is of a folder deleted before: the folder that
+			// comes there keeps its own kind of window.
+			const isLeftover = (p: string): boolean =>
+				rename(p) === p &&
+				moves.some(({ to }) => p === to || p.startsWith(`${to}:`));
 			appData = {
 				...appData,
 				...(sheets ? { properties: sheets } : {}),
@@ -751,10 +757,9 @@ export const classicyFinderEventHandler = (
 				...(appData.folderPopups
 					? {
 							folderPopups: Object.fromEntries(
-								Object.entries(appData.folderPopups).map(([p, popup]) => [
-									rename(p),
-									popup,
-								]),
+								Object.entries(appData.folderPopups)
+									.filter(([p]) => !isLeftover(p))
+									.map(([p, popup]) => [rename(p), popup]),
 							),
 						}
 					: {}),

@@ -96,6 +96,7 @@ file that holds it, linked to the heading it is under.
 |---|---|---|
 | Cascade layers (overriding Classicy styles) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#cascade-layers-overriding-classicy-styles) |
 | Classicy (the one root tag) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicy-the-one-root-tag) |
+| ClassicyAppManagerProvider props (root provider) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicyappmanagerprovider-props-root-provider) |
 | Installation & Setup | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#1-installation--setup) |
 | One tab at a time | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicyappmanagerprovider-props-root-provider) |
 | Server rendering (Next.js, Remix, Astro) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#1-installation--setup) |

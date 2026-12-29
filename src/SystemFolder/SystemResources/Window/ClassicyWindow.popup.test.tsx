@@ -596,6 +596,33 @@ describe("opening and closing a pop-up window", () => {
 		expect(toggles()).toEqual([]);
 	});
 
+	it.each([
+		["opens", { collapsed: true }],
+		["closes", { collapsed: false, focused: true }],
+	])("keeps a double click's second press from what its first click uncovers (%s)", (_, record) => {
+		const { tab } = renderPopup(record);
+		const uncovered = document.createElement("div");
+		document.body.append(uncovered);
+		const heard: string[] = [];
+		const types = ["pointerdown", "mousedown", "mouseup", "click", "dblclick"];
+		for (const type of types)
+			uncovered.addEventListener(type, () => heard.push(type));
+		const at = { clientX: 150, clientY: 590 };
+		press(tab, { ...at, detail: 1 });
+		for (const type of types)
+			fireEvent(
+				uncovered,
+				new MouseEvent(type, { ...at, detail: 2, bubbles: true }),
+			);
+		expect(heard).toEqual([]);
+		// The next press is the page's again.
+		fireEvent.mouseDown(uncovered, { ...at, detail: 1 });
+		fireEvent.mouseDown(uncovered, { ...at, detail: 2 });
+		uncovered.remove();
+		expect(heard).toEqual(["mousedown", "mousedown"]);
+		expect(toggles()).toHaveLength(1);
+	});
+
 	it("does not toggle a document window at a click on its title", () => {
 		press(
 			renderPopup(
@@ -1209,6 +1236,34 @@ describe("dragging a pop-up window's tab", () => {
 		expect(record()?.size).toEqual([200, 180]);
 		expect(root().style.height).toBe("180px");
 		expect(root().style.minHeight).toBe("150px");
+	});
+
+	it.each([
+		1, 1.5,
+	])("stays lowered at a press on a corner that does not move (scale %f)", async (scale) => {
+		await renderPopup({ collapsed: false });
+		act(() => {
+			store.setState((state) => {
+				const next = structuredClone(state);
+				next.System.Manager.Desktop.uiScale = scale;
+				return next;
+			});
+		});
+		view = { at: [0, 0], scale };
+		const onScreen = ([x, y]: [number, number]): [number, number] => [
+			x * scale,
+			y * scale,
+		];
+		drag(onScreen([150, 410]), onScreen([150, 440]));
+		expect(root().style.height).toBe("170px");
+		const [clientX, clientY] = onScreen([120, 455]);
+		fireEvent.mouseDown(
+			root().querySelector(".classicyWindowResizer") as HTMLElement,
+			{ clientX, clientY },
+		);
+		release(clientX, clientY);
+		expect(record()?.size).toEqual([200, 170]);
+		expect(root().style.height).toBe("170px");
 	});
 
 	it("drops its docked height when its kind changes", async () => {

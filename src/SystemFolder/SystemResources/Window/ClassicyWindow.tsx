@@ -62,7 +62,7 @@ import {
 	listAppWindows,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
-	classicyWholePixelShortfall,
+	fitClassicyWindowContents,
 	useClassicyWholePixelWindow,
 } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
@@ -202,6 +202,7 @@ import {
 	classicyWindowSystemMenuItemIdPrefix,
 	classicyWindowSystemMenuItems,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSystemMenu";
+import { takeClassicyTabDoubleClick } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTabDoubleClick.internal";
 import {
 	ClassicyWindowTitleBar,
 	type ClassicyZoomBoxKeys,
@@ -688,14 +689,17 @@ export function resolveSize(
  * DOM. `.classicyWindow` is content-box, so its frame padding and border sit
  * outside that box while a bounding rect includes them. Storing the rect made
  * the window draw that much larger on every remount (#291), so any size the
- * window persists is measured here.
+ * window persists is measured here. The rect is the viewport's and grows with
+ * the interface's scale (#365), which the inline size and the chrome do not
+ * count, so it is brought back to layout pixels first.
  */
 export function classicyWindowContentSize(el: HTMLElement): [number, number] {
 	const rect = el.getBoundingClientRect();
+	const scale = classicyActiveUiScale();
 	const [chromeWidth, chromeHeight] = classicyWindowChromeSize(el);
 	return [
-		Math.max(0, rect.width - chromeWidth),
-		Math.max(0, rect.height - chromeHeight),
+		Math.max(0, rect.width / scale - chromeWidth),
+		Math.max(0, rect.height / scale - chromeHeight),
 	];
 }
 
@@ -2014,8 +2018,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const userRepositionedRef = useRef(false);
 	const pendingDragRef = useRef(false);
 	// A press on a pop-up window's tab that a release on the tab turns into a
-	// click, which opens or closes the window (`stopChangeWindow`).
-	const tabPressRef = useRef(false);
+	// click, which opens or closes the window (`stopChangeWindow`): when it
+	// came (its event's `timeStamp`), or null.
+	const tabPressRef = useRef<number | null>(null);
 	// Whether a drag has just docked the window, whose place its tab, not drawn
 	// yet, has still to hold on the desktop.
 	const justDockedRef = useRef(false);
@@ -2526,6 +2531,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		closable,
 		zoomable,
 		collapsable,
+		// The size of the grow box, which is that of the bars.
+		smallScrollBars,
+		fullScrollBars,
 	]);
 	// How far past its content box the window's ink reaches on the right and
 	// at the bottom: its frame (padding and border, both sides) and its drop
@@ -2722,39 +2730,52 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// a collapsed window is measured as the open one it was (below).
 	const maxWidthCap = `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`;
 
+	// `read` with a shaded side-titled window laid out as when it is open, the
+	// inline sizes and the whole pixels `useClassicyWholePixelWindow` fits it
+	// to included, and everything put back after: its hidden contents
+	// give it no width, and so wrap at every word. Synchronous, so nothing of
+	// it is painted.
+	const measuredOpen = <R,>(el: HTMLElement, read: () => R): R => {
+		const { width, height, minWidth, maxWidth } = el.style;
+		el.classList.remove("collapsed");
+		el.style.width = size[0] === 0 ? "auto" : `${size[0]}px`;
+		el.style.height = size[1] === 0 ? "auto" : `${size[1]}px`;
+		el.style.minWidth = `${drawnMinimumSize[0]}px`;
+		el.style.maxWidth = maxWidthCap;
+		const contents = el.querySelector<HTMLElement>(
+			":scope > .classicyWindowContents",
+		);
+		const { paddingBottom = "", paddingRight = "" } = contents?.style ?? {};
+		if (centering === "wholePixel")
+			fitClassicyWindowContents(el, [size[0] === 0, size[1] === 0]);
+		try {
+			return read();
+		} finally {
+			if (contents) {
+				contents.style.paddingBottom = paddingBottom;
+				contents.style.paddingRight = paddingRight;
+			}
+			el.classList.add("collapsed");
+			el.style.width = width;
+			el.style.height = height;
+			el.style.minWidth = minWidth;
+			el.style.maxWidth = maxWidth;
+		}
+	};
+
 	// The height a side-titled window sized by its contents (`height: auto`)
-	// keeps while it is shaded: the one it has open. Its hidden contents give
-	// it no width, and so wrap at every word and grow taller; left to size
-	// it, they would. Measured in the commit that shades it (or draws it
-	// shaded, after a reload), laid out for the moment as when open, and
-	// drawn before the browser paints. Null until then, and while it cannot
-	// be measured (a hidden app's window, jsdom).
+	// keeps while it is shaded: the one it has open, where its squeezed
+	// contents would make it taller. Measured in the commit that shades it
+	// (or draws it shaded, after a reload), and drawn before the browser
+	// paints. Null until then, and while it cannot be measured (a hidden
+	// app's window, jsdom).
 	const [sideShadedHeight, setSideShadedHeight] = useState<number | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the window is shaded, its element changes or its app is shown, and when what lays it out open may change (the theme, the package, its frame); the rest is read as it is then
 	useLayoutEffect(() => {
 		const el = windowRef.current;
 		if (!el || !shaded || !sideBar || size[1] !== 0) return;
-		const { width, height, minWidth, maxWidth } = el.style;
-		el.classList.remove("collapsed");
-		el.style.width = size[0] === 0 ? "auto" : `${size[0]}px`;
-		el.style.height = "auto";
-		el.style.minWidth = `${drawnMinimumSize[0]}px`;
-		el.style.maxWidth = maxWidthCap;
-		const drawn = classicyWindowContentSize(el)[1];
-		// The fraction `useClassicyWholePixelWindow` gives the open window.
-		const fraction =
-			centering === "wholePixel"
-				? classicyWholePixelShortfall(
-						el.getBoundingClientRect().height,
-						window.devicePixelRatio || 1,
-					)
-				: 0;
-		el.classList.add("collapsed");
-		el.style.width = width;
-		el.style.height = height;
-		el.style.minWidth = minWidth;
-		el.style.maxWidth = maxWidth;
-		if (drawn > 0) setSideShadedHeight(drawn + fraction);
+		const drawn = measuredOpen(el, () => classicyWindowContentSize(el)[1]);
+		if (drawn > 0) setSideShadedHeight(drawn);
 	}, [
 		shaded,
 		sideBar,
@@ -2923,11 +2944,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// over the header's bottom edge: the header is marked
 	// `classicyWindowHeaderAboveHead` meanwhile.
 	const [contentsHasHead, setContentsHasHead] = useState(false);
+	// A shaded side-titled window's contents are squeezed to no width and
+	// overflow whatever they hold: it keeps the bars it had open, which a zoom
+	// from its bar counts (`measuredOpen`), and takes up what was reported
+	// last when it opens.
+	const squeezed = shaded && sideBar;
+	const squeezedRef = useRef(squeezed);
+	squeezedRef.current = squeezed;
+	const reportedOverflowRef = useRef(false);
 	const onContentOverflow = useCallback(
-		(overflow: { vertical: boolean; horizontal: boolean }) =>
-			setContentOverflows(overflow.vertical || overflow.horizontal),
+		(overflow: { vertical: boolean; horizontal: boolean }) => {
+			reportedOverflowRef.current = overflow.vertical || overflow.horizontal;
+			if (!squeezedRef.current)
+				setContentOverflows(reportedOverflowRef.current);
+		},
 		[],
 	);
+	useLayoutEffect(() => {
+		if (!squeezed) setContentOverflows(reportedOverflowRef.current);
+	}, [squeezed]);
 	// A placard lives in the horizontal scroll bar's gutter (HIGOS8 p.46), so
 	// a window with one keeps its bars. A package whose layout keeps the bars
 	// in the fits state (System 7: "If the document is no larger than the
@@ -3397,7 +3432,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		stopWatchingPointerStream();
 		stopEscapeCancel();
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		if (!isDraggingRef.current && !isResizingRef.current) {
 			moveGestureRef.current = null;
 			return;
@@ -3982,7 +4017,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const start = gestureStartRef.current;
 		gestureStartRef.current = null;
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		if (!start || (!isDraggingRef.current && !isResizingRef.current)) return;
 		const wasResizing = isResizingRef.current;
 		isDraggingRef.current = false;
@@ -4343,7 +4378,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (!isClassicyGestureButton(e, layout)) return;
 		// A pop-up window's tab moves by the press that clicks it: it opens and
 		// closes at the end of a move too.
-		if (kind === "popup" && !tabPressRef.current) return;
+		if (kind === "popup" && tabPressRef.current === null) return;
 		capturePressPointer(e);
 		// Only arm a potential drag; it becomes a real drag once the pointer
 		// travels past dragThreshold (see promoteDragIfNeeded). A bare click
@@ -4370,7 +4405,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		)
 			return;
 		// Every button's press comes here; only a plain one is the tab's.
-		tabPressRef.current = kind === "popup" && e.button === 0 && !e.ctrlKey;
+		tabPressRef.current =
+			kind === "popup" && e.button === 0 && !e.ctrlKey ? e.timeStamp : null;
 		startMoveWindow(e);
 		if (ws.focused && !modal) restoreKeyboardFocus();
 		// An inactive window comes forward at the press on its title bar, and
@@ -4484,8 +4520,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const wasResizing = isResizingRef.current;
 		const wasDragging = isDraggingRef.current;
 		// A press on a pop-up window's tab let go on the tab, no drag between.
+		const tabPressedAt = tabPressRef.current;
 		const tabClicked =
-			tabPressRef.current &&
+			tabPressedAt !== null &&
 			!wasDragging &&
 			!wasResizing &&
 			e.target instanceof Element &&
@@ -4494,7 +4531,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// was already handled by the element and skips double-processing.
 		stopEscapeCancel();
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
 		endOutline();
@@ -4529,7 +4566,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// After the focus (`setActive`, above), so the window comes forward
 		// and opens in one pass. `collapsable` is about the collapse box, which
 		// a pop-up window does not have.
-		if (tabClicked) setCollapse(!ws.collapsed);
+		if (tabClicked) {
+			setCollapse(!ws.collapsed);
+			// The tab is gone from under the pointer: a double click's second
+			// press must not reach what lies there now.
+			takeClassicyTabDoubleClick(e.nativeEvent, tabPressedAt);
+		}
 	};
 
 	const setDragging = (toDrag: boolean) => {
@@ -4962,13 +5004,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// Everything in the window's content box around the inner
 				// scroller (title bar, headers, scroll bars), measured against the
 				// same layout pass as inner.clientWidth/Height.
-				// Rounded: the extents are whole pixels, and the measurement
-				// carries the layout's sub-pixel error (649.994 for 650).
+				// Up to whole pixels: a size a fraction under the contents'
+				// wraps their last word or brings scroll bars. Less than a
+				// layout unit (a 64th) over a whole pixel is the measurement's
+				// own error (650.006 for 650), not a part of the contents.
+				const wholeFit = (length: number) => Math.ceil(length - 0.01);
 				const [drawnW, drawnH] = classicyWindowContentSize(el);
-				const fitW = Math.round(
-					inner.scrollWidth + (drawnW - inner.clientWidth),
-				);
-				const fitH = Math.round(
+				const fitW = wholeFit(inner.scrollWidth + (drawnW - inner.clientWidth));
+				const fitH = wholeFit(
 					inner.scrollHeight + (drawnH - inner.clientHeight),
 				);
 				if (Number.isFinite(fitW) && fitW > 0) {
@@ -5051,7 +5094,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				setMoving(false, maximizedRect.position);
 				return;
 			}
-			const standard = computeStandardRect();
+			// The state is the open window's, also from its bar (`measuredOpen`).
+			const el = windowRef.current;
+			const standard =
+				el && shaded && sideBar
+					? measuredOpen(el, computeStandardRect)
+					: computeStandardRect();
 			setZoomFlag(true);
 			setSize(standard.size);
 			// Persist the size the window is now drawn at — clicks no longer
@@ -6204,8 +6252,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (el && inner && !scrolls && !shaded && !maximized && !ws.closed) {
 			const drawn = classicyWindowContentSize(el);
 			const box = inner.getBoundingClientRect();
+			// The box is the viewport's, the size the desktop's own (#365).
+			const scale = classicyActiveUiScale();
 			if (box.width > 0 && box.height > 0)
-				capInsideRef.current = [drawn[0] - box.width, drawn[1] - box.height];
+				capInsideRef.current = [
+					drawn[0] - box.width / scale,
+					drawn[1] - box.height / scale,
+				];
 		}
 		if (el && !shaded && !maximized && !resizingNow && !ws.closed) {
 			// A pop-up window's room is the desktop's height under the menu bar,

@@ -74,7 +74,9 @@ package nothing changes.
 
 Three rules of the core's, measured on Mac OS 8.1 and System 7.5.3 (Infinite
 Mac; Note Pad's window on the 640 × 480 screen, the menu bar 20 high). They
-are behavior, not look: every package has them.
+are behavior, not look: every package has them. A package that draws pop-up
+windows adds one exception to the first, at the desktop's bottom edge, which
+is given under its table.
 
 **A drag follows the Window Manager's `DragWindow`**
 (`Window/ClassicyWindowDrag.internal.ts`). Its bounds rectangle is "four
@@ -86,6 +88,15 @@ the pointer's, never the window's:
 | --- | --- |
 | inside the bounds: the desktop four pixels in from each edge and from the menu bar's underside as drawn (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`, `classicyScreenMenuBarUnderside`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
 | outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
+
+The exception is the bottom edge under a package whose layout sets
+`window.popup` (Platinum is one). There a document window whose app passes
+`onPopupChange`, as the Finder does for every folder, docks as a pop-up
+window when it is let go with the pointer in the desktop's last 20 pixels,
+the last four of them and below the desktop included. The outline, where one
+is drawn, is not hidden there: it shows the window docked. A pop-up window's
+own tab is followed to the bottom edge in the same way. The sides and the
+menu bar keep the rule for both. See ["Pop-up windows"](#pop-up-windows).
 
 - **What a drag draws** is the package's `layout.window.dragFeedback`
   (`useClassicyWindowDragFeedback`; a host's `ClassicyDesktop`
@@ -930,7 +941,11 @@ pixels.
   `classicyWindowDocument`. Under a package without the key, and on a
   `modal`, the window is a document window in every respect. The window's
   record says which of the two is drawn, and follows a change of the prop or
-  of the package while the window is open. To the lists that read the record
+  of the package while the window is open. A window closed to its tab at such
+  a change is a collapsed document window, which a double click on its title
+  bar opens. Where that would do nothing (`collapsable={false}`, or the
+  desktop's `doubleClickTitleToCollapse` preference off) the change opens the
+  window. To the lists that read the record
   a pop-up window is a document window, except that collapsing or expanding
   every window at once (Option-click on a collapse box) passes it by.
 - **Its place.** The window's bottom edge is the desktop's, open or closed,
@@ -948,7 +963,9 @@ pixels.
   as its content, and the only part of the bar that takes a press. The
   package's stylesheet says where on the window it sits.
 - **Opening and closing.** A click on the tab opens a closed window, which
-  also comes to the front, and closes an open one. Closed is the window's
+  also comes to the front, and closes an open one. A double click does no
+  more than its first click: what the tab leaves under the pointer does not
+  get the second press. Closed is the window's
   ordinary `collapsed`: the record's flag, the `collapsed` class, and the
   events `ClassicyWindowCollapse` and `ClassicyWindowExpand`. A new pop-up
   window opens open. An open one closes by itself when it leaves the front:
@@ -961,7 +978,9 @@ pixels.
   at the package's usual corner. Each says which it is in
   `data-classicy-corner` (`top-left` or `top-right`), which a package reads
   to place and draw it. The opposite side and the bottom edge stay where
-  they are.
+  they are. Under Platinum a `header` holds both boxes. Without one, the
+  window's vertical scroll bar starts below the right box; a `"status"`
+  header is under the contents, so there the box lies over the bar's top.
 - **Sliding a closed tab.** A closed tab dragged sideways slides along the
   bottom edge, however high the pointer goes, and stays closed where it is
   let go, held on the desktop.

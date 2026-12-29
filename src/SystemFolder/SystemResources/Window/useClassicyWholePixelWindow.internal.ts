@@ -71,6 +71,38 @@ const ratioOf = (el: HTMLElement): number =>
 	el.ownerDocument.defaultView?.devicePixelRatio || 1;
 
 /**
+ * Gives the contents of the window `el` the fraction each `contentSized` axis
+ * lacks, `[width, height]`, as more of their right and bottom padding.
+ */
+export const fitClassicyWindowContents = (
+	el: HTMLElement,
+	[sizedX, sizedY]: readonly [boolean, boolean],
+): void => {
+	const contents = contentsOf(el);
+	if (!contents) return;
+	// The natural size first, without the last fit's padding, and an axis that
+	// is no longer content sized (a resize or zoom gave it a size of its own)
+	// loses its fraction for good, so its contents shrink with the window.
+	clearFit(contents);
+	if (!sizedX && !sizedY) return;
+	const ratio = ratioOf(el);
+	const box = el.getBoundingClientRect();
+	const view = el.ownerDocument.defaultView;
+	const style = view?.getComputedStyle(contents);
+	const dy = sizedY ? classicyWholePixelShortfall(box.height, ratio) : 0;
+	const dx = sizedX ? classicyWholePixelShortfall(box.width, ratio) : 0;
+	// The contents' own padding on that side, as laid out, plus the fraction
+	// the window lacks.
+	const pad = (side: string, fraction: number) => {
+		if (!(fraction > 0)) return;
+		const own = Number.parseFloat(style?.getPropertyValue(side) ?? "") || 0;
+		contents.style.setProperty(side, `${classicyLayoutUnit(own + fraction)}px`);
+	};
+	pad("padding-bottom", dy);
+	pad("padding-right", dx);
+};
+
+/**
  * Lays a window on whole device pixels, for an Appearance Package whose
  * `layout.window.centering` is `"wholePixel"` (`enabled`):
  *
@@ -122,31 +154,7 @@ export function useClassicyWholePixelWindow(
 
 		const fitWindow = () => {
 			const ratio = ratioOf(el);
-			// The natural size first, without the last fit's padding, and an
-			// axis that is no longer content sized (a resize or zoom gave it a
-			// size of its own) loses its fraction for good, so its contents
-			// shrink with the window.
-			if (contents) clearFit(contents);
-			if (contents && (sizedX || sizedY)) {
-				const box = el.getBoundingClientRect();
-				const view = el.ownerDocument.defaultView;
-				const style = view?.getComputedStyle(contents);
-				const dy = sizedY ? classicyWholePixelShortfall(box.height, ratio) : 0;
-				const dx = sizedX ? classicyWholePixelShortfall(box.width, ratio) : 0;
-				// The contents' own padding on that side, as laid out, plus the
-				// fraction the window lacks.
-				const pad = (side: string, fraction: number) => {
-					if (!(fraction > 0)) return;
-					const own =
-						Number.parseFloat(style?.getPropertyValue(side) ?? "") || 0;
-					contents.style.setProperty(
-						side,
-						`${classicyLayoutUnit(own + fraction)}px`,
-					);
-				};
-				pad("padding-bottom", dy);
-				pad("padding-right", dx);
-			}
+			if (contents) fitClassicyWindowContents(el, [sizedX, sizedY]);
 			if (!snap) return;
 			const container = (el.offsetParent as HTMLElement | null) ?? null;
 			const origin = container?.getBoundingClientRect();

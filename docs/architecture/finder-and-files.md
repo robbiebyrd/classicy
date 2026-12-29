@@ -255,6 +255,25 @@ folders inside it, to the new path. The map does not depend on the package:
 under one that draws no pop-up window the folder's window is a document
 window, and it is docked again under one that does.
 
+The map is keyed by path alone, so an entry must go with its folder, or a
+later folder of that name would open as a pop-up window. While the Finder is
+mounted it removes the entry of a folder that was in the tree and no longer
+is, however it left: the Trash emptied, a host's `fs.rmDir` of the folder or
+of one around it, or a whole tree put in place (`fs.load`, an adapter's
+`replace`). It compares after the change is drawn, so a move and its
+`ClassicyAppFinderPathsMoved`, or a folder removed and made again, count as
+one change when sent together. An entry whose folder has not been in the tree
+since the Finder mounted stays, because a synced desktop state can arrive
+before the files it speaks of, and so does the entry of a generated folder
+(`_derived`; Recent Documents leaves the tree while it is empty). What that
+leaves, a folder deleted while no Finder was mounted or by Drive Setup's
+Initialize, which loads the page again, is dropped when another folder moves
+to its path: `PathsMoved` never replaces an entry in the tree, so one stored
+at or under a new path is a deleted folder's. An Initialize undone because the
+backend could not be reached puts back the erased folders' entries with the
+files (`DriveSetupController`): the Finder sees the erased tree while the push
+is awaited and has dropped them by then.
+
 Two things set it. `FinderWindow` always passes `onPopupChange`, so a window
 let go at the bottom edge, or a tab lifted off it, stores the new kind. And
 under `window.popup` the folder window's View menu holds View as Window and

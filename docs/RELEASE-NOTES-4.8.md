@@ -120,6 +120,6 @@ optional, and System 7 and Windows 98 set none of them
 - `System.Manager.Appearance.smartScrolling` and its action,
   `ClassicyDesktopSetSmartScrolling`, still work. Each of the two actions
   writes both fields, and `smartScrolling` is `false` for `"single"` only.
-- A saved desktop loads unchanged. One with no `scrollArrows` is read from
-  its `smartScrolling`, and one with no `folderPopups` has document windows
-  for every folder.
+- A saved desktop loads unchanged. One with no `scrollArrows`, or one an
+  earlier version has written since, is read from its `smartScrolling`, and
+  one with no `folderPopups` has document windows for every folder.

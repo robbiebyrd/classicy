@@ -244,9 +244,20 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   the class off the element, so a new measure of a drawn window asks the
   same function, never the prop. The window measures its smallest size
   again when its bar changes sides. Collapsed, a side-titled window keeps
-  its inline height and drops its width; one sized by its contents (a
-  stored height of 0) is laid out open for the moment in a layout effect,
-  and the height read there is the one it keeps (`sideShadedHeight`).
+  its inline height and drops its width, which squeezes its contents until
+  they wrap at every word and overflow. What is measured then is measured
+  with the window laid out open for the moment (`measuredOpen`): the height
+  of one sized by its contents (a stored height of 0), read in a layout
+  effect and kept (`sideShadedHeight`), and the standard state of a zoom
+  from the collapsed bar. Its scroll bars stay as they were open.
+- A bounding rect is in the viewport's pixels, drawn at the interface's
+  scale; inline sizes, computed styles and an element's `offset`, `client`
+  and `scroll` lengths are in the desktop's own. Code that uses one as the
+  other divides by `classicyActiveUiScale()`, as `classicyWindowContentSize`
+  and `classicyWindowSmallestSize` do; what counts in the viewport
+  (`classicyWindowContentRect`) multiplies. The quotient is often not whole, so
+  a zoom that fits the contents rounds it up: a fraction less wraps the last
+  word or brings scroll bars.
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].session` is session state too (kept when the app
@@ -392,7 +403,12 @@ report holds the captures):
   30 px `--menu-bar-height` band, which stands in only where no bar is
   drawn) the window goes where it is taken,
   past any edge and under the menu bar; with the pointer outside them it is
-  back where the drag found it, and a release there moves nothing. A real
+  back where the drag found it, and a release there moves nothing. The bottom
+  edge is the exception under `layout.window.popup`: a document window whose
+  app passes `onPopupChange` docks when it is let go in the desktop's last 20
+  pixels, the last four and below included (`docksHere`, asked before the
+  bounds are), and a pop-up window's tab is followed there too ("Pop-up
+  Windows", below). A real
   move with no button down (`isClassicyPressReleaseMissed`: the release was
   never heard, and how Firefox reports a pointer past the viewport) is taken
   as the release, there; a lost pointer stream ends the move where it last
@@ -501,7 +517,11 @@ in `ClassicyWindow`.
   layout. The window therefore registers again (`ClassicyWindowOpen`) when
   `kind` differs from the one it last sent (`sentKindRef`), and the reducer writes a valid `windowType` for a window
   it knows. A closed (not open) window waits until it is next open, because
-  the reducer reopens a window that registers.
+  the reducer reopens a window that registers. A record that stops being a
+  `"popup"` keeps its `collapsed`, but where the window is not `collapsable`
+  or `doubleClickTitleToCollapse` is off the reducer clears it: a pop-up
+  window closes whatever those say, and as a document window it could be left
+  with nothing that opens it.
 - **Placed by `bottom`, its stored top kept.** The inline style is
   `top: auto; bottom: 0`, so the window stays on the edge when the desktop is
   resized and no code follows the desktop's height. The record's `top` passes
@@ -521,7 +541,11 @@ in `ClassicyWindow`.
 - **The click on the tab.** Only a plain button-1 press on the title area
   sets `tabPressRef`, and only such a press arms a move. A release with no
   move behind it, on the tab, toggles. A release elsewhere drops the press,
-  and so does Escape where the layout has it cancel a gesture.
+  and so does Escape where the layout has it cancel a gesture. The toggle
+  takes the tab from under the pointer, so the rest of a double click is kept
+  from the page (`takeClassicyTabDoubleClick`,
+  `Window/ClassicyWindowTabDoubleClick.internal.ts`): the browser's `detail`
+  says which mouse events those are. A press into an iframe is not heard.
 - **The rule that closes it.** An effect on `leftFront` closes an open pop-up
   window that is not the focused window of the front app. It waits for the
   record (before the first `ClassicyWindowOpen` lands, the window's state is

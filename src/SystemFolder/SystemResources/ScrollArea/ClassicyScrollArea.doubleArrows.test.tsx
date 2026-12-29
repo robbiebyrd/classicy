@@ -196,13 +196,18 @@ const registerArrows = (arrows?: ClassicyScrollArrows[]) => {
 	});
 };
 
+// Both fields, as the action writes them.
 const store = (scrollArrows: ClassicyScrollArrows) =>
 	useAppManager.setState((s) => ({
 		System: {
 			...s.System,
 			Manager: {
 				...s.System.Manager,
-				Appearance: { ...s.System.Manager.Appearance, scrollArrows },
+				Appearance: {
+					...s.System.Manager.Appearance,
+					scrollArrows,
+					smartScrolling: scrollArrows !== "single",
+				},
 			},
 		},
 	}));
