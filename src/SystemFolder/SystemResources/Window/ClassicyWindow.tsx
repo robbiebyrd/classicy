@@ -687,14 +687,17 @@ export function resolveSize(
  * DOM. `.classicyWindow` is content-box, so its frame padding and border sit
  * outside that box while a bounding rect includes them. Storing the rect made
  * the window draw that much larger on every remount (#291), so any size the
- * window persists is measured here.
+ * window persists is measured here. The rect is the viewport's and grows with
+ * the interface's scale (#365), which the inline size and the chrome do not
+ * count, so it is brought back to layout pixels first.
  */
 export function classicyWindowContentSize(el: HTMLElement): [number, number] {
 	const rect = el.getBoundingClientRect();
+	const scale = classicyActiveUiScale();
 	const [chromeWidth, chromeHeight] = classicyWindowChromeSize(el);
 	return [
-		Math.max(0, rect.width - chromeWidth),
-		Math.max(0, rect.height - chromeHeight),
+		Math.max(0, rect.width / scale - chromeWidth),
+		Math.max(0, rect.height / scale - chromeHeight),
 	];
 }
 
@@ -2732,8 +2735,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.height = "auto";
 		el.style.minWidth = `${drawnMinimumSize[0]}px`;
 		el.style.maxWidth = maxWidthCap;
+		// The fraction `useClassicyWholePixelWindow` gives the open window, as
+		// that hook works it out: from the height without the padding it gave
+		// the contents, which a window just collapsed still has.
+		const contents = el.querySelector<HTMLElement>(
+			":scope > .classicyWindowContents",
+		);
+		const paddingBottom = contents?.style.paddingBottom ?? "";
+		if (contents) contents.style.paddingBottom = "";
 		const drawn = classicyWindowContentSize(el)[1];
-		// The fraction `useClassicyWholePixelWindow` gives the open window.
 		const fraction =
 			centering === "wholePixel"
 				? classicyWholePixelShortfall(
@@ -2741,6 +2751,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 						window.devicePixelRatio || 1,
 					)
 				: 0;
+		if (contents) contents.style.paddingBottom = paddingBottom;
 		el.classList.add("collapsed");
 		el.style.width = width;
 		el.style.height = height;
@@ -6172,8 +6183,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (el && inner && !scrolls && !shaded && !maximized && !ws.closed) {
 			const drawn = classicyWindowContentSize(el);
 			const box = inner.getBoundingClientRect();
+			// The box is the viewport's, the size the desktop's own (#365).
+			const scale = classicyActiveUiScale();
 			if (box.width > 0 && box.height > 0)
-				capInsideRef.current = [drawn[0] - box.width, drawn[1] - box.height];
+				capInsideRef.current = [
+					drawn[0] - box.width / scale,
+					drawn[1] - box.height / scale,
+				];
 		}
 		if (el && !shaded && !maximized && !resizingNow && !ws.closed) {
 			// A pop-up window's room is the desktop's height under the menu bar,

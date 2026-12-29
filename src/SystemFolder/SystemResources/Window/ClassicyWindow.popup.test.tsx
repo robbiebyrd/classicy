@@ -1193,6 +1193,34 @@ describe("dragging a pop-up window's tab", () => {
 		expect(root().style.minHeight).toBe("150px");
 	});
 
+	it.each([
+		1, 1.5,
+	])("stays lowered at a press on a corner that does not move (scale %f)", async (scale) => {
+		await renderPopup({ collapsed: false });
+		act(() => {
+			store.setState((state) => {
+				const next = structuredClone(state);
+				next.System.Manager.Desktop.uiScale = scale;
+				return next;
+			});
+		});
+		view = { at: [0, 0], scale };
+		const onScreen = ([x, y]: [number, number]): [number, number] => [
+			x * scale,
+			y * scale,
+		];
+		drag(onScreen([150, 410]), onScreen([150, 440]));
+		expect(root().style.height).toBe("170px");
+		const [clientX, clientY] = onScreen([120, 455]);
+		fireEvent.mouseDown(
+			root().querySelector(".classicyWindowResizer") as HTMLElement,
+			{ clientX, clientY },
+		);
+		release(clientX, clientY);
+		expect(record()?.size).toEqual([200, 170]);
+		expect(root().style.height).toBe("170px");
+	});
+
 	it("drops its docked height when its kind changes", async () => {
 		await renderPopup({ collapsed: false });
 		drag([150, 410], [150, 440]);

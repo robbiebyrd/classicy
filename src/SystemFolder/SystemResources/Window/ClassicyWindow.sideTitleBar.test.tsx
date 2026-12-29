@@ -12,6 +12,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackage";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
 import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import {
 	CLASSICY_WINDOW_SIDE_TITLE_BAR_CLASS,
@@ -137,6 +138,7 @@ describe("ClassicyWindow titleBarSide", () => {
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
+		setClassicyUiScaleReader(() => 1);
 		resetClassicyAppearancePackagesForTests();
 	});
 
@@ -212,8 +214,9 @@ describe("ClassicyWindow titleBarSide", () => {
 
 	// A window sized by its contents, `openHeight` tall as the open window lays
 	// it out: at its contents' width, under its width cap. Contents squeezed
-	// to no width wrap at every word, and are 402 tall.
-	const mockContentSized = (openHeight: number) => {
+	// to no width wrap at every word, and are 402 tall. A box is drawn at the
+	// interface's `scale`, which no inline length knows of.
+	const mockContentSized = (openHeight: number, scale = 1) => {
 		mockSize.value = [0, 0];
 		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
 			function (this: Element) {
@@ -225,10 +228,21 @@ describe("ClassicyWindow titleBarSide", () => {
 					width === "auto" &&
 					maxWidth.startsWith("calc(");
 				if (height !== "auto")
-					return new DOMRect(0, 0, 18, Number.parseFloat(height));
+					return new DOMRect(
+						0,
+						0,
+						18 * scale,
+						Number.parseFloat(height) * scale,
+					);
+				// Its contents' padding is their own: `openHeight` has none.
+				const contents = this.querySelector<HTMLElement>(
+					".classicyWindowContents",
+				);
+				const padding =
+					Number.parseFloat(contents?.style.paddingBottom ?? "") || 0;
 				return open
-					? new DOMRect(0, 0, 400, openHeight)
-					: new DOMRect(0, 0, 18, 402);
+					? new DOMRect(0, 0, 400 * scale, (openHeight + padding) * scale)
+					: new DOMRect(0, 0, 18 * scale, 402 * scale);
 			},
 		);
 	};
@@ -269,6 +283,15 @@ describe("ClassicyWindow titleBarSide", () => {
 		expect(theRoot().style.height).toBe("auto");
 	});
 
+	it("keeps that height under an interface scale", () => {
+		setClassicyUiScaleReader(() => 1.5);
+		mockContentSized(78, 1.5);
+		mockCollapsed.value = true;
+		render(sideWindow());
+		expect(theRoot().style.height).toBe("78px");
+		expect(theRoot().getBoundingClientRect().height).toBe(78 * 1.5);
+	});
+
 	it("has the height its contents give it when it is drawn collapsed first", () => {
 		mockContentSized(78);
 		mockCollapsed.value = true;
@@ -283,6 +306,26 @@ describe("ClassicyWindow titleBarSide", () => {
 		mockCollapsed.value = true;
 		render(sideWindow());
 		expect(theRoot().style.height).toBe("78px");
+	});
+
+	// The open window is given the fraction it lacks as its contents' padding,
+	// which it still has in the commit that collapses it.
+	it.each([
+		// 77.5, and half a pixel to the next whole one.
+		[1, "0.5px", "78px"],
+		// 116.25 on the screen, and three quarters.
+		[1.5, "0.75px", "78.25px"],
+	])("counts that fraction once when it collapses (scale %f)", (scale, padding, height) => {
+		setClassicyUiScaleReader(() => scale);
+		registerPackage(true, "wholePixel");
+		mockContentSized(77.5, scale);
+		const contents = () =>
+			theRoot().querySelector<HTMLElement>(".classicyWindowContents");
+		const view = render(sideWindow());
+		expect(contents()?.style.paddingBottom).toBe(padding);
+		mockCollapsed.value = true;
+		view.rerender(sideWindow());
+		expect(theRoot().style.height).toBe(height);
 	});
 
 	it("keeps its height cap when collapsed, and drops its width cap", () => {

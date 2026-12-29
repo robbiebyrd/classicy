@@ -17,6 +17,7 @@ import {
 } from "@/Appearance/ClassicyAppearancePackage";
 import { connectClassicyAssetPackageSource } from "@/Appearance/ClassicyAssetPackageSource.internal";
 import { getTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { setClassicyTaskbarBand } from "@/SystemFolder/SystemResources/Taskbar/ClassicyTaskbarBand.internal";
 import {
 	ClassicyWindow,
@@ -167,6 +168,20 @@ describe("classicyWindowContentSize", () => {
 			height: 300 + CHROME,
 		} as DOMRect);
 		const [w, h] = classicyWindowContentSize(el);
+		expect(w).toBeCloseTo(425);
+		expect(h).toBeCloseTo(300);
+	});
+
+	it("counts in layout pixels under an interface scale", () => {
+		setClassicyUiScaleReader(() => 1.5);
+		const el = document.createElement("div");
+		applyChrome(el);
+		vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
+			width: (425 + CHROME) * 1.5,
+			height: (300 + CHROME) * 1.5,
+		} as DOMRect);
+		const [w, h] = classicyWindowContentSize(el);
+		setClassicyUiScaleReader(() => 1);
 		expect(w).toBeCloseTo(425);
 		expect(h).toBeCloseTo(300);
 	});

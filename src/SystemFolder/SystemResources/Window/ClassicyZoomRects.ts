@@ -47,6 +47,7 @@
 
 import "./ClassicyZoomRects.scss";
 import { readClassicyThemeVar } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricReader";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
@@ -268,14 +269,19 @@ export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	if (right > left && bottom > top) {
 		return { left, top, width: right - left, height: bottom - top };
 	}
+	// The rects are the viewport's; an element's own measures are the
+	// desktop's, drawn at the interface's scale (#365).
+	const scale = classicyActiveUiScale();
 	const box = el.getBoundingClientRect();
-	const inLeft = box.left + el.clientLeft;
-	const inTop = box.top + el.clientTop;
+	const inLeft = box.left + el.clientLeft * scale;
+	const inTop = box.top + el.clientTop * scale;
+	const inWidth = el.clientWidth * scale;
+	const inHeight = el.clientHeight * scale;
 	const titleBar = el
 		.querySelector(":scope > .classicyWindowTitleBar")
 		?.getBoundingClientRect();
 	if (hasClassicySideTitleBar(el)) {
-		const inRight = inLeft + el.clientWidth;
+		const inRight = inLeft + inWidth;
 		const contentLeft =
 			titleBar && titleBar.right > inLeft && titleBar.right < inRight
 				? titleBar.right
@@ -284,20 +290,18 @@ export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 			left: contentLeft,
 			top: inTop,
 			width: Math.max(0, inRight - contentLeft),
-			height: el.clientHeight,
+			height: inHeight,
 		};
 	}
 	const contentTop =
-		titleBar &&
-		titleBar.bottom > inTop &&
-		titleBar.bottom < inTop + el.clientHeight
+		titleBar && titleBar.bottom > inTop && titleBar.bottom < inTop + inHeight
 			? titleBar.bottom
 			: inTop;
 	return {
 		left: inLeft,
 		top: contentTop,
-		width: el.clientWidth,
-		height: Math.max(0, inTop + el.clientHeight - contentTop),
+		width: inWidth,
+		height: Math.max(0, inTop + inHeight - contentTop),
 	};
 };
 
