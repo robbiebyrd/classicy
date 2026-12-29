@@ -3,11 +3,12 @@ id: 0305-guf
 title: 'Kaleidoscope 8.1: The 18 example schemes'
 purpose: '`check:schemes` downloads Scriptoscope''s 18 example schemes on demand and converts each.'
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:01.981Z"
-updated: "2026-12-29T04:00:01.981Z"
+updated: "2026-12-29T20:57:11.850Z"
+started: "2026-12-29T20:57:11.850Z"
 tags:
   - kaleidoscope
   - testing
@@ -36,6 +37,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 8.1: The 18 example schemes

@@ -3,12 +3,13 @@ id: 0292-ya2
 title: 'Kaleidoscope 5.1: The pixel check in a browser'
 purpose: '`check:pixels` compares a converted package in a real browser with Scriptoscope''s drawing, pixel by pixel.'
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:42.667Z"
-updated: "2026-12-29T18:04:42.090Z"
+updated: "2026-12-29T20:31:39.727Z"
 started: "2026-12-29T18:04:42.090Z"
+completed: "2026-12-29T20:31:37.150Z"
 tags:
   - kaleidoscope
   - testing
@@ -37,19 +38,19 @@ links:
     - ["0026-dxy", "included", ["5.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -96,9 +97,9 @@ Message: `test(kaleidoscope): the browser pixel check and the leak finder`. The 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --part window.document
-- [ ] `check:pixels` compares a converted package in a real browser with Scriptoscope's drawing, pixel by pixel.
-- [ ] The work is committed with the message section 5.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkPixels.ts --part window.document
+- [x] `check:pixels` compares a converted package in a real browser with Scriptoscope's drawing, pixel by pixel.
+- [x] The work is committed with the message section 5.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -113,3 +114,5 @@ Message: `test(kaleidoscope): the browser pixel check and the leak finder`. The 
 - `packages/kaleidoscope-converter/src/models/fills.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:31:39.727Z - 5.1 built in 352f8cf4c1: browser pixel check (`checkPixels.ts`), leak finder (`findLeaks.ts`), their host page and helper; `drawFrame.ts` and `frameCss.ts` now use `fills.ts`. Measured in Chromium: 24 fills 0 different; `window.document` active and inactive 0 of 105188, collapsed 0 of 61520, at 405x300, 521x375, 200x120 and 640x333; five gestures hold; Firefox 1555 the same. Whole check exits 1: active movable-modal 26092, movable-alert 24728 and utility-titled 24612 of 105188 different (contents box over the bottom side), left for 5.2 and 5.3; dialog and alert 0. Leak finder: `window.document` 3 active, 5 inactive, 0 collapsed, all on the grow box; `window.dialog` 73. Deviations: `fills.ts` came from 6.1 with its tie rule for stretch; tiles beside other fills written as stretch; extra file `scripts/host/checkFills.ts`; extra parameter `&boxes`; measuring window before the shot one; second window opened after the target for inactive; collapse clicked on its inner box; second inactive window on the controls page; control shots on a ground color; missing states printed, not failed; fractional control boxes rounded and reported; leak finder skips properties that paint nothing. After review: Review fixes, 318177f071: the pixel check now compares the pixels a control's model leaves clear (ground color under the whole controls sheet), fails an exact control with 0 pixels compared, prints the clear pixels left out for menu-bar, window.header and desktop.text, and empties .work/pixels/out at the start of each run. New jsdom test checkHost.test.ts (84 names without a ground before, none after). Deviations: ground on the sheet, not on each box; radio box 50 wide and horizontal slider box 150. gripPressed is already on 6.7's branch (1d9145aeea); frontDisabled cannot be shown, as the core has no disabled tab. window.document: 0 different, five gestures hold.

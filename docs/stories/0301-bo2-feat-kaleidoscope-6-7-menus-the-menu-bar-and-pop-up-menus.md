@@ -3,12 +3,13 @@ id: 0301-bo2
 title: 'Kaleidoscope 6.7: Menus, the menu bar and pop-up menus'
 purpose: Menus, the menu bar and pop-up menus take the scheme's art, and are reported as unchecked.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:55.278Z"
-updated: "2026-12-29T18:17:34.145Z"
+updated: "2026-12-29T20:43:46.897Z"
 started: "2026-12-29T18:17:34.145Z"
+completed: "2026-12-29T20:43:45.344Z"
 tags:
   - kaleidoscope
   - controls
@@ -32,17 +33,17 @@ links:
     - ["0026-dxy", "included", ["6.7"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -85,10 +86,10 @@ Message: `feat(kaleidoscope): menus, the menu bar and pop-up menus`. The full te
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/menus.test.ts
-- [ ] Menus, the menu bar and pop-up menus take the scheme's art, and are reported as unchecked.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.7 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/menus.test.ts
+- [x] Menus, the menu bar and pop-up menus take the scheme's art, and are reported as unchecked.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.7 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -98,3 +99,5 @@ Message: `feat(kaleidoscope): menus, the menu bar and pop-up menus`. The full te
 - `packages/kaleidoscope-converter/src/parts/menus.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:43:46.897Z - Built `src/parts/menus.ts` (`MENU_ROWS`, `convertMenus`) and `src/models/face.ts` (`faceOf`) in 86f4c32024, corrected in fc16d76e1d; host page states in 1d9145aeea and 8a80e847d9. The four rows are `unchecked` on the fixture; the pixel check shows 0 different in all 20 states, in Chromium and Firefox 1555. Deviations: the art's middle is filled with the record's background color, because it holds the text's sample pixel; the bar loses its bottom border's width so titles and grip are 20 rows high; the pop-up indicator has a negative margin of the border's width; the text part has no right end; the scroll arrow has the menu's background color. Measured: divider 2 high, grip 6 by 20, pop-up indicator 22 wide, Application menu title at x 915 beside the grip at 909. A chosen item blinks in its text color and its action runs. Not seen in a page: the combo box and a bevel button's menu under the keyboard. After review: Review fixes for 6.7, commit 5605102026: icons in a pop-up button are smoothed; a pull-down hangs at y 19 over the bar's last row again (it had moved to 20; the reset has a `margin-top` of minus the border width, which bends the sizes rule); a menu, bar or pop-up part whose nine-slice form has a body pattern is `approximate` ("the body pattern is not drawn; the background color is used"); tests added for the solo lists' resets and scroll arrows and for all 20 model states (11 of 11 mutations fail a test). 3 tests failed before the fix, 22 pass after; pixel check in Chromium 0 different in all 20 states.

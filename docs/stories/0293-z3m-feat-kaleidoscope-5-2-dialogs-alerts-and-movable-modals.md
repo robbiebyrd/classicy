@@ -3,11 +3,12 @@ id: 0293-z3m
 title: 'Kaleidoscope 5.2: Dialogs, alerts and movable modals'
 purpose: Dialogs, alerts and their movable forms convert exactly on the fixture.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:43.999Z"
-updated: "2026-12-29T05:17:18.015Z"
+updated: "2026-12-29T18:49:16.287Z"
+started: "2026-12-29T18:49:16.287Z"
 tags:
   - kaleidoscope
   - windows
@@ -40,6 +41,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 5.2: Dialogs, alerts and movable modals

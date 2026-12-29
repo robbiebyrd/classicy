@@ -3,11 +3,12 @@ id: 0299-gfu
 title: 'Kaleidoscope 6.5: Sliders and progress bars'
 purpose: Sliders and progress bars take the scheme's art, with the inactive progress bar.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:51.176Z"
-updated: "2026-12-29T03:59:51.176Z"
+updated: "2026-12-29T19:18:23.014Z"
+started: "2026-12-29T19:18:23.014Z"
 tags:
   - kaleidoscope
   - controls
@@ -48,6 +49,8 @@ progress:
     status: pending
   "8":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.5: Sliders and progress bars

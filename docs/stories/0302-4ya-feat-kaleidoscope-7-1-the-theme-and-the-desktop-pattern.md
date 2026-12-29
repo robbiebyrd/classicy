@@ -3,11 +3,13 @@ id: 0302-4ya
 title: 'Kaleidoscope 7.1: The theme and the desktop pattern'
 purpose: A converted package's theme carries the scheme's colors, its measurements and its desktop pattern.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:56.802Z"
-updated: "2026-12-29T05:17:19.977Z"
+updated: "2026-12-29T20:47:07.823Z"
+started: "2026-12-29T19:30:22.152Z"
+completed: "2026-12-29T20:47:06.234Z"
 tags:
   - kaleidoscope
   - theme
@@ -32,17 +34,19 @@ links:
     - ["0026-dxy", "included", ["7.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 7.1: The theme and the desktop pattern
@@ -83,10 +87,10 @@ Message: `feat(kaleidoscope): the converted theme and the desktop pattern`. The 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/theme.test.ts src/convert.test.ts
-- [ ] A converted package's theme carries the scheme's colors, its measurements and its desktop pattern.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 7.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/theme.test.ts src/convert.test.ts
+- [x] A converted package's theme carries the scheme's colors, its measurements and its desktop pattern.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 7.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -97,3 +101,5 @@ Message: `feat(kaleidoscope): the converted theme and the desktop pattern`. The 
 - `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:47:07.822Z - Built convertTheme (src/parts/theme.ts) and wired it into convertSource, commit feef34e4f509214f306f1ca168dbe766e9e9d448. Measured on the Reference scheme: frame 0xf4f0e6, border 0x27251e, borderOutset 0xfffdf5, borderInset 0xcfc7b8, scrollbarSize 16 (Platinum's 17), an 8 by 8 desktop pattern; theme.colors and desktop.pattern exact. Seen in the example app with the converted package active, no console error. Deviations: convert.guard.test.ts also changed (it lists every report); a scheme with only some header colors is approximate; a pattern without its picture is not-converted; negative and NaN measurements are refused too; the first failure was the missing module. After review: Review fix for 7.1 (b3f19a9a22): the desktop pattern is found by its name and otherwise by its resource id, ppat 17, so a scheme that names it differently or not at all keeps it. Deviation: the section's Interfaces block names only the key `desktop-pattern`. Measured: the fixture with ppat 17 renamed gives an 8 by 8 wallpaper and `desktop.pattern` exact. Tests: 2 failed before the fix; the Validation command now passes 38, and the registration tests pass 14. Not checked against real schemes: that id 17 is the desktop pattern in them (8.x).

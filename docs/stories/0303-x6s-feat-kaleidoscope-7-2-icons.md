@@ -3,11 +3,13 @@ id: 0303-x6s
 title: 'Kaleidoscope 7.2: Icons'
 purpose: 'Every icon a scheme holds is registered: on a declaration of the icon tree, as system art, or under the package''s own key.'
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:58.664Z"
-updated: "2026-12-29T03:59:58.664Z"
+updated: "2026-12-29T20:49:27.427Z"
+started: "2026-12-29T20:05:51.204Z"
+completed: "2026-12-29T20:49:25.713Z"
 tags:
   - kaleidoscope
   - icons
@@ -36,19 +38,21 @@ links:
     - ["0026-dxy", "included", ["7.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 7.2: Icons
@@ -93,10 +97,10 @@ Message: `feat(kaleidoscope): every icon a scheme holds, registered`. The full t
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/icons.test.ts
-- [ ] Every icon a scheme holds is registered: on a declaration of the icon tree, as system art, or under the package's own key.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 7.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/icons.test.ts
+- [x] Every icon a scheme holds is registered: on a declaration of the icon tree, as system art, or under the package's own key.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 7.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -109,3 +113,5 @@ Message: `feat(kaleidoscope): every icon a scheme holds, registered`. The full t
 - `packages/kaleidoscope-converter/src/convert.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:49:27.427Z - Built ICON_TABLE (50 + 9 + 55 rows, AppleTalk zone -20727), convertIcons, ownIconKey and the alias badge rule in src/parts/icons.ts, wired into convertSource; commit 8c5914e190. Measured in the check host (Chromium): the desktop icon's picture is 1.5 px from the left and 1 px from the bottom of its 33 by 33 box, so the rule's left adds 1.5 and bottom adds 1 --window-border-size; a badge from (0, 23, 9 by 9) then covers exactly its 81 pixels, one from (3, 20, 9 by 7) its 63. Deviations: that offset in Step 1's expected rule; src/read.ts also changed (LoadedScheme declares iconIndex); withIcons replaces the source's icons; the undrawn badge test leaves out the core's --classicy-art-locked-badge property. system.folders.private is declared, so the registration test uses it. Tests: 25 icons, 14 registration, 510 in the package's Node project; tsc rc 0. Firefox and the pixel check not run.

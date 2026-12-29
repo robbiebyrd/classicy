@@ -3,11 +3,12 @@ id: 0337-t7q
 title: 'Core parts 8.3: The converter: small bars and a pair of arrows at each end'
 purpose: The converter draws a scheme's small scroll bars and a pair of arrows at each end, and a converted package offers the layouts `single` and `double`.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T06:07:10.939Z"
-updated: "2026-12-29T07:11:22.176Z"
+updated: "2026-12-29T19:42:38.526Z"
+started: "2026-12-29T19:42:38.526Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -53,6 +54,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 8.3: The converter: small bars and a pair of arrows at each end

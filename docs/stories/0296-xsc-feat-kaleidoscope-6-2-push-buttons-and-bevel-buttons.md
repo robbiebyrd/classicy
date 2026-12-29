@@ -3,12 +3,13 @@ id: 0296-xsc
 title: 'Kaleidoscope 6.2: Push buttons and bevel buttons'
 purpose: Push buttons, the default ring and bevel buttons take the scheme's art.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:48.378Z"
-updated: "2026-12-29T18:16:49.181Z"
+updated: "2026-12-29T20:33:57.519Z"
 started: "2026-12-29T18:16:49.181Z"
+completed: "2026-12-29T20:33:47.300Z"
 tags:
   - kaleidoscope
   - controls
@@ -33,19 +34,19 @@ links:
     - ["0026-dxy", "included", ["6.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -92,10 +93,10 @@ Message: `feat(kaleidoscope): push buttons, the default ring and bevel buttons`.
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/buttons.test.ts src/parts/buttons.fallback.test.ts
-- [ ] Push buttons, the default ring and bevel buttons take the scheme's art.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/buttons.test.ts src/parts/buttons.fallback.test.ts
+- [x] Push buttons, the default ring and bevel buttons take the scheme's art.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -106,3 +107,5 @@ Message: `feat(kaleidoscope): push buttons, the default ring and bevel buttons`.
 - `packages/kaleidoscope-converter/src/parts/buttons.fallback.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:33:57.518Z - 6.2 built: convertButtons and BUTTON_ROWS in src/parts/buttons.ts, added to PARTS; commits a1f7282365 and eea39f7cd4, with 5.1 merged at 4f3ea99ac3. On the fixture button.push, button.default-ring (checked at 97x27), bevel-button.small and bevel-button.normal (83x33) are exact with 0 different pixels, and bevel-button.large is unchecked. Pixel check: 23 states, 0 different in Chromium and in Firefox 1555; leak finder: nothing to reset. Deviations: a mask on the ring for its clear corner pixels (9 pixels differed without it); a margin of the border width beside inset -4px; position: relative leaves out the file dialog's default button; the button is cut by the composition's room; Platinum's ring is kept around the scheme's button when the scheme has none; a ring without a button and a part without its normal or off form are not-converted; a borrowed form makes an unchecked part approximate; two extra rules (dimmed children's color, children's image-rendering); pickForm not used; host main.tsx unchanged because 5.1 already shows the states. After review: 6.2 review fixes, commit 41f1a2f8b9 (tests only, buttons.ts unchanged): the bevel models of the small and normal size equal composeBevelButton in all six states at 83x33; each size asks only for its own set (24 calls each); removing one form changes only its own state's rule, for the push button, the ring and the three bevel sizes. Seven deliberate mistakes in buttons.ts, among them the reviewer's four, each failed 1 to 4 tests. Validation 37 passed (was 23).

@@ -3,12 +3,13 @@ id: 0297-osa
 title: 'Kaleidoscope 6.3: Check boxes, radio buttons, little arrows and disclosure triangles'
 purpose: Check boxes, radio buttons, little arrows and disclosure triangles take the scheme's art, with the triangle's turning frames and the inactive forms.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:48.899Z"
-updated: "2026-12-29T18:17:19.237Z"
+updated: "2026-12-29T20:43:28.277Z"
 started: "2026-12-29T18:17:19.237Z"
+completed: "2026-12-29T20:43:25.830Z"
 tags:
   - kaleidoscope
   - controls
@@ -32,17 +33,17 @@ links:
     - ["0026-dxy", "included", ["6.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -85,10 +86,10 @@ Message: `feat(kaleidoscope): check boxes, radio buttons, little arrows and disc
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/smallControls.test.ts
-- [ ] Check boxes, radio buttons, little arrows and disclosure triangles take the scheme's art, with the triangle's turning frames and the inactive forms.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/parts/smallControls.test.ts
+- [x] Check boxes, radio buttons, little arrows and disclosure triangles take the scheme's art, with the triangle's turning frames and the inactive forms.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -98,3 +99,5 @@ Message: `feat(kaleidoscope): check boxes, radio buttons, little arrows and disc
 - `packages/kaleidoscope-converter/src/parts/smallControls.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:43:28.277Z - Built src/parts/smallControls.ts (check boxes, X check box, radio buttons, little arrows, disclosure triangles) in 43410ae4f1 and the host page's radio groups in 50b023288e, after merging 5.1 (86d48be65c). 16 tests, seen to fail first for the missing module; 15 deliberate mistakes each failed a test. Fixture: checkbox, radio, little-arrows and disclosure exact, checkbox.alternate not-converted. Pixel check in Chromium: 28 states, 0 different, rc 0. Firefox 157: rc 1, four pressed forms differ because the browser under Playwright sets no :active; 0 different with a new page for each press. The triangle's frames play on a mouse click in both engines (0, -12, -24, -36, -48 pixels and back), not when a triangle is first drawn open; @property is honored inside the layer block. Deviations: the radio's outline goes after a click and stays for the keyboard; list margin 1px 3px 2px 3px so rows stay 19 pixels; box-sizing and flex-shrink in the reset; pixelated sprites; one box for all forms of a part; an incomplete set of frames is approximate; 10 leak-finder lines left because they paint nothing. After review: Review fixes for 6.3 in 893e5ee9e: a pressed little arrow no longer blanks the other one. The scheme's pressed pictures (-10046, -10045) hold only the pressed half, so each is laid over the normal picture; the Chromium pixel check now compares 293 pixels in both pressed states (152 before), 0 different. Tests added for the mixed-over-checked order, the X check box's reset, the borrowed forms of the arrows, triangle and X check box, and a turning frame that sizes the box; 28 tests pass. Firefox not rerun.

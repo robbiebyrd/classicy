@@ -3,11 +3,12 @@ id: 0300-9c4
 title: 'Kaleidoscope 6.6: Tabs, the window header and lists'
 purpose: Tabs, the tab pane, the window header and lists take the scheme's art and colors.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:53.371Z"
-updated: "2026-12-29T04:32:43.871Z"
+updated: "2026-12-29T19:15:08.188Z"
+started: "2026-12-29T19:15:08.188Z"
 tags:
   - kaleidoscope
   - controls
@@ -44,6 +45,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.6: Tabs, the window header and lists

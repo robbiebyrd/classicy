@@ -3,11 +3,12 @@ id: 0294-tae
 title: 'Kaleidoscope 5.3: Utility windows and the grow boxes'
 purpose: Utility windows and every window kind's grow box convert on the fixture.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:45.324Z"
-updated: "2026-12-29T03:59:45.324Z"
+updated: "2026-12-29T20:20:21.101Z"
+started: "2026-12-29T20:20:21.101Z"
 tags:
   - kaleidoscope
   - windows
@@ -40,6 +41,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 5.3: Utility windows and the grow boxes

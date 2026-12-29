@@ -3,12 +3,13 @@ id: 0295-nkc
 title: 'Kaleidoscope 6.1: The nine-slice, the strip and the sprite'
 purpose: 'Three models draw controls: the nine-slice, the strip and the sprite, each with its drawing, its check and its CSS.'
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:47.188Z"
-updated: "2026-12-29T18:47:07.562Z"
+updated: "2026-12-29T20:33:31.112Z"
 started: "2026-12-29T17:32:09.344Z"
+completed: "2026-12-29T20:33:19.998Z"
 tags:
   - kaleidoscope
   - controls
@@ -106,3 +107,5 @@ Message: `feat(kaleidoscope): nine-slice, strip and sprite models`. The full tex
 - `packages/kaleidoscope-converter/src/check.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T20:33:31.112Z - Built the nine-slice, strip and sprite models with their drawings, checks and CSS in 594e0682ac, after 5.1's fills module in its own commit 650207081e. Reference scheme: push button (3 states) and small and normal bevel buttons (5 states each) exact, 0 pixels different at 97x27 and 83x33; scroll thumb placed with 0 different; 48 fills and 360 nine-slices in Chromium equal the model. Deviations: a stretched fill takes the first step at an exact tie (324 of 324 ties in Chromium 143, Chromium 156 and Firefox 157), not floor((x + 0.5) * period / length); insets come from the shortest art that draws the compositions, with the plan's column counts as upper limits; the fitted image is that art; fillLayer has an optional place argument; rule scopes every selector of a list; helper exports added to fills.ts and slice.ts. tsc reports only the expected missing ./emit/frameCss.ts.
