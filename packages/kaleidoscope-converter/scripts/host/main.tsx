@@ -746,7 +746,8 @@ function Lists() {
 }
 
 const MENU_ITEMS: ClassicyMenuItem[] = [
-	// A list outside the menu bar tracks no item: this one is always highlighted.
+	// Always highlighted: the pull-down list of this page shows no highlight
+	// under the pointer.
 	{ id: "one", title: "One", className: "hover" },
 	{ id: "two", title: "Two" },
 	{ id: "spacer" },
@@ -767,7 +768,7 @@ const POP_UP_SIZES = {
 
 /**
  * A pop-up button. The pressed one has the classes of an open one, and is not
- * opened: its list would lie over it, and a scroll elsewhere closes it.
+ * opened: its list would lie over it.
  */
 function PopUp({
 	size,
