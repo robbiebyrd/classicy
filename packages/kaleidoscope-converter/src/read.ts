@@ -10,34 +10,17 @@ import {
 	type ArchiveEntry,
 	decodeArchive,
 } from "../vendor/stuffit-wasm/index.mjs";
+import { plainFork } from "./fork.ts";
 import { fromPixels, type Image, MAX_IMAGE_PIXELS } from "./pixels.ts";
+import { notAScheme, SchemeReadError } from "./schemeReadError.ts";
+
+export {
+	SchemeReadError,
+	type SchemeReadErrorCode,
+} from "./schemeReadError.ts";
 
 /** The largest file the converter reads, 32 MiB: a scheme file is untrusted. */
 export const MAX_INPUT_BYTES = 33_554_432;
-
-export type SchemeReadErrorCode =
-	| "not-a-scheme"
-	| "several-schemes"
-	| "no-such-entry"
-	| "too-large";
-
-/** Why a file was not read as a scheme. */
-export class SchemeReadError extends Error {
-	code: SchemeReadErrorCode;
-	/** The names of an archive's schemes, where the choice among them failed. */
-	entries: string[];
-
-	constructor(
-		code: SchemeReadErrorCode,
-		message: string,
-		options: { entries?: string[]; cause?: unknown } = {},
-	) {
-		super(message, { cause: options.cause });
-		this.name = "SchemeReadError";
-		this.code = code;
-		this.entries = options.entries ?? [];
-	}
-}
 
 /**
  * What Scriptoscope returns with `encodeAssets: false`: the decoded pictures
@@ -52,7 +35,7 @@ export interface SchemeSource {
 	name: string;
 	/** The SHA-256 of the file as it was given, in hexadecimal. */
 	sha256: string;
-	/** The scheme's resource fork; for a file that is no archive, the file. */
+	/** The scheme's resource fork, in the plain form `plainFork` gives. */
 	fork: Uint8Array;
 	/** The manifest and the art. */
 	loaded: LoadedScheme;
@@ -75,13 +58,6 @@ const SCHEME_TYPE = 0x436f6c72;
 
 const lastSegment = (name: string): string =>
 	name.slice(name.lastIndexOf("/") + 1);
-
-const notAScheme = (cause?: unknown): SchemeReadError =>
-	new SchemeReadError(
-		"not-a-scheme",
-		"The file is not a Kaleidoscope scheme.",
-		{ cause },
-	);
 
 /**
  * The scheme among an archive's forks, or `null` for bytes that were no
@@ -157,7 +133,7 @@ export async function readScheme(
 		);
 	const entries = await load(() => decodeArchive(bytes));
 	const chosen = chooseSchemeEntry(entries, options.entry);
-	const fork = chosen?.bytes ?? bytes;
+	const fork = plainFork(chosen?.bytes ?? bytes);
 
 	const loaded = (await load(() =>
 		loadKaleidoscopeScheme(fork, { encodeAssets: false }),
