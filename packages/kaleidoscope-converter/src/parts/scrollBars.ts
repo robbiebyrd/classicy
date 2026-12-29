@@ -14,7 +14,7 @@ import {
 	drawStrip,
 	joined,
 	lengthAlong,
-	placeSprite,
+	placeOn,
 	type Strip,
 } from "../models/strip.ts";
 import {
@@ -26,7 +26,13 @@ import {
 	guarded,
 	unusedReports,
 } from "../parts.ts";
-import { createImage, equalImages, type Image, paste } from "../pixels.ts";
+import {
+	createImage,
+	differingPixels,
+	equalImages,
+	type Image,
+	paste,
+} from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
 
@@ -247,6 +253,21 @@ interface Look {
 	strip: BarStrip;
 	pattern: Image | null;
 	thumb: Image | null;
+	/** What the track has just before the thumb, and just after it. */
+	beside: { before: Image; after: Image };
+}
+
+/**
+ * The thumb parts the track in two, and each part has a track's two ends. The
+ * thumb covers the line of each part that is next to it.
+ */
+function besideThumb({ start, line, end }: Track, axis: "x" | "y") {
+	const before = cutAlong(end, axis, 0, lengthAlong(end, axis) - 1);
+	const after = cutAlong(start, axis, 1, lengthAlong(start, axis));
+	return {
+		before: trimmed(before, line, axis, true),
+		after: trimmed(after, line, axis, false),
+	};
 }
 
 /** A bar without its thumb: the pattern from the bar's own corner, the strip. */
@@ -259,6 +280,41 @@ function drawEmpty({ strip, pattern }: Look, length: number): Image {
 		for (let x = 0; x < width; x += pattern.width) paste(ground, pattern, x, y);
 	layOver(ground, drawn, 0, 0);
 	return ground;
+}
+
+/**
+ * Lays the thumb on a bar that `drawEmpty` drew, with the ends of the track
+ * beside it. Those go under the arrows where the track is too short for them.
+ */
+function drawThumb(empty: Image, { strip, thumb, beside }: Look, at: number) {
+	const drawn = createImage(empty.width, empty.height);
+	paste(drawn, empty, 0, 0);
+	if (!thumb) return drawn;
+	const { axis } = strip;
+	const arrow = lengthAlong(strip.lead, axis);
+	const track = cutAlong(empty, axis, arrow, lengthAlong(empty, axis) - arrow);
+	const lay = (to: Image, image: Image, place: number) =>
+		layOver(to, image, ...placeOn(axis, place));
+	lay(track, beside.before, at - arrow - lengthAlong(beside.before, axis));
+	lay(track, beside.after, at - arrow + lengthAlong(thumb, axis));
+	paste(drawn, track, ...placeOn(axis, arrow));
+	lay(drawn, thumb, at);
+	return drawn;
+}
+
+/** The fewest pixels that differ, with the thumb at any place of the bar. */
+function leastDifferent(look: Look, composed: Image): number {
+	const { strip, thumb } = look;
+	const length = lengthAlong(composed, strip.axis);
+	const empty = drawEmpty(look, length);
+	const room = thumb ? length - lengthAlong(thumb, strip.axis) : 0;
+	let least = differingPixels(drawThumb(empty, look, 0), composed);
+	for (let at = 1; at <= room && least > 0; at++)
+		least = Math.min(
+			least,
+			differingPixels(drawThumb(empty, look, at), composed),
+		);
+	return least;
 }
 
 /**
@@ -283,7 +339,7 @@ const CHECK_LENGTHS = [120, 201] as const;
 /** `null` where Scriptoscope has no drawing for one of the compositions. */
 async function checkBar(
 	{ owned }: SchemeSource,
-	{ orientation, axis }: Bar,
+	{ orientation }: Bar,
 	looks: Record<StateName, Look>,
 ): Promise<Check[] | null> {
 	const checks: Check[] = [];
@@ -299,16 +355,10 @@ async function checkBar(
 				return drawn;
 			});
 			if (!composed) return null;
-			const { thumb } = looks[state];
-			const { differingPixels } = placeSprite(
-				drawEmpty(looks[state], length),
-				thumb ?? createImage(0, 0),
-				composed,
-				axis,
-			);
+			const different = leastDifferent(looks[state], composed);
 			checks.push({
-				status: differingPixels === 0 ? "exact" : "approximate",
-				differingPixels,
+				status: different === 0 ? "exact" : "approximate",
+				differingPixels: different,
 				checkedSizes: [`${composed.width}x${composed.height}`],
 			});
 		}
@@ -335,15 +385,24 @@ function drawBar(
 	const thumbLength = thumb ? sizeOf(thumb)[0] : 0;
 	const least = lead + trail + thumbLength;
 	if (thickness !== ownThickness || length < least) return null;
-	const drawn = drawEmpty(look, length);
 	// The core moves the thumb between the two arrows.
 	const at = state === "pressedDown" ? length - trail - thumbLength : lead;
-	if (thumb)
-		layOver(drawn, thumb, axis === "x" ? at : 0, axis === "x" ? 0 : at);
-	return drawn;
+	return drawThumb(drawEmpty(look, length), look, at);
 }
 
 const PIXELATED = "image-rendering: pixelated";
+
+const isEmpty = ({ data }: Image) => data.length === 0;
+
+/** Where the track's ends beside the thumb are, from the thumb's box. */
+const BESIDE_PLACES = {
+	x: { before: ["right: 100%"], after: ["left: 100%"] },
+	y: { before: ["bottom: 100%"], after: ["top: 100%"] },
+} as const;
+const ACROSS_THUMB = {
+	x: ["top: 0", "height: 100%"],
+	y: ["left: 0", "width: 100%"],
+} as const;
 
 const samePattern = ({ pattern: a }: Look, { pattern: b }: Look) =>
 	a && b ? equalImages(a, b) : a === b;
@@ -404,34 +463,62 @@ function barRules(
 	const write = (element: string, declarations: string[]) =>
 		rule(scope, element, declarations);
 
-	const { strip, pattern } = looks.normal;
+	const { strip, pattern, beside } = looks.normal;
 	/** The pattern of a state, which the bar at rest may have and it not. */
-	const ground = (selector: string, look: Look, piece: string) =>
-		look.pattern || pattern
-			? [
-					write(
-						selector,
-						look.pattern
-							? [
-									`background: ${art.add(`${name}-${piece}`, look.pattern)}`,
-									PIXELATED,
-								]
-							: ["background: none"],
-					),
-				]
-			: [];
+	const ground = (look: Look, piece: string) => {
+		if (look.pattern)
+			return [
+				`background: ${art.add(`${name}-${piece}`, look.pattern)}`,
+				PIXELATED,
+			];
+		return pattern ? ["background: none"] : [];
+	};
+	/** A rule, unless it says nothing. */
+	const writeSome = (element: string, declarations: string[]) =>
+		declarations.length > 0 ? [write(element, declarations)] : [];
 	// Any held part of the bar presses its whole track, and the line of the track
 	// that is in the box of an arrow which is not held.
-	const held = looks.thumbPressed.strip;
+	const { strip: held, beside: besideHeld } = looks.thumbPressed;
 	const heldBar = `${bar}:has(.pressed, .dragging)`;
 	const whileHeld = (element: string, declarations: string[]) =>
 		write(`${heldBar} ${element}`, declarations);
-	const length = axis === "x" ? thumbs.normal.width : thumbs.normal.height;
+	const length = lengthAlong(thumbs.normal, axis);
+	const parted = [beside, besideHeld].some(
+		({ before, after }) => !isEmpty(before) || !isEmpty(after),
+	);
+	/** One of the track's ends beside the thumb, and there while a part is held. */
+	const besideRules = (side: "before" | "after") => {
+		const [image, imageHeld] = [beside[side], besideHeld[side]];
+		const element = `${THUMB}::${side}`;
+		const draw = (drawn: Image, piece: string) =>
+			isEmpty(drawn)
+				? ["content: none"]
+				: [
+						'content: ""',
+						"position: absolute",
+						...BESIDE_PLACES[axis][side],
+						`${along}: ${lengthAlong(drawn, axis)}px`,
+						...ACROSS_THUMB[axis],
+						...sprite(drawn, piece),
+						"pointer-events: none",
+					];
+		return [
+			...(isEmpty(image)
+				? []
+				: [write(`${bar} ${element}`, draw(image, side))]),
+			...(equalImages(image, imageHeld)
+				? []
+				: [whileHeld(element, draw(imageHeld, `held-${side}`))]),
+		];
+	};
 	const scheme = [
-		...ground(bar, looks.normal, "pattern"),
+		...writeSome(bar, [
+			...ground(looks.normal, "pattern"),
+			...(parted ? ["isolation: isolate"] : []),
+		]),
 		...(samePattern(looks.thumbPressed, looks.normal)
 			? []
-			: ground(heldBar, looks.thumbPressed, "held-pattern")),
+			: writeSome(heldBar, ground(looks.thumbPressed, "held-pattern"))),
 		// Platinum puts both arrows at the end of the bar.
 		write(`${bar} ${START}`, ["order: 10", ...sprite(strip.lead, "start")]),
 		write(`${bar} ${TRACK}`, track(strip, "track")),
@@ -459,14 +546,27 @@ function barRules(
 			...sprite(thumbs.normal, "thumb"),
 			`min-${along}: ${length}px`,
 			`max-${along}: ${length}px`,
+			// What is beside it is placed from inside its border.
+			...(parted ? ["border-width: 0"] : []),
 		]),
 		write(`${bar} ${THUMB}.dragging`, sprite(thumbs.pressed, "thumb-pressed")),
+		...besideRules("before"),
+		...besideRules("after"),
+		// What the track is too short for goes under them.
+		...(parted
+			? [
+					write(`${bar} ${START}, ${bar} ${END}`, [
+						"position: relative",
+						"z-index: 1",
+					]),
+				]
+			: []),
 	];
 	// After the pressed arrows, and the inactive bar last: a bar can be both.
 	for (const state of ["fits", "inactive"] as const) {
 		const { lead, trail } = looks[state].strip;
 		scheme.push(
-			...ground(barIn(state), looks[state], `${state}-pattern`),
+			...writeSome(barIn(state), ground(looks[state], `${state}-pattern`)),
 			write(`${barIn(state)} ${START}`, sprite(lead, `${state}-start`)),
 			write(
 				`${barIn(state)} ${TRACK}`,
@@ -560,6 +660,7 @@ async function convertBar(
 		strip: barStrip(art, axis),
 		pattern: art.pattern,
 		thumb,
+		beside: besideThumb(art.track, axis),
 	});
 	// Kaleidoscope draws the pressed track while any part of the bar is held.
 	const { track, pattern } = pressed;

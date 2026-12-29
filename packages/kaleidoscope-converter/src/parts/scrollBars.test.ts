@@ -459,6 +459,71 @@ describe("convertScrollBars", () => {
 		expect(bars.rules).toEqual(converted.rules);
 	});
 
+	// The long art again, as the single bar's at rest and held. The track before
+	// the thumb and the track after it each have two ends.
+	it.each([
+		["horizontal", "x", HORIZONTAL, [-8282, -8281], [-8286, -8285], ACROSS],
+		["vertical", "y", VERTICAL, [-8274, -8273], [-8278, -8277], DOWN],
+	] as const)("draws the track's ends beside the thumb of a %s bar", async (_, axis, bar, [
+		wide,
+		wideHeld,
+	], [normal, pressed], report) => {
+		const { bars, artOf: art } = await convertFork(
+			sharing(wide, [normal]),
+			sharing(wideHeld, [pressed]),
+		);
+		expect(bars.reports).toContainEqual(report);
+
+		// Columns 15 to 47 are the track's, 31 the line that is stretched. The
+		// thumb covers the last column of the track before it and the first one of
+		// the track after it. Columns 30 and 32 look like the line.
+		const cut = (id: number, from: number, to: number) =>
+			crop(
+				art(id),
+				axis === "x"
+					? { x: from, y: 0, w: to - from, h: 16 }
+					: { x: 0, y: from, w: 16, h: to - from },
+			);
+		const side = (image: Image, away: string) =>
+			`content: ""; position: absolute; ${
+				axis === "x"
+					? `${away}: 100%; width: ${image.width}px; top: 0; height: 100%`
+					: `${away}: 100%; height: ${image.height}px; left: 0; width: 100%`
+			}; ${sprite(urlOf(image))}; pointer-events: none`;
+		const [before, after] =
+			axis === "x" ? ["right", "left"] : ["bottom", "top"];
+		expect(bodyOf(`${bar} ${THUMB}::before`, bars)).toBe(
+			side(cut(normal, 33, 47), before),
+		);
+		expect(bodyOf(`${bar} ${THUMB}::after`, bars)).toBe(
+			side(cut(normal, 16, 30), after),
+		);
+		expect(bodyOf(`${bar} ${THUMB}`, bars)).toContain("; border-width: 0");
+		// What does not fit in the track goes under the arrows.
+		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
+		expect(
+			rulesOf(bars.rules.scheme).find(
+				({ selector }) =>
+					selector === `${scope} ${bar} ${START}, ${scope} ${bar} ${END}`,
+			)?.body,
+		).toBe("position: relative; z-index: 1");
+
+		// The model has them where the page does, and none of them on an arrow.
+		const size: [number, number] = axis === "x" ? [120, 16] : [16, 120];
+		const drawn = bars.models
+			.find(({ part }) => part === report.part)
+			?.draw("normal", ...size) as Image;
+		const at = (from: number, to: number) =>
+			crop(
+				drawn,
+				axis === "x"
+					? { x: from, y: 0, w: to - from, h: 16 }
+					: { x: 0, y: from, w: 16, h: to - from },
+			);
+		expect(differingPixels(at(0, 16), cut(normal, 0, 16))).toBe(0);
+		expect(differingPixels(at(39, 54), cut(normal, 16, 31))).toBe(0);
+	});
+
 	// The ends of so short an art are 15 pixels long, and the core's arrows 16.
 	it.each([
 		30, 31, 32,
