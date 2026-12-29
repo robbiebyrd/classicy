@@ -3970,6 +3970,52 @@ export const SCENES_85 = {
 		["settle", 1_000, 8_000],
 		["shot", "platinum-85-popup-window-closed"],
 	],
+	// What a drag does to that window, from the bare desktop: Macintosh HD's
+	// window dragged down by its title bar, shot on the last row where its
+	// outline is a window's (459) and the first where it is a pop-up
+	// window's (460), and let go below, which docks it closed. Then its
+	// closed tab: moved sideways first it only slides, however high the
+	// pointer goes after that; moved up first it lifts the open window's
+	// outline out of the edge, and one pixel past the window's full height
+	// the outline is a document window's.
+	popupdrag: () => [
+		...quitStickies85,
+		...dbl85(...HD_85),
+		["seek", 300, 35],
+		["down"],
+		["wait", 600],
+		["seek", 366, 459],
+		["shot", "platinum-85-popup-drag-window-459"],
+		["seek", 366, 460],
+		["shot", "platinum-85-popup-drag-window-460"],
+		["seek", 366, 465],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 366, 470],
+		["down"],
+		["wait", 600],
+		["seek", 440, 470],
+		["seek", 440, 300],
+		["shot", "platinum-85-popup-drag-tab-slide"],
+		// Not back where it was pressed: that is a click, which opens it.
+		["seek", 376, 470],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 376, 470],
+		["down"],
+		["wait", 600],
+		["seek", 376, 350],
+		["shot", "platinum-85-popup-drag-tab-lift"],
+		["seek", 376, 246],
+		["shot", "platinum-85-popup-drag-tab-246"],
+		["seek", 376, 245],
+		["shot", "platinum-85-popup-drag-tab-245"],
+		["seek", 376, 200],
+		["up"],
+		["settle", 1_500, 8_000],
+	],
 };
 
 /** The 8.5 recipe's groups, each played on its own boot: a group's scenes
@@ -3992,6 +4038,7 @@ export const GROUPS_85 = [
 	["smoothingoff"],
 	["pressed"],
 	["popup"],
+	["popupdrag"],
 ];
 /** Every 640 x 480 scene, in the order `run` plays them. */
 export const ORDER_85 = GROUPS_85.flat();
