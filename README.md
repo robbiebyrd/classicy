@@ -32,6 +32,7 @@ and upgrade them together.
 | [`@classicy/appearance-system7`](packages/appearance/system7/README.md) | System 7.5, in black and white and in color |
 | [`@classicy/appearance-windows98`](packages/appearance/windows98/README.md) | Windows 95 and 98, with the Windows shell |
 | [`create-classicy`](packages/create-classicy/README.md) | `npm create classicy`: a new app, ready to run |
+| [`@classicy/kaleidoscope-converter`](packages/kaleidoscope-converter/README.md) | A command that turns a Kaleidoscope scheme file into an Appearance Package |
 
 [Appearance Packages](docs/APPEARANCE-PACKAGES.md) compares the three looks
 and how to load several.
