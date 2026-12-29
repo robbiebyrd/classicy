@@ -1,3 +1,4 @@
+import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
 	type Fill,
 	type FrameState,
@@ -90,68 +91,73 @@ function sideLayers(
 	name: string,
 	keep: Keep,
 ): string[] {
+	/** A piece's layer, unless its picture has no pixels. */
 	const layer = (
 		piece: string,
-		image: Image,
-		along: string,
-		rest: string,
-		size?: string,
+		{ image }: Run | Fill,
+		layerOf: (url: string, across: string) => string,
 	) => {
 		const url = keep(`${name}-${piece}`, image);
-		if (!url) return [];
 		const thickness = axis === "x" ? image.height : image.width;
-		const inOrder = (a: string, b: string) =>
-			axis === "x" ? `${a} ${b}` : `${b} ${a}`;
-		const position = inOrder(along, across(thickness));
-		const sized = size ? ` / ${inOrder(size, `${thickness}px`)}` : "";
-		return [`${url} ${position}${sized} ${rest}`];
+		return url ? [layerOf(url, across(thickness))] : [];
 	};
+	const runLayer = (piece: string, run: Run, along: string, clip: string) =>
+		layer(piece, run, (url, across) => {
+			const place = axis === "x" ? `${along} ${across}` : `${across} ${along}`;
+			return `${url} ${place} no-repeat ${clip}`;
+		});
+	const placeFill = (
+		piece: string,
+		fill: Fill,
+		place: Omit<FillPlace, "across">,
+	) =>
+		layer(
+			piece,
+			fill,
+			(url, across) =>
+				`${fillLayer(fill, url, axis, { ...place, across })} ${box}`,
+		);
+
 	const { lead, trail, between, fills } = side;
 	const ends = [
-		...(lead
-			? layer("lead", lead.image, pixels(offset), "no-repeat border-box")
-			: []),
-		...(trail
-			? layer("trail", trail.image, "100%", "no-repeat border-box")
-			: []),
+		...(lead ? runLayer("lead", lead, pixels(offset), "border-box") : []),
+		...(trail ? runLayer("trail", trail, "100%", "border-box") : []),
 	];
-
-	const tiled = tiledFill(side);
-	if (tiled)
-		return [
-			...ends,
-			...layer(
-				"fill",
-				tiled.image,
-				tiled.mode === "tile" ? pixels(start) : allBut(end),
-				`repeat-${axis} ${box}`,
-			),
-		];
-
 	// A percentage of a place is of the box less the piece that it is for. So
 	// each place is counted from the room that the other pieces share.
 	const fixed = start + end + total(between);
 	const count = fills.length;
+	if (count === 1)
+		return [
+			...ends,
+			...placeFill("fill", fills[0], {
+				start: pixels(start),
+				end: allBut(end),
+				length: allBut(fixed),
+			}),
+		];
+
 	const before = (i: number) => start + total(between.slice(0, i));
 	return [
 		...ends,
 		...between.flatMap((run, i) =>
-			layer(
+			runLayer(
 				`between-${i + 1}`,
-				run.image,
+				run,
 				after(fixed - run.length, count, i + 1, before(i)),
-				`no-repeat ${box}`,
+				box,
 			),
 		),
-		...fills.flatMap(({ image }, i) =>
-			layer(
-				count === 1 ? "fill" : `fill-${i + 1}`,
-				image,
-				after(fixed, count - 1, i, before(i)),
-				`no-repeat ${box}`,
-				count === 1 ? allBut(fixed) : share(fixed, count, i),
-			),
-		),
+		// Tiles would run over the whole box. Beside other fills they are drawn
+		// stretched, as `asPageDraws` has them.
+		...fills.flatMap((fill, i) => {
+			const place = after(fixed, count - 1, i, before(i));
+			return placeFill(
+				`fill-${i + 1}`,
+				fill.mode === "solid" ? fill : { ...fill, mode: "stretch" },
+				{ start: place, end: place, length: share(fixed, count, i) },
+			);
+		}),
 	];
 }
 
