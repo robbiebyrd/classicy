@@ -1,4 +1,4 @@
-import { EMPTY_THEME, packageFiles } from "./emit/packageFiles.ts";
+import { packageFiles } from "./emit/packageFiles.ts";
 import {
 	ArtStore,
 	assembleSheet,
@@ -9,6 +9,7 @@ import {
 import { loadInheritedCss } from "./inherited.ts";
 import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
 import { PARTS } from "./parts/index.ts";
+import { convertTheme } from "./parts/theme.ts";
 import { type Converted, guarded, type PartModel } from "./parts.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { approximateParts, REPORT_GENERATOR, type Report } from "./report.ts";
@@ -54,6 +55,8 @@ function validateOptions({ id, name }: ConvertOptions): void {
 /**
  * Converts a scheme that `readScheme` gave, and leaves it open. Rejects with a
  * `ConversionError`; a part that fails is in the report, and does not reject.
+ * Art that would give the theme a measurement the core refuses rejects with a
+ * plain `Error`.
  */
 export async function convertSource(
 	source: SchemeSource,
@@ -77,6 +80,10 @@ export async function convertSource(
 			),
 		);
 	const rules = mergeRules(converted.map((each) => each.rules));
+	const { theme, reports } = convertTheme(
+		source,
+		converted.map((each) => each.measurements),
+	);
 	const report: Report = {
 		generator: REPORT_GENERATOR,
 		versions: { tool: TOOL_VERSION, scriptoscope: SCRIPTOSCOPE_VERSION },
@@ -87,7 +94,7 @@ export async function convertSource(
 			sha256: source.sha256,
 		},
 		package: { id, name },
-		parts: converted.flatMap((each) => each.reports),
+		parts: [...converted.flatMap((each) => each.reports), ...reports],
 		icons: { declared: [], own: [], controlArt: [] },
 	};
 	if (options.strict) {
@@ -106,7 +113,7 @@ export async function convertSource(
 		slug,
 		sheet: assembleSheet(loadInheritedCss(), id, rules),
 		art,
-		theme: EMPTY_THEME,
+		theme,
 		icons: [],
 		systemArt: {},
 		report,

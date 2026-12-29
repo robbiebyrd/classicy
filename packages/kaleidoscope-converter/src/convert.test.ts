@@ -121,6 +121,17 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(art).not.toEqual([]);
 	});
 
+	it("writes the theme the parts ask for", () => {
+		const { files, report } = reference;
+		const index = files.get("index.js");
+		expect(index).toContain('"scrollbarSize": 16');
+		expect(index).toContain("desktop-pattern.png");
+		expect(report.parts.slice(-2)).toEqual([
+			{ part: "theme.colors", status: "exact" },
+			{ part: "desktop.pattern", status: "exact" },
+		]);
+	});
+
 	it("gives the same files twice", async () => {
 		const again = await convertKaleidoscopeScheme(bytes, OPTIONS);
 		expect([...again.files.keys()]).toEqual([...reference.files.keys()]);
