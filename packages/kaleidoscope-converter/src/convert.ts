@@ -8,6 +8,7 @@ import {
 } from "./emit/sheet.ts";
 import { loadInheritedCss } from "./inherited.ts";
 import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
+import { aliasBadgeRule, convertIcons } from "./parts/icons.ts";
 import { PARTS } from "./parts/index.ts";
 import { convertTheme } from "./parts/theme.ts";
 import { type Converted, guarded, type PartModel } from "./parts.ts";
@@ -79,7 +80,19 @@ export async function convertSource(
 				() => convert(source, scope, art),
 			),
 		);
-	const rules = mergeRules(converted.map((each) => each.rules));
+	const {
+		icons,
+		systemArt,
+		aliasBadgeBox,
+		report: placed,
+	} = convertIcons(source);
+	const rules = mergeRules([
+		...converted.map((each) => each.rules),
+		{
+			reset: "",
+			scheme: aliasBadgeBox ? aliasBadgeRule(scope, aliasBadgeBox) : "",
+		},
+	]);
 	const { theme, reports } = convertTheme(
 		source,
 		converted.map((each) => each.measurements),
@@ -95,7 +108,7 @@ export async function convertSource(
 		},
 		package: { id, name },
 		parts: [...converted.flatMap((each) => each.reports), ...reports],
-		icons: { declared: [], own: [], controlArt: [] },
+		icons: placed,
 	};
 	if (options.strict) {
 		const parts = approximateParts(report).map(({ part }) => part);
@@ -114,8 +127,8 @@ export async function convertSource(
 		sheet: assembleSheet(loadInheritedCss(), id, rules),
 		art,
 		theme,
-		icons: [],
-		systemArt: {},
+		icons,
+		systemArt,
 		report,
 	});
 	const models = converted.flatMap((each) => each.models);
