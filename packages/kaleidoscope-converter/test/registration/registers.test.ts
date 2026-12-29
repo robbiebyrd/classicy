@@ -151,6 +151,15 @@ describe("a converted package", () => {
 		expect(measurements).toEqual({
 			...platinums,
 			window: { ...platinums.window, scrollbarSize: 16 },
+			slider: {
+				...platinums.slider,
+				channel: 8,
+				thumbAlong: 15,
+				thumbAcross: 16,
+				thumbRise: 4,
+				tickWidth: 1,
+				tickHeight: 4,
+			},
 		});
 	});
 
