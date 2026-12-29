@@ -1,6 +1,6 @@
 import { composeProgressFrame } from "@khawkins98/scriptoscope";
 import type { Check } from "../check.ts";
-import { rule, sliceDeclarations } from "../emit/controlCss.ts";
+import { rule, sliceDeclarations, sliceLayers } from "../emit/controlCss.ts";
 import type { ArtStore } from "../emit/sheet.ts";
 import { drawFill, layOver } from "../models/fills.ts";
 import {
@@ -150,8 +150,10 @@ interface Steps {
 
 /** A bar in one state. */
 interface Look {
-	/** The frame and the track: the bar with nothing done. */
+	/** The bar with nothing done, but for a track that has its own picture. */
 	frame: NineSlice;
+	/** The track in the bar's inside, where one picture cannot hold both. */
+	track: NineSlice | null;
 	insets: Insets;
 	fill: NineSlice | null;
 	steps: Steps | null;
@@ -220,6 +222,7 @@ async function fitLook(
 	state: State,
 	frame: Form,
 	fill: Form | null,
+	track: Form | null,
 	hasPatterns: boolean,
 ): Promise<Look> {
 	const length = Math.min(
@@ -252,21 +255,29 @@ async function fitLook(
 	if (!insets) throw new Error("nothing shows in the bar");
 	const recorded = ({ image, element }: Form) =>
 		sliceFromRecord(image, element.slice ?? null);
-	const inside = insideOf(full, insets);
+	/** The slice of what is in the bar, or of its art where none fits. */
+	const fitInside = (bar: Image, longer: Image, form: Form | null) => {
+		const inside = insideOf(bar, insets);
+		return (
+			fitNineSlice(inside, insideOf(longer, insets), twice(inside)) ??
+			(form && recorded(form))
+		);
+	};
+	const whole = fitNineSlice(empty, longerEmpty, taller(empty));
 	return {
-		frame: fitNineSlice(empty, longerEmpty, taller(empty)) ?? recorded(frame),
+		// The middle of the frame's art is not the bar's: Kaleidoscope draws the
+		// four sides alone, and the track between them.
+		frame: whole ?? { ...recorded(frame), center: "none" },
+		track: whole ? null : fitInside(empty, longerEmpty, track),
 		insets,
-		fill:
-			fill &&
-			(fitNineSlice(inside, insideOf(longerFull, insets), twice(inside)) ??
-				recorded(fill)),
+		fill: fill && fitInside(full, longerFull, fill),
 		steps: steps.length > 0 ? sheetOf(steps, insets) : null,
 	};
 }
 
 /** A bar with what is in it: the fill's whole length, or one of the steps. */
 function drawBar(
-	{ frame, insets, fill, steps }: Look,
+	{ frame, track, insets, fill, steps }: Look,
 	content: "empty" | "full" | number,
 	width: number,
 	height: number,
@@ -276,6 +287,8 @@ function drawBar(
 		width - insets.left - insets.right,
 		height - insets.top - insets.bottom,
 	];
+	if (track)
+		layOver(drawn, drawNineSlice(track, w, h), insets.left, insets.top);
 	if (content === "full" && fill)
 		layOver(drawn, drawNineSlice(fill, w, h), insets.left, insets.top);
 	if (typeof content === "number" && steps) {
@@ -349,7 +362,7 @@ function paddingOf({ top, right, bottom, left }: Insets): string {
 
 /** The rules of a state, on the bars of `bars`. */
 function lookRules(
-	{ frame, insets, fill, steps }: Look,
+	{ frame, track, insets, fill, steps }: Look,
 	state: State,
 	bars: { determinate: boolean; indeterminate: boolean; wrapper: string },
 	scope: string,
@@ -366,11 +379,22 @@ function lookRules(
 			.map((pseudo) => rule(scope, selector + pseudo, declarations))
 			.join("");
 
+	// The track lies on the frame, in the box that the padding leaves.
+	const background = track
+		? [
+				`background: ${[
+					...sliceLayers(track, art, `${name}-track`).map(
+						(layer) => `${layer} content-box`,
+					),
+					...sliceLayers(frame, art, `${name}-frame`).map(
+						(layer) => `${layer} border-box`,
+					),
+				].join(", ")}`,
+				"image-rendering: pixelated",
+			]
+		: sliceDeclarations(frame, art, `${name}-frame`);
 	const css = [
-		rule(scope, bar, [
-			...sliceDeclarations(frame, art, `${name}-frame`),
-			`padding: ${paddingOf(insets)}`,
-		]),
+		rule(scope, bar, [...background, `padding: ${paddingOf(insets)}`]),
 	];
 	if (bars.determinate && fill)
 		css.push(onFill(bar, sliceDeclarations(fill, art, `${name}-fill`)));
@@ -460,13 +484,21 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 		};
 
 	const looks: Record<State, Look> = {
-		normal: await fitLook(source, "normal", frame, fill, indeterminate),
+		normal: await fitLook(
+			source,
+			"normal",
+			frame,
+			fill,
+			forms.track,
+			indeterminate,
+		),
 		// Scriptoscope draws the active art for a scheme without inactive art.
 		inactive: await fitLook(
 			source,
 			"inactive",
 			forms.frameInactive ?? frame,
 			fill && (forms.fillInactive ?? fill),
+			forms.trackInactive ?? forms.track,
 			indeterminate,
 		),
 	};

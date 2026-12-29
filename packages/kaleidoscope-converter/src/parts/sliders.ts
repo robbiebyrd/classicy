@@ -42,8 +42,7 @@ const rowOf = (part: string, first: number, ticks = true): ElementRow => ({
 	forms: {
 		trackInactive: first,
 		track: first + 1,
-		// Kaleidoscope's for a press beside the thumb. Classicy brings the thumb
-		// under such a press, so the held slider always has a held thumb.
+		// Kaleidoscope's for every press, on the thumb and beside it.
 		trackPressed: first + 2,
 		thumbs: first + 3,
 		...(ticks ? { tickInactive: first + 4, tick: first + 5 } : {}),
@@ -260,17 +259,17 @@ interface Fitted extends Sizes {
 	checks: Check[];
 }
 
-/** The track in a box as thick as the drawing it is compared with. */
+/** The track in a box of some thickness, the channel `channelTop` into it. */
 function drawTrack(
 	track: NineSlice,
-	{ thumbRise, channel }: Pick<Sizes, "thumbRise" | "channel">,
+	{ channelTop, channel }: { channelTop: number; channel: number },
 	axis: "x" | "y",
 	length: number,
 	thickness: number,
 ): Image {
 	const drawn = imageOn(axis, length, thickness);
 	const [width, height] = axis === "x" ? [length, channel] : [channel, length];
-	const [x, y] = axis === "x" ? [0, thumbRise] : [thumbRise, 0];
+	const [x, y] = axis === "x" ? [0, channelTop] : [channelTop, 0];
 	paste(drawn, drawNineSlice(track, width, height), x, y);
 	return drawn;
 }
@@ -283,7 +282,7 @@ async function fitSlider(
 	source: SchemeSource,
 	slider: Slider,
 	thumbs: Image,
-	recorded: { track: NineSlice; trackInactive: NineSlice },
+	recorded: Record<State, NineSlice>,
 ): Promise<Fitted> {
 	const { axis } = slider;
 	const cells = CELLS.map((cell) =>
@@ -309,25 +308,17 @@ async function fitSlider(
 		axis,
 	);
 	const place = { thumbRise: sizes.rise, channel: sizes.channel };
-	const track = await fitTrack(
-		source,
-		slider,
-		"normal",
-		recorded.track,
-		place,
-		length,
-	);
-	const inactive = await fitTrack(
-		source,
-		slider,
-		"disabled",
-		recorded.trackInactive,
-		place,
-		length,
-	);
 
 	const checks: Check[] = [];
-	const found = async (state: State, slice: NineSlice): Promise<Look> => {
+	const found = async (state: State): Promise<Look> => {
+		const track = await fitTrack(
+			source,
+			slider,
+			state,
+			recorded[state],
+			place,
+			length,
+		);
 		const composed = await Promise.all(
 			CHECK_LENGTHS.map((each) =>
 				compose(source, slider, { length: each, value: 0.5, state }),
@@ -337,8 +328,8 @@ async function fitSlider(
 		const differing = (cell: Image) =>
 			composed.map((each) => {
 				const drawn = drawTrack(
-					slice,
-					place,
+					track,
+					{ channelTop: place.thumbRise, channel: place.channel },
 					axis,
 					lengthOf(each, axis),
 					acrossOf(each, axis),
@@ -356,13 +347,13 @@ async function fitSlider(
 				differingPixels: best.counts[i],
 				checkedSizes: [`${width}x${height}`],
 			});
-		return { track: slice, thumb: best.cell };
+		return { track, thumb: best.cell };
 	};
 	if (cells.length === 0) throw new Error("the sheet of thumbs is too small");
 	const looks = {
-		normal: await found("normal", track),
-		pressed: await found("pressed", track),
-		disabled: await found("disabled", inactive),
+		normal: await found("normal"),
+		pressed: await found("pressed"),
+		disabled: await found("disabled"),
 	};
 	const used = Object.values(looks).map(({ thumb }) => thumb);
 	return {
@@ -376,8 +367,19 @@ async function fitSlider(
 	};
 }
 
-/** The input is as thick as the channel and the thumb's rise on both sides. */
-const thicknessOf = ({ channel, thumbRise }: Sizes) => channel + 2 * thumbRise;
+/**
+ * How the thumb and the channel lie across the input. The browser centers the
+ * channel in it, so both sides have the room of the side that the thumb stands
+ * further past: the thumb then lies in the input, clear of the ticks beside it.
+ */
+function layoutOf({ channel, thumbAcross, thumbRise }: Sizes) {
+	const channelTop = Math.max(thumbRise, thumbAcross - channel - thumbRise);
+	return {
+		thickness: channel + 2 * channelTop,
+		channelTop,
+		thumbTop: channelTop - thumbRise,
+	};
+}
 
 const DRAWN: Readonly<Record<string, { state: State; value: number }>> = {
 	normal: { state: "normal", value: 0.5 },
@@ -399,11 +401,20 @@ const modelOf = ({ row, axis }: Slider, fitted: Fitted): PartModel => ({
 		const [length, thickness] =
 			axis === "x" ? [width, height] : [height, width];
 		const room = length - fitted.thumbAlong;
-		if (thickness !== thicknessOf(fitted) || room < 0) return null;
+		const layout = layoutOf(fitted);
+		if (thickness !== layout.thickness || room < 0) return null;
 		const { track, thumb } = fitted.looks[state];
-		const drawn = drawTrack(track, fitted, axis, length, thickness);
+		const { channelTop, thumbTop } = layout;
+		const drawn = drawTrack(
+			track,
+			{ channelTop, channel: fitted.channel },
+			axis,
+			length,
+			thickness,
+		);
 		const at = Math.round(room * (axis === "x" ? value : 1 - value));
-		layOver(drawn, thumb, axis === "x" ? at : 0, axis === "x" ? 0 : at);
+		const [x, y] = axis === "x" ? [at, thumbTop] : [thumbTop, at];
+		layOver(drawn, thumb, x, y);
 		return drawn;
 	},
 });
@@ -426,9 +437,9 @@ const stackOf = (axis: "x" | "y") =>
 /**
  * A slider's rules. The scheme has a thumb for each direction, so nothing is
  * turned here, where the core and Platinum turn one thumb: a vertical thumb's
- * box is as wide as the thumb is across the track. Each place counts from the
- * thumb's top in the scheme's drawing, the same for every direction. Platinum's
- * own places, by the same measurements, hold for a thumb of its proportions.
+ * box is as wide as the thumb is across the track. Each place is the slider's
+ * own, of `layoutOf`, the same way for every direction. Platinum's places, by
+ * the theme's measurements, hold for a thumb of its proportions.
  */
 function sliderRules(
 	{ row, axis, indicator }: Slider,
@@ -437,6 +448,7 @@ function sliderRules(
 	art: ArtStore,
 ): string {
 	const { thumbAcross, channel, thumbRise, looks, ghost } = fitted;
+	const { thickness, channelTop, thumbTop } = layoutOf(fitted);
 	const across = axis === "x";
 	const name = row.part.replace(".", "-");
 	// From the input itself: the ghost carries the indicator's class too.
@@ -459,12 +471,20 @@ function sliderRules(
 		spriteDeclarations(looks[state].thumb, art, `${name}-thumb-${state}`, {
 			size: false,
 		});
-	const track = sliceDeclarations(looks.normal.track, art, `${name}-track`);
-	const inactive = sliceDeclarations(
-		looks.disabled.track,
-		art,
-		`${name}-track-disabled`,
-	);
+	const trackOf = (state: State) =>
+		sliceDeclarations(
+			looks[state].track,
+			art,
+			state === "normal" ? `${name}-track` : `${name}-track-${state}`,
+		);
+	const track = trackOf("normal");
+	const pressed = trackOf("pressed");
+	const inactive = trackOf("disabled");
+	/** The input held, or highlighted, which is drawn the same. */
+	const held = (pseudo: string) => [
+		`${input}:active${pseudo}`,
+		`${input}.classicySliderHighlighted${pseudo}`,
+	];
 	const thumb = [
 		...spriteDeclarations(looks.normal.thumb, art, `${name}-thumb-normal`),
 		"border: 0",
@@ -472,13 +492,16 @@ function sliderRules(
 		PIXELATED,
 	];
 	const rise = thumbRise === 0 ? "0" : `-${thumbRise}px`;
-	// Firefox centers the thumb on the channel.
-	const shift = (thumbAcross - channel) / 2 - thumbRise;
+	// Firefox centers the thumb on the channel, and rounds a place between two
+	// pixels before it moves the thumb: its box then has a clear row more.
+	const extra = (thumbAcross - channel) % 2;
+	const shift = (thumbAcross + extra - channel) / 2 - thumbRise;
 
 	return [
 		// The browser centers the channel in the input: on whole pixels, so.
-		write(input, [`${across ? "height" : "width"}: ${thicknessOf(fitted)}px`]),
+		write(input, [`${across ? "height" : "width"}: ${thickness}px`]),
 		inBoth(TRACKS, (pseudo) => [input + pseudo], track),
+		inBoth(TRACKS, held, pressed),
 		inBoth(TRACKS, (pseudo) => [`${input}.disabled${pseudo}`], inactive),
 		write(input + WEBKIT_THUMB, [
 			...thumb,
@@ -487,16 +510,12 @@ function sliderRules(
 		]),
 		write(input + MOZ_THUMB, [
 			...thumb,
+			...(extra > 0
+				? [`${across ? "height" : "width"}: ${thumbAcross + extra}px`]
+				: []),
 			`transform: translate${across ? "Y" : "X"}(${shift}px)`,
 		]),
-		inBoth(
-			THUMBS,
-			(pseudo) => [
-				`${input}:active${pseudo}`,
-				`${input}.classicySliderHighlighted${pseudo}`,
-			],
-			sprite("pressed"),
-		),
+		inBoth(THUMBS, held, sprite("pressed")),
 		inBoth(
 			THUMBS,
 			(pseudo) => [`${input}.disabled${pseudo}`],
@@ -507,8 +526,13 @@ function sliderRules(
 		]),
 		write(`${layer}::before`, [
 			...track,
-			`${across ? "top" : "left"}: ${pixels(thumbRise)}`,
+			`${across ? "top" : "left"}: ${pixels(channelTop)}`,
 		]),
+		// The input is all of the layer that takes a press. A browser that cannot
+		// read `:has()` drops the second rule, and shows a highlighted slider with
+		// a ghost on the normal channel.
+		write(`${layer}:active::before`, pressed),
+		write(`${layer}:has(> .classicySliderHighlighted)::before`, pressed),
 		write(`${layer}.disabled::before`, inactive),
 		write(
 			`${stackOf(axis)} .classicySliderGhost.classicySliderIndicator${indicator}`,
@@ -517,7 +541,7 @@ function sliderRules(
 				PIXELATED,
 				"margin: 0",
 				"transform: none",
-				...(across ? [] : ["left: 0"]),
+				`${across ? "top" : "left"}: ${pixels(thumbTop)}`,
 			],
 		),
 	].join("");
@@ -588,8 +612,9 @@ async function convertSlider(
 	const recorded = ({ image, element }: typeof track) =>
 		sliceFromRecord(image, element.slice ?? null);
 	const fitted = await fitSlider(source, slider, thumbs.image, {
-		track: recorded(track),
-		trackInactive: recorded(formOf("trackInactive") ?? track),
+		normal: recorded(track),
+		pressed: recorded(formOf("trackPressed") ?? track),
+		disabled: recorded(formOf("trackInactive") ?? track),
 	});
 	const { thumbAlong, thumbAcross, channel, thumbRise } = fitted;
 
@@ -664,9 +689,12 @@ export const convertSliders: ConvertPart = async (
 		};
 
 	const sizes = measured[0].measurements.slider;
+	// The rise is not among them: each slider's own rules place its thumb.
 	const isThemes = ({ slider }: Converted["measurements"]) =>
 		!slider ||
-		Object.entries(sizes).every(([name, size]) => slider[name] === size);
+		["thumbAlong", "thumbAcross", "channel"].every(
+			(name) => slider[name] === sizes[name],
+		);
 	const ticks = converted.find(({ measurements }) => measurements.tick);
 	const shared = {
 		reset:

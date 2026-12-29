@@ -57,11 +57,10 @@ const CORNER_PLACES: readonly (readonly [SliceCorner, string])[] = [
 const EDGES: readonly SliceEdge[] = ["top", "right", "bottom", "left"];
 
 /**
- * The declarations that draw a nine-slice on the element's border box, as
- * `drawNineSlice` does. `image-rendering` is inherited: an element that holds
- * pictures of its own has to set it back for them.
+ * The layers of a `background` that draw a nine-slice as `drawNineSlice` does,
+ * the first on top: none for one that is clear all over.
  */
-export function sliceDeclarations(
+export function sliceLayers(
 	slice: NineSlice,
 	art: ArtStore,
 	name: string,
@@ -101,8 +100,21 @@ export function sliceDeclarations(
 				return `${url} ${less(right)} ${less(bottom)} repeat`;
 			return `${start} / ${less(left + right)} ${less(top + bottom)} no-repeat`;
 		});
+	return layers;
+}
+
+/**
+ * The declarations that draw a nine-slice on the element's border box, as
+ * `drawNineSlice` does. `image-rendering` is inherited: an element that holds
+ * pictures of its own has to set it back for them.
+ */
+export function sliceDeclarations(
+	slice: NineSlice,
+	art: ArtStore,
+	name: string,
+): string[] {
 	return [
-		`background: ${layers.join(", ") || "none"}`,
+		`background: ${sliceLayers(slice, art, name).join(", ") || "none"}`,
 		"background-origin: border-box",
 		"background-clip: border-box",
 		"image-rendering: pixelated",
