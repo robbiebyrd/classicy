@@ -65,6 +65,20 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   draws the generic page as before; Windows 98 registers the text document,
   Imaging's, and the video and sound clips (WIG Ch.10 "Registering Icons",
   p.200; the audit's 10.4).
+- **Kinds of system icon.** The icon tree's `system` declares one icon for
+  each kind of thing a desktop shows, in the groups `folders`, `files`,
+  `drives` and `network`. This release adds kinds to each of them, among them:
+  `system.folders.dropBox`, `system.folders.sounds` and
+  `system.folders.suitcaseFont`; `system.files.controlPanel`,
+  `system.files.sharedLibrary` and `system.files.clippingText`;
+  `system.drives.removable`, `system.drives.diskImage` and
+  `system.drives.pcCard`; `system.network.ftpServer`,
+  `system.network.appleTalkZone` and `system.network.locationHttp`. The tree
+  in `ClassicyIcons.ts` is the full list. A package registers its own picture
+  for any of them, and a key the active package does not register draws the
+  default package's, which for the new kinds is Mac OS 8.5's own picture.
+  Nothing in the core's own desktop reads the new keys yet: they are there
+  for packages, hosts and file entries that name them.
 - **Deep merge.** Registration merges into the package's tree for that kind:
   new leaves are added, an existing leaf is replaced, and sibling entries are
   kept. `registerClassicyIcons({ system: { files: { document } } })` therefore
