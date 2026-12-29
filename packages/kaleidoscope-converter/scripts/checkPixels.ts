@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Page } from "playwright";
@@ -49,7 +49,7 @@ const ICON_TITLE = "Untitled folder";
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
-/** The color under a control, `[data-check-ground]` of the host. */
+/** The color under the controls, `[data-check-ground]` of the host. */
 const GROUND = [255, 0, 254, 255];
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
@@ -65,6 +65,8 @@ interface Shot {
 
 interface Compared {
 	compared: number;
+	/** The pixels that the reference leaves clear or a mask covers. */
+	leftOut: number;
 	different: number;
 }
 
@@ -106,14 +108,15 @@ function compare(shot: Shot, keep: boolean): Compared {
 		for (let i = 3; i < wanted.data.length; i += 4)
 			if (wanted.data[i] !== 0) compared++;
 		const different = differingPixels(page, wanted);
-		result = { compared, different };
+		const leftOut = wanted.data.length / 4 - compared;
+		result = { compared, leftOut, different };
 		if (keep || different > 0) difference = differenceOf(page, wanted);
 	} else {
 		say(
 			`  ${name}: ${shown.width} by ${shown.height} pixels in the page, not ${reference.width} by ${reference.height}`,
 		);
 		const different = differingPixels(shown, reference);
-		result = { compared: different, different };
+		result = { compared: different, leftOut: 0, different };
 	}
 	if (keep || result.different > 0) {
 		mkdirSync(OUT, { recursive: true });
@@ -409,7 +412,10 @@ async function checkControls(
 				continue;
 			}
 			let reference = drawn;
-			if ((await element.getAttribute("data-check-ground")) !== null) {
+			const onGround = await element.evaluate(
+				(shot) => shot.closest("[data-check-ground]") !== null,
+			);
+			if (onGround) {
 				reference = createImage(drawn.width, drawn.height);
 				for (let i = 0; i < reference.data.length; i += 4)
 					reference.data.set(GROUND, i);
@@ -441,7 +447,16 @@ async function checkControls(
 				[size],
 				[result],
 			);
-			if (statusOf(part) === "exact") wrong += different;
+			// The desktop's parts and a window's have no ground.
+			if (!onGround && result.leftOut > 0)
+				say(
+					`  ${name}: ${result.leftOut} pixels that the model leaves clear are not compared`,
+				);
+			if (statusOf(part) !== "exact") continue;
+			wrong += different;
+			if (result.compared > 0) continue;
+			say(`  ${name}: exact, and nothing of it was compared`);
+			wrong++;
 		}
 	} finally {
 		await page.context().close();
@@ -587,6 +602,8 @@ async function main(): Promise<number> {
 	if (browser !== "chromium" && browser !== "firefox")
 		throw new Error(`--browser is chromium or firefox, not ${browser}`);
 	requireBuiltCore();
+	// A picture there is of this run.
+	rmSync(OUT, { recursive: true, force: true });
 
 	const { source, conversion } = await convertFile(scheme);
 	let host: Host | null = null;

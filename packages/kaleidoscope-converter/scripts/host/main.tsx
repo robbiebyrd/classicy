@@ -279,9 +279,8 @@ function markAll(): void {
 
 /**
  * One state of one part, in a box of a fixed size, which the check shoots as
- * `<part>|<state>`. The box has a ground of its own color: what the model
- * leaves clear must show it. With `find`, an element inside is shot, whose own
- * size is what the model is drawn at.
+ * `<part>|<state>`. With `find`, an element inside is shot, whose own size is
+ * what the model is drawn at.
  */
 function Check({
 	part,
@@ -310,7 +309,6 @@ function Check({
 	return (
 		<div
 			ref={box}
-			data-check-ground={find ? undefined : ""}
 			style={{
 				position: "relative",
 				flex: "none",
@@ -465,7 +463,8 @@ function SmallControls() {
 					key={state}
 					part="radio"
 					state={state}
-					size={[20, 20]}
+					// Room for a second button of the group.
+					size={[50, 20]}
 					find=".classicyRadioInputWrapper"
 					press={state.endsWith("Pressed") ? "" : undefined}
 				>
@@ -605,7 +604,8 @@ function Sliders() {
 				key={part + state}
 				part={part}
 				state={state}
-				size={orientation === "horizontal" ? [120, 30] : [30, 120]}
+				// With the room of the value beside it.
+				size={orientation === "horizontal" ? [150, 30] : [30, 120]}
 				find=".classicySlider"
 				press={state === "pressed" ? "" : undefined}
 			>
@@ -846,13 +846,25 @@ const OUTSIDE: readonly (readonly [
 	["desktop.text|text", ".classicyDesktopIcon:not(.selected) p"],
 ];
 
-const SHEET: CSSProperties = {
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "flex-start",
-	gap: 8,
-	padding: 8,
-};
+/**
+ * The controls of a window, on a ground of a color of its own: what a model
+ * leaves clear must show it. It is under the boxes, not in each: a control can
+ * be larger than its box. It must not reach the control of the next one.
+ */
+const Sheet = ({ children }: { children: ReactNode }) => (
+	<div
+		data-check-ground=""
+		style={{
+			display: "flex",
+			flexWrap: "wrap",
+			alignItems: "flex-start",
+			gap: 8,
+			padding: 8,
+		}}
+	>
+		{children}
+	</div>
+);
 
 /**
  * Every control of the part table, in one window, and the ones a scheme has
@@ -888,13 +900,13 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				initialSize={[1200, 180]}
 				scrollable={false}
 			>
-				<div style={SHEET}>
+				<Sheet>
 					<Disclosures states={["closedInactive", "openInactive"]} />
 					<ProgressBars inactive />
 					{TAB_SIZES.map((size) => (
 						<TabPane key={size} size={size} state={`${size}Disabled`} />
 					))}
-				</div>
+				</Sheet>
 			</ClassicyWindow>
 			<ClassicyWindow
 				id="controls"
@@ -905,7 +917,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				initialSize={[1500, 740]}
 				scrollable={false}
 			>
-				<div style={SHEET}>
+				<Sheet>
 					<Buttons />
 					<BevelButtons />
 					<SmallControls />
@@ -915,7 +927,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 					<Tabs />
 					<Lists />
 					<Menus />
-				</div>
+				</Sheet>
 			</ClassicyWindow>
 		</Desktop>
 	);
