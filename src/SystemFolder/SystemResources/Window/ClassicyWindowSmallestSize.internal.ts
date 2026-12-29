@@ -14,9 +14,11 @@
  * System 7's 18 px one has none, and neither matches a theme variable). The
  * parts sit at fixed distances from the window's edges whatever its size, so
  * one measurement holds for every size. Where nothing is laid out (jsdom) it
- * is `[0, 0]`.
+ * is `[0, 0]`. Every length is in layout pixels, as the computed styles it adds
+ * up and the size it gives are (`boxOf`).
  */
 
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { hasClassicySideTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
 
 /** `el`'s own descendants matching `selector`: none inside a nested window. */
@@ -24,6 +26,23 @@ const own = (el: HTMLElement, selector: string): Element[] =>
 	Array.from(el.querySelectorAll(selector)).filter(
 		(part) => part.closest(".classicyWindow") === el,
 	);
+
+/**
+ * `el`'s box in layout pixels: its bounding rect is the viewport's, drawn at
+ * the interface's scale (#365). At life size, the rect itself.
+ */
+const boxOf = (el: Element): DOMRect => {
+	const rect = el.getBoundingClientRect();
+	const scale = classicyActiveUiScale();
+	return scale === 1
+		? rect
+		: new DOMRect(
+				rect.left / scale,
+				rect.top / scale,
+				rect.width / scale,
+				rect.height / scale,
+			);
+};
 
 /** Laid out: a box with an area (a part a package hides has none). */
 const drawn = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
@@ -35,9 +54,7 @@ const CONTROLS = ".classicyWindowTitleBar [data-classicy-control]";
 
 /** The drawn boxes of `el`'s title bar (close, zoom, collapse, help). */
 const controlBoxes = (el: HTMLElement): DOMRect[] =>
-	own(el, CONTROLS)
-		.map((part) => part.getBoundingClientRect())
-		.filter(drawn);
+	own(el, CONTROLS).map(boxOf).filter(drawn);
 
 /** The width of a window's frame (padding plus border) on each side. */
 type Frame = { left: number; right: number; top: number; bottom: number };
@@ -58,11 +75,11 @@ function sideColumnHeight(
 	bar: Element,
 	title: Element,
 ): number {
-	const titleRect = title.getBoundingClientRect();
+	const titleRect = boxOf(title);
 	let last = title;
 	let lastEnd = titleRect.bottom;
 	for (const control of own(el, CONTROLS)) {
-		const box = control.getBoundingClientRect();
+		const box = boxOf(control);
 		if (!drawn(box) || box.bottom <= lastEnd) continue;
 		last = control;
 		lastEnd = box.bottom;
@@ -76,7 +93,7 @@ function sideColumnHeight(
 		px(getComputedStyle(last).marginBottom) +
 		px(barStyle.paddingBottom) +
 		px(barStyle.borderBottomWidth) +
-		(win.bottom - bar.getBoundingClientRect().bottom);
+		(win.bottom - boxOf(bar).bottom);
 	return lastEnd - win.top - spare + Math.max(frame.bottom, under);
 }
 
@@ -107,7 +124,7 @@ function sideTitledSmallestSize(
 	grow: DOMRect | undefined,
 ): [number, number] {
 	const bar = own(el, ".classicyWindowTitleBar")[0];
-	const barRect = bar?.getBoundingClientRect();
+	const barRect = bar && boxOf(bar);
 	const barEnd =
 		barRect && drawn(barRect)
 			? Math.max(frame.left, barRect.right - win.left)
@@ -115,7 +132,7 @@ function sideTitledSmallestSize(
 
 	// A title area squeezed to no height still has its place in the column.
 	const title = own(el, ".classicyWindowTitle")[0];
-	const titleRect = title?.getBoundingClientRect();
+	const titleRect = title && boxOf(title);
 	const height =
 		bar && titleRect && (titleRect.width > 0 || titleRect.height > 0)
 			? sideColumnHeight(el, win, frame, bar, title)
@@ -165,7 +182,7 @@ export function classicyWindowSmallestSize(
 	el: HTMLElement,
 	chrome: [number, number],
 ): [number, number] {
-	const win = el.getBoundingClientRect();
+	const win = boxOf(el);
 	if (!drawn(win)) return [0, 0];
 	const style = getComputedStyle(el);
 	const frame: Frame = {
@@ -174,10 +191,8 @@ export function classicyWindowSmallestSize(
 		top: px(style.paddingTop) + px(style.borderTopWidth),
 		bottom: px(style.paddingBottom) + px(style.borderBottomWidth),
 	};
-	const growRect = own(
-		el,
-		".classicyWindowResizer",
-	)[0]?.getBoundingClientRect();
+	const growEl = own(el, ".classicyWindowResizer")[0];
+	const growRect = growEl && boxOf(growEl);
 	const grow = growRect && drawn(growRect) ? growRect : undefined;
 
 	// Whole pixels, up (a thousandth of slack for the rects' float noise).
@@ -193,7 +208,7 @@ export function classicyWindowSmallestSize(
 		el,
 		'.classicyWindowTitleBar, [data-classicy-part="window-menu-bar"]',
 	)
-		.map((part) => part.getBoundingClientRect())
+		.map(boxOf)
 		.filter(drawn);
 	const topEnd = Math.max(0, ...top.map((rect) => rect.bottom - win.top));
 
@@ -205,7 +220,7 @@ export function classicyWindowSmallestSize(
 	let growLeft = 0;
 	let growRight = 0;
 	for (const growEl of own(el, ".classicyWindowResizer")) {
-		const grow = growEl.getBoundingClientRect();
+		const grow = boxOf(growEl);
 		if (!drawn(grow)) continue;
 		const corner = growEl.getAttribute("data-classicy-corner");
 		height =

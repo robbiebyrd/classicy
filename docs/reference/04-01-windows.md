@@ -930,7 +930,11 @@ pixels.
   `classicyWindowDocument`. Under a package without the key, and on a
   `modal`, the window is a document window in every respect. The window's
   record says which of the two is drawn, and follows a change of the prop or
-  of the package while the window is open. To the lists that read the record
+  of the package while the window is open. A window closed to its tab at such
+  a change is a collapsed document window, which a double click on its title
+  bar opens. Where that would do nothing (`collapsable={false}`, or the
+  desktop's `doubleClickTitleToCollapse` preference off) the change opens the
+  window. To the lists that read the record
   a pop-up window is a document window, except that collapsing or expanding
   every window at once (Option-click on a collapse box) passes it by.
 - **Its place.** The window's bottom edge is the desktop's, open or closed,
@@ -948,7 +952,9 @@ pixels.
   as its content, and the only part of the bar that takes a press. The
   package's stylesheet says where on the window it sits.
 - **Opening and closing.** A click on the tab opens a closed window, which
-  also comes to the front, and closes an open one. Closed is the window's
+  also comes to the front, and closes an open one. A double click does no
+  more than its first click: what the tab leaves under the pointer does not
+  get the second press. Closed is the window's
   ordinary `collapsed`: the record's flag, the `collapsed` class, and the
   events `ClassicyWindowCollapse` and `ClassicyWindowExpand`. A new pop-up
   window opens open. An open one closes by itself when it leaves the front:
@@ -961,7 +967,9 @@ pixels.
   at the package's usual corner. Each says which it is in
   `data-classicy-corner` (`top-left` or `top-right`), which a package reads
   to place and draw it. The opposite side and the bottom edge stay where
-  they are.
+  they are. Under Platinum a `header` holds both boxes. Without one, the
+  window's vertical scroll bar starts below the right box; a `"status"`
+  header is under the contents, so there the box lies over the bar's top.
 - **Sliding a closed tab.** A closed tab dragged sideways slides along the
   bottom edge, however high the pointer goes, and stays closed where it is
   let go, held on the desktop.

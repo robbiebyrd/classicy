@@ -213,6 +213,43 @@ describe("ClassicyWindow small scroll bars", () => {
 		expect(byId("in-placard").classList.contains(SMALL_AREA)).toBe(false);
 	});
 
+	it("measures its smallest size again when the size of its bars changes", () => {
+		registerSmallBarsPackage();
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: Element) {
+				if (this.matches(".classicyWindow")) return new DOMRect(0, 0, 300, 200);
+				if (this.matches(".classicyWindowTitleBar"))
+					return new DOMRect(0, 0, 300, 20);
+				// The grow box is as large as the bars it stands between.
+				if (this.matches(".classicyWindowResizer"))
+					return this.closest(`.${SMALL}`)
+						? new DOMRect(289, 189, 11, 11)
+						: new DOMRect(283, 183, 17, 17);
+				return new DOMRect(0, 0, 0, 0);
+			},
+		);
+		const minimum = (root: HTMLElement) => root.style.minHeight;
+		const ui = (scrollBarSize?: "small" | "normal") => (
+			<ClassicyWindow
+				id="TestWindow"
+				appId="TestApp"
+				title="Test"
+				resizable
+				minimumSize={[0, 0]}
+				scrollBarSize={scrollBarSize}
+			>
+				<p>content</p>
+			</ClassicyWindow>
+		);
+		const view = render(ui("small"));
+		const root = byId("TestApp_TestWindow");
+		expect(minimum(root)).toBe("31px");
+		view.rerender(ui("normal"));
+		expect(minimum(root)).toBe("37px");
+		view.rerender(ui("small"));
+		expect(minimum(root)).toBe("31px");
+	});
+
 	it("gives a window inside a small one its own answer", () => {
 		registerSmallBarsPackage();
 		// The desktop's root, which a modal window is portaled into.

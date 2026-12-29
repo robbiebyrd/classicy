@@ -4,6 +4,7 @@
 // lays nothing out, so each part's box is given here; the geometry is what
 // Chromium drew for SimpleText's Read Me.txt window under each package.
 import { afterEach, describe, expect, it } from "vitest";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import { classicyWindowSmallestSize } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal";
 
 type Box = [left: number, top: number, width: number, height: number];
@@ -151,6 +152,7 @@ const sideColumnOf = (height: number) => {
 const chrome = (pad: number): [number, number] => [2 * pad + 2, 2 * pad + 2];
 
 afterEach(() => {
+	setClassicyUiScaleReader(() => 1);
 	document.body.replaceChildren();
 });
 
@@ -418,6 +420,44 @@ describe("classicyWindowSmallestSize", () => {
 			Math.ceil(23 + (611.59375 - 571) - 11.6),
 			38,
 		]);
+	});
+
+	// Every box is drawn at the interface's scale, and no computed length or
+	// stored size knows of it.
+	it.each<[string, () => HTMLElement, [number, number], [number, number]]>([
+		["a side bar", () => sideColumnOf(200), [2, 2], [10, 59]],
+		[
+			"a side bar with no title area",
+			() => sideWindowWith({ grow: [185, 45, 15, 15] }),
+			[2, 2],
+			[23, 30],
+		],
+		[
+			"a bar on top",
+			() =>
+				windowWith({
+					win: [0, 0, 200, 100],
+					pad: 4,
+					title: [5, 20],
+					controls: [
+						["close", 10, 13],
+						["zoom", 170, 13],
+					],
+					grow: [180, 80, 15, 15],
+				}),
+			chrome(4),
+			[43, 35],
+		],
+	])("counts in layout pixels under an interface scale (%s)", (_, draw, frame, size) => {
+		const win = draw();
+		expect(classicyWindowSmallestSize(win, frame)).toEqual(size);
+		const scale = 1.5;
+		setClassicyUiScaleReader(() => scale);
+		for (const el of [win, ...win.querySelectorAll("*")]) {
+			const { left, top, width, height } = el.getBoundingClientRect();
+			at(el, [left * scale, top * scale, width * scale, height * scale]);
+		}
+		expect(classicyWindowSmallestSize(win, frame)).toEqual(size);
 	});
 
 	it("is nothing where nothing is laid out", () => {
