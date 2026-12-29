@@ -47,11 +47,28 @@ it("builds the button from its record when the compositor fails", async () => {
 	expect(rules.scheme).toContain(
 		`${scope} button.classicyButton { background: url("data:image/png;base64,`,
 	);
-	// The button shows through the ring, whatever its art has in the middle.
-	const [push, ring] = models;
-	const face = push.draw("normal", 97, 27);
-	const around = ring.draw("normal", 105, 35);
+	expect(models).toHaveLength(5);
+});
+
+it("shows the button through a ring whose art has a middle", async () => {
+	const filled: SchemeSource = {
+		...source,
+		element(id) {
+			const found = source.element(id);
+			if (id === -10231) found?.image.data.fill(255);
+			return found;
+		},
+	};
+	const { models } = await convertButtons(
+		filled,
+		scopeOf("test"),
+		new ArtStore(),
+	);
+	const face = models[0].draw("normal", 97, 27);
+	const around = models[1].draw("normal", 105, 35);
 	if (!face || !around) throw new Error("no drawing");
-	const inside = { x: 9, y: 9, w: 79, h: 9 };
-	expect(crop(around, { ...inside, x: 13, y: 13 })).toEqual(crop(face, inside));
+	// The corners of the ring's record are 9 pixels, 5 of them in the button.
+	const inside = { x: 5, y: 5, w: 87, h: 17 };
+	expect(crop(around, { ...inside, x: 9, y: 9 })).toEqual(crop(face, inside));
+	expect(crop(around, { x: 8, y: 8, w: 1, h: 1 }).data[0]).toBe(255);
 });
