@@ -126,6 +126,13 @@ export type ClassicySystemArtKey =
 	| "trashEmpty"
 	| "trashFull"
 	| "aliasBadge"
+	// The badge of a shared item, of a mounted one, of a locked one and of one
+	// with a script attached. A package may register a picture for each, and
+	// nothing in the core reads them yet.
+	| "sharedBadge"
+	| "mountedBadge"
+	| "lockedBadge"
+	| "scriptBadge"
 	| "helpButton"
 	| "helpButtonPressed"
 	| "aboutLogo"
@@ -1227,6 +1234,10 @@ const SYSTEM_ART_FORMS: Record<ClassicySystemArtKey, "image" | "pixelArt"> = {
 	trashEmpty: "image",
 	trashFull: "image",
 	aliasBadge: "image",
+	sharedBadge: "image",
+	mountedBadge: "image",
+	lockedBadge: "image",
+	scriptBadge: "image",
 	helpButton: "image",
 	helpButtonPressed: "image",
 	aboutLogo: "image",

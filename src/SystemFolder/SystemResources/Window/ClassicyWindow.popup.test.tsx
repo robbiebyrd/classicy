@@ -817,6 +817,24 @@ describe("resizing a pop-up window", () => {
 		expect(root().style.left).toBe("70px");
 	});
 
+	// A converted scheme sets `resizeOffset: "grab"`: the offset is the
+	// pressed corner's, not the layout's grow box corner's.
+	it.each<[Corner, [number, number], [number, number]]>([
+		["top-left", [-40, -30], [70, 110]],
+		["top-right", [40, -30], [110, 110]],
+	])("grows from the %s corner under resizeOffset grab", async (corner, by, position) => {
+		await renderPopup({
+			...POPUP_LAYOUT,
+			window: { ...POPUP_LAYOUT.window, resizeOffset: "grab" },
+		});
+		press(corner);
+		fireEvent.mouseMove(document.body, at(corner));
+		expect(drawnSize()).toEqual(["350px", "200px"]);
+		fireEvent.mouseMove(document.body, at(corner, by));
+		fireEvent.mouseUp(document.body, at(corner, by));
+		expect(stored()).toEqual({ position, size: [390, 230] });
+	});
+
 	// Let go over the window, the release is the window's own handler's.
 	it("stores the same when it is let go over the window", async () => {
 		await renderPopup();

@@ -1,0 +1,59 @@
+{
+	"name": "@classicy/kaleidoscope-converter",
+	"version": "4.7.7",
+	"description": "Convert a Kaleidoscope scheme into a Classicy Appearance Package.",
+	"keywords": [
+		"classicy",
+		"appearance-package",
+		"kaleidoscope",
+		"macos-classic",
+		"converter"
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/robbiebyrd/classicy",
+		"directory": "packages/kaleidoscope-converter"
+	},
+	"author": "Robbie Byrd <me@robbiebyrd.com>",
+	"license": "Unlicense",
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"bin": {
+		"classicy-kaleidoscope-converter": "bin/classicy-kaleidoscope-converter.js"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"bin",
+		"dist",
+		"vendor",
+		"README.md",
+		"LICENSE",
+		"THIRD_PARTY_NOTICES"
+	],
+	"engines": {
+		"node": "^20.19.0 || >=22.12.0"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json && node scripts/buildInherited.ts dist/inherited.css && node scripts/verifyDist.ts",
+		"prepack": "pnpm run build",
+		"test": "vitest run && vitest run --config vitest.registration.config.ts",
+		"check:pixels": "node scripts/checkPixels.ts",
+		"check:schemes": "node scripts/checkSchemes.ts",
+		"check:host": "node scripts/checkHost.ts"
+	},
+	"dependencies": {
+		"@khawkins98/scriptoscope": "0.11.0",
+		"pngjs": "^7.0.0"
+	},
+	"devDependencies": {
+		"@classicy/appearance-platinum": "workspace:*",
+		"@classicy/classicy": "workspace:*"
+	}
+}

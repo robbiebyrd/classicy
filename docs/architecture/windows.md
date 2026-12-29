@@ -368,6 +368,22 @@ report holds the captures):
   stored places kept (a click stores nothing; a press on a held icon draws
   it where it is held until it moves), so they return when the desktop
   grows back.
+- **A grow-box resize adds an offset to the pointer's distance** from the
+  anchored corner (`computeClassicyWindowResize`'s `fudge`,
+  `Window/ClassicyWindowResize.ts`), and the package's
+  `layout.window.resizeOffset` says which. `"inset"` (none declared) is
+  `--window-resize-inset` on both axes, right for a thin even border;
+  where the frame is thicker, the window's first move takes up the
+  difference and it jumps. `"grab"` is the press's own offset on each axis,
+  the content size less that distance (`computeClassicyWindowGrabOffset`),
+  so a pointer that has not moved gives the size back and the corner then
+  follows it. That size is the one drawn: the minimum, where a resize past
+  it stored a smaller one. The offset is measured once, at the press
+  (`startResizeWindow`), from the pointer as the moves have it: in layout
+  pixels and held to the desktop's box. The key exists for packages whose
+  frame is not a thin even border: one thick on some sides, or different
+  from one window kind to the next. Frame-edge and keyboard sizing use
+  neither offset.
 - **A drag follows `DragWindow`** (`Window/ClassicyWindowDrag.internal.ts`):
   the rule is the pointer's, never the window's. While the pointer is inside
   the bounds (the desktop four pixels in from each edge and from the menu

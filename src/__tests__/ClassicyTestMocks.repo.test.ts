@@ -67,6 +67,10 @@ const EXTENSIONS = ["", ".ts", ".tsx", ".js", ".mjs", ".json", ".d.ts"];
 
 const isFile = (p: string): boolean => existsSync(p) && statSync(p).isFile();
 
+/** A folder and those above it as far as `top`, where Node looks for packages. */
+const foldersUpTo = (top: string, folder: string): string[] =>
+	folder === top ? [top] : [folder, ...foldersUpTo(top, path.dirname(folder))];
+
 /** Whether a mocked module path resolves to a file, folder index or package. */
 const resolves = ({ file, target }: Mock): boolean => {
 	const bare = target.replace(/\?.*$/, "");
@@ -89,9 +93,9 @@ const resolves = ({ file, target }: Mock): boolean => {
 			? bare.split("/").slice(0, 2).join("/")
 			: bare.split("/")[0];
 		return [
-			path.join(ROOT, "node_modules", name),
-			path.join(ROOT, "packages/appearance/platinum/node_modules", name),
-		].some((dir) => existsSync(dir));
+			...foldersUpTo(ROOT, path.dirname(path.join(ROOT, file))),
+			path.join(ROOT, "packages/appearance/platinum"),
+		].some((dir) => existsSync(path.join(dir, "node_modules", name)));
 	}
 	return (
 		EXTENSIONS.some((ext) => isFile(base + ext)) ||

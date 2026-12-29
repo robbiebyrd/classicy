@@ -1,0 +1,21 @@
+import type { ConvertPart, ElementRow } from "../parts.ts";
+import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
+import { convertMenus, MENU_ROWS } from "./menus.ts";
+import { convertScrollBars, SCROLL_BAR_ROWS } from "./scrollBars.ts";
+import { convertSmallControls, SMALL_CONTROL_ROWS } from "./smallControls.ts";
+import { convertWindows } from "./windows.ts";
+
+/**
+ * Every converter, in the order of the report. `rows` are the parts to report
+ * as not converted when the converter throws; the windows look after their own.
+ */
+export const PARTS: readonly {
+	rows: readonly ElementRow[];
+	convert: ConvertPart;
+}[] = [
+	{ rows: [], convert: convertWindows },
+	{ rows: BUTTON_ROWS, convert: convertButtons },
+	{ rows: SMALL_CONTROL_ROWS, convert: convertSmallControls },
+	{ rows: SCROLL_BAR_ROWS, convert: convertScrollBars },
+	{ rows: MENU_ROWS, convert: convertMenus },
+];

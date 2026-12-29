@@ -1,0 +1,445 @@
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ArtStore, scopeOf } from "../emit/sheet.ts";
+import { drawStrip, stripFromArt } from "../models/strip.ts";
+import type { Converted } from "../parts.ts";
+import {
+	createImage,
+	crop,
+	dataUri,
+	differingPixels,
+	type Image,
+	paste,
+	type Rect,
+} from "../pixels.ts";
+import { readScheme, type SchemeSource } from "../read.ts";
+import { withoutElements } from "../testing/sources.ts";
+import { PARTS } from "./index.ts";
+import { convertScrollBars, SCROLL_BAR_ROWS } from "./scrollBars.ts";
+
+const scope = scopeOf("kaleidoscope-test");
+/** What every selector holds: the bars of a utility window stay Platinum's. */
+const OUTSIDE = ":not(.classicyWindowUtility *)";
+const HORIZONTAL = `.classicyScrollBarHorizontal${OUTSIDE}`;
+const VERTICAL = `.classicyScrollBarVertical${OUTSIDE}`;
+const START = '[data-classicy-part="scroll-arrow-start"]';
+const TRACK = '[data-classicy-part="scroll-track"]';
+const END = '[data-classicy-part="scroll-arrow-end"]';
+const THUMB = '[data-classicy-part="scroll-thumb"]';
+
+let source: SchemeSource;
+let converted: Converted;
+beforeAll(async () => {
+	source = await readScheme(
+		new Uint8Array(
+			readFileSync(
+				new URL(
+					"../../test/fixtures/scriptoscope-reference/scheme.rsrc",
+					import.meta.url,
+				),
+			),
+		),
+	);
+	converted = await convertScrollBars(source, scope, new ArtStore());
+});
+afterAll(() => source.dispose());
+
+const artOf = (id: number): Image => {
+	const found = source.element(id);
+	if (!found) throw new Error(`the scheme has no element ${id}`);
+	return found.image;
+};
+const urlOf = (image: Image) => `url("${dataUri(image)}")`;
+const pieceOf = (id: number, rect: Rect) => urlOf(crop(artOf(id), rect));
+
+/** The first and the last 16 by 16 pixels of a strip, and the pixel between. */
+const FIRST = { x: 0, y: 0, w: 16, h: 16 };
+const LAST_ACROSS = { x: 17, y: 0, w: 16, h: 16 };
+const LAST_DOWN = { x: 0, y: 17, w: 16, h: 16 };
+const MIDDLE_ACROSS = { x: 16, y: 0, w: 1, h: 16 };
+const MIDDLE_DOWN = { x: 0, y: 16, w: 16, h: 1 };
+
+const rulesOf = (css: string) =>
+	[...css.matchAll(/^(.+?) \{ (.*) \}$/gm)].map(([, selector, body]) => ({
+		selector,
+		body,
+	}));
+
+/** The declarations of the one rule with this selector. */
+const bodyOf = (selector: string, { rules }: Converted = converted) => {
+	const found = rulesOf(rules.scheme).filter(
+		(each) => each.selector === `${scope} ${selector}`,
+	);
+	expect(found, selector).toHaveLength(1);
+	return found[0].body;
+};
+
+const sprite = (url: string) =>
+	`background: ${url} no-repeat; background-origin: border-box; image-rendering: pixelated`;
+
+/** The source with another picture for one element; `owned` stays as it is. */
+const withArt = (
+	id: number,
+	change: (image: Image) => Image,
+): SchemeSource => ({
+	...source,
+	element(wanted) {
+		const found = source.element(wanted);
+		return found && wanted === id
+			? { ...found, image: change(found.image) }
+			: found;
+	},
+});
+
+const reportsOf = async (changed: SchemeSource) =>
+	(await convertScrollBars(changed, scope, new ArtStore())).reports;
+
+describe("convertScrollBars", () => {
+	it("converts both bars exactly", () => {
+		expect(
+			converted.reports.filter(({ status }) => status !== "unused"),
+		).toEqual([
+			{
+				part: "scroll-bar.horizontal",
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: ["120x16", "201x16"],
+			},
+			{
+				part: "scroll-bar.vertical",
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: ["16x120", "16x201"],
+			},
+		]);
+	});
+
+	// One pixel of one form is changed, and Scriptoscope still draws the
+	// scheme's own: it differs once in each composition that shows it, at the
+	// two lengths.
+	it.each([
+		["the left arrow", -8286, 8, "normal at three values, down, thumb", 10],
+		["the right arrow", -8286, 25, "normal at three values, up, thumb", 10],
+		["the pressed left arrow", -8285, 8, "up", 2],
+		["the pressed right arrow", -8285, 25, "down", 2],
+		["the thumb", -10206, 11, "normal at three values, up, down", 10],
+		["the pressed thumb", -10205, 11, "thumb", 2],
+		["the bar with nothing to scroll", -8287, 8, "disabled", 2],
+		["the inactive bar", -8288, 8, "inactive", 2],
+	])("checks %s", async (_, id, x, _compositions, count) => {
+		const changed = withArt(id, (image) => {
+			const dot = createImage(1, 1);
+			dot.data.set([1, 2, 3, 255]);
+			paste(image, dot, x, 8);
+			return image;
+		});
+		const reports = await reportsOf(changed);
+		expect(reports[0]).toEqual({
+			part: "scroll-bar.horizontal",
+			status: "approximate",
+			differingPixels: count,
+			checkedSizes: ["120x16", "201x16"],
+		});
+		expect(
+			reports.find(({ part }) => part === "scroll-bar.vertical")?.status,
+		).toBe("exact");
+	});
+
+	it("sets the bar's thickness through the theme", () => {
+		expect(converted.measurements).toEqual({ window: { scrollbarSize: 16 } });
+	});
+
+	it("puts one arrow at each end", () => {
+		expect(bodyOf(`${HORIZONTAL} ${START}`)).toBe(
+			`order: 10; ${sprite(pieceOf(-8286, FIRST))}`,
+		);
+		expect(bodyOf(`${HORIZONTAL} ${END}`)).toBe(
+			sprite(pieceOf(-8286, LAST_ACROSS)),
+		);
+		expect(bodyOf(`${HORIZONTAL} ${START}.pressed`)).toBe(
+			sprite(pieceOf(-8285, FIRST)),
+		);
+		expect(bodyOf(`${HORIZONTAL} ${END}.pressed`)).toBe(
+			sprite(pieceOf(-8285, LAST_ACROSS)),
+		);
+		expect(bodyOf(`${VERTICAL} ${START}`)).toBe(
+			`order: 10; ${sprite(pieceOf(-8278, FIRST))}`,
+		);
+		expect(bodyOf(`${VERTICAL} ${END}`)).toBe(
+			sprite(pieceOf(-8278, LAST_DOWN)),
+		);
+		expect(bodyOf(`${VERTICAL} ${START}.pressed`)).toBe(
+			sprite(pieceOf(-8277, FIRST)),
+		);
+		expect(bodyOf(`${VERTICAL} ${END}.pressed`)).toBe(
+			sprite(pieceOf(-8277, LAST_DOWN)),
+		);
+	});
+
+	it("tiles the track", async () => {
+		const BOX = "background-origin: border-box; image-rendering: pixelated";
+		// The fixture's middle is one pixel long.
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}`)).toBe(
+			`background: ${pieceOf(-8286, MIDDLE_ACROSS)} 0 0 / 100% 16px no-repeat; ${BOX}`,
+		);
+		expect(bodyOf(`${VERTICAL} ${TRACK}`)).toBe(
+			`background: ${pieceOf(-8278, MIDDLE_DOWN)} 0 0 / 16px 100% no-repeat; ${BOX}`,
+		);
+
+		// A middle of two pixels, which are not alike.
+		const middle = createImage(2, 16);
+		for (let i = 0; i < 32; i++) middle.data.set([i, 0, 0, 255], i * 4);
+		const longer = withArt(-8286, (image) => {
+			const art = createImage(34, 16);
+			paste(art, image, 0, 0);
+			paste(art, crop(image, LAST_ACROSS), 18, 0);
+			paste(art, middle, 16, 0);
+			return art;
+		});
+		const tiled = await convertScrollBars(longer, scope, new ArtStore());
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}`, tiled)).toBe(
+			`background: ${urlOf(middle)} 0 0 repeat-x; ${BOX}`,
+		);
+	});
+
+	it("fixes the thumb's length", () => {
+		expect(bodyOf(`${HORIZONTAL} ${THUMB}`)).toBe(
+			`${sprite(urlOf(artOf(-10206)))}; min-width: 23px; max-width: 23px`,
+		);
+		expect(bodyOf(`${VERTICAL} ${THUMB}`)).toBe(
+			`${sprite(urlOf(artOf(-10208)))}; min-height: 23px; max-height: 23px`,
+		);
+		expect(bodyOf(`${HORIZONTAL} ${THUMB}.dragging`)).toBe(
+			sprite(urlOf(artOf(-10205))),
+		);
+		expect(bodyOf(`${VERTICAL} ${THUMB}.dragging`)).toBe(
+			sprite(urlOf(artOf(-10207))),
+		);
+	});
+
+	it("draws a bar with nothing to scroll and an inactive bar", () => {
+		for (const [state, across, down] of [
+			["fits", -8287, -8279],
+			["inactive", -8288, -8280],
+		] as const) {
+			const horizontal = `.classicyScrollBar.${state}${HORIZONTAL}`;
+			const vertical = `.classicyScrollBar.${state}${VERTICAL}`;
+			expect(bodyOf(`${horizontal} ${START}`)).toBe(
+				sprite(pieceOf(across, FIRST)),
+			);
+			expect(bodyOf(`${horizontal} ${TRACK}`)).toContain(
+				`${pieceOf(across, MIDDLE_ACROSS)} 0 0 / 100% 16px no-repeat`,
+			);
+			expect(bodyOf(`${horizontal} ${END}`)).toBe(
+				sprite(pieceOf(across, LAST_ACROSS)),
+			);
+			expect(bodyOf(`${vertical} ${START}`)).toBe(sprite(pieceOf(down, FIRST)));
+			expect(bodyOf(`${vertical} ${TRACK}`)).toContain(
+				`${pieceOf(down, MIDDLE_DOWN)} 0 0 / 16px 100% no-repeat`,
+			);
+			expect(bodyOf(`${vertical} ${END}`)).toBe(
+				sprite(pieceOf(down, LAST_DOWN)),
+			);
+		}
+		for (const bar of [HORIZONTAL, VERTICAL])
+			expect(bodyOf(`.classicyScrollBar.inactive${bar} ${THUMB}`)).toBe(
+				"visibility: hidden",
+			);
+		// Of two rules as specific as each other the later one counts: a bar can
+		// be in both states, and its window's is the one to show.
+		const selectors = rulesOf(converted.rules.scheme).map(
+			({ selector }) => selector,
+		);
+		const at = (state: string, bar: string) =>
+			selectors.indexOf(`${scope} .classicyScrollBar.${state}${bar} ${START}`);
+		for (const bar of [HORIZONTAL, VERTICAL])
+			expect(at("inactive", bar)).toBeGreaterThan(at("fits", bar));
+	});
+
+	it("clears what Platinum paints on the parts, and leaves their boxes", () => {
+		const reset = rulesOf(converted.rules.reset);
+		expect(reset.map(({ selector }) => selector)).toEqual(
+			[HORIZONTAL, VERTICAL].map((bar) =>
+				[START, TRACK, END, THUMB]
+					.map((part) => `${scope} ${bar} ${part}`)
+					.join(", "),
+			),
+		);
+		for (const { body } of reset)
+			expect(body).toBe(
+				"border-color: transparent; border-radius: 0; box-shadow: none; background-color: transparent; background-image: none",
+			);
+	});
+
+	it("lists the double-headed, the small and the ghost forms as unused", () => {
+		const unused = converted.reports.filter(
+			({ status }) => status === "unused",
+		);
+		// The scheme has no inactive art for a double-headed bar.
+		const small = Array.from({ length: 22 }, (_, i) => 8270 - i).filter(
+			(id) => id !== 8266 && id !== 8258,
+		);
+		expect(unused.map(({ part }) => part)).toEqual([
+			"scroll-bar.horizontal#ghost",
+			"scroll-bar.horizontal#doubleFits",
+			"scroll-bar.horizontal#double",
+			"scroll-bar.horizontal#doublePressed",
+			"scroll-bar.vertical#ghost",
+			"scroll-bar.vertical#doubleFits",
+			"scroll-bar.vertical#double",
+			"scroll-bar.vertical#doublePressed",
+			...small.map((id) => `scroll-bar.small#small${id}`),
+		]);
+	});
+
+	it("leaves a utility window's bars alone", () => {
+		const { reset, scheme } = converted.rules;
+		const selectors = [...rulesOf(reset), ...rulesOf(scheme)].flatMap(
+			({ selector }) => selector.split(", "),
+		);
+		// Four parts to reset in each bar; seven rules, and seven for its states.
+		expect(selectors).toHaveLength(36);
+		for (const selector of selectors) expect(selector).toContain(OUTSIDE);
+	});
+
+	it("draws a pressed bar from the normal art where the scheme has no other", async () => {
+		const [report] = await reportsOf(withoutElements(source, [-8285]));
+		expect(report).toMatchObject({
+			part: "scroll-bar.horizontal",
+			status: "approximate",
+			reason: "no pressed art; the normal art is used",
+		});
+		const bare = await convertScrollBars(
+			withoutElements(source, [-8287, -8288]),
+			scope,
+			new ArtStore(),
+		);
+		expect(bare.reports[0].reason).toBe("no fits art; the normal art is used");
+		expect(
+			bodyOf(`.classicyScrollBar.inactive${HORIZONTAL} ${START}`, bare),
+		).toBe(sprite(pieceOf(-8286, FIRST)));
+	});
+
+	it("keeps Platinum's bar where the scheme has no art for one", async () => {
+		const NO_ART = "the scheme has no art for it";
+		const one = await convertScrollBars(
+			withoutElements(source, [-8286]),
+			scope,
+			new ArtStore(),
+		);
+		expect(one.reports[0]).toEqual({
+			part: "scroll-bar.horizontal",
+			status: "not-converted",
+			reason: NO_ART,
+		});
+		expect(one.rules.reset + one.rules.scheme).not.toContain(HORIZONTAL);
+		expect(one.models.map(({ part }) => part)).toEqual(["scroll-bar.vertical"]);
+		expect(one.measurements).toEqual({ window: { scrollbarSize: 16 } });
+
+		// A track with no thumb would be half a bar.
+		const none = await convertScrollBars(
+			withoutElements(source, [-8278, -10206]),
+			scope,
+			new ArtStore(),
+		);
+		expect(none.reports.filter(({ status }) => status !== "unused")).toEqual(
+			["scroll-bar.horizontal", "scroll-bar.vertical"].map((part) => ({
+				part,
+				status: "not-converted",
+				reason: NO_ART,
+			})),
+		);
+		expect(none.rules).toEqual({ reset: "", scheme: "" });
+		expect(none.measurements).toEqual({});
+	});
+
+	it("goes on with one bar when the other cannot be converted", async () => {
+		const broken = withArt(-8286, () => {
+			throw new Error("broken");
+		});
+		const reports = await reportsOf(broken);
+		expect(reports[0]).toEqual({
+			part: "scroll-bar.horizontal",
+			status: "not-converted",
+			reason: "could not be converted: broken",
+		});
+		expect(reports).toContainEqual(
+			expect.objectContaining({ part: "scroll-bar.vertical", status: "exact" }),
+		);
+	});
+
+	it("is unchecked where Scriptoscope draws nothing", async () => {
+		const [report] = await reportsOf({
+			...source,
+			owned: null as unknown as SchemeSource["owned"],
+		});
+		expect(report).toEqual({
+			part: "scroll-bar.horizontal",
+			status: "unchecked",
+			reason: "Scriptoscope has no drawing to check it against",
+		});
+	});
+});
+
+describe("the models of the bars", () => {
+	it("draw each state as the page does, with the thumb where it rests", () => {
+		expect(converted.models.map(({ part }) => part)).toEqual([
+			"scroll-bar.horizontal",
+			"scroll-bar.vertical",
+		]);
+		const [horizontal, vertical] = converted.models;
+		expect(horizontal.states).toEqual([
+			"normal",
+			"pressedUp",
+			"pressedDown",
+			"thumbPressed",
+			"fits",
+			"inactive",
+		]);
+		const expected = drawStrip(stripFromArt(artOf(-8286), "x"), 120);
+		paste(expected, artOf(-10206), 16, 0);
+		const drawn = horizontal.draw("normal", 120, 16);
+		expect(drawn && differingPixels(drawn, expected)).toBe(0);
+
+		// The arrow at the end is held until the thumb is at the track's end.
+		const held = drawStrip(stripFromArt(artOf(-8286), "x"), 120);
+		paste(held, crop(artOf(-8285), LAST_ACROSS), 104, 0);
+		paste(held, artOf(-10206), 81, 0);
+		const down = horizontal.draw("pressedDown", 120, 16);
+		expect(down && differingPixels(down, held)).toBe(0);
+
+		const fits = vertical.draw("fits", 16, 120);
+		expect(
+			fits &&
+				differingPixels(fits, drawStrip(stripFromArt(artOf(-8279), "y"), 120)),
+		).toBe(0);
+	});
+
+	it("draw nothing for another state, another thickness or no room", () => {
+		const [horizontal, vertical] = converted.models;
+		expect(horizontal.draw("pressed", 120, 16)).toBeNull();
+		expect(horizontal.draw("normal", 120, 17)).toBeNull();
+		expect(vertical.draw("normal", 120, 16)).toBeNull();
+		// Two arrows and the thumb take 55 pixels.
+		expect(horizontal.draw("normal", 55, 16)).not.toBeNull();
+		expect(horizontal.draw("normal", 54, 16)).toBeNull();
+		expect(horizontal.draw("fits", 54, 16)).not.toBeNull();
+	});
+});
+
+it("lists the three rows, and converts them with the other parts", () => {
+	expect(SCROLL_BAR_ROWS.map(({ part }) => part)).toEqual([
+		"scroll-bar.horizontal",
+		"scroll-bar.vertical",
+		"scroll-bar.small",
+	]);
+	const [, , small] = SCROLL_BAR_ROWS;
+	expect(small.forms).toEqual({});
+	expect(Object.keys(small.unused)).toHaveLength(22);
+	expect(small.unused.small8270).toBe(-8270);
+	expect(small.unused.small8249).toBe(-8249);
+	expect(PARTS).toContainEqual({
+		rows: SCROLL_BAR_ROWS,
+		convert: convertScrollBars,
+	});
+});

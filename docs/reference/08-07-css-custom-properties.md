@@ -1209,8 +1209,11 @@ JS geometry reads the variables the window inherits from its desktop root
 `--window-zoom-margin` and `--window-resize-inset` are read at each zoom and
 resize gesture, so an override takes effect live; `--menu-bar-height` is read
 when a window mounts and again on a theme or menu-bar placement change, so an
-override made later reaches mounted windows at the next such change. Desktop
-Clean Up does not follow any of them: it reads the theme.
+override made later reaches mounted windows at the next such change. Under a
+package whose layout has `window.resizeOffset: "grab"`,
+`--window-resize-inset` has no effect: a resize takes its offset from the
+press (§8, "Layout declarations"). Desktop Clean Up does not follow any of
+them: it reads the theme.
 
 **Color helpers.** Stylesheets never hold a literal color. They use a
 `--color-*` token, or a variant of one from
@@ -1337,7 +1340,9 @@ the variable instead of hard-coding the number:
   on a page. It reads `--menu-bar-height` (once per active theme and
   menu-bar placement; also its viewport floor, `windowViewportFloor`),
   `--window-zoom-margin` (zoom) and `--window-resize-inset` (once per resize
-  gesture; the `fudge` it passes to `computeClassicyWindowResize`). Balloon help reads `--window-control-size`.
+  gesture; the `fudge` it passes to `computeClassicyWindowResize`, except
+  under a package with `window.resizeOffset: "grab"`, which does not use the
+  variable). Balloon help reads `--window-control-size`.
 - **The desktop-icon grid** has two forms, both returning
   `ClassicyDesktopIconMetrics { size, padding, cell }`:
   - `classicyDesktopIconMetrics(theme)` is pure, from the theme. Desktop

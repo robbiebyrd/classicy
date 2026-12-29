@@ -1,0 +1,841 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+	type Fill,
+	type FillMode,
+	type FrameState,
+	fitWindow,
+	type Run,
+	type Side,
+	type WindowModel,
+} from "../models/frame.ts";
+import { createImage, dataUri, type Image } from "../pixels.ts";
+import { readScheme, type SchemeSource } from "../read.ts";
+import { checksOf, frameRules, type WindowKind } from "./frameCss.ts";
+import { ArtStore, type Rules, scopeOf } from "./sheet.ts";
+
+const SCOPE = scopeOf("kaleidoscope-test");
+const DOCUMENT: WindowKind = {
+	selector: ".classicyWindow.classicyWindowDocument:not(.classicyWindowModal)",
+	titleBar: true,
+};
+const DIALOG: WindowKind = {
+	selector:
+		".classicyWindow.classicyWindowModal.classicyWindowModalFixed:not(.classicyWindowRed)",
+	titleBar: false,
+};
+
+const BAR = " > .classicyWindowTitleBar";
+const TEXT = `${BAR} .classicyWindowTitleText`;
+const LEFT = `${BAR} .classicyWindowTitleLeft`;
+const RIGHT = `${BAR} .classicyWindowTitleRight`;
+const CENTER = `${BAR} .classicyWindowTitleCenter`;
+const ICON = `${BAR} .classicyWindowIcon`;
+const BOXES = ["Close", "Zoom", "Collapse"].map(
+	(name) => `${BAR} .classicyWindow${name}Box`,
+);
+const control = (role: string) => `${BAR} [data-classicy-control="${role}"]`;
+
+/** Every selector of a text, with the values each property is given, in order. */
+function parse(css: string): Map<string, Record<string, string[]>> {
+	const rules = new Map<string, Record<string, string[]>>();
+	for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+		for (const selector of selectors.trim().split(",\n")) {
+			const values = rules.get(selector) ?? {};
+			for (const declaration of body
+				.split(/;\s/)
+				.filter((text) => /\S/.test(text))) {
+				const at = declaration.indexOf(":");
+				const property = declaration.slice(0, at).trim();
+				values[property] = [
+					...(values[property] ?? []),
+					declaration.slice(at + 1).trim(),
+				];
+			}
+			rules.set(selector, values);
+		}
+	return rules;
+}
+
+/** Looks up a rule of a kind; `part` follows the kind's selector. */
+const reader = (css: string, kind: WindowKind) => {
+	const rules = parse(css);
+	return (part: string) => rules.get(`${SCOPE} ${kind.selector}${part}`);
+};
+/** Each property's last value. */
+const last = (rule: Record<string, string[]> | undefined) =>
+	rule &&
+	Object.fromEntries(
+		Object.entries(rule).map(([name, values]) => [name, values.at(-1)]),
+	);
+
+let source: SchemeSource;
+let model: WindowModel;
+let dialog: WindowModel;
+let rules: Rules;
+beforeAll(async () => {
+	source = await readScheme(
+		new Uint8Array(
+			readFileSync(
+				new URL(
+					"../../test/fixtures/scriptoscope-reference/scheme.rsrc",
+					import.meta.url,
+				),
+			),
+		),
+	);
+	model = fitWindow(source, "document-window", "collapsed-document-window");
+	dialog = fitWindow(source, "dialog", null);
+	rules = frameRules(model, SCOPE, DOCUMENT, new ArtStore());
+});
+
+const rule = (part: string) => reader(rules.scheme, DOCUMENT)(part);
+const resetRule = (part: string) => reader(rules.reset, DOCUMENT)(part);
+const url = (image: Image | undefined) => {
+	if (!image) throw new Error("no picture");
+	return `url("${dataUri(image)}")`;
+};
+const active = () => {
+	if (!model.active) throw new Error("no model");
+	return model.active;
+};
+
+describe("frameRules on a document window", () => {
+	it("sets the window's padding to the frame's side and bottom insets and keeps content-box sizing", () => {
+		expect(rule("")?.padding).toEqual(["0 8px 14px 8px"]);
+		expect(rule("")).not.toHaveProperty("box-sizing");
+	});
+
+	it("publishes the title bar's height to the core", () => {
+		expect(rule("")?.["--window-contents-chrome-height"]).toEqual(["36px"]);
+	});
+
+	it("publishes the height above contents that have a header", () => {
+		// Platinum's strip is a control row with two lines above and two below.
+		const strip = "var(--control-row-height) + 4 * var(--window-border-size)";
+		expect(rule("")?.["--window-contents-header-chrome-height"]).toEqual([
+			`calc(36px + ${strip})`,
+		]);
+		const { scheme } = frameRules(dialog, SCOPE, DIALOG, new ArtStore());
+		expect(
+			reader(scheme, DIALOG)("")?.["--window-contents-header-chrome-height"],
+		).toEqual([`calc(0px + ${strip})`]);
+	});
+
+	it("turns the core's title rounding into a floor", () => {
+		expect(rule(`${BAR} .classicyWindowTitle`)?.left).toEqual(["-0.25px"]);
+		for (const area of [LEFT, RIGHT])
+			expect(rule(area)).toMatchObject({
+				position: ["relative"],
+				left: ["var(--classicy-title-snap, 0px)"],
+			});
+	});
+
+	it("sizes the title fills on whole pixels, with a fallback", () => {
+		expect(rule(`${LEFT}::before`)?.width).toEqual([
+			"100%",
+			"round(down, 100%, 1px)",
+		]);
+		expect(rule(`${RIGHT}::before`)?.width).toEqual([
+			"100%",
+			"round(up, 100%, 1px)",
+		]);
+	});
+
+	it("places each control box and its pressed picture", () => {
+		const places = {
+			close: { left: ["49px"], right: ["auto"] },
+			zoom: { left: ["auto"], right: ["38px"] },
+			collapse: { left: ["auto"], right: ["12px"] },
+		};
+		for (const { role, pressed } of active().widgets) {
+			expect(rule(control(role))).toEqual({
+				top: ["8px"],
+				...places[role],
+				width: ["20px"],
+				height: ["20px"],
+			});
+			expect(rule(`.active${control(role)}:active`)).toEqual({
+				background: [`${url(pressed)} 0 0 no-repeat`],
+				"image-rendering": ["pixelated"],
+			});
+		}
+		expect(active().widgets).toHaveLength(3);
+	});
+
+	it("draws the top side's runs on the bar, its fills beside the title and its plate behind it", () => {
+		const { lead, trail, before, after, title } = active().top;
+		expect(rule(BAR)?.background).toEqual([
+			`${url(lead?.image)} 0 0 no-repeat border-box, ${url(trail?.image)} 100% 0 no-repeat border-box`,
+		]);
+		const tiles = `${url(before?.fills[0].image)} 100% 0 repeat-x border-box`;
+		expect(rule(`${LEFT}::before`)?.background).toEqual([tiles]);
+		expect(rule(CENTER)?.background).toEqual([tiles]);
+		expect(rule(`${RIGHT}::before`)?.background).toEqual([
+			`${url(after?.fills[0].image)} 0 0 repeat-x border-box`,
+		]);
+		expect(rule(TEXT)?.background).toEqual([
+			`${url(title?.capBefore?.image)} 0 0 no-repeat border-box, ${url(title?.capAfter?.image)} 100% 0 no-repeat border-box, ${url(title?.plate.image)} 0 0 / 100% 36px no-repeat content-box`,
+		]);
+	});
+
+	it("lays the proxy icon on the title's own art, before its text", () => {
+		for (const state of [
+			"",
+			".inactive",
+			".collapsed",
+			".collapsed.inactive",
+		]) {
+			// The icon takes no room: the art of the title's text runs on
+			// behind it, and the text starts after it and a gap.
+			expect(rule(`${state}${ICON}`)).toEqual({
+				"z-index": ["1"],
+				"box-sizing": ["border-box"],
+				flex: ["none"],
+				width: ["16px"],
+				height: ["16px"],
+				margin: ["10px -21px 0 5px"],
+				padding: ["0"],
+			});
+			expect(rule(`${state}${ICON} + .classicyWindowTitleText > p`)).toEqual({
+				"margin-left": ["19px"],
+			});
+		}
+	});
+
+	it("keeps the proxy icon inside a low title bar", () => {
+		const low = (top: number, y: number, h: number) =>
+			withFrame({
+				insets: { ...active().insets, top },
+				titleRect: { ...active().titleRect, y, h },
+			})(ICON);
+		expect(low(20, 1, 10)).toMatchObject({
+			height: ["16px"],
+			margin: ["0px -21px 0 5px"],
+		});
+		expect(low(20, 9, 11)).toMatchObject({ margin: ["4px -21px 0 5px"] });
+		expect(low(12, 1, 10)).toMatchObject({
+			width: ["12px"],
+			height: ["12px"],
+			margin: ["0px -17px 0 5px"],
+		});
+	});
+
+	it("draws the bottom and the sides on the window's two pseudo-elements", () => {
+		const { bottom, left, right } = active();
+		const shared = {
+			content: ['""'],
+			position: ["absolute"],
+			"z-index": ["-1"],
+			"box-sizing": ["border-box"],
+			"pointer-events": ["none"],
+			"image-rendering": ["pixelated"],
+			left: ["0"],
+			right: ["0"],
+		};
+		expect(rule("::before")).toEqual({
+			...shared,
+			bottom: ["0"],
+			height: ["14px"],
+			padding: ["0 18px 0 8px"],
+			background: [
+				`${url(bottom?.lead?.image)} 0 0 no-repeat border-box, ${url(bottom?.trail?.image)} 100% 0 no-repeat border-box, ${url(bottom?.fills[0].image)} 0 0 repeat-x content-box`,
+			],
+		});
+		expect(rule("::after")).toEqual({
+			...shared,
+			top: ["36px"],
+			bottom: ["14px"],
+			padding: ["0px 0px 0px 0px"],
+			background: [
+				`${url(left?.fills[0].image)} 0 0 / 8px 100% no-repeat content-box, ${url(right?.fills[0].image)} 100% 0 / 8px 100% no-repeat content-box`,
+			],
+		});
+	});
+
+	it("draws the inactive and the collapsed states", () => {
+		const { inactive, collapsed } = model;
+		for (const [state, art] of [
+			["", model.active],
+			[".inactive", inactive],
+			[".collapsed", collapsed?.active],
+			[".collapsed.inactive", collapsed?.inactive],
+		] as const)
+			for (const [part, image] of [
+				[BAR, art?.top.lead?.image],
+				[`${LEFT}::before`, art?.top.before?.fills[0].image],
+				[`${RIGHT}::before`, art?.top.after?.fills[0].image],
+				[TEXT, art?.top.title?.capBefore?.image],
+				[TEXT, art?.top.title?.plate.image],
+			] as const)
+				expect(rule(`${state}${part}`)?.background[0]).toContain(url(image));
+		expect(rule(".inactive::before")?.background[0]).toContain(
+			url(inactive?.bottom?.lead?.image),
+		);
+		for (const state of [".collapsed", ".collapsed.inactive"])
+			expect(rule(state)).toMatchObject({
+				height: ["36px"],
+				"--window-collapsed-height": ["36px"],
+				padding: ["0 8px 0 8px"],
+			});
+		expect(rule(`.collapsed.active${control("zoom")}:active`)).toBeDefined();
+	});
+
+	it("writes no pressed box for an inactive window, which has none", () => {
+		const { inactive } = model;
+		if (!inactive) throw new Error("no model");
+		const { widgets } = active();
+		const art = new ArtStore();
+		const { scheme } = frameRules(
+			{
+				...model,
+				inactive: { ...inactive, widgets },
+				collapsed: {
+					active: { ...inactive, widgets },
+					inactive: { ...inactive, widgets },
+				},
+			},
+			SCOPE,
+			DOCUMENT,
+			art,
+		);
+		const read = reader(scheme, DOCUMENT);
+		for (const { role } of widgets) {
+			expect(read(`.inactive${control(role)}`)).toBeDefined();
+			expect(read(`.active${control(role)}:active`)).toBeDefined();
+			expect(read(`.collapsed.active${control(role)}:active`)).toBeDefined();
+		}
+		expect(scheme).not.toMatch(/\.inactive[^{]*:active/);
+		expect(
+			[...art.files().keys()].filter((name) => name.includes("pressed")),
+		).toHaveLength(6);
+	});
+
+	it("keeps a collapsed frame's bottom side and drops its sides", () => {
+		const { collapsed } = model;
+		if (!collapsed) throw new Error("no model");
+		const shut: FrameState = {
+			...collapsed.active,
+			insets: { ...collapsed.active.insets, bottom: 14 },
+			bottom: active().bottom,
+			left: active().left,
+			right: active().right,
+		};
+		const { scheme } = frameRules(
+			{ ...model, collapsed: { active: shut, inactive: null } },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		expect(read(".collapsed")).toMatchObject({
+			height: ["50px"],
+			"--window-collapsed-height": ["50px"],
+			padding: ["0 8px 0 8px"],
+		});
+		expect(read(".collapsed::before")).toMatchObject({
+			content: ['""'],
+			height: ["14px"],
+		});
+		expect(read(".collapsed::after")).toEqual({ content: ["none"] });
+	});
+
+	it("collapses to the open frame's top and bottom where the scheme has no collapsed form", () => {
+		const { scheme } = frameRules(
+			{ ...model, collapsed: null },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		for (const state of [".collapsed", ".collapsed.inactive"]) {
+			expect(read(state)).toMatchObject({
+				height: ["50px"],
+				"--window-collapsed-height": ["50px"],
+				padding: ["0 8px 0 8px"],
+			});
+			expect(read(`${state}::after`)).toEqual({ content: ["none"] });
+			expect(read(`${state}${BAR}`)).toBeUndefined();
+		}
+	});
+
+	it("draws an inactive window as the active one where the scheme has no art for it", () => {
+		const { scheme } = frameRules(
+			{ ...model, inactive: null, collapsed: null },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		expect(scheme).not.toContain(".inactive");
+		expect(scheme).not.toBe("");
+	});
+
+	it("declares no smallest size", () => {
+		for (const css of [rules.reset, rules.scheme])
+			expect(css).not.toMatch(/min-(width|height)/);
+	});
+
+	it("clears what Platinum paints on the same parts", () => {
+		expect(resetRule("")).toEqual({ border: ["0"], "box-shadow": ["none"] });
+		for (const pseudo of ["::before", "::after"])
+			expect(resetRule(pseudo)).toEqual({
+				inset: ["auto"],
+				width: ["auto"],
+				height: ["auto"],
+			});
+		expect(resetRule(`${BAR} .classicyWindowControlBox`)).toEqual({
+			"box-shadow": ["none"],
+			"flex-shrink": ["1"],
+		});
+		for (const box of BOXES)
+			expect(resetRule(box)).toEqual({
+				border: ["0"],
+				background: ["none"],
+				"box-sizing": ["content-box"],
+			});
+		for (const area of [LEFT, RIGHT])
+			expect(resetRule(area)).toEqual({ background: ["none"] });
+		expect(resetRule(TEXT)).toEqual({ "will-change": ["auto"] });
+		expect(resetRule(" > .classicyWindowContents")).toEqual({
+			border: ["0"],
+			"box-shadow": ["none"],
+		});
+	});
+
+	it("holds no !important and no selector outside its window", () => {
+		const shown = fitWindow(source, "titled-utility-window", null);
+		for (const [window, kind] of [
+			[model, DOCUMENT],
+			[dialog, DIALOG],
+			[shown, { ...DOCUMENT, selector: ".classicyWindow:not(.a, .b)" }],
+		] as const) {
+			const written = frameRules(window, SCOPE, kind, new ArtStore());
+			for (const css of [written.reset, written.scheme]) {
+				expect(css).not.toContain("!important");
+				const selectors = [...parse(css).keys()];
+				expect(selectors.length).toBeGreaterThan(0);
+				for (const selector of selectors)
+					expect(selector.startsWith(`${SCOPE} ${kind.selector}`)).toBe(true);
+			}
+		}
+	});
+
+	it("names every size the layout rests on", () => {
+		expect(rule("")?.background).toEqual(["none"]);
+		for (const state of [
+			"",
+			".inactive",
+			".collapsed",
+			".collapsed.inactive",
+		]) {
+			const read = (part: string) => rule(`${state}${part}`);
+			expect(read(BAR)).toMatchObject({
+				"box-sizing": ["border-box"],
+				position: ["relative"],
+				display: ["flex"],
+				"column-gap": ["0"],
+				height: ["36px"],
+				padding: ["0 66px 0 78px"],
+				margin: ["0 -8px 0 -8px"],
+			});
+			for (const part of [`${BAR} .classicyWindowTitle`, LEFT, RIGHT, CENTER])
+				expect(read(part)).toMatchObject({ height: ["36px"], margin: ["0"] });
+			expect(read(LEFT)?.flex).toEqual(["1 1 0px"]);
+			expect(read(RIGHT)?.flex).toEqual(["1 1 12px"]);
+			for (const [area, left, right] of [
+				[LEFT, "auto", "0"],
+				[RIGHT, "0", "auto"],
+			]) {
+				expect(read(`${area}::before`)).toMatchObject({
+					content: ['""'],
+					position: ["absolute"],
+					top: ["0"],
+					height: ["100%"],
+					margin: ["0"],
+					border: ["none"],
+					"box-shadow": ["none"],
+					left: [left],
+					right: [right],
+				});
+				expect(read(`${area}::after`)).toEqual({ content: ["none"] });
+			}
+			expect(read(TEXT)).toMatchObject({
+				"box-sizing": ["border-box"],
+				flex: ["0 1 auto"],
+				height: ["36px"],
+				padding: ["0 5px 0 5px"],
+				"font-family": ["var(--ui-font-chrome, var(--ui-font)), sans-serif"],
+			});
+			expect(read(`${TEXT} > p`)).toEqual({
+				"margin-top": ["8px"],
+				height: ["21px"],
+				"line-height": ["21px"],
+			});
+			expect(read(`${BAR} .classicyWindowControlBox`)).toEqual({
+				position: ["absolute"],
+				"box-sizing": ["border-box"],
+				padding: ["0"],
+				margin: ["0"],
+				opacity: ["1"],
+			});
+			for (const box of BOXES) {
+				expect(read(box)).toEqual({ width: ["100%"], height: ["100%"] });
+				for (const pseudo of ["::before", "::after"])
+					expect(read(`${box}${pseudo}`)).toEqual({ content: ["none"] });
+			}
+		}
+		for (const state of [".collapsed", ".collapsed.inactive"])
+			for (const pseudo of ["::before", "::after"])
+				expect(rule(`${state}${pseudo}`)).toEqual({ content: ["none"] });
+	});
+
+	it("gives a title at the start no room before it", () => {
+		const { active: open } = model;
+		if (!open?.top.title) throw new Error("no title");
+		const atStart: FrameState = {
+			...open,
+			top: {
+				...open.top,
+				before: null,
+				title: { ...open.top.title, anchor: "start", lean: 0 },
+			},
+		};
+		const { scheme } = frameRules(
+			{ ...model, active: atStart, inactive: null, collapsed: null },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		expect(read(LEFT)?.flex).toEqual(["0 0 0px"]);
+		expect(read(RIGHT)?.flex).toEqual(["1 1 0px"]);
+		expect(read(`${LEFT}::before`)?.background).toEqual(["none"]);
+		// A bar with an empty title is one band, of the fill the frame has.
+		expect(read(CENTER)?.background).toEqual(
+			read(`${RIGHT}::before`)?.background,
+		);
+	});
+
+	it("gives a title that leans to the end its room before it", () => {
+		const { active: open } = model;
+		if (!open?.top.title) throw new Error("no title");
+		const { scheme } = frameRules(
+			{
+				...model,
+				active: {
+					...open,
+					top: { ...open.top, title: { ...open.top.title, lean: 7 } },
+				},
+			},
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		expect(read(LEFT)?.flex).toEqual(["1 1 7px"]);
+		expect(read(RIGHT)?.flex).toEqual(["1 1 0px"]);
+	});
+
+	it("draws the title in the scheme's own color", () => {
+		expect(rule(TEXT)?.color).toEqual(["rgb(39, 37, 30)"]);
+		expect(rule(`.inactive${TEXT}`)?.color).toEqual(["rgb(96, 92, 81)"]);
+		const plain = {
+			...model,
+			active: { ...active(), titleColor: undefined },
+		};
+		const { scheme } = frameRules(plain, SCOPE, DOCUMENT, new ArtStore());
+		expect(reader(scheme, DOCUMENT)(TEXT)).not.toHaveProperty("color");
+	});
+
+	it("draws every picture pixel for pixel", () => {
+		const drawn = [...parse(rules.scheme).values()].filter((values) =>
+			values.background?.some((value) => value.includes("url(")),
+		);
+		expect(drawn.length).toBeGreaterThan(0);
+		for (const values of drawn)
+			expect(values["image-rendering"]).toEqual(["pixelated"]);
+	});
+
+	it("gives a built-in frame, and a window with no art, no rules", () => {
+		const none = { active: null, inactive: null, collapsed: null };
+		for (const plain of [
+			{ ...model, builtIn: true },
+			{ ...model, ...none },
+		]) {
+			const art = new ArtStore();
+			expect(frameRules(plain, SCOPE, DOCUMENT, art)).toEqual({
+				reset: "",
+				scheme: "",
+			});
+			expect(art.files().size).toBe(0);
+		}
+	});
+});
+
+describe("frameRules on a frame with no title", () => {
+	it("draws a top side with no title on the window itself", () => {
+		const { scheme } = frameRules(dialog, SCOPE, DIALOG, new ArtStore());
+		const read = reader(scheme, DIALOG);
+		expect(read("")).toMatchObject({
+			padding: ["8px 8px 14px 8px"],
+			"--window-contents-chrome-height": ["0px"],
+		});
+		expect(scheme).not.toContain("classicyWindowTitleBar");
+		expect(scheme).not.toContain(".collapsed");
+		const { top, left, right } = dialog.active ?? {};
+		expect(read("::after")).toMatchObject({
+			top: ["0"],
+			bottom: ["14px"],
+			// The top side's tiles are kept off its corners, whose clear pixels
+			// they would show through.
+			padding: ["0px 8px 0px 8px"],
+			background: [
+				[
+					`${url(top?.lead?.image)} 0 0 no-repeat border-box`,
+					`${url(top?.trail?.image)} 100% 0 no-repeat border-box`,
+					`${url(top?.before?.fills[0].image)} 0 0 repeat-x content-box`,
+					`${url(left?.fills[0].image)} 0 8px / 8px calc(100% - 8px) no-repeat border-box`,
+					`${url(right?.fills[0].image)} 100% 8px / 8px calc(100% - 8px) no-repeat border-box`,
+				].join(", "),
+			],
+		});
+	});
+
+	it("keeps a shown title bar over a top side with no plate", () => {
+		const boxed: WindowModel = {
+			...dialog,
+			active: dialog.active && {
+				...dialog.active,
+				widgets: active().widgets,
+			},
+		};
+		const shown = { ...DIALOG, titleBar: true };
+		const { scheme } = frameRules(boxed, SCOPE, shown, new ArtStore());
+		const read = reader(scheme, shown);
+		expect(read("")).toMatchObject({
+			padding: ["0 8px 14px 8px"],
+			"--window-contents-chrome-height": ["8px"],
+		});
+		expect(read("::after")?.top).toEqual(["0"]);
+		expect(read(BAR)).toMatchObject({
+			height: ["8px"],
+			background: ["none"],
+		});
+		for (const part of [`${LEFT}::before`, `${RIGHT}::before`, CENTER, TEXT])
+			expect(read(part)?.background).toEqual(["none"]);
+		// The text has no line to show on, and the icon none to stand on.
+		expect(read(ICON)).toEqual({ display: ["none"] });
+		expect(read(control("close"))).toMatchObject({ left: ["49px"] });
+		expect(read(`.active${control("close")}:active`)).toBeDefined();
+	});
+
+	it("draws no title group on a window whose title bar is hidden", () => {
+		const { scheme } = frameRules(model, SCOPE, DIALOG, new ArtStore());
+		const read = reader(scheme, DIALOG);
+		expect(scheme).not.toContain("classicyWindowTitle");
+		const { lead, trail, before } = active().top;
+		expect(read("::after")?.background[0]).toContain(
+			[
+				`${url(lead?.image)} 0 0 no-repeat border-box`,
+				`${url(trail?.image)} 100% 0 no-repeat border-box`,
+				`${url(before?.fills[0].image)} 100% 0 repeat-x content-box`,
+			].join(", "),
+		);
+		expect(read("::after")?.padding).toEqual(["0px 66px 0px 78px"]);
+	});
+
+	it("runs the fill after a title it hides where there is none before it", () => {
+		const { top } = active();
+		const atStart = {
+			...model,
+			active: { ...active(), top: { ...top, before: null } },
+		};
+		const { scheme } = frameRules(atStart, SCOPE, DIALOG, new ArtStore());
+		expect(reader(scheme, DIALOG)("::after")?.background[0]).toContain(
+			`${url(top.after?.fills[0].image)} 0 0 repeat-x content-box`,
+		);
+	});
+});
+
+describe("checksOf", () => {
+	const reason = "it has a title, and its window shows none";
+
+	it("calls a frame approximate where its window hides its title", () => {
+		expect(model.checks.map(({ status }) => status)).toEqual(
+			Array(4).fill("exact"),
+		);
+		expect(checksOf(model, DIALOG)).toEqual(
+			model.checks.map((check) => ({
+				...check,
+				status: "approximate",
+				reason,
+			})),
+		);
+		const known = { ...model.checks[0], reason: "it said so before" };
+		expect(checksOf({ ...model, checks: [known] }, DIALOG)).toEqual([
+			{ ...known, status: "approximate" },
+		]);
+	});
+
+	it("leaves the checks of any other frame as they are", () => {
+		expect(checksOf(model, DOCUMENT)).toEqual(model.checks);
+		expect(checksOf(dialog, DIALOG)).toEqual(dialog.checks);
+		const none = { ...model, active: null, inactive: null, collapsed: null };
+		expect(checksOf(none, DIALOG)).toEqual(model.checks);
+	});
+});
+
+/** An image whose steps along the side are the numbers given. */
+const strip = (axis: "x" | "y", steps: number[], thickness: number): Image => {
+	const image =
+		axis === "x"
+			? createImage(steps.length, thickness)
+			: createImage(thickness, steps.length);
+	for (let y = 0; y < image.height; y++)
+		for (let x = 0; x < image.width; x++)
+			image.data.set(
+				[steps[axis === "x" ? x : y], 0, 0, 255],
+				(y * image.width + x) * 4,
+			);
+	return image;
+};
+const steps = (from: number, count: number) =>
+	Array.from({ length: count }, (_, i) => from + i);
+const runOf = (axis: "x" | "y", from: number, length: number): Run => ({
+	image: strip(axis, steps(from, length), 8),
+	length,
+});
+const fillOf = (
+	axis: "x" | "y",
+	mode: FillMode,
+	from: number,
+	period: number,
+	thickness = 8,
+): Fill => ({
+	image: strip(axis, steps(from, period), thickness),
+	mode,
+	period,
+});
+const sideOf = (fills: Fill[], rest: Partial<Side> = {}): Side => ({
+	lead: null,
+	trail: null,
+	between: [],
+	...rest,
+	fills,
+});
+
+/** The rules of the document window with parts of its frame changed. */
+function withFrame(change: Partial<FrameState>) {
+	const { scheme } = frameRules(
+		{
+			...model,
+			active: { ...active(), ...change },
+			inactive: null,
+			collapsed: null,
+		},
+		SCOPE,
+		DOCUMENT,
+		new ArtStore(),
+	);
+	return reader(scheme, DOCUMENT);
+}
+
+describe("frameRules on sides the fixture does not have", () => {
+	it("shares a side between its fills on whole pixels, with a fallback", () => {
+		const fills = [
+			fillOf("x", "tile", 10, 4),
+			fillOf("x", "stretch", 20, 5),
+			fillOf("x", "solid", 30, 1),
+		];
+		const between = [runOf("x", 40, 3), runOf("x", 50, 6)];
+		const read = withFrame({
+			bottom: sideOf(fills, { lead: runOf("x", 60, 2), between }),
+		});
+		expect(read("::before")?.padding).toEqual(["0 0px 0 2px"]);
+		// A percentage of a position is of the box less the picture, so each
+		// place is counted from the pieces beside the one it is for.
+		const layers = (whole: (length: string) => string) =>
+			[
+				`${url(strip("x", steps(60, 2), 8))} 0 0 no-repeat border-box`,
+				`${url(between[0].image)} calc(${whole("calc((100% - 6px + 0.25px) / 3)")}) 0 no-repeat content-box`,
+				`${url(between[1].image)} calc(${whole("calc((100% - 3px + 0.25px) / 3)")} + ${whole("calc((100% - 3px + 1.25px) / 3)")} + 3px) 0 no-repeat content-box`,
+				`${url(fills[0].image)} 0 0 / ${whole("calc((100% - 9px + 0.25px) / 3)")} 8px no-repeat content-box`,
+				`${url(fills[1].image)} calc(${whole("calc((100% - 9px + 0.25px) / 2)")} + 3px) 0 / ${whole("calc((100% - 9px + 1.25px) / 3)")} 8px no-repeat content-box`,
+				`${url(fills[2].image)} calc(${whole("calc((100% - 9px + 0.25px) / 2)")} + ${whole("calc((100% - 9px + 1.25px) / 2)")} + 9px) 0 / ${whole("calc((100% - 9px + 2.25px) / 3)")} 8px no-repeat content-box`,
+			].join(", ");
+		expect(read("::before")?.background).toEqual([
+			layers((length) => length),
+			layers((length) => `round(down, ${length}, 1px)`),
+		]);
+	});
+
+	it("lengthens the shorter end of a tiled side with its own tiles", () => {
+		const read = withFrame({
+			left: sideOf([fillOf("y", "tile", 10, 4)], {
+				lead: runOf("y", 60, 2),
+				trail: runOf("y", 70, 3),
+			}),
+			right: sideOf([fillOf("y", "tile-end", 20, 4)], {
+				lead: runOf("y", 80, 7),
+				trail: runOf("y", 90, 2),
+			}),
+		});
+		expect(read("::after")).toMatchObject({
+			padding: ["7px 0px 3px 0px"],
+			background: [
+				[
+					`${url(strip("y", [60, 61, 10, 11, 12, 13, 10], 8))} 0 0 no-repeat border-box`,
+					`${url(strip("y", steps(70, 3), 8))} 0 100% no-repeat border-box`,
+					`${url(strip("y", steps(10, 4), 8))} 0 -5px repeat-y content-box`,
+					`${url(strip("y", steps(80, 7), 8))} 100% 0 no-repeat border-box`,
+					`${url(strip("y", [23, 90, 91], 8))} 100% 100% no-repeat border-box`,
+					`${url(strip("y", steps(20, 4), 8))} 100% calc(100% + 1px) repeat-y content-box`,
+				].join(", "),
+			],
+		});
+	});
+
+	it("sizes a fill that is not tiled from its own ends", () => {
+		const stretched = fillOf("y", "stretch", 20, 4, 6);
+		const read = withFrame({
+			left: sideOf([fillOf("y", "tile", 10, 4)], { lead: runOf("y", 60, 2) }),
+			right: sideOf([stretched], { trail: runOf("y", 90, 3) }),
+		});
+		expect(read("::after")?.padding).toEqual(["2px 0px 0px 0px"]);
+		// The picture is thinner than the side: it is at the side's left.
+		expect(read("::after")?.background[0]).toContain(
+			`${url(stretched.image)} calc(100% - 2px) 0 / 6px calc(100% - 3px) no-repeat border-box`,
+		);
+	});
+
+	it("lays the top side's tiles under its ends where a side is tiled too", () => {
+		const { scheme } = frameRules(
+			{
+				...dialog,
+				active: dialog.active && {
+					...dialog.active,
+					left: sideOf([fillOf("y", "tile", 10, 4)]),
+				},
+				inactive: null,
+			},
+			SCOPE,
+			DIALOG,
+			new ArtStore(),
+		);
+		const after = reader(scheme, DIALOG)("::after");
+		expect(after?.padding).toEqual(["8px 0px 0px 0px"]);
+		expect(after?.background[0]).toContain(" 8px 0 repeat-x border-box");
+		expect(after?.background[0]).toContain(" 0 0 repeat-y content-box");
+	});
+
+	it("leaves out a picture with no pixels", () => {
+		const none: Run = { image: createImage(4, 0), length: 4 };
+		const read = withFrame({
+			insets: { top: 36, right: 8, bottom: 0, left: 8 },
+			bottom: sideOf([{ image: createImage(1, 0), mode: "solid", period: 1 }], {
+				lead: none,
+			}),
+		});
+		expect(last(read("::before"))).toEqual({ content: "none" });
+	});
+});

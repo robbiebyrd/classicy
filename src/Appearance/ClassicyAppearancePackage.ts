@@ -104,6 +104,22 @@ export type ClassicyAppearanceLayout = {
 		 */
 		dragFeedback?: "outline" | "live";
 		/**
+		 * What a grow-box resize adds to the pointer's distance from the
+		 * anchored corner (the one opposite the grow box) to get the window's
+		 * content size. Optional. `"inset"` (the default, so a package that
+		 * declares nothing keeps it): `--window-resize-inset` on both axes,
+		 * wherever in the grow box the press was, so the window's first move
+		 * takes up any difference between that inset and the frame. `"grab"`:
+		 * the offset of the press itself, measured on each axis when the grow
+		 * box is pressed (`computeClassicyWindowGrabOffset`), so the window
+		 * does not jump when a resize starts and its corner keeps its distance
+		 * from the pointer; for a package whose frame is thick or differs from
+		 * window to window. `--window-resize-inset` is not used then. Sizing by
+		 * a frame edge (`frameEdges`) or the keyboard is the same under either
+		 * value.
+		 */
+		resizeOffset?: "inset" | "grab";
+		/**
 		 * Where the Finder's own alerts open (`ClassicyAlert`'s
 		 * `position="finderAlert"`: Empty Trash, Reset PRAM, its refusal
 		 * alerts). Optional. `"alertPosition"` (the default; System 7.5.3's

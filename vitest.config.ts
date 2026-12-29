@@ -71,6 +71,8 @@ export default defineConfig({
 			"./packages/appearance/system7",
 			"./packages/appearance/windows98",
 			"./packages/create-classicy",
+			"./packages/kaleidoscope-converter",
+			"./packages/kaleidoscope-converter/vitest.registration.config.ts",
 		],
 	},
 	resolve: {
