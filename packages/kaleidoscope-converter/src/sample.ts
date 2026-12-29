@@ -91,17 +91,16 @@ const sidePieces = (chrome: ComposedChrome) =>
 	);
 
 /**
- * Samples a window type in one state. `{ builtIn: true }` is a window that has
- * Kaleidoscope's built-in frame, which has no art in the scheme; `null` is a
- * window or a state the scheme has no art for. Throws when the frame's pieces
- * are not the same ones at every size.
+ * What `sampleWindow` returns, also for a frame whose pieces are not the same
+ * ones at every size: `piecesChange` is then true, and `cells` is empty, since
+ * no piece can be followed from one size to the next.
  */
-export function sampleWindow(
+export function sampleAnyWindow(
 	source: SchemeSource,
 	typeName: string,
 	state: WindowStateName,
 	collapsed: boolean,
-): FrameSamples | { builtIn: true } | null {
+): { samples: FrameSamples; piecesChange: boolean } | { builtIn: true } | null {
 	const type = source.loaded.manifest.windowTypes[typeName];
 	if (!type) return null;
 	if (type.model === "corner-sprite") return { builtIn: true };
@@ -142,8 +141,21 @@ export function sampleWindow(
 	const inB = sidePieces(b);
 	const inWide = sidePieces(wide);
 	const inOdd = sidePieces(odd);
+	const samples: FrameSamples = {
+		typeName,
+		state,
+		collapsed,
+		template,
+		a: toComposition(a),
+		b: toComposition(b),
+		wide: toComposition(wide),
+		odd: toComposition(odd),
+		cells: [],
+		compose: (contentW, contentH, extra) =>
+			toComposition(draw(contentW, contentH, extra)),
+	};
 	if ([inB, inWide, inOdd].some((pieces) => pieces.length !== inA.length))
-		throw new Error("the cell list changes with the window size");
+		return { samples, piecesChange: true };
 	const cells = inA.map(({ edge, src, at }, i) => ({
 		edge,
 		src,
@@ -153,17 +165,21 @@ export function sampleWindow(
 		odd: inOdd[i].at,
 	}));
 
-	return {
-		typeName,
-		state,
-		collapsed,
-		template,
-		a: toComposition(a),
-		b: toComposition(b),
-		wide: toComposition(wide),
-		odd: toComposition(odd),
-		cells,
-		compose: (contentW, contentH, extra) =>
-			toComposition(draw(contentW, contentH, extra)),
-	};
+	return { samples: { ...samples, cells }, piecesChange: false };
+}
+
+/**
+ * Samples a window type in one state. `{ builtIn: true }` is a window that has
+ * Kaleidoscope's built-in frame, which has no art in the scheme; `null` is a
+ * window or a state the scheme has no art for. Throws when the frame's pieces
+ * are not the same ones at every size.
+ */
+export function sampleWindow(
+	...args: Parameters<typeof sampleAnyWindow>
+): FrameSamples | { builtIn: true } | null {
+	const sampled = sampleAnyWindow(...args);
+	if (!sampled || "builtIn" in sampled) return sampled;
+	if (sampled.piecesChange)
+		throw new Error("the cell list changes with the window size");
+	return sampled.samples;
 }

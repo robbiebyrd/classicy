@@ -1,0 +1,700 @@
+import type { Check } from "../check.ts";
+import {
+	type Fill,
+	type FrameState,
+	type Run,
+	type Side,
+	tiledFill,
+	type WindowModel,
+} from "../models/frame.ts";
+import { createImage, type Image, paste } from "../pixels.ts";
+import type { ArtStore, Rules } from "./sheet.ts";
+
+/** One kind of window, as the core marks it. */
+export interface WindowKind {
+	/** What the core's window element of the kind matches. */
+	selector: string;
+	/**
+	 * Whether a title bar shows for the kind. The core renders one for every
+	 * window, and Platinum hides that of a dialog or an alert that cannot be
+	 * moved.
+	 */
+	titleBar: boolean;
+}
+
+/** Keeps a picture under its name; `null` for one with no pixels. */
+type Keep = (name: string, image: Image) => string | null;
+
+type Axis = "x" | "y";
+
+/** Where a side is in the box it is a background of. */
+interface Place {
+	axis: Axis;
+	/** Where a piece of the side is across it, by the piece's thickness. */
+	across: (thickness: number) => string;
+	/** The pixels from the box's start to the side's. */
+	offset: number;
+	/** The box that the fills are placed in, and clipped to. */
+	box: "border-box" | "content-box";
+	/** The pixels from that box's start to the fills, and from them to its end. */
+	start: number;
+	end: number;
+}
+
+const BAR = " > .classicyWindowTitleBar";
+const TITLE = `${BAR} .classicyWindowTitle`;
+const LEFT = `${BAR} .classicyWindowTitleLeft`;
+const RIGHT = `${BAR} .classicyWindowTitleRight`;
+const CENTER = `${BAR} .classicyWindowTitleCenter`;
+const TEXT = `${BAR} .classicyWindowTitleText`;
+const ICON = `${BAR} .classicyWindowIcon`;
+const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
+const BOXES = ["Close", "Zoom", "Collapse"].map(
+	(name) => `${BAR} .classicyWindow${name}Box`,
+);
+const withPseudo = (parts: string[]) =>
+	parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
+
+/** The side of a proxy icon, and the pixels between it and the title's text. */
+const ICON_SIZE = 16;
+const ICON_GAP = 3;
+
+/**
+ * The height of a window's header strip, as Platinum lays it out: a control row
+ * with a line of padding and a border line above it, and the same below.
+ */
+const HEADER_HEIGHT =
+	"var(--control-row-height) + 4 * var(--window-border-size)";
+
+/** One rule for the given parts of a window. */
+const rule = (window: string, parts: string[], ...declarations: string[]) =>
+	`${parts.map((part) => window + part).join(",\n")} { ${declarations.map((each) => `${each};`).join(" ")} }`;
+
+const lengthOf = (run: Run | null) => run?.length ?? 0;
+const total = (runs: Run[]) => runs.reduce((sum, run) => sum + run.length, 0);
+const atStart = () => "0";
+const pixels = (length: number) => (length === 0 ? "0" : `${length}px`);
+/** The whole length less some pixels. */
+const allBut = (length: number) => {
+	if (length === 0) return "100%";
+	return `calc(100% ${length > 0 ? "-" : "+"} ${Math.abs(length)}px)`;
+};
+
+/**
+ * The length of fill `i` of `count` that share the box less `taken` pixels:
+ * equal shares, with the remainder on the last ones, as `fillLengths` has them.
+ * The quarter pixel changes no share: Chromium divides by three a little short,
+ * and would round a whole number of pixels down to the one before.
+ */
+const share = (taken: number, count: number, i: number) =>
+	`round(down, calc((100% - ${taken}px + ${i}.25px) / ${count}), 1px)`;
+
+/** The place after `count` of the `of` fills that share the box, and `extra`. */
+function after(taken: number, of: number, count: number, extra: number) {
+	const shares = Array.from({ length: count }, (_, i) => share(taken, of, i));
+	if (count === 0) return pixels(extra);
+	return `calc(${[...shares, ...(extra === 0 ? [] : [`${extra}px`])].join(" + ")})`;
+}
+
+/** A side's pieces as layers of a `background`, the ends over the fills. */
+function sideLayers(
+	side: Side,
+	{ axis, across, offset, box, start, end }: Place,
+	name: string,
+	keep: Keep,
+): string[] {
+	const layer = (
+		piece: string,
+		image: Image,
+		along: string,
+		rest: string,
+		size?: string,
+	) => {
+		const url = keep(`${name}-${piece}`, image);
+		if (!url) return [];
+		const thickness = axis === "x" ? image.height : image.width;
+		const inOrder = (a: string, b: string) =>
+			axis === "x" ? `${a} ${b}` : `${b} ${a}`;
+		const position = inOrder(along, across(thickness));
+		const sized = size ? ` / ${inOrder(size, `${thickness}px`)}` : "";
+		return [`${url} ${position}${sized} ${rest}`];
+	};
+	const { lead, trail, between, fills } = side;
+	const ends = [
+		...(lead
+			? layer("lead", lead.image, pixels(offset), "no-repeat border-box")
+			: []),
+		...(trail
+			? layer("trail", trail.image, "100%", "no-repeat border-box")
+			: []),
+	];
+
+	const tiled = tiledFill(side);
+	if (tiled)
+		return [
+			...ends,
+			...layer(
+				"fill",
+				tiled.image,
+				tiled.mode === "tile" ? pixels(start) : allBut(end),
+				`repeat-${axis} ${box}`,
+			),
+		];
+
+	// A percentage of a place is of the box less the piece that it is for. So
+	// each place is counted from the room that the other pieces share.
+	const fixed = start + end + total(between);
+	const count = fills.length;
+	const before = (i: number) => start + total(between.slice(0, i));
+	return [
+		...ends,
+		...between.flatMap((run, i) =>
+			layer(
+				`between-${i + 1}`,
+				run.image,
+				after(fixed - run.length, count, i + 1, before(i)),
+				`no-repeat ${box}`,
+			),
+		),
+		...fills.flatMap(({ image }, i) =>
+			layer(
+				count === 1 ? "fill" : `fill-${i + 1}`,
+				image,
+				after(fixed, count - 1, i, before(i)),
+				`no-repeat ${box}`,
+				count === 1 ? allBut(fixed) : share(fixed, count, i),
+			),
+		),
+	];
+}
+
+/**
+ * A `background` of the layers. One that needs `round()` follows the same one
+ * without it, for a browser that does not have the function.
+ */
+function background(layers: string[]): string[] {
+	if (layers.length === 0) return ["background: none"];
+	const exact = layers.join(", ");
+	const plain = exact.replace(/round\(down, (.+?), 1px\)/g, "$1");
+	return [
+		...(plain === exact ? [] : [`background: ${plain}`]),
+		`background: ${exact}`,
+		"image-rendering: pixelated",
+	];
+}
+
+/**
+ * A tiled side with its two ends lengthened by tiles of its own. A browser
+ * clips every side of an element to the same box, which the longest ends give.
+ */
+function lengthened(side: Side, fill: Fill, atLead: number, atTrail: number) {
+	const { period, image: tile } = fill;
+	const longer = (run: Run | null, by: number, atEnd: boolean): Run | null => {
+		if (by === 0) return run;
+		const length = lengthOf(run) + by;
+		const image = createImage(run?.image.width ?? tile.width, length);
+		if (atEnd)
+			for (let y = by - period; y > -period; y -= period)
+				paste(image, tile, 0, y);
+		else
+			for (let y = lengthOf(run); y < length; y += period)
+				paste(image, tile, 0, y);
+		if (run) paste(image, run.image, 0, atEnd ? by : 0);
+		return { image, length };
+	};
+	return {
+		...side,
+		lead: longer(side.lead, atLead, false),
+		trail: longer(side.trail, atTrail, true),
+	};
+}
+
+/** The top side as one plain side, for a window that draws it with no title. */
+const plainTop = ({ top }: FrameState): Side => {
+	const middle = top.before ?? top.after;
+	return {
+		lead: top.lead,
+		trail: top.trail,
+		fills: middle?.fills ?? [],
+		between: middle?.between ?? [],
+	};
+};
+
+/** The window's `::after`: its two sides, and a top side with no title. */
+function uprightRule(
+	window: string,
+	state: FrameState,
+	collapsed: boolean,
+	onWindow: boolean,
+	keep: Keep,
+): string {
+	const { insets } = state;
+	const above = onWindow ? insets.top : 0;
+	const top = onWindow ? plainTop(state) : null;
+	const sides = (["left", "right"] as const).flatMap((edge) => {
+		const side = collapsed ? null : state[edge];
+		return side ? [{ edge, side, tiled: tiledFill(side) }] : [];
+	});
+
+	// The padding clips tiles. Those of the two sides need it above and below;
+	// where neither has any, those of the top side get it left and right.
+	const tiledSides = sides.filter(({ tiled }) => tiled);
+	const topClips = tiledFill(top) !== null && tiledSides.length === 0;
+	const longest = (end: "lead" | "trail") =>
+		Math.max(
+			0,
+			...(tiledSides.length > 0 ? tiledSides : sides).map(({ side }) =>
+				lengthOf(side[end]),
+			),
+		);
+	const padding = topClips
+		? {
+				top: 0,
+				right: lengthOf(top?.trail ?? null),
+				bottom: 0,
+				left: lengthOf(top?.lead ?? null),
+			}
+		: {
+				top: above + longest("lead"),
+				right: 0,
+				bottom: longest("trail"),
+				left: 0,
+			};
+
+	const topLayers = top
+		? sideLayers(
+				top,
+				{
+					axis: "x",
+					across: atStart,
+					offset: 0,
+					...(topClips
+						? { box: "content-box", start: 0, end: 0 }
+						: {
+								box: "border-box",
+								start: lengthOf(top.lead),
+								end: lengthOf(top.trail),
+							}),
+				},
+				"top",
+				keep,
+			)
+		: [];
+	const sideLayersOf = ({ edge, side, tiled }: (typeof sides)[number]) => {
+		const start = above + lengthOf(side.lead) - padding.top;
+		const end = lengthOf(side.trail) - padding.bottom;
+		const clipped = tiled !== null || (start === 0 && end === 0);
+		return sideLayers(
+			tiled ? lengthened(side, tiled, -start, -end) : side,
+			{
+				axis: "y",
+				across: (thickness) =>
+					edge === "left" ? "0" : allBut(insets.right - thickness),
+				offset: above,
+				...(clipped
+					? { box: "content-box", start, end }
+					: {
+							box: "border-box",
+							start: above + lengthOf(side.lead),
+							end: lengthOf(side.trail),
+						}),
+			},
+			edge,
+			keep,
+		);
+	};
+	return pseudoRule(
+		window,
+		"::after",
+		[
+			`top: ${onWindow ? "0" : `${insets.top}px`}`,
+			`bottom: ${insets.bottom}px`,
+			`padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px`,
+		],
+		[...topLayers, ...sides.flatMap(sideLayersOf)],
+	);
+}
+
+/** The window's `::before`: its bottom side. */
+function bottomRule(window: string, state: FrameState, keep: Keep): string {
+	const { bottom, insets } = state;
+	return pseudoRule(
+		window,
+		"::before",
+		[
+			"bottom: 0",
+			`height: ${insets.bottom}px`,
+			`padding: 0 ${lengthOf(bottom?.trail ?? null)}px 0 ${lengthOf(bottom?.lead ?? null)}px`,
+		],
+		bottom
+			? sideLayers(
+					bottom,
+					{
+						axis: "x",
+						across: atStart,
+						offset: 0,
+						box: "content-box",
+						start: 0,
+						end: 0,
+					},
+					"bottom",
+					keep,
+				)
+			: [],
+	);
+}
+
+const pseudoRule = (
+	window: string,
+	pseudo: string,
+	place: string[],
+	layers: string[],
+) =>
+	layers.length === 0
+		? rule(window, [pseudo], "content: none")
+		: rule(
+				window,
+				[pseudo],
+				'content: ""',
+				"position: absolute",
+				"z-index: -1",
+				"box-sizing: border-box",
+				"pointer-events: none",
+				"left: 0",
+				"right: 0",
+				...place,
+				...background(layers),
+			);
+
+/** The window's own box, and the sides that it draws itself. */
+function windowRules(
+	window: string,
+	state: FrameState,
+	collapsed: boolean,
+	titleBar: boolean,
+	keep: Keep,
+): string[] {
+	const { top, right, bottom, left } = state.insets;
+	const height = `${top + bottom}px`;
+	return [
+		collapsed
+			? rule(
+					window,
+					[""],
+					`height: ${height}`,
+					`--window-collapsed-height: ${height}`,
+					`padding: 0 ${right}px 0 ${left}px`,
+				)
+			: rule(
+					window,
+					[""],
+					`padding: ${titleBar ? "0" : `${top}px`} ${right}px ${bottom}px ${left}px`,
+					"background: none",
+					`--window-contents-chrome-height: ${titleBar ? top : 0}px`,
+					`--window-contents-header-chrome-height: calc(${titleBar ? top : 0}px + ${HEADER_HEIGHT})`,
+				),
+		bottomRule(window, state, keep),
+		uprightRule(
+			window,
+			state,
+			collapsed,
+			!titleBar || state.top.title === null,
+			keep,
+		),
+	];
+}
+
+/**
+ * The title's proxy icon, which the core renders between the area before the
+ * title and its text. It takes no room of its own: the title's art is drawn
+ * once, on the text's box, and the icon lies on it before the text.
+ */
+function iconRules(
+	window: string,
+	{ insets, titleRect, top }: FrameState,
+): string[] {
+	// The text of a bar with no place for a title does not show either.
+	if (!top.title) return [rule(window, [ICON], "display: none")];
+	const size = Math.min(ICON_SIZE, insets.top);
+	const centered = titleRect.y + Math.floor((titleRect.h - size) / 2);
+	const above = Math.min(Math.max(0, centered), insets.top - size);
+	const before = lengthOf(top.title.capBefore);
+	return [
+		rule(
+			window,
+			[ICON],
+			"z-index: 1",
+			"box-sizing: border-box",
+			"flex: none",
+			`width: ${size}px`,
+			`height: ${size}px`,
+			`margin: ${above}px -${before + size}px 0 ${before}px`,
+			"padding: 0",
+		),
+		rule(
+			window,
+			[`${ICON} + .classicyWindowTitleText > p`],
+			`margin-left: ${size + ICON_GAP}px`,
+		),
+	];
+}
+
+/**
+ * The title bar and its parts. `pressed` is the window while it is active, or
+ * `null` for the rules of an inactive one, whose boxes cannot be held down.
+ */
+function titleBarRules(
+	window: string,
+	pressed: string | null,
+	state: FrameState,
+	keep: Keep,
+): string[] {
+	const { insets, titleRect, top, widgets, titleColor } = state;
+	const { title } = top;
+	const height = `height: ${insets.top}px`;
+	const place: Place = {
+		axis: "x",
+		across: atStart,
+		offset: 0,
+		box: "border-box",
+		start: 0,
+		end: 0,
+	};
+	const sideOf = (rest: Partial<Side>): Side => ({
+		lead: null,
+		trail: null,
+		fills: [],
+		between: [],
+		...rest,
+	});
+	const draw = (side: Side | null, name: string, at = place) =>
+		background(side && title ? sideLayers(side, at, name, keep) : []);
+	const lean = title?.lean ?? 0;
+	const leftFlex =
+		title?.anchor === "start" ? "0 0 0px" : `1 1 ${Math.max(0, lean)}px`;
+
+	return [
+		rule(
+			window,
+			[BAR],
+			"box-sizing: border-box",
+			"position: relative",
+			"display: flex",
+			"column-gap: 0",
+			height,
+			`padding: 0 ${lengthOf(top.trail)}px 0 ${lengthOf(top.lead)}px`,
+			`margin: 0 -${insets.right}px 0 -${insets.left}px`,
+			...draw(sideOf({ lead: top.lead, trail: top.trail }), "top"),
+		),
+		// The core moves the title to the nearest whole pixel, and half a pixel
+		// up. Kaleidoscope takes it down: a quarter less rounds as it does.
+		rule(window, [TITLE], height, "margin: 0", "left: -0.25px"),
+		rule(window, [LEFT, RIGHT, CENTER], height, "margin: 0"),
+		rule(
+			window,
+			[LEFT, RIGHT],
+			"position: relative",
+			"left: var(--classicy-title-snap, 0px)",
+		),
+		rule(window, [LEFT], `flex: ${leftFlex}`),
+		rule(window, [RIGHT], `flex: 1 1 ${Math.max(0, -lean)}px`),
+		// An area can start or end half a pixel off, where an odd width is
+		// halved. Its fill is in a box that is whole at both ends.
+		rule(
+			window,
+			[`${LEFT}::before`, `${RIGHT}::before`],
+			'content: ""',
+			"position: absolute",
+			"top: 0",
+			"height: 100%",
+			"margin: 0",
+			"border: none",
+			"box-shadow: none",
+		),
+		rule(
+			window,
+			[`${LEFT}::before`],
+			"left: auto",
+			"right: 0",
+			"width: 100%",
+			"width: round(down, 100%, 1px)",
+			...draw(top.before, "top-before"),
+		),
+		rule(
+			window,
+			[`${RIGHT}::before`],
+			"left: 0",
+			"right: auto",
+			"width: 100%",
+			"width: round(up, 100%, 1px)",
+			...draw(top.after, "top-after"),
+		),
+		rule(window, [`${LEFT}::after`, `${RIGHT}::after`], "content: none"),
+		// The one band of a bar whose title is empty.
+		rule(
+			window,
+			[CENTER],
+			...(top.before
+				? draw(top.before, "top-before")
+				: draw(top.after, "top-after")),
+		),
+		rule(
+			window,
+			[TEXT],
+			"box-sizing: border-box",
+			"flex: 0 1 auto",
+			height,
+			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
+			"font-family: var(--ui-font-chrome, var(--ui-font)), sans-serif",
+			...(titleColor ? [`color: rgb(${titleColor.join(", ")})`] : []),
+			...draw(
+				title &&
+					sideOf({
+						lead: title.capBefore,
+						trail: title.capAfter,
+						fills: [title.plate],
+					}),
+				"title",
+				{ ...place, box: "content-box" },
+			),
+		),
+		rule(
+			window,
+			[`${TEXT} > p`],
+			`margin-top: ${titleRect.y}px`,
+			`height: ${titleRect.h}px`,
+			`line-height: ${titleRect.h}px`,
+		),
+		...iconRules(window, state),
+		rule(
+			window,
+			[CONTROL_BOX],
+			"position: absolute",
+			"box-sizing: border-box",
+			"padding: 0",
+			"margin: 0",
+			"opacity: 1",
+		),
+		rule(window, BOXES, "width: 100%", "height: 100%"),
+		rule(window, withPseudo(BOXES), "content: none"),
+		...widgets.flatMap(({ role, rect, pinned, fromEnd, pressed: image }) => {
+			const control = `${BAR} [data-classicy-control="${role}"]`;
+			const url = pressed && keep(`${role}-pressed`, image);
+			return [
+				rule(
+					window,
+					[control],
+					`top: ${rect.y}px`,
+					...(pinned === "end"
+						? ["left: auto", `right: ${fromEnd}px`]
+						: [`left: ${rect.x}px`, "right: auto"]),
+					`width: ${rect.w}px`,
+					`height: ${rect.h}px`,
+				),
+				...(url
+					? [
+							rule(
+								pressed,
+								[`${control}:active`],
+								`background: ${url} 0 0 no-repeat`,
+								"image-rendering: pixelated",
+							),
+						]
+					: []),
+			];
+		}),
+	];
+}
+
+/** Takes away what Platinum paints on the parts of a window. */
+const resetRules = (window: string, titleBar: boolean): string[] => [
+	rule(window, [""], "border: 0", "box-shadow: none"),
+	rule(window, withPseudo([""]), "inset: auto", "width: auto", "height: auto"),
+	...(titleBar
+		? [
+				rule(window, [CONTROL_BOX], "box-shadow: none", "flex-shrink: 1"),
+				rule(
+					window,
+					BOXES,
+					"border: 0",
+					"background: none",
+					"box-sizing: content-box",
+				),
+				rule(window, [LEFT, RIGHT], "background: none"),
+				rule(window, [TEXT], "will-change: auto"),
+			]
+		: []),
+	rule(window, [" > .classicyWindowContents"], "border: 0", "box-shadow: none"),
+];
+
+/**
+ * The model's checks for one kind of window. They compare the whole model with
+ * Scriptoscope's drawing. A window that hides the title its frame has is drawn
+ * without the title's art, so none of them holds for its page as exact.
+ */
+export function checksOf(model: WindowModel, kind: WindowKind): Check[] {
+	const titled = [model.active, model.inactive].some(
+		(state) => state?.top.title,
+	);
+	if (kind.titleBar || !titled) return model.checks;
+	return model.checks.map((check) => ({
+		reason: "it has a title, and its window shows none",
+		...check,
+		status: "approximate",
+	}));
+}
+
+/**
+ * The rules that draw one kind of window from its model, each under
+ * `<scope> <kind.selector>`. `scope` is `scopeOf(id)`, and the pictures go into
+ * `art`. A window with Kaleidoscope's built-in frame, or with no art, gives two
+ * empty texts: it keeps Platinum's frame.
+ */
+export function frameRules(
+	model: WindowModel,
+	scope: string,
+	kind: WindowKind,
+	art: ArtStore,
+): Rules {
+	if (model.builtIn || !model.active) return { reset: "", scheme: "" };
+	const window = `${scope} ${kind.selector}`;
+	const { titleBar } = kind;
+	const keep =
+		(form: string): Keep =>
+		(name, image) =>
+			image.width === 0 || image.height === 0
+				? null
+				: art.add(`${model.typeName}-${form}-${name}`, image);
+
+	const rules: string[] = [];
+	const add = (classes: string, form: string, state: FrameState | null) => {
+		if (!state) return;
+		const collapsed = classes.startsWith(".collapsed");
+		rules.push(
+			...windowRules(window + classes, state, collapsed, titleBar, keep(form)),
+		);
+		// A window with no collapsed form keeps the bar it has open.
+		if (titleBar && (!collapsed || model.collapsed))
+			rules.push(
+				...titleBarRules(
+					window + classes,
+					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
+					state,
+					keep(form),
+				),
+			);
+	};
+	add("", "active", model.active);
+	add(".inactive", "inactive", model.inactive);
+	if (model.collapsed) {
+		add(".collapsed", "collapsed-active", model.collapsed.active);
+		add(".collapsed.inactive", "collapsed-inactive", model.collapsed.inactive);
+	} else if (titleBar) {
+		add(".collapsed", "active", model.active);
+		add(".collapsed.inactive", "inactive", model.inactive);
+	}
+	return {
+		reset: resetRules(window, titleBar).join("\n"),
+		scheme: rules.join("\n"),
+	};
+}
