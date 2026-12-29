@@ -78,7 +78,8 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   for any of them, and a key the active package does not register draws the
   default package's, which for the new kinds is Mac OS 8.5's own picture.
   Nothing in the core's own desktop reads the new keys yet: they are there
-  for packages, hosts and file entries that name them.
+  for packages, hosts and file entries that name them. Storybook's page
+  "Appearance/Icons" lists every key with the picture each package draws.
 - **Deep merge.** Registration merges into the package's tree for that kind:
   new leaves are added, an existing leaf is replaced, and sibling entries are
   kept. `registerClassicyIcons({ system: { files: { document } } })` therefore
