@@ -597,7 +597,7 @@ describe("Platinum's window drop shadow (Mac OS 8.5)", () => {
 
 describe("Platinum's document window (HIGOS8 Figure 5-6, Mac OS 8.5's Finder windows)", () => {
 	const DOC =
-		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
+		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility):not(.classicyWindowPopup)";
 	const doc = lazy(() => rule(DOC));
 	const docBar = lazy(() => rule(`${DOC} > .classicyWindowTitleBar`));
 	const docCollapsed = lazy(() => rule(`${DOC}.collapsed`));
@@ -2195,7 +2195,7 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 	const win = lazy(() => rule(I));
 	const header = lazy(() => rule(`${I} > .classicyWindowHeader`));
 	const DOC =
-		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
+		".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility):not(.classicyWindowPopup)";
 	const barRows = () =>
 		px(rule(`${DOC} > .classicyWindowTitleBar`).height, LENGTHS);
 	const headerRows = () => {
@@ -2744,7 +2744,7 @@ describe("Platinum's screen menu bar (Mac OS 8.1 and 8.5)", () => {
 describe("Platinum's title bars at any control size", () => {
 	it("sizes the document bar, the modal bar and a collapsed window by the rows derivation", () => {
 		const DOC =
-			".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility)";
+			".classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility):not(.classicyWindowPopup)";
 		expect(rule(`${DOC} > .classicyWindowTitleBar`).height).toBe(
 			"var(--window-title-bar-rows)",
 		);

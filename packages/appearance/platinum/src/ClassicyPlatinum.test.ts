@@ -121,6 +121,8 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				// Mac OS 8.5's pop-up window (platinum-85-popup-window-open.png).
+				popup: true,
 			},
 			slider: { thumbDrag: "onRelease" },
 			// Mac OS 8.5's Navigation Services file dialogs.
@@ -314,6 +316,8 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				// Mac OS 8.5's pop-up window (platinum-85-popup-window-open.png).
+				popup: true,
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
