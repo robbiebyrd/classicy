@@ -460,7 +460,11 @@ describe("frameRules on a document window", () => {
 			for (const part of [`${BAR} .classicyWindowTitle`, LEFT, RIGHT, CENTER])
 				expect(read(part)).toMatchObject({ height: ["36px"], margin: ["0"] });
 			expect(read(LEFT)?.flex).toEqual(["1 1 0px"]);
-			expect(read(RIGHT)?.flex).toEqual(["1 1 12px"]);
+			// 11 pixels, and one more where the content's width is odd.
+			expect(read(RIGHT)?.flex).toEqual([
+				"1 1 12px",
+				"1 1 calc(10.5px + mod(100% + 0.5px, 2px))",
+			]);
 			for (const [area, left, right] of [
 				[LEFT, "auto", "0"],
 				[RIGHT, "0", "auto"],
@@ -553,8 +557,20 @@ describe("frameRules on a document window", () => {
 			new ArtStore(),
 		);
 		const read = reader(scheme, DOCUMENT);
-		expect(read(LEFT)?.flex).toEqual(["1 1 7px"]);
+		// 7 pixels, and one more where the content's width is even.
+		expect(read(LEFT)?.flex).toEqual([
+			"1 1 7px",
+			"1 1 calc(6.5px + mod(100% + 1.5px, 2px))",
+		]);
 		expect(read(RIGHT)?.flex).toEqual(["1 1 0px"]);
+	});
+
+	it("tells an odd content width where the title's area differs from it by an odd length", () => {
+		// The area is 128 pixels narrower than the content, and here 127.
+		const read = withFrame({ insets: { ...active().insets, left: 9 } });
+		expect(read(RIGHT)?.flex?.at(-1)).toBe(
+			"1 1 calc(10.5px + mod(100% + 1.5px, 2px))",
+		);
 	});
 
 	it("draws the title in the scheme's own color", () => {
