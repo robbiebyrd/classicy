@@ -83,6 +83,71 @@ const windowWith = ({
 	return el;
 };
 
+/**
+ * A utility window of 200 by 60 at the origin, its frame 1 px on every side,
+ * with its title bar 10 px wide down its left side: the close box at the top,
+ * the zoom and collapse boxes at the bottom.
+ */
+const sideWindowWith = ({
+	grow,
+	height = 60,
+	title,
+	boxes = [
+		["close", 0],
+		["zoom", height - 22],
+		["collapse", height - 11],
+	],
+}: {
+	grow?: Box;
+	height?: number;
+	title?: Box;
+	boxes?: [kind: string, top: number][];
+} = {}) => {
+	const el = document.createElement("div");
+	el.className =
+		"classicyWindow classicyWindowUtility classicyWindowUtilitySide";
+	el.style.border = "1px solid";
+	at(el, [0, 0, 200, height]);
+	document.body.append(el);
+	const bar = part(el, "classicyWindowTitleBar", [0, 0, 10, height]);
+	if (title) part(bar, "classicyWindowTitle", title);
+	for (const [kind, top] of boxes)
+		part(bar, "classicyWindowControlBox", [0, top, 10, 10], {
+			"data-classicy-control": kind,
+		});
+	if (grow) part(el, "classicyWindowResizer", grow);
+	return el;
+};
+
+/**
+ * The same window with its bar laid out as the sheet's column lays it, at any
+ * height: inside the frame, 4 px between the parts, a title area that takes
+ * the free room and never less than 12, boxes of 10 that do not shrink, 2 px
+ * of margin under the last and 3 of padding under them all. Below 61 high
+ * (frame 1, 10 + 4 + 12 + 4 + 10 + 4 + 10, then 2 + 3, frame 1) the column
+ * runs past the window's bottom edge.
+ */
+const sideColumnOf = (height: number) => {
+	const room = Math.max(12, height - 2 - 42 - 5);
+	const zoom = 1 + 10 + 4 + room + 4;
+	const el = sideWindowWith({
+		height,
+		title: [1, 15, 10, room],
+		boxes: [
+			["close", 1],
+			["zoom", zoom],
+			["collapse", zoom + 14],
+		],
+	});
+	const own = <T extends HTMLElement>(selector: string) =>
+		el.querySelector<T>(selector) as T;
+	at(own(".classicyWindowTitleBar"), [1, 1, 10, height - 2]);
+	own(".classicyWindowTitleBar").style.paddingBottom = "3px";
+	own(".classicyWindowTitle").style.minHeight = "12px";
+	own('[data-classicy-control="collapse"]').style.marginBottom = "2px";
+	return el;
+};
+
 const chrome = (pad: number): [number, number] => [2 * pad + 2, 2 * pad + 2];
 
 afterEach(() => {
@@ -227,6 +292,96 @@ describe("classicyWindowSmallestSize", () => {
 		// The title bar's bottom (25), then the bottom frame (4 + 1), less
 		// the chrome.
 		expect(classicyWindowSmallestSize(win, chrome(4))[1]).toBe(25 + 5 - 10);
+	});
+
+	it("stacks a side bar's boxes for the height and adds the grow box to the bar's width", () => {
+		const win = sideWindowWith({ grow: [185, 45, 15, 15] });
+		// The bar (10) and the grow box (15); the close box (10) and the two
+		// boxes at the bottom (60 - 38), each less the frame.
+		expect(classicyWindowSmallestSize(win, [2, 2])).toEqual([23, 30]);
+	});
+
+	it("counts the frame beside a side bar with no grow box", () => {
+		expect(classicyWindowSmallestSize(sideWindowWith(), [2, 2])).toEqual([
+			9, 30,
+		]);
+	});
+
+	// 32 high, the smallest height itself: the zoom box's center (15) is above
+	// the window's (16), and it still counts below the title area.
+	it("counts a side bar's boxes around a title area squeezed to no height", () => {
+		const win = sideWindowWith({ height: 32, title: [0, 10, 10, 0] });
+		expect(classicyWindowSmallestSize(win, [2, 2])).toEqual([9, 30]);
+	});
+
+	// Open, at the smallest height itself, and at one too small for the column
+	// (a size stored under another package), where its lower boxes lie past
+	// the window's bottom edge.
+	it.each([
+		200, 61, 34, 14,
+	])("holds a side bar's whole column, whatever the window's height (%i)", (height) => {
+		expect(classicyWindowSmallestSize(sideColumnOf(height), [2, 2])).toEqual([
+			10, 59,
+		]);
+	});
+
+	it("keeps a side-titled window as tall as a grow box taller than its boxes", () => {
+		// The close box (10) and the frame (1) come to less than the grow
+		// box's reach from the bottom edge (15).
+		expect(
+			classicyWindowSmallestSize(
+				sideWindowWith({ boxes: [["close", 0]], grow: [185, 45, 15, 15] }),
+				[2, 2],
+			),
+		).toEqual([23, 13]);
+	});
+
+	it("counts the frame at the end of a side bar that has no box", () => {
+		// No box at the bottom: the close box (10), then the frame (1).
+		expect(
+			classicyWindowSmallestSize(
+				sideWindowWith({ boxes: [["close", 0]] }),
+				[2, 2],
+			),
+		).toEqual([9, 9]);
+		// None at the top: the frame (1), then the collapse box (60 - 49).
+		expect(
+			classicyWindowSmallestSize(
+				sideWindowWith({ boxes: [["collapse", 49]] }),
+				[2, 2],
+			),
+		).toEqual([9, 10]);
+	});
+
+	// A package's grow box may be in any corner (`layout.window.growBoxCorner`).
+	it.each([
+		// On the bar's side: past the bar's right (10), then the right frame.
+		["bottom-left", [0, 45, 15, 15] as Box, [15 + 1 - 2, 30]],
+		// At the top, taller than the boxes: its bottom, then the frame.
+		["top-right", [185, 0, 15, 40] as Box, [10 + 15 - 2, 40 + 1 - 2]],
+	])("measures a side-titled window's grow box from its own corner (%s)", (_corner, grow, size) => {
+		expect(
+			classicyWindowSmallestSize(sideWindowWith({ grow }), [2, 2]),
+		).toEqual(size);
+	});
+
+	it("measures a top-titled window as before", () => {
+		const win = windowWith({
+			win: [200, 100, 411.59375, 361.59375],
+			pad: 4.8,
+			title: [5.796875, 20],
+			controls: [
+				["close", 210, 13],
+				["zoom", 571, 13],
+				["collapse", 589, 13],
+			],
+			grow: [587.796875, 437.796875, 21.796875, 21.796875],
+		});
+		expect(win.classList.contains("classicyWindowUtilitySide")).toBe(false);
+		expect(classicyWindowSmallestSize(win, chrome(4.8))).toEqual([
+			Math.ceil(23 + (611.59375 - 571) - 11.6),
+			38,
+		]);
 	});
 
 	it("is nothing where nothing is laid out", () => {

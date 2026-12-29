@@ -52,6 +52,7 @@ import {
 	CLASSICY_FILE_PATH_ATTRIBUTE,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import { classicyBoxShadowInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
+import { hasClassicySideTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
 import { beginClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 export {
@@ -248,7 +249,8 @@ export const classicyWindowZoomRect = (el: Element): ClassicyZoomRect => {
  * region, `[45,89,421,249)` for a window whose frame was `[40,68,427,255)`;
  * 8.5's end at the whole box, `classicyWindowZoomRect`). The grow image's
  * content region (`ClassicyWindowOutline.ts`). A window with none of those
- * parts drawn gives the inside of its border below its title bar.
+ * parts drawn gives the inside of its border below its title bar, or right
+ * of a bar down its left side (`hasClassicySideTitleBar`).
  */
 export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	let left = Number.POSITIVE_INFINITY;
@@ -272,6 +274,19 @@ export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	const titleBar = el
 		.querySelector(":scope > .classicyWindowTitleBar")
 		?.getBoundingClientRect();
+	if (hasClassicySideTitleBar(el)) {
+		const inRight = inLeft + el.clientWidth;
+		const contentLeft =
+			titleBar && titleBar.right > inLeft && titleBar.right < inRight
+				? titleBar.right
+				: inLeft;
+		return {
+			left: contentLeft,
+			top: inTop,
+			width: Math.max(0, inRight - contentLeft),
+			height: el.clientHeight,
+		};
+	}
 	const contentTop =
 		titleBar &&
 		titleBar.bottom > inTop &&

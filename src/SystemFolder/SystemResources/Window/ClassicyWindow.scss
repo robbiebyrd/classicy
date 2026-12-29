@@ -541,6 +541,61 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
+// A utility window with its title bar down its left side (`titleBarSide`,
+// under a package with `layout.window.sideTitleBar`): the bar is a column,
+// its close box at the top and its zoom and collapse boxes at the bottom, and
+// the contents stand beside it. Named down to the utility window, so these
+// beat the windoid's own rules.
+.classicyWindow.classicyWindowUtility.classicyWindowUtilitySide {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+
+  > .classicyWindowTitleBar {
+    flex-direction: column;
+    align-items: center;
+    width: var(--window-utility-title-bar-height);
+    min-width: var(--window-utility-title-bar-height);
+    height: auto;
+    min-height: 0;
+    top: 0;
+    left: calc(var(--control-frame-width) * -1);
+    padding-bottom: 0;
+    padding-right: var(--window-border-size);
+    row-gap: var(--control-bevel-lg);
+    column-gap: 0;
+
+    // Only the title area gives way in a short window: a box keeps its height,
+    // so the window's smallest height is measured the same at every size
+    // (ClassicyWindowSmallestSize.internal.ts).
+    .classicyWindowControlBox {
+      flex-shrink: 0;
+    }
+
+    // The drag region keeps a box's height between the boxes, so a window as
+    // tall as its contents grows to hold the bar.
+    .classicyWindowTitle {
+      flex-direction: column;
+      align-self: stretch;
+      min-height: var(--window-control-size);
+    }
+
+    .classicyWindowTitle .classicyWindowTitleCenter {
+      width: auto;
+      height: auto;
+      margin: 0 var(--window-border-size);
+    }
+  }
+
+  // The contents take the width the bar leaves: a window with a set width
+  // would otherwise leave them at their content's own.
+  > .classicyWindowContents {
+    height: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
 .classicyWindowModal {
   margin: 0;
   padding: 0;
@@ -638,6 +693,22 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 
 .classicyWindowUtility.collapsed {
   height: var(--window-utility-collapsed-height);
+}
+
+// Collapsed with its bar down its left side, a utility window keeps its
+// height and shows the bar alone, so its close, zoom and collapse boxes stay
+// in reach: the hidden contents (`.classicyWindowContents.collapsed`) give
+// the window no width, and its height is inline, its own or the one its
+// contents gave it open (ClassicyWindow.tsx). The collapsed height above is
+// the height of a bar across the top, which down the side cut off the zoom
+// and collapse boxes at the bar's bottom, so the window could not be expanded
+// from them.
+.classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.collapsed {
+  height: auto;
+
+  > .classicyWindowContents {
+    max-width: 0;
+  }
 }
 
 // A collapsed window keeps its contents mounted but out of sight: clipped

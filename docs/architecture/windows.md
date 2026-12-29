@@ -227,6 +227,26 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   draws the "?" box under `balloonHelp.contextHelp` "whatsThis"; its
   controls are described for What's This? alone by `useClassicyWhatsThisHelp`
   (`BalloonHelp/useClassicyWhatsThisHelp.internal.ts`).
+- A utility window's title bar runs down its left side where the window asks
+  (`titleBarSide="left"`) and the package draws one
+  (`layout.window.sideTitleBar`, Platinum): `ClassicyWindow` works that out
+  once (`sideBar`) and writes `classicyWindowUtilitySide` on the root. The
+  layout is the window's (`ClassicyWindow.scss`, keyed on that class), not
+  the Application Switcher's, whose horizontal palette only passes the prop.
+  Three measures that count on a bar across the top ask
+  `hasClassicySideTitleBar(el)` first
+  (`Window/ClassicyWindowSideTitleBar.internal.ts`):
+  `classicyWindowSmallestSize` changes its axes' places (its height is the
+  bar's whole column, the same at whatever size it is measured, since only
+  the title area gives way; its width the bar and the grow box beside it),
+  `classicyWindowTitleBarDepth` is 0, and `classicyWindowContentRect`, for
+  a window with no content part drawn, starts right of the bar. They read
+  the class off the element, so a new measure of a drawn window asks the
+  same function, never the prop. The window measures its smallest size
+  again when its bar changes sides. Collapsed, a side-titled window keeps
+  its inline height and drops its width; one sized by its contents (a
+  stored height of 0) is laid out open for the moment in a layout effect,
+  and the height read there is the one it keeps (`sideShadedHeight`).
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].session` is session state too (kept when the app

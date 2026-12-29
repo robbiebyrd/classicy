@@ -7,6 +7,7 @@ import { mirroredParameters } from "@sb/mirrored";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import { fn } from "storybook/test";
+import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import { ClassicyPlacard } from "@/SystemFolder/SystemResources/Placard/ClassicyPlacard";
 import { ClassicyWindow } from "./ClassicyWindow";
@@ -153,6 +154,39 @@ export const Utility: Story = {
 							{glyph}
 						</div>
 					))}
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
+ * A utility window with its title bar down its left side:
+ * `titleBarSide="left"`. The close box is at the top of the bar, the zoom and
+ * collapse boxes at its bottom, and the drag region between them has no title
+ * text. Collapse it: it keeps its height and gives up its width.
+ *
+ * Under a package whose layout has no `window.sideTitleBar`, the same window
+ * draws its bar on top.
+ */
+export const UtilitySideTitleBar: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="utility-side-title-bar"
+				appId="storybook.app"
+				title="Tools"
+				windowType="utility"
+				titleBarSide="left"
+				initialSize={[180, 100]}
+				minimumSize={[120, 0]}
+				idealSize={[260, 160]}
+				initialPosition={[140, 90]}
+			>
+				<div style={{ padding: "0.5em" }}>
+					<ClassicyCheckbox id="side-show-grid" label="Show Grid" checked />
+					<ClassicyCheckbox id="side-snap-to-grid" label="Snap to Grid" />
+					<ClassicyButton onClickFunc={fn()}>Align</ClassicyButton>
 				</div>
 			</ClassicyWindow>
 		</StoryApp>

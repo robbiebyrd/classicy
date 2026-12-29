@@ -73,9 +73,10 @@
   height: var(--icon-size-regular);
 }
 
-// Option-Shift-click on the zoom box: the buttons run across, and the drag
-// bar runs down the window's left side, its close box at the top and its
-// zoom and collapse boxes at the bottom (`platinum-85-switcher-horizontal.png`).
+// Option-Shift-click on the zoom box: the buttons run across
+// (`platinum-85-switcher-horizontal.png`). The drag bar down the window's
+// left side is the window's own (`titleBarSide`, `ClassicyWindow.scss`),
+// under a package that draws one; under any other it stays on top.
 .classicyApplicationSwitcherHorizontal .classicyApplicationSwitcherButtons {
   flex-direction: row;
   // As wide as its buttons, wherever the palette sits.
@@ -92,63 +93,6 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-}
-
-// Named down to the utility window, so these beat the windoid's own rules.
-.classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-
-  > .classicyWindowTitleBar {
-    flex-direction: column;
-    align-items: center;
-    width: var(--window-utility-title-bar-height);
-    min-width: var(--window-utility-title-bar-height);
-    height: auto;
-    min-height: 0;
-    top: 0;
-    left: calc(var(--control-frame-width) * -1);
-    padding-bottom: 0;
-    padding-right: var(--window-border-size);
-    row-gap: var(--control-bevel-lg);
-    column-gap: 0;
-
-    // The drag region keeps a box's height between the boxes, so a row of
-    // small icons grows the window to hold the bar.
-    .classicyWindowTitle {
-      flex-direction: column;
-      align-self: stretch;
-      min-height: var(--window-control-size);
-    }
-
-    .classicyWindowTitle .classicyWindowTitleCenter {
-      width: auto;
-      height: auto;
-      margin: 0 var(--window-border-size);
-    }
-  }
-
-  > .classicyWindowContents {
-    height: auto;
-  }
-}
-
-// Collapsed across, the palette keeps its height and shows its drag bar
-// alone, down its left side, so its close, zoom and collapse boxes stay in
-// reach: the hidden contents (`.classicyWindowContents.collapsed`) keep
-// their height and give the window no width. A utility window's collapsed
-// height (`.classicyWindowUtility.collapsed`) is the height of a bar across
-// the top, which down the side cut off the zoom and collapse boxes at the
-// bar's bottom, so the palette could not be expanded from them (integration
-// review G round 3, F2). Down a column it collapses to its bar, as Mac OS
-// 8.5 does (`platinum-85-switcher-collapsed.png`).
-.classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal.collapsed {
-  height: auto;
-
-  > .classicyWindowContents {
-    max-width: 0;
-  }
 }
 
 // The outline a tear-off drags across the desktop, the size of the

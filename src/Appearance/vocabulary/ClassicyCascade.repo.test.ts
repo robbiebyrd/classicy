@@ -426,12 +426,12 @@ describe("cross-file overrides do not depend on import order", () => {
 		"a help button is square only in a toolbar (it never passes `square`, so isSquare needs the toolbar context), and every toolbar size's three-class square rule sets its width over both";
 	const PALETTE_BUTTONS =
 		"the Application Switcher palette's buttons are drawn only by ClassicyApplicationSwitcherPalette, inside its own button group, never in a ClassicyButtonToolbar or the Control Strip";
-	const PALETTE_WINDOW =
-		"the Application Switcher's palette is a utility window: it never draws a window menu bar (ClassicyWindow's showsMenuBar excludes utility windows) and passes no header";
 	const PALETTE =
 		".classicyApplicationSwitcherButtons .classicyBevelButton.classicyApplicationSwitcherButton";
-	const HORIZONTAL =
-		".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal > .classicyWindowContents";
+	const SIDE_WINDOW =
+		"a window with its title bar down its side is a utility window: it never draws a window menu bar (ClassicyWindow's showsMenuBar excludes utility windows) and does not support a header";
+	const SIDE =
+		".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide > .classicyWindowContents";
 	const TIES_THAT_NEVER_MEET: Record<string, string> = {
 		// Find File's tab panels share one cell (FindFile.scss); Help Topics'
 		// tabs lay out their own: two windows, never one inside the other.
@@ -453,20 +453,20 @@ describe("cross-file overrides do not depend on import order", () => {
 		)]: PALETTE_BUTTONS,
 		[tieKey(
 			".classicyWindow.classicyWindow.classicyWindowWithMenuBar .classicyWindowContentsWithHeader",
-			HORIZONTAL,
-		)]: PALETTE_WINDOW,
+			SIDE,
+		)]: SIDE_WINDOW,
 		[tieKey(
 			".classicyWindow.classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContentsWithHeader",
-			HORIZONTAL,
-		)]: PALETTE_WINDOW,
+			SIDE,
+		)]: SIDE_WINDOW,
 		[tieKey(
-			HORIZONTAL,
+			SIDE,
 			".classicyWindow.classicyWindowWithMenuBar .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
-		)]: PALETTE_WINDOW,
+		)]: SIDE_WINDOW,
 		[tieKey(
-			HORIZONTAL,
+			SIDE,
 			".classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
-		)]: PALETTE_WINDOW,
+		)]: SIDE_WINDOW,
 		[tieKey(
 			".classicyWindow .classicyWindowTitleBar .classicyWindowControlBox",
 			".classicyWindowFrame .classicyWindowTitleBar .classicyWindowControlBox",
