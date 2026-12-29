@@ -432,6 +432,10 @@ describe("cross-file overrides do not depend on import order", () => {
 		".classicyApplicationSwitcherButtons .classicyBevelButton.classicyApplicationSwitcherButton";
 	const HORIZONTAL =
 		".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal > .classicyWindowContents";
+	const SIDE_WINDOW =
+		"a window with its title bar down its side is a utility window: it never draws a window menu bar (ClassicyWindow's showsMenuBar excludes utility windows) and does not support a header";
+	const SIDE =
+		".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide > .classicyWindowContents";
 	const TIES_THAT_NEVER_MEET: Record<string, string> = {
 		// Find File's tab panels share one cell (FindFile.scss); Help Topics'
 		// tabs lay out their own: two windows, never one inside the other.
@@ -467,6 +471,22 @@ describe("cross-file overrides do not depend on import order", () => {
 			HORIZONTAL,
 			".classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
 		)]: PALETTE_WINDOW,
+		[tieKey(
+			".classicyWindow.classicyWindow.classicyWindowWithMenuBar .classicyWindowContentsWithHeader",
+			SIDE,
+		)]: SIDE_WINDOW,
+		[tieKey(
+			".classicyWindow.classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContentsWithHeader",
+			SIDE,
+		)]: SIDE_WINDOW,
+		[tieKey(
+			SIDE,
+			".classicyWindow.classicyWindowWithMenuBar .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
+		)]: SIDE_WINDOW,
+		[tieKey(
+			SIDE,
+			".classicyWindow:has(> .classicyWindowMenuBar) .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
+		)]: SIDE_WINDOW,
 		[tieKey(
 			".classicyWindow .classicyWindowTitleBar .classicyWindowControlBox",
 			".classicyWindowFrame .classicyWindowTitleBar .classicyWindowControlBox",

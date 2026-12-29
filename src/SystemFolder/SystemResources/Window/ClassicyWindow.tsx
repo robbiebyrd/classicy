@@ -1252,6 +1252,18 @@ interface ClassicyWindowProps {
 	 */
 	utilityTitle?: boolean;
 	/**
+	 * Utility-only. The side the title bar runs along: `"top"` across the top,
+	 * `"left"` down the left side, with the close box at its top, the zoom and
+	 * collapse boxes at its bottom and no title text (`utilityTitle` is
+	 * ignored; `title` still names the window). Collapsed, a side-titled
+	 * window keeps its height and gives up its width. Only a utility window
+	 * reads it: a document or `modal` window's bar is always on top, and so is
+	 * every bar under a package whose layout has no `window.sideTitleBar`. A
+	 * side-titled window does not support `header`, which would stand as a
+	 * column beside the content. Defaults to `"top"`.
+	 */
+	titleBarSide?: "top" | "left";
+	/**
 	 * Replaces what the zoom box does: called with the Option and Shift keys
 	 * held at the press, instead of zooming. Returns whether the window now
 	 * draws larger, the `zoomed` of the `zoom` event the package hears (its
@@ -1444,6 +1456,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	windowType = "document",
 	alwaysOnTop = false,
 	utilityTitle = false,
+	titleBarSide = "top",
 	onZoomBox,
 	zoomMode = "full",
 	idealSize,
@@ -1522,6 +1535,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// (`layout.patternOrigin.elements`): this window's.
 	useClassicyPatternOriginElements(nodeKeyedRef);
 	const layout = useClassicyAppearanceLayout();
+	// A palette whose title bar runs down its left side (`titleBarSide`),
+	// under a package that draws one (`layout.window.sideTitleBar`).
+	const sideBar =
+		windowType === "utility" &&
+		!modal &&
+		titleBarSide === "left" &&
+		layout.window.sideTitleBar === true;
 	// The window's scroll position, kept on its record and put back when it
 	// opens again (`window.restoreViewState`, WIG Ch.2 "Persistence", p.12);
 	// both members undefined without the key.
@@ -5408,15 +5428,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 	const windowStyle = useMemo(
 		() => ({
-			width: size[0] === 0 ? "auto" : size[0],
 			// Shaded: no inline height, so `.collapsed` (ClassicyWindow.scss)
-			// sizes the window to its title bar by the cascade alone. A
-			// minimized window keeps its size, out of sight.
-			height: shaded ? undefined : size[1] === 0 ? "auto" : size[1],
+			// sizes the window to its title bar by the cascade alone. With its
+			// bar down the side it is the width that goes, and the height
+			// stays. A minimized window keeps its size, out of sight.
+			width: shaded && sideBar ? undefined : size[0] === 0 ? "auto" : size[0],
+			height: shaded && !sideBar ? undefined : size[1] === 0 ? "auto" : size[1],
 			left: ws.position[0],
 			top: ws.position[1],
-			minWidth: drawnMinimumSize[0],
-			minHeight: shaded ? 0 : drawnMinimumSize[1],
+			minWidth: shaded && sideBar ? 0 : drawnMinimumSize[0],
+			minHeight: shaded && !sideBar ? 0 : drawnMinimumSize[1],
 			// The caps keep the window's ink (its frame and drop shadow,
 			// `frameReach`) inside the desktop, the cap margin (the zoom margin,
 			// `--window-zoom-margin`, as a zoom's standard state leaves it; none
@@ -5453,6 +5474,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			size[0],
 			size[1],
 			shaded,
+			sideBar,
 			maximized,
 			ws.position[0],
 			ws.position[1],
@@ -5559,9 +5581,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// A utility window whose bar draws its title (`utilityTitle`):
 				// a package may give that bar a height of its own, and the
 				// window's collapsed height with it.
-				windowType === "utility" && utilityTitle && title !== ""
+				windowType === "utility" && utilityTitle && !sideBar && title !== ""
 					? "classicyWindowUtilityTitled"
 					: "",
+				// Under `window.sideTitleBar` only: a palette with its bar down
+				// its left side (`titleBarSide`).
+				{ classicyWindowUtilitySide: sideBar },
 				appearance.className,
 				isFrontApp && !isActive() ? "classicyWindowActiveApp" : "",
 				windowType === "utility"
@@ -5689,8 +5714,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// A palette's bar shows its title: by the window's own prop (Mac OS
 				// 8.5's Application Switcher palette, between two bands), or
 				// under `layout.window.utilityTitle` (a Windows tool window's
-				// small caption, before the band).
-				utilityTitle={utilityTitle || layout.window.utilityTitle === true}
+				// small caption, before the band). A bar down the side has no
+				// title text.
+				utilityTitle={
+					!sideBar && (utilityTitle || layout.window.utilityTitle === true)
+				}
 				utilityTitleLayout={
 					layout.window.utilityTitle === true ? "leading" : "bands"
 				}
