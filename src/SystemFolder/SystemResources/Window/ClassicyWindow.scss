@@ -541,6 +541,84 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
+// A pop-up window rests on the desktop's bottom edge (its inline style) behind
+// its tab, the title area, as wide as its icon and title; a package places the
+// tab on the bar and draws it. The bar beside the tab is not part of the
+// window as drawn, so a press there goes to what lies under it: through the
+// bar, and through the root, where it would land next and which has handlers of
+// its own. An open window's contents take presses back; a closed one's keep
+// the `none` its collapsed rule (below) gives them.
+.classicyWindow.classicyWindowPopup {
+  pointer-events: none;
+
+  > .classicyWindowTitleBar {
+    pointer-events: none;
+
+    > .classicyWindowTitle {
+      flex: 0 1 auto;
+      pointer-events: auto;
+    }
+  }
+
+  &:not(.collapsed) > :not(.classicyWindowTitleBar) {
+    pointer-events: auto;
+  }
+
+  // Its bottom edge is the desktop's, so it has a grow box in each top corner,
+  // under the bar, whatever corner the package names. Each grip's two edges
+  // are on its content side, as the grow box's own rules (above) draw them.
+  > .classicyWindowResizer[data-classicy-corner="top-left"] {
+    top: var(--window-title-bar-height);
+    bottom: auto;
+    left: 0;
+    right: auto;
+
+    &::before {
+      top: auto;
+      bottom: 0;
+      left: auto;
+      right: calc(var(--window-border-size) * -1);
+      border-top: none;
+      border-bottom: var(--window-border-size) solid var(--color-black);
+      border-left: none;
+      border-right: var(--window-border-size) solid var(--color-black);
+    }
+  }
+
+  > .classicyWindowResizer[data-classicy-corner="top-right"] {
+    top: var(--window-title-bar-height);
+    bottom: auto;
+    left: auto;
+    right: 0;
+
+    &::before {
+      top: auto;
+      bottom: 0;
+      left: calc(var(--window-border-size) * -1);
+      right: auto;
+      border-top: none;
+      border-bottom: var(--window-border-size) solid var(--color-black);
+      border-left: var(--window-border-size) solid var(--color-black);
+      border-right: none;
+    }
+  }
+}
+
+// Each corner's own diagonal behind the package's cursor image. `:where()`
+// keeps the grow box's base specificity, so the resizing rule (below) still
+// shows the grabbing hand.
+.classicyWindow > .classicyWindowResizer:where([data-classicy-corner="top-left"]) {
+  cursor:
+    var(--classicy-cursor-resize-lr, url('data:,')) var(--classicy-cursor-resize-lr-hotspot, 8 8),
+    nwse-resize;
+}
+
+.classicyWindow > .classicyWindowResizer:where([data-classicy-corner="top-right"]) {
+  cursor:
+    var(--classicy-cursor-resize-lr, url('data:,')) var(--classicy-cursor-resize-lr-hotspot, 8 8),
+    nesw-resize;
+}
+
 .classicyWindowModal {
   margin: 0;
   padding: 0;

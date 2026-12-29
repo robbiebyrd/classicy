@@ -71,6 +71,7 @@ import {
 } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 import type { DeepPartial } from "@/SystemFolder/SystemResources/Utils/deepMerge";
 import { deepMergeReplacingArrays } from "@/SystemFolder/SystemResources/Utils/deepMerge";
+import type { ClassicyWindowType } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKind";
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonObject = { [key: string]: JsonValue };
@@ -222,8 +223,10 @@ export interface ClassicyStoreSystemAppWindow {
 	 */
 	attention?: boolean;
 	// Platinum window class (#205). Utility (tool-palette) windows are excluded
-	// from automatic focus succession; absent ⇒ treated as "document".
-	windowType?: "document" | "utility";
+	// from automatic focus succession; absent ⇒ treated as "document". The
+	// window writes the kind it is drawn as, so a pop-up window under a
+	// package that draws none is recorded as "document".
+	windowType?: ClassicyWindowType;
 	options?: Record<string, JsonValue>[];
 }
 

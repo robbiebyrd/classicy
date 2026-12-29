@@ -7,6 +7,7 @@ import {
 } from "@/__tests__/testTaskbarPackage";
 import { windowsRecord } from "@/__tests__/windowsRecord";
 import { unregisterClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackage";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/useClassicyAppearanceLayout";
 import {
 	type ClassicyStoreSystemApp,
 	DefaultAppManagerState,
@@ -318,5 +319,70 @@ describe('Option-click under window.collapse: "minimize"', () => {
 		// No Minimize box to undo it with, and a palette is never minimized.
 		expect(windowRecord("fixed")?.collapsed).toBe(true);
 		expect(windowRecord("tools")?.collapsed).toBe(true);
+	});
+});
+
+// A pop-up window has no collapse box: its `collapsed` is whether its tab is
+// closed, which collapse-all does not touch.
+describe("Option-click beside a pop-up window (window.popup)", () => {
+	const POPUP_PACKAGE_ID = "test-popup";
+
+	beforeEach(() => {
+		mockPlayer.mockClear();
+		seedApp();
+		registerTestTaskbarPackage(
+			{
+				...CLASSICY_DEFAULT_APPEARANCE_LAYOUT,
+				window: { ...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window, popup: true },
+			},
+			POPUP_PACKAGE_ID,
+		);
+		act(() =>
+			dispatch({
+				type: "ClassicyDesktopChangeAppearancePackage",
+				packageId: POPUP_PACKAGE_ID,
+			}),
+		);
+	});
+
+	afterEach(() => {
+		unregisterClassicyAppearancePackage(POPUP_PACKAGE_ID);
+	});
+
+	it("leaves a pop-up window alone when every window collapses", () => {
+		const { container } = render(
+			<>
+				<ClassicyWindow id="clicked" appId={APP} title="Clicked">
+					<p>clicked</p>
+				</ClassicyWindow>
+				<ClassicyWindow id="tab" appId={APP} title="Tab" windowType="popup">
+					<p>tab</p>
+				</ClassicyWindow>
+			</>,
+		);
+		expect(windowRecord("tab")?.windowType).toBe("popup");
+		// The click then brings its own window forward, and a pop-up window
+		// that leaves the front closes: what collapse-all did to it is read as
+		// the focus changes, before that.
+		const atFocus: (boolean | undefined)[] = [];
+		const stop = useAppManager.subscribe(() => {
+			if (windowRecord("clicked")?.focused && atFocus.length === 0)
+				atFocus.push(
+					windowRecord("clicked")?.collapsed,
+					windowRecord("tab")?.collapsed,
+				);
+		});
+
+		fireEvent.click(
+			container.querySelector(
+				`[id="${APP}_clicked"] .classicyWindowCollapseBox`,
+			) as HTMLElement,
+			{ altKey: true },
+		);
+		stop();
+
+		expect(atFocus).toEqual([true, false]);
+		expect(windowRecord("clicked")?.collapsed).toBe(true);
+		expect(windowRecord("tab")?.collapsed).toBe(true);
 	});
 });

@@ -1,6 +1,6 @@
 // Window outlines (ClassicyWindowOutline.ts): where the drag outline and the
 // grow image sit, never how they look. The active Appearance Package draws
-// `[data-classicy-part="drag-outline"]`, `grow-outline`,
+// `[data-classicy-part="drag-outline"]`, `drag-outline-tab`, `grow-outline`,
 // `grow-outline-content` and `grow-outline-grow-box`.
 //
 // The layer covers the desktop and makes no stacking context (no z-index,
@@ -19,6 +19,7 @@
 // outline under the bar is cut at its underside). It never takes the
 // pointer.
 .classicyDragOutline,
+.classicyDragOutlineTab,
 .classicyGrowOutline {
   position: absolute;
   z-index: 400;
@@ -34,6 +35,7 @@
 }
 
 .classicyDragOutline[hidden],
+.classicyDragOutlineTab[hidden],
 .classicyGrowOutline[hidden],
 .classicyGrowOutlineGrowBox[hidden] {
   display: none;

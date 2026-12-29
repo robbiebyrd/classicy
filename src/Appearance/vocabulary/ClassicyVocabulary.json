@@ -63,6 +63,7 @@
 		],
 		"Window": [
 			"classicyDragOutline",
+			"classicyDragOutlineTab",
 			"classicyGrowOutline",
 			"classicyGrowOutlineContent",
 			"classicyGrowOutlineGrowBox",
@@ -917,6 +918,7 @@
 			"NoScroll",
 			"PlacardBar",
 			"PlacardBarDimmed",
+			"Popup",
 			"Red",
 			"Resizer",
 			"ResizerDimmed",
@@ -965,6 +967,7 @@
 		"data-classicy-role": ["default", "cancel", "other"],
 		"data-classicy-selection": ["all", "tail"],
 		"data-classicy-drop": ["copy", "link", "none"],
+		"data-classicy-corner": ["top-left", "top-right"],
 		"data-classicy-part": [
 			"apple",
 			"app",
@@ -993,6 +996,7 @@
 			"selection-marquee",
 			"zoom-rect",
 			"drag-outline",
+			"drag-outline-tab",
 			"grow-outline",
 			"grow-outline-content",
 			"grow-outline-grow-box",

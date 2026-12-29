@@ -130,6 +130,49 @@ describe("startClassicyWindowOutline", () => {
 		).toBeNull();
 	});
 
+	// The body of a pop-up window and its tab (Mac OS 8.5,
+	// platinum-85-popup-drag-tab-lift.png).
+	it("draws a tab over the outline when it is given one", () => {
+		const { desktop, el } = windowOnDesktop();
+		const outline = startClassicyWindowOutline(el, "drag");
+		const body = partOf(CLASSICY_WINDOW_OUTLINE_PARTS.drag) as HTMLElement;
+		const tab = partOf("drag-outline-tab") as HTMLElement;
+		// Beside the body in the layer, so a package may mask either.
+		expect(tab.parentElement).toBe(
+			desktop.querySelector(`.${CLASSICY_WINDOW_OUTLINES_CLASS}`),
+		);
+		expect(tab.hidden).toBe(true);
+
+		outline?.place([170, 360], [412, 120], {
+			left: 310,
+			width: 124,
+			height: 19,
+		});
+		expect(box(body)).toEqual([170, 360, 413, 121]);
+		expect(tab.hidden).toBe(false);
+		expect(box(tab)).toEqual([310, 341, 124, 19]);
+		expect(px(tab, "--classicy-pattern-origin-x")).toBe("-310px");
+		expect(px(tab, "--classicy-pattern-origin-y")).toBe("-341px");
+		// The line between the two, from the body's corner.
+		expect(px(body, "--classicy-drag-outline-tab-left")).toBe("140px");
+		expect(px(body, "--classicy-drag-outline-tab-width")).toBe("124px");
+
+		outline?.place([170, 100], [412, 250]);
+		expect(tab.hidden).toBe(true);
+		expect(px(body, "--classicy-drag-outline-tab-left")).toBe("");
+		expect(px(body, "--classicy-drag-outline-tab-width")).toBe("");
+
+		outline?.place([170, 360], [412, 120], {
+			left: 310,
+			width: 124,
+			height: 19,
+		});
+		outline?.place(null, [412, 120]);
+		expect(body.hidden).toBe(true);
+		expect(tab.hidden).toBe(true);
+		outline?.remove();
+	});
+
 	it("draws the grow image: the new frame, its content region, and the grow box at the content's corner", () => {
 		const { el } = windowOnDesktop();
 		const outline = startClassicyWindowOutline(el, "grow", "bottom-right");
