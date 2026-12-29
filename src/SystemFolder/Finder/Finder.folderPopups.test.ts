@@ -19,7 +19,14 @@ import {
 	classicyFinderEventHandler,
 	FinderDataSchema,
 } from "@/SystemFolder/Finder/FinderContext";
+import {
+	moveClassicyItemsToTrash,
+	restoreClassicyTrashItems,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
+import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
+import { emptyClassicyTrash } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
+import { defaultClassicyRecentItemsState } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
 
 // The windows' records are what is tested, not what the windows list.
 vi.mock("@/SystemFolder/SystemResources/File/ClassicyFileBrowser", () => ({
@@ -140,6 +147,41 @@ describe("the Finder's pop-up folders", () => {
 		});
 	});
 
+	// The folder that was there is gone: a move never replaces an entry.
+	it("does not hand a moved folder the kind left at its new path", () => {
+		const TRASHED = "Trash:Notes";
+		const move = (folderPopups: Record<string, true>) =>
+			finderOf(
+				reduce(makeStore({ folderPopups }), {
+					type: "ClassicyAppFinderPathsMoved",
+					moves: [{ from: NOTES, to: TRASHED }],
+				}),
+			).data?.folderPopups;
+		expect(
+			move({ [TRASHED]: true, [`${TRASHED}:Old`]: true, [DOCUMENTS]: true }),
+		).toEqual({ [DOCUMENTS]: true });
+		// Its own kind, and those of the folders in it, still go with it.
+		expect(
+			move({
+				[NOTES]: true,
+				[`${NOTES}:New`]: true,
+				[`${TRASHED}:Old`]: true,
+			}),
+		).toEqual({ [TRASHED]: true, [`${TRASHED}:New`]: true });
+	});
+
+	it("carries the kind of a folder whose place another takes in the same move", () => {
+		const PAPERS = "Macintosh HD:Papers";
+		const ds = reduce(makeStore({ folderPopups: { [DOCUMENTS]: true } }), {
+			type: "ClassicyAppFinderPathsMoved",
+			moves: [
+				{ from: DOCUMENTS, to: PAPERS },
+				{ from: APPLICATIONS, to: DOCUMENTS },
+			],
+		});
+		expect(finderOf(ds).data?.folderPopups).toEqual({ [PAPERS]: true });
+	});
+
 	it("lists the action in the Finder's manifest", () => {
 		const params =
 			getAppManifest("Finder.app")?.actions?.ClassicyAppFinderSetFolderPopup
@@ -237,6 +279,129 @@ describe("the Finder's pop-up folders", () => {
 			);
 			expect(getAppWindow(finderOf(ds), DOCUMENTS)?.collapsed, type).toBe(true);
 		}
+	});
+});
+
+describe("a pop-up folder deleted for good", () => {
+	const TRAVEL = "Macintosh HD:Travel";
+	const ROME = "Macintosh HD:Travel:Rome";
+	const RECENT = "Macintosh HD:Recent Applications";
+	const fs = () => new ClassicyFileSystem();
+	const folderPopups = () =>
+		finderOf(useAppManager.getState()).data?.folderPopups;
+	const setPopup = (path: string) =>
+		act(() =>
+			dispatch({ type: "ClassicyAppFinderSetFolderPopup", path, popup: true }),
+		);
+
+	const reset = () =>
+		act(() => {
+			useAppManager.setState(structuredClone(DefaultAppManagerState), true);
+			emptyClassicyTrash(fs());
+			fs().rmDir(TRAVEL);
+		});
+	beforeEach(() => {
+		reset();
+		act(() => fs().mkDir(ROME));
+	});
+	afterEach(reset);
+
+	it("loses its kind when the Trash is emptied", () => {
+		render(createElement(Finder));
+		setPopup(TRAVEL);
+		setPopup(ROME);
+		act(() => {
+			moveClassicyItemsToTrash(fs(), [TRAVEL], dispatch);
+		});
+		expect(folderPopups()).toEqual({
+			"Trash:Travel": true,
+			"Trash:Travel:Rome": true,
+		});
+		act(() => {
+			restoreClassicyTrashItems(fs(), ["Trash:Travel"], dispatch);
+		});
+		expect(folderPopups()).toEqual({ [TRAVEL]: true, [ROME]: true });
+
+		act(() => {
+			moveClassicyItemsToTrash(fs(), [TRAVEL], dispatch);
+		});
+		act(() => {
+			emptyClassicyTrash(fs());
+		});
+		expect(folderPopups()).toEqual({});
+	});
+
+	it("loses it when a host removes the folder or one around it", () => {
+		render(createElement(Finder));
+		setPopup(ROME);
+		setPopup(DOCUMENTS);
+		act(() => {
+			fs().rmDir(TRAVEL);
+		});
+		expect(folderPopups()).toEqual({ [DOCUMENTS]: true });
+		act(() => fs().mkDir(ROME));
+		expect(folderPopups()).toEqual({ [DOCUMENTS]: true });
+	});
+
+	// What an adapter's `replace` verdict loads.
+	it("loses it when the tree is replaced by one without the folder", () => {
+		render(createElement(Finder));
+		setPopup(TRAVEL);
+		setPopup(DOCUMENTS);
+		const tree = JSON.parse(fs().snapshot());
+		delete tree["Macintosh HD"].Travel;
+		act(() => fs().load(JSON.stringify(tree)));
+		expect(folderPopups()).toEqual({ [DOCUMENTS]: true });
+	});
+
+	// A desktop state may arrive before the files it speaks of.
+	it("keeps the kind of a folder that has not been there yet", () => {
+		act(() => {
+			fs().rmDir(TRAVEL);
+		});
+		render(createElement(Finder));
+		setPopup(TRAVEL);
+		act(() => fs().mkDir("Trash"));
+		expect(folderPopups()).toEqual({ [TRAVEL]: true });
+		act(() => fs().mkDir(TRAVEL));
+		expect(folderPopups()).toEqual({ [TRAVEL]: true });
+	});
+
+	// Recent Applications leaves the tree while it has nothing to list.
+	it("keeps the kind of a folder the desktop generates", () => {
+		const track = (enabled: boolean) =>
+			act(() =>
+				useAppManager.setState((s) => ({
+					System: {
+						...s.System,
+						Manager: {
+							...s.System.Manager,
+							Desktop: {
+								...s.System.Manager.Desktop,
+								recentItems: {
+									...defaultClassicyRecentItemsState(),
+									enabled,
+									items: [
+										{
+											kind: "application",
+											appId: "SimpleText.app",
+											name: "SimpleText",
+											at: 1,
+										},
+									],
+								},
+							},
+						},
+					},
+				})),
+			);
+		track(true);
+		render(createElement(Finder));
+		expect(fs().resolve(RECENT)?._derived).toBe(true);
+		setPopup(RECENT);
+		track(false);
+		expect(fs().resolve(RECENT)).toBeUndefined();
+		expect(folderPopups()).toEqual({ [RECENT]: true });
 	});
 });
 
