@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { useContext } from "react";
+import { type ComponentProps, useContext } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 
@@ -172,6 +172,36 @@ describe("ClassicyAppManagerProvider defaultState", () => {
 		expect(
 			utils.useAppManager.getState().System.Manager.DateAndTime.dateTime,
 		).toBe("2020-01-01T00:00:00.000Z");
+	});
+
+	// Smart Scrolling, on by default, goes with the arrows a seed names: it
+	// decides where the two disagree.
+	it.each([
+		["single", {}, "single", false],
+		["double", {}, "double", true],
+		["single", { smartScrolling: true }, "together", true],
+	])("seeds the scroll arrows %s with %o", async (scrollArrows, also, choice, smartScrolling) => {
+		const ctx = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerContext"
+		);
+		const utils = await import(
+			"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils"
+		);
+		const { classicyScrollArrowsChoice } = await import(
+			"@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows"
+		);
+		const seed = {
+			System: { Manager: { Appearance: { scrollArrows, ...also } } },
+		} as ComponentProps<typeof ctx.ClassicyAppManagerProvider>["defaultState"];
+		render(<ctx.ClassicyAppManagerProvider defaultState={seed} />);
+		for (const state of [
+			utils.useAppManager.getState(),
+			utils.classicyFirstSessionState(seed),
+		]) {
+			const appearance = state.System.Manager.Appearance;
+			expect(classicyScrollArrowsChoice(appearance)).toBe(choice);
+			expect(appearance.smartScrolling).toBe(smartScrolling);
+		}
 	});
 
 	it("is a no-op when defaultState is omitted", async () => {

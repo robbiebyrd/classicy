@@ -94,22 +94,32 @@ in every browser (Firefox now shows Platinum's full bars).
   `smartScrolling` is `false` for `single` only. The default state has no
   `scrollArrows`, and neither has a state saved before the preference;
   `classicyScrollArrowsChoice` (`ClassicyScrollArrows.ts`) then reads the
-  boolean, as it does for a stored name it does not know.
+  boolean, as it does for a stored name it does not know and where the two
+  fields disagree. A version from before the preference changes the boolean
+  alone (a rollback, or desktop state sync with one), so the boolean is the
+  later answer; it can say no more than `single` or not, so off is `single`
+  and on, beside a stored `single`, is `together`. The rule is applied where
+  the choice is read, not where a state is loaded, so it holds however the
+  state arrives, and nothing is written back: the next choice made puts the
+  fields in step. A host's `defaultState` that names `scrollArrows` alone is
+  no such state: it gets the `smartScrolling` that goes with it as it is
+  applied (`withForkedSeedTheme`), or the default `true` would overrule a
+  seeded `single`. Read the choice with this function, never the field alone.
   `resolveClassicyScrollArrows(appearance, layout)` gives the layout drawn:
   the choice when the package's `layout.scrollBar.arrows` lists it, else the
   list's first, `single` without the key. It never writes the store, so a
   choice one package lacks is back under the next that has it. `together` and
   `single` differ in the package's CSS alone, by `classicyDesktopSplitArrows`
-  on the desktop's root, which follows `smartScrolling` and not the layout
-  drawn. Under `double` the root has `classicyDesktopDoubleArrows`, and each
-  bar renders `scroll-arrow-end-twin` and `scroll-arrow-start-twin` between
-  its arrows and its track. A twin needs no state of its own: a bar holds
+  on the desktop's root, which follows the choice (there while it is
+  `single`) and not the layout drawn. Under `double` the root has
+  `classicyDesktopDoubleArrows`, and each bar renders `scroll-arrow-end-twin`
+  and `scroll-arrow-start-twin` between its arrows and its track. A twin needs no state of its own: a bar holds
   which direction is pressed (`start`, `end` or the track) and which ends the
   axis has reached, not which element was pressed, so an arrow and its twin
   read the same two answers and are `pressed` and `disabled` together. The
   twins shorten the track, and the other two layouts start it at different
   places; the bar reads the choice from the store itself, so any change of the
-  layout drawn or of `smartScrolling` has its scroll area measure again.
+  layout drawn or of that class has its scroll area measure again.
 - Behavior: arrows scroll `lineStep` and repeat while held, the track pages
   toward the pointer until the thumb reaches it (both through
   `useClassicyPressRepeat`, `LittleArrows/useClassicyPressRepeat.internal.ts`,

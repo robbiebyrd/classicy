@@ -1309,6 +1309,28 @@ export const Finder = () => {
 		[desktopEventDispatch],
 	);
 
+	// A pop-up folder deleted for good (the Trash emptied, a host's `rmDir`, a
+	// tree an adapter put in place) takes its stored kind with it, or a later
+	// folder at its path would have a pop-up window nobody asked for. Only a
+	// folder that was in the tree and no longer is counts: a desktop state may
+	// arrive before the files it speaks of. A moved folder's entry is at its
+	// new path by the time this runs (`ClassicyAppFinderPathsMoved`, sent with
+	// the move), and a generated folder (`_derived`) comes and goes by itself.
+	const folderPopups = finderData.folderPopups;
+	const presentPopupFoldersRef = useRef<ReadonlySet<string>>(new Set());
+	useEffect(() => {
+		const present = new Set<string>();
+		for (const path of Object.keys(folderPopups ?? {})) {
+			const entry = fs.resolve(path);
+			if (entry) {
+				if (entry._derived !== true) present.add(path);
+			} else if (presentPopupFoldersRef.current.has(path)) {
+				setFolderPopup(path, false);
+			}
+		}
+		presentPopupFoldersRef.current = present;
+	}, [fs, folderPopups, setFolderPopup]);
+
 	// Depend on the window collection, not the whole app record, so the
 	// callback (passed to every folder window) is stable across data changes.
 	const finderWindows = appState.windows;

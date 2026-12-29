@@ -71,8 +71,10 @@ export const Open: Story = {
  * A closed pop-up window: its tab alone, on the desktop's bottom edge. Click
  * the tab to open the window, or drag it along the edge.
  *
- * Under a package without `window.popup` it is a document window collapsed to
- * its title bar.
+ * Under a package without `window.popup` it is a collapsed document window:
+ * its title bar alone (System 7, for example) or, where the package's
+ * `window.collapse` is `"minimize"`, no window at all but its button on the
+ * taskbar (Windows 98, for example).
  */
 export const Closed: Story = {
 	render: () => (

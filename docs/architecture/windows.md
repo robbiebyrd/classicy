@@ -387,7 +387,12 @@ report holds the captures):
   30 px `--menu-bar-height` band, which stands in only where no bar is
   drawn) the window goes where it is taken,
   past any edge and under the menu bar; with the pointer outside them it is
-  back where the drag found it, and a release there moves nothing. A real
+  back where the drag found it, and a release there moves nothing. The bottom
+  edge is the exception under `layout.window.popup`: a document window whose
+  app passes `onPopupChange` docks when it is let go in the desktop's last 20
+  pixels, the last four and below included (`docksHere`, asked before the
+  bounds are), and a pop-up window's tab is followed there too ("Pop-up
+  Windows", below). A real
   move with no button down (`isClassicyPressReleaseMissed`: the release was
   never heard, and how Firefox reports a pointer past the viewport) is taken
   as the release, there; a lost pointer stream ends the move where it last

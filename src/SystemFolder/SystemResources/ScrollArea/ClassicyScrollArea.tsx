@@ -44,7 +44,10 @@ import {
 	computeClassicyScrollBars,
 	computeClassicyScrollThumb,
 } from "./ClassicyScrollAreaMetrics";
-import { resolveClassicyScrollArrows } from "./ClassicyScrollArrows";
+import {
+	classicyScrollArrowsChoice,
+	resolveClassicyScrollArrows,
+} from "./ClassicyScrollArrows";
 import { ClassicySmallScrollBarsContext } from "./ClassicyScrollBarSize.internal";
 import { useClassicyScrollPatternOrigin } from "./ClassicyScrollPatternOrigin.internal";
 import { registerClassicyScrollViewport } from "./ClassicyScrollViewportRegistry.internal";
@@ -1043,17 +1046,15 @@ const ClassicyScrollBar = ({
 	const smartScrolling = useAppManager(
 		(s) => s.System?.Manager?.Appearance?.smartScrolling,
 	);
-	const arrows = resolveClassicyScrollArrows(
-		{ scrollArrows, smartScrolling },
-		layout,
-	);
+	const stored = { scrollArrows, smartScrolling };
+	const arrows = resolveClassicyScrollArrows(stored, layout);
 	const double = arrows === "double";
 	// The arrows' places set where the track starts and, with the twins, how
 	// long it is, and a change of the choice draws the bars again and not the
 	// scroll area that measures them: measure then. The desktop's split class
-	// follows `smartScrolling` under a package that lists no layouts too. The
-	// scroll area itself measures at the mount.
-	const arrowPlaces = `${arrows} ${smartScrolling === false}`;
+	// follows the choice under a package that lists no layouts too. The scroll
+	// area itself measures at the mount.
+	const arrowPlaces = `${arrows} ${classicyScrollArrowsChoice(stored) === "single"}`;
 	const measuredArrowPlacesRef = useRef(arrowPlaces);
 	useLayoutEffect(() => {
 		if (measuredArrowPlacesRef.current === arrowPlaces) return;

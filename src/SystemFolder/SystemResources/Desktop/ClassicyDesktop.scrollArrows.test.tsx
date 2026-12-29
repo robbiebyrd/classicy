@@ -19,6 +19,7 @@ import {
 	useAppManager,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { ClassicyDesktop } from "@/SystemFolder/SystemResources/Desktop/ClassicyDesktop";
+import { resolveClassicyScrollArrows } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 
 const PACKAGE = "test-desktop-scroll-arrows";
 
@@ -35,23 +36,47 @@ const register = (arrows: ClassicyScrollArrows[]) =>
 		layout: { ...CLASSICY_DEFAULT_APPEARANCE_LAYOUT, scrollBar: { arrows } },
 	});
 
-// The arrow classes of the desktop's root, under a choice stored as the
-// Appearance control panel stores one.
-const arrowClasses = (choice: ClassicyScrollArrows) => {
-	const { container } = render(
+const renderDesktop = () =>
+	render(
 		<ClassicyAppManagerProvider>
 			<ClassicyDesktop startupScreen={false} />
 		</ClassicyAppManagerProvider>,
-	);
+	).container;
+
+const classesOf = (container: HTMLElement) =>
+	[...(container.querySelector(".classicyDesktop") as HTMLElement).classList]
+		.filter((name) => name.endsWith("Arrows"))
+		.sort();
+
+// The arrow classes of the desktop's root, under a choice stored as the
+// Appearance control panel stores one.
+const arrowClasses = (choice: ClassicyScrollArrows) => {
+	const container = renderDesktop();
 	act(() =>
 		dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows: choice }),
 	);
 	expect(useAppManager.getState().System.Manager.Appearance.scrollArrows).toBe(
 		choice,
 	);
-	const root = container.querySelector(".classicyDesktop") as HTMLElement;
-	return [...root.classList].filter((name) => name.endsWith("Arrows"));
+	return classesOf(container);
 };
+
+// A state another version wrote, arriving while the desktop is drawn.
+const arrive = (appearance: {
+	scrollArrows?: ClassicyScrollArrows;
+	smartScrolling?: boolean;
+}) =>
+	act(() =>
+		useAppManager.setState((s) => ({
+			System: {
+				...s.System,
+				Manager: {
+					...s.System.Manager,
+					Appearance: { ...s.System.Manager.Appearance, ...appearance },
+				},
+			},
+		})),
+	);
 
 describe("ClassicyDesktop scroll arrow classes", () => {
 	beforeEach(() => {
@@ -78,5 +103,31 @@ describe("ClassicyDesktop scroll arrow classes", () => {
 	it("keeps the split class from Smart Scrolling", () => {
 		register(["single", "double"]);
 		expect(arrowClasses("single")).toEqual(["classicyDesktopSplitArrows"]);
+	});
+
+	// The layout the Themes tab names (`resolveClassicyScrollArrows`) is the
+	// one the root's classes draw, whichever of the two fields is behind.
+	it("draws the layout the Themes tab names when the two fields disagree", () => {
+		const arrows: ClassicyScrollArrows[] = ["together", "single", "double"];
+		register(arrows);
+		const container = renderDesktop();
+		const CLASSES: Record<ClassicyScrollArrows, string[]> = {
+			together: [],
+			single: ["classicyDesktopSplitArrows"],
+			double: ["classicyDesktopDoubleArrows"],
+		};
+		for (const scrollArrows of arrows) {
+			for (const smartScrolling of [true, false, undefined]) {
+				arrive({ scrollArrows, smartScrolling });
+				const named = resolveClassicyScrollArrows(
+					useAppManager.getState().System.Manager.Appearance,
+					{ scrollBar: { arrows } },
+				);
+				expect(
+					classesOf(container),
+					`${scrollArrows}, ${smartScrolling}`,
+				).toEqual(CLASSES[named]);
+			}
+		}
 	});
 });
