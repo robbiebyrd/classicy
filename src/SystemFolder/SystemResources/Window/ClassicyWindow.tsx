@@ -6509,166 +6509,173 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// edges/title bar/resizer too: those are all descendants, so a mouseup
 			// on any of them bubbles up and would re-fire the handler a second
 			// time (duplicate "halt" analytics, sound, and resize/move dispatches
-			// per release). stopChangeWindow itself never reads e.target or
-			// calls stopPropagation, so it doesn't matter which descendant was
-			// actually released on — binding once here is behavior-preserving.
+			// per release). stopChangeWindow reads e.target only to tell a click
+			// on a pop-up window's tab, and never calls stopPropagation, so bound
+			// here it sees every descendant's release exactly once.
 			onMouseUp={stopChangeWindow}
 			onClick={setActive}
 			onContextMenu={onContextMenuHandler}
 		>
-			{/* #205: drag the window from the narrow frame on all four sides,
+			{/* The window's own answer, around all it draws: its header and its
+			    placard may hold scroll areas too. A modal window, portaled out of
+			    the window it was opened from, still inherits that one's contexts,
+			    so every window gives its own. */}
+			<ClassicySmallScrollBarsContext.Provider value={smallScrollBars}>
+				{/* #205: drag the window from the narrow frame on all four sides,
 					    not just the title bar. Each edge reuses the title-bar move logic.
 					    Under `window.frameEdges: "resize"` (the Windows shell) an edge
 					    sizes a window with a sizing border instead, and a fixed
 					    border's edges do nothing. */}
-			{/* A maximized window's frame is off the screen and neither moves
+				{/* A maximized window's frame is off the screen and neither moves
 			    nor sizes it, so its edges are not drawn; nor are a pop-up
 			    window's, which only its tab moves. */}
-			{!shaded &&
-				!maximized &&
-				kind !== "popup" &&
-				(["top", "right", "bottom", "left"] as const).map((edge) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: frame edge is a mouse-only drag handle
-					<div
-						key={edge}
-						className={classNames(
-							"classicyWindowFrameEdge",
-							`classicyWindowFrameEdge-${edge}`,
-						)}
-						role="presentation"
-						onPointerDown={sizingBorder ? captureSizingPointer : undefined}
-						onMouseDown={
-							frameEdgesSize
-								? sizingBorder
-									? startEdgeResize(edge)
-									: holdFrameEdge
-								: startMoveWindow
-						}
-						// stopChangeWindow is bound once, on the root classicyWindow
-						// element (below); mouseup here bubbles to it, so a second
-						// binding on this descendant would double-invoke the handler.
-					></div>
-				))}
-			{/* A sizing border's corners (`window.frameEdges: "resize"` only):
+				{!shaded &&
+					!maximized &&
+					kind !== "popup" &&
+					(["top", "right", "bottom", "left"] as const).map((edge) => (
+						// biome-ignore lint/a11y/noStaticElementInteractions: frame edge is a mouse-only drag handle
+						<div
+							key={edge}
+							className={classNames(
+								"classicyWindowFrameEdge",
+								`classicyWindowFrameEdge-${edge}`,
+							)}
+							role="presentation"
+							onPointerDown={sizingBorder ? captureSizingPointer : undefined}
+							onMouseDown={
+								frameEdgesSize
+									? sizingBorder
+										? startEdgeResize(edge)
+										: holdFrameEdge
+									: startMoveWindow
+							}
+							// stopChangeWindow is bound once, on the root classicyWindow
+							// element (below); mouseup here bubbles to it, so a second
+							// binding on this descendant would double-invoke the handler.
+						></div>
+					))}
+				{/* A sizing border's corners (`window.frameEdges: "resize"` only):
 			    two arms each, along the top or bottom edge and along the side,
 			    which size both of the corner's edges. */}
-			{sizingBorder &&
-				FRAME_CORNER_ARMS.map(([corner, arm]) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: a corner arm is a mouse-only sizing handle
-					<div
-						key={`${corner}-${arm}`}
-						className={classNames(
-							"classicyWindowFrameCorner",
-							`classicyWindowFrameCorner-${corner}-${arm}`,
-						)}
-						role="presentation"
-						onPointerDown={captureSizingPointer}
-						onMouseDown={startEdgeResize(corner)}
-					></div>
-				))}
-			<ClassicyWindowTitleBar
-				title={shownTitle}
-				icon={captionIcon}
-				hideIcon={hideIcon}
-				iconVolume={iconVolume}
-				variant={kind === "utility" ? "utility" : "document"}
-				// A palette's bar shows its title: by the window's own prop (Mac OS
-				// 8.5's Application Switcher palette, between two bands), or
-				// under `layout.window.utilityTitle` (a Windows tool window's
-				// small caption, before the band). A bar down the side has no
-				// title text.
-				utilityTitle={
-					!sideBar && (utilityTitle || layout.window.utilityTitle === true)
-				}
-				utilityTitleLayout={
-					layout.window.utilityTitle === true ? "leading" : "bands"
-				}
-				modal={modal === true}
-				// Under a titled caption a modal always draws its Close box:
-				// its `onCaptionClose` when it is not closable, else drawn
-				// unavailable. Every other window draws one when closable, but
-				// a pop-up window: its bar holds its tab and no box, whatever
-				// the props say, and a double-click on the tab does nothing.
-				onClose={kind === "popup" ? undefined : closable ? close : captionClose}
-				closeDisabled={kind !== "popup" && titledCaption && !closesByCaption}
-				// Each box names itself in a tooltip
-				// (`layout.window.captionTooltips`, Windows 98 as shipped).
-				buttonTooltips={layout.window.captionTooltips === true}
-				onZoom={
-					kind !== "popup" && zoomsByBox && !onZoomBox ? toggleZoom : undefined
-				}
-				onZoomKeys={
-					kind !== "popup" && zoomsByBox && onZoomBox ? pressZoomBox : undefined
-				}
-				// Under maximize, Windows' pair: the box a primary window
-				// lacks, drawn unavailable beside the one it has.
-				zoomDisabled={kind !== "popup" && zoomBoxDisabled}
-				// A maximizing layout ignores `zoomMode` (one maximized state).
-				zoomMode={maximizes ? "full" : zoomMode}
-				// Under minimize a modal or palette has no Minimize box: neither
-				// has a taskbar button to come back from.
-				onCollapse={
-					kind !== "popup" && collapsesByBox ? onCollapseBoxClick : undefined
-				}
-				collapseDisabled={kind !== "popup" && collapseBoxDisabled}
-				onCollapseKey={toggleCollapse}
-				// The "?" box, under What's This? (`balloonHelp.contextHelp`
-				// "whatsThis"), on a dialog with described content.
-				onHelp={
-					kind !== "popup" && helpBoxShown ? startWhatsThisHere : undefined
-				}
-				labels={titleBarLabels}
-				onTitleMouseDown={onTitleMouseDown}
-				// Under the system menu only: the icon opens the window pop-up
-				// menu and its double-click closes the window; without the
-				// flag the icon stays inert.
-				onIconMouseDown={
-					systemMenuEnabled ? onSystemMenuIconMouseDown : undefined
-				}
-				onIconDoubleClick={
-					systemMenuEnabled ? onSystemMenuIconDoubleClick : undefined
-				}
-				// stopChangeWindow is bound once, on the root classicyWindow
-				// element; the title's mouseup bubbles to it (see comment there).
-				onTitleDoubleClick={
-					kind === "popup"
-						? undefined
-						: titleDoubleClickZooms
-							? zoomsByBox && !modal
-								? toggleZoom
-								: undefined
-							: doubleClickTitleToCollapse
-								? toggleCollapse
-								: undefined
-				}
-			/>
-			{showsMenuBar && appMenu && (
-				<ClassicyWindowMenuBar
-					appId={appId}
-					windowId={id}
-					menuItems={appMenu}
+				{sizingBorder &&
+					FRAME_CORNER_ARMS.map(([corner, arm]) => (
+						// biome-ignore lint/a11y/noStaticElementInteractions: a corner arm is a mouse-only sizing handle
+						<div
+							key={`${corner}-${arm}`}
+							className={classNames(
+								"classicyWindowFrameCorner",
+								`classicyWindowFrameCorner-${corner}-${arm}`,
+							)}
+							role="presentation"
+							onPointerDown={captureSizingPointer}
+							onMouseDown={startEdgeResize(corner)}
+						></div>
+					))}
+				<ClassicyWindowTitleBar
+					title={shownTitle}
+					icon={captionIcon}
+					hideIcon={hideIcon}
+					iconVolume={iconVolume}
+					variant={kind === "utility" ? "utility" : "document"}
+					// A palette's bar shows its title: by the window's own prop (Mac OS
+					// 8.5's Application Switcher palette, between two bands), or
+					// under `layout.window.utilityTitle` (a Windows tool window's
+					// small caption, before the band). A bar down the side has no
+					// title text.
+					utilityTitle={
+						!sideBar && (utilityTitle || layout.window.utilityTitle === true)
+					}
+					utilityTitleLayout={
+						layout.window.utilityTitle === true ? "leading" : "bands"
+					}
+					modal={modal === true}
+					// Under a titled caption a modal always draws its Close box:
+					// its `onCaptionClose` when it is not closable, else drawn
+					// unavailable. Every other window draws one when closable, but
+					// a pop-up window: its bar holds its tab and no box, whatever
+					// the props say, and a double-click on the tab does nothing.
+					onClose={
+						kind === "popup" ? undefined : closable ? close : captionClose
+					}
+					closeDisabled={kind !== "popup" && titledCaption && !closesByCaption}
+					// Each box names itself in a tooltip
+					// (`layout.window.captionTooltips`, Windows 98 as shipped).
+					buttonTooltips={layout.window.captionTooltips === true}
+					onZoom={
+						kind !== "popup" && zoomsByBox && !onZoomBox
+							? toggleZoom
+							: undefined
+					}
+					onZoomKeys={
+						kind !== "popup" && zoomsByBox && onZoomBox
+							? pressZoomBox
+							: undefined
+					}
+					// Under maximize, Windows' pair: the box a primary window
+					// lacks, drawn unavailable beside the one it has.
+					zoomDisabled={kind !== "popup" && zoomBoxDisabled}
+					// A maximizing layout ignores `zoomMode` (one maximized state).
+					zoomMode={maximizes ? "full" : zoomMode}
+					// Under minimize a modal or palette has no Minimize box: neither
+					// has a taskbar button to come back from.
+					onCollapse={
+						kind !== "popup" && collapsesByBox ? onCollapseBoxClick : undefined
+					}
+					collapseDisabled={kind !== "popup" && collapseBoxDisabled}
+					onCollapseKey={toggleCollapse}
+					// The "?" box, under What's This? (`balloonHelp.contextHelp`
+					// "whatsThis"), on a dialog with described content.
+					onHelp={
+						kind !== "popup" && helpBoxShown ? startWhatsThisHere : undefined
+					}
+					labels={titleBarLabels}
+					onTitleMouseDown={onTitleMouseDown}
+					// Under the system menu only: the icon opens the window pop-up
+					// menu and its double-click closes the window; without the
+					// flag the icon stays inert.
+					onIconMouseDown={
+						systemMenuEnabled ? onSystemMenuIconMouseDown : undefined
+					}
+					onIconDoubleClick={
+						systemMenuEnabled ? onSystemMenuIconDoubleClick : undefined
+					}
+					// stopChangeWindow is bound once, on the root classicyWindow
+					// element; the title's mouseup bubbles to it (see comment there).
+					onTitleDoubleClick={
+						kind === "popup"
+							? undefined
+							: titleDoubleClickZooms
+								? zoomsByBox && !modal
+									? toggleZoom
+									: undefined
+								: doubleClickTitleToCollapse
+									? toggleCollapse
+									: undefined
+					}
 				/>
-			)}
-			{headerMounted && headerVariant !== "status" && (
-				<div
-					style={headerStyle}
-					className={classNames(
-						"classicyWindowHeader",
-						headerVariant === "list" ? "classicyWindowHeaderList" : "",
-						contentsHasHead ? "classicyWindowHeaderAboveHead" : "",
-						isActive() ? "" : "classicyWindowHeaderDimmed",
-					)}
-				>
-					{header}
-				</div>
-			)}
-			{/* A modal's contents never scroll (a dialog is laid out to fit);
+				{showsMenuBar && appMenu && (
+					<ClassicyWindowMenuBar
+						appId={appId}
+						windowId={id}
+						menuItems={appMenu}
+					/>
+				)}
+				{headerMounted && headerVariant !== "status" && (
+					<div
+						style={headerStyle}
+						className={classNames(
+							"classicyWindowHeader",
+							headerVariant === "list" ? "classicyWindowHeaderList" : "",
+							contentsHasHead ? "classicyWindowHeaderAboveHead" : "",
+							isActive() ? "" : "classicyWindowHeaderDimmed",
+						)}
+					>
+						{header}
+					</div>
+				)}
+				{/* A modal's contents never scroll (a dialog is laid out to fit);
 			    every other window scrolls in a ClassicyScrollArea, which draws
 			    Classicy's own bars: both, or none (see showScrollBars). */}
-			{/* The window's own answer, in both branches: a modal window, portaled
-			    out of the window it was opened from, still inherits that one's
-			    contexts. */}
-			<ClassicySmallScrollBarsContext.Provider value={smallScrollBars}>
 				{modal === true ? (
 					<div
 						ref={contentsRef}
@@ -6695,59 +6702,59 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 						</ClassicyScrollArea>
 					</ClassicyWindowActiveContext.Provider>
 				)}
-			</ClassicySmallScrollBarsContext.Provider>
-			{/* A status bar (`headerVariant` "status"): the header, under the
+				{/* A status bar (`headerVariant` "status"): the header, under the
 			    contents. */}
-			{headerMounted && headerVariant === "status" && (
-				<div
-					style={headerStyle}
-					className={classNames(
-						"classicyWindowHeader",
-						"classicyWindowHeaderStatus",
-						isActive() ? "" : "classicyWindowHeaderDimmed",
-					)}
-					role="status"
-				>
-					{header}
-				</div>
-			)}
-			{/* #196: a Platinum placard status region pinned to the window's
+				{headerMounted && headerVariant === "status" && (
+					<div
+						style={headerStyle}
+						className={classNames(
+							"classicyWindowHeader",
+							"classicyWindowHeaderStatus",
+							isActive() ? "" : "classicyWindowHeaderDimmed",
+						)}
+						role="status"
+					>
+						{header}
+					</div>
+				)}
+				{/* #196: a Platinum placard status region pinned to the window's
 					    bottom-left, to the left of the horizontal scroll bar. Hidden
 					    while collapsed and kept clear of the bottom-right resizer. */}
-			{placard && !shaded && (
-				<div
-					className={classNames(
-						"classicyWindowPlacardBar",
-						isActive() ? "" : "classicyWindowPlacardBarDimmed",
-					)}
-				>
-					{placard}
-				</div>
-			)}
-			{/* No grow box while maximized: Windows hides the size grip. A
+				{placard && !shaded && (
+					<div
+						className={classNames(
+							"classicyWindowPlacardBar",
+							isActive() ? "" : "classicyWindowPlacardBarDimmed",
+						)}
+					>
+						{placard}
+					</div>
+				)}
+				{/* No grow box while maximized: Windows hides the size grip. A
 					    pop-up window, whose bottom edge is the desktop's, has one
 					    in each top corner instead of the package's. */}
-			{resizable &&
-				!shaded &&
-				!maximized &&
-				(kind === "popup" ? POPUP_GROW_BOX_CORNERS : [undefined]).map(
-					(corner) => (
-						// biome-ignore lint/a11y/noStaticElementInteractions: resize handle is mouse-only drag target
-						<div
-							key={corner ?? "package"}
-							className={classNames(
-								"classicyWindowResizer",
-								isActive() ? "" : "classicyWindowResizerDimmed",
-							)}
-							data-classicy-corner={corner}
-							role="presentation"
-							onMouseDown={(e) => startResizeWindow(e, corner)}
-							// stopChangeWindow is bound once, on the root classicyWindow
-							// element; mouseup here bubbles to it (see comment there). Its
-							// resize cursor is CSS (ClassicyWindow.scss).
-						></div>
-					),
-				)}
+				{resizable &&
+					!shaded &&
+					!maximized &&
+					(kind === "popup" ? POPUP_GROW_BOX_CORNERS : [undefined]).map(
+						(corner) => (
+							// biome-ignore lint/a11y/noStaticElementInteractions: resize handle is mouse-only drag target
+							<div
+								key={corner ?? "package"}
+								className={classNames(
+									"classicyWindowResizer",
+									isActive() ? "" : "classicyWindowResizerDimmed",
+								)}
+								data-classicy-corner={corner}
+								role="presentation"
+								onMouseDown={(e) => startResizeWindow(e, corner)}
+								// stopChangeWindow is bound once, on the root classicyWindow
+								// element; mouseup here bubbles to it (see comment there). Its
+								// resize cursor is CSS (ClassicyWindow.scss).
+							></div>
+						),
+					)}
+			</ClassicySmallScrollBarsContext.Provider>
 		</div>
 	);
 

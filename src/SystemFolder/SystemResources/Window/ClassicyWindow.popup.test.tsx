@@ -17,8 +17,10 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManager";
 import type * as AppManagerUtils from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { ClassicyBalloonHelp } from "@/SystemFolder/SystemResources/BalloonHelp/ClassicyBalloonHelp";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
 import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
+import { runClassicyWindowCommand } from "@/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
 // The stored record's fields a test sets; the store is mocked, so a dispatch
@@ -38,6 +40,8 @@ const mockRecord = vi.hoisted(() => ({
 	exists: true,
 	// Whether its app is in front.
 	appFocused: true,
+	// Whether its app is an extension, whose windows without menus float.
+	appExtension: false,
 	// Whether the window reads the real store, for the test that needs it.
 	realStore: false,
 }));
@@ -55,6 +59,7 @@ vi.mock(
 							TestApp: {
 								id: "TestApp",
 								focused: mockRecord.appFocused,
+								extension: mockRecord.appExtension,
 								windows: mockRecord.exists
 									? windowsRecord({
 											id: "TestWindow",
@@ -147,9 +152,9 @@ const POPUP_LAYOUT: ClassicyAppearanceLayout = {
 
 type WindowProps = Partial<Parameters<typeof ClassicyWindow>[0]>;
 
-const windowOf = (props: WindowProps) => (
+const windowOf = ({ children, ...props }: WindowProps) => (
 	<ClassicyWindow id="TestWindow" appId="TestApp" title="Test" {...props}>
-		<p>content</p>
+		{children ?? <p>content</p>}
 	</ClassicyWindow>
 );
 
@@ -212,6 +217,7 @@ beforeEach(() => {
 	mockRecord.value = {};
 	mockRecord.exists = true;
 	mockRecord.appFocused = true;
+	mockRecord.appExtension = false;
 	mockRecord.realStore = false;
 });
 afterEach(() => resetClassicyAppearancePackagesForTests());
@@ -410,6 +416,31 @@ describe("a pop-up window's place", () => {
 		expect(root().querySelector(".classicyWindowFrameEdge")).toBeNull();
 	});
 
+	it("has no sizing border under a package whose frame sizes", () => {
+		registerLayout({
+			...POPUP_LAYOUT,
+			window: { ...POPUP_LAYOUT.window, frameEdges: "resize" },
+		});
+		const { root, again } = renderPopup();
+		const corners = () =>
+			root().querySelectorAll(".classicyWindowFrameCorner").length;
+		expect(corners()).toBe(0);
+		expect(root().classList.contains("classicyWindowSizingBorder")).toBe(false);
+		again({ windowType: "document" });
+		expect(corners()).toBe(8);
+		expect(root().classList.contains("classicyWindowSizingBorder")).toBe(true);
+	});
+
+	// The sheet says which parts of a pop-up window take presses.
+	it("leaves its presses to the sheet in an extension's floating window", () => {
+		mockRecord.appExtension = true;
+		const { root, again } = renderPopup();
+		expect(root().style.zIndex).toBe("1");
+		expect(root().style.pointerEvents).toBe("");
+		again({ windowType: "document" });
+		expect(root().style.pointerEvents).toBe("auto");
+	});
+
 	it("stays on the bottom edge after it is placed", () => {
 		mockRecord.exists = false;
 		const { root } = renderPopup({ initialPosition: ["center", "center"] });
@@ -424,6 +455,37 @@ describe("a pop-up window's place", () => {
 			.root()
 			.querySelector(".classicyWindowTitleBar") as HTMLElement;
 		expect(bar.querySelector("[data-classicy-control]")).toBeNull();
+	});
+
+	// Under such a package a document window draws the box it lacks too,
+	// unavailable, and a "?" box over described content.
+	it.each<[string, WindowProps, string]>([
+		["Zoom", { zoomable: false }, "zoom"],
+		["Collapse", { collapsable: false }, "collapse"],
+		[
+			"Help",
+			{
+				contextHelp: true,
+				children: (
+					<ClassicyBalloonHelp content="Names the file.">
+						<span>Name</span>
+					</ClassicyBalloonHelp>
+				),
+			},
+			"help",
+		],
+	])("draws no unavailable or extra box (%s)", (_, props, box) => {
+		registerLayout({
+			...POPUP_LAYOUT,
+			window: { ...POPUP_LAYOUT.window, zoom: "maximize" },
+			balloonHelp: { contextHelp: "whatsThis" },
+		});
+		const { root, again } = renderPopup(props);
+		expect(root().querySelector("[data-classicy-control]")).toBeNull();
+		again({ ...props, windowType: "document" });
+		expect(
+			root().querySelector(`[data-classicy-control="${box}"]`),
+		).not.toBeNull();
 	});
 
 	it("places a document window as before", () => {
@@ -789,6 +851,25 @@ describe("resizing a pop-up window", () => {
 		expect(root().style.top).toBe("auto");
 		fireEvent.mouseUp(document.body, at("top-left", [-40, -30]));
 		expect(root().style.top).toBe("auto");
+	});
+
+	it("stays on the bottom edge while the keyboard sizes it", async () => {
+		await renderPopup();
+		let started = false;
+		act(() => {
+			started = runClassicyWindowCommand("TestApp", "TestWindow", {
+				type: "size",
+			});
+		});
+		expect(started).toBe(true);
+		// The first arrow picks the edge, the second moves it by 8.
+		fireEvent.keyDown(document.body, { key: "ArrowRight" });
+		fireEvent.keyDown(document.body, { key: "ArrowRight" });
+		expect(drawnSize()).toEqual(["358px", "200px"]);
+		expect(root().style.top).toBe("auto");
+		fireEvent.keyDown(document.body, { key: "Enter" });
+		expect(root().style.top).toBe("auto");
+		expect(stored()).toEqual({ position: [110, 110], size: [358, 200] });
 	});
 
 	it.each<[Corner, [number, number], [number, number], string]>([
@@ -1725,6 +1806,12 @@ describe("dragging a pop-up window's tab", () => {
 
 		it("does not dock a modal window", async () => {
 			const onPopupChange = await renderDocument({ modal: true });
+			expectNoDock();
+			expect(onPopupChange).not.toHaveBeenCalled();
+		});
+
+		it("does not dock a palette", async () => {
+			const onPopupChange = await renderDocument({ windowType: "utility" });
 			expectNoDock();
 			expect(onPopupChange).not.toHaveBeenCalled();
 		});

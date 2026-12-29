@@ -193,6 +193,26 @@ describe("ClassicyWindow small scroll bars", () => {
 		expect(byId("inner").classList.contains(SMALL_AREA)).toBe(false);
 	});
 
+	it.each([
+		"list",
+		"status",
+	] as const)("makes the scroll areas in its %s header and its placard small", (headerVariant) => {
+		registerSmallBarsPackage();
+		const parts = {
+			header: <ClassicyScrollArea id="in-header" />,
+			headerVariant,
+			placard: <ClassicyScrollArea id="in-placard" />,
+		};
+		const small = renderWindow({ scrollBarSize: "small", ...parts });
+		expect(byId("in-header").classList.contains(SMALL_AREA)).toBe(true);
+		expect(byId("in-placard").classList.contains(SMALL_AREA)).toBe(true);
+		small.unmount();
+
+		renderWindow(parts);
+		expect(byId("in-header").classList.contains(SMALL_AREA)).toBe(false);
+		expect(byId("in-placard").classList.contains(SMALL_AREA)).toBe(false);
+	});
+
 	it("gives a window inside a small one its own answer", () => {
 		registerSmallBarsPackage();
 		// The desktop's root, which a modal window is portaled into.
@@ -204,7 +224,13 @@ describe("ClassicyWindow small scroll bars", () => {
 			const { root } = renderWindow(
 				{ windowType: "utility" },
 				<>
-					<ClassicyWindow id="InnerWindow" appId="TestApp" title="Document">
+					<ClassicyWindow
+						id="InnerWindow"
+						appId="TestApp"
+						title="Document"
+						header={<ClassicyScrollArea id="in-document-header" />}
+						placard={<ClassicyScrollArea id="in-document-placard" />}
+					>
 						<ClassicyScrollArea id="in-document" />
 					</ClassicyWindow>
 					<ClassicyWindow id="InnerModal" appId="TestApp" title="Modal" modal>
@@ -217,7 +243,12 @@ describe("ClassicyWindow small scroll bars", () => {
 			const document_ = byId("TestApp_InnerWindow");
 			expect(document_.classList.contains(SMALL)).toBe(false);
 			expect(contentsOf(document_).classList.contains(SMALL_AREA)).toBe(false);
-			expect(byId("in-document").classList.contains(SMALL_AREA)).toBe(false);
+			for (const id of [
+				"in-document",
+				"in-document-header",
+				"in-document-placard",
+			])
+				expect(byId(id).classList.contains(SMALL_AREA), id).toBe(false);
 
 			const modal = byId("TestApp_InnerModal");
 			expect(desktop.contains(modal)).toBe(true);

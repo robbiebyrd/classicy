@@ -154,7 +154,9 @@ file that holds it, linked to the heading it is under.
 | Package hooks | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#package-hooks) |
 | Package knob families | §8 | [`reference/08-07-css-custom-properties.md`](reference/08-07-css-custom-properties.md#css-custom-properties) |
 | Reserved names | §8 | [`reference/08-07-css-custom-properties.md`](reference/08-07-css-custom-properties.md#css-custom-properties) |
+| Scroll arrow layouts | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#appearance-packages) |
 | Shown paths | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#shown-paths) |
+| Small scroll bars | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#appearance-packages) |
 | System 7 | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#system-7) |
 | The startup disk's name | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#the-startup-disks-name) |
 | Theme files (save / load) | §8 | [`reference/08-04-theme-files.md`](reference/08-04-theme-files.md#theme-files-save--load) |
