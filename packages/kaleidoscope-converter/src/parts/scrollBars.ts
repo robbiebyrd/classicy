@@ -189,11 +189,13 @@ function trimmed(cap: Image, line: Image, axis: "x" | "y", fillFirst: boolean) {
 	return cutAlong(cap, axis, from, to);
 }
 
+type BarStrip = Strip & Required<Pick<Strip, "caps">>;
+
 /**
  * A bar's strip, its ends as long as the core's arrows: squares of the bar's
  * thickness. An arrow's cell is shorter, and the track goes on in the rest.
  */
-function barStrip({ start, track, end }: BarArt, axis: "x" | "y"): Strip {
+function barStrip({ start, track, end }: BarArt, axis: "x" | "y"): BarStrip {
 	const { line } = track;
 	const thickness = lengthAlong(line, across(axis));
 	const fill = fillOf(line, "tile", axis);
@@ -228,7 +230,7 @@ function barStrip({ start, track, end }: BarArt, axis: "x" | "y"): Strip {
 
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
 interface Look {
-	strip: Strip;
+	strip: BarStrip;
 	thumb: Image | null;
 }
 
@@ -315,18 +317,24 @@ function drawBar(
 
 const PIXELATED = "image-rendering: pixelated";
 
+const sameTrack = (a: BarStrip, b: BarStrip) =>
+	equalImages(a.fill.image, b.fill.image) &&
+	equalImages(a.caps.lead, b.caps.lead) &&
+	equalImages(a.caps.trail, b.caps.trail);
+
 /** The layers of a track's `background`: its caps, and the fill between. */
 function trackLayers(
-	{ fill, axis, caps }: Strip,
+	{ fill, axis, caps }: BarStrip,
 	art: ArtStore,
 	name: string,
 ): string {
-	const lengthOf = (cap?: Image) => (cap ? lengthAlong(cap, axis) : 0);
-	const [lead, trail] = [lengthOf(caps?.lead), lengthOf(caps?.trail)];
+	const [lead, trail] = [caps.lead, caps.trail].map((cap) =>
+		lengthAlong(cap, axis),
+	);
 	const layers: string[] = [];
-	if (caps && lead > 0)
+	if (lead > 0)
 		layers.push(`${art.add(`${name}-lead`, caps.lead)} 0 0 no-repeat`);
-	if (caps && trail > 0) {
+	if (trail > 0) {
 		const place = axis === "x" ? "100% 0" : "0 100%";
 		layers.push(`${art.add(`${name}-trail`, caps.trail)} ${place} no-repeat`);
 	}
@@ -358,7 +366,7 @@ function barRules(
 		...spriteDeclarations(image, art, `${name}-${piece}`, { size: false }),
 		PIXELATED,
 	];
-	const track = (strip: Strip, piece: string) => [
+	const track = (strip: BarStrip, piece: string) => [
 		`background: ${trackLayers(strip, art, `${name}-${piece}`)}`,
 		"background-origin: border-box",
 		PIXELATED,
@@ -367,16 +375,31 @@ function barRules(
 		rule(scope, element, declarations);
 
 	const { strip } = looks.normal;
+	// Any held part of the bar presses its whole track, and the line of the track
+	// that is in the box of an arrow which is not held.
+	const held = looks.thumbPressed.strip;
+	const whileHeld = (element: string, declarations: string[]) =>
+		write(`${bar}:has(.pressed, .dragging) ${element}`, declarations);
 	const length = axis === "x" ? thumbs.normal.width : thumbs.normal.height;
 	const scheme = [
 		// Platinum puts both arrows at the end of the bar.
 		write(`${bar} ${START}`, ["order: 10", ...sprite(strip.lead, "start")]),
+		write(`${bar} ${TRACK}`, track(strip, "track")),
+		write(`${bar} ${END}`, sprite(strip.trail, "end")),
+		...(equalImages(held.lead, strip.lead)
+			? []
+			: [whileHeld(START, sprite(held.lead, "held-start"))]),
+		...(sameTrack(held, strip)
+			? []
+			: [whileHeld(TRACK, track(held, "held-track"))]),
+		...(equalImages(held.trail, strip.trail)
+			? []
+			: [whileHeld(END, sprite(held.trail, "held-end"))]),
+		// After the rules above, which are as specific.
 		write(
 			`${bar} ${START}.pressed`,
 			sprite(looks.pressedUp.strip.lead, "start-pressed"),
 		),
-		write(`${bar} ${TRACK}`, track(strip, "track")),
-		write(`${bar} ${END}`, sprite(strip.trail, "end")),
 		write(
 			`${bar} ${END}.pressed`,
 			sprite(looks.pressedDown.strip.trail, "end-pressed"),
@@ -460,29 +483,26 @@ async function convertBar(
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
 		return (form ?? normal).image;
 	};
-	const stripOf = (image: Image, arrows = true) =>
-		barStrip(cutBar(image, axis, arrows), axis);
-	const strip = stripOf(normal.image);
-	const pressed = stripOf(artOf("pressed", "normal"));
+	const cut = (image: Image, arrows = true) => cutBar(image, axis, arrows);
+	const own = cut(normal.image);
+	const pressed = cut(artOf("pressed", "normal"));
+	/** Kaleidoscope draws the pressed track while any part of the bar is held. */
+	const held = (arrows: Partial<BarArt>) =>
+		barStrip({ ...own, track: pressed.track, ...arrows }, axis);
+	const strip = barStrip(own, axis);
 	const thumbs = {
 		normal: thumb.image,
 		pressed: artOf("thumbPressed", "thumb"),
 	};
 	const looks: Record<StateName, Look> = {
 		normal: { strip, thumb: thumbs.normal },
-		pressedUp: {
-			strip: { ...strip, lead: pressed.lead },
-			thumb: thumbs.normal,
-		},
-		pressedDown: {
-			strip: { ...strip, trail: pressed.trail },
-			thumb: thumbs.normal,
-		},
-		thumbPressed: { strip, thumb: thumbs.pressed },
-		fits: { strip: stripOf(artOf("fits", "normal")), thumb: null },
+		pressedUp: { strip: held({ start: pressed.start }), thumb: thumbs.normal },
+		pressedDown: { strip: held({ end: pressed.end }), thumb: thumbs.normal },
+		thumbPressed: { strip: held({}), thumb: thumbs.pressed },
+		fits: { strip: barStrip(cut(artOf("fits", "normal")), axis), thumb: null },
 		// The bar of an inactive window is all track.
 		inactive: {
-			strip: stripOf(artOf("inactive", "normal"), false),
+			strip: barStrip(cut(artOf("inactive", "normal"), false), axis),
 			thumb: null,
 		},
 	};

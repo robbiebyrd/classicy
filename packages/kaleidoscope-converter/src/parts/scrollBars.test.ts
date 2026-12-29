@@ -347,6 +347,37 @@ describe("convertScrollBars", () => {
 		).toEqual(DOWN);
 	});
 
+	it("draws the pressed track while a part of the bar is held", async () => {
+		const HELD = `${HORIZONTAL}:has(.pressed, .dragging)`;
+		// The inactive bar's art as the pressed one's.
+		const { bars, artOf: art } = await convertFork(sharing(-8288, [-8285]));
+		expect(bars.reports[0]).toEqual(ACROSS);
+		const heldLine = urlOf(columnsOf(art(-8285), 16));
+		expect(heldLine).not.toBe(pieceOf(-8286, MIDDLE_ACROSS));
+		expect(bodyOf(`${HELD} ${TRACK}`, bars)).toContain(
+			`${heldLine} 0 0 / 100% 16px no-repeat`,
+		);
+		// An arrow's cell is 15 pixels long, and the last line of its box is the
+		// track's: the arrow that is not held has it from the pressed art.
+		const start = columnsOf(art(-8286), ...run(0, 16));
+		paste(start, columnsOf(art(-8285), 15), 15, 0);
+		expect(bodyOf(`${HELD} ${START}`, bars)).toBe(sprite(urlOf(start)));
+		const end = columnsOf(art(-8286), ...run(17, 33));
+		paste(end, columnsOf(art(-8285), 17), 0, 0);
+		expect(bodyOf(`${HELD} ${END}`, bars)).toBe(sprite(urlOf(end)));
+		// The held arrow's rule is as specific, and comes later.
+		const selectors = rulesOf(bars.rules.scheme).map(
+			({ selector }) => selector,
+		);
+		for (const arrow of [START, END])
+			expect(
+				selectors.indexOf(`${scope} ${HORIZONTAL} ${arrow}.pressed`),
+			).toBeGreaterThan(selectors.indexOf(`${scope} ${HELD} ${arrow}`));
+
+		// The fixture's own track does not change.
+		expect(converted.rules.scheme).not.toContain(":has(");
+	});
+
 	// The ends of so short an art are 15 pixels long, and the core's arrows 16.
 	it.each([
 		30, 31, 32,
