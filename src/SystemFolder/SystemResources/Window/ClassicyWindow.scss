@@ -560,6 +560,13 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
     row-gap: var(--control-bevel-lg);
     column-gap: 0;
 
+    // Only the title area gives way in a short window: a box keeps its height,
+    // so the window's smallest height is measured the same at every size
+    // (ClassicyWindowSmallestSize.internal.ts).
+    .classicyWindowControlBox {
+      flex-shrink: 0;
+    }
+
     // The drag region keeps a box's height between the boxes, so a window as
     // tall as its contents grows to hold the bar.
     .classicyWindowTitle {

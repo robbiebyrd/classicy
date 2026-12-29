@@ -28,14 +28,73 @@ const own = (el: HTMLElement, selector: string): Element[] =>
 /** Laid out: a box with an area (a part a package hides has none). */
 const drawn = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
 
+/** A computed length in pixels (`auto` and the like are none). */
+const px = (value: string): number => Number.parseFloat(value) || 0;
+
+const CONTROLS = ".classicyWindowTitleBar [data-classicy-control]";
+
 /** The drawn boxes of `el`'s title bar (close, zoom, collapse, help). */
 const controlBoxes = (el: HTMLElement): DOMRect[] =>
-	own(el, ".classicyWindowTitleBar [data-classicy-control]")
+	own(el, CONTROLS)
 		.map((part) => part.getBoundingClientRect())
 		.filter(drawn);
 
 /** The width of a window's frame (padding plus border) on each side. */
 type Frame = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * The border-box height a side bar's column needs: from the window's top to
+ * the end of the last part in it, less what the title area has over its own
+ * minimum (it alone gives way), then what lies under that part (its margin,
+ * the bar's padding, the frame). The gaps between the parts are in the drawn
+ * distances, and the end is counted from the parts and not from the window's
+ * bottom edge, so a window too short for its column, whose lower boxes lie
+ * past that edge, gives the height an open one does.
+ */
+function sideColumnHeight(
+	el: HTMLElement,
+	win: DOMRect,
+	frame: Frame,
+	bar: Element,
+	title: Element,
+): number {
+	const titleRect = title.getBoundingClientRect();
+	let last = title;
+	let lastEnd = titleRect.bottom;
+	for (const control of own(el, CONTROLS)) {
+		const box = control.getBoundingClientRect();
+		if (!drawn(box) || box.bottom <= lastEnd) continue;
+		last = control;
+		lastEnd = box.bottom;
+	}
+	const spare = Math.max(
+		0,
+		titleRect.height - px(getComputedStyle(title).minHeight),
+	);
+	const barStyle = getComputedStyle(bar);
+	const under =
+		px(getComputedStyle(last).marginBottom) +
+		px(barStyle.paddingBottom) +
+		px(barStyle.borderBottomWidth) +
+		(win.bottom - bar.getBoundingClientRect().bottom);
+	return lastEnd - win.top - spare + Math.max(frame.bottom, under);
+}
+
+/**
+ * The same height for a bar with no title area: the boxes above the window's
+ * center and those below it, one group over the other.
+ */
+function sideBoxesHeight(el: HTMLElement, win: DOMRect, frame: Frame): number {
+	const middle = (win.top + win.bottom) / 2;
+	let topEnd = frame.top;
+	let bottomEnd = frame.bottom;
+	for (const box of controlBoxes(el)) {
+		if ((box.top + box.bottom) / 2 < middle)
+			topEnd = Math.max(topEnd, box.bottom - win.top);
+		else bottomEnd = Math.max(bottomEnd, win.bottom - box.top);
+	}
+	return topEnd + bottomEnd;
+}
 
 /**
  * The smallest border-box `[width, height]` of the window `el`, whose title
@@ -47,26 +106,20 @@ function sideTitledSmallestSize(
 	frame: Frame,
 	grow: DOMRect | undefined,
 ): [number, number] {
-	const bar = own(el, ".classicyWindowTitleBar")[0]?.getBoundingClientRect();
+	const bar = own(el, ".classicyWindowTitleBar")[0];
+	const barRect = bar?.getBoundingClientRect();
 	const barEnd =
-		bar && drawn(bar) ? Math.max(frame.left, bar.right - win.left) : frame.left;
+		barRect && drawn(barRect)
+			? Math.max(frame.left, barRect.right - win.left)
+			: frame.left;
 
-	// The boxes lie above or below the title area. The window's center tells
-	// them apart only where there is none: at the smallest height the boxes at
-	// the bottom reach past it.
-	const title = own(el, ".classicyWindowTitle")[0]?.getBoundingClientRect();
-	const middle =
-		title && (title.width > 0 || title.height > 0)
-			? (title.top + title.bottom) / 2
-			: (win.top + win.bottom) / 2;
-	let topEnd = frame.top;
-	let bottomEnd = frame.bottom;
-	for (const box of controlBoxes(el)) {
-		if ((box.top + box.bottom) / 2 < middle)
-			topEnd = Math.max(topEnd, box.bottom - win.top);
-		else bottomEnd = Math.max(bottomEnd, win.bottom - box.top);
-	}
-	const height = topEnd + bottomEnd;
+	// A title area squeezed to no height still has its place in the column.
+	const title = own(el, ".classicyWindowTitle")[0];
+	const titleRect = title?.getBoundingClientRect();
+	const height =
+		bar && titleRect && (titleRect.width > 0 || titleRect.height > 0)
+			? sideColumnHeight(el, win, frame, bar, title)
+			: sideBoxesHeight(el, win, frame);
 	if (!grow) return [barEnd + frame.right, height];
 
 	return [
@@ -98,9 +151,10 @@ function sideTitledSmallestSize(
  * With its title bar down its left side (`hasClassicySideTitleBar`) the two
  * axes change places:
  *
- * - Height: the boxes above the bar's title area (close) and those below it
- *   (zoom and collapse), one group over the other, and never less than the
- *   grow box with the frame.
+ * - Height: the bar's whole column, its boxes (close above the title area,
+ *   zoom and collapse below it), the title area at its own minimum height
+ *   and the gaps between them, and never less than the grow box with the
+ *   frame.
  * - Width: the bar, and the grow box clear of it; the right frame in the grow
  *   box's place where there is none. A grow box in a left corner shares the
  *   bar's band, as one in a top corner does above.
@@ -112,7 +166,6 @@ export function classicyWindowSmallestSize(
 	const win = el.getBoundingClientRect();
 	if (!drawn(win)) return [0, 0];
 	const style = getComputedStyle(el);
-	const px = (value: string) => Number.parseFloat(value) || 0;
 	const frame: Frame = {
 		left: px(style.paddingLeft) + px(style.borderLeftWidth),
 		right: px(style.paddingRight) + px(style.borderRightWidth),

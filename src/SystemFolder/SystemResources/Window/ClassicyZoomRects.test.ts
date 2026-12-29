@@ -725,6 +725,35 @@ describe("icons and windows", () => {
 			height: 58,
 		});
 	});
+
+	it.each([
+		["is not laid out", box(0, 0, 0, 0)],
+		["reaches the inner right edge", box(101, 101, 198, 58)],
+	])("gives the whole inside when a side bar %s", (_case, barBox) => {
+		const win = document.createElement("div");
+		win.className =
+			"classicyWindow classicyWindowUtility classicyWindowUtilitySide";
+		const bar = document.createElement("div");
+		bar.className = "classicyWindowTitleBar";
+		win.append(bar);
+		document.body.append(win);
+		vi.spyOn(win, "getBoundingClientRect").mockReturnValue(
+			box(100, 100, 200, 60),
+		);
+		vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(barBox);
+		Object.defineProperties(win, {
+			clientLeft: { value: 1 },
+			clientTop: { value: 1 },
+			clientWidth: { value: 198 },
+			clientHeight: { value: 58 },
+		});
+		expect(classicyWindowContentRect(win)).toEqual({
+			left: 101,
+			top: 101,
+			width: 198,
+			height: 58,
+		});
+	});
 });
 
 // Round 3 of the window-core track: a zoom heads to (and a close starts

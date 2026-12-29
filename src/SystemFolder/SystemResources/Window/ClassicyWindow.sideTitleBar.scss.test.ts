@@ -56,6 +56,17 @@ describe("a side-titled utility window's layout", () => {
 		});
 	});
 
+	// Shrunk boxes would measure less than they need
+	// (`classicyWindowSmallestSize`).
+	it("keeps the boxes whole in a bar too short for them", () => {
+		expect(
+			cssDeclarations(
+				rules,
+				`${SIDE} > .classicyWindowTitleBar .classicyWindowControlBox`,
+			),
+		).toMatchObject({ "flex-shrink": "0" });
+	});
+
 	it("lets the content fill the rest", () => {
 		expect(
 			cssDeclarations(rules, `${SIDE} > .classicyWindowContents`),

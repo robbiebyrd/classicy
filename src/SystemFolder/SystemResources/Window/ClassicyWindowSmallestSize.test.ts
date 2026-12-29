@@ -119,6 +119,35 @@ const sideWindowWith = ({
 	return el;
 };
 
+/**
+ * The same window with its bar laid out as the sheet's column lays it, at any
+ * height: inside the frame, 4 px between the parts, a title area that takes
+ * the free room and never less than 12, boxes of 10 that do not shrink, 2 px
+ * of margin under the last and 3 of padding under them all. Below 61 high
+ * (frame 1, 10 + 4 + 12 + 4 + 10 + 4 + 10, then 2 + 3, frame 1) the column
+ * runs past the window's bottom edge.
+ */
+const sideColumnOf = (height: number) => {
+	const room = Math.max(12, height - 2 - 42 - 5);
+	const zoom = 1 + 10 + 4 + room + 4;
+	const el = sideWindowWith({
+		height,
+		title: [1, 15, 10, room],
+		boxes: [
+			["close", 1],
+			["zoom", zoom],
+			["collapse", zoom + 14],
+		],
+	});
+	const own = <T extends HTMLElement>(selector: string) =>
+		el.querySelector<T>(selector) as T;
+	at(own(".classicyWindowTitleBar"), [1, 1, 10, height - 2]);
+	own(".classicyWindowTitleBar").style.paddingBottom = "3px";
+	own(".classicyWindowTitle").style.minHeight = "12px";
+	own('[data-classicy-control="collapse"]').style.marginBottom = "2px";
+	return el;
+};
+
 const chrome = (pad: number): [number, number] => [2 * pad + 2, 2 * pad + 2];
 
 afterEach(() => {
@@ -279,10 +308,32 @@ describe("classicyWindowSmallestSize", () => {
 	});
 
 	// 32 high, the smallest height itself: the zoom box's center (15) is above
-	// the window's (16), and it still belongs to the bottom.
-	it("splits a side bar's boxes by its title area, at the smallest height too", () => {
+	// the window's (16), and it still counts below the title area.
+	it("counts a side bar's boxes around a title area squeezed to no height", () => {
 		const win = sideWindowWith({ height: 32, title: [0, 10, 10, 0] });
 		expect(classicyWindowSmallestSize(win, [2, 2])).toEqual([9, 30]);
+	});
+
+	// Open, at the smallest height itself, and at one too small for the column
+	// (a size stored under another package), where its lower boxes lie past
+	// the window's bottom edge.
+	it.each([
+		200, 61, 34, 14,
+	])("holds a side bar's whole column, whatever the window's height (%i)", (height) => {
+		expect(classicyWindowSmallestSize(sideColumnOf(height), [2, 2])).toEqual([
+			10, 59,
+		]);
+	});
+
+	it("keeps a side-titled window as tall as a grow box taller than its boxes", () => {
+		// The close box (10) and the frame (1) come to less than the grow
+		// box's reach from the bottom edge (15).
+		expect(
+			classicyWindowSmallestSize(
+				sideWindowWith({ boxes: [["close", 0]], grow: [185, 45, 15, 15] }),
+				[2, 2],
+			),
+		).toEqual([23, 13]);
 	});
 
 	it("counts the frame at the end of a side bar that has no box", () => {
