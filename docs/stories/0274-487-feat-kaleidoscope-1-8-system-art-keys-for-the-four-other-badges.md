@@ -3,11 +3,13 @@ id: 0274-487
 title: 'Kaleidoscope 1.8: System art keys for the four other badges'
 purpose: A package can register the shared, mounted, locked and script badges as system art beside the alias badge; nothing draws them.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:17.341Z"
-updated: "2026-12-29T03:59:17.341Z"
+updated: "2026-12-29T16:58:54.569Z"
+started: "2026-12-29T16:45:55.973Z"
+completed: "2026-12-29T16:58:54.568Z"
 tags:
   - kaleidoscope
   - core
@@ -38,21 +40,23 @@ links:
     - ["0026-dxy", "included", ["1.8"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.8: System art keys for the four other badges
@@ -101,10 +105,10 @@ Message: `feat(core): system art keys for the shared, mounted, locked and script
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyAssetRegistry.test.ts
-- [ ] A package can register the shared, mounted, locked and script badges as system art beside the alias badge; nothing draws them.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.8 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyAssetRegistry.test.ts
+- [x] A package can register the shared, mounted, locked and script badges as system art beside the alias badge; nothing draws them.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.8 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -120,3 +124,5 @@ Message: `feat(core): system art keys for the shared, mounted, locked and script
 - `packages/appearance/windows98/src/assets/windows98Inventory.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:58:53.312Z - Section 1.8 built in f4fb64ac9c: sharedBadge, mountedBadge, lockedBadge and scriptBadge added to ClassicySystemArtKey and SYSTEM_ART_FORMS ("image"); nothing draws them and Platinum, System 7 and Windows 98 register none. Test seen failing first (1 failed, 30 passed), then Step 7's command passed: core 68, Platinum 89, System 7 22, Windows 98 34, tsc clean. Measured: the union is 66 keys (62 before), Platinum registers 46 and leaves 20, Windows 98 leaves 53 to the default package. Deviations: the reference's counts (60/45) and the System 7 inventory's (54) were already out of date and were set to the real 66/46 and 66 rather than raised by four; the reference's list of keys Platinum leaves out (16, now 20) and the totals pinned in platinumAssets.test.ts were updated too.

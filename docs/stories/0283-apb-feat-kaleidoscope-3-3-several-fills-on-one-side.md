@@ -3,11 +3,12 @@ id: 0283-apb
 title: 'Kaleidoscope 3.3: Several fills on one side'
 purpose: A frame side with several fills is fitted, each fill taking its share of the free length.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:28.636Z"
-updated: "2026-12-29T03:59:28.636Z"
+updated: "2026-12-29T17:01:59.700Z"
+started: "2026-12-29T17:01:59.700Z"
 tags:
   - kaleidoscope
   - windows
@@ -39,6 +40,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 3.3: Several fills on one side

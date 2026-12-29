@@ -3,11 +3,13 @@ id: 0280-885
 title: 'Kaleidoscope 2.6: The layered sheet and the art store'
 purpose: One module assembles a converted package's sheet from its three sub-layers and stores its art.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:25.946Z"
-updated: "2026-12-29T03:59:25.946Z"
+updated: "2026-12-29T16:56:36.827Z"
+started: "2026-12-29T16:45:00.245Z"
+completed: "2026-12-29T16:56:36.827Z"
 tags:
   - kaleidoscope
   - tooling
@@ -30,15 +32,17 @@ links:
     - ["0026-dxy", "included", ["2.6"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.6: The layered sheet and the art store
@@ -75,10 +79,10 @@ Message: `feat(kaleidoscope): the layered sheet and the art store`. The full tex
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/sheet.test.ts
-- [ ] One module assembles a converted package's sheet from its three sub-layers and stores its art.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.6 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/emit/sheet.test.ts
+- [x] One module assembles a converted package's sheet from its three sub-layers and stores its art.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.6 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -86,3 +90,5 @@ Message: `feat(kaleidoscope): the layered sheet and the art store`. The full tex
 - `packages/kaleidoscope-converter/src/emit/sheet.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:56:36.145Z - Built src/emit/sheet.ts (Rules, scopeOf, mergeRules, assembleSheet, ArtStore) and 10 tests, seen to fail first (module missing); commit 3d97687e56. Measured on the real inherited.css with the id 1138 and one rule in each of reset and scheme: 1,035,754 bytes, 922 quoted scopes, no placeholder left, same bytes twice; Chromium read inherited 698, reset 1 and scheme 1 rules, and only 3, 0 and 0 with the id unquoted. Deviations, all additions: ArtStore.add refuses an image with a side of 0; the !important check allows for white space and letter case; four extra checks in the tests (scopeOf, mergeRules, empty sub-layers, wrong start of the inherited text).

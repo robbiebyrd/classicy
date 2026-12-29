@@ -3,11 +3,13 @@ id: 0276-f99
 title: 'Kaleidoscope 2.2: The StuffIt decoder and the Reference scheme'
 purpose: The package holds Scriptoscope's StuffIt decoder and the Reference scheme, the fixture every test converts.
 type: chor
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:19.281Z"
-updated: "2026-12-29T03:59:19.281Z"
+updated: "2026-12-29T16:40:55.598Z"
+started: "2026-12-29T16:17:44.144Z"
+completed: "2026-12-29T16:40:55.598Z"
 tags:
   - kaleidoscope
   - tooling
@@ -39,17 +41,19 @@ links:
     - ["0026-dxy", "included", ["2.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.2: The StuffIt decoder and the Reference scheme
@@ -90,10 +94,10 @@ Message: `chore(kaleidoscope): vendor the StuffIt decoder and the Reference sche
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run test/thirdParty.test.ts
-- [ ] The package holds Scriptoscope's StuffIt decoder and the Reference scheme, the fixture every test converts.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run test/thirdParty.test.ts
+- [x] The package holds Scriptoscope's StuffIt decoder and the Reference scheme, the fixture every test converts.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -111,3 +115,5 @@ Message: `chore(kaleidoscope): vendor the StuffIt decoder and the Reference sche
 - `packages/kaleidoscope-converter/test/thirdParty.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:40:54.279Z - Vendored Scriptoscope's StuffIt decoder (stuffit-wasm 0.1.0, commit 7154905b7d2f9f0f87ed58ccec81a371139d591e) unchanged with both MIT licenses, SOURCE.md and THIRD_PARTY_NOTICES, and added the Reference scheme fixture (189,449 bytes) with NOTICE.md and test/thirdParty.test.ts (9 tests, seen to fail first, now passing); commit 1d4f590bf2. Deviation: .gitignore gained a negation for vendor/stuffit-wasm/dist, which its `dist` line ignored. Measured under Node 24.16.0: the raw fixture decodes to one entry (name "", type 0, forkType 0), a MacBinary wrap of it to one entry with forkType 1 and the same bytes; no .sit file was decoded. npm pack lists the vendor directory and the notices, and nothing under test/.

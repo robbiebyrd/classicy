@@ -3,11 +3,13 @@ id: 0277-lm1
 title: 'Kaleidoscope 2.3: Pixels'
 purpose: One module holds the image type and the pixel operations every later stage uses.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:20.607Z"
-updated: "2026-12-29T03:59:20.607Z"
+updated: "2026-12-29T16:42:14.164Z"
+started: "2026-12-29T16:17:53.014Z"
+completed: "2026-12-29T16:42:14.164Z"
 tags:
   - kaleidoscope
   - tooling
@@ -29,15 +31,17 @@ links:
     - ["0026-dxy", "included", ["2.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.3: Pixels
@@ -74,10 +78,10 @@ Message: `feat(kaleidoscope): images, crops, pixel counts and PNG output`. The f
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/pixels.test.ts
-- [ ] One module holds the image type and the pixel operations every later stage uses.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/pixels.test.ts
+- [x] One module holds the image type and the pixel operations every later stage uses.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -85,3 +89,5 @@ Message: `feat(kaleidoscope): images, crops, pixel counts and PNG output`. The f
 - `packages/kaleidoscope-converter/src/pixels.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:42:13.090Z - Section 2.3 built in 7c09948c2: src/pixels.ts (Image, Rect, MAX_IMAGE_PIXELS 4,194,304, createImage, fromPixels, crop, paste, differingPixels, equalImages, encodePng, dataUri) and its tests. Seen failing on the missing module, then 16 passed; root tsc rc 0. Deviations: fromPixels also refuses data that is not width * height * 4 values, and nine tests were added beyond the seven named. Checked on 48 real PNG files (48 of 48 equal after encode/decode and paste/crop), since the scheme fixture is not on this branch; the example app boots with no console error. After review: Review fixes for section 2.3, commit ab95650d0 (tests only, pixels.ts unchanged): differingPixels is now tested for each color channel alone, for all four edges of a mask (3 by 3 image, mask {1,1,1,1}, 8 pixels differ), and crop for a negative y (1 by 1, reds [1]). Each test was seen to fail with the matching fault put into pixels.ts. 20 tests pass; tsc rc 0. No deviations.

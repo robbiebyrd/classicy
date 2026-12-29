@@ -3,12 +3,13 @@ id: 0275-pp9
 title: 'Kaleidoscope 2.1: The workspace package'
 purpose: The workspace has the package `@classicy/kaleidoscope-converter`, at the shared version, with its manifest, its configs and its test projects.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:17.921Z"
-updated: "2026-12-29T15:55:12.988Z"
+updated: "2026-12-29T16:29:31.631Z"
 started: "2026-12-29T15:55:12.988Z"
+completed: "2026-12-29T16:29:31.631Z"
 tags:
   - kaleidoscope
   - tooling
@@ -38,15 +39,15 @@ links:
     - ["0026-dxy", "included", ["2.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -85,9 +86,9 @@ Message: `feat(kaleidoscope): the converter's workspace package`. The full text 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/version.test.ts
-- [ ] The workspace has the package `@classicy/kaleidoscope-converter`, at the shared version, with its manifest, its configs and its test projects.
-- [ ] The work is committed with the message section 2.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/version.test.ts
+- [x] The workspace has the package `@classicy/kaleidoscope-converter`, at the shared version, with its manifest, its configs and its test projects.
+- [x] The work is committed with the message section 2.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -105,3 +106,5 @@ Message: `feat(kaleidoscope): the converter's workspace package`. The full text 
 - `packages/kaleidoscope-converter/src/version.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:29:29.578Z - Built the workspace package @classicy/kaleidoscope-converter 4.7.7 (manifest, LICENSE, build tsconfig, Node and jsdom vitest projects, TOOL_VERSION and SCRIPTOSCOPE_VERSION 0.11.0) and its workspace wiring, commit 903ffb0ef1e92d83d03388a74d12e66ba76a4872; 3 of 3 tests pass. Deviations: pnpm install also dropped all `libc:` fields from the lockfile, so only the package's 22 lines were kept (a frozen install accepts it); installs ran with HUSKY=0. A temporary smoke test, not committed, showed the jsdom project loads the core and Platinum from source (25.58 s).

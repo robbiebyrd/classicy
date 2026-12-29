@@ -3,11 +3,12 @@ id: 0320-hb5
 title: 'Core parts 3.2: The Finder''s windows and its View menu'
 purpose: A Finder folder opens as a pop-up window when the person chose so, from two new View menu commands or by a drop at the bottom edge, under a package that draws pop-up windows.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:44.996Z"
-updated: "2026-12-29T06:48:17.115Z"
+updated: "2026-12-29T16:39:21.824Z"
+started: "2026-12-29T16:39:21.824Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -46,6 +47,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 3.2: The Finder's windows and its View menu

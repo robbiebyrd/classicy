@@ -3,11 +3,13 @@ id: 0273-dqk
 title: 'Kaleidoscope 1.7: The icons each package draws, in Storybook'
 purpose: Storybook has a page that lists every icon key with the picture each Appearance Package draws.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:16.752Z"
-updated: "2026-12-29T03:59:16.752Z"
+updated: "2026-12-29T16:55:12.461Z"
+started: "2026-12-29T16:11:24.897Z"
+completed: "2026-12-29T16:55:12.461Z"
 tags:
   - kaleidoscope
   - storybook
@@ -34,21 +36,23 @@ links:
     - ["0026-dxy", "included", ["1.7"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.7: The icons each package draws, in Storybook
@@ -97,10 +101,10 @@ Message: `feat(storybook): the icons each package draws`. The full text is Step 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Icon/ClassicyIconCatalog.internal.test.ts
-- [ ] Storybook has a page that lists every icon key with the picture each Appearance Package draws.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.7 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Icon/ClassicyIconCatalog.internal.test.ts
+- [x] Storybook has a page that lists every icon key with the picture each Appearance Package draws.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.7 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -112,3 +116,5 @@ Message: `feat(storybook): the icons each package draws`. The full text is Step 
 - `src/Appearance/ClassicyDocsStructure.repo.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:55:11.475Z - Built Storybook's page "Appearance/Icons" (stories ActivePackage, Platinum, System7, Windows98) and its two row functions in ClassicyIconCatalog.internal.ts, commit 8266e7b17c. Tests seen to fail first (module missing), then 6 of 6 pass. Measured: Platinum 358 keys, 358 own; System 7 358 keys, 209 own, 149 default; Windows 98 365 keys, 259 own, 106 default; all 55 new keys in each, with only system.network.appleTalkZone and system.network.appleTalk "default" under System 7 and Windows 98. Deviations: storybook/README.md lists no pages, so the page is named in storybook/Welcome.mdx instead; the stories draw a desktop, because a plain story's pinned package does not reach the asset registry.

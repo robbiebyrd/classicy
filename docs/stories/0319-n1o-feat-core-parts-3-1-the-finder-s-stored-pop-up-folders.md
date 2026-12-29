@@ -3,12 +3,13 @@ id: 0319-n1o
 title: 'Core parts 3.1: The Finder''s stored pop-up folders'
 purpose: The Finder stores which folders' windows are pop-up windows, the entry follows a folder that is moved or renamed, and opening such a folder opens its closed window.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:43.392Z"
-updated: "2026-12-29T15:55:34.110Z"
+updated: "2026-12-29T16:35:32.379Z"
 started: "2026-12-29T15:55:34.110Z"
+completed: "2026-12-29T16:35:32.379Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -29,15 +30,15 @@ links:
     - ["0028-rsw", "included", ["3.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -76,10 +77,10 @@ Message: `feat(finder): the folders whose windows are pop-up windows`. The full 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/Finder/Finder.folderPopups.test.ts src/SystemFolder/Finder/ClassicyFinderEventHandler.test.ts
-- [ ] The Finder stores which folders' windows are pop-up windows, the entry follows a folder that is moved or renamed, and opening such a folder opens its closed window.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/Finder/Finder.folderPopups.test.ts src/SystemFolder/Finder/ClassicyFinderEventHandler.test.ts
+- [x] The Finder stores which folders' windows are pop-up windows, the entry follows a folder that is moved or renamed, and opening such a folder opens its closed window.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -87,3 +88,5 @@ Message: `feat(finder): the folders whose windows are pop-up windows`. The full 
 - `src/SystemFolder/Finder/FinderContext.tsx` - Changed: The Finder's data, reducer and manifest: the pop-up folders, and a pop-up folder's window expanded when the folder is opened.
 
 ## Work Log
+
+### 2026-12-29T16:35:31.381Z - Built `folderPopups` in the Finder's data, `ClassicyAppFinderSetFolderPopup { path, popup }` with its manifest entry, the carry in `ClassicyAppFinderPathsMoved`, and the expansion of a pop-up folder's closed window when the folder is opened; commit 4adfbc3a5. Tests seen failing first (4 failed, 2 passed of 6), then Validation 66 passed, Finder folder 422 passed, tsc 0. Deviations: a bad action returns the store at once, because zod's parse makes a new map on every read and `break` failed the `toBe`; `ClassicyAppFinderOpenFile` for a folder or disk expands the window too. Measured in the example app under Platinum: a closed, collapsed Macintosh HD opens at 435 x 306 when in the map and as a 435 x 22 bar when not. After review: 3.1 review fixes, commit 96e7cda540: ClassicyAppFinderOpenFolders expands only the pop-up folders that were not already open, because the Finder resends its whole open list as it mounts and at each change, which reopened every closed tab (deviation from Step 3 and the Interfaces block). Tests added for that in the reducer and with the Finder mounted, for the other folders in the map, for the manifest entry and for an open collapsed record. Validation 70 passed; src/SystemFolder/Finder 426 passed; tsc exit 0. In the example app the closed tab stayed 435 x 22 as another folder opened and closed and after a page reload, and opened to 435 x 306 from its icon.

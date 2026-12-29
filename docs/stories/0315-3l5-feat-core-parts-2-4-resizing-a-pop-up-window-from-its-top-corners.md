@@ -3,12 +3,13 @@ id: 0315-3l5
 title: 'Core parts 2.4: Resizing a pop-up window from its top corners'
 purpose: An open pop-up window has a grow box in each top corner, and a resize starts from the corner that was pressed.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:36.461Z"
-updated: "2026-12-29T14:56:13.065Z"
+updated: "2026-12-29T16:11:21.439Z"
 started: "2026-12-29T14:56:13.065Z"
+completed: "2026-12-29T16:11:21.439Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -34,15 +35,15 @@ links:
     - ["0028-rsw", "included", ["2.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -81,10 +82,10 @@ Message: `feat(window): a pop-up window resizes from its two top corners`. The f
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts
-- [ ] An open pop-up window has a grow box in each top corner, and a resize starts from the corner that was pressed.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts
+- [x] An open pop-up window has a grow box in each top corner, and a resize starts from the corner that was pressed.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -95,3 +96,5 @@ Message: `feat(window): a pop-up window resizes from its two top corners`. The f
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:11:20.384Z - Built section 2.4 in commit 108b8b598: an open pop-up window has a grow box in each top corner (data-classicy-corner top-left and top-right) and resizes from the one pressed, without a jump, keeping its stored top. Tests failed first (14 failed, 44 passed), then 59 passed; window folder and vocabulary 1490 passed; tsc and Biome clean. Browser, Platinum: grow boxes 21 x 21, 20 px below the window's top; top right by (40, -30) took 425 x 300 to 465 x 330 at left 400, top left by (-40, -30) took it to 505 x 360 at left 360, stored top 77 throughout. Deviations: the left is held again after the new width is laid out (it was drawn at 765 where 965 was stored); classicyWindowSmallestSize, a file outside the section's list, treats a grow box with a corner attribute as a top one (a low window grew 1 px per press); the cursor rules leave out the pop-up class so the grabbing cursor still wins; the test file's desktop and store set-up became shared helpers. After review: Review fixes, commit 0ea0e7049: a pop-up window's height cap leaves out the shadow under the desktop's edge (pulled to the menu bar on 1280 x 900 it stores 874 and is drawn at 874 plus 6 of frame, no scroll bars under whenCapped; before, 874 against 873), its smallest width holds both grow boxes side by side (34 px of content under Platinum, before 17), and the grow image test checks the pressed corner. Validation 91 passed; Window folder 1240 passed.

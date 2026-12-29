@@ -3,11 +3,12 @@ id: 0282-mj3
 title: 'Kaleidoscope 3.2: The frame model: runs, fills and the title group'
 purpose: A window frame is described by a model of runs, fills and a title group that CSS can draw at any size.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:27.220Z"
-updated: "2026-12-29T03:59:27.220Z"
+updated: "2026-12-29T16:51:01.715Z"
+started: "2026-12-29T16:51:01.715Z"
 tags:
   - kaleidoscope
   - windows
@@ -43,6 +44,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 3.2: The frame model: runs, fills and the title group

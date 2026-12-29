@@ -3,11 +3,13 @@ id: 0278-amq
 title: 'Kaleidoscope 2.4: The read stage'
 purpose: 'The read stage turns a scheme file''s bytes into a `SchemeSource`: the scheme''s manifest, its art, and the object Scriptoscope''s compositors take.'
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:22.527Z"
-updated: "2026-12-29T03:59:22.527Z"
+updated: "2026-12-29T16:59:48.317Z"
+started: "2026-12-29T16:33:33.654Z"
+completed: "2026-12-29T16:48:37.005Z"
 tags:
   - kaleidoscope
   - tooling
@@ -31,17 +33,19 @@ links:
     - ["0026-dxy", "included", ["2.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.4: The read stage
@@ -82,10 +86,10 @@ Message: `feat(kaleidoscope): read a scheme from a resource fork or an archive`.
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/read.test.ts
-- [ ] The read stage turns a scheme file's bytes into a `SchemeSource`: the scheme's manifest, its art, and the object Scriptoscope's compositors take.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/read.test.ts
+- [x] The read stage turns a scheme file's bytes into a `SchemeSource`: the scheme's manifest, its art, and the object Scriptoscope's compositors take.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -94,3 +98,9 @@ Message: `feat(kaleidoscope): read a scheme from a resource fork or an archive`.
 - `packages/kaleidoscope-converter/src/read.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:48:34.704Z - Built the read stage (src/read.ts, src/testing/macBinary.ts, 24 tests seen to fail first) in f4da63f2e3. Fixture: 8 window types, 207 chrome elements all found by resource id, 278 assets, the same raw and inside a MacBinary file. Deviations: a resource fork with neither window types nor chrome elements is refused as not-a-scheme, because Scriptoscope's loaders accept any valid fork; missing windowTypes/chromeElements are set to {} on loaded.manifest; loaded is typed LoadedScheme (LoadedTheme plus assets); an entry name that two schemes end in gives several-schemes; extra tests for these and for the pixel cap. No real .sit file was read.
+
+### 2026-12-29T16:54:01.159Z - Correction to step 4's order, commit 29dbe9788 on feat/kaleidoscope-converter-read (merged with the converter tracks). The pixel cap was checked after Scriptoscope had decoded every picture, and resources that share one picture's data are each decoded: a crafted file of 1.5 MB took more than 3 GB. readScheme now passes the fork through plainFork (src/fork.ts), which refuses more than 32 MiB of resources, each counted, or more than 16,384 of them, and rebuilds the fork in its plain form, so that Scriptoscope cannot take a marked fork for a container and read another one. The same file is refused in 21 ms; the worst file still allowed that was tried peaks at 862 MiB. SchemeReadError moved to src/schemeReadError.ts and read.ts still exports it. Two of the review's three minor tests added; the third (windows without chrome elements) cannot be built with a working scheme, because Scriptoscope lists each window's picture as an element. 61 tests of the package pass.
+
+### 2026-12-29T16:59:48.317Z - Second correction, commit after 29dbe9788: counting bytes was not enough, because Scriptoscope's ppat decoder allocates by the width and height a pattern claims whatever its rows hold (a 64 KB file took more than 3 GB). plainFork now also counts the pixels each cicn and ppat claims, read as Scriptoscope's own reader does, and refuses a picture over MAX_IMAGE_PIXELS or pictures over 32 Mi pixels together. The worst file still allowed that was tried peaks at 399 MiB. 66 tests of the package pass.

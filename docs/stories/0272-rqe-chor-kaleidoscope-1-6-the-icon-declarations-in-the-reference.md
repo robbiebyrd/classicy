@@ -3,12 +3,13 @@ id: 0272-rqe
 title: 'Kaleidoscope 1.6: The icon declarations in the reference'
 purpose: The asset reference describes the kinds of system icon the tree declares.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: XS
 created: "2026-12-29T03:59:15.973Z"
-updated: "2026-12-29T16:01:01.295Z"
+updated: "2026-12-29T16:12:53.729Z"
 started: "2026-12-29T16:01:01.295Z"
+completed: "2026-12-29T16:12:53.729Z"
 tags:
   - kaleidoscope
   - docs
@@ -31,11 +32,11 @@ links:
     - ["0026-dxy", "included", ["1.6"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -66,9 +67,9 @@ Message: `docs(reference): the kinds of system icon`. The full text is Step 3 of
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
-- [ ] The asset reference describes the kinds of system icon the tree declares.
-- [ ] The work is committed with the message section 1.6 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
+- [x] The asset reference describes the kinds of system icon the tree declares.
+- [x] The work is committed with the message section 1.6 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -77,3 +78,5 @@ Message: `docs(reference): the kinds of system icon`. The full text is Step 3 of
 - `src/Appearance/ClassicyAppearanceDocs.repo.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:12:52.481Z - Section 1.6 built in 55b1ca7eac: docs/reference/05-asset-registries.md gains the item "Kinds of system icon" (the groups folders, files, drives and network, three new keys of each, the fallback to the default package, and that the core's own desktop reads none of the new keys yet). Documentation checks: 2 files, 37 tests passed. No deviations.

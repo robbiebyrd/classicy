@@ -3,12 +3,13 @@ id: 0271-l9e
 title: 'Kaleidoscope 1.5: The new icon declarations and their art'
 purpose: The core's icon tree declares up to 55 more kinds of system icon, each with Mac OS 8.5's picture, and System 7 and Windows 98 decide each new key.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:14.344Z"
-updated: "2026-12-29T14:53:15.262Z"
+updated: "2026-12-29T16:12:38.167Z"
 started: "2026-12-29T14:53:15.262Z"
+completed: "2026-12-29T16:12:38.167Z"
 tags:
   - kaleidoscope
   - icons
@@ -42,27 +43,27 @@ links:
     - ["0026-dxy", "included", ["1.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
   "9":
-    status: pending
+    status: complete
   "10":
-    status: pending
+    status: complete
   "11":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -125,10 +126,10 @@ One commit, so no package's tests are red between two commits. The full text is 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyCoreAssets.test.ts && pnpm --filter @classicy/appearance-platinum exec vitest run src/assets bin && pnpm --filter @classicy/appearance-system7 exec vitest run src/assets/system7Assets.test.ts && pnpm --filter @classicy/appearance-windows98 exec vitest run src/assets/windows98Assets.test.ts
-- [ ] The core's icon tree declares up to 55 more kinds of system icon, each with Mac OS 8.5's picture, and System 7 and Windows 98 decide each new key.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyCoreAssets.test.ts && pnpm --filter @classicy/appearance-platinum exec vitest run src/assets bin && pnpm --filter @classicy/appearance-system7 exec vitest run src/assets/system7Assets.test.ts && pnpm --filter @classicy/appearance-windows98 exec vitest run src/assets/windows98Assets.test.ts
+- [x] The core's icon tree declares up to 55 more kinds of system icon, each with Mac OS 8.5's picture, and System 7 and Windows 98 decide each new key.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -148,3 +149,5 @@ One commit, so no package's tests are red between two commits. The full text is 
 - `packages/appearance/system7/src/assets/system7Assets.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:12:37.371Z - Built 1.5 in e16be39c3: 55 new system icon keys (27 folders, 12 files, 4 drives, 12 network) with Mac OS 8.5's pictures and reference copies; Mac OS 8.5 holds all 55, so NOT_IN_MAC_OS_85 is empty. System 7 and Windows 98 reuse a generic for 53 and leave 2 to the core. Deviations: appleTalkZone's id corrected from -20796 (an internet location page) to -20727, by the System's own icon table; export-85-icons.mjs also reads a family's own icl8/ICN#, without which 24 icons looked absent; the test expects two equal references for the disabled Startup and Shutdown Items folders, which 8.5 draws alike; inventory counts set from their rows (356 keys). Measured: classicy.es.js +74,813 bytes (gzip +46,252), dist/ 38,155,114 to 38,403,995 bytes, against a build one small commit older. Section validation, tsc, storybook:typecheck and build:source pass; the one full pnpm test run had 7 load timeouts in 4 files, which passed on rerun (178 tests).

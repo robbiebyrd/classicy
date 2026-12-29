@@ -3,11 +3,13 @@ id: 0279-a1x
 title: 'Kaleidoscope 2.5: Platinum''s rules, compiled once under a placeholder'
 purpose: Platinum's stylesheet is compiled once under a placeholder id, as the `inherited` layer of every converted package.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:24.831Z"
-updated: "2026-12-29T05:17:15.114Z"
+updated: "2026-12-29T16:50:47.449Z"
+started: "2026-12-29T16:18:02.143Z"
+completed: "2026-12-29T16:50:47.449Z"
 tags:
   - kaleidoscope
   - tooling
@@ -33,15 +35,17 @@ links:
     - ["0026-dxy", "included", ["2.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.5: Platinum's rules, compiled once under a placeholder
@@ -78,10 +82,10 @@ Message: `feat(kaleidoscope): Platinum's rules compiled under a placeholder id`.
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/inherited.test.ts
-- [ ] Platinum's stylesheet is compiled once under a placeholder id, as the `inherited` layer of every converted package.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/inherited.test.ts
+- [x] Platinum's stylesheet is compiled once under a placeholder id, as the `inherited` layer of every converted package.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -93,3 +97,5 @@ Message: `feat(kaleidoscope): Platinum's rules compiled under a placeholder id`.
 - `packages/kaleidoscope-converter/src/inherited.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T16:50:46.200Z - Built Platinum's rules compiled under `kaleidoscope-placeholder` as the `inherited` sub-layer (`inherited.scss`, `loadInheritedCss`, `compileInherited`, vitest `globalSetup`), commit fb09d83fc1bfb28ff4f07f47fa9c17f372287672. No deviations. Measured: `inherited.css` is 1,051,929 bytes, ASCII, with the placeholder 920 times, always in the scope selector. The 4 new tests failed first, then passed. In the example app with one Finder window open, 2004 computed styles matched Platinum's except for white space inside two custom properties.

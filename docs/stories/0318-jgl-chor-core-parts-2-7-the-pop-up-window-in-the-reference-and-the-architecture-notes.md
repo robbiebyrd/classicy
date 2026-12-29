@@ -3,11 +3,12 @@ id: 0318-jgl
 title: 'Core parts 2.7: The pop-up window in the reference and the architecture notes'
 purpose: 'The reference and the architecture notes describe the pop-up window: the kind, `onPopupChange`, its place, tab, gestures and layout key.'
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:41.605Z"
-updated: "2026-12-29T06:48:08.602Z"
+updated: "2026-12-29T16:49:05.995Z"
+started: "2026-12-29T16:49:05.995Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,6 +44,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.7: The pop-up window in the reference and the architecture notes

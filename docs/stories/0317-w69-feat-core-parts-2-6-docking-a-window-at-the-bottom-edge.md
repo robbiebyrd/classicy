@@ -3,11 +3,13 @@ id: 0317-w69
 title: 'Core parts 2.6: Docking a window at the bottom edge'
 purpose: A document window let go at the desktop's bottom edge docks as a pop-up window, closed to its tab, and the drag's outline shows the tab there.
 type: feat
-status: pending
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:40.220Z"
-updated: "2026-12-29T15:14:26.296Z"
+updated: "2026-12-29T17:02:08.866Z"
+started: "2026-12-29T16:10:35.117Z"
+completed: "2026-12-29T17:02:08.866Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -30,15 +32,15 @@ links:
     - ["0028-rsw", "included", ["2.6"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -77,10 +79,10 @@ Message: `feat(window): a window let go at the desktop's bottom edge docks as a 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
-- [ ] A document window let go within 20 pixels of the desktop's bottom docks as a pop-up window, closed to its tab, centered on the pointer, and the drag's outline is a pop-up window's there.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.6 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
+- [x] A document window let go within 20 pixels of the desktop's bottom docks as a pop-up window, closed to its tab, centered on the pointer, and the drag's outline is a pop-up window's there.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.6 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -88,3 +90,5 @@ Message: `feat(window): a window let go at the desktop's bottom edge docks as a 
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:02:06.634Z - Built docking at the desktop's bottom edge in ClassicyWindow (commit aafbd1cee7): a document window with onPopupChange, under a package with window.popup, let go with the pointer in the last 20 px docks closed, centered on the pointer, top kept, tab held on the desktop; the drag outline in the band is a pop-up window's. Tests: 14 failed first, then 106 passed in the section's file and 1261 in the Window folder. Measured in the example app (1280 x 900): window at pointer y 879, docked from 880; at scale 1.5 the band starts at screen y 870; let go at x 700 a 435-wide window stores left 483, at x 12 it stores -7 with its tab at -2. Deviations: one test drag starts at (380, 579) because a 1 px drag is a click; a pointer under the desktop counts as on its last row for the feedback; the live window follows through the whole band; the stored left is rounded; tests use the real store. Known difference: 8.5's outline in the band is 22 pixels wider than the tab it lands as, and 3 above the dragged window's top; the outline here has the tab's own width (icon to title's end) and the window's top.
