@@ -74,7 +74,9 @@ package nothing changes.
 
 Three rules of the core's, measured on Mac OS 8.1 and System 7.5.3 (Infinite
 Mac; Note Pad's window on the 640 × 480 screen, the menu bar 20 high). They
-are behavior, not look: every package has them.
+are behavior, not look: every package has them. A package that draws pop-up
+windows adds one exception to the first, at the desktop's bottom edge, which
+is given under its table.
 
 **A drag follows the Window Manager's `DragWindow`**
 (`Window/ClassicyWindowDrag.internal.ts`). Its bounds rectangle is "four
@@ -86,6 +88,15 @@ the pointer's, never the window's:
 | --- | --- |
 | inside the bounds: the desktop four pixels in from each edge and from the menu bar's underside as drawn (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`, `classicyScreenMenuBarUnderside`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
 | outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
+
+The exception is the bottom edge under a package whose layout sets
+`window.popup` (Platinum is one). There a document window whose app passes
+`onPopupChange`, as the Finder does for every folder, docks as a pop-up
+window when it is let go with the pointer in the desktop's last 20 pixels,
+the last four of them and below the desktop included. The outline, where one
+is drawn, is not hidden there: it shows the window docked. A pop-up window's
+own tab is followed to the bottom edge in the same way. The sides and the
+menu bar keep the rule for both. See ["Pop-up windows"](#pop-up-windows).
 
 - **What a drag draws** is the package's `layout.window.dragFeedback`
   (`useClassicyWindowDragFeedback`; a host's `ClassicyDesktop`
