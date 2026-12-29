@@ -3,11 +3,12 @@ id: 0296-xsc
 title: 'Kaleidoscope 6.2: Push buttons and bevel buttons'
 purpose: Push buttons, the default ring and bevel buttons take the scheme's art.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:48.378Z"
-updated: "2026-12-29T04:32:41.163Z"
+updated: "2026-12-29T18:16:49.181Z"
+started: "2026-12-29T18:16:49.181Z"
 tags:
   - kaleidoscope
   - controls
@@ -45,6 +46,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.2: Push buttons and bevel buttons

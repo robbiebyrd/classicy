@@ -3,11 +3,12 @@ id: 0301-bo2
 title: 'Kaleidoscope 6.7: Menus, the menu bar and pop-up menus'
 purpose: Menus, the menu bar and pop-up menus take the scheme's art, and are reported as unchecked.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:55.278Z"
-updated: "2026-12-29T04:32:47.389Z"
+updated: "2026-12-29T18:17:34.145Z"
+started: "2026-12-29T18:17:34.145Z"
 tags:
   - kaleidoscope
   - controls
@@ -42,6 +43,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.7: Menus, the menu bar and pop-up menus

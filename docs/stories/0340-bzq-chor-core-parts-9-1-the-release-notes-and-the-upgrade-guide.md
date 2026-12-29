@@ -3,11 +3,13 @@ id: 0340-bzq
 title: 'Core parts 9.1: The release notes and the upgrade guide'
 purpose: The release notes and the upgrade guide name each addition and what a host can see change without asking for it.
 type: chor
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:15.823Z"
-updated: "2026-12-29T06:52:02.152Z"
+updated: "2026-12-29T17:59:57.862Z"
+started: "2026-12-29T17:53:26.107Z"
+completed: "2026-12-29T17:59:55.412Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -38,13 +40,15 @@ links:
     - ["0028-rsw", "included", ["9.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 9.1: The release notes and the upgrade guide
@@ -77,9 +81,9 @@ Message: `docs: release notes for pop-up windows, side title bars, small scroll 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
-- [ ] The release notes and the upgrade guide name each addition and what a host can see change without asking for it.
-- [ ] The work is committed with the message section 9.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
+- [x] The release notes and the upgrade guide name each addition and what a host can see change without asking for it.
+- [x] The work is committed with the message section 9.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -89,3 +93,5 @@ Message: `docs: release notes for pop-up windows, side title bars, small scroll 
 - `docs/AGENT-REFERENCE.md` - Changed: Named parts cited for the first time.
 
 ## Work Log
+
+### 2026-12-29T17:59:57.862Z - Wrote docs/RELEASE-NOTES-4.8.md and linked it from docs/UPGRADING.md and docs/README.md (commit f01c050d49). Checked in the code: a utility window's bars under Platinum were 7 pixels (padding 6 + border 1) and are 11 (scrollbar.smallSize), normal bars 17, dock band 20; System 7 and Windows 98 set none of the four keys. Deviations: AGENT-REFERENCE.md needed no new row (the guard named none); the notes also list useThemesTab's changed options, the Finder's docking and View commands, the one-direction zoom box, three Options tab settings and two notes for host-made packages; UPGRADING.md has a "To 4.8" part. Guards: 76 tests passed.

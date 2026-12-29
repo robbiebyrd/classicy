@@ -3,12 +3,13 @@ id: 0285-pv9
 title: 'Kaleidoscope 3.5: A side that does not fit, and the built-in frame'
 purpose: A side that fits no model is approximated instead of failing, and a scheme that uses Kaleidoscope's built-in frame is recognized.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:31.314Z"
-updated: "2026-12-29T17:26:35.500Z"
+updated: "2026-12-29T17:58:07.031Z"
 started: "2026-12-29T17:26:35.500Z"
+completed: "2026-12-29T17:58:04.527Z"
 tags:
   - kaleidoscope
   - windows
@@ -31,15 +32,15 @@ links:
     - ["0026-dxy", "included", ["3.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -78,10 +79,10 @@ Message: `feat(kaleidoscope): approximate a frame side that does not fit`. The f
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models
-- [ ] A side that fits no model is approximated instead of failing, and a scheme that uses Kaleidoscope's built-in frame is recognized.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 3.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models
+- [x] A side that fits no model is approximated instead of failing, and a scheme that uses Kaleidoscope's built-in frame is recognized.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 3.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -90,3 +91,5 @@ Message: `feat(kaleidoscope): approximate a frame side that does not fit`. The f
 - `packages/kaleidoscope-converter/src/models/frame.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T17:58:07.031Z - Built the approximate fallback of fitFrameState, and fitWindow with WindowModel (commit 10606bd60f). 18 tests failed first, the five named ones among them; src/models now passes 63 of 63. Reference scheme: six open window types and two collapsed forms exact, 0 pixels; the fallback forced onto the document window gives lead 78, tiles 50 and 62, trail 66, and 1287 differing pixels over the four check sizes. Deviations: src/sample.ts gained sampleAnyWindow, since sampleWindow throws without samples; drawFrame.ts needed no change; the pinned ends stop at the lead and trail pieces, because equal pixels run on into a tiled fill; a top side with a title gets one tile on each side of it, and its plate is cut from the empty-title bar at the title's place; 3.2 and 3.3 assertions on the old unfit shape were updated; a fill piece outside the scheme's picture no longer throws; a window with inactive art only uses it as its active art.

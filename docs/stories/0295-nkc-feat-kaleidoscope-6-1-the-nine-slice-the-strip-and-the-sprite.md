@@ -7,7 +7,7 @@ status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:47.188Z"
-updated: "2026-12-29T17:32:09.344Z"
+updated: "2026-12-29T18:32:05.990Z"
 started: "2026-12-29T17:32:09.344Z"
 tags:
   - kaleidoscope
@@ -36,17 +36,17 @@ links:
     - ["0026-dxy", "included", ["6.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -89,10 +89,10 @@ Message: `feat(kaleidoscope): nine-slice, strip and sprite models`. The full tex
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models src/emit/controlCss.test.ts src/check.test.ts
-- [ ] Three models draw controls: the nine-slice, the strip and the sprite, each with its drawing, its check and its CSS.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/models src/emit/controlCss.test.ts src/check.test.ts
+- [x] Three models draw controls: the nine-slice, the strip and the sprite, each with its drawing, its check and its CSS.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.1 gives, and the commit holds only the files this story names.
 
 ## Files
 

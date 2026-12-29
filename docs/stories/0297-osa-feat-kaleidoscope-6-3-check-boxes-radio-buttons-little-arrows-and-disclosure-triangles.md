@@ -3,11 +3,12 @@ id: 0297-osa
 title: 'Kaleidoscope 6.3: Check boxes, radio buttons, little arrows and disclosure triangles'
 purpose: Check boxes, radio buttons, little arrows and disclosure triangles take the scheme's art, with the triangle's turning frames and the inactive forms.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:48.899Z"
-updated: "2026-12-29T03:59:48.899Z"
+updated: "2026-12-29T18:17:19.237Z"
+started: "2026-12-29T18:17:19.237Z"
 tags:
   - kaleidoscope
   - controls
@@ -42,6 +43,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 6.3: Check boxes, radio buttons, little arrows and disclosure triangles

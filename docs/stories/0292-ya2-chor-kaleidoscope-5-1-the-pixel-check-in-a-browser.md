@@ -3,11 +3,12 @@ id: 0292-ya2
 title: 'Kaleidoscope 5.1: The pixel check in a browser'
 purpose: '`check:pixels` compares a converted package in a real browser with Scriptoscope''s drawing, pixel by pixel.'
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:42.667Z"
-updated: "2026-12-29T03:59:42.667Z"
+updated: "2026-12-29T18:04:42.090Z"
+started: "2026-12-29T18:04:42.090Z"
 tags:
   - kaleidoscope
   - testing
@@ -49,6 +50,8 @@ progress:
     status: pending
   "7":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 5.1: The pixel check in a browser
