@@ -494,7 +494,11 @@ in `ClassicyWindow`.
   layout. The window therefore registers again (`ClassicyWindowOpen`) when
   `kind` differs from the one it last sent (`sentKindRef`), and the reducer writes a valid `windowType` for a window
   it knows. A closed (not open) window waits until it is next open, because
-  the reducer reopens a window that registers.
+  the reducer reopens a window that registers. A record that stops being a
+  `"popup"` keeps its `collapsed`, but where the window is not `collapsable`
+  or `doubleClickTitleToCollapse` is off the reducer clears it: a pop-up
+  window closes whatever those say, and as a document window it could be left
+  with nothing that opens it.
 - **Placed by `bottom`, its stored top kept.** The inline style is
   `top: auto; bottom: 0`, so the window stays on the edge when the desktop is
   resized and no code follows the desktop's height. The record's `top` passes

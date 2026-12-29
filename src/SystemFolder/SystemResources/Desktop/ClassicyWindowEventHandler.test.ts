@@ -990,6 +990,76 @@ describe("ClassicyWindowOpen persists windowType", () => {
 		expect(popup?.focused).toBe(false);
 		expect(reopenAs("tab")?.windowType).toBe("document");
 	});
+
+	// A pop-up window closes to its tab whatever `collapsable` says. As
+	// another kind it may be left with nothing that opens it: no collapse
+	// box, and a title bar a double click does nothing to.
+	describe("a window that was a pop-up window", () => {
+		const reopen = (
+			before: {
+				windowType?: string;
+				collapsed?: boolean;
+				collapsable?: boolean;
+			},
+			sent: Record<string, unknown>,
+			doubleClickTitleToCollapse?: boolean,
+		) => {
+			const ds = makeStoreWithWindows();
+			ds.System.Manager.Desktop.doubleClickTitleToCollapse =
+				doubleClickTitleToCollapse;
+			const record = () =>
+				getAppWindow(ds.System.Manager.Applications.apps.TestApp, "w1");
+			const existing = record();
+			if (!existing) throw new Error("w1 is not in the store");
+			Object.assign(existing, before);
+			classicyWindowEventHandler(ds, {
+				type: "ClassicyWindowOpen",
+				app: { id: "TestApp" },
+				window: {
+					id: "w1",
+					minimumSize: [100, 100],
+					size: [400, 300],
+					position: [100, 100],
+					...sent,
+				},
+			});
+			return record()?.collapsed;
+		};
+		const POPUP = { windowType: "popup", collapsed: true };
+
+		it("opens as a document window that cannot be collapsed", () => {
+			const sent = { windowType: "document" };
+			expect(reopen(POPUP, { ...sent, collapsable: false })).toBe(false);
+			expect(reopen({ ...POPUP, collapsable: false }, sent)).toBe(false);
+		});
+
+		it("opens when a double click on a title bar collapses nothing", () => {
+			const sent = { windowType: "document", collapsable: true };
+			expect(reopen(POPUP, sent, false)).toBe(false);
+		});
+
+		it("stays collapsed where its title bar opens it", () => {
+			const sent = { windowType: "document", collapsable: true };
+			expect(reopen(POPUP, sent, true)).toBe(true);
+			expect(reopen(POPUP, sent)).toBe(true);
+			expect(reopen(POPUP, { windowType: "document" })).toBe(true);
+		});
+
+		it("stays closed while it is one", () => {
+			const collapsable = false;
+			expect(reopen(POPUP, { windowType: "popup", collapsable })).toBe(true);
+			expect(reopen(POPUP, { windowType: "tab", collapsable })).toBe(true);
+			expect(reopen(POPUP, { collapsable })).toBe(true);
+		});
+
+		it.each([
+			"document",
+			undefined,
+		])("leaves one that never was as it is (%s)", (windowType) => {
+			const sent = { windowType: "document", collapsable: false };
+			expect(reopen({ windowType, collapsed: true }, sent, false)).toBe(true);
+		});
+	});
 });
 
 // #278: collapse-all reads these flags off the store record.

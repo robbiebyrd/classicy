@@ -930,7 +930,11 @@ pixels.
   `classicyWindowDocument`. Under a package without the key, and on a
   `modal`, the window is a document window in every respect. The window's
   record says which of the two is drawn, and follows a change of the prop or
-  of the package while the window is open. To the lists that read the record
+  of the package while the window is open. A window closed to its tab at such
+  a change is a collapsed document window, which a double click on its title
+  bar opens. Where that would do nothing (`collapsable={false}`, or the
+  desktop's `doubleClickTitleToCollapse` preference off) the change opens the
+  window. To the lists that read the record
   a pop-up window is a document window, except that collapsing or expanding
   every window at once (Option-click on a collapse box) passes it by.
 - **Its place.** The window's bottom edge is the desktop's, open or closed,
