@@ -3,11 +3,12 @@ id: 0328-1nu
 title: 'Core parts 5.3: Small bars in the documents and Storybook'
 purpose: The reference, the architecture notes, the app-building guide and Storybook show small scroll bars.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:56.922Z"
-updated: "2026-12-29T06:49:06.718Z"
+updated: "2026-12-29T14:48:01.313Z"
+started: "2026-12-29T14:48:01.313Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -42,6 +43,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 5.3: Small bars in the documents and Storybook

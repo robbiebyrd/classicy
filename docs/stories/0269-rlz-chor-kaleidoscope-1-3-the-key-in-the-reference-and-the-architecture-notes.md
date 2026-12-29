@@ -3,12 +3,13 @@ id: 0269-rlz
 title: 'Kaleidoscope 1.3: The key in the reference and the architecture notes'
 purpose: The reference and the architecture notes describe the `resizeOffset` layout key.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: XS
 created: "2026-12-29T03:59:10.595Z"
-updated: "2026-12-29T13:50:59.017Z"
+updated: "2026-12-29T14:47:08.320Z"
 started: "2026-12-29T13:50:59.017Z"
+completed: "2026-12-29T14:47:08.320Z"
 tags:
   - kaleidoscope
   - docs
@@ -34,13 +35,13 @@ links:
     - ["0026-dxy", "included", ["1.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -75,9 +76,9 @@ Message: `docs(reference): window.resizeOffset`. The full text is Step 4 of plan
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
-- [ ] The reference and the architecture notes describe the `resizeOffset` layout key.
-- [ ] The work is committed with the message section 1.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts src/Appearance/ClassicyAppearanceDocs.repo.test.ts
+- [x] The reference and the architecture notes describe the `resizeOffset` layout key.
+- [x] The work is committed with the message section 1.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -89,3 +90,5 @@ Message: `docs(reference): window.resizeOffset`. The full text is Step 4 of plan
 - `src/Appearance/ClassicyAppearanceDocs.repo.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:47:07.455Z - Documented `layout.window.resizeOffset` in 08-02, 08-03, 08-07 and architecture/windows.md (commit e62df21b3). 08-03 also gives `fudge` as a number or a pair and has an entry for `computeClassicyWindowGrabOffset`, from the review of 1.1. Deviation: the documents say `--window-resize-inset` "has no effect" under `grab`, not that it "is not read", because `startResizeWindow` still reads it and then replaces the value. Documentation checks: 2 files, 37 tests passed; the section adds no new test.

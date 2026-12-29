@@ -3,11 +3,12 @@ id: 0271-l9e
 title: 'Kaleidoscope 1.5: The new icon declarations and their art'
 purpose: The core's icon tree declares up to 55 more kinds of system icon, each with Mac OS 8.5's picture, and System 7 and Windows 98 decide each new key.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:14.344Z"
-updated: "2026-12-29T04:39:59.724Z"
+updated: "2026-12-29T14:53:15.262Z"
+started: "2026-12-29T14:53:15.262Z"
 tags:
   - kaleidoscope
   - icons
@@ -62,6 +63,8 @@ progress:
     status: pending
   "11":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.5: The new icon declarations and their art

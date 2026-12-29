@@ -3,12 +3,13 @@ id: 0268-myw
 title: 'Kaleidoscope 1.2: The `resizeOffset` layout key'
 purpose: A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:08.701Z"
-updated: "2026-12-29T13:21:11.099Z"
+updated: "2026-12-29T14:46:57.898Z"
 started: "2026-12-29T13:21:11.099Z"
+completed: "2026-12-29T14:46:57.898Z"
 tags:
   - kaleidoscope
   - core
@@ -33,19 +34,19 @@ links:
     - ["0026-dxy", "included", ["1.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -92,10 +93,10 @@ Message: `feat(appearance): layout.window.resizeOffset, a resize that follows th
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance src/SystemFolder/SystemResources/Window
-- [ ] A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance src/SystemFolder/SystemResources/Window
+- [x] A package can set `layout.window.resizeOffset` to `"grab"`, so that a window keeps the pointer's own distance from its corner through a resize; absent, nothing changes.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -106,3 +107,5 @@ Message: `feat(appearance): layout.window.resizeOffset, a resize that follows th
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:46:55.204Z - Built layout.window.resizeOffset ("inset" | "grab", absent = "inset") in the layout type, the schema and ClassicyWindow.tsx, commit 3fa465a61. Tests seen failing first (5 failed, 299 passed), then 417 passed in the section's five files; tsc clean. Measured in the example app: absent, a 1 px move changed the size by [-2, -7], and by [10, 33] with a thick frame; under "grab" it changed by [1, 0] both times, and moves of (45, 31) and (-60, -30) gave exactly those changes; at a 1.5 scale (45, 31) gave [30, 20.67]. Only the bottom-right corner was driven in the browser; unit tests cover all four. Deviations: the moving half of the grab tests uses toBeCloseTo because the fixture's frame is a fractional 11.6 px; before the change that half stored 480.6 for 470 (pointer distance plus inset, not size plus inset); the absent-key test sets the inset to 9px. Validation over src/Appearance and the Window folder had no fully green run at a server load of about 30 to 53: 2, 2 and 1 time-limit failures of 3673, no failed assertion, each of those tests passing in another run; not compared with the parent commit. After review: Review fix 6aed86abc: a "grab" resize takes its offset from the size the window is drawn at, its minimum included (Step 4's drawnWindowSize() misses the CSS minimum, so a window stored below it did not follow the pointer; measured in Chromium, a +60 px pull now moves the drawn edge 360 -> 420, before 360 -> 360). Added tests for the minimum (two corners), interface scale 1.5 and a press past the desktop's edge; one sentence in docs/architecture/windows.md. Validation: 126 files, 3677 tests passed.

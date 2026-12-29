@@ -3,12 +3,13 @@ id: 0313-nph
 title: 'Core parts 2.2: A pop-up window''s place and its tab'
 purpose: A pop-up window rests on the desktop's bottom edge, inside its width and under the menu bar, with no boxes in its bar and its title area as a tab that takes presses.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:33.691Z"
-updated: "2026-12-29T13:54:43.146Z"
+updated: "2026-12-29T14:56:52.561Z"
 started: "2026-12-29T13:54:43.146Z"
+completed: "2026-12-29T14:56:52.561Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -33,17 +34,17 @@ links:
     - ["0028-rsw", "included", ["2.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -86,10 +87,10 @@ Message: `feat(window): a pop-up window rests on the desktop's bottom edge behin
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts
-- [ ] A pop-up window rests on the desktop's bottom edge, inside its width and under the menu bar, with no boxes in its bar and its title area as a tab that takes presses.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts
+- [x] A pop-up window rests on the desktop's bottom edge, inside its width and under the menu bar, with no boxes in its bar and its title area as a tab that takes presses.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -99,3 +100,5 @@ Message: `feat(window): a pop-up window rests on the desktop's bottom edge behin
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.scss.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:56:51.445Z - Built section 2.2 in commit 401ac61cf: a pop-up window is drawn `top: auto; bottom: 0`, its left held in [0, desktop width - window width], capped at `calc(100% - menu bar - frame reach)` with no max-width, with no boxes, no title double-click and no frame edges, and with four sheet rules that take presses only on the tab and an open window's contents. The new tests failed first (14 failed, 7 passed), then all 21 passed; the Window folder passes 1152 tests and tsc is clean. Measured in the example app under Platinum: a 435 px wide window with stored left 5000 is drawn at 845 on a 1280 desktop; the cap is `calc(100% - 27px)` (menu bar 20, frame reach 7), which puts the window's top at 21 on a 220 px high desktop; closed it is 22 px high. Deviations: jsdom sums the calc, so the test expects `calc(100% - 20px)`; `top` is also not written by the live resize and the keyboard Size mode; no sizing border or corner arms; no inline pointer-events on a floating pop-up window; five extra tests; the default left range was kept although the 8.5 captures show the 4 px side frame hanging off the screen edge.

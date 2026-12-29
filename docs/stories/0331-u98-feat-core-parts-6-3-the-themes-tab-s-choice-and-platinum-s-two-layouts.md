@@ -3,11 +3,12 @@ id: 0331-u98
 title: 'Core parts 6.3: The Themes tab''s choice and Platinum''s two layouts'
 purpose: The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:02.034Z"
-updated: "2026-12-29T06:49:21.327Z"
+updated: "2026-12-29T15:01:05.590Z"
+started: "2026-12-29T15:01:05.590Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -45,6 +46,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 6.3: The Themes tab's choice and Platinum's two layouts

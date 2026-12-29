@@ -3,12 +3,13 @@ id: 0329-vkb
 title: 'Core parts 6.1: The scroll arrow preference and the layout drawn'
 purpose: The person's scroll arrow choice is one of three layouts, kept in step with Smart Scrolling in both directions, and one function gives the layout drawn under a package.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:58.257Z"
-updated: "2026-12-29T13:21:48.564Z"
+updated: "2026-12-29T14:39:13.658Z"
 started: "2026-12-29T13:21:48.564Z"
+completed: "2026-12-29T14:39:13.658Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -39,17 +40,17 @@ links:
     - ["0028-rsw", "included", ["6.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -92,10 +93,10 @@ Message: `feat(desktop): a scroll arrow preference of three layouts`. The full t
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts
-- [ ] The person's scroll arrow choice is one of three layouts, kept in step with Smart Scrolling in both directions, and one function gives the layout drawn under a package.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.scrollArrows.test.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopManager.smartScrolling.test.ts
+- [x] The person's scroll arrow choice is one of three layouts, kept in step with Smart Scrolling in both directions, and one function gives the layout drawn under a package.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -111,3 +112,5 @@ Message: `feat(desktop): a scroll arrow preference of three layouts`. The full t
 - `src/SystemFolder/ControlPanels/AppManager/ClassicyActionTrust.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:39:11.427Z - Built the `scrollArrows` preference, the `ClassicyDesktopSetScrollArrows` action (in step with `smartScrolling` both ways), `hasScrollArrows`, `classicyScrollArrowsChoice` and `resolveClassicyScrollArrows`; commit 3e53e1cf6. Tests seen failing first (5 failed, plus one file that could not load), then validation 13 passed; tsc clean; build:source exit 0; checked in the example app in headless Chromium. The Step 5 folder run had 2 of 3420 tests time out at 5 s under server load; both files passed alone (4 passed), whole run not repeated. No deviations.

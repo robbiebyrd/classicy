@@ -3,11 +3,12 @@ id: 0315-3l5
 title: 'Core parts 2.4: Resizing a pop-up window from its top corners'
 purpose: An open pop-up window has a grow box in each top corner, and a resize starts from the corner that was pressed.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:36.461Z"
-updated: "2026-12-29T06:47:56.617Z"
+updated: "2026-12-29T14:56:13.065Z"
+started: "2026-12-29T14:56:13.065Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -42,6 +43,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.4: Resizing a pop-up window from its top corners

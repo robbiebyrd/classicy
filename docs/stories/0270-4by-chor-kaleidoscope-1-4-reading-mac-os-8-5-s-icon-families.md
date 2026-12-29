@@ -3,12 +3,13 @@ id: 0270-4by
 title: 'Kaleidoscope 1.4: Reading Mac OS 8.5''s icon families'
 purpose: A tool in the Platinum package reads Mac OS 8.5's icon families and writes the picture of each new system icon.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:12.571Z"
-updated: "2026-12-29T14:37:25.913Z"
+updated: "2026-12-29T15:14:32.683Z"
 started: "2026-12-29T14:37:25.913Z"
+completed: "2026-12-29T15:14:32.683Z"
 tags:
   - kaleidoscope
   - icons
@@ -32,23 +33,23 @@ links:
     - ["0026-dxy", "included", ["1.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
   "9":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -103,10 +104,10 @@ Message: `chore(platinum): tools that read Mac OS 8.5's icon families`. The full
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run bin/icns.test.ts bin/systemIcons85.test.ts
-- [ ] A tool in the Platinum package reads Mac OS 8.5's icon families and writes the picture of each new system icon.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 1.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run bin/icns.test.ts bin/systemIcons85.test.ts
+- [x] A tool in the Platinum package reads Mac OS 8.5's icon families and writes the picture of each new system icon.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 1.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -118,3 +119,5 @@ Message: `chore(platinum): tools that read Mac OS 8.5's icon families`. The full
 - `packages/appearance/platinum/bin/systemIcons85.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:14:30.319Z - Built Platinum's bin/icns.ts, bin/systemIcons85.ts (55 rows: 27 folders, 12 files, 4 drives, 12 network), bin/dump-85-resources.py and bin/export-85-icons.mjs with two test files, commit 4f8c8158a75f0f1792e0eb8bbc6de9c2adde70c2. Tests seen failing (2 files, modules missing), then 11 passed; tsc and Biome clean. Deviations: the export labels a picture `graded` or `1-bit` by its mask's alpha levels, since the existing list has 1-bit icns rows; it skips keys in NOT_IN_MAC_OS_85; the dump expands compressed resources with macresources' own decompressors. The scripts were run on a synthetic HFS image made from existing 8.5 reference pictures (5 of 5 compared pixel-identical), not yet on the real Mac OS 8.5 disk, which 1.5 fetches.

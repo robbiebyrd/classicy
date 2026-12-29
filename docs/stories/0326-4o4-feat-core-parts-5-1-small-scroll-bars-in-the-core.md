@@ -3,12 +3,13 @@ id: 0326-4o4
 title: 'Core parts 5.1: Small scroll bars in the core'
 purpose: A utility window's scroll bars are small by default, any window or scroll area can ask for small bars, and small is inherited by what is inside, under a package that draws them.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:53.909Z"
-updated: "2026-12-29T13:21:37.729Z"
+updated: "2026-12-29T14:47:25.095Z"
 started: "2026-12-29T13:21:37.729Z"
+completed: "2026-12-29T14:47:25.095Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,17 +38,17 @@ links:
     - ["0028-rsw", "included", ["5.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -90,10 +91,10 @@ Message: `feat(scroll-area): small scroll bars for utility windows and on reques
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.smallBars.test.tsx src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.smallBars.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.resizer.test.ts
-- [ ] A utility window's scroll bars are small by default, any window or scroll area can ask for small bars, and small is inherited by what is inside, under a package that draws them.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 5.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.smallBars.test.tsx src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.smallBars.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.resizer.test.ts
+- [x] A utility window's scroll bars are small by default, any window or scroll area can ask for small bars, and small is inherited by what is inside, under a package that draws them.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 5.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -107,3 +108,5 @@ Message: `feat(scroll-area): small scroll bars for utility windows and on reques
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.resizer.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T14:47:22.248Z - Built `scrollBarSize` on ClassicyWindow, `smallBars` on ClassicyScrollArea and `ClassicySmallScrollBarsContext`; the classes `classicyWindowSmallScrollBars`, `classicyWindowFullScrollBars` and `classicyScrollAreaSmall`, added only under `scrollBar.small`; and moved the core's narrowing rule to `.classicyWindowUtility:where(:not(.classicyWindowFullScrollBars))`. Commit c581ffe10. No deviations. Tests: 10 failed first, then 25 of 25 passed. The wider suites had time-outs on the loaded server and no single run was fully green; each test that timed out passed when its file was rerun. Measured in the example app under Platinum without the key: utility window bars 7 px, document window bars 17 px, whatever is asked. With the key and a stand-in 11 px style: utility 11 (grow box 15), utility asking for normal 17 (grow box 21), document asking for small 11, a scroll area with `smallBars` in a normal window 11, a modal opened from a small window 17.

@@ -3,12 +3,13 @@ id: 0314-kz9
 title: 'Core parts 2.3: Opening and closing a pop-up window'
 purpose: A click on a pop-up window's tab opens and closes it, and an open one closes by itself when it is no longer the front window of the front app.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:35.111Z"
-updated: "2026-12-29T14:26:04.058Z"
+updated: "2026-12-29T15:25:08.851Z"
 started: "2026-12-29T14:26:04.058Z"
+completed: "2026-12-29T15:25:08.851Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -31,17 +32,17 @@ links:
     - ["0028-rsw", "included", ["2.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -84,10 +85,10 @@ Message: `feat(window): a pop-up window opens and closes by its tab and closes w
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
-- [ ] A click on a pop-up window's tab opens and closes it, and an open one closes by itself when it is no longer the front window of the front app.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 2.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
+- [x] A click on a pop-up window's tab opens and closes it, and an open one closes by itself when it is no longer the front window of the front app.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 2.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -95,3 +96,5 @@ Message: `feat(window): a pop-up window opens and closes by its tab and closes w
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:25:07.500Z - 2.3 built in eede74f6c: a plain press on a pop-up window's tab that ends on the tab without a drag calls `setCollapse(!collapsed)`, whatever `collapsable` says, and an effect closes an open pop-up window that is not the focused window of the front app (it waits for the record and for a move to end). Tests: 9 of 39 failed first (8 for the stated reason, 1 on a test helper since corrected), then 39 passed; Window folder 1172 passed with --testTimeout=60000; tsc exit 0. Deviations: 2.1's collapse-all test changed, since the Option-click brings the clicked window forward and so closes the pop-up window; the press is also cleared by Escape; the effect also runs when `ws.dragging` changes; the test file's store mock can pass through to the real store; five extra kinds of test. Seen in the example app: a closed tab at the Finder's default left (50) lies under the Control Strip and cannot be clicked there; a slid closed tab went from left 600 to 660 and stored top 878.

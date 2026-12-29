@@ -3,12 +3,13 @@ id: 0334-hkz
 title: 'Core parts 7.2: Platinum''s two one-direction zoom glyphs'
 purpose: Platinum draws the zoom box of a window that zooms one way as Figure 2 of the 1996 draft of the Mac OS 8 guidelines shows it, with the figure in the repository as evidence.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:04.651Z"
-updated: "2026-12-29T13:45:48.507Z"
+updated: "2026-12-29T15:08:54.051Z"
 started: "2026-12-29T13:45:48.507Z"
+completed: "2026-12-29T15:08:54.051Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -40,21 +41,21 @@ links:
     - ["0028-rsw", "included", ["7.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -105,10 +106,10 @@ Message: `feat(platinum): the zoom boxes of a window that zooms one way`. The fu
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/zoomGlyphs.css.test.ts src/PlatinumEvidence.test.ts
-- [ ] Platinum draws the zoom box of a window that zooms one way as Figure 2 of the 1996 draft of the Mac OS 8 guidelines shows it, with the figure in the repository as evidence.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 7.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/zoomGlyphs.css.test.ts src/PlatinumEvidence.test.ts
+- [x] Platinum draws the zoom box of a window that zooms one way as Figure 2 of the 1996 draft of the Mac OS 8 guidelines shows it, with the figure in the repository as evidence.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 7.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -125,3 +126,5 @@ Message: `feat(platinum): the zoom boxes of a window that zooms one way`. The fu
 - `docs/reference/04-components.md` - Changed: The bar's twin arrows and their order; the part attributes `data-classicy-corner` and `data-classicy-zoom-mode`.
 
 ## Work Log
+
+### 2026-12-29T15:08:50.963Z - Built platinum-zoom-glyph-vertical and -horizontal and their rules on data-classicy-zoom-mode for the document and utility zoom boxes, with the 1996 draft's Figure 2 as evidence, two EVIDENCE rows (Documented 10 to 12), docs and the VerticalZoom story; commit 0b26998e2. Tests seen failing first (6 failed, 1 passed), then 7 passed; Validation 231 passed. Browser check at 1x with the parity flags, HorizontalZoom and VerticalZoom under Platinum: the line is 3 px in with 5 after it, plain and held, as in the figure; in a utility window (story patched in the browser) 2 px in with 3 after. Figure measured: 177 x 21, frames on rows 5-15, vertical boxes at x 68-78 and 95-105, horizontal at 133-143 and 160-170, ink #2D2D2D. Deviations: the one full Platinum suite run had a 5000 ms timeout in the sound pack test under load (1 failed, 1198 passed), which passed when rerun with two other files, and the full suite was not rerun; Storybook ran on port 6177; EVIDENCE line citations moved to match the new lines; the part attributes' intro in 04-components.md no longer says four; one extra sentence in 04-01-windows.md's Control boxes; the tests also read the reference pixels. After review: 7.2 review fix, c8d41be920dab0aadfe004efe0e250818b9445be: the side bar's zoom glyph test now fails only on a .classicyWindowUtilitySide rule that declares background or background-image on the zoom box, so 4.3's zoom box margin passes; a new test pins both halves (failed with the old filter, passes now). Checked by temporarily putting the palette's bar rule on 4.3's selector: 8 passed. Validation: 2 files, 232 tests passed. Test file only.

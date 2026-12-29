@@ -5,7 +5,7 @@ type: dsgn
 status: pending
 priority: "3"
 created: "2026-12-29T01:43:14.617Z"
-updated: "2026-12-29T05:38:27.225Z"
+updated: "2026-12-29T15:14:20.717Z"
 tags:
   - appearance
   - kaleidoscope
@@ -20,6 +20,8 @@ links:
   repo:
     remote: https://github.com/robbiebyrd/classicy.git
     local: ~/classicy
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts a Kaleidoscope scheme has and Classicy lacks
@@ -125,9 +127,9 @@ Where the key is missing the core adds no class, renders no extra element and of
 
 **Resizing.** A pop-up window has no grow box at the package's usual corner. It has two, one in each top corner of its content, each resizing from its own corner with the resize the core already has for those corners. The bottom edge does not move.
 
-**Moving.** A press on the tab starts a move, with the package's drag feedback. While the pointer is within 32 pixels of the desktop's bottom edge the window slides along the edge. Above that the window follows the pointer as a free window, if its app passed `onPopupChange`; let go there, the core calls `onPopupChange(false)` and stores the place. Without the handler the window only slides. Assumed: 32 pixels, a tab and a half; the distance Mac OS uses was not found.
+**Moving.** As Mac OS 8.5 does it, measured on 2026-12-29 (the owner's ruling of that day: match 8.5). A closed tab dragged across slides along the edge and stays closed; dragged up or down it lifts, and let go it is an open window docked with its tab at that height, which lasts until the window closes. An open window's tab does not slide: it lifts or lowers the window. When a lifted tab reaches the height it has with the window open in full, the window comes off as a document window and follows the pointer, if its app passed `onPopupChange`; let go there, the core calls `onPopupChange(false)` and stores the place. Without the handler the window stops at its full height. A tolerance of 7 pixels across and 6 up or down tells a drag of a closed tab from a click; an open one has none.
 
-**Docking.** A document window whose app passed `onPopupChange`, under a package with `window.popup`, docks when its drag is let go at or below the bottom of the drag's bounds: the band of four pixels where a release moves nothing today. The core stores the left the pointer gives, keeps the top, calls `onPopupChange(true)` and closes the window to its tab. Under outline feedback, the outline in that band is the tab's rectangle on the bottom edge. A window without the handler, and any window under a package without the key, behaves as today.
+**Docking.** A document window whose app passed `onPopupChange`, under a package with `window.popup`, docks when its drag is let go with the pointer within 20 pixels of the desktop's bottom: Mac OS 8.5's distance, measured (the owner's ruling of 2026-12-29: about 22 pixels, as 8.5). The core stores the left that centers the window on the pointer, keeps the top, calls `onPopupChange(true)` and closes the window to its tab. Under outline feedback, the outline in that band is a pop-up window's, its tab and its body. A window without the handler, and any window under a package without the key, behaves as today.
 
 **For an app.** `windowType="popup"` alone gives a window that is always a pop-up window. With `onPopupChange(popup: boolean)` the person can free and dock it, and the app answers by changing `windowType`.
 
@@ -233,7 +235,7 @@ The reference gains the props (`windowType`'s third value, `onPopupChange`, `tit
 ## Considerations
 
 - **Sources:** Mac OS 8's pop-up window: Apple's Mac Help ("Using pop-up windows", a Mac OS 9 copy), The OS 8 Handbook 1.0, Low End Mac's "Uncluttered Organization" and its two screenshots, Macwelt's two tips, TidBITS of 21 July 1997. Small bars: Apple's AppearanceSample (`UtilityWindow.cp`, 11-pixel rectangles) and Kaleidoscope's K2 Scheme Reference ("11 pixels high/wide instead of the usual 16"). Arrows: Apple's Appearance Manager reference (two layouts), Macworld on Mac OS 8.5 (the third was removed from the panel late), Kaleidoscope 2.0.1's READ ME. Zoom boxes: the Mac OS 8 Human Interface Guidelines, Figures 5-7 and 5-8, which are in Platinum's `resources/`, and MacTech's "Macintosh C", chapter 4, figures 2 and 5, for the pixels. Side title bar: the same MacTech figure 5 and the repository's own capture of the horizontal palette.
-- **What was not found:** how the Finder places a tab and whether a closed tab slides; the distance at which a tab comes off; whether opening an item closes a pop-up window; any shipped Mac OS 8.5 software with small scroll bars or a one-direction zoom box; where a close box sits on a side bar other than in the palette's capture.
+- **What was not found:** whether opening an item closes a pop-up window; any shipped Mac OS 8.5 software with small scroll bars or a one-direction zoom box; where a close box sits on a side bar other than in the palette's capture.
 - **Compatibility:** Every addition is optional. `windowType`'s type widens, which a host that switches over it exhaustively sees at compile time. The `smartScrolling` field and its action stay. A saved state loads unchanged. The Themes tab loses a check box and gains a menu, which a host's test that looks for the check box sees.
 - **Accessibility:** The tab is the window's title area and keeps its role. The extra arrows are inside the bar, which assistive technology does not read today; the scroll area's keyboard scrolling is unchanged. The new menu items and the pop-up menu are ordinary ones.
 - **Performance:** No new listener runs while nothing is dragged. A pop-up window is placed by CSS. Two more elements per bar exist only under `double`.
@@ -244,7 +246,7 @@ The reference gains the props (`windowType`'s third value, `onPopupChange`, `tit
 Tests that always run (vitest, part of `pnpm test`):
 
 - **Schema.** Each new key's good and bad values; the three shipped layouts still parse to themselves; Platinum's layout holds the four keys and the other two packages' layouts are unchanged.
-- **Pop-up window.** The effective kind under a package with and without the key; the root's class and inline place; no boxes in the bar; a click on the tab opens and closes; losing the front closes; the two corner handles resize from their corners; a slide, a tear-off and a refused tear-off; a dock at the bottom band with and without the handler; the record's kind follows the prop; collapse-all leaves it alone.
+- **Pop-up window.** The effective kind under a package with and without the key; the root's class and inline place; no boxes in the bar; a click on the tab opens and closes; losing the front closes; the two corner handles resize from their corners; a slide of a closed tab, a lift to a height, coming off at the full height and a refused one; a dock at the bottom band with and without the handler; the record's kind follows the prop; collapse-all leaves it alone.
 - **Finder.** The reducer's new action and the carry on a move; the View menu's items under Platinum and their absence under System 7 and under the Windows commands; the window's kind from the map; opening a folder opens its closed pop-up window.
 - **Side title bar.** The class under the key and its absence without; no title text; the collapsed size; the three measures; the palette's horizontal form through the general rule, with its existing tests unchanged in what they assert about the drawn bar.
 - **Small bars.** The classes for a utility window, a window that asks, a window that refuses, a scroll area that asks and one that inherits; no class under a package without the key.

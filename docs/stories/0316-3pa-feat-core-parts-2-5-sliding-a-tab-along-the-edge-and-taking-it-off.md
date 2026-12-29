@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:38.393Z"
-updated: "2026-12-29T06:06:38.393Z"
+updated: "2026-12-29T15:14:24.862Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,13 +43,15 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 2.5: Sliding a tab along the edge and taking it off
 
 ## Problem Statement
 
-A move carries a window anywhere inside the drag's bounds. A pop-up window's move has two outcomes: a slide that changes only its left, and a tear-off that tells the app, through `onPopupChange`, to make it a window again.
+A move carries a window anywhere inside the drag's bounds. A pop-up window's move has more outcomes, those of Mac OS 8.5 (the owner's ruling of 2026-12-29: match 8.5): a closed tab slides along the edge, a tab lifted docks the window open at that height, and at its full height the window comes off and tells the app, through `onPopupChange`, to make it a window again.
 
 This story is section 2.5 of implementation plan `0028-rsw` ("Sliding a tab along the edge and taking it off"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
 
@@ -59,23 +61,23 @@ This story is section 2.5 of implementation plan `0028-rsw` ("Sliding a tab alon
 
 ### 1: Write the failing tests
 
-`ClassicyWindowPopup.test.ts`: `it("slides near the bottom edge and comes off above it")`: with `desktopBottom` 600, `classicyPopupMove([300, 590], 600, true)` and `([300, 568], 600, true)` are `"slide"`, `([300, 567], 600, true)` is `"free"` and `([300, 567], 600, false)` is `"slide"`. The full text is Step 1 of plan `0028-rsw`, section 2.5.
+`ClassicyWindowPopup.test.ts` pins the decisions to the numbers measured in Mac OS 8.5, `ClassicyWindow.popup.test.tsx` the window's moves and `ClassicyWindowOutline.test.ts` the outline's tab. The full text is Step 1 of plan `0028-rsw`, section 2.5.
 
 ### 2: Run them and see them fail
 
 Expected: FAIL, `ClassicyWindowPopup.internal.ts` does not exist. The full text is Step 2 of plan `0028-rsw`, section 2.5. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx`
 
-### 3: Write the two functions and the slide
+### 3: Write the decisions and the outline's tab
 
-Write the file. The full text is Step 3 of plan `0028-rsw`, section 2.5.
+Write `ClassicyWindowPopup.internal.ts`, and give the outline a second part, `drag-outline-tab`. The full text is Step 3 of plan `0028-rsw`, section 2.5.
 
-### 4: Free the window at the release
+### 4: Follow the pointer and end the move
 
-In `endMoveGesture`, a pop-up window let go free with the pointer inside the drag's bounds calls `onPopupChange(false)`, calls `setCollapse(false)` if the record is collapsed, and returns the free place; let go outside the bounds it returns the origin's left with the stored top and calls nothing. The full text is Step 4 of plan `0028-rsw`, section 2.5.
+`armMoveGesture` keeps where the tab is, closed and at the full height; `followDrag` draws what the decision says and `endMoveGesture` carries it out. The full text is Step 4 of plan `0028-rsw`, section 2.5.
 
 ### 5: Run the tests
 
-Expected: PASS, with every other test of the folder; `ClassicyWindow.dragBounds.test.tsx` passes unchanged. The full text is Step 5 of plan `0028-rsw`, section 2.5. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window`
+Expected: PASS, with every other test of the folder; `ClassicyWindow.dragBounds.test.tsx` passes unchanged. The full text is Step 5 of plan `0028-rsw`, section 2.5. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/Appearance`
 
 ### 6: Commit
 
@@ -83,16 +85,19 @@ Message: `feat(window): a pop-up window's tab slides along the edge and comes of
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
-- [ ] A dragged tab slides along the desktop's bottom edge, and above 32 pixels it comes off the edge as a window when its app allows it.
+- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindowOutline.test.ts
+- [ ] A tab is dragged as in Mac OS 8.5: a closed one slides along the desktop's bottom edge, a lifted one docks its window open at that height, and at its full height the window comes off the edge when its app allows it.
 - [ ] The section's new tests were seen to fail before the implementation was written.
 - [ ] The work is committed with the message section 2.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
-- `src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.internal.ts` - New: The two decisions of a pop-up window's move: slide or come off, and dock.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.internal.ts` - New: The decisions of a pop-up window's move.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowOutline.ts` - Changed: The outline of a pop-up window's tab.
+- `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The part `drag-outline-tab`, with the generated files.
 - `src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.test.ts` - Tests
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowOutline.test.ts` - Tests
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
 
 ## Work Log
