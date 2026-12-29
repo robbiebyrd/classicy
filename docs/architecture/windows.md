@@ -514,7 +514,11 @@ in `ClassicyWindow`.
 - **The click on the tab.** Only a plain button-1 press on the title area
   sets `tabPressRef`, and only such a press arms a move. A release with no
   move behind it, on the tab, toggles. A release elsewhere drops the press,
-  and so does Escape where the layout has it cancel a gesture.
+  and so does Escape where the layout has it cancel a gesture. The toggle
+  takes the tab from under the pointer, so the rest of a double click is kept
+  from the page (`takeClassicyTabDoubleClick`,
+  `Window/ClassicyWindowTabDoubleClick.internal.ts`): the browser's `detail`
+  says which mouse events those are. A press into an iframe is not heard.
 - **The rule that closes it.** An effect on `leftFront` closes an open pop-up
   window that is not the focused window of the front app. It waits for the
   record (before the first `ClassicyWindowOpen` lands, the window's state is

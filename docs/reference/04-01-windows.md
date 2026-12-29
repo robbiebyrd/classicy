@@ -948,7 +948,9 @@ pixels.
   as its content, and the only part of the bar that takes a press. The
   package's stylesheet says where on the window it sits.
 - **Opening and closing.** A click on the tab opens a closed window, which
-  also comes to the front, and closes an open one. Closed is the window's
+  also comes to the front, and closes an open one. A double click does no
+  more than its first click: what the tab leaves under the pointer does not
+  get the second press. Closed is the window's
   ordinary `collapsed`: the record's flag, the `collapsed` class, and the
   events `ClassicyWindowCollapse` and `ClassicyWindowExpand`. A new pop-up
   window opens open. An open one closes by itself when it leaves the front:

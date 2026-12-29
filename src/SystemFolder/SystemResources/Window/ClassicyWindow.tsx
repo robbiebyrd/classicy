@@ -201,6 +201,7 @@ import {
 	classicyWindowSystemMenuItemIdPrefix,
 	classicyWindowSystemMenuItems,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSystemMenu";
+import { takeClassicyTabDoubleClick } from "@/SystemFolder/SystemResources/Window/ClassicyWindowTabDoubleClick.internal";
 import {
 	ClassicyWindowTitleBar,
 	type ClassicyZoomBoxKeys,
@@ -2012,8 +2013,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const userRepositionedRef = useRef(false);
 	const pendingDragRef = useRef(false);
 	// A press on a pop-up window's tab that a release on the tab turns into a
-	// click, which opens or closes the window (`stopChangeWindow`).
-	const tabPressRef = useRef(false);
+	// click, which opens or closes the window (`stopChangeWindow`): when it
+	// came (its event's `timeStamp`), or null.
+	const tabPressRef = useRef<number | null>(null);
 	// Whether a drag has just docked the window, whose place its tab, not drawn
 	// yet, has still to hold on the desktop.
 	const justDockedRef = useRef(false);
@@ -3422,7 +3424,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		stopWatchingPointerStream();
 		stopEscapeCancel();
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		if (!isDraggingRef.current && !isResizingRef.current) {
 			moveGestureRef.current = null;
 			return;
@@ -4007,7 +4009,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const start = gestureStartRef.current;
 		gestureStartRef.current = null;
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		if (!start || (!isDraggingRef.current && !isResizingRef.current)) return;
 		const wasResizing = isResizingRef.current;
 		isDraggingRef.current = false;
@@ -4344,7 +4346,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		if (!isClassicyGestureButton(e, layout)) return;
 		// A pop-up window's tab moves by the press that clicks it: it opens and
 		// closes at the end of a move too.
-		if (kind === "popup" && !tabPressRef.current) return;
+		if (kind === "popup" && tabPressRef.current === null) return;
 		capturePressPointer(e);
 		// Only arm a potential drag; it becomes a real drag once the pointer
 		// travels past dragThreshold (see promoteDragIfNeeded). A bare click
@@ -4371,7 +4373,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		)
 			return;
 		// Every button's press comes here; only a plain one is the tab's.
-		tabPressRef.current = kind === "popup" && e.button === 0 && !e.ctrlKey;
+		tabPressRef.current =
+			kind === "popup" && e.button === 0 && !e.ctrlKey ? e.timeStamp : null;
 		startMoveWindow(e);
 		if (ws.focused && !modal) restoreKeyboardFocus();
 		// An inactive window comes forward at the press on its title bar, and
@@ -4485,8 +4488,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const wasResizing = isResizingRef.current;
 		const wasDragging = isDraggingRef.current;
 		// A press on a pop-up window's tab let go on the tab, no drag between.
+		const tabPressedAt = tabPressRef.current;
 		const tabClicked =
-			tabPressRef.current &&
+			tabPressedAt !== null &&
 			!wasDragging &&
 			!wasResizing &&
 			e.target instanceof Element &&
@@ -4495,7 +4499,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// was already handled by the element and skips double-processing.
 		stopEscapeCancel();
 		pendingDragRef.current = false;
-		tabPressRef.current = false;
+		tabPressRef.current = null;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
 		endOutline();
@@ -4530,7 +4534,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// After the focus (`setActive`, above), so the window comes forward
 		// and opens in one pass. `collapsable` is about the collapse box, which
 		// a pop-up window does not have.
-		if (tabClicked) setCollapse(!ws.collapsed);
+		if (tabClicked) {
+			setCollapse(!ws.collapsed);
+			// The tab is gone from under the pointer: a double click's second
+			// press must not reach what lies there now.
+			takeClassicyTabDoubleClick(e.nativeEvent, tabPressedAt);
+		}
 	};
 
 	const setDragging = (toDrag: boolean) => {

@@ -596,6 +596,33 @@ describe("opening and closing a pop-up window", () => {
 		expect(toggles()).toEqual([]);
 	});
 
+	it.each([
+		["opens", { collapsed: true }],
+		["closes", { collapsed: false, focused: true }],
+	])("keeps a double click's second press from what its first click uncovers (%s)", (_, record) => {
+		const { tab } = renderPopup(record);
+		const uncovered = document.createElement("div");
+		document.body.append(uncovered);
+		const heard: string[] = [];
+		const types = ["pointerdown", "mousedown", "mouseup", "click", "dblclick"];
+		for (const type of types)
+			uncovered.addEventListener(type, () => heard.push(type));
+		const at = { clientX: 150, clientY: 590 };
+		press(tab, { ...at, detail: 1 });
+		for (const type of types)
+			fireEvent(
+				uncovered,
+				new MouseEvent(type, { ...at, detail: 2, bubbles: true }),
+			);
+		expect(heard).toEqual([]);
+		// The next press is the page's again.
+		fireEvent.mouseDown(uncovered, { ...at, detail: 1 });
+		fireEvent.mouseDown(uncovered, { ...at, detail: 2 });
+		uncovered.remove();
+		expect(heard).toEqual(["mousedown", "mousedown"]);
+		expect(toggles()).toHaveLength(1);
+	});
+
 	it("does not toggle a document window at a click on its title", () => {
 		press(
 			renderPopup(
