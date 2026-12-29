@@ -535,8 +535,9 @@ function ScrollBar({
 	const across = axis === "horizontal";
 	const content = state === "fits" ? 10 : 400;
 	const viewport = useRef<HTMLElement>(null);
+	// Held at the end of its travel, an arrow moves nothing while it is shot.
 	useEffect(() => {
-		if (state.startsWith("thumb")) viewport.current?.scrollTo(100, 100);
+		if (state === "pressedDown") viewport.current?.scrollTo(400, 400);
 	}, [state]);
 	return (
 		<Check
@@ -545,7 +546,8 @@ function ScrollBar({
 			size={across ? [120, 16] : [16, 120]}
 			press={
 				{
-					pressed: '[data-classicy-part="scroll-arrow-end"]',
+					pressedUp: '[data-classicy-part="scroll-arrow-start"]',
+					pressedDown: '[data-classicy-part="scroll-arrow-end"]',
 					thumbPressed: '[data-classicy-part="scroll-thumb"]',
 				}[state]
 			}
@@ -555,13 +557,17 @@ function ScrollBar({
 				vertical={across ? "never" : "always"}
 				inactive={inactive}
 				viewportRef={viewport}
-				style={{
-					position: "absolute",
-					right: 0,
-					bottom: 0,
-					width: 120,
-					height: 120,
-				}}
+				style={
+					{
+						position: "absolute",
+						right: 0,
+						bottom: 0,
+						width: 120,
+						height: 120,
+						// The thickness of a scheme's bars, which its theme sets.
+						"--window-scrollbar-size": "16px",
+					} as CSSProperties
+				}
 			>
 				<div style={{ width: content, height: content }} />
 			</ClassicyScrollArea>
@@ -571,16 +577,21 @@ function ScrollBar({
 
 function ScrollBars() {
 	return (["horizontal", "vertical"] as const).flatMap((axis) =>
-		["normal", "pressed", "fits", "inactive", "thumb", "thumbPressed"].map(
-			(state) => (
-				<ScrollBar
-					key={axis + state}
-					axis={axis}
-					state={state}
-					inactive={state === "inactive"}
-				/>
-			),
-		),
+		[
+			"normal",
+			"pressedUp",
+			"pressedDown",
+			"thumbPressed",
+			"fits",
+			"inactive",
+		].map((state) => (
+			<ScrollBar
+				key={axis + state}
+				axis={axis}
+				state={state}
+				inactive={state === "inactive"}
+			/>
+		)),
 	);
 }
 
