@@ -86,6 +86,29 @@ in every browser (Firefox now shows Platinum's full bars).
   every scroll; WIG Ch.6 "Scroll Arrows" (p.87) asks the application to
   disable that arrow, Windows 98 embosses it, and Platinum and System 7 read
   it not at all (a press there scrolls nothing, as before).
+- Arrow layouts: the person's choice is
+  `System.Manager.Appearance.scrollArrows` (`single`, `together`, `double`),
+  beside the older boolean `smartScrolling`. Each of the two actions
+  (`ClassicyDesktopSetScrollArrows`, `ClassicyDesktopSetSmartScrolling`)
+  writes both fields, so a host that reads the boolean keeps working:
+  `smartScrolling` is `false` for `single` only. The default state has no
+  `scrollArrows`, and neither has a state saved before the preference;
+  `classicyScrollArrowsChoice` (`ClassicyScrollArrows.ts`) then reads the
+  boolean, as it does for a stored name it does not know.
+  `resolveClassicyScrollArrows(appearance, layout)` gives the layout drawn:
+  the choice when the package's `layout.scrollBar.arrows` lists it, else the
+  list's first, `single` without the key. It never writes the store, so a
+  choice one package lacks is back under the next that has it. `together` and
+  `single` differ in the package's CSS alone, by `classicyDesktopSplitArrows`
+  on the desktop's root, which follows `smartScrolling` and not the layout
+  drawn. Under `double` the root has `classicyDesktopDoubleArrows`, and each
+  bar renders `scroll-arrow-end-twin` and `scroll-arrow-start-twin` between
+  its arrows and its track. A twin needs no state of its own: a bar holds
+  which direction is pressed (`start`, `end` or the track) and which ends the
+  axis has reached, not which element was pressed, so an arrow and its twin
+  read the same two answers and are `pressed` and `disabled` together. The
+  twins shorten the track, and the bar reads the choice from the store itself,
+  so a bar that gains or loses them has its scroll area measure again.
 - Behavior: arrows scroll `lineStep` and repeat while held, the track pages
   toward the pointer until the thumb reaches it (both through
   `useClassicyPressRepeat`, `LittleArrows/useClassicyPressRepeat.internal.ts`,
