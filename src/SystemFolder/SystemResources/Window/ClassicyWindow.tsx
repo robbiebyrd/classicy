@@ -5708,6 +5708,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// Under maximize, Windows' pair: the box a primary window
 				// lacks, drawn unavailable beside the one it has.
 				zoomDisabled={zoomBoxDisabled}
+				// A maximizing layout ignores `zoomMode` (one maximized state).
+				zoomMode={maximizes ? "full" : zoomMode}
 				// Under minimize a modal or palette has no Minimize box: neither
 				// has a taskbar button to come back from.
 				onCollapse={collapsesByBox ? onCollapseBoxClick : undefined}
