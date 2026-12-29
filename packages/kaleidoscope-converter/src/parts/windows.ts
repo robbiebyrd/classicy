@@ -1,5 +1,10 @@
 import { BORROWED_REASON } from "../emit/controlCss.ts";
-import { checksOf, frameRules, growBoxRules } from "../emit/frameCss.ts";
+import {
+	checksOf,
+	frameRules,
+	growBoxRules,
+	type WindowKind,
+} from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
 import { fitWindow, type WindowModel } from "../models/frame.ts";
@@ -13,7 +18,7 @@ import {
 } from "../parts.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
-import { FRAME_SIZES } from "../sample.ts";
+import { contentSize, FRAME_SIZES } from "../sample.ts";
 
 const NO_ART = "the scheme has no art for it";
 
@@ -25,7 +30,11 @@ const notConverted = (part: string, reason: string): Converted => ({
 	measurements: {},
 });
 
-function partModel(part: string, model: WindowModel): PartModel {
+function partModel(
+	part: string,
+	model: WindowModel,
+	{ titleSide }: WindowKind,
+): PartModel {
 	const { active, collapsed } = model;
 	const frames = new Map([
 		["active", active],
@@ -39,8 +48,15 @@ function partModel(part: string, model: WindowModel): PartModel {
 			const frame = frames.get(state);
 			if (!frame) return null;
 			// A collapsed window shows no content.
-			const contentHeight = state === "collapsed" ? 0 : height;
-			return drawFrameState(frame, width, contentHeight, FRAME_SIZES.title);
+			const [w, h] = contentSize(
+				{
+					collapsed: state === "collapsed",
+					collapses: titleSide === "left" ? "width" : "height",
+				},
+				width,
+				height,
+			);
+			return drawFrameState(frame, w, h, FRAME_SIZES.title);
 		},
 	};
 }
@@ -92,7 +108,7 @@ function convertWindow(
 		]),
 		reports: [report, ...growBoxReports(row, model, report, source)],
 		// Kaleidoscope's built-in frame is Platinum's here: no model draws it.
-		models: model.builtIn ? [] : [partModel(part, model)],
+		models: model.builtIn ? [] : [partModel(part, model, kind)],
 		measurements: {},
 	};
 }

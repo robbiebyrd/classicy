@@ -38,6 +38,11 @@ export interface FrameSamples {
 	typeName: string;
 	state: WindowStateName;
 	collapsed: boolean;
+	/**
+	 * What the window gives up when it is collapsed: its height, or its width
+	 * where its title bar is down its side.
+	 */
+	collapses: "height" | "width";
 	/** The scheme's own picture of the frame, which the cells are cut from. */
 	template: Image;
 	a: Composition;
@@ -50,7 +55,8 @@ export interface FrameSamples {
 	cells: Cell[];
 	/**
 	 * Draws another size, with the title of `a` unless `extra` says otherwise.
-	 * A collapsed window has no content height, whatever `contentH` is.
+	 * A collapsed window has no content in the dimension it gives up, whatever
+	 * is asked for.
 	 */
 	compose(
 		contentW: number,
@@ -74,6 +80,21 @@ export const FRAME_SIZES = {
 /** The resource ids of the pressed title bar boxes. */
 const PRESSED_WIDGETS = -14330;
 const PRESSED_UTILITY_WIDGETS = -14298;
+const PRESSED_SIDE_WIDGETS = -14290;
+
+/** The window types whose title bar is down their left side. */
+const COLLAPSED_SIDE_TYPE = "collapsed-side-utility";
+const SIDE_TYPES = ["side-floating-utility-window", COLLAPSED_SIDE_TYPE];
+
+/** The content's size in a window that is asked for this one. */
+export function contentSize(
+	{ collapsed, collapses }: Pick<FrameSamples, "collapsed" | "collapses">,
+	width: number,
+	height: number,
+): [width: number, height: number] {
+	if (!collapsed) return [width, height];
+	return collapses === "width" ? [0, height] : [width, 0];
+}
 
 const toComposition = (chrome: ComposedChrome): Composition => ({
 	image: fromPixels(chrome.buffer),
@@ -114,23 +135,29 @@ export function sampleAnyWindow(
 		template.data,
 	);
 	const utility = /utility/.test(typeName);
-	const widgetCicn =
-		source.element(utility ? PRESSED_UTILITY_WIDGETS : PRESSED_WIDGETS)
-			?.image ?? null;
+	const sideTitle = SIDE_TYPES.includes(typeName);
+	const collapses = typeName === COLLAPSED_SIDE_TYPE ? "width" : "height";
+	const strip =
+		(sideTitle ? source.element(PRESSED_SIDE_WIDGETS) : null) ??
+		source.element(utility ? PRESSED_UTILITY_WIDGETS : PRESSED_WIDGETS);
+	const widgetCicn = strip?.image ?? null;
 	const draw = (
 		contentW: number,
 		contentH: number,
 		extra: Parameters<FrameSamples["compose"]>[2] = {},
-	) =>
-		composeWindowChrome(buffer, type, contentW, collapsed ? 0 : contentH, {
+	) => {
+		const [w, h] = contentSize({ collapsed, collapses }, contentW, contentH);
+		return composeWindowChrome(buffer, type, w, h, {
 			cinf: type.cinf ?? null,
 			titleWidthPx: FRAME_SIZES.title,
 			active: state === "active",
 			collapsed,
+			sideTitle,
 			altWidgets: utility,
 			widgetCicn,
 			...extra,
 		});
+	};
 
 	const a = draw(...FRAME_SIZES.a);
 	const b = draw(...FRAME_SIZES.b);
@@ -145,6 +172,7 @@ export function sampleAnyWindow(
 		typeName,
 		state,
 		collapsed,
+		collapses,
 		template,
 		a: toComposition(a),
 		b: toComposition(b),

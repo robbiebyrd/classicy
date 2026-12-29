@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	CHECK_SIZES,
 	checkDrawn,
@@ -80,6 +80,58 @@ describe("checkFrameState", () => {
 					{ status: "exact", differingPixels: 0, checkedSizes: SIZES },
 				]);
 			}
+	});
+
+	it("checks a frame that collapses in width at the width 0", () => {
+		const samples = syntheticSamples({
+			insets: { top: 5, right: 0, bottom: 5, left: 13 },
+			collapses: "width",
+			left: [
+				{ kind: "lead", length: 10, pixels: "ramp" },
+				{ kind: "grow", length: 1, pixels: "solid" },
+				{ kind: "trail", length: 12, pixels: "ramp" },
+			],
+		});
+		const model = fitFrameState(samples);
+		const compose = vi.fn(samples.compose);
+		expect(checkFrameState(model, { ...samples, compose })).toEqual({
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: SIZES,
+		});
+		expect(compose.mock.calls).toEqual([
+			[0, 300],
+			[0, 375],
+			[0, 120],
+			[0, 333],
+		]);
+		expect(
+			compose.mock.results.map(({ value }) => [
+				value.fullWidth,
+				value.fullHeight,
+			]),
+		).toEqual([
+			[13, 310],
+			[13, 385],
+			[13, 130],
+			[13, 343],
+		]);
+
+		// Every row of the side is compared, the first and the last too.
+		const { left } = model;
+		if (!left?.lead || !left.trail) throw new Error("no left side");
+		const magenta = (length: number) => ({
+			image: plain(13, length, [255, 0, 255, 255]),
+			length,
+		});
+		const wrong = {
+			...model,
+			left: { ...left, lead: magenta(10), trail: magenta(12) },
+		};
+		expect(checkFrameState(wrong, samples)).toMatchObject({
+			status: "approximate",
+			differingPixels: 4 * 13 * (10 + 12),
+		});
 	});
 
 	it("counts the pixels of a model that is wrong", () => {

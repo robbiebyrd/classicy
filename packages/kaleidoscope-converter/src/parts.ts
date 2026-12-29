@@ -81,7 +81,7 @@ export const WINDOW_ROWS: readonly WindowRow[] = [
 		collapsedType: "collapsed-titled-utility",
 		kind: {
 			selector:
-				".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled",
+				".classicyWindow.classicyWindowUtility.classicyWindowUtilityTitled:not(.classicyWindowUtilitySide)",
 			titleBar: true,
 		},
 		growBox: [-14302, -14301],
@@ -92,7 +92,7 @@ export const WINDOW_ROWS: readonly WindowRow[] = [
 		collapsedType: "collapsed-no-title-utility",
 		kind: {
 			selector:
-				".classicyWindow.classicyWindowUtility:not(.classicyWindowUtilityTitled)",
+				".classicyWindow.classicyWindowUtility:not(.classicyWindowUtilityTitled):not(.classicyWindowUtilitySide)",
 			titleBar: true,
 		},
 		growBox: [-14286, -14285],
@@ -101,7 +101,12 @@ export const WINDOW_ROWS: readonly WindowRow[] = [
 		part: "window.utility-side",
 		windowType: "side-floating-utility-window",
 		collapsedType: "collapsed-side-utility",
-		kind: null,
+		kind: {
+			selector:
+				".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide",
+			titleBar: true,
+			titleSide: "left",
+		},
 		growBox: null,
 	},
 	{
