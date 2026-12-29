@@ -107,8 +107,9 @@ in every browser (Firefox now shows Platinum's full bars).
   which direction is pressed (`start`, `end` or the track) and which ends the
   axis has reached, not which element was pressed, so an arrow and its twin
   read the same two answers and are `pressed` and `disabled` together. The
-  twins shorten the track, and the bar reads the choice from the store itself,
-  so a bar that gains or loses them has its scroll area measure again.
+  twins shorten the track, and the other two layouts start it at different
+  places; the bar reads the choice from the store itself, so any change of the
+  layout drawn or of `smartScrolling` has its scroll area measure again.
 - Behavior: arrows scroll `lineStep` and repeat while held, the track pages
   toward the pointer until the thumb reaches it (both through
   `useClassicyPressRepeat`, `LittleArrows/useClassicyPressRepeat.internal.ts`,
@@ -180,9 +181,13 @@ in every browser (Firefox now shows Platinum's full bars).
   own answer to its contents, so an area inside a small one is small without
   asking, and none can ask for normal bars there. A window provides its
   answer afresh, `false` included, modal or not, so a window opened from a
-  small one takes nothing from its context. Its header and placard are outside
-  the provider: an area there gets no class from its window, though it
-  inherits the variables set on the window's root. The answer is written as a
+  small one takes nothing from its context, and its provider is around all it
+  draws, the header and the placard included. The sizes still reach a normal
+  window drawn in the page inside a small one, as a non-modal window among its
+  children is: it and the areas in it have no small class, but they inherit
+  the variables set on the small window's root, so their bars are drawn small,
+  under `scrollBarSize="normal"` too. A modal is portaled to the desktop's
+  root, so a normal one has normal bars. The answer is written as a
   class (`classicyWindowSmallScrollBars`, `classicyScrollAreaSmall`), and the
   package sets `--window-scrollbar-size` and `--window-scrollbar-arrow-size`
   on it: the core adds no variable and no size. The core also narrows a
