@@ -263,6 +263,22 @@ describe("convertSource", () => {
 			});
 	});
 
+	it("reports each part the scheme does not draw", () => {
+		const parts = reference.report.parts.filter(
+			({ status }) => status === "not-converted",
+		);
+		expect(parts.map(({ part }) => part)).toEqual([
+			"window.utility-titled.grow-box",
+			"window.utility-untitled",
+			"window.utility-side",
+			"window.popup",
+			"window.zoom-alternate",
+			"checkbox.alternate",
+			"dialog.colors",
+		]);
+		expect(partOf(reference, "window.zoom-alternate")?.reason).toBe(NO_ART);
+	});
+
 	it("reports the scroll bars it draws and the ghost forms it does not", () => {
 		const unchecked = "Scriptoscope has no drawing to check it against";
 		expect(

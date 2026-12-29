@@ -56,6 +56,8 @@ const TITLES = ["Untitled", "Untitled folder"];
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
+/** The part whose boxes are in the title bars, and so on the windows' pages. */
+const ZOOM_PART = "window.zoom-alternate";
 /** The color under the controls, `[data-check-ground]` of the host. */
 const GROUND = [255, 0, 254, 255];
 
@@ -511,6 +513,65 @@ async function checkControls(
 	return wrong;
 }
 
+/** The windows that show the zoom boxes of each form of the part. */
+const ZOOM_WINDOWS: Readonly<Record<string, readonly string[]>> = {
+	document: ["window.document"],
+	utility: ["window.utility-titled", "window.utility-untitled"],
+	side: ["window.utility-side"],
+};
+
+/** Each zoom box for one direction, in each window that can have it. */
+async function checkZoomBoxes(
+	host: Host,
+	source: SchemeSource,
+	model: Conversion["models"][number],
+	status: string,
+	keep: boolean,
+): Promise<number> {
+	let wrong = 0;
+	for (const state of model.states) {
+		const [form, cell] = state.split("-");
+		for (const part of ZOOM_WINDOWS[form]) {
+			const row = windowRow(part);
+			const samples = row?.kind && windowSamples(source, row, "active");
+			if (!row || !samples) {
+				say(`${model.part} ${state}: no ${part} to show it, not compared`);
+				continue;
+			}
+			const page = await host.page(
+				windowQuery(row, "active", GESTURE_SIZE, samples, {
+					zoom: cell.replace("Pressed", ""),
+				}),
+			);
+			try {
+				const zoomBox = `${TARGET} .classicyWindowZoomBox`;
+				if ((await page.locator(zoomBox).count()) === 0) {
+					say(`${model.part} ${state}: ${part} has no zoom box, not compared`);
+					continue;
+				}
+				const box = await boxOf(page, zoomBox);
+				const reference = model.draw(state, box.w, box.h);
+				if (!reference) throw new Error(`no drawing of ${state}`);
+				if (cell.endsWith("Pressed")) {
+					await page.locator(zoomBox).hover();
+					await page.mouse.down();
+				}
+				const shown = await shoot(page, box);
+				const name = `${model.part}-${state}-${part}`;
+				wrong += sayState(
+					`${model.part} ${state} in ${part}`,
+					status,
+					[`${box.w}x${box.h}`],
+					[compare({ name, shown, reference }, keep)],
+				);
+			} finally {
+				await page.context().close();
+			}
+		}
+	}
+	return wrong;
+}
+
 /** Waits until the window has kept its place and size for half a second. */
 async function windowAtRest(page: Page): Promise<Rect> {
 	let before = "";
@@ -686,7 +747,21 @@ async function main(): Promise<number> {
 			const forms = await checkWindowForms(host, source, statusOf(part), keep);
 			if (statusOf(part) === "exact") wrong += forms;
 		}
-		const controls = models.filter(({ part }) => !windowRow(part));
+		const zoomBoxes = models.find(({ part }) => part === ZOOM_PART);
+		if (zoomBoxes) {
+			const status = statusOf(ZOOM_PART);
+			const different = await checkZoomBoxes(
+				host,
+				source,
+				zoomBoxes,
+				status,
+				keep,
+			);
+			if (status === "exact") wrong += different;
+		}
+		const controls = models.filter(
+			({ part }) => !windowRow(part) && part !== ZOOM_PART,
+		);
 		for (const query of new Set(
 			controls.map((each) => controlsQuery(each.part)),
 		))

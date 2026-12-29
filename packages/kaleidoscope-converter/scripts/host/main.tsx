@@ -41,6 +41,7 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 //   ?show=window&part=<part>&state=<active|inactive|collapsed>
 //     &w=<content width>&h=<content height>&title=<text>
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
+//     &zoom=<vertical|horizontal>   a document or utility window zooms one way
 //     &grow=off                     no grow box
 //     &icon=on                      the title's proxy icon
 //     &header=<standard|list|status>  a header strip of that form
@@ -147,6 +148,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 	const title = query.get("title") ?? "Untitled";
 	const boxes = (query.get("boxes") ?? "close,zoom,collapse").split(",");
 	const header = query.get("header");
+	const zoom = query.get("zoom") ?? undefined;
 	const kind = WINDOW_KINDS[part];
 	if (!kind) throw new Error(`there is no window kind for ${part}`);
 
@@ -221,6 +223,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 				scrollable={false}
 				closable={boxes.includes("close")}
 				zoomable={boxes.includes("zoom")}
+				zoomMode={kind.modal ? undefined : (zoom as WindowProps["zoomMode"])}
 				collapsable={boxes.includes("collapse")}
 				resizable={query.get("grow") !== "off"}
 				icon={query.get("icon") === "on" ? ICON : undefined}
