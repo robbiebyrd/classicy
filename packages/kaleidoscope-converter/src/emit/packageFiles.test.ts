@@ -124,7 +124,11 @@ const BASE = {
 	presets: [{ id: "default" }, { id: "other" }],
 	layout: {
 		menuBar: "top",
-		window: { growBoxCorner: "bottom-right", dragFeedback: "outline" },
+		window: {
+			growBoxCorner: "bottom-right",
+			dragFeedback: "outline",
+			resizeOffset: "inset",
+		},
 	},
 	helpMenu: { aboutTitle: "About Help" },
 	defaultScreenSaver: "bouncing-ball",
@@ -418,9 +422,14 @@ describe("packageFiles", () => {
 				},
 				{ part: "menu", status: "unchecked", reason: "no drawing" },
 				{
-					part: "window.popup",
+					part: "window.utility-side",
 					status: "not-converted",
 					reason: "the scheme has no art for it",
+				},
+				{
+					part: "window.popup",
+					status: "not-converted",
+					reason: "Classicy has no such window",
 				},
 				{ part: "scroll-bar.vertical#ghost", status: "unused" },
 			],
@@ -462,8 +471,15 @@ describe("packageFiles", () => {
 			"\n- `window.dialog`: the &lt;bottom&gt; side does not fit (pixels that differ: 7)\n",
 		);
 		expect(part("Unchecked")).toContain("\n- `menu`: no drawing\n");
-		expect(part("Not converted")).toContain(
-			"\n- `window.popup`: the scheme has no art for it\n",
+		// True of a part Classicy does not have, and of a window, which Platinum's
+		// rules draw in the window colors the package's theme overlays.
+		expect(part("Not converted")).toBe(
+			`
+The scheme has no art for these parts, Classicy has no such part, or the part could not be converted. What Classicy draws of them keeps Platinum's look. The colors of a window's frame and borders, which some controls use too, are the scheme's where it gives them; every other color, the grays among them, is Platinum's.
+
+- \`window.utility-side\`: the scheme has no art for it
+- \`window.popup\`: Classicy has no such window
+`,
 		);
 		expect(part("Unused")).toContain("\n- `scroll-bar.vertical#ghost`\n");
 
