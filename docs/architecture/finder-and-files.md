@@ -270,7 +270,9 @@ leaves, a folder deleted while no Finder was mounted or by Drive Setup's
 Initialize, which loads the page again, is dropped when another folder moves
 to its path: `PathsMoved` never replaces an entry in the tree, so one stored
 at or under a new path is a deleted folder's. An Initialize undone because the
-backend could not be reached puts the files back, not the entries.
+backend could not be reached puts back the erased folders' entries with the
+files (`DriveSetupController`): the Finder sees the erased tree while the push
+is awaited and has dropped them by then.
 
 Two things set it. `FinderWindow` always passes `onPopupChange`, so a window
 let go at the bottom edge, or a tab lifted off it, stores the new kind. And

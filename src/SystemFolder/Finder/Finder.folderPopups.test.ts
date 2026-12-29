@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render } from "@/__tests__/test-utils";
+import { act, fireEvent, render, screen } from "@/__tests__/test-utils";
 import { windowsRecord } from "@/__tests__/windowsRecord";
 import type { ClassicyTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppManifest } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManifest";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
+import { DriveSetupController } from "@/SystemFolder/ControlPanels/DriveSetup/DriveSetupController";
 import { Finder } from "@/SystemFolder/Finder/Finder";
 import {
 	classicyFinderEventHandler,
@@ -24,6 +25,10 @@ import {
 	restoreClassicyTrashItems,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileMove";
 import { ClassicyFileSystem } from "@/SystemFolder/SystemResources/File/ClassicyFileSystem";
+import {
+	registerClassicyFileSystemAdapter,
+	unregisterClassicyFileSystemAdapter,
+} from "@/SystemFolder/SystemResources/File/ClassicyFileSystemAdapter";
 import { ClassicyFileSystemEntryFileType } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemModel";
 import { emptyClassicyTrash } from "@/SystemFolder/SystemResources/File/ClassicyTrash";
 import { defaultClassicyRecentItemsState } from "@/SystemFolder/SystemResources/RecentItems/ClassicyRecentItems";
@@ -352,6 +357,59 @@ describe("a pop-up folder deleted for good", () => {
 		delete tree["Macintosh HD"].Travel;
 		act(() => fs().load(JSON.stringify(tree)));
 		expect(folderPopups()).toEqual({ [DOCUMENTS]: true });
+	});
+
+	// The disk is erased while the push is on its way, and put back as it
+	// fails: the alert says that nothing has changed.
+	it("keeps it when Drive Setup's Initialize is undone", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		let failPush = () => {};
+		registerClassicyFileSystemAdapter({
+			id: "popup-test",
+			onSnapshot: () =>
+				new Promise<void>((_resolve, reject) => {
+					failPush = () => reject(new Error("unreachable"));
+				}),
+		});
+		try {
+			render(createElement(Finder));
+			render(createElement(DriveSetupController));
+			setPopup(TRAVEL);
+			setPopup(ROME);
+			setPopup(DOCUMENTS);
+			setPopup(APPLICATIONS);
+			act(() =>
+				dispatch({
+					type: "ClassicyDesktopDriveSetupInitialize",
+					drive: "Macintosh HD",
+				}),
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Initialize" }));
+			expect(fs().resolve(TRAVEL)).toBeUndefined();
+			expect(folderPopups()).toEqual({
+				[DOCUMENTS]: true,
+				[APPLICATIONS]: true,
+			});
+			// A folder the erased disk has too can be given another kind.
+			act(() =>
+				dispatch({
+					type: "ClassicyAppFinderSetFolderPopup",
+					path: DOCUMENTS,
+					popup: false,
+				}),
+			);
+			await act(async () => failPush());
+			expect(await screen.findByText(/could not initialize/i)).toBeVisible();
+			expect(fs().resolve(ROME)).toBeDefined();
+			expect(folderPopups()).toEqual({
+				[TRAVEL]: true,
+				[ROME]: true,
+				[APPLICATIONS]: true,
+			});
+		} finally {
+			unregisterClassicyFileSystemAdapter("popup-test");
+			vi.restoreAllMocks();
+		}
 	});
 
 	// A desktop state may arrive before the files it speaks of.
