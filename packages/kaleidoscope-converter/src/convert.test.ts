@@ -492,3 +492,46 @@ it("exports the conversion, its errors and the version, and nothing else", () =>
 		"convertSource",
 	]);
 });
+
+describe("the converter's README", () => {
+	// Whitespace folded, so a re-wrapped paragraph still matches.
+	const readme = readFileSync(
+		new URL("../README.md", import.meta.url),
+		"utf8",
+	).replace(/\s+/g, " ");
+	const limits = readme.split(" ## Limits ")[1].split(" ## ")[0];
+
+	it("names all that Firefox before 121 does not draw", async () => {
+		// What the README calls each rule that needs `:has()`.
+		const names: [selector: RegExp, name: string][] = [
+			[/classicyRadioInput\.mixed/, "a mixed radio button"],
+			[/classicyLittleArrowsButton/, "a pressed little arrow"],
+			[/classicyTabButton:disabled/, "a tab row's scroll arrow"],
+			[/> \.classicyFileBrowserFill/, "icons in a Finder window run past"],
+		];
+		// After Platinum's own rules, which are the first sub-layer.
+		const sheet = await sheetOf(reference);
+		const own = sheet.slice(sheet.indexOf("\n  @layer reset {"));
+		const rules = own.split("\n").filter((line) => line.includes(":has("));
+		const [bullet] = limits
+			.split("**Firefox before version 121**")[1]
+			.split(" - ");
+		for (const [selector, name] of names) {
+			expect(
+				rules.some((line) => selector.test(line)),
+				name,
+			).toBe(true);
+			expect(bullet).toContain(name);
+		}
+		expect(
+			rules.filter((line) => !names.some(([selector]) => selector.test(line))),
+		).toEqual([]);
+	});
+
+	it("says that a real scheme has many approximate parts, and no count", () => {
+		expect(limits).toContain(
+			"A real scheme often has many approximate parts, sometimes more than exact ones.",
+		);
+		expect(readme).not.toMatch(/\d+ example schemes|has a few/);
+	});
+});

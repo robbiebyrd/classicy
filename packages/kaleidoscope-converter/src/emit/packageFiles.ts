@@ -328,6 +328,8 @@ import ${JSON.stringify(packageName(slug))};
 
 Importing the directory's \`index.js\` by its path does the same. The package registers under the id \`${id}\`.
 
+Keep this directory inside the host's directory. npm installs a directory as a link, and from outside the host a bundler may not find \`${PLATINUM}\` through that link. To keep it elsewhere, install a copy of it with \`npm install --install-links <directory>\`.
+
 It holds a copy of Platinum's rules from Classicy ${versions.tool}. After an upgrade of Classicy to a new minor version, convert the scheme again.
 
 ## What was converted

@@ -152,10 +152,10 @@ are the large bevel button, tabs and the pane under them, the strip at the
 top of a window, the menu bar, menus and pop-up menus. They may be right, but
 only you can tell: look at them in the running desktop.
 
-**When to use `--strict`.** Expect some approximate parts. Each of the 18
-example schemes in Scriptoscope's repository has a few, often because the
-artist left out one state of a control. `--strict` is for a script that must
-stop when a scheme does not convert exactly.
+**When to use `--strict`.** Expect approximate parts: a real scheme often has
+[many of them](#limits). Some differ by a few pixels, and others lack a state
+the artist left out. `--strict` is for a script that must stop when a scheme
+does not convert exactly.
 
 ## What is not converted
 
@@ -216,6 +216,9 @@ registered.
 
 Know these before you rely on a converted look:
 
+- **Few schemes convert exactly.** A real scheme often has many approximate
+  parts, sometimes more than exact ones. Read the report, and look at the
+  desktop, before you rely on the look.
 - **Exact means at 100%.** On a high-density display, or a zoomed page, the
   pictures are scaled with hard edges, and pixels may not line up.
 - **Stretched art can differ by a pixel.** A browser and Scriptoscope pick
@@ -226,7 +229,8 @@ Know these before you rely on a converted look:
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed
   radio button, a pressed little arrow, and a tab row's scroll arrow that can
-  go no further.
+  go no further. Where the icons in a Finder window run past its edge, the part
+  you scroll to does not get the scheme's background color.
 
 ## Content Security Policy
 
