@@ -244,9 +244,18 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   the class off the element, so a new measure of a drawn window asks the
   same function, never the prop. The window measures its smallest size
   again when its bar changes sides. Collapsed, a side-titled window keeps
-  its inline height and drops its width; one sized by its contents (a
-  stored height of 0) is laid out open for the moment in a layout effect,
-  and the height read there is the one it keeps (`sideShadedHeight`).
+  its inline height and drops its width, which squeezes its contents until
+  they wrap at every word and overflow. What is measured then is measured
+  with the window laid out open for the moment (`measuredOpen`): the height
+  of one sized by its contents (a stored height of 0), read in a layout
+  effect and kept (`sideShadedHeight`), and the standard state of a zoom
+  from the collapsed bar. Its scroll bars stay as they were open.
+- A bounding rect is in the viewport's pixels, drawn at the interface's
+  scale; inline sizes, computed styles and an element's `offset`, `client`
+  and `scroll` lengths are in the desktop's own. Code that uses one as the
+  other divides by `classicyActiveUiScale()`, as `classicyWindowContentSize`
+  and `classicyWindowSmallestSize` do; what counts in the viewport
+  (`classicyWindowContentRect`) multiplies.
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].session` is session state too (kept when the app

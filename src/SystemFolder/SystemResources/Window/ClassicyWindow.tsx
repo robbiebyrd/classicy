@@ -62,7 +62,7 @@ import {
 	listAppWindows,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import {
-	classicyWholePixelShortfall,
+	fitClassicyWindowContents,
 	useClassicyWholePixelWindow,
 } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
@@ -2717,47 +2717,52 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// a collapsed window is measured as the open one it was (below).
 	const maxWidthCap = `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`;
 
+	// `read` with a shaded side-titled window laid out as when it is open, the
+	// inline sizes and the whole pixels `useClassicyWholePixelWindow` fits it
+	// to included, and everything put back after: its hidden contents
+	// give it no width, and so wrap at every word. Synchronous, so nothing of
+	// it is painted.
+	const measuredOpen = <R,>(el: HTMLElement, read: () => R): R => {
+		const { width, height, minWidth, maxWidth } = el.style;
+		el.classList.remove("collapsed");
+		el.style.width = size[0] === 0 ? "auto" : `${size[0]}px`;
+		el.style.height = size[1] === 0 ? "auto" : `${size[1]}px`;
+		el.style.minWidth = `${drawnMinimumSize[0]}px`;
+		el.style.maxWidth = maxWidthCap;
+		const contents = el.querySelector<HTMLElement>(
+			":scope > .classicyWindowContents",
+		);
+		const { paddingBottom = "", paddingRight = "" } = contents?.style ?? {};
+		if (centering === "wholePixel")
+			fitClassicyWindowContents(el, [size[0] === 0, size[1] === 0]);
+		try {
+			return read();
+		} finally {
+			if (contents) {
+				contents.style.paddingBottom = paddingBottom;
+				contents.style.paddingRight = paddingRight;
+			}
+			el.classList.add("collapsed");
+			el.style.width = width;
+			el.style.height = height;
+			el.style.minWidth = minWidth;
+			el.style.maxWidth = maxWidth;
+		}
+	};
+
 	// The height a side-titled window sized by its contents (`height: auto`)
-	// keeps while it is shaded: the one it has open. Its hidden contents give
-	// it no width, and so wrap at every word and grow taller; left to size
-	// it, they would. Measured in the commit that shades it (or draws it
-	// shaded, after a reload), laid out for the moment as when open, and
-	// drawn before the browser paints. Null until then, and while it cannot
-	// be measured (a hidden app's window, jsdom).
+	// keeps while it is shaded: the one it has open, where its squeezed
+	// contents would make it taller. Measured in the commit that shades it
+	// (or draws it shaded, after a reload), and drawn before the browser
+	// paints. Null until then, and while it cannot be measured (a hidden
+	// app's window, jsdom).
 	const [sideShadedHeight, setSideShadedHeight] = useState<number | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the window is shaded, its element changes or its app is shown, and when what lays it out open may change (the theme, the package, its frame); the rest is read as it is then
 	useLayoutEffect(() => {
 		const el = windowRef.current;
 		if (!el || !shaded || !sideBar || size[1] !== 0) return;
-		const { width, height, minWidth, maxWidth } = el.style;
-		el.classList.remove("collapsed");
-		el.style.width = size[0] === 0 ? "auto" : `${size[0]}px`;
-		el.style.height = "auto";
-		el.style.minWidth = `${drawnMinimumSize[0]}px`;
-		el.style.maxWidth = maxWidthCap;
-		// The fraction `useClassicyWholePixelWindow` gives the open window, as
-		// that hook works it out: from the height without the padding it gave
-		// the contents, which a window just collapsed still has.
-		const contents = el.querySelector<HTMLElement>(
-			":scope > .classicyWindowContents",
-		);
-		const paddingBottom = contents?.style.paddingBottom ?? "";
-		if (contents) contents.style.paddingBottom = "";
-		const drawn = classicyWindowContentSize(el)[1];
-		const fraction =
-			centering === "wholePixel"
-				? classicyWholePixelShortfall(
-						el.getBoundingClientRect().height,
-						window.devicePixelRatio || 1,
-					)
-				: 0;
-		if (contents) contents.style.paddingBottom = paddingBottom;
-		el.classList.add("collapsed");
-		el.style.width = width;
-		el.style.height = height;
-		el.style.minWidth = minWidth;
-		el.style.maxWidth = maxWidth;
-		if (drawn > 0) setSideShadedHeight(drawn + fraction);
+		const drawn = measuredOpen(el, () => classicyWindowContentSize(el)[1]);
+		if (drawn > 0) setSideShadedHeight(drawn);
 	}, [
 		shaded,
 		sideBar,
@@ -2926,11 +2931,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// over the header's bottom edge: the header is marked
 	// `classicyWindowHeaderAboveHead` meanwhile.
 	const [contentsHasHead, setContentsHasHead] = useState(false);
+	// A shaded side-titled window's contents are squeezed to no width and
+	// overflow whatever they hold: it keeps the bars it had open, which a zoom
+	// from its bar counts (`measuredOpen`), and takes up what was reported
+	// last when it opens.
+	const squeezed = shaded && sideBar;
+	const squeezedRef = useRef(squeezed);
+	squeezedRef.current = squeezed;
+	const reportedOverflowRef = useRef(false);
 	const onContentOverflow = useCallback(
-		(overflow: { vertical: boolean; horizontal: boolean }) =>
-			setContentOverflows(overflow.vertical || overflow.horizontal),
+		(overflow: { vertical: boolean; horizontal: boolean }) => {
+			reportedOverflowRef.current = overflow.vertical || overflow.horizontal;
+			if (!squeezedRef.current)
+				setContentOverflows(reportedOverflowRef.current);
+		},
 		[],
 	);
+	useLayoutEffect(() => {
+		if (!squeezed) setContentOverflows(reportedOverflowRef.current);
+	}, [squeezed]);
 	// A placard lives in the horizontal scroll bar's gutter (HIGOS8 p.46), so
 	// a window with one keeps its bars. A package whose layout keeps the bars
 	// in the fits state (System 7: "If the document is no larger than the
@@ -5030,7 +5049,12 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				setMoving(false, maximizedRect.position);
 				return;
 			}
-			const standard = computeStandardRect();
+			// The state is the open window's, also from its bar (`measuredOpen`).
+			const el = windowRef.current;
+			const standard =
+				el && shaded && sideBar
+					? measuredOpen(el, computeStandardRect)
+					: computeStandardRect();
 			setZoomFlag(true);
 			setSize(standard.size);
 			// Persist the size the window is now drawn at — clicks no longer
