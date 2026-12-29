@@ -106,7 +106,7 @@ describe("WINDOW_ROWS", () => {
 				"collapsed-side-utility",
 				".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide",
 				true,
-				null,
+				[-14294, -14293],
 			],
 			["window.popup", "popup-window", null, null, null, null],
 		];
@@ -168,6 +168,7 @@ describe("WINDOW_ROWS", () => {
 			],
 			["window.utility-titled", undefined, undefined],
 			["window.utility-untitled", undefined, undefined],
+			["window.utility-side", undefined, undefined],
 		]);
 	});
 });

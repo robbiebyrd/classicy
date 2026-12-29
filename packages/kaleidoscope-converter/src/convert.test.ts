@@ -409,6 +409,50 @@ describe("convertSource", () => {
 		expect(reset + scheme).not.toContain(`"] ${SIDE}`);
 	});
 
+	it("draws a side-titled window's grow box from its own art", async () => {
+		const added = withAddedWindowType(
+			source,
+			"side-floating-utility-window",
+			"dialog",
+		);
+		const boxOf = (conversion: Conversion) =>
+			partOf(conversion, "window.utility-side.grow-box");
+		expect(boxOf(await convertSource(added, OPTIONS))).toEqual({
+			part: "window.utility-side.grow-box",
+			status: "not-converted",
+			reason: NO_ART,
+		});
+
+		// The document window's art, under the side-titled window's ids.
+		const ids = new Map([
+			[-14294, -14334],
+			[-14293, -14333],
+		]);
+		const given = await convertSource(
+			{ ...added, element: (id) => source.element(ids.get(id) ?? id) },
+			OPTIONS,
+		);
+		expect(boxOf(given)).toEqual({
+			part: "window.utility-side.grow-box",
+			status: "exact",
+		});
+		for (const [state, id] of [
+			["", -14333],
+			[".classicyWindowResizerDimmed", -14334],
+		] as const) {
+			const image = source.element(id)?.image;
+			if (!image) throw new Error(`no art ${id}`);
+			const box = given.rules.scheme
+				.split("\n")
+				.find((line) =>
+					line.includes(
+						`.classicyWindowUtilitySide > .classicyWindowResizer${state} {`,
+					),
+				);
+			expect(box).toContain(`url("${dataUri(image)}") 0 0 no-repeat`);
+		}
+	});
+
 	it("calls a window approximate that hides the title its frame has", async () => {
 		const titled = withAddedWindowType(source, "dialog", "document-window");
 		const conversion = await convertSource(titled, OPTIONS);

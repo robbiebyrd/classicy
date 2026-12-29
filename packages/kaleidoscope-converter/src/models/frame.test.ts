@@ -199,15 +199,16 @@ describe("syntheticSamples", () => {
 			pixel(template, template.width - 1, 0),
 		);
 		expect(pixel(a.image, a.fullWidth - 1, 0)).toEqual([30, 100, 55, 255]);
-		// 311 - 10 - 60 - 12 is 229 free pixels: 114 before the title.
+		// 311 - 10 - 60 - 12 is 229 free pixels. The content is 300 wide, an even
+		// number: 115 before the title.
 		expect(cells.map((each) => [each.a.x, each.a.w])).toEqual([
 			[0, 10],
-			[10, 114],
-			[124, 60],
-			[184, 115],
+			[10, 115],
+			[125, 60],
+			[185, 114],
 			[299, 12],
 		]);
-		expect(cells[2].wide).toEqual({ x: 109, y: 0, w: 90, h: 20 });
+		expect(cells[2].wide).toEqual({ x: 110, y: 0, w: 90, h: 20 });
 		expect(cells[2].odd).toEqual({ x: 125, y: 0, w: 60, h: 20 });
 		expect(wide.titleRect.w).toBe(90);
 		expect(odd.fullWidth).toBe(312);
@@ -240,20 +241,20 @@ describe("classifyCells", () => {
 			top: [cell("grow", 1), cell("plate", 1), cell("grow", 1)],
 		});
 		expect(kindsOf(samples, "top")).toEqual([
-			["grow", 0, 125],
-			["plate", 125, 60],
-			["grow", 185, 126],
+			["grow", 0, 126],
+			["plate", 126, 60],
+			["grow", 186, 125],
 		]);
 	});
 
 	it("classifies a fixed cell beside the plate as float", () => {
 		expect(kindsOf(syntheticSamples({ top: CAPPED }), "top")).toEqual([
 			["lead", 0, 10],
-			["grow", 10, 110],
-			["float", 120, 3],
-			["plate", 123, 60],
-			["float", 183, 5],
-			["grow", 188, 111],
+			["grow", 10, 111],
+			["float", 121, 3],
+			["plate", 124, 60],
+			["float", 184, 5],
+			["grow", 189, 110],
 			["trail", 299, 12],
 		]);
 	});
@@ -397,7 +398,7 @@ describe("fitFrameState", () => {
 			fitFrameState(samples);
 		expect(insets).toEqual({ top: 20, right: 6, bottom: 8, left: 5 });
 		expect(barHeight).toBe(20);
-		expect(titleRect).toEqual({ x: 123, y: 3, w: 60, h: 14 });
+		expect(titleRect).toEqual({ x: 124, y: 3, w: 60, h: 14 });
 		expect(top.approximate).toBeUndefined();
 		expect(top.lead?.length).toBe(10);
 		expect(top.trail?.length).toBe(12);
@@ -419,7 +420,7 @@ describe("fitFrameState", () => {
 		expect(
 			equalImages(
 				top.title?.capAfter?.image as Image,
-				crop(samples.a.image, { x: 183, y: 0, w: 5, h: 20 }),
+				crop(samples.a.image, { x: 184, y: 0, w: 5, h: 20 }),
 			),
 		).toBe(true);
 		// A side with no pieces is no side.
@@ -440,15 +441,15 @@ describe("fitFrameState", () => {
 
 	it.each([
 		// 221 free pixels in `a`, 222 in `odd`.
-		[0, [110, 111], [111, 111], 0],
-		[-12, [104, 117], [105, 117], -12],
-		[7, [114, 107], [114, 108], 7],
-	])("measures the title's lean from the even and the odd width and keeps the larger (%i)", (lean, inA, inOdd, measured) => {
+		[0, [111, 110], [111, 111]],
+		[-12, [105, 116], [105, 117]],
+		[7, [114, 107], [114, 108]],
+	])("measures the title's lean in the window of odd width, whichever way half a title is rounded (%i)", (lean, inA, inOdd) => {
 		const samples = syntheticSamples({ lean, top: CAPPED });
 		const [, before, , , , after] = samples.cells;
 		expect([before.a.w, after.a.w]).toEqual(inA);
 		expect([before.odd.w, after.odd.w]).toEqual(inOdd);
-		expect(fitFrameState(samples).top.title?.lean).toBe(measured);
+		expect(fitFrameState(samples).top.title?.lean).toBe(lean);
 	});
 
 	it('gives the title group the anchor "start" when no grower precedes it', () => {
@@ -954,18 +955,18 @@ describe("fitFrameState", () => {
 		const { top } = state;
 		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
 		expect(top.approximate).toBe("its fills do not share the space equally");
-		// 215 free pixels, 107 of them before the title, and the caps.
-		expect(samples.a.titleRect).toMatchObject({ x: 120, w: 60 });
+		// 215 free pixels, 108 of them before the title, and the caps.
+		expect(samples.a.titleRect).toMatchObject({ x: 121, w: 60 });
 		expect(shapeOf(top.before)).toEqual({
 			lead: 0,
 			trail: 0,
-			fills: [["tile", 110]],
+			fills: [["tile", 111]],
 			between: 0,
 		});
 		expect(shapeOf(top.after)).toEqual({
 			lead: 0,
 			trail: 0,
-			fills: [["tile", 119]],
+			fills: [["tile", 118]],
 			between: 0,
 		});
 		const { title } = top;
@@ -980,11 +981,11 @@ describe("fitFrameState", () => {
 		expect(
 			equalImages(
 				title?.plate.image as Image,
-				crop(untitled.image, { x: 120, y: 0, w: 60, h: 20 }),
+				crop(untitled.image, { x: 121, y: 0, w: 60, h: 20 }),
 			),
 		).toBe(true);
 		// At the size it was cut from, only the plate is not Scriptoscope's.
-		const plate = { x: 120, y: 0, w: 60, h: 20 };
+		const plate = { x: 121, y: 0, w: 60, h: 20 };
 		expect(
 			differingPixels(drawFrameState(state, 300, 200, 60), samples.a.image, [
 				plate,
@@ -1158,7 +1159,7 @@ describe("fitFrameState", () => {
 		const { before, after, title } = fitFrameState(samples).top;
 		const art = (index: number) =>
 			crop(samples.template, samples.cells[index].src);
-		const cap = crop(samples.a.image, { x: 120, y: 0, w: 3, h: 20 });
+		const cap = crop(samples.a.image, { x: 121, y: 0, w: 3, h: 20 });
 		for (const [image, expected] of [
 			[title?.capBefore?.image, cap],
 			[title?.plate.image, art(3)],

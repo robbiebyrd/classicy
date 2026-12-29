@@ -13,10 +13,19 @@ export const CHECK_SIZES: readonly (readonly [number, number])[] = [
 	[640, 333],
 ];
 
+/**
+ * The widths of the titles a frame is checked with at each size. An odd one has
+ * a place of its own: "Untitled" in the small system font is 47 pixels wide.
+ */
+const CHECK_TITLES = [FRAME_SIZES.title, 47];
+
 /** How a part's model compares with Scriptoscope's drawing of the part. */
 export interface Check {
 	status: "exact" | "approximate";
-	/** The pixels that differ, over all the sizes. */
+	/**
+	 * The pixels that differ, over all the sizes. A frame counts at each size
+	 * with the title that shows more of them.
+	 */
 	differingPixels: number;
 	/** Each size as `<width>x<height>`. */
 	checkedSizes: string[];
@@ -36,10 +45,15 @@ export function checkFrameState(
 	let differing = 0;
 	for (const [width, height] of CHECK_SIZES) {
 		const [w, h] = contentSize(samples, width, height);
-		const { image, insets, titleRect } = samples.compose(w, h);
-		const content = { x: insets.left, y: insets.top, w, h };
-		const drawn = drawFrameState(state, w, h, FRAME_SIZES.title);
-		differing += differingPixels(drawn, image, [content, titleRect]);
+		const counts = CHECK_TITLES.map((titleWidthPx) => {
+			const { image, insets, titleRect } = samples.compose(w, h, {
+				titleWidthPx,
+			});
+			const content = { x: insets.left, y: insets.top, w, h };
+			const drawn = drawFrameState(state, w, h, titleWidthPx);
+			return differingPixels(drawn, image, [content, titleRect]);
+		});
+		differing += Math.max(...counts);
 	}
 	const reason = [state.top, state.bottom, state.left, state.right].find(
 		(side) => side?.approximate !== undefined,

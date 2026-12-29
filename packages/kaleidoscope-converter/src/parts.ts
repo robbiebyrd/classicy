@@ -107,7 +107,7 @@ export const WINDOW_ROWS: readonly WindowRow[] = [
 			titleBar: true,
 			titleSide: "left",
 		},
-		growBox: null,
+		growBox: [-14294, -14293],
 	},
 	{
 		part: "window.popup",

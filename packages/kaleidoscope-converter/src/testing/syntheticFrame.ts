@@ -32,7 +32,10 @@ export interface SyntheticSpec {
 	right?: SyntheticCell[];
 	/** Where the first piece of the top side starts; 0 when it is not given. */
 	topStart?: number;
-	/** How much more free space is before the title than after it. */
+	/**
+	 * How much more free space is before the title than after it, where the
+	 * content is an odd number of pixels wide.
+	 */
 	lean?: number;
 	/**
 	 * The lengths of `count` fills that share `free` pixels. Equal when it is
@@ -133,8 +136,10 @@ function layOut(
 	const plate = cells.findIndex((cell) => cell.kind === "plate");
 	const before = cells.slice(0, Math.max(0, plate)).filter(isGrow).length;
 	const after = cells.slice(plate + 1).filter(isGrow).length;
-	const freeBefore =
-		before === 0 ? 0 : after === 0 ? free : Math.floor((free + lean) / 2);
+	// As Scriptoscope centers a title: a content of even width has one more.
+	const content = side - INSETS.left - INSETS.right;
+	const centered = Math.floor((free + lean + 1 - (content % 2)) / 2);
+	const freeBefore = before === 0 ? 0 : after === 0 ? free : centered;
 
 	const lengths = [
 		...share(freeBefore, before),

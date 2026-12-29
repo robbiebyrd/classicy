@@ -5,6 +5,7 @@ import {
 	type FrameState,
 	fillLengths,
 	type Run,
+	roomBefore,
 	type Side,
 	type TopSide,
 } from "./frame.ts";
@@ -64,6 +65,7 @@ function layOutTop(
 	top: TopSide,
 	length: number,
 	titleWidth: number,
+	contentWidth: number,
 ): { pieces: Piece[]; text: { start: number; length: number } | null } {
 	const { before, after, title } = top;
 	const start = lengthOf(top.lead);
@@ -84,7 +86,7 @@ function layOutTop(
 	const freeBefore =
 		anchor === "start"
 			? 0
-			: Math.min(free, atLeastZero(Math.floor((free + lean) / 2)));
+			: Math.min(free, atLeastZero(roomBefore(free, lean, contentWidth)));
 	const groupStart = start + freeBefore;
 	const textStart = groupStart + lengthOf(capBefore);
 	const textEnd = textStart + width;
@@ -166,7 +168,7 @@ export function drawFrameState(
 		return frame;
 	}
 
-	const top = layOutTop(state.top, fullWidth, titleWidth);
+	const top = layOutTop(state.top, fullWidth, titleWidth, contentWidth);
 	drawPieces(frame, top.pieces, false, 0, 0);
 	if (top.text)
 		paste(

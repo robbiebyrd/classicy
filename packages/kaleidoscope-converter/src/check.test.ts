@@ -7,8 +7,9 @@ import {
 	tryCompose,
 	UNCHECKED_REASON,
 } from "./check.ts";
+import { drawFrameState } from "./models/drawFrame.ts";
 import { type FrameState, fitFrameState } from "./models/frame.ts";
-import { createImage, type Image, paste } from "./pixels.ts";
+import { createImage, differingPixels, type Image, paste } from "./pixels.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import {
 	type FrameSamples,
@@ -99,23 +100,29 @@ describe("checkFrameState", () => {
 			differingPixels: 0,
 			checkedSizes: SIZES,
 		});
-		expect(compose.mock.calls).toEqual([
-			[0, 300],
-			[0, 375],
-			[0, 120],
-			[0, 333],
-		]);
+		// Each size is drawn once for each title it is checked with.
+		const eachTitle = <T>(sizes: T[]) => sizes.flatMap((size) => [size, size]);
+		expect(compose.mock.calls.map(([w, h]) => [w, h])).toEqual(
+			eachTitle([
+				[0, 300],
+				[0, 375],
+				[0, 120],
+				[0, 333],
+			]),
+		);
 		expect(
 			compose.mock.results.map(({ value }) => [
 				value.fullWidth,
 				value.fullHeight,
 			]),
-		).toEqual([
-			[13, 310],
-			[13, 385],
-			[13, 130],
-			[13, 343],
-		]);
+		).toEqual(
+			eachTitle([
+				[13, 310],
+				[13, 385],
+				[13, 130],
+				[13, 343],
+			]),
+		);
 
 		// Every row of the side is compared, the first and the last too.
 		const { left } = model;
@@ -155,6 +162,30 @@ describe("checkFrameState", () => {
 			differingPixels: 14 * (395 + 511 + 190 + 630),
 			checkedSizes: SIZES,
 		});
+	});
+
+	it("finds a title of odd width that is a pixel off", () => {
+		const samples = samplesOf("document-window", "active");
+		const model = fitFrameState(samples);
+		const { title } = model.top;
+		if (!title) throw new Error("no title");
+		const off: FrameState = {
+			...model,
+			top: { ...model.top, title: { ...title, lean: title.lean - 1 } },
+		};
+		// An even title is in its place all the same, at every size.
+		for (const [width, height] of CHECK_SIZES) {
+			const { image, insets, titleRect } = samples.compose(width, height);
+			const content = { x: insets.left, y: insets.top, w: width, h: height };
+			const drawn = drawFrameState(off, width, height, titleRect.w);
+			expect(differingPixels(drawn, image, [content, titleRect])).toBe(0);
+		}
+		const check = checkFrameState(off, samples);
+		expect(check).toMatchObject({
+			status: "approximate",
+			checkedSizes: SIZES,
+		});
+		expect(check.differingPixels).toBeGreaterThan(0);
 	});
 
 	it("leaves out what is drawn in the content area and in the title's text", () => {

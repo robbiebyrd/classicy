@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import type { WindowType } from "@khawkins98/scriptoscope";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
 	createImage,
 	crop,
@@ -6,7 +8,9 @@ import {
 	equalImages,
 	type Image,
 } from "../pixels.ts";
-import type { Composition } from "../sample.ts";
+import { readScheme, type SchemeSource } from "../read.ts";
+import { type Composition, sampleWindow } from "../sample.ts";
+import { withAddedWindowType } from "../testing/sources.ts";
 import {
 	type SyntheticCell,
 	type SyntheticSpec,
@@ -140,6 +144,7 @@ describe("drawFrameState", () => {
 			[405, 300, 60],
 			[404, 299, 60],
 			[403, 298, 71],
+			[404, 299, 71],
 		]) {
 			const composed = samples.compose(width, height, { titleWidthPx: title });
 			const drawn = drawFrameState(state, width, height, title);
@@ -255,5 +260,104 @@ describe("drawFrameState", () => {
 		expect(draw(12, 9)).toEqual([10, 1, 1, 1, 30, 5, 5, 40, 20]);
 		// With no room for the title's whole width, the title is narrower.
 		expect(draw(0, 5)).toEqual([10, 30, 5, 40, 20]);
+	});
+});
+
+describe("the place of a title, against Scriptoscope", () => {
+	let source: SchemeSource;
+	beforeAll(async () => {
+		source = await readScheme(
+			new Uint8Array(
+				readFileSync(
+					new URL(
+						"../../test/fixtures/scriptoscope-reference/scheme.rsrc",
+						import.meta.url,
+					),
+				),
+			),
+		);
+	});
+
+	/** The movable modal with a lead of `lead` pixels: its trail has 66. */
+	const withLead =
+		(lead: number, insetLeft = 8) =>
+		(type: WindowType): WindowType => {
+			const { edges, parts } = type;
+			if (!edges) throw new Error("no edges");
+			return {
+				...type,
+				parts: {
+					...parts,
+					"part-0": { ...parts["part-0"], rect: [insetLeft, 36, 163, 37] },
+				},
+				edges: {
+					...edges,
+					top: edges.top.map((border) =>
+						border.at === 78 ? { ...border, at: lead } : border,
+					),
+				},
+			};
+		};
+
+	/**
+	 * The title's start from the exact middle of the content, in halves of a
+	 * pixel, by the parity of the content's width and of the title's. With more
+	 * fixed pieces before the title than after it, an odd title's half is
+	 * rounded down, and up in any other bar.
+	 */
+	const MORE_BEFORE = { "0,0": 0, "0,1": 1, "1,0": -1, "1,1": 0 };
+	const NOT_MORE = { "0,0": 0, "0,1": -1, "1,0": -1, "1,1": -2 };
+
+	it.each<
+		[
+			name: string,
+			typeName: string,
+			change: ((type: WindowType) => WindowType) | null,
+			halves: Record<string, number>,
+			lean: number,
+		]
+	>([
+		["a document window", "document-window", null, MORE_BEFORE, -12],
+		["a movable modal", "movable-modal", null, MORE_BEFORE, -12],
+		["a utility window", "titled-utility-window", null, MORE_BEFORE, -10],
+		["a longer trail", "longer-trail", withLead(64), NOT_MORE, 1],
+		["equal ends", "equal-ends", withLead(66), NOT_MORE, -1],
+		["one side thicker", "thicker", withLead(78, 9), MORE_BEFORE, -11],
+		[
+			"one side thicker and a longer trail",
+			"thicker-longer-trail",
+			withLead(64, 9),
+			NOT_MORE,
+			2,
+		],
+	])("puts it where the scheme does, whatever is odd: %s", (_, typeName, change, halves, lean) => {
+		const samples = sampleWindow(
+			change
+				? withAddedWindowType(source, typeName, "movable-modal", change)
+				: source,
+			typeName,
+			"active",
+			false,
+		);
+		if (!samples || "builtIn" in samples) throw new Error("no samples");
+		const state = fitFrameState(samples);
+		expect(state.top.approximate).toBeUndefined();
+		expect(state.top.title?.lean).toBe(lean);
+		for (const width of [300, 301, 404, 405, 640])
+			for (const title of [46, 47, 60, 61]) {
+				const composed = samples.compose(width, 20, { titleWidthPx: title });
+				const { insets, titleRect } = composed;
+				expect([
+					width,
+					title,
+					2 * (titleRect.x - insets.left) - (width - title),
+				]).toEqual([width, title, halves[`${width % 2},${title % 2}`]]);
+				const drawn = drawFrameState(state, width, 20, title);
+				expect([width, title, wrongPixels(drawn, composed)]).toEqual([
+					width,
+					title,
+					0,
+				]);
+			}
 	});
 });

@@ -48,13 +48,11 @@ const TITLE_TEXT = `${TARGET} > .classicyWindowTitleBar .classicyWindowTitleText
 /** The window that is also shot with an icon, a header and a tight title. */
 const FORMS_PART = "window.document";
 /**
- * A title for the windows whose "Untitled" is of an odd width: the one with an
- * icon, and the utility window with its smaller font. The model puts an odd
- * title a pixel to the left of Scriptoscope's in a window of an even width, a
- * known fault that these shots do not show.
+ * The titles of the windows. In each font, and beside an icon too, the width of
+ * one of them is odd and that of the other even: a scheme rounds each its own
+ * way.
  */
-const EVEN_TITLE = "Untitled folder";
-const UTILITY_PART = "window.utility-titled";
+const TITLES = ["Untitled", "Untitled folder"];
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
@@ -203,6 +201,8 @@ type Samples = NonNullable<ReturnType<typeof windowSamples>>;
 interface ShownWindow extends Compared {
 	/** Whether the contents end where the frame's bottom side starts. */
 	fits: boolean;
+	/** In pixels, with the title's icon; 0 for a window that shows none. */
+	titleWidth: number;
 }
 
 /** Shoots a window in one state at one size, as `extra` has its page. */
@@ -222,14 +222,16 @@ async function checkWindowAt(
 		const text = page.locator(`${TITLE_TEXT} > p`);
 		// A proxy icon is part of the title: the text starts after it.
 		const titleWidth = (await text.count())
-			? await text.evaluate(
-					(p) =>
-						p.getBoundingClientRect().width +
-						Number.parseFloat(getComputedStyle(p).marginLeft),
+			? Math.round(
+					await text.evaluate(
+						(p) =>
+							p.getBoundingClientRect().width +
+							Number.parseFloat(getComputedStyle(p).marginLeft),
+					),
 				)
 			: 0;
 		const { image, insets, titleRect } = samples.compose(width, height, {
-			titleWidthPx: Math.round(titleWidth),
+			titleWidthPx: titleWidth,
 		});
 		const box = await boxOf(page, TARGET);
 		const masks = [
@@ -255,7 +257,7 @@ async function checkWindowAt(
 		}
 		const shown = await shoot(page, box);
 		const result = compare({ name, shown, reference: image, masks }, keep);
-		if (state === "collapsed") return { ...result, fits: true };
+		if (state === "collapsed") return { ...result, fits: true, titleWidth };
 
 		const end = await page.locator(TARGET).evaluate((target) => {
 			const inside = target.querySelectorAll(
@@ -271,7 +273,7 @@ async function checkWindowAt(
 			say(
 				`  ${name}: the contents end ${end}px above the window's bottom, not ${insets.bottom}px`,
 			);
-		return { ...result, fits };
+		return { ...result, fits, titleWidth };
 	} finally {
 		await page.context().close();
 	}
@@ -293,18 +295,34 @@ async function checkWindow(
 	const row = windowRow(part);
 	const samples = row && windowSamples(source, row, state);
 	if (!row || !samples) return null;
-	const extra: Record<string, string> =
-		part === UTILITY_PART ? { title: EVEN_TITLE } : {};
-	const results: ShownWindow[] = [];
+	const titled = row.kind?.titleBar && samples.a.titleRect.w > 0;
 	const sizes = CHECK_SIZES.map(([width, height]) => `${width}x${height}`);
-	for (const [i, size] of CHECK_SIZES.entries()) {
-		const name = `${part}-${state}-${sizes[i]}`;
-		results.push(
-			await checkWindowAt(host, row, state, samples, size, extra, name, keep),
-		);
+	const all: ShownWindow[] = [];
+	for (const title of titled ? TITLES : TITLES.slice(0, 1)) {
+		const results: ShownWindow[] = [];
+		for (const [i, size] of CHECK_SIZES.entries()) {
+			const name = `${part}-${state}-${title.replace(" ", "-")}-${sizes[i]}`;
+			results.push(
+				await checkWindowAt(
+					host,
+					row,
+					state,
+					samples,
+					size,
+					{ title },
+					name,
+					keep,
+				),
+			);
+		}
+		const widths = [...new Set(results.map((each) => each.titleWidth))];
+		const shown = titled ? `, title ${widths.join(" or ")} wide` : "";
+		sayState(`${part} ${state}${shown}`, status, sizes, results);
+		all.push(...results);
 	}
-	sayState(`${part} ${state}`, status, sizes, results);
-	return wrongIn(results);
+	if (titled && new Set(all.map((each) => each.titleWidth % 2)).size < 2)
+		throw new Error(`the titles of ${part} are all of odd width, or all even`);
+	return wrongIn(all);
 }
 
 /** The room that a tight title leaves beside it; less than none cuts it. */
@@ -331,7 +349,7 @@ async function checkWindowForms(
 		const results: ShownWindow[] = [];
 		const names = sizes.map(([width, height]) => `${width}x${height}`);
 		for (const [i, size] of sizes.entries()) {
-			const name = `${FORMS_PART}-${state}-${form}-${names[i]}`;
+			const name = `${FORMS_PART}-${state}-${form.replaceAll('"', "")}-${names[i]}`;
 			results.push(
 				await checkWindowAt(host, row, state, samples, size, extra, name, keep),
 			);
@@ -340,7 +358,11 @@ async function checkWindowForms(
 		wrong += wrongIn(results);
 	};
 	for (const state of WINDOW_STATES)
-		await check("icon", state, CHECK_SIZES, { icon: "on", title: EVEN_TITLE });
+		for (const title of TITLES)
+			await check(`icon and "${title}"`, state, CHECK_SIZES, {
+				icon: "on",
+				title,
+			});
 	for (const header of ["standard", "list", "status"])
 		await check(`${header} header`, "active", CHECK_SIZES.slice(0, 2), {
 			header,
