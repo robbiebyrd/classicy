@@ -32,8 +32,13 @@ export interface SyntheticSpec {
 	right?: SyntheticCell[];
 	/** Where the first piece of the top side starts; 0 when it is not given. */
 	topStart?: number;
-	/** How much longer the fill before the title is than the one after it. */
+	/** How much more free space is before the title than after it. */
 	lean?: number;
+	/**
+	 * The lengths of `count` fills that share `free` pixels. Equal when it is
+	 * not given, with the remainder on the last ones.
+	 */
+	share?: (free: number, count: number) => number[];
 	/** The control boxes, `at` pixels from the end they follow. */
 	widgets?: {
 		role: Composition["widgets"][number]["role"];
@@ -92,6 +97,9 @@ const SOURCE: Record<
 	stretch: (along, period, length) => Math.floor((along * period) / length),
 };
 
+const shareEqually = (free: number, count: number) =>
+	Array.from({ length: count }, (_, i) => Math.floor((free + i) / count));
+
 const sum = (values: number[]) =>
 	values.reduce((total, value) => total + value, 0);
 
@@ -101,7 +109,7 @@ function layOut(
 	start: number,
 	side: number,
 	titleWidth: number,
-	lean: number,
+	{ lean = 0, share = shareEqually }: SyntheticSpec,
 ): { start: number; length: number }[] {
 	const isGrow = (cell: SyntheticCell) => cell.kind === "grow";
 	const fixed = (cell: SyntheticCell) =>
@@ -113,19 +121,16 @@ function layOut(
 	const freeBefore =
 		before === 0 ? 0 : after === 0 ? free : Math.floor((free + lean) / 2);
 
+	const lengths = [
+		...share(freeBefore, before),
+		...share(free - freeBefore, after),
+	];
+
 	const firstTrail = cells.findIndex((cell) => cell.kind === "trail");
 	let at = start;
 	let grown = 0;
 	return cells.map((cell, i) => {
-		let length = fixed(cell);
-		if (isGrow(cell)) {
-			const [room, count, nth] =
-				i < plate
-					? [freeBefore, before, grown]
-					: [free - freeBefore, after, grown - before];
-			length = Math.floor((room + nth) / count);
-			grown++;
-		}
+		const length = isGrow(cell) ? lengths[grown++] : fixed(cell);
 		if (i === firstTrail) at = side - sum(cells.slice(i).map(fixed));
 		const place = { start: at, length };
 		at += length;
@@ -210,7 +215,7 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 				edge === "top" ? (spec.topStart ?? 0) : 0,
 				horizontal ? fullWidth : contentH,
 				titleWidth,
-				spec.lean ?? 0,
+				spec,
 			).map(({ start, length }) => strip(edge, start, length, image));
 		});
 		pieces.forEach(({ edge, cell }, i) => {

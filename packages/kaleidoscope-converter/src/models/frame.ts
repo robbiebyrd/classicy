@@ -51,9 +51,10 @@ export interface TitleGroup {
 	/** Centered in the bar's free space, or right after the lead run. */
 	anchor: "center" | "start";
 	/**
-	 * How much longer the fill before the group is than the one after it. The
-	 * group starts `floor((free + lean) / 2)` into the free space. 0 when the
-	 * anchor is `start`.
+	 * How much longer the stretch before the group is than the one after it,
+	 * each with its fills and the fixed pieces between them. The group starts
+	 * `floor((free + lean) / 2)` into the free space. 0 when the anchor is
+	 * `start`.
 	 */
 	lean: number;
 	capBefore: Run | null;
@@ -111,10 +112,24 @@ type ClassifiedCell = Cell & { kind: CellKind; start: number; length: number };
 const cellEnd = (cell: ClassifiedCell) => cell.start + cell.length;
 
 const SAMPLES = ["a", "b", "wide", "odd"] as const;
+/** The samples whose windows differ in size, not in the title alone. */
+const SIZES = ["a", "b", "odd"] as const;
+type Size = (typeof SIZES)[number];
 const BAD_ORDER = "its pieces are in an order the model does not have";
+const UNEVEN = "its fills do not share the space equally";
 
 const lengthOf = (rect: Rect, axis: Axis) => (axis === "x" ? rect.w : rect.h);
 const endOf = (rect: Rect, axis: Axis) => rect[axis] + lengthOf(rect, axis);
+
+/**
+ * The length of each of `count` fills that share `free` pixels: equal shares,
+ * with the remainder on the last ones.
+ */
+export function fillLengths(free: number, count: number): number[] {
+	return Array.from({ length: count }, (_, i) =>
+		Math.floor((free + i) / count),
+	);
+}
 
 /** The rect with another start and length along the axis. */
 const along = (rect: Rect, axis: Axis, start: number, length: number): Rect =>
@@ -297,10 +312,45 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 		return { image, mode: mode ?? "tile", period: lengthOf(cell.src, axis) };
 	};
 
+	/**
+	 * Fits a stretch of the side that is fills with fixed pieces between them;
+	 * `null` for any other. `lengthIn` is how long the model has the stretch.
+	 */
+	const fitFills = (
+		stretch: ClassifiedCell[],
+		lengthIn: (sample: Size) => number,
+	): Side | null => {
+		const growers = stretch.filter((cell) => cell.kind === "grow");
+		if (
+			stretch[0]?.kind !== "grow" ||
+			stretch.at(-1)?.kind !== "grow" ||
+			stretch.some((cell) => cell.kind !== "grow" && cell.kind !== "float")
+		)
+			return null;
+		const between: Run[] = [];
+		for (const [i, next] of growers.slice(1).entries()) {
+			const from = cellEnd(growers[i]);
+			const piece = run(from, next.start, endOf(growers[i].b, axis));
+			if (!piece) return null;
+			between.push(piece);
+		}
+		const fills = growers.map(fill);
+		const fixed = between.reduce((total, { length }) => total + length, 0);
+		for (const sample of SIZES) {
+			const shares = fillLengths(lengthIn(sample) - fixed, growers.length);
+			if (growers.some((cell, i) => lengthOf(cell[sample], axis) !== shares[i]))
+				flag(UNEVEN);
+		}
+		return { lead: null, trail: null, fills, between };
+	};
+
 	const leadEnd =
 		middle[0]?.start ?? (first > 0 ? cellEnd(cells[first - 1]) : start);
 	const trailStart =
 		middle.length > 0 ? cellEnd(cells[last - 1]) : (cells[last]?.start ?? endA);
+
+	const lead = run(start, leadEnd, start);
+	const trail = run(trailStart, endA, endB - (endA - trailStart));
 
 	return {
 		axis,
@@ -308,9 +358,15 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 		middle,
 		run,
 		fill,
+		fitFills,
 		flag,
-		lead: run(start, leadEnd, start),
-		trail: run(trailStart, endA, endB - (endA - trailStart)),
+		lead,
+		trail,
+		/** The side's length in a sample, less its two ends. */
+		middleIn: (sample: Size) =>
+			lengthOf(strips[sample], axis) -
+			(lead?.length ?? 0) -
+			(trail?.length ?? 0),
 		/** The reason in the shape a side holds it: no key when there is none. */
 		reason: () => (approximate === undefined ? {} : { approximate }),
 	};
@@ -320,24 +376,16 @@ function fitSide(samples: FrameSamples, edge: Cell["edge"]): Side | null {
 	const side = readSide(samples, edge);
 	const { cells, middle, lead, trail } = side;
 	if (cells.length === 0) return null;
-	const fills: Fill[] = [];
-	if (middle.length === 1 && middle[0].kind === "grow")
-		fills.push(side.fill(middle[0]));
-	else side.flag(BAD_ORDER);
-	return { lead, trail, fills, between: [], ...side.reason() };
+	const fitted = side.fitFills(middle, side.middleIn);
+	if (!fitted) side.flag(BAD_ORDER);
+	const { fills, between } = fitted ?? { fills: [], between: [] };
+	return { lead, trail, fills, between, ...side.reason() };
 }
-
-/** The fills beside a title group, whose ends are the bar's. */
-const beside = (fill: Fill): Side => ({
-	lead: null,
-	trail: null,
-	fills: [fill],
-	between: [],
-});
 
 function fitTopSide(samples: FrameSamples): TopSide {
 	const side = readSide(samples, "top");
-	const { axis, middle, run, fill, flag, lead, trail } = side;
+	const { axis, middle, middleIn, run, fill, fitFills, flag, lead, trail } =
+		side;
 	const unfit = (reason: string): TopSide => {
 		flag(reason);
 		return {
@@ -352,42 +400,55 @@ function fitTopSide(samples: FrameSamples): TopSide {
 	if (side.cells.length === 0)
 		return { lead, trail, before: null, after: null, title: null };
 
-	if (middle.length === 1 && middle[0].kind === "grow") {
-		const before = beside(fill(middle[0]));
+	const plateAt = middle.findIndex((cell) => cell.kind === "plate");
+	if (plateAt < 0) {
+		const before = fitFills(middle, middleIn);
+		if (!before) return unfit(BAD_ORDER);
 		return { lead, trail, before, after: null, title: null, ...side.reason() };
 	}
 
-	const group = [...middle];
-	const growBefore = group[0]?.kind === "grow" ? group.shift() : undefined;
-	const growAfter = group.at(-1)?.kind === "grow" ? group.pop() : undefined;
-	const plate = group.find((cell) => cell.kind === "plate");
-	if (!plate || group.some((cell) => cell !== plate && cell.kind !== "float"))
-		return unfit(BAD_ORDER);
-	if (growBefore && !growAfter)
+	// The fixed pieces between the plate and the nearest fills are its caps.
+	const plate = middle[plateAt];
+	let from = plateAt;
+	while (middle[from - 1]?.kind === "float") from--;
+	let to = plateAt + 1;
+	while (middle[to]?.kind === "float") to++;
+	const cellsBefore = middle.slice(0, from);
+	const cellsAfter = middle.slice(to);
+	if (cellsBefore.length > 0 && cellsAfter.length === 0)
 		return unfit("its title follows the end of the bar");
 
-	const groupStart = group[0];
-	const groupEnd = group[group.length - 1];
+	const groupStart = middle[from];
+	const groupEnd = middle[to - 1];
 	const leanIn = (sample: "a" | "odd") =>
 		groupStart[sample].x -
 		middle[0][sample].x -
 		(endOf(middle[middle.length - 1][sample], axis) -
 			endOf(groupEnd[sample], axis));
+	const centered = cellsBefore.length > 0;
+	const lean = centered ? Math.max(leanIn("a"), leanIn("odd")) : 0;
+
+	const freeIn = (sample: Size) =>
+		middleIn(sample) -
+		(endOf(groupEnd[sample], axis) - groupStart[sample][axis]);
+	const beforeIn = (sample: Size) =>
+		centered ? Math.floor((freeIn(sample) + lean) / 2) : 0;
+	const before = fitFills(cellsBefore, beforeIn);
+	const after = fitFills(
+		cellsAfter,
+		(sample) => freeIn(sample) - beforeIn(sample),
+	);
+	if ((centered && !before) || (cellsAfter.length > 0 && !after))
+		return unfit(BAD_ORDER);
+
 	const title: TitleGroup = {
-		anchor: growBefore ? "center" : "start",
-		lean: growBefore ? Math.max(leanIn("a"), leanIn("odd")) : 0,
+		anchor: centered ? "center" : "start",
+		lean,
 		capBefore: run(groupStart.start, plate.start, groupStart.b.x),
 		capAfter: run(cellEnd(plate), cellEnd(groupEnd), endOf(plate.b, axis)),
 		plate: fill(plate),
 	};
-	return {
-		lead,
-		trail,
-		before: growBefore ? beside(fill(growBefore)) : null,
-		after: growAfter ? beside(fill(growAfter)) : null,
-		title,
-		...side.reason(),
-	};
+	return { lead, trail, before, after, title, ...side.reason() };
 }
 
 /**

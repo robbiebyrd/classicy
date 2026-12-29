@@ -18,6 +18,7 @@ import {
 import {
 	classifyCells,
 	type FillMode,
+	fillLengths,
 	fillMode,
 	fitFrameState,
 } from "./frame.ts";
@@ -266,6 +267,15 @@ describe("fillMode", () => {
 	});
 });
 
+describe("fillLengths", () => {
+	it("shares the free space equally and gives the remainder to the last fills", () => {
+		expect(fillLengths(10, 3)).toEqual([3, 3, 4]);
+		expect(fillLengths(11, 3)).toEqual([3, 4, 4]);
+		expect(fillLengths(9, 3)).toEqual([3, 3, 3]);
+		expect(fillLengths(0, 2)).toEqual([0, 0]);
+	});
+});
+
 describe("fitFrameState", () => {
 	it("fits a title bar with a title, its caps and a fill on each side", () => {
 		const samples = syntheticSamples({ top: CAPPED });
@@ -394,6 +404,208 @@ describe("fitFrameState", () => {
 			expect(pixel(pressed, 0, 0)).toEqual([0, 0, 255, 255]);
 			expect(pixel(pressed, 11, 11)).toEqual([0, 0, 255, 255]);
 		}
+	});
+
+	it("fits a side with two fills and a fixed piece between", () => {
+		const samples = syntheticSamples({
+			left: [
+				cell("lead", 8),
+				cell("grow", 1, "solid"),
+				cell("float", 6),
+				cell("grow", 1, "solid"),
+				cell("trail", 8),
+			],
+		});
+		const { left } = fitFrameState(samples);
+		expect(left?.approximate).toBeUndefined();
+		expect([left?.lead?.length, left?.trail?.length]).toEqual([8, 8]);
+		expect(left?.fills).toHaveLength(2);
+		expect(left?.fills).toMatchObject([{ mode: "solid" }, { mode: "solid" }]);
+		expect(left?.between).toHaveLength(1);
+		expect(left?.between[0].length).toBe(6);
+		// 200 - 8 - 6 - 8 is 178 free pixels: 89 for each fill.
+		expect(
+			equalImages(
+				left?.between[0].image as Image,
+				crop(samples.a.image, { x: 0, y: 20 + 8 + 89, w: 5, h: 6 }),
+			),
+		).toBe(true);
+	});
+
+	it("fits three fills whose lengths differ by the remainder", () => {
+		const samples = syntheticSamples({
+			bottom: [
+				cell("lead", 6),
+				cell("grow", 4),
+				cell("float", 5),
+				cell("grow", 7, "stretch"),
+				// Two pieces with no fill between them are one run.
+				cell("float", 3),
+				cell("float", 2),
+				cell("grow", 6, "tile-end"),
+				cell("trail", 9),
+			],
+		});
+		// 286 free pixels in `a`, 506 in `b`, 287 in `odd`.
+		const growers = [samples.cells[1], samples.cells[3], samples.cells[6]];
+		expect(growers.map((each) => each.a.w)).toEqual([95, 95, 96]);
+		expect(growers.map((each) => each.b.w)).toEqual([168, 169, 169]);
+		expect(growers.map((each) => each.odd.w)).toEqual([95, 96, 96]);
+		const { bottom } = fitFrameState(samples);
+		expect(bottom?.approximate).toBeUndefined();
+		expect(bottom?.fills).toMatchObject([
+			{ mode: "tile", period: 4 },
+			{ mode: "stretch", period: 7 },
+			{ mode: "tile-end", period: 6 },
+		]);
+		expect(bottom?.between.map(({ length }) => length)).toEqual([5, 5]);
+	});
+
+	it("fits several fills on each side of the title", () => {
+		const samples = syntheticSamples({
+			lean: 4,
+			top: [
+				cell("lead", 10),
+				cell("grow", 4),
+				cell("float", 9),
+				cell("grow", 1),
+				cell("float", 3),
+				cell("plate", 1),
+				cell("float", 5),
+				cell("grow", 1),
+				cell("float", 2),
+				cell("grow", 7),
+				cell("trail", 12),
+			],
+		});
+		const { top } = fitFrameState(samples);
+		expect(top.approximate).toBeUndefined();
+		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
+		expect(top.before).toMatchObject({
+			lead: null,
+			trail: null,
+			fills: [{ mode: "tile", period: 4 }, { mode: "solid" }],
+			between: [{ length: 9 }],
+		});
+		expect(top.after).toMatchObject({
+			lead: null,
+			trail: null,
+			fills: [{ mode: "solid" }, { mode: "tile", period: 7 }],
+			between: [{ length: 2 }],
+		});
+		// The fixed pieces count: 4 more free pixels, and 9 against 2.
+		expect(top.title).toMatchObject({
+			anchor: "center",
+			lean: 11,
+			capBefore: { length: 3 },
+			capAfter: { length: 5 },
+		});
+	});
+
+	it("fits several fills after a title at the start, or in a bar with none", () => {
+		const fills = [
+			cell("grow", 4),
+			cell("float", 6),
+			cell("grow", 1),
+			cell("trail", 12),
+		];
+		const expected = {
+			fills: [{ mode: "tile", period: 4 }, { mode: "solid" }],
+			between: [{ length: 6 }],
+		};
+		const titled = fitFrameState(
+			syntheticSamples({
+				top: [cell("lead", 10), cell("plate", 1), cell("float", 5), ...fills],
+			}),
+		).top;
+		expect(titled.approximate).toBeUndefined();
+		expect(titled.before).toBeNull();
+		expect(titled.after).toMatchObject(expected);
+		expect(titled.title).toMatchObject({
+			anchor: "start",
+			lean: 0,
+			capAfter: { length: 5 },
+		});
+		const plain = fitFrameState(
+			syntheticSamples({ top: [cell("lead", 10), ...fills] }),
+		).top;
+		expect(plain.approximate).toBeUndefined();
+		expect(plain.before).toMatchObject(expected);
+		expect(plain.after).toBeNull();
+		expect(plain.title).toBeNull();
+	});
+
+	it.each<[string, SyntheticSpec["share"]]>([
+		[
+			"takes two thirds",
+			(free, count) => {
+				const first = count === 2 ? Math.floor((free * 2) / 3) : free;
+				return [first, free - first].slice(0, count);
+			},
+		],
+		[
+			"takes the remainder",
+			(free, count) => [...fillLengths(free, count)].reverse(),
+		],
+	])("marks a side whose fills do not follow the equal-share rule: its first %s", (_, share) => {
+		const reason = "its fills do not share the space equally";
+		const fills = [cell("grow", 1), cell("float", 6), cell("grow", 1)];
+		const { bottom, top } = fitFrameState(
+			syntheticSamples({
+				share,
+				bottom: [cell("lead", 8), ...fills, cell("trail", 8)],
+				top: [cell("grow", 1), cell("plate", 1), ...fills],
+			}),
+		);
+		expect(bottom?.approximate).toBe(reason);
+		expect(bottom?.fills).toHaveLength(2);
+		expect(bottom?.between).toMatchObject([{ length: 6 }]);
+		expect(top.approximate).toBe(reason);
+		expect(top.after?.fills).toHaveLength(2);
+	});
+
+	it("marks a title that does not keep to the middle of the bar", () => {
+		// As if the title moved 20 pixels to the end when the window grew.
+		const samples = syntheticSamples({ top: CAPPED });
+		const moved = syntheticSamples({ top: CAPPED, lean: 40 });
+		const cells = samples.cells.map((each, i) => ({
+			...each,
+			b: moved.cells[i].b,
+		}));
+		const { top } = fitFrameState({ ...samples, b: moved.b, cells });
+		expect(top.approximate).toBe("its fills do not share the space equally");
+	});
+
+	it("does not fit a side whose fills and fixed pieces do not take turns", () => {
+		const reason = "its pieces are in an order the model does not have";
+		const adjacent = [cell("grow", 1), cell("grow", 4)];
+		const plain = syntheticSamples({ bottom: [cell("lead", 6), ...adjacent] });
+		expect(fitFrameState(plain).bottom).toMatchObject({
+			lead: { length: 6 },
+			fills: [],
+			between: [],
+			approximate: reason,
+		});
+
+		// The first piece follows neither end, and no fill is before it.
+		const loose = syntheticSamples({ bottom: [cell("lead", 6), adjacent[0]] });
+		loose.cells[0].b.x += 1;
+		expect(fitFrameState(loose).bottom).toMatchObject({
+			fills: [],
+			approximate: reason,
+		});
+
+		const plate = cell("plate", 1);
+		for (const top of [
+			[...adjacent, plate, adjacent[0]],
+			[adjacent[0], plate, ...adjacent],
+		])
+			expect(fitFrameState(syntheticSamples({ top })).top).toMatchObject({
+				before: null,
+				after: null,
+				title: null,
+				approximate: reason,
+			});
 	});
 
 	it.each<[string, SyntheticSpec, string]>([
