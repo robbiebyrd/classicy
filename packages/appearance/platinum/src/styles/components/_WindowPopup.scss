@@ -337,6 +337,16 @@ $handle-inks: (
     }
   }
 
+  // The handle is wider than a small bar: what would lie over the bar's left
+  // line and the contents beside it is cut away.
+  .classicyWindow.classicyWindowPopup.classicyWindowSmallScrollBars
+    > .classicyWindowContents:not(.classicyWindowContentsWithHeader)
+    ~ .classicyWindowResizer[data-classicy-corner="top-right"] {
+    clip-path: inset(
+      0 0 0 calc(var(--window-control-size) + var(--control-bevel-md) - var(--window-scrollbar-size))
+    );
+  }
+
   // The live feedback's look (a host's `windowDragFeedback`): the dotted line
   // of a dragged or resized window (`_Window.scss`) on the tab and the body,
   // as the drag outline has them, not around the box they are in. Drawn by

@@ -693,6 +693,19 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		});
 	});
 
+	it("cuts the handle at the line of a small bar where there is no header", () => {
+		const cut = rule(
+			`${POPUP}.classicyWindowSmallScrollBars > .classicyWindowContents:not(.classicyWindowContentsWithHeader) ~ .classicyWindowResizer[data-classicy-corner=top-right]`,
+		)["clip-path"];
+		// The handle is 12 wide and ends two pixels in from the bar's right
+		// side; the bar is 11 wide, the first its line.
+		expect(cut).toMatch(/^inset\(0 0 0 .*\)$/);
+		const lengths = { ...LENGTHS, "--window-scrollbar-size": 11 };
+		expect(px(cut.slice("inset(0 0 0 ".length, -1), undefined, lengths)).toBe(
+			4,
+		);
+	});
+
 	it("draws the live feedback's line on the tab and the body", () => {
 		const LIVE = ".classicyWindow.classicyWindow.classicyWindow";
 		// Not a window pulled off the edge, which is a document window.
