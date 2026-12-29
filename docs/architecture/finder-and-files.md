@@ -241,6 +241,41 @@ default item (`isDefault`), in Finder's item menus (icons, list rows, desktop
 file icons; `finder.commands: "windows"`; under `mac` the menus hold Move To
 Trash or Restore alone, with no default, and a desktop file stores none).
 
+### Pop-up Folders
+
+A folder's window can be a pop-up window (`ClassicyWindow`
+`windowType="popup"`), docked at the desktop's bottom edge with its title in
+a tab, under a package whose layout sets `window.popup`. The Finder keeps
+those folders' paths in its persisted data, `folderPopups`, a map of path to
+`true` beside `folderViews`; a path that is not in it has a document window.
+`ClassicyAppFinderSetFolderPopup { path, popup }` adds or removes a path and
+ignores a missing path or a `popup` that is not a boolean, and
+`ClassicyAppFinderPathsMoved` carries a folder's entry, and those of the
+folders inside it, to the new path. The map does not depend on the package:
+under one that draws no pop-up window the folder's window is a document
+window, and it is docked again under one that does.
+
+Two things set it. `FinderWindow` always passes `onPopupChange`, so a window
+let go at the bottom edge, or a tab lifted off it, stores the new kind. And
+under `window.popup` the folder window's View menu holds View as Window and
+View as Pop-up Window, a group of their own between the two views and Reset
+Column Positions, the current kind marked. Mac OS 8.5's menu has them there
+("as Window", "as Pop-up Window", with no keyboard equivalent). Explorer's
+commands (`finder.commands: "windows"`) replace the whole View menu, so it
+holds neither, whatever the layout says of `window.popup`.
+
+A closed tab is a collapsed window, and closing the window leaves its record
+collapsed, so opening the folder would show a tab. The reducer expands it
+(`expandFinderPopupWindow` in `FinderContext.tsx`):
+`ClassicyAppFinderOpenFolder`, `ClassicyAppFinderOpenFile` for a folder or a
+disk, and `ClassicyAppFinderRevealItem` for the folder that holds the item.
+`ClassicyAppFinderOpenFolders` expands only the folders that were not open
+before it: the Finder sends its whole list as it mounts and at each change,
+which must leave a closed tab closed.
+
+Not here: tabs are not lined up along the edge, and a dragged icon does not
+open a closed tab.
+
 ### Explorer's Commands in Finder
 
 `layout.finder.commands: "windows"` (Windows 98) gives Finder's and the
