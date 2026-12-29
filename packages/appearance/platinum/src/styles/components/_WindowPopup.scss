@@ -338,8 +338,9 @@ $handle-inks: (
   }
 
   // The handle is wider than a small bar: what would lie over the bar's left
-  // line and the contents beside it is cut away.
-  .classicyWindow.classicyWindowPopup.classicyWindowSmallScrollBars
+  // line and the contents beside it is cut away. Over a normal bar the length
+  // is below zero, which cuts nothing.
+  .classicyWindow.classicyWindowPopup
     > .classicyWindowContents:not(.classicyWindowContentsWithHeader)
     ~ .classicyWindowResizer[data-classicy-corner="top-right"] {
     clip-path: inset(
