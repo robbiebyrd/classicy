@@ -63,6 +63,7 @@
 		],
 		"Window": [
 			"classicyDragOutline",
+			"classicyDragOutlineTab",
 			"classicyGrowOutline",
 			"classicyGrowOutlineContent",
 			"classicyGrowOutlineGrowBox",
@@ -991,6 +992,7 @@
 			"selection-marquee",
 			"zoom-rect",
 			"drag-outline",
+			"drag-outline-tab",
 			"grow-outline",
 			"grow-outline-content",
 			"grow-outline-grow-box",

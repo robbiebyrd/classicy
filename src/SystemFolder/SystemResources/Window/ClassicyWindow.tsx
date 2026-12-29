@@ -158,6 +158,17 @@ import {
 	startClassicyWindowOutline,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowOutline";
 import {
+	type ClassicyPopupMove,
+	type ClassicyPopupPress,
+	classicyPopupHeldLeft,
+	classicyPopupHeldPointer,
+	classicyPopupInDockBand,
+	classicyPopupMove,
+	classicyPopupReaches,
+	classicyPopupRelease,
+	classicyPopupTabTop,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowPopup.internal";
+import {
 	type ClassicyWindowCommand,
 	type ClassicyWindowGeometry,
 	type ClassicyWindowPlacement,
@@ -319,6 +330,56 @@ const windowWorkAreaCeiling = (
 
 // The corners of a pop-up window's two grow boxes.
 const POPUP_GROW_BOX_CORNERS = ["top-left", "top-right"] as const;
+
+// A pop-up window's tab as it is drawn, counted from its window: how far in it
+// starts, its size, and how far above the window's bottom edge (the desktop's,
+// while it is docked) its top is. All 0 where nothing is laid out.
+const popupTabBox = (el: HTMLElement | null, scale: number) => {
+	const box = el?.getBoundingClientRect();
+	const tab = el
+		?.querySelector(":scope > .classicyWindowTitleBar > .classicyWindowTitle")
+		?.getBoundingClientRect();
+	if (!box || !tab) return { left: 0, width: 0, height: 0, above: 0 };
+	return {
+		left: (tab.left - box.left) / scale,
+		width: tab.width / scale,
+		height: tab.height / scale,
+		above: (box.bottom - tab.top) / scale,
+	};
+};
+
+// The most a pop-up window's content may be high, its top under the menu bar:
+// `reach` is its frame's and its shadow's height.
+const popupMaxHeight = (menuBarHeight: number, reach: number) =>
+	`calc(100% - ${menuBarHeight}px - ${reach}px)`;
+
+// A move of a pop-up window's tab, measured at the press in the desktop's own
+// (layout) pixels (`armPopupMove`).
+type ClassicyWindowPopupGesture = {
+	press: ClassicyPopupPress;
+	move: ClassicyPopupMove;
+	bounds: ClassicyWindowDragBounds;
+	// Where the desktop's corner is, in the viewport's pixels over the scale.
+	corner: [number, number];
+	// The window's left and width, and its tab in it.
+	left: number;
+	width: number;
+	tab: { left: number; width: number; height: number };
+	// The window at its full height: that height, the content height that
+	// draws it, and how far down it the tab's top is.
+	fullHeight: number;
+	fullContentHeight: number;
+	tabInset: number;
+};
+
+// Where a pop-up window's move has it: on the desktop's bottom edge
+// (`docked`), open or closed, or free of it, with its tab's top at `tabTop`.
+type ClassicyWindowPopupPlace = {
+	docked: boolean;
+	closed: boolean;
+	left: number;
+	tabTop: number;
+};
 
 // The eight corner arms of a sizing border (`layout.window.frameEdges:
 // "resize"`), each `[corner, arm]`: `h` lies along the top or bottom edge,
@@ -1247,6 +1308,14 @@ interface ClassicyWindowProps {
 	 */
 	windowType?: ClassicyWindowType;
 	/**
+	 * Called when a drag makes a pop-up window a document window (`false`): its
+	 * tab was lifted to the place it has with the window open in full, and let
+	 * go off the desktop's bottom edge. The window's record then holds the
+	 * place it was let go at; the app draws it there by changing `windowType`.
+	 * Without it a lifted tab stops at the window's full height.
+	 */
+	onPopupChange?: (popup: boolean) => void;
+	/**
 	 * Utility-only. When true, a `windowType="utility"` palette floats above
 	 * every app's windows — even when its own app is backgrounded — instead of
 	 * dropping behind the focused app (the default #234 behavior). Still sits
@@ -1451,6 +1520,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	onBeforeClose,
 	children,
 	windowType = "document",
+	onPopupChange,
 	alwaysOnTop = false,
 	utilityTitle = false,
 	onZoomBox,
@@ -1875,6 +1945,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// not the live scale, so a scale change mid-drag never mixes the old
 		// baseline with new-scale pointer coordinates. 1 at life size.
 		scale: number;
+		// A pop-up window's move, which has rules of its own.
+		popup?: ClassicyWindowPopupGesture;
 	} | null>(null);
 	const wsPositionRef = useRef<[number, number]>([0, 0]);
 	// A resize gesture's anchor: the rect and chrome measured on grow-box press.
@@ -2028,7 +2100,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		stopEscapeCancel();
 		const el = windowRef.current;
 		gestureStartRef.current = {
-			position: [ws.position[0], ws.position[1]],
+			position:
+				kind === "popup" ? recordPosition() : [ws.position[0], ws.position[1]],
 			recordSize: [ws.size[0], ws.size[1]],
 			drawnSize: [size[0], size[1]],
 			inline: {
@@ -2175,6 +2248,34 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// desktop (`ws`, below): a release changes both in one render, before the
 	// new width is in the page, so the left is held again once it is.
 	const [popupWidth, setPopupWidth] = useState(0);
+	// The content height an open pop-up window is docked at, lifted or lowered
+	// there by its tab; null for its full height, its own. It lasts until the
+	// window closes and is no part of the record.
+	const [dockedHeight, setDockedHeight] = useState<number | null>(null);
+	// What is drawn during a move of a pop-up window under the live feedback;
+	// null where the press found it. `top` is a freed window's, and `height` as
+	// the docked height is.
+	const [popupMoving, setPopupMoving] = useState<{
+		docked: boolean;
+		closed: boolean;
+		left: number;
+		top: number;
+		height: number | null;
+	} | null>(null);
+	const popupDrawn = kind === "popup" ? popupMoving : null;
+	const popupHeight =
+		kind === "popup" ? (popupDrawn ? popupDrawn.height : dockedHeight) : null;
+	// The bounds of a drag of a pop-up window, in the desktop's own pixels.
+	const popupBounds = (
+		el: HTMLElement | null,
+		scale: number,
+	): ClassicyWindowDragBounds => {
+		const { width, height } = classicyDesktopBox(el);
+		return classicyWindowDragBounds(
+			classicyWorkAreaBox({ left: 0, top: 0, width, height }, taskbarBand),
+			classicyScreenMenuBarUnderside(el, menuBarHeight * scale) / scale,
+		);
+	};
 	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and popupWidth are triggers: the desktop's box and the window's width are read when they change
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
@@ -2204,8 +2305,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			}
 			// While this mount's move is under way the record holds what the
 			// move put there, a position within reach by construction: it is
-			// drawn as it is, and no layout is read per move.
-			if (isDraggingRef.current) return currentWindow;
+			// drawn as it is, and no layout is read per move. A pop-up window's
+			// move writes nothing there, and its left stays held.
+			if (isDraggingRef.current && kind !== "popup") return currentWindow;
 			// A window is drawn where it is stored, past an edge or under the
 			// menu bar included, as far as a drag could have left it (Mac OS
 			// 8.1 keeps a window where it is let go). One out of the pointer's
@@ -2219,11 +2321,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// is its title bar); the stored size stands in until then.
 			const desktop = classicyDesktopBox(windowNode);
 			// A pop-up window rests on the desktop's bottom edge (windowStyle),
-			// so only its left is held, inside the desktop's width. Its stored
-			// top is not drawn: it passes through, and is where the window is
-			// drawn when its kind is a document window's again.
+			// so only its left is held, inside the desktop's width: the whole
+			// window's when it is open, its tab's when it is closed, as a slide
+			// leaves it. Its stored top is not drawn: it passes through, and is
+			// where the window is drawn when its kind is a document window's
+			// again.
 			if (kind === "popup") {
 				const [left, top] = currentWindow.position;
+				const scale = classicyActiveUiScale();
+				const tab = currentWindow.collapsed
+					? popupTabBox(windowNode, scale)
+					: null;
+				if (tab && tab.width > 0) {
+					const held = classicyPopupHeldLeft(
+						left + tab.left,
+						tab.width,
+						popupBounds(windowNode, scale),
+					);
+					return { ...currentWindow, position: [held - tab.left, top] };
+				}
 				const width = windowNode?.offsetWidth || currentWindow.size[0];
 				return {
 					...currentWindow,
@@ -2411,6 +2527,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	useLayoutEffect(() => {
 		if (kind === "popup") setPopupWidth(windowRef.current?.offsetWidth ?? 0);
 	}, [kind, size[0], drawnMinimumSize[0]]);
+	useEffect(() => {
+		if (kind !== "popup" || ws.collapsed || ws.closed) setDockedHeight(null);
+	}, [kind, ws.collapsed, ws.closed]);
 
 	useEffect(() => {
 		wsPositionRef.current = ws.position as [number, number];
@@ -2430,8 +2549,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	const collapseIgnored =
 		minimizes && !isClassicyPrimaryWindow({ modal, windowType: kind });
 	const minimized = ws.collapsed === true && minimizes && !collapseIgnored;
-	const shaded = ws.collapsed === true && !minimizes;
-	const collapsedOrMinimized = shaded || minimized;
+	const recordShaded = ws.collapsed === true && !minimizes;
+	// A pop-up window's move may draw a closed one open, and the reverse.
+	const shaded = popupDrawn ? popupDrawn.closed : recordShaded;
+	const collapsedOrMinimized = recordShaded || minimized;
 	// Maximized: zoomed under `window.zoom: "maximize"` (a palette's or a
 	// dialog's ignored zoom excepted). It neither moves nor sizes, draws no
 	// frame edges or grow box, is not re-centered, and its root carries
@@ -3165,6 +3286,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// the pointer is inside the drag's bounds and gone outside them (the
 	// window stays where it is until the release).
 	const followDrag = (clientX: number, clientY: number) => {
+		const popup = moveGestureRef.current?.popup;
+		if (popup) {
+			followPopupDrag(popup, clientX, clientY);
+			return;
+		}
 		const position = draggedPosition(clientX, clientY);
 		const outline = outlineRef.current;
 		if (!outline) {
@@ -3194,6 +3320,262 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// (#365). At the default scale of 1 this changes nothing.
 		const scale = classicyActiveUiScale();
 		return [(rect.left - originX) / scale, (rect.top - originY) / scale];
+	};
+
+	// The record's own place, which a pop-up window's move stores where it
+	// changes none: the drawn one is held on the desktop, and has no top.
+	const recordPosition = (): [number, number] => {
+		const [left, top] = currentWindow?.position ?? ws.position;
+		return [left, top];
+	};
+
+	// A pop-up window as it is open at its full height, which a closed or a
+	// lowered one does not show: drawn so, read, and put back in one pass, so
+	// nothing of it is painted. Lengths are the viewport's over `scale`.
+	const measurePopupAtFullHeight = (el: HTMLElement, scale: number) => {
+		const measure = () => {
+			const height = el.getBoundingClientRect().height / scale;
+			return {
+				height,
+				contentHeight: Math.max(0, height - classicyWindowChromeSize(el)[1]),
+				tabAbove: popupTabBox(el, scale).above,
+			};
+		};
+		if (!ws.collapsed && dockedHeight === null) return measure();
+		// A taller window may scroll its contents less far.
+		const scrolled = Array.from(el.querySelectorAll("*"))
+			.filter((part) => part.scrollTop !== 0 || part.scrollLeft !== 0)
+			.map((part) => [part, part.scrollTop, part.scrollLeft] as const);
+		const { className } = el;
+		const { height, minHeight, maxHeight } = el.style;
+		el.classList.remove("collapsed");
+		el.style.height = size[1] === 0 ? "auto" : `${size[1]}px`;
+		el.style.minHeight = `${drawnMinimumSize[1]}px`;
+		el.style.maxHeight = popupMaxHeight(
+			menuBarHeight,
+			classicyWindowFrameReach(el)[1],
+		);
+		const measured = measure();
+		el.className = className;
+		Object.assign(el.style, { height, minHeight, maxHeight });
+		for (const [part, top, left] of scrolled) {
+			part.scrollTop = top;
+			part.scrollLeft = left;
+		}
+		return measured;
+	};
+
+	// Arms the move of a pop-up window's tab. The window's bottom edge is the
+	// desktop's and its left is known, so both place the pointer on the
+	// desktop, wherever that is in the page and whatever its scale.
+	const armPopupMove = (
+		el: HTMLElement,
+		clientX: number,
+		clientY: number,
+		scale: number,
+	): ClassicyWindowPopupGesture => {
+		const box = el.getBoundingClientRect();
+		const bottom = classicyDesktopBox(el).height;
+		const left = ws.position[0];
+		const corner: [number, number] = [
+			box.left / scale - left,
+			box.bottom / scale - bottom,
+		];
+		const tab = popupTabBox(el, scale);
+		const full = measurePopupAtFullHeight(el, scale);
+		const closedTabTop = bottom - tab.height;
+		const closed = ws.collapsed === true;
+		return {
+			press: {
+				closed,
+				point: [clientX / scale - corner[0], clientY / scale - corner[1]],
+				tabTop: closed ? closedTabTop : bottom - tab.above,
+				closedTabTop,
+				fullTabTop: bottom - full.tabAbove,
+				canFree: onPopupChange !== undefined,
+			},
+			move: { axis: null, free: false },
+			bounds: popupBounds(el, scale),
+			corner,
+			left,
+			width: box.width / scale,
+			tab,
+			fullHeight: full.height,
+			fullContentHeight: full.contentHeight,
+			tabInset: full.height - full.tabAbove,
+		};
+	};
+
+	const popupPointer = (
+		{ corner }: ClassicyWindowPopupGesture,
+		clientX: number,
+		clientY: number,
+	): [number, number] => {
+		const scale = moveGestureRef.current?.scale ?? 1;
+		return [clientX / scale - corner[0], clientY / scale - corner[1]];
+	};
+
+	// The window's left moved across with the pointer, as it is or, docked,
+	// held so that its tab stays on the desktop.
+	const popupMovedLeft = (
+		{ press, bounds, left, tab }: ClassicyWindowPopupGesture,
+		pointer: readonly [number, number],
+		docked: boolean,
+	): number => {
+		const moved = left + pointer[0] - press.point[0];
+		if (!docked) return moved;
+		return (
+			classicyPopupHeldLeft(moved + tab.left, tab.width, bounds) - tab.left
+		);
+	};
+
+	// The content height that docks the window with its tab's top at `tabTop`;
+	// null for its full height.
+	const popupDockedHeight = (
+		{ press, fullContentHeight }: ClassicyWindowPopupGesture,
+		tabTop: number,
+	): number | null =>
+		tabTop <= press.fullTabTop
+			? null
+			: Math.max(0, fullContentHeight - (tabTop - press.fullTabTop));
+
+	// Where the move has the window with the pointer there: null outside the
+	// drag's bounds, where it is as the press found it.
+	const popupPlaceAt = (
+		popup: ClassicyWindowPopupGesture,
+		pointer: [number, number],
+	): ClassicyWindowPopupPlace | null => {
+		const { press, move, bounds, width } = popup;
+		if (!classicyPopupReaches(pointer, bounds)) return null;
+		if (move.axis === "slide")
+			return {
+				docked: true,
+				closed: true,
+				left: popupMovedLeft(popup, pointer, true),
+				tabTop: press.closedTabTop,
+			};
+		const tabTop = classicyPopupTabTop(
+			press,
+			classicyPopupHeldPointer(press, pointer, bounds),
+		);
+		if (move.free && !classicyPopupInDockBand(pointer, bounds))
+			return {
+				docked: false,
+				closed: false,
+				left: popupMovedLeft(popup, pointer, false),
+				tabTop,
+			};
+		const left = move.free ? popupMovedLeft(popup, pointer, true) : popup.left;
+		const closed = tabTop >= press.closedTabTop;
+		// Open, the whole window is held on the desktop (`ws`).
+		const room = classicyDesktopBox(windowRef.current).width - width;
+		return {
+			docked: true,
+			closed,
+			left: closed ? left : Math.max(0, Math.min(left, room)),
+			tabTop,
+		};
+	};
+
+	// The move's feedback for a pop-up window: the outline of its tab, of the
+	// open pop-up window or of the document window it has become, or, live,
+	// the window drawn so.
+	const followPopupDrag = (
+		popup: ClassicyWindowPopupGesture,
+		clientX: number,
+		clientY: number,
+	) => {
+		const pointer = popupPointer(popup, clientX, clientY);
+		popup.move = classicyPopupMove(popup.press, popup.move, pointer);
+		const place = popupPlaceAt(popup, pointer);
+		const { width, tab, fullHeight, tabInset } = popup;
+		const outline = outlineRef.current;
+		if (!outline) {
+			setPopupMoving(
+				place && {
+					docked: place.docked,
+					closed: place.closed,
+					left: place.left,
+					top: place.tabTop - tabInset,
+					height: place.docked ? popupDockedHeight(popup, place.tabTop) : null,
+				},
+			);
+			return;
+		}
+		if (!place) {
+			outline.place(null, [0, 0]);
+			return;
+		}
+		const { docked, left, tabTop } = place;
+		if (!docked) {
+			outline.place([left, tabTop - tabInset], [width, fullHeight]);
+			return;
+		}
+		const bodyTop = tabTop + tab.height;
+		const bodyHeight = classicyDesktopBox(windowRef.current).height - bodyTop;
+		if (bodyHeight > 0)
+			outline.place([left, bodyTop], [width, bodyHeight], {
+				left: left + tab.left,
+				width: tab.width,
+				height: tab.height,
+			});
+		else outline.place([left + tab.left, tabTop], [tab.width, tab.height]);
+	};
+
+	// Carries out what letting a pop-up window's tab go at `point` does
+	// (`classicyPopupRelease`) and returns the place to store. With no point
+	// (the pointer stream lost) nothing changes.
+	const endPopupMove = (
+		popup: ClassicyWindowPopupGesture,
+		pointer: [number, number] | undefined,
+	): [number, number] => {
+		setPopupMoving(null);
+		const stored = recordPosition();
+		if (!pointer) return stored;
+		const move = classicyPopupMove(popup.press, popup.move, pointer);
+		const outcome = classicyPopupRelease(
+			popup.press,
+			move,
+			pointer,
+			popup.bounds,
+		);
+		const collapsed = ws.collapsed === true;
+		// A window that came free and was docked again has moved across.
+		const docked: [number, number] = [
+			move.free ? popupMovedLeft(popup, pointer, true) : stored[0],
+			stored[1],
+		];
+		switch (outcome.to) {
+			case "toggle":
+				setCollapse(!collapsed);
+				return stored;
+			case "slide":
+				return [popupMovedLeft(popup, pointer, true), stored[1]];
+			case "open":
+				setDockedHeight(popupDockedHeight(popup, outcome.tabTop));
+				if (collapsed) setCollapse(false);
+				return docked;
+			case "closed":
+				if (!collapsed) setCollapse(true);
+				return docked;
+			case "window": {
+				setDockedHeight(null);
+				// It keeps its full height as a document window, low on the
+				// desktop too: its size caps count from the desktop's top left,
+				// as after any move (`capOrigin`).
+				const floor = windowViewportFloor(menuBarHeight, taskbarBand);
+				setCapOrigin((prev) => [
+					Math.min(prev[0], floor[0]),
+					Math.min(prev[1], floor[1]),
+				]);
+				onPopupChange?.(false);
+				if (collapsed) setCollapse(false);
+				return [
+					popupMovedLeft(popup, pointer, false),
+					classicyPopupTabTop(popup.press, pointer) - popup.tabInset,
+				];
+			}
+		}
 	};
 
 	// Arms a move at the pressed point (`pressed` false: a move with no press
@@ -3239,6 +3621,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			),
 			last: origin,
 			scale,
+			popup:
+				kind === "popup" && el && pressed
+					? armPopupMove(el, clientX, clientY, scale)
+					: undefined,
 		};
 		moveGestureRef.current = gesture;
 		return gesture;
@@ -3272,9 +3658,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// Ends the move: the window stays where the pointer was let go, by the
 	// same rule (let go outside the bounds, it is back where the move found
 	// it), or, with no point (the pointer stream lost), where the move last
-	// put it.
+	// put it. A pop-up window's opens, closes, docks or comes free
+	// (`endPopupMove`).
 	const endMoveGesture = (point?: [number, number]): [number, number] => {
 		const gesture = moveGestureRef.current;
+		if (gesture?.popup) {
+			const { popup } = gesture;
+			const pointer = point && popupPointer(popup, ...point);
+			moveGestureRef.current = null;
+			return endPopupMove(popup, pointer);
+		}
 		moveGestureRef.current = null;
 		if (!gesture) return drawnPosition(wsPositionRef.current);
 		if (!point) return gesture.last;
@@ -3320,6 +3713,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		const wasResizing = isResizingRef.current;
 		isDraggingRef.current = false;
 		isResizingRef.current = false;
+		endOutline();
+		setPopupMoving(null);
 		edgeResizeRef.current = null;
 		pendingSizeRef.current = null;
 		if (wasResizing) {
@@ -3573,6 +3968,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		setResize(true, startSize);
 		setZoom(false, true, "resize");
 		setSize(startSize);
+		setDockedHeight(null);
 		emit("dragStart", { kind: "resize" });
 	};
 
@@ -3647,6 +4043,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		// Under `layout.mouse` "windows" only button 1 moves a window (WIG
 		// Ch.4 "Mouse Actions", pp.24-25); absent the key, every button.
 		if (!isClassicyGestureButton(e, layout)) return;
+		// A pop-up window's tab moves by the press that clicks it: it opens and
+		// closes at the end of a move too.
+		if (kind === "popup" && !tabPressRef.current) return;
 		capturePressPointer(e);
 		// Only arm a potential drag; it becomes a real drag once the pointer
 		// travels past dragThreshold (see promoteDragIfNeeded). A bare click
@@ -3683,11 +4082,22 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 
 	const promoteDragIfNeeded = (clientX: number, clientY: number) => {
 		if (!pendingDragRef.current) return;
-		const distance = Math.hypot(
-			clientX - dragStartPointRef.current[0],
-			clientY - dragStartPointRef.current[1],
-		);
-		if (distance < dragThreshold) return;
+		const popup = moveGestureRef.current?.popup;
+		if (popup) {
+			// Its tab has tolerances of its own, one for each way it goes.
+			const { axis } = classicyPopupMove(
+				popup.press,
+				popup.move,
+				popupPointer(popup, clientX, clientY),
+			);
+			if (!axis) return;
+		} else {
+			const distance = Math.hypot(
+				clientX - dragStartPointRef.current[0],
+				clientY - dragStartPointRef.current[1],
+			);
+			if (distance < dragThreshold) return;
+		}
 		pendingDragRef.current = false;
 		isDraggingRef.current = true;
 		// The move does not squash the window (capOrigin).
@@ -3703,6 +4113,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			outlineRef.current = startClassicyWindowOutline(el, "drag");
 		}
 		if (outlineRef.current) {
+			followDrag(clientX, clientY);
+		} else if (popup) {
+			// Marked as moving, its record's place kept.
+			setMoving(true, recordPosition());
 			followDrag(clientX, clientY);
 		} else {
 			// Move to the pointer-derived position immediately: the mousemove
@@ -5490,7 +5904,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				kind === "popup"
 					? [
 							Number.POSITIVE_INFINITY,
-							windowContentCap(el, [0, menuBarHeight], frameReach, 0)[1],
+							Math.min(
+								windowContentCap(el, [0, menuBarHeight], frameReach, 0)[1],
+								popupHeight ?? Number.POSITIVE_INFINITY,
+							),
 						]
 					: windowContentCap(
 							el,
@@ -5499,10 +5916,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 							capMarginOf(el),
 							taskbarBand,
 						);
+			const minimum = [
+				drawnMinimumSize[0],
+				popupHeight === null ? drawnMinimumSize[1] : 0,
+			];
 			next = [0, 1].some(
 				(i) =>
 					size[i] > 0 &&
-					size[i] > Math.max(cap[i], drawnMinimumSize[i]) + CAPPED_TOLERANCE,
+					size[i] > Math.max(cap[i], minimum[i]) + CAPPED_TOLERANCE,
 			);
 		}
 		setCapped(next);
@@ -5536,6 +5957,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		ws.closed,
 		drawnMinimumSize[0],
 		drawnMinimumSize[1],
+		popupHeight,
 		activeTheme,
 		packageId,
 	]);
@@ -5546,15 +5968,22 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// Shaded: no inline height, so `.collapsed` (ClassicyWindow.scss)
 			// sizes the window to its title bar by the cascade alone. A
 			// minimized window keeps its size, out of sight.
-			height: shaded ? undefined : size[1] === 0 ? "auto" : size[1],
-			left: ws.position[0],
+			// A pop-up window docked lower than its full height has that one,
+			// whatever its minimum.
+			height: shaded
+				? undefined
+				: (popupHeight ?? (size[1] === 0 ? "auto" : size[1])),
+			left: popupDrawn ? popupDrawn.left : ws.position[0],
 			// A pop-up window rests on the desktop's bottom edge, open or
-			// closed. Its stored top is kept and not drawn.
+			// closed, but while a live move has it free. Its stored top is
+			// kept and not drawn.
 			...(kind === "popup"
-				? { top: "auto", bottom: 0 }
+				? popupDrawn && !popupDrawn.docked
+					? { top: popupDrawn.top, bottom: "auto" }
+					: { top: "auto", bottom: 0 }
 				: { top: ws.position[1] }),
 			minWidth: drawnMinimumSize[0],
-			minHeight: shaded ? 0 : drawnMinimumSize[1],
+			minHeight: shaded || popupHeight !== null ? 0 : drawnMinimumSize[1],
 			// The caps keep the window's ink (its frame and drop shadow,
 			// `frameReach`) inside the desktop, the cap margin (the zoom margin,
 			// `--window-zoom-margin`, as a zoom's standard state leaves it; none
@@ -5578,7 +6007,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				? {}
 				: kind === "popup"
 					? {
-							maxHeight: `calc(100% - ${menuBarHeight}px - ${frameReach[1]}px)`,
+							maxHeight: popupMaxHeight(menuBarHeight, frameReach[1]),
 							maxWidth: "none",
 						}
 					: resizingNow
@@ -5601,6 +6030,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		[
 			kind,
 			menuBarHeight,
+			popupDrawn,
+			popupHeight,
 			floatingRank,
 			size[0],
 			size[1],

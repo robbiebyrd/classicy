@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Registers Platinum's sound pack, which the core default theme names.
 import "../../../../packages/appearance/platinum/src/assets/sounds/platinum";
@@ -17,6 +18,7 @@ import {
 import type * as AppManagerUtils from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { getAppWindow } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
+import { ClassicyWindowDragFeedbackContext } from "@/SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
 
 const mockDispatch = vi.hoisted(() => vi.fn());
 // The stored record's fields a test sets; the store is mocked, so a dispatch
@@ -80,6 +82,11 @@ vi.mock(
 		});
 		const mockStore = (selector: (state: unknown) => unknown) =>
 			selector(mockState());
+		// The real store's dispatch, noted as the mock's are.
+		const realDispatch: typeof actual.dispatch = (action) => {
+			mockDispatch(action);
+			return actual.dispatch(action);
+		};
 		const useAppManager = (selector: (state: unknown) => unknown) => {
 			const read = mockRecord.realStore ? actual.useAppManager : mockStore;
 			return read(selector);
@@ -91,7 +98,7 @@ vi.mock(
 				getState: actual.useAppManager.getState,
 			}),
 			useAppManagerDispatch: () =>
-				mockRecord.realStore ? actual.dispatch : mockDispatch,
+				mockRecord.realStore ? realDispatch : mockDispatch,
 		};
 	},
 );
@@ -271,6 +278,8 @@ let offsetParent: PropertyDescriptor | undefined;
 const stubDesktop = (
 	boxOf: (win: HTMLElement) => DOMRect,
 	at: [number, number] = [0, 0],
+	// The box of a window's tab, where a test needs one.
+	tabOf?: (win: HTMLElement) => DOMRect,
 ) => {
 	desktopSize = [800, 600];
 	desktop = document.createElement("div");
@@ -289,6 +298,9 @@ const stubDesktop = (
 			if (this === desktop) return new DOMRect(...at, ...desktopSize);
 			if (this.classList.contains("classicyWindow"))
 				return boxOf(this as HTMLElement);
+			const win = this.closest<HTMLElement>(".classicyWindow");
+			if (tabOf && win && this.classList.contains("classicyWindowTitle"))
+				return tabOf(win);
 			return new DOMRect(0, 0, 0, 0);
 		},
 	);
@@ -582,7 +594,9 @@ describe("opening and closing a pop-up window", () => {
 		mockRecord.value = { collapsed: false, focused: false, dragging: true };
 		again();
 		expect(toggles()).toEqual([]);
-		fireEvent.mouseUp(document.body, { clientX: 170, clientY: 590 });
+		// The pointer is lost: the move ends and does nothing itself (let go,
+		// a tab dragged across closes its window).
+		fireEvent.blur(window);
 		mockRecord.value = { collapsed: false, focused: false, dragging: false };
 		again();
 		expect(toggles()).toEqual([CLOSED]);
@@ -820,5 +834,519 @@ describe("resizing a pop-up window", () => {
 		const boxes = document_().querySelectorAll(".classicyWindowResizer");
 		expect(boxes).toHaveLength(1);
 		expect(boxes[0].hasAttribute("data-classicy-corner")).toBe(false);
+	});
+});
+
+describe("dragging a pop-up window's tab", () => {
+	// Closed, its tab on the desktop's bottom edge; open, 200 high above it.
+	const CLOSED = { collapsed: true };
+	const OUTLINE_LAYOUT: ClassicyAppearanceLayout = {
+		...POPUP_LAYOUT,
+		window: { ...POPUP_LAYOUT.window, dragFeedback: "outline" },
+	};
+	let store: Awaited<ReturnType<typeof startRealStore>>["useAppManager"];
+
+	// Where the desktop is in the page, and how large it is drawn.
+	let view: { at: [number, number]; scale: number };
+	const inPage = (box: DOMRect) =>
+		new DOMRect(
+			view.at[0] + box.left * view.scale,
+			view.at[1] + box.top * view.scale,
+			box.width * view.scale,
+			box.height * view.scale,
+		);
+
+	// A window's box by its inline style: at its own top when it has one, else
+	// on the desktop's bottom edge.
+	const boxOf = ({ classList, style }: HTMLElement) => {
+		const height = classList.contains("collapsed")
+			? 19
+			: Number.parseFloat(style.height) || 200;
+		const top = Number.parseFloat(style.top);
+		return new DOMRect(
+			Number.parseFloat(style.left) || 0,
+			Number.isNaN(top) ? desktopSize[1] - height : top,
+			200,
+			height,
+		);
+	};
+	beforeEach(() => {
+		view = { at: [0, 0], scale: 1 };
+		stubDesktop(
+			(win) => inPage(boxOf(win)),
+			[0, 0],
+			(win) => {
+				const { left, top } = boxOf(win);
+				return inPage(new DOMRect(left + 20, top, 120, 19));
+			},
+		);
+		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+	});
+	afterEach(removeDesktop);
+
+	const root = () => desktop.querySelector(".classicyWindow") as HTMLElement;
+	const tab = () => root().querySelector(".classicyWindowTitle") as HTMLElement;
+	const drawn = () => {
+		const { left, top, width, height } = root().getBoundingClientRect();
+		return [left, top, width, height];
+	};
+	const record = () =>
+		getAppWindow(
+			store.getState().System.Manager.Applications.apps.TestApp,
+			"TestWindow",
+		);
+
+	/** A pop-up window 200 by 200 stored at (110, 110), closed or open. */
+	const renderPopup = async (
+		{ collapsed }: { collapsed: boolean },
+		props: WindowProps = {},
+		layout: ClassicyAppearanceLayout = POPUP_LAYOUT,
+	) => {
+		registerLayout(layout);
+		const real = await startRealStore();
+		store = real.useAppManager;
+		render(
+			<ClassicyWindowDragFeedbackContext.Provider
+				value={layout.window.dragFeedback}
+			>
+				{windowOf({
+					windowType: "popup",
+					initialSize: [200, 200],
+					minimumSize: [0, 150],
+					...props,
+				})}
+			</ClassicyWindowDragFeedbackContext.Provider>,
+			{ container: desktop },
+		);
+		if (collapsed)
+			act(() => {
+				real.dispatch({
+					type: "ClassicyWindowCollapse",
+					app: { id: "TestApp" },
+					window: { id: "TestWindow" },
+				});
+			});
+		mockDispatch.mockClear();
+	};
+	const press = (x: number, y: number) =>
+		fireEvent.mouseDown(tab(), { clientX: x, clientY: y });
+	const moveTo = (x: number, y: number) =>
+		fireEvent.mouseMove(document.body, { clientX: x, clientY: y, buttons: 1 });
+	const release = (x: number, y: number) =>
+		fireEvent.mouseUp(document.body, { clientX: x, clientY: y });
+	const drag = (from: [number, number], to: [number, number]) => {
+		press(...from);
+		moveTo(...to);
+		release(...to);
+	};
+	const click = () => {
+		fireEvent.mouseDown(tab());
+		fireEvent.mouseUp(tab());
+	};
+
+	const sent = (type: string) =>
+		mockDispatch.mock.calls
+			.map(([action]) => action)
+			.filter((action) => action.type === type);
+	/** What the gesture opened and closed, in order. */
+	const toggles = () =>
+		mockDispatch.mock.calls
+			.map(([action]) => action.type)
+			.filter((type) =>
+				["ClassicyWindowCollapse", "ClassicyWindowExpand"].includes(type),
+			);
+	/** The place of the `ClassicyWindowMove` that ended the gesture. */
+	const endedAt = () => {
+		const last = sent("ClassicyWindowMove").at(-1);
+		expect(last?.moving).toBe(false);
+		return last?.position;
+	};
+	const OPENED = "ClassicyWindowExpand";
+	const COLLAPSED = "ClassicyWindowCollapse";
+
+	it("slides a closed tab along the edge", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup(CLOSED, { onPopupChange });
+		expect(drawn()).toEqual([110, 581, 200, 19]);
+		drag([150, 590], [250, 585]);
+		expect(endedAt()).toEqual([210, 110]);
+		expect(toggles()).toEqual([]);
+		expect(onPopupChange).not.toHaveBeenCalled();
+		expect(drawn()).toEqual([210, 581, 200, 19]);
+	});
+
+	it("holds a slid tab on the desktop", async () => {
+		await renderPopup(CLOSED);
+		drag([150, 590], [790, 590]);
+		expect(endedAt()).toEqual([656, 110]);
+		// Closed, it is held by its tab; open, by its whole width.
+		expect(tab().getBoundingClientRect().right).toBe(796);
+		click();
+		expect(drawn()).toEqual([600, 400, 200, 200]);
+		expect(record()?.position).toEqual([656, 110]);
+	});
+
+	it("opens a lifted tab at the height it was lifted to", async () => {
+		await renderPopup(CLOSED);
+		drag([150, 590], [150, 500]);
+		expect(endedAt()).toEqual([110, 110]);
+		expect(toggles()).toEqual([OPENED]);
+		expect(root().style.height).toBe("109px");
+		// Under the window's own minimum, which is for its full height.
+		expect(root().style.minHeight).toBe("0px");
+		expect(tab().getBoundingClientRect().top).toBe(491);
+		expect(record()?.size).toEqual([200, 200]);
+	});
+
+	it("opens at its full height again after it closes", async () => {
+		await renderPopup(CLOSED);
+		drag([150, 590], [150, 500]);
+		click();
+		expect(record()?.collapsed).toBe(true);
+		click();
+		expect(record()?.collapsed).toBe(false);
+		expect(root().style.height).toBe("200px");
+		expect(root().style.minHeight).toBe("150px");
+	});
+
+	it("drops its docked height when it is resized", async () => {
+		await renderPopup({ collapsed: false });
+		drag([150, 410], [150, 440]);
+		expect(root().style.height).toBe("170px");
+		fireEvent.mouseDown(
+			root().querySelector(".classicyWindowResizer") as HTMLElement,
+			{ clientX: 120, clientY: 455 },
+		);
+		moveTo(120, 445);
+		release(120, 445);
+		expect(record()?.size).toEqual([200, 180]);
+		expect(root().style.height).toBe("180px");
+		expect(root().style.minHeight).toBe("150px");
+	});
+
+	it("drops its docked height when its kind changes", async () => {
+		await renderPopup({ collapsed: false });
+		drag([150, 410], [150, 440]);
+		act(() => {
+			registerLayout(CLASSICY_DEFAULT_APPEARANCE_LAYOUT);
+		});
+		expect(root().classList.contains("classicyWindowDocument")).toBe(true);
+		expect(root().style.height).toBe("200px");
+		act(() => {
+			registerLayout(POPUP_LAYOUT);
+		});
+		expect(root().classList.contains("classicyWindowPopup")).toBe(true);
+		expect(root().style.height).toBe("200px");
+	});
+
+	it.each([
+		[500, "110px"],
+		[590, "20px"],
+	])("lowers an open window (let go at %i)", async (y, height) => {
+		const onPopupChange = vi.fn();
+		await renderPopup({ collapsed: false }, { onPopupChange });
+		drag([150, 410], [150, y]);
+		expect(root().style.height).toBe(height);
+		expect(toggles()).toEqual([]);
+		expect(endedAt()).toEqual([110, 110]);
+		expect(onPopupChange).not.toHaveBeenCalled();
+	});
+
+	it("closes an open window lowered to its closed place", async () => {
+		await renderPopup({ collapsed: false });
+		drag([150, 410], [150, 591]);
+		expect(toggles()).toEqual([COLLAPSED]);
+		expect(endedAt()).toEqual([110, 110]);
+	});
+
+	it("closes an open window whose tab is dragged across", async () => {
+		await renderPopup({ collapsed: false });
+		drag([150, 410], [220, 410]);
+		expect(endedAt()).toEqual([110, 110]);
+		expect(toggles()).toEqual([COLLAPSED]);
+	});
+
+	it("comes off at its full height when its app allows it", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup(CLOSED, { onPopupChange });
+		drag([150, 590], [250, 250]);
+		expect(onPopupChange.mock.calls).toEqual([[false]]);
+		expect(toggles()).toEqual([OPENED]);
+		expect(endedAt()).toEqual([210, 241]);
+		expect(root().style.height).toBe("200px");
+	});
+
+	it("comes off an open window at the first pixel up", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup({ collapsed: false }, { onPopupChange });
+		drag([150, 410], [150, 409]);
+		expect(onPopupChange.mock.calls).toEqual([[false]]);
+		expect(toggles()).toEqual([]);
+		expect(endedAt()).toEqual([110, 399]);
+	});
+
+	it("comes off a lowered window at its full height, not the lowered one", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup({ collapsed: false }, { onPopupChange });
+		drag([150, 410], [150, 460]);
+		expect(root().style.height).toBe("150px");
+		drag([150, 460], [150, 411]);
+		expect(onPopupChange).not.toHaveBeenCalled();
+		expect(root().style.height).toBe("199px");
+		drag([150, 411], [150, 410]);
+		expect(onPopupChange.mock.calls).toEqual([[false]]);
+		expect(endedAt()).toEqual([110, 400]);
+	});
+
+	it("is a document window at its full size once its app changes the kind", async () => {
+		const Host = () => {
+			const [popup, setPopup] = useState(true);
+			return windowOf({
+				windowType: popup ? "popup" : "document",
+				initialSize: [200, 200],
+				onPopupChange: setPopup,
+			});
+		};
+		registerLayout(POPUP_LAYOUT);
+		({ useAppManager: store } = await startRealStore());
+		render(<Host />, { container: desktop });
+		drag([150, 410], [250, 300]);
+		expect(root().classList.contains("classicyWindowDocument")).toBe(true);
+		expect(drawn()).toEqual([210, 290, 200, 200]);
+		expect(record()).toMatchObject({
+			position: [210, 290],
+			windowType: "document",
+			collapsed: false,
+		});
+	});
+
+	it("stops at its full height without the handler", async () => {
+		await renderPopup(CLOSED);
+		drag([150, 590], [250, 250]);
+		expect(endedAt()).toEqual([110, 110]);
+		expect(toggles()).toEqual([OPENED]);
+		expect(root().style.height).toBe("200px");
+		expect(root().style.minHeight).toBe("150px");
+	});
+
+	it("docks again when it comes back to the band", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup({ collapsed: false }, { onPopupChange });
+		press(150, 410);
+		moveTo(150, 300);
+		moveTo(250, 580);
+		release(250, 580);
+		expect(onPopupChange).not.toHaveBeenCalled();
+		expect(endedAt()).toEqual([210, 110]);
+		expect(root().style.height).toBe("30px");
+	});
+
+	it.each([
+		["opens a closed tab", true, 590, OPENED],
+		["closes an open window", false, 410, COLLAPSED],
+	])("counts a release outside the bounds as a click (%s)", async (_, collapsed, y, toggled) => {
+		const onPopupChange = vi.fn();
+		await renderPopup({ collapsed }, { onPopupChange });
+		drag([150, y], [798, 300]);
+		expect(toggles()).toEqual([toggled]);
+		expect(endedAt()).toEqual([110, 110]);
+		expect(onPopupChange).not.toHaveBeenCalled();
+	});
+
+	it("keeps its place when the pointer is lost", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup(CLOSED, { onPopupChange });
+		press(150, 590);
+		moveTo(250, 250);
+		fireEvent.blur(window);
+		expect(toggles()).toEqual([]);
+		expect(onPopupChange).not.toHaveBeenCalled();
+		expect(endedAt()).toEqual([110, 110]);
+		expect(drawn()).toEqual([110, 581, 200, 19]);
+	});
+
+	it.each([
+		["live", POPUP_LAYOUT],
+		["outline", OUTLINE_LAYOUT],
+	])("is back as it was after Escape (%s feedback)", async (_, layout) => {
+		await renderPopup(
+			{ collapsed: false },
+			{},
+			{
+				...layout,
+				input: { escapeCancels: true },
+			},
+		);
+		press(150, 410);
+		moveTo(150, 500);
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		expect(root().style.height).toBe("200px");
+		expect(endedAt()).toEqual([110, 110]);
+		expect(desktop.querySelector(".classicyWindowOutlines")).toBeNull();
+		release(150, 500);
+		expect(root().style.height).toBe("200px");
+		expect(toggles()).toEqual([]);
+	});
+
+	it("stores its own left, not the one it is held at", async () => {
+		await renderPopup({ collapsed: false }, { initialPosition: [110, 110] });
+		act(() => {
+			store.setState((state) => {
+				const next = structuredClone(state);
+				const win = getAppWindow(
+					next.System.Manager.Applications.apps.TestApp,
+					"TestWindow",
+				);
+				if (win) win.position = [656, 110];
+				return next;
+			});
+		});
+		expect(root().style.left).toBe("600px");
+		drag([640, 410], [640, 500]);
+		expect(endedAt()).toEqual([656, 110]);
+		expect(root().style.left).toBe("600px");
+	});
+
+	it("does not move its tab by another button", async () => {
+		await renderPopup({ collapsed: false });
+		for (const init of [{ button: 2 }, { ctrlKey: true }]) {
+			fireEvent.mouseDown(tab(), { clientX: 150, clientY: 410, ...init });
+			moveTo(150, 500);
+			release(150, 500);
+		}
+		expect(root().style.height).toBe("200px");
+		expect(toggles()).toEqual([]);
+	});
+
+	it("leaves the window as it is at the press", async () => {
+		await renderPopup(CLOSED);
+		const before = [root().className, root().style.cssText];
+		press(150, 590);
+		expect([root().className, root().style.cssText]).toEqual(before);
+	});
+
+	it("counts in the desktop's own pixels", async () => {
+		const onPopupChange = vi.fn();
+		await renderPopup(CLOSED, { onPopupChange });
+		// The desktop is embedded at (120, 90) and drawn half as large again.
+		act(() => {
+			store.setState((state) => {
+				const next = structuredClone(state);
+				next.System.Manager.Desktop.uiScale = 1.5;
+				return next;
+			});
+		});
+		view = { at: [120, 90], scale: 1.5 };
+		const inView = (x: number, y: number): [number, number] => [
+			120 + x * 1.5,
+			90 + y * 1.5,
+		];
+		drag(inView(150, 590), inView(150, 500));
+		expect(root().style.height).toBe("109px");
+		drag(inView(150, 500), inView(260, 400));
+		expect(onPopupChange.mock.calls).toEqual([[false]]);
+		expect(endedAt()).toEqual([220, 391]);
+	});
+
+	describe("the outline", () => {
+		const part = (name: string) => {
+			const el = desktop.querySelector<HTMLElement>(
+				`[data-classicy-part="${name}"]`,
+			);
+			if (!el || el.hidden) return null;
+			const { left, top, width, height } = el.style;
+			return [left, top, width, height].map((v) => Number.parseFloat(v));
+		};
+		const outline = () => [part("drag-outline"), part("drag-outline-tab")];
+
+		it("draws the outline of the tab, the pop-up window and the window", async () => {
+			await renderPopup(CLOSED, { onPopupChange: vi.fn() }, OUTLINE_LAYOUT);
+			press(150, 590);
+			// A slide: the tab alone, on the edge.
+			moveTo(160, 590);
+			expect(outline()).toEqual([[140, 581, 120, 19], null]);
+			moveTo(250, 300);
+			expect(outline()).toEqual([[230, 581, 120, 19], null]);
+			// The hold is the release's.
+			moveTo(790, 590);
+			expect(outline()).toEqual([[676, 581, 120, 19], null]);
+			release(250, 590);
+			expect(outline()).toEqual([null, null]);
+		});
+
+		it("draws a lift, a freed window and nothing outside the bounds", async () => {
+			await renderPopup(CLOSED, { onPopupChange: vi.fn() }, OUTLINE_LAYOUT);
+			press(150, 590);
+			moveTo(170, 500);
+			// The tab from 491, the body under it down to the edge.
+			expect(outline()).toEqual([
+				[110, 510, 200, 90],
+				[130, 491, 120, 19],
+			]);
+			// At its closed place there is no body to draw.
+			moveTo(150, 595);
+			expect(outline()).toEqual([[130, 586, 120, 19], null]);
+			// Free: the window at its full size, the grab kept.
+			moveTo(250, 250);
+			expect(outline()).toEqual([[210, 241, 200, 200], null]);
+			// Outside the bounds, and back.
+			moveTo(798, 300);
+			expect(outline()).toEqual([null, null]);
+			moveTo(250, 579);
+			expect(outline()).toEqual([[210, 570, 200, 200], null]);
+			// In the band it is a pop-up window's again, moved across too.
+			moveTo(250, 580);
+			expect(outline()).toEqual([
+				[210, 590, 200, 10],
+				[230, 571, 120, 19],
+			]);
+			// The window itself has not moved.
+			expect(drawn()).toEqual([110, 581, 200, 19]);
+			release(798, 300);
+			expect(outline()).toEqual([null, null]);
+		});
+	});
+
+	it("follows the pointer under live feedback", async () => {
+		await renderPopup(CLOSED, { onPopupChange: vi.fn() });
+		press(150, 590);
+		// Lifted, it is drawn open at that height.
+		moveTo(150, 500);
+		expect(drawn()).toEqual([110, 491, 200, 109]);
+		expect(root().classList.contains("collapsed")).toBe(false);
+		// Free, it is at the pointer.
+		moveTo(250, 250);
+		expect(drawn()).toEqual([210, 241, 200, 200]);
+		expect(root().style.bottom).toBe("auto");
+		// Outside the bounds, it is where the press found it.
+		moveTo(798, 250);
+		expect(drawn()).toEqual([110, 581, 200, 19]);
+		// In the band, on the edge again.
+		moveTo(250, 580);
+		expect(drawn()).toEqual([210, 571, 200, 29]);
+		expect(root().style.bottom).toBe("0px");
+		expect(root().style.top).toBe("auto");
+		expect(toggles()).toEqual([]);
+		release(250, 580);
+		expect(root().style.height).toBe("29px");
+	});
+
+	it("slides under live feedback", async () => {
+		await renderPopup(CLOSED);
+		press(150, 590);
+		moveTo(250, 590);
+		expect(drawn()).toEqual([210, 581, 200, 19]);
+		// A slide for the rest of the gesture, however high the pointer is.
+		moveTo(250, 300);
+		expect(drawn()).toEqual([210, 581, 200, 19]);
+		moveTo(790, 590);
+		expect(drawn()).toEqual([656, 581, 200, 19]);
+	});
+
+	it("scrolls capped contents when it is lowered", async () => {
+		await renderPopup({ collapsed: false }, { scrollable: "whenCapped" });
+		expect(root().classList.contains("classicyWindowNoScroll")).toBe(true);
+		drag([150, 410], [150, 500]);
+		expect(root().classList.contains("classicyWindowNoScroll")).toBe(false);
 	});
 });
