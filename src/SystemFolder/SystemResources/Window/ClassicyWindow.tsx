@@ -2521,6 +2521,9 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		closable,
 		zoomable,
 		collapsable,
+		// The size of the grow box, which is that of the bars.
+		smallScrollBars,
+		fullScrollBars,
 	]);
 	// How far past its content box the window's ink reaches on the right and
 	// at the bottom: its frame (padding and border, both sides) and its drop
