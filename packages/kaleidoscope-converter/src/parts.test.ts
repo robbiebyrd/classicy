@@ -40,8 +40,8 @@ describe("WINDOW_ROWS", () => {
 			string,
 			string,
 			string | null,
-			string | null,
-			boolean | null,
+			string,
+			boolean,
 			[number, number] | null,
 		][] = [
 			[
@@ -108,7 +108,14 @@ describe("WINDOW_ROWS", () => {
 				true,
 				null,
 			],
-			["window.popup", "popup-window", null, null, null, null],
+			[
+				"window.popup",
+				"popup-window",
+				null,
+				".classicyWindow.classicyWindowPopup",
+				true,
+				null,
+			],
 		];
 		/** One window alone has its title bar down its side. */
 		const side = (part: string) =>
@@ -119,12 +126,16 @@ describe("WINDOW_ROWS", () => {
 					part,
 					windowType,
 					collapsedType,
-					kind:
-						selector === null ? null : { selector, titleBar, ...side(part) },
+					kind: { selector, titleBar, ...side(part) },
 					growBox,
 				}),
 			),
 		);
+	});
+
+	it("has a kind of Classicy's for every window", () => {
+		for (const { part, kind } of WINDOW_ROWS)
+			expect(kind, part).toMatchObject({ selector: expect.any(String) });
 	});
 
 	it("keeps the top-titled utility rules off a side-titled window", () => {
@@ -132,7 +143,7 @@ describe("WINDOW_ROWS", () => {
 		// for one: the rows are asked.
 		for (const part of ["window.utility-titled", "window.utility-untitled"]) {
 			const row = WINDOW_ROWS.find((each) => each.part === part);
-			expect(row?.kind?.selector).toContain(":not(.classicyWindowUtilitySide)");
+			expect(row?.kind.selector).toContain(":not(.classicyWindowUtilitySide)");
 		}
 	});
 

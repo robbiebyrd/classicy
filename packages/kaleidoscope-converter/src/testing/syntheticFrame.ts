@@ -17,12 +17,18 @@ export interface SyntheticCell {
 	 * starts where all of them fit before the side's end.
 	 */
 	kind: "lead" | "trail" | "grow" | "plate" | "float";
-	/** The piece's length in the template. */
+	/**
+	 * The piece's length in the template. A `lead` may have a negative one: it is
+	 * one pixel long there, draws nothing, and the next piece starts that many
+	 * pixels inside the one before.
+	 */
 	length: number;
 	/** One color, two that alternate, or a color of its own for each step. */
 	pixels: "solid" | "stripes" | "ramp";
 	/** How a `grow` or a `plate` is filled; `tile` when it is not given. */
 	mode?: FillMode;
+	/** The code of the scheme's piece; 0 when it is not given. */
+	code?: number;
 }
 
 export interface SyntheticSpec {
@@ -118,6 +124,8 @@ const shareEqually = (free: number, count: number) =>
 const sum = (values: number[]) =>
 	values.reduce((total, value) => total + value, 0);
 
+const templateLength = ({ length }: SyntheticCell) => (length < 0 ? 1 : length);
+
 /** Where each piece lies on a side `side` pixels long. */
 function layOut(
 	cells: SyntheticCell[],
@@ -172,14 +180,13 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 			edge,
 			cell,
 			/** Where the piece starts in the template's strip of its side. */
-			from: sum(cells.slice(0, i).map((each) => each.length)),
+			from: sum(cells.slice(0, i).map(templateLength)),
 		}));
 	});
 	if (pieces.length > COLORS.length)
 		throw new Error(`a synthetic frame has at most ${COLORS.length} pieces`);
 
-	const lengthOf = (edge: Edge) =>
-		sum((spec[edge] ?? []).map((cell) => cell.length));
+	const lengthOf = (edge: Edge) => sum((spec[edge] ?? []).map(templateLength));
 	const template = createImage(
 		Math.max(lengthOf("top"), lengthOf("bottom"), insets.left + insets.right),
 		insets.top + Math.max(lengthOf("left"), lengthOf("right")) + insets.bottom,
@@ -209,7 +216,7 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 		})[edge];
 
 	const sources = pieces.map(({ edge, cell, from }, i) => {
-		const src = strip(edge, from, cell.length, template);
+		const src = strip(edge, from, templateLength(cell), template);
 		const vertical = edge === "left" || edge === "right";
 		const [red, green] = COLORS[i];
 		for (let y = 0; y < src.h; y++)
@@ -310,8 +317,9 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 		b: b.composition,
 		wide: wide.composition,
 		odd: odd.composition,
-		cells: pieces.map(({ edge }, i) => ({
+		cells: pieces.map(({ edge, cell }, i) => ({
 			edge,
+			code: cell.code ?? 0,
 			src: sources[i],
 			a: a.rects[i],
 			b: b.rects[i],

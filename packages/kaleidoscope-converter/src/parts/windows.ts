@@ -7,18 +7,35 @@ import {
 } from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
-import { fitWindow, type WindowModel } from "../models/frame.ts";
+import {
+	type FrameState,
+	fitWindow,
+	type WindowModel,
+} from "../models/frame.ts";
 import {
 	type Converted,
 	type ConvertPart,
 	guarded,
 	type PartModel,
+	POPUP_ROW,
 	WINDOW_ROWS,
 	type WindowRow,
 } from "../parts.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
-import { contentSize, FRAME_SIZES } from "../sample.ts";
+import {
+	contentSize,
+	FRAME_SIZES,
+	sampleAnyWindow,
+	type WindowStateName,
+} from "../sample.ts";
+import {
+	drawPopupWindow,
+	type PopupTab,
+	popupReports,
+	popupRules,
+	popupTabOf,
+} from "./popupWindow.ts";
 
 const NO_ART = "the scheme has no art for it";
 
@@ -61,6 +78,35 @@ function partModel(
 	};
 }
 
+/** A pop-up window, whose tab is as wide as the title of the samples. */
+function popupModel(
+	active: FrameState,
+	inactive: FrameState | null,
+	tab: PopupTab,
+	inactiveTab: PopupTab | null,
+): PartModel {
+	return {
+		part: POPUP_ROW.part,
+		states: ["active", "inactive", "collapsed"],
+		draw(state, width, height) {
+			const closed = state === "collapsed";
+			if (!closed && state !== "active" && state !== "inactive") return null;
+			const [frame, own] =
+				state === "inactive"
+					? [inactive ?? active, inactiveTab ?? tab]
+					: [active, tab];
+			return drawPopupWindow(
+				frame,
+				own,
+				width,
+				height,
+				FRAME_SIZES.title,
+				closed,
+			);
+		},
+	};
+}
+
 /**
  * What became of a converted window's grow box, where its row has one. A sprite
  * needs no check.
@@ -95,7 +141,6 @@ function convertWindow(
 	const { part, windowType, collapsedType, kind } = row;
 	const noArt = () => notConverted(part, NO_ART);
 	if (!source.loaded.manifest.windowTypes[windowType]) return noArt();
-	if (!kind) return notConverted(part, "Classicy has no such window");
 
 	const model = fitWindow(source, windowType, collapsedType);
 	// A type that the scheme names and draws in no state.
@@ -113,12 +158,50 @@ function convertWindow(
 	};
 }
 
+const POPUP_PARTS = [POPUP_ROW.part, `${POPUP_ROW.part}.grow-box`];
+
+/** The pop-up window: a frame with a tab on it, and two grow boxes. */
+function convertPopup(
+	source: SchemeSource,
+	scope: string,
+	art: ArtStore,
+): Converted {
+	const { windowType } = POPUP_ROW;
+	const model = fitWindow(source, windowType, null);
+	if (!model.active && !model.builtIn) {
+		const [frame, boxes] = POPUP_PARTS.map((each) =>
+			notConverted(each, NO_ART),
+		);
+		return { ...frame, reports: [...frame.reports, ...boxes.reports] };
+	}
+	const tabOf = (state: WindowStateName) => {
+		const sampled = sampleAnyWindow(source, windowType, state, false);
+		return sampled && "samples" in sampled ? popupTabOf(sampled.samples) : null;
+	};
+	const tabs = { active: tabOf("active"), inactive: tabOf("inactive") };
+	const tab = tabs.active ?? tabs.inactive;
+	return {
+		rules: popupRules(model, tabs, source, scope, art),
+		reports: popupReports(model, tabs, source),
+		// Platinum's tab is no model's.
+		models:
+			model.active && tab
+				? [popupModel(model.active, model.inactive, tab, tabs.inactive)]
+				: [],
+		measurements: {},
+	};
+}
+
 /** The scheme's window frames. One that fails does not stop the others. */
 export const convertWindows: ConvertPart = async (source, scope, art) => {
 	const converted: Converted[] = [];
 	for (const row of WINDOW_ROWS)
 		converted.push(
-			await guarded([row.part], () => convertWindow(source, scope, art, row)),
+			row === POPUP_ROW
+				? await guarded(POPUP_PARTS, () => convertPopup(source, scope, art))
+				: await guarded([row.part], () =>
+						convertWindow(source, scope, art, row),
+					),
 		);
 	return {
 		rules: mergeRules(converted.map(({ rules }) => rules)),

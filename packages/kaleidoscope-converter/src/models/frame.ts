@@ -13,6 +13,7 @@ import {
 	type Composition,
 	FRAME_SIZES,
 	type FrameSamples,
+	POPUP_TYPE,
 	sampleAnyWindow,
 	type WindowStateName,
 } from "../sample.ts";
@@ -741,9 +742,11 @@ const isOpaque = ({ data }: Image) => {
  *   pixels between the two ends depend on the window's height.
  * - Tiles along a top side with no title, over a side that is tiled too: they
  *   run on under the top side's ends, and show through their clear pixels.
- * Each such side is approximate, and says why.
+ * Each such side is approximate, and says why. `clipsTop` is a window whose top
+ * side is clipped apart from the others, as a pop-up window's is: nothing shows
+ * through its ends.
  */
-export function asPageDraws(state: FrameState): FrameState {
+export function asPageDraws(state: FrameState, clipsTop = false): FrameState {
 	const stretched = (side: Side | null): Side | null =>
 		side && side.fills.length > 1 && side.fills.some(isTiled)
 			? {
@@ -788,6 +791,7 @@ export function asPageDraws(state: FrameState): FrameState {
 	const before = stretched(top.before);
 	const after = stretched(top.after);
 	const showsThrough =
+		!clipsTop &&
 		top.title === null &&
 		tiledFill(before) !== null &&
 		(tiledFill(left) !== null || tiledFill(right) !== null) &&
@@ -827,7 +831,7 @@ function fitType(
 		const sampled = sampleAnyWindow(source, typeName, state, collapsed);
 		if (!sampled || "builtIn" in sampled) return sampled;
 		const { samples } = sampled;
-		const model = asPageDraws(fitFrameState(samples));
+		const model = asPageDraws(fitFrameState(samples), typeName === POPUP_TYPE);
 		checks.push(checkFrameState(model, samples));
 		const titleColor = titleSamples?.[state]?.text?.displayRgb;
 		return titleColor ? { ...model, titleColor } : model;

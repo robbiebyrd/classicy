@@ -4,6 +4,7 @@ import type { ArtStore, Rules } from "./emit/sheet.ts";
 import type { Image } from "./pixels.ts";
 import type { SchemeSource } from "./read.ts";
 import type { PartReport } from "./report.ts";
+import { POPUP_TYPE } from "./sample.ts";
 
 /** A window of the part table. */
 export interface WindowRow {
@@ -12,11 +13,25 @@ export interface WindowRow {
 	windowType: string;
 	/** The type of the same window rolled up, where it can be. */
 	collapsedType: string | null;
-	/** `null` for a window that Classicy does not have. */
-	kind: WindowKind | null;
+	kind: WindowKind;
 	/** The resource ids of the grow box's art. */
 	growBox: readonly [inactive: number, active: number] | null;
 }
+
+/**
+ * The pop-up window. It has two grow boxes, whose art is in the window's own
+ * (`popupRules`), and Scriptoscope never draws it closed.
+ */
+export const POPUP_ROW: WindowRow = {
+	part: "window.popup",
+	windowType: POPUP_TYPE,
+	collapsedType: null,
+	kind: {
+		selector: ".classicyWindow.classicyWindowPopup",
+		titleBar: true,
+	},
+	growBox: null,
+};
 
 /** The windows a scheme can draw, in the order of the report. */
 export const WINDOW_ROWS: readonly WindowRow[] = [
@@ -109,13 +124,7 @@ export const WINDOW_ROWS: readonly WindowRow[] = [
 		},
 		growBox: null,
 	},
-	{
-		part: "window.popup",
-		windowType: "popup-window",
-		collapsedType: null,
-		kind: null,
-		growBox: null,
-	},
+	POPUP_ROW,
 ];
 
 /**

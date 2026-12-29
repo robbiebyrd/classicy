@@ -33,7 +33,6 @@ const SHA256 =
 	"7a56bf429f21f26dc63ce19c7bf1ac19787dcd317a2f1398e7b58b033fc89eb7";
 const OPTIONS = { fileName: "scheme.rsrc", name: "Scriptoscope Reference" };
 const NO_ART = "the scheme has no art for it";
-const NO_SUCH_WINDOW = "Classicy has no such window";
 
 const bytes = new Uint8Array(
 	readFileSync(
@@ -299,12 +298,17 @@ describe("convertSource", () => {
 			part.endsWith(".grow-box"),
 		);
 		// A window that is not converted, as the untitled utility window here, has
-		// none.
+		// none; but a pop-up window's two are always reported.
 		expect(boxes).toEqual([
 			{ part: "window.document.grow-box", status: "exact" },
 			{ part: "window.movable-modal.grow-box", status: "exact" },
 			{
 				part: "window.utility-titled.grow-box",
+				status: "not-converted",
+				reason: NO_ART,
+			},
+			{
+				part: "window.popup.grow-box",
 				status: "not-converted",
 				reason: NO_ART,
 			},
@@ -356,17 +360,73 @@ describe("convertSource", () => {
 		});
 	});
 
-	it("says so when Classicy has no such window", async () => {
+	it("converts the pop-up window", async () => {
+		const POPUP = ".classicyWindow.classicyWindowPopup";
+		// The dialog's art has no title: the frame has no tab.
 		const added = withAddedWindowType(source, "popup-window", "dialog");
 		const conversion = await convertSource(added, OPTIONS);
 		expect(partOf(conversion, "window.popup")).toEqual({
 			part: "window.popup",
-			status: "not-converted",
-			reason: NO_SUCH_WINDOW,
+			status: "approximate",
+			reason: "its tab could not be read, and is Platinum's",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
 		});
-		// The scheme's other rules are all there is.
-		expect(conversion.rules).toEqual(reference.rules);
-		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+		for (const place of ["", "::before", "::after", ".collapsed"])
+			expect(conversion.rules.scheme).toContain(`"] ${POPUP}${place} {`);
+		expect(partOf(conversion, "window.popup.grow-box")).toEqual({
+			part: "window.popup.grow-box",
+			status: "not-converted",
+			reason: NO_ART,
+		});
+
+		for (const part of ["window.popup", "window.popup.grow-box"])
+			expect(partOf(reference, part)).toEqual({
+				part,
+				status: "not-converted",
+				reason: NO_ART,
+			});
+		const { reset, scheme } = reference.rules;
+		expect(reset + scheme).not.toContain(`"] ${POPUP}`);
+	});
+
+	it("draws the pop-up window's tab from its frame's art", async () => {
+		const added = withAddedWindowType(
+			source,
+			"popup-window",
+			"document-window",
+		);
+		const conversion = await convertSource(added, OPTIONS);
+		expect(partOf(conversion, "window.popup")).toEqual({
+			part: "window.popup",
+			status: "unchecked",
+			reason: "Scriptoscope has no drawing to check it against",
+		});
+		const model = conversion.models.find(({ part }) => part === "window.popup");
+		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
+		const sizeOf = (state: string) => {
+			const drawn = model?.draw(state, 405, 300);
+			return [drawn?.width, drawn?.height];
+		};
+		// Closed, the window is its tab, as high as the top side.
+		expect(sizeOf("active")).toEqual([421, 350]);
+		expect(sizeOf("collapsed")).toEqual([421, 36]);
+	});
+
+	it("reports the Reference scheme's parts that are not converted", () => {
+		expect(
+			reference.report.parts
+				.filter(({ status }) => status === "not-converted")
+				.map(({ part }) => part),
+		).toEqual([
+			"window.utility-titled.grow-box",
+			"window.utility-untitled",
+			"window.utility-side",
+			"window.popup",
+			"window.popup.grow-box",
+			"checkbox.alternate",
+			"dialog.colors",
+		]);
 	});
 
 	it("converts the side-titled utility window", async () => {

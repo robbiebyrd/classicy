@@ -129,9 +129,27 @@ const WINDOW_KINDS: Record<string, WindowProps | "alert"> = {
 	"window.utility-titled": { windowType: "utility", utilityTitle: true },
 	"window.utility-untitled": { windowType: "utility" },
 	"window.utility-side": { windowType: "utility", titleBarSide: "left" },
+	// Its two grow boxes are the scheme's, and drawn whatever the query says.
+	"window.popup": { windowType: "popup", resizable: true },
 };
 
 const PLACE: [number, number] = [40, 60];
+/** A pop-up window is on the desktop's bottom edge: past the Control Strip. */
+const POPUP_PLACE: [number, number] = [900, 60];
+
+/** Clicks a pop-up window's tab, which closes it. */
+function clickTab(target: Element): void {
+	const tab = target.querySelector(".classicyWindowTitle");
+	const { x = 0, y = 0 } = tab?.getBoundingClientRect() ?? {};
+	for (const type of ["mousedown", "mouseup"])
+		tab?.dispatchEvent(
+			new MouseEvent(type, {
+				bubbles: true,
+				clientX: x + 5,
+				clientY: y + 5,
+			}),
+		);
+}
 
 /**
  * One window whose content area is `w` by `h`, whatever its frame. The core's
@@ -182,6 +200,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 				target
 					.querySelector<HTMLElement>(".classicyWindowCollapseBox")
 					?.click();
+				if (part === "window.popup") clickTab(target);
 			}
 			while (!stopped && !target.classList.contains(state)) await nextFrame();
 			await ready(target);
@@ -190,7 +209,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 		return () => {
 			stopped = true;
 		};
-	}, [bar, state, kind, sideTitled, width, height]);
+	}, [bar, state, part, kind, sideTitled, width, height]);
 
 	const id = bar === null ? "measured" : "target";
 	const outer: [number, number] = sideTitled
@@ -214,7 +233,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 				appId={APP}
 				title={title}
 				className="hostTarget"
-				initialPosition={PLACE}
+				initialPosition={part === "window.popup" ? POPUP_PLACE : PLACE}
 				initialSize={outer}
 				minimumSize={[1, 1]}
 				idealSize={[outer[0] + 120, outer[1] + 90]}

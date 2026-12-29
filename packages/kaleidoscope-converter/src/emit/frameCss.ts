@@ -33,7 +33,7 @@ export interface WindowKind {
 }
 
 /** Keeps a picture under its name; `null` for one with no pixels. */
-type Keep = (name: string, image: Image) => string | null;
+export type Keep = (name: string, image: Image) => string | null;
 
 type Axis = "x" | "y";
 
@@ -99,7 +99,11 @@ const HEADER_HEIGHT =
 	"var(--control-row-height) + 4 * var(--window-border-size)";
 
 /** One rule for the given parts of a window. */
-const rule = (window: string, parts: string[], ...declarations: string[]) =>
+export const rule = (
+	window: string,
+	parts: string[],
+	...declarations: string[]
+) =>
 	`${parts.map((part) => window + part).join(",\n")} { ${declarations.map((each) => `${each};`).join(" ")} }`;
 
 const lengthOf = (run: Run | null) => run?.length ?? 0;
@@ -129,7 +133,7 @@ function after(taken: number, of: number, count: number, extra: number) {
 }
 
 /** A side's pieces as layers of a `background`, the ends over the fills. */
-function sideLayers(
+export function sideLayers(
 	side: Side,
 	{ axis, across, offset, box, start, end }: Place,
 	name: string,
@@ -209,7 +213,7 @@ function sideLayers(
  * A `background` of the layers. One that needs `round()` follows the same one
  * without it, for a browser that does not have the function.
  */
-function background(layers: string[]): string[] {
+export function background(layers: string[]): string[] {
 	if (layers.length === 0) return ["background: none"];
 	const exact = layers.join(", ");
 	const plain = exact.replace(/round\(down, (.+?), 1px\)/g, "$1");
@@ -533,7 +537,7 @@ function windowRules(
  * title and its text. It takes no room of its own: the title's art is drawn
  * once, on the text's box, and the icon lies on it before the text.
  */
-function iconRules(
+export function iconRules(
 	window: string,
 	{ insets, titleRect, top }: FrameState,
 ): string[] {
@@ -967,7 +971,7 @@ export function growBoxRules(
 	scope: string,
 	art: ArtStore,
 ): Rules {
-	if (!kind || !active) return { reset: "", scheme: "" };
+	if (!active) return { reset: "", scheme: "" };
 	const window = `${scope} ${kind.selector}`;
 	const [dimmed, lit] = (["inactive", "active"] as const).map((state, i) => {
 		const image = growBox && source.element(growBox[i])?.image;
