@@ -62,3 +62,5 @@ docs/superpowers
 # The converter's fetched files, and its compiled `inherited` layer
 packages/kaleidoscope-converter/.work
 packages/kaleidoscope-converter/src/inherited.css
+# ...and its copy of the StuffIt decoder, whose own `dist` is committed
+!packages/kaleidoscope-converter/vendor/stuffit-wasm/dist
