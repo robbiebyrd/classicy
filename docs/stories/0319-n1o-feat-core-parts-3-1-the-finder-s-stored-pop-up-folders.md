@@ -3,11 +3,12 @@ id: 0319-n1o
 title: 'Core parts 3.1: The Finder''s stored pop-up folders'
 purpose: The Finder stores which folders' windows are pop-up windows, the entry follows a folder that is moved or renamed, and opening such a folder opens its closed window.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:43.392Z"
-updated: "2026-12-29T06:48:11.426Z"
+updated: "2026-12-29T15:55:34.110Z"
+started: "2026-12-29T15:55:34.110Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,6 +38,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 3.1: The Finder's stored pop-up folders

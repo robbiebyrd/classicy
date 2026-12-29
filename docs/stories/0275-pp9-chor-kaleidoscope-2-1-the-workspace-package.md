@@ -3,11 +3,12 @@ id: 0275-pp9
 title: 'Kaleidoscope 2.1: The workspace package'
 purpose: The workspace has the package `@classicy/kaleidoscope-converter`, at the shared version, with its manifest, its configs and its test projects.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:17.921Z"
-updated: "2026-12-29T03:59:17.921Z"
+updated: "2026-12-29T15:55:12.988Z"
+started: "2026-12-29T15:55:12.988Z"
 tags:
   - kaleidoscope
   - tooling
@@ -46,6 +47,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 2.1: The workspace package

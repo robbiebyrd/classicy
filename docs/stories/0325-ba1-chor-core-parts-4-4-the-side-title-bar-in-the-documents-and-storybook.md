@@ -3,12 +3,13 @@ id: 0325-ba1
 title: 'Core parts 4.4: The side title bar in the documents and Storybook'
 purpose: The reference, the architecture notes, Platinum's guide and Storybook show the side-titled utility window.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:51.959Z"
-updated: "2026-12-29T15:35:09.071Z"
+updated: "2026-12-29T16:06:50.807Z"
 started: "2026-12-29T15:35:09.070Z"
+completed: "2026-12-29T16:06:50.807Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,15 +38,15 @@ links:
     - ["0028-rsw", "included", ["4.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -84,9 +85,9 @@ Message: `docs(window): the side-titled utility window`. The full text is Step 5
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
-- [ ] The reference, the architecture notes, Platinum's guide and Storybook show the side-titled utility window.
-- [ ] The work is committed with the message section 4.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
+- [x] The reference, the architecture notes, Platinum's guide and Storybook show the side-titled utility window.
+- [x] The work is committed with the message section 4.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -100,3 +101,5 @@ Message: `docs(window): the side-titled utility window`. The full text is Step 5
 - `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
 
 ## Work Log
+
+### 2026-12-29T16:06:50.074Z - 4.4 built in cf4f32fc5: Storybook example UtilitySideTitleBar; the reference for titleBarSide, window.sideTitleBar, classicyWindowUtilitySide and the horizontal palette; architecture notes in windows.md and desktop-and-shell.md; a rule in Platinum's AGENTS.md. Deviations: the example sets minimumSize [120, 0] and idealSize [260, 160], because the default 300 minimum width overrode its size and its zoom box changed nothing; links to "Floating windows" go to the heading "Platinum's window chrome", since the bullet has no anchor. Measured in Storybook under Platinum: 184x104 open with a 10x100 bar, 14x104 collapsed, 264x164 zoomed; under System 7 and Windows 98 the bar is on top and the class is absent. After review: 4.4 review fix, commit e8bd4899be: desktop-and-shell.md, 04-12 and 04-01 now say a top-barred palette collapses to its bar only under `window.collapse: "shade"`; under `"minimize"` (Windows 98) it has no collapse box and does not collapse, in either orientation. Documents only, no new test (the behavior is already covered by ClassicyWindow.collapse.test.tsx).

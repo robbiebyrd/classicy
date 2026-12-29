@@ -3,11 +3,12 @@ id: 0272-rqe
 title: 'Kaleidoscope 1.6: The icon declarations in the reference'
 purpose: The asset reference describes the kinds of system icon the tree declares.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: XS
 created: "2026-12-29T03:59:15.973Z"
-updated: "2026-12-29T03:59:15.973Z"
+updated: "2026-12-29T16:01:01.295Z"
+started: "2026-12-29T16:01:01.295Z"
 tags:
   - kaleidoscope
   - docs
@@ -35,6 +36,8 @@ progress:
     status: pending
   "3":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 1.6: The icon declarations in the reference

@@ -3,12 +3,13 @@ id: 0324-txw
 title: 'Core parts 4.3: The palette and Platinum on the general bar'
 purpose: The Application Switcher's horizontal palette is a side-titled utility window, and Platinum's rules for its bar are on the general class, with every drawn value unchanged.
 type: impr
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:50.798Z"
-updated: "2026-12-29T14:33:05.516Z"
+updated: "2026-12-29T15:54:16.173Z"
 started: "2026-12-29T14:33:05.516Z"
+completed: "2026-12-29T15:54:16.173Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -41,19 +42,19 @@ links:
     - ["0028-rsw", "included", ["4.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -100,10 +101,10 @@ Message: `refactor(switcher): the horizontal palette is a side-titled utility wi
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/Extensions/ApplicationSwitcher && pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/windowChrome.css.test.ts src/ClassicyPlatinum.test.ts src/PlatinumEvidence.test.ts
-- [ ] The Application Switcher's horizontal palette is a side-titled utility window, and Platinum's rules for its bar are on the general class, with every drawn value unchanged.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/Extensions/ApplicationSwitcher && pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/windowChrome.css.test.ts src/ClassicyPlatinum.test.ts src/PlatinumEvidence.test.ts
+- [x] The Application Switcher's horizontal palette is a side-titled utility window, and Platinum's rules for its bar are on the general class, with every drawn value unchanged.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -121,3 +122,5 @@ Message: `refactor(switcher): the horizontal palette is a side-titled utility wi
 - `src/Appearance/vocabulary/ClassicyCascade.repo.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:54:14.645Z - Section 4.3 built in e908791f4: the palette passes `titleBarSide`, its sheet lost the side bar's layout, Platinum's layout has `window.sideTitleBar: true`, and its side bar rules moved to `_Window.scss` on the doubled `classicyWindowUtilitySide` class with every value unchanged, plus the two new contents rules. The cascade guard lost `HORIZONTAL`, its four ties and the unused `PALETTE_WINDOW`. Tests failed first (3 in the core, 7 in Platinum), then passed. Two tests did not fail first, as expected: the no-key test and the collapsed test that now reads the window's sheet. Browser before/after: no differing pixel in the Platinum palette's eight option combinations, their collapsed states, at the right edge and in a 560 px viewport, or in Windows 98's palette (one application in the list, so a wrapped row was not seen). A 300x200 side window under Platinum has a 10x200 bar, 288x198 contents, collapses to 14x204, and has a minimum of 21x30. Deviations: moved comments partly reworded, unused Sass variables deleted, two contents tests named by the builder. System 7's and Windows 98's full runs each had 4 timeouts in one file under load; each file passed alone at 60 s.

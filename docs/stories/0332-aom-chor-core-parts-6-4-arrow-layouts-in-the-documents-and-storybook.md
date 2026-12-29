@@ -3,12 +3,13 @@ id: 0332-aom
 title: 'Core parts 6.4: Arrow layouts in the documents and Storybook'
 purpose: The reference, the architecture notes and Storybook show the three arrow layouts, the preference, its action and the Themes tab's menu.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:02.919Z"
-updated: "2026-12-29T15:44:53.164Z"
+updated: "2026-12-29T15:59:36.794Z"
 started: "2026-12-29T15:44:53.164Z"
+completed: "2026-12-29T15:59:36.794Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,13 +38,13 @@ links:
     - ["0028-rsw", "included", ["6.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -78,9 +79,9 @@ Message: `docs(scroll-area): the three arrow layouts`. The full text is Step 4 o
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
-- [ ] The reference, the architecture notes and Storybook show the three arrow layouts, the preference, its action and the Themes tab's menu.
-- [ ] The work is committed with the message section 6.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
+- [x] The reference, the architecture notes and Storybook show the three arrow layouts, the preference, its action and the Themes tab's menu.
+- [x] The work is committed with the message section 6.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -93,3 +94,5 @@ Message: `docs(scroll-area): the three arrow layouts`. The full text is Step 4 o
 - `docs/architecture/controls.md` - Changed: How small bars and the arrow layouts work.
 
 ## Work Log
+
+### 2026-12-29T15:59:35.850Z - Built section 6.4 in 68b28d804: story DoubleArrows; the reference (02, 04-components, 08-02, 08-03, 08-06) and docs/architecture/controls.md now cover the scrollArrows preference, its action, resolveClassicyScrollArrows, the scrollBar.arrows key, the two twins (orders 12 and 28, confirmed in the browser), both desktop classes and the Themes tab's menu. Deviations: Platinum's list of declared layout keys in 08-03 was already incomplete and is now whole; the SplitArrows story's description names the menu item in place of the removed check box. Validation: 24 tests passed, story type check clean. Still open from 6.2 and 6.3: the thumb stays at the old track's place after a change between together and single, until the next scroll.

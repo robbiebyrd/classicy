@@ -3,12 +3,13 @@ id: 0331-u98
 title: 'Core parts 6.3: The Themes tab''s choice and Platinum''s two layouts'
 purpose: The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:02.034Z"
-updated: "2026-12-29T15:01:05.590Z"
+updated: "2026-12-29T15:51:57.314Z"
 started: "2026-12-29T15:01:05.590Z"
+completed: "2026-12-29T15:51:57.314Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,15 +38,15 @@ links:
     - ["0028-rsw", "included", ["6.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -84,10 +85,10 @@ Message: `feat(appearance): choose the scroll arrow layout on the Themes tab`. T
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx
-- [ ] The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx
+- [x] The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -101,3 +102,5 @@ Message: `feat(appearance): choose the scroll arrow layout on the Themes tab`. T
 - `src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:51:55.298Z - Built the Themes tab's scroll arrow menu (appearance_scroll_arrows, "Scroll arrows:") in place of the Smart Scrolling check box, wired to ClassicyDesktopSetScrollArrows, and Platinum's scrollBar.arrows ["together", "single"]; commit 6663637b4. Failing first: 10 core and 2 Platinum tests; passing: 1108 core, 1190 Platinum, tsc and storybook:typecheck exit 0. Deviation: three added tests of the real panel's wiring. Browser check: menu under Platinum only, choice stored and kept over package switches and a reload. Known and not fixed: after a change between the two layouts the thumb stays at the old offset until the next scroll (track starts at 159, thumb at 142), first reported by 6.2.

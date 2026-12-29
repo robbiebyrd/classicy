@@ -3,11 +3,12 @@ id: 0321-dbv
 title: 'Core parts 3.3: Platinum''s pop-up window'
 purpose: Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: L
 created: "2026-12-29T06:06:45.643Z"
-updated: "2026-12-29T06:48:22.344Z"
+updated: "2026-12-29T16:03:31.267Z"
+started: "2026-12-29T16:03:31.267Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -55,6 +56,8 @@ progress:
     status: pending
   "8":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 3.3: Platinum's pop-up window
