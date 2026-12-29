@@ -456,13 +456,14 @@ in `ClassicyWindow`.
 
 - **The effective kind.** `classicyWindowKind(windowType, layout)`
   (`Window/ClassicyWindowKind.ts`) turns the prop into the kind drawn:
-  `"popup"` only under `layout.window.popup`, never for a modal, else
-  `"document"`. `ClassicyWindow` works it out once, as `kind`; read that and
-  not the prop. The record holds the effective kind, since the code that
-  reads records (collapse-all, the palettes' rules, the taskbar's buttons)
-  sees neither the prop nor the layout. The window therefore registers again
-  (`ClassicyWindowOpen`) when `kind` differs from the one it last sent
-  (`sentKindRef`), and the reducer writes a valid `windowType` for a window
+  `"utility"` as asked, `"popup"` only under `layout.window.popup`, else
+  `"document"`. It does not know of modals: `ClassicyWindow` passes it
+  `"document"` in place of a modal's `"popup"`. The component works the kind
+  out once, as `kind`; read that and not the prop. The record holds the
+  effective kind, since the code that reads records (collapse-all, the
+  palettes' rules, the taskbar's buttons) sees neither the prop nor the
+  layout. The window therefore registers again (`ClassicyWindowOpen`) when
+  `kind` differs from the one it last sent (`sentKindRef`), and the reducer writes a valid `windowType` for a window
   it knows. A closed (not open) window waits until it is next open, because
   the reducer reopens a window that registers.
 - **Placed by `bottom`, its stored top kept.** The inline style is
@@ -519,8 +520,8 @@ in `ClassicyWindow`.
   | Constant | Pixels | What it is | Captures |
   | --- | --- | --- | --- |
   | `CLASSICY_POPUP_DOCK_BAND` | 20 | the band at the desktop's bottom that docks, by the pointer and not the grab | `…-drag-window-459`, `…-drag-window-460` (of 480) |
-  | `CLASSICY_POPUP_SLIDE_START` | 7 | how far across a closed tab slides | `…-drag-tab-slide` shows the slide |
-  | `CLASSICY_POPUP_LIFT_START` | 6 | how far up or down it lifts | `…-drag-tab-lift` shows the lift |
+  | `CLASSICY_POPUP_SLIDE_START` | 7 | how far across the pointer goes before a closed tab slides | `…-drag-tab-slide` shows the slide |
+  | `CLASSICY_POPUP_LIFT_START` | 6 | how far up or down the pointer goes before a closed tab lifts | `…-drag-tab-lift` shows the lift |
   | `CLASSICY_POPUP_TAB_OVERHANG` | 2 | how far past the desktop's left edge a tab may lie | none kept |
 
   The place where a lifted tab comes free is no constant: it is the tab's own

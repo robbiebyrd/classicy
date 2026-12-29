@@ -949,8 +949,9 @@ pixels.
   of the two it is; less than either is a click. An open window's tab has no
   such tolerance and does not slide: it lifts or lowers the window from the
   first pixel, and moved sideways alone it closes as at a click. The height
-  lasts until the window closes; the next click opens it at its full height.
-  Lowered as far as its closed place, the window closes. Let go in the menu
+  lasts until the window closes, and the next click opens it at its full
+  height; or until it is resized, which makes the height drawn the window's
+  own. Lowered as far as its closed place, the window closes. Let go in the menu
   bar or within four pixels of the desktop's sides, a tab has not moved, and
   the press counts as a click.
 - **Coming off the edge.** A tab lifted to the place it has with the window
@@ -965,9 +966,12 @@ pixels.
   20 pixels of the desktop, the dock band; a `modal` never does.
   `onPopupChange(true)` is called and the window closes to its tab. It is
   centered on the pointer and then held so that its tab lies on the desktop;
-  it keeps the top it had before the drag. While the pointer is in the band
-  the outline feedback draws a pop-up window's outline, its tab
-  (`drag-outline-tab`) and its body.
+  it keeps the top it had before the drag. Let go within four pixels of the
+  desktop's sides it does not dock: as in any drag, a release there moves
+  nothing. While the pointer is in the band the outline feedback draws a
+  pop-up window's outline: its body (`drag-outline`) with its tab on it
+  (`drag-outline-tab`) or, where no body fits under the tab, the tab alone as
+  `drag-outline`.
 
 `windowType="popup"` alone gives a window that is always a pop-up window. To
 let a person free it and dock it, keep the kind in a state of your own and
