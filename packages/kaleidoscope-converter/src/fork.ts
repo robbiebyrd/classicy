@@ -1,3 +1,4 @@
+import { MAX_IMAGE_PIXELS } from "./pixels.ts";
 import { notAScheme, SchemeReadError } from "./schemeReadError.ts";
 
 /**
@@ -8,6 +9,16 @@ export const MAX_FORK_BYTES = 33_554_432;
 
 /** The most resources a fork may list. */
 export const MAX_RESOURCES = 16_384;
+
+/**
+ * The most pixels a fork's pictures may come to, 32 Mi: 128 MiB decoded. A
+ * picture that several resources share counts once for each.
+ */
+export const MAX_FORK_PIXELS = 33_554_432;
+
+/** The types whose pictures say their own size: a color icon, a pattern. */
+const CICN = 0x6369636e;
+const PPAT = 0x70706174;
 
 /** Where a plain fork's data starts. */
 const DATA_AT = 256;
@@ -25,14 +36,34 @@ function section(bytes: Uint8Array, at: number, length: number): Uint8Array {
 	return bytes.subarray(at, at + length);
 }
 
+/**
+ * The pixels a resource's picture claims, which Scriptoscope allocates before
+ * it looks at the rows. Read as its reader does: a byte past the end is a 0.
+ */
+function claimedPixels(type: number, data: Uint8Array): number {
+	const byte = (at: number) => data[at] ?? 0;
+	const int16 = (at: number) => ((byte(at) << 24) >> 16) | byte(at + 1);
+	let map = 0;
+	if (type === PPAT) {
+		// Of the kinds of pattern, 1 and 2 have a pixel map.
+		if (data.length < 6 || ![1, 2].includes(int16(0))) return 0;
+		map = viewOf(data).getUint32(2);
+	} else if (type !== CICN) return 0;
+	const height = int16(map + 10) - int16(map + 6);
+	const width = int16(map + 12) - int16(map + 8);
+	return Math.abs(width * height);
+}
+
 /** Refuses a map whose resources come to more than the limits. */
 function checkResources(data: DataView, map: DataView): void {
 	const types = map.getUint16(24);
 	const typeCount = (map.getUint16(types) + 1) & 0xffff;
 	let resources = 0;
 	let total = 0;
+	let pixels = 0;
 	for (let type = 0; type < typeCount; type++) {
 		const typeAt = types + 2 + 8 * type;
+		const code = map.getUint32(typeAt);
 		const count = (map.getUint16(typeAt + 4) + 1) & 0xffff;
 		const list = types + map.getUint16(typeAt + 6);
 		resources += count;
@@ -50,6 +81,19 @@ function checkResources(data: DataView, map: DataView): void {
 			if (total > MAX_FORK_BYTES)
 				throw tooLarge(
 					`The file's resources come to more than the limit of ${MAX_FORK_BYTES} bytes.`,
+				);
+			const size = claimedPixels(
+				code,
+				new Uint8Array(data.buffer, data.byteOffset + dataAt + 4, length),
+			);
+			if (size > MAX_IMAGE_PIXELS)
+				throw tooLarge(
+					`The file holds a picture of ${size} pixels, over the limit of ${MAX_IMAGE_PIXELS}.`,
+				);
+			pixels += size;
+			if (pixels > MAX_FORK_PIXELS)
+				throw tooLarge(
+					`The file's pictures come to more than the limit of ${MAX_FORK_PIXELS} pixels.`,
 				);
 		}
 	}

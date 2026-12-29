@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MAX_FORK_BYTES, MAX_RESOURCES, plainFork } from "./fork.ts";
+import {
+	MAX_FORK_BYTES,
+	MAX_FORK_PIXELS,
+	MAX_RESOURCES,
+	plainFork,
+} from "./fork.ts";
+import { MAX_IMAGE_PIXELS } from "./pixels.ts";
 import { readScheme, SchemeReadError } from "./read.ts";
 
 const bytes = new Uint8Array(
@@ -13,7 +19,12 @@ const bytes = new Uint8Array(
 );
 
 /** A fork whose resources of one type all stand at the same data. */
-function sharedFork(data: Uint8Array, count: number, dataAt = 256): Uint8Array {
+function sharedFork(
+	data: Uint8Array,
+	count: number,
+	dataAt = 256,
+	type = "cicn",
+): Uint8Array {
 	const map = dataAt + 4 + data.length;
 	const mapLength = 38 + 12 * count;
 	const fork = new Uint8Array(map + mapLength);
@@ -26,7 +37,7 @@ function sharedFork(data: Uint8Array, count: number, dataAt = 256): Uint8Array {
 	fork.set(data, dataAt + 4);
 	view.setUint16(map + 24, 28);
 	view.setUint16(map + 26, mapLength);
-	fork.set(new TextEncoder().encode("cicn"), map + 30);
+	fork.set(new TextEncoder().encode(type), map + 30);
 	view.setUint16(map + 34, count - 1);
 	view.setUint16(map + 36, 10);
 	for (let i = 0; i < count; i++) {
@@ -34,6 +45,37 @@ function sharedFork(data: Uint8Array, count: number, dataAt = 256): Uint8Array {
 		view.setUint16(map + 40 + 12 * i, 0xffff);
 	}
 	return fork;
+}
+
+/** A pixel map's row length and its bounds, 4 bytes into the map. */
+function writeBounds(
+	view: DataView,
+	at: number,
+	[top, left, bottom, right]: number[],
+): void {
+	view.setUint16(at + 4, 0x8002); // two bytes a row, whatever the width
+	view.setInt16(at + 6, top);
+	view.setInt16(at + 8, left);
+	view.setInt16(at + 10, bottom);
+	view.setInt16(at + 12, right);
+}
+
+/** A pattern (`ppat`) whose rows are too short for its width. */
+function pattern(bounds: number[], kind = 1): Uint8Array {
+	const data = new Uint8Array(78);
+	const view = new DataView(data.buffer);
+	view.setUint16(0, kind);
+	view.setUint32(2, 28);
+	view.setUint32(6, 78);
+	writeBounds(view, 28, bounds);
+	return data;
+}
+
+/** The start of a color icon (`cicn`). */
+function icon(bounds: number[]): Uint8Array {
+	const data = new Uint8Array(82);
+	writeBounds(new DataView(data.buffer), 0, bounds);
+	return data;
 }
 
 function codeOf(run: () => unknown): string {
@@ -69,6 +111,47 @@ describe("plainFork", () => {
 		expect(codeOf(() => plainFork(sharedFork(data, most + 1)))).toBe(
 			"too-large",
 		);
+	});
+
+	it.each([
+		["ppat", pattern],
+		["cicn", icon],
+	] as const)("refuses a %s by the size it claims", (type, picture) => {
+		const code = (bounds: number[], count = 1) =>
+			codeOf(() => plainFork(sharedFork(picture(bounds), count, 256, type)));
+		expect(code([0, 0, 2048, 2048])).toBe("no error");
+		expect(code([0, 0, 2048, 2049])).toBe("too-large");
+		expect(code([0, 0, 32_767, 32_767])).toBe("too-large");
+		// Two negative sides make a positive size.
+		expect(code([32_767, 32_767, -32_768, -32_768])).toBe("too-large");
+		const most = MAX_FORK_PIXELS / MAX_IMAGE_PIXELS;
+		expect(code([0, 0, 2048, 2048], most)).toBe("no error");
+		expect(code([0, 0, 2048, 2048], most + 1)).toBe("too-large");
+	});
+
+	it("does not take another resource for a picture", () => {
+		const large = [0, 0, 32_767, 32_767];
+		// A plain pattern has no pixel map.
+		for (const [data, type] of [
+			[pattern(large, 0), "ppat"],
+			[icon(large), "cinf"],
+			[pattern(large).slice(0, 5), "ppat"],
+		] as const)
+			expect(codeOf(() => plainFork(sharedFork(data, 1, 256, type)))).toBe(
+				"no error",
+			);
+	});
+
+	it("reads a size that is cut off as Scriptoscope does", () => {
+		// The width's low byte is missing, which its reader takes for a 0.
+		const large = [0, 0, 32_767, 32_767];
+		for (const [data, type] of [
+			[icon(large).slice(0, 13), "cicn"],
+			[pattern(large).slice(0, 41), "ppat"],
+		] as const)
+			expect(codeOf(() => plainFork(sharedFork(data, 1, 256, type)))).toBe(
+				"too-large",
+			);
 	});
 
 	it("refuses more resources than a scheme can use", () => {
@@ -107,6 +190,11 @@ describe("readScheme on a crafted fork", () => {
 		await expect(
 			readScheme(sharedFork(new Uint8Array(1_572_864), 400)),
 		).rejects.toMatchObject({ code: "too-large" });
+	});
+
+	it("refuses a pattern whose rows are too short for its width", async () => {
+		const fork = sharedFork(pattern([0, 0, 32_767, 32_767]), 1, 256, "ppat");
+		await expect(readScheme(fork)).rejects.toMatchObject({ code: "too-large" });
 	});
 
 	it("reads what it checked, not a fork hidden in the header", async () => {
