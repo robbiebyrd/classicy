@@ -1,0 +1,391 @@
+// Platinum's pop-up window (`.classicyWindowPopup`, `layout.window.popup`),
+// as Mac OS 8.5's Finder draws one (resources/screenshots/mac-os-8.5/:
+// `platinum-85-popup-window-open.png` and `-closed.png`; the capture index
+// has every line's place). `_Window.scss` includes it at the end of its own
+// mixin, so every sheet that carries the window carries it, and its rules
+// follow the window's.
+@use "sass:list";
+@use "../mixins";
+@use "pkg:@classicy/classicy/scss/layout";
+
+// The frame beside the contents, from the inside out, as shadows of the
+// contents' own box: #AAAAAA at the left and #EEEEEE at the right, white and
+// #999999, the black line, and the #444444 shadow beyond it. Shadows moved
+// only across, so they are exactly as tall as the box and nothing hangs under
+// the desktop's edge. `$rise` lifts the four light ones a row, which leaves
+// the box's last row black from side to side, as 8.5 has it on the screen's
+// last row.
+@function popup-frame-sides($rise: 0) {
+  $line: var(--window-border-size);
+  $frame: var(--control-frame-width);
+  $edge: var(--control-bevel-md);
+
+  @return (
+    calc(#{$line} * -1) $rise 0 0 var(--color-system-04),
+    $line $rise 0 0 var(--color-system-01),
+    calc(#{$frame} * -1) $rise 0 0 var(--color-white),
+    $frame $rise 0 0 mixins.platinum-gray("9"),
+    calc(#{$edge} * -1) 0 0 0 var(--color-window-border),
+    $edge 0 0 0 var(--color-window-border),
+    var(--control-bevel-lg) 0 0 0 mixins.platinum-gray("4")
+  );
+}
+
+// The contents' share of the frame, and the header strip's: its own bevel
+// (`platinum-window-header`) in the same sides.
+@mixin popup-contents-frame {
+  box-shadow: popup-frame-sides(calc(var(--window-border-size) * -1));
+}
+
+@mixin popup-header-frame {
+  $line: var(--window-border-size);
+
+  box-shadow: list.join(
+    (
+      inset $line $line 0 0 var(--color-white),
+      inset calc(#{$line} * -1) calc(#{$line} * -1) 0 0 var(--color-system-04)
+    ),
+    popup-frame-sides()
+  );
+}
+
+// The frame's five rows over the contents, the foot of the title bar's box:
+// the black line, white, two rows of face and #AAAAAA, between the same sides
+// as the contents', with the shadow (the box's last column) from the third
+// row down.
+@function popup-frame-top() {
+  $line: var(--window-border-size);
+  $frame: var(--control-frame-width);
+  $edge: var(--control-bevel-md);
+  $rows: var(--control-bevel-lg);
+
+  @return (
+    layout.classicy-px-rect(var(--color-window-border), 0, 100%, $line, calc(#{$rows} + #{$line})),
+    layout.classicy-px-rect(var(--color-window-border), calc(100% - #{$line}), 100%, $line, calc(#{$rows} + #{$line})),
+    layout.classicy-px-rect(var(--color-window-border), 0, calc(100% - #{$rows}), calc(100% - #{$line}), $line),
+    layout.classicy-px-rect(mixins.platinum-gray("4"), 100%, 100%, $line, $edge),
+    layout.classicy-px-rect(var(--color-white), $line, calc(100% - #{$edge}), calc(100% - #{$rows}), $line),
+    layout.classicy-px-rect(var(--color-white), $line, 100%, $line, $rows),
+    layout.classicy-px-rect(mixins.platinum-gray("9"), calc(100% - #{$frame}), 100%, $line, $edge),
+    layout.classicy-px-rect(var(--color-system-04), $frame, 100%, calc(100% - #{$edge} - #{$edge}), $line),
+    layout.classicy-px-rect(var(--color-window-frame), $line, 100%, calc(100% - #{$edge}), $rows)
+  );
+}
+
+// The tab: a black line over three sides, its two top corners cut, white
+// inside it along the top and left, #999999 along the right, and the frame's
+// face.
+@function popup-tab() {
+  $line: var(--window-border-size);
+  $frame: var(--control-frame-width);
+  $inside: calc(100% - var(--control-bevel-lg));
+  $down: calc(100% - var(--control-frame-width));
+
+  @return (
+    layout.classicy-px-rect(var(--color-window-border), $frame, 0, $inside, $line),
+    layout.classicy-px-rect(var(--color-window-border), $line, $line, $line, $line),
+    layout.classicy-px-rect(var(--color-window-border), calc(100% - #{$line}), $line, $line, $line),
+    layout.classicy-px-rect(var(--color-window-border), 0, 100%, $line, $down),
+    layout.classicy-px-rect(var(--color-window-border), 100%, 100%, $line, $down),
+    layout.classicy-px-rect(var(--color-white), $frame, $line, $inside, $line),
+    layout.classicy-px-rect(var(--color-white), $frame, $frame, $line, $line),
+    layout.classicy-px-rect(var(--color-white), $line, 100%, $line, $down),
+    layout.classicy-px-rect(mixins.platinum-gray("9"), calc(100% - #{$line}), 100%, $line, $down),
+    layout.classicy-px-rect(var(--color-window-frame), $line, 100%, $down, $down)
+  );
+}
+
+// A corner handle: half its square in diagonal lines, a line at every second
+// pixel over the header strip's #DDDDDD, #555555 along the diagonal, then
+// white and #777777 by turns to the corner. Drawn a row at a time, since a
+// diagonal gradient blends: `--window-popup-handle-row` is the top row,
+// twelve pixels from the corner to the diagonal, and each row under it is
+// that one a pixel further out past the side.
+$handle-inks: (
+  var(--color-system-02),
+  var(--color-white),
+  var(--color-system-02),
+  mixins.platinum-gray("7"),
+  var(--color-system-02),
+  var(--color-white),
+  var(--color-system-02),
+  mixins.platinum-gray("7"),
+  var(--color-system-02),
+  var(--color-white),
+  var(--color-system-02),
+  mixins.platinum-gray("5")
+);
+
+@mixin popup-handle($side) {
+  $line: var(--window-border-size);
+  $rows: list.length($handle-inks);
+  $stops: ();
+  $layers: ();
+  $to: right;
+  @if $side == "right" {
+    $to: left;
+  }
+
+  @for $i from 0 to $rows {
+    $stops: list.append(
+      $stops,
+      list.nth($handle-inks, $i + 1) calc(#{$line} * #{$i}) calc(#{$line} * #{$i + 1}),
+      $separator: comma
+    );
+    $x: calc(#{$line} * #{-$i});
+    @if $side == "right" {
+      $x: calc(100% + #{$line} * #{$i});
+    }
+    $layers: list.append(
+      $layers,
+      var(--window-popup-handle-row) #{$x} calc(#{$line} * #{$i}) / 100% #{$line} no-repeat,
+      $separator: comma
+    );
+  }
+
+  --window-popup-handle-row: linear-gradient(to #{$to}, #{$stops});
+
+  #{$side}: calc(var(--control-bevel-md) + var(--control-bevel-md));
+  background: $layers;
+}
+
+@mixin windowPopup {
+  // Only the tab and the frame are drawn, not the box they are in: the strip
+  // beside the tab is the desktop's. The window's top is the tab's. Its
+  // padding is the frame's three pixels at the sides, none at the foot, which
+  // is the desktop's edge, and at the top the four rows the pop-up window is
+  // taller than the document window it was in the bar and the ring less, so
+  // its contents keep their size from one to the other.
+  .classicyWindow.classicyWindowPopup {
+    padding: var(--control-bevel-lg) var(--control-bevel-md) 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+
+    // What the contents leave: as in a document window, the title bar's rows
+    // (four more are the padding's) and the contents' own lines.
+    --window-contents-chrome-height: calc(
+      var(--window-title-bar-rows) + var(--window-border-size) + var(--window-border-size)
+    );
+    --window-contents-header-chrome-height: calc(
+      var(--window-title-bar-rows) + var(--control-row-height) + var(--control-bevel-lg) + var(--window-border-size)
+    );
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    // A window that does not scroll clips its contents, not its frame, which
+    // is a pixel wider than its box (the shadow). A closed one keeps the
+    // base's clip: its box is the tab's rows.
+    &:not(.collapsed) {
+      overflow: visible;
+    }
+
+    // Closed, the window is its tab's nineteen rows, the bar's less its last.
+    &.collapsed {
+      height: calc(var(--window-title-bar-rows) - var(--window-border-size) - var(--control-bevel-lg));
+    }
+
+    // The bar: the tab's nineteen rows and the frame's five, over the window's
+    // whole width and its shadow's column, the padding taken back. It lies
+    // over the contents' shadows, and under the header strip, which it does
+    // not meet.
+    > .classicyWindowTitleBar {
+      z-index: 1;
+      box-sizing: border-box;
+      justify-content: center;
+      height: calc(var(--window-title-bar-rows) + var(--control-bevel-lg));
+      margin: calc(var(--control-bevel-lg) * -1) calc(var(--control-bevel-lg) * -1) 0
+        calc(var(--control-bevel-md) * -1);
+      padding: 0;
+      background: popup-frame-top();
+    }
+
+    // The tab, the icon and the title in it, centered on the window less four
+    // pixels: the margin is twice that, the shadow's column the bar has at
+    // the right and one more, so that a tab that falls between two pixels
+    // takes the left one, as 8.5's does (the title bar's snap rounds a half
+    // up). The snap moves the tab itself here, not its icon and title.
+    > .classicyWindowTitleBar > .classicyWindowTitle {
+      left: var(--classicy-title-snap, 0);
+      box-sizing: border-box;
+      height: calc(var(--window-title-bar-rows) - var(--window-border-size));
+      margin-right: calc(var(--control-bevel-lg) + var(--control-bevel-lg) + var(--control-frame-width));
+      padding: var(--control-bevel-md) calc(var(--window-control-size) + var(--window-border-size)) 0
+        calc(var(--control-bevel-md) + var(--control-bevel-lg));
+      background: popup-tab();
+      // #444444 beside the tab, from its fifth row to its last.
+      box-shadow: var(--control-bevel-md) var(--control-frame-width) 0 calc(var(--control-frame-width) * -1)
+        mixins.platinum-gray("4");
+
+      // The tab's foot, on the frame's black line: #999999 but for its first
+      // pixel. A closed window's box ends above it.
+      &::after {
+        position: absolute;
+        inset: 100% var(--window-border-size) auto var(--window-border-size);
+        height: var(--window-border-size);
+        content: "";
+        background:
+          layout.classicy-px-rect(var(--color-window-frame), 0, 0, var(--window-border-size), 100%),
+          layout.classicy-px-rect(mixins.platinum-gray("9"), 0, 0, 100%, 100%);
+        pointer-events: none;
+      }
+
+      // No bands either side of the title, and none of their stripes.
+      .classicyWindowTitleCenter,
+      .classicyWindowTitleLeft,
+      .classicyWindowTitleRight {
+        flex: none;
+        width: 0;
+        margin: 0;
+        background: none;
+      }
+
+      > .classicyWindowIcon {
+        left: 0;
+        margin: 0;
+      }
+
+      > .classicyWindowTitleText {
+        left: 0;
+      }
+    }
+
+    > .classicyWindowContents {
+      @include popup-contents-frame;
+    }
+
+    > .classicyWindowHeader {
+      @include popup-header-frame;
+
+      // Its far corner is #EEEEEE here, where a document window's is its face.
+      &::before {
+        background-color: var(--color-system-01);
+      }
+    }
+  }
+
+  // The frame takes presses, as a document window's does. It is drawn on the
+  // bar and beyond the contents' sides, and the core lets presses through both
+  // the bar and the root, so that they reach the desktop beside the tab: a
+  // clear layer over the window's box, from the frame's top line down and
+  // under everything the window holds, takes them for the root. A closed
+  // window draws no frame and has none. The class repeated to stay in a window
+  // that is not the active one, whose own rule takes its pseudo-elements away.
+  .classicyWindow.classicyWindow.classicyWindowPopup:not(.collapsed)::before {
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--window-title-bar-rows) - var(--window-border-size)) 0 0;
+    width: auto;
+    height: auto;
+    content: "";
+    background: none;
+    pointer-events: auto;
+  }
+
+  // The two corner handles, in the header strip: six pixels in from the
+  // window's sides and three rows under the line over the strip. They draw
+  // their own face where a window has no strip. The class repeated to stay
+  // drawn in a window that is not the active one, whose own rule takes a grow
+  // box's art away (`_Window.scss`, five).
+  .classicyWindow.classicyWindow.classicyWindowPopup {
+    > .classicyWindowResizer[data-classicy-corner="top-left"],
+    > .classicyWindowResizer[data-classicy-corner="top-right"] {
+      top: calc(var(--window-title-bar-rows) + var(--control-bevel-lg) + var(--control-bevel-md));
+      width: var(--window-control-size);
+      height: var(--window-control-size);
+
+      &::before {
+        content: none;
+      }
+    }
+
+    > .classicyWindowResizer[data-classicy-corner="top-left"] {
+      @include popup-handle("left");
+    }
+
+    > .classicyWindowResizer[data-classicy-corner="top-right"] {
+      @include popup-handle("right");
+    }
+  }
+
+  // Not the active window, it looks the same: a closed one keeps its colors
+  // and its black title (`platinum-85-popup-window-closed.png`), and an open
+  // one closes as it loses the front, so 8.5 has no other form of it. Four
+  // classes, as many as the window's own inactive rule (`_Window.scss`), which
+  // these follow.
+  .classicyWindow.classicyWindow.classicyWindowPopup.inactive {
+    border: none;
+    background: none;
+    box-shadow: none;
+
+    > .classicyWindowTitleBar {
+      .classicyWindowTitleText {
+        color: var(--color-black);
+      }
+
+      .classicyWindowIcon img {
+        filter: none;
+      }
+
+      .classicyWindowIconVolume {
+        visibility: visible;
+      }
+    }
+
+    > .classicyWindowContents {
+      border-color: var(--color-window-border);
+
+      @include popup-contents-frame;
+    }
+
+    > .classicyWindowHeader {
+      border-color: var(--color-window-border);
+      background-color: var(--color-system-02);
+      color: inherit;
+
+      @include popup-header-frame;
+
+      &::before,
+      &::after {
+        content: "";
+      }
+    }
+  }
+
+  // A dragged pop-up window's outline (`platinum-85-popup-drag-tab-lift.png`):
+  // its tab's, the drag outline's band on three sides, standing on its body's,
+  // whose top line is left out between the tab's two. The core gives the tab's
+  // place on the body; with none (any other window) the rectangle is empty and
+  // the band whole.
+  [data-classicy-part="drag-outline-tab"] {
+    @include mixins.platinum-xor-checker-frame(var(--drag-outline-width), var(--drag-outline-tile-size));
+
+    padding-bottom: 0;
+  }
+
+  [data-classicy-part="drag-outline"] {
+    $pens: calc(var(--drag-outline-width) + var(--drag-outline-width));
+
+    mask:
+      layout.classicy-px-rect(
+        var(--color-black),
+        calc(var(--classicy-drag-outline-tab-left, 0px) + var(--drag-outline-width)),
+        0,
+        calc(var(--classicy-drag-outline-tab-width, #{$pens}) - #{$pens}),
+        var(--drag-outline-width)
+      ),
+      linear-gradient(var(--color-black), var(--color-black)) content-box,
+      linear-gradient(var(--color-black), var(--color-black));
+    mask-composite: exclude;
+  }
+
+  // With a tab the body is docked, its foot the desktop's edge: no line along
+  // it. Only such a body carries the tab's width in its inline style (no
+  // `:has()`, which the browser floor lacks).
+  [data-classicy-part="drag-outline"][style*="--classicy-drag-outline-tab-width"] {
+    padding-bottom: 0;
+  }
+}

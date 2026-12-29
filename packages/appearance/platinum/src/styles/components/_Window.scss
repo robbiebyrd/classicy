@@ -5,6 +5,7 @@
 // same element) is moved here too, after what it overrides, because from the
 // package layer the moved look would beat it whatever its specificity.
 @use "../mixins";
+@use "WindowPopup";
 
 // A one-pixel square in each far corner (top right and bottom left) of a
 // positioned box, `$inset` in from its edges: the bevels' corner pixels,
@@ -150,8 +151,9 @@
   // frame's face in a document window, as 8.1 draws them: a square a border
   // width wide over each end of the bevel's shadows. Not on a modal dialog
   // box, whose title bar and contents cover the bevel with their own, nor
-  // on a floating window, which draws its own corner.
-  .classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility) {
+  // on a floating window, which draws its own corner, nor on a pop-up window,
+  // which draws its own frame (`_WindowPopup.scss`).
+  .classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility):not(.classicyWindowPopup) {
     @include frame-corners(0, var(--color-window-frame));
 
     &::before,
@@ -645,4 +647,7 @@
   .classicyWindowContentsFramedDimmed {
     border-color: var(--color-system-05);
   }
+
+  // The pop-up window, after every rule it changes.
+  @include WindowPopup.windowPopup;
 }

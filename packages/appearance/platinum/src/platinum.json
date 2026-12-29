@@ -2241,7 +2241,8 @@
 			"dragFeedback": "outline",
 			"centering": "wholePixel",
 			"finderAlerts": "finderMovable",
-			"sideTitleBar": true
+			"sideTitleBar": true,
+			"popup": true
 		},
 		"menuBar": {
 			"placement": "screen"
