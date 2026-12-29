@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:48.378Z"
-updated: "2026-12-29T03:59:48.378Z"
+updated: "2026-12-29T04:32:41.163Z"
 tags:
   - kaleidoscope
   - controls
@@ -51,7 +51,7 @@ progress:
 
 ## Problem Statement
 
-The rows `button.push`, `button.default-ring` and the three sizes of bevel button need their converter, added to `PARTS`. The section was written before the push button changed on `main`, so it starts with a step that reads the current files again.
+The rows `button.push`, `button.default-ring` and the three sizes of bevel button need their converter, added to `PARTS`. The section was checked against `main` after the push button changed there (pull request 419): the converter leaves a push button's size to the core and to Platinum.
 
 This story is section 6.2 of implementation plan `0026-dxy` ("Push buttons and bevel buttons"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
 

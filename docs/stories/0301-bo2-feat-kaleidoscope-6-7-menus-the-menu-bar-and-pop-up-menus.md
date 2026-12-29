@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:55.278Z"
-updated: "2026-12-29T03:59:55.278Z"
+updated: "2026-12-29T04:32:47.389Z"
 tags:
   - kaleidoscope
   - controls
@@ -48,7 +48,7 @@ progress:
 
 ## Problem Statement
 
-The rows `menu-bar`, `menu`, `menu.solo` and `popup-menu` need their converter. Scriptoscope has no drawing to check them against, so each is reported as `unchecked`. The section was written before the pop-up menu changed on `main`, so it starts with a step that reads the current files again.
+The rows `menu-bar`, `menu`, `menu.solo` and `popup-menu` need their converter. Scriptoscope has no drawing to check them against, so each is reported as `unchecked`. The section was checked against `main` after the pop-up menu changed there (pull request 419): the reset also clears the second drawing of an open indicator.
 
 This story is section 6.7 of implementation plan `0026-dxy` ("Menus, the menu bar and pop-up menus"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
 

@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:53.371Z"
-updated: "2026-12-29T03:59:53.371Z"
+updated: "2026-12-29T04:32:43.871Z"
 tags:
   - kaleidoscope
   - controls
@@ -50,7 +50,7 @@ progress:
 
 ## Problem Statement
 
-The rows `tabs.large`, `tabs.small`, `tabs.pane`, `window.header`, `list.header`, `list.colors`, `desktop.text` and `dialog.colors` need their converter. The section was written before the tab control changed on `main`, so it starts with a step that reads the current files again.
+The rows `tabs.large`, `tabs.small`, `tabs.pane`, `window.header`, `list.header`, `list.colors`, `desktop.text` and `dialog.colors` need their converter. The section was checked against `main` after Platinum's tab control was redrawn (pull request 420): a tab's height goes on its wrapper and on its button, and the strip laps the pane by the front tab's extra rows.
 
 This story is section 6.6 of implementation plan `0026-dxy` ("Tabs, the window header and lists"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0025-azx`).
 
