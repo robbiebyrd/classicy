@@ -11,7 +11,7 @@ Every icon, system-art key, cursor, alert sound and window color the System 7 Ap
 | Section | Rows | Your work |
 | --- | --- | --- |
 | Icons | 356 keys | 66 export (up to 4 WebP files each; the Map control panel's world map is a picture, one file at both depths); 143 reuse and 147 core need nothing. Every ID is settled (each row's Source); five exports became reuses, their files not in the 7.5.5 install |
-| System art | 54 keys | the export and crop rows |
+| System art | 66 keys | the export and crop rows |
 | Cursors | 13 roles | 3 exports (`CURS` 1, 2, 4) |
 | Sounds | 6 alerts | Done: 5 sampled `snd ` written as WAV, Simple Beep rendered from its synthesizer commands, and one copy (plan 0018-dbd §4.2) |
 | Window colors | `wctb` and `cctb` | Done: both tables read, 6 screen colors sampled, the color theme's tokens mapped (plan 0018-dbd §4.2) |
@@ -695,6 +695,10 @@ Every `ClassicySystemArtKey` (`src/Appearance/ClassicyAssetRegistry.ts`; Platinu
 | — | `taskbarPreviewShadow` | The same preview's ButtonShadow mask | core | None, as `taskbarPreview` | — | — |
 | — | `findAnimation` | Find: All Files' search animation (the Windows shell's `find.window` "filesOrFolders") | core | None: System 7 offers Find File, and the default package registers none, so nothing draws it | — | — |
 | — | `helpButtonPressed` | A held Help button's icon (Platinum's, Mac OS 8.5's darkened question mark) | core | None: only Platinum's stylesheet reads it (`--classicy-art-help-button-pressed`), so System 7 draws nothing from it; its Help button keeps its own glyph pressed | — | — |
+| — | `sharedBadge` | A shared item's badge | core | None: nothing draws this badge yet, and the default package registers none | — | — |
+| — | `mountedBadge` | A mounted item's badge | core | None: nothing draws this badge yet, and the default package registers none | — | — |
+| — | `lockedBadge` | A locked item's badge | core | None: nothing draws this badge yet, and the default package registers none | — | — |
+| — | `scriptBadge` | The badge of an item with a script attached | core | None: nothing draws this badge yet, and the default package registers none | — | — |
 
 ## Cursors
 

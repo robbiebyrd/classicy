@@ -400,7 +400,7 @@ Moved: [Upgrading: package knobs and the pixel-literal purge (Part H)](../upgrad
 
 ### System art
 
-`ClassicySystemArtKey` is a union of 60 keys. Platinum registers 45 of them;
+`ClassicySystemArtKey` is a union of 66 keys. Platinum registers 46 of them;
 the rest resolve to `undefined` and their consumers fall back to the stylesheet
 default (or draw nothing). Each registered entry is published on the desktop
 root as `--classicy-art-<kebab-key>` (pixel art excepted: its
@@ -422,7 +422,11 @@ root as `--classicy-art-<kebab-key>` (pixel art excepted: its
 | `halftone`, `halftoneLarge` | the open-icon dot pattern (the mask of `platinum-halftone`'s `::before`, no fallback) and the pre-boot dither |
 | `controlStripTab`, `controlStripCollapse`, `controlStripScrollLeft`, `controlStripScrollLeftDisabled`, `controlStripScrollRight`, `controlStripScrollRightDisabled`, `controlStripModuleArrow`, `popUpSliderTrack`, `popUpSliderThumb` | `ClassicyPixelArt` rows (`<ClassicyPixelArt art={key} />`, `useClassicyPixelArtRows`) |
 
-Unregistered by Platinum (16 keys): `zoomGlyph`, `collapseGlyph` (images a package may lay over its control boxes' faces; Platinum draws its glyphs as background layers, so registers neither), `newFolderGlyph` (pixel art the file
+`sharedBadge`, `mountedBadge`, `lockedBadge` and `scriptBadge` are badges a
+package may register beside `aliasBadge`; nothing draws them yet, and no package
+of this repository registers them.
+
+Unregistered by Platinum (20 keys): the four badges above, `zoomGlyph`, `collapseGlyph` (images a package may lay over its control boxes' faces; Platinum draws its glyphs as background layers, so registers neither), `newFolderGlyph` (pixel art the file
 dialog's New Folder button draws after "New", in its part
 `classicyFileDialogNewGlyph`, which the base sheet hides; System 7 shows it
 and hides the noun part `classicyFileDialogNewNoun`), `openFolderIcon` (the
