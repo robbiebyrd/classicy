@@ -2769,6 +2769,10 @@ describe("Platinum's title bars at any control size", () => {
 
 // Re-review finding 14: parts of the earlier fix that no test pinned.
 describe("Platinum's chrome: the parts the re-review found unpinned", () => {
+	const SIDE =
+		".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.classicyWindowUtilitySide";
+	const SIDE_BAR = `${SIDE} > .classicyWindowTitleBar`;
+
 	it("shifts every window onto the device grid by the hook's margins (base sheet, M20)", () => {
 		const snap = ruleOf(base, ".classicyWindow.classicyWindow");
 		expect(snap["margin-left"]).toBe("var(--classicy-window-snap-x, 0)");
@@ -2830,12 +2834,10 @@ describe("Platinum's chrome: the parts the re-review found unpinned", () => {
 	});
 
 	it("draws the horizontal palette's bar ten columns wide, its collapse glyph turned down it (M33, M34)", () => {
-		const palette =
-			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette.classicyApplicationSwitcherHorizontal > .classicyWindowTitleBar";
-		const bar = rule(palette);
+		const bar = rule(SIDE_BAR);
 		expect(px(bar.width)).toBe(W.utilityTitleBarHeight);
 		expect(px(bar["min-width"])).toBe(10);
-		const glyph = rule(`${palette} .classicyWindowCollapseBox`).background;
+		const glyph = rule(`${SIDE_BAR} .classicyWindowCollapseBox`).background;
 		// Down the box: two one-pixel columns the box's height.
 		expect(glyph).toContain(
 			"calc(var(--window-utility-control-box-glyph-inset) - var(--control-frame-width)) 0/var(--window-border-size) 100% no-repeat",
@@ -2843,5 +2845,31 @@ describe("Platinum's chrome: the parts the re-review found unpinned", () => {
 		expect(glyph).toContain(
 			"var(--window-utility-control-box-glyph-inset) 0/var(--window-border-size) 100% no-repeat",
 		);
+	});
+
+	it("draws any side-titled utility window as the palette's", () => {
+		// Every rule that sizes a side bar, by the class alone.
+		const selectors = [...flat.matchAll(/\n([^\n{}]+) \{\n([^}]*)\}/g)]
+			.filter(
+				([, selector, body]) =>
+					selector.endsWith(" > .classicyWindowTitleBar") &&
+					selector.includes(".classicyWindowUtilitySide") &&
+					/(^|\n)min-width: /.test(body),
+			)
+			.map(([, selector]) => selector);
+		expect(selectors).toEqual([`${P} ${SIDE_BAR}`]);
+		expect(selectors[0]).not.toContain("classicyApplicationSwitcher");
+	});
+
+	// The windoid sets its contents' height, margin and border for a bar on
+	// top; the palette alone undid them.
+	it("lets a side-titled window's contents stand beside its bar", () => {
+		expect(rule(`${SIDE} > .classicyWindowContents`).height).toBe("auto");
+	});
+
+	it("leaves a collapsed side-titled window's contents no width", () => {
+		const contents = rule(`${SIDE}.collapsed > .classicyWindowContents`);
+		expect(contents.margin).toBe("0");
+		expect(contents.border).toBe("0");
 	});
 });

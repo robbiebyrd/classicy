@@ -134,6 +134,7 @@ describe("ClassicyDesktop layout", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				sideTitleBar: true,
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },

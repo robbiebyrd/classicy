@@ -121,6 +121,7 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				sideTitleBar: true,
 			},
 			slider: { thumbDrag: "onRelease" },
 			// Mac OS 8.5's Navigation Services file dialogs.
@@ -314,6 +315,7 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				sideTitleBar: true,
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },

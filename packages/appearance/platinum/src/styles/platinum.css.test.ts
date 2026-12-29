@@ -1767,11 +1767,27 @@ describe("platinum.scss (compiled)", () => {
 			rule(`${P} .classicyWindow.classicyWindowUtility.collapsed`).props.height,
 		).toBe("var(--window-utility-title-bar-height)");
 		expect(
-			winningHeight([...root, "classicyApplicationSwitcherHorizontal"])?.value,
+			winningHeight([
+				...root,
+				"classicyApplicationSwitcherHorizontal",
+				"classicyWindowUtilitySide",
+			])?.value,
 		).toBe("auto");
 		expect(winningHeight(root)?.value).toBe(
 			"calc(var(--window-utility-title-bar-height) + var(--window-border-size) + var(--window-border-size))",
 		);
+	});
+
+	// The palette's windoid rules come later in the sheet, so the side bar's
+	// must outrank them.
+	it("keeps the side bar's rules above the palette's own windoid rules", () => {
+		const own = `${P} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette > .classicyWindowTitleBar`;
+		const side = `${P} .classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.classicyWindowUtilitySide > .classicyWindowTitleBar`;
+		expect(rule(own).props["min-height"]).toBeDefined();
+		expect(rule(side).props.width).toBe(
+			"var(--window-utility-title-bar-height)",
+		);
+		expect(compareSpecificity(side, own)).toBeGreaterThan(0);
 	});
 
 	// The inactive window's scroll-bar rules targeted the window root, which

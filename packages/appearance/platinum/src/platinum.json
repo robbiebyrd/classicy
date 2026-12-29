@@ -2237,7 +2237,8 @@
 			"growBoxCorner": "bottom-right",
 			"dragFeedback": "outline",
 			"centering": "wholePixel",
-			"finderAlerts": "finderMovable"
+			"finderAlerts": "finderMovable",
+			"sideTitleBar": true
 		},
 		"menuBar": {
 			"placement": "screen"
