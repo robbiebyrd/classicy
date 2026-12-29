@@ -22,6 +22,8 @@ const mockDispatch = vi.hoisted(() => vi.fn());
 const mockPlayer = vi.hoisted(() => vi.fn());
 // Lets a test collapse the window's stored record.
 const mockCollapsed = vi.hoisted(() => ({ value: false }));
+// The size of the window's stored record.
+const mockSize = vi.hoisted(() => ({ value: [300, 200] as [number, number] }));
 
 vi.mock(
 	"@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils",
@@ -46,7 +48,7 @@ vi.mock(
 										resizing: false,
 										zoomed: false,
 										closed: false,
-										size: [300, 200] as [number, number],
+										size: mockSize.value,
 										position: [110, 110] as [number, number],
 										minimumSize: [0, 0] as [number, number],
 										menuBar: [] as unknown[],
@@ -102,7 +104,10 @@ const renderRoot = (
 const isSide = (root: HTMLElement) =>
 	root.classList.contains("classicyWindowUtilitySide");
 
-const registerPackage = (sideTitleBar: boolean) => {
+const registerPackage = (
+	sideTitleBar: boolean,
+	centering?: "exact" | "wholePixel",
+) => {
 	resetClassicyAppearancePackagesForTests();
 	registerClassicyAppearancePackage({
 		id: "test-side-title-bar",
@@ -118,6 +123,7 @@ const registerPackage = (sideTitleBar: boolean) => {
 			window: {
 				...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window,
 				...(sideTitleBar ? { sideTitleBar: true } : {}),
+				...(centering ? { centering } : {}),
 			},
 		},
 	});
@@ -126,6 +132,7 @@ const registerPackage = (sideTitleBar: boolean) => {
 describe("ClassicyWindow titleBarSide", () => {
 	beforeEach(() => {
 		mockCollapsed.value = false;
+		mockSize.value = [300, 200];
 		registerPackage(true);
 	});
 	afterEach(() => {
@@ -201,6 +208,135 @@ describe("ClassicyWindow titleBarSide", () => {
 		const top = renderRoot({ windowType: "utility", titleBarSide: "top" });
 		expect(top.style.width).toBe("300px");
 		expect(top.style.height).toBe("");
+	});
+
+	// A window sized by its contents, `openHeight` tall as the open window lays
+	// it out: at its contents' width, under its width cap. Contents squeezed
+	// to no width wrap at every word, and are 402 tall.
+	const mockContentSized = (openHeight: number) => {
+		mockSize.value = [0, 0];
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: Element) {
+				if (!(this instanceof HTMLElement) || !this.matches(".classicyWindow"))
+					return new DOMRect(0, 0, 0, 0);
+				const { width, height, maxWidth } = this.style;
+				const open =
+					!this.classList.contains("collapsed") &&
+					width === "auto" &&
+					maxWidth.startsWith("calc(");
+				if (height !== "auto")
+					return new DOMRect(0, 0, 18, Number.parseFloat(height));
+				return open
+					? new DOMRect(0, 0, 400, openHeight)
+					: new DOMRect(0, 0, 18, 402);
+			},
+		);
+	};
+	const sideWindow = (titleBarSide: "top" | "left" = "left") => (
+		<ClassicyWindow
+			id="TestWindow"
+			appId="TestApp"
+			title="Test"
+			windowType="utility"
+			resizable={false}
+			initialSize={mockSize.value}
+			minimumSize={[0, 40]}
+			titleBarSide={titleBarSide}
+		>
+			<p>content</p>
+		</ClassicyWindow>
+	);
+	const theRoot = () => {
+		const root = document.querySelector<HTMLElement>(".classicyWindow");
+		if (!root) throw new Error("no window drawn");
+		return root;
+	};
+
+	it("keeps the height its contents gave it when collapsed", () => {
+		mockContentSized(78);
+		const view = render(sideWindow());
+		expect(theRoot().style.height).toBe("auto");
+		mockCollapsed.value = true;
+		view.rerender(sideWindow());
+		expect(theRoot().classList.contains("collapsed")).toBe(true);
+		expect(theRoot().style.height).toBe("78px");
+		// What the measurement set is taken back.
+		expect(theRoot().style.width).toBe("");
+		expect(theRoot().style.minWidth).toBe("0px");
+		expect(theRoot().style.maxWidth).toBe("");
+		mockCollapsed.value = false;
+		view.rerender(sideWindow());
+		expect(theRoot().style.height).toBe("auto");
+	});
+
+	it("has the height its contents give it when it is drawn collapsed first", () => {
+		mockContentSized(78);
+		mockCollapsed.value = true;
+		render(sideWindow());
+		expect(theRoot().style.height).toBe("78px");
+		expect(theRoot().classList.contains("collapsed")).toBe(true);
+	});
+
+	it("keeps that height on whole pixels under a package that lays windows on them", () => {
+		registerPackage(true, "wholePixel");
+		mockContentSized(77.5);
+		mockCollapsed.value = true;
+		render(sideWindow());
+		expect(theRoot().style.height).toBe("78px");
+	});
+
+	it("keeps its height cap when collapsed, and drops its width cap", () => {
+		const view = render(sideWindow());
+		const open = theRoot().style.maxHeight;
+		expect(open).toContain("calc(");
+		expect(theRoot().style.maxWidth).toContain("calc(");
+		mockCollapsed.value = true;
+		view.rerender(sideWindow());
+		expect(theRoot().style.maxHeight).toBe(open);
+		expect(theRoot().style.maxWidth).toBe("");
+		view.rerender(sideWindow("top"));
+		expect(theRoot().style.maxHeight).toBe("");
+		expect(theRoot().style.maxWidth).toBe("");
+	});
+
+	// Drawn collapsed first (a page reloaded), it has not been measured open.
+	it("counts its frame in the height cap when it is drawn collapsed first", () => {
+		const style = { padding: "3px", borderStyle: "solid", borderWidth: "1px" };
+		const ui = () => (
+			<ClassicyWindow
+				id="TestWindow"
+				appId="TestApp"
+				title="Test"
+				windowType="utility"
+				titleBarSide="left"
+				style={style}
+			>
+				<p>content</p>
+			</ClassicyWindow>
+		);
+		const view = render(ui());
+		const open = theRoot().style.maxHeight;
+		expect(open).toContain(" - 8px");
+		view.unmount();
+		mockCollapsed.value = true;
+		render(ui());
+		expect(theRoot().style.maxHeight).toBe(open);
+	});
+
+	it("keeps its minimum height when collapsed, and follows a change of side", () => {
+		mockCollapsed.value = true;
+		const view = render(sideWindow("top"));
+		const inline = () => {
+			const { width, height, minHeight } = theRoot().style;
+			return { width, height, minHeight };
+		};
+		expect(inline()).toEqual({ width: "300px", height: "", minHeight: "0px" });
+		view.rerender(sideWindow("left"));
+		expect(inline()).toEqual({
+			width: "",
+			height: "200px",
+			minHeight: "40px",
+		});
 	});
 
 	// `ClassicyWindow.tsx` writes the class as a literal, for the guard of

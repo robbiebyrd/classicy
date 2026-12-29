@@ -61,7 +61,10 @@ import {
 	getAppWindow,
 	listAppWindows,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
-import { useClassicyWholePixelWindow } from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
+import {
+	classicyWholePixelShortfall,
+	useClassicyWholePixelWindow,
+} from "@/SystemFolder/SystemResources/Window/useClassicyWholePixelWindow.internal";
 
 // Pixels the pointer must travel with the button held before a title bar
 // mousedown becomes a window drag; anything less is treated as a click.
@@ -2288,12 +2291,13 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// the desktop, as a zoom's standard state does. Measured once the window
 	// is laid out, again when what draws its frame or shadow may change (the
 	// theme, the package, the window's kind, its activation); it does not
-	// depend on the window's size or place.
+	// depend on the window's size or place. A collapsed window needs none,
+	// but for a side-titled one, which keeps its height cap.
 	const [frameReach, setFrameReach] = useState<[number, number]>([0, 0]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on what draws the frame and its shadow (the theme, the package, the window's kind and activation), not on the size or place, which the measurement does not depend on
 	useLayoutEffect(() => {
 		const el = windowRef.current;
-		if (!el || ws.collapsed || ws.closed) return;
+		if (!el || (ws.collapsed && !sideBar) || ws.closed) return;
 		const next = classicyWindowFrameReach(el);
 		setFrameReach((prev) =>
 			prev[0] === next[0] && prev[1] === next[1] ? prev : next,
@@ -2306,6 +2310,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		packageId,
 		menuBarPlacement,
 		windowType,
+		sideBar,
 		modal,
 	]);
 	// Where the window's size caps (windowStyle) count the room from: its
@@ -2452,6 +2457,55 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.maxHeight = maxHeight;
 		return [rect.width, rect.height];
 	};
+
+	// The width cap (windowStyle, which says what it counts), also set while
+	// a collapsed window is measured as the open one it was (below).
+	const maxWidthCap = `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`;
+
+	// The height a side-titled window sized by its contents (`height: auto`)
+	// keeps while it is shaded: the one it has open. Its hidden contents give
+	// it no width, and so wrap at every word and grow taller; left to size
+	// it, they would. Measured in the commit that shades it (or draws it
+	// shaded, after a reload), laid out for the moment as when open, and
+	// drawn before the browser paints. Null until then, and while it cannot
+	// be measured (a hidden app's window, jsdom).
+	const [sideShadedHeight, setSideShadedHeight] = useState<number | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run when the window is shaded, its element changes or its app is shown, and when what lays it out open may change (the theme, the package, its frame); the rest is read as it is then
+	useLayoutEffect(() => {
+		const el = windowRef.current;
+		if (!el || !shaded || !sideBar || size[1] !== 0) return;
+		const { width, height, minWidth, maxWidth } = el.style;
+		el.classList.remove("collapsed");
+		el.style.width = size[0] === 0 ? "auto" : `${size[0]}px`;
+		el.style.height = "auto";
+		el.style.minWidth = `${drawnMinimumSize[0]}px`;
+		el.style.maxWidth = maxWidthCap;
+		const drawn = classicyWindowContentSize(el)[1];
+		// The fraction `useClassicyWholePixelWindow` gives the open window.
+		const fraction =
+			centering === "wholePixel"
+				? classicyWholePixelShortfall(
+						el.getBoundingClientRect().height,
+						window.devicePixelRatio || 1,
+					)
+				: 0;
+		el.classList.add("collapsed");
+		el.style.width = width;
+		el.style.height = height;
+		el.style.minWidth = minWidth;
+		el.style.maxWidth = maxWidth;
+		if (drawn > 0) setSideShadedHeight(drawn + fraction);
+	}, [
+		shaded,
+		sideBar,
+		size[0],
+		size[1],
+		windowNode,
+		currentApp?.hidden === true,
+		activeTheme,
+		packageId,
+		frameReach[0],
+	]);
 
 	// Whether the window is placed again by its frame: only one at a
 	// symbolic position, which nothing has moved by hand, and not while it is
@@ -5432,9 +5486,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// Shaded: no inline height, so `.collapsed` (ClassicyWindow.scss)
 			// sizes the window to its title bar by the cascade alone. With its
 			// bar down the side it is the width that goes, and the height
-			// stays. A minimized window keeps its size, out of sight.
+			// stays (`sideShadedHeight`, where its contents gave it). A
+			// minimized window keeps its size, out of sight.
 			width: shaded && sideBar ? undefined : size[0] === 0 ? "auto" : size[0],
-			height: shaded && !sideBar ? undefined : size[1] === 0 ? "auto" : size[1],
+			height:
+				shaded && !sideBar
+					? undefined
+					: size[1] !== 0
+						? size[1]
+						: ((shaded ? sideShadedHeight : null) ?? "auto"),
 			left: ws.position[0],
 			top: ws.position[1],
 			minWidth: shaded && sideBar ? 0 : drawnMinimumSize[0],
@@ -5454,14 +5514,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// in progress lifts them, since the gesture keeps to its own limits
 			// and moves the place they count from. A maximized window fills the
 			// work area (`classicyWindowMaximized` lifts the stylesheet's cap
-			// too); a shaded one is its title bar.
-			...(shaded || maximized
+			// too); a shaded one is its title bar, which down the side is as
+			// tall as the open window, so there the height's cap stays.
+			...((shaded && !sideBar) || maximized
 				? {}
 				: resizingNow
 					? { maxHeight: "none", maxWidth: "none" }
 					: {
 							maxHeight: `calc(100%${capBandCss(capBand.bottom)} - ${capFrom[1]}px - ${frameReach[1]}px - ${capMarginCss})`,
-							maxWidth: `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`,
+							...(shaded ? {} : { maxWidth: maxWidthCap }),
 						}),
 			// Inside the floating layer (356, above the palettes and the
 			// Control Strip, under the modal bands): the window's recency rank
@@ -5476,18 +5537,17 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			size[1],
 			shaded,
 			sideBar,
+			sideShadedHeight,
 			maximized,
 			ws.position[0],
 			ws.position[1],
-			capFrom[0],
 			capFrom[1],
 			capMarginCss,
-			capBand.right,
 			capBand.bottom,
+			maxWidthCap,
 			resizingNow,
 			drawnMinimumSize[0],
 			drawnMinimumSize[1],
-			frameReach[0],
 			frameReach[1],
 		],
 	);

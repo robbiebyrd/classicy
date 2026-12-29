@@ -685,8 +685,9 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
 
 // Collapsed with its bar down its left side, a utility window keeps its
 // height and shows the bar alone, so its close, zoom and collapse boxes stay
-// in reach: the hidden contents (`.classicyWindowContents.collapsed`) keep
-// their height and give the window no width. The collapsed height above is
+// in reach: the hidden contents (`.classicyWindowContents.collapsed`) give
+// the window no width, and its height is inline, its own or the one its
+// contents gave it open (ClassicyWindow.tsx). The collapsed height above is
 // the height of a bar across the top, which down the side cut off the zoom
 // and collapse boxes at the bar's bottom, so the window could not be expanded
 // from them.
