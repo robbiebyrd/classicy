@@ -17,8 +17,9 @@ name: CI
 # No `paths` filter: this is meant to be a required status check, and a required
 # check skipped by a path filter stays "pending" and blocks the merge. Instead
 # the `changes` job looks at what the push or pull request changed, and when
-# that is only Markdown under docs/ the checks, tests and build are skipped and
-# `CI passed` still reports success.
+# that is only Markdown under docs/plans/ or docs/stories/ (dated records no
+# test reads; the rest of docs/ is checked by tests) the checks, tests and
+# build are skipped and `CI passed` still reports success.
 #
 # No ffmpeg / audio sprite build: the generated sprites
 # (packages/appearance/platinum/src/assets/sounds/platinum/platinum.*) are
@@ -46,7 +47,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      # "true" when anything other than Markdown under docs/ changed.
+      # "true" when anything other than Markdown under docs/plans/ or
+      # docs/stories/ changed.
       code: ${{ steps.diff.outputs.code }}
     steps:
       - name: Checkout code
@@ -78,8 +80,8 @@ jobs:
           files=$(git diff --name-only "$range")
           echo "Changed files:"
           echo "$files"
-          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^docs/.*\.md$'; then
-            echo "Only Markdown under docs/ changed; skipping checks, tests and build."
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^docs/(plans|stories)/.*\.md$'; then
+            echo "Only Markdown under docs/plans/ or docs/stories/ changed; skipping checks, tests and build."
             echo "code=false" >> "$GITHUB_OUTPUT"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
@@ -193,7 +195,7 @@ jobs:
     # One stable status for branch protection: green only when every job above
     # succeeded (a skipped or cancelled job counts as a failure), except that
     # the checks, tests and build may be skipped when `changes` found only
-    # Markdown under docs/.
+    # Markdown under docs/plans/ or docs/stories/.
     name: CI passed
     if: always()
     needs: [changes, checks, test, build]
@@ -209,7 +211,7 @@ jobs:
           echo "Job results: $RESULTS"
           [ "$CHANGES" = "success" ] || { echo "::error::Change detection did not succeed ($CHANGES)."; exit 1; }
           if [ "$CODE" != "true" ]; then
-            echo "Only Markdown under docs/ changed; nothing else to check."
+            echo "Only Markdown under docs/plans/ or docs/stories/ changed; nothing else to check."
             exit 0
           fi
           for r in $RESULTS; do
