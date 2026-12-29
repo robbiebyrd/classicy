@@ -203,6 +203,74 @@ describe("fitNineSlice", () => {
 		expect(fitSizes([40, 20], [57, 20], [40, 20])).toBeNull();
 		expect(fitSizes([40, 20], [57, 20], [41, 31])).toBeNull();
 	});
+
+	it("fits art of few colors, whose rows other splits draw in part", () => {
+		let seed = 1;
+		const random = (below: number) => {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+			return Math.floor((seed / 2 ** 32) * below);
+		};
+		const steps: ((at: number, period: number, length: number) => number)[] = [
+			(at, period) => at % period,
+			(at, period, length) => period - 1 - ((length - 1 - at) % period),
+			(at, period, length) => stretched(period)(at, length),
+		];
+		for (let i = 0; i < 100; i++) {
+			// On each axis: how long the ends and the middle are.
+			const across = [random(7), 1 + random(9), random(7)];
+			const down = [random(5), 1 + random(7), random(5)];
+			const size = ([before, middle, after]: number[]) =>
+				before + middle + after;
+			const [columns, rows] = [size(across), size(down)];
+			const colors = 2 + random(4);
+			const art = Array.from({ length: columns * rows }, () => random(colors));
+			const [onRows, onSides, inCenter] = Array.from(
+				{ length: 3 },
+				() => steps[random(3)],
+			);
+			/** Which third of an axis a pixel is in, and its place in the art. */
+			const place = (
+				[before, middle, after]: number[],
+				at: number,
+				total: number,
+				step: (typeof steps)[number],
+			) => {
+				const length = total - before - after;
+				if (at < before) return at;
+				if (at >= before + length) return at - length + middle;
+				return before + step(at - before, middle, length);
+			};
+			const isEnd = ([before, , after]: number[], at: number, total: number) =>
+				at < before || at >= total - after;
+			const compose = (width: number, height: number) =>
+				draw(width, height, (x, y) => {
+					const alongX = isEnd(down, y, height) ? onRows : inCenter;
+					const alongY = isEnd(across, x, width) ? onSides : inCenter;
+					const column = place(across, x, width, alongX);
+					const row = place(down, y, height, alongY);
+					return [art[row * columns + column] * 50, 0, 0, 255];
+				});
+			const [width, height] = [columns + random(20), rows + random(12)];
+			const slice = fitNineSlice(
+				compose(width, height),
+				compose(width + 1 + random(20), height),
+				compose(width, height + 1 + random(14)),
+			);
+			expect(slice?.image.width, `part ${i}`).toBeLessThanOrEqual(columns);
+			expect(slice?.image.height, `part ${i}`).toBeLessThanOrEqual(rows);
+		}
+	});
+
+	it("gives up soon on long pictures that fit nowhere", () => {
+		// One spot, past the length of the shorter picture: a tile longer than it
+		// draws this. Every split of the 300 columns is then tried, which takes
+		// a minute when each try reads the pixels.
+		const spotted = (width: number, height: number) =>
+			draw(width, height, (x) => (x === 310 ? [9, 0, 0, 255] : [0, 9, 0, 255]));
+		expect(
+			fitNineSlice(spotted(300, 20), spotted(500, 20), spotted(300, 31)),
+		).toBeNull();
+	});
 });
 
 /** An art of 20 by 20 pixels, no two alike. */

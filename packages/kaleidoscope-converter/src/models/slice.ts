@@ -243,15 +243,99 @@ function placeOf(
 }
 
 /**
+ * One row of two pictures that differ in width alone, with what tells in a few
+ * steps whether a mode draws a stretch of it. A stretch starts at the same
+ * place in both, and ends as far from the end of each.
+ */
+function readRow(inA: Uint32Array, inLonger: Uint32Array) {
+	const [width, longer] = [inA.length, inLonger.length];
+	const grown = longer - width;
+	/** For each place, the first from there on where the two rows differ. */
+	const differs = new Uint32Array(width + 1).fill(width);
+	for (let x = width - 1; x >= 0; x--)
+		differs[x] = inA[x] === inLonger[x] ? differs[x + 1] : x;
+	/** For each place, how many right before it the two have alike, by their ends. */
+	const alike = new Uint32Array(width + 1);
+	for (let x = 0; x < width; x++)
+		alike[x + 1] = inA[x] === inLonger[x + grown] ? alike[x] + 1 : 0;
+
+	/** Where a row changes, and how many of those places are at or before one. */
+	const changesOf = (row: Uint32Array) => {
+		const places: number[] = [];
+		const until = new Uint32Array(row.length);
+		for (let x = 1; x < row.length; x++) {
+			if (row[x] !== row[x - 1]) places.push(x);
+			until[x] = places.length;
+		}
+		return { places, until };
+	};
+	const changes = changesOf(inA);
+	const changesInLonger = changesOf(inLonger);
+
+	/** For each place, the first from there on where tiles `period` long break. */
+	const breaks = new Uint32Array(longer + 1);
+	let period = 0;
+	const isTiled = (from: number, middle: number, end: number) => {
+		if (period !== middle) {
+			period = middle;
+			breaks.fill(longer);
+			for (let x = longer - 1; x >= middle; x--)
+				breaks[x] = inLonger[x] === inLonger[x - middle] ? breaks[x + 1] : x;
+		}
+		return breaks[from + middle] >= end;
+	};
+	/** Whether the two change at the first pixels of the same steps. */
+	const isStretched = (from: number, middle: number, after: number) => {
+		if (inA[from] !== inLonger[from]) return false;
+		const [length, lengthInLonger] = [width, longer].map(
+			(total) => total - after - from,
+		);
+		const first = changes.until[from];
+		const firstInLonger = changesInLonger.until[from];
+		const count = changes.until[from + length - 1] - first;
+		if (
+			changesInLonger.until[from + lengthInLonger - 1] - firstInLonger !==
+			count
+		)
+			return false;
+		for (let i = 0; i < count; i++) {
+			const x = changes.places[first + i];
+			const xInLonger = changesInLonger.places[firstInLonger + i];
+			const step = COMPOSED_STEPS.stretch(x - from, middle, length);
+			if (
+				inA[x] !== inLonger[xInLonger] ||
+				STEP_PLACES.stretch(step, middle, length) !== x - from ||
+				STEP_PLACES.stretch(step, middle, lengthInLonger) !== xInLonger - from
+			)
+				return false;
+		}
+		return true;
+	};
+
+	/** Whether one of `MODES` draws the row's middle in both pictures. */
+	return ({ before, middle, after }: Split): boolean => {
+		const end = width - after;
+		const isAlike = differs[before] >= end || alike[end] >= end - before;
+		return (
+			(isAlike && isTiled(before, middle, longer - after)) ||
+			isStretched(before, middle, after)
+		);
+	};
+}
+
+/**
  * The shortest art that draws both pictures, as two ends and the middle between
  * them: in every row, one of the modes draws the middle of `a` and of `longer`,
  * which differ in width alone. The ends are never more than the columns the two
  * have in common on that side. The shortest art has no more in its ends than
  * they need, and a thin corner is not taken for a step of a long stretch.
+ *
+ * The art is the scheme's, which can be made to fit nowhere: every split is
+ * then tried, so `readRow` sees to it that a try does not read the pixels.
  */
 function splitWidth(a: Pixels, longer: Pixels): Split | null {
 	/** Each row in both pictures, once for the rows that are alike. */
-	const rows = [
+	const pairs = [
 		...new Map(
 			range(a.height).map((y) => {
 				const pair = [a, longer].map(({ width, at }) =>
@@ -264,41 +348,23 @@ function splitWidth(a: Pixels, longer: Pixels): Split | null {
 	const grown = longer.width - a.width;
 	const common = (shift: number, columns: number[]) => {
 		const end = columns.findIndex((x) =>
-			rows.some(([inA, inLonger]) => inA[x] !== inLonger[x + shift]),
+			pairs.some(([inA, inLonger]) => inA[x] !== inLonger[x + shift]),
 		);
 		return end < 0 ? a.width : end;
 	};
 	const mostBefore = common(0, range(a.width));
 	const mostAfter = common(grown, range(a.width).reverse());
 
-	const shows = (
-		split: Split,
-		mode: Mode,
-		inA: Uint32Array,
-		row: Uint32Array,
-	) => {
-		for (let x = split.before; x < row.length - split.after; x++) {
-			const step = stepAt(split, mode, x, row.length);
-			if (row[x] !== inA[placeOf(split, mode, step, a.width)]) return false;
-		}
-		return true;
-	};
+	const rows = pairs.map(([inA, inLonger]) => readRow(inA, inLonger));
 	const fits = (split: Split) => {
-		const unfit = rows.findIndex(
-			([inA, inLonger]) =>
-				!MODES.some(
-					(mode) =>
-						shows(split, mode, inA, inLonger) && shows(split, mode, inA, inA),
-				),
-		);
+		const unfit = rows.findIndex((isDrawn) => !isDrawn(split));
 		// The row that did not fit is the likeliest not to fit the next split.
 		if (unfit > 0) rows.unshift(...rows.splice(unfit, 1));
 		return unfit < 0;
 	};
-
-	for (let size = 1; size <= a.width; size++)
-		for (let middle = 1; middle <= size; middle++) {
-			const ends = size - middle;
+	/** The first split with this middle and fewer than `limit` in its ends. */
+	const splitAround = (middle: number, limit: number): Split | null => {
+		for (let ends = 0; ends < limit; ends++) {
 			const last = Math.min(mostBefore, ends);
 			for (
 				let before = Math.max(0, ends - mostAfter);
@@ -309,7 +375,18 @@ function splitWidth(a: Pixels, longer: Pixels): Split | null {
 				if (fits(split)) return split;
 			}
 		}
-	return null;
+		return null;
+	};
+
+	let shortest: Split | null = null;
+	let size = a.width + 1;
+	for (let middle = 1; middle < size; middle++) {
+		const split = splitAround(middle, size - middle);
+		if (!split) continue;
+		shortest = split;
+		size = split.before + middle + split.after;
+	}
+	return shortest;
 }
 
 /**
