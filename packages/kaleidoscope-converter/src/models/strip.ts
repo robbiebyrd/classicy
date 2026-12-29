@@ -14,11 +14,46 @@ export interface Strip {
 	trail: Image;
 	fill: Fill;
 	axis: "x" | "y";
+	/** Two pictures the fill lies between, inside the ends. */
+	caps?: { lead: Image; trail: Image };
 }
 
+/** How long an image is along a strip. */
+export const lengthAlong = (
+	{ width, height }: Image,
+	axis: "x" | "y",
+): number => (axis === "x" ? width : height);
+
 /** An image's place on a strip, from its start. */
-const placeOn = (axis: "x" | "y", at: number): [x: number, y: number] =>
+export const placeOn = (axis: "x" | "y", at: number): [x: number, y: number] =>
 	axis === "x" ? [at, 0] : [0, at];
+
+/** The part of an image from one place along the axis to another. */
+export const cutAlong = (
+	image: Image,
+	axis: "x" | "y",
+	from: number,
+	to: number,
+): Image =>
+	crop(
+		image,
+		axis === "x"
+			? { x: from, y: 0, w: to - from, h: image.height }
+			: { x: 0, y: from, w: image.width, h: to - from },
+	);
+
+/** Two images, one after the other along the axis. */
+export function joined(first: Image, second: Image, axis: "x" | "y"): Image {
+	const at = lengthAlong(first, axis);
+	const length = at + lengthAlong(second, axis);
+	const drawn =
+		axis === "x"
+			? createImage(length, first.height)
+			: createImage(first.width, length);
+	paste(drawn, first, 0, 0);
+	paste(drawn, second, ...placeOn(axis, at));
+	return drawn;
+}
 
 /**
  * Cuts a strip from its art. The ends are squares of the strip's thickness, or
@@ -45,8 +80,8 @@ export function stripFromArt(image: Image, axis: "x" | "y"): Strip {
 
 /** Draws a strip in memory, `length` pixels long. */
 export function drawStrip(strip: Strip, length: number): Image {
-	const { lead, trail, fill, axis } = strip;
-	const along = (image: Image) => (axis === "x" ? image.width : image.height);
+	const { lead, trail, fill, axis, caps } = strip;
+	const along = (image: Image) => lengthAlong(image, axis);
 	const thickness = axis === "x" ? lead.height : lead.width;
 	const drawn =
 		axis === "x"
@@ -55,7 +90,12 @@ export function drawStrip(strip: Strip, length: number): Image {
 	const middle = Math.max(0, length - along(lead) - along(trail));
 	const pasteAt = (image: Image, at: number) =>
 		paste(drawn, image, ...placeOn(axis, at));
-	pasteAt(drawFill(fill, middle, thickness, axis), along(lead));
+	const filled = drawFill(fill, middle, thickness, axis);
+	if (caps) {
+		paste(filled, caps.trail, ...placeOn(axis, middle - along(caps.trail)));
+		paste(filled, caps.lead, 0, 0);
+	}
+	pasteAt(filled, along(lead));
 	pasteAt(trail, length - along(trail));
 	pasteAt(lead, 0);
 	return drawn;
