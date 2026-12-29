@@ -25,7 +25,7 @@ The Status column says how a value was established:
 | Measured | read from the pixels of a Mac OS 8.5 framebuffer capture (Mac OS 8.1's where 8.5 has none) | 57 |
 | Read | decoded from a Mac OS 8.5 resource (a font suitcase's bitmap strikes) | 2 |
 | Documented | from a figure or the text of the Mac OS 8 Human Interface Guidelines, not measured from a screen | 12 |
-| Adapted | a deliberate departure for the web | 3 |
+| Adapted | a deliberate departure for the web | 4 |
 
 ## Sources
 
@@ -109,6 +109,7 @@ windows, the outline a drag draws, the zoom rectangles and the pop-up window.
 | Pop-up window's frame, top | all | from the outside in, black, white, two rows of #CCCCCC, #AAAAAA and the contents' black line | Measured | `*:color.system.3=#AAAAAA`<br>`scss:_WindowPopup.scss:background: popup-frame-top();` | 8.5 `platinum-85-popup-window-open.png`; `components/_WindowPopup.scss` |
 | Pop-up window's frame, sides | all | from the outside in, the left black, white, #AAAAAA and black, the right black, #999999, #EEEEEE and black with a #444444 shadow beyond it; no frame at the foot, the last row black from side to side | Measured | `*:color.system.0=#EEEEEE`<br>`scss:_WindowPopup.scss:box-shadow: popup-frame-sides(calc(var(--window-border-size) * -1));` | 8.5 `platinum-85-popup-window-open.png`; `components/_WindowPopup.scss` |
 | Pop-up window's corner handles | all | two 12 x 12 half squares, 6 pixels in from the window's sides and 3 rows under the line over the header strip: diagonals at every second pixel, #555555, white, #777777, white, #777777, white, over #DDDDDD | Measured | `*:measurements.window.controlSize=12`<br>`*:color.families.grayRamp.step5=#555555`<br>`*:color.families.grayRamp.step7=#777777`<br>`scss:_WindowPopup.scss:top: calc(var(--window-title-bar-rows) + var(--control-bevel-lg) + var(--control-bevel-md));`<br>`scss:_WindowPopup.scss:#{$side}: calc(var(--control-bevel-md) + var(--control-bevel-md));` | 8.5 `platinum-85-popup-window-open.png`; `components/_WindowPopup.scss` |
+| Pop-up window's vertical scroll bar without a header | all | starts 16 pixels down the contents, two under the right handle, below a strip of #DDDDDD behind the bar's left line; 8.5's own pop-up windows are the Finder's and all have the header | Adapted | `*:color.system.1=#DDDDDD`<br>`scss:_WindowPopup.scss:--window-popup-handle-gap: calc(var(--control-bevel-md) - var(--window-border-size));` | `components/_WindowPopup.scss` |
 | Closed pop-up window | all | its tab alone, the 19 rows above the frame, on the desktop's last row | Measured | `scss:_WindowPopup.scss:height: calc(var(--window-title-bar-rows) - var(--window-border-size) - var(--control-bevel-lg));` | 8.5 `platinum-85-popup-window-closed.png`; `components/_WindowPopup.scss` |
 | Pop-up window's drag outline | all | the drag outline's band around the tab's three sides and the body, no line between the two and none at the foot | Measured | `scss:_WindowPopup.scss:calc(var(--classicy-drag-outline-tab-width, #{$pens}) - #{$pens}),`<br>`scss:_WindowPopup.scss:padding-bottom: 0;` | 8.5 `platinum-85-popup-drag-tab-lift.png`; `components/_WindowPopup.scss` |
 

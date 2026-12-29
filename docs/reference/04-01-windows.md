@@ -967,7 +967,9 @@ pixels.
   at the package's usual corner. Each says which it is in
   `data-classicy-corner` (`top-left` or `top-right`), which a package reads
   to place and draw it. The opposite side and the bottom edge stay where
-  they are.
+  they are. Under Platinum a `header` holds both boxes. Without one, the
+  window's vertical scroll bar starts below the right box; a `"status"`
+  header is under the contents, so there the box lies over the bar's top.
 - **Sliding a closed tab.** A closed tab dragged sideways slides along the
   bottom edge, however high the pointer goes, and stays closed where it is
   let go, held on the desktop.

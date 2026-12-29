@@ -311,6 +311,32 @@ $handle-inks: (
     }
   }
 
+  // Without a header (or a list's head) there is no strip for the right
+  // handle, and the vertical bar would start under it. It starts below it
+  // instead, as far under as the handle is under the line over the contents,
+  // and what is above is the bar's face behind its left line. 8.5 has no such
+  // window: its pop-up windows are the Finder's, whose header holds the
+  // handles.
+  .classicyWindow.classicyWindowPopup
+    > .classicyWindowContents:not(.classicyWindowContentsWithHeader)
+    > .classicyScrollAreaBody:first-child
+    > .classicyScrollBarVertical {
+    --window-popup-handle-gap: calc(var(--control-bevel-md) - var(--window-border-size));
+
+    padding-top: calc(
+      var(--window-control-size) + var(--window-popup-handle-gap) + var(--window-popup-handle-gap)
+    );
+    background:
+      layout.classicy-px-rect(var(--color-window-border), 0, 0, var(--window-border-size), 100%),
+      layout.classicy-px-rect(var(--color-system-02), 0, 0, 100%, 100%);
+
+    // One arrow at each end: the up arrow has no line over it at the top of a
+    // bar, where the contents' own is.
+    > .classicyScrollBarArrowStart {
+      border-top: var(--window-border-size) solid var(--color-black);
+    }
+  }
+
   // Not the active window, it looks the same: a closed one keeps its colors
   // and its black title (`platinum-85-popup-window-closed.png`), and an open
   // one closes as it loses the front, so 8.5 has no other form of it. Four

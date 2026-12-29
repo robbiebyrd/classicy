@@ -662,6 +662,37 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		).toBe("none");
 	});
 
+	it("starts the bar of a window without a header below its handle", () => {
+		const selector = `${POPUP} > .classicyWindowContents:not(.classicyWindowContentsWithHeader) > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical`;
+		const bar = rule(selector);
+		const gap = bar["--window-popup-handle-gap"];
+		const padding = px(
+			bar["padding-top"].replaceAll("var(--window-popup-handle-gap)", gap),
+		);
+		// The bar's box starts under the frame's rows and the line of the
+		// contents' own; the handle is twelve rows, two under that line.
+		const barTop =
+			LENGTHS["--window-title-bar-rows"] + LENGTHS["--control-bevel-lg"] + 1;
+		const handle = rule(
+			`${HANDLES} > .classicyWindowResizer[data-classicy-corner=top-left], ${P} ${HANDLES} > .classicyWindowResizer[data-classicy-corner=top-right]`,
+		);
+		const handleTop = px(handle.top);
+		const handleBottom = handleTop + px(handle.height);
+		expect(barTop + padding).toBeGreaterThanOrEqual(handleBottom);
+		// As far under it as it is from the line above it.
+		expect(barTop + padding - handleBottom).toBe(handleTop - barTop);
+		expect(padding).toBe(16);
+		// Drawn as the bar's face, with the line at its left.
+		const model = canvas(17, padding);
+		paintBackground(model, bar.background, 0, 0, 17, padding);
+		for (const row of model)
+			expect(row).toEqual(["000000", ...Array(16).fill("DDDDDD")]);
+		// An arrow that comes first has its line on top.
+		expect(rule(`${selector} > .classicyScrollBarArrowStart`)).toEqual({
+			"border-top": "var(--window-border-size) solid var(--color-black)",
+		});
+	});
+
 	it("draws a closed pop-up window as its tab", () => {
 		// platinum-85-popup-window-closed.png: x 309-433, y 461-479.
 		const [padTop, , padBottom] = sides(rule(POPUP).padding);
