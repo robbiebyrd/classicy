@@ -35,6 +35,7 @@ const WORDS: Record<number, string> = {
 	21: "twenty-one",
 	40: "forty",
 	48: "forty-eight",
+	51: "fifty-one",
 };
 
 describe("Platinum's knob counts in docs/architecture and AGENT-REFERENCE §8 (finding 5)", () => {
@@ -68,7 +69,7 @@ describe("Platinum's knob counts in docs/architecture and AGENT-REFERENCE §8 (f
 			withoutKnobs.length,
 			structural.length,
 			own.length,
-		]).toEqual([39, 251, 33, 203, 48]);
+		]).toEqual([39, 254, 33, 203, 51]);
 		expect(structural.every((key) => keys.includes(key))).toBe(true);
 	});
 

@@ -180,13 +180,14 @@ Upgrading from the folded class names (`classicyWindowActive`,
 vocabulary" in §5 for the full old → new table.
 
 **Part attributes.** Parts that a skin or a test must find without relying
-on Classicy's internal class names carry one of six attributes
-(`CLASSICY_PART_ATTRIBUTE` holds the names of four: the control, role,
-selection and part attributes):
+on Classicy's internal class names carry one of these attributes
+(`CLASSICY_PART_ATTRIBUTE` holds the names of the control, role, selection
+and part ones):
 
 | Attribute | Values | On |
 |---|---|---|
 | `data-classicy-control` | `close`, `zoom`, `collapse`, `help` | the window title bar's control boxes (`help`: Windows' "?" box, drawn only for `ClassicyWindowTitleBar`'s `onHelp`) |
+| `data-classicy-zoom-mode` | `horizontal`, `vertical` | the zoom box's `data-classicy-control="zoom"` wrapper, when the window zooms one way (`zoomMode`, §4.1); absent for a full zoom and under `layout.window.zoom: "maximize"`. Platinum draws each direction's box; System 7 and Windows 98 have no rule for it |
 | `data-classicy-role` | `default`, `cancel`, `other` | every `ClassicyAlert` button (the default button, the `role: "cancel"` button, any other including Help) |
 | `data-classicy-corner` | `top-left`, `top-right` | the two grow boxes of an open pop-up window (`classicyWindowResizer`), each at a top corner of its content; absent on the one grow box of any other window, whose corner is the package's (§4.1, "Pop-up windows") |
 | `data-classicy-drop` | `none`, `move`, `copy`, `link` | the `.classicyDesktop` root while a file drag's outline is shown (`startClassicyFileDrag`, set at run time, under every package): Windows' drop effect under the pointer, `none` while nothing there takes the drop (a window, the menu bar, the Control Strip, a dialog, a target the drag refuses), else what the drop would do, `copy` and `link` only under the package's `layout.transfer.copyModifier` (§8); absent before the drag starts and once it ends, however it ends. No base, Platinum or System 7 rule reads it; Windows 98 draws its pointers from it (the arrow, no-drop, copy, alias) |

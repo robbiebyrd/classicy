@@ -237,9 +237,23 @@ describe("window resizer / scroll bar alignment", () => {
 		expect(css).not.toMatch(
 			/\.classicyWindowUtility \.classicyWindowResizer \{[^}]*(width|height)/,
 		);
-		const utility = rule(".classicyWindowUtility");
+		const utility = rule(
+			".classicyWindowUtility:where(:not(.classicyWindowFullScrollBars))",
+		);
 		expect(utility["--window-scrollbar-size"]).toBeDefined();
 		expect(px(utility["--window-scrollbar-size"])).toBeLessThan(gutter);
+	});
+
+	it("leaves a utility window that keeps normal bars out of the narrowing", () => {
+		// classicyWindowFullScrollBars: a windoid whose app asked for normal
+		// bars (`scrollBarSize="normal"`), under a package with small ones.
+		const narrowing = parseCssRules(css)
+			.filter((r) => /(^|\n)--window-scrollbar-size:/.test(r.body))
+			.flatMap((r) => r.selectors)
+			.filter((selector) => selector.includes(".classicyWindowUtility"));
+		expect(narrowing).toEqual([
+			".classicyWindowUtility:where(:not(.classicyWindowFullScrollBars))",
+		]);
 	});
 
 	// Part E 2.2 (ruling E6): the grow box asks for the package's resize cursor

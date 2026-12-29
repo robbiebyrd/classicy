@@ -10,6 +10,21 @@
     @include scrollbars.platinum-scroll-bar-parts-split-arrows;
   }
 
+  // Small bars (`layout.scrollBar.small`): the rules above draw them, at the
+  // small bar's sizes. The thickness is 11 pixels, a utility window's scroll
+  // bars in Apple's AppearanceSample, so a utility window's bars grow here
+  // from the core's 7 pixels to 11. No picture of Mac OS 8.5's small bar was
+  // found: the thumb's grip, 5 by 6, is an assumption, a proportion of the
+  // normal bar's 7 by 8. The arrow glyph's stripe unit is a quarter of the
+  // bar, as the theme's own is.
+  .classicyWindow.classicyWindowSmallScrollBars,
+  .classicyScrollArea.classicyScrollAreaSmall {
+    --window-scrollbar-size: var(--scrollbar-small-size);
+    --window-scrollbar-arrow-size: calc(var(--scrollbar-small-size) / 4);
+    --scrollbar-thumb-grip-width: var(--scrollbar-small-thumb-grip-width);
+    --scrollbar-thumb-grip-height: var(--scrollbar-small-thumb-grip-height);
+  }
+
   // The viewport's native bar stays hidden. The desktop's Firefox fallback
   // (`scrollbar-width: auto` on `& *`, _Desktop.scss) would otherwise show it
   // from this layer, over the base sheet's `none`; one class more, (0,3,0)

@@ -724,4 +724,33 @@ describe("ClassicyWindowTitleBar", () => {
 		expect(bar.querySelector(".classicyWindowTitleRight")).not.toBeNull();
 		expect(bar.querySelector(".classicyWindowIcon")).toBeNull();
 	});
+
+	// The attribute an Appearance Package draws a one-direction zoom box from.
+	it("marks a zoom box that zooms one way", () => {
+		for (const zoomMode of ["vertical", "horizontal"] as const) {
+			const { container, unmount } = render(
+				<ClassicyWindowTitleBar
+					title="T"
+					onZoom={vi.fn()}
+					zoomMode={zoomMode}
+				/>,
+			);
+			expect(
+				container.querySelector('[data-classicy-control="zoom"]'),
+			).toHaveAttribute("data-classicy-zoom-mode", zoomMode);
+			unmount();
+		}
+	});
+
+	it("leaves a full zoom box unmarked", () => {
+		for (const props of [{ zoomMode: "full" as const }, {}]) {
+			const { container, unmount } = render(
+				<ClassicyWindowTitleBar title="T" onZoom={vi.fn()} {...props} />,
+			);
+			const zoom = container.querySelector('[data-classicy-control="zoom"]');
+			expect(zoom).not.toBeNull();
+			expect(zoom).not.toHaveAttribute("data-classicy-zoom-mode");
+			unmount();
+		}
+	});
 });

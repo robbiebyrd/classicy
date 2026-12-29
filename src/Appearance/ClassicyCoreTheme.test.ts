@@ -47,7 +47,12 @@ const CORE_FIVE = ["window", "control", "button", "groupBox", "layout"];
 // Theme format 4 added Mac OS 8.5's desktop grid (`desktopIconGrid`, read
 // with the grid's formula as fallback), the list view's small and large
 // steps, and the desktop names' box (`iconLabel`, Platinum's partial only).
+// The small scroll bars' three (`scrollbar.small*`) are Platinum's partial
+// only too.
 const LOOK_ONLY = [
+	"scrollbar.smallSize",
+	"scrollbar.smallThumbGripWidth",
+	"scrollbar.smallThumbGripHeight",
 	"controlPanel.dateTimeWidth",
 	"controlPanel.dateTimeClockIndent",
 	"controlPanel.controlStripWidth",
@@ -157,7 +162,7 @@ describe("CLASSICY_CORE_MEASUREMENT_DEFAULTS", () => {
 
 	it("holds exactly the knobs AGENT-REFERENCE §8 marks structural", () => {
 		const documented = documentedKnobs();
-		expect(documented.size).toBe(251);
+		expect(documented.size).toBe(254);
 		const structural = [...documented]
 			.filter(([, isStructural]) => isStructural)
 			.map(([path]) => path)
