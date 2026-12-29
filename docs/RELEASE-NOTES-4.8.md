@@ -188,6 +188,12 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
 - **A window that already sets `zoomMode` to one direction** has the new zoom
   box.
 
+**On the screen**, under every package:
+
+- **The zoom box no longer enlarges a window by the interface scale.** With
+  the interface scale above 100%, zooming a window to fit its contents made it
+  larger than they are, by that scale. It now fits them at every scale.
+
 **On the screen**, under the other packages:
 
 - **The Themes tab has no Smart Scrolling check box.** System 7 and Windows
