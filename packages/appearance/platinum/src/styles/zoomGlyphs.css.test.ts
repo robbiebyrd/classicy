@@ -62,6 +62,22 @@ const split = (value: string, separator: string): string[] => {
 	return out.filter((part) => part !== "");
 };
 
+/** The selectors in `css` that reach a zoom box and draw on it. */
+const zoomGlyphRules = (css: string): string[] =>
+	[...css.matchAll(/\n([^\n{}]+) \{\n([^{}]*)\}/g)]
+		.filter(([, , body]) => /^background(-image)?:/m.test(body))
+		.flatMap(([, list]) => split(list, ","))
+		.filter((selector) =>
+			/classicyWindowZoomBox|data-classicy-zoom-mode|data-classicy-control=["']?zoom/.test(
+				selector,
+			),
+		);
+/** Those of a utility window whose bar runs down its side. */
+const sideBarZoomGlyphs = (css: string): string[] =>
+	zoomGlyphRules(css).filter((selector) =>
+		selector.includes(".classicyWindowUtilitySide"),
+	);
+
 interface Layer {
 	image: string;
 	x: string;
@@ -267,19 +283,22 @@ describe("the zoom box of a window that zooms one way", () => {
 	});
 
 	it("does not turn the glyphs on a side bar", () => {
-		const selectors = [...flat.matchAll(/\n([^\n{}]+) \{\n/g)].flatMap(
-			([, list]) => split(list, ","),
+		// The sheet's own rules for the glyphs are among those read.
+		expect(zoomGlyphRules(flat)).toContain(
+			`${P} ${oneWay(UTILITY, "vertical")}`,
 		);
-		// The rules above are among those read here.
-		expect(selectors).toContain(`${P} ${oneWay(UTILITY, "vertical")}`);
-		expect(
-			selectors.filter(
-				(selector) =>
-					selector.includes(".classicyWindowUtilitySide") &&
-					/classicyWindowZoomBox|data-classicy-zoom-mode|data-classicy-control=["']?zoom/.test(
-						selector,
-					),
-			),
-		).toEqual([]);
+		expect(sideBarZoomGlyphs(flat)).toEqual([]);
+	});
+
+	it("lets a side bar place its zoom box, and not draw its glyph", () => {
+		const bar = ".classicyWindowUtilitySide > .classicyWindowTitleBar";
+		const zoom = `${P} ${bar} [data-classicy-control=zoom]`;
+		const box = `${P} ${oneWay(bar, "vertical")}`;
+		// A margin between the boxes is the bar's layout.
+		expect(sideBarZoomGlyphs(`\n${zoom} {\nmargin: 0 0 2px;\n}`)).toEqual([]);
+		for (const property of ["background", "background-image"])
+			expect(
+				sideBarZoomGlyphs(`\n${box} {\nmargin: 0;\n${property}: ${LINE};\n}`),
+			).toEqual([box]);
 	});
 });
