@@ -27,7 +27,8 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
 - [`UPGRADING.md`](UPGRADING.md): the changelog: every release with notes,
   oldest first, and the order to read them in.
 - [`upgrading/`](UPGRADING.md#migration-guides): the 3.0 migration guides.
-- The release notes: [4.0](RELEASE-NOTES-4.0.md),
+- The release notes: [4.8](RELEASE-NOTES-4.8.md),
+  [4.0](RELEASE-NOTES-4.0.md),
   [3.9](RELEASE-NOTES-3.9.md), [3.8](RELEASE-NOTES-3.8.md),
   [3.7](RELEASE-NOTES-3.7.md), [3.5](RELEASE-NOTES-3.5.md),
   [3.1](RELEASE-NOTES-3.1.md) and

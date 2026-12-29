@@ -12,7 +12,7 @@ Classicy to another. Two rules cover every upgrade:
 
 This file ships with `@classicy/classicy` at
 `node_modules/@classicy/classicy/docs/UPGRADING.md`, beside the 4.0 notes;
-the older notes are in the repository.
+the others are in the repository.
 
 ## To 4.0 (from any 3.x)
 
@@ -30,6 +30,22 @@ every host sees without changing a line. Among them: windows drag as an
 outline under Platinum and System 7, the first click in an inactive window
 only activates it, and the Apple menu is sorted.
 
+## To 4.8 (from 4.0 or later)
+
+The notes are
+[`RELEASE-NOTES-4.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md).
+4.8.0 is a minor release: pop-up windows, utility windows titled down the
+left side, small scroll bars, a choice of scroll arrow layouts, and a zoom
+box that shows its direction. Read its "What changes without asking". Among
+them:
+
+- `windowType` has a third value, `"popup"`, which code that switches over it
+  exhaustively must handle.
+- Under Platinum a utility window's scroll bars are 11 pixels thick, where
+  they were 7.
+- The Themes tab has no Smart Scrolling check box; under Platinum a menu of
+  scroll arrow layouts takes its place.
+
 ## Every release with notes, oldest first
 
 Find the row your current version is in, and read from there down. The
@@ -44,6 +60,7 @@ last column says, in a line, what that release asks of a host.
 | 3.7.x | 3.8 | [`RELEASE-NOTES-3.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-3.8.md) | The Windows 98 package; a host that does not load it sees Help as one menu in every package, and a few Finder and menu behaviors Mac OS 8 had too |
 | 3.8.x | 3.9 | [`RELEASE-NOTES-3.9.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-3.9.md) | `create-classicy`, a fifth package that starts a new app (`npm create classicy`); nothing changes for an existing host |
 | 3.x | 4.0 | [`RELEASE-NOTES-4.0.md`](RELEASE-NOTES-4.0.md) | Above |
+| 4.7.x | 4.8 | [`RELEASE-NOTES-4.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md) | Above |
 
 **To 3.0.** What changed:
 
@@ -62,8 +79,8 @@ last column says, in a line, what that release asks of a host.
 - The Trash folder's icon follows the active package.
 
 **Releases with no notes.** The releases between these (3.2 to 3.4, 3.6,
-3.10 and 3.11) have no notes of their own: upgrading across them, read the
-notes on either side.
+3.10, 3.11 and 4.1 to 4.7) have no notes of their own: upgrading across
+them, read the notes on either side.
 
 **From 0.x.** `apps[id].windows` became a record keyed by window id in 1.0.
 Saved state is converted on load (`migrateClassicyState`), but code that
