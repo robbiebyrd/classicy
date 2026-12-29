@@ -3,12 +3,13 @@ id: 0290-5jv
 title: 'Kaleidoscope 4.4: The command and the write stage'
 purpose: The `classicy-kaleidoscope-converter` command converts a scheme file and writes the package to a folder.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:38.284Z"
-updated: "2026-12-29T18:14:28.259Z"
+updated: "2026-12-29T18:41:38.814Z"
 started: "2026-12-29T18:14:28.259Z"
+completed: "2026-12-29T18:41:37.114Z"
 tags:
   - kaleidoscope
   - tooling
@@ -34,21 +35,21 @@ links:
     - ["0026-dxy", "included", ["4.4"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
   "8":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -99,10 +100,10 @@ Message: `feat(kaleidoscope): the classicy-kaleidoscope-converter command`. The 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/write.test.ts src/cli.test.ts
-- [ ] The `classicy-kaleidoscope-converter` command converts a scheme file and writes the package to a folder.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.4 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/write.test.ts src/cli.test.ts
+- [x] The `classicy-kaleidoscope-converter` command converts a scheme file and writes the package to a folder.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.4 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -114,3 +115,5 @@ Message: `feat(kaleidoscope): the classicy-kaleidoscope-converter command`. The 
 - `packages/kaleidoscope-converter/src/write.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T18:41:38.814Z - 4.4 built in bf783e9a71: src/write.ts, src/cli.ts, the bin file and scripts/convert.ts, with 38 tests, seen to fail first for the missing modules. On the fixture: exit code 0, 6 parts exact (window.document 0 pixels), 3 not converted, 174 files; --force replaces it and leaves nothing beside it. Deviations: the package directory gets normal permissions instead of mkdtemp's private ones; missing parent directories are created; an old package that cannot be removed is reported with its place while the new one stays; a symbolic link is refused under --force; --strict with --report prints JSON; control characters are escaped; entry files are three statements, not three lines; exact parts are read from report.json, since the summary does not name them. The bin file was run against a scratch build only (Node 24).

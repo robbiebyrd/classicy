@@ -3,11 +3,13 @@ id: 0291-szv
 title: 'Kaleidoscope 4.5: A converted package registers'
 purpose: A test proves that a converted Reference package registers when a host imports it.
 type: chor
-status: pending
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T03:59:40.195Z"
-updated: "2026-12-29T03:59:40.195Z"
+updated: "2026-12-29T18:47:21.991Z"
+started: "2026-12-29T18:33:51.322Z"
+completed: "2026-12-29T18:47:20.333Z"
 tags:
   - kaleidoscope
   - testing
@@ -30,15 +32,17 @@ links:
     - ["0026-dxy", "included", ["4.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Kaleidoscope 4.5: A converted package registers
@@ -75,9 +79,9 @@ Message: `test(kaleidoscope): a converted package registers under jsdom`. The fu
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run --config vitest.registration.config.ts test/registration
-- [ ] A test proves that a converted Reference package registers when a host imports it.
-- [ ] The work is committed with the message section 4.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run --config vitest.registration.config.ts test/registration
+- [x] A test proves that a converted Reference package registers when a host imports it.
+- [x] The work is committed with the message section 4.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -86,3 +90,5 @@ Message: `test(kaleidoscope): a converted package registers under jsdom`. The fu
 - `packages/kaleidoscope-converter/vitest.registration.config.ts` - Changed: The jsdom project, for `test/registration/` only
 
 ## Work Log
+
+### 2026-12-29T18:47:21.991Z - Built test/registration/globalSetup.ts (converts the Reference scheme into .work/registration with scripts/convert.ts) and registers.test.ts (six jsdom tests on the imported package), and added the setup to vitest.registration.config.ts; commit c5d01cfc36, after merging 3.6's fix 941b27ad6 (e5bd70c3f0). Validation: 6 of 6 passed in 16.20 s; both converter projects from the root: 21 files, 318 tests passed. Three deliberate mistakes in packageFiles.ts (layout, presets, sheet) each failed their test. Deviations: test written before the setup; import path in a string constant so that tsc passes on a fresh checkout; a 60 s limit on the beforeAll, which loads the core and Platinum from source; the exit code check is execFileSync's own error, which carries the command's stderr; a few extra assertions. verify not run (tests and test config only).

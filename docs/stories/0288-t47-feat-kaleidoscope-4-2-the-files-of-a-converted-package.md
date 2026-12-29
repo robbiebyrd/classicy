@@ -3,12 +3,13 @@ id: 0288-t47
 title: 'Kaleidoscope 4.2: The files of a converted package'
 purpose: '`packageFiles` gives the files of a converted package: manifest, module, sheet, report, README and art.'
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:36.438Z"
-updated: "2026-12-29T18:31:49.244Z"
+updated: "2026-12-29T18:34:14.776Z"
 started: "2026-12-29T17:17:47.960Z"
+completed: "2026-12-29T18:34:04.488Z"
 tags:
   - kaleidoscope
   - tooling
@@ -88,3 +89,5 @@ Message: `feat(kaleidoscope): the files of a converted package`. The full text i
 - `packages/kaleidoscope-converter/src/emit/packageFiles.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T18:34:14.776Z - Built `packageFiles`, `escapeMarkdown`, `EMPTY_THEME` and their types in src/emit/packageFiles.ts (commit 5ea8db177a). 18 tests, seen to fail first, now pass; they also run the written index.js against stand-ins for the core and Platinum. No step corrected; index.js imports only the registration functions it uses. tsc reports only the missing phase 3 modules (./check.ts, ./emit/frameCss.ts). Checked in the example app from live source (build:source not run, it stops at those tsc errors): a package written from the Reference scheme's data with synthetic art registered in the real core and drew its sheet, wallpaper, window color #f4f0e6, 16px scroll bar value and Trash icon, with no console error or warning. After review: 4.2 review fix, commit 9e6b63023b: the README's "Not converted" sentence now holds for a part with no art, a part Classicy does not have and a part that could not be converted, and says that the window frame and border colors are the scheme's while every other color is Platinum's; the test's Platinum stand-in now has resizeOffset "inset", so "grab" must replace it. Deviation: wording wider than the reviewer's suggestion (adds the could-not-be-converted case and the controls that use the window border colors). Measured in the example app with the Reference scheme's window colors: 4 of 528 theme variables differ from Platinum's (--color-window-frame, -border, -border-outset, -border-inset), and a window's background goes from #cccccc to #f4f0e6. 18 tests pass.

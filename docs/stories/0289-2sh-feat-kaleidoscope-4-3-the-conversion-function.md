@@ -3,12 +3,13 @@ id: 0289-2sh
 title: 'Kaleidoscope 4.3: The conversion function'
 purpose: '`convertKaleidoscopeScheme` converts a scheme file''s bytes into a package''s files and a report, windows first.'
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: L
 created: "2026-12-29T03:59:37.006Z"
-updated: "2026-12-29T17:43:07.468Z"
+updated: "2026-12-29T18:35:08.103Z"
 started: "2026-12-29T17:43:07.468Z"
+completed: "2026-12-29T18:35:06.358Z"
 tags:
   - kaleidoscope
   - tooling
@@ -37,17 +38,17 @@ links:
     - ["0026-dxy", "included", ["4.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -90,10 +91,10 @@ Message: `feat(kaleidoscope): convert a scheme's windows into a package`. The fu
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/naming.test.ts src/convert.test.ts src/convert.guard.test.ts
-- [ ] `convertKaleidoscopeScheme` converts a scheme file's bytes into a package's files and a report, windows first.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec vitest run src/naming.test.ts src/convert.test.ts src/convert.guard.test.ts
+- [x] `convertKaleidoscopeScheme` converts a scheme file's bytes into a package's files and a report, windows first.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -107,3 +108,5 @@ Message: `feat(kaleidoscope): convert a scheme's windows into a package`. The fu
 - `packages/kaleidoscope-converter/src/convert.guard.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-29T18:35:08.102Z - Built the conversion function (`convertSource`, `convertKaleidoscopeScheme`), the naming rules, `convertWindows`, `PARTS` and the public exports, commit 19fb7fc32d. Reference scheme: 1.5 s, 174 files, six windows exact with 0 pixels different, three not converted (no art). 19 tests pass; tsc clean. Deviations: `ConversionError` is defined in `naming.ts` and exported from `convert.ts` (avoids an import cycle); the test of the core's id and name limits is in `naming.test.ts`; a name is trimmed before it is counted; a window type with no art in any state is `not-converted`; a built-in frame has no model; `convert.test.ts` was seen to fail only for the missing module, then checked with 12 deliberate mistakes. Seen in the example app and not fixed (`frameCss.ts`, 3.6): a hole about 20px wide in the title bar at the title's proxy icon, and the contents of a window with a header cover the bottom side. After review: 4.3 review fixes, commit 02f9364f9d (convert.test.ts only, no shipped code changed): the document window's active, inactive and collapsed models are compared with Scriptoscope's drawing at 405x300 (0 pixels differ outside the content and the title; the title gap is 60 wide and clear), the converted windows' models are an exact list, and the trimmed name, the npm name, the art files and the `entry` option are tested. Each of the eight mistakes named by the review now fails at least one test. Validation: 3 files, 25 tests passed; tsc rc 0.

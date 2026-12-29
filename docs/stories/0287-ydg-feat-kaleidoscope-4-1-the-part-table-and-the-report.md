@@ -3,12 +3,13 @@ id: 0287-ydg
 title: 'Kaleidoscope 4.1: The part table and the report'
 purpose: The part table says what the converter converts, and the report says what became of each part.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:35.299Z"
-updated: "2026-12-29T18:31:28.626Z"
+updated: "2026-12-29T18:33:53.456Z"
 started: "2026-12-29T17:04:46.112Z"
+completed: "2026-12-29T18:33:39.697Z"
 tags:
   - kaleidoscope
   - tooling
