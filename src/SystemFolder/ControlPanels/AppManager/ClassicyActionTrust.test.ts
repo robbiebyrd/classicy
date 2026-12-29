@@ -122,6 +122,7 @@ describe("isActionTrustGuarded / isActionTrustPermitted", () => {
 	it("guards ClassicyDesktop* and ClassicyWindow* by prefix", () => {
 		expect(isActionTrustGuarded("ClassicyDesktopSetBalloonHelp")).toBe(true);
 		expect(isActionTrustGuarded("ClassicyDesktopIconFocus")).toBe(true);
+		expect(isActionTrustGuarded("ClassicyDesktopSetScrollArrows")).toBe(true);
 		expect(isActionTrustGuarded("ClassicyWindowFocus")).toBe(true);
 	});
 
