@@ -37,5 +37,8 @@ it("goes on when a part cannot be converted", async () => {
 			status: "not-converted",
 			reason: "could not be converted: boom",
 		},
+		// The theme is not one of `PARTS`: it still has the scheme's colors.
+		{ part: "theme.colors", status: "exact" },
+		{ part: "desktop.pattern", status: "exact" },
 	]);
 });

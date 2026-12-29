@@ -7,6 +7,7 @@ import {
 	spriteDeclarations,
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
+import { layOver } from "../models/fills.ts";
 import {
 	type Converted,
 	type ConvertPart,
@@ -369,7 +370,14 @@ const convertLittleArrows = (
 			pressedDown: ["normal"],
 		});
 		if (!sprites) return null;
-		const { pictures } = sprites;
+		const { pictures, size } = sprites;
+		// A pressed picture may hold the pressed arrow alone, clear where the other
+		// arrow is: it lies over the pair at rest.
+		for (const name of ["pressedUp", "pressedDown"]) {
+			const whole = rowOf([pictures.normal], size);
+			layOver(whole, pictures[name], 0, 0);
+			pictures[name] = whole;
+		}
 		const pair = ".classicyLittleArrows";
 		const button = ".classicyLittleArrowsButton";
 		const state = (selector: string, name: string) =>

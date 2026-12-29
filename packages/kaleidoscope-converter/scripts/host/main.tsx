@@ -42,6 +42,8 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 //     &w=<content width>&h=<content height>&title=<text>
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
 //     &grow=off                     no grow box
+//     &icon=on                      the title's proxy icon
+//     &header=<standard|list|status>  a header strip of that form
 //   ?show=controls
 //   ?show=fills
 // `&inherited=off` loads the package's second form, without Platinum's rules.
@@ -114,6 +116,7 @@ function Desktop({
 // ---- show=window ----------------------------------------------------------
 
 type WindowProps = Partial<ComponentProps<typeof ClassicyWindow>>;
+type HeaderVariant = WindowProps["headerVariant"];
 
 /** What makes a window one of the part table's kinds. */
 const WINDOW_KINDS: Record<string, WindowProps | "alert"> = {
@@ -140,6 +143,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 	const height = Number(query.get("h") ?? 300);
 	const title = query.get("title") ?? "Untitled";
 	const boxes = (query.get("boxes") ?? "close,zoom,collapse").split(",");
+	const header = query.get("header");
 	const kind = WINDOW_KINDS[part];
 	if (!kind) throw new Error(`there is no window kind for ${part}`);
 
@@ -211,6 +215,9 @@ function WindowPage({ packageId }: { packageId: string }) {
 				zoomable={boxes.includes("zoom")}
 				collapsable={boxes.includes("collapse")}
 				resizable={query.get("grow") !== "off"}
+				icon={query.get("icon") === "on" ? ICON : undefined}
+				header={header && <span />}
+				headerVariant={(header ?? undefined) as HeaderVariant}
 				{...kind}
 			/>
 		);
@@ -272,9 +279,8 @@ function markAll(): void {
 
 /**
  * One state of one part, in a box of a fixed size, which the check shoots as
- * `<part>|<state>`. The box has a ground of its own color: what the model
- * leaves clear must show it. With `find`, an element inside is shot, whose own
- * size is what the model is drawn at.
+ * `<part>|<state>`. With `find`, an element inside is shot, whose own size is
+ * what the model is drawn at.
  */
 function Check({
 	part,
@@ -303,7 +309,6 @@ function Check({
 	return (
 		<div
 			ref={box}
-			data-check-ground={find ? undefined : ""}
 			style={{
 				position: "relative",
 				flex: "none",
@@ -458,7 +463,8 @@ function SmallControls() {
 					key={state}
 					part="radio"
 					state={state}
-					size={[20, 20]}
+					// Room for a second button of the group.
+					size={[50, 20]}
 					find=".classicyRadioInputWrapper"
 					press={state.endsWith("Pressed") ? "" : undefined}
 				>
@@ -604,38 +610,76 @@ const SLIDERS = [
 	["slider.left", "vertical", "left"],
 ] as const;
 
+/**
+ * Odd lengths, which have the thumb's fifteen pixels in their middle. The core
+ * lets no horizontal slider be narrower than the browser's own: 129 pixels in
+ * Chromium and 160 in Firefox.
+ */
+const SLIDER_LENGTHS = { horizontal: 175, vertical: 135 };
+const SLIDER_VALUES: Readonly<Record<string, number>> = {
+	minimum: 0,
+	maximum: 100,
+};
+
+/** What the scheme's theme sets of its sliders, and no readout to the side. */
+const SLIDER_STYLE = {
+	...AT_CORNER,
+	alignItems: "flex-start",
+	gap: 0,
+	"--slider-channel": "8px",
+	"--slider-thumb-along": "15px",
+	"--slider-thumb-across": "16px",
+	"--slider-thumb-rise": "4px",
+	"--slider-tick-width": "1px",
+	"--slider-tick-height": "4px",
+	"--slider-vertical-min-height": `${SLIDER_LENGTHS.vertical}px`,
+} as CSSProperties;
+
 function Sliders() {
-	return SLIDERS.flatMap(([part, orientation, indicatorDirection]) =>
-		["normal", "pressed", "disabled"].map((state) => (
-			<Check
-				key={part + state}
-				part={part}
-				state={state}
-				size={orientation === "horizontal" ? [120, 30] : [30, 120]}
-				find=".classicySlider"
-				press={state === "pressed" ? "" : undefined}
-			>
-				<ClassicySlider
-					id={`${part}-${state}`}
-					ariaLabel={part}
-					value={50}
-					orientation={orientation}
-					indicatorDirection={indicatorDirection}
-					disabled={state === "disabled"}
-					tickInterval={
-						indicatorDirection === "nondirectional" ? undefined : 25
-					}
-				/>
-			</Check>
-		)),
-	);
+	return SLIDERS.flatMap(([part, orientation, indicatorDirection]) => {
+		const across = orientation === "horizontal";
+		const length = SLIDER_LENGTHS[orientation];
+		return ["normal", "minimum", "maximum", "pressed", "disabled", "ghost"].map(
+			(state) => (
+				<Check
+					key={part + state}
+					part={part}
+					state={state}
+					size={across ? [length, 16] : [16, length]}
+					press={state === "pressed" ? "" : undefined}
+				>
+					<ClassicySlider
+						id={`${part}-${state}`}
+						ariaLabel={part}
+						value={SLIDER_VALUES[state] ?? 50}
+						valueLabel=""
+						orientation={orientation}
+						indicatorDirection={indicatorDirection}
+						disabled={state === "disabled"}
+						ghost={state === "ghost"}
+						tickInterval={
+							indicatorDirection === "nondirectional" ? undefined : 25
+						}
+						style={{
+							...SLIDER_STYLE,
+							...(across ? { width: length } : { height: length }),
+						}}
+					/>
+				</Check>
+			),
+		);
+	});
 }
 
-/** The bars at both ends of their range, and the one with no value. */
+/**
+ * The bars at both ends of their range, and the one with no value, which is
+ * stopped at its first step.
+ */
 function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 	const ending = inactive ? "Inactive" : "";
 	return (
 		<>
+			<style>{".hostStopped progress { animation-play-state: paused }"}</style>
 			{[0, 1].map((value) => (
 				<Check
 					key={value}
@@ -653,13 +697,25 @@ function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 				size={[160, 14]}
 				find="progress"
 			>
-				<ClassicyProgressBar indeterminate style={{ width: 160 }} />
+				<ClassicyProgressBar
+					indeterminate
+					className="hostStopped"
+					style={{ width: 160 }}
+				/>
 			</Check>
 		</>
 	);
 }
 
 const TAB_SIZES = ["large", "small"] as const;
+
+/**
+ * What no model draws, on the parts it lies over: the arrow on a scroll arrow's
+ * tab, and the strip, whose front tab covers a row of the pane.
+ */
+const UNSEEN = `
+[data-check*="rearDisabled"] .classicyTabScrollGlyph,
+.hostPane > .classicyTabButtonsRow { visibility: hidden }`;
 
 /**
  * Tabs without a label. The core has no disabled tab: what is disabled is the
@@ -675,7 +731,7 @@ function Tabs() {
 					part={`tabs.${size}`}
 					state={state}
 					size={[120, 60]}
-					find={`.classicyTabButtonWrapper:${at}-child`}
+					find={`[role="tablist"] > :${at}-child`}
 					press={state.endsWith("Pressed") ? "" : undefined}
 				>
 					<ClassicyTabs
@@ -689,7 +745,7 @@ function Tabs() {
 			key={`${size}disabled`}
 			part={`tabs.${size}`}
 			state="rearDisabled"
-			size={[120, 60]}
+			size={[size === "large" ? 240 : 120, 60]}
 			find=".classicyTabScrollWrapper:has(:disabled)"
 		>
 			<ClassicyTabs
@@ -718,41 +774,80 @@ const TabPane = ({
 		find=".classicyTabsHolder"
 	>
 		<ClassicyTabs
+			className="hostPane"
 			size={size}
 			tabs={[{ children: <div style={{ height: 30 }} /> }]}
 		/>
 	</Check>
 );
 
-const ROWS = ["One", "Two"].map((name) => ({ name }));
+const ROWS = ["one", "two", "three"].map((id) => ({ id }));
+
+const LINE: CSSProperties = { top: 15, width: 119, height: 1 };
+
+/** A place in a list without a word on it, whose ground is what is shot. */
+const BLANK_COLUMN = {
+	id: "blank",
+	title: "",
+	accessor: () => "",
+	render: () => (
+		<div className="hostBlank" style={{ position: "relative", height: 14 }}>
+			{/* Over the line between this row and the next. */}
+			<div className="hostLine" style={{ ...AT_CORNER, ...LINE }} />
+		</div>
+	),
+	// 131 pixels with the cell's padding.
+	width: 119,
+};
+
+function List({ find, state }: { find: string; state: string }) {
+	return (
+		<Check
+			part={state === "header" ? "list.header" : "list.colors"}
+			state={state === "header" ? "normal" : state}
+			size={[131, 60]}
+			find={find}
+		>
+			<ClassicyTable
+				columns={[BLANK_COLUMN]}
+				rows={ROWS}
+				getRowId={({ id }) => id}
+				// The Finder's list alone draws its sorted column in a color.
+				className={
+					state === "sort" ? "classicyFileBrowserViewTableContainer" : undefined
+				}
+				defaultSort={state === "sort" ? { columnId: "blank" } : undefined}
+			/>
+		</Check>
+	);
+}
 
 function Lists() {
 	return (
 		<>
-			<Check
-				part="list.header"
-				state="normal"
-				size={[131, 80]}
-				find="th.classicyTableColumnHeader"
-			>
-				<ClassicyTable
-					columns={[
-						{ id: "name", title: "", accessor: (row) => row.name, width: 131 },
-					]}
-					rows={ROWS}
-					getRowId={(row: { name: string }) => row.name}
-				/>
-			</Check>
+			<List state="header" find="th.classicyTableColumnHeader" />
+			<List state="background" find=".hostBlank" />
+			<List state="sort" find=".hostBlank" />
+			<List state="divider" find=".hostLine" />
 			<Check
 				part="list.colors"
 				state="listBox"
 				size={[131, 80]}
-				find=".classicyListBox"
+				// The box's bevel shows through the first row and the last.
+				find=".classicyListBoxOption:nth-child(2) > .classicyListBoxOptionLabel"
 			>
 				<ClassicyListBox
 					id="list-colors"
-					options={ROWS.map(({ name }) => ({ value: name, label: name }))}
+					options={ROWS.map(({ id }) => ({ value: id, label: "\u00a0" }))}
 				/>
+			</Check>
+			<Check part="list.colors" state="iconView" size={[60, 30]}>
+				<div className="classicyFileBrowserFill" />
+			</Check>
+			<Check part="desktop.text" state="text" size={[60, 30]} find="p">
+				<div className="classicyDesktopIcon" style={{ position: "static" }}>
+					<p style={{ width: 40 }} />
+				</div>
 			</Check>
 		</>
 	);
@@ -895,16 +990,27 @@ const OUTSIDE: readonly (readonly [
 	["menu-bar|grip", ".classicyDesktopMenuAppSwitcherGrip"],
 	["window.header|normal", "#Host\\.app_controls .classicyWindowHeader"],
 	["window.header|dimmed", "#Host\\.app_inactive .classicyWindowHeader"],
-	["desktop.text|text", ".classicyDesktopIcon:not(.selected) p"],
 ];
 
-const SHEET: CSSProperties = {
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "flex-start",
-	gap: 8,
-	padding: 8,
-};
+/**
+ * The controls of a window, on a ground of a color of its own: what a model
+ * leaves clear must show it. It is under the boxes, not in each: a control can
+ * be larger than its box. It must not reach the control of the next one.
+ */
+const Sheet = ({ children }: { children: ReactNode }) => (
+	<div
+		data-check-ground=""
+		style={{
+			display: "flex",
+			flexWrap: "wrap",
+			alignItems: "flex-start",
+			gap: 8,
+			padding: 8,
+		}}
+	>
+		{children}
+	</div>
+);
 
 /**
  * Every control of the part table, in one window, and the ones a scheme has
@@ -936,17 +1042,17 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				appId={APP}
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
-				initialPosition={[40, 820]}
+				initialPosition={[40, 1420]}
 				initialSize={[1200, 180]}
 				scrollable={false}
 			>
-				<div style={SHEET}>
+				<Sheet>
 					<Disclosures states={["closedInactive", "openInactive"]} />
 					<ProgressBars inactive />
 					{TAB_SIZES.map((size) => (
 						<TabPane key={size} size={size} state={`${size}Disabled`} />
 					))}
-				</div>
+				</Sheet>
 			</ClassicyWindow>
 			<ClassicyWindow
 				id="controls"
@@ -954,20 +1060,21 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				title="Controls"
 				header={<div style={{ height: 20 }} />}
 				initialPosition={[40, 40]}
-				initialSize={[1500, 740]}
+				initialSize={[1500, 1300]}
 				scrollable={false}
 			>
-				<div style={SHEET}>
+				<Sheet>
 					<Buttons />
 					<BevelButtons />
 					<SmallControls />
 					<ScrollBars />
 					<Sliders />
 					<ProgressBars />
+					<style>{UNSEEN}</style>
 					<Tabs />
 					<Lists />
 					<Menus />
-				</div>
+				</Sheet>
 			</ClassicyWindow>
 		</Desktop>
 	);

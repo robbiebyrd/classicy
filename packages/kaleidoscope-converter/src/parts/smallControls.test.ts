@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BORROWED_REASON, KEEP_BOX } from "../emit/controlCss.ts";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
 import type { Converted } from "../parts.ts";
-import { createImage, dataUri, type Image, paste } from "../pixels.ts";
+import { createImage, crop, dataUri, type Image, paste } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
@@ -12,6 +12,11 @@ import { convertSmallControls, SMALL_CONTROL_ROWS } from "./smallControls.ts";
 const scope = scopeOf("kaleidoscope-test");
 const KEPT = [...KEEP_BOX, "box-sizing: border-box", "flex-shrink: 0"];
 const TURN = "--kaleidoscope-test-triangle-turn";
+const UP_PRESSED =
+	":has(.classicyLittleArrowsButton:first-child:active:not(:disabled))";
+const DOWN_PRESSED =
+	":has(.classicyLittleArrowsButtonDown:active:not(:disabled))";
+const X_BOX = `${scope} input.classicyCheckbox.classicyCheckboxX:is(:checked, .checked):not(.mixed)`;
 
 let source: SchemeSource;
 let reference: Converted;
@@ -60,10 +65,22 @@ function artOf(id: number): Image {
 }
 
 const urlOf = (image: Image) => `url("${dataUri(image)}")`;
-const pictureOf = (id: number) => [
-	`background: ${urlOf(artOf(id))} no-repeat`,
+const drawn = (image: Image) => [
+	`background: ${urlOf(image)} no-repeat`,
 	"background-origin: border-box",
 ];
+const pictureOf = (id: number) => drawn(artOf(id));
+
+/** The first rows of one element's art, and the rest of another's. */
+function rowsOf(above: number, rows: number, below: number): Image {
+	const first = artOf(above);
+	const { width: w, height } = first;
+	const image = createImage(w, height);
+	const rest = { x: 0, y: rows, w, h: height - rows };
+	paste(image, crop(first, { x: 0, y: 0, w, h: rows }), 0, 0);
+	paste(image, crop(artOf(below), rest), 0, rows);
+	return image;
+}
 
 /** The declarations of the one rule with this selector; `null` without one. */
 function ruleOf(css: string, selector: string): string[] | null {
@@ -135,6 +152,23 @@ describe("convertSmallControls", () => {
 		]);
 	});
 
+	it("shows a check box that is both checked and mixed as mixed", () => {
+		// The two weigh the same, so the later rule wins.
+		const { scheme } = reference.rules;
+		const box = `${scope} input.classicyCheckbox`;
+		for (const state of [
+			"",
+			":active:not(:disabled)",
+			":is(:disabled, .disabled)",
+		]) {
+			const on = scheme.indexOf(`${box}:is(:checked, .checked)${state} {`);
+			expect(on, state).toBeGreaterThan(-1);
+			expect(scheme.indexOf(`${box}.mixed${state} {`), state).toBeGreaterThan(
+				on,
+			);
+		}
+	});
+
 	it("draws the radio button on its wrapper", () => {
 		const wrapper = `${scope} .classicyRadioInputWrapper`;
 		expect(inScheme(wrapper)).toEqual([
@@ -178,15 +212,16 @@ describe("convertSmallControls", () => {
 			"height: 23px",
 			"image-rendering: pixelated",
 		]);
-		for (const [state, id] of [
-			[
-				":has(.classicyLittleArrowsButton:first-child:active:not(:disabled))",
-				-10046,
-			],
-			[":has(.classicyLittleArrowsButtonDown:active:not(:disabled))", -10045],
-			[".disabled", -10048],
-		] as const)
-			expect(inScheme(pair + state), state).toEqual(pictureOf(id));
+		expect(inScheme(`${pair}.disabled`)).toEqual(pictureOf(-10048));
+		// A pressed picture holds one arrow, and is clear where the other is.
+		const model = reference.models.find(({ part }) => part === "little-arrows");
+		for (const [state, name, picture] of [
+			[UP_PRESSED, "pressedUp", rowsOf(-10046, 12, -10047)],
+			[DOWN_PRESSED, "pressedDown", rowsOf(-10047, 11, -10045)],
+		] as const) {
+			expect(inScheme(pair + state), name).toEqual(drawn(picture));
+			expect(model?.draw(name, 13, 23), name).toEqual(picture);
+		}
 		expect(inReset(pair)).toEqual(["border: 0", "box-shadow: none"]);
 		expect(inReset(`${pair} .classicyLittleArrowsButton`)).toEqual([
 			"min-height: 0",
@@ -311,6 +346,27 @@ describe("convertSmallControls", () => {
 			);
 		});
 
+		it("gives the turning frames and the still triangles one box", async () => {
+			const converted = await convert(
+				withArt(-10108, (image) => {
+					const large = createImage(14, 16);
+					paste(large, image, 0, 0);
+					return large;
+				}),
+			);
+			expect(inScheme(both(""), converted)).toEqual([
+				"width: 14px",
+				"height: 16px",
+				"margin: 1px 2px 1px calc(2px - var(--disclosure-triangle-offset))",
+				"transform: none",
+				"image-rendering: pixelated",
+			]);
+			for (const triangle of [closed, open])
+				expect(inScheme(`${scope} ${triangle}`, converted)).toContain(
+					`background-position-x: calc(var(${TURN}) * -14px)`,
+				);
+		});
+
 		it("needs the closed and the open art", async () => {
 			const converted = await convert(withoutElements(source, [-10103]));
 			expect(partOf(converted, "disclosure")).toEqual({
@@ -335,19 +391,106 @@ describe("convertSmallControls", () => {
 			part: "checkbox.alternate",
 			status: "exact",
 		});
-		const x = `${scope} input.classicyCheckbox.classicyCheckboxX:is(:checked, .checked):not(.mixed)`;
-		expect(inScheme(x, converted)).toEqual([
+		expect(inScheme(X_BOX, converted)).toEqual([
 			...pictureOf(-9497),
 			"width: 13px",
 			"height: 13px",
 			"image-rendering: pixelated",
 		]);
-		expect(inScheme(`${x}:active:not(:disabled)`, converted)).toEqual(
+		expect(inScheme(`${X_BOX}:active:not(:disabled)`, converted)).toEqual(
 			pictureOf(-9496),
 		);
-		expect(inScheme(`${x}:is(:disabled, .disabled)`, converted)).toEqual(
+		expect(inScheme(`${X_BOX}:is(:disabled, .disabled)`, converted)).toEqual(
 			pictureOf(-9498),
 		);
+	});
+
+	it("keeps the X check box's own box without a plain check box", async () => {
+		const converted = await convert(
+			withoutElements(withCopies({ [-9494]: -9497 }), [-9503]),
+		);
+		expect(partOf(converted, "checkbox")?.status).toBe("not-converted");
+		expect(inReset(X_BOX, converted)).toEqual(KEPT);
+		expect(inReset(`${X_BOX}::after`, converted)).toEqual(["content: none"]);
+	});
+
+	describe("a form that the scheme lacks", () => {
+		const pair = `${scope} .classicyLittleArrows`;
+		const triangle = "svg.classicyTriangle.classicyTriangleRight";
+		const header = `${scope} .classicyDisclosureHeader:active ${triangle}`;
+		const dimmed = `${scope} .classicyWindowContentsDimmed ${triangle}`;
+		it.each([
+			[
+				"little-arrows",
+				"disabled",
+				-10048,
+				"normal",
+				-10047,
+				`${pair}.disabled`,
+			],
+			[
+				"little-arrows",
+				"pressedUp",
+				-10046,
+				"normal",
+				-10047,
+				pair + UP_PRESSED,
+			],
+			[
+				"little-arrows",
+				"pressedDown",
+				-10045,
+				"normal",
+				-10047,
+				pair + DOWN_PRESSED,
+			],
+			[
+				"disclosure",
+				"closedPressed",
+				-10110,
+				"closed",
+				-10111,
+				`${header}Closed`,
+			],
+			["disclosure", "openPressed", -10102, "open", -10103, `${header}Open`],
+			[
+				"disclosure",
+				"closedInactive",
+				-10112,
+				"closed",
+				-10111,
+				`${dimmed}Closed`,
+			],
+			["disclosure", "openInactive", -10104, "open", -10103, `${dimmed}Open`],
+			[
+				"checkbox.alternate",
+				"onPressed",
+				-9493,
+				"on",
+				-9494,
+				`${X_BOX}:active:not(:disabled)`,
+			],
+			[
+				"checkbox.alternate",
+				"onDisabled",
+				-9495,
+				"on",
+				-9494,
+				`${X_BOX}:is(:disabled, .disabled)`,
+			],
+		] as const)("%s: %s takes the nearest", async (part, form, id, near, nearId, selector) => {
+			// The fixture has no X check box, so it is given a mixed one's art.
+			const mixed = { [-9494]: -9497, [-9493]: -9496, [-9495]: -9498 };
+			const converted = await convert(withoutElements(withCopies(mixed), [id]));
+			expect(partOf(converted, part)).toEqual({
+				part,
+				status: "approximate",
+				reason: BORROWED_REASON(form, near),
+			});
+			expect(inScheme(selector, converted)?.slice(0, 2)).toEqual(
+				pictureOf(nearId === -9494 ? mixed[nearId] : nearId),
+			);
+		});
 	});
 
 	it("borrows the off art for a scheme with no mixed check box", async () => {

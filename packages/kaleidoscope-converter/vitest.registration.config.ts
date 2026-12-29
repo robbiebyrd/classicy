@@ -13,6 +13,10 @@ import {
 // `projects`).
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
+const HOST_PACKAGE = path.join(
+	import.meta.dirname,
+	"test/registration/hostPackage.ts",
+);
 
 export default defineConfig({
 	// `?classicy-deflate` imports (the pdf.js worker) load as in the core's
@@ -40,6 +44,9 @@ export default defineConfig({
 				repoRoot,
 				"packages/appearance/platinum/src/index.ts",
 			),
+			// The two names the check host (scripts/host) imports a package by.
+			"converted-package": HOST_PACKAGE,
+			"converted-package-bare": HOST_PACKAGE,
 			"@": path.join(repoRoot, "src"),
 			"@img": path.join(repoRoot, "assets/img"),
 			"@vid": path.join(repoRoot, "assets/vid"),

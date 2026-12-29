@@ -12,7 +12,13 @@ import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { sampleWindow, type WindowStateName } from "./sample.ts";
-import { withAddedWindowType, withWindowType } from "./testing/sources.ts";
+import {
+	flatIcon,
+	withAddedWindowType,
+	withIcons,
+	withoutElements,
+	withWindowType,
+} from "./testing/sources.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
 
 const SHA256 =
@@ -92,6 +98,34 @@ describe("convertKaleidoscopeScheme", () => {
 		});
 	});
 
+	it("converts the four modal kinds of the fixture exactly", () => {
+		for (const part of [
+			"window.movable-modal",
+			"window.dialog",
+			"window.alert",
+			"window.movable-alert",
+		])
+			expect(partOf(reference, part)).toEqual({
+				part,
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+			});
+	});
+
+	it("converts the titled utility window exactly", () => {
+		expect(partOf(reference, "window.utility-titled")).toEqual({
+			part: "window.utility-titled",
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+		});
+		const model = reference.models.find(
+			({ part }) => part === "window.utility-titled",
+		);
+		expect(model?.states).toEqual(["active", "inactive", "collapsed"]);
+	});
+
 	it("takes the name from the file when none is given", async () => {
 		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
 			fileName: "/a/directory/scheme.rsrc",
@@ -119,6 +153,30 @@ describe("convertKaleidoscopeScheme", () => {
 		);
 		const art = [...files.keys()].filter((path) => /^art\/.+\.png$/.test(path));
 		expect(art).not.toEqual([]);
+	});
+
+	it("writes the theme the parts ask for", () => {
+		const { files, report } = reference;
+		const index = files.get("index.js");
+		expect(index).toContain('"scrollbarSize": 16');
+		expect(index).toContain("desktop-pattern.png");
+		expect(report.parts.slice(-2)).toEqual([
+			{ part: "theme.colors", status: "exact" },
+			{ part: "desktop.pattern", status: "exact" },
+		]);
+	});
+
+	it("registers the scheme's own icon", () => {
+		const { files, report } = reference;
+		expect(report.icons).toEqual({
+			declared: [],
+			own: [{ id: -16455, key: "kaleidoscope.icons.n16455" }],
+			controlArt: [],
+		});
+		expect(files.get("index.js")).toContain('"n16455": {');
+		expect(files.get("README.md")).toContain(
+			"- -16455: `kaleidoscope.icons.n16455`",
+		);
 	});
 
 	it("gives the same files twice", async () => {
@@ -197,6 +255,41 @@ describe("convertSource", () => {
 			});
 	});
 
+	it("reports each grow box the scheme has", () => {
+		const boxes = reference.report.parts.filter(({ part }) =>
+			part.endsWith(".grow-box"),
+		);
+		// A window that is not converted, as the untitled utility window here, has
+		// none.
+		expect(boxes).toEqual([
+			{ part: "window.document.grow-box", status: "exact" },
+			{ part: "window.movable-modal.grow-box", status: "exact" },
+			{
+				part: "window.utility-titled.grow-box",
+				status: "not-converted",
+				reason: NO_ART,
+			},
+		]);
+	});
+
+	it("uses the active grow box where the inactive one is missing", async () => {
+		const reportWithout = async (id: number) =>
+			partOf(
+				await convertSource(withoutElements(source, [id]), OPTIONS),
+				"window.document.grow-box",
+			);
+		expect(await reportWithout(-14334)).toEqual({
+			part: "window.document.grow-box",
+			status: "approximate",
+			reason: "no inactive art; the active art is used",
+		});
+		expect(await reportWithout(-14333)).toEqual({
+			part: "window.document.grow-box",
+			status: "approximate",
+			reason: "no active art; the inactive art is used",
+		});
+	});
+
 	it("says so when Classicy has no such window", async () => {
 		const added = withAddedWindowType(
 			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
@@ -213,6 +306,18 @@ describe("convertSource", () => {
 		// The scheme's other rules are all there is.
 		expect(conversion.rules).toEqual(reference.rules);
 		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+	});
+
+	it("calls a window approximate that hides the title its frame has", async () => {
+		const titled = withAddedWindowType(source, "dialog", "document-window");
+		const conversion = await convertSource(titled, OPTIONS);
+		expect(partOf(conversion, "window.dialog")).toMatchObject({
+			status: "approximate",
+			reason: "it has a title, and its window shows none",
+		});
+		expect(partOf(conversion, "window.alert")).toEqual(
+			partOf(reference, "window.alert"),
+		);
 	});
 
 	it("keeps Platinum's look where a window type has no art", async () => {
@@ -262,6 +367,37 @@ describe("convertSource", () => {
 		expect(sheet).not.toMatch(/\P{ASCII}/u);
 	});
 
+	it("gives the badge element the box's size and place", async () => {
+		const RULE = /^.*\.classicyDesktopIconAliasBadge \{.*$/gm;
+		const box = { x: 0, y: 23, w: 9, h: 9 };
+		const image = flatIcon(32, [20, 20, 20], box);
+		const badged = await convertSource(
+			withIcons(source, [{ id: -20789, type: "icl8", image }]),
+			OPTIONS,
+		);
+		const size = (pixels: number) =>
+			`var(--desktop-icon-size) * ${pixels} / 32`;
+		const expected = [
+			`.classicyDesktop[data-classicy-appearance="${badged.id}"] .classicyDesktopIconAliasBadge {`,
+			`width: calc(${size(9)});`,
+			`height: calc(${size(9)});`,
+			// The icon's place in the box that holds it, read in the check host.
+			`left: calc(${size(0)} + var(--window-border-size) * 1.5);`,
+			`bottom: calc(${size(0)} + var(--window-border-size)) }`,
+		].join(" ");
+		expect(badged.rules.scheme.match(RULE)).toEqual([expected]);
+		expect((await sheetOf(badged)).match(RULE)).toEqual([expected]);
+		expect(badged.files.get("index.js")).toContain('"aliasBadge": ');
+		expect(badged.report.icons.declared).toEqual([
+			{ id: -20789, paths: [], systemArt: "aliasBadge" },
+		]);
+
+		// The other badges have no element, and no rule.
+		const others = withIcons(source, [{ id: -20786, type: "icl8", image }]);
+		for (const bare of [reference, await convertSource(others, OPTIONS)])
+			expect((await sheetOf(bare)).match(RULE)).toBeNull();
+	});
+
 	it("refuses a strict conversion with an approximate part", async () => {
 		const builtIn = withWindowType(source, "document-window", (type) => ({
 			...type,
@@ -280,6 +416,11 @@ describe("convertSource", () => {
 
 		const conversion = await convertSource(builtIn);
 		expect(partOf(conversion, "window.document")).toEqual(expected);
+		// Its grow box stays Platinum's, though the scheme has art for one.
+		expect(partOf(conversion, "window.document.grow-box")).toEqual({
+			...expected,
+			part: "window.document.grow-box",
+		});
 		// Platinum draws the window: there is no model to compare it with.
 		expect(conversion.models.map(({ part }) => part)).not.toContain(
 			"window.document",
