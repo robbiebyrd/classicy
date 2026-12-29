@@ -26,6 +26,7 @@ import {
 	REFERENCE_SCHEME,
 	requireBuiltCore,
 	shoot,
+	VIEWPORT,
 	WINDOW_STATES,
 	WORK,
 	windowQuery,
@@ -372,6 +373,21 @@ async function checkWindowForms(
 	return wrong;
 }
 
+/** Whether a control lies whole in the contents of its window, if it has one. */
+function isWhole(control: Element): boolean {
+	const contents = control.closest(".classicyWindowContents");
+	if (!contents) return true;
+	const [inner, outer] = [control, contents].map((each) =>
+		each.getBoundingClientRect(),
+	);
+	return (
+		inner.left >= outer.left &&
+		inner.top >= outer.top &&
+		inner.right <= outer.right &&
+		inner.bottom <= outer.bottom
+	);
+}
+
 /** The states of the converted controls, each against its model. */
 async function checkControls(
 	host: Host,
@@ -404,6 +420,12 @@ async function checkControls(
 			const { part } = model;
 			const name = `${part}|${state}`;
 			const box = await boxOf(page, checkOf(name));
+			// What is past the window's contents is under its frame, and the shot
+			// would be of that.
+			if (!(await element.evaluate(isWhole)))
+				throw new Error(
+					`${part} ${state} does not fit in the page's window: make it larger`,
+				);
 			const drawn = model.draw(state, box.w, box.h);
 			if (!drawn) {
 				say(
@@ -432,7 +454,7 @@ async function checkControls(
 			} finally {
 				if (press !== null) {
 					// Let go beside the page's windows, so that nothing is clicked.
-					await page.mouse.move(2, 1090);
+					await page.mouse.move(2, VIEWPORT.height - 10);
 					await page.mouse.up();
 				}
 			}

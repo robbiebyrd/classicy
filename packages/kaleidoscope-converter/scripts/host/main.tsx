@@ -1001,7 +1001,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				appId={APP}
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
-				initialPosition={[40, 820]}
+				initialPosition={[40, 1420]}
 				initialSize={[1200, 180]}
 				scrollable={false}
 			>
@@ -1019,7 +1019,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				title="Controls"
 				header={<div style={{ height: 20 }} />}
 				initialPosition={[40, 40]}
-				initialSize={[1500, 740]}
+				initialSize={[1500, 1300]}
 				scrollable={false}
 			>
 				<Sheet>

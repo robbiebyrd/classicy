@@ -43,8 +43,11 @@ export const REFERENCE_SCHEME = join(
 	"test/fixtures/scriptoscope-reference/scheme.rsrc",
 );
 
-/** The viewport of every page: two windows of the largest check size fit. */
-const VIEWPORT = { width: 1700, height: 1100 };
+/**
+ * The viewport of every page: two windows of the largest check size fit, and
+ * the controls page's window with every control in it.
+ */
+export const VIEWPORT = { width: 1700, height: 1700 };
 
 /** Reads and converts a scheme file. The caller disposes of the source. */
 export async function convertFile(
