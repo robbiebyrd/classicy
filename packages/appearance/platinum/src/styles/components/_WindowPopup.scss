@@ -337,6 +337,54 @@ $handle-inks: (
     }
   }
 
+  // The live feedback's look (a host's `windowDragFeedback`): the dotted line
+  // of a dragged or resized window (`_Window.scss`) on the tab and the body,
+  // as the drag outline has them, not around the box they are in. Drawn by
+  // pseudo-elements, which take no room; the body's foot, and an open
+  // window's tab's, are left out. A window pulled off the edge is a document
+  // window for the rest of its drag and keeps the line around its box: the
+  // core gives it a top and `bottom: auto`. Five classes, as many as the rule
+  // for every window, which these follow.
+  .classicyWindow.classicyWindow.classicyWindow.classicyWindowPopup.dragging:not([style*="bottom: auto"]),
+  .classicyWindow.classicyWindow.classicyWindow.classicyWindowPopup.classicyWindowResizing {
+    border: none;
+
+    &:not(.collapsed)::after {
+      position: absolute;
+      inset: calc(var(--window-title-bar-rows) - var(--window-border-size)) 0 0;
+      box-sizing: border-box;
+      width: auto;
+      height: auto;
+      border: var(--control-padding-tight) dotted var(--color-black);
+      border-bottom: none;
+      content: "";
+      background: none;
+    }
+
+    // The core hides what a dragged window holds: the tab alone shows, empty.
+    > .classicyWindowTitleBar,
+    > .classicyWindowTitleBar > .classicyWindowTitle {
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+    }
+
+    > .classicyWindowTitleBar > .classicyWindowTitle::before {
+      position: absolute;
+      inset: 0;
+      border: var(--control-padding-tight) dotted var(--color-black);
+      content: "";
+    }
+
+    &:not(.collapsed) > .classicyWindowTitleBar > .classicyWindowTitle::before {
+      border-bottom: none;
+    }
+
+    > .classicyWindowTitleBar > .classicyWindowTitle::after {
+      content: none;
+    }
+  }
+
   // Not the active window, it looks the same: a closed one keeps its colors
   // and its black title (`platinum-85-popup-window-closed.png`), and an open
   // one closes as it loses the front, so 8.5 has no other form of it. Four

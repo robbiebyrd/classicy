@@ -693,6 +693,56 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 		});
 	});
 
+	it("draws the live feedback's line on the tab and the body", () => {
+		const LIVE = ".classicyWindow.classicyWindow.classicyWindow";
+		// Not a window pulled off the edge, which is a document window.
+		const states = [
+			'dragging:not([style*="bottom: auto"])',
+			"classicyWindowResizing",
+		];
+		const both = (after: string) =>
+			states
+				.map((state) => `${LIVE}.classicyWindowPopup.${state}${after}`)
+				.join(`, ${P} `);
+		const line = "var(--control-padding-tight) dotted var(--color-black)";
+		// After the rule for every window, and as specific.
+		const every = `${LIVE}.classicyWindow.dragging, ${P} ${LIVE}.classicyWindow.classicyWindowResizing`;
+		expect(rule(every).border).toBe(line);
+		expect(placeOf(both(""))).toBeGreaterThan(placeOf(every));
+		expect(rule(both(""))).toEqual({ border: "none" });
+
+		// The body, from the frame's top line to the foot of an open window.
+		const body = rule(both(":not(.collapsed)::after"));
+		expect(body.border).toBe(line);
+		expect(body["border-bottom"]).toBe("none");
+		expect(body.position).toBe("absolute");
+		expect(sides(body.inset)).toEqual([BOX.top - TAB.top, 0, 0, 0]);
+		expect([body.width, body.height]).toEqual(["auto", "auto"]);
+		const title = " > .classicyWindowTitleBar > .classicyWindowTitle";
+		const tab = rule(both(`${title}::before`));
+		expect([tab.border, tab.position, tab.inset, tab.content]).toEqual([
+			line,
+			"absolute",
+			"0",
+			'""',
+		]);
+		expect(rule(both(`:not(.collapsed)${title}::before`))).toEqual({
+			"border-bottom": "none",
+		});
+		expect(rule(both(`${title}::after`)).content).toBe("none");
+		// The core hides every element a dragged window holds.
+		const shown = states.flatMap((state) =>
+			[" > .classicyWindowTitleBar", title].map(
+				(part) => `${LIVE}.classicyWindowPopup.${state}${part}`,
+			),
+		);
+		expect(rule(shown.join(`, ${P} `))).toEqual({
+			background: "none",
+			"box-shadow": "none",
+			opacity: "1",
+		});
+	});
+
 	it("draws a closed pop-up window as its tab", () => {
 		// platinum-85-popup-window-closed.png: x 309-433, y 461-479.
 		const [padTop, , padBottom] = sides(rule(POPUP).padding);
