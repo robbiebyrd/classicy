@@ -9,7 +9,12 @@ import {
 import { loadInheritedCss } from "./inherited.ts";
 import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
 import { PARTS } from "./parts/index.ts";
-import { type Converted, guarded, type PartModel } from "./parts.ts";
+import {
+	type Converted,
+	guarded,
+	mergeLayouts,
+	type PartModel,
+} from "./parts.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { approximateParts, REPORT_GENERATOR, type Report } from "./report.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
@@ -107,6 +112,7 @@ export async function convertSource(
 		sheet: assembleSheet(loadInheritedCss(), id, rules),
 		art,
 		theme: EMPTY_THEME,
+		layout: mergeLayouts(converted),
 		icons: [],
 		systemArt: {},
 		report,

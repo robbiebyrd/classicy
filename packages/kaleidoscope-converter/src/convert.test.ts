@@ -6,6 +6,7 @@ import {
 	convertKaleidoscopeScheme,
 	convertSource,
 } from "./convert.ts";
+import * as emitting from "./emit/packageFiles.ts";
 import * as converter from "./index.ts";
 import { WINDOW_ROWS } from "./parts.ts";
 import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
@@ -195,6 +196,37 @@ describe("convertSource", () => {
 				status: "not-converted",
 				reason: NO_ART,
 			});
+	});
+
+	it("reports the scroll bars it draws and the ghost forms it does not", () => {
+		const unchecked = "Scriptoscope has no drawing to check it against";
+		expect(
+			reference.report.parts
+				.filter(({ part }) => part.startsWith("scroll-bar."))
+				.map(({ part, status, reason }) => [part, status, reason]),
+		).toEqual([
+			["scroll-bar.horizontal", "exact", undefined],
+			["scroll-bar.horizontal#ghost", "unused", undefined],
+			["scroll-bar.vertical", "exact", undefined],
+			["scroll-bar.vertical#ghost", "unused", undefined],
+			["scroll-bar.small", "unchecked", unchecked],
+			["scroll-bar.small#vertical-ghost", "unused", undefined],
+			["scroll-bar.small#horizontal-ghost", "unused", undefined],
+			["scroll-bar.double", "unchecked", unchecked],
+		]);
+	});
+
+	it("carries the parts' layout to the package", async () => {
+		const files = vi.spyOn(emitting, "packageFiles");
+		try {
+			await convertSource(source, OPTIONS);
+			expect(files).toHaveBeenCalledTimes(1);
+			expect(files.mock.calls[0][0].layout).toEqual({
+				scrollBar: { small: true, arrows: ["single", "double"] },
+			});
+		} finally {
+			files.mockRestore();
+		}
 	});
 
 	it("says so when Classicy has no such window", async () => {

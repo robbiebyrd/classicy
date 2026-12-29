@@ -1,3 +1,4 @@
+import type { LayoutOverrides } from "../parts.ts";
 import { dataUri, type Image } from "../pixels.ts";
 import {
 	type PartReport,
@@ -43,6 +44,8 @@ export interface PackageInput {
 	sheet: string;
 	art: ArtStore;
 	theme: ThemeOverrides;
+	/** Laid over Platinum's layout, group by group. */
+	layout?: LayoutOverrides;
 	icons: IconEntry[];
 	/** Pictures by system art key. */
 	systemArt: Record<string, Image>;
@@ -100,7 +103,7 @@ function iconTree(icons: IconEntry[]): IconTree {
  * into it but through `JSON.stringify`.
  */
 function registration(input: PackageInput): string {
-	const { id, name, slug, theme, icons, systemArt } = input;
+	const { id, name, slug, theme, layout, icons, systemArt } = input;
 	const names = [
 		"getClassicyAppearancePackage",
 		"registerClassicyAppearancePackage",
@@ -142,6 +145,10 @@ function registration(input: PackageInput): string {
     backgroundPosition: "top left",
     backgroundSize: "auto",
   },`
+		: "";
+	const scrollBar = layout?.scrollBar
+		? `
+    scrollBar: { ...base.layout.scrollBar, ...${JSON.stringify(layout.scrollBar)} },`
 		: "";
 	const missing = `${packageName(slug)} needs ${PLATINUM}, which has not registered in this copy of ${CORE}`;
 	const refused = `${CORE} refused the Appearance Package "${id}": its log says why`;
@@ -193,7 +200,7 @@ registerClassicyAppearancePackage({
   defaultScreenSaver: undefined,
   layout: {
     ...base.layout,
-    window: { ...base.layout.window, resizeOffset: "grab" },
+    window: { ...base.layout.window, resizeOffset: "grab" },${scrollBar}
   },
 });
 

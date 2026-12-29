@@ -42,9 +42,19 @@ describe("a converted package", () => {
 
 	it("keeps Platinum's layout and adds the resize key", () => {
 		expect(platinum.layout.window).not.toHaveProperty("resizeOffset");
+		// The two keys a scheme sets: Platinum draws small bars too.
+		expect(platinum.layout.scrollBar).toMatchObject({
+			small: true,
+			arrows: ["together", "single"],
+		});
 		expect(converted.layout).toStrictEqual({
 			...platinum.layout,
 			window: { ...platinum.layout.window, resizeOffset: "grab" },
+			scrollBar: {
+				...platinum.layout.scrollBar,
+				small: true,
+				arrows: ["single", "double"],
+			},
 		});
 	});
 

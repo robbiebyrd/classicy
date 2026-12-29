@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createImage, equalImages, type Image, paste } from "../pixels.ts";
-import { drawStrip, placeSprite, stripFromArt } from "./strip.ts";
+import {
+	type Arrows,
+	arrowsOf,
+	drawStrip,
+	placeSprite,
+	stripFromArt,
+	withArrows,
+} from "./strip.ts";
 
 const draw = (
 	width: number,
@@ -63,6 +70,67 @@ describe("stripFromArt", () => {
 	it("leaves a middle between the ends of a short strip", () => {
 		const { lead, trail, fill } = stripFromArt(art(12), "x");
 		expect([lead.width, fill.image.width, trail.width]).toEqual([5, 2, 5]);
+	});
+
+	it("cuts two arrows at each end of a double-headed strip", () => {
+		/** Every pixel of a strip of this thickness says which one it is. */
+		const double = (length: number, thickness: number) =>
+			draw(length, thickness, (x, y) => [x * 4, y * 10, 0, 255]);
+		const strip = stripFromArt(double(63, 16), "x", 2);
+		for (const end of [strip.lead, strip.trail])
+			expect([end.width, end.height]).toEqual([31, 16]);
+		expect(strip.fill.image.width).toBe(1);
+		expect(strip.outer).toBe(15);
+		expect(equalImages(drawStrip(strip, 63), double(63, 16))).toBe(true);
+
+		const small = stripFromArt(turned(double(43, 11)), "y", 2);
+		for (const end of [small.lead, small.trail])
+			expect([end.width, end.height]).toEqual([11, 21]);
+		expect(small.outer).toBe(10);
+
+		// One arrow at each end when no count is given.
+		const single = stripFromArt(art(33), "x");
+		for (const end of [single.lead, single.trail])
+			expect([end.width, end.height]).toEqual([16, 16]);
+		expect(single).not.toHaveProperty("outer");
+	});
+});
+
+describe("the arrows of a double-headed strip", () => {
+	const drawn = draw(63, 16, (x, y) => [x * 4, y * 10, 0, 255]);
+	const columns = (from: number, to: number) =>
+		draw(to - from, 16, (x, y) => [(from + x) * 4, y * 10, 0, 255]);
+
+	it("are cut from its ends, the outer ones a pixel shorter", () => {
+		const { start, endTwin, startTwin, end } = arrowsOf(
+			stripFromArt(drawn, "x", 2),
+		) as Required<Arrows>;
+		expect(equalImages(start, columns(0, 15))).toBe(true);
+		expect(equalImages(endTwin, columns(15, 31))).toBe(true);
+		expect(equalImages(startTwin, columns(32, 48))).toBe(true);
+		expect(equalImages(end, columns(48, 63))).toBe(true);
+	});
+
+	it("are put on a strip in the same order", () => {
+		for (const [image, axis] of [
+			[drawn, "x"],
+			[turned(drawn), "y"],
+		] as const) {
+			const strip = stripFromArt(image, axis, 2);
+			expect(withArrows(strip, arrowsOf(strip))).toEqual(strip);
+		}
+		// One arrow at each end, drawn as a pair.
+		const single = stripFromArt(art(33), "x");
+		const { lead, trail } = single;
+		const pair = withArrows(single, {
+			start: lead,
+			endTwin: trail,
+			startTwin: lead,
+			end: trail,
+		});
+		expect([pair.lead.width, pair.trail.width, pair.outer]).toEqual([
+			32, 32, 16,
+		]);
 	});
 });
 

@@ -161,6 +161,14 @@ export interface PartModel {
 	draw(state: string, width: number, height: number): Image | null;
 }
 
+/** The layout keys that a scheme's art sets, by the core's group. */
+export interface LayoutOverrides {
+	scrollBar?: {
+		small?: boolean;
+		arrows?: readonly ("single" | "together" | "double")[];
+	};
+}
+
 /** What the converter of a part, or of several, gives. */
 export interface Converted {
 	rules: Rules;
@@ -168,6 +176,17 @@ export interface Converted {
 	models: PartModel[];
 	/** The theme's measurements that the scheme's art sets, by family. */
 	measurements: Record<string, Record<string, number>>;
+	/** The package's layout where it is not Platinum's. */
+	layout?: LayoutOverrides;
+}
+
+/** The layouts of several parts as one, group by group. */
+export function mergeLayouts(converted: readonly Converted[]): LayoutOverrides {
+	const merged: LayoutOverrides = {};
+	for (const { layout } of converted)
+		if (layout?.scrollBar)
+			merged.scrollBar = { ...merged.scrollBar, ...layout.scrollBar };
+	return merged;
 }
 
 /** `scope` is the package's, which starts every selector (`scopeOf`). */

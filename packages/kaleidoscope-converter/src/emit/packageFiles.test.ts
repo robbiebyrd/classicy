@@ -140,7 +140,7 @@ const BASE = {
  */
 function registered(
 	input: PackageInput,
-	{ platinum = true, refuse = false } = {},
+	{ platinum = true, refuse = false, base = BASE } = {},
 	// biome-ignore lint/suspicious/noExplicitAny: read back from JSON
 ): any[] {
 	const directory = written(packageFiles(input));
@@ -158,7 +158,7 @@ function registered(
 		"appearance-platinum",
 		platinum
 			? `import { registerClassicyAppearancePackage } from "@classicy/classicy";
-registerClassicyAppearancePackage(${JSON.stringify(BASE)});`
+registerClassicyAppearancePackage(${JSON.stringify(base)});`
 			: "",
 	);
 	writeFileSync(
@@ -316,6 +316,33 @@ describe("packageFiles", () => {
 			],
 			["id", "kaleidoscope-test"],
 		]);
+	});
+
+	it("registers the scheme's scroll bar layout over Platinum's", () => {
+		const scrollBar = {
+			small: true,
+			arrows: ["together", "single"],
+			thumbDrag: "live",
+		};
+		const base = { ...BASE, layout: { ...BASE.layout, scrollBar } };
+		const layoutOf = (layout?: PackageInput["layout"]) =>
+			registered(inputOf({ layout }), { base }).find(
+				([name, pkg]) => name === "package" && pkg.id === "kaleidoscope-test",
+			)[1].layout;
+		const window = { ...BASE.layout.window, resizeOffset: "grab" };
+		expect(
+			layoutOf({ scrollBar: { small: false, arrows: ["single", "double"] } }),
+		).toEqual({
+			menuBar: "top",
+			window,
+			scrollBar: {
+				small: false,
+				arrows: ["single", "double"],
+				thumbDrag: "live",
+			},
+		});
+		for (const none of [undefined, {}])
+			expect(layoutOf(none)).toEqual({ menuBar: "top", window, scrollBar });
 	});
 
 	it("registers the wallpaper, the icons and the system art before the package", () => {

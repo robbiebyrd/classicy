@@ -14,39 +14,119 @@ export interface Strip {
 	trail: Image;
 	fill: Fill;
 	axis: "x" | "y";
+	/** The length of an end's outer arrow, where each end holds a pair. */
+	outer?: number;
 }
+
+/** A strip's arrows, each twin beside the arrow of the other direction. */
+export interface Arrows {
+	start: Image;
+	endTwin?: Image;
+	startTwin?: Image;
+	end: Image;
+}
+
+/** How long an image is along a strip. */
+export const lengthAlong = (
+	{ width, height }: Image,
+	axis: "x" | "y",
+): number => (axis === "x" ? width : height);
 
 /** An image's place on a strip, from its start. */
 const placeOn = (axis: "x" | "y", at: number): [x: number, y: number] =>
 	axis === "x" ? [at, 0] : [0, at];
 
+/** The part of an image from one place along the axis to another. */
+const cutAlong = (
+	image: Image,
+	axis: "x" | "y",
+	from: number,
+	to: number,
+): Image =>
+	crop(
+		image,
+		axis === "x"
+			? { x: from, y: 0, w: to - from, h: image.height }
+			: { x: 0, y: from, w: image.width, h: to - from },
+	);
+
 /**
  * Cuts a strip from its art. The ends are squares of the strip's thickness, or
  * shorter in an art that would leave nothing between them. The middle is tiled.
+ *
+ * With a count of two, each end is long enough for a pair of arrows. The outer
+ * one is a pixel shorter than the strip is thick, the cell Kaleidoscope cuts
+ * for an arrow, and the inner one has the rest of the end.
  */
-export function stripFromArt(image: Image, axis: "x" | "y"): Strip {
-	const { width, height } = image;
-	const [length, thickness] = axis === "x" ? [width, height] : [height, width];
-	const end = Math.max(0, Math.min(thickness, Math.floor((length - 1) / 2)));
-	const cut = (from: number, to: number) =>
-		crop(
-			image,
-			axis === "x"
-				? { x: from, y: 0, w: to - from, h: height }
-				: { x: 0, y: from, w: width, h: to - from },
-		);
+export function stripFromArt(
+	image: Image,
+	axis: "x" | "y",
+	arrowsPerEnd: 1 | 2 = 1,
+): Strip {
+	const length = lengthAlong(image, axis);
+	const thickness = lengthAlong(image, axis === "x" ? "y" : "x");
+	const end = Math.max(
+		0,
+		Math.min(arrowsPerEnd * thickness, Math.floor((length - 1) / 2)),
+	);
+	const cut = (from: number, to: number) => cutAlong(image, axis, from, to);
 	return {
 		lead: cut(0, end),
 		trail: cut(length - end, length),
 		fill: fillOf(cut(end, length - end), "tile", axis),
 		axis,
+		...(arrowsPerEnd === 2 && {
+			outer: Math.min(thickness - 1, Math.floor(end / 2)),
+		}),
+	};
+}
+
+/** The pictures of a strip's arrows; no twins where an end holds one arrow. */
+export function arrowsOf({ lead, trail, axis, outer }: Strip): Arrows {
+	if (outer === undefined) return { start: lead, end: trail };
+	const [leadLength, trailLength] = [lead, trail].map((end) =>
+		lengthAlong(end, axis),
+	);
+	const inner = trailLength - outer;
+	return {
+		start: cutAlong(lead, axis, 0, outer),
+		endTwin: cutAlong(lead, axis, outer, leadLength),
+		startTwin: cutAlong(trail, axis, 0, inner),
+		end: cutAlong(trail, axis, inner, trailLength),
+	};
+}
+
+/** Two images, one after the other along the axis. */
+function joined(first: Image, second: Image, axis: "x" | "y"): Image {
+	const at = lengthAlong(first, axis);
+	const length = at + lengthAlong(second, axis);
+	const drawn =
+		axis === "x"
+			? createImage(length, first.height)
+			: createImage(first.width, length);
+	paste(drawn, first, 0, 0);
+	paste(drawn, second, ...placeOn(axis, at));
+	return drawn;
+}
+
+/** The strip with these arrows, which must all be as thick as it is. */
+export function withArrows(strip: Strip, arrows: Arrows): Strip {
+	const { start, endTwin, startTwin, end } = arrows;
+	const { fill, axis } = strip;
+	if (!endTwin || !startTwin) return { lead: start, trail: end, fill, axis };
+	return {
+		lead: joined(start, endTwin, axis),
+		trail: joined(startTwin, end, axis),
+		fill,
+		axis,
+		outer: lengthAlong(start, axis),
 	};
 }
 
 /** Draws a strip in memory, `length` pixels long. */
 export function drawStrip(strip: Strip, length: number): Image {
 	const { lead, trail, fill, axis } = strip;
-	const along = (image: Image) => (axis === "x" ? image.width : image.height);
+	const along = (image: Image) => lengthAlong(image, axis);
 	const thickness = axis === "x" ? lead.height : lead.width;
 	const drawn =
 		axis === "x"

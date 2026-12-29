@@ -19,6 +19,7 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./host/checkFills.ts";
 import {
 	type BrowserName,
 	chosenParts,
+	controlsQuery,
 	convertFile,
 	type Host,
 	openHost,
@@ -238,15 +239,15 @@ async function checkWindow(
 	return sayState(`${part} ${state}`, status, sizes, results);
 }
 
-/** The states of the converted controls, each against its model. */
+/** The states of the converted controls of one page, each against its model. */
 async function checkControls(
 	host: Host,
+	query: string,
 	models: Conversion["models"],
 	statusOf: (part: string) => string,
 	keep: boolean,
 ): Promise<number> {
-	if (models.length === 0) return 0;
-	const page = await host.page("show=controls");
+	const page = await host.page(query);
 	let wrong = 0;
 	try {
 		// Those under a press last: a press can move the page on.
@@ -488,12 +489,17 @@ async function main(): Promise<number> {
 				if (status === "exact") wrong += different ?? 0;
 			}
 		}
-		wrong += await checkControls(
-			host,
-			models.filter(({ part }) => !windowRow(part)),
-			statusOf,
-			keep,
-		);
+		const controls = models.filter(({ part }) => !windowRow(part));
+		for (const query of new Set(
+			controls.map((each) => controlsQuery(each.part)),
+		))
+			wrong += await checkControls(
+				host,
+				query,
+				controls.filter(({ part }) => controlsQuery(part) === query),
+				statusOf,
+				keep,
+			);
 		if (models.some(({ part }) => part === GESTURE_PART))
 			wrong += await checkGestures(host, source);
 		say(wrong === 0 ? "the page draws the models" : "the page differs");

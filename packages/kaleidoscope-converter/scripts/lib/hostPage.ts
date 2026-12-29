@@ -207,6 +207,15 @@ export function windowQuery(
 	}).toString();
 }
 
+/**
+ * The query of the page that shows a control. The pairs of scroll arrows have a
+ * page of their own: the desktop draws every bar with one arrow or with a pair.
+ */
+export const controlsQuery = (part: string): string =>
+	part === "scroll-bar.double"
+		? "show=controls&arrows=double"
+		: "show=controls";
+
 /** Shoots a part of the page once it has stopped changing. */
 export async function shoot(page: Page, box: Rect): Promise<Image> {
 	const clip = { x: box.x, y: box.y, width: box.w, height: box.h };

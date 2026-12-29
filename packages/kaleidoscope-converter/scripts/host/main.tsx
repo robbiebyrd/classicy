@@ -43,6 +43,7 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
 //     &grow=off                     no grow box
 //   ?show=controls
+//     &arrows=double                each scroll bar with a pair at each end
 //   ?show=fills
 // `&inherited=off` loads the package's second form, without Platinum's rules.
 // A page sets `data-ready` on the document when it can be shot.
@@ -522,16 +523,36 @@ function Disclosures({ states }: { states: string[] }) {
 	));
 }
 
+/** Whether the page asks the desktop for a pair of arrows at each end. */
+const PAIRS = query.get("arrows") === "double";
+
+/** The part that draws a bar, and what its states' names start with. */
+function barName(axis: "horizontal" | "vertical", small: boolean) {
+	if (PAIRS)
+		return {
+			part: "scroll-bar.double",
+			prefix: `${small ? "small-" : ""}${axis}-`,
+		};
+	return small
+		? { part: "scroll-bar.small", prefix: `${axis}-` }
+		: { part: `scroll-bar.${axis}`, prefix: "" };
+}
+
 /** A scroll area whose one bar is all that its box shows. */
 function ScrollBar({
 	axis,
 	state,
-	inactive,
+	small = false,
 }: {
 	axis: "horizontal" | "vertical";
 	state: string;
-	inactive?: boolean;
+	/** In a window whose bars are small. */
+	small?: boolean;
 }) {
+	const thickness = small ? 11 : 16;
+	const name = barName(axis, small);
+	// Of a pair of arrows, the twin is held.
+	const twin = PAIRS ? "-twin" : "";
 	const across = axis === "horizontal";
 	const content = state === "fits" ? 10 : 400;
 	const viewport = useRef<HTMLElement>(null);
@@ -541,13 +562,13 @@ function ScrollBar({
 	}, [state]);
 	return (
 		<Check
-			part={`scroll-bar.${axis}`}
-			state={state}
-			size={across ? [120, 16] : [16, 120]}
+			part={name.part}
+			state={`${name.prefix}${state}`}
+			size={across ? [120, thickness] : [thickness, 120]}
 			press={
 				{
-					pressedUp: '[data-classicy-part="scroll-arrow-start"]',
-					pressedDown: '[data-classicy-part="scroll-arrow-end"]',
+					pressedUp: `[data-classicy-part="scroll-arrow-start${twin}"]`,
+					pressedDown: `[data-classicy-part="scroll-arrow-end${twin}"]`,
 					thumbPressed: '[data-classicy-part="scroll-thumb"]',
 				}[state]
 			}
@@ -555,7 +576,7 @@ function ScrollBar({
 			<ClassicyScrollArea
 				horizontal={across ? "always" : "never"}
 				vertical={across ? "never" : "always"}
-				inactive={inactive}
+				inactive={state === "inactive"}
 				viewportRef={viewport}
 				style={
 					{
@@ -565,7 +586,7 @@ function ScrollBar({
 						width: 120,
 						height: 120,
 						// The thickness of a scheme's bars, which its theme sets.
-						"--window-scrollbar-size": "16px",
+						...(small ? {} : { "--window-scrollbar-size": "16px" }),
 					} as CSSProperties
 				}
 			>
@@ -575,24 +596,70 @@ function ScrollBar({
 	);
 }
 
+const AXES = ["horizontal", "vertical"] as const;
+const BAR_STATES = [
+	"normal",
+	"pressedUp",
+	"pressedDown",
+	"thumbPressed",
+	"fits",
+	"inactive",
+];
+
 function ScrollBars() {
-	return (["horizontal", "vertical"] as const).flatMap((axis) =>
-		[
-			"normal",
-			"pressedUp",
-			"pressedDown",
-			"thumbPressed",
-			"fits",
-			"inactive",
-		].map((state) => (
-			<ScrollBar
-				key={axis + state}
-				axis={axis}
-				state={state}
-				inactive={state === "inactive"}
-			/>
+	return AXES.flatMap((axis) =>
+		BAR_STATES.map((state) => (
+			<ScrollBar key={axis + state} axis={axis} state={state} />
 		)),
 	);
+}
+
+/**
+ * A utility window whose content overflows. Its own bars, small as a utility
+ * window's are, show the normal state, and the bars inside it the others.
+ */
+function SmallBarsWindow() {
+	useEffect(() => {
+		for (const axis of AXES) {
+			const { part, prefix } = barName(axis, true);
+			const own = axis === "horizontal" ? "Foot" : "Body";
+			toMark.set(`${part}|${prefix}normal`, {
+				element: () =>
+					document.querySelector(
+						`#Host\\.app_small > .classicyWindowContents > .classicyScrollArea${own} > .classicyScrollBar`,
+					),
+			});
+		}
+	}, []);
+	return (
+		<ClassicyWindow
+			id="small"
+			appId={APP}
+			title="Small"
+			windowType="utility"
+			resizable={false}
+			initialPosition={[1260, 820]}
+			initialSize={[420, 240]}
+		>
+			<div style={{ width: 800, height: 400 }}>
+				<div style={{ ...SHEET, width: 390 }}>
+					{AXES.flatMap((axis) =>
+						BAR_STATES.filter((state) => state !== "normal").map((state) => (
+							<ScrollBar key={axis + state} axis={axis} state={state} small />
+						)),
+					)}
+				</div>
+			</div>
+		</ClassicyWindow>
+	);
+}
+
+/** Asks the desktop for the pairs, where the query says so. */
+function useScrollArrows(): void {
+	useEffect(() => {
+		if (PAIRS)
+			dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows: "double" });
+	}, []);
 }
 
 const SLIDERS = [
@@ -911,6 +978,7 @@ const SHEET: CSSProperties = {
  * inactive art for again in a window behind it.
  */
 function ControlsPage({ packageId }: { packageId: string }) {
+	useScrollArrows();
 	useEffect(() => {
 		const run = async () => {
 			let shown = null;
@@ -948,6 +1016,8 @@ function ControlsPage({ packageId }: { packageId: string }) {
 					))}
 				</div>
 			</ClassicyWindow>
+			{/* Before the controls, which a first press must not only bring up. */}
+			<SmallBarsWindow />
 			<ClassicyWindow
 				id="controls"
 				appId={APP}

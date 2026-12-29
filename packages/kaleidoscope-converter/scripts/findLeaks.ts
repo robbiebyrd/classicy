@@ -3,6 +3,7 @@ import type { Page } from "playwright";
 import { CHECK_SIZES } from "../src/check.ts";
 import {
 	chosenParts,
+	controlsQuery,
 	convertFile,
 	type Host,
 	openHost,
@@ -191,13 +192,15 @@ async function main(): Promise<void> {
 			}
 		}
 		const controls = parts.filter((part) => !windowRow(part));
-		if (controls.length === 0) return;
-		const leaks = await leaksOn(
-			host,
-			"show=controls",
-			controls.map((part) => `[data-check^="${part}|"]`),
-		);
-		for (const [i, part] of controls.entries()) report(part, leaks[i]);
+		for (const query of new Set(controls.map(controlsQuery))) {
+			const shown = controls.filter((part) => controlsQuery(part) === query);
+			const leaks = await leaksOn(
+				host,
+				query,
+				shown.map((part) => `[data-check^="${part}|"]`),
+			);
+			for (const [i, part] of shown.entries()) report(part, leaks[i]);
+		}
 	} finally {
 		try {
 			await host?.close();
