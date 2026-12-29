@@ -9,12 +9,14 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
 - [`HOSTING.md`](HOSTING.md): putting Classicy in a host app: bundlers, a
   strict Content Security Policy, server rendering, first-visit state.
 - [`APPEARANCE-PACKAGES.md`](APPEARANCE-PACKAGES.md): what an Appearance
-  Package is and how to write one.
+  Package is, how to convert a Kaleidoscope scheme into one, and how to write
+  one.
 - The packages' own READMEs:
   [Platinum](../packages/appearance/platinum/README.md),
   [System 7](../packages/appearance/system7/README.md),
   [Windows 98](../packages/appearance/windows98/README.md),
-  [create-classicy](../packages/create-classicy/README.md).
+  [create-classicy](../packages/create-classicy/README.md),
+  [the Kaleidoscope scheme converter](../packages/kaleidoscope-converter/README.md).
 
 ## Reference
 
@@ -27,7 +29,8 @@ coding agents start at the root [`AGENTS.md`](../AGENTS.md).
 - [`UPGRADING.md`](UPGRADING.md): the changelog: every release with notes,
   oldest first, and the order to read them in.
 - [`upgrading/`](UPGRADING.md#migration-guides): the 3.0 migration guides.
-- The release notes: [4.0](RELEASE-NOTES-4.0.md),
+- The release notes: [4.8](RELEASE-NOTES-4.8.md),
+  [4.0](RELEASE-NOTES-4.0.md),
   [3.9](RELEASE-NOTES-3.9.md), [3.8](RELEASE-NOTES-3.8.md),
   [3.7](RELEASE-NOTES-3.7.md), [3.5](RELEASE-NOTES-3.5.md),
   [3.1](RELEASE-NOTES-3.1.md) and
