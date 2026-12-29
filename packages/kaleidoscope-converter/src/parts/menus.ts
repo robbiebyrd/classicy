@@ -156,13 +156,16 @@ const drawForm = (form: Form | null) =>
 	((width: number, height: number) =>
 		drawNineSlice(sliceOf(form), width, height));
 
-/** Lays a sprite over the middle of a picture, as the page centers one. */
+/**
+ * Lays a sprite over the middle of a picture, as the page centers one: a middle
+ * between two pixels is the later one.
+ */
 function layCentered(target: Image, sprite: Image): void {
 	layOver(
 		target,
 		sprite,
-		Math.floor((target.width - sprite.width) / 2),
-		Math.floor((target.height - sprite.height) / 2),
+		Math.round((target.width - sprite.width) / 2),
+		Math.round((target.height - sprite.height) / 2),
 	);
 }
 
@@ -464,10 +467,10 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
 		const glyph = picker.pick(`glyph${glyphForm}`, "glyph");
 		const smallGlyph =
 			picker.pick(`smallGlyph${glyphForm}`, "smallGlyph") ??
-			picker.pick("smallGlyph", "glyph");
+			(picker.pick("smallGlyph", "glyph") && glyph);
 		const only = forms.only
 			? picker.pick(`only${form}`, "only")
-			: picker.pick("only", "arrow");
+			: picker.pick("only", "arrow") && arrow;
 		const textSlice = openEnd(sliceOf(text));
 
 		css.scheme(`${POPUP}${root}`, [

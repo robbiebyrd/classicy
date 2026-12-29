@@ -10,6 +10,7 @@ import {
 } from "../emit/controlCss.ts";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
 import { faceOf } from "../models/face.ts";
+import { layOver } from "../models/fills.ts";
 import {
 	drawNineSlice,
 	type NineSlice,
@@ -336,6 +337,31 @@ describe("convertMenus", () => {
 		);
 	});
 
+	it("draws the smallest pop-up button from what the scheme has", async () => {
+		const { reports, rules } = await convert(
+			withoutElements(source, [-8201, -8200, -8202, -8195, -8194, -8196]),
+		);
+		expect(reports[3]).toEqual({
+			part: "popup-menu",
+			status: "approximate",
+			reason: BORROWED_REASON("smallGlyph", "glyph"),
+		});
+		expect(rules.scheme).toContain(
+			rule(
+				scope,
+				".classicyPopUpMenu.classicyPopUpMenuSizeMini.open",
+				artOf(-8203),
+			),
+		);
+		expect(rules.scheme).toContain(
+			rule(
+				scope,
+				".classicyPopUpMenuSizeSmall .classicyPopUpMenuIndicator.open",
+				underGlyph(-8197, -8203),
+			),
+		);
+	});
+
 	it("leaves a part the scheme has no art for", async () => {
 		const ids = MENU_ROWS.flatMap(({ forms }) => Object.values(forms));
 		const none = await convert(withoutElements(source, ids));
@@ -391,8 +417,12 @@ describe("convertMenus", () => {
 		if (!popup) throw new Error("no pop-up button");
 		const arrow = drawNineSlice(sliceOf(-8204), 22, 20);
 		const right = crop(popup, { x: 99, y: 0, w: 22, h: 20 });
-		// The glyph is white over the arrow part.
+		// The glyph is white over the arrow part, 11 by 12 in 22 by 20 pixels: its
+		// middle is between two, and it is drawn a half to the right.
 		expect(differingPixels(right, arrow)).toBe(32);
+		const { image: glyph } = formOf(-8198);
+		layOver(arrow, glyph, 6, 4);
+		expect(differingPixels(right, arrow)).toBe(0);
 		expect(popup.data[(120 + 0 * 121) * 4 + 3]).toBe(0);
 	});
 });
