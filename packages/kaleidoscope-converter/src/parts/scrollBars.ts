@@ -7,7 +7,7 @@ import {
 	rule,
 	spriteDeclarations,
 } from "../emit/controlCss.ts";
-import { type ArtStore, mergeRules } from "../emit/sheet.ts";
+import { ArtStore, mergeRules } from "../emit/sheet.ts";
 import { fillLayer, layOver } from "../models/fills.ts";
 import {
 	type Arrows,
@@ -185,6 +185,21 @@ type StateName =
 	| "thumbPressed"
 	| "fits"
 	| "inactive";
+
+/**
+ * A bar's strip, its ends as long as the core's arrows: squares of the bar's
+ * thickness. The ends of a short art are shorter, and the middle's tiles go on
+ * in the rest of the square. Where those tiles are not all alike, the end
+ * arrow's one picture fits every second length, and the check counts it.
+ */
+function barStrip(image: Image, axis: "x" | "y"): Strip {
+	const strip = stripFromArt(image, axis);
+	const thickness = axis === "x" ? image.height : image.width;
+	return stripFromArt(
+		drawStrip(strip, 2 * thickness + strip.fill.period),
+		axis,
+	);
+}
 
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
 interface Look {
@@ -478,7 +493,7 @@ function readBar(
 		if (borrowed) reasons.push(BORROWED_REASON(wanted, nearest));
 		return (form ?? normal).image;
 	};
-	const stripOf = (image: Image) => stripFromArt(image, bar.axis);
+	const stripOf = (image: Image) => barStrip(image, bar.axis);
 	const pressed = artOf("pressed", "normal");
 	const thumbPressed = artOf("thumbPressed", "thumb");
 	return {
@@ -556,10 +571,12 @@ const unchecked = (part: string): PartReport => ({
 	reason: UNCHECKED_REASON,
 });
 
-/** The small bars. The core draws both small or neither. */
+/**
+ * The small bars. The core draws both small or neither. An arrow glyph of
+ * Platinum's, on a host's own overflow box, is drawn in quarters of the bar.
+ */
 function convertSmall(scope: string, art: ArtStore, bars: BarArt[]): Converted {
 	const name = SMALL.part.replace(".", "-");
-	const size = `${thicknessOf(bars[0])}px`;
 	const rules = bars.map((drawn) =>
 		barRules(drawn, scope, art, `${name}-${drawn.bar.orientation}`),
 	);
@@ -568,8 +585,8 @@ function convertSmall(scope: string, art: ArtStore, bars: BarArt[]): Converted {
 			{
 				reset: "",
 				scheme: rule(scope, `.classicyWindowSmallScrollBars, ${SMALL_AREA}`, [
-					`--window-scrollbar-size: ${size}`,
-					`--window-scrollbar-arrow-size: ${size}`,
+					`--window-scrollbar-size: ${thicknessOf(bars[0])}px`,
+					"--window-scrollbar-arrow-size: calc(var(--window-scrollbar-size) / 4)",
 				]),
 			},
 			...rules,
@@ -619,7 +636,10 @@ function pairOf(drawn: BarArt, forms: Record<string, Form | null>): BarArt {
 	};
 }
 
-/** The pairs of arrows of the bars the scheme draws, the small ones too. */
+/**
+ * The pairs of arrows of the bars the scheme draws, the small ones too. The
+ * forms of a bar that stays Platinum's are reported as unused.
+ */
 function convertDouble(
 	source: SchemeSource,
 	scope: string,
@@ -658,7 +678,18 @@ function convertDouble(
 			})),
 			{ reset: "", scheme: hidden.join("") },
 		]),
-		reports: [unchecked(DOUBLE.part)],
+		reports: [
+			unchecked(DOUBLE.part),
+			...unusedReports(source, {
+				part: DOUBLE.part,
+				forms: {},
+				unused: Object.fromEntries(
+					Object.entries(DOUBLE.forms).filter(
+						([name]) => !pairs.some(({ prefix }) => name.startsWith(prefix)),
+					),
+				),
+			}),
+		],
 		models: [
 			modelOf(
 				DOUBLE.part,
@@ -676,7 +707,8 @@ function convertDouble(
  * reported as unused.
  */
 export const convertScrollBars: ConvertPart = async (source, scope, art) => {
-	// First: which bars the normal ones leave alone depends on it.
+	// First: which bars the normal ones leave alone depends on it. The pictures
+	// go to a store of their own until a normal bar is converted.
 	const small: BarArt[] = [];
 	let smallPart = await guarded([SMALL.part], () => {
 		const forms = formsOf(source, SMALL);
@@ -684,7 +716,7 @@ export const convertScrollBars: ConvertPart = async (source, scope, art) => {
 			readBar(bar, IN_SMALL, formsNamed(forms, `${bar.orientation}-`)),
 		).filter((drawn) => drawn !== null);
 		if (bars.length < BARS.length) return notConverted(SMALL.part, NO_ART);
-		const converted = convertSmall(scope, art, bars);
+		const converted = convertSmall(scope, new ArtStore(), bars);
 		small.push(...bars);
 		return converted;
 	});
@@ -711,10 +743,12 @@ export const convertScrollBars: ConvertPart = async (source, scope, art) => {
 		const reason = "the scheme's normal bars are not converted";
 		if (small.length > 0) smallPart = notConverted(SMALL.part, reason);
 		doublePart = notConverted(DOUBLE.part, reason);
-	} else
+	} else {
+		if (small.length > 0) smallPart = convertSmall(scope, art, small);
 		doublePart = await guarded([DOUBLE.part], () =>
 			convertDouble(source, scope, art, normal, small, place),
 		);
+	}
 
 	const converted = [...bars, smallPart, doublePart];
 	return {

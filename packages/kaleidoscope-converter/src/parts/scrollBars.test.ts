@@ -104,17 +104,44 @@ const sprite = (url: string) =>
 
 /** The source with another picture for one element; `owned` stays as it is. */
 const withArt = (
-	id: number,
+	id: number | readonly number[],
 	change: (image: Image) => Image,
+	from: SchemeSource = source,
 ): SchemeSource => ({
-	...source,
+	...from,
 	element(wanted) {
-		const found = source.element(wanted);
-		return found && wanted === id
+		const found = from.element(wanted);
+		return found && [id].flat().includes(wanted)
 			? { ...found, image: change(found.image) }
 			: found;
 	},
 });
+
+/** A strip two pixels shorter: each end loses the pixel before the middle. */
+const shorter = (image: Image): Image => {
+	const across = image.width > image.height;
+	const length = across ? image.width : image.height;
+	const middle = (length - 1) / 2;
+	const drawn = across
+		? createImage(length - 2, image.height)
+		: createImage(image.width, length - 2);
+	const copy = (from: number, count: number, to: number) =>
+		paste(
+			drawn,
+			crop(
+				image,
+				across
+					? { x: from, y: 0, w: count, h: image.height }
+					: { x: 0, y: from, w: image.width, h: count },
+			),
+			across ? to : 0,
+			across ? 0 : to,
+		);
+	copy(0, middle - 1, 0);
+	copy(middle, 1, middle - 1);
+	copy(middle + 2, middle - 1, middle);
+	return drawn;
+};
 
 const convertWithout = (ids: number[]) =>
 	convertScrollBars(withoutElements(source, ids), scope, new ArtStore());
@@ -486,6 +513,33 @@ describe("convertScrollBars", () => {
 		expect(await convertWithout([-8286, -8278])).not.toHaveProperty("layout");
 	});
 
+	it("keeps no picture of the small bars when the normal ones are not converted", async () => {
+		const art = new ArtStore();
+		const none = await convertScrollBars(
+			withoutElements(source, [-8286, -8278]),
+			scope,
+			art,
+		);
+		expect(none.rules).toEqual({ reset: "", scheme: "" });
+		expect([...art.files().keys()]).toEqual([]);
+		// With them, each picture of the rules is kept.
+		await convertScrollBars(source, scope, art);
+		expect([...art.files().keys()]).toContain(
+			"art/scroll-bar-small-horizontal-end.png",
+		);
+	});
+
+	it("guards the normal bars as without small art when a small picture is empty", async () => {
+		const empty = await convertScrollBars(
+			withArt(-8250, () => createImage(0, 0)),
+			scope,
+			new ArtStore(),
+		);
+		expect(empty.layout?.scrollBar?.small).toBe(false);
+		for (const selector of normalSelectors(empty))
+			expect(selector).toContain(OUTSIDE_UTILITY);
+	});
+
 	it("is unchecked where Scriptoscope draws nothing", async () => {
 		const [report] = await reportsOf({
 			...source,
@@ -566,8 +620,79 @@ describe("the small bars", () => {
 	it("sets the small thickness where the core reads it", () => {
 		expect(rulesOf(converted.rules.scheme)).toContainEqual({
 			selector: `${scope} .classicyWindowSmallScrollBars, ${scope} ${SMALL}`,
-			body: "--window-scrollbar-size: 11px; --window-scrollbar-arrow-size: 11px",
+			body: "--window-scrollbar-size: 11px; --window-scrollbar-arrow-size: calc(var(--window-scrollbar-size) / 4)",
 		});
+	});
+
+	it("takes the small thickness from the scheme's art", async () => {
+		// The last line of each strip and thumb twice: 12 pixels thick.
+		const thicker = withArt(
+			[...range(-8270, -8267), -8250, -8249],
+			(image) => {
+				const drawn = createImage(image.width, 12);
+				paste(drawn, image, 0, 1);
+				paste(drawn, image, 0, 0);
+				return drawn;
+			},
+			withArt([...range(-8262, -8259), -8252, -8251], (image) => {
+				const drawn = createImage(12, image.height);
+				paste(drawn, image, 1, 0);
+				paste(drawn, image, 0, 0);
+				return drawn;
+			}),
+		);
+		const result = await convertScrollBars(thicker, scope, new ArtStore());
+		expect(
+			bodyOf(`.classicyWindowSmallScrollBars, ${scope} ${SMALL}`, result),
+		).toContain("--window-scrollbar-size: 12px;");
+	});
+
+	// The ends of so short an art are 10 pixels long, and the core's arrows 11.
+	it("fills the arrows' boxes from a short art", async () => {
+		const short = await convertScrollBars(
+			withArt([...range(-8270, -8267), ...range(-8262, -8259)], shorter),
+			scope,
+			new ArtStore(),
+		);
+		for (const [bar, axis, name, strips, thumb] of [
+			["Horizontal", "x", "horizontal", -8268, -8250],
+			["Vertical", "y", "vertical", -8260, -8252],
+		] as const) {
+			const cut = (image: Image, at: number) =>
+				crop(
+					image,
+					axis === "x"
+						? { x: at, y: 0, w: 11, h: 11 }
+						: { x: 0, y: at, w: 11, h: 11 },
+				);
+			const wholeOf = (id: number) =>
+				drawStrip(stripFromArt(shorter(artOf(id)), axis), 90);
+			const inBar = (state = "") => `${SMALL} ${state}.classicyScrollBar${bar}`;
+			for (const [selector, id] of [
+				[inBar(), strips],
+				[inBar(".classicyScrollBar.fits"), strips - 1],
+				[inBar(".classicyScrollBar.inactive"), strips - 2],
+			] as const) {
+				const order = id === strips ? "order: 10; " : "";
+				expect(bodyOf(`${selector} ${START}`, short)).toBe(
+					`${order}${sprite(urlOf(cut(wholeOf(id), 0)))}`,
+				);
+				expect(bodyOf(`${selector} ${END}`, short)).toBe(
+					sprite(urlOf(cut(wholeOf(id), 79))),
+				);
+			}
+			expect(bodyOf(`${inBar()} ${END}.pressed`, short)).toBe(
+				sprite(urlOf(cut(wholeOf(strips + 1), 79))),
+			);
+			// The thumb is where the core rests it, after the arrow's box.
+			const whole = wholeOf(strips);
+			paste(whole, artOf(thumb), axis === "x" ? 11 : 0, axis === "x" ? 0 : 11);
+			const model = short.models.find(
+				({ part }) => part === "scroll-bar.small",
+			);
+			const drawn = model?.draw(`${name}-normal`, whole.width, whole.height);
+			expect(drawn && differingPixels(drawn, whole)).toBe(0);
+		}
 	});
 
 	it("resets what Platinum paints on a small bar", () => {
@@ -692,6 +817,121 @@ describe("a pair of arrows at each end", () => {
 			bodyOf(`${DOUBLE} ${SMALL} .classicyScrollBarVertical ${END_TWIN}`, bare),
 		).toBe(sprite(pieceOf(-8260, { x: 0, y: 12, w: 11, h: 11 })));
 		expect(bare.reports.at(-1)?.status).toBe("unchecked");
+	});
+
+	it("draws a short art's single arrows twice in boxes as long as the bar is thick", async () => {
+		const short = await convertScrollBars(
+			withoutElements(
+				withArt(
+					[
+						...range(-8288, -8285),
+						...range(-8280, -8277),
+						...range(-8270, -8267),
+						...range(-8262, -8259),
+					],
+					shorter,
+				),
+				DOUBLE_FORMS,
+			),
+			scope,
+			new ArtStore(),
+		);
+		const double = short.models.find(
+			({ part }) => part === "scroll-bar.double",
+		);
+		for (const [bar, name, axis, id, thumb, thick] of [
+			[HORIZONTAL, "horizontal", "x", -8286, -10206, 16],
+			[VERTICAL, "vertical", "y", -8278, -10208, 16],
+			[
+				`${SMALL} .classicyScrollBarHorizontal`,
+				"small-horizontal",
+				"x",
+				-8268,
+				-8250,
+				11,
+			],
+			[
+				`${SMALL} .classicyScrollBarVertical`,
+				"small-vertical",
+				"y",
+				-8260,
+				-8252,
+				11,
+			],
+		] as const) {
+			const whole = drawStrip(stripFromArt(shorter(artOf(id)), axis), 120);
+			const start = crop(whole, cell(axis, 0, thick, thick));
+			const end = crop(whole, cell(axis, 120 - thick, thick, thick));
+			expect(bodyOf(`${DOUBLE} ${bar} ${START_TWIN}`, short)).toBe(
+				sprite(urlOf(start)),
+			);
+			expect(bodyOf(`${DOUBLE} ${bar} ${END_TWIN}`, short)).toBe(
+				sprite(urlOf(end)),
+			);
+			const put = (image: Image, at: number) =>
+				paste(whole, image, axis === "x" ? at : 0, axis === "x" ? 0 : at);
+			put(end, thick);
+			put(start, 120 - 2 * thick);
+			put(artOf(thumb), 2 * thick);
+			const drawn = double?.draw(`${name}-normal`, whole.width, whole.height);
+			expect(drawn && differingPixels(drawn, whole)).toBe(0);
+		}
+	});
+
+	it("borrows the normal double-headed form for a pressed or a fits one", async () => {
+		const bare = await convertWithout([-8281, -8283]);
+		for (const [arrow, at, length] of [
+			[START, 0, 15],
+			[END_TWIN, 15, 16],
+			[START_TWIN, 32, 16],
+			[END, 48, 15],
+		] as const) {
+			const own = sprite(pieceOf(-8282, cell("x", at, length, 16)));
+			expect(bodyOf(`${DOUBLE} ${HORIZONTAL} ${arrow}.pressed`, bare)).toBe(
+				own,
+			);
+			expect(
+				bodyOf(`${DOUBLE} .classicyScrollBar.fits${HORIZONTAL} ${arrow}`, bare),
+			).toBe(own);
+		}
+		expect(bare.reports.at(-1)).toMatchObject({
+			part: "scroll-bar.double",
+			status: "unchecked",
+		});
+	});
+
+	it("lists the double-headed forms of a bar it does not draw as unused", async () => {
+		const unusedOf = (from: Converted) =>
+			from.reports
+				.filter(({ part }) => part.startsWith("scroll-bar.double"))
+				.map(({ part, status }) => [part, status]);
+		const small = ["fits", "normal", "pressed"];
+		// No small single forms: the small bars are not drawn.
+		expect(
+			unusedOf(
+				await convertWithout([
+					...range(-8270, -8267),
+					...range(-8262, -8259),
+					...range(-8252, -8249),
+				]),
+			),
+		).toEqual([
+			["scroll-bar.double", "unchecked"],
+			...["horizontal", "vertical"].flatMap((bar) =>
+				small.map((form) => [
+					`scroll-bar.double#small-${bar}-${form}`,
+					"unused",
+				]),
+			),
+		]);
+		// No horizontal strip: that bar stays Platinum's.
+		expect(unusedOf(await convertWithout([-8286]))).toEqual([
+			["scroll-bar.double", "unchecked"],
+			...small.map((form) => [
+				`scroll-bar.double#horizontal-${form}`,
+				"unused",
+			]),
+		]);
 	});
 
 	it("clears what Platinum paints on the twins, and hides none it draws", () => {

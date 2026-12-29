@@ -56,7 +56,8 @@ const cutAlong = (
  *
  * With a count of two, each end is long enough for a pair of arrows. The outer
  * one is a pixel shorter than the strip is thick, the cell Kaleidoscope cuts
- * for an arrow, and the inner one has the rest of the end.
+ * for an arrow, and the inner one has the rest of the end. In an art too short
+ * for that the outer one is half of the end, so that both have a picture.
  */
 export function stripFromArt(
 	image: Image,

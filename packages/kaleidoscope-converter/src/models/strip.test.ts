@@ -94,6 +94,19 @@ describe("stripFromArt", () => {
 			expect([end.width, end.height]).toEqual([16, 16]);
 		expect(single).not.toHaveProperty("outer");
 	});
+
+	it("keeps the outer arrow of a pair to its cell, and inside a short end", () => {
+		const cellsOf = (length: number) => {
+			const strip = stripFromArt(art(length), "x", 2);
+			const { start, endTwin, startTwin, end } = arrowsOf(strip);
+			return [start, endTwin, startTwin, end].map((image) => image?.width);
+		};
+		// Ends of two whole squares: the inner arrow has the pixels left over.
+		expect(cellsOf(70)).toEqual([15, 17, 17, 15]);
+		// Ends of 28 pixels, and of 5: neither arrow takes the other's half.
+		expect(cellsOf(57)).toEqual([14, 14, 14, 14]);
+		expect(cellsOf(12)).toEqual([2, 3, 3, 2]);
+	});
 });
 
 describe("the arrows of a double-headed strip", () => {
