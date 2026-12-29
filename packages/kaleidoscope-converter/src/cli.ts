@@ -44,9 +44,16 @@ class UsageError extends Error {}
 const messageOf = (error: unknown): string =>
 	error instanceof Error ? error.message : String(error);
 
-/** A message as one line that ends with a period: `parseArgs` gives several. */
-const sentence = (message: string): string =>
-	`${message.split(/\.?(?:\n|$)|\.\s/)[0]}.`;
+/** A message's first line, ending with a period. */
+const firstLine = (message: string): string =>
+	`${message.split(/\.?(?:\n|$)/)[0]}.`;
+
+/**
+ * The first sentence of what `parseArgs` says: advice follows it. No other
+ * message is cut so, since a path in one can hold a period and a space.
+ */
+const firstSentence = (message: string): string =>
+	firstLine(message.split(/\.\s/)[0]);
 
 /**
  * Text for the terminal: an archive's names and a file's can hold any control
@@ -77,7 +84,7 @@ function parse(argv: string[]) {
 			},
 		});
 	} catch (error) {
-		throw new UsageError(sentence(messageOf(error)));
+		throw new UsageError(firstSentence(messageOf(error)));
 	}
 }
 
@@ -96,7 +103,7 @@ async function readInput(cwd: string, file: string): Promise<Uint8Array> {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT")
 			throw new UsageError(`There is no file "${file}".`);
 		throw new UsageError(
-			`The file "${file}" cannot be read: ${sentence(messageOf(error))}`,
+			`The file "${file}" cannot be read: ${firstLine(messageOf(error))}`,
 		);
 	}
 }
@@ -126,7 +133,7 @@ function refuse(error: unknown, io: CliIo, asJson: boolean): number {
 			error instanceof WriteError ||
 			error instanceof UsageError
 			? error.message
-			: sentence(`The conversion failed: ${messageOf(error)}`),
+			: firstLine(`The conversion failed: ${messageOf(error)}`),
 	);
 	return 1;
 }

@@ -365,6 +365,20 @@ describe("convertIcons", () => {
 		expect(report.controlArt).toEqual([-14330]);
 	});
 
+	it("sorts the report's lists by id, whatever the order of the scheme and the table", () => {
+		const { report } = convert(
+			...[14000, 1000, -3999, 128, 2, -20803, -12345, -3993].map((id) =>
+				icon(id, "icl8"),
+			),
+			...[-10230, -14330, -10240].map((id) => icon(id, "ics8")),
+		);
+		expect(report.declared.map(({ id }) => id)).toEqual([
+			-20803, -3999, -3993, 2, 14000,
+		]);
+		expect(report.own.map(({ id }) => id)).toEqual([-12345, 128, 1000]);
+		expect(report.controlArt).toEqual([-14330, -10240, -10230]);
+	});
+
 	it("takes no declaration from the scheme", () => {
 		const known = new Set(ICON_TABLE.flatMap(({ paths }) => paths));
 		const ids = [...ICON_TABLE.flatMap((row) => row.ids), -12345, 128, 9000];
@@ -400,7 +414,71 @@ describe("convertIcons", () => {
 	});
 });
 
+/** The rows on the declarations the core had, as the plan lists them. */
+const FIRST_ROWS: [ids: number[], paths: string[]][] = [
+	[[-4000], ["system.files.file", "system.files.document"]],
+	[[-3999], ["system.folders.directory"]],
+	[[-3998], ["system.drives.floppy"]],
+	[[-3996], ["system.files.application"]],
+	[[-3995], ["system.drives.disk"]],
+	[[-3992], ["system.desktop.desktop"]],
+	[[-3989], ["system.files.edition"]],
+	[[-3988], ["system.drives.rom"]],
+	[[-3987], ["system.drives.cdrom"]],
+	[[-3985], ["system.files.stationaryBlack"]],
+	[[-3983], ["system.folders.system", "system.folders.folderSystem"]],
+	[[-3982], ["system.folders.appleMenuItem", "system.folders.folderApple"]],
+	[[-3981], ["system.folders.startupItems"]],
+	[[-3977], ["system.folders.folderLdap"]],
+	[[-3976], ["system.folders.controlPanels"]],
+	[[-3974], ["system.folders.preferences", "system.folders.folderPreferences"]],
+	[[-3973], ["system.folders.extensions", "system.folders.folderExtensions"]],
+	[[-3972], ["system.network.fileServer"]],
+	[[-3971], ["system.files.preferences"]],
+	[[-3970], ["system.folders.suitcase"]],
+	[[-3968], ["system.folders.fonts", "system.folders.folderFonts"]],
+	[[-3966], ["system.folders.recentDocuments"]],
+	[[-3965], ["system.folders.recentApplications"]],
+	[[-3962], ["system.folders.controlStrip"]],
+	[[-3960], ["system.folders.help"]],
+	[[-3955], ["system.folders.textEncodings"]],
+	[[-3946], ["system.folders.assistant"]],
+	[[-3945], ["system.folders.utilities"]],
+	[[-3944], ["system.folders.applicationSupport"]],
+	[[-3943], ["system.folders.extras"]],
+	[[-3942], ["system.folders.contextualMenuItems"]],
+	[[-3851], ["system.controlStrip.moduleFile"]],
+	[[-3832], ["system.drives.floppyPc"]],
+	[[-16482, -3828], ["system.macos"]],
+	[[-3822, 0], ["system.error"]],
+	[[-3821, 2], ["system.warn"]],
+	[[-3820, 1], ["system.info"]],
+	[[-3810, 14000], ["system.files.sound"]],
+	[[-3809, 12500], ["system.files.internationalization"]],
+	[[-3774], ["system.folders.folderSystemProtected"]],
+	[[-20803], ["system.folders.languageAndRegion"]],
+	[[-20801], ["system.folders.internetSearchSites"]],
+	[[-20797], ["system.folders.scripts"]],
+	[[-20792], ["system.folders.colorsyncProfiles"]],
+	[[-20744], ["system.folders.internet"]],
+	[[-20729], ["system.folders.favorites"]],
+	[[-16509], ["system.clipboard"]],
+	[[-16506], ["system.files.settingsSync"]],
+	[
+		[-16494],
+		["system.folders.suitcaseSystem", "system.folders.suitecaseSystem"],
+	],
+	[[-16415], ["system.extension"]],
+];
+
 describe("ICON_TABLE", () => {
+	it("starts with the plan's 50 rows, their ids in order of preference", () => {
+		expect(FIRST_ROWS).toHaveLength(50);
+		expect(ICON_TABLE.slice(0, 50)).toEqual(
+			FIRST_ROWS.map(([ids, paths]) => ({ ids, paths, size: 32 })),
+		);
+	});
+
 	it("names each id once and each path once", () => {
 		const ids = ICON_TABLE.flatMap((row) => row.ids);
 		const paths = ICON_TABLE.flatMap((row) => row.paths);
@@ -410,16 +488,16 @@ describe("ICON_TABLE", () => {
 
 	it("has the rows of its three kinds", () => {
 		const art = ICON_TABLE.filter(({ systemArt }) => systemArt !== undefined);
-		expect(art.map(({ systemArt }) => systemArt)).toEqual([
-			"trashEmpty",
-			"trashFull",
-			"openFolderIcon",
-			"aliasBadge",
-			"sharedBadge",
-			"mountedBadge",
-			"lockedBadge",
-			"scriptBadge",
-			"appleMenu",
+		expect(art.map(({ ids, systemArt }) => [ids, systemArt])).toEqual([
+			[[-3993], "trashEmpty"],
+			[[-3984], "trashFull"],
+			[[-3997], "openFolderIcon"],
+			[[-20789], "aliasBadge"],
+			[[-20788], "sharedBadge"],
+			[[-20787], "mountedBadge"],
+			[[-20786], "lockedBadge"],
+			[[-20740], "scriptBadge"],
+			[[-16386], "appleMenu"],
 		]);
 		expect(SYSTEM_ICONS_85).toHaveLength(55);
 		expect(ICON_TABLE).toHaveLength(50 + 9 + 55);
