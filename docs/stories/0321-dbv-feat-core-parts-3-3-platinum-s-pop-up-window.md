@@ -1,0 +1,122 @@
+---
+id: 0321-dbv
+title: 'Core parts 3.3: Platinum''s pop-up window'
+purpose: Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
+type: feat
+status: pending
+priority: "3"
+effort: L
+created: "2026-12-29T06:06:45.643Z"
+updated: "2026-12-29T06:06:45.643Z"
+tags:
+  - kaleidoscope
+  - core-parts
+  - platinum
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 55
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - packages/appearance/platinum/src/styles/components/_WindowPopup.scss
+      - packages/appearance/platinum/src/styles/popupWindow.css.test.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx
+      - packages/appearance/platinum/src/platinum.json
+      - packages/appearance/platinum/src/styles/platinum.scss
+      - packages/appearance/platinum/src/styles/components/_Window.scss
+      - packages/appearance/platinum/src/ClassicyPlatinum.test.ts
+      - packages/appearance/platinum/EVIDENCE.md
+      - packages/appearance/platinum/AGENTS.md
+  stories:
+    - ["0311-lqj", "depends"]
+    - ["0315-3l5", "depends"]
+    - ["0317-w69", "depends"]
+  plans:
+    - ["0028-rsw", "included", ["3.3"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+  "6":
+    status: pending
+  "7":
+    status: pending
+  "8":
+    status: pending
+---
+
+# Core parts 3.3: Platinum's pop-up window
+
+## Problem Statement
+
+Platinum has no rule for `classicyWindowPopup`, so a pop-up window would wear a document window's frame around an empty bar. The package needs the layout key, a sheet drawn from the captures of section 1.2, evidence rows and a story.
+
+This story is section 3.3 of implementation plan `0028-rsw` ("Platinum's pop-up window"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
+
+**Impact:** No shipped package would draw the pop-up window, and the Finder's commands would never appear.
+
+## Steps
+
+### 1: Write the failing tests
+
+In `ClassicyPlatinum.test.ts`, the test that pins the whole layout gains `popup: true` in its `window` object, with a comment naming the capture. The full text is Step 1 of plan `0028-rsw`, section 3.3.
+
+### 2: Run them and see them fail
+
+Expected: FAIL: the layout has no `popup` key and the sheet has no rule for the class. The full text is Step 2 of plan `0028-rsw`, section 3.3. Command: `pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/popupWindow.css.test.ts src/ClassicyPlatinum.test.ts`
+
+### 3: Set the key and draw the window
+
+In `platinum.json`'s layout add `"popup": true` to `window`. The full text is Step 3 of plan `0028-rsw`, section 3.3.
+
+### 4: Record the evidence
+
+In `EVIDENCE.md` add a row for each value the tests pin, under the windows table: Element, Theme `all`, Value, Status `Measured`, the pin, and the capture's file name as Source. The full text is Step 4 of plan `0028-rsw`, section 3.3.
+
+### 5: Add the story
+
+`ClassicyWindowPopup.stories.tsx`, beside the window's stories and in their form: an open pop-up window, a closed one, and one that can be freed and docked (its story keeps the kind in state and passes `onPopupChange`). The full text is Step 5 of plan `0028-rsw`, section 3.3.
+
+### 6: Run the package's tests and the story type check
+
+Expected: PASS, with `PlatinumEvidence.test.ts`, `platinum.css.test.ts`, `windowChrome.css.test.ts` and `pixelLiterals.test.ts` unchanged; the story type check prints nothing. The full text is Step 6 of plan `0028-rsw`, section 3.3. Command: `pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm storybook:typecheck`
+
+### 7: Compare with the capture in a browser
+
+Start Storybook's dev server on a free port, open the open and the closed story under Platinum at 1x in Chromium started with the pixel-parity flags the repository's parity scripts use, and crop the window and the capture to the same box: the frame's lines, the tab and the handles match pixel for pixel but for the title's glyphs and the icon. The full text is Step 7 of plan `0028-rsw`, section 3.3. Command: `nice -n 15 pnpm storybook`
+
+### 8: Commit
+
+Message: `feat(platinum): Mac OS 8.5's pop-up window`. The full text is Step 8 of plan `0028-rsw`, section 3.3. Command: `git add packages/appearance/platinum/src/styles/components/_WindowPopup.scss packages/appearance/platinum/src/styles/components/_Window.scss packages/appearance/platinum/src/styles/platinum.scss packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/styles/popupWindow.css.test.ts packages/appearance/platinum/src/ClassicyPlatinum.test.ts packages/appearance/platinum/EVIDENCE.md packages/appearance/platinum/AGENTS.md src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/popupWindow.css.test.ts src/ClassicyPlatinum.test.ts src/PlatinumEvidence.test.ts
+- [ ] Platinum draws the pop-up window as Mac OS 8.5 does (tab, frame, corner handles, closed and inactive forms), each value measured from a capture and recorded as evidence.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 3.3 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `packages/appearance/platinum/src/styles/components/_WindowPopup.scss` - New: Platinum's pop-up window.
+- `packages/appearance/platinum/src/styles/popupWindow.css.test.ts` - New: The tests of section 3.3.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowPopup.stories.tsx` - New: Stories of the pop-up window.
+- `packages/appearance/platinum/src/platinum.json` - Changed: Platinum's layout keys and its small bar knobs.
+- `packages/appearance/platinum/src/styles/platinum.scss` - Changed: Includes the pop-up window's mixin.
+- `packages/appearance/platinum/src/styles/components/_Window.scss` - Changed: The document rules kept off a pop-up window, the side bar's rules, the zoom glyph rules.
+- `packages/appearance/platinum/src/ClassicyPlatinum.test.ts` - Changed: Its tests follow the change of section 3.3.
+- `packages/appearance/platinum/EVIDENCE.md` - Changed: Rows for the pop-up window's measurements and the two zoom glyphs; the side bar's pins renamed.
+- `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
+
+## Work Log

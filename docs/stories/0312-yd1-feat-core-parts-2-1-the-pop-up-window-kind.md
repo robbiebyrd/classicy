@@ -1,0 +1,116 @@
+---
+id: 0312-yd1
+title: 'Core parts 2.1: The pop-up window kind'
+purpose: 'A window can be of the kind pop-up: it has the class `classicyWindowPopup` under a package that draws one, is a document window under any other, and its record in the store says which.'
+type: feat
+status: pending
+priority: "3"
+effort: M
+created: "2026-12-29T06:06:31.987Z"
+updated: "2026-12-29T06:06:31.987Z"
+tags:
+  - kaleidoscope
+  - core-parts
+  - core
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 46
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - src/SystemFolder/SystemResources/Window/ClassicyWindowKind.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx
+      - src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts
+      - src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts
+      - src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts
+      - src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx
+      - src/Appearance/vocabulary/ClassicyVocabulary.json
+      - src/Appearance/vocabulary/ClassicyVocabulary.ts
+      - src/Appearance/vocabulary/_vocabulary.scss
+      - src/index.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts
+      - src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx
+      - src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts
+  stories:
+    - ["0310-ihs", "depends"]
+  plans:
+    - ["0028-rsw", "included", ["2.1"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+  "6":
+    status: pending
+---
+
+# Core parts 2.1: The pop-up window kind
+
+## Problem Statement
+
+`windowType` is `"document"` or `"utility"`. The pop-up window needs a third value, an effective kind that depends on the active package, a root class, a record that follows the kind when it changes, and a collapse-all that leaves it alone.
+
+This story is section 2.1 of implementation plan `0028-rsw` ("The pop-up window kind"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
+
+**Impact:** The rest of phase 2 has nothing to hang its behavior on, and an app that asked for a pop-up window under System 7 or Windows 98 would get something those packages cannot draw.
+
+## Steps
+
+### 1: Write the failing tests
+
+`ClassicyWindowKind.test.ts`: `it("is a pop-up window only under a package that draws one")`: `classicyWindowKind("popup", { window: { popup: true } })` is `"popup"`; with `{ window: {} }` and with `{ window: { popup: false } }` it is `"document"`; `classicyWindowKind("utility", { window: { popup: true } })` is `"utility"`; `classicyWindowKind(undefined, { window: { popup: true } })` is `"document"`. The full text is Step 1 of plan `0028-rsw`, section 2.1.
+
+### 2: Run them and see them fail
+
+Expected: FAIL, `ClassicyWindowKind.ts` does not exist. The full text is Step 2 of plan `0028-rsw`, section 2.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts`
+
+### 3: Add the kind
+
+Write `ClassicyWindowKind.ts`. The full text is Step 3 of plan `0028-rsw`, section 2.1. Command: `pnpm generate-barrels`
+
+### 4: Keep the record's kind in step
+
+In the reducer's `ClassicyWindowOpen`, the branch for a record that exists writes `windowType` with the flags when the action's value passes `isClassicyWindowType`. The full text is Step 4 of plan `0028-rsw`, section 2.1.
+
+### 5: Run the tests and the type check
+
+Expected: PASS; `tsc` prints nothing. The full text is Step 5 of plan `0028-rsw`, section 2.1. Command: `pnpm exec vitest run src/SystemFolder/SystemResources/Window src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/Appearance/vocabulary && pnpm exec tsc --noEmit -p . && node bin/generate-vocabulary.ts --check`
+
+### 6: Commit
+
+Message: `feat(window): the pop-up window kind`. The full text is Step 6 of plan `0028-rsw`, section 2.1. Command: `git add src/SystemFolder/SystemResources/Window/ClassicyWindowKind.ts src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts src/Appearance/vocabulary src/index.ts`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts
+- [ ] A window can be of the kind pop-up: it has the class `classicyWindowPopup` under a package that draws one, is a document window under any other, and its record in the store says which.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 2.1 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowKind.ts` - New: The three window kinds and the effective kind under a layout.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.tsx` - Changed: The window: the pop-up kind and its gestures, the side bar's class, the small bar classes, the zoom direction passed on.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowRegistry.internal.ts` - Changed: The registry entry's kind, widened.
+- `src/SystemFolder/ControlPanels/AppManager/ClassicyAppManager.ts` - Changed: The store record's window kind, widened.
+- `src/SystemFolder/ControlPanels/AppManager/ClassicyAppHelpers.ts` - Changed: Helpers that take a window kind, widened.
+- `src/SystemFolder/SystemResources/Desktop/ClassicyDesktopWindowManagerContext.tsx` - Changed: The window reducer: a window that registers again writes its kind.
+- `src/Appearance/vocabulary/ClassicyVocabulary.json` - Changed: The vocabulary's input: each class, part and attribute this plan adds.
+- `src/Appearance/vocabulary/ClassicyVocabulary.ts` - Changed: Generated from the input; never edited by hand.
+- `src/Appearance/vocabulary/_vocabulary.scss` - Changed: Generated from the input; never edited by hand.
+- `src/index.ts` - Changed: The package's barrel, generated.
+- `src/SystemFolder/SystemResources/Window/ClassicyWindowKind.test.ts` - Tests
+- `src/SystemFolder/SystemResources/Window/ClassicyWindow.popup.test.tsx` - Tests
+- `src/SystemFolder/SystemResources/Desktop/ClassicyWindowEventHandler.test.ts` - Tests
+
+## Work Log

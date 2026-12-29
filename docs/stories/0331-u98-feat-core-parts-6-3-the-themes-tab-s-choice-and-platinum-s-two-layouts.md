@@ -1,0 +1,96 @@
+---
+id: 0331-u98
+title: 'Core parts 6.3: The Themes tab''s choice and Platinum''s two layouts'
+purpose: The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
+type: feat
+status: pending
+priority: "3"
+effort: M
+created: "2026-12-29T06:07:02.034Z"
+updated: "2026-12-29T06:07:02.034Z"
+tags:
+  - kaleidoscope
+  - core-parts
+  - core
+milestone: ""
+due_date: ""
+planned_start: ""
+planned_end: ""
+order: 65
+links:
+  repo:
+    remote: https://github.com/robbiebyrd/classicy.git
+    local: ~/classicy
+    files:
+      - src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.tsx
+      - src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.tsx
+      - packages/appearance/platinum/src/platinum.json
+      - packages/appearance/platinum/src/ClassicyPlatinum.test.ts
+      - src/SystemFolder/Finder/FinderOpenWith.look.test.ts
+      - src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx
+  stories:
+    - ["0329-vkb", "depends"]
+  plans:
+    - ["0028-rsw", "included", ["6.3"]]
+progress:
+  "1":
+    status: pending
+  "2":
+    status: pending
+  "3":
+    status: pending
+  "4":
+    status: pending
+  "5":
+    status: pending
+---
+
+# Core parts 6.3: The Themes tab's choice and Platinum's two layouts
+
+## Problem Statement
+
+The Themes tab has a check box that switches Smart Scrolling under every package, though only Platinum draws it. The control has to list the layouts the active package draws, and to be absent under a package with one.
+
+This story is section 6.3 of implementation plan `0028-rsw` ("The Themes tab's choice and Platinum's two layouts"). The plan holds each step's full text, the interfaces the section consumes and produces, and the design it comes from (`0027-oi2`).
+
+**Impact:** The third layout could not be chosen, and System 7 and Windows 98 would keep a control that does nothing.
+
+## Steps
+
+### 1: Change the tests first
+
+In `ClassicyAppearanceManager.Themes.test.tsx`, replace the describe of the Smart Scrolling check box. The full text is Step 1 of plan `0028-rsw`, section 6.3.
+
+### 2: Run them and see them fail
+
+Expected: FAIL: the tab draws the check box and Platinum's layout has no `arrows`. The full text is Step 2 of plan `0028-rsw`, section 6.3. Command: `pnpm exec vitest run src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx src/SystemFolder/Finder/FinderOpenWith.look.test.ts && pnpm --filter @classicy/appearance-platinum exec vitest run src/ClassicyPlatinum.test.ts`
+
+### 3: Draw the menu and wire it
+
+In the Themes tab, the pop-up menu where the check box was, built as the tab's other pop-up menus are; its `onChangeFunc` passes the chosen value to `setScrollArrows` when it is one of the three names. The full text is Step 3 of plan `0028-rsw`, section 6.3.
+
+### 4: Run the tests
+
+Expected: PASS, with every other test of the Appearance control panel; a story or test elsewhere that passed `smartScrolling` to the tab's hook is changed to the new props (the type check names each). The full text is Step 4 of plan `0028-rsw`, section 6.3. Command: `pnpm exec vitest run src/SystemFolder/ControlPanels/AppearanceManager src/SystemFolder/Finder/FinderOpenWith.look.test.ts && pnpm --filter @classicy/appearance-platinum exec vitest run && pnpm exec tsc --noEmit -p . && pnpm storybook:typecheck`
+
+### 5: Commit
+
+Message: `feat(appearance): choose the scroll arrow layout on the Themes tab`. The full text is Step 5 of plan `0028-rsw`, section 6.3. Command: `git add src/SystemFolder/ControlPanels/AppearanceManager packages/appearance/platinum/src/platinum.json packages/appearance/platinum/src/ClassicyPlatinum.test.ts src/SystemFolder/Finder/FinderOpenWith.look.test.ts`
+
+## Acceptance Criteria
+
+- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx
+- [ ] The Themes tab offers the active package's arrow layouts in a pop-up menu in place of the Smart Scrolling check box, and Platinum lists its two.
+- [ ] The section's new tests were seen to fail before the implementation was written.
+- [ ] The work is committed with the message section 6.3 gives, and the commit holds only the files this story names.
+
+## Files
+
+- `src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.tsx` - Changed: The Themes tab: the scroll arrow menu in place of the check box.
+- `src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.tsx` - Changed: The control panel: the menu's wiring.
+- `packages/appearance/platinum/src/platinum.json` - Changed: Platinum's layout keys and its small bar knobs.
+- `packages/appearance/platinum/src/ClassicyPlatinum.test.ts` - Changed: Its tests follow the change of section 3.3.
+- `src/SystemFolder/Finder/FinderOpenWith.look.test.ts` - Changed: Its tests follow the change of section 5.2.
+- `src/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceManager.Themes.test.tsx` - Tests
+
+## Work Log

@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:08.701Z"
-updated: "2026-12-29T03:59:08.701Z"
+updated: "2026-12-29T05:17:11.870Z"
 tags:
   - kaleidoscope
   - core
@@ -61,11 +61,11 @@ This story is section 1.2 of implementation plan `0026-dxy` ("The `resizeOffset`
 
 ### 1: Write the failing tests
 
-Schema, in `ClassicyAppearancePackageSchema.test.ts`, on the file's own smallest valid package: `it("accepts window.resizeOffset and refuses another value")`: `"grab"` and `"inset"` parse and keep the key; `"pointer"` fails with an issue whose path is `["layout", "window", "resizeOffset"]`. The full text is Step 1 of plan `0026-dxy`, section 1.2.
+Schema, in `ClassicyAppearancePackageSchema.test.ts`, on the file's own fixture, `platinumShaped()`, parsed with `ClassicyAppearancePackageSchema`: `it("accepts window.resizeOffset and refuses another value")`: `"grab"` and `"inset"` parse and keep the key; `"pointer"` fails with an issue whose path is `["layout", "window", "resizeOffset"]`. The full text is Step 1 of plan `0026-dxy`, section 1.2.
 
 ### 2: Run them and see them fail
 
-Expected: FAIL: the schema drops the unknown key, and the grab test stores the size plus the inset. The full text is Step 2 of plan `0026-dxy`, section 1.2. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx`
+Expected: FAIL: the schema drops the unknown key, and the moving half of the grab test stores the size plus the inset. The full text is Step 2 of plan `0026-dxy`, section 1.2. Command: `pnpm exec vitest run src/Appearance/ClassicyAppearancePackageSchema.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.resizeSize.test.tsx`
 
 ### 3: Add the key to the type and the schema
 

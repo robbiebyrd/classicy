@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:24.831Z"
-updated: "2026-12-29T03:59:24.831Z"
+updated: "2026-12-29T05:17:15.114Z"
 tags:
   - kaleidoscope
   - tooling
@@ -66,7 +66,7 @@ Expected: FAIL, `loadInheritedCss` is not exported. The full text is Step 2 of p
 
 ### 3: Write the sheet, the script and the setup
 
-`src/inherited.scss` has every `@use` and every `@include` of `platinum.scss`, in its order, except the screen savers' partial and its `@at-root` block; each partial is `@use`d as `pkg:@classicy/appearance-platinum/scss/...` and the wrapper as `pkg:@classicy/classicy/scss/package`, as `storybook/.storybook/mirrored.scss` writes them. The full text is Step 3 of plan `0026-dxy`, section 2.5.
+The full text is Step 3 of plan `0026-dxy`, section 2.5.
 
 ### 4: Run them and see them pass
 

@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: S
 created: "2026-12-29T03:58:44.351Z"
-updated: "2026-12-29T03:58:44.351Z"
+updated: "2026-12-29T05:17:08.662Z"
 tags:
   - kaleidoscope
   - core
@@ -52,7 +52,7 @@ This story is section 1.1 of implementation plan `0026-dxy` ("A resize inset per
 
 ### 1: Write the failing tests
 
-In `ClassicyWindowResize.test.ts`, with `rect = { left: 100, top: 100, right: 408, bottom: 345 }` and `chrome = [8, 45]`. The full text is Step 1 of plan `0026-dxy`, section 1.1.
+In `ClassicyWindowResize.test.ts`, in two new `describe` blocks that share their own `rect = { left: 100, top: 100, right: 408, bottom: 345 }` and `chrome = [8, 45]`. The full text is Step 1 of plan `0026-dxy`, section 1.1.
 
 ### 2: Run them and see them fail
 

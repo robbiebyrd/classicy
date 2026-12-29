@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:56.802Z"
-updated: "2026-12-29T03:59:56.802Z"
+updated: "2026-12-29T05:17:19.977Z"
 tags:
   - kaleidoscope
   - theme
@@ -71,7 +71,7 @@ A scheme whose header colors are missing leaves `windowColors` empty and reports
 
 ### 4: Extend the registration test
 
-Add to `registers.test.ts`: `it("sets the desktop pattern as its wallpaper")`: the theme's `desktop.backgroundImage` is `desktop-pattern.png`, with `repeat`, `top left` and `auto`, and the wallpaper registry lists that file under the package id (read it with the reader `ClassicyAssetRegistry.ts` exports beside `registerClassicyWallpapers`). The full text is Step 4 of plan `0026-dxy`, section 7.1.
+Add to `registers.test.ts`. The full text is Step 4 of plan `0026-dxy`, section 7.1.
 
 ### 5: Run them and see them pass
 

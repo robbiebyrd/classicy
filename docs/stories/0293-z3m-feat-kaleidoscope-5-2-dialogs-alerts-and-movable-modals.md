@@ -7,7 +7,7 @@ status: pending
 priority: "3"
 effort: M
 created: "2026-12-29T03:59:43.999Z"
-updated: "2026-12-29T03:59:43.999Z"
+updated: "2026-12-29T05:17:18.015Z"
 tags:
   - kaleidoscope
   - windows
@@ -64,7 +64,7 @@ Expected: FAIL on the reset test; the statuses may already be exact. The full te
 
 ### 3: Add the modal reset, then finish it from the page
 
-A modal window has no zoom box; an alert has no box and no grow box. The full text is Step 3 of plan `0026-dxy`, section 5.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/findLeaks.ts --part window.dialog`
+A modal title bar never has a zoom box. The full text is Step 3 of plan `0026-dxy`, section 5.2. Command: `nice -n 15 pnpm --filter @classicy/kaleidoscope-converter exec node scripts/findLeaks.ts --part window.dialog`
 
 ### 4: Run the tests and the pixel check
 
