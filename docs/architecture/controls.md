@@ -101,7 +101,10 @@ in every browser (Firefox now shows Platinum's full bars).
   and on, beside a stored `single`, is `together`. The rule is applied where
   the choice is read, not where a state is loaded, so it holds however the
   state arrives, and nothing is written back: the next choice made puts the
-  fields in step. Read the choice with this function, never the field alone.
+  fields in step. A host's `defaultState` that names `scrollArrows` alone is
+  no such state: it gets the `smartScrolling` that goes with it as it is
+  applied (`withForkedSeedTheme`), or the default `true` would overrule a
+  seeded `single`. Read the choice with this function, never the field alone.
   `resolveClassicyScrollArrows(appearance, layout)` gives the layout drawn:
   the choice when the package's `layout.scrollBar.arrows` lists it, else the
   list's first, `single` without the key. It never writes the store, so a
