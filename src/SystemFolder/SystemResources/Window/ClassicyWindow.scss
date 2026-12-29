@@ -536,6 +536,30 @@ $sizing-corner: calc(var(--window-frame-inset) + var(--window-title-bar-height))
   }
 }
 
+// A pop-up window rests on the desktop's bottom edge (its inline style) behind
+// its tab, the title area, as wide as its icon and title; a package places the
+// tab on the bar and draws it. The bar beside the tab is not part of the
+// window as drawn, so a press there goes to what lies under it: through the
+// bar, and through the root, where it would land next and which has handlers of
+// its own. An open window's contents take presses back; a closed one's keep
+// the `none` its collapsed rule (below) gives them.
+.classicyWindow.classicyWindowPopup {
+  pointer-events: none;
+
+  > .classicyWindowTitleBar {
+    pointer-events: none;
+
+    > .classicyWindowTitle {
+      flex: 0 1 auto;
+      pointer-events: auto;
+    }
+  }
+
+  &:not(.collapsed) > :not(.classicyWindowTitleBar) {
+    pointer-events: auto;
+  }
+}
+
 .classicyWindowModal {
   margin: 0;
   padding: 0;

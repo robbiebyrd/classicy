@@ -2201,6 +2201,18 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// leave the window wholly past the far edge, and a collapsed window
 			// is its title bar); the stored size stands in until then.
 			const desktop = classicyDesktopBox(windowNode);
+			// A pop-up window rests on the desktop's bottom edge (windowStyle),
+			// so only its left is held, inside the desktop's width. Its stored
+			// top is not drawn: it passes through, and is where the window is
+			// drawn when its kind is a document window's again.
+			if (kind === "popup") {
+				const [left, top] = currentWindow.position;
+				const width = windowNode?.offsetWidth || currentWindow.size[0];
+				return {
+					...currentWindow,
+					position: [Math.max(0, Math.min(left, desktop.width - width)), top],
+				};
+			}
 			// A taskbar's band is held clear of as the menu bar's is, on
 			// every render: a window that registered before the taskbar
 			// measured its band (the same commit) is drawn above it at once.
@@ -2409,9 +2421,14 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// sizing it, and its root carries `classicyWindowSizingBorder`. A
 	// maximized window has none (Windows sizes no maximized window: Wine's
 	// `sys_command_size_move` returns at once), and neither has a shaded or
-	// minimized one, which is not drawn at its size.
+	// minimized one, which is not drawn at its size. A pop-up window has no
+	// frame to press: only its tab moves it.
 	const sizingBorder =
-		frameEdgesSize && resizable && !maximized && !collapsedOrMinimized;
+		frameEdgesSize &&
+		resizable &&
+		!maximized &&
+		!collapsedOrMinimized &&
+		kind !== "popup";
 	// A minimized app's palettes go with it (WIG Ch.8, p.145): under
 	// minimize, a palette is hidden while its app has an open primary window
 	// and every one is minimized, read from the app record already subscribed.
@@ -2508,7 +2525,10 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			return;
 		}
 		el.style.left = `${position[0]}px`;
-		el.style.top = `${position[1]}px`;
+		// A pop-up window's top stays `auto` (windowStyle), here and wherever a
+		// gesture writes the element's place: React does not write a style that
+		// has not changed, so a top set here would keep it off the bottom edge.
+		if (kind !== "popup") el.style.top = `${position[1]}px`;
 		wsPositionRef.current = position;
 		if (currentWindow) {
 			setMoving(false, position);
@@ -3368,7 +3388,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		el.style.height = `${size[1]}px`;
 		if (corner !== "bottom-right") {
 			el.style.left = `${position[0] - resizeOriginRef.current[0]}px`;
-			el.style.top = `${position[1] - resizeOriginRef.current[1]}px`;
+			if (kind !== "popup")
+				el.style.top = `${position[1] - resizeOriginRef.current[1]}px`;
 		}
 	};
 
@@ -4621,7 +4642,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			el.style.width = `${next[0]}px`;
 			el.style.height = `${next[1]}px`;
 			el.style.left = `${position[0]}px`;
-			el.style.top = `${position[1]}px`;
+			if (kind !== "popup") el.style.top = `${position[1]}px`;
 		}
 		emit("change", { kind: "resize", input: "keyboard" });
 	};
@@ -5381,13 +5402,21 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				capInsideRef.current = [drawn[0] - box.width, drawn[1] - box.height];
 		}
 		if (el && !shaded && !maximized && !resizingNow && !ws.closed) {
-			const cap = windowContentCap(
-				el,
-				capFrom,
-				frameReach,
-				capMarginOf(el),
-				taskbarBand,
-			);
+			// A pop-up window's room is the desktop's height under the menu bar,
+			// wherever its stored top is, and it has no cap across.
+			const cap: [number, number] =
+				kind === "popup"
+					? [
+							Number.POSITIVE_INFINITY,
+							windowContentCap(el, [0, menuBarHeight], frameReach, 0)[1],
+						]
+					: windowContentCap(
+							el,
+							capFrom,
+							frameReach,
+							capMarginOf(el),
+							taskbarBand,
+						);
 			next = [0, 1].some(
 				(i) =>
 					size[i] > 0 &&
@@ -5415,6 +5444,8 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		capFrom[1],
 		frameReach[0],
 		frameReach[1],
+		kind,
+		menuBarHeight,
 		taskbarBand,
 		desktopEpoch,
 		shaded,
@@ -5435,7 +5466,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// minimized window keeps its size, out of sight.
 			height: shaded ? undefined : size[1] === 0 ? "auto" : size[1],
 			left: ws.position[0],
-			top: ws.position[1],
+			// A pop-up window rests on the desktop's bottom edge, open or
+			// closed. Its stored top is kept and not drawn.
+			...(kind === "popup"
+				? { top: "auto", bottom: 0 }
+				: { top: ws.position[1] }),
 			minWidth: drawnMinimumSize[0],
 			minHeight: shaded ? 0 : drawnMinimumSize[1],
 			// The caps keep the window's ink (its frame and drop shadow,
@@ -5453,23 +5488,37 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			// in progress lifts them, since the gesture keeps to its own limits
 			// and moves the place they count from. A maximized window fills the
 			// work area (`classicyWindowMaximized` lifts the stylesheet's cap
-			// too); a shaded one is its title bar.
+			// too); a shaded one is its title bar. A pop-up window's height is
+			// capped under the menu bar instead, during a resize too, since its
+			// bottom edge does not move; one wider than the desktop is cut at the
+			// right.
 			...(shaded || maximized
 				? {}
-				: resizingNow
-					? { maxHeight: "none", maxWidth: "none" }
-					: {
-							maxHeight: `calc(100%${capBandCss(capBand.bottom)} - ${capFrom[1]}px - ${frameReach[1]}px - ${capMarginCss})`,
-							maxWidth: `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`,
-						}),
+				: kind === "popup"
+					? {
+							maxHeight: `calc(100% - ${menuBarHeight}px - ${frameReach[1]}px)`,
+							maxWidth: "none",
+						}
+					: resizingNow
+						? { maxHeight: "none", maxWidth: "none" }
+						: {
+								maxHeight: `calc(100%${capBandCss(capBand.bottom)} - ${capFrom[1]}px - ${frameReach[1]}px - ${capMarginCss})`,
+								maxWidth: `calc(100%${capBandCss(capBand.right)} - ${capFrom[0]}px - ${frameReach[0]}px - ${capMarginCss})`,
+							}),
 			// Inside the floating layer (356, above the palettes and the
 			// Control Strip, under the modal bands): the window's recency rank
 			// among every extension's floating windows. See `floatingLayerOf`.
+			// A pop-up window's sheet says which of its parts take presses.
 			...(floatingRank >= 0
-				? { zIndex: floatingRank + 1, pointerEvents: "auto" as const }
+				? {
+						zIndex: floatingRank + 1,
+						...(kind === "popup" ? {} : { pointerEvents: "auto" as const }),
+					}
 				: {}),
 		}),
 		[
+			kind,
+			menuBarHeight,
 			floatingRank,
 			size[0],
 			size[1],
@@ -5661,9 +5710,11 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					    sizes a window with a sizing border instead, and a fixed
 					    border's edges do nothing. */}
 			{/* A maximized window's frame is off the screen and neither moves
-			    nor sizes it, so its edges are not drawn. */}
+			    nor sizes it, so its edges are not drawn; nor are a pop-up
+			    window's, which only its tab moves. */}
 			{!shaded &&
 				!maximized &&
+				kind !== "popup" &&
 				(["top", "right", "bottom", "left"] as const).map((edge) => (
 					// biome-ignore lint/a11y/noStaticElementInteractions: frame edge is a mouse-only drag handle
 					<div
@@ -5720,25 +5771,35 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				modal={modal === true}
 				// Under a titled caption a modal always draws its Close box:
 				// its `onCaptionClose` when it is not closable, else drawn
-				// unavailable. Every other window draws one when closable.
-				onClose={closable ? close : captionClose}
-				closeDisabled={titledCaption && !closesByCaption}
+				// unavailable. Every other window draws one when closable, but
+				// a pop-up window: its bar holds its tab and no box, whatever
+				// the props say, and a double-click on the tab does nothing.
+				onClose={kind === "popup" ? undefined : closable ? close : captionClose}
+				closeDisabled={kind !== "popup" && titledCaption && !closesByCaption}
 				// Each box names itself in a tooltip
 				// (`layout.window.captionTooltips`, Windows 98 as shipped).
 				buttonTooltips={layout.window.captionTooltips === true}
-				onZoom={zoomsByBox && !onZoomBox ? toggleZoom : undefined}
-				onZoomKeys={zoomsByBox && onZoomBox ? pressZoomBox : undefined}
+				onZoom={
+					kind !== "popup" && zoomsByBox && !onZoomBox ? toggleZoom : undefined
+				}
+				onZoomKeys={
+					kind !== "popup" && zoomsByBox && onZoomBox ? pressZoomBox : undefined
+				}
 				// Under maximize, Windows' pair: the box a primary window
 				// lacks, drawn unavailable beside the one it has.
-				zoomDisabled={zoomBoxDisabled}
+				zoomDisabled={kind !== "popup" && zoomBoxDisabled}
 				// Under minimize a modal or palette has no Minimize box: neither
 				// has a taskbar button to come back from.
-				onCollapse={collapsesByBox ? onCollapseBoxClick : undefined}
-				collapseDisabled={collapseBoxDisabled}
+				onCollapse={
+					kind !== "popup" && collapsesByBox ? onCollapseBoxClick : undefined
+				}
+				collapseDisabled={kind !== "popup" && collapseBoxDisabled}
 				onCollapseKey={toggleCollapse}
 				// The "?" box, under What's This? (`balloonHelp.contextHelp`
 				// "whatsThis"), on a dialog with described content.
-				onHelp={helpBoxShown ? startWhatsThisHere : undefined}
+				onHelp={
+					kind !== "popup" && helpBoxShown ? startWhatsThisHere : undefined
+				}
 				labels={titleBarLabels}
 				onTitleMouseDown={onTitleMouseDown}
 				// Under the system menu only: the icon opens the window pop-up
@@ -5753,13 +5814,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 				// stopChangeWindow is bound once, on the root classicyWindow
 				// element; the title's mouseup bubbles to it (see comment there).
 				onTitleDoubleClick={
-					titleDoubleClickZooms
-						? zoomsByBox && !modal
-							? toggleZoom
-							: undefined
-						: doubleClickTitleToCollapse
-							? toggleCollapse
-							: undefined
+					kind === "popup"
+						? undefined
+						: titleDoubleClickZooms
+							? zoomsByBox && !modal
+								? toggleZoom
+								: undefined
+							: doubleClickTitleToCollapse
+								? toggleCollapse
+								: undefined
 				}
 			/>
 			{showsMenuBar && appMenu && (
