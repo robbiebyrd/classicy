@@ -541,7 +541,14 @@ export const classicyFinderEventHandler = (
 				...appData,
 				openPaths: Array.from(new Set([...existing, ...opened])),
 			};
-			for (const path of opened) expandFinderPopupWindow(ds, appData, path);
+			// Only the folders this opens: the Finder sends its whole list again
+			// as it mounts and whenever the list changes, and a tab the person
+			// closed stays closed.
+			for (const path of opened) {
+				if (!existing.includes(path)) {
+					expandFinderPopupWindow(ds, appData, path);
+				}
+			}
 			break;
 		}
 		case "ClassicyAppFinderCloseFolder": {
