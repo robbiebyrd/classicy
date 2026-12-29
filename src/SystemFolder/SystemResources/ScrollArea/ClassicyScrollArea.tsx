@@ -1043,18 +1043,23 @@ const ClassicyScrollBar = ({
 	const smartScrolling = useAppManager(
 		(s) => s.System?.Manager?.Appearance?.smartScrolling,
 	);
-	const double =
-		resolveClassicyScrollArrows({ scrollArrows, smartScrolling }, layout) ===
-		"double";
-	// The twins shorten the track, and a change of the choice draws the bars
-	// again and not the scroll area that measures them: measure then. The
+	const arrows = resolveClassicyScrollArrows(
+		{ scrollArrows, smartScrolling },
+		layout,
+	);
+	const double = arrows === "double";
+	// The arrows' places set where the track starts and, with the twins, how
+	// long it is, and a change of the choice draws the bars again and not the
+	// scroll area that measures them: measure then. The desktop's split class
+	// follows `smartScrolling` under a package that lists no layouts too. The
 	// scroll area itself measures at the mount.
-	const measuredDoubleRef = useRef(double);
+	const arrowPlaces = `${arrows} ${smartScrolling === false}`;
+	const measuredArrowPlacesRef = useRef(arrowPlaces);
 	useLayoutEffect(() => {
-		if (measuredDoubleRef.current === double) return;
-		measuredDoubleRef.current = double;
+		if (measuredArrowPlacesRef.current === arrowPlaces) return;
+		measuredArrowPlacesRef.current = arrowPlaces;
 		update();
-	}, [double, update]);
+	}, [arrowPlaces, update]);
 	// The track's pattern aligned to the window (the package's
 	// `scrollBar.patternOrigin: "window"`, System 7): the window's content
 	// origin published on the bar and its track.
