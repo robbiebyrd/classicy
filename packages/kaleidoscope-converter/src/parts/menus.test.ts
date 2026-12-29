@@ -9,7 +9,7 @@ import {
 	spriteDeclarations,
 } from "../emit/controlCss.ts";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
-import { faceOf } from "../models/face.ts";
+import { BODY_PATTERN_REASON, faceOf } from "../models/face.ts";
 import { layOver } from "../models/fills.ts";
 import {
 	drawNineSlice,
@@ -17,7 +17,13 @@ import {
 	sliceFromRecord,
 } from "../models/slice.ts";
 import type { Converted } from "../parts.ts";
-import { createImage, crop, differingPixels, paste } from "../pixels.ts";
+import {
+	createImage,
+	crop,
+	differingPixels,
+	type Image,
+	paste,
+} from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
@@ -54,7 +60,7 @@ const written = (slice: NineSlice) =>
 	sliceDeclarations(slice, new ArtStore(), "art");
 const artOf = (id: number) => written(sliceOf(id));
 /** The text part of a pop-up menu, clear where its arrow part covers it. */
-const textArt = (id: number) => {
+const textSlice = (id: number): NineSlice => {
 	const slice = sliceOf(id);
 	const { width, height } = slice.image;
 	const { right } = slice.insets;
@@ -65,8 +71,9 @@ const textArt = (id: number) => {
 		0,
 		0,
 	);
-	return written({ ...slice, image });
+	return { ...slice, image };
 };
+const textArt = (id: number) => written(textSlice(id));
 const glyphUrl = (id: number) =>
 	`${new ArtStore().add("glyph", formOf(id).image)} center no-repeat`;
 /** A nine-slice with a glyph over its middle. */
@@ -77,6 +84,17 @@ const underGlyph = (glyph: number, id: number) =>
 
 const INK = "color: rgb(39 37 30)";
 const PAPER = "color: rgb(255 255 255)";
+/** The source with the element `id` changed. */
+const withElement = (
+	id: number,
+	change: (found: ReturnType<typeof formOf>) => ReturnType<typeof formOf>,
+): SchemeSource => ({
+	...source,
+	element(wanted) {
+		const found = source.element(wanted);
+		return wanted === id && found ? change(found) : found;
+	},
+});
 const reportOf = ({ reports }: Converted, part: string) =>
 	reports.find((report) => report.part === part);
 
@@ -93,6 +111,8 @@ const TITLES = [
 ];
 const PULL_DOWNS = [".classicySubMenu", ".classicyMenu"];
 const CONTEXT_MENUS = [".classicyContextMenu", ".classicyContextSubMenu"];
+const SOLO_LISTS = [...CONTEXT_MENUS, ".classicyPopUpMenuList"];
+const SCROLL_ARROW = " ~ .classicyPopUpMenuScrollArrow";
 const SELECTED = [
 	" li.classicyMenuItem:not(.disabled).hover",
 	" li.classicyMenuItem:not(.disabled).open",
@@ -127,19 +147,22 @@ describe("convertMenus", () => {
 	});
 
 	it("leaves a title without art to the bar", async () => {
-		const clear: SchemeSource = {
-			...source,
-			element(id) {
-				const found = source.element(id);
-				return id === -12239 && found
-					? { ...found, image: createImage(22, 22) }
-					: found;
-			},
-		};
-		const { rules, reports } = await convert(clear);
+		// A clear pixel may have a color.
+		const image = createImage(22, 22);
+		for (let i = 0; i < image.data.length; i += 4)
+			image.data.set([255, 255, 255, 0], i);
+		const { rules, reports } = await convert(
+			withElement(-12239, (found) => ({ ...found, image })),
+		);
 		expect(rules.scheme).not.toContain(".classicyDesktopMenuTime");
 		expect(rules.scheme).toContain("ul.classicyDesktopMenu {");
 		expect(reports[0].status).toBe("unchecked");
+	});
+
+	it("hangs a pull-down over the bar's last row, as Platinum does", () => {
+		expectReset(each(TITLES, [" > .classicyMenuWrapper > .classicySubMenu"]), [
+			"margin-top: calc(var(--window-border-size) * -1)",
+		]);
 	});
 
 	it("draws a menu, its selection and its divider", () => {
@@ -154,13 +177,12 @@ describe("convertMenus", () => {
 	});
 
 	it("draws contextual menus and pop-up lists from the solo set", () => {
-		const lists = [...CONTEXT_MENUS, ".classicyPopUpMenuList"];
-		expectScheme(lists.join(", "), [...artOf(-12234), INK]);
+		expectScheme(SOLO_LISTS.join(", "), [...artOf(-12234), INK]);
 		expectScheme(
 			[each(CONTEXT_MENUS, SELECTED), KEYBOARD_ITEM, HIGHLIGHT].join(", "),
 			[...artOf(-12233), PAPER],
 		);
-		expectScheme(each(lists, [DIVIDER]), [
+		expectScheme(each(SOLO_LISTS, [DIVIDER]), [
 			"border: 0",
 			"height: 2px",
 			...artOf(-12232),
@@ -248,15 +270,17 @@ describe("convertMenus", () => {
 		const lists = [PULL_DOWNS, CONTEXT_MENUS];
 		for (const pair of lists)
 			expectReset(each(pair, ["::before", "::after"]), ["content: none"]);
-		expectReset([...CONTEXT_MENUS, ".classicyPopUpMenuList"].join(", "), [
-			...KEEP_BOX,
-		]);
+		expectReset(SOLO_LISTS.join(", "), [...KEEP_BOX]);
 		expectReset("ul.classicyDesktopMenu", [
 			...KEEP_BOX,
 			"border-bottom-width: 0",
 		]);
 		expectReset(each(TITLES, [".open"]), [...KEEP_BOX]);
 		expectReset(each(PULL_DOWNS, SELECTED), [...KEEP_BOX]);
+		expectReset(
+			[each(CONTEXT_MENUS, SELECTED), KEYBOARD_ITEM, HIGHLIGHT].join(", "),
+			[...KEEP_BOX],
+		);
 		for (const pair of lists) {
 			const shadow = " ~ .classicyMenuScrollShadow";
 			expectReset(each(pair, [shadow]), [
@@ -267,16 +291,16 @@ describe("convertMenus", () => {
 				"content: none",
 			]);
 		}
-		expectReset(each(PULL_DOWNS, [" ~ .classicyPopUpMenuScrollArrow"]), [
-			"background-color: transparent",
-		]);
+		for (const set of [PULL_DOWNS, SOLO_LISTS])
+			expectReset(each(set, [SCROLL_ARROW]), ["background-color: transparent"]);
 	});
 
 	it("draws a scroll arrow on the menu's face, over the row beneath", () => {
-		expectScheme(each(PULL_DOWNS, [" ~ .classicyPopUpMenuScrollArrow"]), [
-			"background-color: rgb(255 253 245)",
-			INK,
-		]);
+		for (const set of [PULL_DOWNS, SOLO_LISTS])
+			expectScheme(each(set, [SCROLL_ARROW]), [
+				"background-color: rgb(255 253 245)",
+				INK,
+			]);
 	});
 
 	it("smooths the icons in a menu as the core does", () => {
@@ -288,6 +312,11 @@ describe("convertMenus", () => {
 			".classicyContextMenu img, .classicyContextSubMenu img, .classicyPopUpMenuList img",
 			["image-rendering: auto"],
 		);
+	});
+
+	it("smooths the icon in a pop-up button", () => {
+		// The Location pop-up of an Open dialog shows the folder's.
+		expectScheme(".classicyPopUpMenu img", ["image-rendering: auto"]);
 	});
 
 	it("draws the Application menu's grip", async () => {
@@ -334,6 +363,39 @@ describe("convertMenus", () => {
 		});
 		expect(rules.scheme).toContain(
 			rule(scope, ".classicyPopUpMenu.open", [...textArt(-8207), INK]),
+		);
+	});
+
+	it("reports a body pattern it does not draw", async () => {
+		const patterned = (id: number) =>
+			withElement(id, (found) => ({
+				...found,
+				element: { ...found.element, bodyPattern: "utility-pattern" },
+			}));
+		for (const [id, at] of [
+			[-12240, 0],
+			[-12236, 1],
+			[-12232, 2],
+			[-8206, 3],
+			[-8205, 3],
+			[-8201, 3],
+		]) {
+			const { reports } = await convert(patterned(id));
+			expect(reports).toEqual(
+				converted.reports.map((report, i) =>
+					i === at
+						? {
+								part: report.part,
+								status: "approximate",
+								reason: BODY_PATTERN_REASON,
+							}
+						: report,
+				),
+			);
+		}
+		// A glyph is drawn whole: it has no body to fill.
+		expect((await convert(patterned(-8198))).reports).toEqual(
+			converted.reports,
 		);
 	});
 
@@ -424,5 +486,70 @@ describe("convertMenus", () => {
 		layOver(arrow, glyph, 6, 4);
 		expect(differingPixels(right, arrow)).toBe(0);
 		expect(popup.data[(120 + 0 * 121) * 4 + 3]).toBe(0);
+	});
+
+	it("draws every state from its own art", () => {
+		const slice = (id: number, width: number, height: number) =>
+			drawNineSlice(sliceOf(id), width, height);
+		/** A sprite over the middle; a middle between two pixels is the later. */
+		const centered = (under: Image, id: number) => {
+			const { image } = formOf(id);
+			layOver(
+				under,
+				image,
+				Math.round((under.width - image.width) / 2),
+				Math.round((under.height - image.height) / 2),
+			);
+			return under;
+		};
+		const button = (text: number, arrow: number, glyph: number) => {
+			const drawn = drawNineSlice(textSlice(text), 121, 20);
+			layOver(drawn, centered(slice(arrow, 22, 20), glyph), 99, 0);
+			return drawn;
+		};
+		const mini = (only: number, glyph: number) =>
+			centered(slice(only, 18, 18), glyph);
+		const wanted: Record<string, Record<string, Image>> = {
+			"menu-bar": {
+				background: slice(-12240, 40, 20),
+				item: slice(-12239, 40, 20),
+				selected: slice(-12238, 40, 20),
+				grip: centered(createImage(40, 20), -12231),
+				gripPressed: centered(createImage(40, 20), -12230),
+			},
+			menu: {
+				background: slice(-12237, 110, 90),
+				selected: slice(-12236, 110, 90),
+				divider: slice(-12235, 110, 90),
+			},
+			"menu.solo": {
+				background: slice(-12234, 110, 90),
+				selected: slice(-12233, 110, 90),
+				divider: slice(-12232, 110, 90),
+			},
+			"popup-menu": {
+				normal: button(-8207, -8204, -8198),
+				pressed: button(-8206, -8203, -8197),
+				disabled: button(-8208, -8205, -8199),
+				"small-normal": button(-8207, -8204, -8195),
+				"small-pressed": button(-8206, -8203, -8194),
+				"small-disabled": button(-8208, -8205, -8196),
+				"mini-normal": mini(-8201, -8195),
+				"mini-pressed": mini(-8200, -8194),
+				"mini-disabled": mini(-8202, -8196),
+			},
+		};
+		for (const { part, states, draw } of converted.models) {
+			expect(states).toEqual(Object.keys(wanted[part]));
+			for (const [state, picture] of Object.entries(wanted[part])) {
+				const drawn = draw(state, picture.width, picture.height);
+				if (!drawn) throw new Error(`no drawing of ${part} ${state}`);
+				expect([part, state, differingPixels(drawn, picture)]).toEqual([
+					part,
+					state,
+					0,
+				]);
+			}
+		}
 	});
 });
