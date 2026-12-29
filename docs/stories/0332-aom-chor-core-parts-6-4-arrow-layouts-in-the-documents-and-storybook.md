@@ -3,11 +3,12 @@ id: 0332-aom
 title: 'Core parts 6.4: Arrow layouts in the documents and Storybook'
 purpose: The reference, the architecture notes and Storybook show the three arrow layouts, the preference, its action and the Themes tab's menu.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:02.919Z"
-updated: "2026-12-29T06:49:24.901Z"
+updated: "2026-12-29T15:44:53.164Z"
+started: "2026-12-29T15:44:53.164Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,6 +44,8 @@ progress:
     status: pending
   "4":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 6.4: Arrow layouts in the documents and Storybook

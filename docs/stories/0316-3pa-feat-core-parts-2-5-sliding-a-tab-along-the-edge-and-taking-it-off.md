@@ -3,11 +3,12 @@ id: 0316-3pa
 title: 'Core parts 2.5: Sliding a tab along the edge and taking it off'
 purpose: A dragged tab slides along the desktop's bottom edge, and above 32 pixels it comes off the edge as a window when its app allows it.
 type: feat
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:06:38.393Z"
-updated: "2026-12-29T15:14:24.862Z"
+updated: "2026-12-29T15:31:16.833Z"
+started: "2026-12-29T15:31:16.832Z"
 tags:
   - kaleidoscope
   - core-parts

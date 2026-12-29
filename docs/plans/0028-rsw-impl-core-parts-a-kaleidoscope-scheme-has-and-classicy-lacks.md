@@ -6,7 +6,7 @@ status: in_progress
 priority: "3"
 effort: XL
 created: "2026-12-29T06:04:25.596Z"
-updated: "2026-12-29T15:25:10.389Z"
+updated: "2026-12-29T15:45:38.478Z"
 tags:
   - appearance
   - kaleidoscope
@@ -44,7 +44,7 @@ progress:
   "2.4":
     status: in_progress
   "2.5":
-    status: pending
+    status: in_progress
   "2.6":
     status: pending
   "2.7":
@@ -62,29 +62,29 @@ progress:
   "4.1":
     status: complete
   "4.2":
-    status: in_progress
+    status: complete
   "4.3":
     status: in_progress
   "4.4":
-    status: pending
+    status: in_progress
   "5":
     status: pending
   "5.1":
     status: complete
   "5.2":
-    status: in_progress
+    status: complete
   "5.3":
-    status: in_progress
+    status: complete
   "6":
     status: pending
   "6.1":
     status: complete
   "6.2":
-    status: in_progress
+    status: complete
   "6.3":
     status: in_progress
   "6.4":
-    status: pending
+    status: in_progress
   "7":
     status: pending
   "7.1":
@@ -662,7 +662,7 @@ The behavior is Mac OS 8.5's, measured on 2026-12-29 (the owner's ruling: about 
 
 - [ ] **Step 1: Write the failing tests** — Each in the describe and with the rect stubs its file already has, on a window element that has the class; `windowWith` in `ClassicyWindowSmallestSize.test.ts` builds only a bar across the top, so build the side bar's stub with that file's `at` and `part`. In `ClassicyWindow.sideTitleBar.test.tsx`: `it("names the class the measures look for")`: the side class on the root equals `CLASSICY_WINDOW_SIDE_TITLE_BAR_CLASS`. In `ClassicyWindowSmallestSize.test.ts`: `it("stacks a side bar's boxes for the height and adds the grow box to the bar's width")`: the window's rect is 200 by 60 at the origin with a frame of 1 on every side, the bar's rect is `[0, 0]` 10 by 60, the close box `[0, 0]` 10 by 10, the zoom box `[0, 38]` 10 by 10, the collapse box `[0, 49]` 10 by 10 and the grow box `[185, 45]` 15 by 15; with `chrome` `[2, 2]` the result is `[23, 30]` (width 10 + 15 less 2, height 10 + 22 less 2). `it("counts the frame beside a side bar with no grow box")`: the same without a grow box gives `[9, 30]`. `it("measures a top-titled window as before")`: the first stub of that file, without the class, gives what its existing test expects. In `ClassicyWindowTitleBarDepth.test.ts`: `it("is nothing for a bar down the side")`: a bar 10 by 60 at the window's top left corner gives 0 with the class, and 60 without it. In `ClassicyZoomRects.test.ts`, beside the test of the fallback: `it("starts right of a side bar when no content part is drawn")`: with the window's rect `[100, 100]` 200 by 60, `clientLeft` and `clientTop` 1, `clientWidth` 198, `clientHeight` 58, and the bar's rect ending at `right: 111`, the content's rectangle is `{ left: 111, top: 101, width: 188, height: 58 }`.
 - [ ] **Step 2: Run them and see them fail** — Expected: FAIL: the smallest size is counted across the top, the depth is 60, and the content's rectangle starts at the window's left. — `pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts`
-- [ ] **Step 3: Teach the three measures the side** — Write the new file. `classicyWindowSmallestSize`, for a side-titled window: the boxes are split by the side of `.classicyWindowTitle` they lie on, or by the window's vertical center when the bar has no title area (those above give `topEnd`, the lowest bottom less the window's top; those below give `bottomEnd`, the window's bottom less the highest top, which starts at the bottom frame when no box is below): a split by the center alone miscounts a box at the smallest height itself; the height is the greater of `topEnd + bottomEnd` and the grow box's reach from the bottom edge; the width is the bar's right edge less the window's left, plus the grow box's reach from the right edge, or the right frame when there is no grow box. `classicyWindowTitleBarDepth` returns 0. The fallback of `classicyWindowContentRect` takes the bar's right edge as the content's left when it lies inside the window's inner box, with the top at the inner top and the width what is left. Update each function's doc comment. `ClassicyWindow.tsx` keeps the class as a literal in its class list: the guard of classes that occur together (`classicyClassCooccurrence.ts`) resolves a name only within its own module, so an imported constant would hide the class from it.
+- [ ] **Step 3: Teach the three measures the side** — Write the new file. `classicyWindowSmallestSize`, for a side-titled window: the height its bar's column needs, from the window's top to the end of the last part in the column, less what `.classicyWindowTitle` has over its own minimum height (it alone gives way), plus what lies under that part (its margin, the bar's padding, the frame); so the gaps between the parts count, and a window too short for its column gives the same height as a tall one. (Corrected in the build: the first text added up the boxes above and below the title area, which left the gaps and the title's minimum out, and the lowest box fell below the window's edge.) With no title area, the boxes above the window's vertical center and those below it are added up. The height is the greater of that and the grow box's reach from the bottom edge; the width is the bar's right edge less the window's left, plus the grow box's reach from the right edge, or the right frame when there is no grow box. `classicyWindowTitleBarDepth` returns 0. The fallback of `classicyWindowContentRect` takes the bar's right edge as the content's left when it lies inside the window's inner box, with the top at the inner top and the width what is left. Update each function's doc comment. `ClassicyWindow.tsx` keeps the class as a literal in its class list: the guard of classes that occur together (`classicyClassCooccurrence.ts`) resolves a name only within its own module, so an imported constant would hide the class from it.
 - [ ] **Step 4: Run the tests** — Expected: PASS, the three files and every other test of the folder. — `pnpm exec vitest run src/SystemFolder/SystemResources/Window`
 - [ ] **Step 5: Commit** — Message: `feat(window): a side-titled window's smallest size, title bar depth and content rectangle`. — `git add src/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowRoom.internal.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx`
 

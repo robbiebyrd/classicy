@@ -3,12 +3,13 @@ id: 0328-1nu
 title: 'Core parts 5.3: Small bars in the documents and Storybook'
 purpose: The reference, the architecture notes, the app-building guide and Storybook show small scroll bars.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:56.922Z"
-updated: "2026-12-29T14:48:01.313Z"
+updated: "2026-12-29T15:36:11.141Z"
 started: "2026-12-29T14:48:01.313Z"
+completed: "2026-12-29T15:36:11.141Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -36,13 +37,13 @@ links:
     - ["0028-rsw", "included", ["5.3"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -77,9 +78,9 @@ Message: `docs(scroll-area): small scroll bars`. The full text is Step 4 of plan
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
-- [ ] The reference, the architecture notes, the app-building guide and Storybook show small scroll bars.
-- [ ] The work is committed with the message section 5.3 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts && pnpm storybook:typecheck
+- [x] The reference, the architecture notes, the app-building guide and Storybook show small scroll bars.
+- [x] The work is committed with the message section 5.3 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -92,3 +93,5 @@ Message: `docs(scroll-area): small scroll bars`. The full text is Step 4 of plan
 - `docs/BUILDING-APPS.md` - Changed: The pop-up window and small bars for an app's author.
 
 ## Work Log
+
+### 2026-12-29T15:36:08.582Z - Section 5.3 built in 078175ae2: story SmallBars; scrollBarSize (04-01), smallBars (04-04), scrollBar.small (08-03), the three classes and what a package sets on them (08-02), 'Small bars' in controls.md, one linked sentence in BUILDING-APPS.md. Measured in Storybook: Platinum 11 px small beside 17 px normal; System 7 and Windows 98 16 px for both, no small class. Deviations: 'Small bars' is a bullet in a list; the sentence on what Platinum declares now names all five of its keys in the listed groups; the text notes that Windows 98's sheet keeps normal bars in a utility window; verified in Storybook, not the example app.

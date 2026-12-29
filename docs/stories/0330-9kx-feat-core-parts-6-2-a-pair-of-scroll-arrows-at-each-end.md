@@ -3,12 +3,13 @@ id: 0330-9kx
 title: 'Core parts 6.2: A pair of scroll arrows at each end'
 purpose: Under the layout `double` a scroll bar has a pair of arrows at each end, each twin scrolling, pressing and dimming with its arrow, and the desktop's root says so with a class.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:00.572Z"
-updated: "2026-12-29T14:18:15.396Z"
+updated: "2026-12-29T15:45:37.918Z"
 started: "2026-12-29T14:18:15.396Z"
+completed: "2026-12-29T15:45:37.918Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -36,17 +37,17 @@ links:
     - ["0028-rsw", "included", ["6.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -89,10 +90,10 @@ Message: `feat(scroll-area): a pair of arrows at each end of a scroll bar`. The 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.doubleArrows.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scrollArrows.test.tsx
-- [ ] Under the layout `double` a scroll bar has a pair of arrows at each end, each twin scrolling, pressing and dimming with its arrow, and the desktop's root says so with a class.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 6.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea.doubleArrows.test.tsx src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scrollArrows.test.tsx
+- [x] Under the layout `double` a scroll bar has a pair of arrows at each end, each twin scrolling, pressing and dimming with its arrow, and the desktop's root says so with a class.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 6.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -105,3 +106,5 @@ Message: `feat(scroll-area): a pair of arrows at each end of a scroll bar`. The 
 - `src/SystemFolder/SystemResources/Desktop/ClassicyDesktop.scrollArrows.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:45:36.002Z - Built section 6.2 in 5b57a0e8c: twin arrows under "double" (scroll-arrow-end-twin order 12, scroll-arrow-start-twin order 28), classicyDesktopDoubleArrows on the desktop's root, and the vocabulary entries. Tests seen failing first (8 failed | 87 passed), validation 11 passed. Deviations: the bar measures again when the layout goes to or from "double", since the thumb otherwise kept the old track's size (one more test: 17px/33px in a 166 px track, 34px/26px in a 132 px one); the desktop's answer is computed in its store selector; the test stubs size the track by the arrows drawn. Step 5: three timeouts under load (1 in the core folders, 2 in System 7), each file passing when rerun alone at 60 s limits. Measured in Chromium with the key set in the page: four 17 px arrows a bar, 16 px a press, 96 px after about 500 ms held.

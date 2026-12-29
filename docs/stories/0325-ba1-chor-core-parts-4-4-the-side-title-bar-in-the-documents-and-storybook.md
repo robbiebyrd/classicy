@@ -3,11 +3,12 @@ id: 0325-ba1
 title: 'Core parts 4.4: The side title bar in the documents and Storybook'
 purpose: The reference, the architecture notes, Platinum's guide and Storybook show the side-titled utility window.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:51.959Z"
-updated: "2026-12-29T06:48:44.254Z"
+updated: "2026-12-29T15:35:09.071Z"
+started: "2026-12-29T15:35:09.070Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -45,6 +46,8 @@ progress:
     status: pending
   "5":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 4.4: The side title bar in the documents and Storybook

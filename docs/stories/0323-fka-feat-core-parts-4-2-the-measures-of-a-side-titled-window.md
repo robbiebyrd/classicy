@@ -3,12 +3,13 @@ id: 0323-fka
 title: 'Core parts 4.2: The measures of a side-titled window'
 purpose: A side-titled window's smallest size, title bar depth and content rectangle are measured for a bar on the left.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:48.891Z"
-updated: "2026-12-29T13:43:02.362Z"
+updated: "2026-12-29T15:35:59.696Z"
 started: "2026-12-29T13:43:02.362Z"
+completed: "2026-12-29T15:35:59.696Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -37,15 +38,15 @@ links:
     - ["0028-rsw", "included", ["4.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -84,10 +85,10 @@ Message: `feat(window): a side-titled window's smallest size, title bar depth an
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts
-- [ ] A side-titled window's smallest size, title bar depth and content rectangle are measured for a bar on the left.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 4.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm exec vitest run src/SystemFolder/SystemResources/Window/ClassicyWindowSmallestSize.test.ts src/SystemFolder/SystemResources/Window/ClassicyWindowTitleBarDepth.test.ts src/SystemFolder/SystemResources/Window/ClassicyZoomRects.test.ts
+- [x] A side-titled window's smallest size, title bar depth and content rectangle are measured for a bar on the left.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 4.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -101,3 +102,5 @@ Message: `feat(window): a side-titled window's smallest size, title bar depth an
 - `src/SystemFolder/SystemResources/Window/ClassicyWindow.sideTitleBar.test.tsx` - Tests
 
 ## Work Log
+
+### 2026-12-29T15:35:58.931Z - Built hasClassicySideTitleBar and taught the smallest size, the title bar depth and the content rectangle's fallback the side bar; commit 17f1dee06. New tests failed first (8 failed | 47 passed, one file unresolved), then validation passed (55 passed). Deviations: ClassicyWindow.tsx gains `sideBar` in the dependencies of the smallest-size effect, since a changed side kept the old minimum; the grow box is measured from its own corner; topEnd starts at the top frame when no box is above; a zero-height title area still splits the boxes; extra tests for these cases. Measured in Chromium under the core sheet alone: minimum 17 x 34 (content box), shrunk window 26.6 x 43.6, bar end and grow box start both at x 513.8. The Window folder run had 4 timeouts of 1151 at load about 40; each passed in a rerun. After review: 4.2 review fix, aef9fdfbb: a side-titled window's smallest height is now its bar's whole column (boxes, gaps, margins, the title area's min-height, frame) in place of the plan's topEnd + bottomEnd, which left the collapse box below the window's edge and fell each time it was measured there. The side bar's boxes have flex-shrink: 0. Measured in Chromium: minimum 17x54 under the core sheet alone (was 17x34) and 21x38 under Platinum (was 21x30), the same open, at the smallest size, and after collapse and expand. Tests added for the column at four heights, a grow box taller than the boxes, and a side bar that is not laid out or reaches the inner right edge.

@@ -3,12 +3,13 @@ id: 0327-bcc
 title: 'Core parts 5.2: Platinum''s small bars'
 purpose: Platinum draws small scroll bars 11 pixels thick, with a knob for the thickness and for the small thumb's grip.
 type: feat
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:06:55.763Z"
-updated: "2026-12-29T14:18:05.125Z"
+updated: "2026-12-29T15:31:33.842Z"
 started: "2026-12-29T14:18:05.125Z"
+completed: "2026-12-29T15:31:33.842Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -43,19 +44,19 @@ links:
     - ["0028-rsw", "included", ["5.2"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
   "5":
-    status: pending
+    status: complete
   "6":
-    status: pending
+    status: complete
   "7":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -102,10 +103,10 @@ Message: `feat(platinum): small scroll bars, 11 pixels thick`. The full text is 
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/smallScrollBars.css.test.ts src/ClassicyPlatinum.test.ts
-- [ ] Platinum draws small scroll bars 11 pixels thick, with a knob for the thickness and for the small thumb's grip.
-- [ ] The section's new tests were seen to fail before the implementation was written.
-- [ ] The work is committed with the message section 5.2 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/appearance-platinum exec vitest run src/styles/smallScrollBars.css.test.ts src/ClassicyPlatinum.test.ts
+- [x] Platinum draws small scroll bars 11 pixels thick, with a knob for the thickness and for the small thumb's grip.
+- [x] The section's new tests were seen to fail before the implementation was written.
+- [x] The work is committed with the message section 5.2 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -125,3 +126,5 @@ Message: `feat(platinum): small scroll bars, 11 pixels thick`. The full text is 
 - `packages/appearance/platinum/AGENTS.md` - Changed: The package's guide: the four parts it draws.
 
 ## Work Log
+
+### 2026-12-29T15:31:31.547Z - Platinum draws small scroll bars 11 px thick: layout key scrollBar.small, knobs scrollbar.smallSize 11, smallThumbGripWidth 5, smallThumbGripHeight 6, and one rule on the two small classes. Commit 0fddb0d87. Tests failed first (8 failed, 20 passed), then passed (28); Platinum whole 1195 passed, the core list of step 5 3639 passed; tsc, pixel check and build:source exit 0. Seen in headless Chromium on the example app: HyperCard's Tools palette, resized to 154 px high so that it overflows, has bars 11 px thick both ways, arrows 11x11, thumb 11x49, grip 5x6, and a grow box drawn 11 px wide (its box 15 with the 4 px frame); a utility window with scrollBarSize normal has 17, a document window with small 11, a plain document window 17, a smallBars area in a normal window 11. The arrows are not cut but slightly asymmetric at 1x (stripe unit 11/4 = 2.75 px), the 6 px grip shows two dark lines instead of four, and the grow box covers the outer edge of the last arrows by a few pixels, as it does with normal bars. Deviations: dev server and script instead of pnpm preview; the multiplier count in theming.md updated too (56 sites over 21 files); a rule added to Platinum's AGENTS.md, for which no text was given; the no-second-set test asserts exactly one rule with only the four variables.
