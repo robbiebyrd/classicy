@@ -695,6 +695,7 @@
 			"Corner",
 			"Foot",
 			"Head",
+			"Small",
 			"Viewport",
 			"ViewportClipped"
 		],
@@ -894,6 +895,7 @@
 			"FrameBody",
 			"FrameCorner",
 			"FrameEdge",
+			"FullScrollBars",
 			"Header",
 			"HeaderAboveHead",
 			"HeaderDimmed",
@@ -921,6 +923,7 @@
 			"Resizing",
 			"ScrollBarsHidden",
 			"SizingBorder",
+			"SmallScrollBars",
 			"StatusPart",
 			"Title",
 			"TitleBar",
