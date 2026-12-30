@@ -19,8 +19,10 @@ import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import {
 	convertTabsAndLists,
+	DIVIDER_PATTERN_REASON,
 	TAB_AND_LIST_ROWS,
 	TILES_REASON,
+	TITLE_PATTERN_REASON,
 } from "./tabsAndLists.ts";
 
 // The real compositor, wrapped so that a test can see how it is called.
@@ -123,6 +125,83 @@ function painted(image: Image, at: [number, number][], color: number[]): Image {
 	for (const [x, y] of at) paste(copy, pixel, x, y);
 	return copy;
 }
+
+type Rgb = [number, number, number];
+/** The source where elements have other colors, and patterns, than their own. */
+function withColors(
+	changes: Record<
+		number,
+		{ as?: number; ground?: Rgb; text?: Rgb | null; pattern?: Image }
+	>,
+): SchemeSource {
+	const patterns: Record<string, Image> = {};
+	for (const [id, { pattern }] of Object.entries(changes))
+		if (pattern) patterns[`test-pattern${id}`] = pattern;
+	const { manifest } = source.loaded;
+	return {
+		...source,
+		loaded: {
+			...source.loaded,
+			manifest: {
+				...manifest,
+				patterns: {
+					...manifest.patterns,
+					...Object.fromEntries(
+						Object.keys(patterns).map((name) => [
+							name,
+							{ ...Object.values(manifest.patterns ?? {})[0], asset: name },
+						]),
+					),
+				},
+			},
+		},
+		asset: (path) => patterns[path] ?? source.asset(path),
+		element: (id) => {
+			const change = changes[id];
+			const form = source.element(change?.as ?? id);
+			const samples = form?.element.colorSamples;
+			if (!form || !change || !samples?.background) return form;
+			const { ground, text, pattern } = change;
+			const { background } = samples;
+			return {
+				...form,
+				element: {
+					...form.element,
+					bodyPattern: pattern ? `test-pattern${id}` : undefined,
+					colorSamples: {
+						...samples,
+						background: ground
+							? { ...background, displayRgb: ground }
+							: background,
+						text: text ? { ...background, displayRgb: text } : samples.text,
+						...(text === null ? { text: null } : {}),
+					},
+				},
+			};
+		},
+	};
+}
+/** A pattern of two colors: one pixel in eight has the second. */
+function dotted(main: Rgb, dot: Rgb): Image {
+	const image = createImage(4, 2);
+	for (let i = 0; i < image.data.length; i += 4)
+		image.data.set([...(i === 20 ? dot : main), 255], i);
+	return image;
+}
+const MODAL = (name: string) =>
+	`${WINDOW_ROWS.find(({ part }) => part === name)?.kind?.selector}:not(.finderOpenWithWindow, .finderOpenWithAlertWindow) .classicyWindowContentsModal`;
+const DIALOGS = ["window.movable-modal", "window.dialog"].map(MODAL);
+const ALERTS = ["window.alert", "window.movable-alert"].map(MODAL);
+const OWN_COLOR = ':not([style*="--classicy-window-contents-bg"])';
+const all = (selectors: string[], end = "") =>
+	selectors.map((each) => each + end).join(", ");
+const FACES_KEPT = ["color: var(--color-black)"];
+const facesIn = (from: Converted, parent: string) =>
+	rulesIn(from.rules.reset).filter(
+		({ selector }) =>
+			selector.startsWith(`${parent} .classicyButton:not(`) &&
+			selector.includes(`, ${parent} .classicyTableContainer,`),
+	);
 
 describe("the tabs, their pane and the header band", () => {
 	it("reports the tabs, their pane and the header band as unchecked", () => {
@@ -497,6 +576,44 @@ describe("the tabs, their pane and the header band", () => {
 			]);
 	});
 
+	it("gives the words on a pane the pane's text color", async () => {
+		const DIMMED = ".classicyWindowContentsDimmed";
+		for (const [selector, color] of [
+			[PANE, "rgb(39 37 30)"],
+			[`${SMALL} ${PANE}`, "rgb(39 37 30)"],
+			[`${DIMMED} ${PANE}`, "rgb(118 110 96)"],
+			[`${DIMMED} ${SMALL} ${PANE}`, "rgb(118 110 96)"],
+		])
+			expect(schemeOf(selector, "color"), selector).toBe(color);
+		// A button or a list on the pane that keeps Platinum's face keeps its
+		// black, unless the scheme has a color for it: the reset loses to those.
+		const [kept, ...others] = facesIn(converted, PANE);
+		expect(kept.declarations).toEqual(FACES_KEPT);
+		expect(others).toEqual([]);
+
+		// The sample is the pane's own color: there is no text to see in it.
+		const same: Rgb = [9, 9, 9];
+		const change = { ground: same, text: same };
+		const blind = await convert(
+			withColors({
+				[-9977]: change,
+				[-9969]: change,
+				[-9978]: change,
+				[-9970]: change,
+			}),
+		);
+		expect(schemeOf(PANE, "color", blind)).toBeUndefined();
+		expect(facesIn(blind, PANE)).toEqual([]);
+	});
+
+	it("does not write a tab's words in the tab's own color", async () => {
+		const blind = await convert(
+			withColors({ [-9983]: { ground: [9, 9, 9], text: [9, 9, 9] } }),
+		);
+		expect(schemeOf(BUTTON, "color")).toBe("rgb(39 37 30)");
+		expect(schemeOf(BUTTON, "color", blind)).toBeUndefined();
+	});
+
 	it("clears the band's shadow where the scheme has no band", async () => {
 		// The shadow's outer line would lie over the scheme's window frame.
 		const bare = await convert(withoutElements(source, [-9567, -9568]));
@@ -632,7 +749,7 @@ describe("the lists", () => {
 				".classicyListBox:not(.disabled) .classicyListBoxOption:not(.selected, .disabled)",
 				[text],
 			],
-			[`${FINDER_LIST} td.classicyTableCellSorted`, [face]],
+			[`${FINDER_LIST} td.classicyTableCellSorted`, [face, text]],
 			[
 				`${FINDER_LIST}.classicyTableContainer`,
 				[
@@ -642,8 +759,9 @@ describe("the lists", () => {
 			[
 				"tr.classicyTableRow",
 				[
-					"border-top-color: rgb(207 199 184)",
-					"border-bottom-color: rgb(207 199 184)",
+					// The divider's pattern, which is painted, not its color.
+					"border-top-color: rgb(244 240 230)",
+					"border-bottom-color: rgb(244 240 230)",
 				],
 			],
 			[ICON_VIEW, [face]],
@@ -688,6 +806,7 @@ describe("the lists", () => {
 					...own,
 					element: {
 						...own.element,
+						bodyPattern: undefined,
 						colorSamples: {
 							...colorSamples,
 							background:
@@ -705,7 +824,7 @@ describe("the lists", () => {
 		]);
 		expect(
 			declarationsOf(scheme, `${FINDER_LIST} td.classicyTableCellSorted`),
-		).toEqual(["background-color: rgb(1 2 3)"]);
+		).toEqual(["background-color: rgb(1 2 3)", "color: rgb(39 37 30)"]);
 		expect(declarationsOf(scheme, "tr.classicyTableRow")).toContain(
 			"border-top-color: rgb(244 240 230)",
 		);
@@ -724,6 +843,147 @@ describe("the lists", () => {
 			[244, 240, 230, 255],
 			[255, 253, 245, 255],
 		]);
+	});
+
+	it("draws a list's pattern under the whole list", async () => {
+		const result = await convert(
+			withColors({
+				[-9550]: { pattern: dotted([10, 20, 30], [40, 50, 60]) },
+			}),
+		);
+		expect(reportOf(result, "list.colors")).toEqual({
+			part: "list.colors",
+			status: "exact",
+		});
+		const { scheme } = result.rules;
+		const list = declarationsOf(scheme, ".classicyTableContainer");
+		expect(list).toContain("background-color: rgb(10 20 30)");
+		expect(propertyOf(list, "background-image")).toMatch(/^url\("data:/);
+		expect(list).toContain("background-repeat: repeat");
+		// It moves with the rows of a list that scrolls.
+		expect(list).toContain("background-attachment: local");
+		// The rows show the list's, and do not each start it anew.
+		expect(
+			declarationsOf(scheme, "tr.classicyTableRow:not(.selected)"),
+		).toEqual(["background-color: transparent", "color: rgb(39 37 30)"]);
+		expect(
+			schemeOf(
+				".classicyListBox:not(.disabled) .classicyListBoxViewport",
+				"background-image",
+				result,
+			),
+		).toBe(propertyOf(list, "background-image"));
+		// The sorted column's stripe lies over it.
+		const finder = declarationsOf(
+			scheme,
+			`${FINDER_LIST}.classicyTableContainer`,
+		);
+		expect(finder).toEqual([
+			`background-image: linear-gradient(rgb(244 240 230), rgb(244 240 230)), ${propertyOf(list, "background-image")}`,
+			"background-position: var(--classicy-table-sorted-start) top, 0 0",
+			"background-size: var(--classicy-table-sorted-width) 100%, auto",
+			"background-repeat: no-repeat, repeat",
+		]);
+	});
+
+	it("draws the sorted column's pattern in the column's stripe", async () => {
+		const pattern = dotted([10, 20, 30], [40, 50, 60]);
+		const result = await convert(withColors({ [-9549]: { pattern } }));
+		expect(reportOf(result, "list.colors")?.status).toBe("exact");
+		const [stripe, ...rest] = declarationsOf(
+			result.rules.scheme,
+			`${FINDER_LIST}.classicyTableContainer`,
+		);
+		expect(rest).toEqual([]);
+		// A stretched layer repeats nothing: the picture itself repeats the
+		// pattern, in the pattern's own size.
+		const svg = atob(
+			stripe.match(
+				/^background-image: url\("data:image\/svg\+xml;base64,([^"]*)"\)$/,
+			)?.[1] ?? "",
+		);
+		expect(svg).toContain('width="4" height="2" patternUnits="userSpaceOnUse"');
+		expect(svg).toContain(dataUri(pattern));
+		expect(svg).toContain('<rect width="100%" height="100%" fill="url(#p)"/>');
+		// What lies over the stripe is clear.
+		for (const selector of [
+			`${FINDER_LIST} td.classicyTableCellSorted`,
+			`${FINDER_LIST} tr.classicyTableRow:not(.selected), ${FINDER_LIST} tr.classicyTableRow.selected`,
+		])
+			expect(declarationsOf(result.rules.scheme, selector)).toContain(
+				"background-color: transparent",
+			);
+	});
+
+	it("draws the icon view's pattern", async () => {
+		const result = await convert(
+			withColors({
+				[-9551]: { pattern: dotted([10, 20, 30], [40, 50, 60]) },
+			}),
+		);
+		expect(reportOf(result, "list.colors")?.status).toBe("exact");
+		for (const selector of [
+			ICON_VIEW,
+			`.classicyScrollAreaViewport:has(> .classicyWindowContentsInner > ${ICON_VIEW})`,
+		]) {
+			expect(schemeOf(selector, "background-color", result)).toBe(
+				"rgb(10 20 30)",
+			);
+			expect(schemeOf(selector, "background-image", result)).toMatch(
+				/^url\("data:/,
+			);
+		}
+		const model = modelOf(result, "list.colors");
+		const drawn = model.draw("iconView", 9, 5);
+		expect(pixelAt(drawn, 0, 0)).toEqual([10, 20, 30, 255]);
+		// The dot, and the dots of the next tiles.
+		for (const [x, y] of [
+			[1, 1],
+			[5, 1],
+			[5, 3],
+		])
+			expect(pixelAt(drawn, x, y)).toEqual([40, 50, 60, 255]);
+	});
+
+	it("says so of a divider's pattern, which no border can have", async () => {
+		const result = await convert(
+			withColors({
+				[-9548]: {
+					ground: [1, 2, 3],
+					pattern: dotted([10, 20, 30], [40, 50, 60]),
+				},
+			}),
+		);
+		expect(reportOf(result, "list.colors")).toEqual({
+			part: "list.colors",
+			status: "approximate",
+			reason: DIVIDER_PATTERN_REASON,
+		});
+		expect(declarationsOf(result.rules.scheme, "tr.classicyTableRow")).toEqual([
+			"border-top-color: rgb(1 2 3)",
+			"border-bottom-color: rgb(1 2 3)",
+		]);
+	});
+
+	it("gives a sorted cell the sorted column's text color", async () => {
+		const sorted = `${FINDER_LIST} td.classicyTableCellSorted`;
+		const light = await convert(
+			withColors({
+				[-9549]: { ground: [104, 104, 104], text: [255, 255, 255] },
+			}),
+		);
+		expect(declarationsOf(light.rules.scheme, sorted)).toEqual([
+			"background-color: rgb(104 104 104)",
+			"color: rgb(255 255 255)",
+		]);
+		for (const text of [[104, 104, 104] as Rgb, null]) {
+			const without = await convert(
+				withColors({ [-9549]: { ground: [104, 104, 104], text } }),
+			);
+			expect(declarationsOf(without.rules.scheme, sorted)).toEqual([
+				"background-color: rgb(104 104 104)",
+			]);
+		}
 	});
 
 	it("draws the sorted column as the list where the scheme has no color for it", async () => {
@@ -762,16 +1022,36 @@ describe("the desktop's text and the dialogs", () => {
 				converted.rules.scheme,
 				".classicyDesktopIcon:not(.selected) p",
 			),
-		).toEqual(["color: rgb(39 37 30)", "background: rgb(255 253 245)"]);
+			// The pattern, which is one color, not the color the record points at.
+		).toEqual(["color: rgb(39 37 30)", "background: rgb(244 240 230)"]);
+	});
+
+	it("draws the desktop text's pattern, and no text in its color", async () => {
+		const result = await convert(
+			withColors({
+				[-9552]: {
+					text: [10, 20, 30],
+					pattern: dotted([10, 20, 30], [40, 50, 60]),
+				},
+			}),
+		);
+		expect(reportOf(result, "desktop.text")?.status).toBe("exact");
+		const name = ".classicyDesktopIcon:not(.selected) p";
+		expect(schemeOf(name, "background", result)).toMatch(
+			/^url\("data:[^"]*"\) 0 0 repeat rgb\(10 20 30\)$/,
+		);
+		// The text sample is the pattern's own main color.
+		expect(schemeOf(name, "color", result)).toBeUndefined();
 	});
 
 	it("reports a color the scheme lacks as not converted", async () => {
 		const reason = "the scheme has no color for it";
-		expect(reportOf(converted, "dialog.colors")).toEqual({
-			part: "dialog.colors",
-			status: "not-converted",
-			reason,
-		});
+		for (const part of ["dialog.colors", "alert.colors"])
+			expect(reportOf(converted, part)).toEqual({
+				part,
+				status: "not-converted",
+				reason,
+			});
 		expect(allRules(converted.rules)).not.toContain("Modal");
 		const bare = await convert(
 			withoutElements(source, [-9550, -9549, -9548, -9551, -9552]),
@@ -785,41 +1065,96 @@ describe("the desktop's text and the dialogs", () => {
 		expect(bare.rules.scheme).not.toMatch(/TableRow|ListBox|DesktopIcon/);
 	});
 
-	it("writes the dialog's color under each modal kind", async () => {
-		// The fixture has neither id: the list's divider stands in for both.
-		const { reports, rules } = await convert({
-			...source,
-			element: (id) =>
-				source.element(id === -9776 || id === -9775 ? -9548 : id),
-		});
-		expect(reports.slice(-2)).toEqual([
-			{ part: "dialog.colors", status: "exact" },
-			{ part: "dialog.colors#inactive", status: "unused" },
-		]);
-		const modals = [
-			"window.movable-modal",
-			"window.dialog",
-			"window.alert",
-			"window.movable-alert",
-		].map(
-			(name) =>
-				`${WINDOW_ROWS.find(({ part }) => part === name)?.kind?.selector}:not(.finderOpenWithWindow, .finderOpenWithAlertWindow) .classicyWindowContentsModal`,
+	it("writes the dialogs' colors and the alerts' under their own windows", async () => {
+		// The fixture has none of the four ids: the list's divider stands in.
+		const { reports, rules } = await convert(
+			withColors({
+				[-9776]: { as: -9548, ground: [1, 2, 3], text: [201, 202, 203] },
+				[-9775]: { as: -9548 },
+				[-9774]: { as: -9548, ground: [4, 5, 6], text: [204, 205, 206] },
+				[-9773]: { as: -9548 },
+			}),
 		);
-		const face =
-			"background-color: var(--classicy-window-contents-bg, rgb(207 199 184))";
-		expect(declarationsOf(rules.scheme, modals.join(", "))).toEqual([face]);
-		// A title on a tab pane has the pane's color, in a dialog too.
-		expect(
-			declarationsOf(
-				rules.scheme,
-				modals
-					.map(
-						(modal) =>
-							`${modal} .classicyControlGroupLegend:not(.classicyTabsHolder *)`,
-					)
-					.join(", "),
-			),
-		).toEqual([face]);
+		expect(reports.slice(-4)).toEqual([
+			{ part: "dialog.colors", status: "exact" },
+			{ part: "alert.colors", status: "exact" },
+			{ part: "dialog.colors#inactive", status: "unused" },
+			{ part: "alert.colors#inactive", status: "unused" },
+		]);
+		const legend = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
+		for (const [windows, ground, text] of [
+			[DIALOGS, "rgb(1 2 3)", "rgb(201 202 203)"],
+			[ALERTS, "rgb(4 5 6)", "rgb(204 205 206)"],
+		] as const) {
+			const face = `background-color: var(--classicy-window-contents-bg, ${ground})`;
+			expect(declarationsOf(rules.scheme, all(windows))).toEqual([face]);
+			// A title on a tab pane has the pane's color, in a dialog too.
+			expect(declarationsOf(rules.scheme, all(windows, legend))).toEqual([
+				face,
+			]);
+			// The words in the window inherit it. A window that was given a color
+			// of its own keeps the black that goes with it.
+			expect(declarationsOf(rules.scheme, all(windows, OWN_COLOR))).toEqual([
+				`color: ${text}`,
+			]);
+		}
+	});
+
+	it("keeps the words black on the faces of Platinum's in a dialog", async () => {
+		const parent = ".classicyWindowContentsModal";
+		const colors = { as: -9548, ground: [1, 2, 3] as Rgb };
+		const light = await convert(
+			withColors({ [-9776]: { ...colors, text: [201, 202, 203] } }),
+		);
+		const kept = facesIn(light, parent);
+		expect(kept).not.toEqual([]);
+		for (const { selector, declarations } of kept) {
+			expect(declarations).toEqual(FACES_KEPT);
+			expect(selector).toContain(`${parent} .classicyTabsHolder`);
+		}
+		// No color of the scheme's, and nothing to keep.
+		const blind = await convert(
+			withColors({ [-9776]: { ...colors, text: [1, 2, 3] } }),
+		);
+		expect(facesIn(blind, parent)).toEqual([]);
+		expect(rulesIn(blind.rules.scheme)).not.toContainEqual(
+			expect.objectContaining({ selector: all(DIALOGS, OWN_COLOR) }),
+		);
+	});
+
+	it("says so of an alert that has the dialogs' colors", async () => {
+		const color = { as: -9548, ground: [1, 2, 3] as Rgb };
+		const borrowed = await convert(withColors({ [-9776]: color }));
+		expect(reportOf(borrowed, "dialog.colors")?.status).toBe("exact");
+		expect(reportOf(borrowed, "alert.colors")).toEqual({
+			part: "alert.colors",
+			status: "approximate",
+			reason: "no alert color; the dialog color is used",
+		});
+		expect(schemeOf(all(ALERTS), "background-color", borrowed)).toBe(
+			schemeOf(all(DIALOGS), "background-color", borrowed),
+		);
+		// A dialog borrows nothing of an alert's, which is often a warning's.
+		const alone = await convert(withColors({ [-9774]: color }));
+		expect(reportOf(alone, "alert.colors")?.status).toBe("exact");
+		expect(reportOf(alone, "dialog.colors")?.status).toBe("not-converted");
+		expect(alone.rules.scheme).not.toContain(all(DIALOGS));
+	});
+
+	it("draws a dialog's pattern", async () => {
+		const result = await convert(
+			withColors({
+				[-9776]: { as: -9548, pattern: dotted([10, 20, 30], [40, 50, 60]) },
+			}),
+		);
+		expect(reportOf(result, "dialog.colors")).toEqual({
+			part: "dialog.colors",
+			status: "approximate",
+			reason: TITLE_PATTERN_REASON,
+		});
+		expect(schemeOf(all(DIALOGS), "background", result)).toMatch(
+			/^var\(--classicy-window-contents-bg, url\("data:[^"]*"\) 0 0 repeat rgb\(10 20 30\)\)$/,
+		);
 	});
 });
 
@@ -833,6 +1168,7 @@ it("reports the rows and models them in the table's order", () => {
 		"list.colors",
 		"desktop.text",
 		"dialog.colors",
+		"alert.colors",
 	];
 	expect(TAB_AND_LIST_ROWS.map(({ part }) => part)).toEqual(parts);
 	expect(converted.reports.map(({ part }) => part)).toEqual(parts);

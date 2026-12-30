@@ -36,6 +36,7 @@ const NOT_CONVERTED = {
 	"window.popup": NO_ART,
 	"checkbox.alternate": NO_ART,
 	"dialog.colors": "the scheme has no color for it",
+	"alert.colors": "the scheme has no color for it",
 };
 
 /** The parts of the theme, which has no row in `PARTS`. */
