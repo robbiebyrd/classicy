@@ -197,12 +197,50 @@ describe("readScheme", () => {
 		}
 	});
 
-	it("refuses a file the archive decoder fails on", async () => {
+	it("says why an archive cannot be read", async () => {
+		const entry = { name: "Scheme", resourceFork: bytes };
+		const archive = stuffIt([entry]);
+		const damaged = archive.slice();
+		damaged[1000] ^= 1;
+		for (const [file, reason] of [
+			[damaged, "SIT fork CRC mismatch"],
+			[archive.slice(0, 100_000), "SIT: fork data out of range"],
+			[
+				stuffIt([{ ...entry, method: 5 }]),
+				"Unsupported SIT compression method: 5",
+			],
+		] as const)
+			for (const each of [file, binHex({ type: "SIT!", dataFork: file })]) {
+				const error = await readErrorOf(() => readScheme(each));
+				expect(error.code).toBe("unreadable-archive");
+				expect(error.message).toBe(`The archive cannot be read: ${reason}.`);
+				expect(error.cause).toBeInstanceOf(Error);
+			}
+	});
+
+	it("says that a file unpacks to more than the decoder's limit", async () => {
+		// No archive, but the decoder adds a few bytes to what it passes through.
 		const error = await readErrorOf(() =>
 			readScheme(new Uint8Array(MAX_INPUT_BYTES)),
 		);
-		expect(error.code).toBe("not-a-scheme");
-		expect((error.cause as Error).message).toMatch(/^decodeArchive: /);
+		expect(error.code).toBe("too-large");
+		expect(error.message).toBe(
+			`The file holds more than the limit of ${MAX_INPUT_BYTES} bytes.`,
+		);
+	});
+
+	it("chooses by number between names the decoder cannot tell apart", async () => {
+		const archive = stuffIt([
+			{ name: "Caf\x8e", resourceFork: resourceFork("STR ", 1, bytes) },
+			{ name: "Caf\x8f", resourceFork: bytes },
+		]);
+		const error = await readErrorOf(() =>
+			readScheme(archive, { entry: "Caf\uFFFD" }),
+		);
+		expect(error.code).toBe("several-schemes");
+		expect(error.entries).toEqual(["Caf\uFFFD", "Caf\uFFFD"]);
+		const source = await readScheme(archive, { entry: "2" });
+		expect(source.fork).toEqual(bytes);
 	});
 
 	it("refuses a resource fork that holds no part of a scheme", async () => {
@@ -277,7 +315,29 @@ describe("chooseSchemeEntry", () => {
 		);
 		expect(error.code).toBe("several-schemes");
 		expect(error.entries).toEqual(["Schemes/Scheme Two", "Old/Scheme Two"]);
+		// Their numbers in the whole list, which `--entry` takes.
+		expect(error.numbers).toEqual([2, 3]);
 		expect(chooseSchemeEntry([one, two, other], "Old/Scheme Two")).toBe(other);
+	});
+
+	it("takes an entry by its number among the schemes, after the names", () => {
+		const list = [fork("Read Me"), one, two, fork("Old/1", COLR)];
+		expect(chooseSchemeEntry(list, "2")).toBe(two);
+		expect(chooseSchemeEntry(list, "3")).toBe(list[3]);
+		expect(chooseSchemeEntry(list, "1")).toBe(list[3]);
+	});
+
+	it.each([
+		"0",
+		"3",
+		"-1",
+		"1.0",
+		" 1",
+		"",
+	])("refuses the number %j", async (entry) => {
+		const error = await readErrorOf(() => chooseSchemeEntry([one, two], entry));
+		expect(error.code).toBe("no-such-entry");
+		expect(error.numbers).toEqual([1, 2]);
 	});
 
 	it("refuses a name no entry has", async () => {

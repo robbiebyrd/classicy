@@ -69,7 +69,9 @@ const isPassedThrough = (entries: ArchiveEntry[]): boolean =>
 /**
  * The scheme among an archive's forks, or `null` for bytes that were no
  * archive, which the decoder passes through as one data fork with no name.
- * `entry` is an entry's whole name or the last segment of its path.
+ * `entry` is an entry's whole name, the last segment of its path, or its
+ * number among the schemes, from 1: the decoder gives a name's characters
+ * outside ASCII as U+FFFD, so two names can be the same.
  */
 export function chooseSchemeEntry(
 	entries: ArchiveEntry[],
@@ -84,24 +86,29 @@ export function chooseSchemeEntry(
 		schemes = forks.filter((each) => lastSegment(each.name) !== "Icon\r");
 	if (schemes.length === 0) throw notAScheme();
 
-	const names = (list: ArchiveEntry[]) => list.map((each) => each.name);
+	const listed = (list: ArchiveEntry[]) => ({
+		entries: list.map((each) => each.name),
+		numbers: list.map((each) => schemes.indexOf(each) + 1),
+	});
 	let matches = schemes;
 	if (entry !== undefined) {
 		matches = schemes.filter((each) => each.name === entry);
 		if (matches.length === 0)
 			matches = schemes.filter((each) => lastSegment(each.name) === entry);
 		if (matches.length === 0)
+			matches = schemes.filter((_, i) => String(i + 1) === entry);
+		if (matches.length === 0)
 			throw new SchemeReadError(
 				"no-such-entry",
 				`The archive has no scheme named "${entry}".`,
-				{ entries: names(schemes) },
+				listed(schemes),
 			);
 	}
 	if (matches.length > 1)
 		throw new SchemeReadError(
 			"several-schemes",
 			"The archive holds several schemes.",
-			{ entries: names(matches) },
+			listed(matches),
 		);
 	return matches[0];
 }
@@ -119,13 +126,35 @@ async function load<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
+/** An archive's forks. The decoder's own reason is part of the refusal. */
+async function decode(bytes: Uint8Array): Promise<ArchiveEntry[]> {
+	try {
+		return await decodeArchive(bytes);
+	} catch (error) {
+		const reason = (error instanceof Error ? error.message : String(error))
+			.replace(/^decodeArchive: /, "")
+			.replace(/\.$/, "");
+		if (/exceeds the \d+ MiB limit/.test(reason))
+			throw new SchemeReadError(
+				"too-large",
+				`The file holds more than the limit of ${MAX_INPUT_BYTES} bytes.`,
+				{ cause: error },
+			);
+		throw new SchemeReadError(
+			"unreadable-archive",
+			`The archive cannot be read: ${reason}.`,
+			{ cause: error },
+		);
+	}
+}
+
 /** The forks in a file: an archive's, or those of the file in a BinHex file. */
 async function forksOf(bytes: Uint8Array): Promise<ArchiveEntry[]> {
 	const file = decodeBinHex(bytes);
-	if (!file) return load(() => decodeArchive(bytes));
+	if (!file) return decode(bytes);
 	const { name, type, creator, dataFork, resourceFork } = file;
 	if (type !== SCHEME_TYPE && dataFork.length > 0) {
-		const entries = await load(() => decodeArchive(dataFork));
+		const entries = await decode(dataFork);
 		if (!isPassedThrough(entries)) return entries;
 	}
 	return [
