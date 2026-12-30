@@ -27,7 +27,13 @@ it converted, then the line that imports the package.
 The file can be a raw resource fork (often named `.rsrc`), or a StuffIt
 (`.sit`), BinHex, MacBinary or Compact Pro file that holds one. When an
 archive holds several schemes, the command lists them and converts none until
-you name one with `--entry`. The largest file it reads is 32 MiB.
+you choose one with `--entry`. The largest file it reads is 32 MiB, and that is
+also the most an archive may unpack to.
+
+**If the command says an archive cannot be read,** the archive is damaged, or
+StuffIt compressed it in a way the converter does not know. Unpack it with
+another program, and give the command the scheme's own resource fork, or the
+scheme in a MacBinary or BinHex file.
 
 Use the converter at the version of Classicy your host has. For Classicy
 4.8.0, that is `npx @classicy/kaleidoscope-converter@4.8.0`.
@@ -88,6 +94,7 @@ the JavaScript, so there is nothing else to copy or serve.
 | `styles.js` | The stylesheet |
 | `report.json` | What became of each part, as data |
 | `README.md` | The same report in words, and where each icon went |
+| `files.json` | The list of the other files, which [`--force`](#options) reads before it replaces the folder |
 | `art/` | The pictures as PNG files, for you to look at. Nothing loads them |
 
 `styles.js` holds a copy of Platinum's rules beside the scheme's, so it is
@@ -104,21 +111,36 @@ The command takes one file and these options:
 | `--out <dir>` | Where the package is written. Default: `./classicy-appearance-<slug>` |
 | `--id <id>` | The package's id. Default: `kaleidoscope-<slug>` |
 | `--name <name>` | The name shown for the look. Default: the scheme's name inside the archive, or the file's name without its extension |
-| `--entry <name>` | Which scheme of an archive to convert, when it holds several |
+| `--entry <name>` | Which scheme of an archive to convert, when it holds several: its name, or its number in the list the command prints |
 | `--strict` | Fail if any part is approximate |
-| `--force` | Replace an existing package that this tool wrote |
+| `--force` | Replace a package that this tool wrote and nobody changed |
 | `--report` | Print the report as JSON and write no package |
 | `--help` | Print the options |
 | `--version` | Print the version |
 
 The `<slug>` is the look's name in lowercase letters and digits, with a hyphen
 in place of anything else: "Crayon OS" becomes `crayon-os`. An id you give has
-the same form.
+the same form, and at most 64 characters. When the slug would make the default
+id too long, or one that is reserved, the id is cut to fit and ends in eight
+characters of the file's SHA-256.
 
-**`--force` replaces the whole old folder, and everything in it is deleted.**
-Files you added are lost, and so is the scheme file itself if you kept it in
-there. It replaces only a folder that holds this tool's `report.json`, so a
-mistyped `--out` does not delete some other folder.
+**A name with accents or symbols can arrive damaged.** In a StuffIt, MacBinary
+or Compact Pro file the converter reads only the plain ASCII characters of a
+scheme's name, and shows `�` for each other one. The command tells you, and you
+give the look its right name with `--name`. In a list of schemes, choose such
+a one by its number.
+
+**`--force` replaces only what this tool wrote.** The old folder must be a
+converted package, with nothing in it but the files the tool wrote, as it
+wrote them. If you added a file or changed one, the command refuses, names the
+file, and deletes nothing. Move your file away, or delete the folder
+yourself, and run it again. A `node_modules` folder in there, or a file your
+system adds, counts as an added one.
+
+The old folder is replaced only when the new one is whole. If you stop the
+command while it writes, it can leave a folder beside the package whose name
+starts with a period, such as `.classicy-appearance-1138-x7Kq2a`. If the
+package itself is missing, run the command again. Then delete the leftover.
 
 The command's exit code says how it ended:
 
@@ -256,8 +278,8 @@ version it was made with, and a newer Classicy may have parts those rules do
 not cover. Its `package.json` accepts only the minor version it was made for,
 so your package manager can warn you.
 
-Convert with `--force` to replace the old package. Mind what
-[`--force` deletes](#options).
+Convert with `--force` to replace the old package. It refuses if you
+[added or changed a file](#options) in there.
 
 ## Whose art it is
 
@@ -269,8 +291,8 @@ before you put it on a public site.
 ## Requirements
 
 The command runs on Node.js `^20.19.0 || >=22.12.0`: version 20 from 20.19 on,
-or version 22.12 and later. It needs no other program, not even one to open a
-StuffIt file.
+or version 22.12 and later. It needs no other program, not even one to open
+most StuffIt files.
 
 You can also call the conversion from a script. It takes the file's bytes, and
 gives the package's files and the report without writing anything:

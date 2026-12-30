@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import {
 	copyFile,
 	mkdir,
 	mkdtemp,
+	open,
 	readdir,
 	readFile,
 	rm,
@@ -13,8 +15,9 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type CliIo, main } from "./cli.ts";
 import { ConversionError } from "./convert.ts";
-import { SchemeReadError } from "./read.ts";
+import { MAX_INPUT_BYTES, SchemeReadError } from "./read.ts";
 import { isConverterReport, REPORT_GENERATOR, type Report } from "./report.ts";
+import { stuffIt } from "./testing/stuffIt.ts";
 import { TOOL_VERSION } from "./version.ts";
 
 const FIXTURE = fileURLToPath(
@@ -111,14 +114,39 @@ describe("main", () => {
 	});
 
 	it("replaces a converted package under --force", async () => {
-		await mkdir(inCwd("old"));
-		await writeFile(inCwd("old/report.json"), JSON.stringify(STRICT_REPORT));
-		await writeFile(inCwd("old/gone.txt"), "old");
+		await run([SCHEME, "--out", "old", "--name", "Old"]);
 		const { code } = await run([SCHEME, "--out", "old", "--force"]);
 		expect(code).toBe(0);
-		const files = await readdir(inCwd("old"));
-		expect(files).toContain("index.js");
-		expect(files).not.toContain("gone.txt");
+		expect(await text("old/index.js")).toContain('"Reference"');
+	});
+
+	it("keeps under --force a folder that a saved report was put in", async () => {
+		const { stdout } = await run([SCHEME, "--report"]);
+		await writeFile(inCwd("report.json"), stdout);
+		await writeFile(inCwd("package.json"), '{"name":"my-host"}');
+		const before = await listing();
+		const { code, stderr } = await run([SCHEME, "--out", ".", "--force"]);
+		expect(code).toBe(1);
+		expect(stderr).toContain("is not a converted package");
+		expect(await listing()).toEqual(before);
+	});
+
+	it("keeps under --force a converted package that the scheme was put in", async () => {
+		await run([SCHEME, "--out", "old"]);
+		await copyFile(FIXTURE, inCwd("old/scheme.rsrc"));
+		const { code, stderr } = await run([
+			"old/scheme.rsrc",
+			"--out",
+			"old",
+			"--force",
+		]);
+		expect(code).toBe(1);
+		expect(stderr).toBe(
+			`"${inCwd("old")}" is not replaced: it holds "scheme.rsrc", which this tool did not write or which has changed since.\n`,
+		);
+		expect(await readFile(inCwd("old/scheme.rsrc"))).toEqual(
+			await readFile(FIXTURE),
+		);
 	});
 
 	it("passes --entry, --strict and the file's base name to the conversion", async () => {
@@ -226,16 +254,64 @@ describe("main", () => {
 			throw new SchemeReadError(
 				"several-schemes",
 				"The archive holds several schemes.",
-				{ entries: ["Folder/One", "Folder/Two\x1b[2J"] },
+				{ entries: ["Folder/One", "Folder/Two\x1b[2J"], numbers: [1, 3] },
 			);
 		});
 		expect({ code, stdout }).toEqual({ code: 1, stdout: "" });
 		// A name comes from the archive: its control characters are not sent on.
 		expect(stderr).toBe(
-			"The archive holds several schemes: choose one with --entry.\n  Folder/One\n  Folder/Two\\u001b[2J\n",
+			"The archive holds several schemes: choose one with --entry, by its name or its number.\n  1: Folder/One\n  3: Folder/Two\\u001b[2J\n",
 		);
 		expect(await listing()).toEqual([SCHEME]);
 	});
+
+	it("says so when the scheme's name could not be read in full", async () => {
+		const archive = stuffIt([
+			{ name: "Caf\x8e 2.0", resourceFork: await readFile(FIXTURE) },
+		]);
+		await writeFile(inCwd("cafe.sit"), archive);
+		const { code, stdout, stderr } = await run(["cafe.sit", "--report"]);
+		expect(code).toBe(0);
+		expect(JSON.parse(stdout).package.name).toBe("Caf\uFFFD 2.0");
+		expect(stderr).toBe(
+			'The scheme\'s name "Caf\uFFFD 2.0" has characters that could not be read: give the look a name with --name.\n',
+		);
+		const named = await run(["cafe.sit", "--report", "--name", "Café 2.0"]);
+		expect({ code: named.code, stderr: named.stderr }).toEqual({
+			code: 0,
+			stderr: "",
+		});
+	});
+
+	it("reads no more of a file than the limit and one byte", async () => {
+		const file = await open(inCwd("large.rsrc"), "w");
+		await file.truncate(MAX_INPUT_BYTES + 5_000_000);
+		await file.close();
+		const lengths: number[] = [];
+		for (const name of ["large.rsrc", SCHEME])
+			await run([name], async (bytes) => {
+				lengths.push(bytes.length);
+				return refuseStrict();
+			});
+		expect(lengths).toEqual([
+			MAX_INPUT_BYTES + 1,
+			(await readFile(FIXTURE)).length,
+		]);
+		expect((await run(["large.rsrc"])).stderr).toBe(
+			`The file is over the limit of ${MAX_INPUT_BYTES} bytes.\n`,
+		);
+	});
+
+	it.skipIf(!existsSync("/dev/zero"))(
+		"refuses a device that never ends",
+		async () => {
+			const { code, stderr } = await run(["/dev/zero"]);
+			expect(code).toBe(1);
+			expect(stderr).toBe(
+				`The file is over the limit of ${MAX_INPUT_BYTES} bytes.\n`,
+			);
+		},
+	);
 
 	it("exits with 2 and writes nothing for --strict with an approximate part", async () => {
 		const { code, stdout, stderr } = await run(

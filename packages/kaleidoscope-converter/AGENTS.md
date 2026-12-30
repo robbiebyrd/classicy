@@ -35,13 +35,13 @@ them all.
 
 | Stage | Where | What it does |
 |---|---|---|
-| 1 Read | `src/read.ts`, `src/fork.ts` | Bytes to a `SchemeSource`, through the decoder in `vendor/` |
+| 1 Read | `src/read.ts`, `src/binHex.ts`, `src/fork.ts` | Bytes to a `SchemeSource`, through the decoder in `vendor/` or, for BinHex, our own |
 | 2 Plan | `src/parts.ts`, `src/parts/` | The part table, matched against the scheme |
 | 3 Sample | `src/sample.ts` (windows), each `src/parts/*.ts` | What Scriptoscope draws, at several sizes |
 | 4 Fit | `src/models/{frame,slice,strip,face}.ts` | A model of the part |
 | 5 Check | `src/check.ts`, `src/models/{drawFrame,fills}.ts` | The model drawn at a size it was not fitted with, compared with Scriptoscope |
 | 6 Emit | `src/emit/`, `src/parts/{theme,icons}.ts`, `src/report.ts` | The sheet, theme, icons, report and package files |
-| 7 Write | `src/write.ts` | A new directory, renamed into place when it is whole |
+| 7 Write | `src/write.ts` | A new directory, renamed into place when it is whole, and the list of files that `--force` checks |
 
 ## Rules
 

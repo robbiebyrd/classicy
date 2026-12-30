@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { ConversionError, convertKaleidoscopeScheme } from "./convert.ts";
-import { SchemeReadError } from "./read.ts";
+import { MAX_INPUT_BYTES, SchemeReadError } from "./read.ts";
 import { type Report, summarize } from "./report.ts";
 import { TOOL_VERSION } from "./version.ts";
 import { WriteError, writePackage } from "./write.ts";
@@ -27,9 +27,10 @@ Options:
   --out <dir>     Where the package is written (./classicy-appearance-<slug>)
   --id <id>       The package's id (kaleidoscope-<slug>)
   --name <name>   The name shown for the package (the scheme's)
-  --entry <name>  Which scheme of an archive to convert, when it holds several
+  --entry <name>  Which scheme of an archive to convert, when it holds several:
+                  its name, or its number in the list the command prints
   --strict        Fail if any part is approximate
-  --force         Replace an existing package that this tool wrote
+  --force         Replace a package that this tool wrote and nobody changed
   --report        Print the report as JSON and write no package
   --help          Print this text
   --version       Print the version
@@ -96,9 +97,26 @@ function onlyFile(positionals: string[]): string {
 	return positionals[0];
 }
 
+/**
+ * The file's bytes, but one more than the limit at most: the read stage refuses
+ * that many, and a device or a pipe need not end.
+ */
 async function readInput(cwd: string, file: string): Promise<Uint8Array> {
 	try {
-		return await readFile(path.resolve(cwd, file));
+		const handle = await open(path.resolve(cwd, file));
+		try {
+			const chunks: Uint8Array[] = [];
+			for (let left = MAX_INPUT_BYTES + 1; left > 0; ) {
+				const chunk = new Uint8Array(Math.min(left, 1_048_576));
+				const { bytesRead } = await handle.read(chunk);
+				if (bytesRead === 0) break;
+				chunks.push(chunk.subarray(0, bytesRead));
+				left -= bytesRead;
+			}
+			return Buffer.concat(chunks);
+		} finally {
+			await handle.close();
+		}
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT")
 			throw new UsageError(`There is no file "${file}".`);
@@ -117,10 +135,11 @@ function refuse(error: unknown, io: CliIo, asJson: boolean): number {
 	if (error instanceof SchemeReadError) {
 		print(
 			error.code === "several-schemes"
-				? "The archive holds several schemes: choose one with --entry."
+				? "The archive holds several schemes: choose one with --entry, by its name or its number."
 				: error.message,
 		);
-		for (const entry of error.entries) print(`  ${entry}`);
+		for (const [i, entry] of error.entries.entries())
+			print(`  ${error.numbers[i]}: ${entry}`);
 		return 1;
 	}
 	if (error instanceof ConversionError && error.code === "strict") {
@@ -158,16 +177,23 @@ export async function main(argv: string[], io: CliIo): Promise<number> {
 		}
 		asJson = values.report;
 		const file = onlyFile(positionals);
-		const { slug, files, report } = await convert(
-			await readInput(io.cwd, file),
-			{
-				id: values.id,
-				name: values.name,
-				entry: values.entry,
-				strict: values.strict,
-				fileName: path.basename(file),
-			},
-		);
+		const {
+			name: shown,
+			slug,
+			files,
+			report,
+		} = await convert(await readInput(io.cwd, file), {
+			id: values.id,
+			name: values.name,
+			entry: values.entry,
+			strict: values.strict,
+			fileName: path.basename(file),
+		});
+		// The decoder gives a name's characters outside ASCII so.
+		if (values.name === undefined && shown.includes("\uFFFD"))
+			io.stderr(
+				`The scheme's name "${printable(shown)}" has characters that could not be read: give the look a name with --name.\n`,
+			);
 		if (asJson) {
 			io.stdout(reportText(report, true));
 			return 0;

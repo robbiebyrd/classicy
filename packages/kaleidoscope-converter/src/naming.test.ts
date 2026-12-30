@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	ConversionError,
+	defaultId,
 	RESERVED_IDS,
 	slugOf,
 	validateId,
@@ -30,6 +31,34 @@ describe("slugOf", () => {
 	it("falls back to the file's hash for a name with no ASCII letter or digit", () => {
 		for (const name of ["日本語", "***", ""])
 			expect(slugOf(name, SHA256)).toBe("1a2b3c4d");
+	});
+});
+
+describe("defaultId", () => {
+	it("is the slug after a prefix", () => {
+		expect(defaultId("crayon-os", SHA256)).toBe("kaleidoscope-crayon-os");
+		const longest = "a".repeat(51);
+		expect(defaultId(longest, SHA256)).toBe(`kaleidoscope-${longest}`);
+	});
+
+	it.each([
+		[
+			"the-extremely-long-name-of-a-kaleidoscope-scheme-by-someone",
+			"kaleidoscope-the-extremely-long-name-of-a-kaleidoscope-1a2b3c4d",
+		],
+		["placeholder", "kaleidoscope-placeholder-1a2b3c4d"],
+		["a".repeat(52), `kaleidoscope-${"a".repeat(42)}-1a2b3c4d`],
+		[
+			`${"a".repeat(42)}-${"b".repeat(9)}`,
+			`kaleidoscope-${"a".repeat(42)}-1a2b3c4d`,
+		],
+		[
+			`${"a".repeat(41)}-${"b".repeat(10)}`,
+			`kaleidoscope-${"a".repeat(41)}-1a2b3c4d`,
+		],
+	])("cuts %s at a hyphen, and ends it in the file's hash", (slug, id) => {
+		expect(defaultId(slug, SHA256)).toBe(id);
+		expect(() => validateId(id)).not.toThrow();
 	});
 });
 

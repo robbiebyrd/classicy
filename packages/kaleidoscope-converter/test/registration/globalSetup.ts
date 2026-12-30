@@ -1,13 +1,15 @@
 import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { setup as compileInheritedCss } from "../globalSetup.ts";
 
+const PACKAGE = fileURLToPath(new URL("../..", import.meta.url));
 const SCHEME = "test/fixtures/scriptoscope-reference/scheme.rsrc";
 
 /** Runs a script from source. It throws with the script's stderr when it fails. */
 function run(...args: string[]): void {
 	execFileSync(process.execPath, args, {
-		cwd: fileURLToPath(new URL("../..", import.meta.url)),
+		cwd: PACKAGE,
 		stdio: "pipe",
 	});
 }
@@ -20,6 +22,8 @@ function run(...args: string[]): void {
  */
 export function setup(): void {
 	compileInheritedCss();
+	for (const name of ["registration", "registration-icons"])
+		rmSync(`${PACKAGE}.work/${name}`, { recursive: true, force: true });
 	run(
 		"scripts/convert.ts",
 		SCHEME,
@@ -29,7 +33,6 @@ export function setup(): void {
 		"kaleidoscope-reference",
 		"--out",
 		".work/registration",
-		"--force",
 	);
 	run(
 		"scripts/convertTestIcons.ts",
