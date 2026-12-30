@@ -19,11 +19,11 @@ export const ZOOM_BOX_ROWS: readonly ElementRow[] = [ALTERNATE];
 
 /**
  * Where each cell is in a picture, in cells: a column for each direction, and
- * the pressed form under the one at rest. The order is that of Figure 2 of the
- * 1996 draft of Apple's guidelines, whose vertical zoom box has the line across,
- * and of the example scheme `1138`, whose left cells have the line across.
- * Scriptoscope's own decode of Kaleidoscope's window code reads the two columns
- * the other way round.
+ * the pressed form under the one at rest. Figure 2 of the 1996 draft of Apple's
+ * guidelines gives the vertical zoom box the line across. The order is that of
+ * the example scheme `1138`, whose left cells have that line. The scheme
+ * `apple-lisa` has it on the right, and Scriptoscope's own decode of
+ * Kaleidoscope's window code reads the two columns that way too.
  */
 const CELLS = {
 	vertical: [0, 0],

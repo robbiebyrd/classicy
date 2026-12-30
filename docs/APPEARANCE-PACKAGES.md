@@ -170,8 +170,9 @@ It writes a folder, `classicy-appearance-1138`: a private npm package that you
 install from that folder and import once, like any other look. The package
 draws the scheme's window frames, controls, menus, icons and desktop pattern.
 Where the scheme has the art, that includes the pop-up window, the utility
-window titled down its left side, small scroll bars, a pair of arrows at each
-end of a scroll bar, and a zoom box that shows its direction.
+window titled down its left side, small scroll bars, and a zoom box that shows
+its direction. A scroll bar can also have a pair of arrows at each end, drawn
+from the scheme's single arrows when it has no art for a pair.
 Platinum draws what the scheme has no art for, so your host needs
 `@classicy/appearance-platinum` too. A report says which parts match the
 scheme exactly and which do not.

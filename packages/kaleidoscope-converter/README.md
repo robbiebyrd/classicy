@@ -138,7 +138,7 @@ statuses:
 | `exact` | Drawn as the scheme has it, at every size checked | Passes |
 | `approximate` | Drawn from the scheme, with a difference. The report gives the reason, or how many pixels differ | Fails |
 | `unchecked` | Drawn from the scheme's art, with nothing to compare it with | Passes |
-| `not-converted` | The scheme has no art for the part, Classicy has no such part, or it could not be converted. It keeps Platinum's look | Passes |
+| `not-converted` | The scheme has no art for the part, or it could not be converted. It keeps Platinum's look | Passes |
 | `unused` | The scheme has this form of a part, and Classicy does not draw it | Passes |
 
 **What "exact" is measured against.** The tool compares its drawing with
@@ -187,9 +187,10 @@ window colors, and are `approximate`.
 
 ### Five parts a window can ask for
 
-Classicy draws these only where an app, or the person at the desktop, asks for
-them, and many schemes lack the art for some. The report has a line for each,
-so read it before you rely on one:
+Classicy draws these where an app, or the person at the desktop, asks for them.
+A utility window also has small scroll bars by itself, unless its app asks for
+normal ones. Many schemes lack the art for some of the five. The report has a
+line for each, so read it before you rely on one:
 
 - **The pop-up window**, which rests on the desktop's bottom edge behind a
   tab, needs the scheme's pop-up window frame. Without it, the whole window is
@@ -199,18 +200,21 @@ so read it before you rely on one:
   scheme's frame for that window. Without it, the window is Platinum's. Its
   grow box needs a picture that few schemes have, and is Platinum's otherwise.
 - **Small scroll bars** need the scheme's small bar and small thumb, both
-  across and down. Without them there are none: a utility window keeps
-  Platinum's narrow bars, and anything else that asks for small bars gets the
-  scheme's normal ones.
+  across and down. Without them there are none: a utility window gets
+  Platinum's bars at 7 pixels, narrower than under Platinum itself, and
+  anything else that asks for small bars gets the scheme's normal ones.
 - **A pair of arrows at each end of a scroll bar** needs the scheme's
   double-headed arrows. Without them, each of its single arrows is drawn at
   both ends. A converted look starts with one arrow at each end; the person
   chooses the pair in the Appearance control panel's Themes tab, as "Both at
   each end".
-- **The zoom box of a window that zooms one way** needs the scheme's alternate
-  zoom boxes, one for each direction. Without them, such a window shows the
-  scheme's plain zoom box. The example schemes do not agree on which of the
-  two comes first, so look at yours: each may show the line meant for the
+- **The zoom box of a window that zooms one way** needs the scheme's picture of
+  the alternate zoom boxes, which has one for each direction. Document windows
+  and utility windows have a picture each, and many schemes have only the first.
+  A window without its picture shows the scheme's plain zoom box. With
+  Kaleidoscope's own frame it keeps Platinum's zoom boxes, which do show the
+  direction. The example schemes do not agree on which of the two boxes comes
+  first in the picture, so look at yours: each may show the line meant for the
   other direction.
 
 Small bars and pairs of arrows also need the scheme's normal scroll bars. When

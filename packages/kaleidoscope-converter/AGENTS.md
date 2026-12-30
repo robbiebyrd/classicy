@@ -46,7 +46,7 @@ them all.
   in its file's list, convert it there, and draw its states in
   `scripts/host/main.tsx` for `check:pixels`. A new file joins `PARTS`
   (`src/parts/index.ts`), which sets the report's order.
-- **Five parts are drawn only on request**: `window.utility-side`
+- **Five parts are drawn on request** (small bars in utility windows too): `window.utility-side`
   (`windows.ts`) and `window.popup` (`popupWindow.ts`), rows of `src/parts.ts`,
   `scroll-bar.small` and `scroll-bar.double` (`scrollBars.ts`), and
   `window.zoom-alternate` (`zoomBoxes.ts`). A converted package offers the

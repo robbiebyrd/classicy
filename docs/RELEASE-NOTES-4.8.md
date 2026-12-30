@@ -100,7 +100,8 @@ import "classicy-appearance-1138";
 
 **What you get.** A private npm package that draws the scheme's window
 frames, controls, menus, icons and desktop pattern. It draws the
-[five new parts](#windows-and-scroll-bars) too, where the scheme has the art.
+[five new parts](#windows-and-scroll-bars) too, where the scheme has the art;
+a pair of scroll arrows it can also make from the scheme's single ones.
 Platinum draws the rest, so the host needs `@classicy/appearance-platinum`
 too. A report says which parts match the scheme exactly, which differ and by
 how much, and which were not converted. With `--strict` the command fails when
