@@ -8,7 +8,9 @@ import {
 	readScheme,
 	SchemeReadError,
 } from "./read.ts";
+import { binHex } from "./testing/binHex.ts";
 import { macBinary } from "./testing/macBinary.ts";
+import { stuffIt } from "./testing/stuffIt.ts";
 
 const bytes = new Uint8Array(
 	readFileSync(
@@ -133,6 +135,47 @@ describe("readScheme", () => {
 		// The file's hash, not the fork's.
 		expect(source.sha256).toBe(createHash("sha256").update(file).digest("hex"));
 		expect(source.sha256).not.toBe(SHA256);
+	});
+
+	it("reads a scheme in a BinHex file, whose data fork is empty", async () => {
+		const file = binHex({ name: "Caf\x8e 2.0", resourceFork: bytes });
+		const source = await readScheme(file, { fileName: "download.hqx" });
+		expect(source.name).toBe("Café 2.0");
+		expect(source.fork).toEqual(bytes);
+		expect(source.sha256).toBe(createHash("sha256").update(file).digest("hex"));
+	});
+
+	it("takes the scheme's own fork of a BinHex file that has both", async () => {
+		const file = binHex({
+			dataFork: stuffIt([{ name: "Another", resourceFork: bytes }]),
+			resourceFork: bytes,
+		});
+		expect((await readScheme(file)).name).toBe("Scheme");
+	});
+
+	it("reads a scheme in an archive, and in one inside a BinHex file", async () => {
+		const archive = stuffIt([{ name: "Archived", resourceFork: bytes }]);
+		// A self-extracting archive has a resource fork beside it.
+		const app = resourceFork("CODE", 1, new Uint8Array(8));
+		for (const file of [
+			archive,
+			binHex({ type: "SIT!", dataFork: archive }),
+			binHex({ type: "APPL", dataFork: archive, resourceFork: app }),
+		]) {
+			const source = await readScheme(file);
+			expect(source.name).toBe("Archived");
+			expect(source.fork).toEqual(bytes);
+		}
+	});
+
+	it("refuses a BinHex file that holds no scheme", async () => {
+		for (const file of [
+			binHex({ type: "TEXT", dataFork: new Uint8Array(100).fill(65) }),
+			binHex({}),
+		])
+			expect((await readErrorOf(() => readScheme(file))).code).toBe(
+				"not-a-scheme",
+			);
 	});
 
 	it("disposes the owned theme", async () => {

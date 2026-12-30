@@ -35,7 +35,7 @@ them all.
 
 | Stage | Where | What it does |
 |---|---|---|
-| 1 Read | `src/read.ts`, `src/fork.ts` | Bytes to a `SchemeSource`, through the decoder in `vendor/` |
+| 1 Read | `src/read.ts`, `src/binHex.ts`, `src/fork.ts` | Bytes to a `SchemeSource`, through the decoder in `vendor/` or, for BinHex, our own |
 | 2 Plan | `src/parts.ts`, `src/parts/` | The part table, matched against the scheme |
 | 3 Sample | `src/sample.ts` (windows), each `src/parts/*.ts` | What Scriptoscope draws, at several sizes |
 | 4 Fit | `src/models/{frame,slice,strip,face}.ts` | A model of the part |

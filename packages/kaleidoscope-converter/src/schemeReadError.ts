@@ -1,5 +1,6 @@
 export type SchemeReadErrorCode =
 	| "not-a-scheme"
+	| "unreadable-archive"
 	| "several-schemes"
 	| "no-such-entry"
 	| "too-large";
