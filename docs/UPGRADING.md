@@ -46,6 +46,10 @@ them:
 - The Themes tab has no Smart Scrolling check box; under Platinum a menu of
   scroll arrow layouts takes its place.
 
+Then work through its
+[Migration](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md#migration):
+what you must change, and which new parts an existing app gains from.
+
 ## Every release with notes, oldest first
 
 Find the row your current version is in, and read from there down. The
