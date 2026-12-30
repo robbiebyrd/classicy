@@ -93,6 +93,9 @@ const SLIDERS: readonly Slider[] = [
 export const SLIDER_ROWS: readonly ElementRow[] = SLIDERS.map(({ row }) => row);
 
 const NO_ART = "the scheme has no art for it";
+/** The channel of one has no slice record, say: nothing shows its measures. */
+const NO_DRAWING =
+	"Scriptoscope does not draw it from the scheme's art, and nothing else tells its size";
 const OTHER_SIZE =
 	"its thumb or its channel has another size than the first slider's, which the theme gives to all";
 
@@ -127,13 +130,19 @@ const imageOn = (axis: "x" | "y", length: number, thickness: number) =>
 
 type State = "normal" | "pressed" | "disabled";
 
-/** Scriptoscope's drawing of a slider, on a clear ground. */
-async function compose(
+interface Composition {
+	length: number;
+	value: number;
+	state: State;
+}
+
+/** Scriptoscope's drawing of a slider, on a clear ground, where it has one. */
+const drawingOf = (
 	{ owned }: SchemeSource,
 	{ axis, variant }: Slider,
-	options: { length: number; value: number; state: State },
-): Promise<Image> {
-	const drawn = await tryCompose(async () => {
+	options: Composition,
+): Promise<Image | null> =>
+	tryCompose(async () => {
 		const composed = await composeSlider(owned, {
 			orientation: axis === "x" ? "horizontal" : "vertical",
 			variant,
@@ -144,6 +153,14 @@ async function compose(
 		if (!composed) throw new Error("Scriptoscope draws no such slider");
 		return composed;
 	});
+
+/** The drawing, for a slider that has one. */
+async function compose(
+	source: SchemeSource,
+	slider: Slider,
+	options: Composition,
+): Promise<Image> {
+	const drawn = await drawingOf(source, slider, options);
 	if (!drawn) throw new Error("Scriptoscope has no drawing to fit it to");
 	return drawn;
 }
@@ -600,14 +617,17 @@ async function convertSlider(
 		if (own[name] || id === undefined) return own[name] ?? null;
 		return formsOf(source, { ...base, forms: { [name]: id } })[name];
 	};
+	const notConverted = (reason: string): Converted => ({
+		rules: { reset: "", scheme: "" },
+		reports: [{ part, status: "not-converted", reason }],
+		models: [],
+		measurements: {},
+	});
 	const [track, thumbs] = [formOf("track"), formOf("thumbs")];
-	if (!track || !thumbs)
-		return {
-			rules: { reset: "", scheme: "" },
-			reports: [{ part, status: "not-converted", reason: NO_ART }],
-			models: [],
-			measurements: {},
-		};
+	if (!track || !thumbs) return notConverted(NO_ART);
+	const anyLength = { length: 100, value: 0.5, state: "normal" } as const;
+	if (!(await drawingOf(source, slider, anyLength)))
+		return notConverted(NO_DRAWING);
 
 	const recorded = ({ image, element }: typeof track) =>
 		sliceFromRecord(image, element.slice ?? null);
