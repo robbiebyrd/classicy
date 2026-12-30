@@ -142,6 +142,14 @@ describe("summarize", () => {
 		);
 	});
 
+	it("names the badges it did not register", () => {
+		const report = reportOf([]);
+		report.icons.badgesWithoutMask = [-20789, -20788];
+		expect(summarize(report).split("\n").at(-1)).toBe(
+			"not registered: badges -20789, -20788: the picture has no mask and would hide the icon under it",
+		);
+	});
+
 	it("lets no text of the scheme control the terminal or add a line", () => {
 		const text = summarize(
 			reportOf(

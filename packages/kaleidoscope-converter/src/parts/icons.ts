@@ -233,6 +233,9 @@ function opaqueBox({ width, height, data }: Image): Rect | null {
 		: { x: left, y: top, w: right - left, h: bottom - top };
 }
 
+const isOpaque = ({ data }: Image): boolean =>
+	data.every((value, i) => i % 4 !== 3 || value === 255);
+
 /** The icon at `path`: the small picture alone where there is no large one. */
 function entryOf(path: string, { large, small }: IconForms): IconEntry | null {
 	if (large) return { path, image: large, small };
@@ -272,6 +275,11 @@ export function convertIcons(source: SchemeSource): {
 			// Mac OS keeps a badge as a whole icon, clear but for one corner; the
 			// core draws the badge's picture whole.
 			const badge = key?.endsWith("Badge");
+			// Without a mask it is a square that would hide the icon it marks.
+			if (art && badge && isOpaque(art)) {
+				report.badgesWithoutMask = [...(report.badgesWithoutMask ?? []), id];
+				continue;
+			}
 			const box = art && badge ? opaqueBox(art) : null;
 			if (badge) art = art && box && crop(art, box);
 			if (!art) continue;

@@ -43,6 +43,11 @@ export interface Report {
 		own: { id: number; key: string }[];
 		/** Control art kept in icon resources, which is not registered. */
 		controlArt: number[];
+		/**
+		 * Badges that are no system art, because their picture has no mask and
+		 * would hide the icon under it: Platinum's stay. They are in `own` too.
+		 */
+		badgesWithoutMask?: number[];
 	};
 }
 
@@ -95,7 +100,7 @@ const plain = (text: string): string => text.replace(/\p{Cc}+/gu, " ").trim();
 /**
  * The report in words, for the terminal: the scheme and the package's id, the
  * count of each status, then a line for each part that is approximate,
- * unchecked or not converted.
+ * unchecked or not converted, and one for the badges that were not registered.
  */
 export function summarize(report: Report): string {
 	const withStatus = (status: PartStatus) =>
@@ -109,10 +114,16 @@ export function summarize(report: Report): string {
 				: "";
 			return `${status}: ${part}${why}${count}`;
 		});
+	const badges = report.icons.badgesWithoutMask;
 	return [
 		`${plain(report.scheme.name)} (${report.package.id})`,
 		STATUSES.map((each) => `${withStatus(each).length} ${each}`).join(", "),
 		...listed,
+		...(badges?.length
+			? [
+					`not registered: badges ${badges.join(", ")}: the picture has no mask and would hide the icon under it`,
+				]
+			: []),
 	].join("\n");
 }
 
