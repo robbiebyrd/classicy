@@ -30,6 +30,7 @@ import {
 	type WindowStateName,
 } from "../sample.ts";
 import {
+	checkPopupFrame,
 	drawPopupWindow,
 	type PopupTab,
 	popupReports,
@@ -167,7 +168,7 @@ function convertPopup(
 	art: ArtStore,
 ): Converted {
 	const { windowType } = POPUP_ROW;
-	const model = fitWindow(source, windowType, null);
+	const model = fitWindow(source, windowType, null, checkPopupFrame);
 	if (!model.active && !model.builtIn) {
 		const [frame, boxes] = POPUP_PARTS.map((each) =>
 			notConverted(each, NO_ART),

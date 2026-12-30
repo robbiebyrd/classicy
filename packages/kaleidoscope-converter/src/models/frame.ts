@@ -818,12 +818,17 @@ const note = (reason: string): Check => ({
 	reason,
 });
 
+/** Checks a frame as any window has it. */
+const checkFrame = (state: FrameState, samples: FrameSamples): Check =>
+	checkFrameState(state, samples);
+
 /** Fits and checks one window type; `form` ends each reason about its art. */
 function fitType(
 	source: SchemeSource,
 	typeName: string,
 	collapsed: boolean,
 	form: string,
+	check: typeof checkFrame,
 ): Pick<WindowModel, "builtIn" | "active" | "inactive" | "checks"> {
 	const checks: Check[] = [];
 	const { titleSamples } = source.loaded.manifest.windowTypes[typeName] ?? {};
@@ -832,7 +837,7 @@ function fitType(
 		if (!sampled || "builtIn" in sampled) return sampled;
 		const { samples } = sampled;
 		const model = asPageDraws(fitFrameState(samples), typeName === POPUP_TYPE);
-		checks.push(checkFrameState(model, samples));
+		checks.push(check(model, samples));
 		const titleColor = titleSamples?.[state]?.text?.displayRgb;
 		return titleColor ? { ...model, titleColor } : model;
 	};
@@ -860,14 +865,17 @@ function fitType(
 /**
  * Fits a window type whole: active, inactive and, where the scheme has the
  * type that `collapsedTypeName` names, collapsed. The checks say how close
- * each state is to Scriptoscope's drawing, and which states have no art.
+ * each state is to Scriptoscope's drawing, and which states have no art. `check`
+ * compares a state with that drawing, for a window that is not drawn as its
+ * frame alone.
  */
 export function fitWindow(
 	source: SchemeSource,
 	typeName: string,
 	collapsedTypeName: string | null,
+	check = checkFrame,
 ): WindowModel {
-	const open = fitType(source, typeName, false, "");
+	const open = fitType(source, typeName, false, "", check);
 	const model = { typeName, ...open, collapsed: null };
 	if (
 		open.builtIn ||
@@ -880,6 +888,7 @@ export function fitWindow(
 		collapsedTypeName,
 		true,
 		", collapsed",
+		check,
 	);
 	return {
 		...model,

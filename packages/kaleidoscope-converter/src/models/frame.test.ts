@@ -12,6 +12,7 @@ import {
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { FRAME_SIZES, type FrameSamples, sampleWindow } from "../sample.ts";
+import { withAddedWindowType } from "../testing/sources.ts";
 import {
 	type SyntheticCell,
 	type SyntheticSpec,
@@ -28,6 +29,7 @@ import {
 	fitFrameState,
 	fitWindow,
 	type Side,
+	tiledFill,
 } from "./frame.ts";
 
 // The real compositor, wrapped so that a test can change what it returns.
@@ -1279,6 +1281,44 @@ describe("fitWindow", () => {
 		expect(checks[0].status).toBe("approximate");
 		expect(checks[0].reason).toBe("its tiled fills are drawn stretched");
 		expect(checks[0].differingPixels).toBeGreaterThan(0);
+	});
+
+	it("does not have a pop-up window's tiles show through its top side", () => {
+		const popup = withAddedWindowType(
+			source,
+			"popup-window",
+			"document-window",
+			(type) => ({
+				...type,
+				// The sides tiled too, three rows of the art at a time.
+				edges: type.edges && {
+					...type.edges,
+					left: [
+						{ at: 36, part: "part-0" },
+						{ at: 39, part: "part-8" },
+					],
+				},
+			}),
+		);
+		const clearCornered: SchemeSource = {
+			...popup,
+			asset(path) {
+				const art = popup.asset(path);
+				if (!art || !path.includes("document-window")) return art;
+				const data = art.data.slice();
+				data.fill(0, 0, 4);
+				return { ...art, data };
+			},
+		};
+		const { active } = fitWindow(clearCornered, "popup-window", null);
+		if (!active) throw new Error("no model");
+		expect(tiledFill(active.top.before)).not.toBeNull();
+		expect(tiledFill(active.left)).not.toBeNull();
+		expect(active.top.approximate).toBeUndefined();
+		// Any other window's would.
+		expect(asPageDraws(active).top.approximate).toBe(
+			"its tiles show through its ends",
+		);
 	});
 
 	it("leaves out a collapsed form the scheme does not have", () => {

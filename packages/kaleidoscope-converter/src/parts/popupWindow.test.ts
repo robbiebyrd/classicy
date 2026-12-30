@@ -24,6 +24,7 @@ import {
 	syntheticSamples,
 } from "../testing/syntheticFrame.ts";
 import {
+	checkPopupFrame,
 	drawPopupWindow,
 	type PopupTab,
 	popupReports,
@@ -64,6 +65,14 @@ const PLATE: SyntheticCell = {
 const FILL: SyntheticCell = { kind: "grow", length: 1, pixels: "solid" };
 const TRAIL: SyntheticCell = { kind: "trail", length: 6, pixels: "ramp" };
 const TOP = [CORNER, PULL, CAP, PLATE, CAP, FILL, TRAIL];
+/** The top side of the schemes that have a piece of their own after the tab. */
+const EDGE: SyntheticCell = {
+	kind: "lead",
+	length: 8,
+	pixels: "ramp",
+	code: 1,
+};
+const EDGED = [CORNER, PULL, CAP, PLATE, CAP, EDGE, FILL, TRAIL];
 
 const side = (length: number): SyntheticCell[] => [
 	FILL,
@@ -211,6 +220,7 @@ describe("a pop-up window's samples", () => {
 describe("popupTabOf", () => {
 	it("finds the tab on the top edge", () => {
 		expect(tab.left).toBe(2);
+		expect(tab.end).toBe(39);
 		expect(tab.height).toBe(28);
 		expect(tab.lead?.length).toBe(2);
 		expect(tab.capBefore?.length).toBe(13);
@@ -252,9 +262,23 @@ describe("popupTabOf", () => {
 		const beside = popupTabOf(
 			samplesOf({ top: [CORNER, CAP, PLATE, CAP, FILL, TRAIL] }),
 		);
-		expect(beside).toMatchObject({ left: 6 });
+		expect(beside).toMatchObject({ left: 6, end: 43 });
 		expect(beside?.lead?.length).toBe(6);
 		expect(beside?.capBefore?.length).toBe(13);
+	});
+
+	it("starts at the frame's edge a tab whose cap starts outside it", () => {
+		const outside = samplesOf({
+			top: [CORNER, { ...PULL, length: -14 }, CAP, PLATE, CAP, FILL, TRAIL],
+		});
+		expect(outside.cells[2].a.x).toBe(-8);
+		const read = popupTabOf(outside);
+		expect(read).toMatchObject({ left: 0, end: 29, lead: null });
+		expect(read?.capBefore?.length).toBe(5);
+		expect(
+			read?.capBefore &&
+				equalImages(read.capBefore.image, topOf(outside, 0, 5)),
+		).toBe(true);
 	});
 });
 
@@ -322,6 +346,24 @@ describe("popupRules", () => {
 		for (const each of [left, right])
 			expect(sides).toContain(imageOf(each?.trail));
 		expect(sides.split("url(")).toHaveLength(5);
+	});
+
+	it("draws the piece between the tab and the top side's fill", () => {
+		const edged = samplesOf({ top: EDGED });
+		const own = popupTabOf(edged);
+		// Its code is not the cap's: it is not the tab's, nor the closed window's.
+		expect(own).toMatchObject({ left: 2, end: 39 });
+		const model = modelOf(edged);
+		const { scheme } = rulesOf(model, { active: own, inactive: null });
+		const { before, trail } = model.active?.top ?? {};
+		expect(reader(scheme)(`${BAR}::after`)).toMatchObject({
+			padding: "0 6px 0 8px",
+			background: [
+				`${url(topOf(edged, 39, 8))} 0 0 no-repeat border-box`,
+				`${imageOf(trail)} 100% 0 no-repeat border-box`,
+				`${url(before?.fills[0].image)} 0 0 / 100% 28px no-repeat content-box`,
+			].join(", "),
+		});
 	});
 
 	it("draws an inactive tab from its own art", () => {
@@ -451,6 +493,20 @@ describe("popupRules", () => {
 			"pointer-events": "auto",
 			"clip-path": "inset(24px 0 0)",
 		});
+
+		// A piece beside the tab is the frame's too.
+		const edged = modelOf(samplesOf({ top: EDGED }));
+		const { top } = edged.active ?? {};
+		for (const each of [top?.lead, top?.before?.fills[0], top?.trail])
+			clear(each);
+		// One pixel of it, in row 10.
+		const at = (10 * 47 + 40) * 4;
+		top?.lead?.image.data.fill(255, at, at + 4);
+		const { scheme } = rulesOf(edged, {
+			active: { ...tab, lead },
+			inactive: null,
+		});
+		expect(reader(scheme)("::after")?.["clip-path"]).toBe("inset(10px 0 0)");
 	});
 
 	it("keeps Platinum's tab when the scheme's cannot be read", () => {
@@ -568,6 +624,40 @@ describe("popupReports", () => {
 	});
 });
 
+describe("checkPopupFrame", () => {
+	const sizes = ["405x300", "521x375", "200x120", "640x333"];
+
+	it("compares the window with Scriptoscope's drawing, at its tab's width", () => {
+		for (const top of [TOP, EDGED]) {
+			const own = samplesOf({ top });
+			expect(checkPopupFrame(fitFrameState(own), own)).toEqual({
+				status: "exact",
+				differingPixels: 0,
+				checkedSizes: sizes,
+			});
+		}
+	});
+
+	it("counts what the tab and the rest of the top side leave out", () => {
+		// A fill before the tab: the model's tab starts where that of `a` does.
+		const moving = samplesOf({ top: [CORNER, FILL, CAP, PLATE, CAP, TRAIL] });
+		const { status, differingPixels: lost } = checkPopupFrame(
+			fitFrameState(moving),
+			moving,
+		);
+		expect(status).toBe("approximate");
+		expect(lost).toBeGreaterThan(0);
+	});
+
+	it("checks a frame without a tab as any frame", () => {
+		const plain = samplesOf({ top: [CORNER, FILL, TRAIL] });
+		expect(checkPopupFrame(fitFrameState(plain), plain)).toMatchObject({
+			status: "exact",
+			checkedSizes: sizes,
+		});
+	});
+});
+
 describe("drawPopupWindow", () => {
 	it("draws the frame as Scriptoscope does, and the tab at any width", () => {
 		const state = fitFrameState(samples);
@@ -586,6 +676,28 @@ describe("drawPopupWindow", () => {
 		expect(equalImages(at(wide, 0, 15), at(drawn, 0, 15))).toBe(true);
 		expect(equalImages(at(wide, 75, 13), at(drawn, 26, 13))).toBe(true);
 		expect(equalImages(at(wide, 88, 325), at(drawn, 88, 325))).toBe(true);
+	});
+
+	it("draws a piece that lies after the tab beside it", () => {
+		const edged = samplesOf({ top: EDGED });
+		const state = fitFrameState(edged);
+		const own = popupTabOf(edged);
+		if (!own) throw new Error("no tab");
+		const at = (from: Image, x: number, w: number) =>
+			crop(from, { x, y: 0, w, h: 28 });
+		const { image } = edged.compose(405, 300);
+		for (const [titleWidth, end] of [
+			[11, 39],
+			[60, 88],
+		]) {
+			const drawn = drawPopupWindow(state, own, 405, 300, titleWidth);
+			expect(equalImages(at(drawn, end, 8), at(image, 39, 8))).toBe(true);
+			expect(
+				equalImages(at(drawn, end + 8, 300), at(image, end + 8, 300)),
+			).toBe(true);
+		}
+		const closed = drawPopupWindow(state, own, 405, 300, 11, true);
+		expect(equalImages(at(closed, 39, 374), createImage(374, 28))).toBe(true);
 	});
 
 	it("draws a closed window as its tab alone", () => {

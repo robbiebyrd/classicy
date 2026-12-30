@@ -1,4 +1,4 @@
-import { UNCHECKED_REASON } from "../check.ts";
+import { type Check, checkFrameState, UNCHECKED_REASON } from "../check.ts";
 import { BORROWED_REASON } from "../emit/controlCss.ts";
 import {
 	background,
@@ -30,6 +30,11 @@ import type { Cell, FrameSamples, WindowStateName } from "../sample.ts";
 export interface PopupTab {
 	/** Where the tab starts in the frame. */
 	left: number;
+	/**
+	 * Where it ends in Scriptoscope's drawing, which has it at one width. What
+	 * the top side shows from there on lies beside the tab at any width.
+	 */
+	end: number;
 	height: number;
 	/** What the top side shows before the tab; `null` when `left` is 0. */
 	lead: Run | null;
@@ -51,7 +56,7 @@ const NO_ART = "the scheme has no art for it";
 const NO_TAB = "its tab could not be read, and is Platinum's";
 
 /** The code of the piece that is as long as the title. */
-export const PLATE_CODE = 5;
+const PLATE_CODE = 5;
 
 /**
  * The rows of Platinum's tab under its default theme, which a converted package
@@ -110,8 +115,10 @@ export function popupTabOf(samples: FrameSamples): PopupTab | null {
 		cells.slice(at),
 		(near, far) => near.a.x + near.a.w === far.a.x,
 	);
-	const left = (before.at(-1) ?? plate).a.x;
+	// A cap can start outside the frame, where nothing of it shows.
+	const left = Math.max(0, (before.at(-1) ?? plate).a.x);
 	const last = (after.at(-1) ?? plate).a;
+	const end = last.x + last.w;
 	const plateEnd = plate.a.x + plate.a.w;
 
 	const run = (from: number, to: number): Run | null =>
@@ -127,6 +134,7 @@ export function popupTabOf(samples: FrameSamples): PopupTab | null {
 	});
 	return {
 		left,
+		end,
 		height,
 		lead: run(0, left),
 		capBefore: run(left, plate.a.x),
@@ -135,15 +143,55 @@ export function popupTabOf(samples: FrameSamples): PopupTab | null {
 			mode: fillMode(a.image, template, plate, "x") ?? "tile",
 			period: image.width,
 		},
-		capAfter: run(plateEnd, last.x + last.w),
+		capAfter: run(plateEnd, end),
 	};
 }
 
-/** The top side after the tab. */
-const restOf = ({ before, after, trail }: TopSide): Side => {
+const lengthOf = (run: Run | null) => run?.length ?? 0;
+
+/** The width of the plate in Scriptoscope's drawing. */
+export const plateWidth = ({ left, end, capBefore, capAfter }: PopupTab) =>
+	end - left - lengthOf(capBefore) - lengthOf(capAfter);
+
+/** The top side after its lead. */
+const afterLead = ({ before, after, trail }: TopSide): Side => {
 	const { fills, between } = before ?? after ?? { fills: [], between: [] };
 	return { lead: null, trail, fills, between };
 };
+
+/**
+ * The top side after the tab. Its lead is what the side's own, which the tab is
+ * part of, has past the tab's end.
+ */
+function restOf(top: TopSide, { end }: PopupTab): Side {
+	const length = lengthOf(top.lead) - end;
+	const lead =
+		top.lead && length > 0
+			? {
+					image: crop(top.lead.image, {
+						x: end,
+						y: 0,
+						w: length,
+						h: top.lead.image.height,
+					}),
+					length,
+				}
+			: null;
+	return { ...afterLead(top), lead };
+}
+
+/** Two runs as one. */
+function joined(first: Run | null, second: Run | null): Run | null {
+	if (!first || !second) return first ?? second;
+	const length = first.length + second.length;
+	const image = createImage(
+		length,
+		Math.max(first.image.height, second.image.height),
+	);
+	paste(image, first.image, 0, 0);
+	paste(image, second.image, first.length, 0);
+	return { image, length };
+}
 
 /** The frame with its tab in the place of a title at the bar's start. */
 const withTab = (state: FrameState, tab: PopupTab): FrameState => ({
@@ -176,10 +224,13 @@ export function drawPopupWindow(
 	titleWidth: number,
 	closed = false,
 ): Image {
+	const { left, height, capAfter } = tab;
+	if (!closed) {
+		const beside = joined(capAfter, restOf(state.top, tab).lead);
+		const open = withTab(state, { ...tab, capAfter: beside });
+		return drawFrameState(open, contentWidth, contentHeight, titleWidth);
+	}
 	const tabbed = withTab(state, tab);
-	if (!closed)
-		return drawFrameState(tabbed, contentWidth, contentHeight, titleWidth);
-	const { left, height } = tab;
 	const lead = left > 0 && { image: createImage(left, height), length: left };
 	const alone: FrameState = {
 		...tabbed,
@@ -190,6 +241,27 @@ export function drawPopupWindow(
 	};
 	const frame = drawFrameState(alone, contentWidth, 0, titleWidth);
 	return crop(frame, { x: 0, y: 0, w: frame.width, h: height });
+}
+
+/**
+ * Compares a pop-up window with Scriptoscope's drawing, with the tab as wide as
+ * it is there. One whose tab cannot be read is compared as any frame is.
+ */
+export function checkPopupFrame(
+	state: FrameState,
+	samples: FrameSamples,
+): Check {
+	const tab = popupTabOf(samples);
+	if (!tab) return checkFrameState(state, samples);
+	const width = plateWidth(tab);
+	const { y, h } = state.titleRect;
+	const x = tab.left + lengthOf(tab.capBefore);
+	return checkFrameState(
+		state,
+		samples,
+		(w, height) => drawPopupWindow(state, tab, w, height, width),
+		{ x, y, w: width, h },
+	);
 }
 
 // ---- The corner pictures ---------------------------------------------------
@@ -244,7 +316,6 @@ function cornerPictures(
 // ---- The rules -------------------------------------------------------------
 
 const px = (length: number) => (length === 0 ? "0" : `${length}px`);
-const lengthOf = (run: Run | null) => run?.length ?? 0;
 
 /** The first row of a picture that is not all clear; its height with none. */
 function firstRow({ width, height, data }: Image): number {
@@ -261,7 +332,7 @@ function lowered(top: TopSide, rows: number): TopSide {
 		paste(image, piece.image, 0, rows);
 		return { ...piece, image };
 	};
-	const { fills, between, trail } = restOf(top);
+	const { fills, between, trail } = afterLead(top);
 	return {
 		lead: top.lead && lower(top.lead),
 		trail: trail && lower(trail),
@@ -305,7 +376,7 @@ function tabRules(
 	keep: Keep,
 ): string[] {
 	const { left, height, lead, capBefore, capAfter, plate } = tab;
-	const rest = restOf(state.top);
+	const rest = restOf(state.top, tab);
 	const draw = (side: Side, name: string) =>
 		background(
 			sideLayers(
@@ -360,7 +431,7 @@ function tabRules(
 			"flex: 1 1 0",
 			"box-sizing: border-box",
 			`height: ${height}px`,
-			`padding: 0 ${px(lengthOf(rest.trail))} 0 0`,
+			`padding: 0 ${px(lengthOf(rest.trail))} 0 ${px(lengthOf(rest.lead))}`,
 			...draw(rest, "top-after"),
 		),
 	];
@@ -456,11 +527,14 @@ export function popupRules(
 				? null
 				: art.add(`${typeName}-${form}-${name}`, image);
 		const { insets, top } = framed(state);
-		const { fills, between, trail } = restOf(own ? state.top : top);
-		const lead = own ? own.lead : top.lead;
-		const beside = [...fills, ...between, trail, lead].flatMap((piece) =>
-			piece ? [piece.image] : [],
-		);
+		const rest = own ? restOf(state.top, own) : afterLead(top);
+		const beside = [
+			own ? own.lead : top.lead,
+			rest.lead,
+			...rest.fills,
+			...rest.between,
+			rest.trail,
+		].flatMap((piece) => (piece ? [piece.image] : []));
 		const opened = window + classes;
 		const closed = `${window}.collapsed${classes}`;
 		/** The bar over the frame's whole width, `up` pixels over its place. */

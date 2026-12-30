@@ -256,6 +256,8 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 			const source = SOURCE[cell.mode ?? "tile"];
 			for (let y = 0; y < at.h; y++)
 				for (let x = 0; x < at.w; x++) {
+					// A piece may start outside the frame.
+					if (at.x + x < 0) continue;
 					const fromX = vertical ? x : source(x, cell.length, at.w);
 					const fromY = vertical ? source(y, cell.length, at.h) : y;
 					const from =
