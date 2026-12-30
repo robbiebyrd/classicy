@@ -231,6 +231,22 @@ describe("sampleWindow", () => {
 		expect(fullHeight).toBe(insets.top + 200 + insets.bottom);
 	});
 
+	it("gives a side type no title, whatever its top side has a place for", () => {
+		const typeName = "side-floating-utility-window";
+		const titled = withAddedWindowType(source, typeName, "document-window");
+		for (const collapsed of [false, true]) {
+			const samples = samplesOf(titled, typeName, "active", collapsed);
+			const none = { x: 0, y: 0, w: 0, h: 0 };
+			expect(samples.a.titleRect).toEqual(none);
+			expect(samples.compose(405, 300, { titleWidthPx: 47 }).titleRect).toEqual(
+				none,
+			);
+		}
+		expect(
+			samplesOf(source, "document-window", "active", false).a.titleRect.w,
+		).toBeGreaterThan(0);
+	});
+
 	it("samples every other type with its bar on top", () => {
 		for (const typeName of [
 			"titled-utility-window",

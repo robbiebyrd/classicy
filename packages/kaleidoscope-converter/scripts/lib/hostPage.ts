@@ -28,6 +28,7 @@ import {
 	type WindowStateName,
 } from "../../src/sample.ts";
 import { compileInherited } from "../buildInherited.ts";
+import { VIEWPORT } from "../host/viewport.ts";
 
 export type BrowserName = "chromium" | "firefox";
 
@@ -45,12 +46,6 @@ export const REFERENCE_SCHEME = join(
 	PACKAGE,
 	"test/fixtures/scriptoscope-reference/scheme.rsrc",
 );
-
-/**
- * The viewport of every page: two windows of the largest check size fit, and
- * the controls page's window with every control in it.
- */
-export const VIEWPORT = { width: 1700, height: 1700 };
 
 /** Reads and converts a scheme file. The caller disposes of the source. */
 export async function convertFile(

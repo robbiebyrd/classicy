@@ -243,6 +243,14 @@ export function sampleAnyWindow(
 		return { ...chrome, widgets };
 	};
 
+	/** A window with its bar down its side has no title anywhere. */
+	const toOwn = (chrome: ComposedChrome): Composition => {
+		const composition = toComposition(chrome);
+		return sideTitle
+			? { ...composition, titleRect: { x: 0, y: 0, w: 0, h: 0 } }
+			: composition;
+	};
+
 	const a = draw(...FRAME_SIZES.a);
 	const b = draw(...FRAME_SIZES.b);
 	const wide = draw(...FRAME_SIZES.a, { titleWidthPx: FRAME_SIZES.wideTitle });
@@ -258,13 +266,13 @@ export function sampleAnyWindow(
 		collapsed,
 		collapses,
 		template,
-		a: toComposition(a),
-		b: toComposition(b),
-		wide: toComposition(wide),
-		odd: toComposition(odd),
+		a: toOwn(a),
+		b: toOwn(b),
+		wide: toOwn(wide),
+		odd: toOwn(odd),
 		cells: [],
 		compose: (contentW, contentH, extra) =>
-			toComposition(draw(contentW, contentH, extra)),
+			toOwn(draw(contentW, contentH, extra)),
 	};
 	if ([inB, inWide, inOdd].some((pieces) => pieces.length !== inA.length))
 		return { samples, piecesChange: true };

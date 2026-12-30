@@ -690,7 +690,7 @@ function SmallBarsWindow() {
 			title="Small"
 			windowType="utility"
 			resizable={false}
-			initialPosition={[1260, 1420]}
+			initialPosition={[40, 1790]}
 			initialSize={[420, 240]}
 		>
 			<div style={{ width: 800, height: 400 }}>
@@ -1164,7 +1164,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				appId={APP}
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
-				initialPosition={[40, 1420]}
+				initialPosition={[40, 1460]}
 				initialSize={[1500, 180]}
 				scrollable={false}
 			>
