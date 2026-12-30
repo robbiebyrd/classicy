@@ -189,8 +189,9 @@ a scheme.
 - small scroll bars, a pair of arrows at each end of a scroll bar, and the
   scroll bar's ghost thumb;
 - the colors of a dialog that is not in front;
-- a pattern behind a control or a menu: its background color is used (the
-  strip at the top of a window has its pattern);
+- a pattern behind the menu bar, a menu, a pop-up menu's button, a tab or the
+  pane under the tabs, or in the line between a list's rows: its background
+  color is used;
 - the pressed and the disabled art of a bevel button in its mixed state:
   Classicy draws such a button as mixed, or as disabled.
 
@@ -253,6 +254,9 @@ Know these before you rely on a converted look:
   different pixels when they stretch a picture. Such a part is `approximate`.
 - **A very narrow window overlaps its own frame.** That happens when it is
   narrower than the fixed pieces at the two ends of its frame.
+- **A status bar's pattern can be out of step.** The one along the bottom of a
+  window can start the scheme's pattern at another place than the strip at the
+  top does.
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed

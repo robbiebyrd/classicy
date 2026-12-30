@@ -2,6 +2,7 @@ import {
 	composeBevelButton,
 	composeButton,
 	loadOwnedKaleidoscopeScheme,
+	type OwnedTheme,
 	type PixelBuffer,
 } from "@khawkins98/scriptoscope";
 import {
@@ -576,22 +577,38 @@ const BEVELS: readonly {
 ];
 
 /**
- * What Scriptoscope draws a state of a bevel button from. It has no option for
+ * What Scriptoscope draws the states of a bevel button from. It has no option for
  * the large set or the mixed state, so it is given a scheme with that art in the
- * place of a normal button's or of one that is on. It draws every form by the
+ * place of the normal buttons' or of one that is on. It draws every form by the
  * same rules: the set only picks the art, whatever the button's size.
+ *
+ * A scheme can be large, so each of the two is loaded once, when it is wanted.
  */
-const themeOf = async (
+function themesOf(
 	{ owned, fork }: SchemeSource,
 	{ forms }: ElementRow,
 	drawnAs: ElementRow,
-	name: string,
-) => {
-	const place = drawnAs.forms[name === OPTIONAL ? "on" : name];
-	return forms[name] === place
-		? owned
-		: loadOwnedKaleidoscopeScheme(withSwappedIds(fork, forms[name], place));
-};
+) {
+	const mixed = [[forms[OPTIONAL], drawnAs.forms.on]] as const;
+	const others = Object.keys(forms)
+		.filter((name) => name !== OPTIONAL)
+		.map((name) => [forms[name], drawnAs.forms[name]] as const);
+	const loaded = new Map<typeof others | typeof mixed, OwnedTheme>();
+	return {
+		async of(name: string): Promise<OwnedTheme> {
+			const pairs = name === OPTIONAL ? mixed : others;
+			if (pairs.every(([id, place]) => id === place)) return owned;
+			const theme =
+				loaded.get(pairs) ??
+				(await loadOwnedKaleidoscopeScheme(withSwappedIds(fork, pairs)));
+			loaded.set(pairs, theme);
+			return theme;
+		},
+		dispose() {
+			for (const theme of loaded.values()) theme.dispose();
+		},
+	};
+}
 
 async function convertBevel(
 	source: SchemeSource,
@@ -599,29 +616,26 @@ async function convertBevel(
 	art: ArtStore,
 	{ row, button, drawnAs, checked }: (typeof BEVELS)[number],
 ): Promise<Converted> {
+	const themes = themesOf(source, row, drawnAs);
 	const states = await statesOf(source, row, async (name, form) => {
-		const theme = await themeOf(source, row, drawnAs, name);
-		try {
-			return await fitForm(
-				recorded(form),
-				([minWidth, height]) =>
-					drawing(() =>
-						composeBevelButton(theme, {
-							minWidth,
-							height,
-							small: drawnAs === BEVEL_SMALL,
-							on: name.startsWith("on") || name === OPTIONAL,
-							pressed: name.endsWith("Pressed"),
-							disabled: name.endsWith("Disabled"),
-						}),
-					),
-				BEVEL_FIT,
-				checked,
-			);
-		} finally {
-			if (theme !== source.owned) theme.dispose();
-		}
-	});
+		const theme = await themes.of(name);
+		return fitForm(
+			recorded(form),
+			([minWidth, height]) =>
+				drawing(() =>
+					composeBevelButton(theme, {
+						minWidth,
+						height,
+						small: drawnAs === BEVEL_SMALL,
+						on: name.startsWith("on") || name === OPTIONAL,
+						pressed: name.endsWith("Pressed"),
+						disabled: name.endsWith("Disabled"),
+					}),
+				),
+			BEVEL_FIT,
+			checked,
+		);
+	}).finally(themes.dispose);
 	if (typeof states === "string") return notConverted(row.part, states);
 	// In this order a dimmed button that is on is drawn as dimmed, and one that is
 	// on and mixed as mixed. Without mixed art, a mixed button takes that of one
