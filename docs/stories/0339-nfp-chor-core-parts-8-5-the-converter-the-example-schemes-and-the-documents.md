@@ -3,11 +3,12 @@ id: 0339-nfp
 title: 'Core parts 8.5: The converter: the example schemes and the documents'
 purpose: The 18 example schemes convert with the five parts, and the converter's documents list them as converted.
 type: chor
-status: pending
+status: in_progress
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:14.748Z"
-updated: "2026-12-29T06:51:58.095Z"
+updated: "2026-12-30T01:03:06.176Z"
+started: "2026-12-29T23:18:25.730Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -33,13 +34,15 @@ links:
     - ["0028-rsw", "included", ["8.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 8.5: The converter: the example schemes and the documents
@@ -72,9 +75,9 @@ Message: `docs(kaleidoscope-converter): the five parts it now converts`. The ful
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter run test && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
-- [ ] The 18 example schemes convert with the five parts, and the converter's documents list them as converted.
-- [ ] The work is committed with the message section 8.5 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter run test && pnpm exec vitest run src/Appearance/ClassicyDocsStructure.repo.test.ts
+- [x] The 18 example schemes convert with the five parts, and the converter's documents list them as converted.
+- [x] The work is committed with the message section 8.5 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -83,3 +86,5 @@ Message: `docs(kaleidoscope-converter): the five parts it now converts`. The ful
 - `docs/APPEARANCE-PACKAGES.md` - Changed: The five parts a converted package draws.
 
 ## Work Log
+
+### 2026-12-30T00:19:16.609Z - 8.5: cf2fc04f0 and 9a88fb4d0 (the review's seven corrections of wording), merged as 46e365c67. All 18 example schemes convert; the table of statuses is in the section's report: 383 exact, 214 approximate, 103 unchecked, 233 not-converted, 62 unused, before the later corrections. Checked by the orchestrator on the merged branch: 816 + 16 converter tests, 37 document tests, types and Biome pass; the pixel check on the Reference scheme shows 212 states with 0 different pixels. Deviations: docs/architecture/theming.md has the detail, since the package's guide is limited to 80 lines. For the owner: the example schemes disagree on the order of the alternate zoom box's columns (1138 against apple-lisa); the code follows the ruling, 1138.

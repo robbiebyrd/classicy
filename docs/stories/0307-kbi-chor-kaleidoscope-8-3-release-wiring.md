@@ -3,12 +3,13 @@ id: 0307-kbi
 title: 'Kaleidoscope 8.3: Release wiring'
 purpose: The converter is released with the other packages, at the shared version.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T04:00:05.358Z"
-updated: "2026-12-29T22:47:44.618Z"
+updated: "2026-12-30T00:57:16.837Z"
 started: "2026-12-29T21:23:49.409Z"
+completed: "2026-12-30T00:57:07.155Z"
 tags:
   - kaleidoscope
   - release
@@ -89,3 +90,5 @@ Message: `ci: release @classicy/kaleidoscope-converter with the other packages`.
 - `bin/npmBootstrapTrustedPublishing.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-30T00:57:16.837Z - Built 8.3 in 93c3ab0a71: push.yml syncs, trust-checks and publishes @classicy/kaleidoscope-converter (after the npm wait); it is in CLASSICY_LOCKSTEP_PACKAGE_DIRS and in the bootstrap script (first release 4.8.0, taken from the plan's release notes name). Tests: 11 failed first, then 90 passed; sync:versions --check reports no difference at 4.7.7. Deviations: existing bootstrap tests that count or list the default packages were updated for the sixth one; the sync script's message names the converter. Nothing published, bootstrap script not run against npm. Owner before the merge: set up npm trusted publishing for the package, or the whole release stops at the trust check.

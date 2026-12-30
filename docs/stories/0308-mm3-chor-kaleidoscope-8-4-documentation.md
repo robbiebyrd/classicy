@@ -3,12 +3,13 @@ id: 0308-mm3
 title: 'Kaleidoscope 8.4: Documentation'
 purpose: The converter has its README and its agent guide, and the repository's documents name it.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:07.510Z"
-updated: "2026-12-29T22:46:17.528Z"
+updated: "2026-12-30T00:58:21.155Z"
 started: "2026-12-29T21:24:00.918Z"
+completed: "2026-12-30T00:58:10.842Z"
 tags:
   - kaleidoscope
   - docs
@@ -123,3 +124,5 @@ Message: `docs: the Kaleidoscope scheme converter`. The full text is Step 7 of p
 - `src/Appearance/ClassicyDocsStructure.repo.test.ts` - Changed: The new package's documents in the documentation checks
 
 ## Work Log
+
+### 2026-12-30T00:58:21.155Z - Built the converter's README, AGENTS.md and CLAUDE.md, the 4.8 release notes, the UPGRADING section and row, and its place in the repository's documents and documentation checks; commit d6a98b475334a1e830c76b4ddc1f21448a9bc01c. Failing first: 1 failed, 23 passed (no such guide); then 37 passed (37), Biome clean, tsc rc 0. Deviations: a README passage on the exported function; the two window kinds described as not drawn by the converter, not as missing from Classicy; the badge keys and bundle size (75 KB, 46 KB gzipped) in the notes; an introduction in plan B's form but not its text; five lines instead of one in HOSTING; the sync:versions comment names the converter ahead of 8.3. Measured: each of the 18 example schemes has 5 to 24 approximate parts. After review: 8.4 review fixes, commit 715398b1e4: the README each conversion writes says to keep the directory inside the host or install a copy with --install-links (a required part d6a98b4753 left out without reporting it); the converter's README says a real scheme often has many approximate parts, sometimes more than exact ones (measured in 8.1: 5 to 24 per scheme), and names the background past an icon view's edge among what Firefox before 121 does not draw. Three tests added, each seen to fail first; validation 37 of 37 passed. The npm link failure rests on 8.2's measurement and the Firefox limit on the code; neither was tried here.

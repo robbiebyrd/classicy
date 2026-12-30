@@ -3,12 +3,13 @@ id: 0306-r6o
 title: 'Kaleidoscope 8.2: The build, the published files and a fresh host'
 purpose: The package's build fails when `dist/` or the tarball is wrong, and a new host can install and build a converted package.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:03.229Z"
-updated: "2026-12-29T22:47:33.237Z"
+updated: "2026-12-30T00:56:13.593Z"
 started: "2026-12-29T20:57:24.401Z"
+completed: "2026-12-30T00:55:58.454Z"
 tags:
   - kaleidoscope
   - release
@@ -99,3 +100,5 @@ Message: `build(kaleidoscope): check the built tool, its tarball and a fresh hos
 - `packages/kaleidoscope-converter/src/version.test.ts` - Tests
 
 ## Work Log
+
+### 2026-12-30T00:56:13.593Z - Built verifyDist.ts (end of the converter's build), checkHost.ts (check:host), a one-line README, and the converter's build in the root's build:source; commit bd90beaa67961385f969809c27af81c52fbae132. build:source rc 0; check:host rc 0 (vite 7.3.8, host holds "kaleidoscope-scheme"), its temporary directory gone after a pass and after a failure. Same report and same written package under Node 20.19.0, 22.12.0 and 24.19.0, so engines.node stays. Tarball: 175,639 bytes, 86 files. verifyDist gave its reason in each of seven hand-made breaks. Deviations: ClassicyPackageExports.test.ts updated because it pins build:source; the host is in the system's temporary directory, not .work/, so that the repository's node_modules cannot hide a missing dependency; the converted package is written into the host's own directory; the host seeds the converted id, and --keep keeps it; old Nodes installed from outside the worktree. Found: a converted package installed by npm from outside the host's directory fails vite build (cannot resolve @classicy/appearance-platinum) unless --install-links is used; left for 8.4.

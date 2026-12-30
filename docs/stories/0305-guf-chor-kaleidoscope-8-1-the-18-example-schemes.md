@@ -3,12 +3,13 @@ id: 0305-guf
 title: 'Kaleidoscope 8.1: The 18 example schemes'
 purpose: '`check:schemes` downloads Scriptoscope''s 18 example schemes on demand and converts each.'
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:01.981Z"
-updated: "2026-12-29T20:57:11.850Z"
+updated: "2026-12-30T01:03:06.801Z"
 started: "2026-12-29T20:57:11.850Z"
+completed: "2026-12-30T01:03:04.924Z"
 tags:
   - kaleidoscope
   - testing
@@ -30,13 +31,13 @@ links:
     - ["0026-dxy", "included", ["8.1"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
-    status: pending
+    status: complete
   "4":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -71,9 +72,9 @@ Message: `test(kaleidoscope): the on-demand check of Scriptoscope's example sche
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkSchemes.ts --only crayon-os
-- [ ] `check:schemes` downloads Scriptoscope's 18 example schemes on demand and converts each.
-- [ ] The work is committed with the message section 8.1 gives, and the commit holds only the files this story names.
+- [x] VERIFY: pnpm --filter @classicy/kaleidoscope-converter exec node scripts/checkSchemes.ts --only crayon-os
+- [x] `check:schemes` downloads Scriptoscope's 18 example schemes on demand and converts each.
+- [x] The work is committed with the message section 8.1 gives, and the commit holds only the files this story names.
 
 ## Files
 
@@ -81,3 +82,5 @@ Message: `test(kaleidoscope): the on-demand check of Scriptoscope's example sche
 - `packages/kaleidoscope-converter/scripts/schemes.lock.json` - New: The 18 schemes' paths, sizes and SHA-256 at the pinned commit
 
 ## Work Log
+
+### 2026-12-30T01:03:06.800Z - Built scripts/checkSchemes.ts and scripts/schemes.lock.json (18 entries, 13 .sit) in c4e6264032, with a heading fix in 6abb8228e3. Measured: 18 of 18 converted, none thrown, 5 with the built-in frame; parts 336 exact, 221 approximate, 71 unchecked, 215 not-converted, 216 unused; icons 1180 declared, 219 own, 267 control art; 1491742 pixels differ in approximate parts; 0.6 to 6.2 s per scheme in the first run. Deviation: the document window is approximate in 5 of the 13 schemes with their own frame (animals, crayon-os, dolphin-som, floppies, monkey-paradise), where the section expected none among the schemes with several fills. Icon ids that five or more schemes hold under their own keys: -16455 (18, the scheme file's own icon), -3790 (13, grid), -3789 (13, keep arranged), -3784 (8, Privileges: No Folders), -3828 (6, MacOS Logo, second choice of system.macos, whose first choice -16482 those schemes also hold), -20791 and -20790 (5 each, sort order). The page check was left to its own section.
