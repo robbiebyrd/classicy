@@ -3,12 +3,13 @@ id: 0339-nfp
 title: 'Core parts 8.5: The converter: the example schemes and the documents'
 purpose: The 18 example schemes convert with the five parts, and the converter's documents list them as converted.
 type: chor
-status: in_progress
+status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:14.748Z"
-updated: "2026-12-30T01:03:06.176Z"
+updated: "2026-12-30T01:16:37.397Z"
 started: "2026-12-29T23:18:25.730Z"
+completed: "2026-12-30T01:16:31.820Z"
 tags:
   - kaleidoscope
   - core-parts
