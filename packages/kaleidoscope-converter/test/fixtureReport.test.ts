@@ -17,7 +17,6 @@ const NO_ART = "the scheme has no art for it";
 
 /** Drawn, with nothing to compare the drawing with. */
 const UNCHECKED = [
-	"bevel-button.large",
 	"tabs.large",
 	"tabs.small",
 	"tabs.pane",
@@ -149,6 +148,7 @@ it("reports every other part as exact", async () => {
 		"button.default-ring",
 		"bevel-button.small",
 		"bevel-button.normal",
+		"bevel-button.large",
 		"checkbox",
 		"radio",
 		"little-arrows",

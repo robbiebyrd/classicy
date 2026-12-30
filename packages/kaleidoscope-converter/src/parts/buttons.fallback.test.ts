@@ -4,6 +4,7 @@ import { UNCHECKED_REASON } from "../check.ts";
 import { ArtStore, scopeOf } from "../emit/sheet.ts";
 import { crop } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
+import { withoutElements } from "../testing/sources.ts";
 import { convertButtons } from "./buttons.ts";
 
 vi.mock("@khawkins98/scriptoscope", async (importOriginal) => ({
@@ -42,12 +43,25 @@ it("builds the button from its record when the compositor fails", async () => {
 		["button.default-ring", "unchecked", UNCHECKED_REASON],
 		["bevel-button.small", "exact", undefined],
 		["bevel-button.normal", "exact", undefined],
-		["bevel-button.large", "unchecked", UNCHECKED_REASON],
+		["bevel-button.large", "exact", undefined],
 	]);
 	expect(rules.scheme).toContain(
 		`${scope} button.classicyButton { background: url("data:image/png;base64,`,
 	);
 	expect(models).toHaveLength(5);
+});
+
+it("reports a borrowed form of a part it cannot check", async () => {
+	const { reports } = await convertButtons(
+		withoutElements(source, [-10238]),
+		scopeOf("test"),
+		new ArtStore(),
+	);
+	expect(reports.find(({ part }) => part === "button.push")).toEqual({
+		part: "button.push",
+		status: "approximate",
+		reason: "no pressed art; the normal art is used",
+	});
 });
 
 it("shows the button through a ring whose art has a middle", async () => {
