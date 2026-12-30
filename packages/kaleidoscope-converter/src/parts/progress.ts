@@ -364,7 +364,9 @@ const NOT_STARTUP = ":not(.classicyStartupScreenProgress *)";
  * What ends a fill on a whole pixel, and never past what is done, after the
  * declarations of its art. A browser rounds the end of a box: with half a pixel
  * less it has the floor. Chromium's box is moved, and paints from where it was;
- * Firefox takes the margin off the box's own width.
+ * Firefox takes the margin off the box's own width. Only where a CSS pixel is
+ * one of the screen's, and not for a bar that is done: elsewhere the half pixel
+ * would show as a gap at its end.
  */
 const WHOLE_PIXELS = {
 	[WEBKIT_FILL]: [
@@ -376,6 +378,9 @@ const WHOLE_PIXELS = {
 	],
 	[MOZ_FILL]: ["margin-right: 0.5px"],
 };
+
+/** A bar whose fill does not reach the end, by the core's own count to 100. */
+const NOT_DONE = ':not([value="100"][max="100"])';
 
 const px = (length: number) => (length === 0 ? "0" : `${length}px`);
 
@@ -420,8 +425,12 @@ function lookRules(
 	if (bars.determinate && fill) {
 		const done = `${under}${WRAPPER}Determinate progress`;
 		const drawn = sliceDeclarations(fill, art, `${name}-fill`);
+		const partly = `${done}${NOT_DONE}`;
 		for (const [pseudo, whole] of Object.entries(WHOLE_PIXELS))
-			css.push(rule(scope, done + pseudo, [...drawn, ...whole]));
+			css.push(
+				rule(scope, done + pseudo, drawn),
+				`@media (resolution: 1dppx) { ${rule(scope, partly + pseudo, whole).trim()} }\n`,
+			);
 	}
 	if (bars.indeterminate && steps) {
 		const { sheet, count } = steps;

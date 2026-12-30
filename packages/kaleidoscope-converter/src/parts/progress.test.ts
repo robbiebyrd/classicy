@@ -75,6 +75,9 @@ const WHOLE = {
 		"box-sizing: border-box; margin-left: -0.5px; padding-left: 0.5px; background-origin: content-box; background-clip: content-box",
 	"::-moz-progress-bar": "margin-right: 0.5px",
 };
+/** The rule of its own that does so. */
+const wholeRule = (each: (typeof FILLS)[number], under = "") =>
+	`@media (resolution: 1dppx) { ${scope} ${under}${DONE}:not([value="100"][max="100"])${each} { ${WHOLE[each]} } }\n`;
 const NO_ART = "the scheme has no art for it";
 
 let source: SchemeSource;
@@ -205,7 +208,7 @@ describe("convertProgress", () => {
 		paste(fill, artOf(-10079), 0, 0);
 		for (const each of FILLS)
 			expect(bodyOf(`${DONE}${each}`)).toBe(
-				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated; ${WHOLE[each]}`,
+				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated`,
 			);
 	});
 
@@ -334,7 +337,7 @@ describe("convertProgress", () => {
 		for (const each of FILLS) {
 			const body = bodyOf(`${DIMMED} ${DONE}${each}`);
 			expect(body).toContain(`background: ${urlOf(fill)} 0 0 repeat;`);
-			expect(body.endsWith(`; ${WHOLE[each]}`)).toBe(true);
+			expect(converted.rules.scheme).toContain(wholeRule(each, `${DIMMED} `));
 		}
 		// After every rule of the active bar.
 		const selectors = rulesOf(scheme).map(({ selector }) =>
@@ -381,9 +384,13 @@ describe("convertProgress", () => {
 			expect(converted.models[0].draw(state, 165, 14), state).toEqual(
 				await composed({ length: 165, value }),
 			);
-		// A browser rounds the end of a fill, so each has half a pixel less.
-		for (const each of FILLS)
-			expect(bodyOf(`${DONE}${each}`)).toContain(WHOLE[each]);
+		// A browser rounds the end of a fill, so each has half a pixel less, but
+		// for one that is done: its end would show a gap, as it would wherever a
+		// CSS pixel is several of the screen's.
+		for (const each of FILLS) {
+			expect(converted.rules.scheme).toContain(wholeRule(each));
+			expect(bodyOf(`${DONE}${each}`)).not.toContain("0.5px");
+		}
 	});
 
 	it("steps the inactive indeterminate bar through its own patterns", () => {
