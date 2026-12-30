@@ -142,6 +142,18 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(report.scheme.file).toBe("scheme.rsrc");
 	});
 
+	it.each([
+		[
+			"The Extremely Long Name of a Kaleidoscope Scheme by Someone",
+			"kaleidoscope-the-extremely-long-name-of-a-kaleidoscope-7a56bf42",
+		],
+		["Placeholder", "kaleidoscope-placeholder-7a56bf42"],
+	])("gives %s an id the core takes when none is given", async (name, id) => {
+		const conversion = await convertSource(source, { name });
+		expect(conversion.id).toBe(id);
+		expect(conversion.report.package).toEqual({ id, name });
+	});
+
 	it("trims the name", async () => {
 		const { id, name, report } = await convertKaleidoscopeScheme(bytes, {
 			name: " Reference ",
