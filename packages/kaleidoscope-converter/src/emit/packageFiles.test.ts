@@ -502,7 +502,7 @@ describe("packageFiles", () => {
 		// rules draw in the window colors the package's theme overlays.
 		expect(part("Not converted")).toBe(
 			`
-The scheme has no art for these parts, Classicy has no such part, or the part could not be converted. What Classicy draws of them keeps Platinum's look. The colors of a window's frame and borders, which some controls use too, are the scheme's where it gives them; every other color, the grays among them, is Platinum's.
+The scheme has no art for these parts, or they could not be converted. What Classicy draws of them keeps Platinum's look. The colors of a window's frame and borders, which some controls use too, are the scheme's where it gives them; every other color, the grays among them, is Platinum's.
 
 - \`window.utility-side\`: the scheme has no art for it
 - \`window.popup\`: Classicy has no such window

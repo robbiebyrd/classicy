@@ -250,7 +250,7 @@ const STATUS_TEXT: Record<PartStatus, { title: string; meaning: string }> = {
 		// Platinum's rules draw them, and the only colors of Platinum's that the
 		// package's theme replaces are the window's (`ThemeOverrides.windowColors`).
 		meaning:
-			"The scheme has no art for these parts, Classicy has no such part, or the part could not be converted. What Classicy draws of them keeps Platinum's look. The colors of a window's frame and borders, which some controls use too, are the scheme's where it gives them; every other color, the grays among them, is Platinum's.",
+			"The scheme has no art for these parts, or they could not be converted. What Classicy draws of them keeps Platinum's look. The colors of a window's frame and borders, which some controls use too, are the scheme's where it gives them; every other color, the grays among them, is Platinum's.",
 	},
 	unused: {
 		title: "Unused",

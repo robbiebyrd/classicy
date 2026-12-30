@@ -11,22 +11,17 @@ its report are in [`README.md`](README.md).
 pnpm --filter @classicy/kaleidoscope-converter exec vitest run    # its tests (a Node vitest project)
 pnpm --filter @classicy/kaleidoscope-converter exec vitest run --config vitest.registration.config.ts   # registers a converted package in the core (a jsdom project)
 pnpm --filter @classicy/kaleidoscope-converter build              # tsc, dist/inherited.css, then scripts/verifyDist.ts (needs no other package built)
-```
 
-From the package's directory, the command from source, then the checks that
-are run by hand and not in CI:
-
-```bash
+# From the package's directory: the command from source.
 node scripts/buildInherited.ts src/inherited.css   # once: the command reads it (the tests write it too)
 node scripts/convert.ts <file> [options]
+# Likewise: the checks that are run by hand and not in CI. All but
+# check:schemes read built packages: run `pnpm build:source` at the root first.
 pnpm check:pixels     # a browser's drawing against Scriptoscope's and the models' (--scheme, --part, --browser, --keep)
 node scripts/findLeaks.ts   # what Platinum still paints on a converted part (--scheme, --part)
 pnpm check:schemes    # converts Scriptoscope's 18 example schemes (network; --only <name>)
 pnpm check:host       # a new Vite host builds with a converted package (network; --keep)
 ```
-
-`check:pixels`, the leak finder and `check:host` read built packages: run
-`pnpm build:source` at the root first.
 
 ## The seven stages
 
@@ -51,6 +46,13 @@ them all.
   in its file's list, convert it there, and draw its states in
   `scripts/host/main.tsx` for `check:pixels`. A new file joins `PARTS`
   (`src/parts/index.ts`), which sets the report's order.
+- **Five parts are drawn on request** (small bars in utility windows too): `window.utility-side`
+  (`windows.ts`) and `window.popup` (`popupWindow.ts`), rows of `src/parts.ts`,
+  `scroll-bar.small` and `scroll-bar.double` (`scrollBars.ts`), and
+  `window.zoom-alternate` (`zoomBoxes.ts`). A converted package offers the
+  arrow layouts `single` and `double`. The Reference scheme has neither window:
+  they are tested on synthetic samples and checked on `1138`. More:
+  [theming](../../docs/architecture/theming.md#a-converted-packages-optional-parts).
 - **The three sub-layers** of the written sheet, lowest first: `inherited`
   (Platinum's rules, from `src/inherited.scss`), `reset` and `scheme`. A reset
   only takes away what Platinum paints on a part the scheme draws; the leak

@@ -55,7 +55,8 @@ normal bars, and three theme knobs set their size (`scrollbar.smallSize`,
 `ClassicyDesktopSetScrollArrows` or in the Appearance control panel's Themes
 tab. The active package draws the choice when it has that layout, and its own
 first layout otherwise, keeping the choice for a package that has it.
-Platinum has the first two; no shipped package draws `"double"`. See
+Platinum has the first two. No shipped package draws `"double"`; a
+[converted Kaleidoscope scheme](#converting-a-kaleidoscope-scheme) does. See
 [AGENT-REFERENCE §8, "Scroll arrow layouts"](reference/08-02-appearance-packages.md#appearance-packages).
 
 **The zoom box shows its direction.** The zoom box of a window with
@@ -98,11 +99,13 @@ import "classicy-appearance-1138";
 ```
 
 **What you get.** A private npm package that draws the scheme's window
-frames, controls, menus, icons and desktop pattern. Platinum draws the rest,
-so the host needs `@classicy/appearance-platinum` too. A report says which
-parts match the scheme exactly, which differ and by how much, and which were
-not converted. With `--strict` the command fails when a part is only
-approximate.
+frames, controls, menus, icons and desktop pattern. It draws the
+[five new parts](#windows-and-scroll-bars) too, where the scheme has the art;
+a pair of scroll arrows it can also make from the scheme's single ones.
+Platinum draws the rest, so the host needs `@classicy/appearance-platinum`
+too. A report says which parts match the scheme exactly, which differ and by
+how much, and which were not converted. With `--strict` the command fails when
+a part is only approximate.
 
 **What it reads.** A raw resource fork, or a StuffIt, BinHex, MacBinary or
 Compact Pro file that holds one. It runs on Node.js `^20.19.0 || >=22.12.0`.
