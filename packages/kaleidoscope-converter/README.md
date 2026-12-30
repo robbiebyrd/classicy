@@ -210,7 +210,7 @@ statuses:
 | `approximate` | Drawn from the scheme, with a difference. The report gives the reason, or how many pixels differ | Fails |
 | `unchecked` | Drawn from the scheme's art, with nothing to compare it with | Passes |
 | `not-converted` | The scheme has no art for the part, Classicy has no such part, or it could not be converted. It keeps Platinum's look | Passes |
-| `unused` | The scheme has this form of a part, and Classicy does not draw it | Passes |
+| `unused` | The scheme has this form of a part, and Classicy does not draw it. A line that starts with `other-elements` counts art that belongs to no part of Classicy's | Passes |
 
 **What "exact" is measured against.** The tool compares its drawing with
 [Scriptoscope](https://github.com/khawkins98/scriptoscope)'s, a program that
@@ -237,7 +237,7 @@ a scheme.
 - the pop-up window, and the utility window with its title down the side;
 - small scroll bars, a pair of arrows at each end of a scroll bar, and the
   scroll bar's ghost thumb;
-- the colors of a dialog that is not in front;
+- the colors of a dialog or an alert that is not in front;
 - a pattern behind the menu bar, a menu, a pop-up menu's button, a tab or the
   pane under the tabs, or in the line between a list's rows: its background
   color is used;
@@ -285,6 +285,9 @@ Classicy's own desktop does not draw every icon it knows: some are there for
 your apps and files to name. Five pictures are registered and not drawn at
 all: the open folder, and the badges for an item that is shared, mounted,
 locked or has a script.
+
+A badge without a mask would cover the icon it marks. It gets a key of its own,
+Platinum's badge stays, and the report names it under `badgesWithoutMask`.
 
 Older schemes also keep pictures of scroll arrows and check boxes among their
 icons. Those are not icons: the report lists them, and they are not
