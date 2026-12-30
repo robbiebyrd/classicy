@@ -1,6 +1,7 @@
 import type { Check } from "../check.ts";
 import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
+	betweenOf,
 	type Fill,
 	type FrameState,
 	type Run,
@@ -528,15 +529,22 @@ function iconRules(
 	];
 }
 
+/** The fixed pieces between the fills before a title, and after it. */
+const besideTitle = ({ top }: FrameState): [before: number, after: number] =>
+	top.title ? [betweenOf(top.before), betweenOf(top.after)] : [0, 0];
+
 /**
  * The title bar and its parts. `pressed` is the window while it is active, or
  * `null` for the rules of an inactive one, whose boxes cannot be held down.
+ * `keepsRoom`: in one of the window's states, a title that is cut leaves room
+ * for fixed pieces beside it.
  */
 function titleBarRules(
 	window: string,
 	pressed: string | null,
 	state: FrameState,
 	kind: WindowKind,
+	keepsRoom: boolean,
 	keep: Keep,
 ): string[] {
 	const { insets, titleRect, top, widgets, titleColor } = state;
@@ -567,6 +575,7 @@ function titleBarRules(
 	const longer =
 		title?.anchor === "center" ? longerArea(lean, narrower) : shorter;
 	const leftFlex = title?.anchor === "start" ? "flex: 0 0 0px" : longer;
+	const [fixedBefore, fixedAfter] = besideTitle(state);
 	// A box that follows the title is placed in a grid column of the title's
 	// width, between one for the area before it and one for the area after it.
 	const follows = widgets.some(({ pinned }) => pinned === "title");
@@ -580,7 +589,7 @@ function titleBarRules(
 			"display: grid",
 			...(follows
 				? [
-						"grid-template-columns: 0 minmax(0, max-content) minmax(0, 1fr)",
+						`grid-template-columns: 0 minmax(0, max-content) minmax(${pixels(fixedAfter)}, 1fr)`,
 						"column-gap: 0",
 					]
 				: [
@@ -638,8 +647,18 @@ function titleBarRules(
 			"position: relative",
 			"left: var(--classicy-title-snap, 0px)",
 		),
-		rule(window, [LEFT], lean < 0 ? shorter : leftFlex),
-		rule(window, [RIGHT], lean < 0 ? longer : shorter),
+		rule(
+			window,
+			[LEFT],
+			lean < 0 ? shorter : leftFlex,
+			...(keepsRoom ? [`min-width: ${pixels(fixedBefore)}`] : []),
+		),
+		rule(
+			window,
+			[RIGHT],
+			lean < 0 ? longer : shorter,
+			...(keepsRoom ? [`min-width: ${pixels(fixedAfter)}`] : []),
+		),
 		// An area can start or end half a pixel off, where an odd width is
 		// halved. Its fill is in a box that is whole at both ends.
 		rule(
@@ -687,7 +706,7 @@ function titleBarRules(
 			// The areas beside it give up their room first, and only then is the
 			// text cut: shrinking all three together would cut it too early.
 			"flex: 0 0 auto",
-			"max-width: 100cqi",
+			`max-width: ${fixedBefore + fixedAfter === 0 ? "100cqi" : `calc(100cqi - ${fixedBefore + fixedAfter}px)`}`,
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
 			// Each stack is led by a face drawn for the size of the kind's title.
@@ -841,6 +860,13 @@ export function frameRules(
 				? null
 				: art.add(`${model.typeName}-${form}-${name}`, image);
 
+	const keepsRoom = [
+		model.active,
+		model.inactive,
+		model.collapsed?.active,
+		model.collapsed?.inactive,
+	].some((state) => state && besideTitle(state).some((length) => length > 0));
+
 	const rules: string[] = [];
 	const add = (classes: string, form: string, state: FrameState | null) => {
 		if (!state) return;
@@ -856,6 +882,7 @@ export function frameRules(
 					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
 					state,
 					kind,
+					keepsRoom,
 					keep(form),
 				),
 			);

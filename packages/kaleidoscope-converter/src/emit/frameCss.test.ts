@@ -610,6 +610,43 @@ describe("frameRules on a document window", () => {
 		);
 	});
 
+	it("cuts a long title before the fixed pieces between the fills beside it", () => {
+		const { insets, top } = active();
+		const { before, after } = top;
+		if (!before || !after) throw new Error("no title");
+		const piece = (length: number): Run => ({
+			image: createImage(length, insets.top),
+			length,
+		});
+		const withPieces = (side: Side, ...lengths: number[]): Side => ({
+			...side,
+			fills: [side.fills[0], ...lengths.map(() => side.fills[0])],
+			between: lengths.map(piece),
+		});
+		const wide = {
+			...active(),
+			top: {
+				...top,
+				before: withPieces(before, 7),
+				after: withPieces(after, 20, 4),
+			},
+		};
+		const { scheme } = frameRules(
+			{ ...model, active: wide },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		expect(read(TEXT)?.["max-width"]).toEqual(["calc(100cqi - 31px)"]);
+		expect(read(LEFT)?.["min-width"]).toEqual(["7px"]);
+		expect(read(RIGHT)?.["min-width"]).toEqual(["24px"]);
+		// Rolled up, the frame has none, and the title can fill the bar.
+		expect(read(`.collapsed${TEXT}`)?.["max-width"]).toEqual(["100cqi"]);
+		expect(read(`.collapsed${LEFT}`)?.["min-width"]).toEqual(["0"]);
+		expect(read(`.collapsed${RIGHT}`)?.["min-width"]).toEqual(["0"]);
+	});
+
 	it("has a box beside the title at its place from the title's end", () => {
 		const { active: open, collapsed } = model;
 		if (!open?.top.title || !collapsed) throw new Error("no title");
@@ -618,6 +655,11 @@ describe("frameRules on a document window", () => {
 			top: {
 				...open.top,
 				before: null,
+				after: open.top.after && {
+					...open.top.after,
+					fills: [open.top.after.fills[0], open.top.after.fills[0]],
+					between: [{ image: createImage(9, 36), length: 9 }],
+				},
 				title: { ...open.top.title, anchor: "start", lean: 0 },
 			},
 			widgets: open.widgets.map((widget) =>
@@ -634,9 +676,10 @@ describe("frameRules on a document window", () => {
 		);
 		const read = reader(scheme, DOCUMENT);
 		// The second column is as wide as the title, with its caps of 5 pixels.
+		// The last keeps room for the fixed piece between its fills.
 		expect(read(BAR)).toMatchObject({
 			display: ["grid"],
-			"grid-template-columns": ["0 minmax(0, max-content) minmax(0, 1fr)"],
+			"grid-template-columns": ["0 minmax(0, max-content) minmax(9px, 1fr)"],
 			"column-gap": ["0"],
 		});
 		expect(read(TITLE)).toMatchObject({

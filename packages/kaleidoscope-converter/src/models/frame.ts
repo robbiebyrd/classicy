@@ -50,6 +50,10 @@ export interface Side {
 	approximate?: string;
 }
 
+/** How long the fixed pieces between a side's fills are, all together. */
+export const betweenOf = (side: Side | null): number =>
+	(side?.between ?? []).reduce((total, { length }) => total + length, 0);
+
 /** The plate behind the title, with the caps on its two ends. */
 export interface TitleGroup {
 	/** Centered in the bar's free space, or right after the lead run. */
