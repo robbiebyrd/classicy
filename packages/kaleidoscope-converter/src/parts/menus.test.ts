@@ -336,7 +336,12 @@ describe("convertMenus", () => {
 		const without = await convert(withoutElements(source, [-12231, -12230]));
 		expect(without.rules.scheme).not.toContain(grip);
 		expect(without.rules.reset).not.toContain(grip);
-		expect(reportOf(without, "menu-bar")?.status).toBe("unchecked");
+		// The grip there is Platinum's.
+		expect(reportOf(without, "menu-bar")).toEqual({
+			part: "menu-bar",
+			status: "approximate",
+			reason: "no grip art; Platinum's is kept",
+		});
 	});
 
 	it("clears the open indicator's second drawing", () => {
@@ -364,6 +369,138 @@ describe("convertMenus", () => {
 		expect(rules.scheme).toContain(
 			rule(scope, ".classicyPopUpMenu.open", [...textArt(-8207), INK]),
 		);
+	});
+
+	it("says which forms the scheme lacks, and Platinum keeps", async () => {
+		// By the number of the part, as `converted.reports` has them.
+		for (const [ids, at, reason] of [
+			[[-12240], 0, "no background art; Platinum's is kept"],
+			[
+				[-12240, -12239, -12238],
+				0,
+				"no background, item and selected art; Platinum's is kept",
+			],
+			[[-12231, -12230], 0, "no grip art; Platinum's is kept"],
+			[[-12236], 1, "no selected art; Platinum's is kept"],
+			[[-12233, -12232], 2, "no selected and divider art; Platinum's is kept"],
+		] as const) {
+			const { reports } = await convert(withoutElements(source, [...ids]));
+			expect(reports).toEqual(
+				converted.reports.map((report, i) =>
+					i === at
+						? { part: report.part, status: "approximate", reason }
+						: report,
+				),
+			);
+		}
+	});
+
+	it("says both that a form is missing and that a pattern is not drawn", async () => {
+		const patterned = withElement(-12240, (found) => ({
+			...found,
+			element: { ...found.element, bodyPattern: "utility-pattern" },
+		}));
+		const { reports } = await convert({
+			...patterned,
+			element: (id) =>
+				id === -12231 || id === -12230 ? null : patterned.element(id),
+		});
+		expect(reports[0].reason).toBe(
+			`no grip art; Platinum's is kept; also, ${BODY_PATTERN_REASON}`,
+		);
+	});
+
+	it("tells art of Kaleidoscope 1 from no art", async () => {
+		const ids = MENU_ROWS.flatMap(({ forms }) => Object.values(forms));
+		const older = (kept: SchemeSource, added: number[]): SchemeSource => {
+			const { manifest } = kept.loaded;
+			const [element] = Object.values(source.loaded.manifest.chromeElements);
+			return {
+				...kept,
+				loaded: {
+					...kept.loaded,
+					manifest: {
+						...manifest,
+						chromeElements: {
+							...manifest.chromeElements,
+							...Object.fromEntries(
+								added.map((id) => [
+									`old${id}`,
+									{ ...element, sourceCicnId: id },
+								]),
+							),
+						},
+					},
+				},
+			};
+		};
+		const old = await convert(
+			older(withoutElements(source, ids), [-12288, -12287, -8223]),
+		);
+		expect(old.reports).toEqual(
+			MENU_ROWS.map(({ part }) => ({
+				part,
+				status: "not-converted",
+				reason:
+					"the scheme has only Kaleidoscope 1 art for it, which is not converted",
+			})),
+		);
+		// The grip is of a later Kaleidoscope, and the bar's art is not.
+		const grip = await convert(
+			older(withoutElements(source, [-12240, -12239, -12238]), [-12288]),
+		);
+		expect(reportOf(grip, "menu-bar")).toEqual({
+			part: "menu-bar",
+			status: "approximate",
+			reason:
+				"only Kaleidoscope 1 art for the background, item and selected; Platinum's is kept",
+		});
+	});
+
+	it("gives the clock words that show on the bar", async () => {
+		type Rgb = [number, number, number];
+		const barColor = async (ground: Rgb, bar: Rgb, item: Rgb) => {
+			const colors: Record<number, Rgb> = { [-12240]: bar, [-12239]: item };
+			const { rules } = await convert({
+				...source,
+				element(id) {
+					const found = source.element(id);
+					const samples = found?.element.colorSamples;
+					const { background, text } = samples ?? {};
+					if (!found || !colors[id] || !samples || !background || !text)
+						return found;
+					return {
+						...found,
+						element: {
+							...found.element,
+							colorSamples: {
+								...samples,
+								background: { ...background, displayRgb: ground },
+								text: { ...text, displayRgb: colors[id] },
+							},
+						},
+					};
+				},
+			});
+			// The clock is an item of the bar without a rule of its own.
+			return rules.scheme.match(
+				/ ul\.classicyDesktopMenu \{[^}]*?; color: (rgb\([^)]*\))/,
+			)?.[1];
+		};
+		// BeOS: the bar's own color, which its author never saw as text.
+		expect(await barColor([227, 227, 227], [227, 227, 227], [28, 28, 28])).toBe(
+			"rgb(28 28 28)",
+		);
+		// 1990: black on a dark bar, with light titles.
+		expect(await barColor([68, 68, 0], [0, 0, 0], [183, 183, 183])).toBe(
+			"rgb(183 183 183)",
+		);
+		// Evolution and dolphin: the titles' color is for the art behind them.
+		expect(await barColor([0, 0, 0], [137, 137, 137], [28, 28, 28])).toBe(
+			"rgb(137 137 137)",
+		);
+		// Neither shows: the core's own.
+		expect(await barColor([9, 9, 9], [9, 9, 9], [9, 9, 9])).toBeUndefined();
 	});
 
 	it("reports a body pattern it does not draw", async () => {

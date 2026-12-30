@@ -14,12 +14,16 @@ const STATUSES = [
 /**
  * What became of a part. `unchecked`: converted, with no drawing of
  * Scriptoscope's to compare it with. `not-converted`: it keeps Platinum's look.
- * `unused`: a form that the scheme has and Classicy does not draw.
+ * `unused`: a form that the scheme has and Classicy does not draw, or elements
+ * that no part reads.
  */
 export type PartStatus = (typeof STATUSES)[number];
 
 export interface PartReport {
-	/** The part's name; an unused form is `<part>#<form>`. */
+	/**
+	 * The part's name; an unused form is `<part>#<form>`, and elements of no part
+	 * are `other-elements#<first id>..<last id>`.
+	 */
 	part: string;
 	status: PartStatus;
 	reason?: string;
@@ -43,6 +47,11 @@ export interface Report {
 		own: { id: number; key: string }[];
 		/** Control art kept in icon resources, which is not registered. */
 		controlArt: number[];
+		/**
+		 * Badges that are no system art, because their picture has no mask and
+		 * would hide the icon under it: Platinum's stay. They are in `own` too.
+		 */
+		badgesWithoutMask?: number[];
 	};
 }
 
@@ -84,6 +93,60 @@ export function partReport(part: string, checks: Check[]): PartReport {
 	return report;
 }
 
+/** The names that begin the report of elements that belong to no part. */
+const OTHER_ELEMENTS = "other-elements";
+/** Kaleidoscope keeps the elements of one kind in blocks of ids this long. */
+const ID_BLOCK = 16;
+const LABELS = 3;
+const LABEL_LENGTH = 40;
+
+/** A label of a scheme's author as text of one line, `null` when it is none. */
+function readable(label: string | null | undefined): string | null {
+	const text = (label ?? "").replace(/[\p{C}\ufffd]+/gu, " ").trim();
+	if (!/\p{L}{2}/u.test(text)) return null;
+	const letters = [...text];
+	return letters.length > LABEL_LENGTH
+		? `${letters.slice(0, LABEL_LENGTH - 1).join("")}…`
+		: text;
+}
+
+/**
+ * The elements of a scheme that no part reads, one report for each run of ids
+ * near one another: an older scheme has over a hundred.
+ */
+export function unusedElements(
+	elements: readonly { id: number; label?: string | null }[],
+): PartReport[] {
+	const runs: { id: number; label?: string | null }[][] = [];
+	for (const element of elements.toSorted((a, b) => a.id - b.id)) {
+		const run = runs.at(-1);
+		const last = run?.at(-1);
+		if (run && last && element.id - last.id <= ID_BLOCK) run.push(element);
+		else runs.push([element]);
+	}
+	return runs.map((run) => {
+		const [first, last] = [run[0].id, run[run.length - 1].id];
+		const labels = new Set(
+			run.map(({ label }) => readable(label)).filter((label) => label !== null),
+		);
+		const named = [...labels].slice(0, LABELS).map((label) => `"${label}"`);
+		const count =
+			run.length === 1
+				? "an element that no part reads"
+				: `${run.length} elements that no part reads`;
+		return {
+			part: `${OTHER_ELEMENTS}#${first === last ? first : `${first}..${last}`}`,
+			status: "unused",
+			reason: [
+				count,
+				...(named.length > 0
+					? [`${run.length === 1 ? "" : "among them "}${named.join(", ")}`]
+					: []),
+			].join(", "),
+		};
+	});
+}
+
 /** The parts that `--strict` refuses. */
 export function approximateParts(report: Report): PartReport[] {
 	return report.parts.filter((each) => each.status === "approximate");
@@ -95,7 +158,7 @@ const plain = (text: string): string => text.replace(/\p{Cc}+/gu, " ").trim();
 /**
  * The report in words, for the terminal: the scheme and the package's id, the
  * count of each status, then a line for each part that is approximate,
- * unchecked or not converted.
+ * unchecked or not converted, and one for the badges that were not registered.
  */
 export function summarize(report: Report): string {
 	const withStatus = (status: PartStatus) =>
@@ -109,10 +172,16 @@ export function summarize(report: Report): string {
 				: "";
 			return `${status}: ${part}${why}${count}`;
 		});
+	const badges = report.icons.badgesWithoutMask;
 	return [
 		`${plain(report.scheme.name)} (${report.package.id})`,
 		STATUSES.map((each) => `${withStatus(each).length} ${each}`).join(", "),
 		...listed,
+		...(badges?.length
+			? [
+					`not registered: badges ${badges.join(", ")}: the picture has no mask and would hide the icon under it`,
+				]
+			: []),
 	].join("\n");
 }
 

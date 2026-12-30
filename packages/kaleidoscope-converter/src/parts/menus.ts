@@ -6,7 +6,6 @@ import {
 	rule,
 	sliceDeclarations,
 	spriteDeclarations,
-	textColor,
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules, type Rules } from "../emit/sheet.ts";
 import { BODY_PATTERN_REASON, faceOf } from "../models/face.ts";
@@ -26,7 +25,9 @@ import {
 	type PartModel,
 } from "../parts.ts";
 import { createImage, crop, type Image, paste } from "../pixels.ts";
+import type { SchemeSource } from "../read.ts";
 import type { PartReport } from "../report.ts";
+import { colorOf, faceColor } from "./tabsAndLists.ts";
 
 const MENU_BAR: ElementRow = {
 	part: "menu-bar",
@@ -84,10 +85,63 @@ type Forms = Record<string, Form | null>;
 const sliceOf = (form: Form): NineSlice =>
 	sliceFromRecord(faceOf(form), form.element.slice ?? null);
 
-const colorOf = (form: Form): string[] => {
-	const color = textColor(form);
-	return color ? [`color: ${color}`] : [];
+/** The ids, first and last, where Kaleidoscope 1 kept a part's art. */
+const OLD_ART: Record<string, readonly (readonly [number, number])[]> = {
+	[MENU_BAR.part]: [[-12288, -12288]],
+	// The highlights, one for each of its colors, and the menus' colors.
+	[MENU.part]: [[-12287, -12247]],
+	[SOLO_MENU.part]: [[-12287, -12247]],
+	[POPUP_MENU.part]: [[-8224, -8214]],
 };
+
+/** Whether the scheme has Kaleidoscope 1's art of a part. */
+const hasOldArt = (source: SchemeSource, part: string): boolean =>
+	// Not `source.element`: what a part asks for there counts as converted.
+	Object.values(source.loaded.manifest.chromeElements).some(
+		({ sourceCicnId: id }) =>
+			id !== undefined &&
+			OLD_ART[part].some(([first, last]) => id >= first && id <= last),
+	);
+
+const listed = (names: readonly string[]): string =>
+	names.length > 1
+		? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+		: (names[0] ?? "");
+
+/** How well one color shows on another, from 1 to 21, as WCAG 2 counts it. */
+function contrast(a: ArrayLike<number>, b: ArrayLike<number>): number {
+	const [light, dark] = [a, b]
+		.map((color) => {
+			const [red, green, blue] = Array.from(color, (value) => {
+				const part = value / 255;
+				return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+		})
+		.sort((one, other) => other - one);
+	return (light + 0.05) / (dark + 0.05);
+}
+/** The least contrast that WCAG 2 allows for large text. */
+const LEGIBLE = 3;
+
+/**
+ * The bar's text color, which the clock has. Schemes point at the titles' own
+ * element for the color of the titles, and some at no text in the bar's, so
+ * that the clock was drawn in the bar's color. The titles' color is used where
+ * the bar's does not show on the bar and theirs shows better. Not everywhere:
+ * the art behind a title can have another color than the bar.
+ */
+function barTextColor(background: Form, item: Form | null): string[] {
+	const ground = faceColor(background);
+	const showing = (form: Form | null) => {
+		const text = form?.element.colorSamples?.text?.displayRgb;
+		return ground && text ? contrast(text, ground) : 1;
+	};
+	const own = showing(background);
+	return ground && own < LEGIBLE && showing(item) > own
+		? colorOf(item, ground)
+		: colorOf(background);
+}
 
 /** A list of selectors: every one of `parts` with every one of `ends`. */
 const each = (parts: readonly string[], ends: readonly string[]): string =>
@@ -116,15 +170,26 @@ class PartRules {
 }
 
 /**
- * Picks a part's forms and cuts them, and keeps the first reason why the part
- * is not the scheme's drawing: a form was borrowed, or has a body pattern.
+ * Picks a part's forms and cuts them, and keeps why the part is not the
+ * scheme's drawing: which forms are missing, and the first that was borrowed or
+ * has a body pattern.
  */
 class Picker {
 	reason: string | undefined;
+	#missing: string | undefined;
 	readonly #forms: Forms;
 
 	constructor(forms: Forms) {
 		this.#forms = forms;
+	}
+
+	/** Notes which of these forms the scheme lacks: they stay Platinum's. */
+	need(wanted: readonly string[], old: boolean): void {
+		const missing = wanted.filter((name) => !this.#forms[name]);
+		if (missing.length > 0)
+			this.#missing = old
+				? `only Kaleidoscope 1 art for the ${listed(missing)}; Platinum's is kept`
+				: `no ${listed(missing)} art; Platinum's is kept`;
 	}
 
 	pick(wanted: string, nearest: string): Form | null {
@@ -139,9 +204,12 @@ class Picker {
 	}
 
 	report(part: string): PartReport {
-		return this.reason === undefined
+		const reason = [this.#missing, this.reason]
+			.filter((each) => each !== undefined)
+			.join("; also, ");
+		return reason === ""
 			? { part, status: "unchecked", reason: UNCHECKED_REASON }
-			: { part, status: "approximate", reason: this.reason };
+			: { part, status: "approximate", reason };
 	}
 }
 
@@ -185,10 +253,16 @@ const drawSprite = (form: Form | null) =>
 		return drawn;
 	});
 
-const notConverted = (part: string): Converted => ({
+const notConverted = (part: string, old: boolean): Converted => ({
 	rules: { reset: "", scheme: "" },
 	reports: [
-		{ part, status: "not-converted", reason: "the scheme has no art for it" },
+		{
+			part,
+			status: "not-converted",
+			reason: old
+				? "the scheme has only Kaleidoscope 1 art for it, which is not converted"
+				: "the scheme has no art for it",
+		},
 	],
 	models: [],
 	measurements: {},
@@ -204,20 +278,31 @@ const TITLES = [
 ];
 const GRIP = ".classicyDesktopMenuAppSwitcherGrip";
 
-function convertMenuBar(forms: Forms, scope: string, art: ArtStore): Converted {
+function convertMenuBar(
+	forms: Forms,
+	old: boolean,
+	scope: string,
+	art: ArtStore,
+): Converted {
 	const { part } = MENU_BAR;
-	if (hasNone(forms)) return notConverted(part);
+	if (hasNone(forms)) return notConverted(part, old);
 	const picker = new Picker(forms);
+	picker.need(["background", "item", "selected", "grip"], old);
 	const css = new PartRules(scope);
 	const { background, selected, grip } = forms;
 	const item =
 		forms.item?.image.data.some((value, i) => i % 4 === 3 && value > 0) === true
 			? forms.item
 			: null;
-	const draw = (selector: string, form: Form, name: string) =>
+	const draw = (
+		selector: string,
+		form: Form,
+		name: string,
+		color = colorOf(form),
+	) =>
 		css.scheme(selector, [
 			...sliceDeclarations(picker.slice(form), art, `menu-bar-${name}`),
-			...colorOf(form),
+			...color,
 		]);
 
 	if (background) {
@@ -228,7 +313,7 @@ function convertMenuBar(forms: Forms, scope: string, art: ArtStore): Converted {
 		css.reset(each(TITLES, [" > .classicyMenuWrapper > .classicySubMenu"]), [
 			"margin-top: calc(var(--window-border-size) * -1)",
 		]);
-		draw(BAR, background, "background");
+		draw(BAR, background, "background", barTextColor(background, forms.item));
 	}
 	if (item)
 		// The clock is an item of the bar too, and no title.
@@ -320,11 +405,13 @@ const SCROLL_ARROW = " ~ .classicyPopUpMenuScrollArrow";
 function convertLists(
 	{ row: { part }, framed, popUp }: MenuLists,
 	forms: Forms,
+	old: boolean,
 	scope: string,
 	art: ArtStore,
 ): Converted {
-	if (hasNone(forms)) return notConverted(part);
+	if (hasNone(forms)) return notConverted(part, old);
 	const picker = new Picker(forms);
+	picker.need(["background", "selected", "divider"], old);
 	const css = new PartRules(scope);
 	const { background, selected, divider } = forms;
 	const lists = [...framed, ...popUp];
@@ -442,10 +529,15 @@ function openEnd(slice: NineSlice): NineSlice {
 	return { ...slice, image };
 }
 
-function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
+function convertPopUp(
+	forms: Forms,
+	old: boolean,
+	scope: string,
+	art: ArtStore,
+): Converted {
 	const { part } = POPUP_MENU;
 	// One half of a button is no button.
-	if (!forms.text || !forms.arrow) return notConverted(part);
+	if (!forms.text || !forms.arrow) return notConverted(part, old);
 	const picker = new Picker(forms);
 	const css = new PartRules(scope);
 	const draws: Parameters<typeof modelOf>[1] = {};
@@ -560,16 +652,22 @@ function convertPopUp(forms: Forms, scope: string, art: ArtStore): Converted {
  * for keeps Platinum's look; one that fails does not stop the others.
  */
 export const convertMenus: ConvertPart = async (source, scope, art) => {
-	const parts: [ElementRow, (forms: Forms) => Converted][] = [
-		[MENU_BAR, (forms) => convertMenuBar(forms, scope, art)],
-		[MENU, (forms) => convertLists(PULL_DOWNS, forms, scope, art)],
-		[SOLO_MENU, (forms) => convertLists(SOLO_LISTS, forms, scope, art)],
-		[POPUP_MENU, (forms) => convertPopUp(forms, scope, art)],
+	type Convert = (forms: Forms, old: boolean) => Converted;
+	const parts: [ElementRow, Convert][] = [
+		[MENU_BAR, (forms, old) => convertMenuBar(forms, old, scope, art)],
+		[MENU, (forms, old) => convertLists(PULL_DOWNS, forms, old, scope, art)],
+		[
+			SOLO_MENU,
+			(forms, old) => convertLists(SOLO_LISTS, forms, old, scope, art),
+		],
+		[POPUP_MENU, (forms, old) => convertPopUp(forms, old, scope, art)],
 	];
 	const converted: Converted[] = [];
 	for (const [row, convert] of parts)
 		converted.push(
-			await guarded([row.part], () => convert(formsOf(source, row))),
+			await guarded([row.part], () =>
+				convert(formsOf(source, row), hasOldArt(source, row.part)),
+			),
 		);
 	return {
 		rules: mergeRules(converted.map(({ rules }) => rules)),

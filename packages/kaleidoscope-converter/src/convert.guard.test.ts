@@ -31,6 +31,11 @@ afterAll(() => source.dispose());
 
 it("goes on when a part cannot be converted", async () => {
 	const { report } = await convertSource(source);
+	// This table names no element, so all of them are listed after the parts.
+	const others = report.parts.splice(3);
+	expect(others).not.toEqual([]);
+	for (const { part, status } of others)
+		expect([part.split("#")[0], status]).toEqual(["other-elements", "unused"]);
 	expect(report.parts).toEqual([
 		{
 			part: "x",
