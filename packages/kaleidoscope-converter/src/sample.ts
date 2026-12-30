@@ -2,11 +2,18 @@ import {
 	type ComposedChrome,
 	composeWindowChrome,
 	PixelBuffer,
+	type WindowType,
 } from "@khawkins98/scriptoscope";
 import { fromPixels, type Image, type Rect } from "./pixels.ts";
 import type { SchemeSource } from "./read.ts";
 
+type EdgeStep = NonNullable<WindowType["edges"]>["top"][number];
+
 export type WindowStateName = "active" | "inactive";
+
+/** The control boxes of a window, in the order of a scheme's record of them. */
+export const BOX_ROLES = ["close", "zoom", "collapse"] as const;
+export type BoxRole = (typeof BOX_ROLES)[number];
 
 /**
  * One piece of a frame's side: its place in the template, and where each of
@@ -30,7 +37,7 @@ export interface Composition {
 	fullHeight: number;
 	/** Where the title's text goes; empty in a frame with no title. */
 	titleRect: Rect;
-	widgets: { role: "close" | "zoom" | "collapse"; rect: Rect }[];
+	widgets: { role: BoxRole; rect: Rect }[];
 }
 
 /** One window type in one state, drawn at the sizes a model is fitted from. */
@@ -57,7 +64,7 @@ export interface FrameSamples {
 		contentH: number,
 		extra?: {
 			titleWidthPx?: number;
-			pressedWidget?: "close" | "zoom" | "collapse";
+			pressedWidget?: BoxRole;
 		},
 	): Composition;
 }
@@ -74,6 +81,64 @@ export const FRAME_SIZES = {
 /** The resource ids of the pressed title bar boxes. */
 const PRESSED_WIDGETS = -14330;
 const PRESSED_UTILITY_WIDGETS = -14298;
+
+/**
+ * The pieces of a frame that follow its boxes: Kaleidoscope draws `box` in a
+ * window that has the box and `without` in one that lacks it, and the other of
+ * the two gets no room.
+ */
+const BOX_PIECES: Record<BoxRole, { box: string; without: string }> = {
+	close: { box: "part-2", without: "part-15" },
+	zoom: { box: "part-3", without: "part-16" },
+	collapse: { box: "part-4", without: "part-17" },
+};
+/** A piece that every window has. */
+const ALWAYS = "part-1";
+/** A piece that no window with a close box has, and Scriptoscope's all do. */
+const NEVER = BOX_PIECES.close.without;
+
+/**
+ * The boxes whose lack changes a frame. Any other box is drawn in a fixed piece
+ * of the frame, whether the window has the box or not.
+ */
+export function boxesWithPieces({ edges }: WindowType): BoxRole[] {
+	const names = Object.values(edges ?? {}).flatMap((side: EdgeStep[]) =>
+		side
+			.filter(({ at }, i) => i > 0 && at > side[i - 1].at)
+			.map(({ part }) => part),
+	);
+	return BOX_ROLES.filter((role) =>
+		Object.values(BOX_PIECES[role]).some((name) => names.includes(name)),
+	);
+}
+
+/**
+ * The type as Kaleidoscope draws it on a window that lacks some boxes.
+ * Scriptoscope draws every window with all three, and has no option for fewer.
+ * So the pieces of a box that is not there are named as ones that no window
+ * has, and those in its place as ones that every window has: its engine gives
+ * the same layout for a window that it is told has no such box.
+ */
+function withoutBoxes(type: WindowType, lacks: readonly BoxRole[]): WindowType {
+	const { edges } = type;
+	if (lacks.length === 0 || !edges) return type;
+	const names = new Map<string, string>();
+	for (const role of lacks)
+		names
+			.set(BOX_PIECES[role].box, NEVER)
+			.set(BOX_PIECES[role].without, ALWAYS);
+	const renamed = (side: EdgeStep[]) =>
+		side.map(({ at, part }) => ({ at, part: names.get(part) ?? part }));
+	return {
+		...type,
+		edges: {
+			top: renamed(edges.top),
+			bottom: renamed(edges.bottom),
+			left: renamed(edges.left),
+			right: renamed(edges.right),
+		},
+	};
+}
 
 const toComposition = (chrome: ComposedChrome): Composition => ({
 	image: fromPixels(chrome.buffer),
@@ -93,16 +158,19 @@ const sidePieces = (chrome: ComposedChrome) =>
 /**
  * What `sampleWindow` returns, also for a frame whose pieces are not the same
  * ones at every size: `piecesChange` is then true, and `cells` is empty, since
- * no piece can be followed from one size to the next.
+ * no piece can be followed from one size to the next. The window has all the
+ * boxes that its frame has a place for but those in `lacks`.
  */
 export function sampleAnyWindow(
 	source: SchemeSource,
 	typeName: string,
 	state: WindowStateName,
 	collapsed: boolean,
+	lacks: readonly BoxRole[] = [],
 ): { samples: FrameSamples; piecesChange: boolean } | { builtIn: true } | null {
-	const type = source.loaded.manifest.windowTypes[typeName];
-	if (!type) return null;
+	const found = source.loaded.manifest.windowTypes[typeName];
+	if (!found) return null;
+	const type = withoutBoxes(found, lacks);
 	if (type.model === "corner-sprite") return { builtIn: true };
 	const path = type.chrome[state];
 	const template = path === undefined ? null : source.asset(path);
@@ -121,8 +189,9 @@ export function sampleAnyWindow(
 		contentW: number,
 		contentH: number,
 		extra: Parameters<FrameSamples["compose"]>[2] = {},
-	) =>
-		composeWindowChrome(buffer, type, contentW, collapsed ? 0 : contentH, {
+	): ComposedChrome => {
+		const height = collapsed ? 0 : contentH;
+		const chrome = composeWindowChrome(buffer, type, contentW, height, {
 			cinf: type.cinf ?? null,
 			titleWidthPx: FRAME_SIZES.title,
 			active: state === "active",
@@ -131,6 +200,9 @@ export function sampleAnyWindow(
 			widgetCicn,
 			...extra,
 		});
+		const widgets = chrome.widgets?.filter(({ role }) => !lacks.includes(role));
+		return { ...chrome, widgets };
+	};
 
 	const a = draw(...FRAME_SIZES.a);
 	const b = draw(...FRAME_SIZES.b);

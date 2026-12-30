@@ -19,7 +19,7 @@ are run by hand and not in CI:
 ```bash
 node scripts/buildInherited.ts src/inherited.css   # once: the command reads it (the tests write it too)
 node scripts/convert.ts <file> [options]
-pnpm check:pixels     # a browser's drawing against Scriptoscope's and the models' (--scheme, --part, --browser, --keep)
+pnpm check:pixels     # a browser's drawing against Scriptoscope's and the models' (--scheme, --part, --browser, --keep; --boxes: only the control boxes, and the windows that lack one)
 node scripts/findLeaks.ts   # what Platinum still paints on a converted part (--scheme, --part)
 pnpm check:schemes    # converts Scriptoscope's 18 example schemes (network; --only <name>)
 pnpm check:host       # a new Vite host builds with a converted package (network; --keep)

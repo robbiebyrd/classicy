@@ -9,6 +9,8 @@ import {
 } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import {
+	type BoxRole,
+	boxesWithPieces,
 	type Cell,
 	type Composition,
 	FRAME_SIZES,
@@ -75,10 +77,11 @@ export interface TopSide {
 	trail: Run | null;
 	/**
 	 * The fills before the title group, or the whole middle of a frame with no
-	 * title. It has no lead or trail of its own, and neither has `after`.
+	 * title. Its lead is over its fills and takes no room from them: it is there
+	 * where the frame's left side reaches past the bar's own lead.
 	 */
 	before: Side | null;
-	/** The fills after the title group. */
+	/** The fills after the title group. So is its trail, at the right. */
 	after: Side | null;
 	title: TitleGroup | null;
 	approximate?: string;
@@ -86,7 +89,7 @@ export interface TopSide {
 
 /** A control box, whose picture at rest is part of the top side. */
 export interface Widget {
-	role: "close" | "zoom" | "collapse";
+	role: BoxRole;
 	/** Its place in a window with the content size `FRAME_SIZES.a`. */
 	rect: Rect;
 	/**
@@ -117,11 +120,8 @@ export interface FrameState {
 	titleColor?: readonly [number, number, number];
 }
 
-/** A window type's frame in each state the scheme has art for. */
-export interface WindowModel {
-	typeName: string;
-	/** The window has Kaleidoscope's own frame, which has no art to model. */
-	builtIn: boolean;
+/** A window's frame in each state the scheme has art for. */
+export interface WindowFrames {
 	/**
 	 * `null` with no art at all. A window with art for one state only has that
 	 * art here, active or not.
@@ -131,7 +131,27 @@ export interface WindowModel {
 	inactive: FrameState | null;
 	/** `null` when the scheme has no art for the window's collapsed form. */
 	collapsed: { active: FrameState; inactive: FrameState | null } | null;
-	/** One for each state fitted, and one for each that has no art. */
+}
+
+/** The frame of a window that lacks some of the boxes in `boxes`. */
+export interface LackingFrames extends WindowFrames {
+	/** The boxes whose lack changes the frame. */
+	boxes: BoxRole[];
+	/** Those that the window lacks, never none. */
+	lacks: BoxRole[];
+}
+
+/** A window type's frames, with every box and without. */
+export interface WindowModel extends WindowFrames {
+	typeName: string;
+	/** The window has Kaleidoscope's own frame, which has no art to model. */
+	builtIn: boolean;
+	/** Left out where the frame is the same whichever boxes a window has. */
+	lacking?: LackingFrames[];
+	/**
+	 * One for each state fitted, one for each that has no art, and one for each
+	 * that is approximate for a reason of its own in a window that lacks a box.
+	 */
 	checks: Check[];
 }
 
@@ -154,6 +174,7 @@ const NO_PIECES = "its pieces change with the window's size";
 
 const lengthOf = (rect: Rect, axis: Axis) => (axis === "x" ? rect.w : rect.h);
 const endOf = (rect: Rect, axis: Axis) => rect[axis] + lengthOf(rect, axis);
+const atLeastZero = (length: number) => Math.max(0, length);
 
 /**
  * The length of each of `count` fills that share `free` pixels: equal shares,
@@ -227,18 +248,23 @@ const SOURCES: [
 	["stretch", (at, period, length) => Math.floor((at * period) / length)],
 ];
 
-/** Every way of filling `at` with `art` that gives the drawn pixels. */
+/**
+ * Every way of filling `at` with `art` that gives the drawn pixels, or those of
+ * `shown`, the part of `at` that no other piece covers.
+ */
 function matchingModes(
 	drawn: Image,
 	art: Image,
 	at: Rect,
 	axis: Axis,
+	shown = at,
 ): FillMode[] {
 	const length = lengthOf(at, axis);
 	const period = axis === "x" ? art.width : art.height;
 	// A piece outside the template has no pixels.
 	if (period === 0) return [];
-	const target = crop(drawn, at);
+	const target = crop(drawn, shown);
+	const seen = { ...shown, x: shown.x - at.x, y: shown.y - at.y };
 	const whole = { x: 0, y: 0, w: art.width, h: art.height };
 	const steps = Array.from({ length: period }, (_, step) =>
 		crop(art, along(whole, axis, step, 1)),
@@ -249,7 +275,7 @@ function matchingModes(
 			const [x, y] = axis === "x" ? [i, 0] : [0, i];
 			paste(filled, steps[source(i, period, length)], x, y);
 		}
-		return equalImages(filled, target);
+		return equalImages(crop(filled, seen), target);
 	}).map(([mode]) => mode);
 	return period === 1 && matches.length > 0 ? ["solid"] : matches;
 }
@@ -294,6 +320,20 @@ const intersect = (rect: Rect, box: Rect): Rect => {
 		h: Math.max(0, Math.min(rect.y + rect.h, box.y + box.h) - y),
 	};
 };
+
+/**
+ * How far each upright side reaches into the title bar; 0 where it does not.
+ * It is drawn over the bar: over its end, and over its fills too where that end
+ * is shorter, as it can be in a window with no box there.
+ */
+function cornersOf({ cells, a }: FrameSamples): Ends {
+	const reaches = (edge: "left" | "right") =>
+		cells.some((cell) => cell.edge === edge && cell.a.y < a.insets.top);
+	return {
+		lead: reaches("left") ? a.insets.left : 0,
+		trail: reaches("right") ? a.insets.right : 0,
+	};
+}
 
 const axisOf = (edge: Cell["edge"]): Axis =>
 	edge === "top" || edge === "bottom" ? "x" : "y";
@@ -344,6 +384,17 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 		return { image, length };
 	};
 
+	const corners = edge === "top" ? cornersOf(samples) : { lead: 0, trail: 0 };
+	/** The part of a piece that no upright side is drawn over. */
+	const shownIn = (sample: (typeof SAMPLES)[number], cell: ClassifiedCell) => {
+		const from = strips[sample][axis] + corners.lead;
+		const to = endOf(strips[sample], axis) - corners.trail;
+		return intersect(
+			cell[sample],
+			along(strips[sample], axis, from, atLeastZero(to - from)),
+		);
+	};
+
 	const fill = (cell: ClassifiedCell): Fill => {
 		// As thick as the side: the rest of the piece is not drawn.
 		const image = crop(
@@ -354,7 +405,13 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 		);
 		// One size can hold whole tiles only, where every way draws the same.
 		const [mode] = SAMPLES.map((sample) =>
-			matchingModes(samples[sample].image, image, cell[sample], axis),
+			matchingModes(
+				samples[sample].image,
+				image,
+				cell[sample],
+				axis,
+				shownIn(sample, cell),
+			),
 		).reduce((modes, others) => modes.filter((mode) => others.includes(mode)));
 		if (!mode) flag("its fill is neither tiled nor stretched");
 		return { image, mode: mode ?? "tile", period: lengthOf(cell.src, axis) };
@@ -410,6 +467,11 @@ function readSide(samples: FrameSamples, edge: Cell["edge"]) {
 		flag,
 		lead,
 		trail,
+		/** What the upright sides draw over the fills, at their two ends. */
+		over: {
+			lead: run(leadEnd, start + corners.lead, leadEnd),
+			trail: run(endA - corners.trail, trailStart, endB - corners.trail),
+		},
 		/** The side's length in a sample, less its two ends. */
 		middleIn: (sample: Size) =>
 			lengthOf(strips[sample], axis) -
@@ -640,12 +702,14 @@ function fitTitleBar(
 ): TopSide | null {
 	const { axis, middle, middleIn, run, fill, fitFills, flag, lead, trail } =
 		side;
+	const { over } = side;
 
 	const plateAt = middle.findIndex((cell) => cell.kind === "plate");
 	if (plateAt < 0) {
 		const before = fitFills(middle, middleIn);
 		if (!before) return null;
-		return { lead, trail, before, after: null, title: null };
+		const middlePart = { ...before, lead: over.lead, trail: over.trail };
+		return { lead, trail, before: middlePart, after: null, title: null };
 	}
 
 	// The fixed pieces between the plate and the nearest fills are its caps.
@@ -689,7 +753,13 @@ function fitTitleBar(
 		capAfter: run(cellEnd(plate), cellEnd(groupEnd), endOf(plate.b, axis)),
 		plate: fill(plate),
 	};
-	return { lead, trail, before, after, title };
+	return {
+		lead,
+		trail,
+		before: before && { ...before, lead: over.lead },
+		after: after && { ...after, trail: over.trail },
+		title,
+	};
 }
 
 /**
@@ -843,11 +913,12 @@ function fitType(
 	typeName: string,
 	collapsed: boolean,
 	form: string,
+	lacks: readonly BoxRole[] = [],
 ): Pick<WindowModel, "builtIn" | "active" | "inactive" | "checks"> {
 	const checks: Check[] = [];
 	const { titleSamples } = source.loaded.manifest.windowTypes[typeName] ?? {};
 	const fit = (state: WindowStateName) => {
-		const sampled = sampleAnyWindow(source, typeName, state, collapsed);
+		const sampled = sampleAnyWindow(source, typeName, state, collapsed, lacks);
 		if (!sampled || "builtIn" in sampled) return sampled;
 		const { samples } = sampled;
 		const model = asPageDraws(fitFrameState(samples));
@@ -877,6 +948,97 @@ function fitType(
 }
 
 /**
+ * Checks a window with no collapsed form rolled up, with the frame it has open.
+ * Kaleidoscope looks up the open form's art for it, and draws the top and the
+ * bottom side of it alone. So does Scriptoscope, and so does the page.
+ */
+function checkRolledUp(
+	source: SchemeSource,
+	typeName: string,
+	{ active, inactive }: Pick<WindowFrames, "active" | "inactive">,
+	lacks: readonly BoxRole[] = [],
+): Check[] {
+	return (["active", "inactive"] as const).flatMap((state) => {
+		const frame = state === "active" ? active : inactive;
+		const sampled = sampleAnyWindow(source, typeName, state, true, lacks);
+		return frame && sampled && "samples" in sampled
+			? [
+					checkFrameState(
+						{ ...frame, left: null, right: null },
+						sampled.samples,
+					),
+				]
+			: [];
+	});
+}
+
+/** The names in words: "close, zoom or collapse". */
+export const orList = (names: readonly string[]): string =>
+	[names.slice(0, -1).join(", "), ...names.slice(-1)]
+		.filter((each) => each !== "")
+		.join(" or ");
+
+/** Every choice of one or more of the boxes. */
+function choicesOf(boxes: BoxRole[]): BoxRole[][] {
+	const choices: BoxRole[][] = [];
+	for (const box of boxes)
+		choices.push([box], ...choices.map((choice) => [...choice, box]));
+	return choices;
+}
+
+/**
+ * Fits the frames of a window that lacks boxes, one for each choice of them.
+ * The checks are those of the frames that are approximate for a reason that
+ * `whole`, the window with all its boxes, has not given.
+ */
+function fitLacking(
+	source: SchemeSource,
+	typeName: string,
+	collapsedTypeName: string | null,
+	whole: WindowModel,
+): Pick<WindowModel, "lacking" | "checks"> {
+	const { windowTypes } = source.loaded.manifest;
+	const shutName = whole.collapsed && collapsedTypeName;
+	const rollsUp = collapsedTypeName !== null && !windowTypes[collapsedTypeName];
+	const types = shutName ? [typeName, shutName] : [typeName];
+	const boxes = [
+		...new Set(types.flatMap((name) => boxesWithPieces(windowTypes[name]))),
+	];
+	const known = new Set(
+		whole.checks
+			.filter(({ status }) => status !== "exact")
+			.map(({ reason }) => reason),
+	);
+	const found: { check: Check; lacks: BoxRole[] }[] = [];
+	const lacking = choicesOf(boxes).map((lacks): LackingFrames => {
+		const open = fitType(source, typeName, false, "", lacks);
+		const shut = shutName ? fitType(source, shutName, true, "", lacks) : null;
+		const checks = [
+			...open.checks,
+			...(shut ? shut.checks : []),
+			...(rollsUp ? checkRolledUp(source, typeName, open, lacks) : []),
+		];
+		for (const check of checks)
+			if (check.status !== "exact" && !known.has(check.reason))
+				found.push({ check, lacks });
+		return {
+			boxes,
+			lacks,
+			active: open.active,
+			inactive: open.inactive,
+			collapsed: shut?.active
+				? { active: shut.active, inactive: shut.inactive }
+				: null,
+		};
+	});
+	const checks = found.map(({ check, lacks }) => ({
+		...check,
+		reason: `${check.reason ?? "some pixels differ"}, in a window with no ${orList(lacks)} box`,
+	}));
+	return lacking.length > 0 ? { lacking, checks } : { checks };
+}
+
+/**
  * Fits a window type whole: active, inactive and, where the scheme has the
  * type that `collapsedTypeName` names, collapsed. The checks say how close
  * each state is to Scriptoscope's drawing, and which states have no art.
@@ -886,14 +1048,35 @@ export function fitWindow(
 	typeName: string,
 	collapsedTypeName: string | null,
 ): WindowModel {
+	const whole = fitWhole(source, typeName, collapsedTypeName);
+	if (!whole.active) return whole;
+	const { lacking, checks } = fitLacking(
+		source,
+		typeName,
+		collapsedTypeName,
+		whole,
+	);
+	return {
+		...whole,
+		...(lacking && { lacking }),
+		checks: [...whole.checks, ...checks],
+	};
+}
+
+/** Fits a window that has every box its frame has a place for. */
+function fitWhole(
+	source: SchemeSource,
+	typeName: string,
+	collapsedTypeName: string | null,
+): WindowModel {
 	const open = fitType(source, typeName, false, "");
 	const model = { typeName, ...open, collapsed: null };
-	if (
-		open.builtIn ||
-		collapsedTypeName === null ||
-		!source.loaded.manifest.windowTypes[collapsedTypeName]
-	)
-		return model;
+	if (open.builtIn || collapsedTypeName === null) return model;
+	if (!source.loaded.manifest.windowTypes[collapsedTypeName])
+		return {
+			...model,
+			checks: [...open.checks, ...checkRolledUp(source, typeName, open)],
+		};
 	const { active, inactive, checks } = fitType(
 		source,
 		collapsedTypeName,

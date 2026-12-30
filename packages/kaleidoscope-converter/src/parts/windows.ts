@@ -1,8 +1,13 @@
 import { BORROWED_REASON } from "../emit/controlCss.ts";
-import { checksOf, frameRules, growBoxRules } from "../emit/frameCss.ts";
+import {
+	checksOf,
+	frameRules,
+	growBoxRules,
+	type WindowKind,
+} from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
-import { fitWindow, type WindowModel } from "../models/frame.ts";
+import { fitWindow, orList, type WindowModel } from "../models/frame.ts";
 import {
 	type Converted,
 	type ConvertPart,
@@ -46,6 +51,24 @@ function partModel(part: string, model: WindowModel): PartModel {
 }
 
 /**
+ * What a reader is told of the boxes that a window shows though it lacks them:
+ * those in a fixed piece of the bar, which Kaleidoscope drew on every window.
+ * `null` where there are none.
+ */
+function fixedBoxesNote(
+	{ active, lacking }: WindowModel,
+	{ titleBar }: WindowKind,
+) {
+	const loose = lacking?.[0].boxes ?? [];
+	const fixed = (active?.widgets ?? [])
+		.map(({ role }) => role)
+		.filter((role) => !loose.includes(role));
+	return titleBar && fixed.length > 0
+		? `a window that lacks its ${orList(fixed)} box shows it all the same: the scheme draws it as part of the title bar`
+		: null;
+}
+
+/**
  * What became of a converted window's grow box, where its row has one. A sprite
  * needs no check.
  */
@@ -85,12 +108,16 @@ function convertWindow(
 	// A type that the scheme names and draws in no state.
 	if (!model.active && !model.builtIn) return noArt();
 	const report = partReport(part, checksOf(model, kind));
+	const note = fixedBoxesNote(model, kind);
+	const noted = note
+		? { ...report, reason: [report.reason, note].filter(Boolean).join("; ") }
+		: report;
 	return {
 		rules: mergeRules([
 			frameRules(model, scope, kind, art),
 			growBoxRules(row, model, source, scope, art),
 		]),
-		reports: [report, ...growBoxReports(row, model, report, source)],
+		reports: [noted, ...growBoxReports(row, model, report, source)],
 		// Kaleidoscope's built-in frame is Platinum's here: no model draws it.
 		models: model.builtIn ? [] : [partModel(part, model)],
 		measurements: {},

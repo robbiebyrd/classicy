@@ -16,6 +16,12 @@ import {
 	type Rect,
 } from "../src/pixels.ts";
 import type { SchemeSource } from "../src/read.ts";
+import {
+	BOX_ROLES,
+	type BoxRole,
+	type FrameSamples,
+	sampleAnyWindow,
+} from "../src/sample.ts";
 import { CHECK_FILLS, FILL_THICKNESS } from "./host/checkFills.ts";
 import {
 	type BrowserName,
@@ -27,6 +33,7 @@ import {
 	requireBuiltCore,
 	shoot,
 	WINDOW_STATES,
+	type WindowState,
 	WORK,
 	windowQuery,
 	windowRow,
@@ -36,10 +43,11 @@ import {
 // Shoots a converted package in a browser and compares each window with
 // Scriptoscope's drawing, and each fill and control with its model's:
 //   node scripts/checkPixels.ts [--scheme <file>] [--part <name>]...
-//     [--browser chromium|firefox] [--keep]
+//     [--browser chromium|firefox] [--keep] [--boxes]
 // Exits with 1 when a part reported as exact shows a different pixel or has a
 // state that is not compared, a control is missing from the page, a fill
-// differs or a gesture does not hold.
+// differs, a control box cannot be pressed or a gesture does not hold. --boxes
+// checks the control boxes only, and the windows that lack one.
 
 const OUT = join(WORK, "out");
 const TARGET = ".hostTarget";
@@ -199,8 +207,54 @@ function sayState(
 	return different;
 }
 
-type WindowState = (typeof WINDOW_STATES)[number];
-type Samples = NonNullable<ReturnType<typeof windowSamples>>;
+/**
+ * Scriptoscope's drawings of a window that lacks some boxes. One with no
+ * collapsed form is drawn from its open one: Kaleidoscope draws it so.
+ */
+function samplesOf(
+	source: SchemeSource,
+	row: WindowRow,
+	state: WindowState,
+	lacks: readonly BoxRole[] = [],
+): FrameSamples | null {
+	const { windowType, collapsedType } = row;
+	const types = source.loaded.manifest.windowTypes;
+	const rollsUp =
+		state === "collapsed" && collapsedType !== null && !types[collapsedType];
+	const samples = rollsUp ? null : windowSamples(source, row, state);
+	if (samples ? lacks.length === 0 : !rollsUp) return samples;
+	const sampled = sampleAnyWindow(
+		source,
+		samples?.typeName ?? windowType,
+		samples?.state ?? "active",
+		state === "collapsed",
+		lacks,
+	);
+	return sampled && "samples" in sampled ? sampled.samples : null;
+}
+
+/** The boxes that the page's window has no element for. */
+async function missingBoxes(page: Page): Promise<BoxRole[]> {
+	const shown = await page
+		.locator(`${TARGET} > .classicyWindowTitleBar > [data-classicy-control]`)
+		.evaluateAll((boxes) =>
+			boxes.map((box) => box.getAttribute("data-classicy-control")),
+		);
+	return BOX_ROLES.filter((role) => !shown.includes(role));
+}
+
+/**
+ * The boxes that a window's page asks for: those of its frame, and the collapse
+ * box that the page rolls it up with, which the sheet hides where the frame has
+ * no place for it.
+ */
+const boxesOf = (samples: FrameSamples, state: WindowState): BoxRole[] =>
+	BOX_ROLES.filter(
+		(role) =>
+			samples.a.widgets.some((widget) => widget.role === role) ||
+			(state === "collapsed" && role === "collapse"),
+	);
+
 interface ShownWindow extends Compared {
 	/** Whether the contents end where the frame's bottom side starts. */
 	fits: boolean;
@@ -208,20 +262,30 @@ interface ShownWindow extends Compared {
 	titleWidth: number;
 }
 
-/** Shoots a window in one state at one size, as `extra` has its page. */
+/**
+ * Shoots a window in one state at one size, as `extra` has its page. It is
+ * compared with the drawing of a window that has the same boxes: the core gives
+ * some kinds fewer than the page asks for.
+ */
 async function checkWindowAt(
 	host: Host,
+	source: SchemeSource,
 	row: WindowRow,
 	state: WindowState,
-	samples: Samples,
+	samples: FrameSamples,
 	size: readonly [width: number, height: number],
 	extra: Record<string, string>,
 	name: string,
 	keep: boolean,
 ): Promise<ShownWindow> {
 	const [width, height] = size;
-	const page = await host.page(windowQuery(row, state, size, samples, extra));
+	const boxes = boxesOf(samples, state).join(",");
+	const page = await host.page(
+		windowQuery(row, state, size, samples, { boxes, ...extra }),
+	);
 	try {
+		const drawn = samplesOf(source, row, state, await missingBoxes(page));
+		if (!drawn) throw new Error(`${name} has no drawing`);
 		const text = page.locator(`${TITLE_TEXT} > p`);
 		// A proxy icon is part of the title: the text starts after it.
 		const titleWidth = (await text.count())
@@ -233,10 +297,15 @@ async function checkWindowAt(
 					),
 				)
 			: 0;
-		const { image, insets, titleRect } = samples.compose(width, height, {
+		const { image, insets, titleRect } = drawn.compose(width, height, {
 			titleWidthPx: titleWidth,
 		});
 		const box = await boxOf(page, TARGET);
+		// The window in front can lie over one whose frame is very wide.
+		if (state === "inactive")
+			await page.addStyleTag({
+				content: ".classicyWindow.active { visibility: hidden; }",
+			});
 		const masks = [
 			{
 				x: insets.left,
@@ -284,7 +353,7 @@ async function checkWindow(
 	keep: boolean,
 ): Promise<number | null> {
 	const row = windowRow(part);
-	const samples = row && windowSamples(source, row, state);
+	const samples = row && samplesOf(source, row, state);
 	if (!row || !samples) return null;
 	const titled = row.kind?.titleBar && samples.a.titleRect.w > 0;
 	const sizes = CHECK_SIZES.map(([width, height]) => `${width}x${height}`);
@@ -296,6 +365,7 @@ async function checkWindow(
 			results.push(
 				await checkWindowAt(
 					host,
+					source,
 					row,
 					state,
 					samples,
@@ -315,6 +385,7 @@ async function checkWindow(
 		const size = CHECK_SIZES[2];
 		const result = await checkWindowAt(
 			host,
+			source,
 			row,
 			state,
 			samples,
@@ -350,14 +421,24 @@ async function checkWindowForms(
 		sizes: readonly (readonly [number, number])[],
 		extra: Record<string, string>,
 	) => {
-		const samples = windowSamples(source, row, state);
+		const samples = samplesOf(source, row, state);
 		if (!samples) return;
 		const results: ShownWindow[] = [];
 		const names = sizes.map(([width, height]) => `${width}x${height}`);
 		for (const [i, size] of sizes.entries()) {
 			const name = `${FORMS_PART}-${state}-${form.replaceAll('"', "")}-${names[i]}`;
 			results.push(
-				await checkWindowAt(host, row, state, samples, size, extra, name, keep),
+				await checkWindowAt(
+					host,
+					source,
+					row,
+					state,
+					samples,
+					size,
+					extra,
+					name,
+					keep,
+				),
 			);
 		}
 		sayState(`${FORMS_PART} ${state}, ${form}`, status, names, results);
@@ -374,7 +455,7 @@ async function checkWindowForms(
 			header,
 		});
 
-	const samples = windowSamples(source, row, "active");
+	const samples = samplesOf(source, row, "active");
 	if (!samples) return wrong;
 	for (const icon of ["off", "on"]) {
 		const extra = { title: "A title that only just fits", icon };
@@ -400,6 +481,118 @@ async function checkWindowForms(
 			TIGHT.map((room) => [width - Math.round(free) + room, 120]),
 			extra,
 		);
+	}
+	return wrong;
+}
+
+/** The windows whose boxes are pressed: a wide one, and one with little room. */
+const BOX_WINDOWS = [
+	[TITLES[0], CHECK_SIZES[0]],
+	[TITLES[1], CHECK_SIZES[2]],
+] as const;
+
+/** What lies over the center of an element; `null` when nothing does. */
+function coverOf(element: Element): string | null {
+	const { x, y, width, height } = element.getBoundingClientRect();
+	const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+	if (element.contains(hit)) return null;
+	return hit ? `<${hit.localName} class="${hit.className}">` : "nothing";
+}
+
+/**
+ * Whether each control box that a window's frame has is what the pointer meets
+ * at the box's center: no picture shows a part that lies over it. The count of
+ * the boxes that are not.
+ */
+async function checkBoxes(
+	host: Host,
+	source: SchemeSource,
+	part: string,
+): Promise<number> {
+	const row = windowRow(part);
+	const open = row && samplesOf(source, row, "active");
+	if (!row?.kind?.titleBar || !open) return 0;
+	let wrong = 0;
+	for (const state of ["active", "collapsed"] as const) {
+		if (state === "collapsed" && row.collapsedType === null) continue;
+		const samples = samplesOf(source, row, state) ?? open;
+		const met: string[] = [];
+		for (const [title, size] of BOX_WINDOWS) {
+			const boxes = boxesOf(samples, state).join(",");
+			const page = await host.page(
+				windowQuery(row, state, size, samples, { title, boxes }),
+			);
+			try {
+				for (const { role } of samples.a.widgets) {
+					const box = page.locator(
+						`${TARGET} > .classicyWindowTitleBar [data-classicy-control="${role}"]`,
+					);
+					// The core gives a modal window no zoom box, and an alert none.
+					if ((await box.count()) === 0) continue;
+					const cover = await box.evaluate(coverOf);
+					if (cover === null) {
+						met.push(role);
+						continue;
+					}
+					wrong++;
+					say(
+						`  ${part} ${state}, ${size.join("x")}: a press on the ${role} box meets ${cover}`,
+					);
+				}
+			} finally {
+				await page.context().close();
+			}
+		}
+		say(
+			`${part} ${state}: ${met.length} boxes can be pressed in ${BOX_WINDOWS.length} windows (${[...new Set(met)].join(", ") || "none"})`,
+		);
+	}
+	return wrong;
+}
+
+/**
+ * A window without each choice of the boxes that its frame has a place for. The
+ * count that is wrong.
+ */
+async function checkLacking(
+	host: Host,
+	source: SchemeSource,
+	part: string,
+	status: string,
+	keep: boolean,
+): Promise<number> {
+	const row = windowRow(part);
+	const open = row && samplesOf(source, row, "active");
+	if (!row?.kind?.titleBar || !open) return 0;
+	const boxes = boxesOf(open, "active");
+	let wrong = 0;
+	for (let choice = 0; choice < 2 ** boxes.length - 1; choice++) {
+		const kept = boxes.filter((_, i) => choice & (1 << i));
+		for (const state of WINDOW_STATES) {
+			const samples = samplesOf(source, row, state);
+			// The page rolls a window up with its collapse box.
+			if (!samples || (state === "collapsed" && !kept.includes("collapse")))
+				continue;
+			const form = `boxes ${kept.join("+") || "none"}`;
+			const results: ShownWindow[] = [];
+			for (const [title, size] of BOX_WINDOWS)
+				results.push(
+					await checkWindowAt(
+						host,
+						source,
+						row,
+						state,
+						samples,
+						size,
+						{ title, boxes: kept.join(",") },
+						`${part}-${state}-${form.replace(" ", "-")}-${size.join("x")}`,
+						keep,
+					),
+				);
+			const names = BOX_WINDOWS.map(([, size]) => size.join("x"));
+			sayState(`${part} ${state}, ${form}`, status, names, results);
+			wrong += wrongIn(results);
+		}
 	}
 	return wrong;
 }
@@ -550,7 +743,7 @@ async function checkGestures(
 	source: SchemeSource,
 ): Promise<number> {
 	const row = windowRow(GESTURE_PART);
-	const samples = row && windowSamples(source, row, "active");
+	const samples = row && samplesOf(source, row, "active");
 	if (!row || !samples) return 0;
 	const page = await host.page(
 		windowQuery(row, "active", GESTURE_SIZE, samples),
@@ -637,11 +830,11 @@ async function checkGestures(
 		if (has("collapse")) {
 			await press("collapse");
 			const shut = await windowAtRest(page);
-			const frame = windowSamples(source, row, "collapsed") ?? samples;
+			const frame = samplesOf(source, row, "collapsed") ?? samples;
 			const { insets } = frame.a;
 			const height = insets.top + insets.bottom;
 			// A scheme can give a window that is rolled up other sides.
-			const sidesOf = ({ a }: Samples) => a.insets.left + a.insets.right;
+			const sidesOf = ({ a }: FrameSamples) => a.insets.left + a.insets.right;
 			const width = grown.w - sidesOf(samples) + sidesOf(frame);
 			hold(
 				"the collapse box",
@@ -673,9 +866,10 @@ async function main(): Promise<number> {
 			part: { type: "string", multiple: true },
 			browser: { type: "string", default: "chromium" },
 			keep: { type: "boolean", default: false },
+			boxes: { type: "boolean", default: false },
 		},
 	});
-	const { scheme, part: named, browser, keep } = values;
+	const { scheme, part: named, browser, keep, boxes } = values;
 	if (browser !== "chromium" && browser !== "firefox")
 		throw new Error(`--browser is chromium or firefox, not ${browser}`);
 	requireBuiltCore();
@@ -692,7 +886,21 @@ async function main(): Promise<number> {
 		const models = conversion.models.filter(({ part }) => chosen(part));
 		host = await openHost(conversion, { browser: browser as BrowserName });
 
-		let wrong = await checkFills(host, keep);
+		let wrong = 0;
+		for (const { part } of models) {
+			const status = statusOf(part);
+			wrong += await checkBoxes(host, source, part);
+			const lacking = await checkLacking(host, source, part, status, keep);
+			if (status === "exact") wrong += lacking;
+		}
+		if (boxes) {
+			if (!models.some(({ part }) => windowRow(part)?.kind?.titleBar))
+				say("nothing checked: no title bar is of the scheme's own");
+			else say(wrong === 0 ? "the boxes hold" : "a box is covered or differs");
+			return wrong === 0 ? 0 : 1;
+		}
+
+		wrong += await checkFills(host, keep);
 		for (const { part, reason } of parts)
 			if (chosen(part) && !models.some((model) => model.part === part))
 				say(
