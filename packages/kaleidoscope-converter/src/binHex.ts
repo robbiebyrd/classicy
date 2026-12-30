@@ -121,7 +121,8 @@ class Stream {
 }
 
 /**
- * Where a BinHex file's data starts: after the first colon that starts a line.
+ * Where a BinHex file's data starts: after the first colon that only blanks
+ * separate from a line's start, or from the ")" of BinHex's own first line.
  * `null` for bytes that are no BinHex.
  */
 function dataStart(bytes: Uint8Array): number | null {
@@ -131,11 +132,15 @@ function dataStart(bytes: Uint8Array): number | null {
 	const line = head.indexOf(FIRST_LINE);
 	// A zero byte is in no text: such a file only has the line inside it.
 	if (line < 0 || head.lastIndexOf("\0", line) >= 0) return null;
-	let startsLine = false;
+	let inFirstLine = true;
+	let canStart = false;
 	for (let at = line + FIRST_LINE.length; at < bytes.length; at++) {
 		const byte = bytes[at];
-		if (startsLine && MEANING[byte] === END) return at + 1;
-		startsLine = byte === 0x0a || byte === 0x0d;
+		if (canStart && MEANING[byte] === END) return at + 1;
+		if (byte === 0x0a || byte === 0x0d) {
+			inFirstLine = false;
+			canStart = true;
+		} else if (MEANING[byte] !== BLANK) canStart = inFirstLine && byte === 0x29;
 	}
 	throw unreadable("it holds no data");
 }

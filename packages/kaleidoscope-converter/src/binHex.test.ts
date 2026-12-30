@@ -52,6 +52,19 @@ describe("decodeBinHex", () => {
 			expect(decodeBinHex(ascii(text))).toEqual(file);
 	});
 
+	it("reads a file whose data is indented, or starts on the first line", () => {
+		const file = decodeBinHex(ascii(FROM_PYTHON));
+		const note = "\nNote (see below) : this is no data:\n";
+		for (const text of [
+			FROM_PYTHON.replaceAll("\n", "\n "),
+			FROM_PYTHON.replaceAll("\n", "\r\n \t "),
+			FROM_PYTHON.replace("\n\n:", " :"),
+			FROM_PYTHON.replace("\n\n:", "\t:"),
+			FROM_PYTHON.replace("\n\n:", `${note}  :`),
+		])
+			expect(decodeBinHex(ascii(text)), text).toEqual(file);
+	});
+
 	it("reads both forks", () => {
 		const dataFork = latin1("data\x90\x90\x90\x90\x90");
 		const resourceFork = new Uint8Array(100_000).fill(7, 0, 50_000);
