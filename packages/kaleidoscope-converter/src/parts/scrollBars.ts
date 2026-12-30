@@ -197,6 +197,14 @@ const ARROWS = {
 type ArrowName = keyof typeof ARROWS;
 const ARROW_NAMES = Object.keys(ARROWS) as ArrowName[];
 const TWINS = [ARROWS.endTwin, ARROWS.startTwin];
+
+/** The parts of a bar that can each have a pattern of its own under them. */
+type Zone = ArrowName | "track";
+const ZONE_PARTS: Record<Zone, string> = { ...ARROWS, track: TRACK };
+const ZONES = Object.keys(ZONE_PARTS) as Zone[];
+/** The scheme's pattern under each part whose art is clear in places. */
+type Grounds = Partial<Record<Zone, Image>>;
+
 /** An arrow's name in the art's. */
 const ART_NAMES: Record<ArrowName, string> = {
 	start: "start",
@@ -222,13 +230,25 @@ interface Track {
 	end: Image;
 }
 
-/** What one form of a bar is drawn from. */
-interface FormArt {
-	/** The arrows' cells, empty where the form has none. */
-	arrows: Arrows;
-	track: Track;
-	/** The scheme's pattern under all of them, where they are clear. */
+/** What a scheme has for one form of a bar. */
+interface FormSource {
+	image: Image;
+	/** The art with the colors that its mask hides, where they are known. */
+	unmasked: Image | null;
 	pattern: Image | null;
+	/** The arrows of a bar whose art is the track alone; `null` for no arrows. */
+	icons: readonly [Image | null, Image | null] | null;
+}
+
+/** The arrows of a form, empty where it has none, and what is under each. */
+interface ArrowArt {
+	arrows: Arrows;
+	grounds: Grounds;
+}
+
+/** What one form of a bar is drawn from. */
+interface FormArt extends ArrowArt {
+	track: Track;
 }
 
 /**
@@ -252,6 +272,10 @@ const isOpaque = ({ data }: Image): boolean => {
 
 /** A bar's art is over this many pixels long, or thick, to hold its arrows. */
 const ARROWLESS = 16;
+
+/** Whether an art is the track alone, and the bar's arrows are icons. */
+const isTrackAlone = ({ width, height }: Image): boolean =>
+	Math.max(width, height) <= ARROWLESS;
 
 /**
  * The arrows at an end of a bar: one, a pair from an art with single arrows, or
@@ -299,17 +323,19 @@ function cutCells(
 	};
 }
 
-/** An icon in a square box, scaled as QuickDraw scales; blank without one. */
-function boxed(icon: Image | null, size: number): Image {
-	const box = createImage(size, size);
-	if (!icon) return box;
-	const from = (at: number, length: number) => Math.floor((at * length) / size);
-	for (let y = 0; y < size; y++)
-		for (let x = 0; x < size; x++) {
-			const place = { x: from(x, icon.width), y: from(y, icon.height) };
-			paste(box, crop(icon, { ...place, w: 1, h: 1 }), x, y);
+/** A picture in another size, scaled as QuickDraw scales. */
+function scaled(image: Image, width: number, height: number): Image {
+	if (image.width === width && image.height === height) return image;
+	const drawn = createImage(width, height);
+	for (let y = 0; y < height; y++)
+		for (let x = 0; x < width; x++) {
+			const from = {
+				x: Math.floor((x * image.width) / width),
+				y: Math.floor((y * image.height) / height),
+			};
+			paste(drawn, crop(image, { ...from, w: 1, h: 1 }), x, y);
 		}
-	return box;
+	return drawn;
 }
 
 /**
@@ -324,13 +350,15 @@ function iconArrows(
 	paired: boolean,
 ): Arrows {
 	const cell = thickness - 1;
-	const boxes = [boxed(start, thickness), boxed(end, thickness)] as const;
+	const blank = createImage(thickness, thickness);
+	const boxed = (icon: Image | null) =>
+		icon ? scaled(icon, thickness, thickness) : blank;
+	const boxes = [boxed(start), boxed(end)] as const;
 	if (!paired)
 		return {
 			start: cutAlong(boxes[0], axis, 0, cell),
 			end: cutAlong(boxes[1], axis, 1, thickness),
 		};
-	const blank = createImage(thickness, thickness);
 	const pair = cutAlong(joined(blank, blank, axis), axis, 0, cell + thickness);
 	layOver(pair, boxes[0], 0, 0);
 	layOver(pair, boxes[1], ...placeOn(axis, cell));
@@ -344,34 +372,56 @@ function iconArrows(
 }
 
 /**
- * Cuts the art of a bar's form. An art of the track alone takes its arrows from
- * `icons`. The bar of an inactive window, without `icons`, is all track.
+ * The arrows of a form, and what is under each. An art of the track alone takes
+ * them from `icons`, blank where the scheme has none and never on a pattern; the
+ * bar of an inactive window, without `icons`, has none. Kaleidoscope copies an
+ * arrow whole, with the colors under its mask, unless it has a `pattern`.
  */
-function cutForm(
-	art: Image,
+function arrowsFrom(
+	{ image, unmasked, icons }: FormSource,
 	axis: "x" | "y",
 	heads: Heads,
 	pattern: Image | null,
-	icons: readonly [Image | null, Image | null] | null,
-): FormArt {
-	const ground = isOpaque(art) ? null : pattern;
-	const thickness = lengthAlong(art, across(axis));
+): ArrowArt {
 	const paired = heads !== "single";
-	if (icons && Math.max(lengthAlong(art, axis), thickness) > ARROWLESS) {
-		const { arrows, track } = cutCells(art, axis, heads);
-		return { arrows, track: trackFrom(track, axis), pattern: ground };
+	if (!icons) {
+		const none = cutAlong(image, axis, 0, 0);
+		const twins = paired && { endTwin: none, startTwin: none };
+		return { arrows: { start: none, ...twins, end: none }, grounds: {} };
 	}
-	const none = cutAlong(art, axis, 0, 0);
+	if (isTrackAlone(image)) {
+		const thickness = lengthAlong(image, across(axis));
+		return { arrows: iconArrows(icons, thickness, axis, paired), grounds: {} };
+	}
+	const { arrows } = cutCells(image, axis, heads);
+	const clear = ARROW_NAMES.filter((name) => {
+		const art = arrows[name];
+		return art && !isOpaque(art);
+	});
+	if (pattern)
+		return {
+			arrows,
+			grounds: Object.fromEntries(clear.map((name) => [name, pattern])),
+		};
+	const whole = createImage(image.width, image.height);
+	if (unmasked) paste(whole, unmasked, 0, 0);
+	layOver(whole, image, 0, 0);
+	return { arrows: cutCells(whole, axis, heads).arrows, grounds: {} };
+}
+
+/** Cuts the art of a bar's form: its arrows, and the track between them. */
+function cutForm(source: FormSource, axis: "x" | "y", heads: Heads): FormArt {
+	const { image, pattern, icons } = source;
+	const art =
+		!icons || isTrackAlone(image) ? image : cutCells(image, axis, heads).track;
+	const { arrows, grounds } = arrowsFrom(source, axis, heads, pattern);
 	return {
-		arrows: icons
-			? iconArrows(icons, thickness, axis, paired)
-			: {
-					start: none,
-					...(paired && { endTwin: none, startTwin: none }),
-					end: none,
-				},
+		arrows,
+		grounds: {
+			...grounds,
+			...(pattern && !isOpaque(art) && { track: pattern }),
+		},
 		track: trackFrom(art, axis),
-		pattern: ground,
 	};
 }
 
@@ -432,10 +482,35 @@ function barStrip({ arrows, track }: FormArt, axis: "x" | "y"): BarStrip {
 	};
 }
 
+/** A place on a bar of any length: so many pixels from one of its two ends. */
+interface Edge {
+	from: "start" | "end";
+	length: number;
+}
+
+/** Where the parts of a bar are. The track has what its arrows' cells leave. */
+function placesOf(arrows: Arrows, axis: "x" | "y"): Look["places"] {
+	const cell = (arrow?: Image) => (arrow ? lengthAlong(arrow, axis) : 0);
+	const [start, end] = [cell(arrows.start), cell(arrows.end)];
+	const near = (length: number): Edge => ({ from: "start", length });
+	const far = (length: number): Edge => ({ from: "end", length });
+	const lead = near(start + cell(arrows.endTwin));
+	const trail = far(end + cell(arrows.startTwin));
+	return {
+		start: [near(0), near(start)],
+		endTwin: [near(start), lead],
+		track: [lead, trail],
+		startTwin: [trail, far(end)],
+		end: [far(end), far(0)],
+	};
+}
+
 /** A bar in one state. One with nothing to scroll, or inactive, has no thumb. */
 interface Look {
 	strip: BarStrip;
-	pattern: Image | null;
+	grounds: Grounds;
+	/** Where each part is on the bar. */
+	places: Record<Zone, readonly [from: Edge, to: Edge]>;
 	thumb: Image | null;
 	/** What the track has just before the thumb, and just after it. */
 	beside: { before: Image; after: Image };
@@ -463,53 +538,76 @@ interface BarArt {
 	/** The scheme's forms, the nearest one for each that it lacks. */
 	used: Forms<Form>;
 	forms: Forms<FormArt>;
+	/** The arrows that are not held, while another part of the bar is. */
+	resting: ArrowArt;
 	thumbs: { normal: Image; pressed: Image };
 	/** Why the bar is `approximate`, where a form is borrowed. */
 	borrowed?: string;
 }
 
-function looksOf({ bar, forms, thumbs }: BarArt): Looks {
+function looksOf({ bar, forms, resting, thumbs }: BarArt): Looks {
+	const { axis } = bar;
 	const { normal, pressed, fits, inactive } = forms;
 	const lookOf = (form: FormArt, thumb: Image | null): Look => ({
-		strip: barStrip(form, bar.axis),
-		pattern: form.pattern,
+		strip: barStrip(form, axis),
+		grounds: form.grounds,
+		places: placesOf(form.arrows, axis),
 		thumb,
-		beside: besideThumb(form.track, bar.axis),
+		beside: besideThumb(form.track, axis),
 	});
 	// Kaleidoscope draws the pressed track while any part of the bar is held, in
 	// a bar of either size and with either number of arrows.
-	const held = { ...pressed, arrows: normal.arrows };
-	const holding = (arrows: Partial<Arrows>): FormArt => ({
-		...held,
-		arrows: { ...normal.arrows, ...arrows },
-	});
-	const { start, startTwin, endTwin, end } = pressed.arrows;
+	const holding = (...hit: ArrowName[]): FormArt => {
+		const { track, arrows, grounds } = pressed;
+		const held: FormArt = {
+			track,
+			arrows: { ...resting.arrows },
+			grounds: { ...resting.grounds, track: grounds.track },
+		};
+		for (const name of hit) {
+			// A bar with one arrow at each end has no twins.
+			if (!arrows[name]) continue;
+			held.arrows[name] = arrows[name];
+			held.grounds[name] = grounds[name];
+		}
+		return held;
+	};
 	return {
 		normal: lookOf(normal, thumbs.normal),
 		// The core presses the two arrows of one direction together.
-		pressedUp: lookOf(holding({ start, startTwin }), thumbs.normal),
-		pressedDown: lookOf(holding({ endTwin, end }), thumbs.normal),
-		thumbPressed: lookOf(held, thumbs.pressed),
+		pressedUp: lookOf(holding("start", "startTwin"), thumbs.normal),
+		pressedDown: lookOf(holding("endTwin", "end"), thumbs.normal),
+		thumbPressed: lookOf(holding(), thumbs.pressed),
 		fits: lookOf(fits, null),
 		inactive: lookOf(inactive, null),
 	};
 }
 
-/** A bar without its thumb: the pattern from the bar's own corner, the strip. */
-function drawEmpty({ strip, pattern }: Look, length: number): Image {
+/** A bar without its thumb: the patterns from the bar's own corner, the strip. */
+function drawEmpty({ strip, grounds, places }: Look, length: number): Image {
+	const { axis } = strip;
 	const drawn = drawStrip(strip, length);
-	if (!pattern) return drawn;
 	const { width, height } = drawn;
 	const ground = createImage(width, height);
-	for (let y = 0; y < height; y += pattern.height)
-		for (let x = 0; x < width; x += pattern.width) paste(ground, pattern, x, y);
+	const at = (edge: Edge) =>
+		edge.from === "start" ? edge.length : length - edge.length;
+	for (const zone of ZONES) {
+		const pattern = grounds[zone];
+		if (!pattern) continue;
+		const filled = createImage(width, height);
+		for (let y = 0; y < height; y += pattern.height)
+			for (let x = 0; x < width; x += pattern.width)
+				paste(filled, pattern, x, y);
+		const [from, to] = places[zone].map(at);
+		paste(ground, cutAlong(filled, axis, from, to), ...placeOn(axis, from));
+	}
 	layOver(ground, drawn, 0, 0);
 	return ground;
 }
 
 /**
  * Lays the thumb on a bar that `drawEmpty` drew, with the ends of the track
- * beside it. Those go under the arrows where the track is too short for them.
+ * beside it, which are cut where the track is too short for them.
  */
 function drawThumb(empty: Image, { strip, thumb, beside }: Look, at: number) {
 	const drawn = createImage(empty.width, empty.height);
@@ -527,15 +625,16 @@ function drawThumb(empty: Image, { strip, thumb, beside }: Look, at: number) {
 	return drawn;
 }
 
-/** A picture without its pixels under the thumb's clear ones. */
-function withoutHoles(drawn: Image, thumb: Image, x: number, y: number): Image {
+/** A picture without its pixels under the clear ones of what lies on it. */
+function withoutHoles(drawn: Image, over: Image, x: number, y: number): Image {
 	const cut = createImage(drawn.width, drawn.height);
 	cut.data.set(drawn.data);
-	for (let i = 0; i < thumb.data.length / 4; i++) {
-		if (thumb.data[i * 4 + 3] !== 0) continue;
-		const column = x + (i % thumb.width);
-		if (column >= drawn.width) continue;
-		const row = y + Math.floor(i / thumb.width);
+	for (let i = 0; i < over.data.length / 4; i++) {
+		if (over.data[i * 4 + 3] !== 0) continue;
+		const column = x + (i % over.width);
+		const row = y + Math.floor(i / over.width);
+		if (column < 0 || row < 0) continue;
+		if (column >= drawn.width || row >= drawn.height) continue;
 		const at = (row * drawn.width + column) * 4;
 		cut.data.fill(0, at, at + 4);
 	}
@@ -543,38 +642,55 @@ function withoutHoles(drawn: Image, thumb: Image, x: number, y: number): Image {
 }
 
 /**
+ * Why a bar with a thumb differs, where that is known: the track is one drawing
+ * in the page, and what lies on it is clear in places. Each holds for the
+ * pixels of those before it too.
+ */
+const HOLE_REASONS = [
+	"the track shows through the clear pixels of the thumb, where Scriptoscope draws nothing",
+	"the track shows through the clear pixels of its ends beside the thumb, where Scriptoscope draws no track",
+] as const;
+
+/**
  * Compares a bar with Scriptoscope's, its thumb at the place that leaves the
- * fewest different pixels. `inHoles` says that all of them are where the thumb
- * is clear.
+ * fewest different pixels. `cause` is the first of `HOLE_REASONS` that all of
+ * them have, and -1 where none does.
  */
 function compareLook(
 	look: Look,
 	composed: Image,
-): { different: number; inHoles: boolean } {
-	const { strip, thumb } = look;
+): { different: number; cause: number } {
+	const { strip, thumb, beside } = look;
 	const { axis } = strip;
 	const length = lengthAlong(composed, axis);
 	const empty = drawEmpty(look, length);
-	if (!thumb)
-		return { different: differingPixels(empty, composed), inHoles: false };
+	if (!thumb) return { different: differingPixels(empty, composed), cause: -1 };
 	let best = { different: Number.POSITIVE_INFINITY, at: 0, drawn: empty };
-	const room = Math.max(0, length - lengthAlong(thumb, axis));
+	const thumbLength = lengthAlong(thumb, axis);
+	const room = Math.max(0, length - thumbLength);
 	for (let at = 0; at <= room && best.different > 0; at++) {
 		const drawn = drawThumb(empty, look, at);
 		const different = differingPixels(drawn, composed);
 		if (different < best.different) best = { different, at, drawn };
 	}
-	const cut = (image: Image) =>
-		withoutHoles(image, thumb, ...placeOn(axis, best.at));
-	return {
-		different: best.different,
-		inHoles: differingPixels(cut(best.drawn), cut(composed)) === 0,
-	};
+	const { at, drawn, different } = best;
+	const inThumb = [[thumb, at]] as const;
+	const inEnds = [
+		...inThumb,
+		[beside.before, at - lengthAlong(beside.before, axis)],
+		[beside.after, at + thumbLength],
+	] as const;
+	const cause = [inThumb, inEnds].findIndex((holes) => {
+		const cut = (image: Image) =>
+			holes.reduce(
+				(left, [over, place]) =>
+					withoutHoles(left, over, ...placeOn(axis, place)),
+				image,
+			);
+		return differingPixels(cut(drawn), cut(composed)) === 0;
+	});
+	return { different, cause };
 }
-
-/** Scriptoscope paints no track under the thumb, so its clear pixels stay clear. */
-const HOLES_REASON =
-	"the track shows through the clear pixels of the thumb, where Scriptoscope draws nothing";
 
 /**
  * Scriptoscope's drawings that a bar is compared with. It draws a thumb at a
@@ -602,7 +718,7 @@ async function checkBar(
 	looks: Looks,
 ): Promise<Check[] | null> {
 	const checks: Check[] = [];
-	let onlyInHoles = true;
+	const causes: number[] = [];
 	for (const length of CHECK_LENGTHS)
 		for (const [state, options] of COMPOSITIONS) {
 			const composed = await tryCompose(async () => {
@@ -615,17 +731,18 @@ async function checkBar(
 				return drawn;
 			});
 			if (!composed) return null;
-			const { different, inHoles } = compareLook(looks[state], composed);
-			if (different > 0) onlyInHoles &&= inHoles;
+			const { different, cause } = compareLook(looks[state], composed);
+			if (different > 0) causes.push(cause);
 			checks.push({
 				status: different === 0 ? "exact" : "approximate",
 				differingPixels: different,
 				checkedSizes: [`${composed.width}x${composed.height}`],
 			});
 		}
-	if (!onlyInHoles) return checks;
+	if (causes.length === 0 || causes.includes(-1)) return checks;
+	const reason = HOLE_REASONS[Math.max(...causes)];
 	return checks.map((check) =>
-		check.status === "exact" ? check : { ...check, reason: HOLES_REASON },
+		check.status === "exact" ? check : { ...check, reason },
 	);
 }
 
@@ -660,17 +777,41 @@ const NO_BORDER = ["border-width: 0"];
 
 const isEmpty = ({ data }: Image) => data.length === 0;
 
-/** Where the track's ends beside the thumb are, from the thumb's box. */
+/**
+ * Where the track's ends beside the thumb are, from the thumb's box, and which
+ * end of the picture stays where the track is too short for it.
+ */
 const BESIDE_PLACES = {
-	x: { before: ["right: 100%"], after: ["left: 100%"] },
-	y: { before: ["bottom: 100%"], after: ["top: 100%"] },
+	x: {
+		before: ["right: 100%", "background-position: 100% 0"],
+		after: ["left: 100%", "background-position: 0 0"],
+	},
+	y: {
+		before: ["bottom: 100%", "background-position: 0 100%"],
+		after: ["top: 100%", "background-position: 0 0"],
+	},
 } as const;
+/** The bar's own length, in a rule of what is inside its thumb. */
+const BAR_LENGTH = { x: "100cqw", y: "100cqh" } as const;
 const ACROSS_THUMB = {
 	x: ["top: 0", "height: 100%"],
 	y: ["left: 0", "width: 100%"],
 } as const;
 
-const samePattern = ({ pattern: a }: Look, { pattern: b }: Look) =>
+const px = (length: number) => (length === 0 ? "0" : `${length}px`);
+
+/** The `clip-path` that leaves one part of a bar of the bar's whole box. */
+function zoneClip([from, to]: readonly [Edge, Edge], axis: "x" | "y"): string {
+	/** How far an edge is from an end of the bar. */
+	const awayFrom = (end: Edge["from"], edge: Edge) =>
+		edge.from === end ? px(edge.length) : `calc(100% - ${edge.length}px)`;
+	const [before, after] = [awayFrom("start", from), awayFrom("end", to)];
+	return axis === "x"
+		? `inset(0 ${after} 0 ${before})`
+		: `inset(${before} 0 ${after} 0)`;
+}
+
+const samePattern = (a?: Image, b?: Image) =>
 	a && b ? equalImages(a, b) : a === b;
 const sameTrack = (a: BarStrip, b: BarStrip) =>
 	equalImages(a.fill.image, b.fill.image) &&
@@ -718,13 +859,15 @@ const spriteOf = (image: Image, art: ArtStore, name: string) => [
 	PIXELATED,
 ];
 
+type BarState = "rest" | "held" | "fits" | "inactive";
+
 /** What writes the rules of one bar. */
 function barWriter(
 	scope: string,
 	{ bar, place }: Pick<BarArt, "bar" | "place">,
 ) {
 	const own = `${bar.selector}${place.outside}`;
-	const bars = {
+	const bars: Record<BarState, string> = {
 		rest: own,
 		// Any held part of the bar presses its whole track.
 		held: `${own}:has(.pressed, .dragging)`,
@@ -736,7 +879,7 @@ function barWriter(
 		write: (
 			parts: string | readonly string[],
 			declarations: readonly string[],
-			state: keyof typeof bars = "rest",
+			state: BarState = "rest",
 		) =>
 			rule(
 				scope,
@@ -768,27 +911,47 @@ function stripRules(
 	const looks = looksOf(drawn);
 	const own = arrowsOf(looks.normal.strip);
 	const arrows = ARROW_NAMES.filter((arrow) => own[arrow]);
-	const pressed = {
-		...arrowsOf(looks.pressedDown.strip),
-		start: arrowsOf(looks.pressedUp.strip).start,
-		startTwin: arrowsOf(looks.pressedUp.strip).startTwin,
+	/** The look in which each arrow is the held one. */
+	const hitLooks: Record<ArrowName, Look> = {
+		start: looks.pressedUp,
+		endTwin: looks.pressedDown,
+		startTwin: looks.pressedUp,
+		end: looks.pressedDown,
 	};
 	const rules: string[] = [];
 
-	const patterned = [looks.normal, ...Object.values(under ?? {})].some(
-		({ pattern }) => pattern,
+	const all = [...Object.values(looks), ...Object.values(under ?? {})];
+	const patterned = ZONES.filter((zone) =>
+		all.some(({ grounds }) => grounds[zone]),
 	);
-	/** The pattern of a state, or none where another state may show one. */
-	const ground = ({ pattern }: Look, piece: string) => {
-		if (pattern)
-			return [`background: ${art.add(`${name}-${piece}`, pattern)}`, PIXELATED];
-		return patterned ? ["background: none"] : [];
-	};
-	const writeSome = (
-		declarations: string[],
-		state?: "held" | "fits" | "inactive",
+	/**
+	 * The pattern under a part, in a box as large as the bar: it starts at the
+	 * bar's corner. The parts are not positioned, so the box is the bar's.
+	 */
+	const ground = (
+		{ grounds, places }: Look,
+		zone: Zone,
+		piece: string,
+		{ state, held = "" }: { state?: BarState; held?: "" | ".pressed" } = {},
 	) => {
-		if (declarations.length > 0) rules.push(write("", declarations, state));
+		const pattern = grounds[zone];
+		rules.push(
+			write(
+				`${ZONE_PARTS[zone]}${held}::before`,
+				pattern
+					? [
+							'content: ""',
+							"position: absolute",
+							"inset: 0",
+							"z-index: -1",
+							`clip-path: ${zoneClip(places[zone], axis)}`,
+							`background: ${art.add(`${name}-${piece}-pattern`, pattern)}`,
+							PIXELATED,
+						]
+					: ["content: none"],
+				state,
+			),
+		);
 	};
 	const track = (strip: BarStrip, piece: string) => [
 		`background: ${trackLayers(strip, art, `${name}-${piece}`)}`,
@@ -800,12 +963,31 @@ function stripRules(
 
 	const { normal, thumbPressed: held } = looks;
 	const parted = isParted(looks);
-	writeSome([
-		...ground(normal, "pattern"),
-		...(parted ? ["isolation: isolate"] : []),
-	]);
-	if (!samePattern(held, normal))
-		writeSome(ground(held, "held-pattern"), "held");
+	const [lead, trail] = [normal.strip.lead, normal.strip.trail].map((end) =>
+		lengthAlong(end, axis),
+	);
+	const onBar: string[] = [];
+	// The patterns are under the parts, and not under the bar itself.
+	if (patterned.length > 0) onBar.push("isolation: isolate");
+	// What is beside the thumb is cut at the bar's length less its arrows'. A
+	// container has no length of its own, so its arrows' is given.
+	const ownLength = `contain-intrinsic-${along}`;
+	if (parted)
+		onBar.push(
+			`container-type: ${axis === "x" ? "inline-size" : "size"}`,
+			`${ownLength}: ${lead + trail}px`,
+		);
+	else if (under && isParted(under))
+		onBar.push("container-type: normal", `${ownLength}: none`);
+	if (onBar.length > 0) rules.push(write("", onBar));
+	for (const zone of patterned) {
+		ground(normal, zone, "normal");
+		if (!samePattern(held.grounds[zone], normal.grounds[zone]))
+			ground(held, zone, "held", { state: "held" });
+		// After the rule above, which is as specific.
+		if (zone !== "track")
+			ground(hitLooks[zone], zone, "held", { held: ".pressed" });
+	}
 
 	for (const arrow of arrows) {
 		const image = own[arrow] as Image;
@@ -841,13 +1023,20 @@ function stripRules(
 			write(
 				`${ARROWS[arrow]}.pressed`,
 				spriteOf(
-					pressed[arrow] as Image,
+					arrowsOf(hitLooks[arrow].strip)[arrow] as Image,
 					art,
 					`${name}-${ART_NAMES[arrow]}-pressed`,
 				),
 			),
 		);
 
+	/** The track's length on each side of the thumb. */
+	const offset = "var(--classicy-scroll-thumb-offset)";
+	const thumbLength = lengthAlong(drawn.thumbs.normal, axis);
+	const room = {
+		before: `${offset} - ${lead}px`,
+		after: `${BAR_LENGTH[axis]} - ${offset} - ${thumbLength + trail}px`,
+	};
 	for (const side of ["before", "after"] as const) {
 		const [image, imageHeld] = [normal.beside[side], held.beside[side]];
 		const below = under && [
@@ -861,10 +1050,10 @@ function stripRules(
 				: [
 						'content: ""',
 						"position: absolute",
-						...BESIDE_PLACES[axis][side],
-						`${along}: ${lengthAlong(drawn, axis)}px`,
+						`${along}: min(${lengthAlong(drawn, axis)}px, ${room[side]})`,
 						...ACROSS_THUMB[axis],
 						...spriteOf(drawn, art, `${name}-${piece}`),
+						...BESIDE_PLACES[axis][side],
 						"pointer-events: none",
 					];
 		if (!isEmpty(image) || below?.some((each) => !isEmpty(each)))
@@ -872,20 +1061,13 @@ function stripRules(
 		if (!equalImages(image, imageHeld))
 			rules.push(write(element, draw(imageHeld, `held-${side}`), "held"));
 	}
-	// What the track is too short for goes under the arrows.
-	if (parted)
-		rules.push(
-			write(
-				arrows.map((arrow) => ARROWS[arrow]),
-				["position: relative", "z-index: 1"],
-			),
-		);
-
 	// After the pressed arrows, and the inactive bar last: a bar can be both.
 	for (const state of ["fits", "inactive"] as const) {
 		const look = looks[state];
 		const pieces = arrowsOf(look.strip);
-		writeSome(ground(look, `${state}-pattern`), state);
+		for (const zone of patterned)
+			if (zone === "track" || pieces[zone])
+				ground(look, zone, state, { state });
 		for (const arrow of arrows) {
 			const [image, atRest] = [pieces[arrow], own[arrow] as Image];
 			if (!image) continue;
@@ -979,18 +1161,44 @@ function patternOf(
 	return image && image.data.length > 0 ? image : null;
 }
 
-/** The 16-pixel form of an icon. */
+/** An element's art with the colors under its mask, for one Kaleidoscope copies whole. */
+function unmaskedOf(source: SchemeSource, { image, element }: Form) {
+	const path = element.iconBlit?.unmaskedAsset;
+	const found = path === undefined ? null : source.asset(path);
+	return found?.width === image.width && found.height === image.height
+		? found
+		: null;
+}
+
+const ICON_SIZE = 16;
+
+/**
+ * The 16-pixel form of an icon. One without a mask is not drawn, and one that
+ * has no picture in 256 colors is drawn in black and white.
+ */
 function iconOf({ loaded, asset }: SchemeSource, id: number): Image | null {
-	const formOf = (type: string) =>
-		loaded.iconIndex.find((each) => each.id === id && each.type === type);
-	const found = formOf("ics8") ?? formOf("ics4");
-	return found ? asset(`icons/${found.file}`) : null;
+	const planes = loaded.iconMaskPlanes?.[id];
+	if (!planes) return null;
+	const color = loaded.iconIndex.find(
+		(each) => each.id === id && each.type === "ics8",
+	);
+	if (color) return asset(`icons/${color.file}`);
+	const drawn = createImage(ICON_SIZE, ICON_SIZE);
+	// A bit for each pixel: the picture, then its mask.
+	const bit = (at: number) => (planes[at >> 3] >> (7 - (at & 7))) & 1;
+	const pixels = ICON_SIZE * ICON_SIZE;
+	for (let at = 0; at < pixels; at++) {
+		const level = bit(at) ? 0 : 255;
+		if (bit(pixels + at)) drawn.data.set([level, level, level, 255], at * 4);
+	}
+	return drawn;
 }
 
 /**
  * Cuts the forms of a bar. Kaleidoscope looks for the pattern of a form under
  * the id of its art, then under that of the same form of the bar with single
- * arrows, then under that of the normal bar.
+ * arrows, then under that of the normal bar. For an arrow that is not held it
+ * looks under the id of its own art alone, and then takes the held bar's.
  */
 function cutForms(
 	source: SchemeSource,
@@ -998,29 +1206,37 @@ function cutForms(
 	place: Place,
 	used: Forms<Form>,
 	headsOf: (name: FormName) => Heads,
-): Forms<FormArt> {
-	const cut = (name: FormName): FormArt => {
-		const { image, element } = used[name];
+): Pick<BarArt, "forms" | "resting"> {
+	const sourceOf = (name: FormName): FormSource => {
+		const form = used[name];
 		const ids = [
-			element.sourceCicnId,
+			form.element.sourceCicnId,
 			...(place === IN_SMALL ? [SMALL.forms[`${orientation}-${name}`]] : []),
 			row.forms[name],
 		].filter((id) => id !== undefined);
-		return cutForm(
-			image,
-			axis,
-			headsOf(name),
-			patternOf(source, ids),
-			name === "inactive"
-				? null
-				: [iconOf(source, icons[name][0]), iconOf(source, icons[name][1])],
-		);
+		return {
+			image: form.image,
+			unmasked: unmaskedOf(source, form),
+			pattern: patternOf(source, ids),
+			icons:
+				name === "inactive"
+					? null
+					: [iconOf(source, icons[name][0]), iconOf(source, icons[name][1])],
+		};
 	};
+	const cut = (name: FormName) => cutForm(sourceOf(name), axis, headsOf(name));
+	const { sourceCicnId } = used.normal.element;
+	const underRest =
+		(sourceCicnId !== undefined && patternOf(source, [sourceCicnId])) ||
+		sourceOf("pressed").pattern;
 	return {
-		normal: cut("normal"),
-		pressed: cut("pressed"),
-		fits: cut("fits"),
-		inactive: cut("inactive"),
+		forms: {
+			normal: cut("normal"),
+			pressed: cut("pressed"),
+			fits: cut("fits"),
+			inactive: cut("inactive"),
+		},
+		resting: arrowsFrom(sourceOf("normal"), axis, headsOf("normal"), underRest),
 	};
 }
 
@@ -1042,19 +1258,25 @@ function readBar(
 		return form ?? normal;
 	};
 	const pressed = formOf("pressed", "normal");
-	const thumbPressed = formOf("thumbPressed", "thumb").image;
+	const thumbPressed = formOf("thumbPressed", "thumb");
 	const used = {
 		normal,
 		pressed,
 		fits: formOf("fits", "normal"),
 		inactive: formOf("inactive", "normal"),
 	};
+	const thickness = lengthAlong(normal.image, across(bar.axis));
+	/** A thumb as thick as its bar: a thinner one is stretched. */
+	const thumbOf = ({ image }: Form) =>
+		bar.axis === "x"
+			? scaled(image, image.width, thickness)
+			: scaled(image, thickness, image.height);
 	return {
 		bar,
 		place,
 		used,
-		forms: cutForms(source, bar, place, used, () => "single"),
-		thumbs: { normal: thumb.image, pressed: thumbPressed },
+		...cutForms(source, bar, place, used, () => "single"),
+		thumbs: { normal: thumbOf(thumb), pressed: thumbOf(thumbPressed) },
 		borrowed: reasons[0],
 	};
 }
@@ -1184,7 +1406,7 @@ function pairOf(
 	return {
 		...drawn,
 		used,
-		forms: cutForms(source, bar, place, used, headsOf),
+		...cutForms(source, bar, place, used, headsOf),
 	};
 }
 
