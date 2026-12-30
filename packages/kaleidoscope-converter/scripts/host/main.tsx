@@ -398,7 +398,7 @@ const ON_AND_OFF = [
 
 function BevelButtons() {
 	return BEVELS.flatMap(([part, bevelWidth]) =>
-		ON_AND_OFF.map((state) => (
+		[...ON_AND_OFF, "mixed"].map((state) => (
 			<Check
 				key={part + state}
 				part={part}
@@ -410,6 +410,7 @@ function BevelButtons() {
 					bevelWidth={bevelWidth}
 					mode="toggle"
 					on={state.startsWith("on")}
+					mixed={state === "mixed"}
 					controlled
 					disabled={state.endsWith("Disabled")}
 					style={FILL}
@@ -505,7 +506,16 @@ function SmallControls() {
 				</Check>
 			))}
 			<Disclosures
-				states={["closed", "closedPressed", "open", "openPressed"]}
+				states={[
+					"closed",
+					"closedPressed",
+					"open",
+					"openPressed",
+					"leftClosed",
+					"leftClosedPressed",
+					"leftOpen",
+					"leftOpenPressed",
+				]}
 			/>
 		</>
 	);
@@ -521,9 +531,11 @@ function Disclosures({ states }: { states: string[] }) {
 			size={[30, 20]}
 			find="svg"
 			press={state.endsWith("Pressed") ? "" : undefined}
-			click={state.startsWith("open") ? ".classicyDisclosureHeader" : undefined}
+			click={/open/i.test(state) ? ".classicyDisclosureHeader" : undefined}
 		>
-			<ClassicyDisclosure />
+			<ClassicyDisclosure
+				direction={state.startsWith("left") ? "left" : "right"}
+			/>
 		</Check>
 	));
 }
@@ -1047,7 +1059,14 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				scrollable={false}
 			>
 				<Sheet>
-					<Disclosures states={["closedInactive", "openInactive"]} />
+					<Disclosures
+						states={[
+							"closedInactive",
+							"openInactive",
+							"leftClosedInactive",
+							"leftOpenInactive",
+						]}
+					/>
 					<ProgressBars inactive />
 					{TAB_SIZES.map((size) => (
 						<TabPane key={size} size={size} state={`${size}Disabled`} />

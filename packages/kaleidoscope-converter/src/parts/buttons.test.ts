@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
-import { composeBevelButton, composeButton } from "@khawkins98/scriptoscope";
+import {
+	composeBevelButton,
+	composeButton,
+	loadOwnedKaleidoscopeScheme,
+} from "@khawkins98/scriptoscope";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNCHECKED_REASON } from "../check.ts";
 import { KEEP_BOX } from "../emit/controlCss.ts";
@@ -8,6 +12,7 @@ import { loadInheritedCss } from "../inherited.ts";
 import type { Converted } from "../parts.ts";
 import { fromPixels } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
+import { withSwappedIds } from "../swapIds.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
 import { PARTS } from "./index.ts";
@@ -466,6 +471,64 @@ describe("the bevel buttons", () => {
 		});
 	});
 
+	it("draws a mixed bevel button with the scheme's mixed art", async () => {
+		// The fixture has none: some of its large buttons' art is given these ids.
+		let fork = source.fork;
+		for (const [from, to] of [
+			[-10156, -10169],
+			[-10155, -10160],
+			// Classicy has no pressed and no disabled look of a mixed button.
+			[-10153, -10168],
+			[-10158, -10170],
+		] as const)
+			fork = withSwappedIds(fork, from, to);
+		const withMixed = await readScheme(fork);
+		try {
+			const mixed = await convert(withMixed);
+			const { scheme } = mixed.rules;
+			const order = rulesIn(scheme).map(({ selector }) => selector);
+			for (const base of [SMALL, NORMAL]) {
+				const [own, on] = [`${base}.mixed`, `${base}.checked`];
+				expect(propertyOf(declarationsOf(scheme, own), "background")).not.toBe(
+					propertyOf(declarationsOf(scheme, on), "background"),
+				);
+				// A button can be on and mixed: the later rule wins.
+				expect(order.indexOf(own)).toBeGreaterThan(order.indexOf(on));
+			}
+			for (const part of ["bevel-button.small", "bevel-button.normal"])
+				expect(reportOf(mixed, part)).toEqual({
+					part,
+					status: "exact",
+					differingPixels: 0,
+					checkedSizes: ["83x33"],
+				});
+			// The large button's art, by Scriptoscope's rules for a small one.
+			const pressed = await loadOwnedKaleidoscopeScheme(
+				withSwappedIds(source.fork, -10156, -10172),
+			);
+			const composed = await composeBevelButton(pressed, {
+				minWidth: 70,
+				height: 40,
+				small: true,
+				on: true,
+			});
+			pressed.dispose();
+			if (!composed) throw new Error("no composition");
+			const small = mixed.models.find(
+				({ part }) => part === "bevel-button.small",
+			);
+			expect(small?.draw("mixed", 70, 40)).toEqual(fromPixels(composed));
+			expect(mixed.reports.filter(({ status }) => status === "unused")).toEqual(
+				[
+					{ part: "bevel-button.small#mixedPressed", status: "unused" },
+					{ part: "bevel-button.small#mixedDisabled", status: "unused" },
+				],
+			);
+		} finally {
+			withMixed.dispose();
+		}
+	});
+
 	it("leaves Platinum's look on a size the scheme has no art for", async () => {
 		const bare = await convert(
 			withoutElements(source, [-10157, -10156, -10158, -10154, -10153, -10155]),
@@ -492,7 +555,11 @@ it("reports the rows and models them in the table's order", () => {
 	expect(BUTTON_ROWS.map(({ part }) => part)).toEqual(parts);
 	expect(converted.reports.map(({ part }) => part)).toEqual(parts);
 	expect(converted.models.map(({ part, states }) => [part, ...states])).toEqual(
-		BUTTON_ROWS.map(({ part, forms }) => [part, ...Object.keys(forms)]),
+		// The fixture has no mixed art.
+		BUTTON_ROWS.map(({ part, forms }) => [
+			part,
+			...Object.keys(forms).filter((form) => form !== "mixed"),
+		]),
 	);
 	expect(PARTS).toContainEqual({ rows: BUTTON_ROWS, convert: convertButtons });
 });

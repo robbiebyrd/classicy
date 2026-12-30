@@ -168,18 +168,22 @@ a scheme.
 - small scroll bars, a pair of arrows at each end of a scroll bar, and the
   scroll bar's ghost thumb;
 - the colors of a dialog that is not in front;
-- a pattern behind a control or a menu: its background color is used.
+- a pattern behind a control or a menu: its background color is used;
+- the pressed and the disabled art of a bevel button in its mixed state:
+  Classicy draws such a button as mixed, or as disabled.
 
 **Not in a scheme.** Cursors, fonts and sounds stay Platinum's. Platinum's
 screen savers are not offered with a converted look.
 
 **Borrowed.** Where a scheme lacks one state of a part, the nearest one takes
-its place, and the part is `approximate`. Kaleidoscope had no art at all for
-a few things Classicy draws, and those are not counted as a difference:
+its place, and the part is `approximate`. These are not counted as a
+difference:
 
-- a bevel button in its mixed state uses the art for "on";
-- the disclosure triangles that point left, up and down, and the corner where
-  two scroll bars meet, stay Platinum's.
+- Two forms that few schemes have. Without art for it, a bevel button in its
+  mixed state uses the art for "on", and a disclosure triangle that points
+  left stays Platinum's.
+- Forms that Kaleidoscope had no art for. The disclosure triangles that point
+  up and down, and the corner where two scroll bars meet, stay Platinum's.
 
 **Kaleidoscope's own frame.** Some schemes have no window art and used a frame
 built into Kaleidoscope. Their windows keep Platinum's frame, in the scheme's
