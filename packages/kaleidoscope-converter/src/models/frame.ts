@@ -50,6 +50,10 @@ export interface Side {
 	approximate?: string;
 }
 
+/** How long the fixed pieces between a side's fills are, all together. */
+export const betweenOf = (side: Side | null): number =>
+	(side?.between ?? []).reduce((total, { length }) => total + length, 0);
+
 /** The plate behind the title, with the caps on its two ends. */
 export interface TitleGroup {
 	/** Centered in the bar's free space, or right after the lead run. */
@@ -85,10 +89,15 @@ export interface Widget {
 	role: "close" | "zoom" | "collapse";
 	/** Its place in a window with the content size `FRAME_SIZES.a`. */
 	rect: Rect;
-	/** The end of the bar it stays with. */
-	pinned: "start" | "end";
+	/**
+	 * The end of the bar it stays with, or `title`: it stays with the end of a
+	 * title whose own start never moves.
+	 */
+	pinned: "start" | "end" | "title";
 	/** The pixels between the box and the bar's right end. */
 	fromEnd: number;
+	/** The pixels from the end of the title's text to the box. */
+	fromTitle: number;
 	pressed: Image;
 }
 
@@ -689,22 +698,36 @@ function fitTitleBar(
  * `approximate`.
  */
 export function fitFrameState(samples: FrameSamples): FrameState {
-	const { a, b } = samples;
+	const { a, b, wide } = samples;
 	const top = fitTopSide(samples);
 	const widgets = a.widgets.map(({ role, rect }): Widget => {
-		const inB = b.widgets.find((each) => each.role === role)?.rect;
-		const fromEnd = a.fullWidth - endOf(rect, "x");
-		const atStart = inB?.x === rect.x;
-		const atEnd = inB && b.fullWidth - endOf(inB, "x") === fromEnd;
-		if (inB?.w !== rect.w || (!atStart && !atEnd))
+		/** The box's distance to each thing it can follow, in one sample. */
+		const placeIn = ({ widgets, fullWidth, titleRect }: Composition) => {
+			const box = widgets.find((each) => each.role === role)?.rect;
+			return (
+				box && {
+					width: box.w,
+					start: box.x,
+					end: fullWidth - endOf(box, "x"),
+					title: box.x - endOf(titleRect, "x"),
+				}
+			);
+		};
+		const [inA, inB, inWide] = [a, b, wide].map(placeIn);
+		const follows = (what: "width" | "start" | "end" | "title") =>
+			inA?.[what] === inB?.[what] && inA?.[what] === inWide?.[what];
+		const isBeside = top.title?.anchor === "start" && follows("title");
+		const pinned = (["start", "end"] as const).find(follows);
+		if (!follows("width") || (!pinned && !isBeside))
 			top.approximate ??= `its ${role} box follows neither end`;
 		const [width, height] = FRAME_SIZES.a;
 		const { image } = samples.compose(width, height, { pressedWidget: role });
 		return {
 			role,
 			rect,
-			pinned: atEnd && !atStart ? "end" : "start",
-			fromEnd,
+			pinned: pinned ?? (isBeside ? "title" : "start"),
+			fromEnd: a.fullWidth - endOf(rect, "x"),
+			fromTitle: rect.x - endOf(a.titleRect, "x"),
 			pressed: crop(image, rect),
 		};
 	});

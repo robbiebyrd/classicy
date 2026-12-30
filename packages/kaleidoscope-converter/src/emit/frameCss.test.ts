@@ -43,6 +43,7 @@ const MOVABLE_MODAL: WindowKind = {
 };
 
 const BAR = " > .classicyWindowTitleBar";
+const TITLE = `${BAR} .classicyWindowTitle`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
 const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
@@ -170,6 +171,7 @@ describe("frameRules on a document window", () => {
 		for (const { role, pressed } of active().widgets) {
 			expect(rule(control(role))).toEqual({
 				display: ["block"],
+				"grid-column": ["auto"],
 				top: ["8px"],
 				...places[role],
 				width: ["20px"],
@@ -181,6 +183,15 @@ describe("frameRules on a document window", () => {
 			});
 		}
 		expect(active().widgets).toHaveLength(3);
+	});
+
+	it("puts the control boxes over the title and the core's frame edges", () => {
+		// A scheme can have a box inside the title's own run, and the title comes
+		// later in the bar. The core's edges are at 5.
+		for (const state of ["", ".inactive", ".collapsed", ".collapsed.inactive"])
+			expect(
+				rule(`${state}${BAR} .classicyWindowControlBox`)?.["z-index"],
+			).toEqual(["6"]);
 	});
 
 	it("hides a control box that the frame has no place for, open or collapsed", () => {
@@ -555,6 +566,7 @@ describe("frameRules on a document window", () => {
 			});
 			expect(read(`${BAR} .classicyWindowControlBox`)).toEqual({
 				position: ["absolute"],
+				"z-index": ["6"],
 				"box-sizing": ["border-box"],
 				padding: ["0"],
 				margin: ["0"],
@@ -596,6 +608,110 @@ describe("frameRules on a document window", () => {
 		expect(read(CENTER)?.background).toEqual(
 			read(`${RIGHT}::before`)?.background,
 		);
+	});
+
+	it("cuts a long title before the fixed pieces between the fills beside it", () => {
+		const { insets, top } = active();
+		const { before, after } = top;
+		if (!before || !after) throw new Error("no title");
+		const piece = (length: number): Run => ({
+			image: createImage(length, insets.top),
+			length,
+		});
+		const withPieces = (side: Side, ...lengths: number[]): Side => ({
+			...side,
+			fills: [side.fills[0], ...lengths.map(() => side.fills[0])],
+			between: lengths.map(piece),
+		});
+		const wide = {
+			...active(),
+			top: {
+				...top,
+				before: withPieces(before, 7),
+				after: withPieces(after, 20, 4),
+			},
+		};
+		const { scheme } = frameRules(
+			{ ...model, active: wide },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		expect(read(TEXT)?.["max-width"]).toEqual(["calc(100cqi - 31px)"]);
+		expect(read(LEFT)?.["min-width"]).toEqual(["7px"]);
+		expect(read(RIGHT)?.["min-width"]).toEqual(["24px"]);
+		// Rolled up, the frame has none, and the title can fill the bar.
+		expect(read(`.collapsed${TEXT}`)?.["max-width"]).toEqual(["100cqi"]);
+		expect(read(`.collapsed${LEFT}`)?.["min-width"]).toEqual(["0"]);
+		expect(read(`.collapsed${RIGHT}`)?.["min-width"]).toEqual(["0"]);
+	});
+
+	it("has a box beside the title at its place from the title's end", () => {
+		const { active: open, collapsed } = model;
+		if (!open?.top.title || !collapsed) throw new Error("no title");
+		const following: FrameState = {
+			...open,
+			top: {
+				...open.top,
+				before: null,
+				after: open.top.after && {
+					...open.top.after,
+					fills: [open.top.after.fills[0], open.top.after.fills[0]],
+					between: [{ image: createImage(9, 36), length: 9 }],
+				},
+				title: { ...open.top.title, anchor: "start", lean: 0 },
+			},
+			widgets: open.widgets.map((widget) =>
+				widget.role === "zoom"
+					? { ...widget, pinned: "title", fromTitle: 2 }
+					: widget,
+			),
+		};
+		const { scheme } = frameRules(
+			{ ...model, active: following, inactive: null, collapsed },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		// The second column is as wide as the title, with its caps of 5 pixels.
+		// The last keeps room for the fixed piece between its fills.
+		expect(read(BAR)).toMatchObject({
+			display: ["grid"],
+			"grid-template-columns": ["0 minmax(0, max-content) minmax(9px, 1fr)"],
+			"column-gap": ["0"],
+		});
+		expect(read(TITLE)).toMatchObject({
+			display: ["grid"],
+			"grid-template-columns": ["subgrid"],
+			"grid-column": ["1 / -1"],
+			margin: ["0"],
+			left: ["0"],
+		});
+		expect(
+			[LEFT, ICON, TEXT, RIGHT, CENTER].map(
+				(part) => read(part)?.["grid-area"],
+			),
+		).toEqual([["1 / 1"], ["1 / 2"], ["1 / 2"], ["1 / 3"], ["1 / 1 / 2 / -1"]]);
+		expect(read(RIGHT)?.["margin-right"]).toEqual(["0"]);
+		const { rect } = following.widgets[1];
+		expect(read(control("zoom"))).toMatchObject({
+			"grid-column": ["2"],
+			left: ["auto"],
+			right: [`${5 - 2 - rect.w}px`],
+		});
+		expect(read(control("close"))).toMatchObject({
+			"grid-column": ["auto"],
+			left: ["49px"],
+			right: ["auto"],
+		});
+		// The window rolled up, whose boxes follow the bar's ends, has none of it.
+		expect(read(`.collapsed${BAR}`)?.["column-gap"]).toEqual(["0.5px"]);
+		expect(read(`.collapsed${TITLE}`)?.display).toEqual(["flex"]);
+		expect(read(`.collapsed${control("zoom")}`)?.["grid-column"]).toEqual([
+			"auto",
+		]);
 	});
 
 	it.each([

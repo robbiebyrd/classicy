@@ -505,6 +505,44 @@ describe("fitFrameState", () => {
 		}
 	});
 
+	it("has a box follow the title it stands beside", () => {
+		// The title starts where the lead ends, so only its width moves the box.
+		const atStart = [
+			cell("lead", 10),
+			cell("plate", 1),
+			cell("float", 25),
+			cell("grow", 4),
+			cell("trail", 12),
+		];
+		const samples = syntheticSamples({
+			top: atStart,
+			widgets: [
+				{ role: "close", from: "start", at: 8 },
+				{ role: "zoom", from: "title", at: 5 },
+				{ role: "collapse", from: "end", at: 3 },
+			],
+		});
+		const { widgets, top } = fitFrameState(samples);
+		expect(top.approximate).toBeUndefined();
+		expect(
+			widgets.map(({ role, pinned, fromTitle }) => [role, pinned, fromTitle]),
+		).toEqual([
+			["close", "start", -62],
+			["zoom", "title", 5],
+			["collapse", "end", 226],
+		]);
+	});
+
+	it("says so when a box follows a title that is centered", () => {
+		const samples = syntheticSamples({
+			top: CAPPED,
+			widgets: [{ role: "zoom", from: "title", at: 5 }],
+		});
+		const { top, widgets } = fitFrameState(samples);
+		expect(top.approximate).toBe("its zoom box follows neither end");
+		expect(widgets[0]).toMatchObject({ pinned: "start" });
+	});
+
 	it("fits a side with two fills and a fixed piece between", () => {
 		const samples = syntheticSamples({
 			left: [

@@ -130,6 +130,25 @@ describe("checkFrameState", () => {
 		expect(check.differingPixels).toBeGreaterThan(0);
 	});
 
+	it("finds a title too long for its bar that is cut in another place", () => {
+		const samples = samplesOf("document-window", "active");
+		const model = fitFrameState(samples);
+		// As a scheme that keeps more of the bar free of a title that is cut.
+		const shorter: FrameSamples = {
+			...samples,
+			compose: (width, height, extra) =>
+				samples.compose(width, height, {
+					...extra,
+					...((extra?.titleWidthPx ?? 0) >= width ? { titleWidthPx: 60 } : {}),
+				}),
+		};
+		expect(checkFrameState(model, samples).status).toBe("exact");
+		const check = checkFrameState(model, shorter);
+		expect(check.status).toBe("approximate");
+		expect(check.differingPixels).toBeGreaterThan(0);
+		expect(check.reason).toBe("a title too long for its bar is cut elsewhere");
+	});
+
 	it("leaves out what is drawn in the content area and in the title's text", () => {
 		const samples = samplesOf("document-window", "active");
 		const painted: FrameSamples = {

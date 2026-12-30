@@ -52,6 +52,8 @@ const FORMS_PART = "window.document";
  * way.
  */
 const TITLES = ["Untitled", "Untitled folder"];
+/** A title that no bar has room for at the smallest of the check sizes. */
+const LONG_TITLE = "A title that is too long for a window as small as this one";
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
@@ -290,7 +292,7 @@ async function checkWindow(
 	for (const title of titled ? TITLES : TITLES.slice(0, 1)) {
 		const results: ShownWindow[] = [];
 		for (const [i, size] of CHECK_SIZES.entries()) {
-			const name = `${part}-${state}-${title.replace(" ", "-")}-${sizes[i]}`;
+			const name = `${part}-${state}-${title.replaceAll(" ", "-")}-${sizes[i]}`;
 			results.push(
 				await checkWindowAt(
 					host,
@@ -308,6 +310,21 @@ async function checkWindow(
 		const shown = titled ? `, title ${widths.join(" or ")} wide` : "";
 		sayState(`${part} ${state}${shown}`, status, sizes, results);
 		all.push(...results);
+	}
+	if (titled) {
+		const size = CHECK_SIZES[2];
+		const result = await checkWindowAt(
+			host,
+			row,
+			state,
+			samples,
+			size,
+			{ title: LONG_TITLE },
+			`${part}-${state}-long-title-${sizes[2]}`,
+			keep,
+		);
+		sayState(`${part} ${state}, long title`, status, [sizes[2]], [result]);
+		all.push(result);
 	}
 	if (titled && new Set(all.map((each) => each.titleWidth % 2)).size < 2)
 		throw new Error(`the titles of ${part} are all of odd width, or all even`);
@@ -427,7 +444,9 @@ async function checkControl(
 		);
 	const drawn = model.draw(state, box.w, box.h);
 	if (!drawn) {
-		say(`${part} ${state}: no drawing at ${box.w} by ${box.h}, not compared`);
+		say(
+			`${part} ${state}: ${status}, no drawing at ${box.w} by ${box.h}, not compared`,
+		);
 		return status === "exact" ? 1 : 0;
 	}
 	let reference = drawn;
@@ -521,7 +540,11 @@ async function windowAtRest(page: Page): Promise<Rect> {
 	return JSON.parse(before) as Rect;
 }
 
-/** The five gestures on the document window. The count that do not hold. */
+/**
+ * The gestures on the document window: a drag by the title, one by the grow
+ * box, and a click on each control box that its frame has. The count that do
+ * not hold.
+ */
 async function checkGestures(
 	host: Host,
 	source: SchemeSource,
@@ -558,6 +581,8 @@ async function checkGestures(
 		await page.mouse.up();
 		return windowAtRest(page);
 	};
+	const has = (role: string) =>
+		samples.a.widgets.some((widget) => widget.role === role);
 	const press = async (role: string) => {
 		const [x, y] = await middleOf(`[data-classicy-control="${role}"]`);
 		await page.mouse.click(x, y);
@@ -594,30 +619,38 @@ async function checkGestures(
 			`${text(moved)}, then ${text(grown)}`,
 		);
 
-		await press("zoom");
-		const zoomed = await windowAtRest(page);
-		await press("zoom");
-		const restored = await windowAtRest(page);
-		hold(
-			"the zoom box, twice",
-			zoomed.w * zoomed.h > grown.w * grown.h &&
-				zoomed.w >= grown.w &&
-				zoomed.h >= grown.h &&
-				text(restored) === text(grown),
-			`${text(grown)}, then ${text(zoomed)}, then ${text(restored)}`,
-		);
+		if (has("zoom")) {
+			await press("zoom");
+			const zoomed = await windowAtRest(page);
+			await press("zoom");
+			const restored = await windowAtRest(page);
+			hold(
+				"the zoom box, twice",
+				zoomed.w * zoomed.h > grown.w * grown.h &&
+					zoomed.w >= grown.w &&
+					zoomed.h >= grown.h &&
+					text(restored) === text(grown),
+				`${text(grown)}, then ${text(zoomed)}, then ${text(restored)}`,
+			);
+		}
 
-		await press("collapse");
-		const shut = await windowAtRest(page);
-		const frame = windowSamples(source, row, "collapsed") ?? samples;
-		const { insets } = frame.a;
-		const height = insets.top + insets.bottom;
-		hold(
-			"the collapse box",
-			shut.h === height && shut.w === restored.w,
-			`${text(shut)}; the frame is ${height} high`,
-		);
+		if (has("collapse")) {
+			await press("collapse");
+			const shut = await windowAtRest(page);
+			const frame = windowSamples(source, row, "collapsed") ?? samples;
+			const { insets } = frame.a;
+			const height = insets.top + insets.bottom;
+			// A scheme can give a window that is rolled up other sides.
+			const sidesOf = ({ a }: Samples) => a.insets.left + a.insets.right;
+			const width = grown.w - sidesOf(samples) + sidesOf(frame);
+			hold(
+				"the collapse box",
+				shut.h === height && shut.w === width,
+				`${text(shut)}; the frame is ${width}x${height}`,
+			);
+		}
 
+		if (!has("close")) return wrong;
 		await press("close");
 		const gone = await page
 			.locator(TARGET)

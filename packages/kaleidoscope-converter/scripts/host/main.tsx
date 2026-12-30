@@ -172,11 +172,13 @@ function WindowPage({ packageId }: { packageId: string }) {
 				target.style.minWidth = "0";
 				await atRest(target);
 			}
-			if (state === "collapsed") {
-				target
-					.querySelector<HTMLElement>(".classicyWindowCollapseBox")
-					?.click();
-			}
+			// By the action: a frame can have no collapse box.
+			if (state === "collapsed")
+				dispatch({
+					type: "ClassicyWindowCollapse",
+					app: { id: APP },
+					window: { id: "target" },
+				});
 			while (!stopped && !target.classList.contains(state)) await nextFrame();
 			await ready(target);
 		};
@@ -227,13 +229,14 @@ function WindowPage({ packageId }: { packageId: string }) {
 			defaultWindow={state === "inactive" && bar !== null ? "front" : id}
 		>
 			{target}
-			{/* Opened after the other, which it takes the focus from. */}
+			{/* Opened after the other, which it takes the focus from, and clear of
+			    its frame: the two sides of one can be 104 pixels wide. */}
 			{state === "inactive" && bar !== null && (
 				<ClassicyWindow
 					id="front"
 					appId={APP}
 					title="Front"
-					initialPosition={[PLACE[0] + width + 80, PLACE[1]]}
+					initialPosition={[PLACE[0] + width + 160, PLACE[1]]}
 					initialSize={[200, 100]}
 					minimumSize={[1, 1]}
 					scrollable={false}
@@ -628,22 +631,18 @@ const SLIDERS = [
  * Chromium and 160 in Firefox.
  */
 const SLIDER_LENGTHS = { horizontal: 175, vertical: 135 };
+/** Room across a slider for the ticks beside it. */
+const SLIDER_ROOM = 40;
 const SLIDER_VALUES: Readonly<Record<string, number>> = {
 	minimum: 0,
 	maximum: 100,
 };
 
-/** What the scheme's theme sets of its sliders, and no readout to the side. */
+/** A slider at the corner of its box, and no readout to the side. */
 const SLIDER_STYLE = {
 	...AT_CORNER,
 	alignItems: "flex-start",
 	gap: 0,
-	"--slider-channel": "8px",
-	"--slider-thumb-along": "15px",
-	"--slider-thumb-across": "16px",
-	"--slider-thumb-rise": "4px",
-	"--slider-tick-width": "1px",
-	"--slider-tick-height": "4px",
 	"--slider-vertical-min-height": `${SLIDER_LENGTHS.vertical}px`,
 } as CSSProperties;
 
@@ -657,7 +656,9 @@ function Sliders() {
 					key={part + state}
 					part={part}
 					state={state}
-					size={across ? [length, 16] : [16, length]}
+					size={across ? [length, SLIDER_ROOM] : [SLIDER_ROOM, length]}
+					// Its thickness is that of the scheme's thumb and channel.
+					find="input"
 					press={state === "pressed" ? "" : undefined}
 				>
 					<ClassicySlider

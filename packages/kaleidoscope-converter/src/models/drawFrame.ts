@@ -1,6 +1,7 @@
 import { createImage, type Image, paste } from "../pixels.ts";
 import { drawFill } from "./fills.ts";
 import {
+	betweenOf,
 	type Fill,
 	type FrameState,
 	fillLengths,
@@ -22,7 +23,7 @@ const atLeastZero = (length: number) => Math.max(0, length);
 
 /** The fills that share a stretch of a side, and the fixed pieces between. */
 function layOutFills(side: Side, start: number, length: number): Piece[] {
-	const fixed = side.between.reduce((total, run) => total + run.length, 0);
+	const fixed = betweenOf(side);
 	const shares = fillLengths(atLeastZero(length - fixed), side.fills.length);
 	let at = start;
 	return side.fills.flatMap((fill, i) =>
@@ -78,15 +79,23 @@ function layOutTop(
 
 	const { anchor, lean, capBefore, capAfter, plate } = title;
 	const caps = lengthOf(capBefore) + lengthOf(capAfter);
-	// A title that does not fit is cut short.
-	const width = Math.min(titleWidth, atLeastZero(middle - caps));
+	const [fixedBefore, fixedAfter] = [betweenOf(before), betweenOf(after)];
+	// A title that does not fit is cut short, and leaves the fixed pieces that
+	// are between the fills beside it.
+	const width = Math.min(
+		titleWidth,
+		atLeastZero(middle - caps - fixedBefore - fixedAfter),
+	);
 	const free = atLeastZero(middle - caps - width);
-	// The stretch before the title is never shorter than nothing, nor longer
-	// than all the free space, however far the title leans.
+	// However far the title leans, each stretch beside it has room for its
+	// fixed pieces.
 	const freeBefore =
 		anchor === "start"
 			? 0
-			: Math.min(free, atLeastZero(roomBefore(free, lean, contentWidth)));
+			: Math.min(
+					atLeastZero(free - fixedAfter),
+					Math.max(fixedBefore, roomBefore(free, lean, contentWidth)),
+				);
 	const groupStart = start + freeBefore;
 	const textStart = groupStart + lengthOf(capBefore);
 	const textEnd = textStart + width;
