@@ -505,6 +505,14 @@ The scheme has no art for these parts, Classicy has no such part, or the part co
 		);
 	});
 
+	it("says where to keep the directory, which npm installs as a link", () => {
+		const readme = text(packageFiles(inputOf()), "README.md");
+		const use = readme.split("\n## Use it\n")[1].split("\n## ")[0];
+		expect(use).toContain(
+			"Keep this directory inside the host's directory. npm installs a directory as a link, and from outside the host a bundler may not find `@classicy/appearance-platinum` through that link. To keep it elsewhere, install a copy of it with `npm install --install-links <directory>`.",
+		);
+	});
+
 	it("says so when a scheme has no icons, and leaves out an empty status", () => {
 		const readme = text(packageFiles(inputOf()), "README.md");
 		expect(readme).toContain("The scheme holds no icons.");

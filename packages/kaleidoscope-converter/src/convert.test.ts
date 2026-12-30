@@ -6,9 +6,16 @@ import {
 	convertKaleidoscopeScheme,
 	convertSource,
 } from "./convert.ts";
+import { scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
 import { WINDOW_ROWS } from "./parts.ts";
-import { createImage, crop, differingPixels, equalImages } from "./pixels.ts";
+import {
+	createImage,
+	crop,
+	dataUri,
+	differingPixels,
+	equalImages,
+} from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
 import { sampleWindow, type WindowStateName } from "./sample.ts";
@@ -272,6 +279,33 @@ describe("convertSource", () => {
 		]);
 	});
 
+	it.each([
+		["window.document", -14334, -14333],
+		["window.movable-modal", -14310, -14309],
+	])("draws the grow box of %s from its art", async (part, dimmed, lit) => {
+		const { rules } = reference;
+		const kind = WINDOW_ROWS.find((row) => row.part === part)?.kind;
+		const box = `${scopeOf(reference.id)} ${kind?.selector} > .classicyWindowResizer`;
+		const drawn = (id: number) => {
+			const image = source.element(id)?.image;
+			if (!image) throw new Error(`no art ${id}`);
+			return `right: 8px; bottom: 14px; width: 16px; height: 16px; background: url("${dataUri(image)}") 0 0 no-repeat; image-rendering: pixelated;`;
+		};
+		const boxRules = (css: string) =>
+			css.split("\n").filter((line) => line.startsWith(box));
+		expect(boxRules(rules.reset)).toEqual([
+			`${box}::before { content: none; }`,
+		]);
+		expect(boxRules(rules.scheme)).toEqual([
+			`${box} { ${drawn(lit)} }`,
+			`${box}.classicyWindowResizerDimmed { ${drawn(dimmed)} }`,
+		]);
+
+		const sheet = await sheetOf(reference);
+		for (const layer of ["reset", "scheme"] as const)
+			expect(sheet).toContain(`@layer ${layer} {\n${rules[layer]}\n`);
+	});
+
 	it("uses the active grow box where the inactive one is missing", async () => {
 		const reportWithout = async (id: number) =>
 			partOf(
@@ -491,4 +525,54 @@ it("exports the conversion, its errors and the version, and nothing else", () =>
 		"convertKaleidoscopeScheme",
 		"convertSource",
 	]);
+});
+
+describe("the converter's README", () => {
+	// Whitespace folded, so a re-wrapped paragraph still matches.
+	const readme = readFileSync(
+		new URL("../README.md", import.meta.url),
+		"utf8",
+	).replace(/\s+/g, " ");
+	const limits = readme.split(" ## Limits ")[1].split(" ## ")[0];
+
+	it("names all that Firefox before 121 does not draw", async () => {
+		// What the README calls each rule that needs `:has()`.
+		const names: [selector: RegExp, name: string][] = [
+			[/classicyRadioInput\.mixed/, "a mixed radio button"],
+			[/classicyLittleArrowsButton/, "a pressed little arrow"],
+			[
+				/> \.classicySliderHighlighted/,
+				"a highlighted slider that has a ghost",
+			],
+			[/classicyTabButton:disabled/, "a tab row's scroll arrow"],
+			[/> \.classicyFileBrowserFill/, "icons in a Finder window run past"],
+		];
+		// After Platinum's own rules, which are the first sub-layer.
+		const sheet = await sheetOf(reference);
+		const own = sheet.slice(sheet.indexOf("\n  @layer reset {"));
+		const rules = own.split("\n").filter((line) => line.includes(":has("));
+		const [bullet] = limits
+			.split("**Firefox before version 121**")[1]
+			.split(" - ");
+		for (const [selector, name] of names) {
+			expect(
+				rules.some((line) => selector.test(line)),
+				name,
+			).toBe(true);
+			expect(bullet).toContain(name);
+		}
+		expect(
+			rules.filter((line) => !names.some(([selector]) => selector.test(line))),
+		).toEqual([]);
+		// Only a scheme with a track of its own for a held bar has this rule, and
+		// the Reference scheme has none.
+		expect(bullet).toContain("a scroll bar while it is held");
+	});
+
+	it("says that a real scheme has many approximate parts, and no count", () => {
+		expect(limits).toContain(
+			"A real scheme often has many approximate parts, sometimes more than exact ones.",
+		);
+		expect(readme).not.toMatch(/\d+ example schemes|has a few/);
+	});
 });

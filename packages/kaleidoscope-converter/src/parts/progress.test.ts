@@ -33,6 +33,10 @@ import { convertProgress, PROGRESS_ROWS } from "./progress.ts";
 const spoiled = vi.hoisted(() => ({
 	when: (_: ProgressOptions): boolean => false,
 }));
+/** Draws the bars in Scriptoscope's place, for a scheme unlike the fixture. */
+const other = vi.hoisted(() => ({
+	draw: null as null | ((options: ProgressOptions) => Image),
+}));
 vi.mock("@khawkins98/scriptoscope", async (original) => {
 	const scriptoscope =
 		await original<typeof import("@khawkins98/scriptoscope")>();
@@ -48,12 +52,14 @@ vi.mock("@khawkins98/scriptoscope", async (original) => {
 				const { width, data } = frame.buffer;
 				data.set([1, 2, 3, 255], (width * 7 + 100) * 4);
 			}
+			if (other.draw) return { ...frame, buffer: other.draw(options) };
 			return frame;
 		},
 	};
 });
 afterEach(() => {
 	spoiled.when = () => false;
+	other.draw = null;
 });
 
 const ID = "kaleidoscope-test";
@@ -194,6 +200,84 @@ describe("convertProgress", () => {
 			expect(bodyOf(`${BAR}${each}`)).toBe(
 				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated`,
 			);
+	});
+
+	it("draws the frame and the track apart where no one picture holds both", async () => {
+		// The frame's edges repeat every 17 pixels and the track's every 19, with
+		// a cap of one at each end: together, only every 323.
+		const drawInto = (
+			image: Image,
+			inset: number,
+			colorOf: (x: number, y: number) => readonly number[] | null,
+		) => {
+			for (let y = inset; y < image.height - inset; y++)
+				for (let x = inset; x < image.width - inset; x++) {
+					const color = colorOf(x, y);
+					if (color) image.data.set(color, (y * image.width + x) * 4);
+				}
+			return image;
+		};
+		const frameOf = (width: number) =>
+			drawInto(createImage(width, 14), 0, (x, y) => {
+				if (x < 2 || x >= width - 2) return [40, 40, 40, 255];
+				return y < 2 || y >= 12 ? [10 * ((x - 2) % 17), 0, 0, 255] : null;
+			});
+		const barOf = (width: number, value: number) =>
+			drawInto(frameOf(width), 2, (x) => {
+				if (value === 1) return [0, 0, 200, 255];
+				if (x === 2 || x === width - 3) return [90, 90, 90, 255];
+				return [0, 10 * ((x - 3) % 19), 0, 255];
+			});
+		other.draw = ({ length = 0, value = 0 }) => barOf(length, value);
+		const plain = withoutPatterns([-10080]);
+		const frames = [-10080, -10077];
+		const { reports, rules, models } = await convertProgress(
+			{
+				...plain,
+				element(id) {
+					const found = source.element(id);
+					if (!found || !frames.includes(id)) return found;
+					// A side of the art that would show in the bar, were it drawn.
+					const image = drawInto(frameOf(21), 2, () => [255, 0, 0, 255]);
+					const slice = { ...found.element.slice, corner: 2, tile: true };
+					return {
+						...found,
+						image,
+						element: { ...found.element, slice } as typeof found.element,
+					};
+				},
+			},
+			scope,
+			new ArtStore(),
+		);
+
+		expect(reports[0]).toMatchObject({ status: "exact", differingPixels: 0 });
+		for (const [state, value] of [
+			["empty", 0],
+			["full", 1],
+			["emptyInactive", 0],
+		] as const)
+			expect(
+				differingPixels(
+					models[0].draw(state, 187, 14) as Image,
+					barOf(187, value),
+				),
+				state,
+			).toBe(0);
+		// The track is on the frame, in the box that the padding leaves.
+		const body = bodyIn(rules.scheme, ".classicyProgressDeterminate progress");
+		const layers = body
+			.replace(/^background: (.*?); .*$/s, "$1")
+			.replaceAll(/url\("[^"]*"\)/g, "")
+			.split(/, (?=\s)/)
+			.map((layer) => layer.match(/(?:content|border)-box$/)?.[0]);
+		expect(layers).toEqual([
+			...Array(layers.indexOf("border-box")).fill("content-box"),
+			// The four corners and the four edges, and no center.
+			...Array(8).fill("border-box"),
+		]);
+		expect(layers[0]).toBe("content-box");
+		expect(body).toMatch(/; image-rendering: pixelated; padding: 2px$/);
 	});
 
 	it("sets the bar's height, but for the startup screen's", () => {

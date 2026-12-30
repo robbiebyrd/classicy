@@ -12,6 +12,9 @@ export default defineConfig({
 		silent: process.env.CI ? "passed-only" : false,
 		environment: "node",
 		testTimeout: 30000,
+		// Many files convert the whole Reference scheme before their tests: five
+		// seconds on an idle machine, and over the default of ten on a busy one.
+		hookTimeout: 60000,
 		// Compiles src/inherited.css, which the tests read, before any test runs.
 		globalSetup: ["./test/globalSetup.ts"],
 		// Node loads the StuffIt decoder itself, so that it finds its `.wasm`

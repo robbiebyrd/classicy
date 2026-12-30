@@ -12,7 +12,7 @@ Classicy to another. Two rules cover every upgrade:
 
 This file ships with `@classicy/classicy` at
 `node_modules/@classicy/classicy/docs/UPGRADING.md`, beside the 4.0 notes;
-the older notes are in the repository.
+the others are in the repository.
 
 ## To 4.0 (from any 3.x)
 
@@ -30,6 +30,20 @@ every host sees without changing a line. Among them: windows drag as an
 outline under Platinum and System 7, the first click in an inactive window
 only activates it, and the Apple menu is sorted.
 
+## To 4.8 (from 4.0 or later)
+
+The notes are
+[`RELEASE-NOTES-4.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md).
+4.8.0 is a minor release: a command that converts a Kaleidoscope scheme into
+an Appearance Package, 55 more kinds of system icon, and the layout key
+`window.resizeOffset`. An existing host has nothing to do for these:
+
+- `@classicy/kaleidoscope-converter` is a sixth package. You run it yourself,
+  and no other package depends on it.
+- A package that does not set `window.resizeOffset` resizes windows as it did.
+- A package that registers none of the new icons draws the default package's
+  pictures for them.
+
 ## Every release with notes, oldest first
 
 Find the row your current version is in, and read from there down. The
@@ -44,6 +58,7 @@ last column says, in a line, what that release asks of a host.
 | 3.7.x | 3.8 | [`RELEASE-NOTES-3.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-3.8.md) | The Windows 98 package; a host that does not load it sees Help as one menu in every package, and a few Finder and menu behaviors Mac OS 8 had too |
 | 3.8.x | 3.9 | [`RELEASE-NOTES-3.9.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-3.9.md) | `create-classicy`, a fifth package that starts a new app (`npm create classicy`); nothing changes for an existing host |
 | 3.x | 4.0 | [`RELEASE-NOTES-4.0.md`](RELEASE-NOTES-4.0.md) | Above |
+| 4.7.x | 4.8 | [`RELEASE-NOTES-4.8.md`](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md) | Above |
 
 **To 3.0.** What changed:
 

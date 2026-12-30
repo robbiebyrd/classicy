@@ -1,0 +1,110 @@
+[
+	{
+		"name": "1138",
+		"path": "themes/1138/scheme.rsrc",
+		"bytes": 724796,
+		"sha256": "2b14d10e0907e058474b980df57713191a9e1bf1b39c4ed7df8f82ba3ac1fcdb"
+	},
+	{
+		"name": "1984",
+		"path": "themes/1984/scheme.sit",
+		"bytes": 476921,
+		"sha256": "1fbf62f376ad4f7277ea8cd87cf379c7ea71382e84d83f88e96d5c6502022c21"
+	},
+	{
+		"name": "1990",
+		"path": "themes/1990/scheme.rsrc",
+		"bytes": 584178,
+		"sha256": "767bd46d55b98c55ac891ad3e917993681571a4485880e7105f01abd7224768a"
+	},
+	{
+		"name": "animals",
+		"path": "themes/animals/scheme.sit",
+		"bytes": 202349,
+		"sha256": "e579b5c52d462ae6c6affa8cb504886b00da7cc15486bf2b84eff9c6360264c3"
+	},
+	{
+		"name": "apple-lisa",
+		"path": "themes/apple-lisa/scheme.sit",
+		"bytes": 75263,
+		"sha256": "22ce015a371c187db7c7ab112a4f59b089f21c9433144e3b9021bd61579ab93d"
+	},
+	{
+		"name": "apple-platinum-2",
+		"path": "themes/apple-platinum-2/scheme.sit",
+		"bytes": 81472,
+		"sha256": "ab667ce7ee19b2495413b25782013137a5e891adbe12c54143ed8f7ece34e091"
+	},
+	{
+		"name": "beos-r503",
+		"path": "themes/beos-r503/scheme.sit",
+		"bytes": 121497,
+		"sha256": "04b315396840c5f6e53555381d51ab86087169d5687640261d92c3f85510c0c0"
+	},
+	{
+		"name": "black-platinum",
+		"path": "themes/black-platinum/scheme.rsrc",
+		"bytes": 435125,
+		"sha256": "84b1b90c49909cdf2107759784c0c5aa2da14499dec1cc070e9a67eac77db9fc"
+	},
+	{
+		"name": "crayon-os",
+		"path": "themes/crayon-os/scheme.sit",
+		"bytes": 515058,
+		"sha256": "df2a57487c4ee86033e7cf143337c9a0407a3186141966c276d2dcfbbcbdd74f"
+	},
+	{
+		"name": "dolphin-som",
+		"path": "themes/dolphin-som/scheme.sit",
+		"bytes": 437325,
+		"sha256": "fc48448f8c322dda0a8704380d3f3b9823afbb3524b48f2db54423f60b4e3c15"
+	},
+	{
+		"name": "evolution",
+		"path": "themes/evolution/scheme.rsrc",
+		"bytes": 1650192,
+		"sha256": "9491fd7a68134249988b07971d222527709636438c59ca1d0daf5ade82a26740"
+	},
+	{
+		"name": "floppies",
+		"path": "themes/floppies/scheme.sit",
+		"bytes": 461286,
+		"sha256": "45557a8b2eae7419b5175c02f46363b9edb2efe2cdf109ef1bf70806acadf5c9"
+	},
+	{
+		"name": "monkey-paradise",
+		"path": "themes/monkey-paradise/scheme.sit",
+		"bytes": 241823,
+		"sha256": "2694f0b976eb8928e82a55f1509537865776c5dba932d7a9f8446fe2b4fcab42"
+	},
+	{
+		"name": "platinum-8",
+		"path": "themes/platinum-8/scheme.sit",
+		"bytes": 31363,
+		"sha256": "1f064eb95c8c7ba5b71bf97b91b79bec08177ed289a44b985b5af9d3ac5683b7"
+	},
+	{
+		"name": "slimes",
+		"path": "themes/slimes/scheme.sit",
+		"bytes": 59206,
+		"sha256": "4c87df6b3d0ef2852458f6ebaee818db8b20f12edd75afac68a6f077d063372b"
+	},
+	{
+		"name": "system7-nostalgia-silver",
+		"path": "themes/system7-nostalgia-silver/scheme.rsrc",
+		"bytes": 130067,
+		"sha256": "693915a19b9f3111abd73fe4af9025403e4ad9eab107b72953e3731b624c9beb"
+	},
+	{
+		"name": "windows-31",
+		"path": "themes/windows-31/scheme.sit",
+		"bytes": 73915,
+		"sha256": "1daeb997cb3a84d96d2ac31680fe2cf099ef962cc80ca2bded3256b2243642e6"
+	},
+	{
+		"name": "windows-95",
+		"path": "themes/windows-95/scheme.sit",
+		"bytes": 78087,
+		"sha256": "57a00943640bf92f1b8dd2482ee22f96b625bbca45032a1284442756770d8622"
+	}
+]
