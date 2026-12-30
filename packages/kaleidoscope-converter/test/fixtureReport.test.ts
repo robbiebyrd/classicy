@@ -42,6 +42,13 @@ const NOT_CONVERTED = {
 /** The parts of the theme, which has no row in `PARTS`. */
 const THEME_PARTS = ["theme.colors", "desktop.pattern"];
 
+/** The one element of the scheme that no part reads. */
+const OTHER_ELEMENT = {
+	part: "other-elements#128",
+	status: "unused",
+	reason: 'an element that no part reads, "About Box Icon"',
+};
+
 /** The rows of the controls, the menus and the colors. */
 const ELEMENT_ROWS = PARTS.flatMap(({ rows }) => rows);
 
@@ -177,10 +184,14 @@ it("names every unused form from a row", async () => {
 	const forms = ELEMENT_ROWS.flatMap((row) =>
 		Object.keys(row.unused).map((form) => `${row.part}#${form}`),
 	);
-	const unused = (await partsWith("unused")).map(({ part }) => part);
-	expect(unused.filter((part) => !forms.includes(part))).toEqual([]);
+	const parts = await partsWith("unused");
+	const unused = parts.filter(({ part }) => part !== OTHER_ELEMENT.part);
+	expect(unused.filter(({ part }) => !forms.includes(part))).toEqual([]);
 	// Four of each scroll bar's, and 20 of the small one's.
 	expect(unused).toHaveLength(28);
+	expect(parts.filter((each) => !unused.includes(each))).toEqual([
+		OTHER_ELEMENT,
+	]);
 });
 
 it("has a report entry for every row of the table", async () => {
@@ -196,6 +207,7 @@ it("has a report entry for every row of the table", async () => {
 		...WINDOW_ROWS.map(({ part }) => part),
 		...ELEMENT_ROWS.map(({ part }) => part),
 		...THEME_PARTS,
+		"other-elements",
 	]);
 });
 

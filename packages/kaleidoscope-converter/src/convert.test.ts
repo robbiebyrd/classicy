@@ -167,7 +167,7 @@ describe("convertKaleidoscopeScheme", () => {
 		const index = files.get("index.js");
 		expect(index).toContain('"scrollbarSize": 16');
 		expect(index).toContain("desktop-pattern.png");
-		expect(report.parts.slice(-2)).toEqual([
+		expect(report.parts.slice(-3, -1)).toEqual([
 			{ part: "theme.colors", status: "exact" },
 			{ part: "desktop.pattern", status: "exact" },
 		]);
@@ -399,6 +399,64 @@ describe("convertSource", () => {
 		expect(sheet).not.toContain("kaleidoscope-placeholder");
 		expect(sheet).not.toMatch(/!\s*important/i);
 		expect(sheet).not.toMatch(/\P{ASCII}/u);
+	});
+
+	it("lists the elements that no part reads", async () => {
+		const others = async (from: SchemeSource) =>
+			(await convertSource(from, OPTIONS)).report.parts.filter(({ part }) =>
+				part.startsWith("other-elements#"),
+			);
+		const about = {
+			part: "other-elements#128",
+			status: "unused",
+			reason: 'an element that no part reads, "About Box Icon"',
+		};
+		expect(await others(source)).toEqual([about]);
+
+		const { manifest } = source.loaded;
+		const frames = { ...manifest.windowTypes };
+		const [element] = Object.values(manifest.chromeElements);
+		const added = {
+			...source,
+			loaded: {
+				...source.loaded,
+				manifest: {
+					...manifest,
+					windowTypes: frames,
+					chromeElements: {
+						...manifest.chromeElements,
+						...Object.fromEntries(
+							[-9792, -9791].map((id) => [
+								`placard${id}`,
+								{
+									...element,
+									sourceCicnId: id,
+									authorLabel: "Placard",
+									asset: `placard${id}.png`,
+								},
+							]),
+						),
+					},
+				},
+			},
+		};
+		expect(await others(added)).toEqual([
+			{
+				part: "other-elements#-9792..-9791",
+				status: "unused",
+				reason: '2 elements that no part reads, among them "Placard"',
+			},
+			about,
+		]);
+
+		// Frames that belong to no window: the document window's four.
+		delete frames["document-window"];
+		delete frames["collapsed-document-window"];
+		expect((await others(added)).map(({ part }) => part)).toEqual([
+			"other-elements#-14336..-14331",
+			"other-elements#-9792..-9791",
+			"other-elements#128",
+		]);
 	});
 
 	it("gives the badge element the box's size and place", async () => {

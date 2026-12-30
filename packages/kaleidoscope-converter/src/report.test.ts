@@ -9,6 +9,7 @@ import {
 	type Report,
 	summarize,
 	UNDRAWN_SYSTEM_ART,
+	unusedElements,
 } from "./report.ts";
 
 const exactCheck: Check = {
@@ -162,6 +163,54 @@ describe("summarize", () => {
 			"0 exact, 0 approximate, 1 unchecked, 0 not-converted, 0 unused",
 			"unchecked: x: a b c",
 		]);
+	});
+});
+
+describe("unusedElements", () => {
+	it("gives neighboring elements one line, in the order of their ids", () => {
+		expect(
+			unusedElements([
+				{ id: 128, label: "About Box Icon" },
+				{ id: -12272, label: "Menu Colors" },
+				{ id: -12288, label: "Menu bar" },
+				{ id: -12287, label: "Menu Highlight: Lavender" },
+				{ id: -12286, label: "Menu Highlight: Gold" },
+				{ id: -8224, label: null },
+				{ id: -8223, label: null },
+			]),
+		).toEqual([
+			{
+				part: "other-elements#-12288..-12272",
+				status: "unused",
+				reason:
+					'4 elements that no part reads, among them "Menu bar", "Menu Highlight: Lavender", "Menu Highlight: Gold"',
+			},
+			{
+				part: "other-elements#-8224..-8223",
+				status: "unused",
+				reason: "2 elements that no part reads",
+			},
+			{
+				part: "other-elements#128",
+				status: "unused",
+				reason: 'an element that no part reads, "About Box Icon"',
+			},
+		]);
+		expect(unusedElements([])).toEqual([]);
+	});
+
+	it("names a label once, and none that is no words", () => {
+		const labels = [
+			"Normal",
+			"Normal",
+			"\u0000\ufffd3\u0007",
+			`A${"a".repeat(99)}`,
+		];
+		expect(
+			unusedElements(labels.map((label, id) => ({ id, label })))[0].reason,
+		).toBe(
+			`4 elements that no part reads, among them "Normal", "A${"a".repeat(38)}…"`,
+		);
 	});
 });
 

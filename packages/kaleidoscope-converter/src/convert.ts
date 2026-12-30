@@ -11,9 +11,20 @@ import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
 import { aliasBadgeRule, convertIcons } from "./parts/icons.ts";
 import { PARTS } from "./parts/index.ts";
 import { convertTheme } from "./parts/theme.ts";
-import { type Converted, guarded, type PartModel } from "./parts.ts";
+import {
+	type Converted,
+	guarded,
+	type PartModel,
+	WINDOW_ROWS,
+} from "./parts.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
-import { approximateParts, REPORT_GENERATOR, type Report } from "./report.ts";
+import {
+	approximateParts,
+	type PartReport,
+	REPORT_GENERATOR,
+	type Report,
+	unusedElements,
+} from "./report.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
 
 export { ConversionError } from "./naming.ts";
@@ -54,6 +65,40 @@ function validateOptions({ id, name }: ConvertOptions): void {
 }
 
 /**
+ * What the scheme has and no part names: neither a row of `PARTS` nor a grow box
+ * or a frame of `WINDOW_ROWS`, and no part asked for it (`asked`). It follows
+ * from the rows, so what a new row names leaves the list.
+ */
+function elementsOfNoPart(
+	{ loaded: { manifest } }: SchemeSource,
+	asked: ReadonlySet<number>,
+): PartReport[] {
+	const named = new Set([
+		...asked,
+		...PARTS.flatMap(({ rows }) => rows).flatMap(({ forms, unused }) => [
+			...Object.values(forms),
+			...Object.values(unused),
+		]),
+		...WINDOW_ROWS.flatMap(({ growBox }) => growBox ?? []),
+	]);
+	const frames = new Set(
+		WINDOW_ROWS.flatMap(({ windowType, collapsedType }) =>
+			[windowType, collapsedType ?? ""].flatMap((type) =>
+				Object.values(manifest.windowTypes[type]?.chrome ?? {}),
+			),
+		),
+	);
+	return unusedElements(
+		Object.values(manifest.chromeElements).flatMap(
+			({ sourceCicnId: id, authorLabel: label, asset }) =>
+				id === undefined || named.has(id) || frames.has(asset)
+					? []
+					: [{ id, label }],
+		),
+	);
+}
+
+/**
  * Converts a scheme that `readScheme` gave, and leaves it open. Rejects with a
  * `ConversionError`; a part that fails is in the report, and does not reject.
  * Art that would give the theme a measurement the core refuses rejects with a
@@ -73,11 +118,19 @@ export async function convertSource(
 	const art = new ArtStore();
 	const scope = scopeOf(id);
 	const converted: Converted[] = [];
+	const asked = new Set<number>();
+	const watched: SchemeSource = {
+		...source,
+		element: (elementId) => {
+			asked.add(elementId);
+			return source.element(elementId);
+		},
+	};
 	for (const { rows, convert } of PARTS)
 		converted.push(
 			await guarded(
 				rows.map(({ part }) => part),
-				() => convert(source, scope, art),
+				() => convert(watched, scope, art),
 			),
 		);
 	const {
@@ -94,7 +147,7 @@ export async function convertSource(
 		},
 	]);
 	const { theme, reports } = convertTheme(
-		source,
+		watched,
 		converted.map((each) => each.measurements),
 	);
 	const report: Report = {
@@ -107,7 +160,11 @@ export async function convertSource(
 			sha256: source.sha256,
 		},
 		package: { id, name },
-		parts: [...converted.flatMap((each) => each.reports), ...reports],
+		parts: [
+			...converted.flatMap((each) => each.reports),
+			...reports,
+			...elementsOfNoPart(source, asked),
+		],
 		icons: placed,
 	};
 	if (options.strict) {
