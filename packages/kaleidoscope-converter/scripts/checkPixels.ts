@@ -253,16 +253,23 @@ async function missingBoxes(page: Page): Promise<BoxRole[]> {
 }
 
 /**
- * The boxes that a window's page asks for: those of its frame, and the collapse
- * box that the page rolls it up with, which the sheet hides where the frame has
- * no place for it.
+ * The boxes that a window's page asks for: those of its active frame, since
+ * Scriptoscope names none in an inactive one, and the collapse box that the page
+ * rolls it up with, which the sheet hides where the frame has no place for it.
  */
-const boxesOf = (samples: FrameSamples, state: WindowState): BoxRole[] =>
-	BOX_ROLES.filter(
+function boxesOf(
+	source: SchemeSource,
+	row: WindowRow,
+	state: WindowState,
+): BoxRole[] {
+	const shown = state === "inactive" ? "active" : state;
+	const widgets = samplesOf(source, row, shown)?.a.widgets ?? [];
+	return BOX_ROLES.filter(
 		(role) =>
-			samples.a.widgets.some((widget) => widget.role === role) ||
+			widgets.some((widget) => widget.role === role) ||
 			(state === "collapsed" && role === "collapse"),
 	);
+}
 
 interface ShownWindow extends Compared {
 	/**
@@ -313,7 +320,7 @@ async function checkWindowAt(
 	keep: boolean,
 ): Promise<ShownWindow> {
 	const [width, height] = size;
-	const boxes = boxesOf(samples, state).join(",");
+	const boxes = boxesOf(source, row, state).join(",");
 	const page = await host.page(
 		windowQuery(row, state, size, samples, { boxes, ...extra }),
 	);
@@ -692,7 +699,7 @@ async function checkBoxes(
 		const samples = samplesOf(source, row, state) ?? open;
 		const met: string[] = [];
 		for (const [title, size] of BOX_WINDOWS) {
-			const boxes = boxesOf(samples, state).join(",");
+			const boxes = boxesOf(source, row, state).join(",");
 			const page = await host.page(
 				windowQuery(row, state, size, samples, { title, boxes }),
 			);
@@ -738,7 +745,7 @@ async function checkLacking(
 	const row = windowRow(part);
 	const open = row && samplesOf(source, row, "active");
 	if (!row?.kind?.titleBar || !open) return 0;
-	const boxes = boxesOf(open, "active");
+	const boxes = boxesOf(source, row, "active");
 	let wrong = 0;
 	for (let choice = 0; choice < 2 ** boxes.length - 1; choice++) {
 		const kept = boxes.filter((_, i) => choice & (1 << i));
