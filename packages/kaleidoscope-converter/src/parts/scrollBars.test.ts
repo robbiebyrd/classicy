@@ -157,6 +157,7 @@ const PPAT = 0x70706174;
 /** The types `ics8` and `ics#`: a 16-pixel icon in 8 bits, and its mask. */
 const ICS8 = 0x69637338;
 const ICS_MASK = 0x69637323;
+const ICS4 = 0x69637334;
 
 /** One resource of a fork, and where the fork has its record and its data. */
 interface Resource {
@@ -298,6 +299,40 @@ const exact = (part: string, checkedSizes: string[]) => ({
 const ACROSS = exact("scroll-bar.horizontal", ["120x16", "201x16"]);
 const DOWN = exact("scroll-bar.vertical", ["16x120", "16x201"]);
 
+/** An element with one pixel changed. */
+const withDot = (id: number) =>
+	withArt(id, (image) => {
+		const dot = createImage(1, 1);
+		dot.data.set([1, 2, 3, 255]);
+		paste(image, dot, 8, 8);
+		return image;
+	}).element(id);
+
+/** The rule of the pattern under a part, `clip` the part of the bar it has. */
+const groundOf = (pattern: Image, clip: string) =>
+	`content: ""; position: absolute; inset: 0; z-index: -1; clip-path: inset(${clip}); background: ${urlOf(pattern)}; image-rendering: pixelated`;
+
+/**
+ * The rule of one of the track's ends beside the thumb of a bar that runs
+ * across. It is cut at the arrows, `arrows` pixels at each end of the bar.
+ */
+function besideOf(
+	side: "before" | "after",
+	image: Image,
+	thumb: number,
+	arrows: number,
+): string {
+	const offset = "var(--classicy-scroll-thumb-offset)";
+	const [room, place] =
+		side === "before"
+			? [`${offset} - ${arrows}px`, "right: 100%; background-position: 100% 0"]
+			: [
+					`100cqw - ${offset} - ${thumb + arrows}px`,
+					"left: 100%; background-position: 0 0",
+				];
+	return `content: ""; position: absolute; width: min(${image.width}px, ${room}); top: 0; height: 100%; ${sprite(urlOf(image))}; ${place}; pointer-events: none`;
+}
+
 const reportsOf = async (changed: SchemeSource) =>
 	(await convertScrollBars(changed, scope, new ArtStore())).reports;
 
@@ -306,6 +341,9 @@ const selectorsOf = ({ rules }: Converted) =>
 	[...rulesOf(rules.reset), ...rulesOf(rules.scheme)].flatMap(({ selector }) =>
 		selector.split(", "),
 	);
+/** Whether one rule has this selector, which may hold a comma in a `:has()`. */
+const hasRule = (selector: string, { rules }: Converted) =>
+	rulesOf(rules.scheme).some((each) => each.selector === selector);
 /** Those of the normal bars with one arrow at each end. */
 const normalSelectors = (from: Converted) =>
 	selectorsOf(from).filter(
@@ -401,14 +439,36 @@ describe("convertScrollBars", () => {
 		});
 		expect(bars.reports).toContainEqual(DOWN);
 
-		// Not where something else differs as well: Scriptoscope draws a clear
-		// pixel of an arrow in the color it has under its mask.
-		const { bars: others } = await convertFork(
-			cleared(-10206, "x", [10, 11]),
-			cleared(-8287, "x", [8]),
+		// Not where something else differs as well.
+		const holed = await readScheme(changedFork(cleared(-10206, "x", [10, 11])));
+		try {
+			const dotted = await reportsOf({
+				...holed,
+				element: (id) => (id === -8287 ? withDot(-8287) : holed.element(id)),
+			});
+			expect(dotted[0]).toMatchObject({
+				status: "approximate",
+				differingPixels: 2 * 16 * 5 * 2 + 2,
+			});
+			expect(dotted[0]).not.toHaveProperty("reason");
+		} finally {
+			holed.dispose();
+		}
+	});
+
+	it("says when the track shows through its clear ends beside the thumb", async () => {
+		// Column 40 is clear, in the track's end before the thumb.
+		const { bars } = await convertFork(
+			sharing(-8282, [-8286]),
+			sharing(-8281, [-8285]),
+			cleared(-8282, "x", [40]),
+			renumbered(PPAT, { [-10080]: -8286 }),
 		);
-		expect(others.reports[0].status).toBe("approximate");
-		expect(others.reports[0]).not.toHaveProperty("reason");
+		expect(bars.reports[0]).toMatchObject({
+			status: "approximate",
+			reason:
+				"the track shows through the clear pixels of its ends beside the thumb, where Scriptoscope draws no track",
+		});
 	});
 
 	it("sets the bar's thickness through the theme", () => {
@@ -521,11 +581,29 @@ describe("convertScrollBars", () => {
 		expect(converted.rules.scheme).not.toContain(":has(");
 	});
 
-	// The bar's track is clear, in the art of the bar at rest and of the held one.
-	it.each([
+	const HELD_STATES = ":has(.pressed, .dragging)";
+	/** Where each part of a bar is on it: an arrow has 15 pixels. */
+	const CLIPS = {
+		x: {
+			start: "0 calc(100% - 15px) 0 0",
+			track: "0 15px 0 15px",
+			end: "0 0 0 calc(100% - 15px)",
+		},
+		y: {
+			start: "0 0 calc(100% - 15px) 0",
+			track: "15px 0 15px 0",
+			end: "calc(100% - 15px) 0 0 0",
+		},
+	};
+	const TWO_BARS = [
 		["horizontal", "x", HORIZONTAL, [-8286, -8285], ACROSS],
 		["vertical", "y", VERTICAL, [-8278, -8277], DOWN],
-	] as const)("shows the scheme's pattern through the clear pixels of a %s bar", async (_, axis, bar, [
+	] as const;
+
+	// The bar's track is clear, in the art of the bar at rest and of the held one.
+	it.each(
+		TWO_BARS,
+	)("shows the scheme's pattern through the clear pixels of a %s bar", async (_, axis, bar, [
 		normal,
 		pressed,
 	], report) => {
@@ -535,18 +613,18 @@ describe("convertScrollBars", () => {
 			renumbered(PPAT, { [-10080]: normal, [-10079]: pressed }),
 		);
 		expect(bars.reports).toContainEqual(report);
-		const ground = (id: number) =>
-			`background: ${urlOf(patternOf(id))}; image-rendering: pixelated`;
+		const ground = (id: number) => groundOf(patternOf(id), CLIPS[axis].track);
 		expect(ground(-10079)).not.toBe(ground(-10080));
 		// It starts at the bar's own corner, not at the track's.
-		expect(bodyOf(bar, bars)).toBe(ground(-10080));
-		expect(bodyOf(`${bar}:has(.pressed, .dragging)`, bars)).toBe(
+		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
+		expect(bodyOf(`${bar} ${TRACK}::before`, bars)).toBe(ground(-10080));
+		expect(bodyOf(`${bar}${HELD_STATES} ${TRACK}::before`, bars)).toBe(
 			ground(-10079),
 		);
 		for (const state of ["fits", "inactive"])
-			expect(bodyOf(`.classicyScrollBar.${state}${bar}`, bars)).toBe(
-				"background: none",
-			);
+			expect(
+				bodyOf(`.classicyScrollBar.${state}${bar} ${TRACK}::before`, bars),
+			).toBe("content: none");
 		const drawn = bars.models
 			.find(({ part }) => part === report.part)
 			?.draw(
@@ -560,6 +638,63 @@ describe("convertScrollBars", () => {
 		expect(drawn && differingPixels(crop(drawn, box), patternOf(-10080))).toBe(
 			0,
 		);
+	});
+
+	// A line of each arrow is clear, at rest and held.
+	it.each(
+		TWO_BARS,
+	)("keeps the pattern of an arrow of a %s bar while another part is held", async (_, axis, bar, [
+		normal,
+		pressed,
+	], report) => {
+		const lines = [8, 16, 25];
+		const clear = [cleared(normal, axis, lines), cleared(pressed, axis, lines)];
+		const convertWith = async (ids: Record<number, number>) => {
+			const { bars } = await convertFork(...clear, renumbered(PPAT, ids));
+			expect(bars.reports).toContainEqual(report);
+			return (selector: string) => bodyOf(selector, bars);
+		};
+		const [rest, held] = [patternOf(-10080), patternOf(-10079)];
+		const heldBar = `${bar}${HELD_STATES}`;
+		const clips = CLIPS[axis];
+
+		const both = await convertWith({ [-10080]: normal, [-10079]: pressed });
+		for (const [part, clip] of [
+			[START, clips.start],
+			[END, clips.end],
+		]) {
+			expect(both(`${bar} ${part}::before`)).toBe(groundOf(rest, clip));
+			expect(both(`${bar} ${part}.pressed::before`)).toBe(groundOf(held, clip));
+		}
+		expect(both(`${heldBar} ${TRACK}::before`)).toBe(
+			groundOf(held, clips.track),
+		);
+
+		// The bar at rest alone has a pattern: the held parts have none.
+		const atRest = await convertWith({ [-10080]: normal });
+		expect(atRest(`${bar} ${END}::before`)).toBe(groundOf(rest, clips.end));
+		expect(atRest(`${bar} ${END}.pressed::before`)).toBe("content: none");
+		expect(atRest(`${heldBar} ${TRACK}::before`)).toBe("content: none");
+
+		// The held bar alone: an arrow that is not held has the held one's then.
+		const whileHeld = await convertWith({ [-10079]: pressed });
+		expect(whileHeld(`${bar} ${END}::before`)).toBe("content: none");
+		expect(whileHeld(`${heldBar} ${END}::before`)).toBe(
+			groundOf(held, clips.end),
+		);
+	});
+
+	it.each(
+		TWO_BARS,
+	)("draws the colors under the mask of a %s bar's arrow without a pattern", async (_, axis, bar, [
+		normal,
+	], report) => {
+		const { bars } = await convertFork(cleared(normal, axis, [8, 25]));
+		expect(bars.reports).toContainEqual(report);
+		expect(bodyOf(`${bar} ${START}`, bars)).toBe(
+			`order: 10; ${sprite(pieceOf(normal, FIRST))}`,
+		);
+		expect(bars.rules.scheme).not.toContain("::before");
 	});
 
 	it("draws no pattern under an art without clear pixels", async () => {
@@ -596,9 +731,25 @@ describe("convertScrollBars", () => {
 		const side = (image: Image, away: string) =>
 			`content: ""; position: absolute; ${
 				axis === "x"
-					? `${away}: 100%; width: ${image.width}px; top: 0; height: 100%`
-					: `${away}: 100%; height: ${image.height}px; left: 0; width: 100%`
-			}; ${sprite(urlOf(image))}; pointer-events: none`;
+					? `width: min(${image.width}px, ${room[away]}); top: 0; height: 100%`
+					: `height: min(${image.height}px, ${room[away]}); left: 0; width: 100%`
+			}; ${sprite(urlOf(image))}; ${away}: 100%; background-position: ${place[away]}; pointer-events: none`;
+		// An end is cut at the arrow it does not fit before: the thumb is 23
+		// pixels long, the arrow after it 16.
+		const lead = "var(--classicy-scroll-thumb-offset) - 16px";
+		const trail = `${axis === "x" ? "100cqw" : "100cqh"} - var(--classicy-scroll-thumb-offset) - 39px`;
+		const room: Record<string, string> = {
+			right: lead,
+			bottom: lead,
+			left: trail,
+			top: trail,
+		};
+		const place: Record<string, string> = {
+			right: "100% 0",
+			bottom: "0 100%",
+			left: "0 0",
+			top: "0 0",
+		};
 		const [before, after] =
 			axis === "x" ? ["right", "left"] : ["bottom", "top"];
 		expect(bodyOf(`${bar} ${THUMB}::before`, bars)).toBe(
@@ -608,14 +759,12 @@ describe("convertScrollBars", () => {
 			side(cut(normal, 16, 30), after),
 		);
 		expect(bodyOf(`${bar} ${THUMB}`, bars)).toContain("; border-width: 0");
-		// What does not fit in the track goes under the arrows.
-		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
-		expect(
-			rulesOf(bars.rules.scheme).find(
-				({ selector }) =>
-					selector === `${scope} ${bar} ${START}, ${scope} ${bar} ${END}`,
-			)?.body,
-		).toBe("position: relative; z-index: 1");
+		// The bar is the container whose length the end after the thumb is cut at.
+		expect(bodyOf(bar, bars)).toBe(
+			axis === "x"
+				? "container-type: inline-size; contain-intrinsic-width: 32px"
+				: "container-type: size; contain-intrinsic-height: 32px",
+		);
 
 		// The model has them where the page does, and none of them on an arrow.
 		const size: [number, number] = axis === "x" ? [120, 16] : [16, 120];
@@ -687,6 +836,39 @@ describe("convertScrollBars", () => {
 				: `${bar} ${arrow}${state}`;
 		expect(bodyOf(selector, bars)).toBe(
 			`${selector === `${bar} ${START}` ? "order: 10; " : ""}${sprite(urlOf(box))}`,
+		);
+	});
+
+	it("draws an icon without 256 colors in black and white, and none without a mask", async () => {
+		const convertWith = async (...types: number[]) => {
+			const { bars } = await convertFork(
+				sharing(-14333, [-8288, -8287, -8286]),
+				sharing(-14334, [-8285]),
+				...types.map((type) => renumbered(type, { [-16455]: -10202 })),
+			);
+			expect(bars.reports).toContainEqual(ACROSS);
+			return bodyOf(`${HORIZONTAL} ${START}`, bars);
+		};
+		const plain = await convertWith(ICS_MASK);
+		// The scheme's icon in 16 colors is not used.
+		expect(await convertWith(ICS_MASK, ICS4)).toBe(plain);
+		expect(plain).not.toBe(await convertWith(ICS_MASK, ICS8));
+		expect(plain).not.toBe(await convertWith());
+		expect(await convertWith(ICS8)).toBe(await convertWith());
+	});
+
+	it("draws no pattern under an icon", async () => {
+		const { bars } = await convertFork(
+			sharing(-14333, [-8288, -8287, -8286]),
+			sharing(-14334, [-8285]),
+			cleared(-14333, "x", [7, 8]),
+			renumbered(ICS8, { [-16455]: -10202 }),
+			renumbered(ICS_MASK, { [-16455]: -10202 }),
+			renumbered(PPAT, { [-10080]: -8286 }),
+		);
+		expect(bars.reports[0]).toEqual(ACROSS);
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), CLIPS.x.track),
 		);
 	});
 
@@ -1210,16 +1392,112 @@ describe("the small bars", () => {
 			cleared(-8268, "x", [10, 11, 12]),
 			renumbered(PPAT, ids),
 		);
-		expect(bodyOf(ACROSS_SMALL, bars)).toBe(
-			`background: ${urlOf(patternOf(-10080))}; image-rendering: pixelated`,
+		expect(bodyOf(ACROSS_SMALL, bars)).toBe("isolation: isolate");
+		expect(bodyOf(`${ACROSS_SMALL} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), "0 10px 0 10px"),
 		);
 		for (const state of ["fits", "inactive"])
 			expect(
 				bodyOf(
-					`${SMALL} .classicyScrollBar.${state}.classicyScrollBarHorizontal`,
+					`${SMALL} .classicyScrollBar.${state}.classicyScrollBarHorizontal ${TRACK}::before`,
 					bars,
 				),
-			).toBe("background: none");
+			).toBe("content: none");
+	});
+
+	// A column of each arrow is clear, at rest and held.
+	const CLEAR_ARROWS = [-8268, -8267].map((id) => cleared(id, "x", [4, 18]));
+	const START_CLIP = "0 calc(100% - 10px) 0 0";
+	const END_CLIP = "0 0 0 calc(100% - 10px)";
+
+	it("keeps the pattern of an arrow while another part is held", async () => {
+		const { bars } = await convertFork(
+			...CLEAR_ARROWS,
+			renumbered(PPAT, { [-10080]: -8268, [-10079]: -8267 }),
+		);
+		for (const [arrow, clip] of [
+			[START, START_CLIP],
+			[END, END_CLIP],
+		]) {
+			const part = `${ACROSS_SMALL} ${arrow}`;
+			expect(bodyOf(`${part}::before`, bars)).toBe(
+				groundOf(patternOf(-10080), clip),
+			);
+			expect(bodyOf(`${part}.pressed::before`, bars)).toBe(
+				groundOf(patternOf(-10079), clip),
+			);
+			const whileHeld = `${scope} ${ACROSS_SMALL}${HELD} ${arrow}::before`;
+			expect(hasRule(whileHeld, bars)).toBe(false);
+		}
+	});
+
+	// While a part is held, Kaleidoscope looks under the small art's id alone,
+	// and not under the normal bar's.
+	it("gives an arrow without a pattern of its own the held bar's", async () => {
+		const { bars } = await convertFork(
+			...CLEAR_ARROWS,
+			renumbered(PPAT, { [-10080]: -8286, [-10079]: -8267 }),
+		);
+		const start = `${START}::before`;
+		expect(bodyOf(`${ACROSS_SMALL} ${start}`, bars)).toBe(
+			groundOf(patternOf(-10080), START_CLIP),
+		);
+		expect(bodyOf(`${ACROSS_SMALL}${HELD} ${start}`, bars)).toBe(
+			groundOf(patternOf(-10079), START_CLIP),
+		);
+	});
+
+	it("draws the colors under the mask of an arrow without a pattern", async () => {
+		const { bars } = await convertFork(...CLEAR_ARROWS);
+		expect(bodyOf(`${ACROSS_SMALL} ${START}`, bars)).toBe(
+			`order: 10; ${sprite(pieceOf(-8268, FIRST))}`,
+		);
+		expect(bodyOf(`${ACROSS_SMALL} ${START}.pressed`, bars)).toBe(
+			sprite(pieceOf(-8267, FIRST)),
+		);
+		expect(bars.rules.scheme).not.toContain("::before");
+	});
+
+	// Kaleidoscope stretches a thumb across its bar.
+	it("draws a thumb thinner than the bar as thick as it", async () => {
+		const thin = (id: number, axis: "x" | "y") =>
+			withArt(
+				id,
+				(image) =>
+					axis === "x"
+						? crop(image, { x: 0, y: 0, w: image.width, h: 10 })
+						: crop(image, { x: 0, y: 0, w: 10, h: image.height }),
+				source,
+			);
+		// The lines from 0 to 10 of the bar have the thumb's from 0 to 9.
+		const lines = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+		for (const [id, axis, bar] of [
+			[-8250, "x", ACROSS_SMALL],
+			[-8252, "y", DOWN_SMALL],
+		] as const) {
+			const bars = await convertScrollBars(
+				thin(id, axis),
+				scope,
+				new ArtStore(),
+			);
+			const art = artOf(id);
+			const wanted = createImage(art.width, art.height);
+			for (const [at, from] of lines.entries())
+				paste(
+					wanted,
+					crop(
+						art,
+						axis === "x"
+							? { x: 0, y: from, w: art.width, h: 1 }
+							: { x: from, y: 0, w: 1, h: art.height },
+					),
+					axis === "x" ? 0 : at,
+					axis === "x" ? at : 0,
+				);
+			expect(bodyOf(`${bar} ${THUMB}`, bars)).toContain(
+				`${sprite(urlOf(wanted))}; min-`,
+			);
+		}
 	});
 
 	it("draws the track's ends beside the thumb", async () => {
@@ -1231,18 +1509,19 @@ describe("the small bars", () => {
 			scope,
 			new ArtStore(),
 		);
-		const side = (away: string, width: number, ...from: number[]) =>
-			`content: ""; position: absolute; ${away}: 100%; width: ${width}px; top: 0; height: 100%; ${sprite(urlOf(columnsOf(art, ...from)))}; pointer-events: none`;
+		// The thumb is 16 pixels long.
 		expect(bodyOf(`${ACROSS_SMALL} ${THUMB}::before`, bars)).toBe(
-			side("right", 10, ...run(22, 32)),
+			besideOf("before", columnsOf(art, ...run(22, 32)), 16, 11),
 		);
 		expect(bodyOf(`${ACROSS_SMALL} ${THUMB}::after`, bars)).toBe(
-			side("left", 10, ...run(11, 21)),
+			besideOf("after", columnsOf(art, ...run(11, 21)), 16, 11),
 		);
 		expect(bodyOf(`${ACROSS_SMALL} ${THUMB}`, bars)).toContain(
 			"; border-width: 0",
 		);
-		expect(bodyOf(ACROSS_SMALL, bars)).toBe("isolation: isolate");
+		expect(bodyOf(ACROSS_SMALL, bars)).toBe(
+			"container-type: inline-size; contain-intrinsic-width: 22px",
+		);
 		expect(selectorsOf(bars)).not.toContain(
 			`${scope} ${DOWN_SMALL} ${THUMB}::before`,
 		);
@@ -1271,6 +1550,23 @@ describe("the small bars", () => {
 		expect(bodyOf(`${ACROSS_SMALL} ${START}`, bars)).toBe(
 			`order: 10; ${sprite(urlOf(box))}`,
 		);
+	});
+
+	it("draws no pattern under an icon", async () => {
+		const { bars } = await convertFork(
+			shortened(range(-8270, -8267), 11),
+			cleared(-8268, "x", [5]),
+			renumbered(ICS8, { [-16455]: -10202 }),
+			renumbered(ICS_MASK, { [-16455]: -10202 }),
+			renumbered(PPAT, { [-10080]: -8268 }),
+		);
+		expect(bodyOf(`${ACROSS_SMALL} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), "0 10px 0 10px"),
+		);
+		for (const arrow of [START, END])
+			expect(selectorsOf(bars)).not.toContain(
+				`${scope} ${ACROSS_SMALL} ${arrow}::before`,
+			);
 	});
 
 	it("resets what Platinum paints on a small bar", () => {
@@ -1551,7 +1847,7 @@ describe("a pair of arrows at each end", () => {
 		const twin = columnsOf(rest, ...run(15, 31));
 		paste(twin, columnsOf(pressed, 30), 15, 0);
 		expect(bodyOf(`${held} ${END_TWIN}`, bars)).toBe(sprite(urlOf(twin)));
-		expect(selectorsOf(bars)).not.toContain(`${scope}${held} ${START}`);
+		expect(hasRule(`${scope}${held} ${START}`, bars)).toBe(false);
 	});
 
 	// Kaleidoscope looks for the pattern under the double-headed art's id, then
@@ -1574,9 +1870,73 @@ describe("a pair of arrows at each end", () => {
 		);
 		const bar =
 			size === "small" ? `${SMALL} .classicyScrollBarHorizontal` : HORIZONTAL;
-		expect(bodyOf(`${DOUBLE} ${bar}`, bars)).toBe(
-			`background: ${urlOf(patternOf(-10080))}; image-rendering: pixelated`,
+		const arrows = size === "small" ? 20 : 30;
+		expect(bodyOf(`${DOUBLE} ${bar}`, bars)).toBe("isolation: isolate");
+		expect(bodyOf(`${DOUBLE} ${bar} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), `0 ${arrows}px 0 ${arrows}px`),
 		);
+	});
+
+	// A column of each of the four arrows is clear, at rest and held.
+	const CLEAR_ARROWS = [-8282, -8281].map((id) =>
+		cleared(id, "x", [7, 22, 40, 55]),
+	);
+	/** Where the arrows are on a bar that runs across, each 15 pixels long. */
+	const ARROW_CLIPS = [
+		[START, "0 calc(100% - 15px) 0 0", 0],
+		[END_TWIN, "0 calc(100% - 30px) 0 15px", 15],
+		[START_TWIN, "0 15px 0 calc(100% - 30px)", 32],
+		[END, "0 0 0 calc(100% - 15px)", 48],
+	] as const;
+
+	it("keeps the pattern of each arrow while another part is held", async () => {
+		const { bars } = await convertFork(
+			...CLEAR_ARROWS,
+			renumbered(PPAT, { [-10080]: -8282, [-10079]: -8281 }),
+		);
+		for (const [arrow, clip] of ARROW_CLIPS) {
+			const part = `${DOUBLE} ${HORIZONTAL} ${arrow}`;
+			expect(bodyOf(`${part}::before`, bars)).toBe(
+				groundOf(patternOf(-10080), clip),
+			);
+			expect(bodyOf(`${part}.pressed::before`, bars)).toBe(
+				groundOf(patternOf(-10079), clip),
+			);
+			const whileHeld = `${scope}${DOUBLE} ${HORIZONTAL}:has(.pressed, .dragging) ${arrow}::before`;
+			expect(hasRule(whileHeld, bars)).toBe(false);
+		}
+	});
+
+	it("draws the colors under the mask of the arrows without a pattern", async () => {
+		const { bars } = await convertFork(...CLEAR_ARROWS);
+		for (const [arrow, , at] of ARROW_CLIPS) {
+			const length = arrow === START || arrow === END ? 15 : 16;
+			const own = pieceOf(-8282, cell("x", at, length, 16));
+			expect(bodyOf(`${DOUBLE} ${HORIZONTAL} ${arrow}`, bars)).toContain(
+				`${sprite(own)}; width: ${length}px`,
+			);
+		}
+		expect(bars.rules.scheme).not.toContain("::before");
+	});
+
+	it("draws no pattern under the icons of a pair", async () => {
+		const { bars } = await convertForkWithout(
+			DOUBLE_FORMS,
+			sharing(-14333, [-8288, -8287, -8286]),
+			sharing(-14334, [-8285]),
+			cleared(-14333, "x", [7, 8]),
+			renumbered(ICS8, { [-16455]: -10202 }),
+			renumbered(ICS_MASK, { [-16455]: -10202 }),
+			renumbered(PPAT, { [-10080]: -8286 }),
+		);
+		const bar = `${DOUBLE} ${HORIZONTAL}`;
+		expect(bodyOf(`${bar} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), "0 30px 0 30px"),
+		);
+		for (const [arrow] of ARROW_CLIPS)
+			expect(selectorsOf(bars)).not.toContain(
+				`${scope}${bar} ${arrow}::before`,
+			);
 	});
 
 	it("takes back the pattern of the bar with single arrows", async () => {
@@ -1585,12 +1945,12 @@ describe("a pair of arrows at each end", () => {
 			cleared(-8287, "x", [15, 16, 17]),
 			renumbered(PPAT, { [-10080]: -8286, [-10079]: -8287 }),
 		);
-		expect(bodyOf(HORIZONTAL, bars)).toContain("url(");
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}::before`, bars)).toContain("url(");
 		// The double-headed art has no clear pixels.
-		expect(bodyOf(`${DOUBLE} ${HORIZONTAL}`, bars)).toBe("background: none");
-		expect(bodyOf(`${DOUBLE} .classicyScrollBar.fits${HORIZONTAL}`, bars)).toBe(
-			"background: none",
-		);
+		for (const bar of [HORIZONTAL, `.classicyScrollBar.fits${HORIZONTAL}`])
+			expect(bodyOf(`${DOUBLE} ${bar} ${TRACK}::before`, bars)).toBe(
+				"content: none",
+			);
 	});
 
 	it("draws the track's ends beside the thumb", async () => {
@@ -1602,27 +1962,17 @@ describe("a pair of arrows at each end", () => {
 			new ArtStore(),
 		);
 		const bar = `${DOUBLE} ${HORIZONTAL}`;
-		const side = (away: string, ...from: number[]) =>
-			`content: ""; position: absolute; ${away}: 100%; width: ${from.length}px; top: 0; height: 100%; ${sprite(urlOf(columnsOf(art, ...from)))}; pointer-events: none`;
-		// The thumb covers columns 39 and 30, next to it.
+		// The thumb is 23 pixels long, and covers columns 39 and 30, next to it.
 		expect(bodyOf(`${bar} ${THUMB}::before`, bars)).toBe(
-			side("right", 36, 37, 38),
+			besideOf("before", columnsOf(art, 36, 37, 38), 23, 31),
 		);
 		expect(bodyOf(`${bar} ${THUMB}::after`, bars)).toBe(
-			side("left", 31, 32, 33, 34),
+			besideOf("after", columnsOf(art, 31, 32, 33, 34), 23, 31),
 		);
 		expect(bodyOf(`${bar} ${THUMB}`, bars)).toBe("border-width: 0");
-		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
-		// All four arrows are over what the track is too short for.
-		expect(
-			rulesOf(bars.rules.scheme).find(
-				({ selector }) =>
-					selector ===
-					[START, END_TWIN, START_TWIN, END]
-						.map((arrow) => `${scope}${bar} ${arrow}`)
-						.join(", "),
-			)?.body,
-		).toBe("position: relative; z-index: 1");
+		expect(bodyOf(bar, bars)).toBe(
+			"container-type: inline-size; contain-intrinsic-width: 62px",
+		);
 	});
 
 	it("takes back the ends of the bar with single arrows", async () => {
@@ -1634,6 +1984,9 @@ describe("a pair of arrows at each end", () => {
 				"content: none",
 			);
 		}
+		expect(bodyOf(`${DOUBLE} ${HORIZONTAL}`, bars)).toBe(
+			"container-type: normal; contain-intrinsic-width: none",
+		);
 	});
 
 	// Both arrows of an end are icons, in boxes that share a line. The track lies
