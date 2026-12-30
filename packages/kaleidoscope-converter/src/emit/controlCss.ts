@@ -105,16 +105,19 @@ export function sliceLayers(
 
 /**
  * The declarations that draw a nine-slice on the element's border box, as
- * `drawNineSlice` does. `image-rendering` is inherited: an element that holds
- * pictures of its own has to set it back for them.
+ * `drawNineSlice` does, over the layers in `under`. `image-rendering` is
+ * inherited: an element that holds pictures of its own has to set it back for
+ * them.
  */
 export function sliceDeclarations(
 	slice: NineSlice,
 	art: ArtStore,
 	name: string,
+	under: readonly string[] = [],
 ): string[] {
+	const layers = [...sliceLayers(slice, art, name), ...under];
 	return [
-		`background: ${sliceLayers(slice, art, name).join(", ") || "none"}`,
+		`background: ${layers.join(", ") || "none"}`,
 		"background-origin: border-box",
 		"background-clip: border-box",
 		"image-rendering: pixelated",

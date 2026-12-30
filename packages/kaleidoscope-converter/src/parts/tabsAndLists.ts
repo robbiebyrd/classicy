@@ -1,4 +1,5 @@
 import {
+	composeHeaderSurface,
 	composeListHeader,
 	composeTab,
 	type PixelBuffer,
@@ -18,6 +19,7 @@ import {
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules, type Rules } from "../emit/sheet.ts";
 import { BODY_PATTERN_REASON, faceOf } from "../models/face.ts";
+import { layOver } from "../models/fills.ts";
 import {
 	drawNineSlice,
 	fitNineSlice,
@@ -127,6 +129,9 @@ const NO_COLOR = "the scheme has no color for it";
 /** Why a part with a tiled form and rounded corners is `approximate`. */
 export const TILES_REASON =
 	"the tiles of the art show through its clear pixels";
+/** Why a header band with a pattern and clear pixels in its art is `approximate`. */
+export const SHOWN_PATTERN_REASON =
+	"the pattern shows through the art's clear pixels";
 /** Why a list whose divider has a pattern is `approximate`. */
 export const DIVIDER_PATTERN_REASON =
 	"the divider's pattern is not drawn; its background color is used";
@@ -202,6 +207,18 @@ const showsTiles = ({ slice }: State) => {
 	return !equalImages(drawNineSlice(slice, image.width, image.height), image);
 };
 
+/** The report of a part that has not all its forms; `null` for one that has. */
+function borrowedReport(part: string, states: States): PartReport | null {
+	for (const [name, { from }] of states)
+		if (from !== name)
+			return {
+				part,
+				status: "approximate",
+				reason: BORROWED_REASON(name, from),
+			};
+	return null;
+}
+
 /**
  * Approximate when a form is borrowed, when one has a pattern in its body, which
  * is not drawn, when tiles show where the art is clear, or when a drawing
@@ -213,15 +230,8 @@ function reportOf(
 	states: States,
 	checks: Check[] = [],
 ): PartReport {
-	const borrowed = [...states].find(([name, { from }]) => from !== name);
-	if (borrowed) {
-		const [name, { from }] = borrowed;
-		return {
-			part,
-			status: "approximate",
-			reason: BORROWED_REASON(name, from),
-		};
-	}
+	const borrowed = borrowedReport(part, states);
+	if (borrowed) return borrowed;
 	if ([...states.values()].some(({ form }) => form.element.bodyPattern))
 		return { part, status: "approximate", reason: BODY_PATTERN_REASON };
 	const report = partReport(part, checks);
@@ -508,7 +518,7 @@ async function convertTabs(
 	};
 }
 
-// ---- The pane and the header band -----------------------------------------
+// ---- The pane -------------------------------------------------------------
 
 /** An element's art by its own record, without the pixels no one sees. */
 const recorded = (form: Form) =>
@@ -574,15 +584,153 @@ function convertPane(
 	};
 }
 
+// ---- The header band -------------------------------------------------------
+
+/** Whether a pattern starts from the right end of its box, and from its foot. */
+type Corner = readonly [right: boolean, bottom: boolean];
+/**
+ * The corner that an element's pattern starts from, by the mode of its record.
+ * Mode 0 is the corner of the window's contents, where the band under a title
+ * bar lies; the status bar, which has no form of its own, starts anew there.
+ */
+const PATTERN_CORNERS: Readonly<Record<number, Corner>> = {
+	2: [true, false],
+	3: [false, true],
+	4: [true, true],
+};
+
+/** A form of the band: its art, and the pattern that shows in its body. */
+interface BandState extends State {
+	/** The commonest color behind its text. */
+	color: Color | undefined;
+	pattern: { image: Image; corner: Corner } | null;
+}
+
+function bandStates(
+	source: SchemeSource,
+): ReadonlyMap<string, BandState> | null {
+	const states = statesOf(source, HEADER, (form) => {
+		const ground = groundOf(source, form);
+		const face = faceOf(form, ground?.pattern ? null : ground?.color);
+		return sliceFromRecord(face, form.element.slice ?? null);
+	});
+	if (!states) return null;
+	const bands = new Map<string, BandState>();
+	for (const [name, state] of states) {
+		const { color, pattern } = groundOf(source, state.form) ?? {};
+		const { mode = 0 } = state.form.element.bodyRequest ?? {};
+		const corner = PATTERN_CORNERS[mode] ?? [false, false];
+		bands.set(name, {
+			...state,
+			color,
+			pattern: pattern ? { image: pattern, corner } : null,
+		});
+	}
+	return bands;
+}
+
+/** Whether a form's art has a clear pixel. */
+const hasClear = ({ form: { image } }: State) =>
+	image.data.some((value, i) => i % 4 === 3 && value === 0);
+
+/** Draws a form of the band as its rule has the page draw it. */
+function drawBand(
+	{ slice, pattern }: BandState,
+	width: number,
+	height: number,
+): Image {
+	const art = drawNineSlice(slice, width, height);
+	if (!pattern) return art;
+	const { image, corner } = pattern;
+	const [right, bottom] = corner;
+	const drawn = createImage(width, height);
+	const startX = right ? (width % image.width) - image.width : 0;
+	const startY = bottom ? (height % image.height) - image.height : 0;
+	for (let y = startY; y < height; y += image.height)
+		for (let x = startX; x < width; x += image.width) paste(drawn, image, x, y);
+	layOver(drawn, art, 0, 0);
+	return drawn;
+}
+
+/** The band is cut by its record, and fitted at no size. */
+const BAND_SIZES = [
+	[200, 24],
+	[131, 21],
+	[333, 40],
+] as const;
+/** Scriptoscope's name for a form: whether the window is active. */
+const BAND_DRAW_STATES: Readonly<Record<string, number>> = {
+	normal: 1,
+	dimmed: 0,
+};
+
+/**
+ * Compares each form of the band with Scriptoscope's drawing, which it makes
+ * only when told where the band and its pattern lie and that nothing clips it.
+ * Unchecked where it refuses to draw one, with its word for why, unless another
+ * form is known to differ.
+ */
+async function bandReport(
+	{ owned }: SchemeSource,
+	states: ReadonlyMap<string, BandState>,
+): Promise<PartReport> {
+	const { part } = HEADER;
+	const borrowed = borrowedReport(part, states);
+	if (borrowed) return borrowed;
+
+	const checks: Check[] = [];
+	let unchecked: string | null = null;
+	for (const [name, state] of states) {
+		let refusal = "";
+		const composed = new Map<string, Image | null>();
+		for (const [width, height] of BAND_SIZES)
+			composed.set(
+				`${width}x${height}`,
+				await tryCompose(async () => {
+					const result = await composeHeaderSurface(owned, {
+						kind: "window-header",
+						width,
+						height,
+						drawState: BAND_DRAW_STATES[name],
+						compositionContext: {
+							controlOrigin: [0, 0],
+							portOrigin: [0, 0],
+							patternOrigin: { status: "known", offset: [0, 0] },
+							clip: { kind: "unbounded" },
+						},
+					});
+					if (result.status === "rendered") return result.buffer;
+					refusal = `: ${result.reason}`;
+					throw new Error(result.reason);
+				}),
+			);
+		const check = checkDrawn(
+			(width, height) => drawBand(state, width, height),
+			(width, height) => composed.get(`${width}x${height}`) ?? null,
+			BAND_SIZES,
+		);
+		if (!check) unchecked ??= UNCHECKED_REASON + refusal;
+		else if (check.status === "approximate" && state.pattern && hasClear(state))
+			checks.push({ ...check, reason: SHOWN_PATTERN_REASON });
+		else if (check.status === "approximate" && showsTiles(state))
+			checks.push({ ...check, reason: TILES_REASON });
+		else checks.push(check);
+	}
+	const report = partReport(part, checks);
+	return report.status === "exact" && unchecked
+		? { part, status: "unchecked", reason: unchecked }
+		: report;
+}
+
 /** The band under a title bar, and the status bar under the contents. */
-function convertHeader(
+async function convertHeader(
 	source: SchemeSource,
 	scope: string,
 	art: ArtStore,
-): Converted {
+): Promise<Converted> {
 	const { part } = HEADER;
 	const band = ".classicyWindowHeader";
-	const states = statesOf(source, HEADER, recorded);
+	const states = bandStates(source);
 	if (!states)
 		return notConverted(part, NO_ART, {
 			// The outer line of Platinum's would lie over the window's frame, which
@@ -590,6 +738,12 @@ function convertHeader(
 			reset: rule(scope, band, ["box-shadow: none"]),
 			scheme: "",
 		});
+	const layersOf = ({ pattern, from }: BandState) => {
+		if (!pattern) return [];
+		const [x, y] = pattern.corner.map((atEnd) => (atEnd ? "100%" : "0"));
+		const url = art.add(`window-header-${from}-pattern`, pattern.image);
+		return [`${url} ${x} ${y} repeat`];
+	};
 	return {
 		rules: {
 			reset:
@@ -597,16 +751,30 @@ function convertHeader(
 				rule(scope, `${band}::before, ${band}::after`, ["content: none"]),
 			scheme:
 				[...states]
-					.map(([name, { slice, form, from }]) =>
+					.map(([name, state]) =>
 						rule(scope, name === "dimmed" ? `${band}Dimmed` : band, [
-							...sliceDeclarations(slice, art, `window-header-${from}`),
-							...colorOf(form),
+							...sliceDeclarations(
+								state.slice,
+								art,
+								`window-header-${state.from}`,
+								layersOf(state),
+							),
+							...colorOf(state.form, state.color),
 						]),
 					)
 					.join("") + smoothContents(scope, band),
 		},
-		reports: [reportOf(part, states)],
-		models: [modelOf(part, states)],
+		reports: [await bandReport(source, states)],
+		models: [
+			{
+				part,
+				states: [...states.keys()],
+				draw: (name, width, height) => {
+					const state = states.get(name);
+					return state ? drawBand(state, width, height) : null;
+				},
+			},
+		],
 		measurements: {},
 	};
 }
