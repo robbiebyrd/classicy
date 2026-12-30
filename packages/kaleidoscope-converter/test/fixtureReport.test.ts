@@ -17,13 +17,11 @@ const NO_ART = "the scheme has no art for it";
 
 /** Drawn, with nothing to compare the drawing with. */
 const UNCHECKED = [
-	"bevel-button.large",
 	"scroll-bar.small",
 	"scroll-bar.double",
 	"tabs.large",
 	"tabs.small",
 	"tabs.pane",
-	"window.header",
 	"menu-bar",
 	"menu",
 	"menu.solo",
@@ -40,10 +38,31 @@ const NOT_CONVERTED = {
 	"window.zoom-alternate": NO_ART,
 	"checkbox.alternate": NO_ART,
 	"dialog.colors": "the scheme has no color for it",
+	"alert.colors": "the scheme has no color for it",
 };
 
 /** The parts of the theme, which has no row in `PARTS`. */
 const THEME_PARTS = ["theme.colors", "desktop.pattern"];
+
+/** The exact parts that are copied or read, not drawn, so no pixel is counted. */
+const NOT_COUNTED = [
+	"window.document.grow-box",
+	"window.movable-modal.grow-box",
+	"checkbox",
+	"radio",
+	"little-arrows",
+	"disclosure",
+	"list.colors",
+	"desktop.text",
+	...THEME_PARTS,
+];
+
+/** The one element of the scheme that no part reads. */
+const OTHER_ELEMENT = {
+	part: "other-elements#128",
+	status: "unused",
+	reason: 'an element that no part reads, "About Box Icon"',
+};
 
 /** The rows of the controls, the menus and the colors. */
 const ELEMENT_ROWS = PARTS.flatMap(({ rows }) => rows);
@@ -153,6 +172,7 @@ it("reports every other part as exact", async () => {
 		"button.default-ring",
 		"bevel-button.small",
 		"bevel-button.normal",
+		"bevel-button.large",
 		"checkbox",
 		"radio",
 		"little-arrows",
@@ -167,23 +187,31 @@ it("reports every other part as exact", async () => {
 		"slider.vertical",
 		"progress",
 		"progress.indeterminate",
+		"window.header",
 		"list.header",
 		"list.colors",
 		"desktop.text",
 		...THEME_PARTS,
 	]);
+	// A part that loses its check has no count, and must not pass as exact.
+	const uncounted = others.filter((each) => each.differingPixels === undefined);
+	expect(uncounted.map(({ part }) => part)).toEqual(NOT_COUNTED);
 	for (const { part, differingPixels } of others)
-		expect(differingPixels ?? 0, part).toBe(0);
+		if (!NOT_COUNTED.includes(part)) expect(differingPixels, part).toBe(0);
 });
 
 it("names every unused form from a row", async () => {
 	const forms = ELEMENT_ROWS.flatMap((row) =>
 		Object.keys(row.unused).map((form) => `${row.part}#${form}`),
 	);
-	const unused = (await partsWith("unused")).map(({ part }) => part);
-	expect(unused.filter((part) => !forms.includes(part))).toEqual([]);
+	const parts = await partsWith("unused");
+	const unused = parts.filter(({ part }) => part !== OTHER_ELEMENT.part);
+	expect(unused.filter(({ part }) => !forms.includes(part))).toEqual([]);
 	// The ghost thumbs, which Classicy has no use for.
 	expect(unused).toHaveLength(4);
+	expect(parts.filter((each) => !unused.includes(each))).toEqual([
+		OTHER_ELEMENT,
+	]);
 });
 
 it("has a report entry for every row of the table", async () => {
@@ -199,6 +227,7 @@ it("has a report entry for every row of the table", async () => {
 		...WINDOW_ROWS.map(({ part }) => part),
 		...ELEMENT_ROWS.map(({ part }) => part),
 		...THEME_PARTS,
+		"other-elements",
 	]);
 });
 
@@ -232,19 +261,27 @@ it("writes only ASCII, scoped, unforced CSS", async () => {
 	]);
 
 	for (const layer of layers.slice(1)) {
-		const heads = blocksOf(layer.body).map((rule) => rule.head);
-		const scoped = heads.filter((rule) => !rule.startsWith("@"));
+		const blocks = blocksOf(layer.body);
+		const heads = blocks.map((rule) => rule.head);
+		const scoped = [
+			...heads.filter((rule) => !rule.startsWith("@")),
+			// The rules in a media query are the package's as well.
+			...blocks
+				.filter((rule) => rule.head.startsWith("@media"))
+				.flatMap((query) => blocksOf(query.body).map((rule) => rule.head)),
+		];
 		expect(scoped, layer.head).not.toEqual([]);
 		expect(
 			scoped.flatMap(selectorsOf).filter((each) => !each.startsWith(SCOPE)),
 		).toEqual([]);
-		// An at-rule takes no scope: its name holds the id.
+		// An at-rule takes no scope: its name holds the id, if it has one.
 		expect(heads.filter((rule) => rule.startsWith("@"))).toEqual(
 			layer.head === "@layer scheme"
 				? [
 						`@property --${ID}-triangle-turn`,
 						`@keyframes ${ID}-progress`,
 						`@keyframes ${ID}-progress-inactive`,
+						"@media (resolution: 1dppx)",
 					]
 				: [],
 		);

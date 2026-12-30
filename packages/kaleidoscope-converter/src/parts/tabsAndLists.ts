@@ -1,4 +1,5 @@
 import {
+	composeHeaderSurface,
 	composeListHeader,
 	composeTab,
 	type PixelBuffer,
@@ -18,6 +19,7 @@ import {
 } from "../emit/controlCss.ts";
 import { type ArtStore, mergeRules, type Rules } from "../emit/sheet.ts";
 import { BODY_PATTERN_REASON, faceOf } from "../models/face.ts";
+import { layOver } from "../models/fills.ts";
 import {
 	drawNineSlice,
 	fitNineSlice,
@@ -38,6 +40,7 @@ import {
 import {
 	createImage,
 	crop,
+	dataUri,
 	equalImages,
 	type Image,
 	paste,
@@ -102,6 +105,11 @@ const DIALOG_COLORS: ElementRow = {
 	// The core draws a modal window as active, whatever has the focus.
 	unused: { inactive: -9775 },
 };
+const ALERT_COLORS: ElementRow = {
+	part: "alert.colors",
+	forms: { active: -9774 },
+	unused: { inactive: -9773 },
+};
 
 /** The tabs, the window header, the lists and the colors, in table order. */
 export const TAB_AND_LIST_ROWS: readonly ElementRow[] = [
@@ -113,6 +121,7 @@ export const TAB_AND_LIST_ROWS: readonly ElementRow[] = [
 	LIST_COLORS,
 	DESKTOP_TEXT,
 	DIALOG_COLORS,
+	ALERT_COLORS,
 ];
 
 const NO_ART = "the scheme has no art for it";
@@ -120,6 +129,15 @@ const NO_COLOR = "the scheme has no color for it";
 /** Why a part with a tiled form and rounded corners is `approximate`. */
 export const TILES_REASON =
 	"the tiles of the art show through its clear pixels";
+/** Why a header band with a pattern and clear pixels in its art is `approximate`. */
+export const SHOWN_PATTERN_REASON =
+	"the pattern shows through the art's clear pixels";
+/** Why a list whose divider has a pattern is `approximate`. */
+export const DIVIDER_PATTERN_REASON =
+	"the divider's pattern is not drawn; its background color is used";
+/** Why a dialog's or an alert's color that is a pattern is `approximate`. */
+export const TITLE_PATTERN_REASON =
+	"the pattern starts anew behind a group box's title";
 
 const notConverted = (
 	part: string,
@@ -189,6 +207,18 @@ const showsTiles = ({ slice }: State) => {
 	return !equalImages(drawNineSlice(slice, image.width, image.height), image);
 };
 
+/** The report of a part that has not all its forms; `null` for one that has. */
+function borrowedReport(part: string, states: States): PartReport | null {
+	for (const [name, { from }] of states)
+		if (from !== name)
+			return {
+				part,
+				status: "approximate",
+				reason: BORROWED_REASON(name, from),
+			};
+	return null;
+}
+
 /**
  * Approximate when a form is borrowed, when one has a pattern in its body, which
  * is not drawn, when tiles show where the art is clear, or when a drawing
@@ -200,15 +230,8 @@ function reportOf(
 	states: States,
 	checks: Check[] = [],
 ): PartReport {
-	const borrowed = [...states].find(([name, { from }]) => from !== name);
-	if (borrowed) {
-		const [name, { from }] = borrowed;
-		return {
-			part,
-			status: "approximate",
-			reason: BORROWED_REASON(name, from),
-		};
-	}
+	const borrowed = borrowedReport(part, states);
+	if (borrowed) return borrowed;
 	if ([...states.values()].some(({ form }) => form.element.bodyPattern))
 		return { part, status: "approximate", reason: BODY_PATTERN_REASON };
 	const report = partReport(part, checks);
@@ -228,13 +251,68 @@ const modelOf = (part: string, states: States): PartModel => ({
 	},
 });
 
-const colorOf = (form: Form | null): string[] => {
-	const color = textColor(form);
-	return color ? [`color: ${color}`] : [];
-};
+type Color = ArrayLike<number>;
 
-const rgb = (color: ArrayLike<number>) =>
-	`rgb(${Array.from(color).slice(0, 3).join(" ")})`;
+const rgb = (color: Color) => `rgb(${Array.from(color).slice(0, 3).join(" ")})`;
+
+/**
+ * The color that a form's text lies on, where its face is drawn in the one its
+ * record points at. `null` for a form without one, or whose face is clear.
+ */
+export function faceColor(form: Form | null): Color | null {
+	const { bgAnchor, colorSamples } = form?.element ?? {};
+	const color = colorSamples?.background?.displayRgb;
+	if (!form || !bgAnchor || !color) return null;
+	const [x, y] = bgAnchor;
+	return crop(form.image, { x, y, w: 1, h: 1 }).data[3] ? color : null;
+}
+
+/**
+ * The declaration of a form's text color, for text on `ground`. None where the
+ * sample is the ground's own color: the scheme's author pointed at no text, and
+ * the words would not be seen.
+ */
+export function colorOf(form: Form | null, ground = faceColor(form)): string[] {
+	const color = textColor(form);
+	return color && !(ground && color === rgb(ground)) ? [`color: ${color}`] : [];
+}
+
+/**
+ * Elements that keep a light face of Platinum's, or can, and take the color of
+ * the text around them, which is black there.
+ */
+const OWN_FACES = [
+	".classicyButton:not(:active, :disabled, .pressed, .classicyButtonKeyActive)",
+	".classicyTableContainer",
+	".classicyTableDetachedHeader",
+	".classicyTextEditorHolder",
+	'.classicyRichTextEditor [role="toolbar"]',
+	".classicyTreeFramed",
+	".classicyFileOpenDialogWell",
+	".classicyNavDialogList",
+	".classicyNavBrowserHeader > button",
+	".classicyImageWell",
+	".classicySpinner",
+	".classicyDatePicker",
+	".classicyTimePicker",
+	".classicyAssistantHeader",
+	".classicyAssistantBody",
+	".classicyAssistantFooter",
+	".classicyPagerPage",
+];
+
+/**
+ * Keeps the text on those faces black where `parent` has a color of the
+ * scheme's. In the reset, so that a color the scheme has for one of them wins.
+ */
+const keepOwnFaces = (
+	scope: string,
+	parent: string,
+	faces: readonly string[] = OWN_FACES,
+) =>
+	rule(scope, faces.map((face) => `${parent} ${face}`).join(", "), [
+		"color: var(--color-black)",
+	]);
 
 // ---- Tabs -----------------------------------------------------------------
 
@@ -440,7 +518,7 @@ async function convertTabs(
 	};
 }
 
-// ---- The pane and the header band -----------------------------------------
+// ---- The pane -------------------------------------------------------------
 
 /** An element's art by its own record, without the pixels no one sees. */
 const recorded = (form: Form) =>
@@ -468,6 +546,9 @@ function convertPane(
 		largeDisabled: `${dimmed} ${holder}`,
 		smallDisabled: `${dimmed} ${SMALL} ${holder}`,
 	};
+	const hasText = [...states.values()].some(
+		({ form }) => colorOf(form).length > 0,
+	);
 	return {
 		rules: {
 			reset:
@@ -475,16 +556,21 @@ function convertPane(
 				// The page shown in the pane.
 				rule(scope, ".classicyTabActiveContent", [
 					"background-color: transparent",
-				]),
+				]) +
+				(hasText ? keepOwnFaces(scope, holder) : ""),
 			scheme:
 				[...states]
 					.map(
 						([name, state]) =>
-							rule(
-								scope,
-								selectors[name],
-								sliceDeclarations(state.slice, art, `tabs-pane-${state.from}`),
-							) +
+							rule(scope, selectors[name], [
+								...sliceDeclarations(
+									state.slice,
+									art,
+									`tabs-pane-${state.from}`,
+								),
+								// The labels and the titles in the pane inherit it.
+								...colorOf(state.form),
+							]) +
 							// The title hides the box's line behind it.
 							rule(scope, `${selectors[name]} .classicyControlGroupLegend`, [
 								`background-color: ${middleOf(state)}`,
@@ -498,15 +584,153 @@ function convertPane(
 	};
 }
 
+// ---- The header band -------------------------------------------------------
+
+/** Whether a pattern starts from the right end of its box, and from its foot. */
+type Corner = readonly [right: boolean, bottom: boolean];
+/**
+ * The corner that an element's pattern starts from, by the mode of its record.
+ * Mode 0 is the corner of the window's contents, where the band under a title
+ * bar lies; the status bar, which has no form of its own, starts anew there.
+ */
+const PATTERN_CORNERS: Readonly<Record<number, Corner>> = {
+	2: [true, false],
+	3: [false, true],
+	4: [true, true],
+};
+
+/** A form of the band: its art, and the pattern that shows in its body. */
+interface BandState extends State {
+	/** The commonest color behind its text. */
+	color: Color | undefined;
+	pattern: { image: Image; corner: Corner } | null;
+}
+
+function bandStates(
+	source: SchemeSource,
+): ReadonlyMap<string, BandState> | null {
+	const states = statesOf(source, HEADER, (form) => {
+		const ground = groundOf(source, form);
+		const face = faceOf(form, ground?.pattern ? null : ground?.color);
+		return sliceFromRecord(face, form.element.slice ?? null);
+	});
+	if (!states) return null;
+	const bands = new Map<string, BandState>();
+	for (const [name, state] of states) {
+		const { color, pattern } = groundOf(source, state.form) ?? {};
+		const { mode = 0 } = state.form.element.bodyRequest ?? {};
+		const corner = PATTERN_CORNERS[mode] ?? [false, false];
+		bands.set(name, {
+			...state,
+			color,
+			pattern: pattern ? { image: pattern, corner } : null,
+		});
+	}
+	return bands;
+}
+
+/** Whether a form's art has a clear pixel. */
+const hasClear = ({ form: { image } }: State) =>
+	image.data.some((value, i) => i % 4 === 3 && value === 0);
+
+/** Draws a form of the band as its rule has the page draw it. */
+function drawBand(
+	{ slice, pattern }: BandState,
+	width: number,
+	height: number,
+): Image {
+	const art = drawNineSlice(slice, width, height);
+	if (!pattern) return art;
+	const { image, corner } = pattern;
+	const [right, bottom] = corner;
+	const drawn = createImage(width, height);
+	const startX = right ? (width % image.width) - image.width : 0;
+	const startY = bottom ? (height % image.height) - image.height : 0;
+	for (let y = startY; y < height; y += image.height)
+		for (let x = startX; x < width; x += image.width) paste(drawn, image, x, y);
+	layOver(drawn, art, 0, 0);
+	return drawn;
+}
+
+/** The band is cut by its record, and fitted at no size. */
+const BAND_SIZES = [
+	[200, 24],
+	[131, 21],
+	[333, 40],
+] as const;
+/** Scriptoscope's name for a form: whether the window is active. */
+const BAND_DRAW_STATES: Readonly<Record<string, number>> = {
+	normal: 1,
+	dimmed: 0,
+};
+
+/**
+ * Compares each form of the band with Scriptoscope's drawing, which it makes
+ * only when told where the band and its pattern lie and that nothing clips it.
+ * Unchecked where it refuses to draw one, with its word for why, unless another
+ * form is known to differ.
+ */
+async function bandReport(
+	{ owned }: SchemeSource,
+	states: ReadonlyMap<string, BandState>,
+): Promise<PartReport> {
+	const { part } = HEADER;
+	const borrowed = borrowedReport(part, states);
+	if (borrowed) return borrowed;
+
+	const checks: Check[] = [];
+	let unchecked: string | null = null;
+	for (const [name, state] of states) {
+		let refusal = "";
+		const composed = new Map<string, Image | null>();
+		for (const [width, height] of BAND_SIZES)
+			composed.set(
+				`${width}x${height}`,
+				await tryCompose(async () => {
+					const result = await composeHeaderSurface(owned, {
+						kind: "window-header",
+						width,
+						height,
+						drawState: BAND_DRAW_STATES[name],
+						compositionContext: {
+							controlOrigin: [0, 0],
+							portOrigin: [0, 0],
+							patternOrigin: { status: "known", offset: [0, 0] },
+							clip: { kind: "unbounded" },
+						},
+					});
+					if (result.status === "rendered") return result.buffer;
+					refusal = `: ${result.reason}`;
+					throw new Error(result.reason);
+				}),
+			);
+		const check = checkDrawn(
+			(width, height) => drawBand(state, width, height),
+			(width, height) => composed.get(`${width}x${height}`) ?? null,
+			BAND_SIZES,
+		);
+		if (!check) unchecked ??= UNCHECKED_REASON + refusal;
+		else if (check.status === "approximate" && state.pattern && hasClear(state))
+			checks.push({ ...check, reason: SHOWN_PATTERN_REASON });
+		else if (check.status === "approximate" && showsTiles(state))
+			checks.push({ ...check, reason: TILES_REASON });
+		else checks.push(check);
+	}
+	const report = partReport(part, checks);
+	return report.status === "exact" && unchecked
+		? { part, status: "unchecked", reason: unchecked }
+		: report;
+}
+
 /** The band under a title bar, and the status bar under the contents. */
-function convertHeader(
+async function convertHeader(
 	source: SchemeSource,
 	scope: string,
 	art: ArtStore,
-): Converted {
+): Promise<Converted> {
 	const { part } = HEADER;
 	const band = ".classicyWindowHeader";
-	const states = statesOf(source, HEADER, recorded);
+	const states = bandStates(source);
 	if (!states)
 		return notConverted(part, NO_ART, {
 			// The outer line of Platinum's would lie over the window's frame, which
@@ -514,6 +738,12 @@ function convertHeader(
 			reset: rule(scope, band, ["box-shadow: none"]),
 			scheme: "",
 		});
+	const layersOf = ({ pattern, from }: BandState) => {
+		if (!pattern) return [];
+		const [x, y] = pattern.corner.map((atEnd) => (atEnd ? "100%" : "0"));
+		const url = art.add(`window-header-${from}-pattern`, pattern.image);
+		return [`${url} ${x} ${y} repeat`];
+	};
 	return {
 		rules: {
 			reset:
@@ -521,16 +751,30 @@ function convertHeader(
 				rule(scope, `${band}::before, ${band}::after`, ["content: none"]),
 			scheme:
 				[...states]
-					.map(([name, { slice, form, from }]) =>
+					.map(([name, state]) =>
 						rule(scope, name === "dimmed" ? `${band}Dimmed` : band, [
-							...sliceDeclarations(slice, art, `window-header-${from}`),
-							...colorOf(form),
+							...sliceDeclarations(
+								state.slice,
+								art,
+								`window-header-${state.from}`,
+								layersOf(state),
+							),
+							...colorOf(state.form, state.color),
 						]),
 					)
 					.join("") + smoothContents(scope, band),
 		},
-		reports: [reportOf(part, states)],
-		models: [modelOf(part, states)],
+		reports: [await bandReport(source, states)],
+		models: [
+			{
+				part,
+				states: [...states.keys()],
+				draw: (name, width, height) => {
+					const state = states.get(name);
+					return state ? drawBand(state, width, height) : null;
+				},
+			},
+		],
 		measurements: {},
 	};
 }
@@ -577,7 +821,9 @@ async function convertListHeader(
 	return {
 		rules: {
 			reset:
-				rule(scope, column, [...KEEP_BOX]) +
+				// A list's borders collapse, and the line of the first row would lie
+				// over the last line of the header. Only `hidden` removes it there.
+				rule(scope, column, [...KEEP_BOX, "border-bottom: hidden"]) +
 				// The row behind the cells.
 				rule(scope, ".classicyTableHeaderGroup", ["background: none"]),
 			scheme:
@@ -604,47 +850,133 @@ async function convertListHeader(
 	};
 }
 
-/** The background color an element's record points at. */
-const groundOf = (form: Form | null) =>
-	form?.element.colorSamples?.background?.displayRgb ?? null;
+/** What an element's record paints behind its text. */
+interface Ground {
+	/** The commonest color, where there is a pattern. */
+	color: Color;
+	/** `null` for a ground of one color. */
+	pattern: Image | null;
+}
 
-type Color = NonNullable<ReturnType<typeof groundOf>>;
+/** A picture's colors, the commonest first. */
+function colorsOf({ data }: Image): Color[] {
+	const counts = new Map<string, { color: Color; count: number }>();
+	for (let i = 0; i < data.length; i += 4) {
+		const color = data.subarray(i, i + 3);
+		const key = color.join();
+		const seen = counts.get(key);
+		if (seen) seen.count++;
+		else counts.set(key, { color, count: 1 });
+	}
+	return [...counts.values()]
+		.sort((a, b) => b.count - a.count)
+		.map(({ color }) => color);
+}
 
-/** The model of a color part: each state is one color at any size. */
+/**
+ * The ground of an element that is a color and no art. Kaleidoscope paints the
+ * pattern that the record names, and the color it points at where it names none.
+ */
+function groundOf(source: SchemeSource, form: Form | null): Ground | null {
+	const { bodyPattern, colorSamples } = form?.element ?? {};
+	const named =
+		bodyPattern && source.loaded.manifest.patterns?.[bodyPattern]?.asset;
+	const pattern = named ? source.asset(named) : null;
+	const [main, other] = pattern ? colorsOf(pattern) : [];
+	if (main) return { color: main, pattern: other ? pattern : null };
+	const color = colorSamples?.background?.displayRgb;
+	return color ? { color, pattern: null } : null;
+}
+
+const flat = (color: Color) => `background-color: ${rgb(color)}`;
+const CLEAR = "background-color: transparent";
+
+/** A ground on the whole of an element, from its corner. */
+const painted = (
+	{ color, pattern }: Ground,
+	art: ArtStore,
+	name: string,
+): string[] =>
+	pattern
+		? [
+				flat(color),
+				`background-image: ${art.add(name, pattern)}`,
+				"background-position: 0 0",
+				"background-size: auto",
+				"background-repeat: repeat",
+				"image-rendering: pixelated",
+			]
+		: [flat(color)];
+/** A pattern in a box that scrolls goes with what is in it. */
+const scrolled = ({ pattern }: Ground) =>
+	pattern ? ["background-attachment: local"] : [];
+
+/**
+ * A pattern in its own size, as a picture of any size: a background layer that
+ * is given one repeats no pattern in it.
+ */
+function tiles(pattern: Image, art: ArtStore, name: string): string {
+	// Kept as a file too, for a person to look at.
+	art.add(name, pattern);
+	const { width, height } = pattern;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg"><pattern id="p" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><image href="${dataUri(pattern)}" width="${width}" height="${height}" style="image-rendering:pixelated"/></pattern><rect width="100%" height="100%" fill="url(#p)"/></svg>`;
+	return `url("data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}")`;
+}
+
+/**
+ * The model of a color part: each state is one color, or a pattern from the
+ * state's corner, at any size.
+ */
 const colorModel = (
 	part: string,
-	colors: Record<string, Color | null>,
+	grounds: Record<string, Ground | null>,
 ): PartModel => ({
 	part,
-	states: Object.keys(colors).filter((state) => colors[state]),
+	states: Object.keys(grounds).filter((state) => grounds[state]),
 	draw: (state, width, height) => {
-		const color = Object.hasOwn(colors, state) ? colors[state] : null;
-		if (!color) return null;
+		const ground = Object.hasOwn(grounds, state) ? grounds[state] : null;
+		if (!ground) return null;
+		const { color, pattern } = ground;
 		const drawn: Image = createImage(width, height);
-		for (let i = 0; i < drawn.data.length; i += 4)
-			drawn.data.set([...color, 255], i);
+		if (pattern)
+			for (let y = 0; y < height; y += pattern.height)
+				for (let x = 0; x < width; x += pattern.width)
+					paste(drawn, pattern, x, y);
+		else
+			for (let i = 0; i < drawn.data.length; i += 4)
+				drawn.data.set([...Array.from(color), 255], i);
 		return drawn;
 	},
 });
 
-function convertListColors(source: SchemeSource, scope: string): Converted {
+function convertListColors(
+	source: SchemeSource,
+	scope: string,
+	art: ArtStore,
+): Converted {
 	const { part } = LIST_COLORS;
 	const forms = formsOf(source, LIST_COLORS);
-	const background = groundOf(forms.background);
-	const own = groundOf(forms.sort);
+	const background = groundOf(source, forms.background);
+	const own = groundOf(source, forms.sort);
 	const sort = own ?? background;
-	const divider = groundOf(forms.divider);
-	const iconView = groundOf(forms.iconView);
+	const divider = groundOf(source, forms.divider);
+	const iconView = groundOf(source, forms.iconView);
 	if (!sort && !divider && !iconView) return notConverted(part, NO_COLOR);
 
+	const list = ".classicyTableContainer";
 	const finderList = ".classicyFileBrowserViewTableContainer";
 	const row = "tr.classicyTableRow";
-	const text = colorOf(forms.background);
+	const text = colorOf(forms.background, background?.color);
 	let scheme = "";
 	if (background) {
-		const face = `background-color: ${rgb(background)}`;
+		// A pattern is the whole list's: the rows show it, and do not each start
+		// it anew.
+		const face = background.pattern ? CLEAR : flat(background.color);
 		scheme +=
-			rule(scope, ".classicyTableContainer", [face]) +
+			rule(scope, list, [
+				...painted(background, art, "list-background"),
+				...scrolled(background),
+			]) +
 			rule(scope, `${row}:not(.selected)`, [face, ...text]) +
 			// These highlight a selected row's name alone, and the core gives the
 			// row the face of the others.
@@ -652,8 +984,22 @@ function convertListColors(source: SchemeSource, scope: string): Converted {
 				scope,
 				`${finderList} ${row}.selected, .classicyFindFileResults .classicyFindFileResultsList ${row}.selected`,
 				[face, ...text],
-			) +
-			rule(scope, ".classicyScrollArea.classicyListBox:not(.disabled)", [face]);
+			);
+		const box = ".classicyListBox:not(.disabled)";
+		scheme += rule(scope, `.classicyScrollArea${box}`, [
+			flat(background.color),
+		]);
+		if (background.pattern) {
+			// The box's viewport paints the color of the box over it.
+			const viewport = `${box} .classicyListBoxViewport`;
+			scheme +=
+				rule(scope, viewport, [
+					...painted(background, art, "list-background"),
+					...scrolled(background),
+				]) +
+				smoothContents(scope, viewport) +
+				smoothContents(scope, list);
+		}
 		// An option inherits no color, and one of a disabled list has no class.
 		if (text.length > 0)
 			scheme += rule(
@@ -663,50 +1009,84 @@ function convertListColors(source: SchemeSource, scope: string): Converted {
 			);
 	}
 	if (sort) {
-		const color = rgb(sort);
+		const { color, pattern } = sort;
+		const cells = pattern ? CLEAR : flat(color);
+		// The rows are over the column's stripe.
+		if (pattern && !background?.pattern)
+			scheme += rule(
+				scope,
+				`${finderList} ${row}:not(.selected), ${finderList} ${row}.selected`,
+				[CLEAR],
+			);
+		// The column's stripe, from the list's top to below its last row.
+		const stripe = pattern
+			? tiles(pattern, art, "list-sort")
+			: `linear-gradient(${rgb(color)}, ${rgb(color)})`;
 		scheme +=
 			rule(scope, `${finderList} td.classicyTableCellSorted`, [
-				`background-color: ${color}`,
+				cells,
+				...(own ? colorOf(forms.sort, own.color) : []),
 			]) +
-			// The column's stripe below the last row.
-			rule(scope, `${finderList}.classicyTableContainer`, [
-				`background-image: linear-gradient(${color}, ${color})`,
-			]);
+			rule(
+				scope,
+				`${finderList}.classicyTableContainer`,
+				background?.pattern
+					? [
+							`background-image: ${stripe}, ${art.add("list-background", background.pattern)}`,
+							"background-position: var(--classicy-table-sorted-start) top, 0 0",
+							"background-size: var(--classicy-table-sorted-width) 100%, auto",
+							"background-repeat: no-repeat, repeat",
+						]
+					: [`background-image: ${stripe}`],
+			);
 	}
-	if (divider)
+	// The line is a border of the row's, which takes a color and no pattern.
+	const line =
+		divider?.pattern && forms.divider?.element.colorSamples?.background
+			? forms.divider.element.colorSamples.background.displayRgb
+			: divider?.color;
+	if (line)
 		scheme += rule(scope, row, [
-			`border-top-color: ${rgb(divider)}`,
-			`border-bottom-color: ${rgb(divider)}`,
+			`border-top-color: ${rgb(line)}`,
+			`border-bottom-color: ${rgb(line)}`,
 		]);
 	if (iconView) {
 		const view = ".classicyFileBrowserFill:not(.classicyFileBrowserFillList)";
-		const face = [`background-color: ${rgb(iconView)}`];
+		const face = painted(iconView, art, "icon-view");
 		scheme +=
 			rule(scope, view, face) +
 			// The view is as wide as the window, whose icons can go on past it.
 			rule(
 				scope,
 				`.classicyScrollAreaViewport:has(> .classicyWindowContentsInner > ${view})`,
-				face,
+				[...face, ...scrolled(iconView)],
 			);
 	}
 
-	const missing = Object.keys(forms).find((name) => !groundOf(forms[name]));
+	const missing = Object.entries({ background, sort: own, divider, iconView })
+		.filter(([, ground]) => !ground)
+		.map(([name]) => name)[0];
 	const reason =
 		missing === "sort" && background
 			? "no sort color; the background color is used"
-			: `no ${missing} color; Platinum's is kept`;
+			: missing
+				? `no ${missing} color; Platinum's is kept`
+				: divider?.pattern
+					? DIVIDER_PATTERN_REASON
+					: null;
+	// A pattern in the list starts at the list's corner, and no state is there.
+	const inList = (ground: Ground | null) => (ground?.pattern ? null : ground);
 	return {
 		rules: { reset: "", scheme },
 		reports: [
-			missing ? { part, status: "approximate", reason } : partReport(part, []),
+			reason ? { part, status: "approximate", reason } : partReport(part, []),
 		],
 		models: [
 			colorModel(part, {
-				background,
-				listBox: background,
-				sort,
-				divider,
+				background: inList(background),
+				listBox: inList(background),
+				sort: inList(sort),
+				divider: line ? { color: line, pattern: null } : null,
 				iconView,
 			}),
 		],
@@ -716,18 +1096,31 @@ function convertListColors(source: SchemeSource, scope: string): Converted {
 
 // ---- The desktop's text and the dialogs -----------------------------------
 
-function convertDesktopText(source: SchemeSource, scope: string): Converted {
+/** A ground as the value of `background`, which holds a pattern too. */
+const groundValue = (
+	{ color, pattern }: Ground,
+	art: ArtStore,
+	name: string,
+): string =>
+	pattern ? `${art.add(name, pattern)} 0 0 repeat ${rgb(color)}` : rgb(color);
+
+function convertDesktopText(
+	source: SchemeSource,
+	scope: string,
+	art: ArtStore,
+): Converted {
 	const { part } = DESKTOP_TEXT;
 	const { text } = formsOf(source, DESKTOP_TEXT);
-	const ground = groundOf(text);
+	const ground = groundOf(source, text);
 	if (!ground) return notConverted(part, NO_COLOR);
 	return {
 		rules: {
 			reset: "",
 			// The core draws the name of a selected icon.
 			scheme: rule(scope, ".classicyDesktopIcon:not(.selected) p", [
-				...colorOf(text),
-				`background: ${rgb(ground)}`,
+				...colorOf(text, ground.color),
+				`background: ${groundValue(ground, art, "desktop-text")}`,
+				...(ground.pattern ? ["background-origin: border-box"] : []),
 			]),
 		},
 		reports: [partReport(part, [])],
@@ -736,44 +1129,101 @@ function convertDesktopText(source: SchemeSource, scope: string): Converted {
 	};
 }
 
-/** The kinds of window that have a dialog's or an alert's color. */
-const MODALS = [
-	"window.movable-modal",
-	"window.dialog",
-	"window.alert",
-	"window.movable-alert",
-];
+/** The kinds of window that have a dialog's color. */
+const DIALOGS = ["window.movable-modal", "window.dialog"];
+/** Those that have an alert's. */
+const ALERTS = ["window.alert", "window.movable-alert"];
 /** Dialogs that set a face of their own. */
 const OWN_FACE =
 	":not(.finderOpenWithWindow, .finderOpenWithAlertWindow) .classicyWindowContentsModal";
+/** A window that was given a `backgroundColor`, which its contents hold. */
+const OWN_COLOR = '[style*="--classicy-window-contents-bg"]';
 
-function convertDialogColors(source: SchemeSource, scope: string): Converted {
-	const { part } = DIALOG_COLORS;
-	const ground = groundOf(formsOf(source, DIALOG_COLORS).active);
-	if (!ground) return notConverted(part, NO_COLOR);
+/** The colors of one element on the contents of these kinds of window. */
+function modalRules(
+	windows: readonly string[],
+	form: Form | null,
+	ground: Ground,
+	scope: string,
+	art: ArtStore,
+	name: string,
+): Rules {
 	const contents = WINDOW_ROWS.flatMap((row) =>
-		row.kind && MODALS.includes(row.part)
+		row.kind && windows.includes(row.part)
 			? [`${row.kind.selector}${OWN_FACE}`]
 			: [],
 	);
+	const all = (end: string) => contents.map((each) => each + end).join(", ");
 	// A window's own color, its `backgroundColor`, comes first.
+	const value = groundValue(ground, art, name);
 	const face = [
-		`background-color: var(--classicy-window-contents-bg, ${rgb(ground)})`,
+		`${ground.pattern ? "background" : "background-color"}: var(--classicy-window-contents-bg, ${value})`,
+		...(ground.pattern ? ["image-rendering: pixelated"] : []),
 	];
 	// The title of a group box hides the box's line; on a tab pane it has the
 	// pane's color.
 	const legend = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
+	// The words in the contents inherit it, the titles of group boxes too.
+	const text = colorOf(form, ground.color);
 	return {
-		rules: {
-			reset: "",
-			scheme:
-				rule(scope, contents.join(", "), face) +
-				rule(scope, contents.map((each) => each + legend).join(", "), face),
-		},
-		reports: [partReport(part, [])],
-		models: [],
-		measurements: {},
+		reset:
+			text.length > 0
+				? keepOwnFaces(scope, ".classicyWindowContentsModal", [
+						...OWN_FACES,
+						".classicyTabsHolder",
+					])
+				: "",
+		scheme:
+			rule(scope, contents.join(", "), face) +
+			(ground.pattern
+				? rule(scope, all(" > *"), ["image-rendering: auto"])
+				: "") +
+			(text.length > 0 ? rule(scope, all(`:not(${OWN_COLOR})`), text) : "") +
+			rule(scope, all(legend), face),
 	};
+}
+
+function convertDialogColors(
+	source: SchemeSource,
+	scope: string,
+	art: ArtStore,
+): Converted {
+	const { active: dialog } = formsOf(source, DIALOG_COLORS);
+	const { active: alert } = formsOf(source, ALERT_COLORS);
+	const convert = (
+		{ part }: ElementRow,
+		windows: readonly string[],
+		form: Form | null,
+		borrowed: boolean,
+	): Converted => {
+		const ground = groundOf(source, form);
+		if (!ground) return notConverted(part, NO_COLOR);
+		const reason = borrowed
+			? "no alert color; the dialog color is used"
+			: ground.pattern
+				? TITLE_PATTERN_REASON
+				: null;
+		return {
+			rules: modalRules(
+				windows,
+				form,
+				ground,
+				scope,
+				art,
+				part.replace(".", "-"),
+			),
+			reports: [
+				reason ? { part, status: "approximate", reason } : partReport(part, []),
+			],
+			models: [],
+			measurements: {},
+		};
+	};
+	const own = groundOf(source, alert) !== null;
+	return joined([
+		convert(DIALOG_COLORS, DIALOGS, dialog, false),
+		convert(ALERT_COLORS, ALERTS, own ? alert : dialog, !own),
+	]);
 }
 
 // ---------------------------------------------------------------------------
@@ -797,9 +1247,12 @@ export const convertTabsAndLists: ConvertPart = async (source, scope, art) => {
 		[[PANE], () => convertPane(source, scope, art)],
 		[[HEADER], () => convertHeader(source, scope, art)],
 		[[LIST_HEADER], () => convertListHeader(source, scope, art)],
-		[[LIST_COLORS], () => convertListColors(source, scope)],
-		[[DESKTOP_TEXT], () => convertDesktopText(source, scope)],
-		[[DIALOG_COLORS], () => convertDialogColors(source, scope)],
+		[[LIST_COLORS], () => convertListColors(source, scope, art)],
+		[[DESKTOP_TEXT], () => convertDesktopText(source, scope, art)],
+		[
+			[DIALOG_COLORS, ALERT_COLORS],
+			() => convertDialogColors(source, scope, art),
+		],
 	] as [ElementRow[], () => Converted | Promise<Converted>][])
 		converted.push(
 			await guarded(

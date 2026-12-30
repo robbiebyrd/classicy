@@ -27,7 +27,13 @@ it converted, then the line that imports the package.
 The file can be a raw resource fork (often named `.rsrc`), or a StuffIt
 (`.sit`), BinHex, MacBinary or Compact Pro file that holds one. When an
 archive holds several schemes, the command lists them and converts none until
-you name one with `--entry`. The largest file it reads is 32 MiB.
+you choose one with `--entry`. The largest file it reads is 32 MiB, and that is
+also the most an archive may unpack to.
+
+**If the command says an archive cannot be read,** the archive is damaged, or
+StuffIt compressed it in a way the converter does not know. Unpack it with
+another program, and give the command the scheme's own resource fork, or the
+scheme in a MacBinary or BinHex file.
 
 Use the converter at the version of Classicy your host has. For Classicy
 4.8.0, that is `npx @classicy/kaleidoscope-converter@4.8.0`.
@@ -88,6 +94,7 @@ the JavaScript, so there is nothing else to copy or serve.
 | `styles.js` | The stylesheet |
 | `report.json` | What became of each part, as data |
 | `README.md` | The same report in words, and where each icon went |
+| `files.json` | The list of the other files, which [`--force`](#options) reads before it replaces the folder |
 | `art/` | The pictures as PNG files, for you to look at. Nothing loads them |
 
 `styles.js` holds a copy of Platinum's rules beside the scheme's, so it is
@@ -153,21 +160,36 @@ The command takes one file and these options:
 | `--out <dir>` | Where the package is written. Default: `./classicy-appearance-<slug>` |
 | `--id <id>` | The package's id. Default: `kaleidoscope-<slug>` |
 | `--name <name>` | The name shown for the look. Default: the scheme's name inside the archive, or the file's name without its extension |
-| `--entry <name>` | Which scheme of an archive to convert, when it holds several |
+| `--entry <name>` | Which scheme of an archive to convert, when it holds several: its name, or its number in the list the command prints |
 | `--strict` | Fail if any part is approximate |
-| `--force` | Replace an existing package that this tool wrote |
+| `--force` | Replace a package that this tool wrote and nobody changed |
 | `--report` | Print the report as JSON and write no package |
 | `--help` | Print the options |
 | `--version` | Print the version |
 
 The `<slug>` is the look's name in lowercase letters and digits, with a hyphen
 in place of anything else: "Crayon OS" becomes `crayon-os`. An id you give has
-the same form.
+the same form, and at most 64 characters. When the slug would make the default
+id too long, or one that is reserved, the id is cut to fit and ends in eight
+characters of the file's SHA-256.
 
-**`--force` replaces the whole old folder, and everything in it is deleted.**
-Files you added are lost, and so is the scheme file itself if you kept it in
-there. It replaces only a folder that holds this tool's `report.json`, so a
-mistyped `--out` does not delete some other folder.
+**A name with accents or symbols can arrive damaged.** In a StuffIt, MacBinary
+or Compact Pro file the converter reads only the plain ASCII characters of a
+scheme's name, and shows `�` for each other one. The command tells you, and you
+give the look its right name with `--name`. In a list of schemes, choose such
+a one by its number.
+
+**`--force` replaces only what this tool wrote.** The old folder must be a
+converted package, with nothing in it but the files the tool wrote, as it
+wrote them. If you added a file or changed one, the command refuses, names the
+file, and deletes nothing. Move your file away, or delete the folder
+yourself, and run it again. A `node_modules` folder in there, or a file your
+system adds, counts as an added one.
+
+The old folder is replaced only when the new one is whole. If you stop the
+command while it writes, it can leave a folder beside the package whose name
+starts with a period, such as `.classicy-appearance-1138-x7Kq2a`. If the
+package itself is missing, run the command again. Then delete the leftover.
 
 The command's exit code says how it ended:
 
@@ -188,7 +210,7 @@ statuses:
 | `approximate` | Drawn from the scheme, with a difference. The report gives the reason, or how many pixels differ | Fails |
 | `unchecked` | Drawn from the scheme's art, with nothing to compare it with | Passes |
 | `not-converted` | The scheme has no art for the part, or it could not be converted. It keeps Platinum's look | Passes |
-| `unused` | The scheme has this form of a part, and Classicy does not draw it | Passes |
+| `unused` | The scheme has this form of a part, and Classicy does not draw it. A line that starts with `other-elements` counts art that belongs to no part of Classicy's | Passes |
 
 **What "exact" is measured against.** The tool compares its drawing with
 [Scriptoscope](https://github.com/khawkins98/scriptoscope)'s, a program that
@@ -196,10 +218,9 @@ reads Kaleidoscope schemes and draws them. A part that is a plain picture or a
 color is taken from the scheme as it is, and counts as exact.
 
 **What "unchecked" means for you.** For some parts the tool has no drawing of
-Scriptoscope's to compare its own with. Scriptoscope cannot draw the large
-bevel button, tabs and the pane under them, the strip at the top of a window,
-the menu bar, menus and pop-up menus outside a browser. The pop-up window,
-small scroll bars and pairs of scroll arrows are unchecked
+Scriptoscope's to compare its own with. Scriptoscope cannot draw tabs and the
+pane under them, the menu bar, menus and pop-up menus outside a browser. The
+pop-up window, small scroll bars and pairs of scroll arrows are unchecked
 [for a reason of their own](#five-parts-a-window-can-ask-for). All of these may
 be right, but only you can tell: look at them in the running desktop.
 
@@ -216,19 +237,28 @@ a scheme.
 **Not converted.** The converter does not draw these from a scheme:
 
 - the scroll bar's ghost thumb;
-- the colors of a dialog that is not in front;
-- a pattern behind a control or a menu: its background color is used.
+- the colors of a dialog or an alert that is not in front;
+- a pattern behind the menu bar, a menu, a pop-up menu's button, a tab or the
+  pane under the tabs, or in the line between a list's rows: its background
+  color is used;
+- the pressed and the disabled art of a bevel button in its mixed state:
+  Classicy draws such a button as mixed, or as disabled.
 
 **Not in a scheme.** Cursors, fonts and sounds stay Platinum's. Platinum's
 screen savers are not offered with a converted look.
 
 **Borrowed.** Where a scheme lacks one state of a part, the nearest one takes
-its place, and the part is `approximate`. Kaleidoscope had no art at all for
-a few things Classicy draws, and those are not counted as a difference:
+its place, and the part is `approximate`. A window with no rolled-up form is
+not such a part: it keeps the title bar it has open, as Kaleidoscope had it,
+and is checked like the rest. These are not counted as a difference:
 
-- a bevel button in its mixed state uses the art for "on";
-- the disclosure triangles that point left, up and down, and the corner where
-  two scroll bars meet, stay Platinum's.
+- A slider or a progress bar with a state missing. Scriptoscope draws another
+  state's art there too, and the part is compared with that drawing.
+- Two forms that few schemes have. Without art for it, a bevel button in its
+  mixed state uses the art for "on", and a disclosure triangle that points
+  left stays Platinum's.
+- Forms that Kaleidoscope had no art for. The disclosure triangles that point
+  up and down, and the corner where two scroll bars meet, stay Platinum's.
 
 **Kaleidoscope's own frame.** Some schemes have no window art and used a frame
 built into Kaleidoscope. Their windows keep Platinum's frame, in the scheme's
@@ -298,6 +328,9 @@ your apps and files to name. Five pictures are registered and not drawn at
 all: the open folder, and the badges for an item that is shared, mounted,
 locked or has a script.
 
+A badge without a mask would cover the icon it marks. It gets a key of its own,
+Platinum's badge stays, and the report names it under `badgesWithoutMask`.
+
 Older schemes also keep pictures of scroll arrows and check boxes among their
 icons. Those are not icons: the report lists them, and they are not
 registered.
@@ -315,14 +348,32 @@ Know these before you rely on a converted look:
   different pixels when they stretch a picture. Such a part is `approximate`.
 - **A very narrow window overlaps its own frame.** That happens when it is
   narrower than the fixed pieces at the two ends of its frame.
+- **A finished progress bar can end a pixel short.** That happens only when its
+  `max` is neither 100 nor 1, and its width is not a whole number of pixels.
+- **A status bar's pattern can be out of step.** The one along the bottom of a
+  window can start the scheme's pattern at another place than the strip at the
+  top does.
+- **A window may show a box that it lacks.** Some of Classicy's windows have
+  no close, zoom or collapse box. Where the scheme has a piece of the title bar
+  for each box, the bar is drawn without it. Where the boxes are part of the bar
+  itself, Kaleidoscope showed them on every window, and so does the package: a
+  press on one that the window lacks does nothing. The report names those
+  boxes. A frame can also match with all its boxes and not without one; the
+  report then says which box is missing.
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed
   radio button, a pressed little arrow, the track of a scroll bar while it is
   held, the track of a highlighted slider that has a ghost thumb, and a tab
-  row's scroll arrow that can go no further. Where the icons in a Finder window
+  row's scroll arrow that can go no further. A window that lacks a box shows
+  the title bar of one that has them all. Where the icons in a Finder window
   run past its edge, the part you scroll to does not get the scheme's
   background color.
+- **Chrome and Edge before version 125, and Firefox before 118,** can draw the
+  fills beside a window's title up to a pixel off at some widths, because they
+  cannot round a length in a style sheet.
+- **Firefox before version 128, and Safari before 16.4,** open and close a
+  disclosure triangle without the scheme's turning frames.
 
 ## Content Security Policy
 
@@ -346,8 +397,8 @@ version it was made with, and a newer Classicy may have parts those rules do
 not cover. Its `package.json` accepts only the minor version it was made for,
 so your package manager can warn you.
 
-Convert with `--force` to replace the old package. Mind what
-[`--force` deletes](#options).
+Convert with `--force` to replace the old package. It refuses if you
+[added or changed a file](#options) in there.
 
 ## Whose art it is
 
@@ -359,8 +410,8 @@ before you put it on a public site.
 ## Requirements
 
 The command runs on Node.js `^20.19.0 || >=22.12.0`: version 20 from 20.19 on,
-or version 22.12 and later. It needs no other program, not even one to open a
-StuffIt file.
+or version 22.12 and later. It needs no other program, not even one to open
+most StuffIt files.
 
 You can also call the conversion from a script. It takes the file's bytes, and
 gives the package's files and the report without writing anything:

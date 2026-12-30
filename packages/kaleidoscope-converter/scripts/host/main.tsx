@@ -199,10 +199,14 @@ function WindowPage({ packageId }: { packageId: string }) {
 				await atRest(target);
 			}
 			if (state === "collapsed") {
-				target
-					.querySelector<HTMLElement>(".classicyWindowCollapseBox")
-					?.click();
+				// By the action: a frame can have no collapse box.
 				if (part === "window.popup") clickTab(target);
+				else
+					dispatch({
+						type: "ClassicyWindowCollapse",
+						app: { id: APP },
+						window: { id: "target" },
+					});
 			}
 			while (!stopped && !target.classList.contains(state)) await nextFrame();
 			await ready(target);
@@ -257,13 +261,14 @@ function WindowPage({ packageId }: { packageId: string }) {
 			defaultWindow={state === "inactive" && bar !== null ? "front" : id}
 		>
 			{target}
-			{/* Opened after the other, which it takes the focus from. */}
+			{/* Opened after the other, which it takes the focus from, and clear of
+			    its frame: the two sides of one can be 104 pixels wide. */}
 			{state === "inactive" && bar !== null && (
 				<ClassicyWindow
 					id="front"
 					appId={APP}
 					title="Front"
-					initialPosition={[PLACE[0] + width + 80, PLACE[1]]}
+					initialPosition={[PLACE[0] + width + 160, PLACE[1]]}
 					initialSize={[200, 100]}
 					minimumSize={[1, 1]}
 					scrollable={false}
@@ -428,7 +433,7 @@ const ON_AND_OFF = [
 
 function BevelButtons() {
 	return BEVELS.flatMap(([part, bevelWidth]) =>
-		ON_AND_OFF.map((state) => (
+		[...ON_AND_OFF, "mixed"].map((state) => (
 			<Check
 				key={part + state}
 				part={part}
@@ -440,6 +445,7 @@ function BevelButtons() {
 					bevelWidth={bevelWidth}
 					mode="toggle"
 					on={state.startsWith("on")}
+					mixed={state === "mixed"}
 					controlled
 					disabled={state.endsWith("Disabled")}
 					style={FILL}
@@ -535,7 +541,16 @@ function SmallControls() {
 				</Check>
 			))}
 			<Disclosures
-				states={["closed", "closedPressed", "open", "openPressed"]}
+				states={[
+					"closed",
+					"closedPressed",
+					"open",
+					"openPressed",
+					"leftClosed",
+					"leftClosedPressed",
+					"leftOpen",
+					"leftOpenPressed",
+				]}
 			/>
 		</>
 	);
@@ -551,9 +566,11 @@ function Disclosures({ states }: { states: string[] }) {
 			size={[30, 20]}
 			find="svg"
 			press={state.endsWith("Pressed") ? "" : undefined}
-			click={state.startsWith("open") ? ".classicyDisclosureHeader" : undefined}
+			click={/open/i.test(state) ? ".classicyDisclosureHeader" : undefined}
 		>
-			<ClassicyDisclosure />
+			<ClassicyDisclosure
+				direction={state.startsWith("left") ? "left" : "right"}
+			/>
 		</Check>
 	));
 }
@@ -712,22 +729,18 @@ const SLIDERS = [
  * Chromium and 160 in Firefox.
  */
 const SLIDER_LENGTHS = { horizontal: 175, vertical: 135 };
+/** Room across a slider for the ticks beside it. */
+const SLIDER_ROOM = 40;
 const SLIDER_VALUES: Readonly<Record<string, number>> = {
 	minimum: 0,
 	maximum: 100,
 };
 
-/** What the scheme's theme sets of its sliders, and no readout to the side. */
+/** A slider at the corner of its box, and no readout to the side. */
 const SLIDER_STYLE = {
 	...AT_CORNER,
 	alignItems: "flex-start",
 	gap: 0,
-	"--slider-channel": "8px",
-	"--slider-thumb-along": "15px",
-	"--slider-thumb-across": "16px",
-	"--slider-thumb-rise": "4px",
-	"--slider-tick-width": "1px",
-	"--slider-tick-height": "4px",
 	"--slider-vertical-min-height": `${SLIDER_LENGTHS.vertical}px`,
 } as CSSProperties;
 
@@ -741,7 +754,9 @@ function Sliders() {
 					key={part + state}
 					part={part}
 					state={state}
-					size={across ? [length, 16] : [16, length]}
+					size={across ? [length, SLIDER_ROOM] : [SLIDER_ROOM, length]}
+					// Its thickness is that of the scheme's thumb and channel.
+					find="input"
 					press={state === "pressed" ? "" : undefined}
 				>
 					<ClassicySlider
@@ -769,24 +784,27 @@ function Sliders() {
 
 /**
  * The bars at both ends of their range, and the one with no value, which is
- * stopped at its first step.
+ * stopped at its first step. The determinate ones are of a width at which a
+ * tenth and a half of the inside end between two pixels.
  */
 function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 	const ending = inactive ? "Inactive" : "";
 	return (
 		<>
 			<style>{".hostStopped progress { animation-play-state: paused }"}</style>
-			{[0, 1].map((value) => (
-				<Check
-					key={value}
-					part="progress"
-					state={`${value === 0 ? "empty" : "full"}${ending}`}
-					size={[160, 14]}
-					find="progress"
-				>
-					<ClassicyProgressBar value={value} max={1} style={{ width: 160 }} />
-				</Check>
-			))}
+			{Object.entries({ empty: 0, tenth: 0.1, half: 0.5, full: 1 }).map(
+				([name, value]) => (
+					<Check
+						key={name}
+						part="progress"
+						state={name + ending}
+						size={[165, 14]}
+						find="progress"
+					>
+						<ClassicyProgressBar value={value} max={1} style={{ width: 165 }} />
+					</Check>
+				),
+			)}
 			<Check
 				part="progress.indeterminate"
 				state={inactive ? "inactive" : "normal"}
@@ -1147,11 +1165,18 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
 				initialPosition={[40, 1420]}
-				initialSize={[1200, 180]}
+				initialSize={[1500, 180]}
 				scrollable={false}
 			>
 				<Sheet>
-					<Disclosures states={["closedInactive", "openInactive"]} />
+					<Disclosures
+						states={[
+							"closedInactive",
+							"openInactive",
+							"leftClosedInactive",
+							"leftOpenInactive",
+						]}
+					/>
 					<ProgressBars inactive />
 					{TAB_SIZES.map((size) => (
 						<TabPane key={size} size={size} state={`${size}Disabled`} />

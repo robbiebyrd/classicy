@@ -10,6 +10,7 @@ import {
 	type ArchiveEntry,
 	decodeArchive,
 } from "../vendor/stuffit-wasm/index.mjs";
+import { decodeBinHex } from "./binHex.ts";
 import { plainFork } from "./fork.ts";
 import { fromPixels, type Image, MAX_IMAGE_PIXELS } from "./pixels.ts";
 import { notAScheme, SchemeReadError } from "./schemeReadError.ts";
@@ -63,21 +64,22 @@ const SCHEME_TYPE = 0x436f6c72;
 const lastSegment = (name: string): string =>
 	name.slice(name.lastIndexOf("/") + 1);
 
+/** Whether the bytes were no archive: the decoder passes them through. */
+const isPassedThrough = (entries: ArchiveEntry[]): boolean =>
+	entries.length === 1 && entries[0].forkType === 0 && entries[0].name === "";
+
 /**
  * The scheme among an archive's forks, or `null` for bytes that were no
  * archive, which the decoder passes through as one data fork with no name.
- * `entry` is an entry's whole name or the last segment of its path.
+ * `entry` is an entry's whole name, the last segment of its path, or its
+ * number among the schemes, from 1: the decoder gives a name's characters
+ * outside ASCII as U+FFFD, so two names can be the same.
  */
 export function chooseSchemeEntry(
 	entries: ArchiveEntry[],
 	entry?: string,
 ): ArchiveEntry | null {
-	if (
-		entries.length === 1 &&
-		entries[0].forkType === 0 &&
-		entries[0].name === ""
-	)
-		return null;
+	if (isPassedThrough(entries)) return null;
 	// A scheme is all in its resource fork.
 	const forks = entries.filter((each) => each.forkType === 1);
 	let schemes = forks.filter((each) => each.type === SCHEME_TYPE);
@@ -86,24 +88,29 @@ export function chooseSchemeEntry(
 		schemes = forks.filter((each) => lastSegment(each.name) !== "Icon\r");
 	if (schemes.length === 0) throw notAScheme();
 
-	const names = (list: ArchiveEntry[]) => list.map((each) => each.name);
+	const listed = (list: ArchiveEntry[]) => ({
+		entries: list.map((each) => each.name),
+		numbers: list.map((each) => schemes.indexOf(each) + 1),
+	});
 	let matches = schemes;
 	if (entry !== undefined) {
 		matches = schemes.filter((each) => each.name === entry);
 		if (matches.length === 0)
 			matches = schemes.filter((each) => lastSegment(each.name) === entry);
 		if (matches.length === 0)
+			matches = schemes.filter((_, i) => String(i + 1) === entry);
+		if (matches.length === 0)
 			throw new SchemeReadError(
 				"no-such-entry",
 				`The archive has no scheme named "${entry}".`,
-				{ entries: names(schemes) },
+				listed(schemes),
 			);
 	}
 	if (matches.length > 1)
 		throw new SchemeReadError(
 			"several-schemes",
 			"The archive holds several schemes.",
-			{ entries: names(matches) },
+			listed(matches),
 		);
 	return matches[0];
 }
@@ -121,6 +128,43 @@ async function load<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
+/** An archive's forks. The decoder's own reason is part of the refusal. */
+async function decode(bytes: Uint8Array): Promise<ArchiveEntry[]> {
+	try {
+		return await decodeArchive(bytes);
+	} catch (error) {
+		const reason = (error instanceof Error ? error.message : String(error))
+			.replace(/^decodeArchive: /, "")
+			.replace(/\.$/, "");
+		if (/exceeds the \d+ MiB limit/.test(reason))
+			throw new SchemeReadError(
+				"too-large",
+				`The file holds more than the limit of ${MAX_INPUT_BYTES} bytes.`,
+				{ cause: error },
+			);
+		throw new SchemeReadError(
+			"unreadable-archive",
+			`The archive cannot be read: ${reason}.`,
+			{ cause: error },
+		);
+	}
+}
+
+/** The forks in a file: an archive's, or those of the file in a BinHex file. */
+async function forksOf(bytes: Uint8Array): Promise<ArchiveEntry[]> {
+	const file = decodeBinHex(bytes);
+	if (!file) return decode(bytes);
+	const { name, type, creator, dataFork, resourceFork } = file;
+	if (type !== SCHEME_TYPE && dataFork.length > 0) {
+		const entries = await decode(dataFork);
+		if (!isPassedThrough(entries)) return entries;
+	}
+	return [
+		{ name, type, creator, forkType: 0, bytes: dataFork },
+		{ name, type, creator, forkType: 1, bytes: resourceFork },
+	];
+}
+
 /**
  * Reads a scheme from a resource fork, or from an archive that holds one
  * (`options.entry` says which, when it holds several). Rejects with a
@@ -135,7 +179,7 @@ export async function readScheme(
 			"too-large",
 			`The file is over the limit of ${MAX_INPUT_BYTES} bytes.`,
 		);
-	const entries = await load(() => decodeArchive(bytes));
+	const entries = await forksOf(bytes);
 	const chosen = chooseSchemeEntry(entries, options.entry);
 	const fork = plainFork(chosen?.bytes ?? bytes);
 

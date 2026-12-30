@@ -65,9 +65,18 @@ afterEach(() => {
 const ID = "kaleidoscope-test";
 const scope = scopeOf(ID);
 const BAR = ".classicyProgress progress";
+const DONE = ".classicyProgressDeterminate progress";
 const MOVING = ".classicyProgressIndeterminate progress";
 const DIMMED = ".classicyWindowContentsDimmed";
 const FILLS = ["::-webkit-progress-value", "::-moz-progress-bar"] as const;
+/** A bar that is not known to be done. */
+const PART_DONE = `${DONE}:not([max="100"][value="100"], [max="1"][value="1"])`;
+/** What ends each engine's fill on a whole pixel. */
+const WHOLE = {
+	"::-webkit-progress-value":
+		"box-sizing: border-box; margin-left: -0.5px; padding-left: 0.5px; background-origin: content-box; background-clip: content-box",
+	"::-moz-progress-bar": "margin-right: 0.5px",
+};
 const NO_ART = "the scheme has no art for it";
 
 let source: SchemeSource;
@@ -197,7 +206,7 @@ describe("convertProgress", () => {
 		const fill = createImage(216, 8);
 		paste(fill, artOf(-10079), 0, 0);
 		for (const each of FILLS)
-			expect(bodyOf(`${BAR}${each}`)).toBe(
+			expect(bodyOf(`${DONE}${each}`)).toBe(
 				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated`,
 			);
 	});
@@ -224,7 +233,7 @@ describe("convertProgress", () => {
 			});
 		const barOf = (width: number, value: number) =>
 			drawInto(frameOf(width), 2, (x) => {
-				if (value === 1) return [0, 0, 200, 255];
+				if (x < 2 + Math.floor((width - 4) * value)) return [0, 0, 200, 255];
 				if (x === 2 || x === width - 3) return [90, 90, 90, 255];
 				return [0, 10 * ((x - 3) % 19), 0, 255];
 			});
@@ -324,14 +333,14 @@ describe("convertProgress", () => {
 		expect(frame).toMatch(/; padding: 3px$/);
 		// Its tile is the first six columns.
 		const fill = crop(artOf(-10076), { x: 0, y: 0, w: 6, h: 8 });
-		for (const each of FILLS)
-			expect(bodyOf(`${DIMMED} ${BAR}${each}`)).toContain(
-				`background: ${urlOf(fill)} 0 0 repeat;`,
-			);
-		// After every rule of the active bar.
-		const selectors = rulesOf(scheme).map(({ selector }) =>
-			selector.includes(DIMMED),
-		);
+		for (const each of FILLS) {
+			const body = bodyOf(`${DIMMED} ${DONE}${each}`);
+			expect(body).toContain(`background: ${urlOf(fill)} 0 0 repeat;`);
+		}
+		// After every rule of the active bar, but for those that are for both.
+		const selectors = rulesOf(scheme)
+			.filter(({ selector }) => !selector.includes(PART_DONE))
+			.map(({ selector }) => selector.includes(DIMMED));
 		expect(selectors.lastIndexOf(false)).toBeLessThan(selectors.indexOf(true));
 	});
 
@@ -352,6 +361,46 @@ describe("convertProgress", () => {
 			{ status: bar, differingPixels: bar === "exact" ? 0 : 1 },
 			{ status: moving, differingPixels: moving === "exact" ? 0 : 1 },
 		]);
+	});
+
+	it("checks a bar that is part done", async () => {
+		spoiled.when = ({ length, state, value }) =>
+			length === 233 && state === "normal" && value === 0.5;
+		const { reports } = await convertProgress(source, scope, new ArtStore());
+		expect(reports).toMatchObject([
+			{ part: "progress", status: "approximate", differingPixels: 1 },
+			{ part: "progress.indeterminate", status: "exact" },
+		]);
+	});
+
+	it("fills whole pixels alone, as Kaleidoscope does", async () => {
+		// The inside of 165 pixels is 159: a tenth of it is 15.9, and half 79.5.
+		for (const [state, value] of [
+			["tenth", 0.1],
+			["half", 0.5],
+		] as const)
+			expect(converted.models[0].draw(state, 165, 14), state).toEqual(
+				await composed({ length: 165, value }),
+			);
+		// A browser rounds the end of a fill, so each has half a pixel less.
+		for (const each of FILLS)
+			expect(bodyOf(`${PART_DONE}${each}`)).toBe(WHOLE[each]);
+	});
+
+	it("takes nothing off a bar that is done, nor off one on a high-density display", () => {
+		const { scheme } = converted.rules;
+		const [before, inside, after] = scheme.split(
+			/@media \(resolution: 1dppx\) \{\n([^}]*\}\n[^}]*\}\n)\}\n/,
+		);
+		expect(rulesOf(inside).map(({ selector }) => selector)).toEqual(
+			FILLS.map((each) => `${scope} ${PART_DONE}${each}`),
+		);
+		for (const css of [before, after])
+			for (const whole of Object.values(WHOLE))
+				expect(css).not.toContain(whole);
+		// After the art of both states, which sets the same background box.
+		for (const each of FILLS)
+			expect(before).toContain(`${scope} ${DIMMED} ${DONE}${each} {`);
 	});
 
 	it("steps the inactive indeterminate bar through its own patterns", () => {
@@ -454,8 +503,12 @@ describe("the models of the bars", () => {
 		expect(bar.part).toBe("progress");
 		expect(bar.states).toEqual([
 			"empty",
+			"tenth",
+			"half",
 			"full",
 			"emptyInactive",
+			"tenthInactive",
+			"halfInactive",
 			"fullInactive",
 		]);
 		expect(moving.part).toBe("progress.indeterminate");
@@ -464,6 +517,7 @@ describe("the models of the bars", () => {
 			[bar, "empty", { value: 0 }],
 			[bar, "full", { value: 1 }],
 			[bar, "emptyInactive", { value: 0, state: "inactive" }],
+			[bar, "tenthInactive", { value: 0.1, state: "inactive" }],
 			[bar, "fullInactive", { value: 1, state: "inactive" }],
 			[moving, "normal", { indeterminate: true }],
 			[moving, "inactive", { indeterminate: true, state: "inactive" }],

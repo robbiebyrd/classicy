@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const pathOf = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const WORK = "../../.work/pixels";
+// The directory `WORK` of `hostPage.ts` names.
+const WORK = `../../.work/${process.env.CHECK_WORK ?? "pixels"}`;
 
 /** Builds the check host around the two packages `openHost` writes. */
 export default defineConfig({

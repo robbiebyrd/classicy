@@ -12,7 +12,13 @@ import {
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { FRAME_SIZES, type FrameSamples, sampleWindow } from "../sample.ts";
-import { withAddedWindowType } from "../testing/sources.ts";
+import {
+	withAddedWindowType,
+	withBoxPieces,
+	withSideBoxPieces,
+	withTallSides,
+	withWindowType,
+} from "../testing/sources.ts";
 import {
 	type SyntheticCell,
 	type SyntheticSpec,
@@ -28,6 +34,8 @@ import {
 	fillMode,
 	fitFrameState,
 	fitWindow,
+	orList,
+	roomBefore,
 	type Side,
 	tiledFill,
 } from "./frame.ts";
@@ -86,6 +94,16 @@ const EXACT = {
 	status: "exact",
 	differingPixels: 0,
 	checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+};
+/**
+ * One that is exact but for a title as wide as its bar: Scriptoscope centers it
+ * by half pixels first, and cuts a pixel off it.
+ */
+const EXACT_BUT_FULL = {
+	...EXACT,
+	status: "approximate",
+	differingPixels: expect.any(Number),
+	reason: "a title that fills its bar is cut elsewhere",
 };
 /** A check that says something no count of pixels does. */
 const note = (reason: string) => ({
@@ -603,6 +621,44 @@ describe("fitFrameState", () => {
 		expect(state.top.approximate).toBe("its close box follows neither end");
 	});
 
+	it("has a box follow the title it stands beside", () => {
+		// The title starts where the lead ends, so only its width moves the box.
+		const atStart = [
+			cell("lead", 10),
+			cell("plate", 1),
+			cell("float", 25),
+			cell("grow", 4),
+			cell("trail", 12),
+		];
+		const samples = syntheticSamples({
+			top: atStart,
+			widgets: [
+				{ role: "close", from: "start", at: 8 },
+				{ role: "zoom", from: "title", at: 5 },
+				{ role: "collapse", from: "end", at: 3 },
+			],
+		});
+		const { widgets, top } = fitFrameState(samples);
+		expect(top.approximate).toBeUndefined();
+		expect(
+			widgets.map(({ role, pinned, fromTitle }) => [role, pinned, fromTitle]),
+		).toEqual([
+			["close", "start", -62],
+			["zoom", "title", 5],
+			["collapse", "end", 226],
+		]);
+	});
+
+	it("says so when a box follows a title that is centered", () => {
+		const samples = syntheticSamples({
+			top: CAPPED,
+			widgets: [{ role: "zoom", from: "title", at: 5 }],
+		});
+		const { top, widgets } = fitFrameState(samples);
+		expect(top.approximate).toBe("its zoom box follows neither end");
+		expect(widgets[0]).toMatchObject({ pinned: "start" });
+	});
+
 	it("fits a side with two fills and a fixed piece between", () => {
 		const samples = syntheticSamples({
 			left: [
@@ -996,6 +1052,36 @@ describe("fitFrameState", () => {
 		).toBe(0);
 	});
 
+	it("centers a title of odd width in a bar that does not fit as the scheme does", () => {
+		const samples = syntheticSamples({
+			lean: 7,
+			share: twoThirds,
+			top: [
+				cell("lead", 10),
+				cell("grow", 4),
+				cell("float", 6),
+				cell("grow", 7),
+				cell("plate", 1),
+				cell("grow", 4),
+				cell("trail", 12),
+			],
+		});
+		const { top } = fitFrameState(samples);
+		expect(top.approximate).toBe("its fills do not share the space equally");
+		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
+		// 7 more free pixels before the title, and the 6 between its two fills.
+		expect(top.title?.lean).toBe(13);
+		for (const [width, height] of [FRAME_SIZES.a, FRAME_SIZES.odd])
+			for (const titleWidthPx of [60, 61]) {
+				const scheme = samples.compose(width, height, { titleWidthPx });
+				const free = scheme.fullWidth - 10 - 12 - titleWidthPx;
+				expect(
+					10 + roomBefore(free, top.title?.lean ?? 0, width),
+					`a title ${titleWidthPx} wide, ${width}x${height}`,
+				).toBe(scheme.titleRect.x);
+			}
+	});
+
 	it("keeps the place of a title at the start of a bar that does not fit", () => {
 		const samples = syntheticSamples({
 			share: twoThirds,
@@ -1323,11 +1409,241 @@ describe("fitWindow", () => {
 	});
 
 	it("leaves out a collapsed form the scheme does not have", () => {
-		for (const collapsedTypeName of [null, "collapsed-side-utility"]) {
-			const model = fitWindow(source, "dialog", collapsedTypeName);
-			expect(model.collapsed).toBeNull();
-			expect(model.checks).toEqual([EXACT, EXACT]);
+		const model = fitWindow(source, "dialog", null);
+		expect(model.collapsed).toBeNull();
+		expect(model.checks).toEqual([EXACT, EXACT]);
+	});
+
+	it("checks the open frame rolled up where the scheme has no collapsed form", () => {
+		const absent = "collapsed-side-utility";
+		const model = fitWindow(source, "document-window", absent);
+		expect(model.collapsed).toBeNull();
+		expect(model.checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
+
+		// Open, the upright sides are drawn over the bar's ends. Rolled up, there
+		// are none, and the bar that the page keeps still shows them.
+		const { checks } = fitWindow(
+			withTallSides(source),
+			"document-window",
+			absent,
+		);
+		expect(checks.slice(0, 2)).toEqual([EXACT_BUT_FULL, EXACT_BUT_FULL]);
+		for (const { status, differingPixels, reason } of checks.slice(2)) {
+			expect(status).toBe("approximate");
+			expect(differingPixels).toBeGreaterThan(0);
+			// Shorter titles differ too.
+			expect(reason).toBeUndefined();
 		}
+		expect(checks).toHaveLength(4);
+	});
+
+	it("fits the frame of a window for each choice of boxes it lacks", () => {
+		const { lacking, checks } = fitWindow(
+			withBoxPieces(source),
+			"document-window",
+			"collapsed-document-window",
+		);
+		expect(checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
+		const ends = (state: FrameState | null | undefined) => [
+			state?.top.lead?.length,
+			state?.top.trail?.length,
+		];
+		expect(
+			lacking?.map(({ lacks, active, inactive, collapsed }) => {
+				for (const state of [inactive, collapsed?.active, collapsed?.inactive])
+					expect(ends(state)).toEqual(ends(active));
+				return [
+					lacks.join(),
+					...ends(active),
+					active?.widgets.map(({ role, fromEnd }) => [role, fromEnd]),
+				];
+			}),
+		).toEqual([
+			[
+				"close",
+				57,
+				66,
+				[
+					["zoom", 38],
+					["collapse", 12],
+				],
+			],
+			[
+				"zoom",
+				69,
+				42,
+				[
+					["close", 256],
+					["collapse", 12],
+				],
+			],
+			["close,zoom", 57, 42, [["collapse", 12]]],
+			[
+				"collapse",
+				69,
+				40,
+				[
+					["close", 256],
+					["zoom", 12],
+				],
+			],
+			["close,collapse", 57, 40, [["zoom", 12]]],
+			["zoom,collapse", 69, 16, [["close", 256]]],
+			["close,zoom,collapse", 57, 16, []],
+		]);
+	});
+
+	it("fits a side-titled window for each choice of boxes it lacks", () => {
+		const { typeName, active, collapsed, lacking, checks } = fitWindow(
+			withSideBoxPieces(source),
+			"side-floating-utility-window",
+			"collapsed-side-utility",
+		);
+		expect(typeName).toBe("side-floating-utility-window");
+		const shape = (state: FrameState | null | undefined) => [
+			state?.left?.lead?.length,
+			state?.left?.trail?.length,
+			state?.widgets.map(({ role, pinnedY }) => [role, pinnedY]),
+		];
+		const boxes = [
+			["close", "start"],
+			["zoom", "end"],
+		];
+		expect(shape(active)).toEqual([23, 15, boxes]);
+		expect(
+			lacking?.map(({ lacks, active }) => [lacks.join(), ...shape(active)]),
+		).toEqual([
+			["close", 15, 15, [boxes[1]]],
+			["zoom", 23, 11, [boxes[0]]],
+			["close,zoom", 15, 11, []],
+		]);
+		// With no art of its own for it, a collapsed one is the left and the right
+		// side of the open form's art, and is fitted and checked like any other.
+		for (const frames of [
+			collapsed,
+			...(lacking ?? []).map((each) => each.collapsed),
+		]) {
+			expect(frames?.active?.left).not.toBeNull();
+			for (const side of [frames?.active?.bottom, frames?.active?.top.lead])
+				expect(side).toBeNull();
+		}
+		expect(checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
+	});
+
+	it("fits a pop-up window once, whatever boxes its frame has pieces for", () => {
+		const popup = withAddedWindowType(
+			withBoxPieces(source),
+			"popup-window",
+			"document-window",
+		);
+		const model = fitWindow(popup, "popup-window", null);
+		// The core draws no box on it.
+		expect(model).not.toHaveProperty("lacking");
+		expect(model.active?.widgets).toEqual([]);
+	});
+
+	it("fits a frame once whose boxes are in its fixed pieces", () => {
+		expect(fitWindow(source, "document-window", null)).not.toHaveProperty(
+			"lacking",
+		);
+	});
+
+	it("says so when a frame does not fit without a box", () => {
+		// A box between two fills: without it, nothing parts them.
+		const parted = withWindow("document-window", ({ edges, parts }) => ({
+			parts: { "part-0": parts["part-0"], "part-4": parts["part-4"] },
+			edges: edges && {
+				...edges,
+				top: [
+					{ at: 0, part: "part-0" },
+					{ at: 40, part: "part-1" },
+					{ at: 41, part: "part-11" },
+					{ at: 62, part: "part-2" },
+					{ at: 63, part: "part-11" },
+					{ at: 171, part: "part-1" },
+				],
+			},
+		}));
+		const { checks, lacking } = fitWindow(parted, "document-window", null);
+		expect(lacking?.map(({ lacks }) => lacks)).toEqual([["close"]]);
+		expect(checks.map(({ status, reason }) => [status, reason])).toEqual([
+			["exact", undefined],
+			["exact", undefined],
+			...["active", "inactive"].map(() => [
+				"approximate",
+				"its pieces are in an order the model does not have, in a window with no close box",
+			]),
+		]);
+	});
+
+	it("draws the upright sides over a title bar whose own ends are shorter", () => {
+		const { active, checks } = fitWindow(
+			withTallSides(source),
+			"document-window",
+			null,
+		);
+		expect(checks).toEqual([EXACT_BUT_FULL, EXACT_BUT_FULL]);
+		const { lead, trail, before, after } = active?.top ?? {};
+		expect([lead, before?.lead, after?.trail, trail]).toMatchObject([
+			{ length: 3 },
+			{ length: 5 },
+			{ length: 5 },
+			{ length: 3 },
+		]);
+	});
+
+	it("draws the upright sides over a bar with no title", () => {
+		const untitled = withWindowType(
+			withTallSides(source),
+			"document-window",
+			(type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 3, part: "part-1" },
+						{ at: 168, part: "part-11" },
+						{ at: 171, part: "part-1" },
+					],
+				},
+			}),
+		);
+		const { active, checks } = fitWindow(untitled, "document-window", null);
+		expect(active?.top.title).toBeNull();
+		expect(checks).toEqual([EXACT, EXACT]);
+		expect(active?.top.before).toMatchObject({
+			lead: { length: 5 },
+			trail: { length: 5 },
+		});
+	});
+
+	it("says why a window fits worse without a box than the whole one does", () => {
+		// Two tiled fills are never exact, and without the box nothing parts them.
+		const parted = withWindow("document-window", ({ edges, parts }) => ({
+			parts: { "part-0": parts["part-0"], "part-4": parts["part-4"] },
+			edges: edges && {
+				...edges,
+				top: [
+					{ at: 0, part: "part-0" },
+					{ at: 40, part: "part-1" },
+					{ at: 60, part: "part-11" },
+					{ at: 80, part: "part-2" },
+					{ at: 100, part: "part-11" },
+					{ at: 171, part: "part-1" },
+				],
+			},
+		}));
+		const { checks } = fitWindow(parted, "document-window", null);
+		expect(checks.map(({ reason }) => reason)).toEqual([
+			...["active", "inactive"].map(
+				() => "its tiled fills are drawn stretched",
+			),
+			...["active", "inactive"].map(
+				() =>
+					"its pieces are in an order the model does not have, in a window with no close box",
+			),
+		]);
 	});
 
 	it("falls back when the cell list changes with the size", () => {
@@ -1479,6 +1795,14 @@ describe("fitWindow", () => {
 			left: null,
 			right: null,
 		});
+	});
+});
+
+describe("orList", () => {
+	it("names one, two or three", () => {
+		expect(
+			[["close"], ["close", "zoom"], ["close", "zoom", "collapse"]].map(orList),
+		).toEqual(["close", "close or zoom", "close, zoom or collapse"]);
 	});
 });
 

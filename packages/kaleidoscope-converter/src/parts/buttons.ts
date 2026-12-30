@@ -1,6 +1,8 @@
 import {
 	composeBevelButton,
 	composeButton,
+	loadOwnedKaleidoscopeScheme,
+	type OwnedTheme,
 	type PixelBuffer,
 } from "@khawkins98/scriptoscope";
 import {
@@ -45,6 +47,7 @@ import {
 } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
+import { withSwappedIds } from "../swapIds.ts";
 
 const PUSH: ElementRow = {
 	part: "button.push",
@@ -56,6 +59,10 @@ const RING: ElementRow = {
 	forms: { normal: -10231, disabled: -10232 },
 	unused: {},
 };
+/**
+ * A bevel button. Few schemes have the mixed forms, and the core marks a mixed
+ * button in one way alone: pressed it stays mixed, and disabled it is disabled.
+ */
 const BEVEL_SMALL: ElementRow = {
 	part: "bevel-button.small",
 	forms: {
@@ -65,8 +72,9 @@ const BEVEL_SMALL: ElementRow = {
 		on: -10172,
 		onPressed: -10171,
 		onDisabled: -10173,
+		mixed: -10169,
 	},
-	unused: {},
+	unused: { mixedPressed: -10168, mixedDisabled: -10170 },
 };
 const BEVEL_NORMAL: ElementRow = {
 	part: "bevel-button.normal",
@@ -77,8 +85,9 @@ const BEVEL_NORMAL: ElementRow = {
 		on: -10163,
 		onPressed: -10162,
 		onDisabled: -10164,
+		mixed: -10160,
 	},
-	unused: {},
+	unused: { mixedPressed: -10159, mixedDisabled: -10161 },
 };
 const BEVEL_LARGE: ElementRow = {
 	part: "bevel-button.large",
@@ -89,8 +98,9 @@ const BEVEL_LARGE: ElementRow = {
 		on: -10154,
 		onPressed: -10153,
 		onDisabled: -10155,
+		mixed: -10151,
 	},
-	unused: {},
+	unused: { mixedPressed: -10150, mixedDisabled: -10152 },
 };
 
 /** The buttons of the part table, in its order. */
@@ -113,13 +123,15 @@ const PUSH_FIT: FitSizes = [
 	[121, 20],
 	[80, 33],
 ];
-const PUSH_CHECK: Size = [97, 27];
+const PUSH_CHECK: readonly Size[] = [[97, 27]];
 const BEVEL_FIT: FitSizes = [
 	[60, 24],
 	[97, 24],
 	[60, 41],
 ];
-const BEVEL_CHECK: Size = [83, 33];
+const BEVEL_CHECK: readonly Size[] = [[83, 33]];
+/** And at the size of the core's square button, which holds a large picture. */
+const LARGE_CHECK: readonly Size[] = [...BEVEL_CHECK, [48, 48]];
 
 /** The form that stands in for a missing one, which may be missing as well. */
 const NEAREST: Readonly<Record<string, string>> = {
@@ -132,6 +144,9 @@ const NEAREST: Readonly<Record<string, string>> = {
 	onPressed: "on",
 	onDisabled: "on",
 };
+
+/** A form that most schemes lack: the part is drawn without it. */
+const OPTIONAL = "mixed";
 
 /** A form's art as the page is to draw it. */
 interface Fitted {
@@ -161,25 +176,26 @@ const drawing = (run: () => Promise<PixelBuffer | null>) =>
 
 /**
  * Fits a nine-slice to Scriptoscope's drawings of a form, and checks how
- * `draw` draws it at a size of its own. `fallback` is the slice when there are
- * no drawings, or when no nine-slice draws them.
+ * `draw` draws it at sizes it was not fitted at. `fallback` is the slice when
+ * there are no drawings, or when no nine-slice draws them.
  */
 async function fitForm(
 	fallback: NineSlice,
 	compose: Compose,
 	fit: FitSizes,
-	checked: Size,
+	checked: readonly Size[],
 	draw = drawNineSlice,
 ): Promise<Fitted> {
-	const [a, wider, taller, reference] = await Promise.all(
-		[...fit, checked].map(compose),
+	const [a, wider, taller, ...references] = await Promise.all(
+		[...fit, ...checked].map(compose),
 	);
 	const slice =
 		(a && wider && taller && fitNineSlice(a, wider, taller)) ?? fallback;
 	const check = checkDrawn(
 		(width, height) => draw(slice, width, height),
-		() => reference,
-		[checked],
+		(width, height) =>
+			references[checked.findIndex(([w, h]) => w === width && h === height)],
+		checked,
 	);
 	return { slice, check };
 }
@@ -189,9 +205,9 @@ const recorded = ({ image, element }: Form) =>
 	sliceFromRecord(image, element.slice ?? null);
 
 /**
- * Every state of a part, a missing form drawn by the nearest. A string says why
- * the part cannot be converted: the first of its forms is the one all the
- * others fall back to.
+ * Every state of a part, a missing form drawn by the nearest, but for a missing
+ * mixed form, which is left out. A string says why the part cannot be
+ * converted: the first of its forms is the one all the others fall back to.
  */
 async function statesOf(
 	source: SchemeSource,
@@ -210,7 +226,11 @@ async function statesOf(
 		if (form) fitted.set(from, { ...(await fit(from, form)), form, from });
 	const nearest = (name: string): State =>
 		fitted.get(name) ?? nearest(NEAREST[name]);
-	return new Map(Object.keys(forms).map((name) => [name, nearest(name)]));
+	return new Map(
+		Object.keys(forms)
+			.filter((name) => name !== OPTIONAL || fitted.has(name))
+			.map((name) => [name, nearest(name)]),
+	);
 }
 
 /**
@@ -532,52 +552,101 @@ const LARGE_CLASS = ".classicyBevelButtonBevelLarge";
 const BEVELS: readonly {
 	row: ElementRow;
 	button: string;
-	/** Whether `composeBevelButton` draws the small set, or `null` for neither. */
-	small: boolean | null;
+	/** The set `composeBevelButton` draws it as: it has these two. */
+	drawnAs: ElementRow;
+	checked: readonly Size[];
 }[] = [
-	{ row: BEVEL_SMALL, button: `${BEVEL}${SMALL_CLASS}`, small: true },
+	{
+		row: BEVEL_SMALL,
+		button: `${BEVEL}${SMALL_CLASS}`,
+		drawnAs: BEVEL_SMALL,
+		checked: BEVEL_CHECK,
+	},
 	{
 		row: BEVEL_NORMAL,
 		button: `${BEVEL}:not(${SMALL_CLASS}, ${LARGE_CLASS})`,
-		small: false,
+		drawnAs: BEVEL_NORMAL,
+		checked: BEVEL_CHECK,
 	},
-	{ row: BEVEL_LARGE, button: `${BEVEL}${LARGE_CLASS}`, small: null },
+	{
+		row: BEVEL_LARGE,
+		button: `${BEVEL}${LARGE_CLASS}`,
+		drawnAs: BEVEL_NORMAL,
+		checked: LARGE_CHECK,
+	},
 ];
+
+/**
+ * What Scriptoscope draws the states of a bevel button from. It has no option for
+ * the large set or the mixed state, so it is given a scheme with that art in the
+ * place of the normal buttons' or of one that is on. It draws every form by the
+ * same rules: the set only picks the art, whatever the button's size.
+ *
+ * A scheme can be large, so each of the two is loaded once, when it is wanted.
+ */
+function themesOf(
+	{ owned, fork }: SchemeSource,
+	{ forms }: ElementRow,
+	drawnAs: ElementRow,
+) {
+	const mixed = [[forms[OPTIONAL], drawnAs.forms.on]] as const;
+	const others = Object.keys(forms)
+		.filter((name) => name !== OPTIONAL)
+		.map((name) => [forms[name], drawnAs.forms[name]] as const);
+	const loaded = new Map<typeof others | typeof mixed, OwnedTheme>();
+	return {
+		async of(name: string): Promise<OwnedTheme> {
+			const pairs = name === OPTIONAL ? mixed : others;
+			if (pairs.every(([id, place]) => id === place)) return owned;
+			const theme =
+				loaded.get(pairs) ??
+				(await loadOwnedKaleidoscopeScheme(withSwappedIds(fork, pairs)));
+			loaded.set(pairs, theme);
+			return theme;
+		},
+		dispose() {
+			for (const theme of loaded.values()) theme.dispose();
+		},
+	};
+}
 
 async function convertBevel(
 	source: SchemeSource,
 	scope: string,
 	art: ArtStore,
-	{ row, button, small }: (typeof BEVELS)[number],
+	{ row, button, drawnAs, checked }: (typeof BEVELS)[number],
 ): Promise<Converted> {
-	const states = await statesOf(source, row, async (name, form) =>
-		small === null
-			? { slice: recorded(form), check: null }
-			: fitForm(
-					recorded(form),
-					([minWidth, height]) =>
-						drawing(() =>
-							composeBevelButton(source.owned, {
-								minWidth,
-								height,
-								small,
-								on: name.startsWith("on"),
-								pressed: name.endsWith("Pressed"),
-								disabled: name.endsWith("Disabled"),
-							}),
-						),
-					BEVEL_FIT,
-					BEVEL_CHECK,
+	const themes = themesOf(source, row, drawnAs);
+	const states = await statesOf(source, row, async (name, form) => {
+		const theme = await themes.of(name);
+		return fitForm(
+			recorded(form),
+			([minWidth, height]) =>
+				drawing(() =>
+					composeBevelButton(theme, {
+						minWidth,
+						height,
+						small: drawnAs === BEVEL_SMALL,
+						on: name.startsWith("on") || name === OPTIONAL,
+						pressed: name.endsWith("Pressed"),
+						disabled: name.endsWith("Disabled"),
+					}),
 				),
-	);
+			BEVEL_FIT,
+			checked,
+		);
+	}).finally(themes.dispose);
 	if (typeof states === "string") return notConverted(row.part, states);
-	// In this order a dimmed button that is on is drawn as dimmed. Kaleidoscope
-	// has no art for a mixed button, which takes that of one that is on.
+	// In this order a dimmed button that is on is drawn as dimmed, and one that is
+	// on and mixed as mixed. Without mixed art, a mixed button takes that of one
+	// that is on.
+	const mixed = states.has(OPTIONAL);
 	const selectors: Record<string, string> = {
 		off: button,
 		offPressed: `${button}.pressed`,
-		on: `${button}.checked, ${button}.mixed`,
+		on: mixed ? `${button}.checked` : `${button}.checked, ${button}.mixed`,
 		onPressed: `${button}.checked.pressed`,
+		...(mixed ? { mixed: `${button}.mixed` } : {}),
 		offDisabled: `${button}.disabled`,
 		onDisabled: `${button}.checked.disabled`,
 	};

@@ -67,7 +67,7 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   p.200; the audit's 10.4).
 - **Kinds of system icon.** The icon tree's `system` declares one icon for
   each kind of thing a desktop shows, in the groups `folders`, `files`,
-  `drives` and `network`. This release adds kinds to each of them, among them:
+  `drives` and `network`. Besides the plain folder, document and disk there are:
   `system.folders.dropBox`, `system.folders.sounds` and
   `system.folders.suitcaseFont`; `system.files.controlPanel`,
   `system.files.sharedLibrary` and `system.files.clippingText`;
@@ -76,9 +76,9 @@ registerClassicyFonts('platinum', [{ family: 'MyFace', src: [myWoff2, myTtf] }])
   `system.network.appleTalkZone` and `system.network.locationHttp`. The tree
   in `ClassicyIcons.ts` is the full list. A package registers its own picture
   for any of them, and a key the active package does not register draws the
-  default package's, which for the new kinds is Mac OS 8.5's own picture.
-  Nothing in the core's own desktop reads the new keys yet: they are there
-  for packages, hosts and file entries that name them. Storybook's page
+  default package's, which for the kinds listed here is Mac OS 8.5's own
+  picture. Nothing in the core's own desktop reads the keys listed here: they
+  are there for packages, hosts and file entries that name them. Storybook's page
   "Appearance/Icons" lists every key with the picture each package draws.
 - **Deep merge.** Registration merges into the package's tree for that kind:
   new leaves are added, an existing leaf is replaced, and sibling entries are

@@ -1,20 +1,29 @@
+import { createHash } from "node:crypto";
 import type { Stats } from "node:fs";
 import {
 	chmod,
 	lstat,
 	mkdir,
 	mkdtemp,
+	readdir,
 	readFile,
 	rename,
 	rm,
 	writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { isConverterReport } from "./report.ts";
+import { isConverterReport, REPORT_GENERATOR } from "./report.ts";
+
+/**
+ * The file that lists a package's other files, each with its SHA-256. It says
+ * what `force` may delete, which `report.json` cannot: `--report` prints that
+ * one, and a user can save it in any directory.
+ */
+export const FILE_LIST = "files.json";
 
 /** Why a package was not written. */
 export class WriteError extends Error {
-	code: "exists" | "not-a-converted-package" | "failed";
+	code: "exists" | "not-a-converted-package" | "holds-other-files" | "failed";
 
 	constructor(code: WriteError["code"], message: string, cause?: unknown) {
 		super(message, { cause });
@@ -36,14 +45,91 @@ async function statOf(file: string): Promise<Stats | null> {
 	}
 }
 
-/** Whether a directory holds this tool's `report.json`. */
-async function isConvertedPackage(directory: string): Promise<boolean> {
+const sha256 = (content: string | Uint8Array): string =>
+	createHash("sha256").update(content).digest("hex");
+
+function fileList(files: Map<string, string | Uint8Array>): string {
+	const digests = [...files].map(([key, content]) => [key, sha256(content)]);
+	return `${JSON.stringify(
+		{ generator: REPORT_GENERATOR, files: Object.fromEntries(digests) },
+		null,
+		2,
+	)}\n`;
+}
+
+/**
+ * The digests by path of the files that this tool wrote to a directory, or
+ * `null` for a directory that is no converted package.
+ */
+async function writtenFiles(
+	directory: string,
+): Promise<Map<string, string> | null> {
+	const parsed = async (name: string): Promise<unknown> =>
+		JSON.parse(await readFile(path.join(directory, name), "utf8"));
 	try {
-		const report = await readFile(path.join(directory, "report.json"), "utf8");
-		return isConverterReport(JSON.parse(report));
+		if (!isConverterReport(await parsed("report.json"))) return null;
+		const list = (await parsed(FILE_LIST)) as {
+			generator?: unknown;
+			files?: unknown;
+		} | null;
+		if (list?.generator !== REPORT_GENERATOR) return null;
+		if (typeof list.files !== "object" || list.files === null) return null;
+		const digests = Object.entries(list.files);
+		return digests.every(([, digest]) => typeof digest === "string")
+			? new Map(digests)
+			: null;
 	} catch {
-		return false;
+		return null;
 	}
+}
+
+/**
+ * The path of something in a converted package that this tool did not write as
+ * it is now, or `null`. A link is never this tool's, whatever it leads to.
+ */
+async function foreignEntry(
+	directory: string,
+	written: Map<string, string>,
+	under = "",
+): Promise<string | null> {
+	const entries = await readdir(path.join(directory, under), {
+		withFileTypes: true,
+	});
+	for (const entry of entries) {
+		const key = `${under}${entry.name}`;
+		if (entry.isDirectory()) {
+			const inside = `${key}/`;
+			if (![...written.keys()].some((each) => each.startsWith(inside)))
+				return key;
+			const found = await foreignEntry(directory, written, inside);
+			if (found !== null) return found;
+		} else if (!entry.isFile()) return key;
+		else if (key !== FILE_LIST) {
+			const digest = written.get(key);
+			if (
+				digest === undefined ||
+				digest !== sha256(await readFile(path.join(directory, key)))
+			)
+				return key;
+		}
+	}
+	return null;
+}
+
+/** Refuses what is at the target unless it is a package as this tool wrote it. */
+async function assertReplaceable(directory: string, old: Stats): Promise<void> {
+	const written = old.isDirectory() ? await writtenFiles(directory) : null;
+	if (!written)
+		throw new WriteError(
+			"not-a-converted-package",
+			`"${directory}" is not a converted package, so it is not replaced.`,
+		);
+	const foreign = await foreignEntry(directory, written);
+	if (foreign !== null)
+		throw new WriteError(
+			"holds-other-files",
+			`"${directory}" is not replaced: it holds ${JSON.stringify(foreign)}, which this tool did not write or which has changed since.`,
+		);
 }
 
 /** Refuses a key that names a place outside the package, on any system. */
@@ -66,6 +152,8 @@ async function writeFiles(
 		await mkdir(path.dirname(file), { recursive: true });
 		await writeFile(file, content);
 	}
+	// Last, so that a part of a package has none.
+	await writeFile(path.join(directory, FILE_LIST), fileList(files));
 	// `mkdtemp` makes a directory that only its owner can read.
 	await chmod(directory, 0o777 & ~process.umask());
 }
@@ -102,8 +190,9 @@ async function swap(
 }
 
 /**
- * Writes a package's files to a directory that does not exist, or, under
- * `force`, in place of a package this tool wrote. The files go to a temporary
+ * Writes a package's files, and the list of them, to a directory that does not
+ * exist, or, under `force`, in place of a package this tool wrote and that
+ * holds nothing else. The files go to a temporary
  * directory beside the target, which is renamed into place when it is whole.
  * Rejects with a `WriteError`, and then the target is as it was; only an old
  * package that cannot be removed is reported after the new one is in place.
@@ -123,11 +212,7 @@ export async function writePackage(
 				"exists",
 				`"${directory}" already exists, and only --force replaces a converted package.`,
 			);
-		if (old && !(old.isDirectory() && (await isConvertedPackage(directory))))
-			throw new WriteError(
-				"not-a-converted-package",
-				`"${directory}" is not a converted package, so it is not replaced.`,
-			);
+		if (old) await assertReplaceable(directory, old);
 		const parent = path.dirname(directory);
 		await mkdir(parent, { recursive: true });
 		fresh = await mkdtemp(path.join(parent, `.${path.basename(directory)}-`));

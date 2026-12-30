@@ -22,7 +22,8 @@ import {
 // part's reset, unless the part's own rules set it. What the core's own sheet
 // paints is on both pages and is not listed, and neither is a size, nor what no
 // page shows. A window is its frame: what stands in its contents, and the face
-// of a dialog's (`dialog.colors`), are other parts.
+// of a dialog's (`dialog.colors`), are other parts. Exits with 1 when a part is
+// not on its page.
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
@@ -167,12 +168,15 @@ function leaksOf(inherited: Painted[], bare: Painted[]): string[] {
 	});
 }
 
-/** The leaks of the elements under `roots` on the page of a query. */
+/**
+ * The leaks of the elements under `roots` on the page of a query: `null` for a
+ * root that is not on it.
+ */
 async function leaksOn(
 	host: Host,
 	query: string,
 	roots: string[],
-): Promise<string[][]> {
+): Promise<(string[] | null)[]> {
 	const read = async (page: Page) => {
 		try {
 			const all = [];
@@ -184,7 +188,9 @@ async function leaksOn(
 	};
 	const inherited = await read(await host.page(query));
 	const bare = await read(await host.page(`${query}&inherited=off`));
-	return inherited.map((painted, i) => leaksOf(painted, bare[i]));
+	return inherited.map((painted, i) =>
+		painted.length === 0 ? null : leaksOf(painted, bare[i]),
+	);
 }
 
 async function main(): Promise<void> {
@@ -204,7 +210,12 @@ async function main(): Promise<void> {
 			.filter((part) => chosen(part));
 		host = await openHost(conversion, { browser: "chromium" });
 
-		const report = (where: string, leaks: string[]) => {
+		const report = (where: string, leaks: string[] | null) => {
+			if (!leaks) {
+				say(`${where}: not on the page`);
+				process.exitCode = 1;
+				return;
+			}
 			const lines = [...new Set(leaks)];
 			for (const line of lines) say(`${where}: ${line}`);
 			say(`${where}: ${lines.length} listed`);

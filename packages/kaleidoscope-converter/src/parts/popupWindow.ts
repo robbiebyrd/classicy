@@ -5,7 +5,10 @@ import {
 	checksOf,
 	frameRules,
 	iconRules,
+	joined,
 	type Keep,
+	type PlainSide,
+	plainTop,
 	rule,
 	sideLayers,
 } from "../emit/frameCss.ts";
@@ -66,6 +69,7 @@ const PLATINUM_TAB = 19;
 
 const BAR = " > .classicyWindowTitleBar";
 const TITLE = `${BAR} .classicyWindowTitle`;
+const RIGHT = `${BAR} .classicyWindowTitleRight`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
 /** Shows in place of the text where the title is empty. */
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
@@ -153,45 +157,27 @@ const lengthOf = (run: Run | null) => run?.length ?? 0;
 export const plateWidth = ({ left, end, capBefore, capAfter }: PopupTab) =>
 	end - left - lengthOf(capBefore) - lengthOf(capAfter);
 
-/** The top side after its lead. */
-const afterLead = ({ before, after, trail }: TopSide): Side => {
-	const { fills, between } = before ?? after ?? { fills: [], between: [] };
-	return { lead: null, trail, fills, between };
-};
-
 /**
- * The top side after the tab. Its lead is what the side's own, which the tab is
- * part of, has past the tab's end.
+ * What the side's own lead, which the tab is part of, has past the tab's end.
  */
-function restOf(top: TopSide, { end }: PopupTab): Side {
-	const length = lengthOf(top.lead) - end;
-	const lead =
-		top.lead && length > 0
-			? {
-					image: crop(top.lead.image, {
-						x: end,
-						y: 0,
-						w: length,
-						h: top.lead.image.height,
-					}),
-					length,
-				}
-			: null;
-	return { ...afterLead(top), lead };
+function leadAfter({ lead }: TopSide, { end }: PopupTab): Run | null {
+	const length = lengthOf(lead) - end;
+	return lead && length > 0
+		? {
+				image: crop(lead.image, {
+					x: end,
+					y: 0,
+					w: length,
+					h: lead.image.height,
+				}),
+				length,
+			}
+		: null;
 }
 
-/** Two runs as one. */
-function joined(first: Run | null, second: Run | null): Run | null {
-	if (!first || !second) return first ?? second;
-	const length = first.length + second.length;
-	const image = createImage(
-		length,
-		Math.max(first.image.height, second.image.height),
-	);
-	paste(image, first.image, 0, 0);
-	paste(image, second.image, first.length, 0);
-	return { image, length };
-}
+/** The top side after the tab. */
+const restOf = (top: TopSide, tab: PopupTab): PlainSide =>
+	plainTop({ ...top, lead: leadAfter(top, tab) });
 
 /** The frame with its tab in the place of a title at the bar's start. */
 const withTab = (state: FrameState, tab: PopupTab): FrameState => ({
@@ -226,7 +212,7 @@ export function drawPopupWindow(
 ): Image {
 	const { left, height, capAfter } = tab;
 	if (!closed) {
-		const beside = joined(capAfter, restOf(state.top, tab).lead);
+		const beside = joined(capAfter, leadAfter(state.top, tab));
 		const open = withTab(state, { ...tab, capAfter: beside });
 		return drawFrameState(open, contentWidth, contentHeight, titleWidth);
 	}
@@ -332,13 +318,18 @@ function lowered(top: TopSide, rows: number): TopSide {
 		paste(image, piece.image, 0, rows);
 		return { ...piece, image };
 	};
-	const { fills, between, trail } = afterLead(top);
+	const { lead, trail, before, after } = top;
+	const { fills, between } = plainTop(top).side;
+	const over = {
+		lead: (before ?? after)?.lead ?? null,
+		trail: (after ?? before)?.trail ?? null,
+	};
 	return {
-		lead: top.lead && lower(top.lead),
+		lead: lead && lower(lead),
 		trail: trail && lower(trail),
 		before: {
-			lead: null,
-			trail: null,
+			lead: over.lead && lower(over.lead),
+			trail: over.trail && lower(over.trail),
 			fills: fills.map(lower),
 			between: between.map(lower),
 		},
@@ -398,6 +389,10 @@ function tabRules(
 		rule(
 			window,
 			[BAR],
+			// Not the grid that centers a title. Its tab is as wide as its title,
+			// and what is beside it takes the rest.
+			"display: flex",
+			"container-type: normal",
 			"justify-content: flex-start",
 			...background(leadUrl ? [`${leadUrl} 0 0 no-repeat`] : []),
 		),
@@ -409,10 +404,12 @@ function tabRules(
 			"left: 0",
 			"padding: 0",
 		),
+		rule(window, [RIGHT, CENTER], "margin-right: 0"),
 		rule(
 			window,
 			[TEXT, CENTER],
 			"box-sizing: border-box",
+			"max-width: 100%",
 			`height: ${height}px`,
 			`padding: 0 ${px(lengthOf(capAfter))} 0 ${px(lengthOf(capBefore))}`,
 			...draw(
@@ -431,8 +428,8 @@ function tabRules(
 			"flex: 1 1 0",
 			"box-sizing: border-box",
 			`height: ${height}px`,
-			`padding: 0 ${px(lengthOf(rest.trail))} 0 ${px(lengthOf(rest.lead))}`,
-			...draw(rest, "top-after"),
+			`padding: 0 ${px(rest.end)} 0 ${px(rest.start)}`,
+			...draw(rest.side, "top-after"),
 		),
 	];
 }
@@ -527,9 +524,9 @@ export function popupRules(
 				? null
 				: art.add(`${typeName}-${form}-${name}`, image);
 		const { insets, top } = framed(state);
-		const rest = own ? restOf(state.top, own) : afterLead(top);
+		const { side: rest } = own ? restOf(state.top, own) : plainTop(top);
 		const beside = [
-			own ? own.lead : top.lead,
+			own?.lead,
 			rest.lead,
 			...rest.fills,
 			...rest.between,

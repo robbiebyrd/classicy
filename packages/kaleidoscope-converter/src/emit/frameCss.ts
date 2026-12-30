@@ -1,17 +1,22 @@
 import type { Check } from "../check.ts";
 import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
+	betweenOf,
 	type Fill,
 	type FrameState,
+	type LackingFrames,
 	type Run,
 	type Side,
+	type TopSide,
 	tiledFill,
 	type Widget,
+	type WindowFrames,
 	type WindowModel,
 } from "../models/frame.ts";
 import type { WindowRow } from "../parts.ts";
 import { createImage, type Image, paste } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
+import { BOX_ROLES } from "../sample.ts";
 import type { ArtStore, Rules } from "./sheet.ts";
 
 /** One kind of window, as the core marks it. */
@@ -62,8 +67,6 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
-/** The control boxes that a frame can have, as the core marks them. */
-const CONTROLS = ["close", "zoom", "collapse"] as const;
 const CONTENTS = " > .classicyWindowContents";
 const RESIZER = " > .classicyWindowResizer";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
@@ -79,6 +82,10 @@ const isModal = ({ selector }: WindowKind) =>
 const isUtility = ({ selector }: WindowKind) =>
 	selector.startsWith(".classicyWindow.classicyWindowUtility");
 
+/** Whether a kind is a pop-up window, whose title is its tab. */
+const isPopup = ({ selector }: WindowKind) =>
+	selector.startsWith(".classicyWindow.classicyWindowPopup");
+
 const isSideTitled = ({ titleSide }: WindowKind) => titleSide === "left";
 
 /**
@@ -90,6 +97,13 @@ const MODAL_PADDING = 4;
 /** The side of a proxy icon, and the pixels between it and the title's text. */
 const ICON_SIZE = 16;
 const ICON_GAP = 3;
+
+/**
+ * What a control box lies at, so that a press on it meets it: over the title,
+ * which some schemes run under their boxes and which comes later in the bar,
+ * and over the core's frame edges, 6 pixels wide and at 5.
+ */
+const BOX_LEVEL = 6;
 
 /**
  * The height of a window's header strip, as Platinum lays it out: a control row
@@ -133,25 +147,29 @@ function after(taken: number, of: number, count: number, extra: number) {
 }
 
 /**
+ * The odd pixel of the bar's width between its ends, for a part of the title's
+ * box: 1px or 0px. The bar is a grid of tracks 2 pixels wide, as many as fit,
+ * and the title's box spans them, so `100%` is the width without that pixel.
+ * The bar is a size container too, so `100cqi` is the width with it. `mod()`
+ * would need none of this, but the browser floor lacks it.
+ */
+const ODD_PIXEL = "100cqi - 100%";
+
+/**
  * The `flex` of the longer of the two areas beside a centered title: the one
  * before it, unless `lean` is negative. The browser halves the room left, and
  * the core's rounding takes a half pixel off. A content of even width has one
  * pixel more before the title, as `roomBefore` has it, or one less after it, so
- * that the shorter area gets no room in a full bar.
- *
- * The percentage is of the bar between its ends, `narrower` pixels less than
- * the content. Half a pixel is added and taken away again: a width that a
- * browser has a little short would else wrap to nearly 2. The first declaration
- * is for a browser without `mod()`, where a title of odd width can be a pixel
- * off.
+ * that the shorter area gets no room in a full bar. The bar between its ends is
+ * `narrower` pixels less than the content.
  */
-function longerArea(lean: number, narrower: number): string[] {
-	const [least, shift] = lean < 0 ? [-lean - 1, 0] : [lean, 1];
-	const phase = 0.5 + Math.abs((narrower + shift) % 2);
-	return [
-		`flex: 1 1 ${Math.abs(lean)}px`,
-		`flex: 1 1 calc(${least - 0.5}px + mod(100% + ${phase}px, 2px))`,
-	];
+function longerArea(lean: number, narrower: number): string {
+	// Whether the bar's width is even where the content's is.
+	const alike = narrower % 2 === 0;
+	// The length for a bar of even width, and what an odd one does to it.
+	const length = Math.abs(lean) + (alike ? (lean < 0 ? -1 : 1) : 0);
+	const sign = alike === lean < 0 ? "+" : "-";
+	return `flex: 1 1 calc(${length}px ${sign} (${ODD_PIXEL}))`;
 }
 
 /** A side's pieces as layers of a `background`, the ends over the fills. */
@@ -272,16 +290,44 @@ function lengthened(side: Side, fill: Fill, atLead: number, atTrail: number) {
 	};
 }
 
-/** The top side as one plain side, for a window that draws it with no title. */
-const plainTop = ({ top }: FrameState): Side => {
-	const middle = top.before ?? top.after;
+/** Two runs as one. */
+export function joined(first: Run | null, second: Run | null): Run | null {
+	if (!first || !second) return first ?? second;
+	const length = first.length + second.length;
+	const image = createImage(
+		length,
+		Math.max(first.image.height, second.image.height),
+	);
+	paste(image, first.image, 0, 0);
+	paste(image, second.image, first.length, 0);
+	return { image, length };
+}
+
+/** A side whose two ends can lie over its fills. */
+export interface PlainSide {
+	side: Side;
+	/** The pixels before the fills, and those after them. */
+	start: number;
+	end: number;
+}
+
+/**
+ * The top side as one plain side, for a window that draws it with no title.
+ * What the upright sides draw over its fills is part of its two ends.
+ */
+export function plainTop({ lead, trail, before, after }: TopSide): PlainSide {
+	const middle = before ?? after;
 	return {
-		lead: top.lead,
-		trail: top.trail,
-		fills: middle?.fills ?? [],
-		between: middle?.between ?? [],
+		side: {
+			lead: joined(lead, middle?.lead ?? null),
+			trail: joined((after ?? before)?.trail ?? null, trail),
+			fills: middle?.fills ?? [],
+			between: middle?.between ?? [],
+		},
+		start: lengthOf(lead),
+		end: lengthOf(trail),
 	};
-};
+}
 
 /** What the window's `::after` draws of its frame. */
 interface Upright {
@@ -304,7 +350,7 @@ function uprightRule(
 	const { insets } = state;
 	const whole = draws.sides === "whole";
 	const above = draws.top ? insets.top : 0;
-	const top = draws.top ? plainTop(state) : null;
+	const top = draws.top ? plainTop(state.top) : null;
 	const sides = (["left", "right"] as const).flatMap((edge) => {
 		const side = draws.sides === "none" ? null : state[edge];
 		return side ? [{ edge, side, tiled: tiledFill(side) }] : [];
@@ -313,7 +359,8 @@ function uprightRule(
 	// The padding clips tiles. Those of the two sides need it above and below;
 	// where neither has any, those of the top side get it left and right.
 	const tiledSides = sides.filter(({ tiled }) => tiled);
-	const topClips = tiledFill(top) !== null && tiledSides.length === 0;
+	const topClips =
+		tiledFill(top?.side ?? null) !== null && tiledSides.length === 0;
 	const longest = (end: "lead" | "trail") =>
 		Math.max(
 			0,
@@ -324,9 +371,9 @@ function uprightRule(
 	const padding = topClips
 		? {
 				top: 0,
-				right: lengthOf(top?.trail ?? null),
+				right: top?.end ?? 0,
 				bottom: 0,
-				left: lengthOf(top?.lead ?? null),
+				left: top?.start ?? 0,
 			}
 		: {
 				top: above + longest("lead"),
@@ -337,7 +384,7 @@ function uprightRule(
 
 	const topLayers = top
 		? sideLayers(
-				top,
+				top.side,
 				{
 					axis: "x",
 					across: atStart,
@@ -346,8 +393,8 @@ function uprightRule(
 						? { box: "content-box", start: 0, end: 0 }
 						: {
 								box: "border-box",
-								start: lengthOf(top.lead),
-								end: lengthOf(top.trail),
+								start: top.start,
+								end: top.end,
 							}),
 				},
 				"top",
@@ -589,18 +636,25 @@ export function iconRules(
 	];
 }
 
+/** The fixed pieces between the fills before a title, and after it. */
+const besideTitle = ({ top }: FrameState): [before: number, after: number] =>
+	top.title ? [betweenOf(top.before), betweenOf(top.after)] : [0, 0];
+
 /**
  * The title bar and its parts. `pressed` is the window while it is active, or
  * `null` for the rules of an inactive one, whose boxes cannot be held down.
+ * `keepsRoom`: in one of the window's states, a title that is cut leaves room
+ * for fixed pieces beside it.
  */
 function titleBarRules(
 	window: string,
 	pressed: string | null,
 	state: FrameState,
 	kind: WindowKind,
+	keepsRoom: boolean,
 	keep: Keep,
 ): string[] {
-	const { insets, titleRect, top, titleColor } = state;
+	const { insets, titleRect, top, widgets, titleColor } = state;
 	const utility = isUtility(kind);
 	const { title } = top;
 	const height = `height: ${insets.top}px`;
@@ -624,10 +678,14 @@ function titleBarRules(
 	const lean = title?.lean ?? 0;
 	const narrower =
 		lengthOf(top.lead) + lengthOf(top.trail) - insets.left - insets.right;
-	const shorter = ["flex: 1 1 0px"];
+	const shorter = "flex: 1 1 0px";
 	const longer =
 		title?.anchor === "center" ? longerArea(lean, narrower) : shorter;
-	const leftFlex = title?.anchor === "start" ? ["flex: 0 0 0px"] : longer;
+	const leftFlex = title?.anchor === "start" ? "flex: 0 0 0px" : longer;
+	const [fixedBefore, fixedAfter] = besideTitle(state);
+	// A box that follows the title is placed in a grid column of the title's
+	// width, between one for the area before it and one for the area after it.
+	const follows = widgets.some(({ pinned }) => pinned === "title");
 
 	return [
 		rule(
@@ -635,8 +693,19 @@ function titleBarRules(
 			[BAR],
 			"box-sizing: border-box",
 			"position: relative",
-			"display: flex",
-			"column-gap: 0",
+			"display: grid",
+			...(follows
+				? [
+						`grid-template-columns: 0 minmax(0, max-content) minmax(${pixels(fixedAfter)}, 1fr)`,
+						"column-gap: 0",
+					]
+				: [
+						// Tracks of 2 pixels with their gap. The gap also counts a track
+						// that a width a little under a whole pixel would leave out.
+						"grid-template-columns: repeat(auto-fill, 1.5px)",
+						"column-gap: 0.5px",
+					]),
+			"container-type: inline-size",
 			height,
 			`padding: 0 ${lengthOf(top.trail)}px 0 ${lengthOf(top.lead)}px`,
 			`margin: 0 -${insets.right}px 0 -${insets.left}px`,
@@ -647,16 +716,57 @@ function titleBarRules(
 		...(utility ? [rule(window, [LEFT, RIGHT, CENTER], "min-width: 0")] : []),
 		// The core moves the title to the nearest whole pixel, and half a pixel
 		// up. Kaleidoscope takes it down: a quarter less rounds as it does.
-		rule(window, [TITLE], height, "margin: 0", "left: -0.25px"),
+		rule(
+			window,
+			[TITLE],
+			"grid-column: 1 / -1",
+			// The core gives that of a modal window one of its own. A pop-up
+			// window's is its tab, whose width no rule sets.
+			...(isPopup(kind) ? [] : ["width: auto"]),
+			height,
+			// A title at the start is on a whole pixel as it is.
+			...(follows
+				? [
+						"display: grid",
+						"grid-template-columns: subgrid",
+						"margin: 0",
+						"left: 0",
+					]
+				: ["display: flex", "margin: 0 -0.5px 0 0", "left: -0.25px"]),
+		),
 		rule(window, [LEFT, RIGHT, CENTER], height, "margin: 0"),
+		// The last area reaches over the odd pixel to the end of the bar.
+		rule(
+			window,
+			[RIGHT, CENTER],
+			`margin-right: ${follows ? "0" : `calc(-1 * (${ODD_PIXEL}))`}`,
+		),
+		...(follows
+			? [
+					rule(window, [LEFT], "grid-area: 1 / 1"),
+					rule(window, [ICON, TEXT], "grid-area: 1 / 2"),
+					rule(window, [RIGHT], "grid-area: 1 / 3"),
+					rule(window, [CENTER], "grid-area: 1 / 1 / 2 / -1"),
+				]
+			: []),
 		rule(
 			window,
 			[LEFT, RIGHT],
 			"position: relative",
 			"left: var(--classicy-title-snap, 0px)",
 		),
-		rule(window, [LEFT], ...(lean < 0 ? shorter : leftFlex)),
-		rule(window, [RIGHT], ...(lean < 0 ? longer : shorter)),
+		rule(
+			window,
+			[LEFT],
+			lean < 0 ? shorter : leftFlex,
+			...(keepsRoom ? [`min-width: ${pixels(fixedBefore)}`] : []),
+		),
+		rule(
+			window,
+			[RIGHT],
+			lean < 0 ? longer : shorter,
+			...(keepsRoom ? [`min-width: ${pixels(fixedAfter)}`] : []),
+		),
 		// An area can start or end half a pixel off, where an odd width is
 		// halved. Its fill is in a box that is whole at both ends.
 		rule(
@@ -704,7 +814,7 @@ function titleBarRules(
 			// The areas beside it give up their room first, and only then is the
 			// text cut: shrinking all three together would cut it too early.
 			"flex: 0 0 auto",
-			"max-width: 100%",
+			`max-width: ${fixedBefore + fixedAfter === 0 ? "100cqi" : `calc(100cqi - ${fixedBefore + fixedAfter}px)`}`,
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
 			// Each stack is led by a face drawn for the size of the kind's title.
@@ -806,7 +916,7 @@ function sideBarRules(
 function controlRules(
 	window: string,
 	pressed: string | null,
-	{ widgets }: FrameState,
+	{ widgets, top: { title } }: FrameState,
 	kind: WindowKind,
 	keep: Keep,
 ): string[] {
@@ -821,6 +931,7 @@ function controlRules(
 			window,
 			[CONTROL_BOX],
 			"position: absolute",
+			`z-index: ${BOX_LEVEL}`,
 			"box-sizing: border-box",
 			"padding: 0",
 			"margin: 0",
@@ -828,7 +939,7 @@ function controlRules(
 		),
 		rule(window, BOXES, "width: 100%", "height: 100%"),
 		rule(window, withPseudo(BOXES), "content: none"),
-		...CONTROLS.flatMap((role) => {
+		...BOX_ROLES.flatMap((role) => {
 			const control = `${BAR} [data-classicy-control="${role}"]`;
 			const widget = widgets.find((each) => each.role === role);
 			// The core renders each box that the window's props leave on. One that
@@ -837,7 +948,17 @@ function controlRules(
 			// one, as in Platinum.
 			if (!widget)
 				return pressed ? [rule(window, [control], "display: none")] : [];
-			const { rect, pinned, fromEnd, pressed: image } = widget;
+			const { rect, pinned, fromEnd, fromTitle, pressed: image } = widget;
+			// The column ends after the cap that ends the title.
+			const toColumnEnd =
+				lengthOf(title?.capAfter ?? null) - fromTitle - rect.w;
+			// The bar down a window's side is no grid.
+			const column = isSideTitled(kind) ? [] : ["grid-column: auto"];
+			const placed = {
+				start: [...column, `left: ${rect.x}px`, "right: auto"],
+				end: [...column, "left: auto", `right: ${fromEnd}px`],
+				title: ["grid-column: 2", "left: auto", `right: ${toColumnEnd}px`],
+			}[pinned];
 			const url = pressed && keep(`${role}-pressed`, image);
 			return [
 				rule(
@@ -845,9 +966,7 @@ function controlRules(
 					[control],
 					"display: block",
 					...down(widget),
-					...(pinned === "end"
-						? ["left: auto", `right: ${fromEnd}px`]
-						: [`left: ${rect.x}px`, "right: auto"]),
+					...placed,
 					`width: ${rect.w}px`,
 					`height: ${rect.h}px`,
 				),
@@ -912,6 +1031,49 @@ export function checksOf(model: WindowModel, kind: WindowKind): Check[] {
 	}));
 }
 
+/** Stands in a rule for the windows it is for, until they are all known. */
+const LACKING = ":where(lacking)";
+
+/**
+ * What a window that lacks these boxes, and has the others, matches. The core
+ * renders no element for a box that a window lacks.
+ */
+const lackingSelector = ({ boxes, lacks }: LackingFrames) =>
+	boxes
+		.map((role) => {
+			const has = `:has(> .classicyWindowTitleBar > [data-classicy-control="${role}"])`;
+			return lacks.includes(role) ? `:not(${has})` : has;
+		})
+		.join("");
+
+/**
+ * The rules of the windows that lack boxes, less those that every window has
+ * and those of the missing boxes. `rulesOf` gives the rules of one frame, whose
+ * selectors have `LACKING`. Each rule is written once, for all the windows that
+ * it is the same for. `:where` weighs nothing: a rule of one state never wins
+ * over those of another.
+ */
+function lackingRules(
+	whole: string[],
+	lacking: LackingFrames[],
+	rulesOf: (frames: LackingFrames) => string[],
+): string[] {
+	const known = new Set(whole);
+	const windows = new Map<string, string[]>();
+	for (const frames of lacking)
+		for (const each of rulesOf(frames)) {
+			const ofMissing = frames.lacks.some((role) =>
+				each.includes(`[data-classicy-control="${role}"]`),
+			);
+			if (ofMissing || known.has(each.replaceAll(LACKING, ""))) continue;
+			const matched = windows.get(each) ?? [];
+			windows.set(each, [...matched, lackingSelector(frames)]);
+		}
+	return [...windows].map(([each, matched]) =>
+		each.replaceAll(LACKING, `:where(${matched.join(", ")})`),
+	);
+}
+
 /**
  * The rules that draw one kind of window from its model, each under
  * `<scope> <kind.selector>`. `scope` is `scopeOf(id)`, and the pictures go into
@@ -927,8 +1089,6 @@ export function frameRules(
 	if (model.builtIn || !model.active) return { reset: "", scheme: "" };
 	const window = `${scope} ${kind.selector}`;
 	const { titleBar } = kind;
-	const sideTitled = isSideTitled(kind);
-	const barRules = sideTitled ? sideBarRules : titleBarRules;
 	const keep =
 		(form: string): Keep =>
 		(name, image) =>
@@ -936,41 +1096,77 @@ export function frameRules(
 				? null
 				: art.add(`${model.typeName}-${form}-${name}`, image);
 
-	const rules: string[] = [];
-	const add = (classes: string, form: string, state: FrameState | null) => {
-		if (!state) return;
+	const keepsRoom = [model, ...(model.lacking ?? [])]
+		.flatMap(({ active, inactive, collapsed }) => [
+			active,
+			inactive,
+			collapsed?.active,
+			collapsed?.inactive,
+		])
+		.some((state) => state && besideTitle(state).some((length) => length > 0));
+
+	/** The rules of one state; `lack` is `LACKING` or nothing. */
+	const stateRules = (
+		classes: string,
+		form: string,
+		state: FrameState,
+		lack: string,
+	): string[] => {
 		const collapsed = classes.startsWith(".collapsed");
-		rules.push(
-			...(sideTitled
-				? sideTitledRules(
-						window + classes,
-						state,
-						collapsed,
-						collapsed && model.collapsed !== null,
-						keep(form),
-					)
-				: windowRules(window + classes, state, collapsed, kind, keep(form))),
-		);
-		// A window with no collapsed form keeps the bar it has open.
-		if (titleBar && (!collapsed || model.collapsed))
-			rules.push(
-				...barRules(
-					window + classes,
-					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
+		const matched = window + classes + lack;
+		const pressed = classes.endsWith(".inactive")
+			? null
+			: `${window}${classes}.active${lack}`;
+		if (isSideTitled(kind))
+			return [
+				...sideTitledRules(
+					matched,
 					state,
-					kind,
+					collapsed,
+					collapsed && model.collapsed !== null,
 					keep(form),
 				),
-			);
+				...(!collapsed || model.collapsed
+					? sideBarRules(matched, pressed, state, kind, keep(form))
+					: []),
+			];
+		return [
+			...windowRules(matched, state, collapsed, kind, keep(form)),
+			// A window with no collapsed form keeps the bar it has open.
+			...(titleBar && (!collapsed || model.collapsed)
+				? titleBarRules(matched, pressed, state, kind, keepsRoom, keep(form))
+				: []),
+		];
 	};
-	add("", "active", model.active);
-	add(".inactive", "inactive", model.inactive);
+	const rules: string[] = [];
+	const add = (
+		classes: string,
+		form: string,
+		stateOf: (frames: WindowFrames) => FrameState | null | undefined,
+	) => {
+		const state = stateOf(model);
+		if (!state) return;
+		const whole = stateRules(classes, form, state, "");
+		rules.push(...whole);
+		rules.push(
+			...lackingRules(whole, model.lacking ?? [], (frames) => {
+				const other = stateOf(frames);
+				return other ? stateRules(classes, form, other, LACKING) : [];
+			}),
+		);
+	};
+	add("", "active", ({ active }) => active);
+	add(".inactive", "inactive", ({ inactive }) => inactive);
 	if (model.collapsed) {
-		add(".collapsed", "collapsed-active", model.collapsed.active);
-		add(".collapsed.inactive", "collapsed-inactive", model.collapsed.inactive);
+		add(".collapsed", "collapsed-active", ({ collapsed }) => collapsed?.active);
+		add(
+			".collapsed.inactive",
+			"collapsed-inactive",
+			({ collapsed }) => collapsed?.inactive,
+		);
 	} else if (titleBar) {
-		add(".collapsed", "active", model.active);
-		add(".collapsed.inactive", "inactive", model.inactive);
+		add(".collapsed", "active", ({ active }) => active);
+		add(".collapsed.inactive", "inactive", ({ inactive }) => inactive);
 	}
 	return {
 		reset: [

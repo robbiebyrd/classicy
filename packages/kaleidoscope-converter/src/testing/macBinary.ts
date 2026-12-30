@@ -1,5 +1,5 @@
 /** The CRC of a MacBinary II header: CRC-16, polynomial 0x1021, from 0. */
-function crc16(bytes: Uint8Array): number {
+export function crc16(bytes: Uint8Array): number {
 	let crc = 0;
 	for (const byte of bytes) {
 		crc ^= byte << 8;

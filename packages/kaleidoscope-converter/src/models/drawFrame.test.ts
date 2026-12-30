@@ -215,6 +215,31 @@ describe("drawFrameState", () => {
 		).toBe(0);
 	});
 
+	it.each([
+		["centered", [cell("grow", 1), cell("float", 9), cell("grow", 1)]],
+		["at the start", []],
+	])("cuts a title %s before the fixed pieces between the fills beside it", (_, before) => {
+		const samples = syntheticSamples({
+			top: [
+				cell("lead", 10),
+				...before,
+				cell("plate", 1),
+				cell("float", 5),
+				cell("grow", 1),
+				cell("float", 40),
+				cell("grow", 1),
+				cell("trail", 12),
+			],
+		});
+		const state = fitFrameState(samples);
+		expect(state.top.approximate).toBeUndefined();
+		for (let title = 10; title <= 240; title += 1) {
+			const composed = samples.compose(200, 20, { titleWidthPx: title });
+			const drawn = drawFrameState(state, 200, 20, title);
+			expect([title, wrongPixels(drawn, composed)]).toEqual([title, 0]);
+		}
+	});
+
 	it("samples a stretched fill at pixel centers, as a browser does", () => {
 		const state = barOf({ before: sideOf(fill("stretch", 1, 2, 3)) });
 		// By floor(x * period / length) it would be 1 1 1 2 2 2 3 3 at 8.

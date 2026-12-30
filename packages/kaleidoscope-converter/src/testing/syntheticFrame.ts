@@ -50,12 +50,12 @@ export interface SyntheticSpec {
 	share?: (free: number, count: number) => number[];
 	/**
 	 * The control boxes, `at` pixels from the end they follow: one of the bar's
-	 * two ends, or the frame's top or bottom for a bar down the side. Each is 12
-	 * pixels long and wide when `size` is not given.
+	 * two ends, the title's, or the frame's top or bottom for a bar down the
+	 * side. Each is 12 pixels long and wide when `size` is not given.
 	 */
 	widgets?: {
 		role: Composition["widgets"][number]["role"];
-		from: "start" | "end" | "top" | "bottom";
+		from: "start" | "end" | "title" | "top" | "bottom";
 		at: number;
 		size?: number;
 	}[];
@@ -138,8 +138,12 @@ function layOut(
 	{ lean = 0, share = shareEqually }: SyntheticSpec,
 ): { start: number; length: number }[] {
 	const isGrow = (cell: SyntheticCell) => cell.kind === "grow";
+	// A title that does not fit is cut to the room the other pieces leave.
+	const others = cells.filter((cell) => !isGrow(cell) && cell.kind !== "plate");
+	const room = side - start - sum(others.map((cell) => cell.length));
+	const title = Math.min(titleWidth, room);
 	const fixed = (cell: SyntheticCell) =>
-		isGrow(cell) ? 0 : cell.kind === "plate" ? titleWidth : cell.length;
+		isGrow(cell) ? 0 : cell.kind === "plate" ? title : cell.length;
 	const free = side - start - sum(cells.map(fixed));
 	const plate = cells.findIndex((cell) => cell.kind === "plate");
 	const before = cells.slice(0, Math.max(0, plate)).filter(isGrow).length;
@@ -147,7 +151,8 @@ function layOut(
 	// As Scriptoscope centers a title: a content of even width has one more.
 	const content = side - INSETS.left - INSETS.right;
 	const centered = Math.floor((free + lean + 1 - (content % 2)) / 2);
-	const freeBefore = before === 0 ? 0 : after === 0 ? free : centered;
+	const inRoom = Math.max(0, Math.min(free, centered));
+	const freeBefore = before === 0 ? 0 : after === 0 ? free : inRoom;
 
 	const lengths = [
 		...share(freeBefore, before),
@@ -275,12 +280,15 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 				}
 		});
 
+		const plate = rects[pieces.findIndex(({ cell }) => cell.kind === "plate")];
+		const titleEnd = plate ? plate.x + plate.w : 0;
 		const widgets = (spec.widgets ?? []).map(
 			({ role, from, at, size = WIDGET_SIZE }) => {
 				const across = WIDGET_ACROSS;
 				const [x, y] = {
 					start: [at, across],
 					end: [fullWidth - at - size, across],
+					title: [titleEnd + at, across],
 					top: [across, at],
 					bottom: [across, fullHeight - at - size],
 				}[from];
@@ -294,7 +302,6 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 					image.data.set([0, 0, 255, 255], (y * fullWidth + x) * 4);
 		}
 
-		const plate = rects[pieces.findIndex(({ cell }) => cell.kind === "plate")];
 		return {
 			composition: {
 				image,

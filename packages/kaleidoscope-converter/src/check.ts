@@ -23,6 +23,7 @@ export const CHECK_SIZES: readonly (readonly [number, number])[] = [
  * a place of its own: "Untitled" in the small system font is 47 pixels wide.
  */
 const CHECK_TITLES = [FRAME_SIZES.title, 47];
+const CUT_REASON = "a title that fills its bar is cut elsewhere";
 
 /** How a part's model compares with Scriptoscope's drawing of the part. */
 export interface Check {
@@ -56,21 +57,35 @@ export function checkFrameState(
 	textRect?: Rect,
 ): Check {
 	let differing = 0;
+	/** Those of the titles that leave some of the bar free. */
+	let differingShort = 0;
 	for (const [width, height] of CHECK_SIZES) {
 		const [w, h] = contentSize(samples, width, height);
-		const counts = CHECK_TITLES.map((titleWidthPx) => {
+		const countWith = (titleWidthPx: number) => {
 			const { image, insets, titleRect } = samples.compose(w, h, {
 				titleWidthPx,
 			});
 			const content = { x: insets.left, y: insets.top, w, h };
 			const masks = [content, titleRect, ...(textRect ? [textRect] : [])];
 			return differingPixels(draw(w, h, titleWidthPx), image, masks);
-		});
-		differing += Math.max(...counts);
+		};
+		const short = Math.max(...CHECK_TITLES.map(countWith));
+		// A title as wide as the content is cut to the room its bar has. One of
+		// just that width can still be cut, by a scheme that centers it first.
+		// One that is collapsed in its width shows no title to cut.
+		const cut = () => {
+			const { titleRect } = samples.compose(w, h, { titleWidthPx: width });
+			return [width, titleRect.w].map(countWith);
+		};
+		differing += Math.max(short, ...(w > 0 ? cut() : []));
+		differingShort += short;
 	}
-	const reason = [state.top, state.bottom, state.left, state.right].find(
+	const sideReason = [state.top, state.bottom, state.left, state.right].find(
 		(side) => side?.approximate !== undefined,
 	)?.approximate;
+	const reason =
+		sideReason ??
+		(differing > 0 && differingShort === 0 ? CUT_REASON : undefined);
 	return {
 		status: differing === 0 && reason === undefined ? "exact" : "approximate",
 		differingPixels: differing,

@@ -22,6 +22,9 @@ the Application Switcher and the control panels; §4.10).
     included) a host imports once at its entry (§8, "Appearance Packages").
   - `create-classicy`: the `npm create classicy` scaffolder for a new app
     (§1).
+  - `@classicy/kaleidoscope-converter`: a command that converts a
+    Kaleidoscope scheme into an Appearance Package. Run it with `npx`; an app
+    installs the package it writes, not the command.
 - License: Unlicense
 - Peer dependencies you must install: `react` (18 or 19) and `react-dom`
   (`@types/react` is an optional peer). `zustand`, `immer`,

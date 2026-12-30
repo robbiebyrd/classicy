@@ -14,6 +14,7 @@ import {
 	differingPixels,
 	equalImages,
 	type Image,
+	paste,
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import type { FrameSamples } from "../sample.ts";
@@ -37,6 +38,7 @@ const WINDOW = `${SCOPE} .classicyWindow.classicyWindowPopup`;
 const BAR = " > .classicyWindowTitleBar";
 const TITLE = `${BAR} .classicyWindowTitle`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
+const CENTER = `${BAR} .classicyWindowTitleCenter`;
 const INACTIVE = ":not(.active)";
 const corner = (side: "left" | "right") =>
 	` > .classicyWindowResizer[data-classicy-corner="top-${side}"]`;
@@ -302,6 +304,56 @@ describe("popupRules", () => {
 		for (const part of [TITLE, TEXT])
 			for (const state of ["", ".inactive", INACTIVE, ".collapsed"])
 				expect(rule(state + part) ?? {}).not.toHaveProperty("width");
+	});
+
+	it("draws the sides' ends over the fills beside the tab", () => {
+		const edged = samplesOf({ top: EDGED });
+		const read = popupTabOf(edged);
+		const model = modelOf(edged);
+		const { active } = model;
+		if (!read || !active?.top.before) throw new Error("no tab");
+		const { lead, trail, before } = active.top;
+		if (!lead || !trail) throw new Error("no ends");
+		const over = { image: topOf(edged, 100, 3), length: 3 };
+		const reaching = {
+			...model,
+			active: {
+				...active,
+				top: { ...active.top, before: { ...before, lead: over, trail: over } },
+			},
+		};
+		const { scheme } = rulesOf(reaching, { active: read, inactive: null });
+		const { background, padding } = reader(scheme)(`${BAR}::after`) ?? {};
+		// The fills start after the scheme's own piece, and end before its corner.
+		expect(padding).toBe("0 6px 0 8px");
+		const both = (first: Image, second: Image) => {
+			const image = createImage(first.width + second.width, 28);
+			paste(image, first, 0, 0);
+			paste(image, second, first.width, 0);
+			return url(image);
+		};
+		const rest = crop(lead.image, { x: 39, y: 0, w: 8, h: 28 });
+		expect(background?.split(", ").slice(0, 2)).toEqual([
+			`${both(rest, over.image)} 0 0 no-repeat border-box`,
+			`${both(over.image, trail.image)} 100% 0 no-repeat border-box`,
+		]);
+
+		// The same beside Platinum's tab, where the scheme's cannot be read.
+		const bare = rulesOf(reaching, { active: null, inactive: null });
+		expect(reader(bare.scheme)("::after")?.background).not.toBe(
+			reader(rulesOf(model, { active: null, inactive: null }).scheme)("::after")
+				?.background,
+		);
+	});
+
+	it("lays the tab out as a row, and not on the grid of a centered title", () => {
+		expect(rule(BAR)).toMatchObject({
+			display: "flex",
+			"container-type": "normal",
+		});
+		expect(rule(TEXT)?.["max-width"]).toBe("100%");
+		for (const part of [`${BAR} .classicyWindowTitleRight`, CENTER])
+			expect(rule(part)?.["margin-right"]).toBe("0");
 	});
 
 	it("shows the title's icon on the tab", () => {

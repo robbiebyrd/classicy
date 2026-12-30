@@ -176,6 +176,25 @@ describe("convertIcons", () => {
 		});
 	});
 
+	it.each([
+		["alias", -20789],
+		["shared", -20788],
+	])("registers no %s badge that has no mask", (_, id) => {
+		// BeOS's is a white square with a small arrow: it would hide the icon.
+		const image = flatIcon(32, [255, 255, 255]);
+		const key = ownIconKey(id);
+		expect(convert({ id, type: "icl8", image, masked: false })).toEqual({
+			...NO_ICONS,
+			icons: [{ path: key, image, small: null }],
+			report: {
+				declared: [],
+				own: [{ id, key }],
+				controlArt: [],
+				badgesWithoutMask: [id],
+			},
+		});
+	});
+
 	it("registers the four other badges as system art, cut the same way", () => {
 		const badges = [
 			[-20788, "sharedBadge"],

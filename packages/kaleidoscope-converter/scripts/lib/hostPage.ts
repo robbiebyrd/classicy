@@ -34,8 +34,11 @@ export type BrowserName = "chromium" | "firefox";
 const PACKAGE = fileURLToPath(new URL("../../", import.meta.url));
 const HOST_CONFIG = join(PACKAGE, "scripts/host/vite.config.ts");
 
-/** Where the checks keep what they build and shoot. Git ignores it. */
-export const WORK = join(PACKAGE, ".work/pixels");
+/**
+ * Where the checks keep what they build and shoot. Git ignores it. Two checks
+ * that run at once each need a `CHECK_WORK` of their own.
+ */
+export const WORK = join(PACKAGE, ".work", process.env.CHECK_WORK ?? "pixels");
 
 /** The scheme that is checked when none is named. */
 export const REFERENCE_SCHEME = join(

@@ -1,16 +1,58 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 
 /** The parts that stand on the page's own bars, desktop and small window. */
 const NO_GROUND =
 	/^(menu-bar|window\.header|desktop\.text)\||^scroll-bar\.small\|\w+-normal$/;
 
+/** The two pages of controls: the pairs of scroll arrows have one of their own. */
+const PAGES = [
+	{
+		query: "?show=controls",
+		shows: (part: string) => part !== "scroll-bar.double",
+		some: ["button.push", "checkbox", "slider.down", "menu"],
+		/**
+		 * What the page cannot show here: the core has no disabled front tab, and
+		 * marks the other when it has measured the tabs, which jsdom does not do.
+		 * Nor does it measure that the small window's contents overflow, so that
+		 * window has no bars of its own.
+		 */
+		notShown: [
+			"scroll-bar.small|horizontal-normal",
+			"scroll-bar.small|vertical-normal",
+			...["large", "small"].flatMap((size) => [
+				`tabs.${size}|rearDisabled`,
+				`tabs.${size}|frontDisabled`,
+			]),
+		],
+		/** How many states there are, at least. */
+		atLeast: 101,
+	},
+	{
+		query: "?show=controls&arrows=double",
+		shows: (part: string) => part === "scroll-bar.double",
+		some: ["scroll-bar.double"],
+		notShown: [
+			"scroll-bar.double|small-horizontal-normal",
+			"scroll-bar.double|small-vertical-normal",
+		],
+		atLeast: 24,
+	},
+];
+
 let shot: Element[];
 
-describe("the controls page of the check host", () => {
+describe.each(PAGES)("the controls page of the check host, $query", ({
+	query,
+	shows,
+	some,
+	notShown,
+	atLeast,
+}) => {
 	// The import loads the whole core and Platinum from source: over 10 s, the
 	// default limit of a hook, on a busy machine.
 	beforeAll(async () => {
-		window.history.replaceState(null, "", "?show=controls");
+		vi.resetModules();
+		window.history.replaceState(null, "", query);
 		document.body.innerHTML = '<div id="root"></div>';
 		// jsdom has no fonts to wait for, and scrolls nothing.
 		Object.defineProperty(document, "fonts", {
@@ -36,8 +78,17 @@ describe("the controls page of the check host", () => {
 		const parts = new Set(
 			shot.map((element) => element.getAttribute("data-check")?.split("|")[0]),
 		);
-		for (const part of ["button.push", "checkbox", "slider.down", "menu"])
-			expect(parts).toContain(part);
+		for (const part of some) expect(parts).toContain(part);
+	});
+
+	it("shows every state that a model draws", () => {
+		const names = shot.map((element) => element.getAttribute("data-check"));
+		const drawn = Object.entries(inject("modelStates"))
+			// A window has a page of its own.
+			.filter(([part]) => !/^window\.(?!header$)/.test(part) && shows(part))
+			.flatMap(([part, states]) => states.map((state) => `${part}|${state}`));
+		expect(drawn.length).toBeGreaterThanOrEqual(atLeast);
+		expect(drawn.filter((name) => !names.includes(name))).toEqual(notShown);
 	});
 
 	it("puts every control on the ground that shows where a model is clear", () => {

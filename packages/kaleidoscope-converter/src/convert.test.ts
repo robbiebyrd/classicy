@@ -10,7 +10,9 @@ import * as emitting from "./emit/packageFiles.ts";
 import { scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
 import { fitWindow, type WindowModel } from "./models/frame.ts";
+import { PARTS } from "./parts/index.ts";
 import { checkPopupFrame } from "./parts/popupWindow.ts";
+import { ZOOM_BOX_ROWS } from "./parts/zoomBoxes.ts";
 import { WINDOW_ROWS } from "./parts.ts";
 import {
 	createImage,
@@ -82,6 +84,10 @@ async function sheetOf({ files }: Conversion): Promise<string> {
 		.default;
 }
 
+/** What the report says of a frame whose boxes are no pieces of their own. */
+const FIXED_BOXES =
+	"a window that lacks its close, zoom or collapse box shows it all the same: the scheme draws it as part of the title bar";
+
 describe("convertKaleidoscopeScheme", () => {
 	it("converts the document window exactly", () => {
 		const { id, name, slug, report } = reference;
@@ -93,6 +99,7 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(partOf(reference, "window.document")).toEqual({
 			part: "window.document",
 			status: "exact",
+			reason: FIXED_BOXES,
 			differingPixels: 0,
 			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
 		});
@@ -127,6 +134,7 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(partOf(reference, "window.utility-titled")).toEqual({
 			part: "window.utility-titled",
 			status: "exact",
+			reason: FIXED_BOXES,
 			differingPixels: 0,
 			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
 		});
@@ -143,6 +151,18 @@ describe("convertKaleidoscopeScheme", () => {
 		expect({ id, name }).toEqual({ id: "kaleidoscope-scheme", name: "scheme" });
 		// The report is written into the package: it names no directory.
 		expect(report.scheme.file).toBe("scheme.rsrc");
+	});
+
+	it.each([
+		[
+			"The Extremely Long Name of a Kaleidoscope Scheme by Someone",
+			"kaleidoscope-the-extremely-long-name-of-a-kaleidoscope-7a56bf42",
+		],
+		["Placeholder", "kaleidoscope-placeholder-7a56bf42"],
+	])("gives %s an id the core takes when none is given", async (name, id) => {
+		const conversion = await convertSource(source, { name });
+		expect(conversion.id).toBe(id);
+		expect(conversion.report.package).toEqual({ id, name });
 	});
 
 	it("trims the name", async () => {
@@ -170,7 +190,7 @@ describe("convertKaleidoscopeScheme", () => {
 		const index = files.get("index.js");
 		expect(index).toContain('"scrollbarSize": 16');
 		expect(index).toContain("desktop-pattern.png");
-		expect(report.parts.slice(-2)).toEqual([
+		expect(report.parts.slice(-3, -1)).toEqual([
 			{ part: "theme.colors", status: "exact" },
 			{ part: "desktop.pattern", status: "exact" },
 		]);
@@ -278,6 +298,7 @@ describe("convertSource", () => {
 			"window.zoom-alternate",
 			"checkbox.alternate",
 			"dialog.colors",
+			"alert.colors",
 		]);
 		expect(partOf(reference, "window.zoom-alternate")?.reason).toBe(NO_ART);
 	});
@@ -647,6 +668,112 @@ describe("convertSource", () => {
 		expect(sheet).not.toContain("kaleidoscope-placeholder");
 		expect(sheet).not.toMatch(/!\s*important/i);
 		expect(sheet).not.toMatch(/\P{ASCII}/u);
+	});
+
+	it("lists the elements that no part reads", async () => {
+		const others = async (from: SchemeSource) =>
+			(await convertSource(from, OPTIONS)).report.parts.filter(({ part }) =>
+				part.startsWith("other-elements#"),
+			);
+		const about = {
+			part: "other-elements#128",
+			status: "unused",
+			reason: 'an element that no part reads, "About Box Icon"',
+		};
+		expect(await others(source)).toEqual([about]);
+
+		const { manifest } = source.loaded;
+		const frames = { ...manifest.windowTypes };
+		const [element] = Object.values(manifest.chromeElements);
+		const added = {
+			...source,
+			loaded: {
+				...source.loaded,
+				manifest: {
+					...manifest,
+					windowTypes: frames,
+					chromeElements: {
+						...manifest.chromeElements,
+						...Object.fromEntries(
+							[-9792, -9791].map((id) => [
+								`placard${id}`,
+								{
+									...element,
+									sourceCicnId: id,
+									authorLabel: "Placard",
+									asset: `placard${id}.png`,
+								},
+							]),
+						),
+					},
+				},
+			},
+		};
+		expect(await others(added)).toEqual([
+			{
+				part: "other-elements#-9792..-9791",
+				status: "unused",
+				reason: '2 elements that no part reads, among them "Placard"',
+			},
+			about,
+		]);
+
+		// Frames that belong to no window: the document window's four.
+		delete frames["document-window"];
+		delete frames["collapsed-document-window"];
+		expect((await others(added)).map(({ part }) => part)).toEqual([
+			"other-elements#-14336..-14331",
+			"other-elements#-9792..-9791",
+			"other-elements#128",
+		]);
+	});
+
+	it("lists no element that one of the parts drawn on request reads", async () => {
+		const { manifest } = source.loaded;
+		const [element] = Object.values(manifest.chromeElements);
+		const art = source.element(-14334);
+		if (!element || !art) throw new Error("no art");
+		// Small bars and their thumbs, double-headed arrows, the grow boxes and
+		// the pressed boxes of the side-titled window, the alternate zoom boxes.
+		const read = [
+			...PARTS.flatMap(({ rows }) => rows)
+				.filter(({ part }) => /^scroll-bar\.(small|double)$/.test(part))
+				.flatMap(({ forms }) => Object.values(forms)),
+			...ZOOM_BOX_ROWS.flatMap(({ forms }) => Object.values(forms)),
+			...[-14294, -14293, -14290],
+		];
+		expect(new Set(read).size).toBeGreaterThan(20);
+		const ids = [...read, -9792];
+		const added = withAddedWindowType(
+			withAddedWindowType(source, "side-floating-utility-window", "dialog"),
+			"popup-window",
+			"dialog",
+		);
+		const given: SchemeSource = {
+			...added,
+			element: (id) => source.element(id) ?? (ids.includes(id) ? art : null),
+			loaded: {
+				...added.loaded,
+				manifest: {
+					...added.loaded.manifest,
+					chromeElements: {
+						...manifest.chromeElements,
+						...Object.fromEntries(
+							ids.map((id) => [
+								`given${id}`,
+								{ ...element, sourceCicnId: id, asset: `given${id}.png` },
+							]),
+						),
+					},
+				},
+			},
+		};
+		const { parts } = (await convertSource(given, OPTIONS)).report;
+		expect(
+			parts
+				.map(({ part }) => part)
+				.filter((part) => part.startsWith("other-elements#")),
+		).toEqual(["other-elements#-9792", "other-elements#128"]);
 	});
 
 	it("gives the badge element the box's size and place", async () => {
