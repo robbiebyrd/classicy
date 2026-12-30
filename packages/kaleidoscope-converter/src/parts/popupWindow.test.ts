@@ -349,6 +349,7 @@ describe("popupRules", () => {
 	it("lays the tab out as a row, and not on the grid of a centered title", () => {
 		expect(rule(BAR)).toMatchObject({
 			display: "flex",
+			"column-gap": "0",
 			"container-type": "normal",
 		});
 		expect(rule(TEXT)?.["max-width"]).toBe("100%");

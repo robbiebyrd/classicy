@@ -392,6 +392,7 @@ function tabRules(
 			// Not the grid that centers a title. Its tab is as wide as its title,
 			// and what is beside it takes the rest.
 			"display: flex",
+			"column-gap: 0",
 			"container-type: normal",
 			"justify-content: flex-start",
 			...background(leadUrl ? [`${leadUrl} 0 0 no-repeat`] : []),
