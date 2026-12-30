@@ -12,7 +12,12 @@ import {
 import { WINDOW_ROWS, type WindowRow } from "../parts.ts";
 import { createImage, dataUri, type Image } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
-import { withAddedWindowType, withoutElements } from "../testing/sources.ts";
+import {
+	withAddedWindowType,
+	withBoxPieces,
+	withoutElements,
+	withTallSides,
+} from "../testing/sources.ts";
 import {
 	checksOf,
 	frameRules,
@@ -665,6 +670,95 @@ describe("frameRules on a document window", () => {
 	});
 });
 
+describe("frameRules on a window that lacks boxes", () => {
+	const box = (role: string) =>
+		`:has(> .classicyWindowTitleBar > [data-classicy-control="${role}"])`;
+	const COLLAPSED = "collapsed-document-window";
+
+	it("draws what is not the same without a box, for the windows without it", () => {
+		const boxed = fitWindow(
+			withBoxPieces(source),
+			"document-window",
+			COLLAPSED,
+		);
+		const { scheme } = frameRules(boxed, SCOPE, DOCUMENT, new ArtStore());
+		const barOf = (state: FrameState | undefined) =>
+			[
+				`${url(state?.top.lead?.image)} 0 0 no-repeat border-box`,
+				`${url(state?.top.trail?.image)} 100% 0 no-repeat border-box`,
+			].join(", ");
+		const rules = parse(scheme);
+		const lacking = [...rules].filter(([selector]) =>
+			selector.includes(":where("),
+		);
+		const start = `${SCOPE} ${DOCUMENT.selector}`;
+		expect(boxed.lacking).toHaveLength(7);
+		for (const { lacks, active: without } of boxed.lacking ?? []) {
+			const matched = ["close", "zoom", "collapse"]
+				.map((role) =>
+					lacks.some((each) => each === role)
+						? `:not(${box(role)})`
+						: box(role),
+				)
+				.join("");
+			// The state's class comes first, so that `:where` can weigh nothing.
+			const bars = lacking.filter(
+				([selector]) =>
+					selector.startsWith(`${start}:where(`) &&
+					selector.includes(matched) &&
+					selector.endsWith(`)${BAR}`),
+			);
+			expect(bars).toHaveLength(1);
+			expect(bars[0][1].background).toEqual([barOf(without ?? undefined)]);
+		}
+		// The insets, the sides and the title's place are those of every window.
+		for (const part of ["", "::before", "::after", `${BAR} p`])
+			expect(
+				lacking.filter(([selector]) => selector.endsWith(`)${part}`)),
+			).toEqual([]);
+	});
+
+	it("moves a box that stays where another is gone", () => {
+		const { scheme } = frameRules(
+			fitWindow(withBoxPieces(source), "document-window", COLLAPSED),
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const zoom = [...parse(scheme)].filter(
+			([selector]) =>
+				selector.includes(":where(") && selector.endsWith(control("zoom")),
+		);
+		// Without the collapse box, with a close box or with none, open and shut.
+		expect(zoom.map(([, { right }]) => right)).toEqual([["12px"], ["12px"]]);
+		for (const [selector] of zoom) {
+			expect(selector.match(/:not\(:has[^)]*"collapse"\]\)\)/g)).toHaveLength(
+				2,
+			);
+			expect(selector).not.toContain(`:not(${box("zoom")})`);
+		}
+	});
+
+	it("writes nothing more where the boxes are in fixed pieces", () => {
+		expect(rules.scheme).not.toContain(":where(");
+	});
+});
+
+describe("frameRules on a title bar under the upright sides", () => {
+	it("draws the sides' ends over the fills beside the title", () => {
+		const tall = fitWindow(withTallSides(source), "document-window", null);
+		const { scheme } = frameRules(tall, SCOPE, DOCUMENT, new ArtStore());
+		const read = reader(scheme, DOCUMENT);
+		const { before, after } = tall.active?.top ?? {};
+		expect(read(`${LEFT}::before`)?.background?.at(-1)).toMatch(
+			`${url(before?.lead?.image)} 0 0 no-repeat border-box, `,
+		);
+		expect(read(`${RIGHT}::before`)?.background?.at(-1)).toMatch(
+			`${url(after?.trail?.image)} 100% 0 no-repeat border-box, `,
+		);
+	});
+});
+
 describe("frameRules on a frame with no title", () => {
 	it("draws a top side with no title on the window itself", () => {
 		const { scheme } = frameRules(dialog, SCOPE, DIALOG, new ArtStore());
@@ -1042,6 +1136,24 @@ describe("checksOf", () => {
 		expect(checksOf({ ...model, checks: [known] }, DIALOG)).toEqual([
 			{ ...known, status: "approximate" },
 		]);
+	});
+
+	it("calls a frame approximate where its sides reach over a top with no bar", () => {
+		const { active } = dialog;
+		if (!active?.top.before || !active.top.lead) throw new Error("no top");
+		const before = { ...active.top.before, lead: active.top.lead };
+		const covered = {
+			...dialog,
+			active: { ...active, top: { ...active.top, before } },
+		};
+		const checks = checksOf(covered, DIALOG);
+		expect(checks.length).toBeGreaterThan(0);
+		for (const { status, reason } of checks)
+			expect([status, reason]).toEqual([
+				"approximate",
+				"its upright sides reach over its top side",
+			]);
+		expect(checksOf(covered, DOCUMENT)).toEqual(dialog.checks);
 	});
 
 	it("leaves the checks of any other frame as they are", () => {

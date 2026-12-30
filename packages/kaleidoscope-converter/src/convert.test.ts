@@ -79,6 +79,10 @@ async function sheetOf({ files }: Conversion): Promise<string> {
 		.default;
 }
 
+/** What the report says of a frame whose boxes are no pieces of their own. */
+const FIXED_BOXES =
+	"a window that lacks its close, zoom or collapse box shows it all the same: the scheme draws it as part of the title bar";
+
 describe("convertKaleidoscopeScheme", () => {
 	it("converts the document window exactly", () => {
 		const { id, name, slug, report } = reference;
@@ -90,6 +94,7 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(partOf(reference, "window.document")).toEqual({
 			part: "window.document",
 			status: "exact",
+			reason: FIXED_BOXES,
 			differingPixels: 0,
 			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
 		});
@@ -124,6 +129,7 @@ describe("convertKaleidoscopeScheme", () => {
 		expect(partOf(reference, "window.utility-titled")).toEqual({
 			part: "window.utility-titled",
 			status: "exact",
+			reason: FIXED_BOXES,
 			differingPixels: 0,
 			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
 		});

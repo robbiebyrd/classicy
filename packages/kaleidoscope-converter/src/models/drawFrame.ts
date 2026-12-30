@@ -51,6 +51,15 @@ const layOutEnds = (
 	...(lead ? [{ art: lead, start: 0, length: lead.length }] : []),
 ];
 
+/** A side's fills in a stretch of the bar, with what lies over their ends. */
+const layOutStretch = (side: Side, start: number, length: number): Piece[] => [
+	...layOutFills(side, start, length),
+	...layOutEnds(side, length).map((end) => ({
+		...end,
+		start: start + end.start,
+	})),
+];
+
 const layOutSide = (side: Side, length: number): Piece[] => [
 	...layOutFills(
 		side,
@@ -72,7 +81,7 @@ function layOutTop(
 	const middle = atLeastZero(length - start - lengthOf(top.trail));
 	const ends = layOutEnds(top, length);
 	if (!title) {
-		const fills = before ? layOutFills(before, start, middle) : [];
+		const fills = before ? layOutStretch(before, start, middle) : [];
 		return { pieces: [...fills, ...ends], text: null };
 	}
 
@@ -93,8 +102,8 @@ function layOutTop(
 	const groupEnd = textEnd + lengthOf(capAfter);
 
 	const pieces: Piece[] = [
-		...(before ? layOutFills(before, start, freeBefore) : []),
-		...(after ? layOutFills(after, groupEnd, free - freeBefore) : []),
+		...(before ? layOutStretch(before, start, freeBefore) : []),
+		...(after ? layOutStretch(after, groupEnd, free - freeBefore) : []),
 		{ art: plate, start: textStart, length: width },
 	];
 	if (capBefore)

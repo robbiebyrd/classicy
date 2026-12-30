@@ -174,8 +174,10 @@ a scheme.
 screen savers are not offered with a converted look.
 
 **Borrowed.** Where a scheme lacks one state of a part, the nearest one takes
-its place, and the part is `approximate`. Kaleidoscope had no art at all for
-a few things Classicy draws, and those are not counted as a difference:
+its place, and the part is `approximate`. A window with no rolled-up form is
+not such a part: it keeps the title bar it has open, as Kaleidoscope had it,
+and is checked like the rest. Kaleidoscope had no art at all for a few things
+Classicy draws, and those are not counted as a difference:
 
 - a bevel button in its mixed state uses the art for "on";
 - the disclosure triangles that point left, up and down, and the corner where
@@ -225,12 +227,20 @@ Know these before you rely on a converted look:
   different pixels when they stretch a picture. Such a part is `approximate`.
 - **A very narrow window overlaps its own frame.** That happens when it is
   narrower than the fixed pieces at the two ends of its frame.
+- **A window may show a box that it lacks.** Some of Classicy's windows have
+  no close, zoom or collapse box. Where the scheme has a piece of the title bar
+  for each box, the bar is drawn without it. Where the boxes are part of the bar
+  itself, Kaleidoscope showed them on every window, and so does the package: a
+  press on one that the window lacks does nothing. The report names those
+  boxes. A frame can also match with all its boxes and not without one; the
+  report then says which box is missing.
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed
   radio button, a pressed little arrow, the track of a scroll bar while it is
   held, the track of a highlighted slider that has a ghost thumb, and a tab
-  row's scroll arrow that can go no further. Where the icons in a Finder window
+  row's scroll arrow that can go no further. A window that lacks a box shows
+  the title bar of one that has them all. Where the icons in a Finder window
   run past its edge, the part you scroll to does not get the scheme's
   background color.
 

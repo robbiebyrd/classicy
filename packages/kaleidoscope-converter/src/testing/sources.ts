@@ -75,6 +75,77 @@ export function withAddedWindowType(
 	});
 }
 
+/** The source with other pieces along some sides of its window types. */
+const withEdges = (
+	source: SchemeSource,
+	typeNames: string[],
+	change: Partial<NonNullable<WindowType["edges"]>>,
+): SchemeSource =>
+	typeNames.reduce(
+		(changed, typeName) =>
+			withWindowType(changed, typeName, (type) => ({
+				...type,
+				edges: type.edges && { ...type.edges, ...change },
+			})),
+		source,
+	);
+
+/** A side of these pieces: the code of each, and where it ends. */
+const sideOf = (...pieces: [code: number, at: number][]) => [
+	{ at: 0, part: "part-0" },
+	...pieces.map(([code, at]) => ({ at, part: `part-${code}` })),
+];
+
+/**
+ * The Reference scheme with its document window's boxes in pieces of their own,
+ * 21, 24 and 26 pixels long, open and collapsed. Where the close box would be,
+ * a window without one has another piece, 9 pixels long.
+ */
+export const withBoxPieces = (source: SchemeSource): SchemeSource =>
+	withEdges(source, ["document-window", "collapsed-document-window"], {
+		top: sideOf(
+			[1, 40],
+			[15, 49],
+			[2, 70],
+			[1, 78],
+			[11, 86],
+			[6, 91],
+			[5, 92],
+			[6, 97],
+			[8, 105],
+			[1, 112],
+			[3, 136],
+			[4, 162],
+			[1, 171],
+		),
+	});
+
+/**
+ * The Reference scheme with upright sides that reach to the top of its document
+ * window, 8 pixels wide, over a title bar with no boxes whose own ends are 3
+ * pixels long.
+ */
+export const withTallSides = (source: SchemeSource): SchemeSource => {
+	const upright = sideOf([1, 36], [8, 37]);
+	const bare = withWindowType(source, "document-window", (type) => ({
+		...type,
+		parts: { "part-0": type.parts["part-0"], "part-4": type.parts["part-4"] },
+	}));
+	return withEdges(bare, ["document-window"], {
+		top: sideOf(
+			[1, 3],
+			[11, 86],
+			[6, 91],
+			[5, 92],
+			[6, 97],
+			[8, 168],
+			[1, 171],
+		),
+		left: upright,
+		right: upright,
+	});
+};
+
 /** An icon of a synthetic scheme, as `iconIndex` names its form. */
 export interface TestIcon {
 	id: number;

@@ -3,7 +3,8 @@ import { composeWindowChrome } from "@khawkins98/scriptoscope";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { crop, differingPixels, equalImages } from "./pixels.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
-import { type FrameSamples, sampleWindow } from "./sample.ts";
+import { type BoxRole, type FrameSamples, sampleWindow } from "./sample.ts";
+import { withBoxPieces } from "./testing/sources.ts";
 
 // The real compositor, wrapped so that a test can change what it returns.
 vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
@@ -197,6 +198,61 @@ describe("sampleWindow", () => {
 		const other = compose(411, 123, { titleWidthPx: 75 });
 		expect([other.fullWidth, other.fullHeight]).toEqual([427, 173]);
 		expect(other.titleRect.w).toBe(75);
+	});
+
+	it("closes up the piece of a box that the window lacks, and shows the one in its place", () => {
+		const boxed = withBoxPieces(source);
+		/** The pieces before the first fill and after the last, by their lengths. */
+		const endsOf = (...lacks: BoxRole[]) => {
+			const { cells, a } = samplesOf(
+				boxed,
+				"document-window",
+				"active",
+				false,
+				lacks,
+			);
+			const lengths = cells
+				.filter(({ edge }) => edge === "top")
+				.map((cell) => cell.a.w);
+			return {
+				lead: lengths.slice(0, 4),
+				trail: lengths.slice(-4),
+				boxes: a.widgets.map(({ role, rect }) => [role, rect.x]),
+			};
+		};
+		expect(endsOf()).toEqual({
+			lead: [40, 0, 21, 8],
+			trail: [7, 24, 26, 9],
+			boxes: [
+				["close", 40],
+				["zoom", 258],
+				["collapse", 284],
+			],
+		});
+		expect(endsOf("close")).toEqual({
+			lead: [40, 9, 0, 8],
+			trail: [7, 24, 26, 9],
+			boxes: [
+				["zoom", 258],
+				["collapse", 284],
+			],
+		});
+		expect(endsOf("zoom", "collapse")).toEqual({
+			lead: [40, 0, 21, 8],
+			trail: [7, 0, 0, 9],
+			boxes: [["close", 40]],
+		});
+	});
+
+	it("draws a box in a fixed piece whether the window has it or not", () => {
+		const [whole, without] = [[], ["close"] as const].map(
+			(lacks) => samplesOf(source, "document-window", "active", false, lacks).a,
+		);
+		expect(equalImages(without.image, whole.image)).toBe(true);
+		expect(without.widgets.map(({ role }) => role)).toEqual([
+			"zoom",
+			"collapse",
+		]);
 	});
 
 	it("returns null for a type the scheme lacks", () => {

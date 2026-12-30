@@ -3,14 +3,17 @@ import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
 	type Fill,
 	type FrameState,
+	type LackingFrames,
 	type Run,
 	type Side,
 	tiledFill,
+	type WindowFrames,
 	type WindowModel,
 } from "../models/frame.ts";
 import type { WindowRow } from "../parts.ts";
 import { createImage, type Image, paste } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
+import { BOX_ROLES } from "../sample.ts";
 import type { ArtStore, Rules } from "./sheet.ts";
 
 /** One kind of window, as the core marks it. */
@@ -55,8 +58,6 @@ const CONTROL_BOX = `${BAR} .classicyWindowControlBox`;
 const BOXES = ["Close", "Zoom", "Collapse"].map(
 	(name) => `${BAR} .classicyWindow${name}Box`,
 );
-/** The control boxes that a frame can have, as the core marks them. */
-const CONTROLS = ["close", "zoom", "collapse"] as const;
 const CONTENTS = " > .classicyWindowContents";
 const RESIZER = " > .classicyWindowResizer";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
@@ -681,7 +682,7 @@ function titleBarRules(
 		),
 		rule(window, BOXES, "width: 100%", "height: 100%"),
 		rule(window, withPseudo(BOXES), "content: none"),
-		...CONTROLS.flatMap((role) => {
+		...BOX_ROLES.flatMap((role) => {
 			const control = `${BAR} [data-classicy-control="${role}"]`;
 			const widget = widgets.find((each) => each.role === role);
 			// The core renders each box that the window's props leave on. One that
@@ -751,18 +752,67 @@ const modalResetRules = (window: string): string[] => [
 /**
  * The model's checks for one kind of window. They compare the whole model with
  * Scriptoscope's drawing. A window that hides the title its frame has is drawn
- * without the title's art, so none of them holds for its page as exact.
+ * without the title's art, so none of them holds for its page as exact. Nor do
+ * they where its sides reach over a top that the page draws with no title bar.
  */
 export function checksOf(model: WindowModel, kind: WindowKind): Check[] {
 	const titled = [model.active, model.inactive].some(
 		(state) => state?.top.title,
 	);
-	if (kind.titleBar || !titled) return model.checks;
+	const covered = [model.active, model.inactive].some(
+		(state) => state?.top.before?.lead || state?.top.before?.trail,
+	);
+	if (kind.titleBar || !(titled || covered)) return model.checks;
 	return model.checks.map((check) => ({
-		reason: "it has a title, and its window shows none",
+		reason: titled
+			? "it has a title, and its window shows none"
+			: "its upright sides reach over its top side",
 		...check,
 		status: "approximate",
 	}));
+}
+
+/** Stands in a rule for the windows it is for, until they are all known. */
+const LACKING = ":where(lacking)";
+
+/**
+ * What a window that lacks these boxes, and has the others, matches. The core
+ * renders no element for a box that a window lacks.
+ */
+const lackingSelector = ({ boxes, lacks }: LackingFrames) =>
+	boxes
+		.map((role) => {
+			const has = `:has(> .classicyWindowTitleBar > [data-classicy-control="${role}"])`;
+			return lacks.includes(role) ? `:not(${has})` : has;
+		})
+		.join("");
+
+/**
+ * The rules of the windows that lack boxes, less those that every window has
+ * and those of the missing boxes. `rulesOf` gives the rules of one frame, whose
+ * selectors have `LACKING`. Each rule is written once, for all the windows that
+ * it is the same for. `:where` weighs nothing: a rule of one state never wins
+ * over those of another.
+ */
+function lackingRules(
+	whole: string[],
+	lacking: LackingFrames[],
+	rulesOf: (frames: LackingFrames) => string[],
+): string[] {
+	const known = new Set(whole);
+	const windows = new Map<string, string[]>();
+	for (const frames of lacking)
+		for (const each of rulesOf(frames)) {
+			const ofMissing = frames.lacks.some((role) =>
+				each.includes(`[data-classicy-control="${role}"]`),
+			);
+			if (ofMissing || known.has(each.replaceAll(LACKING, ""))) continue;
+			const matched = windows.get(each) ?? [];
+			windows.set(each, [...matched, lackingSelector(frames)]);
+		}
+	return [...windows].map(([each, matched]) =>
+		each.replaceAll(LACKING, `:where(${matched.join(", ")})`),
+	);
 }
 
 /**
@@ -787,33 +837,60 @@ export function frameRules(
 				? null
 				: art.add(`${model.typeName}-${form}-${name}`, image);
 
-	const rules: string[] = [];
-	const add = (classes: string, form: string, state: FrameState | null) => {
-		if (!state) return;
+	/** The rules of one state; `lack` is `LACKING` or nothing. */
+	const stateRules = (
+		classes: string,
+		form: string,
+		state: FrameState,
+		lack: string,
+	): string[] => {
 		const collapsed = classes.startsWith(".collapsed");
-		rules.push(
-			...windowRules(window + classes, state, collapsed, kind, keep(form)),
-		);
-		// A window with no collapsed form keeps the bar it has open.
-		if (titleBar && (!collapsed || model.collapsed))
-			rules.push(
-				...titleBarRules(
-					window + classes,
-					classes.endsWith(".inactive") ? null : `${window}${classes}.active`,
-					state,
-					kind,
-					keep(form),
-				),
-			);
+		const matched = window + classes + lack;
+		return [
+			...windowRules(matched, state, collapsed, kind, keep(form)),
+			// A window with no collapsed form keeps the bar it has open.
+			...(titleBar && (!collapsed || model.collapsed)
+				? titleBarRules(
+						matched,
+						classes.endsWith(".inactive")
+							? null
+							: `${window}${classes}.active${lack}`,
+						state,
+						kind,
+						keep(form),
+					)
+				: []),
+		];
 	};
-	add("", "active", model.active);
-	add(".inactive", "inactive", model.inactive);
+	const rules: string[] = [];
+	const add = (
+		classes: string,
+		form: string,
+		stateOf: (frames: WindowFrames) => FrameState | null | undefined,
+	) => {
+		const state = stateOf(model);
+		if (!state) return;
+		const whole = stateRules(classes, form, state, "");
+		rules.push(...whole);
+		rules.push(
+			...lackingRules(whole, model.lacking ?? [], (frames) => {
+				const other = stateOf(frames);
+				return other ? stateRules(classes, form, other, LACKING) : [];
+			}),
+		);
+	};
+	add("", "active", ({ active }) => active);
+	add(".inactive", "inactive", ({ inactive }) => inactive);
 	if (model.collapsed) {
-		add(".collapsed", "collapsed-active", model.collapsed.active);
-		add(".collapsed.inactive", "collapsed-inactive", model.collapsed.inactive);
+		add(".collapsed", "collapsed-active", ({ collapsed }) => collapsed?.active);
+		add(
+			".collapsed.inactive",
+			"collapsed-inactive",
+			({ collapsed }) => collapsed?.inactive,
+		);
 	} else if (titleBar) {
-		add(".collapsed", "active", model.active);
-		add(".collapsed.inactive", "inactive", model.inactive);
+		add(".collapsed", "active", ({ active }) => active);
+		add(".collapsed.inactive", "inactive", ({ inactive }) => inactive);
 	}
 	return {
 		reset: [
