@@ -235,6 +235,30 @@ describe("drawFrameState", () => {
 		]);
 	});
 
+	it.each([
+		["before", -12, [10, 99, 5, 5, 3, 3, 3, 3, 20]],
+		["after", 12, [10, 1, 1, 1, 1, 5, 5, 99, 20]],
+	])("draws the fixed piece %s a title that leans over its place", (at, lean, drawn) => {
+		const side = (mark: string, ...reds: number[]) => {
+			const fills = reds.map((red) => fill("solid", red));
+			return sideOf(...(at === mark ? fills : fills.slice(0, 1)));
+		};
+		const state = barOf({
+			lead: run(10),
+			trail: run(20),
+			before: side("before", 1, 2),
+			after: side("after", 3, 4),
+			title: {
+				anchor: "center",
+				lean,
+				capBefore: null,
+				capAfter: null,
+				plate: fill("solid", 5),
+			},
+		});
+		expect(reds(drawFrameState(state, 9, 0, 2))).toEqual(drawn);
+	});
+
 	it("keeps the title between the runs where the lean is more than the free space", () => {
 		const state = (lean: number) =>
 			barOf({

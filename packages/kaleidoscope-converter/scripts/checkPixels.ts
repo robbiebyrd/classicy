@@ -256,10 +256,35 @@ const boxesOf = (samples: FrameSamples, state: WindowState): BoxRole[] =>
 	);
 
 interface ShownWindow extends Compared {
-	/** Whether the contents end where the frame's bottom side starts. */
+	/**
+	 * Whether the contents end where the frame's bottom side starts, and the
+	 * title is cut where the scheme cuts it.
+	 */
 	fits: boolean;
-	/** In pixels, with the title's icon; 0 for a window that shows none. */
+	/** As it is shown, in pixels, with its icon; 0 for a window without one. */
 	titleWidth: number;
+}
+
+/**
+ * The width of a window's title with its icon: as the page shows it, and as it
+ * would be with room for the whole text. The scheme is asked for the second: at
+ * the width the page cut the title to, it would follow a wrong cut.
+ */
+async function titleWidths(
+	page: Page,
+): Promise<[shown: number, whole: number]> {
+	const text = page.locator(`${TITLE_TEXT} > p`);
+	if ((await text.count()) === 0) return [0, 0];
+	return text.evaluate((p) => {
+		// A proxy icon is part of the title: the text starts after it.
+		const icon = Number.parseFloat(getComputedStyle(p).marginLeft);
+		const { width } = p.getBoundingClientRect();
+		const isCut = p.scrollWidth > p.clientWidth;
+		return [
+			Math.round(width + icon),
+			Math.round((isCut ? p.scrollWidth : width) + icon),
+		];
+	});
 }
 
 /**
@@ -286,20 +311,15 @@ async function checkWindowAt(
 	try {
 		const drawn = samplesOf(source, row, state, await missingBoxes(page));
 		if (!drawn) throw new Error(`${name} has no drawing`);
-		const text = page.locator(`${TITLE_TEXT} > p`);
-		// A proxy icon is part of the title: the text starts after it.
-		const titleWidth = (await text.count())
-			? Math.round(
-					await text.evaluate(
-						(p) =>
-							p.getBoundingClientRect().width +
-							Number.parseFloat(getComputedStyle(p).marginLeft),
-					),
-				)
-			: 0;
+		const [titleWidth, wholeWidth] = await titleWidths(page);
 		const { image, insets, titleRect } = drawn.compose(width, height, {
-			titleWidthPx: titleWidth,
+			titleWidthPx: wholeWidth,
 		});
+		const cutsAlike = titleWidth === titleRect.w;
+		if (!cutsAlike)
+			say(
+				`  ${name}: the title is ${titleWidth}px wide in the page, not ${titleRect.w}px`,
+			);
 		const box = await boxOf(page, TARGET);
 		// The window in front can lie over one whose frame is very wide.
 		if (state === "inactive")
@@ -317,7 +337,8 @@ async function checkWindowAt(
 		];
 		const shown = await shoot(page, box);
 		const result = compare({ name, shown, reference: image, masks }, keep);
-		if (state === "collapsed") return { ...result, fits: true, titleWidth };
+		if (state === "collapsed")
+			return { ...result, fits: cutsAlike, titleWidth };
 
 		const end = await page.locator(TARGET).evaluate((target) => {
 			const inside = target.querySelectorAll(
@@ -328,18 +349,18 @@ async function checkWindowAt(
 			);
 			return target.getBoundingClientRect().bottom - Math.max(...bottoms);
 		});
-		const fits = end === insets.bottom;
-		if (!fits)
+		const endsAlike = end === insets.bottom;
+		if (!endsAlike)
 			say(
 				`  ${name}: the contents end ${end}px above the window's bottom, not ${insets.bottom}px`,
 			);
-		return { ...result, fits, titleWidth };
+		return { ...result, fits: endsAlike && cutsAlike, titleWidth };
 	} finally {
 		await page.context().close();
 	}
 }
 
-/** The pixels that differ, and one for each window its contents do not fit. */
+/** The pixels that differ, and one for each window that does not fit. */
 const wrongIn = (results: ShownWindow[]) =>
 	results.reduce((sum, { different, fits }) => sum + different + +!fits, 0);
 
