@@ -24,6 +24,11 @@ vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
 	return {
 		...original,
 		composeBevelButton: vi.fn(original.composeBevelButton),
+		loadOwnedKaleidoscopeScheme: vi.fn(async (fork: Uint8Array) => {
+			const theme = await original.loadOwnedKaleidoscopeScheme(fork);
+			vi.spyOn(theme, "dispose");
+			return theme;
+		}),
 	};
 });
 
@@ -484,7 +489,13 @@ describe("the bevel buttons", () => {
 			fork = withSwappedIds(fork, from, to);
 		const withMixed = await readScheme(fork);
 		try {
+			const load = vi.mocked(loadOwnedKaleidoscopeScheme);
+			load.mockClear();
 			const mixed = await convert(withMixed);
+			// A theme of its own for each size, which is let go of.
+			expect(load).toHaveBeenCalledTimes(2);
+			for (const { value } of load.mock.settledResults)
+				expect((value as SchemeSource["owned"]).dispose).toHaveBeenCalledOnce();
 			const { scheme } = mixed.rules;
 			const order = rulesIn(scheme).map(({ selector }) => selector);
 			for (const base of [SMALL, NORMAL]) {
@@ -526,6 +537,51 @@ describe("the bevel buttons", () => {
 			);
 		} finally {
 			withMixed.dispose();
+		}
+	});
+
+	it("draws a mixed large button with the large mixed art", async () => {
+		// The fixture has none: the art of its small buttons is given these ids.
+		let fork = source.fork;
+		for (const [from, to] of [
+			[-10174, -10151],
+			[-10173, -10150],
+			[-10176, -10152],
+		] as const)
+			fork = withSwappedIds(fork, from, to);
+		// The same art as that of a large button that is on, by the same record.
+		const [withMixed, withOn] = await Promise.all([
+			readScheme(fork),
+			readScheme(withSwappedIds(source.fork, -10174, -10154)),
+		]);
+		try {
+			const [mixed, on] = [await convert(withMixed), await convert(withOn)];
+			const own = declarationsOf(mixed.rules.scheme, `${LARGE}.mixed`);
+			expect(own).toEqual(
+				declarationsOf(on.rules.scheme, `${LARGE}.checked, ${LARGE}.mixed`),
+			);
+			expect(own).not.toEqual(
+				declarationsOf(mixed.rules.scheme, `${LARGE}.checked`),
+			);
+			const modelIn = ({ models }: Converted) =>
+				models.find(({ part }) => part === "bevel-button.large");
+			expect(modelIn(mixed)?.draw("mixed", 70, 40)).toEqual(
+				modelIn(on)?.draw("on", 70, 40),
+			);
+			expect(reportOf(mixed, "bevel-button.large")).toEqual({
+				part: "bevel-button.large",
+				status: "unchecked",
+				reason: UNCHECKED_REASON,
+			});
+			expect(mixed.reports.filter(({ status }) => status === "unused")).toEqual(
+				[
+					{ part: "bevel-button.large#mixedPressed", status: "unused" },
+					{ part: "bevel-button.large#mixedDisabled", status: "unused" },
+				],
+			);
+		} finally {
+			withMixed.dispose();
+			withOn.dispose();
 		}
 	});
 
