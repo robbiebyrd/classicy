@@ -5,6 +5,16 @@ import { crop, type Image, paste } from "../pixels.ts";
 export const BODY_PATTERN_REASON =
 	"the body pattern is not drawn; the background color is used";
 
+/** The color that a record points at, unless the art is clear there. */
+function backgroundOf({ image, element }: Form) {
+	const { bgAnchor, colorSamples } = element;
+	if (!bgAnchor) return undefined;
+	const [x, y] = bgAnchor;
+	return crop(image, { x, y, w: 1, h: 1 }).data[3]
+		? colorSamples?.background?.displayRgb
+		: undefined;
+}
+
 /**
  * An element's art as Kaleidoscope paints it, for `sliceFromRecord` to cut: the
  * corners whole, the edges between them as thick as the record's `side`, and
@@ -14,15 +24,18 @@ export const BODY_PATTERN_REASON =
  * art's, stretched.
  *
  * Art with no record, or whose background is clear, is given as it is. A body
- * pattern (`element.bodyPattern`) is not drawn: its background color is, and
- * the caller reports `BODY_PATTERN_REASON`.
+ * pattern (`element.bodyPattern`) is not drawn. A caller that draws it itself
+ * gives `ground`: `null` leaves the body clear for it, and a color fills the
+ * body in place of the record's. Any other reports `BODY_PATTERN_REASON`.
  */
-export function faceOf({ image, element }: Form): Image {
-	const { slice, bgAnchor, colorSamples } = element;
-	const color = colorSamples?.background?.displayRgb;
-	if (!slice || !bgAnchor || !color) return image;
-	const [x, y] = bgAnchor;
-	if (!crop(image, { x, y, w: 1, h: 1 }).data[3]) return image;
+export function faceOf(
+	form: Form,
+	ground: ArrayLike<number> | null | undefined = backgroundOf(form),
+): Image {
+	const { image, element } = form;
+	const { slice } = element;
+	if (!slice || ground === undefined) return image;
+	const body = ground ? [...Array.from(ground), 255] : [0, 0, 0, 0];
 
 	const { width, height } = image;
 	const { corner, side, tile } = slice;
@@ -37,7 +50,7 @@ export function faceOf({ image, element }: Form): Image {
 			const isEdge =
 				(endColumn && depth(column, width) < side) ||
 				(endRow && depth(row, height) < side);
-			if (!isEdge) face.data.set([...color, 255], (row * width + column) * 4);
+			if (!isEdge) face.data.set(body, (row * width + column) * 4);
 			else if (!tile) {
 				const from = endRow ? { x: corner, y: row } : { x: column, y: corner };
 				paste(face, crop(image, { ...from, w: 1, h: 1 }), column, row);

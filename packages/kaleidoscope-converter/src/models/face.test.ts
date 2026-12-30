@@ -103,6 +103,23 @@ describe("faceOf", () => {
 		}
 	});
 
+	it("fills the body with the ground it is given, or leaves it clear", () => {
+		const form = formWith(numbered(9), { corner: 3, side: 1, tile: false });
+		const [colored, clear] = [faceOf(form, [1, 2, 3]), faceOf(form, null)];
+		for (const [x, y] of [
+			[4, 1],
+			[1, 4],
+			[4, 4],
+		]) {
+			expect(at(colored, x, y)).toEqual([1, 2, 3, 255]);
+			expect(at(clear, x, y)).toEqual([0, 0, 0, 0]);
+		}
+		for (const face of [colored, clear]) {
+			expect(at(face, 2, 2)).toEqual([2, 2, 0, 255]);
+			expect(at(face, 5, 0)).toEqual([3, 0, 0, 255]);
+		}
+	});
+
 	it("leaves art that is all corners, or has no body to fill, as it is", () => {
 		const image = numbered(9);
 		const whole = { corner: 5, side: 1, tile: false };

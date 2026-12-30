@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs";
-import { composeListHeader, composeTab } from "@khawkins98/scriptoscope";
+import {
+	type ChromeElement,
+	composeHeaderSurface,
+	composeListHeader,
+	composeTab,
+} from "@khawkins98/scriptoscope";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNCHECKED_REASON } from "../check.ts";
 import { KEEP_BOX } from "../emit/controlCss.ts";
@@ -20,6 +25,7 @@ import { PARTS } from "./index.ts";
 import {
 	convertTabsAndLists,
 	DIVIDER_PATTERN_REASON,
+	SHOWN_PATTERN_REASON,
 	TAB_AND_LIST_ROWS,
 	TILES_REASON,
 	TITLE_PATTERN_REASON,
@@ -31,6 +37,7 @@ vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
 		await importOriginal<typeof import("@khawkins98/scriptoscope")>();
 	return {
 		...original,
+		composeHeaderSurface: vi.fn(original.composeHeaderSurface),
 		composeListHeader: vi.fn(original.composeListHeader),
 	};
 });
@@ -51,8 +58,8 @@ let source: SchemeSource;
 let converted: Converted;
 const convert = async (from: SchemeSource) =>
 	convertTabsAndLists(from, SCOPE, new ArtStore());
-beforeAll(async () => {
-	source = await readScheme(
+const readFixture = () =>
+	readScheme(
 		new Uint8Array(
 			readFileSync(
 				new URL(
@@ -62,6 +69,8 @@ beforeAll(async () => {
 			),
 		),
 	);
+beforeAll(async () => {
+	source = await readFixture();
 	converted = await convert(source);
 });
 afterAll(() => source.dispose());
@@ -204,13 +213,8 @@ const facesIn = (from: Converted, parent: string) =>
 	);
 
 describe("the tabs, their pane and the header band", () => {
-	it("reports the tabs, their pane and the header band as unchecked", () => {
-		for (const part of [
-			"tabs.large",
-			"tabs.small",
-			"tabs.pane",
-			"window.header",
-		])
+	it("reports the tabs and their pane as unchecked", () => {
+		for (const part of ["tabs.large", "tabs.small", "tabs.pane"])
 			expect(reportOf(converted, part)).toEqual({
 				part,
 				status: "unchecked",
@@ -627,7 +631,7 @@ describe("the tabs, their pane and the header band", () => {
 	});
 
 	it("says so when a body's pattern is not drawn", async () => {
-		const patterned = [-9983, -9975, -9977, -9567];
+		const patterned = [-9983, -9975, -9977];
 		const result = await convert({
 			...source,
 			element: (id) => {
@@ -640,12 +644,7 @@ describe("the tabs, their pane and the header band", () => {
 					: found;
 			},
 		});
-		for (const part of [
-			"tabs.large",
-			"tabs.small",
-			"tabs.pane",
-			"window.header",
-		])
+		for (const part of ["tabs.large", "tabs.small", "tabs.pane"])
 			expect(reportOf(result, part), part).toEqual({
 				part,
 				status: "approximate",
@@ -676,6 +675,205 @@ describe("the tabs, their pane and the header band", () => {
 	it("keeps the pictures inside a tab, a pane and a band smooth", () => {
 		for (const parent of [WRAPPER, PANE, HEADER, COLUMN])
 			expect(schemeOf(`${parent} > *`, "image-rendering")).toBe("auto");
+	});
+});
+
+describe("the header band, against Scriptoscope's drawing", () => {
+	const PART = "window.header";
+	const SIZES = ["200x24", "131x21", "333x40"];
+	/** The fixture has it with the id -10080: 16 by 16 pixels, five colors. */
+	const PATTERN = "indeterminate-progress-step-1";
+
+	/** The report and the sheet of a scheme whose bands `change` alters. */
+	async function convertBands(
+		change: (element: ChromeElement, id: number) => void,
+		alter: (fresh: SchemeSource) => SchemeSource = (fresh) => fresh,
+	): Promise<Converted> {
+		const fresh = await readFixture();
+		try {
+			// The converter reads one manifest, and Scriptoscope the other.
+			for (const { manifest } of [fresh.loaded, fresh.owned.source])
+				for (const element of Object.values(manifest.chromeElements)) {
+					const id = element.sourceCicnId;
+					if (id === -9567 || id === -9568) change(element, id);
+				}
+			return await convert(alter(fresh));
+		} finally {
+			fresh.dispose();
+		}
+	}
+	const withPattern = (mode: number) => (element: ChromeElement) => {
+		element.bodyPattern = PATTERN;
+		element.bodyRequest = { mode, resourceId: -10080 };
+	};
+
+	it("converts the band exactly, in both forms", async () => {
+		expect(reportOf(converted, PART)).toEqual({
+			part: PART,
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: SIZES,
+		});
+
+		const compose = vi.mocked(composeHeaderSurface);
+		compose.mockClear();
+		await convert(source);
+		expect(
+			compose.mock.calls.map(([, { kind, drawState, width, height }]) => [
+				kind,
+				drawState,
+				`${width}x${height}`,
+			]),
+		).toEqual(
+			[1, 0].flatMap((state) =>
+				SIZES.map((size) => ["window-header", state, size]),
+			),
+		);
+	});
+
+	it("counts the pixels that differ", async () => {
+		// One pixel of a corner has another color than Scriptoscope's drawing.
+		const shifted = await convert(
+			withForm(-9567, ({ image, ...form }) => ({
+				...form,
+				image: painted(image, [[1, 1]], [1, 2, 3, 255]),
+			})),
+		);
+		expect(reportOf(shifted, PART)).toEqual({
+			part: PART,
+			status: "approximate",
+			differingPixels: SIZES.length,
+			checkedSizes: SIZES,
+		});
+	});
+
+	it.each([
+		[0, "0 0"],
+		[1, "0 0"],
+		[2, "100% 0"],
+		[3, "0 100%"],
+		[4, "100% 100%"],
+	])("draws the pattern behind the art, by mode %i from %s", async (mode, corner) => {
+		const result = await convertBands(withPattern(mode));
+		expect(reportOf(result, PART)).toEqual({
+			part: PART,
+			status: "exact",
+			differingPixels: 0,
+			checkedSizes: SIZES,
+		});
+		const art = source.asset(
+			source.loaded.manifest.patterns?.[PATTERN].asset ?? "",
+		);
+		if (!art) throw new Error("the fixture has no such pattern");
+		for (const selector of [HEADER, `${HEADER}Dimmed`]) {
+			// The corners, the edges, and the pattern in place of the center.
+			const layers = layersOf(schemeOf(selector, "background", result));
+			expect(layers).toHaveLength(9);
+			expect(layers[8]).toBe(`url("${dataUri(art)}") ${corner} repeat`);
+		}
+	});
+
+	it("draws a pattern of one color as that color", async () => {
+		const result = await convertBands((element) => {
+			element.bodyPattern = "desktop-pattern";
+			element.bodyRequest = { mode: 1, resourceId: 17 };
+		});
+		expect(reportOf(result, PART)?.status).toBe("exact");
+		expect(
+			pixelAt(modelOf(result, PART).draw("normal", 90, 30), 45, 15),
+		).toEqual([212, 212, 212, 255]);
+	});
+
+	it("does not write the band's words in the pattern's main color", async () => {
+		const art = source.asset(
+			source.loaded.manifest.patterns?.[PATTERN].asset ?? "",
+		);
+		const counts = new Map<string, number>();
+		for (let i = 0; i < (art?.data.length ?? 0); i += 4) {
+			const color = art?.data.subarray(i, i + 3).join() ?? "";
+			counts.set(color, (counts.get(color) ?? 0) + 1);
+		}
+		const [[main]] = [...counts].sort(([, a], [, b]) => b - a);
+		const result = await convertBands((element, id) => {
+			withPattern(1)(element);
+			const samples = element.colorSamples;
+			if (samples?.text && id === -9567)
+				Object.assign(element, {
+					colorSamples: {
+						...samples,
+						text: { ...samples.text, displayRgb: main.split(",").map(Number) },
+					},
+				});
+		});
+		expect(schemeOf(HEADER, "color", result)).toBeUndefined();
+		expect(schemeOf(`${HEADER}Dimmed`, "color", result)).toBe(
+			"rgb(118 110 96)",
+		);
+	});
+
+	it("says so when the pattern shows through the art's clear pixels", async () => {
+		const result = await convertBands(withPattern(1), (fresh) => ({
+			...fresh,
+			element: (id) => {
+				const form = fresh.element(id);
+				return form && id === -9567
+					? { ...form, image: painted(form.image, [[0, 0]], [0, 0, 0, 0]) }
+					: form;
+			},
+		}));
+		expect(reportOf(result, PART)).toEqual({
+			part: PART,
+			status: "approximate",
+			reason: SHOWN_PATTERN_REASON,
+			differingPixels: SIZES.length,
+			checkedSizes: SIZES,
+		});
+	});
+
+	it("is unchecked where Scriptoscope refuses to draw it, and says why", async () => {
+		// Body mode 5 asks for a picture, which Scriptoscope does not lay.
+		const refused = await convertBands((element, id) => {
+			if (id === -9568) element.bodyRequest = { mode: 5, resourceId: -9567 };
+		});
+		expect(reportOf(refused, PART)).toEqual({
+			part: PART,
+			status: "unchecked",
+			reason: `${UNCHECKED_REASON}: cicn-body`,
+		});
+
+		// The same with a form that differs: that is known.
+		const both = await convertBands(
+			(element, id) => {
+				if (id === -9568) element.bodyRequest = { mode: 5, resourceId: -9567 };
+			},
+			(fresh) => ({
+				...fresh,
+				element: (id) => {
+					const form = fresh.element(id);
+					return form && id === -9567
+						? {
+								...form,
+								image: painted(form.image, [[1, 1]], [1, 2, 3, 255]),
+							}
+						: form;
+				},
+			}),
+		);
+		expect(reportOf(both, PART)).toEqual({
+			part: PART,
+			status: "approximate",
+			differingPixels: SIZES.length,
+			checkedSizes: SIZES,
+		});
+	});
+
+	it("is unchecked where Scriptoscope fails", async () => {
+		vi.mocked(composeHeaderSurface).mockRejectedValueOnce(new Error("no"));
+		expect(reportOf(await convert(source), PART)).toEqual({
+			part: PART,
+			status: "unchecked",
+			reason: UNCHECKED_REASON,
+		});
 	});
 });
 

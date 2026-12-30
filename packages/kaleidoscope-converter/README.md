@@ -170,9 +170,9 @@ color is taken from the scheme as it is, and counts as exact.
 
 **What "unchecked" means for you.** Scriptoscope cannot draw some parts
 outside a browser, so the tool has no drawing to compare its own with. They
-are the large bevel button, tabs and the pane under them, the strip at the
-top of a window, the menu bar, menus and pop-up menus. They may be right, but
-only you can tell: look at them in the running desktop.
+are the large bevel button, tabs and the pane under them, the menu bar, menus
+and pop-up menus. They may be right, but only you can tell: look at them in
+the running desktop.
 
 **When to use `--strict`.** Expect approximate parts: a real scheme often has
 [many of them](#limits). Some differ by a few pixels, and others lack a state
@@ -190,7 +190,8 @@ a scheme.
 - small scroll bars, a pair of arrows at each end of a scroll bar, and the
   scroll bar's ghost thumb;
 - the colors of a dialog that is not in front;
-- a pattern behind a control or a menu: its background color is used.
+- a pattern behind a control or a menu: its background color is used. The
+  strip at the top of a window has its pattern.
 
 **Not in a scheme.** Cursors, fonts and sounds stay Platinum's. Platinum's
 screen savers are not offered with a converted look.
