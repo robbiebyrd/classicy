@@ -1058,7 +1058,7 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
 				initialPosition={[40, 1420]}
-				initialSize={[1200, 180]}
+				initialSize={[1500, 180]}
 				scrollable={false}
 			>
 				<Sheet>
