@@ -307,6 +307,8 @@ Know these before you rely on a converted look:
   different pixels when they stretch a picture. Such a part is `approximate`.
 - **A very narrow window overlaps its own frame.** That happens when it is
   narrower than the fixed pieces at the two ends of its frame.
+- **A finished progress bar can end a pixel short.** That happens only when its
+  `max` is neither 100 nor 1, and its width is not a whole number of pixels.
 - **A status bar's pattern can be out of step.** The one along the bottom of a
   window can start the scheme's pattern at another place than the strip at the
   top does.

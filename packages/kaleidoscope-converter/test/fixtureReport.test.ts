@@ -257,31 +257,27 @@ it("writes only ASCII, scoped, unforced CSS", async () => {
 	]);
 
 	for (const layer of layers.slice(1)) {
-		const rules = blocksOf(layer.body);
-		const heads = rules.map((rule) => rule.head);
-		// The rules inside a media query take the scope as any other.
-		const scoped = rules
-			.flatMap((rule) =>
-				rule.head.startsWith("@media") ? blocksOf(rule.body) : [rule],
-			)
-			.map((rule) => rule.head)
-			.filter((rule) => !rule.startsWith("@"));
+		const blocks = blocksOf(layer.body);
+		const heads = blocks.map((rule) => rule.head);
+		const scoped = [
+			...heads.filter((rule) => !rule.startsWith("@")),
+			// The rules in a media query are the package's as well.
+			...blocks
+				.filter((rule) => rule.head.startsWith("@media"))
+				.flatMap((query) => blocksOf(query.body).map((rule) => rule.head)),
+		];
 		expect(scoped, layer.head).not.toEqual([]);
 		expect(
 			scoped.flatMap(selectorsOf).filter((each) => !each.startsWith(SCOPE)),
 		).toEqual([]);
-		// Another at-rule takes no scope: its name holds the id. The queries end
-		// the fill of a progress bar, in each engine and each state, on a pixel.
+		// An at-rule takes no scope: its name holds the id, if it has one.
 		expect(heads.filter((rule) => rule.startsWith("@"))).toEqual(
 			layer.head === "@layer scheme"
 				? [
 						`@property --${ID}-triangle-turn`,
-						"@media (resolution: 1dppx)",
-						"@media (resolution: 1dppx)",
 						`@keyframes ${ID}-progress`,
-						"@media (resolution: 1dppx)",
-						"@media (resolution: 1dppx)",
 						`@keyframes ${ID}-progress-inactive`,
+						"@media (resolution: 1dppx)",
 					]
 				: [],
 		);
