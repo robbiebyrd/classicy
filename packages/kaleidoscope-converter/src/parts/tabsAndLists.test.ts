@@ -211,6 +211,22 @@ const facesIn = (from: Converted, parent: string) =>
 			selector.startsWith(`${parent} .classicyButton:not(`) &&
 			selector.includes(`, ${parent} .classicyTableContainer,`),
 	);
+/** The words of the core's own black on no face, which inherit in `parent`. */
+const WORDS = [
+	".classicyOutput:not(.classicyOutputInset, .disabled)",
+	".classicyMeterValue",
+	".classicySliderTickLabel",
+	".classicyColorPickerWheelDegreeLabel",
+	".classicyColorPickerWheelUnit",
+];
+const LINKS = ".classicyLink:not(.disabled)";
+const inheritingIn = (from: Converted, parent: string) =>
+	rulesIn(from.rules.reset)
+		.filter(({ declarations }) => declarations[0] === "color: inherit")
+		.map(({ selector }) => selector)
+		.filter((selector) => selector.startsWith(`${parent} `));
+const wordsIn = (parent: string, words = WORDS) =>
+	words.map((word) => `${parent} ${word}`).join(", ");
 
 describe("the tabs, their pane and the header band", () => {
 	it("reports the tabs and their pane as unchecked", () => {
@@ -608,6 +624,17 @@ describe("the tabs, their pane and the header band", () => {
 		);
 		expect(schemeOf(PANE, "color", blind)).toBeUndefined();
 		expect(facesIn(blind, PANE)).toEqual([]);
+		expect(inheritingIn(blind, PANE)).toEqual([]);
+	});
+
+	it("gives the core's black words on a pane the pane's text color", async () => {
+		// Platinum's dark blue of a link shows on the fixture's light pane.
+		expect(inheritingIn(converted, PANE)).toEqual([wordsIn(PANE)]);
+		const dark = { ground: [0, 0, 0] as Rgb, text: [137, 137, 137] as Rgb };
+		const onDark = await convert(withColors({ [-9977]: dark }));
+		expect(inheritingIn(onDark, PANE)).toEqual([
+			wordsIn(PANE, [...WORDS, LINKS]),
+		]);
 	});
 
 	it("does not write a tab's words in the tab's own color", async () => {
@@ -1209,6 +1236,18 @@ describe("the lists", () => {
 	});
 });
 
+it("gives the core's black words in a row the list's text color", async () => {
+	const row = "tr.classicyTableRow";
+	expect(inheritingIn(converted, row)).toEqual([wordsIn(row)]);
+	const dark = { ground: [49, 49, 49] as Rgb, text: [137, 137, 137] as Rgb };
+	expect(
+		inheritingIn(await convert(withColors({ [-9550]: dark })), row),
+	).toEqual([wordsIn(row, [...WORDS, LINKS])]);
+	expect(
+		inheritingIn(await convert(withoutElements(source, [-9550])), row),
+	).toEqual([]);
+});
+
 describe("the desktop's text and the dialogs", () => {
 	it("writes the desktop text's colors", () => {
 		expect(reportOf(converted, "desktop.text")).toEqual({
@@ -1309,6 +1348,12 @@ describe("the desktop's text and the dialogs", () => {
 		for (const { selector, declarations } of kept) {
 			expect(declarations).toEqual(FACES_KEPT);
 			expect(selector).toContain(`${parent} .classicyTabsHolder`);
+			// White lists and bars without a color of their own.
+			for (const face of [
+				".classicyColorPickerModeList",
+				".quickTimePlayerVideoControlsHolder",
+			])
+				expect(selector.split(", ")).toContain(`${parent} ${face}`);
 		}
 		// No color of the scheme's, and nothing to keep.
 		const blind = await convert(
@@ -1318,6 +1363,30 @@ describe("the desktop's text and the dialogs", () => {
 		expect(rulesIn(blind.rules.scheme)).not.toContainEqual(
 			expect.objectContaining({ selector: all(DIALOGS, OWN_COLOR) }),
 		);
+	});
+
+	it("gives the core's black words in a dialog the dialog's text color", async () => {
+		const parent = ".classicyWindowContentsModal";
+		const inheriting = async (ground: Rgb, text: Rgb) =>
+			inheritingIn(
+				await convert(withColors({ [-9776]: { as: -9548, ground, text } })),
+				parent,
+			);
+		// The dialogs' colors are the alerts' too. A link's dark blue does not
+		// show on black: it has the text's color, and its line.
+		const withLinks = wordsIn(parent, [...WORDS, LINKS]);
+		expect(await inheriting([0, 0, 0], [152, 152, 152])).toEqual([
+			withLinks,
+			withLinks,
+		]);
+		// It stays where it shows, and where the text shows no better.
+		const words = wordsIn(parent);
+		expect(await inheriting([168, 212, 120], [198, 0, 0])).toEqual([
+			words,
+			words,
+		]);
+		expect(await inheriting([0, 0, 0], [10, 10, 10])).toEqual([words, words]);
+		expect(await inheriting([0, 0, 0], [0, 0, 0])).toEqual([]);
 	});
 
 	it("says so of an alert that has the dialogs' colors", async () => {

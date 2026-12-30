@@ -277,6 +277,22 @@ export function colorOf(form: Form | null, ground = faceColor(form)): string[] {
 	return color && !(ground && color === rgb(ground)) ? [`color: ${color}`] : [];
 }
 
+/** How well one color shows on another, from 1 to 21, as WCAG 2 counts it. */
+export function contrast(a: Color, b: Color): number {
+	const [light, dark] = [a, b]
+		.map((color) => {
+			const [red, green, blue] = Array.from(color, (value) => {
+				const part = value / 255;
+				return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+		})
+		.sort((one, other) => other - one);
+	return (light + 0.05) / (dark + 0.05);
+}
+/** The least contrast that WCAG 2 allows for large text. */
+export const LEGIBLE = 3;
+
 /**
  * Elements that keep a light face of Platinum's, or can, and take the color of
  * the text around them, which is black there.
@@ -299,7 +315,42 @@ const OWN_FACES = [
 	".classicyAssistantBody",
 	".classicyAssistantFooter",
 	".classicyPagerPage",
+	".classicyColorPickerModeList",
+	".quickTimePlayerVideoControlsHolder",
 ];
+/** Words that the core writes in a black of their own, on no face. */
+const BLACK_WORDS = [
+	".classicyOutput:not(.classicyOutputInset, .disabled)",
+	".classicyMeterValue",
+	".classicySliderTickLabel",
+	".classicyColorPickerWheelDegreeLabel",
+	".classicyColorPickerWheelUnit",
+];
+const LINK = ".classicyLink:not(.disabled)";
+/** Platinum's color of a link, `--color-theme-06`. */
+const LINK_COLOR = [0, 0, 136];
+
+/** Whether a link's blue does not show on `ground`, and the text shows better. */
+function hidesLinks(form: Form | null, ground = faceColor(form)): boolean {
+	const text = form?.element.colorSamples?.text?.displayRgb;
+	if (!text || !ground) return false;
+	const blue = contrast(LINK_COLOR, ground);
+	return blue < LEGIBLE && contrast(text, ground) > blue;
+}
+
+/**
+ * Gives the core's black words in `parent` the color of the text around them,
+ * which is the scheme's there. A link keeps its blue where that shows; one that
+ * loses it still has its line.
+ */
+const inheritWords = (scope: string, parent: string, links: boolean) =>
+	rule(
+		scope,
+		[...BLACK_WORDS, ...(links ? [LINK] : [])]
+			.map((each) => `${parent} ${each}`)
+			.join(", "),
+		["color: inherit"],
+	);
 
 /**
  * Keeps the text on those faces black where `parent` has a color of the
@@ -549,6 +600,7 @@ function convertPane(
 	const hasText = [...states.values()].some(
 		({ form }) => colorOf(form).length > 0,
 	);
+	const links = [...states.values()].some(({ form }) => hidesLinks(form));
 	return {
 		rules: {
 			reset:
@@ -557,7 +609,9 @@ function convertPane(
 				rule(scope, ".classicyTabActiveContent", [
 					"background-color: transparent",
 				]) +
-				(hasText ? keepOwnFaces(scope, holder) : ""),
+				(hasText
+					? keepOwnFaces(scope, holder) + inheritWords(scope, holder, links)
+					: ""),
 			scheme:
 				[...states]
 					.map(
@@ -967,6 +1021,14 @@ function convertListColors(
 	const finderList = ".classicyFileBrowserViewTableContainer";
 	const row = "tr.classicyTableRow";
 	const text = colorOf(forms.background, background?.color);
+	const reset =
+		text.length > 0
+			? inheritWords(
+					scope,
+					row,
+					hidesLinks(forms.background, background?.color),
+				)
+			: "";
 	let scheme = "";
 	if (background) {
 		// A pattern is the whole list's: the rows show it, and do not each start
@@ -1077,7 +1139,7 @@ function convertListColors(
 	// A pattern in the list starts at the list's corner, and no state is there.
 	const inList = (ground: Ground | null) => (ground?.pattern ? null : ground);
 	return {
-		rules: { reset: "", scheme },
+		rules: { reset, scheme },
 		reports: [
 			reason ? { part, status: "approximate", reason } : partReport(part, []),
 		],
@@ -1165,13 +1227,12 @@ function modalRules(
 	const legend = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
 	// The words in the contents inherit it, the titles of group boxes too.
 	const text = colorOf(form, ground.color);
+	const modal = ".classicyWindowContentsModal";
 	return {
 		reset:
 			text.length > 0
-				? keepOwnFaces(scope, ".classicyWindowContentsModal", [
-						...OWN_FACES,
-						".classicyTabsHolder",
-					])
+				? keepOwnFaces(scope, modal, [...OWN_FACES, ".classicyTabsHolder"]) +
+					inheritWords(scope, modal, hidesLinks(form, ground.color))
 				: "",
 		scheme:
 			rule(scope, contents.join(", "), face) +

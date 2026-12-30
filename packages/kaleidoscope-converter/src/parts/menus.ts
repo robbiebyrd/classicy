@@ -27,7 +27,7 @@ import {
 import { createImage, crop, type Image, paste } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import type { PartReport } from "../report.ts";
-import { colorOf, faceColor } from "./tabsAndLists.ts";
+import { colorOf, contrast, faceColor, LEGIBLE } from "./tabsAndLists.ts";
 
 const MENU_BAR: ElementRow = {
 	part: "menu-bar",
@@ -107,22 +107,6 @@ const listed = (names: readonly string[]): string =>
 	names.length > 1
 		? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
 		: (names[0] ?? "");
-
-/** How well one color shows on another, from 1 to 21, as WCAG 2 counts it. */
-function contrast(a: ArrayLike<number>, b: ArrayLike<number>): number {
-	const [light, dark] = [a, b]
-		.map((color) => {
-			const [red, green, blue] = Array.from(color, (value) => {
-				const part = value / 255;
-				return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-			});
-			return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-		})
-		.sort((one, other) => other - one);
-	return (light + 0.05) / (dark + 0.05);
-}
-/** The least contrast that WCAG 2 allows for large text. */
-const LEGIBLE = 3;
 
 /**
  * The bar's text color, which the clock has. Schemes point at the titles' own
