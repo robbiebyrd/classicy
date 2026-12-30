@@ -122,13 +122,15 @@ const PUSH_FIT: FitSizes = [
 	[121, 20],
 	[80, 33],
 ];
-const PUSH_CHECK: Size = [97, 27];
+const PUSH_CHECK: readonly Size[] = [[97, 27]];
 const BEVEL_FIT: FitSizes = [
 	[60, 24],
 	[97, 24],
 	[60, 41],
 ];
-const BEVEL_CHECK: Size = [83, 33];
+const BEVEL_CHECK: readonly Size[] = [[83, 33]];
+/** And at the size of the core's square button, which holds a large picture. */
+const LARGE_CHECK: readonly Size[] = [...BEVEL_CHECK, [48, 48]];
 
 /** The form that stands in for a missing one, which may be missing as well. */
 const NEAREST: Readonly<Record<string, string>> = {
@@ -173,25 +175,26 @@ const drawing = (run: () => Promise<PixelBuffer | null>) =>
 
 /**
  * Fits a nine-slice to Scriptoscope's drawings of a form, and checks how
- * `draw` draws it at a size of its own. `fallback` is the slice when there are
- * no drawings, or when no nine-slice draws them.
+ * `draw` draws it at sizes it was not fitted at. `fallback` is the slice when
+ * there are no drawings, or when no nine-slice draws them.
  */
 async function fitForm(
 	fallback: NineSlice,
 	compose: Compose,
 	fit: FitSizes,
-	checked: Size,
+	checked: readonly Size[],
 	draw = drawNineSlice,
 ): Promise<Fitted> {
-	const [a, wider, taller, reference] = await Promise.all(
-		[...fit, checked].map(compose),
+	const [a, wider, taller, ...references] = await Promise.all(
+		[...fit, ...checked].map(compose),
 	);
 	const slice =
 		(a && wider && taller && fitNineSlice(a, wider, taller)) ?? fallback;
 	const check = checkDrawn(
 		(width, height) => draw(slice, width, height),
-		() => reference,
-		[checked],
+		(width, height) =>
+			references[checked.findIndex(([w, h]) => w === width && h === height)],
+		checked,
 	);
 	return { slice, check };
 }
@@ -548,41 +551,56 @@ const LARGE_CLASS = ".classicyBevelButtonBevelLarge";
 const BEVELS: readonly {
 	row: ElementRow;
 	button: string;
-	/** Whether `composeBevelButton` draws the small set, or `null` for neither. */
-	small: boolean | null;
+	/** The set `composeBevelButton` draws it as: it has these two. */
+	drawnAs: ElementRow;
+	checked: readonly Size[];
 }[] = [
-	{ row: BEVEL_SMALL, button: `${BEVEL}${SMALL_CLASS}`, small: true },
+	{
+		row: BEVEL_SMALL,
+		button: `${BEVEL}${SMALL_CLASS}`,
+		drawnAs: BEVEL_SMALL,
+		checked: BEVEL_CHECK,
+	},
 	{
 		row: BEVEL_NORMAL,
 		button: `${BEVEL}:not(${SMALL_CLASS}, ${LARGE_CLASS})`,
-		small: false,
+		drawnAs: BEVEL_NORMAL,
+		checked: BEVEL_CHECK,
 	},
-	{ row: BEVEL_LARGE, button: `${BEVEL}${LARGE_CLASS}`, small: null },
+	{
+		row: BEVEL_LARGE,
+		button: `${BEVEL}${LARGE_CLASS}`,
+		drawnAs: BEVEL_NORMAL,
+		checked: LARGE_CHECK,
+	},
 ];
 
 /**
  * What Scriptoscope draws a state of a bevel button from. It has no option for
- * the mixed one, so it is given a scheme with that art in the place of a button
- * that is on: it draws each form by the same rules.
+ * the large set or the mixed state, so it is given a scheme with that art in the
+ * place of a normal button's or of one that is on. It draws every form by the
+ * same rules: the set only picks the art, whatever the button's size.
  */
 const themeOf = async (
 	{ owned, fork }: SchemeSource,
 	{ forms }: ElementRow,
+	drawnAs: ElementRow,
 	name: string,
-) =>
-	name === OPTIONAL
-		? loadOwnedKaleidoscopeScheme(withSwappedIds(fork, forms.mixed, forms.on))
-		: owned;
+) => {
+	const place = drawnAs.forms[name === OPTIONAL ? "on" : name];
+	return forms[name] === place
+		? owned
+		: loadOwnedKaleidoscopeScheme(withSwappedIds(fork, forms[name], place));
+};
 
 async function convertBevel(
 	source: SchemeSource,
 	scope: string,
 	art: ArtStore,
-	{ row, button, small }: (typeof BEVELS)[number],
+	{ row, button, drawnAs, checked }: (typeof BEVELS)[number],
 ): Promise<Converted> {
 	const states = await statesOf(source, row, async (name, form) => {
-		if (small === null) return { slice: recorded(form), check: null };
-		const theme = await themeOf(source, row, name);
+		const theme = await themeOf(source, row, drawnAs, name);
 		try {
 			return await fitForm(
 				recorded(form),
@@ -591,14 +609,14 @@ async function convertBevel(
 						composeBevelButton(theme, {
 							minWidth,
 							height,
-							small,
+							small: drawnAs === BEVEL_SMALL,
 							on: name.startsWith("on") || name === OPTIONAL,
 							pressed: name.endsWith("Pressed"),
 							disabled: name.endsWith("Disabled"),
 						}),
 					),
 				BEVEL_FIT,
-				BEVEL_CHECK,
+				checked,
 			);
 		} finally {
 			if (theme !== source.owned) theme.dispose();
