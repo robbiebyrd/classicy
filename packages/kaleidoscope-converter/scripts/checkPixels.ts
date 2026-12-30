@@ -8,7 +8,7 @@ import { drawFill, layOver } from "../src/models/fills.ts";
 import { fitFrameState } from "../src/models/frame.ts";
 import {
 	drawPopupWindow,
-	PLATE_CODE,
+	plateWidth,
 	popupTabOf,
 } from "../src/parts/popupWindow.ts";
 import { POPUP_ROW, type WindowRow } from "../src/parts.ts";
@@ -337,10 +337,12 @@ const TAB_TITLES = [...TITLES, "i"];
 
 /**
  * A pop-up window at every check size. Scriptoscope draws its tab at one width,
- * so the frame is compared with its drawing beside the tab, and the tab with
- * the model's at the width of the page's title. The two grow boxes are compared
- * with the pictures Scriptoscope draws there, and a closed window, which it
- * never draws, with the model. The count that is wrong.
+ * and what is beside it starts at its end: the model's top side is compared with
+ * that drawing at that width, without the page, and the page's with the model's
+ * at the width of its own title. The other sides are compared with
+ * Scriptoscope's drawing, the two grow boxes with the pictures it draws there,
+ * and a closed window, which it never draws, with the model. The count that is
+ * wrong.
  */
 async function checkPopup(
 	host: Host,
@@ -354,8 +356,10 @@ async function checkPopup(
 	if (!tab) return 0;
 	const state = fitFrameState(samples);
 	const { insets, titleRect } = state;
-	const caps = (tab.capBefore?.length ?? 0) + (tab.capAfter?.length ?? 0);
-	const plate = samples.cells.find(({ code }) => code === PLATE_CODE)?.a.w ?? 0;
+	const plate = plateWidth(tab);
+	const caps = tab.end - tab.left - plate;
+	const topOf = (image: Image) =>
+		crop(image, { x: 0, y: 0, w: image.width, h: insets.top });
 	const tabRect = (titleWidth: number): Rect => ({
 		x: tab.left,
 		y: 0,
@@ -369,6 +373,13 @@ async function checkPopup(
 		results[kind] = [...(results[kind] ?? []), drawn];
 	};
 	let wrong = 0;
+	const textX = tab.left + (tab.capBefore?.length ?? 0);
+	for (const [width, height] of CHECK_SIZES)
+		shot("model top", `${width}x${height}`, {
+			shown: topOf(drawPopupWindow(state, tab, width, height, plate)),
+			reference: topOf(samples.compose(width, height).image),
+			masks: [titleRect, { ...titleRect, x: textX, w: plate }],
+		});
 	for (const size of CHECK_SIZES)
 		for (const title of TAB_TITLES)
 			for (const icon of ["off", "on"])
@@ -414,6 +425,13 @@ async function checkPopup(
 							reference: crop(drawn, own),
 						});
 						const { image } = samples.compose(width, height);
+						const reference = crop(image, {
+							x: 0,
+							y: 0,
+							w: image.width,
+							h: image.height,
+						});
+						paste(reference, topOf(drawn), 0, 0);
 						const content = {
 							x: insets.left,
 							y: insets.top,
@@ -422,8 +440,8 @@ async function checkPopup(
 						};
 						shot("frame", name, {
 							shown,
-							reference: image,
-							masks: [content, own, tabRect(plate), titleRect],
+							reference,
+							masks: [content, own],
 						});
 						for (const corner of ["left", "right"]) {
 							const at = await boxOf(

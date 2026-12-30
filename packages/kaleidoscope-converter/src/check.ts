@@ -1,6 +1,11 @@
 import { drawFrameState } from "./models/drawFrame.ts";
 import type { FrameState } from "./models/frame.ts";
-import { differingPixels, fromPixels, type Image } from "./pixels.ts";
+import {
+	differingPixels,
+	fromPixels,
+	type Image,
+	type Rect,
+} from "./pixels.ts";
 import { contentSize, FRAME_SIZES, type FrameSamples } from "./sample.ts";
 
 /**
@@ -36,11 +41,19 @@ export interface Check {
 /**
  * Compares a frame's model with Scriptoscope's drawing at each of
  * `CHECK_SIZES`, outside the content area and the title's text. A side that
- * did not fit makes the frame approximate whatever the count.
+ * did not fit makes the frame approximate whatever the count. `draw` is for a
+ * window that is not drawn as its frame alone, and `textRect` for a title's
+ * text that such a drawing has at a place of its own.
  */
 export function checkFrameState(
 	state: FrameState,
 	samples: FrameSamples,
+	draw: (
+		contentWidth: number,
+		contentHeight: number,
+		titleWidth: number,
+	) => Image = (w, h, titleWidth) => drawFrameState(state, w, h, titleWidth),
+	textRect?: Rect,
 ): Check {
 	let differing = 0;
 	for (const [width, height] of CHECK_SIZES) {
@@ -50,8 +63,8 @@ export function checkFrameState(
 				titleWidthPx,
 			});
 			const content = { x: insets.left, y: insets.top, w, h };
-			const drawn = drawFrameState(state, w, h, titleWidthPx);
-			return differingPixels(drawn, image, [content, titleRect]);
+			const masks = [content, titleRect, ...(textRect ? [textRect] : [])];
+			return differingPixels(draw(w, h, titleWidthPx), image, masks);
 		});
 		differing += Math.max(...counts);
 	}

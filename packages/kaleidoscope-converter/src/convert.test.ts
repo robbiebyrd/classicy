@@ -9,6 +9,8 @@ import {
 import * as emitting from "./emit/packageFiles.ts";
 import { scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
+import { fitWindow, type WindowModel } from "./models/frame.ts";
+import { checkPopupFrame } from "./parts/popupWindow.ts";
 import { WINDOW_ROWS } from "./parts.ts";
 import {
 	createImage,
@@ -16,6 +18,7 @@ import {
 	dataUri,
 	differingPixels,
 	equalImages,
+	type Image,
 } from "./pixels.ts";
 import * as reading from "./read.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
@@ -428,6 +431,79 @@ describe("convertSource", () => {
 		// Closed, the window is its tab, as high as the top side.
 		expect(sizeOf("active")).toEqual([421, 350]);
 		expect(sizeOf("collapsed")).toEqual([421, 36]);
+
+		// Each state has its own art: the cap before the title, and the frame
+		// under the top side.
+		const drawingOf = (state: WindowStateName) => {
+			const samples = sampleWindow(added, "popup-window", state, false);
+			if (!samples || "builtIn" in samples) throw new Error("no art");
+			return samples.compose(405, 300);
+		};
+		const capOf = (image: Image) => crop(image, { x: 13, y: 0, w: 5, h: 36 });
+		const underTop = { x: 0, y: 36, w: 421, h: 314 };
+		const content = [{ x: 8, y: 0, w: 405, h: 300 }];
+		const caps = (["active", "inactive"] as const).map((state) => {
+			const { image } = drawingOf(state);
+			const drawn = model?.draw(state, 405, 300);
+			if (!drawn) throw new Error("not drawn");
+			expect(equalImages(capOf(drawn), capOf(image))).toBe(true);
+			expect(
+				differingPixels(crop(drawn, underTop), crop(image, underTop), content),
+			).toBe(0);
+			return capOf(image);
+		});
+		expect(equalImages(caps[0], caps[1])).toBe(false);
+		expect(
+			differingPixels(
+				crop(drawingOf("active").image, underTop),
+				crop(drawingOf("inactive").image, underTop),
+				content,
+			),
+		).toBeGreaterThan(0);
+
+		const TEXT =
+			".classicyWindowPopup:not(.active) > .classicyWindowTitleBar .classicyWindowTitleText";
+		const inactiveText = conversion.rules.scheme
+			.split("}")
+			.find((rule) => rule.includes(`${TEXT},`));
+		expect(inactiveText).toContain(`url("${dataUri(caps[1])}")`);
+		expect(inactiveText).not.toContain(dataUri(caps[0]));
+	});
+
+	it("checks a pop-up window as the page draws it, not as its frame alone", async () => {
+		// No tiles after the tab: the top side does not fit, and the frame with
+		// the tab on it is off by another count than the frame alone.
+		const late = withAddedWindowType(
+			source,
+			"popup-window",
+			"document-window",
+			(type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 46, part: "part-1" },
+						{ at: 54, part: "part-8" },
+						{ at: 60, part: "part-1" },
+						{ at: 80, part: "part-8" },
+						{ at: 91, part: "part-6" },
+						{ at: 92, part: "part-5" },
+						{ at: 97, part: "part-6" },
+						{ at: 171, part: "part-1" },
+					],
+				},
+			}),
+		);
+		const countOf = ({ checks }: WindowModel) =>
+			checks.reduce((sum, { differingPixels }) => sum + differingPixels, 0);
+		const drawn = countOf(
+			fitWindow(late, "popup-window", null, checkPopupFrame),
+		);
+		expect(drawn).not.toBe(countOf(fitWindow(late, "popup-window", null)));
+		expect(
+			partOf(await convertSource(late, OPTIONS), "window.popup"),
+		).toMatchObject({ status: "approximate", differingPixels: drawn });
 	});
 
 	it("converts the side-titled utility window", async () => {
