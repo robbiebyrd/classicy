@@ -9,7 +9,13 @@ import { KEEP_BOX } from "../emit/controlCss.ts";
 import { ArtStore, type Rules, scopeOf } from "../emit/sheet.ts";
 import { loadInheritedCss } from "../inherited.ts";
 import type { Converted } from "../parts.ts";
-import { crop, fromPixels } from "../pixels.ts";
+import {
+	crop,
+	differingPixels,
+	equalImages,
+	fromPixels,
+	type Image,
+} from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
 import { withSwappedIds } from "../swapIds.ts";
 import { withoutElements } from "../testing/sources.ts";
@@ -23,6 +29,7 @@ vi.mock("@khawkins98/scriptoscope", async (importOriginal) => {
 	return {
 		...original,
 		composeBevelButton: vi.fn(original.composeBevelButton),
+		loadOwnedKaleidoscopeScheme: vi.fn(original.loadOwnedKaleidoscopeScheme),
 	};
 });
 
@@ -116,6 +123,53 @@ function resourceIn(fork: Uint8Array, type: string, id: number) {
 	}
 	throw new Error(`the fork has no ${type} ${id}`);
 }
+
+const LARGE_STATES = [
+	"off",
+	"offPressed",
+	"offDisabled",
+	"on",
+	"onPressed",
+	"onDisabled",
+];
+const LARGE_EXACT = {
+	part: "bevel-button.large",
+	status: "exact",
+	differingPixels: 0,
+	checkedSizes: LARGE_SIZES,
+};
+
+/**
+ * The fixture with the desktop's pattern for the body of its large buttons,
+ * under the number of one of them. Their own records say no more than their art.
+ */
+function patternedFork(): Uint8Array {
+	const fork = source.fork.slice();
+	const pattern = resourceIn(fork, "ppat", 17);
+	pattern.view.setInt16(pattern.idAt, -10157);
+	for (const id of [-10157, -10156, -10158, -10154, -10153, -10155]) {
+		const { view, dataAt } = resourceIn(fork, "cinf", id);
+		view.setUint8(dataAt + 3, 1); // From the top left corner.
+		view.setInt16(dataAt + 4, -10157);
+	}
+	return fork;
+}
+
+/** The states of the large button that `patternedFork`'s pattern shows in. */
+function patternedStates({ models }: Converted): string[] {
+	const large = models.find(({ part }) => part === "bevel-button.large");
+	const pattern = source.asset("ppats/ppat-17-desktop-pattern.png") as Image;
+	return LARGE_STATES.filter((state) => {
+		const button = large?.draw(state, 83, 33);
+		const inside = { x: 16, y: 16, w: 8, h: 8 };
+		return button && equalImages(crop(button, inside), pattern);
+	});
+}
+
+/** Scriptoscope draws nothing from a scheme that was let go of. */
+const isDisposed = async (
+	theme: ReturnType<typeof loadOwnedKaleidoscopeScheme>,
+) => expect(composeBevelButton(await theme)).rejects.toThrow("disposed");
 
 const bothOf = ({ reset, scheme }: Rules) => [
 	...rulesIn(reset),
@@ -439,7 +493,7 @@ describe("the bevel buttons", () => {
 	])("draws the model's state %s as Scriptoscope does", async (state, options, largeId, smallId) => {
 		// Scriptoscope draws the large art where it looks for the small one's.
 		const large = await loadOwnedKaleidoscopeScheme(
-			withSwappedIds(source.fork, largeId, smallId),
+			withSwappedIds(source.fork, [[largeId, smallId]]),
 		);
 		try {
 			for (const [part, owned, small] of [
@@ -509,41 +563,140 @@ describe("the bevel buttons", () => {
 			).toBe(pressed);
 	});
 
-	it("draws the large button by its whole record, as the other two", async () => {
-		// The fixture's record says no more than its art does. This one has the
-		// desktop's pattern for a body, under the number of the button itself.
-		const fork = source.fork.slice();
-		const pattern = resourceIn(fork, "ppat", 17);
-		pattern.view.setInt16(pattern.idAt, -10157);
-		const record = resourceIn(fork, "cinf", -10157);
-		record.view.setUint8(record.dataAt + 3, 1); // From the top left corner.
-		record.view.setInt16(record.dataAt + 4, -10157);
-		const patterned = await readScheme(fork);
+	it("draws each state of the large button by its whole record", async () => {
+		const patterned = await readScheme(patternedFork());
 		try {
 			const drawn = await convert(patterned);
-			expect(reportOf(drawn, "bevel-button.large")).toEqual({
-				part: "bevel-button.large",
-				status: "exact",
-				differingPixels: 0,
-				checkedSizes: LARGE_SIZES,
-			});
-			const large = drawn.models.find(
-				({ part }) => part === "bevel-button.large",
-			);
-			const button = large?.draw("off", 83, 33);
-			if (!button) throw new Error("no drawing");
-			expect(crop(button, { x: 16, y: 16, w: 8, h: 8 })).toEqual(
-				source.asset("ppats/ppat-17-desktop-pattern.png"),
-			);
+			expect(reportOf(drawn, "bevel-button.large")).toEqual(LARGE_EXACT);
+			expect(patternedStates(drawn)).toEqual(LARGE_STATES);
 		} finally {
 			patterned.dispose();
+		}
+	});
+
+	it("takes the large art where the scheme has art of the positive id too", async () => {
+		// Scriptoscope draws the first of the ids that differ in sign alone.
+		const fork = patternedFork();
+		for (const id of [-10166, -10165, -10167, -10163, -10162, -10164])
+			for (const type of ["cicn", "cinf"]) {
+				const { view, idAt } = resourceIn(fork, type, id);
+				view.setInt16(idAt, -id);
+			}
+		// Of the large set as well, which has its own beside it.
+		const twin = resourceIn(fork, "cicn", -10175);
+		twin.view.setInt16(twin.idAt, 10157);
+		const signed = await readScheme(fork);
+		try {
+			const drawn = await convert(signed);
+			expect(reportOf(drawn, "bevel-button.large")).toEqual(LARGE_EXACT);
+			expect(patternedStates(drawn)).toEqual(LARGE_STATES);
+		} finally {
+			signed.dispose();
+		}
+	});
+
+	it.each([
+		["the normal button's art", -10163],
+		["its own art", -10154],
+		["another large button's art", -10153],
+	])("draws a large button whose body is %s as Scriptoscope does", async (_, body) => {
+		// Body mode 5 is a picture, drawn at the one size that it fits: 48 by 48.
+		const fork = source.fork.slice();
+		const record = resourceIn(fork, "cinf", -10154);
+		record.view.setUint8(record.dataAt + 1, body === -10163 ? 14 : 12);
+		record.view.setUint8(record.dataAt + 3, 5);
+		record.view.setInt16(record.dataAt + 4, body);
+		const withBody = await readScheme(fork);
+		// The same art and record under the small button's ids, by hand.
+		const placed = fork.slice();
+		for (const type of ["cicn", "cinf"]) {
+			const small = resourceIn(placed, type, -10172);
+			small.view.setInt16(small.idAt, -10998);
+			const large = resourceIn(placed, type, -10154);
+			large.view.setInt16(large.idAt, -10172);
+			if (type === "cinf" && body === -10154)
+				large.view.setInt16(large.dataAt + 4, -10172);
+		}
+		const owned = await loadOwnedKaleidoscopeScheme(placed);
+		try {
+			const drawn = await convert(withBody);
+			const model = drawn.models.find(
+				({ part }) => part === "bevel-button.large",
+			);
+			let differing = 0;
+			for (const [width, height] of [
+				[83, 33],
+				[48, 48],
+			]) {
+				const composed = await composeBevelButton(owned, {
+					minWidth: width,
+					height,
+					small: true,
+					on: true,
+				});
+				const button = model?.draw("on", width, height);
+				if (!composed || !button) throw new Error("no drawing");
+				differing += differingPixels(button, fromPixels(composed));
+			}
+			expect(reportOf(drawn, "bevel-button.large")).toEqual({
+				...LARGE_EXACT,
+				status: differing > 0 ? "approximate" : "exact",
+				differingPixels: differing,
+			});
+		} finally {
+			owned.dispose();
+			withBody.dispose();
+		}
+	});
+
+	it("loads the scheme once more for the large set and once for a mixed form", async () => {
+		const withMixed = await readScheme(
+			withSwappedIds(source.fork, [[-10174, -10151]]),
+		);
+		const load = vi.mocked(loadOwnedKaleidoscopeScheme);
+		try {
+			for (const [from, loads] of [
+				[source, 1],
+				[withMixed, 2],
+			] as const) {
+				load.mockClear();
+				await convert(from);
+				expect(load).toHaveBeenCalledTimes(loads);
+				for (const { value } of load.mock.results) await isDisposed(value);
+			}
+		} finally {
+			withMixed.dispose();
+		}
+	});
+
+	it("lets go of the one scheme when the other does not load", async () => {
+		const withMixed = await readScheme(
+			withSwappedIds(source.fork, [[-10174, -10151]]),
+		);
+		const load = vi.mocked(loadOwnedKaleidoscopeScheme);
+		const real = await vi.importActual<
+			typeof import("@khawkins98/scriptoscope")
+		>("@khawkins98/scriptoscope");
+		try {
+			load.mockClear();
+			load.mockImplementationOnce(real.loadOwnedKaleidoscopeScheme);
+			load.mockRejectedValueOnce(new Error("no memory"));
+			const drawn = await convert(withMixed);
+			expect(reportOf(drawn, "bevel-button.large")).toEqual({
+				part: "bevel-button.large",
+				status: "not-converted",
+				reason: "could not be converted: no memory",
+			});
+			await isDisposed(load.mock.results[0].value);
+		} finally {
+			withMixed.dispose();
 		}
 	});
 
 	it("draws a mixed large button with the scheme's mixed art", async () => {
 		// The fixture has none: it gets the art of a small button held down.
 		const withMixed = await readScheme(
-			withSwappedIds(source.fork, -10174, -10151),
+			withSwappedIds(source.fork, [[-10174, -10151]]),
 		);
 		try {
 			const mixed = await convert(withMixed);
@@ -582,7 +735,7 @@ describe("the bevel buttons", () => {
 			[-10153, -10168],
 			[-10158, -10170],
 		] as const)
-			fork = withSwappedIds(fork, from, to);
+			fork = withSwappedIds(fork, [[from, to]]);
 		const withMixed = await readScheme(fork);
 		try {
 			const mixed = await convert(withMixed);
@@ -605,7 +758,7 @@ describe("the bevel buttons", () => {
 				});
 			// The large button's art, by Scriptoscope's rules for a small one.
 			const pressed = await loadOwnedKaleidoscopeScheme(
-				withSwappedIds(source.fork, -10156, -10172),
+				withSwappedIds(source.fork, [[-10156, -10172]]),
 			);
 			const composed = await composeBevelButton(pressed, {
 				minWidth: 70,
