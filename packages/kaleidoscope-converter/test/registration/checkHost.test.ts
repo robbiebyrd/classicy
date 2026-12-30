@@ -1,7 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 
 /** The parts that stand on the page's own bars and desktop. */
 const NO_GROUND = /^(menu-bar|window\.header|desktop\.text)\|/;
+
+/**
+ * What the page cannot show here: the core has no disabled front tab, and marks
+ * the other when it has measured the tabs, which jsdom does not do.
+ */
+const NOT_SHOWN = ["large", "small"].flatMap((size) => [
+	`tabs.${size}|rearDisabled`,
+	`tabs.${size}|frontDisabled`,
+]);
 
 let shot: Element[];
 
@@ -37,6 +46,16 @@ describe("the controls page of the check host", () => {
 		);
 		for (const part of ["button.push", "checkbox", "slider.down", "menu"])
 			expect(parts).toContain(part);
+	});
+
+	it("shows every state that a model draws", () => {
+		const names = shot.map((element) => element.getAttribute("data-check"));
+		const drawn = Object.entries(inject("modelStates"))
+			// A window has a page of its own.
+			.filter(([part]) => !/^window\.(?!header$)/.test(part))
+			.flatMap(([part, states]) => states.map((state) => `${part}|${state}`));
+		expect(drawn.length).toBeGreaterThan(100);
+		expect(drawn.filter((name) => !names.includes(name))).toEqual(NOT_SHOWN);
 	});
 
 	it("puts every control on the ground that shows where a model is clear", () => {
