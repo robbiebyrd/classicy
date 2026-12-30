@@ -177,6 +177,9 @@ export type ConvertPart = (
 	art: ArtStore,
 ) => Converted | Promise<Converted>;
 
+/** How the reason of a part whose conversion threw begins. */
+export const THREW = "could not be converted: ";
+
 /**
  * What `convert` gives. When it throws or rejects, the conversion goes on: each
  * of `parts` is reported as not converted, and keeps Platinum's look.
@@ -194,7 +197,7 @@ export async function guarded(
 			reports: parts.map((part) => ({
 				part,
 				status: "not-converted",
-				reason: `could not be converted: ${message}`,
+				reason: `${THREW}${message}`,
 			})),
 			models: [],
 			measurements: {},

@@ -262,6 +262,11 @@ Know these before you rely on a converted look:
   row's scroll arrow that can go no further. Where the icons in a Finder window
   run past its edge, the part you scroll to does not get the scheme's
   background color.
+- **Chrome and Edge before version 125, and Firefox before 118,** can draw the
+  fills beside a window's title up to a pixel off at some widths, because they
+  cannot round a length in a style sheet.
+- **Firefox before version 128, and Safari before 16.4,** open and close a
+  disclosure triangle without the scheme's turning frames.
 
 ## Content Security Policy
 

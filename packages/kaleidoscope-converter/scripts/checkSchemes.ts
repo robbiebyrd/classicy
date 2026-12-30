@@ -4,14 +4,15 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { convertKaleidoscopeScheme } from "../src/convert.ts";
+import { THREW } from "../src/parts.ts";
 import type { PartStatus, Report } from "../src/report.ts";
 import { compileInherited } from "./buildInherited.ts";
 
 // Converts the example schemes of Scriptoscope's repository, which it
 // downloads: they are their authors' work, and none is committed here.
 //   node scripts/checkSchemes.ts [--only <name>]
-// Exits with 1 when a download is not what the lock says or a conversion
-// throws. A scheme is data: nothing in the work directory is run or imported.
+// Exits with 1 when a download is not what the lock says, or when a conversion
+// or one of its parts throws. A scheme is data: nothing in the work directory is run or imported.
 
 const PACKAGE = fileURLToPath(new URL("../", import.meta.url));
 const WORK = join(PACKAGE, ".work/schemes");
@@ -148,6 +149,11 @@ for (const scheme of schemes) {
 		reports.push(report);
 		const frame = usesBuiltInFrame(report) ? "built-in" : "own";
 		say(`${scheme.name}: ${frame} frame; ${countsOf([report])}; ${seconds} s`);
+		for (const { part, reason } of report.parts) {
+			if (!reason?.startsWith(THREW)) continue;
+			process.exitCode = 1;
+			say(`${scheme.name}: ${part} FAILED, ${reason}`);
+		}
 	} catch (error) {
 		process.exitCode = 1;
 		say(`${scheme.name}: FAILED`);

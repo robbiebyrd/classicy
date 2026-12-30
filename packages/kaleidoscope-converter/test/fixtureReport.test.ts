@@ -41,6 +41,19 @@ const NOT_CONVERTED = {
 /** The parts of the theme, which has no row in `PARTS`. */
 const THEME_PARTS = ["theme.colors", "desktop.pattern"];
 
+/** The exact parts that are copied or read, not drawn, so no pixel is counted. */
+const NOT_COUNTED = [
+	"window.document.grow-box",
+	"window.movable-modal.grow-box",
+	"checkbox",
+	"radio",
+	"little-arrows",
+	"disclosure",
+	"list.colors",
+	"desktop.text",
+	...THEME_PARTS,
+];
+
 /** The one element of the scheme that no part reads. */
 const OTHER_ELEMENT = {
 	part: "other-elements#128",
@@ -176,8 +189,11 @@ it("reports every other part as exact", async () => {
 		"desktop.text",
 		...THEME_PARTS,
 	]);
+	// A part that loses its check has no count, and must not pass as exact.
+	const uncounted = others.filter((each) => each.differingPixels === undefined);
+	expect(uncounted.map(({ part }) => part)).toEqual(NOT_COUNTED);
 	for (const { part, differingPixels } of others)
-		expect(differingPixels ?? 0, part).toBe(0);
+		if (!NOT_COUNTED.includes(part)) expect(differingPixels, part).toBe(0);
 });
 
 it("names every unused form from a row", async () => {
