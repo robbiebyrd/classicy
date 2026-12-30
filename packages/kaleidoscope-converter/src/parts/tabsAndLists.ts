@@ -661,7 +661,15 @@ async function convertListHeader(
 				rule(scope, column, [
 					...sliceDeclarations(slice, art, "list-header"),
 					...colorOf(normal),
-				]) + smoothContents(scope, column),
+				]) +
+				smoothContents(scope, column) +
+				// The table's borders are collapsed: the first row's lies half over
+				// the header, and hid the last line of its art.
+				rule(
+					scope,
+					".classicyTableHeader:not(.classicyTableHeaderHidden) + .classicyTableContent > tr:first-child",
+					["border-top-width: 0"],
+				),
 		},
 		reports: [
 			check

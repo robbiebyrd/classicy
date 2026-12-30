@@ -733,6 +733,17 @@ describe("the lists", () => {
 		]);
 	});
 
+	it("shows the last line of the header, not the first row's divider", async () => {
+		const first =
+			".classicyTableHeader:not(.classicyTableHeaderHidden) + .classicyTableContent > tr:first-child";
+		expect(declarationsOf(converted.rules.scheme, first)).toEqual([
+			"border-top-width: 0",
+		]);
+		// Platinum's header has no such line.
+		const bare = await convert(withoutElements(source, [-9567]));
+		expect(bare.rules.scheme).not.toContain(first);
+	});
+
 	it("writes the list's colors", () => {
 		expect(reportOf(converted, "list.colors")).toEqual({
 			part: "list.colors",
