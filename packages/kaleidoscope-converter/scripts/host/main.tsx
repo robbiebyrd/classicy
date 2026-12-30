@@ -685,24 +685,27 @@ function Sliders() {
 
 /**
  * The bars at both ends of their range, and the one with no value, which is
- * stopped at its first step.
+ * stopped at its first step. The determinate ones are of a width at which a
+ * tenth and a half of the inside end between two pixels.
  */
 function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 	const ending = inactive ? "Inactive" : "";
 	return (
 		<>
 			<style>{".hostStopped progress { animation-play-state: paused }"}</style>
-			{[0, 1].map((value) => (
-				<Check
-					key={value}
-					part="progress"
-					state={`${value === 0 ? "empty" : "full"}${ending}`}
-					size={[160, 14]}
-					find="progress"
-				>
-					<ClassicyProgressBar value={value} max={1} style={{ width: 160 }} />
-				</Check>
-			))}
+			{Object.entries({ empty: 0, tenth: 0.1, half: 0.5, full: 1 }).map(
+				([name, value]) => (
+					<Check
+						key={name}
+						part="progress"
+						state={name + ending}
+						size={[165, 14]}
+						find="progress"
+					>
+						<ClassicyProgressBar value={value} max={1} style={{ width: 165 }} />
+					</Check>
+				),
+			)}
 			<Check
 				part="progress.indeterminate"
 				state={inactive ? "inactive" : "normal"}

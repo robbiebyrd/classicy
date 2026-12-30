@@ -179,6 +179,8 @@ screen savers are not offered with a converted look.
 its place, and the part is `approximate`. These are not counted as a
 difference:
 
+- A slider or a progress bar with a state missing. Scriptoscope draws another
+  state's art there too, and the part is compared with that drawing.
 - Two forms that few schemes have. Without art for it, a bevel button in its
   mixed state uses the art for "on", and a disclosure triangle that points
   left stays Platinum's.
