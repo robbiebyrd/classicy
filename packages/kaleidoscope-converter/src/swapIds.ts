@@ -1,3 +1,5 @@
+import { plainFork } from "./fork.ts";
+
 /** The types `cicn`, a piece of art, and `cinf`, its slice record. */
 const CICN = 0x6369636e;
 const CINF = 0x63696e66;
@@ -13,6 +15,9 @@ const SET_ASIDE = -32768;
  * the first it finds, so art with an id of the pairs but for its sign is set
  * aside. A record's name for a body that is art changes with that art's id. The
  * patterns keep theirs: some schemes give one the id of the art it is behind.
+ *
+ * The copy is counted again (`plainFork`): in a hostile file a record can lie in
+ * a picture's data, and its new id be the picture's size.
  */
 export function withSwappedIds(
 	fork: Uint8Array,
@@ -54,5 +59,5 @@ export function withSwappedIds(
 				move(record + 8);
 		}
 	}
-	return swapped;
+	return plainFork(swapped);
 }
