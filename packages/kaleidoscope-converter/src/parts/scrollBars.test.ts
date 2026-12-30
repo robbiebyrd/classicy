@@ -101,6 +101,7 @@ const PPAT = 0x70706174;
 /** The types `ics8` and `ics#`: a 16-pixel icon in 8 bits, and its mask. */
 const ICS8 = 0x69637338;
 const ICS_MASK = 0x69637323;
+const ICS4 = 0x69637334;
 
 /** One resource of a fork, and where the fork has its record and its data. */
 interface Resource {
@@ -229,6 +230,15 @@ const exact = (part: string, checkedSizes: string[]) => ({
 const ACROSS = exact("scroll-bar.horizontal", ["120x16", "201x16"]);
 const DOWN = exact("scroll-bar.vertical", ["16x120", "16x201"]);
 
+/** An element with one pixel changed. */
+const withDot = (id: number) =>
+	withArt(id, (image) => {
+		const dot = createImage(1, 1);
+		dot.data.set([1, 2, 3, 255]);
+		paste(image, dot, 8, 8);
+		return image;
+	}).element(id);
+
 const reportsOf = async (changed: SchemeSource) =>
 	(await convertScrollBars(changed, scope, new ArtStore())).reports;
 
@@ -318,14 +328,36 @@ describe("convertScrollBars", () => {
 		});
 		expect(bars.reports).toContainEqual(DOWN);
 
-		// Not where something else differs as well: Scriptoscope draws a clear
-		// pixel of an arrow in the color it has under its mask.
-		const { bars: others } = await convertFork(
-			cleared(-10206, "x", [10, 11]),
-			cleared(-8287, "x", [8]),
+		// Not where something else differs as well.
+		const holed = await readScheme(changedFork(cleared(-10206, "x", [10, 11])));
+		try {
+			const dotted = await reportsOf({
+				...holed,
+				element: (id) => (id === -8287 ? withDot(-8287) : holed.element(id)),
+			});
+			expect(dotted[0]).toMatchObject({
+				status: "approximate",
+				differingPixels: 2 * 16 * 5 * 2 + 2,
+			});
+			expect(dotted[0]).not.toHaveProperty("reason");
+		} finally {
+			holed.dispose();
+		}
+	});
+
+	it("says when the track shows through its clear ends beside the thumb", async () => {
+		// Column 40 is clear, in the track's end before the thumb.
+		const { bars } = await convertFork(
+			sharing(-8282, [-8286]),
+			sharing(-8281, [-8285]),
+			cleared(-8282, "x", [40]),
+			renumbered(PPAT, { [-10080]: -8286 }),
 		);
-		expect(others.reports[0].status).toBe("approximate");
-		expect(others.reports[0]).not.toHaveProperty("reason");
+		expect(bars.reports[0]).toMatchObject({
+			status: "approximate",
+			reason:
+				"the track shows through the clear pixels of its ends beside the thumb, where Scriptoscope draws no track",
+		});
 	});
 
 	it("sets the bar's thickness through the theme", () => {
@@ -438,11 +470,32 @@ describe("convertScrollBars", () => {
 		expect(converted.rules.scheme).not.toContain(":has(");
 	});
 
-	// The bar's track is clear, in the art of the bar at rest and of the held one.
-	it.each([
+	/** The rule of the pattern under a part, `clip` the part of the bar it has. */
+	const groundOf = (pattern: Image, clip: string) =>
+		`content: ""; position: absolute; inset: 0; z-index: -1; clip-path: inset(${clip}); background: ${urlOf(pattern)}; image-rendering: pixelated`;
+	const HELD_STATES = ":has(.pressed, .dragging)";
+	/** Where each part of a bar is on it: an arrow has 15 pixels. */
+	const CLIPS = {
+		x: {
+			start: "0 calc(100% - 15px) 0 0",
+			track: "0 15px 0 15px",
+			end: "0 0 0 calc(100% - 15px)",
+		},
+		y: {
+			start: "0 0 calc(100% - 15px) 0",
+			track: "15px 0 15px 0",
+			end: "calc(100% - 15px) 0 0 0",
+		},
+	};
+	const TWO_BARS = [
 		["horizontal", "x", HORIZONTAL, [-8286, -8285], ACROSS],
 		["vertical", "y", VERTICAL, [-8278, -8277], DOWN],
-	] as const)("shows the scheme's pattern through the clear pixels of a %s bar", async (_, axis, bar, [
+	] as const;
+
+	// The bar's track is clear, in the art of the bar at rest and of the held one.
+	it.each(
+		TWO_BARS,
+	)("shows the scheme's pattern through the clear pixels of a %s bar", async (_, axis, bar, [
 		normal,
 		pressed,
 	], report) => {
@@ -452,18 +505,18 @@ describe("convertScrollBars", () => {
 			renumbered(PPAT, { [-10080]: normal, [-10079]: pressed }),
 		);
 		expect(bars.reports).toContainEqual(report);
-		const ground = (id: number) =>
-			`background: ${urlOf(patternOf(id))}; image-rendering: pixelated`;
+		const ground = (id: number) => groundOf(patternOf(id), CLIPS[axis].track);
 		expect(ground(-10079)).not.toBe(ground(-10080));
 		// It starts at the bar's own corner, not at the track's.
-		expect(bodyOf(bar, bars)).toBe(ground(-10080));
-		expect(bodyOf(`${bar}:has(.pressed, .dragging)`, bars)).toBe(
+		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
+		expect(bodyOf(`${bar} ${TRACK}::before`, bars)).toBe(ground(-10080));
+		expect(bodyOf(`${bar}${HELD_STATES} ${TRACK}::before`, bars)).toBe(
 			ground(-10079),
 		);
 		for (const state of ["fits", "inactive"])
-			expect(bodyOf(`.classicyScrollBar.${state}${bar}`, bars)).toBe(
-				"background: none",
-			);
+			expect(
+				bodyOf(`.classicyScrollBar.${state}${bar} ${TRACK}::before`, bars),
+			).toBe("content: none");
 		const drawn = bars.models
 			.find(({ part }) => part === report.part)
 			?.draw(
@@ -477,6 +530,63 @@ describe("convertScrollBars", () => {
 		expect(drawn && differingPixels(crop(drawn, box), patternOf(-10080))).toBe(
 			0,
 		);
+	});
+
+	// A line of each arrow is clear, at rest and held.
+	it.each(
+		TWO_BARS,
+	)("keeps the pattern of an arrow of a %s bar while another part is held", async (_, axis, bar, [
+		normal,
+		pressed,
+	], report) => {
+		const lines = [8, 16, 25];
+		const clear = [cleared(normal, axis, lines), cleared(pressed, axis, lines)];
+		const convertWith = async (ids: Record<number, number>) => {
+			const { bars } = await convertFork(...clear, renumbered(PPAT, ids));
+			expect(bars.reports).toContainEqual(report);
+			return (selector: string) => bodyOf(selector, bars);
+		};
+		const [rest, held] = [patternOf(-10080), patternOf(-10079)];
+		const heldBar = `${bar}${HELD_STATES}`;
+		const clips = CLIPS[axis];
+
+		const both = await convertWith({ [-10080]: normal, [-10079]: pressed });
+		for (const [part, clip] of [
+			[START, clips.start],
+			[END, clips.end],
+		]) {
+			expect(both(`${bar} ${part}::before`)).toBe(groundOf(rest, clip));
+			expect(both(`${bar} ${part}.pressed::before`)).toBe(groundOf(held, clip));
+		}
+		expect(both(`${heldBar} ${TRACK}::before`)).toBe(
+			groundOf(held, clips.track),
+		);
+
+		// The bar at rest alone has a pattern: the held parts have none.
+		const atRest = await convertWith({ [-10080]: normal });
+		expect(atRest(`${bar} ${END}::before`)).toBe(groundOf(rest, clips.end));
+		expect(atRest(`${bar} ${END}.pressed::before`)).toBe("content: none");
+		expect(atRest(`${heldBar} ${TRACK}::before`)).toBe("content: none");
+
+		// The held bar alone: an arrow that is not held has the held one's then.
+		const whileHeld = await convertWith({ [-10079]: pressed });
+		expect(whileHeld(`${bar} ${END}::before`)).toBe("content: none");
+		expect(whileHeld(`${heldBar} ${END}::before`)).toBe(
+			groundOf(held, clips.end),
+		);
+	});
+
+	it.each(
+		TWO_BARS,
+	)("draws the colors under the mask of a %s bar's arrow without a pattern", async (_, axis, bar, [
+		normal,
+	], report) => {
+		const { bars } = await convertFork(cleared(normal, axis, [8, 25]));
+		expect(bars.reports).toContainEqual(report);
+		expect(bodyOf(`${bar} ${START}`, bars)).toBe(
+			`order: 10; ${sprite(pieceOf(normal, FIRST))}`,
+		);
+		expect(bars.rules.scheme).not.toContain("::before");
 	});
 
 	it("draws no pattern under an art without clear pixels", async () => {
@@ -513,9 +623,25 @@ describe("convertScrollBars", () => {
 		const side = (image: Image, away: string) =>
 			`content: ""; position: absolute; ${
 				axis === "x"
-					? `${away}: 100%; width: ${image.width}px; top: 0; height: 100%`
-					: `${away}: 100%; height: ${image.height}px; left: 0; width: 100%`
-			}; ${sprite(urlOf(image))}; pointer-events: none`;
+					? `width: min(${image.width}px, ${room[away]}); top: 0; height: 100%`
+					: `height: min(${image.height}px, ${room[away]}); left: 0; width: 100%`
+			}; ${sprite(urlOf(image))}; ${away}: 100%; background-position: ${place[away]}; pointer-events: none`;
+		// An end is cut at the arrow it does not fit before: the thumb is 23
+		// pixels long, the arrow after it 16.
+		const lead = "var(--classicy-scroll-thumb-offset) - 16px";
+		const trail = `${axis === "x" ? "100cqw" : "100cqh"} - var(--classicy-scroll-thumb-offset) - 39px`;
+		const room: Record<string, string> = {
+			right: lead,
+			bottom: lead,
+			left: trail,
+			top: trail,
+		};
+		const place: Record<string, string> = {
+			right: "100% 0",
+			bottom: "0 100%",
+			left: "0 0",
+			top: "0 0",
+		};
 		const [before, after] =
 			axis === "x" ? ["right", "left"] : ["bottom", "top"];
 		expect(bodyOf(`${bar} ${THUMB}::before`, bars)).toBe(
@@ -525,14 +651,12 @@ describe("convertScrollBars", () => {
 			side(cut(normal, 16, 30), after),
 		);
 		expect(bodyOf(`${bar} ${THUMB}`, bars)).toContain("; border-width: 0");
-		// What does not fit in the track goes under the arrows.
-		expect(bodyOf(bar, bars)).toBe("isolation: isolate");
-		expect(
-			rulesOf(bars.rules.scheme).find(
-				({ selector }) =>
-					selector === `${scope} ${bar} ${START}, ${scope} ${bar} ${END}`,
-			)?.body,
-		).toBe("position: relative; z-index: 1");
+		// The bar is the container whose length the end after the thumb is cut at.
+		expect(bodyOf(bar, bars)).toBe(
+			axis === "x"
+				? "container-type: inline-size; contain-intrinsic-width: 32px"
+				: "container-type: size; contain-intrinsic-height: 32px",
+		);
 
 		// The model has them where the page does, and none of them on an arrow.
 		const size: [number, number] = axis === "x" ? [120, 16] : [16, 120];
@@ -604,6 +728,39 @@ describe("convertScrollBars", () => {
 				: `${bar} ${arrow}${state}`;
 		expect(bodyOf(selector, bars)).toBe(
 			`${selector === `${bar} ${START}` ? "order: 10; " : ""}${sprite(urlOf(box))}`,
+		);
+	});
+
+	it("draws an icon without 256 colors in black and white, and none without a mask", async () => {
+		const convertWith = async (...types: number[]) => {
+			const { bars } = await convertFork(
+				sharing(-14333, [-8288, -8287, -8286]),
+				sharing(-14334, [-8285]),
+				...types.map((type) => renumbered(type, { [-16455]: -10202 })),
+			);
+			expect(bars.reports).toContainEqual(ACROSS);
+			return bodyOf(`${HORIZONTAL} ${START}`, bars);
+		};
+		const plain = await convertWith(ICS_MASK);
+		// The scheme's icon in 16 colors is not used.
+		expect(await convertWith(ICS_MASK, ICS4)).toBe(plain);
+		expect(plain).not.toBe(await convertWith(ICS_MASK, ICS8));
+		expect(plain).not.toBe(await convertWith());
+		expect(await convertWith(ICS8)).toBe(await convertWith());
+	});
+
+	it("draws no pattern under an icon", async () => {
+		const { bars } = await convertFork(
+			sharing(-14333, [-8288, -8287, -8286]),
+			sharing(-14334, [-8285]),
+			cleared(-14333, "x", [7, 8]),
+			renumbered(ICS8, { [-16455]: -10202 }),
+			renumbered(ICS_MASK, { [-16455]: -10202 }),
+			renumbered(PPAT, { [-10080]: -8286 }),
+		);
+		expect(bars.reports[0]).toEqual(ACROSS);
+		expect(bodyOf(`${HORIZONTAL} ${TRACK}::before`, bars)).toBe(
+			groundOf(patternOf(-10080), CLIPS.x.track),
 		);
 	});
 

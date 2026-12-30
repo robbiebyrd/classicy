@@ -24,12 +24,14 @@ export const MAX_INPUT_BYTES = 33_554_432;
 
 /**
  * What Scriptoscope returns with `encodeAssets: false`: the decoded pictures
- * and the list of the scheme's icons come beside the manifest, a part its
+ * and the lists of the scheme's icons come beside the manifest, a part its
  * declarations leave out. An icon's picture is the asset `icons/<file>`.
  */
 export type LoadedScheme = LoadedTheme & {
 	assets: { path: string; rgba: Uint8Array; width: number; height: number }[];
 	iconIndex: NonNullable<LoadedTheme["inspector"]>["iconIndex"];
+	/** By icon id, the bits of each `ics#`: its picture, then its mask. */
+	iconMaskPlanes?: NonNullable<LoadedTheme["inspector"]>["iconMaskPlanes"];
 };
 
 /** A scheme as the later stages take it. */
