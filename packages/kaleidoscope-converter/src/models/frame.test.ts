@@ -27,6 +27,7 @@ import {
 	fillMode,
 	fitFrameState,
 	fitWindow,
+	roomBefore,
 	type Side,
 } from "./frame.ts";
 
@@ -894,6 +895,36 @@ describe("fitFrameState", () => {
 				plate,
 			]),
 		).toBe(0);
+	});
+
+	it("centers a title of odd width in a bar that does not fit as the scheme does", () => {
+		const samples = syntheticSamples({
+			lean: 7,
+			share: twoThirds,
+			top: [
+				cell("lead", 10),
+				cell("grow", 4),
+				cell("float", 6),
+				cell("grow", 7),
+				cell("plate", 1),
+				cell("grow", 4),
+				cell("trail", 12),
+			],
+		});
+		const { top } = fitFrameState(samples);
+		expect(top.approximate).toBe("its fills do not share the space equally");
+		expect([top.lead?.length, top.trail?.length]).toEqual([10, 12]);
+		// 7 more free pixels before the title, and the 6 between its two fills.
+		expect(top.title?.lean).toBe(13);
+		for (const [width, height] of [FRAME_SIZES.a, FRAME_SIZES.odd])
+			for (const titleWidthPx of [60, 61]) {
+				const scheme = samples.compose(width, height, { titleWidthPx });
+				const free = scheme.fullWidth - 10 - 12 - titleWidthPx;
+				expect(
+					10 + roomBefore(free, top.title?.lean ?? 0, width),
+					`a title ${titleWidthPx} wide, ${width}x${height}`,
+				).toBe(scheme.titleRect.x);
+			}
 	});
 
 	it("keeps the place of a title at the start of a bar that does not fit", () => {

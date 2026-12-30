@@ -451,20 +451,31 @@ describe("frameRules on a document window", () => {
 			expect(read(BAR)).toMatchObject({
 				"box-sizing": ["border-box"],
 				position: ["relative"],
-				display: ["flex"],
-				"column-gap": ["0"],
+				// Tracks of 2 pixels, as many as fit, and the width with the odd one.
+				display: ["grid"],
+				"grid-template-columns": ["repeat(auto-fill, 1.5px)"],
+				"column-gap": ["0.5px"],
+				"container-type": ["inline-size"],
 				height: ["36px"],
 				padding: ["0 66px 0 78px"],
 				margin: ["0 -8px 0 -8px"],
 			});
-			for (const part of [`${BAR} .classicyWindowTitle`, LEFT, RIGHT, CENTER])
+			expect(read(`${BAR} .classicyWindowTitle`)).toMatchObject({
+				"grid-column": ["1 / -1"],
+				width: ["auto"],
+				height: ["36px"],
+				margin: ["0 -0.5px 0 0"],
+			});
+			for (const part of [LEFT, RIGHT, CENTER])
 				expect(read(part)).toMatchObject({ height: ["36px"], margin: ["0"] });
+			// The odd pixel is at the end of the bar, past the title's box.
+			for (const part of [RIGHT, CENTER])
+				expect(read(part)?.["margin-right"]).toEqual([
+					"calc(-1 * (100cqi - 100%))",
+				]);
 			expect(read(LEFT)?.flex).toEqual(["1 1 0px"]);
 			// 11 pixels, and one more where the content's width is odd.
-			expect(read(RIGHT)?.flex).toEqual([
-				"1 1 12px",
-				"1 1 calc(10.5px + mod(100% + 0.5px, 2px))",
-			]);
+			expect(read(RIGHT)?.flex).toEqual(["1 1 calc(11px + (100cqi - 100%))"]);
 			for (const [area, left, right] of [
 				[LEFT, "auto", "0"],
 				[RIGHT, "0", "auto"],
@@ -486,7 +497,7 @@ describe("frameRules on a document window", () => {
 				"box-sizing": ["border-box"],
 				// It gives way only once the areas beside it have no room left.
 				flex: ["0 0 auto"],
-				"max-width": ["100%"],
+				"max-width": ["100cqi"],
 				height: ["36px"],
 				padding: ["0 5px 0 5px"],
 				"font-family": ["var(--ui-font-chrome, var(--ui-font)), sans-serif"],
@@ -541,36 +552,27 @@ describe("frameRules on a document window", () => {
 		);
 	});
 
-	it("gives a title that leans to the end its room before it", () => {
-		const { active: open } = model;
-		if (!open?.top.title) throw new Error("no title");
-		const { scheme } = frameRules(
-			{
-				...model,
-				active: {
-					...open,
-					top: { ...open.top, title: { ...open.top.title, lean: 7 } },
-				},
-			},
-			SCOPE,
-			DOCUMENT,
-			new ArtStore(),
-		);
-		const read = reader(scheme, DOCUMENT);
-		// 7 pixels, and one more where the content's width is even.
-		expect(read(LEFT)?.flex).toEqual([
-			"1 1 7px",
-			"1 1 calc(6.5px + mod(100% + 1.5px, 2px))",
-		]);
-		expect(read(RIGHT)?.flex).toEqual(["1 1 0px"]);
+	it.each([
+		// The title's area is 128 pixels narrower than the content, and 127 with
+		// a left side of 9: an area of odd width has a content of even width.
+		[-12, 8, RIGHT, "11px +"],
+		[-12, 9, RIGHT, "12px -"],
+		[7, 8, LEFT, "8px -"],
+		[7, 9, LEFT, "7px +"],
+	])("gives a title of lean %i in a frame %i thick on the left its room, and one pixel more or less by the content's parity", (lean, left, longer, length) => {
+		const { insets, top } = active();
+		if (!top.title) throw new Error("no title");
+		const read = withFrame({
+			insets: { ...insets, left },
+			top: { ...top, title: { ...top.title, lean } },
+		});
+		expect(read(longer)?.flex).toEqual([`1 1 calc(${length} (100cqi - 100%))`]);
+		expect(read(longer === LEFT ? RIGHT : LEFT)?.flex).toEqual(["1 1 0px"]);
 	});
 
-	it("tells an odd content width where the title's area differs from it by an odd length", () => {
-		// The area is 128 pixels narrower than the content, and here 127.
-		const read = withFrame({ insets: { ...active().insets, left: 9 } });
-		expect(read(RIGHT)?.flex?.at(-1)).toBe(
-			"1 1 calc(10.5px + mod(100% + 1.5px, 2px))",
-		);
+	it("places the title without mod(), which the browser floor lacks", () => {
+		expect(rules.scheme).toContain(".classicyWindowTitleText");
+		expect(rules.scheme).not.toContain("mod(");
 	});
 
 	it("draws the title in the scheme's own color", () => {

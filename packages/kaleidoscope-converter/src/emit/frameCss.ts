@@ -118,25 +118,29 @@ function after(taken: number, of: number, count: number, extra: number) {
 }
 
 /**
+ * The odd pixel of the bar's width between its ends, for a part of the title's
+ * box: 1px or 0px. The bar is a grid of tracks 2 pixels wide, as many as fit,
+ * and the title's box spans them, so `100%` is the width without that pixel.
+ * The bar is a size container too, so `100cqi` is the width with it. `mod()`
+ * would need none of this, but the browser floor lacks it.
+ */
+const ODD_PIXEL = "100cqi - 100%";
+
+/**
  * The `flex` of the longer of the two areas beside a centered title: the one
  * before it, unless `lean` is negative. The browser halves the room left, and
  * the core's rounding takes a half pixel off. A content of even width has one
  * pixel more before the title, as `roomBefore` has it, or one less after it, so
- * that the shorter area gets no room in a full bar.
- *
- * The percentage is of the bar between its ends, `narrower` pixels less than
- * the content. Half a pixel is added and taken away again: a width that a
- * browser has a little short would else wrap to nearly 2. The first declaration
- * is for a browser without `mod()`, where a title of odd width can be a pixel
- * off.
+ * that the shorter area gets no room in a full bar. The bar between its ends is
+ * `narrower` pixels less than the content.
  */
-function longerArea(lean: number, narrower: number): string[] {
-	const [least, shift] = lean < 0 ? [-lean - 1, 0] : [lean, 1];
-	const phase = 0.5 + Math.abs((narrower + shift) % 2);
-	return [
-		`flex: 1 1 ${Math.abs(lean)}px`,
-		`flex: 1 1 calc(${least - 0.5}px + mod(100% + ${phase}px, 2px))`,
-	];
+function longerArea(lean: number, narrower: number): string {
+	// Whether the bar's width is even where the content's is.
+	const alike = narrower % 2 === 0;
+	// The length for a bar of even width, and what an odd one does to it.
+	const length = Math.abs(lean) + (alike ? (lean < 0 ? -1 : 1) : 0);
+	const sign = alike === lean < 0 ? "+" : "-";
+	return `flex: 1 1 calc(${length}px ${sign} (${ODD_PIXEL}))`;
 }
 
 /** A side's pieces as layers of a `background`, the ends over the fills. */
@@ -550,10 +554,10 @@ function titleBarRules(
 	const lean = title?.lean ?? 0;
 	const narrower =
 		lengthOf(top.lead) + lengthOf(top.trail) - insets.left - insets.right;
-	const shorter = ["flex: 1 1 0px"];
+	const shorter = "flex: 1 1 0px";
 	const longer =
 		title?.anchor === "center" ? longerArea(lean, narrower) : shorter;
-	const leftFlex = title?.anchor === "start" ? ["flex: 0 0 0px"] : longer;
+	const leftFlex = title?.anchor === "start" ? "flex: 0 0 0px" : longer;
 
 	return [
 		rule(
@@ -561,8 +565,12 @@ function titleBarRules(
 			[BAR],
 			"box-sizing: border-box",
 			"position: relative",
-			"display: flex",
-			"column-gap: 0",
+			// Tracks of 2 pixels with their gap. The gap also counts a track that a
+			// width a little under a whole pixel would leave out.
+			"display: grid",
+			"grid-template-columns: repeat(auto-fill, 1.5px)",
+			"column-gap: 0.5px",
+			"container-type: inline-size",
 			height,
 			`padding: 0 ${lengthOf(top.trail)}px 0 ${lengthOf(top.lead)}px`,
 			`margin: 0 -${insets.right}px 0 -${insets.left}px`,
@@ -573,16 +581,27 @@ function titleBarRules(
 		...(utility ? [rule(window, [LEFT, RIGHT, CENTER], "min-width: 0")] : []),
 		// The core moves the title to the nearest whole pixel, and half a pixel
 		// up. Kaleidoscope takes it down: a quarter less rounds as it does.
-		rule(window, [TITLE], height, "margin: 0", "left: -0.25px"),
+		rule(
+			window,
+			[TITLE],
+			"grid-column: 1 / -1",
+			// The core gives that of a modal window one of its own.
+			"width: auto",
+			height,
+			"margin: 0 -0.5px 0 0",
+			"left: -0.25px",
+		),
 		rule(window, [LEFT, RIGHT, CENTER], height, "margin: 0"),
+		// The last area reaches over the odd pixel to the end of the bar.
+		rule(window, [RIGHT, CENTER], `margin-right: calc(-1 * (${ODD_PIXEL}))`),
 		rule(
 			window,
 			[LEFT, RIGHT],
 			"position: relative",
 			"left: var(--classicy-title-snap, 0px)",
 		),
-		rule(window, [LEFT], ...(lean < 0 ? shorter : leftFlex)),
-		rule(window, [RIGHT], ...(lean < 0 ? longer : shorter)),
+		rule(window, [LEFT], lean < 0 ? shorter : leftFlex),
+		rule(window, [RIGHT], lean < 0 ? longer : shorter),
 		// An area can start or end half a pixel off, where an odd width is
 		// halved. Its fill is in a box that is whole at both ends.
 		rule(
@@ -630,7 +649,7 @@ function titleBarRules(
 			// The areas beside it give up their room first, and only then is the
 			// text cut: shrinking all three together would cut it too early.
 			"flex: 0 0 auto",
-			"max-width: 100%",
+			"max-width: 100cqi",
 			height,
 			`padding: 0 ${lengthOf(title?.capAfter ?? null)}px 0 ${lengthOf(title?.capBefore ?? null)}px`,
 			// Each stack is led by a face drawn for the size of the kind's title.
