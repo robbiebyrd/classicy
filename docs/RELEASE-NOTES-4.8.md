@@ -13,7 +13,8 @@ key for how a window resizes.
 
 A few things look or behave differently in a host that changes nothing: read
 [What changes without asking](#what-changes-without-asking) before you
-upgrade.
+upgrade. [Migration](#migration) has the steps, and says which new parts an
+existing app gains from.
 
 ## Windows and scroll bars
 
@@ -226,3 +227,446 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
 - A saved desktop loads unchanged. One with no `scrollArrows`, or one an
   earlier version has written since, is read from its `smartScrolling`, and
   one with no `folderPopups` has document windows for every folder.
+
+## Migration
+
+This part is for a host or an app that already uses Classicy. Find what you
+have in the table and follow its link. Run each search in your app's folder,
+with your own source folder in place of `src`.
+
+| If you have | Then | Needed? |
+|---|---|---|
+| Code that reads a window's `windowType` | [Handle the third kind of window](#handle-the-third-kind-of-window) | Yes |
+| `useThemesTab`, or a test that clicks the Smart Scrolling check box | [Pass the Themes tab its new options](#pass-the-themes-tab-its-new-options) | Yes |
+| CSS that sets the thickness of a utility window's scroll bars | [Check your utility windows](#check-your-utility-windows) | Yes, under Platinum |
+| A utility window that scrolls, or that a person can resize | [Check your utility windows](#check-your-utility-windows) | Look at it once |
+| A narrow list or pane that scrolls inside a document window | [Give narrow panes small bars](#give-narrow-panes-small-bars) | Recommended |
+| A utility window that is one row of tools | [Turn a row of tools on its side](#turn-a-row-of-tools-on-its-side) | Recommended |
+| A window that should only grow one way when it zooms | [Say which way a window zooms](#say-which-way-a-window-zooms) | Recommended |
+| Your own setting for Smart Scrolling | [Offer the scroll arrow layouts](#offer-the-scroll-arrow-layouts) | Recommended |
+| A window people open for a moment, many times a day | [Dock a window people open often](#dock-a-window-people-open-often) | If it fits |
+| A plain folder or document icon for something more specific | [Name the kind of icon](#name-the-kind-of-icon) | If it fits |
+| Buttons with a face of your own, and a converted scheme to show them in | [Let a scheme draw your buttons](#let-a-scheme-draw-your-buttons) | Only for a converted look |
+| None of these | [What you can leave](#what-you-can-leave) | No |
+
+### What you must do
+
+Three things can break or shift in code that worked before 4.8. Upgrade, run
+your type check, then go through them.
+
+#### Handle the third kind of window
+
+Search for every place that reads or compares the kind:
+
+```sh
+grep -rn "windowType" src
+```
+
+A `<ClassicyWindow windowType="utility">` needs no change. A `switch` that must
+cover every kind, or a `Record` over the two old ones, is a compile error. A
+comparison with `"document"` still compiles, but misses pop-up windows, and a
+person can make one of any folder's window. Treat `"popup"` as a document
+window:
+
+```ts
+// Before
+const documentsBefore = listAppWindows(app).filter(
+  (w) => (w.windowType ?? "document") === "document",
+);
+
+// After
+const documents = listAppWindows(app).filter(
+  (w) => w.windowType !== "utility",
+);
+```
+
+`ClassicyWindowType` names the three kinds, for a type of your own.
+
+#### Pass the Themes tab its new options
+
+Only a host that builds the tab itself calls the hook. The check box's id is
+gone too, so search your tests as well as your source:
+
+```sh
+grep -rnE "useThemesTab|appearance_smart_scrolling" src
+```
+
+Below, `appearance` is `System.Manager.Appearance` from the store, `layout` is
+what `useClassicyAppearanceLayout()` returns, and `others` stands for the
+options that did not change:
+
+```tsx
+// Before
+const tabBefore = useThemesTab({
+  ...others,
+  smartScrolling: appearance.smartScrolling !== false,
+  toggleSmartScrolling: (checked: boolean) =>
+    dispatch({
+      type: "ClassicyDesktopSetSmartScrolling",
+      smartScrolling: checked,
+    }),
+});
+
+// After
+const tab = useThemesTab({
+  ...others,
+  scrollArrows: resolveClassicyScrollArrows(appearance, layout),
+  scrollArrowLayouts: layout.scrollBar?.arrows ?? ["single"],
+  setScrollArrows: (arrows) =>
+    dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows }),
+});
+```
+
+A test that clicked `appearance_smart_scrolling` chooses from the menu
+`appearance_scroll_arrows` instead. Under a package with one layout there is
+neither.
+
+#### Check your utility windows
+
+Find them, and any CSS of yours that sizes scroll bars:
+
+```sh
+grep -rnE "windowType=.*utility|--window-scrollbar" src
+```
+
+A window with `scrollable={false}` and `resizable={false}` changes only if
+something inside it scrolls. In the others, under Platinum, each scroll bar
+that shows takes 4 more pixels from the contents. Most layouts have room for
+that. For one that does not, make the window larger by as much:
+
+```tsx
+// Before
+<ClassicyWindow
+  id="inspector"
+  appId={appId}
+  title="Inspector"
+  windowType="utility"
+  initialSize={[320, 240]}
+>
+  {fields}
+</ClassicyWindow>
+
+// After
+<ClassicyWindow
+  id="inspector"
+  appId={appId}
+  title="Inspector"
+  windowType="utility"
+  initialSize={[324, 244]}
+>
+  {fields}
+</ClassicyWindow>
+```
+
+A window in a returning visitor's saved desktop keeps the size it has there.
+
+**If your CSS sets `--window-scrollbar-size` on a utility window**, Platinum's
+scroll areas in it no longer follow, because they take `--scrollbar-small-size`.
+Set both, since a package without small bars still reads the first:
+
+```css
+/* Before */
+.inspector {
+  --window-scrollbar-size: 9px;
+}
+
+/* After */
+.inspector {
+  --window-scrollbar-size: 9px;
+  --scrollbar-small-size: 9px;
+}
+```
+
+### What we recommend
+
+You can upgrade without any of this. Each part shows only under a package that
+draws it, and falls back as its last line says, so an app can adopt it whatever
+looks its host loads.
+
+#### Give narrow panes small bars
+
+Under Platinum a normal bar takes 17 pixels of a pane and a small one 11. That
+is worth having in a list or a detail pane up to about 250 pixels wide. Start
+with the panes that use the browser's own scrolling:
+
+```sh
+grep -rnE "overflow(-?[xyXY])?: *[\"']?(auto|scroll)" src
+```
+
+Expect many matches, and change few. A `ClassicyScrollArea` with `smallBars`
+gives such a pane the small size, and bars the active package draws in every
+browser. Platinum already draws the browser's own bars, but not in Firefox;
+System 7 and Windows 98 leave them to the browser.
+
+```css
+/* Before */
+.stations {
+  flex: 0 0 200px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+/* After */
+.stations {
+  flex: 0 0 200px;
+  min-height: 0;
+}
+.stationList {
+  padding: 8px;
+}
+```
+
+```tsx
+// Before
+<div className="stations" ref={listRef}>
+  {rows}
+</div>
+
+// After
+<ClassicyScrollArea
+  className="stations"
+  viewportRef={listRef}
+  horizontal="never"
+  smallBars
+>
+  <div className="stationList">{rows}</div>
+</ClassicyScrollArea>
+```
+
+- **Take `overflow` off the class**, and keep what bounds its height. The area
+  scrolls inside itself.
+- **Move what lays out the contents to an element inside**: `padding`,
+  `display`, `gap`, `position: relative`. The class is now on the area's
+  frame, not on what scrolls. A `<ul>` that scrolled goes inside whole.
+- **Move rules for the pane's children as well** (`.stations > *`,
+  `.stations *`). On the frame they would reach the area's own parts, and a
+  `flex` or `overflow` there breaks its scrolling.
+- **Give `viewportRef` a ref that reads or sets `scrollTop`.** `ref` is the
+  frame. `onScroll` stays where it is.
+- **Write `overflow-y: scroll` as `vertical="always"`.**
+
+For a small document window that scrolls as a whole, set
+`scrollBarSize="small"` on the window. In a utility window you need neither
+prop: every `ClassicyScrollArea` there is small already.
+
+*Leave as it is:* a wide pane, a surface you drag on or draw in, and anything
+outside the desktop, which no package draws.
+
+*Without small bars* the area has the package's normal bars.
+
+#### Turn a row of tools on its side
+
+A palette that is one row of buttons spends a strip of its height on a title
+bar. With the bar down the left side it is shorter, and collapses to a strip as
+tall as the row:
+
+```tsx
+// Before
+<ClassicyWindow
+  id="tools"
+  appId={appId}
+  title="Tools"
+  windowType="utility"
+  resizable={false}
+  scrollable={false}
+  initialSize={[0, 0]}
+>
+  {tools}
+</ClassicyWindow>
+
+// After
+<ClassicyWindow
+  id="tools"
+  appId={appId}
+  title="Tools"
+  windowType="utility"
+  titleBarSide="left"
+  resizable={false}
+  scrollable={false}
+  initialSize={[0, 0]}
+>
+  {tools}
+</ClassicyWindow>
+```
+
+Let the contents size the window, as `initialSize={[0, 0]}` does here. In a
+window of a fixed width the bar takes its 10 pixels (Platinum's) from the
+contents. Keep `title`: it still names the window.
+
+*Leave as it is:* a palette of several rows, one whose title a person must
+read, and one with a `header`.
+
+*Without side title bars* the bar is on top, as now.
+
+#### Say which way a window zooms
+
+A list with fixed columns gains nothing from more width. If you hold the width
+with `idealSize`, or zoom one way in `onZoomBox`, use `zoomMode` instead. It
+keeps the width the person chose, and the zoom box shows the direction. Find
+the candidates with `grep -rnE "idealSize|onZoomBox" src`.
+
+```tsx
+// Before
+<ClassicyWindow
+  id="log"
+  appId={appId}
+  title="Log"
+  idealSize={[320, "100%"]}
+>
+  {lines}
+</ClassicyWindow>
+
+// After
+<ClassicyWindow id="log" appId={appId} title="Log" zoomMode="vertical">
+  {lines}
+</ClassicyWindow>
+```
+
+Use `"horizontal"` for a timeline or a strip. A window that already sets
+`zoomMode` needs nothing.
+
+*Without a drawing for it* the window zooms the same way from the usual zoom
+box. Under a package whose zoom box maximizes, it fills the desktop.
+
+#### Offer the scroll arrow layouts
+
+A Smart Scrolling switch on your own settings screen still works. But it
+changes nothing under a package with one layout, and it cannot choose a pair of
+arrows at each end. Find it with `grep -rni "smartScrolling" src`, and offer
+what the active package draws:
+
+```tsx
+// Before
+function SmartScrollingSwitch() {
+  const appearance = useAppManager((s) => s.System.Manager.Appearance);
+  const dispatch = useAppManagerDispatch();
+  return (
+    <ClassicyCheckbox
+      id="smart_scrolling"
+      label="Smart Scrolling"
+      checked={appearance.smartScrolling !== false}
+      onClickFunc={(checked: boolean) =>
+        dispatch({
+          type: "ClassicyDesktopSetSmartScrolling",
+          smartScrolling: checked,
+        })
+      }
+    />
+  );
+}
+
+// After
+const ARROW_LABELS: Record<ClassicyScrollArrows, string> = {
+  single: "One at each end",
+  together: "Both at one end",
+  double: "Both at each end",
+};
+
+function ScrollArrowsMenu() {
+  const appearance = useAppManager((s) => s.System.Manager.Appearance);
+  const layout = useClassicyAppearanceLayout();
+  const dispatch = useAppManagerDispatch();
+  const layouts = layout.scrollBar?.arrows ?? [];
+  if (layouts.length < 2) return null;
+  return (
+    <ClassicyPopUpMenu
+      id="scroll_arrows"
+      label="Scroll arrows:"
+      options={layouts.map((value) => ({ value, label: ARROW_LABELS[value] }))}
+      selected={resolveClassicyScrollArrows(appearance, layout)}
+      onChangeFunc={(e) =>
+        dispatch({
+          type: "ClassicyDesktopSetScrollArrows",
+          arrows: e.currentTarget.value,
+        })
+      }
+    />
+  );
+}
+```
+
+*With one layout* there is nothing to choose, so this menu is not drawn.
+
+#### Dock a window people open often
+
+A pop-up window suits something a person opens, uses and puts away many times:
+a folder, a set of bookmarks, a scrapbook. Keep the kind in your own state, so
+that a person can also pull the window off the edge and dock it again:
+
+```tsx
+// Before
+function Bookmarks() {
+  return (
+    <ClassicyWindow id="bookmarks" appId={appId} title="Bookmarks">
+      {bookmarks}
+    </ClassicyWindow>
+  );
+}
+
+// After
+function DockableBookmarks() {
+  const [popup, setPopup] = useState(true);
+  return (
+    <ClassicyWindow
+      id="bookmarks"
+      appId={appId}
+      title="Bookmarks"
+      windowType={popup ? "popup" : "document"}
+      onPopupChange={setPopup}
+    >
+      {bookmarks}
+    </ClassicyWindow>
+  );
+}
+```
+
+Save the kind with your app's own data if it should outlive the page. The tab
+has no close box, so give the app a Close Window command.
+
+*Do not use it for:*
+
+- **an app's main window**, or one watched while working elsewhere, such as a
+  chat, a player or a monitor: it closes to its tab as soon as another window
+  comes to the front;
+- **a window that opens dialogs or palettes of its own**, which close it in the
+  same way;
+- **a message a person must see** until they close it.
+
+*Without pop-up windows* it is a document window, so set `closable`,
+`resizable` and `initialPosition` as you would for one.
+
+#### Name the kind of icon
+
+If your app shows a plain folder or document for something that now has an icon
+of its own, or ships a picture just for that, name the new key. The active
+package then draws it. [More kinds of system icon](#more-kinds-of-system-icon)
+lists the groups, and Storybook's "Appearance/Icons" page shows every key.
+
+```tsx
+// Before
+const iconBefore = useClassicyAsset("icons", "system.folders.directory");
+
+// After
+const icon = useClassicyAsset("icons", "system.folders.dropBox");
+```
+
+*Leave as it is:* a picture that carries your app's own meaning or brand.
+
+*Without a picture of its own for the kind* a package draws its generic one.
+
+#### Let a scheme draw your buttons
+
+`ClassicyBevelButton` did not change. But a converted Kaleidoscope scheme has
+separate art for each `bevelWidth`, and it shows only if your CSS leaves the
+button's background, border and color alone. The
+[converter's README](../packages/kaleidoscope-converter/README.md#let-a-scheme-draw-your-buttons)
+says which width to use for what, and what gets in the way.
+
+### What you can leave
+
+Apart from what is listed above, a document window or a `ClassicyScrollArea`
+is drawn as it was until you ask for a new part. No button, menu, list, field or
+dialog has a new or changed prop, so leave those as they are. A host that
+dispatches `ClassicyDesktopSetSmartScrolling`, or sets `smartScrolling` in its
+`defaultState`, can go on doing so.

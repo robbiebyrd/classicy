@@ -50,6 +50,10 @@ without asking". Among them:
 The converter, `@classicy/kaleidoscope-converter`, is a sixth package. You run
 it yourself, and no other package depends on it.
 
+Then work through its
+[Migration](https://github.com/robbiebyrd/classicy/blob/main/docs/RELEASE-NOTES-4.8.md#migration):
+what you must change, and which new parts an existing app gains from.
+
 ## Every release with notes, oldest first
 
 Find the row your current version is in, and read from there down. The
