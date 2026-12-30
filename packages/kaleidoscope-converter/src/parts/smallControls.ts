@@ -83,6 +83,14 @@ const DISCLOSURE: ElementRow = {
 		closing1: -10101,
 		closing2: -10100,
 		closing3: -10099,
+		// Pointing left, which few schemes have. None looked at has turning frames
+		// for it, and Kaleidoscope has no art for one that points up or down.
+		leftClosed: -10095,
+		leftClosedPressed: -10094,
+		leftOpen: -10087,
+		leftOpenPressed: -10086,
+		leftClosedInactive: -10096,
+		leftOpenInactive: -10088,
 	},
 	unused: {},
 };
@@ -439,6 +447,12 @@ const sidesOf = (length: number, room: number) => {
 const idOf = (scope: string): string =>
 	scope.match(/\[data-classicy-appearance="([^"]*)"\]/)?.[1] ?? "";
 
+/** What a triangle's states are called in the row, by where it points. */
+const TRIANGLES = {
+	Right: { closed: "closed", open: "open" },
+	Left: { closed: "leftClosed", open: "leftOpen" },
+} as const;
+
 const convertDisclosure = (
 	source: SchemeSource,
 	scope: string,
@@ -450,7 +464,7 @@ const convertDisclosure = (
 		const steps = imagesOf([...OPENING, ...CLOSING]);
 		const all = OPENING.length + CLOSING.length;
 		const turns = steps.length === all;
-		const sprites = spritesOf(
+		const right = spritesOf(
 			forms,
 			{
 				closed: NEEDED,
@@ -462,92 +476,118 @@ const convertDisclosure = (
 			},
 			turns ? steps : [],
 		);
-		if (!sprites) return null;
+		if (!right) return null;
 		if (steps.length > 0 && !turns)
-			sprites.checks.push(
+			right.checks.push(
 				lacks(
 					`${steps.length} of the ${all} turning frames; the triangle does not turn`,
 				),
 			);
-		const { pictures, size } = sprites;
+		// Without this art a triangle that points left stays Platinum's.
+		const left = spritesOf(forms, {
+			leftClosed: NEEDED,
+			leftClosedPressed: ["leftClosed"],
+			// Both point down when they are open.
+			leftOpen: ["open"],
+			leftOpenPressed: ["leftOpen", "openPressed", "open"],
+			leftClosedInactive: ["leftClosed"],
+			leftOpenInactive: ["leftOpen", "openInactive", "open"],
+		});
 
-		const closed = "svg.classicyTriangle.classicyTriangleRightClosed";
-		const open = "svg.classicyTriangle.classicyTriangleRightOpen";
-		const both = (before: string, after = "") =>
-			[closed, open]
-				.map((triangle) => `${before}${triangle}${after}`)
-				.join(", ");
-		const [top, bottom] = sidesOf(size.height, TRIANGLE_ROOM);
-		const [left, right] = sidesOf(size.width, TRIANGLE_ROOM);
-		const [above, below] = sidesOf(size.height, LIST_TRIANGLE_HEIGHT);
-
-		const picture = (name: string) =>
-			spriteDeclarations(pictures[name], art, `disclosure-${name}`, {
-				size: false,
-			});
 		const turn = `--${idOf(scope)}-triangle-turn`;
-		/**
-		 * The triangle at rest. One that turns has a sheet: the closed triangle, the
-		 * frames, the open triangle. The step shown is a registered property's, for a
-		 * transition runs only when the class changes, and an animation would run
-		 * when a triangle is first drawn too.
-		 */
-		const atRest = (name: string, frames: string[], step: number) => {
-			if (!turns) return [...picture(name), "transition: none"];
-			const sheet = rowOf(
-				[pictures.closed, ...imagesOf(frames), pictures.open],
-				size,
-			);
-			return [
-				...spriteDeclarations(sheet, art, `disclosure-${name}-turn`, {
+		const reset: string[] = [];
+		const scheme = turns
+			? [
+					`@property ${turn} { syntax: "<integer>"; inherits: false; initial-value: 0 }\n`,
+				]
+			: [];
+		/** Writes the rules of the triangles that point one way when closed. */
+		const write = (
+			direction: keyof typeof TRIANGLES,
+			{ pictures, size }: Sprites,
+			turns: boolean,
+		) => {
+			const names = TRIANGLES[direction];
+			const triangle = `svg.classicyTriangle.classicyTriangle${direction}`;
+			const [closed, open] = [`${triangle}Closed`, `${triangle}Open`];
+			const both = (before: string, after = "") =>
+				[closed, open].map((each) => `${before}${each}${after}`).join(", ");
+			const [top, bottom] = sidesOf(size.height, TRIANGLE_ROOM);
+			const [before, beyond] = sidesOf(size.width, TRIANGLE_ROOM);
+			const [above, below] = sidesOf(size.height, LIST_TRIANGLE_HEIGHT);
+
+			const picture = (name: string) =>
+				spriteDeclarations(pictures[name], art, `disclosure-${name}`, {
 					size: false,
-				}),
-				`${turn}: ${step}`,
-				`transition: ${turn} ${TURN_MS}ms steps(${frames.length + 2}, jump-none)`,
-				`background-position-x: calc(var(${turn}) * -${size.width}px)`,
+				});
+			/**
+			 * The triangle at rest. One that turns has a sheet: the closed triangle,
+			 * the frames, the open triangle. The step shown is a registered
+			 * property's, for a transition runs only when the class changes, and an
+			 * animation would run when a triangle is first drawn too.
+			 */
+			const atRest = (name: string, frames: string[], step: number) => {
+				if (!turns) return [...picture(name), "transition: none"];
+				const sheet = rowOf(
+					[pictures[names.closed], ...imagesOf(frames), pictures[names.open]],
+					size,
+				);
+				return [
+					...spriteDeclarations(sheet, art, `disclosure-${name}-turn`, {
+						size: false,
+					}),
+					`${turn}: ${step}`,
+					`transition: ${turn} ${TURN_MS}ms steps(${frames.length + 2}, jump-none)`,
+					`background-position-x: calc(var(${turn}) * -${size.width}px)`,
+				];
+			};
+			const pressed = (within: string) => [
+				rule(scope, `${within}:active ${closed}`, [
+					...picture(`${names.closed}Pressed`),
+					"background-position-x: 0",
+				]),
+				rule(scope, `${within}:active ${open}`, [
+					...picture(`${names.open}Pressed`),
+					"background-position-x: 0",
+				]),
 			];
-		};
-		const pressed = (within: string) => [
-			rule(scope, `${within}:active ${closed}`, [
-				...picture("closedPressed"),
-				"background-position-x: 0",
-			]),
-			rule(scope, `${within}:active ${open}`, [
-				...picture("openPressed"),
-				"background-position-x: 0",
-			]),
-		];
-		const inactive = (triangle: string, name: string) =>
-			rule(scope, `.classicyWindowContentsDimmed ${triangle}`, [
-				...picture(name),
-				"background-position-x: 0",
-				"transition: none",
-			]);
-		return {
-			sprites,
-			reset: [rule(scope, both("", " > *"), ["visibility: hidden"])],
-			scheme: [
-				turns
-					? `@property ${turn} { syntax: "<integer>"; inherits: false; initial-value: 0 }\n`
-					: "",
+			const inactive = (triangle: string, name: string) =>
+				rule(scope, `.classicyWindowContentsDimmed ${triangle}`, [
+					...picture(name),
+					"background-position-x: 0",
+					"transition: none",
+				]);
+			reset.push(rule(scope, both("", " > *"), ["visibility: hidden"]));
+			scheme.push(
 				rule(scope, both(""), [
 					`width: ${size.width}px`,
 					`height: ${size.height}px`,
-					`margin: ${top}px ${right}px ${bottom}px calc(${left}px - var(--disclosure-triangle-offset))`,
+					`margin: ${top}px ${beyond}px ${bottom}px calc(${before}px - var(--disclosure-triangle-offset))`,
 					// The core turns its one drawing; the scheme has a picture for each.
 					"transform: none",
 					"image-rendering: pixelated",
 				]),
 				rule(scope, both(".classicyFileBrowserViewTableDisclosure "), [
-					`margin: ${above}px ${right}px ${below}px ${left}px`,
+					`margin: ${above}px ${beyond}px ${below}px ${before}px`,
 				]),
-				rule(scope, closed, atRest("closed", CLOSING, 0)),
-				rule(scope, open, atRest("open", OPENING, OPENING.length + 1)),
+				rule(scope, closed, atRest(names.closed, CLOSING, 0)),
+				rule(scope, open, atRest(names.open, OPENING, OPENING.length + 1)),
 				...pressed(".classicyDisclosureHeader"),
 				...pressed(".classicyFileBrowserViewTableDisclosureTriangle"),
-				inactive(closed, "closedInactive"),
-				inactive(open, "openInactive"),
-			],
+				inactive(closed, `${names.closed}Inactive`),
+				inactive(open, `${names.open}Inactive`),
+			);
+		};
+		write("Right", right, turns);
+		if (left) write("Left", left, false);
+		return {
+			sprites: {
+				pictures: { ...right.pictures, ...left?.pictures },
+				size: right.size,
+				checks: [...right.checks, ...(left?.checks ?? [])],
+			},
+			reset,
+			scheme,
 		};
 	});
 

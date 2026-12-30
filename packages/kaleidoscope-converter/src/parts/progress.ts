@@ -71,6 +71,14 @@ const MOST_STEPS = 64;
 const STEPS_PER_SECOND = 8;
 
 type State = "normal" | "inactive";
+/** What is in a bar: how much of it is done, from 0 to 1, or a step. */
+type Content = { value: number } | { step: number };
+
+/**
+ * How much is done in each bar that is checked. A track can be drawn for the
+ * room beside the fill, which an empty bar and a full one do not show.
+ */
+const VALUES = { empty: 0, tenth: 0.1, half: 0.5, full: 1 };
 type Insets = NineSlice["insets"];
 
 const compose = async (
@@ -275,10 +283,10 @@ async function fitLook(
 	};
 }
 
-/** A bar with what is in it: the fill's whole length, or one of the steps. */
+/** A bar with what is in it. A fill is of whole pixels, and never rounded up. */
 function drawBar(
 	{ frame, track, insets, fill, steps }: Look,
-	content: "empty" | "full" | number,
+	content: Content,
 	width: number,
 	height: number,
 ): Image {
@@ -289,13 +297,14 @@ function drawBar(
 	];
 	if (track)
 		layOver(drawn, drawNineSlice(track, w, h), insets.left, insets.top);
-	if (content === "full" && fill)
-		layOver(drawn, drawNineSlice(fill, w, h), insets.left, insets.top);
-	if (typeof content === "number" && steps) {
+	const done = "value" in content ? Math.floor(w * content.value) : 0;
+	if (done > 0 && fill)
+		layOver(drawn, drawNineSlice(fill, done, h), insets.left, insets.top);
+	if ("step" in content && steps) {
 		const { sheet, count } = steps;
 		const step = crop(sheet, {
 			x: 0,
-			y: (content * sheet.height) / count,
+			y: (content.step * sheet.height) / count,
 			w: sheet.width,
 			h: sheet.height / count,
 		});
@@ -310,7 +319,7 @@ async function checkLook(
 	source: SchemeSource,
 	state: State,
 	look: Look,
-	contents: ("empty" | "full" | number)[],
+	contents: Content[],
 ): Promise<Check[]> {
 	const checks: Check[] = [];
 	for (const content of contents)
@@ -319,9 +328,9 @@ async function checkLook(
 				source,
 				length,
 				state,
-				typeof content === "number"
-					? { indeterminate: true, phase: content }
-					: { value: content === "full" ? 1 : 0 },
+				"step" in content
+					? { indeterminate: true, phase: content.step }
+					: content,
 			);
 			const { width, height } = image;
 			const differing = differingPixels(
@@ -351,6 +360,23 @@ const MOZ_FILL = "::-moz-progress-bar";
 /** The startup screen's bar has a size of its own. */
 const NOT_STARTUP = ":not(.classicyStartupScreenProgress *)";
 
+/**
+ * What ends a fill on a whole pixel, and never past what is done, after the
+ * declarations of its art. A browser rounds the end of a box: with half a pixel
+ * less it has the floor. Chromium's box is moved, and paints from where it was;
+ * Firefox takes the margin off the box's own width.
+ */
+const WHOLE_PIXELS = {
+	[WEBKIT_FILL]: [
+		"box-sizing: border-box",
+		"margin-left: -0.5px",
+		"padding-left: 0.5px",
+		"background-origin: content-box",
+		"background-clip: content-box",
+	],
+	[MOZ_FILL]: ["margin-right: 0.5px"],
+};
+
 const px = (length: number) => (length === 0 ? "0" : `${length}px`);
 
 function paddingOf({ top, right, bottom, left }: Insets): string {
@@ -373,12 +399,6 @@ function lookRules(
 	const name = inactive ? "progress-inactive" : "progress";
 	const bar = `${under}${bars.wrapper} progress`;
 	const moving = `${under}${WRAPPER}Indeterminate progress`;
-	/** Each engine's fill has a rule of its own: the other drops both. */
-	const onFill = (selector: string, declarations: string[]) =>
-		[WEBKIT_FILL, MOZ_FILL]
-			.map((pseudo) => rule(scope, selector + pseudo, declarations))
-			.join("");
-
 	// The track lies on the frame, in the box that the padding leaves.
 	const background = track
 		? [
@@ -396,8 +416,13 @@ function lookRules(
 	const css = [
 		rule(scope, bar, [...background, `padding: ${paddingOf(insets)}`]),
 	];
-	if (bars.determinate && fill)
-		css.push(onFill(bar, sliceDeclarations(fill, art, `${name}-fill`)));
+	// Each engine's fill has a rule of its own: the other drops both.
+	if (bars.determinate && fill) {
+		const done = `${under}${WRAPPER}Determinate progress`;
+		const drawn = sliceDeclarations(fill, art, `${name}-fill`);
+		for (const [pseudo, whole] of Object.entries(WHOLE_PIXELS))
+			css.push(rule(scope, done + pseudo, [...drawn, ...whole]));
+	}
 	if (bars.indeterminate && steps) {
 		const { sheet, count } = steps;
 		const keyframes = nameOf(`${idOf(scope)}-${name}`);
@@ -411,11 +436,13 @@ function lookRules(
 			rule(scope, moving, [
 				`animation: ${keyframes} ${count / STEPS_PER_SECOND}s step-end infinite`,
 			]),
-			onFill(moving, [
-				`background: ${art.add(`${name}-steps`, sheet)} repeat-x`,
-				`background-position: 0 var(${step}, 0)`,
-				"image-rendering: pixelated",
-			]),
+			...[WEBKIT_FILL, MOZ_FILL].map((pseudo) =>
+				rule(scope, moving + pseudo, [
+					`background: ${art.add(`${name}-steps`, sheet)} repeat-x`,
+					`background-position: 0 var(${step}, 0)`,
+					"image-rendering: pixelated",
+				]),
+			),
 		);
 	}
 	return css.join("");
@@ -503,9 +530,7 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 		),
 	};
 	const states: State[] = ["normal", "inactive"];
-	const checksOf = async (
-		contentsOf: (look: Look) => ("empty" | "full" | number)[],
-	) => {
+	const checksOf = async (contentsOf: (look: Look) => Content[]) => {
 		const checks: Check[] = [];
 		for (const state of states)
 			checks.push(
@@ -520,13 +545,20 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 	};
 	const reports = [
 		determinate
-			? partReport(BAR.part, await checksOf(() => ["empty", "full"]))
+			? partReport(
+					BAR.part,
+					await checksOf(() =>
+						Object.values(VALUES).map((value) => ({ value })),
+					),
+				)
 			: missing(BAR),
 		indeterminate
 			? partReport(
 					MOVING.part,
 					await checksOf(({ steps }) => [
-						...Array.from({ length: steps?.count ?? 0 }).keys(),
+						...Array.from({ length: steps?.count ?? 0 }, (_, step) => ({
+							step,
+						})),
 					]),
 				)
 			: missing(MOVING),
@@ -536,7 +568,7 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 		.image;
 	const modelOf = (
 		part: string,
-		drawn: Record<string, [State, "empty" | "full" | number]>,
+		drawn: Record<string, [State, Content]>,
 	): PartModel => ({
 		part,
 		states: Object.keys(drawn),
@@ -569,20 +601,25 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 		models: [
 			...(determinate
 				? [
-						modelOf(BAR.part, {
-							empty: ["normal", "empty"],
-							full: ["normal", "full"],
-							emptyInactive: ["inactive", "empty"],
-							fullInactive: ["inactive", "full"],
-						}),
+						modelOf(
+							BAR.part,
+							Object.fromEntries(
+								states.flatMap((state) =>
+									Object.entries(VALUES).map(([name, value]) => [
+										state === "inactive" ? `${name}Inactive` : name,
+										[state, { value }],
+									]),
+								),
+							),
+						),
 					]
 				: []),
 			...(indeterminate
 				? [
 						// The first step, where the animation starts.
 						modelOf(MOVING.part, {
-							normal: ["normal", 0],
-							inactive: ["inactive", 0],
+							normal: ["normal", { step: 0 }],
+							inactive: ["inactive", { step: 0 }],
 						}),
 					]
 				: []),

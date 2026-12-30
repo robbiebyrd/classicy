@@ -41,6 +41,7 @@ and ffmpeg for the audio sprites). The repository is a pnpm workspace:
 | `packages/appearance/system7` | `@classicy/appearance-system7` |
 | `packages/appearance/windows98` | `@classicy/appearance-windows98` |
 | `packages/create-classicy` | `create-classicy`, the `npm create classicy` scaffolder (its templates are in `templates/`) |
+| `packages/kaleidoscope-converter` | `@classicy/kaleidoscope-converter`, the command that converts a Kaleidoscope scheme into an Appearance Package |
 | `example/` | the demo app, which uses the workspace's packages with no linking step |
 | `storybook/` | the component showcase |
 
@@ -64,11 +65,15 @@ sets it up with Docker Compose.
 ## Tests
 
 `pnpm test` runs Vitest over the core and, as projects of their own, each
-Appearance Package and `create-classicy`. To run one package's tests:
+Appearance Package, `create-classicy` and the Kaleidoscope converter. To run
+one package's tests:
 `pnpm --filter @classicy/appearance-platinum exec vitest run` (likewise
-`appearance-system7`, `appearance-windows98` and `create-classicy`), or name
-test files: `pnpm exec vitest run <paths>`. Vitest does not type-check, so
-build before you push.
+`appearance-system7`, `appearance-windows98` and `create-classicy`; for the
+converter, which has two projects,
+`pnpm --filter @classicy/kaleidoscope-converter run test`), or name test files:
+`pnpm exec vitest run <paths>`. Vitest does not type-check, so build before you
+push. The converter also has checks in a real browser that CI does not run:
+[its guide](packages/kaleidoscope-converter/AGENTS.md#commands) lists them.
 
 ## The checks CI runs
 

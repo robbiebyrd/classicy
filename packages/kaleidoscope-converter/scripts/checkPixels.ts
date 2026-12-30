@@ -37,7 +37,8 @@ import {
 // Scriptoscope's drawing, and each fill and control with its model's:
 //   node scripts/checkPixels.ts [--scheme <file>] [--part <name>]...
 //     [--browser chromium|firefox] [--keep]
-// Exits with 1 when a part reported as exact shows a different pixel, a fill
+// Exits with 1 when a part reported as exact shows a different pixel or has a
+// state that is not compared, a control is missing from the page, a fill
 // differs or a gesture does not hold.
 
 const OUT = join(WORK, "out");
@@ -54,6 +55,8 @@ const TITLES = ["Untitled", "Untitled folder"];
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
+/** The states that no page can show: the core has no disabled front tab. */
+const NOT_SHOWN = ["tabs.large|frontDisabled", "tabs.small|frontDisabled"];
 /** The color under the controls, `[data-check-ground]` of the host. */
 const GROUND = [255, 0, 254, 255];
 
@@ -241,18 +244,6 @@ async function checkWindowAt(
 			},
 			titleRect,
 		];
-		const header = `${TARGET} > .classicyWindowHeader`;
-		if ((await page.locator(header).count()) > 0) {
-			// Platinum's strip paints a line of its shadow over the frame around
-			// it, until the scheme's strip replaces it (section 6.6).
-			const strip = await boxOf(page, header);
-			masks.push({
-				x: strip.x - box.x - 1,
-				y: strip.y - box.y - 1,
-				w: strip.w + 2,
-				h: strip.h + 2,
-			});
-		}
 		const shown = await shoot(page, box);
 		const result = compare({ name, shown, reference: image, masks }, keep);
 		if (state === "collapsed") return { ...result, fits: true, titleWidth };
@@ -437,7 +428,7 @@ async function checkControl(
 	const drawn = model.draw(state, box.w, box.h);
 	if (!drawn) {
 		say(`${part} ${state}: no drawing at ${box.w} by ${box.h}, not compared`);
-		return 0;
+		return status === "exact" ? 1 : 0;
 	}
 	let reference = drawn;
 	const onGround = await element.evaluate(
@@ -472,7 +463,11 @@ async function checkControl(
 	return different + 1;
 }
 
-/** The states of the converted controls, each against its model. */
+/**
+ * The states of the converted controls, each against its model. A state that
+ * the page should show and does not is wrong, whatever its part's status: the
+ * page is the same for every scheme.
+ */
 async function checkControls(
 	host: Host,
 	models: Conversion["models"],
@@ -489,6 +484,7 @@ async function checkControls(
 				const element = page.locator(checkOf(`${part}|${state}`)).first();
 				if ((await element.count()) === 0) {
 					say(`${part} ${state}: not on the page, not compared`);
+					if (!NOT_SHOWN.includes(`${part}|${state}`)) wrong++;
 					continue;
 				}
 				const press = await element.getAttribute("data-check-press");

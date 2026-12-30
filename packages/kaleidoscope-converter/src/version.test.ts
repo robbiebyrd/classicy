@@ -23,6 +23,21 @@ describe("the converter's package", () => {
 		);
 	});
 
+	it("keeps Dependabot from moving that pin", () => {
+		const config = readFileSync(
+			new URL("../../../.github/dependabot.yml", import.meta.url),
+			"utf8",
+		);
+		const ignored = config.slice(
+			config.indexOf("    ignore:"),
+			config.indexOf('package-ecosystem: "github-actions"'),
+		);
+		// With no `update-types`, every update of it is ignored.
+		expect(ignored).toMatch(
+			/- dependency-name: "@khawkins98\/scriptoscope"\n(?! +update-types)/,
+		);
+	});
+
 	it("is the scoped package with one command", () => {
 		expect(manifest.name).toBe("@classicy/kaleidoscope-converter");
 		expect(manifest.bin).toEqual({

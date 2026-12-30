@@ -367,6 +367,87 @@ describe("convertSmallControls", () => {
 				);
 		});
 
+		describe("that points left", () => {
+			const leftClosed = "svg.classicyTriangle.classicyTriangleLeftClosed";
+			const leftOpen = "svg.classicyTriangle.classicyTriangleLeftOpen";
+			// The fixture has none: these are its little boxes' art, 13 pixels wide.
+			const LEFT = {
+				[-10095]: -9503,
+				[-10094]: -9502,
+				[-10096]: -9504,
+				[-10087]: -9500,
+				[-10086]: -9499,
+				[-10088]: -9501,
+			};
+
+			it("keeps Platinum's look without art for it", () => {
+				const { reset, scheme } = reference.rules;
+				expect(reset + scheme).not.toContain("classicyTriangleLeft");
+			});
+
+			it("is drawn with the scheme's art", async () => {
+				const converted = await convert(withCopies(LEFT));
+				expect(partOf(converted, "disclosure")).toEqual({
+					part: "disclosure",
+					status: "exact",
+				});
+				for (const [triangle, rest, pressed, inactive] of [
+					[leftClosed, -9503, -9502, -9504],
+					[leftOpen, -9500, -9499, -9501],
+				] as const) {
+					expect(inScheme(`${scope} ${triangle}`, converted)).toEqual([
+						...pictureOf(rest),
+						"transition: none",
+					]);
+					expect(
+						inScheme(
+							`${scope} .classicyDisclosureHeader:active ${triangle}`,
+							converted,
+						)?.slice(0, 2),
+					).toEqual(pictureOf(pressed));
+					expect(
+						inScheme(
+							`${scope} .classicyWindowContentsDimmed ${triangle}`,
+							converted,
+						)?.slice(0, 2),
+					).toEqual(pictureOf(inactive));
+				}
+				// Its box is its own art's, and the other triangle keeps its rules.
+				const pair = `${scope} ${leftClosed}, ${scope} ${leftOpen}`;
+				expect(inScheme(pair, converted)).toContain("width: 13px");
+				expect(converted.rules.scheme).toContain(
+					reference.rules.scheme
+						.split("\n")
+						.filter((line) => line.includes("classicyTriangleRight"))
+						.join("\n"),
+				);
+				expect(
+					inReset(
+						`${scope} ${leftClosed} > *, ${scope} ${leftOpen} > *`,
+						converted,
+					),
+				).toEqual(["visibility: hidden"]);
+				const model = converted.models.find(
+					({ part }) => part === "disclosure",
+				);
+				expect(model?.draw("leftOpenPressed", 13, 13)).toEqual(artOf(-9499));
+			});
+
+			it("takes the nearest art for a form that is missing", async () => {
+				const converted = await convert(
+					withCopies({ [-10095]: -10111, [-10096]: -10112 }),
+				);
+				expect(partOf(converted, "disclosure")).toEqual({
+					part: "disclosure",
+					status: "approximate",
+					reason: BORROWED_REASON("leftClosedPressed", "leftClosed"),
+				});
+				expect(
+					inScheme(`${scope} ${leftOpen}`, converted)?.slice(0, 2),
+				).toEqual(pictureOf(-10103));
+			});
+		});
+
 		it("needs the closed and the open art", async () => {
 			const converted = await convert(withoutElements(source, [-10103]));
 			expect(partOf(converted, "disclosure")).toEqual({

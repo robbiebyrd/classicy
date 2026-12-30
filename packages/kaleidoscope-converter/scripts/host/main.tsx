@@ -398,7 +398,7 @@ const ON_AND_OFF = [
 
 function BevelButtons() {
 	return BEVELS.flatMap(([part, bevelWidth]) =>
-		ON_AND_OFF.map((state) => (
+		[...ON_AND_OFF, "mixed"].map((state) => (
 			<Check
 				key={part + state}
 				part={part}
@@ -410,6 +410,7 @@ function BevelButtons() {
 					bevelWidth={bevelWidth}
 					mode="toggle"
 					on={state.startsWith("on")}
+					mixed={state === "mixed"}
 					controlled
 					disabled={state.endsWith("Disabled")}
 					style={FILL}
@@ -505,7 +506,16 @@ function SmallControls() {
 				</Check>
 			))}
 			<Disclosures
-				states={["closed", "closedPressed", "open", "openPressed"]}
+				states={[
+					"closed",
+					"closedPressed",
+					"open",
+					"openPressed",
+					"leftClosed",
+					"leftClosedPressed",
+					"leftOpen",
+					"leftOpenPressed",
+				]}
 			/>
 		</>
 	);
@@ -521,9 +531,11 @@ function Disclosures({ states }: { states: string[] }) {
 			size={[30, 20]}
 			find="svg"
 			press={state.endsWith("Pressed") ? "" : undefined}
-			click={state.startsWith("open") ? ".classicyDisclosureHeader" : undefined}
+			click={/open/i.test(state) ? ".classicyDisclosureHeader" : undefined}
 		>
-			<ClassicyDisclosure />
+			<ClassicyDisclosure
+				direction={state.startsWith("left") ? "left" : "right"}
+			/>
 		</Check>
 	));
 }
@@ -673,24 +685,27 @@ function Sliders() {
 
 /**
  * The bars at both ends of their range, and the one with no value, which is
- * stopped at its first step.
+ * stopped at its first step. The determinate ones are of a width at which a
+ * tenth and a half of the inside end between two pixels.
  */
 function ProgressBars({ inactive = false }: { inactive?: boolean }) {
 	const ending = inactive ? "Inactive" : "";
 	return (
 		<>
 			<style>{".hostStopped progress { animation-play-state: paused }"}</style>
-			{[0, 1].map((value) => (
-				<Check
-					key={value}
-					part="progress"
-					state={`${value === 0 ? "empty" : "full"}${ending}`}
-					size={[160, 14]}
-					find="progress"
-				>
-					<ClassicyProgressBar value={value} max={1} style={{ width: 160 }} />
-				</Check>
-			))}
+			{Object.entries({ empty: 0, tenth: 0.1, half: 0.5, full: 1 }).map(
+				([name, value]) => (
+					<Check
+						key={name}
+						part="progress"
+						state={name + ending}
+						size={[165, 14]}
+						find="progress"
+					>
+						<ClassicyProgressBar value={value} max={1} style={{ width: 165 }} />
+					</Check>
+				),
+			)}
 			<Check
 				part="progress.indeterminate"
 				state={inactive ? "inactive" : "normal"}
@@ -1043,11 +1058,18 @@ function ControlsPage({ packageId }: { packageId: string }) {
 				title="Inactive"
 				header={<div style={{ height: 20 }} />}
 				initialPosition={[40, 1420]}
-				initialSize={[1200, 180]}
+				initialSize={[1500, 180]}
 				scrollable={false}
 			>
 				<Sheet>
-					<Disclosures states={["closedInactive", "openInactive"]} />
+					<Disclosures
+						states={[
+							"closedInactive",
+							"openInactive",
+							"leftClosedInactive",
+							"leftOpenInactive",
+						]}
+					/>
 					<ProgressBars inactive />
 					{TAB_SIZES.map((size) => (
 						<TabPane key={size} size={size} state={`${size}Disabled`} />
