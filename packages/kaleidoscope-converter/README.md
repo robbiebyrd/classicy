@@ -101,6 +101,55 @@ the JavaScript, so there is nothing else to copy or serve.
 large: 1.5 MB for the Reference scheme this tool is tested with, or about
 120 KB compressed with gzip.
 
+### Let a scheme draw your buttons
+
+Your app needs no new code. Its bevel buttons and push buttons take the
+scheme's art as they are, as long as your own CSS leaves their faces alone.
+
+**Choose the bevel width by the button's job.** A scheme has separate art for
+each `bevelWidth` of a `ClassicyBevelButton`. The looks that ship with Classicy
+draw all three alike, so a wrong choice shows only here.
+
+| `bevelWidth` | Use it for |
+|---|---|
+| `"small"` | Tools in a palette or a toolbar, and tiny controls |
+| `"medium"`, the default | Ordinary buttons |
+| `"large"` | A button that holds a picture |
+
+**Let the button draw its own face.** Your CSS wins over the scheme's, in every
+state of the button. These get in the way:
+
+- `background` or `background-image` hides the art.
+- A `border` with a color covers the art's edge.
+- `box-shadow` is drawn over the art.
+- `border-radius` rounds off the art's corners.
+- `color` replaces the scheme's text color, on a pressed or disabled button
+  too.
+
+Size, padding, margin, position and font are safe. The art stretches to any
+size, but a button smaller than the art's corner pieces has them overlap.
+
+```css
+/* Before */
+.toolButton {
+  width: 24px;
+  height: 24px;
+  color: #000;
+  background: #ccc;
+  border: 1px solid #888;
+}
+
+/* After */
+.toolButton {
+  width: 24px;
+  height: 24px;
+}
+```
+
+Look also for rules that reach a button through a `data-` attribute, a role such
+as `[role="radio"]`, or a plain `button` inside a wrapper. A search for the
+component's own class will not find them.
+
 ## Options
 
 The command takes one file and these options:
