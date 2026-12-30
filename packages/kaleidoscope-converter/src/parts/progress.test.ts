@@ -69,7 +69,9 @@ const DONE = ".classicyProgressDeterminate progress";
 const MOVING = ".classicyProgressIndeterminate progress";
 const DIMMED = ".classicyWindowContentsDimmed";
 const FILLS = ["::-webkit-progress-value", "::-moz-progress-bar"] as const;
-/** What ends each engine's fill on a whole pixel, after its art. */
+/** A bar that is not known to be done. */
+const PART_DONE = `${DONE}:not([max="100"][value="100"], [max="1"][value="1"])`;
+/** What ends each engine's fill on a whole pixel. */
 const WHOLE = {
 	"::-webkit-progress-value":
 		"box-sizing: border-box; margin-left: -0.5px; padding-left: 0.5px; background-origin: content-box; background-clip: content-box",
@@ -205,7 +207,7 @@ describe("convertProgress", () => {
 		paste(fill, artOf(-10079), 0, 0);
 		for (const each of FILLS)
 			expect(bodyOf(`${DONE}${each}`)).toBe(
-				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated; ${WHOLE[each]}`,
+				`background: ${urlOf(fill)} 0 0 repeat; background-origin: border-box; background-clip: border-box; image-rendering: pixelated`,
 			);
 	});
 
@@ -334,12 +336,11 @@ describe("convertProgress", () => {
 		for (const each of FILLS) {
 			const body = bodyOf(`${DIMMED} ${DONE}${each}`);
 			expect(body).toContain(`background: ${urlOf(fill)} 0 0 repeat;`);
-			expect(body.endsWith(`; ${WHOLE[each]}`)).toBe(true);
 		}
-		// After every rule of the active bar.
-		const selectors = rulesOf(scheme).map(({ selector }) =>
-			selector.includes(DIMMED),
-		);
+		// After every rule of the active bar, but for those that are for both.
+		const selectors = rulesOf(scheme)
+			.filter(({ selector }) => !selector.includes(PART_DONE))
+			.map(({ selector }) => selector.includes(DIMMED));
 		expect(selectors.lastIndexOf(false)).toBeLessThan(selectors.indexOf(true));
 	});
 
@@ -383,7 +384,23 @@ describe("convertProgress", () => {
 			);
 		// A browser rounds the end of a fill, so each has half a pixel less.
 		for (const each of FILLS)
-			expect(bodyOf(`${DONE}${each}`)).toContain(WHOLE[each]);
+			expect(bodyOf(`${PART_DONE}${each}`)).toBe(WHOLE[each]);
+	});
+
+	it("takes nothing off a bar that is done, nor off one on a high-density display", () => {
+		const { scheme } = converted.rules;
+		const [before, inside, after] = scheme.split(
+			/@media \(resolution: 1dppx\) \{\n([^}]*\}\n[^}]*\}\n)\}\n/,
+		);
+		expect(rulesOf(inside).map(({ selector }) => selector)).toEqual(
+			FILLS.map((each) => `${scope} ${PART_DONE}${each}`),
+		);
+		for (const css of [before, after])
+			for (const whole of Object.values(WHOLE))
+				expect(css).not.toContain(whole);
+		// After the art of both states, which sets the same background box.
+		for (const each of FILLS)
+			expect(before).toContain(`${scope} ${DIMMED} ${DONE}${each} {`);
 	});
 
 	it("steps the inactive indeterminate bar through its own patterns", () => {

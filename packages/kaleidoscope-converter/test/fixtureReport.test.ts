@@ -228,19 +228,27 @@ it("writes only ASCII, scoped, unforced CSS", async () => {
 	]);
 
 	for (const layer of layers.slice(1)) {
-		const heads = blocksOf(layer.body).map((rule) => rule.head);
-		const scoped = heads.filter((rule) => !rule.startsWith("@"));
+		const blocks = blocksOf(layer.body);
+		const heads = blocks.map((rule) => rule.head);
+		const scoped = [
+			...heads.filter((rule) => !rule.startsWith("@")),
+			// The rules in a media query are the package's as well.
+			...blocks
+				.filter((rule) => rule.head.startsWith("@media"))
+				.flatMap((query) => blocksOf(query.body).map((rule) => rule.head)),
+		];
 		expect(scoped, layer.head).not.toEqual([]);
 		expect(
 			scoped.flatMap(selectorsOf).filter((each) => !each.startsWith(SCOPE)),
 		).toEqual([]);
-		// An at-rule takes no scope: its name holds the id.
+		// An at-rule takes no scope: its name holds the id, if it has one.
 		expect(heads.filter((rule) => rule.startsWith("@"))).toEqual(
 			layer.head === "@layer scheme"
 				? [
 						`@property --${ID}-triangle-turn`,
 						`@keyframes ${ID}-progress`,
 						`@keyframes ${ID}-progress-inactive`,
+						"@media (resolution: 1dppx)",
 					]
 				: [],
 		);

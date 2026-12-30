@@ -361,10 +361,10 @@ const MOZ_FILL = "::-moz-progress-bar";
 const NOT_STARTUP = ":not(.classicyStartupScreenProgress *)";
 
 /**
- * What ends a fill on a whole pixel, and never past what is done, after the
- * declarations of its art. A browser rounds the end of a box: with half a pixel
- * less it has the floor. Chromium's box is moved, and paints from where it was;
- * Firefox takes the margin off the box's own width.
+ * What ends a fill on a whole pixel, and never past what is done. A browser
+ * rounds the end of a box: with half a pixel less it has the floor. Chromium's
+ * box is moved, and paints from where it was; Firefox takes the margin off the
+ * box's own width.
  */
 const WHOLE_PIXELS = {
 	[WEBKIT_FILL]: [
@@ -375,6 +375,26 @@ const WHOLE_PIXELS = {
 		"background-clip: content-box",
 	],
 	[MOZ_FILL]: ["margin-right: 0.5px"],
+};
+/**
+ * A bar that is done, of the core's default `max` or of a fraction. CSS cannot
+ * compare two attributes: a bar that is done at another `max` is not known.
+ */
+const DONE = '[max="100"][value="100"], [max="1"][value="1"]';
+
+/**
+ * The rules that end a fill on a whole pixel, after the art of both states,
+ * whose background box they replace. Not for a bar that is done: one whose width
+ * has a fraction would end a pixel short. Not where a pixel of the page is not
+ * one of the display: half of one shows there, and the end is on the display's
+ * pixels as it is.
+ */
+const wholePixelRules = (scope: string): string => {
+	const bar = `${WRAPPER}Determinate progress:not(${DONE})`;
+	const rules = Object.entries(WHOLE_PIXELS).map(([pseudo, whole]) =>
+		rule(scope, bar + pseudo, whole),
+	);
+	return `@media (resolution: 1dppx) {\n${rules.join("")}}\n`;
 };
 
 const px = (length: number) => (length === 0 ? "0" : `${length}px`);
@@ -420,8 +440,8 @@ function lookRules(
 	if (bars.determinate && fill) {
 		const done = `${under}${WRAPPER}Determinate progress`;
 		const drawn = sliceDeclarations(fill, art, `${name}-fill`);
-		for (const [pseudo, whole] of Object.entries(WHOLE_PIXELS))
-			css.push(rule(scope, done + pseudo, [...drawn, ...whole]));
+		for (const pseudo of [WEBKIT_FILL, MOZ_FILL])
+			css.push(rule(scope, done + pseudo, drawn));
 	}
 	if (bars.indeterminate && steps) {
 		const { sheet, count } = steps;
@@ -595,6 +615,7 @@ const convertBars: ConvertPart = async (source, scope, art) => {
 				...states.map((state) =>
 					lookRules(looks[state], state, bars, scope, art),
 				),
+				determinate ? wholePixelRules(scope) : "",
 			].join(""),
 		},
 		reports,
