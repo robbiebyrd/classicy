@@ -570,7 +570,7 @@ describe("the lists", () => {
 			differingPixels: 0,
 			checkedSizes: ["131x21"],
 		});
-		expect(resetOf(COLUMN)).toEqual(KEEP_BOX);
+		expect(resetOf(COLUMN)).toEqual([...KEEP_BOX, "border-bottom: hidden"]);
 		expect(resetOf(".classicyTableHeaderGroup")).toEqual(["background: none"]);
 		expect(schemeOf(COLUMN, "color")).toBe("rgb(39 37 30)");
 		// The sorted column's header has no art of its own.

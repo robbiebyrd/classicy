@@ -577,7 +577,9 @@ async function convertListHeader(
 	return {
 		rules: {
 			reset:
-				rule(scope, column, [...KEEP_BOX]) +
+				// A list's borders collapse, and the line of the first row would lie
+				// over the last line of the header. Only `hidden` removes it there.
+				rule(scope, column, [...KEEP_BOX, "border-bottom: hidden"]) +
 				// The row behind the cells.
 				rule(scope, ".classicyTableHeaderGroup", ["background: none"]),
 			scheme:
