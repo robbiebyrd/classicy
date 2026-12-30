@@ -14,12 +14,11 @@ export const CHECK_SIZES: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * The widths of the titles a frame is checked with in a content `width` wide.
- * An odd one has a place of its own: "Untitled" in the small system font is 47
- * pixels wide. One as wide as the content is cut to the room the bar has.
+ * The widths of the titles a frame is checked with at each size. An odd one has
+ * a place of its own: "Untitled" in the small system font is 47 pixels wide.
  */
-const checkTitles = (width: number) => [FRAME_SIZES.title, 47, width];
-const CUT_REASON = "a title too long for its bar is cut elsewhere";
+const CHECK_TITLES = [FRAME_SIZES.title, 47];
+const CUT_REASON = "a title that fills its bar is cut elsewhere";
 
 /** How a part's model compares with Scriptoscope's drawing of the part. */
 export interface Check {
@@ -45,11 +44,11 @@ export function checkFrameState(
 	samples: FrameSamples,
 ): Check {
 	let differing = 0;
-	/** Those of the titles that are not cut. */
-	let differingWhole = 0;
+	/** Those of the titles that leave some of the bar free. */
+	let differingShort = 0;
 	for (const [width, height] of CHECK_SIZES) {
 		const contentHeight = samples.collapsed ? 0 : height;
-		const counts = checkTitles(width).map((titleWidthPx) => {
+		const countWith = (titleWidthPx: number) => {
 			const { image, insets, titleRect } = samples.compose(width, height, {
 				titleWidthPx,
 			});
@@ -61,16 +60,21 @@ export function checkFrameState(
 			};
 			const drawn = drawFrameState(state, width, contentHeight, titleWidthPx);
 			return differingPixels(drawn, image, [content, titleRect]);
-		});
-		differing += Math.max(...counts);
-		differingWhole += Math.max(...counts.slice(0, -1));
+		};
+		const short = Math.max(...CHECK_TITLES.map(countWith));
+		// A title as wide as the content is cut to the room its bar has. One of
+		// just that width can still be cut, by a scheme that centers it first.
+		const room = samples.compose(width, height, { titleWidthPx: width })
+			.titleRect.w;
+		differing += Math.max(short, countWith(width), countWith(room));
+		differingShort += short;
 	}
 	const sideReason = [state.top, state.bottom, state.left, state.right].find(
 		(side) => side?.approximate !== undefined,
 	)?.approximate;
 	const reason =
 		sideReason ??
-		(differing > 0 && differingWhole === 0 ? CUT_REASON : undefined);
+		(differing > 0 && differingShort === 0 ? CUT_REASON : undefined);
 	return {
 		status: differing === 0 && reason === undefined ? "exact" : "approximate",
 		differingPixels: differing,
