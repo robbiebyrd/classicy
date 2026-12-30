@@ -30,7 +30,7 @@ import { convertSliders, SLIDER_ROWS } from "./sliders.ts";
 
 /** Draws the sliders in Scriptoscope's place, for a scheme unlike the fixture. */
 const other = vi.hoisted(() => ({
-	draw: null as null | ((options: SliderOptions) => Image),
+	draw: null as null | ((options: SliderOptions) => Image | null),
 }));
 vi.mock("@khawkins98/scriptoscope", async (original) => {
 	const scriptoscope =
