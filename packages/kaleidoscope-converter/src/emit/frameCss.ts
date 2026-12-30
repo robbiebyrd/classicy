@@ -83,6 +83,13 @@ const ICON_SIZE = 16;
 const ICON_GAP = 3;
 
 /**
+ * What a control box lies at, so that a press on it meets it: over the title,
+ * which some schemes run under their boxes and which comes later in the bar,
+ * and over the core's frame edges, 6 pixels wide and at 5.
+ */
+const BOX_LEVEL = 6;
+
+/**
  * The height of a window's header strip, as Platinum lays it out: a control row
  * with a line of padding and a border line above it, and the same below.
  */
@@ -560,6 +567,9 @@ function titleBarRules(
 	const longer =
 		title?.anchor === "center" ? longerArea(lean, narrower) : shorter;
 	const leftFlex = title?.anchor === "start" ? "flex: 0 0 0px" : longer;
+	// A box that follows the title is placed in a grid column of the title's
+	// width, between one for the area before it and one for the area after it.
+	const follows = widgets.some(({ pinned }) => pinned === "title");
 
 	return [
 		rule(
@@ -567,11 +577,18 @@ function titleBarRules(
 			[BAR],
 			"box-sizing: border-box",
 			"position: relative",
-			// Tracks of 2 pixels with their gap. The gap also counts a track that a
-			// width a little under a whole pixel would leave out.
 			"display: grid",
-			"grid-template-columns: repeat(auto-fill, 1.5px)",
-			"column-gap: 0.5px",
+			...(follows
+				? [
+						"grid-template-columns: 0 minmax(0, max-content) minmax(0, 1fr)",
+						"column-gap: 0",
+					]
+				: [
+						// Tracks of 2 pixels with their gap. The gap also counts a track
+						// that a width a little under a whole pixel would leave out.
+						"grid-template-columns: repeat(auto-fill, 1.5px)",
+						"column-gap: 0.5px",
+					]),
 			"container-type: inline-size",
 			height,
 			`padding: 0 ${lengthOf(top.trail)}px 0 ${lengthOf(top.lead)}px`,
@@ -590,12 +607,31 @@ function titleBarRules(
 			// The core gives that of a modal window one of its own.
 			"width: auto",
 			height,
-			"margin: 0 -0.5px 0 0",
-			"left: -0.25px",
+			// A title at the start is on a whole pixel as it is.
+			...(follows
+				? [
+						"display: grid",
+						"grid-template-columns: subgrid",
+						"margin: 0",
+						"left: 0",
+					]
+				: ["display: flex", "margin: 0 -0.5px 0 0", "left: -0.25px"]),
 		),
 		rule(window, [LEFT, RIGHT, CENTER], height, "margin: 0"),
 		// The last area reaches over the odd pixel to the end of the bar.
-		rule(window, [RIGHT, CENTER], `margin-right: calc(-1 * (${ODD_PIXEL}))`),
+		rule(
+			window,
+			[RIGHT, CENTER],
+			`margin-right: ${follows ? "0" : `calc(-1 * (${ODD_PIXEL}))`}`,
+		),
+		...(follows
+			? [
+					rule(window, [LEFT], "grid-area: 1 / 1"),
+					rule(window, [ICON, TEXT], "grid-area: 1 / 2"),
+					rule(window, [RIGHT], "grid-area: 1 / 3"),
+					rule(window, [CENTER], "grid-area: 1 / 1 / 2 / -1"),
+				]
+			: []),
 		rule(
 			window,
 			[LEFT, RIGHT],
@@ -685,6 +721,7 @@ function titleBarRules(
 			window,
 			[CONTROL_BOX],
 			"position: absolute",
+			`z-index: ${BOX_LEVEL}`,
 			"box-sizing: border-box",
 			"padding: 0",
 			"margin: 0",
@@ -701,7 +738,15 @@ function titleBarRules(
 			// one, as in Platinum.
 			if (!widget)
 				return pressed ? [rule(window, [control], "display: none")] : [];
-			const { rect, pinned, fromEnd, pressed: image } = widget;
+			const { rect, pinned, fromEnd, fromTitle, pressed: image } = widget;
+			// The column ends after the cap that ends the title.
+			const toColumnEnd =
+				lengthOf(title?.capAfter ?? null) - fromTitle - rect.w;
+			const placed = {
+				start: ["grid-column: auto", `left: ${rect.x}px`, "right: auto"],
+				end: ["grid-column: auto", "left: auto", `right: ${fromEnd}px`],
+				title: ["grid-column: 2", "left: auto", `right: ${toColumnEnd}px`],
+			}[pinned];
 			const url = pressed && keep(`${role}-pressed`, image);
 			return [
 				rule(
@@ -709,9 +754,7 @@ function titleBarRules(
 					[control],
 					"display: block",
 					`top: ${rect.y}px`,
-					...(pinned === "end"
-						? ["left: auto", `right: ${fromEnd}px`]
-						: [`left: ${rect.x}px`, "right: auto"]),
+					...placed,
 					`width: ${rect.w}px`,
 					`height: ${rect.h}px`,
 				),

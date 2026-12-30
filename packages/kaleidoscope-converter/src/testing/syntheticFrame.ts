@@ -42,10 +42,10 @@ export interface SyntheticSpec {
 	 * not given, with the remainder on the last ones.
 	 */
 	share?: (free: number, count: number) => number[];
-	/** The control boxes, `at` pixels from the end they follow. */
+	/** The control boxes, `at` pixels from the end they follow, or the title's. */
 	widgets?: {
 		role: Composition["widgets"][number]["role"];
-		from: "start" | "end";
+		from: "start" | "end" | "title";
 		at: number;
 	}[];
 }
@@ -241,10 +241,16 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 				}
 		});
 
+		const plate = rects[pieces.findIndex(({ cell }) => cell.kind === "plate")];
+		const placeOf = {
+			start: (at: number) => at,
+			end: (at: number) => fullWidth - at - WIDGET_SIZE,
+			title: (at: number) => (plate ? plate.x + plate.w : 0) + at,
+		};
 		const widgets = (spec.widgets ?? []).map(({ role, from, at }) => ({
 			role,
 			rect: {
-				x: from === "start" ? at : fullWidth - at - WIDGET_SIZE,
+				x: placeOf[from](at),
 				y: 4,
 				w: WIDGET_SIZE,
 				h: WIDGET_SIZE,
@@ -257,7 +263,6 @@ export function syntheticSamples(spec: SyntheticSpec): FrameSamples {
 					image.data.set([0, 0, 255, 255], (y * fullWidth + x) * 4);
 		}
 
-		const plate = rects[pieces.findIndex(({ cell }) => cell.kind === "plate")];
 		return {
 			composition: {
 				image,
