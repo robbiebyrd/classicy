@@ -36,9 +36,10 @@ import {
 // Shoots a converted package in a browser and compares each window with
 // Scriptoscope's drawing, and each fill and control with its model's:
 //   node scripts/checkPixels.ts [--scheme <file>] [--part <name>]...
-//     [--browser chromium|firefox] [--keep]
+//     [--browser chromium|firefox] [--keep] [--boxes]
 // Exits with 1 when a part reported as exact shows a different pixel, a fill
-// differs or a gesture does not hold.
+// differs, a control box cannot be pressed or a gesture does not hold. --boxes
+// checks the control boxes only, which is soon done for many schemes.
 
 const OUT = join(WORK, "out");
 const TARGET = ".hostTarget";
@@ -396,6 +397,84 @@ async function checkWindowForms(
 	return wrong;
 }
 
+/** The windows whose boxes are pressed: a wide one, and one with little room. */
+const BOX_WINDOWS = [
+	[TITLES[0], CHECK_SIZES[0]],
+	[TITLES[1], CHECK_SIZES[2]],
+] as const;
+
+/**
+ * The boxes that a window's page asks for: those of its frame, and the collapse
+ * box that the page rolls it up with, which the sheet hides where the frame has
+ * no place for it.
+ */
+const boxesOf = (samples: Samples, state: WindowState) => {
+	const roles = samples.a.widgets.map(({ role }) => role);
+	if (state === "collapsed" && !roles.includes("collapse"))
+		roles.push("collapse");
+	return roles.join(",");
+};
+
+/** What lies over the center of an element; `null` when nothing does. */
+function coverOf(element: Element): string | null {
+	const { x, y, width, height } = element.getBoundingClientRect();
+	const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+	if (element.contains(hit)) return null;
+	return hit ? `<${hit.localName} class="${hit.className}">` : "nothing";
+}
+
+/**
+ * Whether each control box that a window's frame has is what the pointer meets
+ * at the box's center: no picture shows a part that lies over it. The count of
+ * the boxes that are not.
+ */
+async function checkBoxes(
+	host: Host,
+	source: SchemeSource,
+	part: string,
+): Promise<number> {
+	const row = windowRow(part);
+	const open = row && windowSamples(source, row, "active");
+	if (!row?.kind?.titleBar || !open) return 0;
+	let wrong = 0;
+	for (const state of ["active", "collapsed"] as const) {
+		if (state === "collapsed" && row.collapsedType === null) continue;
+		// With no collapsed form, the window keeps the bar it has open.
+		const samples = windowSamples(source, row, state) ?? open;
+		const met: string[] = [];
+		for (const [title, size] of BOX_WINDOWS) {
+			const boxes = boxesOf(samples, state);
+			const page = await host.page(
+				windowQuery(row, state, size, samples, { title, boxes }),
+			);
+			try {
+				for (const { role } of samples.a.widgets) {
+					const box = page.locator(
+						`${TARGET} > .classicyWindowTitleBar [data-classicy-control="${role}"]`,
+					);
+					// The core gives a modal window no zoom box, and an alert none.
+					if ((await box.count()) === 0) continue;
+					const cover = await box.evaluate(coverOf);
+					if (cover === null) {
+						met.push(role);
+						continue;
+					}
+					wrong++;
+					say(
+						`  ${part} ${state}, ${size.join("x")}: a press on the ${role} box meets ${cover}`,
+					);
+				}
+			} finally {
+				await page.context().close();
+			}
+		}
+		say(
+			`${part} ${state}: ${met.length} boxes can be pressed in ${BOX_WINDOWS.length} windows (${[...new Set(met)].join(", ") || "none"})`,
+		);
+	}
+	return wrong;
+}
+
 /** Whether a control lies whole in the contents of its window, if it has one. */
 function isWhole(control: Element): boolean {
 	const contents = control.closest(".classicyWindowContents");
@@ -644,9 +723,10 @@ async function main(): Promise<number> {
 			part: { type: "string", multiple: true },
 			browser: { type: "string", default: "chromium" },
 			keep: { type: "boolean", default: false },
+			boxes: { type: "boolean", default: false },
 		},
 	});
-	const { scheme, part: named, browser, keep } = values;
+	const { scheme, part: named, browser, keep, boxes } = values;
 	if (browser !== "chromium" && browser !== "firefox")
 		throw new Error(`--browser is chromium or firefox, not ${browser}`);
 	requireBuiltCore();
@@ -663,7 +743,15 @@ async function main(): Promise<number> {
 		const models = conversion.models.filter(({ part }) => chosen(part));
 		host = await openHost(conversion, { browser: browser as BrowserName });
 
-		let wrong = await checkFills(host, keep);
+		let wrong = 0;
+		for (const { part } of models)
+			wrong += await checkBoxes(host, source, part);
+		if (boxes) {
+			say(wrong === 0 ? "every box can be pressed" : "a box is covered");
+			return wrong === 0 ? 0 : 1;
+		}
+
+		wrong += await checkFills(host, keep);
 		for (const { part, reason } of parts)
 			if (chosen(part) && !models.some((model) => model.part === part))
 				say(

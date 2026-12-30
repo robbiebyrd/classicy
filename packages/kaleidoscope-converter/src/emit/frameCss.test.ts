@@ -183,6 +183,15 @@ describe("frameRules on a document window", () => {
 		expect(active().widgets).toHaveLength(3);
 	});
 
+	it("puts the control boxes over the title and the core's frame edges", () => {
+		// A scheme can have a box inside the title's own run, and the title comes
+		// later in the bar. The core's edges are at 5.
+		for (const state of ["", ".inactive", ".collapsed", ".collapsed.inactive"])
+			expect(
+				rule(`${state}${BAR} .classicyWindowControlBox`)?.["z-index"],
+			).toEqual(["6"]);
+	});
+
 	it("hides a control box that the frame has no place for, open or collapsed", () => {
 		const { collapsed } = model;
 		if (!collapsed?.active) throw new Error("no model");
@@ -544,6 +553,7 @@ describe("frameRules on a document window", () => {
 			});
 			expect(read(`${BAR} .classicyWindowControlBox`)).toEqual({
 				position: ["absolute"],
+				"z-index": ["6"],
 				"box-sizing": ["border-box"],
 				padding: ["0"],
 				margin: ["0"],

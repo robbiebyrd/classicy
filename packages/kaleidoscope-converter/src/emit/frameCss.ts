@@ -83,6 +83,13 @@ const ICON_SIZE = 16;
 const ICON_GAP = 3;
 
 /**
+ * What a control box lies at, so that a press on it meets it: over the title,
+ * which some schemes run under their boxes and which comes later in the bar,
+ * and over the core's frame edges, 6 pixels wide and at 5.
+ */
+const BOX_LEVEL = 6;
+
+/**
  * The height of a window's header strip, as Platinum lays it out: a control row
  * with a line of padding and a border line above it, and the same below.
  */
@@ -666,6 +673,7 @@ function titleBarRules(
 			window,
 			[CONTROL_BOX],
 			"position: absolute",
+			`z-index: ${BOX_LEVEL}`,
 			"box-sizing: border-box",
 			"padding: 0",
 			"margin: 0",
