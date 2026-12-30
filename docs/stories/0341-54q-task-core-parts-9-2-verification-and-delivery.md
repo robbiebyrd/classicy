@@ -3,11 +3,12 @@ id: 0341-54q
 title: 'Core parts 9.2: Verification and delivery'
 purpose: The whole change passes CI's five checks and each package's tests, System 7 and Windows 98 are unchanged, each part was looked at in a browser, and the pull request's description is drafted.
 type: task
-status: pending
+status: in_progress
 priority: "3"
 effort: M
 created: "2026-12-29T06:07:17.690Z"
-updated: "2026-12-29T06:52:06.562Z"
+updated: "2026-12-30T01:50:42.876Z"
+started: "2026-12-30T01:50:17.046Z"
 tags:
   - kaleidoscope
   - core-parts
@@ -38,6 +39,8 @@ progress:
     status: pending
   "6":
     status: pending
+sessions:
+  - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
 
 # Core parts 9.2: Verification and delivery
@@ -82,3 +85,5 @@ Write the description to a file outside the repository: what each phase added, t
 - [ ] The whole change passes CI's five checks and each package's tests, System 7 and Windows 98 are unchanged, each part was looked at in a browser, and the pull request's description is drafted.
 
 ## Work Log
+
+### 2026-12-30T01:50:42.876Z - Steps 2 to 5 were run early on 3bfa9e900, before phase 8's last changes, and are run again at the end. System 7: 549 of 550 tests, Windows 98: 551 of 552, each with one import time-out that passed alone; the three packages build; System 7's and Windows 98's sources are unchanged from main; the parts were looked at under Platinum at interface scales 1, 1.25 and 1.5; Storybook has 571 entries against 564, 547 identical, 7 new, 17 that differ (7 announced, 10 by timing). Found and fixed since: the pop-up window's handle over a small scroll bar (a556bc310), and a missing release note on the zoom box. Not looked at: Firefox, WebKit, the other packages at other scales.

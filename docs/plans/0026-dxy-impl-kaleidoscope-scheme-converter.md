@@ -6,7 +6,7 @@ status: in_progress
 priority: "3"
 effort: XL
 created: "2026-12-28T20:40:19.357Z"
-updated: "2026-12-30T01:03:07.427Z"
+updated: "2026-12-30T01:50:30.190Z"
 tags:
   - appearance
   - kaleidoscope
@@ -27,7 +27,7 @@ links:
     - ["0025-azx", "parent"]
 progress:
   "1":
-    status: pending
+    status: complete
   "1.1":
     status: complete
   "1.2":
@@ -45,7 +45,7 @@ progress:
   "1.8":
     status: complete
   "2":
-    status: pending
+    status: complete
   "2.1":
     status: complete
   "2.2":
@@ -59,7 +59,7 @@ progress:
   "2.6":
     status: complete
   "3":
-    status: pending
+    status: complete
   "3.1":
     status: complete
   "3.2":
@@ -73,7 +73,7 @@ progress:
   "3.6":
     status: complete
   "4":
-    status: pending
+    status: complete
   "4.1":
     status: complete
   "4.2":
@@ -85,7 +85,7 @@ progress:
   "4.5":
     status: complete
   "5":
-    status: pending
+    status: complete
   "5.1":
     status: complete
   "5.2":
@@ -93,7 +93,7 @@ progress:
   "5.3":
     status: complete
   "6":
-    status: pending
+    status: complete
   "6.1":
     status: complete
   "6.2":
@@ -109,7 +109,7 @@ progress:
   "6.7":
     status: complete
   "7":
-    status: pending
+    status: complete
   "7.1":
     status: complete
   "7.2":
@@ -117,7 +117,7 @@ progress:
   "7.3":
     status: complete
   "8":
-    status: pending
+    status: in_progress
   "8.1":
     status: complete
   "8.2":
@@ -127,7 +127,7 @@ progress:
   "8.4":
     status: complete
   "8.5":
-    status: pending
+    status: in_progress
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
