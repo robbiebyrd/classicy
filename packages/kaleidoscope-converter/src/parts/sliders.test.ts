@@ -30,7 +30,7 @@ import { convertSliders, SLIDER_ROWS } from "./sliders.ts";
 
 /** Draws the sliders in Scriptoscope's place, for a scheme unlike the fixture. */
 const other = vi.hoisted(() => ({
-	draw: null as null | ((options: SliderOptions) => Image),
+	draw: null as null | ((options: SliderOptions) => Image | null),
 }));
 vi.mock("@khawkins98/scriptoscope", async (original) => {
 	const scriptoscope =
@@ -693,6 +693,29 @@ describe("convertSliders", () => {
 			"approximate",
 			"exact",
 		]);
+	});
+
+	it("leaves Platinum's slider where Scriptoscope draws none", async () => {
+		// As the scheme "floppies" has it: its channels have no slice records.
+		other.draw = ({ variant }) => {
+			if (variant === "pointsUpOrLeft") throw new Error("no slice record");
+			return null;
+		};
+		const { reports, rules } = await convertSliders(
+			source,
+			scope,
+			new ArtStore(),
+		);
+		expect(reports.slice(0, 3)).toMatchObject([
+			{ part: "slider.down", status: "exact" },
+			{
+				part: "slider.up",
+				status: "not-converted",
+				reason: expect.stringMatching(/^Scriptoscope does not draw it/),
+			},
+			{ part: "slider.horizontal", status: "exact" },
+		]);
+		expect(rules.scheme).not.toContain("classicySliderIndicatorUp");
 	});
 
 	it("goes on with one slider when another cannot be converted", async () => {
