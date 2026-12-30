@@ -7,7 +7,13 @@ import {
 	scopeOf,
 } from "./emit/sheet.ts";
 import { loadInheritedCss } from "./inherited.ts";
-import { ConversionError, slugOf, validateId, validateName } from "./naming.ts";
+import {
+	ConversionError,
+	defaultId,
+	slugOf,
+	validateId,
+	validateName,
+} from "./naming.ts";
 import { aliasBadgeRule, convertIcons } from "./parts/icons.ts";
 import { PARTS } from "./parts/index.ts";
 import { convertTheme } from "./parts/theme.ts";
@@ -67,7 +73,7 @@ export async function convertSource(
 	const name = (options.name ?? source.name).trim();
 	validateName(name);
 	const slug = slugOf(name, source.sha256);
-	const id = options.id ?? `kaleidoscope-${slug}`;
+	const id = options.id ?? defaultId(slug, source.sha256);
 	validateId(id);
 
 	const art = new ArtStore();

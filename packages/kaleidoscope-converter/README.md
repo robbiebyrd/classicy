@@ -120,7 +120,9 @@ The command takes one file and these options:
 
 The `<slug>` is the look's name in lowercase letters and digits, with a hyphen
 in place of anything else: "Crayon OS" becomes `crayon-os`. An id you give has
-the same form.
+the same form, and at most 64 characters. When the slug would make the default
+id too long, or one that is reserved, the id is cut to fit and ends in eight
+characters of the file's SHA-256.
 
 **A name with accents or symbols can arrive damaged.** In a StuffIt, MacBinary
 or Compact Pro file the converter reads only the plain ASCII characters of a

@@ -46,6 +46,25 @@ export function slugOf(name: string, sha256: string): string {
 	return slug || sha256.slice(0, 8);
 }
 
+/**
+ * The id of a package whose user gave none: `kaleidoscope-<slug>`. A slug too
+ * long for one is cut, at a hyphen where it has one, and that id, like one that
+ * is reserved, ends in the start of the file's SHA-256.
+ */
+export function defaultId(slug: string, sha256: string): string {
+	const id = `kaleidoscope-${slug}`;
+	if (
+		id.length <= MAX_LENGTH &&
+		!(RESERVED_IDS as readonly string[]).includes(id)
+	)
+		return id;
+	const ending = `-${sha256.slice(0, 8)}`;
+	const room = MAX_LENGTH - "kaleidoscope-".length - ending.length;
+	if (slug.length <= room) return `${id}${ending}`;
+	const hyphen = slug.lastIndexOf("-", room);
+	return `kaleidoscope-${slug.slice(0, hyphen > 0 ? hyphen : room)}${ending}`;
+}
+
 /** Throws a `ConversionError` for an id that the core refuses, or has taken. */
 export function validateId(id: string): void {
 	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id))
