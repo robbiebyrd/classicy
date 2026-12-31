@@ -315,6 +315,16 @@ Know these before you rely on a converted look:
 - **A status bar's pattern can be out of step.** The one along the bottom of a
   window can start the scheme's pattern at another place than the strip at the
   top does.
+- **Set the text color wherever you paint a background.** On a dialog, a tab
+  pane or a header band your app's words take the scheme's text color, which
+  can be white. If you paint a light box of your own there and set no `color`
+  on it, those words can vanish. The converter cannot see such a box. Two
+  places keep black words, so give those a light color: a window with a
+  `backgroundColor`, and the title of a `ClassicyControlGroup` whose
+  `backgroundColor` is written out, such as `#fff`.
+- **Disabled words can be faint.** They keep Classicy's middle gray on every
+  background, and a scheme whose dialogs, panes or lists are a middle tone
+  hardly shows it.
 - **A window may show a box that it lacks.** Some of Classicy's windows have
   no close, zoom or collapse box. Where the scheme has a piece of the title bar
   for each box, the bar is drawn without it. Where the boxes are part of the bar

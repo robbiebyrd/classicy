@@ -317,6 +317,9 @@ const OWN_FACES = [
 	".classicyPagerPage",
 	".classicyColorPickerModeList",
 	".quickTimePlayerVideoControlsHolder",
+	// A title whose group was given a `backgroundColor`, made for black text. One
+	// of the theme's colors can be dark there, and a clear one shows the ground.
+	'.classicyControlGroupLegend[style*="background-color"]:not([style*="var("], [style*="transparent"])',
 ];
 /** Words that the core writes in a black of their own, on no face. */
 const BLACK_WORDS = [

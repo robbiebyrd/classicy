@@ -1382,8 +1382,10 @@ describe("the desktop's text and the dialogs", () => {
 			for (const face of [
 				".classicyColorPickerModeList",
 				".quickTimePlayerVideoControlsHolder",
+				// A title that a host gave a plain color of its own.
+				'.classicyControlGroupLegend[style*="background-color"]:not([style*="var("], [style*="transparent"])',
 			])
-				expect(selector.split(", ")).toContain(`${parent} ${face}`);
+				expect(`, ${selector}, `).toContain(`, ${parent} ${face}, `);
 		}
 		// No color of the scheme's, and nothing to keep.
 		const blind = await convert(
