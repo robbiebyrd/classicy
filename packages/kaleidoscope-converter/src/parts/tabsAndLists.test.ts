@@ -637,6 +637,36 @@ describe("the tabs, their pane and the header band", () => {
 		]);
 	});
 
+	it("gives the core's black words on the header band the band's text color", async () => {
+		expect(inheritingIn(converted, HEADER)).toEqual([wordsIn(HEADER)]);
+		// What keeps Platinum's face there keeps its black, a group's title too.
+		const [kept, ...others] = facesIn(converted, HEADER);
+		expect(kept.declarations).toEqual(FACES_KEPT);
+		expect(kept.selector.split(", ")).toContain(
+			`${HEADER} .classicyControlGroupLegend`,
+		);
+		expect(others).toEqual([]);
+
+		// A band is dark in front, or behind: it is one element.
+		const dark = { ground: [0, 0, 0] as Rgb, text: [137, 137, 137] as Rgb };
+		for (const id of [-9567, -9568])
+			expect(
+				inheritingIn(await convert(withColors({ [id]: dark })), HEADER),
+			).toEqual([wordsIn(HEADER, [...WORDS, LINKS])]);
+
+		// No text of the scheme's: all of the core's and Platinum's stays.
+		const same: Rgb = [9, 9, 9];
+		const blind = await convert(
+			withColors({
+				[-9567]: { ground: same, text: same },
+				[-9568]: { ground: same, text: same },
+			}),
+		);
+		expect(schemeOf(HEADER, "color", blind)).toBeUndefined();
+		expect(facesIn(blind, HEADER)).toEqual([]);
+		expect(inheritingIn(blind, HEADER)).toEqual([]);
+	});
+
 	it("does not write a tab's words in the tab's own color", async () => {
 		const blind = await convert(
 			withColors({ [-9983]: { ground: [9, 9, 9], text: [9, 9, 9] } }),

@@ -798,11 +798,23 @@ async function convertHeader(
 		const url = art.add(`window-header-${from}-pattern`, pattern.image);
 		return [`${url} ${x} ${y} repeat`];
 	};
+	const all = [...states.values()];
+	const hasText = all.some(
+		({ form, color }) => colorOf(form, color).length > 0,
+	);
+	const links = all.some(({ form, color }) => hidesLinks(form, color));
 	return {
 		rules: {
 			reset:
 				rule(scope, band, [...KEEP_BOX]) +
-				rule(scope, `${band}::before, ${band}::after`, ["content: none"]),
+				rule(scope, `${band}::before, ${band}::after`, ["content: none"]) +
+				(hasText
+					? // The title of a group box has Platinum's face there.
+						keepOwnFaces(scope, band, [
+							...OWN_FACES,
+							".classicyControlGroupLegend",
+						]) + inheritWords(scope, band, links)
+					: ""),
 			scheme:
 				[...states]
 					.map(([name, state]) =>
