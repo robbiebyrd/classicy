@@ -60,10 +60,10 @@ const CELLS: Record<number, Cells> = {
 /** The picture of four cells, the pressed ones below. */
 function pictureOf(cells: Cells): Image {
 	const picture = createImage(2 * BOX, 2 * BOX);
-	paste(picture, cells.vertical, 0, 0);
-	paste(picture, cells.horizontal, BOX, 0);
-	paste(picture, cells.verticalPressed, 0, BOX);
-	paste(picture, cells.horizontalPressed, BOX, BOX);
+	paste(picture, cells.horizontal, 0, 0);
+	paste(picture, cells.vertical, BOX, 0);
+	paste(picture, cells.horizontalPressed, 0, BOX);
+	paste(picture, cells.verticalPressed, BOX, BOX);
 	return picture;
 }
 
@@ -147,7 +147,7 @@ describe("convertZoomBoxes", () => {
 		]);
 	});
 
-	it("draws the left column for a vertical zoom and the right for a horizontal one", async () => {
+	it("draws the right column for a vertical zoom and the left for a horizontal one", async () => {
 		const converted = await convert(DOCUMENT);
 		expectCells(converted, windowOf("window.document"), CELLS[DOCUMENT]);
 		expect(converted.rules.scheme).not.toContain("classicyWindowUtility");
