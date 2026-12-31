@@ -271,7 +271,8 @@ async function checkWindowAt(
 		const { image, insets, titleRect } = drawn.compose(width, height, {
 			titleWidthPx: wholeWidth,
 		});
-		const cutsAlike = titleWidth === titleRect.w;
+		// A page with no title cuts none, though a frame can have a place for one.
+		const cutsAlike = wholeWidth === 0 || titleWidth === titleRect.w;
 		if (!cutsAlike)
 			say(
 				`  ${name}: the title is ${titleWidth}px wide in the page, not ${titleRect.w}px`,
