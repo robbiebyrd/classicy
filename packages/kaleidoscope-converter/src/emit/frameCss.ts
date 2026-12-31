@@ -1179,12 +1179,61 @@ export function frameRules(
 	};
 }
 
+/** The thickness of a window's scroll bars, as the core lays them out. */
+const BAR_SIZE = "var(--window-scrollbar-size)";
+
+/**
+ * Ends the small bars of a window where its grow box begins, as Mac OS does: a
+ * picture larger than their corner would lie on the arrows, and take what is
+ * pressed there. The corner grows to the picture's size with them. A utility
+ * window has small bars unless its app asks for normal ones, and the core's 7
+ * pixels where the scheme's are not converted. A window whose status bar is
+ * under the contents has its grow box there, and keeps its bars.
+ */
+function smallBarRules(
+	window: string,
+	kind: WindowKind,
+	pictures: Image[],
+): string[] {
+	if (pictures.length === 0 || isModal(kind)) return [];
+	const small = isUtility(kind)
+		? ":not(.classicyWindowFullScrollBars)"
+		: ".classicyWindowSmallScrollBars";
+	const parts = (part: string) =>
+		[
+			`${CONTENTS}:not(.classicyWindowContentsWithHeader)`,
+			` > .classicyWindowHeader + ${CONTENTS.slice(" > ".length)}`,
+		].map(
+			(contents) => `${small}:not(.classicyWindowNoResize)${contents}${part}`,
+		);
+	// Those of the two states, which are not always as large: the bars never move.
+	const width = Math.max(...pictures.map((each) => each.width));
+	const height = Math.max(...pictures.map((each) => each.height));
+	return [
+		rule(
+			window,
+			parts(" > .classicyScrollAreaBody > .classicyScrollBarVertical"),
+			`margin-bottom: max(0px, ${height}px - ${BAR_SIZE})`,
+		),
+		// The horizontal bar has the width that the corner leaves.
+		rule(
+			window,
+			parts(" > .classicyScrollAreaFoot > .classicyScrollAreaCorner"),
+			`width: max(${BAR_SIZE}, ${width}px)`,
+			`height: max(${BAR_SIZE}, ${height}px)`,
+			`margin-top: min(0px, ${BAR_SIZE} - ${height}px)`,
+		),
+	];
+}
+
 /**
  * The rules of one kind's grow box, which lies on the corner of the content
  * area, in the bottom right as Platinum has it. A state the scheme has no art
  * for is drawn from the other state's. A kind with no art keeps Platinum's box,
  * moved to the same corner: where Platinum has it, it would cover the scheme's
- * frame. A window that keeps Platinum's frame gives two empty texts.
+ * frame. There its line, which continues the bars' own, is a pixel further in,
+ * off the arrow beside it. A window that keeps Platinum's frame gives two empty
+ * texts.
  */
 export function growBoxRules(
 	{ kind, growBox }: WindowRow,
@@ -1216,11 +1265,9 @@ export function growBoxRules(
 						`background: ${art.add(box.name, box.image)} 0 0 no-repeat`,
 						"image-rendering: pixelated",
 					]
-				: [
-						"width: var(--window-scrollbar-size)",
-						"height: var(--window-scrollbar-size)",
-					]),
+				: [`width: ${BAR_SIZE}`, `height: ${BAR_SIZE}`]),
 		);
+	const pictures = [dimmed, lit].flatMap((box) => (box ? [box.image] : []));
 	return {
 		reset:
 			lit || dimmed
@@ -1233,6 +1280,9 @@ export function growBoxRules(
 				inactive ?? active,
 				dimmed ?? lit,
 			),
+			...(pictures.length === 0
+				? [rule(window, [`${RESIZER}::before`], "left: 0")]
+				: smallBarRules(window, kind, pictures)),
 		].join("\n"),
 	};
 }

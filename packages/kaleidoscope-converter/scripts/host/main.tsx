@@ -45,6 +45,8 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 //     &grow=off                     no grow box
 //     &icon=on                      the title's proxy icon
 //     &header=<standard|list|status>  a header strip of that form
+//     &bars=<small|normal>          scroll bars of that size, both drawn
+//     &arrows=double                they have a pair of arrows at each end
 //   ?show=controls
 //     &arrows=double                each scroll bar with a pair at each end
 //   ?show=fills
@@ -167,6 +169,8 @@ function WindowPage({ packageId }: { packageId: string }) {
 	const boxes = (query.get("boxes") ?? "close,zoom,collapse").split(",");
 	const header = query.get("header");
 	const zoom = query.get("zoom") ?? undefined;
+	const bars = query.get("bars") ?? undefined;
+	useScrollArrows();
 	const kind = WINDOW_KINDS[part];
 	if (!kind) throw new Error(`there is no window kind for ${part}`);
 
@@ -243,7 +247,8 @@ function WindowPage({ packageId }: { packageId: string }) {
 				initialSize={outer}
 				minimumSize={[1, 1]}
 				idealSize={[outer[0] + 120, outer[1] + 90]}
-				scrollable={false}
+				scrollable={bars !== undefined}
+				scrollBarSize={bars as WindowProps["scrollBarSize"]}
 				closable={boxes.includes("close")}
 				zoomable={boxes.includes("zoom")}
 				zoomMode={kind.modal ? undefined : (zoom as WindowProps["zoomMode"])}
@@ -253,7 +258,9 @@ function WindowPage({ packageId }: { packageId: string }) {
 				header={header && <span />}
 				headerVariant={(header ?? undefined) as HeaderVariant}
 				{...kind}
-			/>
+			>
+				{bars && <div style={{ width: 2000, height: 2000 }} />}
+			</ClassicyWindow>
 		);
 	return (
 		<Desktop

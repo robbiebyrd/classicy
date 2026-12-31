@@ -66,6 +66,11 @@ const PLATE_CODE = 5;
  * has: `--window-title-bar-rows` (20) less the line under the bar.
  */
 const PLATINUM_TAB = 19;
+/**
+ * The rows over the vertical bar of a window with no header, which Platinum
+ * keeps clear for its right grow box: the box, and two rows over and under it.
+ */
+const PLATINUM_GAP = 16;
 
 const BAR = " > .classicyWindowTitleBar";
 const TITLE = `${BAR} .classicyWindowTitle`;
@@ -76,6 +81,9 @@ const CENTER = `${BAR} .classicyWindowTitleCenter`;
 const ICON = `${BAR} .classicyWindowIcon`;
 const CORNERS = ["left", "right"] as const;
 type Corner = (typeof CORNERS)[number];
+/** The bar of a window's own contents, where no header is over it. */
+const VERTICAL_BAR =
+	" > .classicyWindowContents:not(.classicyWindowContentsWithHeader) > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical";
 const growBox = (corner: Corner) =>
 	` > .classicyWindowResizer[data-classicy-corner="top-${corner}"]`;
 
@@ -483,6 +491,26 @@ function growBoxRules(
 }
 
 /**
+ * Starts the vertical bar under the right corner's picture where that reaches
+ * past Platinum's gap, or it would lie on the arrow at the bar's start.
+ */
+function barRules(
+	window: string,
+	pictures: readonly (CornerPicture | null)[],
+): string[] {
+	const reach = Math.max(
+		...pictures.map((picture) =>
+			picture && picture.inward + picture.image.width > 0
+				? picture.down + picture.image.height
+				: 0,
+		),
+	);
+	return reach > PLATINUM_GAP
+		? [rule(window, [VERTICAL_BAR], `padding-top: ${reach}px`)]
+		: [];
+}
+
+/**
  * The rules that draw a pop-up window: the frame's sides and bottom as any
  * window has them, the tab as wide as its title with the rest of the top side
  * beside it, the two corner pictures on the two grow boxes, and the closed
@@ -613,6 +641,7 @@ export function popupRules(
 				...(inactive
 					? rulesOf(":not(.active)", "inactive", inactive, tabs.inactive ?? tab)
 					: []),
+				...barRules(window, [pictures.active.right, pictures.inactive.right]),
 			].join("\n"),
 		},
 	]);

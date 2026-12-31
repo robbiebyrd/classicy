@@ -17,7 +17,7 @@ node scripts/buildInherited.ts src/inherited.css   # once: the command reads it 
 node scripts/convert.ts <file> [options]
 # Likewise: the checks that are run by hand and not in CI. All but
 # check:schemes read built packages: run `pnpm build:source` at the root first.
-pnpm check:pixels     # a browser's drawing against Scriptoscope's and the models' (--scheme, --part, --browser, --keep; --boxes: only the control boxes, and the windows that lack one)
+pnpm check:pixels     # a browser's drawing against Scriptoscope's and the models' (--scheme, --part, --browser, --keep; --boxes: only the control boxes, and the windows that lack one; --arrows: only the small scroll arrows, which no grow box may cover)
 node scripts/findLeaks.ts   # what Platinum still paints on a converted part (--scheme, --part)
 pnpm check:schemes    # converts Scriptoscope's 18 example schemes (network; --only <name>)
 pnpm check:host       # a new Vite host builds with a converted package (network; --keep)

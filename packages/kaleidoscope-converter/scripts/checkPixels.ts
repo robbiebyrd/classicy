@@ -11,7 +11,7 @@ import {
 	plateWidth,
 	popupTabOf,
 } from "../src/parts/popupWindow.ts";
-import { POPUP_ROW, type WindowRow } from "../src/parts.ts";
+import { POPUP_ROW, WINDOW_ROWS, type WindowRow } from "../src/parts.ts";
 import {
 	createImage,
 	crop,
@@ -52,11 +52,12 @@ import {
 // Shoots a converted package in a browser and compares each window with
 // Scriptoscope's drawing, and each fill and control with its model's:
 //   node scripts/checkPixels.ts [--scheme <file>] [--part <name>]...
-//     [--browser chromium|firefox] [--keep] [--boxes]
+//     [--browser chromium|firefox] [--keep] [--boxes] [--arrows]
 // Exits with 1 when a part reported as exact shows a different pixel or has a
 // state that is not compared, a control is missing from the page, a fill
-// differs, a control box cannot be pressed or a gesture does not hold. --boxes
-// checks the control boxes only, and the windows that lack one.
+// differs, a control box cannot be pressed, a grow box lies on a small scroll
+// arrow or a gesture does not hold. --boxes checks the control boxes only, and
+// the windows that lack one, and --arrows the small scroll arrows only.
 
 const OUT = join(WORK, "out");
 const TARGET = ".hostTarget";
@@ -731,6 +732,110 @@ async function checkBoxes(
 	return wrong;
 }
 
+/** The windows that never scroll: dialogs and alerts. */
+const NO_BARS = ["movable-modal", "dialog", "alert", "movable-alert"].map(
+	(name) => `window.${name}`,
+);
+const ARROW_WINDOW = [205, 150] as const;
+
+/** What the pointer meets on the scroll arrows of a window, pixel by pixel. */
+interface ArrowHits {
+	/** Whether the bars are small: the scheme's own, or the core's of 7 pixels. */
+	small: boolean;
+	arrows: number;
+	pixels: number;
+	/** The pixels where it meets a grow box. */
+	onGrowBox: number;
+	/** The pixels that a grow box's own box covers. */
+	underGrowBox: number;
+	/** The pixels where it meets anything else. */
+	elsewhere: number;
+}
+
+function arrowHits(window: Element): ArrowHits {
+	const boxes = [
+		...window.querySelectorAll(":scope > .classicyWindowResizer"),
+	].map((each) => each.getBoundingClientRect());
+	const hits = {
+		small: window.matches(
+			".classicyWindowSmallScrollBars, .classicyWindowUtility",
+		),
+		arrows: 0,
+		pixels: 0,
+		onGrowBox: 0,
+		underGrowBox: 0,
+		elsewhere: 0,
+	};
+	for (const arrow of window.querySelectorAll(".classicyScrollBarArrow")) {
+		const { left, top, right, bottom } = arrow.getBoundingClientRect();
+		if (right > left && bottom > top) hits.arrows++;
+		for (let y = Math.round(top); y < Math.round(bottom); y++)
+			for (let x = Math.round(left); x < Math.round(right); x++) {
+				hits.pixels++;
+				if (
+					boxes.some(
+						(box) =>
+							x >= box.left && x < box.right && y >= box.top && y < box.bottom,
+					)
+				)
+					hits.underGrowBox++;
+				const hit = document.elementFromPoint(x, y);
+				if (arrow.contains(hit)) continue;
+				if (hit?.matches(".classicyWindowResizer")) hits.onGrowBox++;
+				else hits.elsewhere++;
+			}
+	}
+	return hits;
+}
+
+/**
+ * Whether a window's grow box keeps off its scroll arrows where the bars are
+ * small, with one arrow at each end and with two. An arrow's last pixels can
+ * still be the frame's, which the core lets a person drag by a strip that is
+ * wider than some schemes' sides: they are counted and not wrong. Nor is what a
+ * grow box covers of the normal bars that a scheme without small ones gives a
+ * window that asks for them. The count of the windows that are wrong.
+ */
+async function checkArrows(
+	host: Host,
+	source: SchemeSource,
+	row: WindowRow,
+): Promise<number> {
+	let wrong = 0;
+	const samples = windowSamples(source, row, "active");
+	const states: WindowState[] =
+		row.part === "window.document" ? ["active", "inactive"] : ["active"];
+	// In Platinum's own frame a header pushes a utility window's bars past it.
+	const headers = samples ? ["none", "standard"] : ["none"];
+	for (const state of states)
+		for (const arrows of ["single", "double"])
+			for (const header of headers) {
+				const page = await host.page(
+					windowQuery(row, state, ARROW_WINDOW, samples, {
+						bars: "small",
+						arrows,
+						...(header !== "none" && { header }),
+					}),
+				);
+				try {
+					const met = await page.locator(TARGET).evaluate(arrowHits);
+					const holds =
+						met.arrows >= 4 &&
+						(!met.small || (met.onGrowBox === 0 && met.underGrowBox === 0));
+					if (!holds) wrong++;
+					const verdict = met.small
+						? "the grow box is off the arrows"
+						: "not small in this scheme";
+					say(
+						`${row.part} ${state}, small bars, ${arrows} arrows, ${header} header: ${holds ? verdict : "THE GROW BOX IS ON AN ARROW"} (${met.arrows} arrows, ${met.pixels} pixels; ${met.underGrowBox} under it, ${met.onGrowBox} pressed as it, ${met.elsewhere} as something else)`,
+					);
+				} finally {
+					await page.context().close();
+				}
+			}
+	return wrong;
+}
+
 /**
  * A window without each choice of the boxes that its frame has a place for. The
  * count that is wrong.
@@ -1096,9 +1201,10 @@ async function main(): Promise<number> {
 			browser: { type: "string", default: "chromium" },
 			keep: { type: "boolean", default: false },
 			boxes: { type: "boolean", default: false },
+			arrows: { type: "boolean", default: false },
 		},
 	});
-	const { scheme, part: named, browser, keep, boxes } = values;
+	const { scheme, part: named, browser, keep, boxes, arrows } = values;
 	if (browser !== "chromium" && browser !== "firefox")
 		throw new Error(`--browser is chromium or firefox, not ${browser}`);
 	requireBuiltCore();
@@ -1116,6 +1222,15 @@ async function main(): Promise<number> {
 		host = await openHost(conversion, { browser: browser as BrowserName });
 
 		let wrong = 0;
+		// Those with Platinum's frame too, whose grow box is the page's as well.
+		if (!boxes)
+			for (const row of WINDOW_ROWS)
+				if (chosen(row.part) && !NO_BARS.includes(row.part))
+					wrong += await checkArrows(host, source, row);
+		if (arrows) {
+			say(wrong === 0 ? "the arrows are clear" : "an arrow is covered");
+			return wrong === 0 ? 0 : 1;
+		}
 		for (const { part } of models) {
 			const status = statusOf(part);
 			wrong += await checkBoxes(host, source, part);

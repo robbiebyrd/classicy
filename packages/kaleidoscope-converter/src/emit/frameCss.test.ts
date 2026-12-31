@@ -1480,10 +1480,85 @@ describe("growBoxRules", () => {
 		}
 	});
 
+	const CONTENTS = [
+		" > .classicyWindowContents:not(.classicyWindowContentsWithHeader)",
+		" > .classicyWindowHeader + .classicyWindowContents",
+	];
+	const VERTICAL = " > .classicyScrollAreaBody > .classicyScrollBarVertical";
+	const CORNER = " > .classicyScrollAreaFoot > .classicyScrollAreaCorner";
+	const BAR = "var(--window-scrollbar-size)";
+	const endsBefore = (width: number, height: number) =>
+		[
+			[VERTICAL, { "margin-bottom": [`max(0px, ${height}px - ${BAR})`] }],
+			[
+				CORNER,
+				{
+					width: [`max(${BAR}, ${width}px)`],
+					height: [`max(${BAR}, ${height}px)`],
+					"margin-top": [`min(0px, ${BAR} - ${height}px)`],
+				},
+			],
+		] as const;
+
+	it("ends small bars where a larger grow box begins", () => {
+		const small = ".classicyWindowSmallScrollBars:not(.classicyWindowNoResize)";
+		const { rule } = rulesOf("window.document");
+		for (const contents of CONTENTS)
+			for (const [part, declarations] of endsBefore(16, 16))
+				expect(rule(small + contents + part)).toEqual(declarations);
+	});
+
+	it("does so in every utility window that did not ask for normal bars", () => {
+		// The core narrows them where the scheme's small bars are not converted.
+		const small =
+			":not(.classicyWindowFullScrollBars):not(.classicyWindowNoResize)";
+		const row = rowOf("window.utility-titled");
+		const { rule } = rulesOf("window.utility-titled", {
+			...source,
+			element: (id) =>
+				source.element(
+					id === row.growBox?.[0]
+						? -14334
+						: id === row.growBox?.[1]
+							? -14333
+							: id,
+				),
+		});
+		for (const contents of CONTENTS)
+			for (const [part, declarations] of endsBefore(16, 16))
+				expect(rule(small + contents + part)).toEqual(declarations);
+	});
+
+	it("ends them at the larger of the two states' boxes, so that they never move", () => {
+		const { rule } = rulesOf("window.document", {
+			...source,
+			element(id) {
+				const found = source.element(id);
+				return found && id === -14334
+					? { ...found, image: createImage(19, 12) }
+					: found;
+			},
+		});
+		const [contents] = CONTENTS;
+		for (const [part, declarations] of endsBefore(19, 16))
+			expect(
+				rule(
+					`.classicyWindowSmallScrollBars:not(.classicyWindowNoResize)${contents}${part}`,
+				),
+			).toEqual(declarations);
+	});
+
+	it("leaves the bars of a dialog, which has none, and of Platinum's grow box", () => {
+		for (const part of ["window.movable-modal", "window.utility-titled"])
+			expect(rulesOf(part).scheme).not.toContain("classicyScroll");
+	});
+
 	it("moves Platinum's grow box off the frame where the scheme has none", () => {
 		for (const part of ["window.utility-titled", "window.dialog"]) {
 			const { reset, rule } = rulesOf(part);
 			expect(reset).toBe("");
+			// Its line lies on the last column of the arrow beside it.
+			expect(rule(`${RESIZER}::before`)).toEqual({ left: ["0"] });
 			for (const box of [RESIZER, DIMMED])
 				expect(rule(box)).toEqual({
 					right: ["8px"],
