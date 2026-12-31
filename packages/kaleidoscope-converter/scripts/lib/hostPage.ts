@@ -23,6 +23,8 @@ import { WINDOW_ROWS, type WindowRow } from "../../src/parts.ts";
 import { fromPixels, type Image, type Rect } from "../../src/pixels.ts";
 import { readScheme, type SchemeSource } from "../../src/read.ts";
 import {
+	BOX_ROLES,
+	type BoxRole,
 	type FrameSamples,
 	sampleAnyWindow,
 	type WindowStateName,
@@ -164,8 +166,19 @@ export async function openHost(
 export type Host = Awaited<ReturnType<typeof openHost>>;
 
 /** The states of a window that a page can show. */
-export const WINDOW_STATES = ["active", "inactive", "collapsed"] as const;
+export const WINDOW_STATES = [
+	"active",
+	"inactive",
+	"collapsed",
+	"collapsed-inactive",
+] as const;
 export type WindowState = (typeof WINDOW_STATES)[number];
+
+/** Whether the window is rolled up in the state. */
+export const isRolledUp = (state: WindowState) => state.startsWith("collapsed");
+
+/** Whether another window is in front in the state. */
+export const isBehind = (state: WindowState) => state.endsWith("inactive");
 
 /** The row of a window part; `undefined` for a part that is no window. */
 export const windowRow = (part: string): WindowRow | undefined =>
@@ -174,30 +187,55 @@ export const windowRow = (part: string): WindowRow | undefined =>
 /**
  * Scriptoscope's drawings of a window in one state, or `null` where the core
  * never shows the state or the scheme has no art for it. The core draws every
- * window as active but a document window.
+ * window as active but a document window. One with no form of its own to roll up
+ * to is drawn from its open one: Kaleidoscope draws it so. `lacks` are the boxes
+ * that the window does not have.
  */
 export function windowSamples(
 	source: SchemeSource,
 	row: WindowRow,
 	state: WindowState,
+	lacks: readonly BoxRole[] = [],
 ): FrameSamples | null {
-	if (state === "inactive" && row.part !== "window.document") return null;
-	const collapsed = state === "collapsed";
-	const type = collapsed ? row.collapsedType : row.windowType;
-	const art: WindowStateName = state === "inactive" ? "inactive" : "active";
-	const sampled = type && sampleAnyWindow(source, type, art, collapsed);
+	if (isBehind(state) && row.part !== "window.document") return null;
+	const collapsed = isRolledUp(state);
+	if (collapsed && row.collapsedType === null) return null;
+	const shut = collapsed ? row.collapsedType : null;
+	const type =
+		shut && source.loaded.manifest.windowTypes[shut] ? shut : row.windowType;
+	const art: WindowStateName = isBehind(state) ? "inactive" : "active";
+	const sampled = sampleAnyWindow(source, type, art, collapsed, lacks);
 	return sampled && "samples" in sampled ? sampled.samples : null;
 }
 
 /**
- * The query of a window page. The window shows the boxes that its frame has a
- * place for, and a grow box only where its row has one.
+ * The boxes that a window's page asks for: those of its active frame, since
+ * Scriptoscope names none in an inactive one, and the collapse box that the page
+ * rolls it up with, which the sheet hides where the frame has no place for it.
+ */
+export function boxesOf(
+	source: SchemeSource,
+	row: WindowRow,
+	state: WindowState,
+): BoxRole[] {
+	const shown = isRolledUp(state) ? "collapsed" : "active";
+	const widgets = windowSamples(source, row, shown)?.a.widgets ?? [];
+	return BOX_ROLES.filter(
+		(role) =>
+			widgets.some((widget) => widget.role === role) ||
+			(isRolledUp(state) && role === "collapse"),
+	);
+}
+
+/**
+ * The query of a window page. The window shows the boxes of `boxesOf` unless
+ * `extra` names others, and a grow box only where its row has one.
  */
 export function windowQuery(
+	source: SchemeSource,
 	row: WindowRow,
 	state: WindowState,
 	[width, height]: readonly [number, number],
-	samples: FrameSamples,
 	extra: Record<string, string> = {},
 ): string {
 	return new URLSearchParams({
@@ -207,7 +245,7 @@ export function windowQuery(
 		w: String(width),
 		h: String(height),
 		title: "Untitled",
-		boxes: samples.a.widgets.map(({ role }) => role).join(","),
+		boxes: boxesOf(source, row, state).join(","),
 		...(row.growBox ? {} : { grow: "off" }),
 		...extra,
 	}).toString();

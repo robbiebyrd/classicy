@@ -52,7 +52,7 @@ A package's optional `desktopIcons: { trash?: { name?, description? }, startupDi
 A package that `@classicy/kaleidoscope-converter` writes from a Kaleidoscope scheme keeps the rule above: its sheet is one `@layer classicy.package` block, every rule scoped under the package's id, with no `!important`. Inside the block are three sub-layers, always in this order (`assembleSheet`, `packages/kaleidoscope-converter/src/emit/sheet.ts`):
 
 1. `inherited`: Platinum's rules, all of them but the screen savers', under the new package's id. What the scheme has no art for looks as Platinum draws it.
-2. `reset`: takes away what Platinum paints on the parts the scheme draws (borders, box shadows, backgrounds), so nothing of it shows around the scheme's art.
+2. `reset`: takes away what Platinum paints on the parts the scheme draws (borders, box shadows, backgrounds), so nothing of it shows around the scheme's art. It also hides the contents of a rolled up window, which Platinum's rule for an inactive window would show over the scheme's frame.
 3. `scheme`: the scheme's own look, with its art as `data:` URIs.
 
 In CSS a rule in a later layer beats every normal rule in an earlier one, whatever the two selectors' specificity. So a short selector in `scheme` wins over Platinum's longest one, state rules included, and no rule needs `!important` to do it. Written into one layer, each converted rule would have to match the specificity of the Platinum rule it replaces, and would lose again when Platinum's changed.

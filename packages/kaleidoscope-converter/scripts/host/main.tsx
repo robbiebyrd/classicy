@@ -38,7 +38,8 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 
 // The page the browser checks shoot. `openHost` builds and serves it, and the
 // query says what it shows:
-//   ?show=window&part=<part>&state=<active|inactive|collapsed>
+//   ?show=window&part=<part>&state=<active|inactive|collapsed|
+//     collapsed-inactive>            rolled up, or behind another window
 //     &w=<content width>&h=<content height>&title=<text>
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
 //     &grow=off                     no grow box
@@ -139,6 +140,8 @@ const PLACE: [number, number] = [40, 60];
 function WindowPage({ packageId }: { packageId: string }) {
 	const part = query.get("part") ?? "window.document";
 	const state = query.get("state") ?? "active";
+	const rolledUp = state.startsWith("collapsed");
+	const behind = state.endsWith("inactive");
 	const width = Number(query.get("w") ?? 405);
 	const height = Number(query.get("h") ?? 300);
 	const title = query.get("title") ?? "Untitled";
@@ -173,20 +176,23 @@ function WindowPage({ packageId }: { packageId: string }) {
 				await atRest(target);
 			}
 			// By the action: a frame can have no collapse box.
-			if (state === "collapsed")
+			if (rolledUp)
 				dispatch({
 					type: "ClassicyWindowCollapse",
 					app: { id: APP },
 					window: { id: "target" },
 				});
-			while (!stopped && !target.classList.contains(state)) await nextFrame();
+			const shown = () =>
+				target.classList.contains(behind ? "inactive" : "active") &&
+				target.classList.contains("collapsed") === rolledUp;
+			while (!stopped && !shown()) await nextFrame();
 			await ready(target);
 		};
 		void run();
 		return () => {
 			stopped = true;
 		};
-	}, [bar, state, kind, width, height]);
+	}, [bar, rolledUp, behind, kind, width, height]);
 
 	const id = bar === null ? "measured" : "target";
 	const outer: [number, number] = [width, height + (bar ?? 0)];
@@ -226,12 +232,12 @@ function WindowPage({ packageId }: { packageId: string }) {
 	return (
 		<Desktop
 			packageId={packageId}
-			defaultWindow={state === "inactive" && bar !== null ? "front" : id}
+			defaultWindow={behind && bar !== null ? "front" : id}
 		>
 			{target}
 			{/* Opened after the other, which it takes the focus from, and clear of
 			    its frame: the two sides of one can be 104 pixels wide. */}
-			{state === "inactive" && bar !== null && (
+			{behind && bar !== null && (
 				<ClassicyWindow
 					id="front"
 					appId={APP}

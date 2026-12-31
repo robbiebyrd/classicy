@@ -223,9 +223,8 @@ async function main(): Promise<void> {
 			const row = windowRow(part);
 			if (!row) continue;
 			for (const state of WINDOW_STATES) {
-				const samples = windowSamples(source, row, state);
-				if (!samples) continue;
-				const query = windowQuery(row, state, CHECK_SIZES[0], samples);
+				if (!windowSamples(source, row, state)) continue;
+				const query = windowQuery(source, row, state, CHECK_SIZES[0]);
 				const [leaks] = await leaksOn(host, query, [".hostTarget"]);
 				report(`${part} ${state}`, leaks);
 			}

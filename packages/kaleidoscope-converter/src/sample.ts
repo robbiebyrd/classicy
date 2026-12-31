@@ -255,3 +255,31 @@ export function sampleWindow(
 		throw new Error("the cell list changes with the window size");
 	return sampled.samples;
 }
+
+const holds = (outer: Rect, { x, y, w, h }: Rect) =>
+	x >= outer.x &&
+	y >= outer.y &&
+	x + w <= outer.x + outer.w &&
+	y + h <= outer.y + outer.h;
+
+/**
+ * The boxes that a window shows whether it has them or not: those in no piece
+ * of their own, and those that an upright side, which has none, is drawn over.
+ */
+export function fixedBoxes(
+	source: SchemeSource,
+	typeName: string,
+	collapsed: boolean,
+): BoxRole[] {
+	const sampled = sampleAnyWindow(source, typeName, "active", collapsed);
+	if (!sampled || "builtIn" in sampled) return [];
+	const { a, cells } = sampled.samples;
+	const loose = boxesWithPieces(source.loaded.manifest.windowTypes[typeName]);
+	const sides = cells.filter(({ edge }) => edge === "left" || edge === "right");
+	return a.widgets
+		.filter(
+			({ role, rect }) =>
+				!loose.includes(role) || sides.some((cell) => holds(cell.a, rect)),
+		)
+		.map(({ role }) => role);
+}

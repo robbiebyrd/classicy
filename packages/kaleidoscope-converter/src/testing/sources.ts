@@ -99,10 +99,14 @@ const sideOf = (...pieces: [code: number, at: number][]) => [
 /**
  * The Reference scheme with its document window's boxes in pieces of their own,
  * 21, 24 and 26 pixels long, open and collapsed. Where the close box would be,
- * a window without one has another piece, 9 pixels long.
+ * a window without one has another piece, 9 pixels long. `typeNames` are the
+ * window types that are changed.
  */
-export const withBoxPieces = (source: SchemeSource): SchemeSource =>
-	withEdges(source, ["document-window", "collapsed-document-window"], {
+export const withBoxPieces = (
+	source: SchemeSource,
+	typeNames = ["document-window", "collapsed-document-window"],
+): SchemeSource =>
+	withEdges(source, typeNames, {
 		top: sideOf(
 			[1, 40],
 			[15, 49],
@@ -145,6 +149,17 @@ export const withTallSides = (source: SchemeSource): SchemeSource => {
 		right: upright,
 	});
 };
+
+/** The same with no place for a title in the bar: one fill between its ends. */
+export const withTallSidesUntitled = (source: SchemeSource): SchemeSource =>
+	withEdges(
+		withWindowType(withTallSides(source), "document-window", (type) => ({
+			...type,
+			parts: { "part-0": type.parts["part-0"] },
+		})),
+		["document-window"],
+		{ top: sideOf([1, 3], [11, 168], [1, 171]) },
+	);
 
 /** An icon of a synthetic scheme, as `iconIndex` names its form. */
 export interface TestIcon {
