@@ -2944,25 +2944,25 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 	// over the header's bottom edge: the header is marked
 	// `classicyWindowHeaderAboveHead` meanwhile.
 	const [contentsHasHead, setContentsHasHead] = useState(false);
-	// A shaded side-titled window's contents are squeezed to no width and
-	// overflow whatever they hold: it keeps the bars it had open, which a zoom
-	// from its bar counts (`measuredOpen`), and takes up what was reported
-	// last when it opens.
-	const squeezed = shaded && sideBar;
-	const squeezedRef = useRef(squeezed);
-	squeezedRef.current = squeezed;
+	// A shaded window's contents have no room (no height, or no width beside a
+	// side title bar) and overflow whatever they hold: it keeps the bars it had
+	// open, which a zoom from a side bar counts (`measuredOpen`), and takes up
+	// what was reported last when it opens. Bars drawn while it is shaded would
+	// take their own room from the open window, where contents that fit with
+	// less than a bar to spare would then keep them.
+	const shadedRef = useRef(shaded);
+	shadedRef.current = shaded;
 	const reportedOverflowRef = useRef(false);
 	const onContentOverflow = useCallback(
 		(overflow: { vertical: boolean; horizontal: boolean }) => {
 			reportedOverflowRef.current = overflow.vertical || overflow.horizontal;
-			if (!squeezedRef.current)
-				setContentOverflows(reportedOverflowRef.current);
+			if (!shadedRef.current) setContentOverflows(reportedOverflowRef.current);
 		},
 		[],
 	);
 	useLayoutEffect(() => {
-		if (!squeezed) setContentOverflows(reportedOverflowRef.current);
-	}, [squeezed]);
+		if (!shaded) setContentOverflows(reportedOverflowRef.current);
+	}, [shaded]);
 	// A placard lives in the horizontal scroll bar's gutter (HIGOS8 p.46), so
 	// a window with one keeps its bars. A package whose layout keeps the bars
 	// in the fits state (System 7: "If the document is no larger than the

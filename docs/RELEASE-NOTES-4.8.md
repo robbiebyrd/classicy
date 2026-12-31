@@ -197,6 +197,9 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
 - **The zoom box no longer enlarges a window by the interface scale.** With
   the interface scale above 100%, zooming a window to fit its contents made it
   larger than they are, by that scale. It now fits them at every scale.
+- **A window that is rolled up and down again keeps the scroll bars it had.**
+  One whose contents just fit used to come back with both bars, and kept them
+  until it was resized.
 
 **On the screen**, under the other packages:
 
