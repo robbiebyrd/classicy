@@ -3,7 +3,12 @@ import { composeWindowChrome } from "@khawkins98/scriptoscope";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { crop, differingPixels, equalImages } from "./pixels.ts";
 import { readScheme, type SchemeSource } from "./read.ts";
-import { type BoxRole, type FrameSamples, sampleWindow } from "./sample.ts";
+import {
+	type BoxRole,
+	type FrameSamples,
+	fixedBoxes,
+	sampleWindow,
+} from "./sample.ts";
 import { withBoxPieces } from "./testing/sources.ts";
 
 // The real compositor, wrapped so that a test can change what it returns.
@@ -276,6 +281,37 @@ describe("sampleWindow", () => {
 			"zoom",
 			"collapse",
 		]);
+	});
+
+	it("counts a box as fixed that an upright side draws over its piece", () => {
+		const { parts, edges } =
+			source.loaded.manifest.windowTypes["document-window"];
+		const withLeft = (left: NonNullable<typeof edges>["left"]) =>
+			withDocumentWindow({
+				parts: { ...parts, "part-1": { rect: [1, 8, 7, 14] } },
+				edges: edges && {
+					...edges,
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 8, part: "part-2" },
+					].concat(edges.top.slice(2)),
+					left,
+				},
+			});
+		const fixed = (scheme: SchemeSource) =>
+			fixedBoxes(scheme, "document-window", false);
+		expect(fixed(withLeft(edges?.left ?? []))).toEqual(["zoom", "collapse"]);
+		// This side reaches up to the top of the window.
+		expect(
+			fixed(
+				withLeft([
+					{ at: 0, part: "part-0" },
+					{ at: 36, part: "part-1" },
+					{ at: 37, part: "part-8" },
+				]),
+			),
+		).toEqual(["close", "zoom", "collapse"]);
+		expect(fixedBoxes(source, "popup-window", false)).toEqual([]);
 	});
 
 	it("returns null for a type the scheme lacks", () => {

@@ -2,12 +2,7 @@ import { BORROWED_REASON } from "../emit/controlCss.ts";
 import { checksOf, frameRules, growBoxRules } from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
-import {
-	type FrameState,
-	fitWindow,
-	orList,
-	type WindowModel,
-} from "../models/frame.ts";
+import { fitWindow, orList, type WindowModel } from "../models/frame.ts";
 import {
 	type Converted,
 	type ConvertPart,
@@ -18,7 +13,7 @@ import {
 } from "../parts.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
-import { boxesWithPieces, FRAME_SIZES } from "../sample.ts";
+import { FRAME_SIZES, fixedBoxes } from "../sample.ts";
 
 const NO_ART = "the scheme has no art for it";
 
@@ -52,7 +47,7 @@ function partModel(part: string, model: WindowModel): PartModel {
 
 /**
  * What a reader is told of the boxes that a window shows though it lacks them:
- * those in a fixed piece of the bar, which Kaleidoscope drew on every window.
+ * those in a fixed piece of the frame, which Kaleidoscope drew on every window.
  * The rolled up form has pieces of its own, so a box can be fixed in one form
  * only. `null` where there are none.
  */
@@ -62,19 +57,10 @@ function fixedBoxesNote(
 	{ active, collapsed }: WindowModel,
 ): string | null {
 	if (!kind?.titleBar || !active) return null;
-	const { windowTypes } = source.loaded.manifest;
-	const fixedIn = (typeName: string, { widgets }: FrameState) => {
-		const loose = boxesWithPieces(windowTypes[typeName]);
-		return widgets
-			.map(({ role }) => role)
-			.filter((role) => !loose.includes(role));
-	};
-	const open = fixedIn(windowType, active);
+	const open = fixedBoxes(source, windowType, false);
 	// A window with no form of its own to roll up to keeps the bar it has open.
 	const shut =
-		collapsed && collapsedType
-			? fixedIn(collapsedType, collapsed.active)
-			: open;
+		collapsed && collapsedType ? fixedBoxes(source, collapsedType, true) : open;
 	const notes = [
 		{ boxes: open.filter((role) => shut.includes(role)), when: "" },
 		{
