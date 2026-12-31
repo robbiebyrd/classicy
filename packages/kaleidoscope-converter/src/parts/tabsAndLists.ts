@@ -317,6 +317,9 @@ const OWN_FACES = [
 	".classicyPagerPage",
 	".classicyColorPickerModeList",
 	".quickTimePlayerVideoControlsHolder",
+	// A title whose group was given a `backgroundColor`, made for black text. One
+	// of the theme's colors can be dark there, and a clear one shows the ground.
+	'.classicyControlGroupLegend[style*="background-color"]:not([style*="var("], [style*="transparent"])',
 ];
 /** Words that the core writes in a black of their own, on no face. */
 const BLACK_WORDS = [
@@ -798,11 +801,25 @@ async function convertHeader(
 		const url = art.add(`window-header-${from}-pattern`, pattern.image);
 		return [`${url} ${x} ${y} repeat`];
 	};
+	const all = [...states.values()];
+	const hasText = all.some(
+		({ form, color }) => colorOf(form, color).length > 0,
+	);
+	const links = all.some(({ form, color }) => hidesLinks(form, color));
 	return {
 		rules: {
 			reset:
 				rule(scope, band, [...KEEP_BOX]) +
-				rule(scope, `${band}::before, ${band}::after`, ["content: none"]),
+				rule(scope, `${band}::before, ${band}::after`, ["content: none"]) +
+				(hasText
+					? // The title of a group box has Platinum's face there, unless it is
+						// clear. On a tab pane it has the pane's color, and so its text.
+						keepOwnFaces(scope, band, [
+							...OWN_FACES,
+							'.classicyControlGroupLegend:not(.classicyTabsHolder *, [style*="transparent"])',
+							".classicyTabsHolder",
+						]) + inheritWords(scope, band, links)
+					: ""),
 			scheme:
 				[...states]
 					.map(([name, state]) =>

@@ -264,17 +264,47 @@ const notConverted = (part: string, reason: string): Converted => ({
 	measurements: {},
 });
 
-/** The declarations that draw a state: its art, and the color of its text. */
+/**
+ * The color of a label on a form that names no text color. The rule is the one
+ * Scriptoscope has for a bevel button: it goes by how light one pixel of the
+ * art is, the one that the record gives for the face, else one left of the
+ * text, else one inside the corner. A push button takes the same rule here:
+ * Scriptoscope draws none whose form names no color.
+ */
+function labelColor({ image, element }: Form, disabled: boolean): string {
+	const { width, height } = image;
+	const { bgAnchor, bgPattern, slice, textAnchor } = element;
+	const pixelAt = (x: number, y: number) =>
+		crop(image, { x, y, w: 1, h: 1 }).data;
+	const corner =
+		slice?.corner ?? Math.max(2, Math.floor((Math.min(width, height) - 3) / 2));
+	const inside = (at: number, length: number) =>
+		Math.max(0, Math.min(length - 1, at));
+	const face = !bgPattern && bgAnchor ? pixelAt(...bgAnchor) : null;
+	const [red = 0, green = 0, blue = 0] = face?.[3]
+		? face
+		: textAnchor
+			? pixelAt(inside(textAnchor[0] - 3, width), inside(textAnchor[1], height))
+			: pixelAt(corner, corner);
+	const dark = 0.299 * red + 0.587 * green + 0.114 * blue < 128;
+	if (disabled) return dark ? "#b0b0b0" : "#707070";
+	return dark ? "#ffffff" : "#000000";
+}
+
+/**
+ * The declarations that draw a state: its art, and the color of its text,
+ * which is never left to Platinum: its color is made for its own face.
+ */
 function stateDeclarations(
 	{ part }: ElementRow,
+	state: string,
 	{ slice, form, from }: State,
 	art: ArtStore,
 ): string[] {
-	const color = textColor(form);
-	const name = `${part.replace(".", "-")}-${from}`;
+	const disabled = /disabled$/i.test(state);
 	return [
-		...sliceDeclarations(slice, art, name),
-		...(color ? [`color: ${color}`] : []),
+		...sliceDeclarations(slice, art, `${part.replace(".", "-")}-${from}`),
+		`color: ${textColor(form) ?? labelColor(form, disabled)}`,
 	];
 }
 
@@ -429,7 +459,11 @@ function convertPush(scope: string, art: ArtStore, states: States): Converted {
 			scheme:
 				[...states]
 					.map(([name, state]) =>
-						rule(scope, selectors[name], stateDeclarations(PUSH, state, art)),
+						rule(
+							scope,
+							selectors[name],
+							stateDeclarations(PUSH, name, state, art),
+						),
 					)
 					.join("") + contentsRule(scope, "button.classicyButton"),
 		},
@@ -659,7 +693,7 @@ async function convertBevel(
 						rule(
 							scope,
 							selector,
-							stateDeclarations(row, states.get(name) as State, art),
+							stateDeclarations(row, name, states.get(name) as State, art),
 						),
 					)
 					.join("") + contentsRule(scope, button),

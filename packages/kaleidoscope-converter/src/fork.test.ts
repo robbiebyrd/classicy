@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
 	MAX_FORK_BYTES,
+	MAX_FORK_COLORS,
 	MAX_FORK_PIXELS,
 	MAX_RESOURCES,
 	plainFork,
@@ -78,6 +79,24 @@ function icon(bounds: number[]): Uint8Array {
 	return data;
 }
 
+/** A color table that claims `count` colors and holds none. */
+function colorTable(count: number): Uint8Array {
+	const data = new Uint8Array(8);
+	new DataView(data.buffer).setInt16(6, count - 1);
+	return data;
+}
+
+/** A pattern with the color table of `colorTable`, at 78. */
+function patternColors(count: number, depth = 8): Uint8Array {
+	const data = new Uint8Array(86);
+	data.set(pattern([0, 0, 1, 1]));
+	const view = new DataView(data.buffer);
+	view.setUint16(28 + 32, depth);
+	view.setUint32(28 + 42, 78);
+	data.set(colorTable(count), 78);
+	return data;
+}
+
 function codeOf(run: () => unknown): string {
 	try {
 		run();
@@ -142,6 +161,31 @@ describe("plainFork", () => {
 			);
 	});
 
+	it.each([
+		["clut", colorTable],
+		["actb", colorTable],
+		["dctb", colorTable],
+		["ppat", patternColors],
+	] as const)("counts the colors a %s claims, not those it holds", (type, table) => {
+		const code = (colors: number, count: number) =>
+			codeOf(() => plainFork(sharedFork(table(colors), count, 256, type)));
+		const most = MAX_FORK_COLORS / 16_384;
+		expect(code(32_768, 1)).toBe("no error");
+		expect(code(16_384, most)).toBe("no error");
+		expect(code(16_384, most + 1)).toBe("too-large");
+		// A negative count is no color, and takes none away.
+		expect(code(-32_767, MAX_RESOURCES)).toBe("no error");
+	});
+
+	it("counts no colors that Scriptoscope does not read", () => {
+		const code = (data: Uint8Array, type: string) =>
+			codeOf(() => plainFork(sharedFork(data, 100, 256, type)));
+		expect(code(colorTable(32_768), "TEXT")).toBe("no error");
+		// A pattern of direct colors, and one whose table lies outside it.
+		expect(code(patternColors(32_768, 32), "ppat")).toBe("no error");
+		expect(code(patternColors(32_768).slice(0, 85), "ppat")).toBe("no error");
+	});
+
 	it("reads a size that is cut off as Scriptoscope does", () => {
 		// The width's low byte is missing, which its reader takes for a 0.
 		const large = [0, 0, 32_767, 32_767];
@@ -190,6 +234,14 @@ describe("readScheme on a crafted fork", () => {
 		await expect(
 			readScheme(sharedFork(new Uint8Array(1_572_864), 400)),
 		).rejects.toMatchObject({ code: "too-large" });
+	});
+
+	it("refuses color tables that claim more than they hold", async () => {
+		// Each of the two ids is a header's, whose colors are all kept.
+		const fork = sharedFork(colorTable(32_768), 100, 256, "clut");
+		const view = new DataView(fork.buffer);
+		for (let i = 0; i < 100; i++) view.setInt16(268 + 38 + 12 * i, -14_336);
+		await expect(readScheme(fork)).rejects.toMatchObject({ code: "too-large" });
 	});
 
 	it("refuses a pattern whose rows are too short for its width", async () => {
