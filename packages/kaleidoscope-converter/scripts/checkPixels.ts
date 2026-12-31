@@ -45,6 +45,8 @@ import {
 	windowQuery,
 	windowRow,
 	windowSamples,
+	ZOOM_PART,
+	zoomPages,
 } from "./lib/hostPage.ts";
 
 // Shoots a converted package in a browser and compares each window with
@@ -72,8 +74,6 @@ const LONG_TITLE = "A title that is too long for a window as small as this one";
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
-/** The part whose boxes are in the title bars, and so on the windows' pages. */
-const ZOOM_PART = "window.zoom-alternate";
 /** The states that no page can show: the core has no disabled front tab. */
 const NOT_SHOWN = ["tabs.large|frontDisabled", "tabs.small|frontDisabled"];
 /** The color under the controls, `[data-check-ground]` of the host. */
@@ -901,13 +901,6 @@ async function checkControls(
 	return wrong;
 }
 
-/** The windows that show the zoom boxes of each form of the part. */
-const ZOOM_WINDOWS: Readonly<Record<string, readonly string[]>> = {
-	document: ["window.document"],
-	utility: ["window.utility-titled", "window.utility-untitled"],
-	side: ["window.utility-side"],
-};
-
 /** Each zoom box for one direction, in each window that can have it. */
 async function checkZoomBoxes(
 	host: Host,
@@ -917,20 +910,17 @@ async function checkZoomBoxes(
 	keep: boolean,
 ): Promise<number> {
 	let wrong = 0;
-	for (const state of model.states) {
-		const [form, cell] = state.split("-");
-		for (const part of ZOOM_WINDOWS[form]) {
-			const row = windowRow(part);
-			const samples = row?.kind && windowSamples(source, row, "active");
-			if (!row || !samples) {
+	for (const state of model.states)
+		for (const { part, pressed, query } of zoomPages(
+			source,
+			state,
+			GESTURE_SIZE,
+		)) {
+			if (query === null) {
 				say(`${model.part} ${state}: no ${part} to show it, not compared`);
 				continue;
 			}
-			const page = await host.page(
-				windowQuery(row, "active", GESTURE_SIZE, samples, {
-					zoom: cell.replace("Pressed", ""),
-				}),
-			);
+			const page = await host.page(query);
 			try {
 				const zoomBox = `${TARGET} .classicyWindowZoomBox`;
 				if ((await page.locator(zoomBox).count()) === 0) {
@@ -940,7 +930,7 @@ async function checkZoomBoxes(
 				const box = await boxOf(page, zoomBox);
 				const reference = model.draw(state, box.w, box.h);
 				if (!reference) throw new Error(`no drawing of ${state}`);
-				if (cell.endsWith("Pressed")) {
+				if (pressed) {
 					await page.locator(zoomBox).hover();
 					await page.mouse.down();
 				}
@@ -956,7 +946,6 @@ async function checkZoomBoxes(
 				await page.context().close();
 			}
 		}
-	}
 	return wrong;
 }
 
