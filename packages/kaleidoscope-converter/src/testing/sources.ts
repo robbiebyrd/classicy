@@ -146,6 +146,17 @@ export const withTallSides = (source: SchemeSource): SchemeSource => {
 	});
 };
 
+/** The same with no place for a title in the bar: one fill between its ends. */
+export const withTallSidesUntitled = (source: SchemeSource): SchemeSource =>
+	withEdges(
+		withWindowType(withTallSides(source), "document-window", (type) => ({
+			...type,
+			parts: { "part-0": type.parts["part-0"] },
+		})),
+		["document-window"],
+		{ top: sideOf([1, 3], [11, 168], [1, 171]) },
+	);
+
 /** An icon of a synthetic scheme, as `iconIndex` names its form. */
 export interface TestIcon {
 	id: number;

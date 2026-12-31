@@ -6,6 +6,7 @@ import {
 	type FrameState,
 	type LackingFrames,
 	type Run,
+	rolledUp,
 	type Side,
 	tiledFill,
 	type WindowFrames,
@@ -39,8 +40,9 @@ interface Place {
 	axis: Axis;
 	/** Where a piece of the side is across it, by the piece's thickness. */
 	across: (thickness: number) => string;
-	/** The pixels from the box's start to the side's. */
+	/** The pixels from the box's start to the side's, and from its end back. */
 	offset: number;
+	endOffset?: number;
 	/** The box that the fills are placed in, and clipped to. */
 	box: "border-box" | "content-box";
 	/** The pixels from that box's start to the fills, and from them to its end. */
@@ -157,7 +159,7 @@ function longerArea(lean: number, narrower: number): string {
 /** A side's pieces as layers of a `background`, the ends over the fills. */
 function sideLayers(
 	side: Side,
-	{ axis, across, offset, box, start, end }: Place,
+	{ axis, across, offset, endOffset = 0, box, start, end }: Place,
 	name: string,
 	keep: Keep,
 ): string[] {
@@ -191,7 +193,7 @@ function sideLayers(
 	const { lead, trail, between, fills } = side;
 	const ends = [
 		...(lead ? runLayer("lead", lead, pixels(offset), "border-box") : []),
-		...(trail ? runLayer("trail", trail, "100%", "border-box") : []),
+		...(trail ? runLayer("trail", trail, allBut(endOffset), "border-box") : []),
 	];
 	// A percentage of a place is of the box less the piece that it is for. So
 	// each place is counted from the room that the other pieces share.
@@ -272,14 +274,25 @@ function lengthened(side: Side, fill: Fill, atLead: number, atTrail: number) {
 	};
 }
 
-/** The top side as one plain side, for a window that draws it with no title. */
-const plainTop = ({ top }: FrameState): Side => {
-	const middle = top.before ?? top.after;
+const NO_PIECES: Side = { lead: null, trail: null, fills: [], between: [] };
+
+/**
+ * The top side as one plain side, for a window that draws it with no title.
+ * `over` is what the upright sides draw over the two ends of its middle.
+ */
+const plainTop = ({ top }: FrameState): Side & { over: Side } => {
+	const { before, after } = top;
+	const middle = before ?? after;
 	return {
 		lead: top.lead,
 		trail: top.trail,
 		fills: middle?.fills ?? [],
 		between: middle?.between ?? [],
+		over: {
+			...NO_PIECES,
+			lead: before?.lead ?? null,
+			trail: (after ?? before)?.trail ?? null,
+		},
 	};
 };
 
@@ -324,25 +337,28 @@ function uprightRule(
 				left: 0,
 			};
 
-	const topLayers = top
-		? sideLayers(
-				top,
-				{
-					axis: "x",
-					across: atStart,
-					offset: 0,
-					...(topClips
-						? { box: "content-box", start: 0, end: 0 }
-						: {
-								box: "border-box",
-								start: lengthOf(top.lead),
-								end: lengthOf(top.trail),
-							}),
-				},
-				"top",
-				keep,
-			)
-		: [];
+	const topLayers = (): string[] => {
+		if (!top) return [];
+		const { lead, trail, over } = top;
+		const place: Place = {
+			axis: "x",
+			across: atStart,
+			offset: 0,
+			...(topClips
+				? { box: "content-box", start: 0, end: 0 }
+				: { box: "border-box", start: lengthOf(lead), end: lengthOf(trail) }),
+		};
+		const inside = {
+			...place,
+			offset: lengthOf(lead),
+			endOffset: lengthOf(trail),
+		};
+		return [
+			...sideLayers({ ...NO_PIECES, lead, trail }, place, "top", keep),
+			...sideLayers(over, inside, "top-before", keep),
+			...sideLayers({ ...top, lead: null, trail: null }, place, "top", keep),
+		];
+	};
 	const sideLayersOf = ({ edge, side, tiled }: (typeof sides)[number]) => {
 		const start = above + lengthOf(side.lead) - padding.top;
 		const end = lengthOf(side.trail) - padding.bottom;
@@ -374,7 +390,7 @@ function uprightRule(
 			`bottom: ${insets.bottom}px`,
 			`padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px`,
 		],
-		[...topLayers, ...sides.flatMap(sideLayersOf)],
+		[...topLayers(), ...sides.flatMap(sideLayersOf)],
 	);
 }
 
@@ -560,13 +576,7 @@ function titleBarRules(
 		start: 0,
 		end: 0,
 	};
-	const sideOf = (rest: Partial<Side>): Side => ({
-		lead: null,
-		trail: null,
-		fills: [],
-		between: [],
-		...rest,
-	});
+	const sideOf = (rest: Partial<Side>): Side => ({ ...NO_PIECES, ...rest });
 	const draw = (side: Side | null, name: string, at = place) =>
 		background(side && title ? sideLayers(side, at, name, keep) : []);
 	const lean = title?.lean ?? 0;
@@ -829,21 +839,15 @@ const modalResetRules = (window: string): string[] => [
 /**
  * The model's checks for one kind of window. They compare the whole model with
  * Scriptoscope's drawing. A window that hides the title its frame has is drawn
- * without the title's art, so none of them holds for its page as exact. Nor do
- * they where its sides reach over a top that the page draws with no title bar.
+ * without the title's art, so none of them holds for its page as exact.
  */
 export function checksOf(model: WindowModel, kind: WindowKind): Check[] {
 	const titled = [model.active, model.inactive].some(
 		(state) => state?.top.title,
 	);
-	const covered = [model.active, model.inactive].some(
-		(state) => state?.top.before?.lead || state?.top.before?.trail,
-	);
-	if (kind.titleBar || !(titled || covered)) return model.checks;
+	if (kind.titleBar || !titled) return model.checks;
 	return model.checks.map((check) => ({
-		reason: titled
-			? "it has a title, and its window shows none"
-			: "its upright sides reach over its top side",
+		reason: "it has a title, and its window shows none",
 		...check,
 		status: "approximate",
 	}));
@@ -976,8 +980,9 @@ export function frameRules(
 			({ collapsed }) => collapsed?.inactive,
 		);
 	} else if (titleBar) {
-		add(".collapsed", "active", ({ active }) => active);
-		add(".collapsed.inactive", "inactive", ({ inactive }) => inactive);
+		const shut = (state: FrameState | null) => state && rolledUp(state);
+		add(".collapsed", "active", ({ active }) => shut(active));
+		add(".collapsed.inactive", "inactive", ({ inactive }) => shut(inactive));
 	}
 	return {
 		reset: [

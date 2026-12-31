@@ -15,7 +15,7 @@ import { FRAME_SIZES, type FrameSamples, sampleWindow } from "../sample.ts";
 import {
 	withBoxPieces,
 	withTallSides,
-	withWindowType,
+	withTallSidesUntitled,
 } from "../testing/sources.ts";
 import {
 	type SyntheticCell,
@@ -1405,22 +1405,7 @@ describe("fitWindow", () => {
 	});
 
 	it("draws the upright sides over a bar with no title", () => {
-		const untitled = withWindowType(
-			withTallSides(source),
-			"document-window",
-			(type) => ({
-				...type,
-				edges: type.edges && {
-					...type.edges,
-					top: [
-						{ at: 0, part: "part-0" },
-						{ at: 3, part: "part-1" },
-						{ at: 168, part: "part-11" },
-						{ at: 171, part: "part-1" },
-					],
-				},
-			}),
-		);
+		const untitled = withTallSidesUntitled(source);
 		const { active, checks } = fitWindow(untitled, "document-window", null);
 		expect(active?.top.title).toBeNull();
 		expect(checks).toEqual([EXACT, EXACT]);
@@ -1428,6 +1413,16 @@ describe("fitWindow", () => {
 			lead: { length: 5 },
 			trail: { length: 5 },
 		});
+	});
+
+	it("draws a bar with no title without the upright sides where it is rolled up", () => {
+		// The page draws such a bar anew, and not as it is open.
+		const { checks } = fitWindow(
+			withTallSidesUntitled(source),
+			"document-window",
+			"collapsed-side-utility",
+		);
+		expect(checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
 	});
 
 	it("says why a window fits worse without a box than the whole one does", () => {

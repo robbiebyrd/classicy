@@ -17,6 +17,7 @@ import {
 	withBoxPieces,
 	withoutElements,
 	withTallSides,
+	withTallSidesUntitled,
 } from "../testing/sources.ts";
 import {
 	checksOf,
@@ -954,6 +955,37 @@ describe("frameRules on a frame with no title", () => {
 		expect(read(`.active${control("close")}:active`)).toBeDefined();
 	});
 
+	it("draws the upright sides' ends over a top side with no title", () => {
+		const tall = fitWindow(
+			withTallSidesUntitled(source),
+			"document-window",
+			null,
+		);
+		const { lead, trail, before } = tall.active?.top ?? {};
+		const top = [
+			`${url(lead?.image)} 0 0 no-repeat border-box`,
+			`${url(trail?.image)} 100% 0 no-repeat border-box`,
+			`${url(before?.lead?.image)} 3px 0 no-repeat border-box`,
+			`${url(before?.trail?.image)} calc(100% - 3px) 0 no-repeat border-box`,
+			url(before?.fills[0].image),
+		].join(", ");
+		for (const kind of [DOCUMENT, DIALOG]) {
+			const { scheme } = frameRules(tall, SCOPE, kind, new ArtStore());
+			const read = reader(scheme, kind);
+			for (const state of ["", ".inactive"])
+				expect(read(`${state}::after`)?.background?.at(-1)).toContain(
+					state === "" ? top : " 3px 0 no-repeat border-box",
+				);
+		}
+		// Rolled up, the window has no upright sides.
+		const { scheme } = frameRules(tall, SCOPE, DOCUMENT, new ArtStore());
+		for (const state of [".collapsed", ".collapsed.inactive"]) {
+			const drawn = reader(scheme, DOCUMENT)(`${state}::after`)?.background;
+			expect(drawn?.at(-1)).toContain("100% 0 no-repeat border-box");
+			expect(drawn?.at(-1)).not.toContain("3px 0 no-repeat");
+		}
+	});
+
 	it("draws no title group on a window whose title bar is hidden", () => {
 		const { scheme } = frameRules(model, SCOPE, DIALOG, new ArtStore());
 		const read = reader(scheme, DIALOG);
@@ -1274,24 +1306,6 @@ describe("checksOf", () => {
 		expect(checksOf({ ...model, checks: [known] }, DIALOG)).toEqual([
 			{ ...known, status: "approximate" },
 		]);
-	});
-
-	it("calls a frame approximate where its sides reach over a top with no bar", () => {
-		const { active } = dialog;
-		if (!active?.top.before || !active.top.lead) throw new Error("no top");
-		const before = { ...active.top.before, lead: active.top.lead };
-		const covered = {
-			...dialog,
-			active: { ...active, top: { ...active.top, before } },
-		};
-		const checks = checksOf(covered, DIALOG);
-		expect(checks.length).toBeGreaterThan(0);
-		for (const { status, reason } of checks)
-			expect([status, reason]).toEqual([
-				"approximate",
-				"its upright sides reach over its top side",
-			]);
-		expect(checksOf(covered, DOCUMENT)).toEqual(dialog.checks);
 	});
 
 	it("leaves the checks of any other frame as they are", () => {
