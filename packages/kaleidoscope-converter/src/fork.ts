@@ -78,10 +78,10 @@ function claimedColors(type: number, data: Uint8Array): number {
 	let table = 0;
 	if (type === PPAT) {
 		const map = patternMap(data);
-		// The end of the pixel map's record, and direct colors, which need no table.
-		if (map === null || map + 46 > data.length) return 0;
-		if ([16, 32].includes(int16At(data, map + 32))) return 0;
-		table = viewOf(data).getUint32(map + 42);
+		// Direct colors need no table.
+		if (map === null || [16, 32].includes(int16At(data, map + 32))) return 0;
+		// Its reader takes a place that is cut off for a 0, the resource's start.
+		if (map + 46 <= data.length) table = viewOf(data).getUint32(map + 42);
 		if (table + 8 > data.length) return 0;
 	} else if (!COLOR_TABLES.includes(type)) return 0;
 	return Math.max(0, int16At(data, table + 6) + 1);
