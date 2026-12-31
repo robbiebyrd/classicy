@@ -186,6 +186,21 @@ describe("plainFork", () => {
 		expect(code(patternColors(32_768).slice(0, 85), "ppat")).toBe("no error");
 	});
 
+	it("reads a pattern that ends before its table's place as Scriptoscope does", () => {
+		// Its map lies outside it, so the table's place is a 0: the table is read
+		// from the pattern's start, and claims the number at 6.
+		const data = new Uint8Array(8);
+		const view = new DataView(data.buffer);
+		view.setInt16(0, 1);
+		view.setUint32(2, 9_000);
+		view.setInt16(6, 32_767);
+		const code = (count: number) =>
+			codeOf(() => plainFork(sharedFork(data, count, 256, "ppat")));
+		const most = MAX_FORK_COLORS / 32_768;
+		expect(code(most)).toBe("no error");
+		expect(code(most + 1)).toBe("too-large");
+	});
+
 	it("reads a size that is cut off as Scriptoscope does", () => {
 		// The width's low byte is missing, which its reader takes for a 0.
 		const large = [0, 0, 32_767, 32_767];
