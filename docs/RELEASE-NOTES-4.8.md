@@ -474,6 +474,7 @@ tall as the row:
   resizable={false}
   scrollable={false}
   initialSize={[0, 0]}
+  minimumSize={[0, 0]}
 >
   {tools}
 </ClassicyWindow>
@@ -488,12 +489,15 @@ tall as the row:
   resizable={false}
   scrollable={false}
   initialSize={[0, 0]}
+  minimumSize={[0, 0]}
 >
   {tools}
 </ClassicyWindow>
 ```
 
-Let the contents size the window, as `initialSize={[0, 0]}` does here. In a
+Let the contents size the window, as `initialSize={[0, 0]}` and
+`minimumSize={[0, 0]}` do here. Without the second a window is at least 300
+pixels wide, since `minimumSize` is `[300, 0]` when you leave it out. In a
 window of a fixed width the bar takes its 10 pixels (Platinum's) from the
 contents. Keep `title`: it still names the window.
 

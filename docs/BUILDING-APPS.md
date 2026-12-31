@@ -559,12 +559,17 @@ content decide. These are the combinations you will use most:
 initialSize={[400, 300]}        // fixed
 initialSize={["75%", "75%"]}    // proportional to the viewport
 initialSize={["45%", 0]}        // proportional width, height from content
-initialSize={[0, 0]}            // both from content (tool palettes)
+initialSize={[0, 0]}            // both from content (tool palettes);
+minimumSize={[0, 0]}            // the two go together
 initialPosition={["center", "center"]}
 ```
 
-Those are only where the window starts. After that, the person using the
-desktop decides, and Classicy remembers:
+A window is never smaller than its `minimumSize`, which is `[300, 0]` when you
+leave it out: 300 pixels wide at least. A palette narrower than that needs
+`minimumSize={[0, 0]}`, or part of it is empty.
+
+The size and place are only where the window starts. After that, the person
+using the desktop decides, and Classicy remembers:
 
 - A window is drawn where it was left, as far as a drag could have put it.
   That includes past an edge of the desktop and under the menu bar. (Mac OS
