@@ -792,6 +792,14 @@ $platinum-gray-fallbacks: (
     }
   }
 
+  // The grow box is the corner between the scroll bars. The base sheet reaches
+  // it across a document window's ring of face, which this frame has not: two
+  // pixels less, the groove and a line, or it would lie on both end arrows.
+  > .classicyWindowResizer {
+    width: calc(var(--window-scrollbar-size) + #{$px} + #{$px});
+    height: calc(var(--window-scrollbar-size) + #{$px} + #{$px});
+  }
+
   // The frame's drag edges are the frame's own width, so they never cover
   // the boxes that sit against it.
   > .classicyWindowFrameEdge-top,

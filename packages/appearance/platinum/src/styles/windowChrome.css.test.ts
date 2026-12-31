@@ -93,6 +93,7 @@ const { window: W, utilityTitleBar: DOTS } = platinum.defaults.measurements;
 const LENGTHS: Record<string, number> = {
 	"--window-border-size": W.borderSize,
 	"--window-control-size": W.controlSize,
+	"--window-scrollbar-size": W.scrollbarSize,
 	"--window-title-bar-height": W.titleBarHeight,
 	"--window-utility-title-bar-height": W.utilityTitleBarHeight,
 	"--control-frame-width": W.borderSize * 2,
@@ -1561,6 +1562,25 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 	);
 	const contents = lazy(() => rule(`${WINDOID} > .classicyWindowContents`));
 
+	// 8.5's references show no floating window with a grow box.
+	it("keeps its grow box to the corner of its scroll bars, off their arrows", () => {
+		const grow = {
+			...ruleOf(base, ".classicyWindow .classicyWindowResizer"),
+			...rule(`${WINDOID} > .classicyWindowResizer`),
+		};
+		// From the window's border to the bars: the bevel, the groove, a line.
+		const toBars =
+			px(frame().padding) +
+			px(contents().margin) +
+			px(split(contents().border, " ")[0]);
+		expect(toBars).toBe(3 * B);
+		for (const [side, length] of [
+			["right", "width"],
+			["bottom", "height"],
+		])
+			expect(px(grow[side]) + px(grow[length])).toBe(toBars + W.scrollbarSize);
+	});
+
 	/**
 	 * The top of a `w`-wide floating window, as the sheet draws it, down to
 	 * the contents' border: a close box at the left and `rightBoxes` boxes at
@@ -2461,6 +2481,16 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 			".classicyWindow .classicyWindowResizerDimmed::before",
 		])
 			expect(() => ruleOf(base, selector), selector).toThrow(/no rule/);
+	});
+
+	it("leaves the arrow under the grow box's line what is pressed there", () => {
+		// The line lies on the last column of the right arrow, whose own it is.
+		expect(
+			ruleOf(base, ".classicyWindow .classicyWindowResizer::before").left,
+		).toBe("calc(var(--window-border-size) * -1)");
+		expect(rule(".classicyWindow .classicyWindowResizer::before")).toEqual({
+			"pointer-events": "none",
+		});
 	});
 
 	it("draws the grow box flat, the bars' #555555 lines along its top and left", () => {

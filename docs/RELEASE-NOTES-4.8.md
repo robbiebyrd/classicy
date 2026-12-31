@@ -182,6 +182,8 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
   and its grow box grows with them. Check a palette that was laid out around
   the thinner bars. A theme whose `scrollbar.smallSize` is 7 has the old
   thickness; `scrollBarSize="normal"` gives a window the normal bars.
+- **A utility window's grow box no longer covers a part of its scroll arrows.**
+  It is two pixels smaller each way, the corner between the two bars.
 - **The Finder's windows can become pop-up windows.** Their View menu has the
   two new commands, and one let go with the pointer in the desktop's last 20
   pixels docks there, closed to its tab, where it used to stay where it was
