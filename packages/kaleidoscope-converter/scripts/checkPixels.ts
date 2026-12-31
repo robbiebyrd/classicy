@@ -22,19 +22,17 @@ import {
 	type Rect,
 } from "../src/pixels.ts";
 import type { SchemeSource } from "../src/read.ts";
-import {
-	BOX_ROLES,
-	type BoxRole,
-	type FrameSamples,
-	sampleAnyWindow,
-} from "../src/sample.ts";
+import { BOX_ROLES, type BoxRole, type FrameSamples } from "../src/sample.ts";
 import { CHECK_FILLS, FILL_THICKNESS } from "./host/checkFills.ts";
 import {
 	type BrowserName,
+	boxesOf,
 	chosenParts,
 	controlsQuery,
 	convertFile,
 	type Host,
+	isBehind,
+	isRolledUp,
 	openHost,
 	REFERENCE_SCHEME,
 	requireBuiltCore,
@@ -216,32 +214,6 @@ function sayState(
 	return different;
 }
 
-/**
- * Scriptoscope's drawings of a window that lacks some boxes. One with no
- * collapsed form is drawn from its open one: Kaleidoscope draws it so.
- */
-function samplesOf(
-	source: SchemeSource,
-	row: WindowRow,
-	state: WindowState,
-	lacks: readonly BoxRole[] = [],
-): FrameSamples | null {
-	const { windowType, collapsedType } = row;
-	const types = source.loaded.manifest.windowTypes;
-	const rollsUp =
-		state === "collapsed" && collapsedType !== null && !types[collapsedType];
-	const samples = rollsUp ? null : windowSamples(source, row, state);
-	if (samples ? lacks.length === 0 : !rollsUp) return samples;
-	const sampled = sampleAnyWindow(
-		source,
-		samples?.typeName ?? windowType,
-		samples?.state ?? "active",
-		state === "collapsed",
-		lacks,
-	);
-	return sampled && "samples" in sampled ? sampled.samples : null;
-}
-
 /** The boxes that the page's window has no element for. */
 async function missingBoxes(page: Page): Promise<BoxRole[]> {
 	const shown = await page
@@ -250,25 +222,6 @@ async function missingBoxes(page: Page): Promise<BoxRole[]> {
 			boxes.map((box) => box.getAttribute("data-classicy-control")),
 		);
 	return BOX_ROLES.filter((role) => !shown.includes(role));
-}
-
-/**
- * The boxes that a window's page asks for: those of its active frame, since
- * Scriptoscope names none in an inactive one, and the collapse box that the page
- * rolls it up with, which the sheet hides where the frame has no place for it.
- */
-function boxesOf(
-	source: SchemeSource,
-	row: WindowRow,
-	state: WindowState,
-): BoxRole[] {
-	const shown = state === "inactive" ? "active" : state;
-	const widgets = samplesOf(source, row, shown)?.a.widgets ?? [];
-	return BOX_ROLES.filter(
-		(role) =>
-			widgets.some((widget) => widget.role === role) ||
-			(state === "collapsed" && role === "collapse"),
-	);
 }
 
 interface ShownWindow extends Compared {
@@ -313,32 +266,29 @@ async function checkWindowAt(
 	source: SchemeSource,
 	row: WindowRow,
 	state: WindowState,
-	samples: FrameSamples,
 	size: readonly [width: number, height: number],
 	extra: Record<string, string>,
 	name: string,
 	keep: boolean,
 ): Promise<ShownWindow> {
 	const [width, height] = size;
-	const boxes = boxesOf(source, row, state).join(",");
-	const page = await host.page(
-		windowQuery(row, state, size, samples, { boxes, ...extra }),
-	);
+	const page = await host.page(windowQuery(source, row, state, size, extra));
 	try {
-		const drawn = samplesOf(source, row, state, await missingBoxes(page));
+		const drawn = windowSamples(source, row, state, await missingBoxes(page));
 		if (!drawn) throw new Error(`${name} has no drawing`);
 		const [titleWidth, wholeWidth] = await titleWidths(page);
 		const { image, insets, titleRect } = drawn.compose(width, height, {
 			titleWidthPx: wholeWidth,
 		});
-		const cutsAlike = titleWidth === titleRect.w;
+		// A page with no title cuts none, though a frame can have a place for one.
+		const cutsAlike = wholeWidth === 0 || titleWidth === titleRect.w;
 		if (!cutsAlike)
 			say(
 				`  ${name}: the title is ${titleWidth}px wide in the page, not ${titleRect.w}px`,
 			);
 		const box = await boxOf(page, TARGET);
 		// The window in front can lie over one whose frame is very wide.
-		if (state === "inactive")
+		if (isBehind(state))
 			await page.addStyleTag({
 				content: ".classicyWindow.active { visibility: hidden; }",
 			});
@@ -347,14 +297,13 @@ async function checkWindowAt(
 				x: insets.left,
 				y: insets.top,
 				w: width,
-				h: state === "collapsed" ? 0 : height,
+				h: isRolledUp(state) ? 0 : height,
 			},
 			titleRect,
 		];
 		const shown = await shoot(page, box);
 		const result = compare({ name, shown, reference: image, masks }, keep);
-		if (state === "collapsed")
-			return { ...result, fits: cutsAlike, titleWidth };
+		if (isRolledUp(state)) return { ...result, fits: cutsAlike, titleWidth };
 
 		const end = await page.locator(TARGET).evaluate((target) => {
 			const inside = target.querySelectorAll(
@@ -390,7 +339,7 @@ async function checkWindow(
 	keep: boolean,
 ): Promise<number | null> {
 	const row = windowRow(part);
-	const samples = row && samplesOf(source, row, state);
+	const samples = row && windowSamples(source, row, state);
 	if (!row || !samples) return null;
 	const titled = row.kind?.titleBar && samples.a.titleRect.w > 0;
 	const sizes = CHECK_SIZES.map(([width, height]) => `${width}x${height}`);
@@ -405,7 +354,6 @@ async function checkWindow(
 					source,
 					row,
 					state,
-					samples,
 					size,
 					{ title },
 					name,
@@ -425,7 +373,6 @@ async function checkWindow(
 			source,
 			row,
 			state,
-			samples,
 			size,
 			{ title: LONG_TITLE },
 			`${part}-${state}-long-title-${sizes[2]}`,
@@ -465,6 +412,7 @@ async function checkPopup(
 	const { insets, titleRect } = state;
 	const plate = plateWidth(tab);
 	const caps = tab.end - tab.left - plate;
+	const boxes = boxesOf(source, POPUP_ROW, "active").join(",");
 	const topOf = (image: Image) =>
 		crop(image, { x: 0, y: 0, w: image.width, h: insets.top });
 	const tabRect = (titleWidth: number): Rect => ({
@@ -495,11 +443,11 @@ async function checkPopup(
 					const name = `${width}x${height}-${TAB_TITLES.indexOf(title)}-${icon}`;
 					const page = await host.page(
 						windowQuery(
+							source,
 							POPUP_ROW,
 							closed ? "collapsed" : "active",
 							size,
-							samples,
-							{ title, icon },
+							{ title, icon, boxes },
 						),
 					);
 					try {
@@ -602,24 +550,13 @@ async function checkWindowForms(
 		sizes: readonly (readonly [number, number])[],
 		extra: Record<string, string>,
 	) => {
-		const samples = samplesOf(source, row, state);
-		if (!samples) return;
+		if (!windowSamples(source, row, state)) return;
 		const results: ShownWindow[] = [];
 		const names = sizes.map(([width, height]) => `${width}x${height}`);
 		for (const [i, size] of sizes.entries()) {
 			const name = `${FORMS_PART}-${state}-${form.replaceAll('"', "")}-${names[i]}`;
 			results.push(
-				await checkWindowAt(
-					host,
-					source,
-					row,
-					state,
-					samples,
-					size,
-					extra,
-					name,
-					keep,
-				),
+				await checkWindowAt(host, source, row, state, size, extra, name, keep),
 			);
 		}
 		sayState(`${FORMS_PART} ${state}, ${form}`, status, names, results);
@@ -636,13 +573,12 @@ async function checkWindowForms(
 			header,
 		});
 
-	const samples = samplesOf(source, row, "active");
-	if (!samples) return wrong;
+	if (!windowSamples(source, row, "active")) return wrong;
 	for (const icon of ["off", "on"]) {
 		const extra = { title: "A title that only just fits", icon };
 		const [width, height] = CHECK_SIZES[3];
 		const page = await host.page(
-			windowQuery(row, "active", [width, height], samples, extra),
+			windowQuery(source, row, "active", [width, height], extra),
 		);
 		let free: number;
 		try {
@@ -691,17 +627,16 @@ async function checkBoxes(
 	part: string,
 ): Promise<number> {
 	const row = windowRow(part);
-	const open = row && samplesOf(source, row, "active");
+	const open = row && windowSamples(source, row, "active");
 	if (!row?.kind?.titleBar || !open) return 0;
 	let wrong = 0;
 	for (const state of ["active", "collapsed"] as const) {
 		if (state === "collapsed" && row.collapsedType === null) continue;
-		const samples = samplesOf(source, row, state) ?? open;
+		const samples = windowSamples(source, row, state) ?? open;
 		const met: string[] = [];
 		for (const [title, size] of BOX_WINDOWS) {
-			const boxes = boxesOf(source, row, state).join(",");
 			const page = await host.page(
-				windowQuery(row, state, size, samples, { title, boxes }),
+				windowQuery(source, row, state, size, { title }),
 			);
 			try {
 				for (const { role } of samples.a.widgets) {
@@ -743,17 +678,16 @@ async function checkLacking(
 	keep: boolean,
 ): Promise<number> {
 	const row = windowRow(part);
-	const open = row && samplesOf(source, row, "active");
+	const open = row && windowSamples(source, row, "active");
 	if (!row?.kind?.titleBar || !open) return 0;
 	const boxes = boxesOf(source, row, "active");
 	let wrong = 0;
 	for (let choice = 0; choice < 2 ** boxes.length - 1; choice++) {
 		const kept = boxes.filter((_, i) => choice & (1 << i));
 		for (const state of WINDOW_STATES) {
-			const samples = samplesOf(source, row, state);
+			if (!windowSamples(source, row, state)) continue;
 			// The page rolls a window up with its collapse box.
-			if (!samples || (state === "collapsed" && !kept.includes("collapse")))
-				continue;
+			if (isRolledUp(state) && !kept.includes("collapse")) continue;
 			const form = `boxes ${kept.join("+") || "none"}`;
 			const results: ShownWindow[] = [];
 			for (const [title, size] of BOX_WINDOWS)
@@ -763,7 +697,6 @@ async function checkLacking(
 						source,
 						row,
 						state,
-						samples,
 						size,
 						{ title, boxes: kept.join(",") },
 						`${part}-${state}-${form.replace(" ", "-")}-${size.join("x")}`,
@@ -927,7 +860,7 @@ async function checkZoomBoxes(
 				continue;
 			}
 			const page = await host.page(
-				windowQuery(row, "active", GESTURE_SIZE, samples, {
+				windowQuery(source, row, "active", GESTURE_SIZE, {
 					zoom: cell.replace("Pressed", ""),
 				}),
 			);
@@ -983,10 +916,10 @@ async function checkGestures(
 	source: SchemeSource,
 ): Promise<number> {
 	const row = windowRow(GESTURE_PART);
-	const samples = row && samplesOf(source, row, "active");
+	const samples = row && windowSamples(source, row, "active");
 	if (!row || !samples) return 0;
 	const page = await host.page(
-		windowQuery(row, "active", GESTURE_SIZE, samples),
+		windowQuery(source, row, "active", GESTURE_SIZE),
 	);
 	let wrong = 0;
 	const hold = (gesture: string, holds: boolean, seen: string) => {
@@ -1070,7 +1003,7 @@ async function checkGestures(
 		if (has("collapse")) {
 			await press("collapse");
 			const shut = await windowAtRest(page);
-			const frame = samplesOf(source, row, "collapsed") ?? samples;
+			const frame = windowSamples(source, row, "collapsed") ?? samples;
 			const { insets } = frame.a;
 			const height = insets.top + insets.bottom;
 			// A scheme can give a window that is rolled up other sides.

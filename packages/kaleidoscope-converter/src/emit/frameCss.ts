@@ -6,6 +6,7 @@ import {
 	type FrameState,
 	type LackingFrames,
 	type Run,
+	rolledUp,
 	type Side,
 	type TopSide,
 	tiledFill,
@@ -289,6 +290,8 @@ function lengthened(side: Side, fill: Fill, atLead: number, atTrail: number) {
 		trail: longer(side.trail, atTrail, true),
 	};
 }
+
+const NO_PIECES: Side = { lead: null, trail: null, fills: [], between: [] };
 
 /** Two runs as one. */
 export function joined(first: Run | null, second: Run | null): Run | null {
@@ -666,13 +669,7 @@ function titleBarRules(
 		start: 0,
 		end: 0,
 	};
-	const sideOf = (rest: Partial<Side>): Side => ({
-		lead: null,
-		trail: null,
-		fills: [],
-		between: [],
-		...rest,
-	});
+	const sideOf = (rest: Partial<Side>): Side => ({ ...NO_PIECES, ...rest });
 	const draw = (side: Side | null, name: string, at = place) =>
 		background(side && title ? sideLayers(side, at, name, keep) : []);
 	const lean = title?.lean ?? 0;
@@ -1004,6 +1001,10 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 			]
 		: [rule(window, [BAR], "display: none")]),
 	rule(window, [CONTENTS], "border: 0", "box-shadow: none"),
+	// The core hides the contents of a rolled up window, whose box is higher here
+	// than Platinum's by the frame's bottom side. Platinum's rule for the contents
+	// of an inactive window would show them there.
+	...(titleBar ? [rule(window, [`.collapsed${CONTENTS}`], "opacity: 0")] : []),
 ];
 
 /** Takes away what Platinum paints on the parts of a modal window only. */
@@ -1165,8 +1166,11 @@ export function frameRules(
 			({ collapsed }) => collapsed?.inactive,
 		);
 	} else if (titleBar) {
-		add(".collapsed", "active", ({ active }) => active);
-		add(".collapsed.inactive", "inactive", ({ inactive }) => inactive);
+		// A side bar's window keeps its sides: they are the bar's two ends.
+		const shut = (state: FrameState | null) =>
+			state && (isSideTitled(kind) ? state : rolledUp(state));
+		add(".collapsed", "active", ({ active }) => shut(active));
+		add(".collapsed.inactive", "inactive", ({ inactive }) => shut(inactive));
 	}
 	return {
 		reset: [

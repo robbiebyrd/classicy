@@ -224,6 +224,11 @@ pop-up window, small scroll bars and pairs of scroll arrows are unchecked
 [for a reason of their own](#five-parts-a-window-can-ask-for). All of these may
 be right, but only you can tell: look at them in the running desktop.
 
+Look twice where the report says the art "is stretched whole". Some older
+schemes have push buttons or a tab pane with no note of where their pictures
+are cut. Kaleidoscope had a default for these, whose values we don't know. So
+the whole picture is stretched, and its thin outline can become a wide band.
+
 **When to use `--strict`.** Expect approximate parts: a real scheme often has
 [many of them](#limits). Some differ by a few pixels, and others lack a state
 the artist left out. `--strict` is for a script that must stop when a scheme
@@ -257,6 +262,9 @@ and is checked like the rest. These are not counted as a difference:
 - Two forms that few schemes have. Without art for it, a bevel button in its
   mixed state uses the art for "on", and a disclosure triangle that points
   left stays Platinum's.
+- The label of a button whose art names no color for it. It is white on a dark
+  face and black on a light one, or a gray when the button is disabled, by the
+  rule Scriptoscope has for such a bevel button.
 - Forms that Kaleidoscope had no art for. The disclosure triangles that point
   up and down, and the corner where two scroll bars meet, stay Platinum's.
 
@@ -353,13 +361,25 @@ Know these before you rely on a converted look:
 - **A status bar's pattern can be out of step.** The one along the bottom of a
   window can start the scheme's pattern at another place than the strip at the
   top does.
+- **Set the text color wherever you paint a background.** On a dialog, a tab
+  pane or a header band your app's words take the scheme's text color, which
+  can be white. If you paint a light box of your own there and set no `color`
+  on it, those words can vanish. The converter cannot see such a box. Two
+  places keep black words, so give those a light color: a window with a
+  `backgroundColor`, and the title of a `ClassicyControlGroup` whose
+  `backgroundColor` is written out, such as `#fff`.
+- **Disabled words can be faint.** They keep Classicy's middle gray on every
+  background, and a scheme whose dialogs, panes or lists are a middle tone
+  hardly shows it.
 - **A window may show a box that it lacks.** Some of Classicy's windows have
   no close, zoom or collapse box. Where the scheme has a piece of the title bar
   for each box, the bar is drawn without it. Where the boxes are part of the bar
-  itself, Kaleidoscope showed them on every window, and so does the package: a
-  press on one that the window lacks does nothing. The report names those
-  boxes. A frame can also match with all its boxes and not without one; the
-  report then says which box is missing.
+  itself, or of a side of the frame that reaches up into it, Kaleidoscope showed
+  them on every window, and so does the package: a press on one that the window
+  lacks does nothing. The report names those boxes, and says so where a window
+  shows one only while it is open, or only while it is rolled up. A frame can
+  also match with all its boxes and not without one; the report then says which
+  box is missing.
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.
 - **Firefox before version 121** shows the plain form of a few states: a mixed

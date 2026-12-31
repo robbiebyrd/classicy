@@ -18,6 +18,7 @@ import {
 	withBoxPieces,
 	withoutElements,
 	withTallSides,
+	withTallSidesUntitled,
 } from "../testing/sources.ts";
 import {
 	type SyntheticSpec,
@@ -57,6 +58,7 @@ const TITLE = `${BAR} .classicyWindowTitle`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
 const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
+const CONTENTS = " > .classicyWindowContents";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
 const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
@@ -453,6 +455,52 @@ describe("frameRules on a document window", () => {
 			expect(read(`${state}::after`)).toEqual({ content: ["none"] });
 			expect(read(`${state}${BAR}`)).toBeUndefined();
 		}
+	});
+
+	it("hides the contents of a window that is rolled up, in front or not", () => {
+		// Platinum shows those of an inactive window, by a rule that would win over
+		// the core's. No state of the scheme's own may show them again.
+		const utility: WindowKind = {
+			selector: ".classicyWindow.classicyWindowUtility",
+			titleBar: true,
+		};
+		for (const window of [model, { ...model, collapsed: null }])
+			for (const kind of [DOCUMENT, utility, MOVABLE_MODAL]) {
+				const { reset, scheme } = frameRules(
+					window,
+					SCOPE,
+					kind,
+					new ArtStore(),
+				);
+				expect(reader(reset, kind)(`.collapsed${CONTENTS}`)).toEqual({
+					opacity: ["0"],
+				});
+				for (const [selector, { opacity }] of parse(scheme))
+					expect(
+						selector.includes("Contents") ? opacity : undefined,
+					).toBeUndefined();
+			}
+		// A kind with no title bar does not roll up.
+		expect(
+			frameRules(dialog, SCOPE, DIALOG, new ArtStore()).reset,
+		).not.toContain(".collapsed");
+	});
+
+	it("draws a rolled up window behind another from the inactive open frame", () => {
+		const { scheme } = frameRules(
+			{ ...model, collapsed: null },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		const lit = url(active().bottom?.lead?.image);
+		const dimmed = url(model.inactive?.bottom?.lead?.image);
+		expect(dimmed).not.toBe(lit);
+		expect(read(".collapsed::before")?.background[0]).toContain(lit);
+		expect(read(".collapsed.inactive::before")?.background[0]).toContain(
+			dimmed,
+		);
 	});
 
 	it("draws an inactive window as the active one where the scheme has no art for it", () => {
@@ -862,6 +910,80 @@ describe("frameRules on a window that lacks boxes", () => {
 		}
 	});
 
+	it("comes after the rules of every window in the same state, which weigh the same", () => {
+		const { scheme } = frameRules(
+			fitWindow(withBoxPieces(source), "document-window", COLLAPSED),
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const start = `${SCOPE} ${DOCUMENT.selector}`;
+		const written = [...scheme.matchAll(/([^{}]+)\{/g)].map(([, selectors]) => {
+			const rest = selectors.trim().slice(start.length);
+			const [classes] = rest.match(/^[.\w]*/) ?? [""];
+			return {
+				state: classes.replace(".active", ""),
+				lacks: rest.slice(classes.length).startsWith(":where("),
+			};
+		});
+		for (const state of [
+			"",
+			".inactive",
+			".collapsed",
+			".collapsed.inactive",
+		]) {
+			const own = written.filter((each) => each.state === state);
+			const first = own.findIndex(({ lacks }) => lacks);
+			expect(first).toBeGreaterThan(0);
+			expect(own.slice(first).every(({ lacks }) => lacks)).toBe(true);
+		}
+	});
+
+	it("keeps room for the fixed pieces that only a window without a box has", () => {
+		const { before } = active().top;
+		if (!before) throw new Error("no title");
+		const [fill] = before.fills;
+		const parted: FrameState = {
+			...active(),
+			top: {
+				...active().top,
+				before: {
+					...before,
+					fills: [fill, fill],
+					between: [{ image: createImage(7, 36), length: 7 }],
+				},
+			},
+		};
+		const { scheme } = frameRules(
+			{
+				...model,
+				lacking: [
+					{
+						boxes: ["close"],
+						lacks: ["close"],
+						active: parted,
+						inactive: null,
+						collapsed: null,
+					},
+				],
+			},
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const room = [...parse(scheme)]
+			.filter(([selector]) => selector.endsWith(LEFT))
+			.flatMap(([selector, { "min-width": width }]) =>
+				width ? [[selector.includes(":where("), width]] : [],
+			);
+		// Every window has the property, so that each state takes it back.
+		expect(room).toEqual([
+			[false, ["0"]],
+			[true, ["7px"]],
+			...Array(3).fill([false, ["0"]]),
+		]);
+	});
+
 	it("writes nothing more where the boxes are in fixed pieces", () => {
 		expect(rules.scheme).not.toContain(":where(");
 	});
@@ -965,6 +1087,34 @@ describe("frameRules on a frame with no title", () => {
 		expect(read(ICON)).toEqual({ display: ["none"] });
 		expect(read(control("close"))).toMatchObject({ left: ["49px"] });
 		expect(read(`.active${control("close")}:active`)).toBeDefined();
+	});
+
+	it("draws the upright sides' ends over a top side with no title", () => {
+		const tall = fitWindow(
+			withTallSidesUntitled(source),
+			"document-window",
+			null,
+		);
+		const { lead, trail, before } = tall.active?.top ?? {};
+		if (!lead || !trail || !before?.lead || !before.trail)
+			throw new Error("no ends");
+		const ends = [
+			`${url(beside(lead.image, before.lead.image))} 0 0 no-repeat border-box`,
+			`${url(beside(before.trail.image, trail.image))} 100% 0 no-repeat border-box`,
+		];
+		const top = [...ends, url(before.fills[0].image)].join(", ");
+		for (const kind of [DOCUMENT, DIALOG]) {
+			const { scheme } = frameRules(tall, SCOPE, kind, new ArtStore());
+			const read = reader(scheme, kind);
+			expect(read("::after")?.background?.at(-1)).toContain(top);
+		}
+		// Rolled up, the window has no upright sides.
+		const { scheme } = frameRules(tall, SCOPE, DOCUMENT, new ArtStore());
+		for (const state of [".collapsed", ".collapsed.inactive"]) {
+			const drawn = reader(scheme, DOCUMENT)(`${state}::after`)?.background;
+			expect(drawn?.at(-1)).toContain("100% 0 no-repeat border-box");
+			for (const end of ends) expect(drawn?.at(-1)).not.toContain(end);
+		}
 	});
 
 	it("draws no title group on a window whose title bar is hidden", () => {

@@ -27,6 +27,7 @@ import { type PartReport, partReport } from "../report.ts";
 import {
 	contentSize,
 	FRAME_SIZES,
+	fixedBoxes,
 	sampleAnyWindow,
 	type WindowStateName,
 } from "../sample.ts";
@@ -111,20 +112,37 @@ function popupModel(
 
 /**
  * What a reader is told of the boxes that a window shows though it lacks them:
- * those in a fixed piece of the bar, which Kaleidoscope drew on every window.
- * `null` where there are none.
+ * those in a fixed piece of the frame, which Kaleidoscope drew on every window.
+ * The rolled up form has pieces of its own, so a box can be fixed in one form
+ * only. `null` where there are none.
  */
 function fixedBoxesNote(
-	{ active, lacking }: WindowModel,
-	{ titleBar }: WindowKind,
-) {
-	const loose = lacking?.[0].boxes ?? [];
-	const fixed = (active?.widgets ?? [])
-		.map(({ role }) => role)
-		.filter((role) => !loose.includes(role));
-	return titleBar && fixed.length > 0
-		? `a window that lacks its ${orList(fixed)} box shows it all the same: the scheme draws it as part of the title bar`
-		: null;
+	source: SchemeSource,
+	{ windowType, collapsedType, kind }: WindowRow,
+	{ active, collapsed }: WindowModel,
+): string | null {
+	if (!kind?.titleBar || !active) return null;
+	const open = fixedBoxes(source, windowType, false);
+	// A window with no form of its own to roll up to keeps the bar it has open.
+	const shut =
+		collapsed && collapsedType ? fixedBoxes(source, collapsedType, true) : open;
+	const notes = [
+		{ boxes: open.filter((role) => shut.includes(role)), when: "" },
+		{
+			boxes: open.filter((role) => !shut.includes(role)),
+			when: " while it is open",
+		},
+		{
+			boxes: shut.filter((role) => !open.includes(role)),
+			when: " while it is rolled up",
+		},
+	]
+		.filter(({ boxes }) => boxes.length > 0)
+		.map(
+			({ boxes, when }) =>
+				`a window that lacks its ${orList(boxes)} box shows it all the same${when}: the scheme draws it as part of the title bar`,
+		);
+	return notes.length > 0 ? notes.join("; ") : null;
 }
 
 /**
@@ -166,7 +184,7 @@ function convertWindow(
 	// A type that the scheme names and draws in no state.
 	if (!model.active && !model.builtIn) return noArt();
 	const report = partReport(part, checksOf(model, kind));
-	const note = fixedBoxesNote(model, kind);
+	const note = fixedBoxesNote(source, row, model);
 	const noted = note
 		? { ...report, reason: [report.reason, note].filter(Boolean).join("; ") }
 		: report;

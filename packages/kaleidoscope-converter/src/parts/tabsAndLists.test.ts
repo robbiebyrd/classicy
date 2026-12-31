@@ -457,6 +457,21 @@ describe("the tabs, their pane and the header band", () => {
 		});
 	});
 
+	it("says that art without a slice record is stretched whole", async () => {
+		const result = await convert(
+			withForm(-9977, ({ image, element }) => ({
+				image,
+				element: { ...element, slice: null },
+			})),
+		);
+		expect(reportOf(result, "tabs.pane")).toEqual({
+			part: "tabs.pane",
+			status: "unchecked",
+			reason:
+				"Scriptoscope has no drawing to check it against; its art does not say how it is cut, so it is stretched whole",
+		});
+	});
+
 	it("gives a scroll arrow's glyph the color of its tab's text", () => {
 		for (const [side, edge] of [
 			["Left", "end"],
@@ -635,6 +650,42 @@ describe("the tabs, their pane and the header band", () => {
 		expect(inheritingIn(onDark, PANE)).toEqual([
 			wordsIn(PANE, [...WORDS, LINKS]),
 		]);
+	});
+
+	it("gives the core's black words on the header band the band's text color", async () => {
+		expect(inheritingIn(converted, HEADER)).toEqual([wordsIn(HEADER)]);
+		// What keeps Platinum's face there keeps its black, a group's title too.
+		const [kept, ...others] = facesIn(converted, HEADER);
+		expect(kept.declarations).toEqual(FACES_KEPT);
+		// Not in a pane, where the scheme paints the title, nor a clear title.
+		for (const face of [
+			'.classicyControlGroupLegend:not(.classicyTabsHolder *, [style*="transparent"])',
+			".classicyTabsHolder",
+		])
+			expect(kept.selector).toContain(`${HEADER} ${face}`);
+		expect(`${kept.selector}, `).not.toContain(
+			`${HEADER} .classicyControlGroupLegend, `,
+		);
+		expect(others).toEqual([]);
+
+		// A band is dark in front, or behind: it is one element.
+		const dark = { ground: [0, 0, 0] as Rgb, text: [137, 137, 137] as Rgb };
+		for (const id of [-9567, -9568])
+			expect(
+				inheritingIn(await convert(withColors({ [id]: dark })), HEADER),
+			).toEqual([wordsIn(HEADER, [...WORDS, LINKS])]);
+
+		// No text of the scheme's: all of the core's and Platinum's stays.
+		const same: Rgb = [9, 9, 9];
+		const blind = await convert(
+			withColors({
+				[-9567]: { ground: same, text: same },
+				[-9568]: { ground: same, text: same },
+			}),
+		);
+		expect(schemeOf(HEADER, "color", blind)).toBeUndefined();
+		expect(facesIn(blind, HEADER)).toEqual([]);
+		expect(inheritingIn(blind, HEADER)).toEqual([]);
 	});
 
 	it("does not write a tab's words in the tab's own color", async () => {
@@ -1352,8 +1403,10 @@ describe("the desktop's text and the dialogs", () => {
 			for (const face of [
 				".classicyColorPickerModeList",
 				".quickTimePlayerVideoControlsHolder",
+				// A title that a host gave a plain color of its own.
+				'.classicyControlGroupLegend[style*="background-color"]:not([style*="var("], [style*="transparent"])',
 			])
-				expect(selector.split(", ")).toContain(`${parent} ${face}`);
+				expect(`, ${selector}, `).toContain(`, ${parent} ${face}, `);
 		}
 		// No color of the scheme's, and nothing to keep.
 		const blind = await convert(

@@ -7,11 +7,12 @@ import {
 	convertSource,
 } from "./convert.ts";
 import * as emitting from "./emit/packageFiles.ts";
-import { scopeOf } from "./emit/sheet.ts";
+import { ArtStore, scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
 import { fitWindow, type WindowModel } from "./models/frame.ts";
 import { PARTS } from "./parts/index.ts";
 import { checkPopupFrame } from "./parts/popupWindow.ts";
+import { convertWindows } from "./parts/windows.ts";
 import { ZOOM_BOX_ROWS } from "./parts/zoomBoxes.ts";
 import { WINDOW_ROWS } from "./parts.ts";
 import {
@@ -28,6 +29,7 @@ import { sampleWindow, type WindowStateName } from "./sample.ts";
 import {
 	flatIcon,
 	withAddedWindowType,
+	withBoxPieces,
 	withIcons,
 	withoutElements,
 	withWindowType,
@@ -609,6 +611,44 @@ describe("convertSource", () => {
 				);
 			expect(box).toContain(`url("${dataUri(image)}") 0 0 no-repeat`);
 		}
+	});
+
+	it("names the boxes in the title bar's fixed pieces for each form of the window", async () => {
+		const reasonOf = async (scheme: SchemeSource) => {
+			const { reports } = await convertWindows(scheme, "", new ArtStore());
+			return reports.find(({ part }) => part === "window.document")?.reason;
+		};
+		const reasonWith = (typeNames?: string[]) =>
+			reasonOf(withBoxPieces(source, typeNames));
+		const shown = (when: string) =>
+			`a window that lacks its close, zoom or collapse box shows it all the same while it is ${when}: the scheme draws it as part of the title bar`;
+		expect(await reasonWith()).toBeUndefined();
+		expect(await reasonWith(["collapsed-document-window"])).toBe(shown("open"));
+		expect(await reasonWith(["document-window"])).toBe(shown("rolled up"));
+
+		// The zoom box is in a fixed piece of the open form, the collapse box of both.
+		const fixed = (from: SchemeSource, typeName: string, pieces: string[]) =>
+			withWindowType(from, typeName, (type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					top: type.edges.top.map(({ at, part }) => ({
+						at,
+						part: pieces.includes(part) ? "part-1" : part,
+					})),
+				},
+			}));
+		const mixed = fixed(
+			fixed(withBoxPieces(source), "document-window", ["part-3", "part-4"]),
+			"collapsed-document-window",
+			["part-4"],
+		);
+		expect(await reasonOf(mixed)).toBe(
+			[
+				"a window that lacks its collapse box shows it all the same: the scheme draws it as part of the title bar",
+				"a window that lacks its zoom box shows it all the same while it is open: the scheme draws it as part of the title bar",
+			].join("; "),
+		);
 	});
 
 	it("calls a window approximate that hides the title its frame has", async () => {

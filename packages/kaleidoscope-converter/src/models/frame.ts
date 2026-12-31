@@ -984,6 +984,22 @@ function fitType(
 }
 
 /**
+ * An open frame as a window with no collapsed form has it rolled up: without its
+ * upright sides. A bar with a title is not drawn anew, and keeps what they draw
+ * over it.
+ */
+export function rolledUp(state: FrameState): FrameState {
+	const { top } = state;
+	const before = top.before && { ...top.before, lead: null, trail: null };
+	return {
+		...state,
+		top: top.title ? top : { ...top, before },
+		left: null,
+		right: null,
+	};
+}
+
+/**
  * Checks a window with no collapsed form rolled up, with the frame it has open.
  * Kaleidoscope looks up the open form's art for it, and draws the top and the
  * bottom side of it alone. So does Scriptoscope, and so does the page.
@@ -998,12 +1014,7 @@ function checkRolledUp(
 		const frame = state === "active" ? active : inactive;
 		const sampled = sampleAnyWindow(source, typeName, state, true, lacks);
 		return frame && sampled && "samples" in sampled
-			? [
-					checkFrameState(
-						{ ...frame, left: null, right: null },
-						sampled.samples,
-					),
-				]
+			? [checkFrameState(rolledUp(frame), sampled.samples)]
 			: [];
 	});
 }

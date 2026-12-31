@@ -38,7 +38,8 @@ import { CHECK_FILLS, FILL_THICKNESS } from "./checkFills.ts";
 
 // The page the browser checks shoot. `openHost` builds and serves it, and the
 // query says what it shows:
-//   ?show=window&part=<part>&state=<active|inactive|collapsed>
+//   ?show=window&part=<part>&state=<active|inactive|collapsed|
+//     collapsed-inactive>            rolled up, or behind another window
 //     &w=<content width>&h=<content height>&title=<text>
 //     &boxes=<close,zoom,collapse>  the control boxes, all three by default
 //     &zoom=<vertical|horizontal>   a document or utility window zooms one way
@@ -161,6 +162,8 @@ function clickTab(target: Element): void {
 function WindowPage({ packageId }: { packageId: string }) {
 	const part = query.get("part") ?? "window.document";
 	const state = query.get("state") ?? "active";
+	const rolledUp = state.startsWith("collapsed");
+	const behind = state.endsWith("inactive");
 	const width = Number(query.get("w") ?? 405);
 	const height = Number(query.get("h") ?? 300);
 	const title = query.get("title") ?? "Untitled";
@@ -198,7 +201,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 				target.style.minWidth = "0";
 				await atRest(target);
 			}
-			if (state === "collapsed") {
+			if (rolledUp) {
 				// By the action: a frame can have no collapse box.
 				if (part === "window.popup") clickTab(target);
 				else
@@ -208,14 +211,17 @@ function WindowPage({ packageId }: { packageId: string }) {
 						window: { id: "target" },
 					});
 			}
-			while (!stopped && !target.classList.contains(state)) await nextFrame();
+			const shown = () =>
+				target.classList.contains(behind ? "inactive" : "active") &&
+				target.classList.contains("collapsed") === rolledUp;
+			while (!stopped && !shown()) await nextFrame();
 			await ready(target);
 		};
 		void run();
 		return () => {
 			stopped = true;
 		};
-	}, [bar, state, part, kind, sideTitled, width, height]);
+	}, [bar, rolledUp, behind, part, kind, sideTitled, width, height]);
 
 	const id = bar === null ? "measured" : "target";
 	const outer: [number, number] = sideTitled
@@ -258,12 +264,12 @@ function WindowPage({ packageId }: { packageId: string }) {
 	return (
 		<Desktop
 			packageId={packageId}
-			defaultWindow={state === "inactive" && bar !== null ? "front" : id}
+			defaultWindow={behind && bar !== null ? "front" : id}
 		>
 			{target}
 			{/* Opened after the other, which it takes the focus from, and clear of
 			    its frame: the two sides of one can be 104 pixels wide. */}
-			{state === "inactive" && bar !== null && (
+			{behind && bar !== null && (
 				<ClassicyWindow
 					id="front"
 					appId={APP}

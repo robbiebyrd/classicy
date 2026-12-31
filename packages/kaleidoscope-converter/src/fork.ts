@@ -16,9 +16,18 @@ export const MAX_RESOURCES = 16_384;
  */
 export const MAX_FORK_PIXELS = 33_554_432;
 
+/**
+ * The most colors a fork's color tables may claim, 256 Ki. The largest example
+ * scheme claims under 6,000. A table that several resources share counts once
+ * for each.
+ */
+export const MAX_FORK_COLORS = 262_144;
+
 /** The types whose pictures say their own size: a color icon, a pattern. */
 const CICN = 0x6369636e;
 const PPAT = 0x70706174;
+/** The types that are a color table and no more: `clut`, `actb` and `dctb`. */
+const COLOR_TABLES = [0x636c7574, 0x61637462, 0x64637462];
 
 /** Where a plain fork's data starts. */
 const DATA_AT = 256;
@@ -28,6 +37,17 @@ const viewOf = (bytes: Uint8Array): DataView =>
 
 const tooLarge = (message: string): SchemeReadError =>
 	new SchemeReadError("too-large", message);
+
+/** A big-endian number of a resource, whose bytes past the end are 0. */
+const int16At = (data: Uint8Array, at: number): number =>
+	(((data[at] ?? 0) << 24) >> 16) | (data[at + 1] ?? 0);
+
+/** Where a pattern's pixel map starts; `null` for one of a kind without. */
+const patternMap = (data: Uint8Array): number | null =>
+	// Of the kinds of pattern, 1 and 2 have a pixel map.
+	data.length >= 6 && [1, 2].includes(int16At(data, 0))
+		? viewOf(data).getUint32(2)
+		: null;
 
 /** A part of the file, which must lie inside it. */
 function section(bytes: Uint8Array, at: number, length: number): Uint8Array {
@@ -41,17 +61,30 @@ function section(bytes: Uint8Array, at: number, length: number): Uint8Array {
  * it looks at the rows. Read as its reader does: a byte past the end is a 0.
  */
 function claimedPixels(type: number, data: Uint8Array): number {
-	const byte = (at: number) => data[at] ?? 0;
-	const int16 = (at: number) => ((byte(at) << 24) >> 16) | byte(at + 1);
-	let map = 0;
+	if (type !== CICN && type !== PPAT) return 0;
+	const map = type === PPAT ? patternMap(data) : 0;
+	if (map === null) return 0;
+	const side = (from: number, to: number) =>
+		int16At(data, map + to) - int16At(data, map + from);
+	return Math.abs(side(6, 10) * side(8, 12));
+}
+
+/**
+ * The colors a resource's table claims. Scriptoscope makes that many of a
+ * `clut` and of a pattern, wherever the resource ends. A color icon that claims
+ * more than it holds it refuses itself.
+ */
+function claimedColors(type: number, data: Uint8Array): number {
+	let table = 0;
 	if (type === PPAT) {
-		// Of the kinds of pattern, 1 and 2 have a pixel map.
-		if (data.length < 6 || ![1, 2].includes(int16(0))) return 0;
-		map = viewOf(data).getUint32(2);
-	} else if (type !== CICN) return 0;
-	const height = int16(map + 10) - int16(map + 6);
-	const width = int16(map + 12) - int16(map + 8);
-	return Math.abs(width * height);
+		const map = patternMap(data);
+		// Direct colors need no table.
+		if (map === null || [16, 32].includes(int16At(data, map + 32))) return 0;
+		// Its reader takes a place that is cut off for a 0, the resource's start.
+		if (map + 46 <= data.length) table = viewOf(data).getUint32(map + 42);
+		if (table + 8 > data.length) return 0;
+	} else if (!COLOR_TABLES.includes(type)) return 0;
+	return Math.max(0, int16At(data, table + 6) + 1);
 }
 
 /** Refuses a map whose resources come to more than the limits. */
@@ -61,6 +94,7 @@ function checkResources(data: DataView, map: DataView): void {
 	let resources = 0;
 	let total = 0;
 	let pixels = 0;
+	let colors = 0;
 	for (let type = 0; type < typeCount; type++) {
 		const typeAt = types + 2 + 8 * type;
 		const code = map.getUint32(typeAt);
@@ -82,10 +116,17 @@ function checkResources(data: DataView, map: DataView): void {
 				throw tooLarge(
 					`The file's resources come to more than the limit of ${MAX_FORK_BYTES} bytes.`,
 				);
-			const size = claimedPixels(
-				code,
-				new Uint8Array(data.buffer, data.byteOffset + dataAt + 4, length),
+			const resource = new Uint8Array(
+				data.buffer,
+				data.byteOffset + dataAt + 4,
+				length,
 			);
+			colors += claimedColors(code, resource);
+			if (colors > MAX_FORK_COLORS)
+				throw tooLarge(
+					`The file's color tables claim more than the limit of ${MAX_FORK_COLORS} colors.`,
+				);
+			const size = claimedPixels(code, resource);
 			if (size > MAX_IMAGE_PIXELS)
 				throw tooLarge(
 					`The file holds a picture of ${size} pixels, over the limit of ${MAX_IMAGE_PIXELS}.`,
