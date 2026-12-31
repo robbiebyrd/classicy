@@ -812,10 +812,12 @@ async function convertHeader(
 				rule(scope, band, [...KEEP_BOX]) +
 				rule(scope, `${band}::before, ${band}::after`, ["content: none"]) +
 				(hasText
-					? // The title of a group box has Platinum's face there.
+					? // The title of a group box has Platinum's face there, unless it is
+						// clear. On a tab pane it has the pane's color, and so its text.
 						keepOwnFaces(scope, band, [
 							...OWN_FACES,
-							".classicyControlGroupLegend",
+							'.classicyControlGroupLegend:not(.classicyTabsHolder *, [style*="transparent"])',
+							".classicyTabsHolder",
 						]) + inheritWords(scope, band, links)
 					: ""),
 			scheme:

@@ -642,8 +642,14 @@ describe("the tabs, their pane and the header band", () => {
 		// What keeps Platinum's face there keeps its black, a group's title too.
 		const [kept, ...others] = facesIn(converted, HEADER);
 		expect(kept.declarations).toEqual(FACES_KEPT);
-		expect(kept.selector.split(", ")).toContain(
-			`${HEADER} .classicyControlGroupLegend`,
+		// Not in a pane, where the scheme paints the title, nor a clear title.
+		for (const face of [
+			'.classicyControlGroupLegend:not(.classicyTabsHolder *, [style*="transparent"])',
+			".classicyTabsHolder",
+		])
+			expect(kept.selector).toContain(`${HEADER} ${face}`);
+		expect(`${kept.selector}, `).not.toContain(
+			`${HEADER} .classicyControlGroupLegend, `,
 		);
 		expect(others).toEqual([]);
 
