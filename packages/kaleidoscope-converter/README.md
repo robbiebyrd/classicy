@@ -257,6 +257,9 @@ and is checked like the rest. These are not counted as a difference:
 - Two forms that few schemes have. Without art for it, a bevel button in its
   mixed state uses the art for "on", and a disclosure triangle that points
   left stays Platinum's.
+- The label of a button whose art names no color for it. It is white on a dark
+  face and black on a light one, or a gray when the button is disabled, by the
+  rule Scriptoscope has for such a bevel button.
 - Forms that Kaleidoscope had no art for. The disclosure triangles that point
   up and down, and the corner where two scroll bars meet, stay Platinum's.
 

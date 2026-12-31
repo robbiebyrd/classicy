@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import {
+	type ChromeElement,
 	composeBevelButton,
 	composeButton,
 	loadOwnedKaleidoscopeScheme,
@@ -10,6 +11,7 @@ import { ArtStore, type Rules, scopeOf } from "../emit/sheet.ts";
 import { loadInheritedCss } from "../inherited.ts";
 import type { Converted } from "../parts.ts";
 import {
+	createImage,
 	crop,
 	differingPixels,
 	equalImages,
@@ -292,6 +294,97 @@ describe("the push button", () => {
 			status: "not-converted",
 			reason: "the scheme has no normal art for it",
 		});
+	});
+});
+
+describe("the text of a button whose form names no color", () => {
+	/** The forms without a text sample, in one gray but for the pixel at 8, 8. */
+	const unnamed = (
+		face: number,
+		change: Partial<ChromeElement> = {},
+		id?: number,
+	): SchemeSource => ({
+		...source,
+		element(each) {
+			const found = source.element(each);
+			if (!found || (id !== undefined && each !== id)) return found;
+			const image = createImage(16, 16);
+			for (let i = 0; i < image.data.length; i += 4)
+				image.data.set([face, face, face, 255], i);
+			image.data.set([255 - face, 0, 0, 255], (8 * 16 + 8) * 4);
+			const element = {
+				...found.element,
+				slice: undefined,
+				bgAnchor: null,
+				textAnchor: null,
+				colorSamples: null,
+				...change,
+			} as ChromeElement;
+			return { ...found, image, element };
+		},
+	});
+	const colorsOf = async (from: SchemeSource, selectors: string[]) => {
+		const { scheme } = (await convert(from)).rules;
+		return selectors.map((selector) =>
+			propertyOf(declarationsOf(scheme, selector), "color"),
+		);
+	};
+	const NORMAL_PUSH = "button.classicyButton";
+	const DIMMED_PUSH = ".classicyButton:disabled";
+
+	// Scriptoscope's rule for a face with no sample of its text.
+	it.each([
+		["dark", 0, "#ffffff", "#b0b0b0"],
+		["dark", 127, "#ffffff", "#b0b0b0"],
+		["light", 129, "#000000", "#707070"],
+		["light", 255, "#000000", "#707070"],
+	])("shows on a %s face of %i in every state", async (_, face, on, dimmed) => {
+		const from = unnamed(face);
+		expect(await colorsOf(from, [NORMAL_PUSH, PRESSED, DIMMED_PUSH])).toEqual([
+			on,
+			on,
+			dimmed,
+		]);
+		for (const button of [SMALL, NORMAL, LARGE])
+			expect(
+				await colorsOf(from, [
+					button,
+					`${button}.pressed`,
+					`${button}.checked, ${button}.mixed`,
+					`${button}.checked.pressed`,
+					`${button}.disabled`,
+					`${button}.checked.disabled`,
+				]),
+			).toEqual([on, on, on, on, dimmed, dimmed]);
+	});
+
+	it("is of the art that draws the state", async () => {
+		// Pressed has no art, and disabled borrows the normal art too.
+		const from = withoutElements(unnamed(0), [-10238, -10240]);
+		expect(await colorsOf(from, [NORMAL_PUSH, PRESSED, DIMMED_PUSH])).toEqual([
+			"#ffffff",
+			"#ffffff",
+			"#b0b0b0",
+		]);
+		const one = unnamed(0, {}, -10238);
+		const [normal, pressed] = await colorsOf(one, [NORMAL_PUSH, PRESSED]);
+		expect(normal).toMatch(/^rgb\(/);
+		expect(pressed).toBe("#ffffff");
+	});
+
+	it("goes by the pixel that the record points at", async () => {
+		// The pixel at 8, 8 is black, and the face is white.
+		const push = async (change: Partial<ChromeElement>) =>
+			(await colorsOf(unnamed(255, change), [NORMAL_PUSH]))[0];
+		expect(await push({ bgAnchor: [8, 8] })).toBe("#ffffff");
+		expect(await push({ bgAnchor: [8, 99] })).toBe("#000000");
+		// Three pixels left of the text's own.
+		expect(await push({ textAnchor: [11, 8] })).toBe("#ffffff");
+		expect(await push({ bgAnchor: [0, 0], textAnchor: [11, 8] })).toBe(
+			"#000000",
+		);
+		const slice = { corner: 8, side: 2, tile: false };
+		expect(await push({ slice })).toBe("#ffffff");
 	});
 });
 
