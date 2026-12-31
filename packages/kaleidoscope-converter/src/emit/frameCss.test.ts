@@ -52,6 +52,7 @@ const TITLE = `${BAR} .classicyWindowTitle`;
 const TEXT = `${BAR} .classicyWindowTitleText`;
 const LEFT = `${BAR} .classicyWindowTitleLeft`;
 const RIGHT = `${BAR} .classicyWindowTitleRight`;
+const CONTENTS = " > .classicyWindowContents";
 const MODAL_BAR = " > .classicyWindowTitleBarModal";
 const MODAL_CONTENTS = " > .classicyWindowContentsModal";
 const CENTER = `${BAR} .classicyWindowTitleCenter`;
@@ -438,6 +439,35 @@ describe("frameRules on a document window", () => {
 			expect(read(`${state}::after`)).toEqual({ content: ["none"] });
 			expect(read(`${state}${BAR}`)).toBeUndefined();
 		}
+	});
+
+	it("hides the contents of a window that is rolled up, in front or not", () => {
+		// Platinum shows those of an inactive window, by a rule that would win over
+		// the core's. No state of the scheme's own may show them again.
+		const utility: WindowKind = {
+			selector: ".classicyWindow.classicyWindowUtility",
+			titleBar: true,
+		};
+		for (const window of [model, { ...model, collapsed: null }])
+			for (const kind of [DOCUMENT, utility, MOVABLE_MODAL]) {
+				const { reset, scheme } = frameRules(
+					window,
+					SCOPE,
+					kind,
+					new ArtStore(),
+				);
+				expect(reader(reset, kind)(`.collapsed${CONTENTS}`)).toEqual({
+					opacity: ["0"],
+				});
+				for (const [selector, { opacity }] of parse(scheme))
+					expect(
+						selector.includes("Contents") ? opacity : undefined,
+					).toBeUndefined();
+			}
+		// A kind with no title bar does not roll up.
+		expect(
+			frameRules(dialog, SCOPE, DIALOG, new ArtStore()).reset,
+		).not.toContain(".collapsed");
 	});
 
 	it("draws an inactive window as the active one where the scheme has no art for it", () => {

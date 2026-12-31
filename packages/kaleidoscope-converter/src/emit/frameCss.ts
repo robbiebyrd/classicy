@@ -812,6 +812,10 @@ const resetRules = (window: string, titleBar: boolean): string[] => [
 			]
 		: [rule(window, [BAR], "display: none")]),
 	rule(window, [CONTENTS], "border: 0", "box-shadow: none"),
+	// The core hides the contents of a rolled up window, whose box is higher here
+	// than Platinum's by the frame's bottom side. Platinum's rule for the contents
+	// of an inactive window would show them there.
+	...(titleBar ? [rule(window, [`.collapsed${CONTENTS}`], "opacity: 0")] : []),
 ];
 
 /** Takes away what Platinum paints on the parts of a modal window only. */
