@@ -317,7 +317,8 @@ Know these before you rely on a converted look:
   for each box, the bar is drawn without it. Where the boxes are part of the bar
   itself, Kaleidoscope showed them on every window, and so does the package: a
   press on one that the window lacks does nothing. The report names those
-  boxes. A frame can also match with all its boxes and not without one; the
+  boxes, and says so where a window shows one only while it is open, or only
+  while it is rolled up. A frame can also match with all its boxes and not without one; the
   report then says which box is missing.
 - **The reference is Scriptoscope, not a Macintosh.** Where Scriptoscope draws
   a scheme differently from Kaleidoscope, so does the converted package.

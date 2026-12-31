@@ -1,13 +1,13 @@
 import { BORROWED_REASON } from "../emit/controlCss.ts";
-import {
-	checksOf,
-	frameRules,
-	growBoxRules,
-	type WindowKind,
-} from "../emit/frameCss.ts";
+import { checksOf, frameRules, growBoxRules } from "../emit/frameCss.ts";
 import { type ArtStore, mergeRules } from "../emit/sheet.ts";
 import { drawFrameState } from "../models/drawFrame.ts";
-import { fitWindow, orList, type WindowModel } from "../models/frame.ts";
+import {
+	type FrameState,
+	fitWindow,
+	orList,
+	type WindowModel,
+} from "../models/frame.ts";
 import {
 	type Converted,
 	type ConvertPart,
@@ -18,7 +18,7 @@ import {
 } from "../parts.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
-import { FRAME_SIZES } from "../sample.ts";
+import { boxesWithPieces, FRAME_SIZES } from "../sample.ts";
 
 const NO_ART = "the scheme has no art for it";
 
@@ -53,19 +53,45 @@ function partModel(part: string, model: WindowModel): PartModel {
 /**
  * What a reader is told of the boxes that a window shows though it lacks them:
  * those in a fixed piece of the bar, which Kaleidoscope drew on every window.
- * `null` where there are none.
+ * The rolled up form has pieces of its own, so a box can be fixed in one form
+ * only. `null` where there are none.
  */
 function fixedBoxesNote(
-	{ active, lacking }: WindowModel,
-	{ titleBar }: WindowKind,
-) {
-	const loose = lacking?.[0].boxes ?? [];
-	const fixed = (active?.widgets ?? [])
-		.map(({ role }) => role)
-		.filter((role) => !loose.includes(role));
-	return titleBar && fixed.length > 0
-		? `a window that lacks its ${orList(fixed)} box shows it all the same: the scheme draws it as part of the title bar`
-		: null;
+	source: SchemeSource,
+	{ windowType, collapsedType, kind }: WindowRow,
+	{ active, collapsed }: WindowModel,
+): string | null {
+	if (!kind?.titleBar || !active) return null;
+	const { windowTypes } = source.loaded.manifest;
+	const fixedIn = (typeName: string, { widgets }: FrameState) => {
+		const loose = boxesWithPieces(windowTypes[typeName]);
+		return widgets
+			.map(({ role }) => role)
+			.filter((role) => !loose.includes(role));
+	};
+	const open = fixedIn(windowType, active);
+	// A window with no form of its own to roll up to keeps the bar it has open.
+	const shut =
+		collapsed && collapsedType
+			? fixedIn(collapsedType, collapsed.active)
+			: open;
+	const notes = [
+		{ boxes: open.filter((role) => shut.includes(role)), when: "" },
+		{
+			boxes: open.filter((role) => !shut.includes(role)),
+			when: " while it is open",
+		},
+		{
+			boxes: shut.filter((role) => !open.includes(role)),
+			when: " while it is rolled up",
+		},
+	]
+		.filter(({ boxes }) => boxes.length > 0)
+		.map(
+			({ boxes, when }) =>
+				`a window that lacks its ${orList(boxes)} box shows it all the same${when}: the scheme draws it as part of the title bar`,
+		);
+	return notes.length > 0 ? notes.join("; ") : null;
 }
 
 /**
@@ -108,7 +134,7 @@ function convertWindow(
 	// A type that the scheme names and draws in no state.
 	if (!model.active && !model.builtIn) return noArt();
 	const report = partReport(part, checksOf(model, kind));
-	const note = fixedBoxesNote(model, kind);
+	const note = fixedBoxesNote(source, row, model);
 	const noted = note
 		? { ...report, reason: [report.reason, note].filter(Boolean).join("; ") }
 		: report;

@@ -6,8 +6,9 @@ import {
 	convertKaleidoscopeScheme,
 	convertSource,
 } from "./convert.ts";
-import { scopeOf } from "./emit/sheet.ts";
+import { ArtStore, scopeOf } from "./emit/sheet.ts";
 import * as converter from "./index.ts";
+import { convertWindows } from "./parts/windows.ts";
 import { WINDOW_ROWS } from "./parts.ts";
 import {
 	createImage,
@@ -22,6 +23,7 @@ import { sampleWindow, type WindowStateName } from "./sample.ts";
 import {
 	flatIcon,
 	withAddedWindowType,
+	withBoxPieces,
 	withIcons,
 	withoutElements,
 	withWindowType,
@@ -358,6 +360,44 @@ describe("convertSource", () => {
 		// The scheme's other rules are all there is.
 		expect(conversion.rules).toEqual(reference.rules);
 		expect(await sheetOf(conversion)).toBe(await sheetOf(reference));
+	});
+
+	it("names the boxes in the title bar's fixed pieces for each form of the window", async () => {
+		const reasonOf = async (scheme: SchemeSource) => {
+			const { reports } = await convertWindows(scheme, "", new ArtStore());
+			return reports.find(({ part }) => part === "window.document")?.reason;
+		};
+		const reasonWith = (typeNames?: string[]) =>
+			reasonOf(withBoxPieces(source, typeNames));
+		const shown = (when: string) =>
+			`a window that lacks its close, zoom or collapse box shows it all the same while it is ${when}: the scheme draws it as part of the title bar`;
+		expect(await reasonWith()).toBeUndefined();
+		expect(await reasonWith(["collapsed-document-window"])).toBe(shown("open"));
+		expect(await reasonWith(["document-window"])).toBe(shown("rolled up"));
+
+		// The zoom box is in a fixed piece of the open form, the collapse box of both.
+		const fixed = (from: SchemeSource, typeName: string, pieces: string[]) =>
+			withWindowType(from, typeName, (type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					top: type.edges.top.map(({ at, part }) => ({
+						at,
+						part: pieces.includes(part) ? "part-1" : part,
+					})),
+				},
+			}));
+		const mixed = fixed(
+			fixed(withBoxPieces(source), "document-window", ["part-3", "part-4"]),
+			"collapsed-document-window",
+			["part-4"],
+		);
+		expect(await reasonOf(mixed)).toBe(
+			[
+				"a window that lacks its collapse box shows it all the same: the scheme draws it as part of the title bar",
+				"a window that lacks its zoom box shows it all the same while it is open: the scheme draws it as part of the title bar",
+			].join("; "),
+		);
 	});
 
 	it("calls a window approximate that hides the title its frame has", async () => {
