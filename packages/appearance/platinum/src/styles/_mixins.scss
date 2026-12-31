@@ -920,6 +920,37 @@ $platinum-gray-fallbacks: (
     @include platinum-contents-groove($groove-light);
   }
 
+  // A header strip lies in the groove, as the contents do, and its bottom line
+  // is their top one. A list's strip has none: the contents take the row.
+  $with-strip: calc(
+    100% - #{$bar} - var(--control-row-height) - var(--control-bevel-lg) - var(--control-bevel-lg)
+  );
+
+  > .classicyWindowHeader {
+    margin: $px $px 0;
+  }
+
+  > .classicyWindowContents.classicyWindowContentsWithHeader {
+    height: $with-strip;
+  }
+
+  > .classicyWindowHeader + .classicyWindowContents {
+    height: calc(#{$with-strip} + #{$px});
+    margin-top: 0;
+    border-top: none;
+
+    @include platinum-contents-groove($groove-light, $top: false);
+  }
+
+  > .classicyWindowHeaderList + .classicyWindowContents {
+    height: calc(#{$with-strip} + #{$px} + #{$px});
+  }
+
+  // A status bar is under the contents, whose own margin it takes back.
+  > .classicyWindowHeader.classicyWindowHeaderStatus {
+    margin: calc(#{$px} * -1) $px $px;
+  }
+
   @if $collapse {
     &.collapsed {
       height: $bar;

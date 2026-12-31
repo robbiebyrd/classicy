@@ -458,9 +458,18 @@
     }
 
     // Beside the bar, not under it: the windoid's height for its contents
-    // leaves room for a bar across the top.
+    // leaves room for a bar across the top. A header is beside them too, so
+    // they keep all four of their lines.
     > .classicyWindowContents {
       height: auto;
+      margin: $px;
+      border: $px solid var(--color-black);
+
+      @include mixins.platinum-contents-groove(var(--color-white));
+    }
+
+    > .classicyWindowHeader {
+      margin: 0;
     }
 
     // Collapsed, the frame around the bar, which keeps the window's height

@@ -184,6 +184,10 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
   thickness; `scrollBarSize="normal"` gives a window the normal bars.
 - **A utility window's grow box no longer covers a part of its scroll arrows.**
   It is two pixels smaller each way, the corner between the two bars.
+- **A utility window with a `header` keeps its contents in its frame.** They
+  reached 19 pixels past the window's bottom, scroll bar and all, and a
+  `"status"` header was out of sight. Check a palette whose size made up for
+  it.
 - **The Finder's windows can become pop-up windows.** Their View menu has the
   two new commands, and one let go with the pointer in the desktop's last 20
   pixels docks there, closed to its tab, where it used to stay where it was
