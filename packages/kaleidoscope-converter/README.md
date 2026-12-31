@@ -222,6 +222,11 @@ outside a browser, so the tool has no drawing to compare its own with. They
 are tabs and the pane under them, the menu bar, menus and pop-up menus. They
 may be right, but only you can tell: look at them in the running desktop.
 
+Look twice where the report says the art "is stretched whole". Some older
+schemes have push buttons or a tab pane with no note of where their pictures
+are cut. Kaleidoscope had a default for these, whose values we don't know. So
+the whole picture is stretched, and its thin outline can become a wide band.
+
 **When to use `--strict`.** Expect approximate parts: a real scheme often has
 [many of them](#limits). Some differ by a few pixels, and others lack a state
 the artist left out. `--strict` is for a script that must stop when a scheme

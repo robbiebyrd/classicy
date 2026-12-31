@@ -457,6 +457,21 @@ describe("the tabs, their pane and the header band", () => {
 		});
 	});
 
+	it("says that art without a slice record is stretched whole", async () => {
+		const result = await convert(
+			withForm(-9977, ({ image, element }) => ({
+				image,
+				element: { ...element, slice: null },
+			})),
+		);
+		expect(reportOf(result, "tabs.pane")).toEqual({
+			part: "tabs.pane",
+			status: "unchecked",
+			reason:
+				"Scriptoscope has no drawing to check it against; its art does not say how it is cut, so it is stretched whole",
+		});
+	});
+
 	it("gives a scroll arrow's glyph the color of its tab's text", () => {
 		for (const [side, edge] of [
 			["Left", "end"],

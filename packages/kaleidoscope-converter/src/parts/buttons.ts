@@ -9,7 +9,7 @@ import {
 	type Check,
 	checkDrawn,
 	tryCompose,
-	UNCHECKED_REASON,
+	uncheckedReason,
 } from "../check.ts";
 import {
 	BORROWED_REASON,
@@ -252,7 +252,11 @@ function reportOf(part: string, states: Map<string, State>): PartReport {
 	const report = partReport(part, checks);
 	const unchecked = [...states.values()].some(({ check }) => !check);
 	return report.status === "exact" && unchecked
-		? { part, status: "unchecked", reason: UNCHECKED_REASON }
+		? {
+				part,
+				status: "unchecked",
+				reason: uncheckedReason([...states.values()].map(({ form }) => form)),
+			}
 		: report;
 }
 

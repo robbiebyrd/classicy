@@ -88,6 +88,17 @@ export const UNCHECKED_REASON =
 	"Scriptoscope has no drawing to check it against";
 
 /**
+ * Why a part of these forms is `unchecked`. Kaleidoscope cut a picture that has
+ * no slice record of its own by a default one, whose values are not known.
+ */
+export const uncheckedReason = (
+	forms: readonly { element: { slice?: unknown } }[],
+): string =>
+	forms.every(({ element }) => element.slice)
+		? UNCHECKED_REASON
+		: `${UNCHECKED_REASON}; its art does not say how it is cut, so it is stretched whole`;
+
+/**
  * Compares a control's model with Scriptoscope's drawing at each size. `null`
  * when `compose` has no drawing for one of them: the part is then `unchecked`.
  */

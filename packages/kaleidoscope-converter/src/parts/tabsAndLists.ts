@@ -9,6 +9,7 @@ import {
 	checkDrawn,
 	tryCompose,
 	UNCHECKED_REASON,
+	uncheckedReason,
 } from "../check.ts";
 import {
 	BORROWED_REASON,
@@ -239,7 +240,11 @@ function reportOf(
 		return { ...report, status: "approximate", reason: TILES_REASON };
 	return report.status === "approximate"
 		? report
-		: { part, status: "unchecked", reason: UNCHECKED_REASON };
+		: {
+				part,
+				status: "unchecked",
+				reason: uncheckedReason([...states.values()].map(({ form }) => form)),
+			};
 }
 
 const modelOf = (part: string, states: States): PartModel => ({
