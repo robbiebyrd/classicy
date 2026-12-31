@@ -750,6 +750,8 @@ interface ArrowHits {
 	underGrowBox: number;
 	/** The pixels where it meets anything else. */
 	elsewhere: number;
+	/** The grow boxes with a picture of the scheme's that is cut off. */
+	cut: number;
 }
 
 function arrowHits(window: Element): ArrowHits {
@@ -765,7 +767,14 @@ function arrowHits(window: Element): ArrowHits {
 		onGrowBox: 0,
 		underGrowBox: 0,
 		elsewhere: 0,
+		cut: 0,
 	};
+	for (const each of window.querySelectorAll(
+		":scope > .classicyWindowResizer",
+	)) {
+		const { backgroundImage, clipPath } = getComputedStyle(each);
+		if (backgroundImage.startsWith("url(") && clipPath !== "none") hits.cut++;
+	}
 	for (const arrow of window.querySelectorAll(".classicyScrollBarArrow")) {
 		const { left, top, right, bottom } = arrow.getBoundingClientRect();
 		if (right > left && bottom > top) hits.arrows++;
@@ -805,8 +814,7 @@ async function checkArrows(
 	const samples = windowSamples(source, row, "active");
 	const states: WindowState[] =
 		row.part === "window.document" ? ["active", "inactive"] : ["active"];
-	// In Platinum's own frame a header pushes a utility window's bars past it.
-	const headers = samples ? ["none", "standard"] : ["none"];
+	const headers = ["none", "standard", "status"];
 	for (const state of states)
 		for (const arrows of ["single", "double"])
 			for (const header of headers) {
@@ -821,13 +829,14 @@ async function checkArrows(
 					const met = await page.locator(TARGET).evaluate(arrowHits);
 					const holds =
 						met.arrows >= 4 &&
+						met.cut === 0 &&
 						(!met.small || (met.onGrowBox === 0 && met.underGrowBox === 0));
 					if (!holds) wrong++;
 					const verdict = met.small
 						? "the grow box is off the arrows"
 						: "not small in this scheme";
 					say(
-						`${row.part} ${state}, small bars, ${arrows} arrows, ${header} header: ${holds ? verdict : "THE GROW BOX IS ON AN ARROW"} (${met.arrows} arrows, ${met.pixels} pixels; ${met.underGrowBox} under it, ${met.onGrowBox} pressed as it, ${met.elsewhere} as something else)`,
+						`${row.part} ${state}, small bars, ${arrows} arrows, ${header} header: ${holds ? verdict : "THE GROW BOX IS ON AN ARROW OR CUT OFF"} (${met.arrows} arrows, ${met.pixels} pixels; ${met.underGrowBox} under it, ${met.onGrowBox} pressed as it, ${met.elsewhere} as something else; ${met.cut} grow boxes cut off)`,
 					);
 				} finally {
 					await page.context().close();

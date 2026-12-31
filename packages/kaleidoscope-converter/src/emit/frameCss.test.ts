@@ -1111,6 +1111,18 @@ describe("frameRules on a utility window", () => {
 				expect(rule(`${state}${CONTENTS}WithHeader`)).toEqual({
 					height: ["calc(100% - var(--window-contents-header-chrome-height))"],
 				});
+				expect(
+					rule(
+						`${state} > .classicyWindowHeaderList + .classicyWindowContents`,
+					),
+				).toEqual({
+					height: [
+						"calc(100% - var(--window-contents-header-chrome-height) + var(--window-border-size))",
+					],
+				});
+				expect(rule(`${state} > .classicyWindowHeader`)).toEqual({
+					margin: ["0"],
+				});
 			}
 		}
 		// Where the title's text gets no art, the core's gray is taken away too.
@@ -1506,6 +1518,32 @@ describe("growBoxRules", () => {
 		for (const contents of CONTENTS)
 			for (const [part, declarations] of endsBefore(16, 16))
 				expect(rule(small + contents + part)).toEqual(declarations);
+	});
+
+	it("ends them over a status bar that the box is taller than", () => {
+		const status =
+			".classicyWindowSmallScrollBars:not(.classicyWindowNoResize) > .classicyWindowTitleBar + .classicyWindowContents.classicyWindowContentsWithHeader";
+		const strip = "(var(--control-row-height) + 4 * var(--window-border-size))";
+		const tall = (rows: number) =>
+			rulesOf("window.document", {
+				...source,
+				element: (id) => {
+					const form = source.element(id);
+					return form && [-14333, -14334].includes(id)
+						? { ...form, image: createImage(17, rows) }
+						: form;
+				},
+			}).rule;
+		const reach = `36px - ${strip}`;
+		expect(tall(36)(status + VERTICAL)).toEqual({
+			"margin-bottom": [`max(0px, ${reach} - ${BAR})`],
+		});
+		expect(tall(36)(status + CORNER)).toEqual({
+			width: [`max(${BAR}, 17px)`],
+			height: [`max(${BAR}, ${reach})`],
+			"margin-top": [`min(0px, ${BAR} - (${reach}))`],
+		});
+		expect(tall(22)(status + VERTICAL)).toBeUndefined();
 	});
 
 	it("does so in every utility window that did not ask for normal bars", () => {

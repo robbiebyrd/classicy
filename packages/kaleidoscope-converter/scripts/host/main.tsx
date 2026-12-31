@@ -255,7 +255,7 @@ function WindowPage({ packageId }: { packageId: string }) {
 				collapsable={boxes.includes("collapse")}
 				resizable={query.get("grow") !== "off"}
 				icon={query.get("icon") === "on" ? ICON : undefined}
-				header={header && <span />}
+				header={header && <span>Header</span>}
 				headerVariant={(header ?? undefined) as HeaderVariant}
 				{...kind}
 			>

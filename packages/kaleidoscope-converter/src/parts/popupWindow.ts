@@ -83,7 +83,7 @@ const CORNERS = ["left", "right"] as const;
 type Corner = (typeof CORNERS)[number];
 /** The bar of a window's own contents, where no header is over it. */
 const VERTICAL_BAR =
-	" > .classicyWindowContents:not(.classicyWindowContentsWithHeader) > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical";
+	" > .classicyWindowTitleBar + .classicyWindowContents > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical";
 const growBox = (corner: Corner) =>
 	` > .classicyWindowResizer[data-classicy-corner="top-${corner}"]`;
 
@@ -486,6 +486,8 @@ function growBoxRules(
 			`height: ${picture.image.height}px`,
 			`background: ${url} 0 0 no-repeat`,
 			"image-rendering: pixelated",
+			// Platinum cuts its own box to the width of a small bar.
+			"clip-path: none",
 		);
 	});
 }
