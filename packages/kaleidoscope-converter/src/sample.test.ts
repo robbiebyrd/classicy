@@ -244,6 +244,29 @@ describe("sampleWindow", () => {
 		});
 	});
 
+	it("closes up the piece of a box in the bottom side too", () => {
+		const { edges } = source.loaded.manifest.windowTypes["document-window"];
+		const boxed = withDocumentWindow({
+			edges: edges && {
+				...edges,
+				bottom: [
+					{ at: 0, part: "part-0" },
+					{ at: 40, part: "part-1" },
+					{ at: 61, part: "part-2" },
+					{ at: 162, part: "part-11" },
+					{ at: 171, part: "part-1" },
+				],
+			},
+		});
+		const lengths = (...lacks: BoxRole[]) =>
+			samplesOf(boxed, "document-window", "active", false, lacks)
+				.cells.filter(({ edge }) => edge === "bottom")
+				.map((cell) => cell.a.w);
+		const whole = lengths();
+		expect(whole[1]).toBe(21);
+		expect(lengths("close")).toEqual([whole[0], 0, whole[2] + 21, whole[3]]);
+	});
+
 	it("draws a box in a fixed piece whether the window has it or not", () => {
 		const [whole, without] = [[], ["close"] as const].map(
 			(lacks) => samplesOf(source, "document-window", "active", false, lacks).a,

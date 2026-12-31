@@ -16,6 +16,7 @@ import {
 	withBoxPieces,
 	withTallSides,
 	withTallSidesUntitled,
+	withWindowType,
 } from "../testing/sources.ts";
 import {
 	type SyntheticCell,
@@ -1386,6 +1387,95 @@ describe("fitWindow", () => {
 				"its pieces are in an order the model does not have, in a window with no close box",
 			]),
 		]);
+	});
+
+	it("says so when only the collapsed form does not fit without a box", () => {
+		// The open form's boxes are in fixed pieces.
+		const parted = withWindow(
+			"collapsed-document-window",
+			({ edges, parts }) => ({
+				parts: { "part-0": parts["part-0"], "part-4": parts["part-4"] },
+				edges: edges && {
+					...edges,
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 40, part: "part-1" },
+						{ at: 41, part: "part-11" },
+						{ at: 62, part: "part-2" },
+						{ at: 63, part: "part-11" },
+						{ at: 171, part: "part-1" },
+					],
+				},
+			}),
+		);
+		const { checks, lacking } = fitWindow(
+			parted,
+			"document-window",
+			"collapsed-document-window",
+		);
+		expect(lacking?.map(({ boxes, lacks }) => [boxes, lacks])).toEqual([
+			[["close"], ["close"]],
+		]);
+		expect(checks.map(({ status, reason }) => [status, reason])).toEqual([
+			...Array(4).fill(["exact", undefined]),
+			...["active", "inactive"].map(() => [
+				"approximate",
+				"its pieces are in an order the model does not have, in a window with no close box",
+			]),
+		]);
+	});
+
+	it("says so when a window does not fit without a box only where it is rolled up", () => {
+		// The close box makes the bar's end as long as the upright side is wide.
+		// Without it, the side is drawn over the bar, and is not there rolled up.
+		const boxed = withWindowType(
+			withTallSides(source),
+			"document-window",
+			(type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 3, part: "part-1" },
+						{ at: 24, part: "part-2" },
+						{ at: 86, part: "part-11" },
+						{ at: 91, part: "part-6" },
+						{ at: 92, part: "part-5" },
+						{ at: 97, part: "part-6" },
+						{ at: 160, part: "part-8" },
+						{ at: 171, part: "part-1" },
+					],
+				},
+			}),
+		);
+		const reasonsOf = (collapsedTypeName: string | null) =>
+			fitWindow(boxed, "document-window", collapsedTypeName)
+				.checks.map(({ reason }) => reason)
+				.filter((reason) => reason?.endsWith("in a window with no close box"));
+		const CUT =
+			"a title that fills its bar is cut elsewhere, in a window with no close box";
+		const ROLLED_UP = "some pixels differ, in a window with no close box";
+		expect(reasonsOf(null)).toEqual([CUT, CUT]);
+		expect(reasonsOf("collapsed-side-utility")).toEqual([
+			CUT,
+			CUT,
+			ROLLED_UP,
+			ROLLED_UP,
+		]);
+	});
+
+	it("fits the frames of a window whose collapsed form alone has pieces for boxes", () => {
+		const { lacking, active } = fitWindow(
+			withBoxPieces(source, ["collapsed-document-window"]),
+			"document-window",
+			"collapsed-document-window",
+		);
+		expect(lacking).toHaveLength(7);
+		const [close] = lacking ?? [];
+		expect(close.lacks).toEqual(["close"]);
+		expect(close.active?.top).toEqual(active?.top);
+		expect(close.collapsed?.active.top.lead?.length).toBe(57);
 	});
 
 	it("draws the upright sides over a title bar whose own ends are shorter", () => {

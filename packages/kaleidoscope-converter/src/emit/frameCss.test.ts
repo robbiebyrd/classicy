@@ -471,6 +471,23 @@ describe("frameRules on a document window", () => {
 		).not.toContain(".collapsed");
 	});
 
+	it("draws a rolled up window behind another from the inactive open frame", () => {
+		const { scheme } = frameRules(
+			{ ...model, collapsed: null },
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		const lit = url(active().bottom?.lead?.image);
+		const dimmed = url(model.inactive?.bottom?.lead?.image);
+		expect(dimmed).not.toBe(lit);
+		expect(read(".collapsed::before")?.background[0]).toContain(lit);
+		expect(read(".collapsed.inactive::before")?.background[0]).toContain(
+			dimmed,
+		);
+	});
+
 	it("draws an inactive window as the active one where the scheme has no art for it", () => {
 		const { scheme } = frameRules(
 			{ ...model, inactive: null, collapsed: null },
@@ -876,6 +893,80 @@ describe("frameRules on a window that lacks boxes", () => {
 			);
 			expect(selector).not.toContain(`:not(${box("zoom")})`);
 		}
+	});
+
+	it("comes after the rules of every window in the same state, which weigh the same", () => {
+		const { scheme } = frameRules(
+			fitWindow(withBoxPieces(source), "document-window", COLLAPSED),
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const start = `${SCOPE} ${DOCUMENT.selector}`;
+		const written = [...scheme.matchAll(/([^{}]+)\{/g)].map(([, selectors]) => {
+			const rest = selectors.trim().slice(start.length);
+			const [classes] = rest.match(/^[.\w]*/) ?? [""];
+			return {
+				state: classes.replace(".active", ""),
+				lacks: rest.slice(classes.length).startsWith(":where("),
+			};
+		});
+		for (const state of [
+			"",
+			".inactive",
+			".collapsed",
+			".collapsed.inactive",
+		]) {
+			const own = written.filter((each) => each.state === state);
+			const first = own.findIndex(({ lacks }) => lacks);
+			expect(first).toBeGreaterThan(0);
+			expect(own.slice(first).every(({ lacks }) => lacks)).toBe(true);
+		}
+	});
+
+	it("keeps room for the fixed pieces that only a window without a box has", () => {
+		const { before } = active().top;
+		if (!before) throw new Error("no title");
+		const [fill] = before.fills;
+		const parted: FrameState = {
+			...active(),
+			top: {
+				...active().top,
+				before: {
+					...before,
+					fills: [fill, fill],
+					between: [{ image: createImage(7, 36), length: 7 }],
+				},
+			},
+		};
+		const { scheme } = frameRules(
+			{
+				...model,
+				lacking: [
+					{
+						boxes: ["close"],
+						lacks: ["close"],
+						active: parted,
+						inactive: null,
+						collapsed: null,
+					},
+				],
+			},
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const room = [...parse(scheme)]
+			.filter(([selector]) => selector.endsWith(LEFT))
+			.flatMap(([selector, { "min-width": width }]) =>
+				width ? [[selector.includes(":where("), width]] : [],
+			);
+		// Every window has the property, so that each state takes it back.
+		expect(room).toEqual([
+			[false, ["0"]],
+			[true, ["7px"]],
+			...Array(3).fill([false, ["0"]]),
+		]);
 	});
 
 	it("writes nothing more where the boxes are in fixed pieces", () => {
