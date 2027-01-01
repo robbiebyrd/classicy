@@ -2935,8 +2935,15 @@ describe("Platinum's chrome: the parts the re-review found unpinned", () => {
 		const own = rule(
 			".classicyWindow.classicyWindowUtility > .classicyWindowContents",
 		);
-		const beside = rule(`${SIDE} > .classicyWindowContents`);
+		const beside = rule(
+			`${SIDE} > .classicyWindowHeader + .classicyWindowContents`,
+		);
 		expect(beside).toEqual({ ...own, height: "auto" });
+		// Only there: the Application Switcher's contents have no lines of their
+		// own, and a rule for every side-titled window gave it a second frame.
+		expect(rule(`${SIDE} > .classicyWindowContents`)).toEqual({
+			height: "auto",
+		});
 		expect(rule(`${SIDE} > .classicyWindowHeader`)).toEqual({ margin: "0" });
 	});
 

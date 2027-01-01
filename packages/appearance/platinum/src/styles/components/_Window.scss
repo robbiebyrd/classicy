@@ -458,9 +458,13 @@
     }
 
     // Beside the bar, not under it: the windoid's height for its contents
-    // leaves room for a bar across the top. A header is beside them too, so
-    // they keep all four of their lines.
+    // leaves room for a bar across the top.
     > .classicyWindowContents {
+      height: auto;
+    }
+
+    // A header is beside them too, so they keep all four of their lines.
+    > .classicyWindowHeader + .classicyWindowContents {
       height: auto;
       margin: $px;
       border: $px solid var(--color-black);
