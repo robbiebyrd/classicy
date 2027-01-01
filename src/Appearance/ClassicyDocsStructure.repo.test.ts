@@ -67,6 +67,12 @@ function markdownLinks(text: string): ClassicyDocLink[] {
 	return links;
 }
 
+/** A text without its HTML tags, also those that appear once others are gone. */
+function withoutTags(text: string): string {
+	const rest = text.replace(/<[^>]+>/g, "");
+	return rest === text ? text : withoutTags(rest);
+}
+
 /** The anchors GitHub gives a file's headings, `-1`, `-2` on repeats, plus `<a id>`/`<a name>`. */
 function headingSlugs(text: string): Set<string> {
 	const slugs = new Set<string>();
@@ -77,9 +83,9 @@ function headingSlugs(text: string): Set<string> {
 		}
 		const heading = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
 		if (!heading) continue;
-		const rendered = heading[1]
-			.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-			.replace(/<[^>]+>/g, "");
+		const rendered = withoutTags(
+			heading[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"),
+		);
 		const base = classicyGitHubSlug(rendered);
 		const count = seen.get(base) ?? 0;
 		seen.set(base, count + 1);
