@@ -69,8 +69,13 @@ function markdownLinks(text: string): ClassicyDocLink[] {
 
 /** A text without its HTML tags, also those that appear once others are gone. */
 function withoutTags(text: string): string {
-	const rest = text.replace(/<[^>]+>/g, "");
-	return rest === text ? text : withoutTags(rest);
+	let rest = text;
+	let before: string;
+	do {
+		before = rest;
+		rest = rest.replace(/<[^>]+>/g, "");
+	} while (rest !== before);
+	return rest;
 }
 
 /** The anchors GitHub gives a file's headings, `-1`, `-2` on repeats, plus `<a id>`/`<a name>`. */
